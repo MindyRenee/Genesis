@@ -18,7 +18,6 @@ from __future__ import annotations
 import random
 
 import pytest
-from frontal_lobe import research as research_module
 from frontal_lobe.research import ResearchWorkbench
 from frontal_lobe.volition import Urge
 from parietal_lobe.math.symbolic import (
@@ -29,6 +28,7 @@ from parietal_lobe.math.symbolic import (
 )
 from tools.framework import ToolRegistry, get_tools
 
+from frontal_lobe import research as research_module
 from infrastructure.config import VolitionConfig
 
 sympy = pytest.importorskip("sympy")

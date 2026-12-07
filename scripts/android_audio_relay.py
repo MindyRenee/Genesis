@@ -22,6 +22,7 @@ import socket
 import struct
 import subprocess
 import sys
+import threading
 import time
 
 HEADER = 16
@@ -169,7 +170,7 @@ class PipeSource:
             pass
 
 
-def pump(host: str, port: int, source: PipeSource, stop: list[bool]) -> None:
+def pump(host: str, port: int, source: PipeSource, stop: threading.Event) -> None:
     """One connection lifecycle: header check, then PCM to the FIFO."""
     with socket.create_connection((host, port), timeout=5.0) as conn:
         # Bounded reads: a silent but still-open TCP session must not
@@ -187,7 +188,7 @@ def pump(host: str, port: int, source: PipeSource, stop: list[bool]) -> None:
             raise ConnectionError(
                 f"unexpected audio header magic={magic!r} rate={rate} ch={channels} bps={bps}"
             )
-        while not stop[0]:
+        while not stop.is_set():
             try:
                 data = conn.recv(8192)
             except TimeoutError:
@@ -203,10 +204,10 @@ def main() -> int:
     name = os.environ.get("GENESIS_ANDROID_MIC_SOURCE", "genesis_mic")
     rate = int(os.environ.get("GENESIS_ANDROID_MIC_RATE", "16000"))
 
-    stop = [False]
+    stop = threading.Event()
 
     def _sig(_signum: int, _frame: object) -> None:
-        stop[0] = True
+        stop.set()
 
     signal.signal(signal.SIGTERM, _sig)
     signal.signal(signal.SIGINT, _sig)
@@ -215,14 +216,33 @@ def main() -> int:
     source.load()
     print(f"[audio-relay] pipe source '{name}' ready at {source.fifo} "
           f"(module={source.module_id})", flush=True)
+    # Retry accounting mirrors the eye limb: connect failures spend the
+    # notice budget, then the ear is accepted absent — a silent keepalive
+    # keeps probing since the adapter can appear at any time, but the log
+    # does not carry a refused line every two seconds for the body's life.
+    NOTICE_BUDGET = 5
+    SILENT_PROBE_S = 60.0
+    failures = 0
     try:
-        while not stop[0]:
+        while not stop.is_set():
             try:
                 pump(host, port, source, stop)
             except (ConnectionError, OSError) as e:
-                if not stop[0]:
-                    print(f"[audio-relay] {e}; reconnecting", flush=True)
-                    time.sleep(2.0)
+                if not stop.is_set():
+                    failures += 1
+                    if failures <= NOTICE_BUDGET:
+                        print(f"[audio-relay] {e}; reconnecting", flush=True)
+                    elif failures == NOTICE_BUDGET + 1:
+                        print(
+                            "[audio-relay] adapter unreachable — accepted absent; "
+                            "probing quietly",
+                            flush=True,
+                        )
+                    stop.wait(2.0 if failures <= NOTICE_BUDGET else SILENT_PROBE_S)
+            else:
+                if failures > NOTICE_BUDGET:
+                    print("[audio-relay] adapter found — ear re-opened", flush=True)
+                failures = 0
     finally:
         source.unload()
     return 0

@@ -1497,6 +1497,17 @@ class GenesisClient:
         if not (0 <= source_module <= 255):
             raise ValueError(f"source_module must be 0-255, got {source_module}")
 
+        # TEMP-DIAG: log the caller stack for empty episode text.
+        if not text.strip():
+            import sys
+            import traceback
+
+            print(
+                "=== EMPTY STORE_EPISODE CALLER ===",
+                "".join(traceback.format_stack()[:-1]),
+                file=sys.stderr,
+                sep="\n",
+            )
         # Truncate to the u16 wire-protocol limit (65535 bytes) on a
         # UTF-8 character boundary. Unlike store_event (STM), whose
         # fixed ring-buffer slot caps text at 188 bytes, the LTM path

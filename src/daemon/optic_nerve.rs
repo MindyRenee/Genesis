@@ -1281,8 +1281,24 @@ fn on_android_kernel() -> bool {
         if std::env::var_os("GENESIS_TCP_EYE").is_some() {
             return true;
         }
+        // The environment is the surer witness: proot fakes the kernel
+        // release string ("6.12.0-andronix" — no "android" substring),
+        // while the launchers themselves leave real markers behind.
+        for var in [
+            "ANDRONIX_HOST",
+            "ANDRONIX_DISTRO",
+            "TERMUX_VERSION",
+            "ANDROID_ROOT",
+        ] {
+            if std::env::var_os(var).is_some() {
+                return true;
+            }
+        }
         std::fs::read_to_string("/proc/version")
-            .map(|v| v.to_lowercase().contains("android"))
+            .map(|v| {
+                let v = v.to_lowercase();
+                v.contains("android") || v.contains("andronix") || v.contains("termux")
+            })
             .unwrap_or(false)
     })
 }
@@ -1488,34 +1504,77 @@ fn receive_android_frames(mut stream: TcpStream, shmem: &optic_shmem::Shmem, sto
     }
 }
 
+/// The silent probe cadence after the eye is accepted absent. The
+/// Camera2 adapter is an app the host can start at any time, so the
+/// limb keeps a cheap keepalive instead of resting forever — one
+/// refused connect a minute, no log — until the adapter appears or
+/// the body stops.
+#[cfg(unix)]
+const ANDROID_ABSENT_PROBE_S: u64 = 60;
+
+/// Sleep `secs` in 100 ms slices, returning early (true) when `stop`
+/// lands so a long backoff never delays the body's own exit.
+#[cfg(unix)]
+fn sleep_or_stop(stop: &AtomicBool, secs: u64) -> bool {
+    for _ in 0..secs * 10 {
+        if stop.load(Ordering::Relaxed) {
+            return true;
+        }
+        thread::sleep(Duration::from_millis(100));
+    }
+    stop.load(Ordering::Relaxed)
+}
+
 /// Android's Camera2 adapter is the physical sensor driver; this daemon
 /// limb owns the optic mapping and publishes its frames using the same
 /// seqlock/header consumed on every platform. TCP is only the OS boundary
 /// between the separately sandboxed Android app and Termux — perception
 /// never branches around the optic nerve.
+///
+/// Retry accounting mirrors the V4L2 limb: connect failures spend
+/// `EYE_BACKOFF_S`, a connected stint past `EYE_STABLE_S` refunds the
+/// count, and after the table the eye is accepted absent — dropping to
+/// the silent keepalive probe rather than logging a waiting notice
+/// every few seconds for the life of the body.
 #[cfg(unix)]
 fn capture_limb_android(shm_name: &str, stop: &AtomicBool) {
     // The Android Camera2 service owns the platform-facing listener.
     // The daemon connects outward, preserving the body's single inbound
     // IPC entrance while still publishing into its canonical optic map.
-    let mut last_connect_notice = Instant::now();
-    let mut waiting_notice_sent = false;
+    let mut deaths = 0usize;
+    let mut accepted_absent = false;
     while !stop.load(Ordering::Relaxed) {
         let stream = match TcpStream::connect(("127.0.0.1", 8765)) {
             Ok(stream) => {
-                waiting_notice_sent = false;
+                if accepted_absent {
+                    eprintln!("[genesis] eye: Android camera adapter found — re-opening");
+                    accepted_absent = false;
+                    deaths = 0;
+                }
                 stream
             }
             Err(error) => {
-                if !waiting_notice_sent || last_connect_notice.elapsed() >= Duration::from_secs(10)
-                {
-                    eprintln!(
-                        "[genesis] eye: waiting for Android Camera2 adapter at 127.0.0.1:8765: {error}"
-                    );
-                    last_connect_notice = Instant::now();
-                    waiting_notice_sent = true;
+                if accepted_absent {
+                    if sleep_or_stop(stop, ANDROID_ABSENT_PROBE_S) {
+                        return;
+                    }
+                    continue;
                 }
-                thread::sleep(Duration::from_millis(500));
+                eprintln!(
+                    "[genesis] eye: waiting for Android Camera2 adapter at 127.0.0.1:8765: {error}"
+                );
+                deaths += 1;
+                if deaths > EYE_BACKOFF_S.len() {
+                    eprintln!(
+                        "[genesis] the eye will not re-open — accepted absent; \
+                         the body goes on without sight"
+                    );
+                    accepted_absent = true;
+                    continue;
+                }
+                if sleep_or_stop(stop, EYE_BACKOFF_S[deaths - 1]) {
+                    return;
+                }
                 continue;
             }
         };
@@ -1541,9 +1600,18 @@ fn capture_limb_android(shm_name: &str, stop: &AtomicBool) {
         };
 
         eprintln!("[genesis] eye: Android camera adapter connected");
+        let born = Instant::now();
         receive_android_frames(stream, &shmem, stop);
+        let lived = born.elapsed().as_secs_f64();
         optic_shmem::unlink(shm_name);
         drop(shmem);
+        if lived >= EYE_STABLE_S {
+            // A life past the stability window refunds the count —
+            // only sustained failure spends the table.
+            deaths = 0;
+        } else {
+            deaths += 1;
+        }
         if !stop.load(Ordering::Relaxed) {
             eprintln!("[genesis] eye: Android camera adapter disconnected; reconnecting");
             thread::sleep(Duration::from_millis(250));

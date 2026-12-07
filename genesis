@@ -304,10 +304,39 @@ _start_android_audio() {
 }
 
 _stop_android_audio() {
-    if [ -f "$DATA_DIR/audio_relay.pid" ]; then
-        kill "$(cat "$DATA_DIR/audio_relay.pid")" 2>/dev/null
-        rm -f "$DATA_DIR/audio_relay.pid"
+    local relay_pidfile="$DATA_DIR/audio_relay.pid"
+    if [ -f "$relay_pidfile" ]; then
+        kill "$(cat "$relay_pidfile")" 2>/dev/null
+        rm -f "$relay_pidfile"
     fi
+    # The pidfile can be swept while the relay lives — the relay is a
+    # shell-side child the CLI does not own, and the CLI's teardown
+    # unlinks it. Scan /proc so a fileless relay is found rather than
+    # surviving every --stop.
+    local entry pid exe0 has_script env_dir
+    for entry in /proc/[0-9]*/cmdline; do
+        pid="${entry#/proc/}"; pid="${pid%/cmdline}"
+        [ "$pid" != "$$" ] || continue
+        mapfile -d '' -t args < "$entry" 2>/dev/null || continue
+        [ "${#args[@]}" -gt 0 ] || continue
+        exe0="${args[0]##*/}"
+        has_script=""
+        for arg in "${args[@]:1}"; do
+            [ "${arg##*/}" = "android_audio_relay.py" ] && has_script=1
+        done
+        [ -n "$has_script" ] || continue
+        [[ "$exe0" == python* ]] || continue
+        # Same binding rule as _matches_pid: GENESIS_DATA_DIR wins,
+        # else the canonical dir under the process's own HOME.
+        env_dir=""
+        while IFS= read -r line; do
+            case "$line" in
+                GENESIS_DATA_DIR=*) env_dir="$(readlink -m "${line#GENESIS_DATA_DIR=}")" ;;
+                HOME=*)             env_dir="${env_dir:-$(readlink -m "${line#HOME=}/.local/share/genesis")}" ;;
+            esac
+        done < <(tr '\0' '\n' < "/proc/$pid/environ" 2>/dev/null)
+        [ "$env_dir" = "$DATA_DIR" ] && kill "$pid" 2>/dev/null
+    done
 }
 
 # ─── Handle --stop ───────────────────────────────────────────────────

@@ -3007,6 +3007,9 @@ impl ActiveInferenceEngine {
         // intact until the rename succeeds atomically.
         let tmp_path = path.with_extension("tmp");
 
+        if let Some(parent) = tmp_path.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
         let mut file = std::fs::File::create(&tmp_path)?;
 
         // Magic + version

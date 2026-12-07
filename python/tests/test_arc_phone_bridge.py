@@ -172,8 +172,9 @@ def test_genesis_step_lets_her_choose_and_answers_game_over_with_reset() -> None
 
 def test_genesis_step_feeds_level_reward_back_to_policy(monkeypatch) -> None:
     """Pass official level-completion and WIN feedback into Genesis policy learning."""
-    from parietal_lobe import arc_policy
     from parietal_lobe.arc_play import ARC3Decision
+
+    from parietal_lobe import arc_policy
 
     rewards: list[float | None] = []
 

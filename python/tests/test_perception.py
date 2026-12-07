@@ -40,13 +40,14 @@ from occipital_lobe.perception.core import (
 from occipital_lobe.perception.vision import ColorInfo, Vision, _build_scene, _learn_objects
 from occipital_lobe.v1 import _build_summary
 from self import PersonalityTraits
+from temporal_lobe.concepts import ConceptNetwork
+from temporal_lobe.vocabulary import Vocabulary
+
 from temporal_lobe import (
     COCO_CLASSES,
     DetectedObject,
     ObjectRecognizer,
 )
-from temporal_lobe.concepts import ConceptNetwork
-from temporal_lobe.vocabulary import Vocabulary
 
 logger = logging.getLogger(__name__)
 

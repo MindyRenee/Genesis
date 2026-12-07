@@ -5,11 +5,12 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import pytest
-from parietal_lobe import arc_play
 from parietal_lobe.arc_ascii import AsciiGameRecord, decode_game_record
 from parietal_lobe.arc_play import ARC3Decision, run_arc3_episode
 from parietal_lobe.arc_policy import ARC3ExplorationPolicy
 from parietal_lobe.arc_sources import ARCSourceError
+
+from parietal_lobe import arc_play
 
 
 def _obs(grid, state="NOT_FINISHED", levels=0, win_levels=3):

@@ -101,6 +101,9 @@ fn render(
 /// "clean" mark could erase evidence of the last unclean stop.
 fn write_sentinel(path: &Path, contents: &str) -> std::io::Result<()> {
     let tmp = path.with_extension("tmp");
+    if let Some(parent) = tmp.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
     {
         let mut f = std::fs::File::create(&tmp)?;
         f.write_all(contents.as_bytes())?;

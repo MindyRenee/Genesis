@@ -583,6 +583,12 @@ pub fn policy_was_applied() -> bool {
 }
 
 pub fn restore_hardware_state() -> bool {
+    if !policy_was_applied() {
+        // Nothing was ever written — "nothing to restore", not
+        // "restore failed". Skips the sysfs writes that would only
+        // produce permission-denied noise on hosts we never changed.
+        return false;
+    }
     let snap = match HARDWARE_SNAPSHOT.get() {
         Some(s) => s,
         None => return false,
@@ -778,6 +784,7 @@ fn apply_policy_for_restore(policy: &FreqPolicy) -> bool {
 
 fn apply_policy_inner(policy: &FreqPolicy, governor_is_snapshot: bool) -> bool {
     let mut ok = true;
+    let mut landed = false;
     // Set governor first — userspace governor requires it before
     // setting exact frequencies via set_freq.
     let governor_applied = if governor_is_snapshot {
@@ -785,7 +792,9 @@ fn apply_policy_inner(policy: &FreqPolicy, governor_is_snapshot: bool) -> bool {
     } else {
         set_governor(&policy.governor)
     };
-    if !governor_applied {
+    if governor_applied {
+        landed = true;
+    } else {
         ok = false;
     }
 
@@ -797,11 +806,15 @@ fn apply_policy_inner(policy: &FreqPolicy, governor_is_snapshot: bool) -> bool {
 
     // Step 1: raise the ceiling to at least final_min
     let ceiling = final_max.max(final_min);
-    if !set_max_freq(ceiling) {
+    if set_max_freq(ceiling) {
+        landed = true;
+    } else {
         ok = false;
     }
     // Step 2: set the min floor
-    if !set_min_freq(final_min) {
+    if set_min_freq(final_min) {
+        landed = true;
+    } else {
         ok = false;
     }
     // Step 3: set max to the final value. This MUST always run, not
@@ -812,13 +825,15 @@ fn apply_policy_inner(policy: &FreqPolicy, governor_is_snapshot: bool) -> bool {
     // kernel scaling_min_freq fails at step 1, step 2 lowers min, but
     // max is never retried — leaving the CPU at its old high frequency
     // and silently defeating thermal caps and arousal-driven throttling.
-    if !set_max_freq(final_max) {
+    if set_max_freq(final_max) {
+        landed = true;
+    } else {
         ok = false;
     }
-    if ok {
-        // The host is now under our control, so shutdown owes it a
-        // restore. Recorded only on a clean apply: a partial one may
-        // have left sysfs as it found it.
+    if landed {
+        // Any write that landed changed the host, so shutdown owes it
+        // a restore — a partial apply leaves hardware just as modified
+        // as a clean one.
         note_policy_applied();
     }
     ok

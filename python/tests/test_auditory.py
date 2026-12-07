@@ -5,13 +5,14 @@ from __future__ import annotations
 import math
 
 import numpy as np
-from temporal_lobe import AuditoryCortex, SoundEvent
 from temporal_lobe.auditory import (
     _classify_sound,
     _compute_features,
     _describe_sound,
     classify_audio_clip,
 )
+
+from temporal_lobe import AuditoryCortex, SoundEvent
 
 # ─── Feature extraction ────────────────────────────────────────────────
 
