@@ -1219,6 +1219,17 @@ class Mind(
         # a wedged thinker from ordinary slowness — see
         # conversation._schedule_think_recovery.
         self._think_wedged_since: float | None = None
+        # A timed-out think() worker keeps running and still completes
+        # its turn — (result_holder, user_input) is parked here so the
+        # recovery thread can deliver the late answer instead of
+        # discarding work she actually finished. See
+        # conversation._deliver_late_answer.
+        self._pending_late_answer: tuple[dict, str] | None = None
+        # User inputs that arrived while a think worker or recovery
+        # was in flight — (text, lucid) pairs, oldest first, bounded.
+        # The think-recovery drain replays them as real turns so a
+        # message sent mid-thought is heard late rather than dropped.
+        self._pending_user_inputs: deque[tuple[str, bool]] = deque(maxlen=8)
         self._speech_queue: deque[str] = deque(maxlen=20)
         # Protects _speech_queue — offer_utterance (CLI thread) and
         # _perform_speech (volition thread) both access it, and the

@@ -2320,7 +2320,14 @@ def _math_state(question: str) -> dict[str, Any]:
     """
     lower = question.lower().strip()
     fragment = _math_fragment(lower)
-    tokens = tokenize(fragment)
+    try:
+        tokens = tokenize(fragment)
+    except ParseError:
+        # The solver may accept text the strict tokenizer rejects
+        # (a '?' surviving mid-fragment, parietal-routed input). The
+        # signature degrades to form-only rather than faulting the
+        # turn — competence bookkeeping must never kill cognition.
+        tokens = []
     numbers = sum(1 for t in tokens if t.type == TokenType.NUMBER)
     idents = {t.value for t in tokens if t.type == TokenType.IDENT}
     functions = idents & _BUILTIN_FUNCTIONS.keys()
@@ -2395,38 +2402,41 @@ def _record_math_episode(
     """
     from .competence import GoalCondition, ProcedureStep
 
-    goal = GoalCondition("math.answered", "eq", 1)
-    context = task_competence.recognize(
-        domain="math",
-        state=_math_state(question),
-        goal_conditions=[goal],
-        roles=("symbolic", "exact"),
-    )
-    steps = [
-        ProcedureStep(
-            action=result.result_type,
-            family=result.result_type,
-            description=step,
+    try:
+        goal = GoalCondition("math.answered", "eq", 1)
+        context = task_competence.recognize(
+            domain="math",
+            state=_math_state(question),
+            goal_conditions=[goal],
+            roles=("symbolic", "exact"),
         )
-        for step in result.steps
-    ]
-    if not steps:
         steps = [
             ProcedureStep(
                 action=result.result_type,
                 family=result.result_type,
-                description=result.answer,
+                description=step,
             )
+            for step in result.steps
         ]
-    task_competence.record_episode(
-        context,
-        steps=steps,
-        success=result.success,
-        verification_score=1.0 if result.success else 0.0,
-        goal_conditions=[goal],
-        verification="solver",
-        salience=salience,
-    )
+        if not steps:
+            steps = [
+                ProcedureStep(
+                    action=result.result_type,
+                    family=result.result_type,
+                    description=result.answer,
+                )
+            ]
+        task_competence.record_episode(
+            context,
+            steps=steps,
+            success=result.success,
+            verification_score=1.0 if result.success else 0.0,
+            goal_conditions=[goal],
+            verification="solver",
+            salience=salience,
+        )
+    except Exception as e:  # noqa: BLE001 — bookkeeping must not fault the turn
+        note_swallowed("math_reasoning._record_math_episode", e)
 
 
 def try_math(

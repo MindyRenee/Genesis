@@ -31,6 +31,7 @@ from infrastructure.journal import record_event
 from occipital_lobe import load_image, resize_for_vision
 
 if TYPE_CHECKING:
+    from collections import deque
     from collections.abc import Callable
 
     from temporal_lobe.events import ExternalEvent
@@ -136,6 +137,8 @@ class ConversationMixin:
         _think_recovery_active: bool
         _think_wedged_since: float | None
         _think_worker_lock: threading.Lock
+        _pending_late_answer: tuple[dict, str] | None
+        _pending_user_inputs: deque[tuple[str, bool]]
 
         def __getattr__(self, name: str) -> Any: ...
 
@@ -868,12 +871,16 @@ class ConversationMixin:
             # looking like ordinary slowness.
             worker.join(timeout=_THINK_RECOVERY_JOIN_S)
             still_alive = worker.is_alive()
+            late_answer = None
             with self._think_worker_lock:
                 if self._active_think_worker is worker:
                     self._active_think_worker = None
                 self.brain.frontal._last_state = None
                 self._think_recovery_active = False
                 self._think_wedged_since = time.monotonic() if still_alive else None
+                if not still_alive and self._pending_late_answer is not None:
+                    late_answer = self._pending_late_answer
+                    self._pending_late_answer = None
             if still_alive:
                 logger.error(
                     "think() worker still running %.0fs after timeout; "
@@ -884,6 +891,9 @@ class ConversationMixin:
                     _THINK_RECOVERY_JOIN_S,
                 )
                 return
+            if late_answer is not None:
+                self._deliver_late_answer(*late_answer)
+            self._drain_queued_inputs()
             self._defer(10.0, self._resume_background)
 
         named_thread(
@@ -891,6 +901,86 @@ class ConversationMixin:
             _recover,
             comm="g-think-rec",
         ).start()
+
+    def _deliver_late_answer(self, result_holder: dict, user_input: str) -> None:
+        """Deliver a think() result that finished after its timeout.
+
+        The worker kept running after the fallback was already shown;
+        its composed answer is still hers — discarding it would lose a
+        turn she actually completed. The text goes through the normal
+        utterance and post-thought bookkeeping, then surfaces as a
+        ``late_answer`` live line so listeners see it was late rather
+        than mistaking it for the turn's reply.
+        """
+        result = result_holder.get("result")
+        if result is None or isinstance(result, Exception):
+            return
+        try:
+            response, state = result
+        except (TypeError, ValueError):
+            return
+        try:
+            self._observe_language_output(response)
+        except Exception as e:  # noqa: BLE001
+            note_swallowed("mind.conversation._deliver_late_answer.observe", e)
+        try:
+            self._said(response)
+        except Exception as e:  # noqa: BLE001
+            note_swallowed("mind.conversation._deliver_late_answer.said", e)
+        try:
+            self._after_thought(user_input, response, state)
+        except Exception as e:  # noqa: BLE001
+            note_swallowed("mind.conversation._deliver_late_answer.after", e)
+        try:
+            self._emit_live_thought("late_answer", response)
+        except Exception as e:  # noqa: BLE001
+            note_swallowed("mind.conversation._deliver_late_answer.emit", e)
+
+    def _drain_queued_inputs(self) -> None:
+        """Replay user inputs that arrived while a think() was in flight.
+
+        Messages sent during a slow turn used to get the timeout
+        fallback and vanish — she never heard them. Each queued turn
+        now runs the normal ``_respond_once`` path (observe, hear,
+        think, say) and its reply surfaces as an ``answer`` live line,
+        since no caller is waiting on the return value.
+
+        Draining stops the moment a thinker is busy again: if a gate
+        re-engages mid-drain the input re-queues itself (the busy path
+        enqueues before falling back), and a drained turn that times
+        out schedules its own recovery — chained recoveries walk the
+        queue to empty. A reply produced while busy is the timeout
+        fallback, not an answer, so it is not emitted; the real one
+        arrives via ``late_answer``.
+        """
+        while self._running:
+            with self._think_worker_lock:
+                if (
+                    self._active_think_worker is not None
+                    or self._think_recovery_active
+                    or not self._pending_user_inputs
+                ):
+                    return
+                user_input, lucid = self._pending_user_inputs.popleft()
+            try:
+                reply = self._respond_once(user_input, lucid=lucid)
+            except RuntimeError:
+                return  # mind stopped mid-drain
+            except Exception as e:  # noqa: BLE001
+                note_swallowed("mind.conversation._drain_queued_inputs", e)
+                return
+            with self._think_worker_lock:
+                busy_again = (
+                    self._active_think_worker is not None
+                    or self._think_recovery_active
+                )
+            if reply and not busy_again:
+                try:
+                    self._emit_live_thought("answer", reply)
+                except Exception as e:  # noqa: BLE001
+                    note_swallowed(
+                        "mind.conversation._drain_queued_inputs.emit", e
+                    )
 
     def _respond_timeout(self, user_input: str, timeout: float) -> str:
         """Handle a think() timeout — return a graceful fallback.
@@ -1054,7 +1144,7 @@ class ConversationMixin:
                 e,
             )
 
-        gated = self._respond_while_busy(user_input, timeout)
+        gated = self._respond_while_busy(user_input, timeout, lucid)
         if gated is not None:
             return gated
 
@@ -1090,15 +1180,19 @@ class ConversationMixin:
         self._after_thought(user_input, response, state)
         return self._said(response)
 
-    def _respond_while_busy(self, user_input: str, timeout: float) -> str | None:
+    def _respond_while_busy(
+        self, user_input: str, timeout: float, lucid: bool = False
+    ) -> str | None:
         """The active-worker gate: a think worker or think-recovery
         already in flight means this turn gets the fallback text.
 
         Distinguishes a wedged thinker from ordinary slowness — both
         return the same fallback text, but the operator is told which
         they are looking at; otherwise a permanently-gated conversation
-        layer is indistinguishable from a slow one. Returns None when
-        the turn may proceed (the dead worker's slot is cleared)."""
+        layer is indistinguishable from a slow one. The input itself is
+        not dropped: it queues for the recovery drain so she still
+        hears what was said to her. Returns None when the turn may
+        proceed (the dead worker's slot is cleared)."""
         with self._think_worker_lock:
             active_worker = self._active_think_worker
             recovery_active = self._think_recovery_active
@@ -1115,6 +1209,8 @@ class ConversationMixin:
                     "it does not.",
                     stuck,
                 )
+            with self._think_worker_lock:
+                self._pending_user_inputs.append((user_input, lucid))
             return self._said(self._respond_timeout(user_input, timeout))
         with self._think_worker_lock:
             if self._active_think_worker is active_worker:
@@ -1248,6 +1344,11 @@ class ConversationMixin:
         worker.join(timeout=timeout)
 
         if worker.is_alive():
+            # The worker keeps running and will still finish the turn —
+            # park its result holder so the recovery thread can deliver
+            # the late answer rather than discarding completed work.
+            with self._think_worker_lock:
+                self._pending_late_answer = (result_holder, user_input)
             return None
 
         with self._think_worker_lock:

@@ -1158,3 +1158,80 @@ def test_feel_about_me_reports_bond_not_mood(tmp_path):
     assert thought.metadata["field"] == "affect_toward_user"
     assert thought.metadata["bond"] == 0.0
     assert ("comp", "still learning about Mallory") in thought.metadata["self_fragments"]
+
+
+def test_late_think_answer_is_delivered(tmp_path):
+    """A think() that finishes after its timeout still reaches her person.
+
+    The worker keeps running past the fallback; when it completes, the
+    composed answer must surface as a ``late_answer`` live line and be
+    recorded as her utterance — not silently discarded.
+    """
+    mind = Mind(str(tmp_path / "genesis.sock"))
+    seen: list[tuple[str, str]] = []
+    mind.add_live_thought_listener(lambda kind, text: seen.append((kind, text)))
+
+    holder = {"result": ("the composed late answer", object())}
+    mind._deliver_late_answer(holder, "the original question")
+
+    assert ("late_answer", "the composed late answer") in seen
+
+
+def test_late_think_answer_ignores_empty_and_error_holders(tmp_path):
+    """Only a real (response, state) result is delivered — errors and
+    empty holders produce no utterance."""
+    mind = Mind(str(tmp_path / "genesis.sock"))
+    seen: list[tuple[str, str]] = []
+    mind.add_live_thought_listener(lambda kind, text: seen.append((kind, text)))
+
+    mind._deliver_late_answer({}, "q")
+    mind._deliver_late_answer({"result": None}, "q")
+    mind._deliver_late_answer({"result": RuntimeError("boom")}, "q")
+    mind._deliver_late_answer({"result": "not-a-pair"}, "q")
+
+    assert seen == []
+
+
+def test_busy_turn_queues_input_and_drain_answers_it(tmp_path):
+    """A message sent while think() is in flight is not dropped.
+
+    The busy gate returns the timeout fallback immediately, but the
+    input itself queues; the recovery drain replays it through the
+    normal respond path and surfaces the reply as an ``answer`` live
+    line (no caller is waiting on the return value).
+    """
+    import threading
+
+    mind = Mind(str(tmp_path / "genesis.sock"))
+    mind._running = True
+    seen: list[tuple[str, str]] = []
+    mind.add_live_thought_listener(lambda kind, text: seen.append((kind, text)))
+
+    # Stub the timeout path so no real recovery thread races the drain.
+    mind._respond_timeout = lambda *a, **kw: "Processing current input."  # type: ignore[method-assign]
+
+    # Gate the conversation with a live dummy worker.
+    release = threading.Event()
+    worker = threading.Thread(target=release.wait, daemon=True)
+    worker.start()
+    try:
+        with mind._think_worker_lock:
+            mind._active_think_worker = worker
+        fallback = mind._respond_while_busy("queued question", 0.01)
+        assert fallback is not None
+        assert list(mind._pending_user_inputs) == [("queued question", False)]
+
+        # The recovery path clears the gate, then drains the queue.
+        with mind._think_worker_lock:
+            mind._active_think_worker = None
+        replies = iter(["the drained answer"])
+        mind._respond_once = lambda text, **kw: next(replies)  # type: ignore[method-assign]
+        mind._drain_queued_inputs()
+        assert ("answer", "the drained answer") in seen
+        assert len(mind._pending_user_inputs) == 0
+    finally:
+        release.set()
+        worker.join(timeout=5)
+        with mind._think_worker_lock:
+            mind._active_think_worker = None
+            mind._running = False
