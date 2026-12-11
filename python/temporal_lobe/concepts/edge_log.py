@@ -519,6 +519,10 @@ class SpaceEdgeLog:
         self._lock = threading.RLock()
         self._decay_fn = decay_fn
         self._events: list[dict[str, Any]] = []
+        # The serialized stream, maintained incrementally. Every write used
+        # to re-dump all events — O(n) serialization per edge, quadratic over
+        # a session. Appending the new event's bytes keeps _persist a copy.
+        self._raw = bytearray()
         raw = get_bytes(space, self.BOX)
         if raw:
             for line in raw.decode("utf-8", errors="replace").splitlines():
@@ -531,6 +535,11 @@ class SpaceEdgeLog:
                     continue  # torn tail from a crash — skip
                 if isinstance(ev, dict):
                     self._events.append(ev)
+                    self._raw += self._dump(ev)
+
+    @staticmethod
+    def _dump(event: dict[str, Any]) -> bytes:
+        return json.dumps(event, separators=(",", ":")).encode("utf-8") + b"\n"
 
     @property
     def path(self) -> Path:
@@ -543,8 +552,7 @@ class SpaceEdgeLog:
 
     def _persist(self) -> None:
         """Re-deposit the whole JSONL stream into the space."""
-        raw = "\n".join(json.dumps(e, separators=(",", ":")) for e in self._events)
-        put_bytes(self._space, self.BOX, raw.encode("utf-8"))
+        put_bytes(self._space, self.BOX, bytes(self._raw))
 
     def close(self) -> None:
         with self._lock:
@@ -569,18 +577,18 @@ class SpaceEdgeLog:
         """Append an assert event. Returns False if the edge is derivable."""
         if is_derivable_edge(relation, origin):
             return False
+        ev = {
+            "op": "assert",
+            "source": source,
+            "target": target,
+            "relation": relation.value,
+            "weight": weight,
+            "origin": origin,
+            "created_at": created_at,
+        }
         with self._lock:
-            self._events.append(
-                {
-                    "op": "assert",
-                    "source": source,
-                    "target": target,
-                    "relation": relation.value,
-                    "weight": weight,
-                    "origin": origin,
-                    "created_at": created_at,
-                }
-            )
+            self._events.append(ev)
+            self._raw += self._dump(ev)
             self._persist()
         return True
 
@@ -591,15 +599,15 @@ class SpaceEdgeLog:
         relation: RelationType,
     ) -> None:
         """Append a tombstone for an edge triple."""
+        ev = {
+            "op": "retract",
+            "source": source,
+            "target": target,
+            "relation": relation.value,
+        }
         with self._lock:
-            self._events.append(
-                {
-                    "op": "retract",
-                    "source": source,
-                    "target": target,
-                    "relation": relation.value,
-                }
-            )
+            self._events.append(ev)
+            self._raw += self._dump(ev)
             self._persist()
 
     def snapshot(self, edges: list[Edge]) -> None:
@@ -616,8 +624,10 @@ class SpaceEdgeLog:
             for e in edges
             if not is_derivable_edge(e.relation, e.origin)
         ]
+        ev = {"op": "snapshot", "edges": payload}
         with self._lock:
-            self._events.append({"op": "snapshot", "edges": payload})
+            self._events.append(ev)
+            self._raw += self._dump(ev)
             self._persist()
 
     def sync(self) -> None:
@@ -657,6 +667,8 @@ class SpaceEdgeLog:
                 if not is_derivable_edge(e.relation, e.origin)
             ]
             before = len("\n".join(json.dumps(e, separators=(",", ":")) for e in self._events))
-            self._events = [{"op": "snapshot", "edges": payload}]
+            ev = {"op": "snapshot", "edges": payload}
+            self._events = [ev]
+            self._raw = bytearray(self._dump(ev))
             self._persist()
             return before

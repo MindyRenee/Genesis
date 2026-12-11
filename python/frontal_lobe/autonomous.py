@@ -1610,18 +1610,18 @@ class AutonomousLearner:
         try:
             man_names = self._sources.man_pages.list_names()
             parts.append(f"  man pages: {len(man_names)} installed")
-        except Exception:  # noqa: BLE001 — inventory is advisory
-            pass
+        except Exception:
+            logger.debug("man page inventory unavailable", exc_info=True)
         try:
             info_topics = self._sources.info_pages.list_topics()
             parts.append(f"  info books: {len(info_topics)} installed")
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception:
+            logger.debug("info page inventory unavailable", exc_info=True)
         try:
             packages = self._sources.package_docs.list_packages()
             parts.append(f"  package doc-sets: {len(packages)} installed")
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception:
+            logger.debug("package doc inventory unavailable", exc_info=True)
         cache = self._sources.cache
         if cache is not None:
             try:
@@ -1629,8 +1629,8 @@ class AutonomousLearner:
                     topics = cache.topics_for_source(src_name)
                     if topics:
                         parts.append(f"  cache[{src_name}]: {len(topics)} topics")
-            except Exception:  # noqa: BLE001
-                pass
+            except Exception:
+                logger.debug("source cache inventory unavailable", exc_info=True)
         return "\n".join(parts)
 
     def _is_url_allowed(self, url: str) -> bool:
