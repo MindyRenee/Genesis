@@ -116,12 +116,8 @@ def interpret_ions(summary: IonSummary | None) -> IonCognitiveContext:
     # interpretation neutral when the daemon reports a healthy rest state.
     # The composites are convex combinations of unit signals — bounded
     # in [0, 1] by construction, no clamp needed.
-    metabolic_strain = (
-        0.70 * max(0.0, (load - 0.25) / 0.75) + 0.30 * max(0.0, (0.9 - atp) / 0.9)
-    )
-    physiological_balance = (
-        0.45 * integrity + 0.25 * atp + 0.20 * (1.0 - load) + 0.10 * chloride
-    )
+    metabolic_strain = 0.70 * max(0.0, (load - 0.25) / 0.75) + 0.30 * max(0.0, (0.9 - atp) / 0.9)
+    physiological_balance = 0.45 * integrity + 0.25 * atp + 0.20 * (1.0 - load) + 0.10 * chloride
 
     # Cognitive gains saturate smoothly: 1 + A·tanh(x/A) has unit slope
     # at the operating point and asymptotes at 1 ± A, so a gain can
@@ -134,9 +130,7 @@ def interpret_ions(summary: IonSummary | None) -> IonCognitiveContext:
         0.35,
     )
     workspace_gain = _gain(
-        0.20 * excitability
-        + 0.15 * (physiological_balance - 0.875)
-        - 0.10 * metabolic_strain,
+        0.20 * excitability + 0.15 * (physiological_balance - 0.875) - 0.10 * metabolic_strain,
         0.35,
     )
     memory_consolidation_gain = _gain(

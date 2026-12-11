@@ -118,6 +118,10 @@ ignore = ["RUF001", "RUF002", "RUF003"]
 # imports SelfModel from it. Sorting the block breaks every import in the
 # package. The order is documented inline and guarded by test_import_order.py.
 "python/frontal_lobe/prefrontal.py" = ["I001"]
+# scripts/vulture_whitelist.py marks names as used by bare attribute
+# references and mid-file imports — that *is* the mechanism; E402/B018
+# would flag the file for doing its job.
+"scripts/vulture_whitelist.py" = ["B018", "E402"]
 
 [tool.pytest.ini_options]
 testpaths = ["python/tests"]

@@ -109,8 +109,8 @@ def set_depth(point: FloatArray, d: float) -> FloatArray:
     s = math.hypot(p[2], p[3])
     if r <= 1e-12 or s <= 1e-12:
         raise ValueError("core points carry no free phase to re-depth")
-    if not 0.0 < d < 1.0:
-        raise ValueError("depth must be strictly inside (0, 1)")
+    if not INNER_CORE_DEPTH < d < OUTER_CORE_DEPTH:
+        raise ValueError("depth must be strictly inside the core poles (0, 1)")
     e = math.sqrt(1.0 - d * d)
     return np.array(
         [p[0] * d / r, p[1] * d / r, p[2] * e / s, p[3] * e / s],
@@ -240,9 +240,7 @@ def left_spin(points: FloatArray, angle: float, axis_plane: str = "i") -> FloatA
     both complex planes by φ — deposits ride their own fibers. Equals
     rotate(points, φ, φ).
     """
-    rotor = math.cos(angle) * np.array([1.0, 0.0, 0.0, 0.0]) + math.sin(angle) * _axis(
-        axis_plane
-    )
+    rotor = math.cos(angle) * np.array([1.0, 0.0, 0.0, 0.0]) + math.sin(angle) * _axis(axis_plane)
     return qmul(np.broadcast_to(rotor, np.asarray(points).shape), points)
 
 
@@ -253,9 +251,7 @@ def right_spin(points: FloatArray, angle: float, axis_plane: str = "i") -> Float
     Equals rotate(points, φ, -φ). "One forward, one backward" is the
     left/right pair of the same group action.
     """
-    rotor = math.cos(angle) * np.array([1.0, 0.0, 0.0, 0.0]) + math.sin(angle) * _axis(
-        axis_plane
-    )
+    rotor = math.cos(angle) * np.array([1.0, 0.0, 0.0, 0.0]) + math.sin(angle) * _axis(axis_plane)
     return qmul(points, np.broadcast_to(rotor, np.asarray(points).shape))
 
 
@@ -551,9 +547,7 @@ def fit_circle(points3: NDArray[np.float64]) -> tuple[FloatArray, float, float]:
     _, _, vh = np.linalg.svd(points3 - centroid, full_matrices=False)
     uv = (points3 - centroid) @ vh[:2].T
     x, y = uv[:, 0], uv[:, 1]
-    sol, *_ = np.linalg.lstsq(
-        np.c_[2.0 * x, 2.0 * y, np.ones(len(x))], x * x + y * y, rcond=None
-    )
+    sol, *_ = np.linalg.lstsq(np.c_[2.0 * x, 2.0 * y, np.ones(len(x))], x * x + y * y, rcond=None)
     cx, cy, c = sol
     radius = float(math.sqrt(c + cx * cx + cy * cy))
     residual = float(np.abs(np.hypot(x - cx, y - cy) - radius).max())

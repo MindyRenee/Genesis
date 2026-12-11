@@ -480,10 +480,16 @@ class TestTfIdfVocabularyAlignment:
         assert store._concept_matrix is not None
         store.save_experiential()
 
-        path = tmp_path / "concept_vectors.npz"
-        assert path.exists()
+        # The vectors live in the language space, not a loose file —
+        # read them back through the same deposit/recall path
+        # ``load_experiential`` uses.
+        from self.language_ingest import get_bytes, npz_from_bytes
+        from self.language_space import open_language_space
 
-        data = np.load(path, allow_pickle=False)
+        raw = get_bytes(open_language_space(tmp_path), "concept_vectors.npz")
+        assert raw is not None
+
+        data = npz_from_bytes(raw)
         assert "tfidf_words" in data
         assert "tfidf_indices" in data
         assert "tfidf_dim" in data
@@ -497,11 +503,19 @@ class TestTfIdfVocabularyAlignment:
         store._ensure_loaded()
         store.save_experiential()
 
-        path = tmp_path / "concept_vectors.npz"
-        data = dict(np.load(path, allow_pickle=False))
+        # Rewrite the deposit with vocabulary metadata stripped —
+        # same language-space medium ``save_experiential`` writes to.
+        from self.language_ingest import get_bytes, npz_bytes, npz_from_bytes, put_bytes
+        from self.language_space import open_language_space
+
+        space = open_language_space(tmp_path)
+        raw = get_bytes(space, "concept_vectors.npz")
+        assert raw is not None
+        data = dict(npz_from_bytes(raw))
         data["tfidf_words"] = np.array([], dtype=np.str_)
         data["tfidf_indices"] = np.array([], dtype=np.int32)
-        np.savez(path, **data)
+        put_bytes(space, "concept_vectors.npz", npz_bytes(**data))
+        space.save()
 
         reloaded = EmbeddingStore(small_network, data_dir=str(tmp_path))
         reloaded._ensure_loaded()

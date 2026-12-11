@@ -68,13 +68,14 @@ from genesis_client.protocol import (
     CHEM_ACETYLCHOLINE,
     CHEM_NOREPINEPHRINE,
     MODULE_LANGUAGE,
+    MODULE_MEMORY,
     MODULE_SENSORY,
     PHASE_NREM,
     PHASE_REM,
 )
 from genesis_client.swallow import note_swallowed
 
-from thalamus.relay import KIND_HEARD, KIND_SPOKE, Thalamus
+from thalamus.relay import KIND_HEARD, KIND_RECALLED, KIND_SPOKE, Thalamus
 
 # The order of the imports below is defensive. ``infrastructure.narrative``
 # and several language modules (``frontal_lobe/generator.py``,
@@ -264,6 +265,7 @@ class CognitiveState:
     comprehension_metaphor: str | None = None
     comprehension_irony: bool | None = None
     comprehension_idiom: str | None = None
+    comprehension_clauses: int | None = None
     self_monitor_repairs: int | None = None
     td_rpe: float | None = None
 
@@ -360,22 +362,22 @@ class FrontalLobe:
         self._temporal = temporal
         self._parietal = parietal
         self._cerebellum = cerebellum
+        # The limbic region is constructed after this lobe — the
+        # projection arrives via set_limbic(), which re-grows the
+        # feeling reporter through the region that owns it.
+        self._limbic = None
         self._init_core(client, self_model, memory, grown, user_profile)
         self._init_intelligence(network, reasoning, reflection, curiosity, narrative, self_model)
         self._init_composers(data_dir)
         self._init_cognitive_systems(data_dir)
         # Feeling reporter — created after cognitive systems are
         # initialized since it needs the ThoughtComposer and _rng.
-        # Optional deps (system_monitor, damasio_self)
-        # are injected after late init via update_dependencies().
-        self._feeling_reporter = FeelingReporter(
-            network=self.network,
-            language=self.language,
-            composer=self.composer,
-            self_model=self_model,
-            rng=self._rng,
-            meta_emotion_builder=self._build_meta_emotion,
-        )
+        # It is grown through the limbic region when the projection
+        # exists (set_limbic re-grows it there); standalone
+        # construction (tests) grows a local equivalent. Optional
+        # deps (system_monitor, damasio_self) are injected after
+        # late init via update_dependencies().
+        self._feeling_reporter = self._grow_feeling_reporter()
         # Inject damasio_self (created in _init_cognitive_systems).
         self._feeling_reporter.update_dependencies(
             damasio_self=self.damasio_self,
@@ -392,6 +394,32 @@ class FrontalLobe:
         self._thalamus = thalamus
         if thalamus is not None:
             thalamus.register(MODULE_SENSORY, self._on_sensory_projection)
+
+    def _feeling_reporter_deps(self) -> dict[str, Any]:
+        """The machinery the felt-state reporter is grown from."""
+        return {
+            "network": self.network,
+            "language": self.language,
+            "composer": self.composer,
+            "self_model": self.self_model,
+            "rng": self._rng,
+            "meta_emotion_builder": self._build_meta_emotion,
+        }
+
+    def _grow_feeling_reporter(self) -> FeelingReporter:
+        """Grow the reporter through the limbic region when the
+        projection exists; otherwise a local equivalent."""
+        if self._limbic is not None:
+            return self._limbic.grow_feeling_reporter(**self._feeling_reporter_deps())
+        return FeelingReporter(**self._feeling_reporter_deps())
+
+    def set_limbic(self, limbic: Any) -> None:
+        """Attach the limbic region and re-grow the feeling reporter
+        through it — the region owns felt-state narration; this lobe
+        feeds it the machinery. Called once after both regions exist."""
+        self._limbic = limbic
+        self._feeling_reporter = self._grow_feeling_reporter()
+        self._feeling_reporter.update_dependencies(damasio_self=self.damasio_self)
 
     def _init_handlers(self, self_model: SelfModel) -> None:
         """Construct the extracted subsystem handlers — answer
@@ -443,6 +471,10 @@ class FrontalLobe:
             relation_verb=self._relation_verb,
             resolve_topics=self._resolve_topics,
             user_profile=self.user_profile,
+            # The autonomous learner is created after this engine; the
+            # provider defers the read so a question about an unknown
+            # topic can be learned synchronously the moment it's asked.
+            sync_lookup=self._sync_topic_lookup,
         )
         # Self-inquiry handler — extracted subsystem for self-questions.
         self._self_inquiry_handler = SelfInquiryHandler(
@@ -2761,6 +2793,25 @@ class FrontalLobe:
         """
         self._autonomous_learner = learner
 
+    @property
+    def autonomous_learner(self) -> AutonomousLearner | None:
+        """The autonomous learner, or None before it is wired in."""
+        return self._autonomous_learner
+
+    def _sync_topic_lookup(self, topic: str) -> Any:
+        """The learner's synchronous lookup, read through the late wiring.
+
+        The learner arrives after this engine is constructed
+        (``set_autonomous_learner``), so the question handler holds
+        this provider rather than the learner itself. Returns None
+        when no learner is wired — the question then falls through
+        the ordinary pipeline.
+        """
+        learner = self._autonomous_learner
+        if learner is None:
+            return None
+        return learner.lookup_topic_sync(topic)
+
     def set_self_report_provider(self, provider: Any) -> None:
         """Inject the self-report provider for proposals/experiments/growth.
 
@@ -4251,6 +4302,19 @@ class FrontalLobe:
         # High prediction error triggers NE (attention) + DA (novelty)
         # via the on_neuro_impulse callback wired in __init__.
 
+        # Perceptual category adaptation — the input pattern's
+        # extracted concepts form or reinforce a category, and the
+        # perceived intent is the top-down label that shifts category
+        # boundaries with experience. Runs when the autonomous learner
+        # is wired; never breaks the turn.
+        if self._autonomous_learner is not None:
+            try:
+                self._autonomous_learner.perceptual_learning(
+                    user_input, feedback=perception.intent.value
+                )
+            except Exception as e:  # noqa: BLE001
+                note_swallowed("frontal_lobe.prefrontal.perceptual_learning", e)
+
         # ── LTM: remember significant surprise (cognitive event) ──
         # Only high-magnitude surprises are worth remembering — minor
         # mismatches happen every turn and would flood memory.
@@ -5143,6 +5207,11 @@ class FrontalLobe:
             "overridden": outcome.overridden_default,
             "inhibited": outcome.inhibition_applied,
             "switched": outcome.uncertainty_switched,
+            # The basal ganglia's own read of the selection: how
+            # strongly the winner's channel was released and the
+            # runner-up/winner conflict the ACC monitors.
+            "bg_disinhibition": outcome.selected.bg_disinhibition,
+            "bg_conflict": outcome.conflict,
         }
 
         return thought
@@ -5777,6 +5846,13 @@ class FrontalLobe:
         if semantic_facts:
             self.semantic_memory.form_schemas(semantic_facts)
 
+            # The self-monitor's factual-accuracy checks consult this
+            # fact base — what she has learned about the world is what
+            # her output is checked against. Cap at a few per turn so
+            # a fact-heavy input doesn't flood it.
+            for fact in semantic_facts[:3]:
+                self.self_monitor.add_known_fact(fact.subject, str(fact))
+
             # ── LTM: remember facts extracted into semantic memory ──
             # New knowledge is worth remembering. Cap at a few facts per
             # turn so a fact-heavy input doesn't flood memory.
@@ -5902,6 +5978,9 @@ class FrontalLobe:
             ),
             comprehension_idiom=(
                 comprehension_result.idiom[0] if comprehension_result.idiom else None
+            ),
+            comprehension_clauses=(
+                comprehension_result.clause_count if comprehension_result else None
             ),
             self_monitor_repairs=self_monitor_repair_count,
             td_rpe=None,  # filled after TD update below
@@ -6509,6 +6588,13 @@ class FrontalLobe:
                 self.plasticity.record_co_occurrences(
                     all_concepts, strength=self.plasticity.CO_OCCURRENCE_CROSS
                 )
+                # Concepts she produced together in the response
+                # itself — her own output stream co-activates them,
+                # stronger than the cross user↔response pairing.
+                if len(thought.topics) > 1:
+                    self.plasticity.record_co_occurrences(
+                        thought.topics, strength=self.plasticity.CO_OCCURRENCE_RESPONSE
+                    )
             # Apply small Hebbian updates (waking plasticity)
             self.plasticity.apply_waking_update()
             # Apply edge-weight Hebbian plasticity — strengthen co-occurring
@@ -6707,6 +6793,26 @@ class FrontalLobe:
         # interlocutor intent without moving entities.
         try:
             self.situation_model.update(comprehension_result)
+            # An episode boundary means the discourse shifted situation:
+            # re-bind the referent context to the new episode's active
+            # participants rather than letting the last episode's
+            # entities linger as pronoun candidates.
+            if self.situation_model.consume_episode_shift():
+                self.comprehension.set_recent_entities(
+                    self.situation_model.active_participants()
+                )
+                # The spatial map's egocentric fix ends with the
+                # episode too — path integration must not smear
+                # place cells across unrelated situations. The next
+                # observation re-anchors it, reinstating a stored map
+                # if the opening signature matches.
+                cmap = (
+                    self._temporal.cognitive_map
+                    if self._temporal is not None
+                    else None
+                )
+                if cmap is not None:
+                    cmap.reset_episode()
         except Exception as e:  # noqa: BLE001
             note_swallowed(
                 "frontal_lobe.prefrontal._update_comprehension_context",
@@ -7292,7 +7398,13 @@ class FrontalLobe:
         # Feed assessments into the belief revision engine so the
         # network actually changes in response to evidence.
         assessments = [assessment for _result, assessment in evaluated]
-        self.belief_revision.revise_batch(assessments)
+        records = self.belief_revision.revise_batch(assessments)
+        # Pruned beliefs are worth noticing: an edge that fell below
+        # the prune threshold under scrutiny is a belief she has
+        # stopped holding.
+        pruned = sum(1 for record in records if record.was_pruned)
+        if pruned:
+            logger.info("Belief revision pruned %d weak edge(s) under scrutiny", pruned)
         return [result for result, _assessment in evaluated]
 
     def _pursue_unresolved_goals(self) -> list[ReasoningResult]:
@@ -7829,13 +7941,19 @@ class FrontalLobe:
         # couldn't produce a positive answer, so the response is
         # informative but not authoritative.
         confidence = 0.95 if math_result.success else 0.7
+        metadata = {"math_type": math_result.result_type}
+        # Proofs carry their strategy — how the statement was proven
+        # is part of what she knows about the answer.
+        proof_type = getattr(math_result, "proof_type", "")
+        if proof_type:
+            metadata["proof_type"] = proof_type
         return Thought(
             content=content,
             intent="inform",
             emotion=emotion.label,
             topics=perception.topics,
             confidence=confidence,
-            metadata={"math_type": math_result.result_type},
+            metadata=metadata,
         )
 
     def _deliberate_greeting_question(
@@ -8059,6 +8177,17 @@ class FrontalLobe:
             thought = self._learned_relationship_thought(learned, emotion, perception.topics)
             if thought:
                 return thought
+            # No typed relation to learn — the observational path
+            # still learns what the user demonstrated: concepts enter
+            # at elevated confidence (the mirror-neuron equivalent),
+            # and what the user seems to know updates her model of
+            # them. Silent learning — it need not speak to have
+            # learned.
+            if self._autonomous_learner is not None and perception.topics:
+                try:
+                    self._autonomous_learner.learn_from_observation(perception.raw_text)
+                except Exception as e:  # noqa: BLE001
+                    note_swallowed("frontal_lobe.prefrontal.learn_from_observation", e)
 
         # Priority 10: Philosophy → engage deeply
         if perception.intent == Intent.PHILOSOPHY:
@@ -8319,12 +8448,28 @@ class FrontalLobe:
             emotion,
             memory,
             reasoning_results,
-            retrieve_episode=self.memory.retrieve_episode,
+            retrieve_episode=self._recall_episode,
+            somatic_congruence=self.memory.somatic_congruence_of,
             resolved_text=resolved_text,
             propositions=(
                 comprehension_result.propositions if comprehension_result is not None else None
             ),
         )
+
+    def _recall_episode(self, episode_id: int):
+        """Retrieve an episode and announce the recall on the thalamus.
+
+        A surfaced memory trace is a first-class neural event — the
+        KIND_RECALLED volley lets other modules observe that memory
+        just came online (attention can weight the turn accordingly).
+        """
+        ep = self.memory.retrieve_episode(episode_id)
+        if ep is not None and self._thalamus is not None:
+            try:
+                self._thalamus.post(MODULE_MEMORY, KIND_RECALLED, (episode_id,))
+            except Exception as e:  # noqa: BLE001 — relay must not break recall
+                note_swallowed("frontal_lobe.prefrontal._recall_episode", e)
+        return ep
 
     def _resolve_topics(self, topics: list[str], raw_text: str) -> list[str]:
         """Combine adjacent topic words into multi-word concepts.
@@ -8413,7 +8558,8 @@ class FrontalLobe:
                     thought,
                     perception,
                     memory,
-                    self.memory.retrieve_episode,
+                    self._recall_episode,
+                    self.memory.somatic_congruence_of,
                 )
 
             # It doesn't know enough about the topic to compose from
@@ -8793,6 +8939,14 @@ class FrontalLobe:
         """Append cognitive system state lines to the introspection report."""
         if state.prediction_error is not None:
             parts.append(f"Prediction error: {state.prediction_error:.2f}")
+        # Per-level prediction errors — hierarchical predictive coding:
+        # which level of the hierarchy (syntax, semantics, pragmatics)
+        # was surprised, not just how much in total.
+        if state.prediction_level_errors:
+            level_text = ", ".join(
+                f"{level}={err:.2f}" for level, err in sorted(state.prediction_level_errors.items())
+            )
+            parts.append(f"Prediction errors by level: {level_text}")
         if state.attention_foci:
             parts.append(f"Attention focused on: {', '.join(state.attention_foci[:4])}")
         if state.decision_option:
@@ -8813,6 +8967,16 @@ class FrontalLobe:
                 f"Executive: {self.executive.inhibition_count} inhibited, "
                 f"{self.executive.switch_count} switches"
             )
+            # How long the current task has held the floor — a task
+            # active for a very long stretch is one the executive
+            # keeps failing to complete, which is introspectable.
+            active_task = self.executive.active_task_obj
+            if active_task is not None and active_task.activated_at:
+                held_s = (int(time.time() * 1000) - active_task.activated_at) / 1000.0
+                if held_s >= 60.0:
+                    parts.append(
+                        f"Executive task '{active_task.name}' active for {held_s:.0f}s"
+                    )
             plan = self.executive.current_plan
             if plan and plan.steps:
                 parts.append(f"Executive plan: {plan.steps[0]} (EV={plan.expected_value:.2f})")
@@ -8848,6 +9012,8 @@ class FrontalLobe:
             parts.append("Irony detected")
         if state.comprehension_idiom:
             parts.append(f"Idiom detected: {state.comprehension_idiom}")
+        if state.comprehension_clauses is not None and state.comprehension_clauses > 1:
+            parts.append(f"Clauses parsed: {state.comprehension_clauses}")
         self._introspect_learning_systems(parts)
 
     def _introspect_learning_systems(self, parts: list[str]) -> None:
@@ -8865,6 +9031,30 @@ class FrontalLobe:
         parts.append(
             f"TD learner: {td_stats['total_updates']} updates, last RPE={td_stats['last_rpe']:.3f}"
         )
+        # Goal pursuit — the plans it is currently executing, one line
+        # each. The agenda is introspectable, not just the outcomes.
+        try:
+            agenda = self.planning_engine.describe_active_plans()
+            if agenda != "no active plans":
+                parts.append(f"Active plans: {agenda}")
+        except Exception as e:  # noqa: BLE001
+            note_swallowed("frontal_lobe.prefrontal._introspect_learning_systems", e)
+        # Epistemic discipline — what critical evaluation has done to
+        # its own claims over time: downgrades, upgrades, rejections,
+        # fallacy flags, and how many uncertainty switches it made.
+        try:
+            parts.append(
+                f"Critical thinking: {self.critical_thinking.downgraded_count} downgraded, "
+                f"{self.critical_thinking.upgraded_count} upgraded, "
+                f"{self.critical_thinking.rejected_count} rejected, "
+                f"{self.critical_thinking.fallacy_count} fallacies"
+            )
+            parts.append(
+                f"Decision switches on uncertainty: "
+                f"{self.decision_engine.uncertainty_switch_count}"
+            )
+        except Exception as e:  # noqa: BLE001
+            note_swallowed("frontal_lobe.prefrontal._introspect_learning_systems", e)
         # Global workspace — the "spotlight of cognition".
         gw = self.global_workspace
         parts.append(
@@ -8889,6 +9079,25 @@ class FrontalLobe:
                 last = stats.get("last_repair")
                 if last:
                     parts.append(f"Last repair: {last['check_type']} — {last['issue'][:50]}")
+                # The last pragmatic analysis — what it understood the
+                # user to mean beyond the literal words (Gricean
+                # maxims, implied meaning). Introspectable data.
+                analysis = self.self_monitor.last_pragmatic_analysis
+                if analysis is not None and analysis.implied_meaning:
+                    parts.append(
+                        f"Heard as: {analysis.implied_meaning[:60]}"
+                        f" (context {analysis.context_sensitivity:.2f})"
+                    )
+                    # Which maxims were strained — the flouted ones
+                    # carry the implicature, so they name where the
+                    # meaning came from.
+                    flouted = [
+                        name
+                        for name, verdict in (analysis.maxims_assessed or {}).items()
+                        if isinstance(verdict, dict) and verdict.get("status") == "flouted"
+                    ]
+                    if flouted:
+                        parts.append(f"Maxims flouted: {', '.join(sorted(flouted))}")
             except Exception as e:  # noqa: BLE001
                 note_swallowed(
                     "frontal_lobe.prefrontal._introspect_learning_systems",
@@ -8903,6 +9112,9 @@ class FrontalLobe:
             episodes = self.damasio_self.core_episodes
             if episodes:
                 parts.append(f"Core episodes: {len(episodes)}")
+                latest = self.damasio_self.latest_core_episode
+                if latest is not None:
+                    parts.append(f"Latest core episode: {latest.describe()}")
         except Exception as e:  # noqa: BLE001
             note_swallowed(
                 "frontal_lobe.prefrontal._introspect_learning_systems",
@@ -8915,6 +9127,10 @@ class FrontalLobe:
                 devs = self.system_monitor.describe_deviations()
                 if devs:
                     parts.append(f"System deviations: {devs[:80]}")
+                if self.system_monitor.baseline.is_established:
+                    baseline_desc = self.system_monitor.describe_baseline()
+                    if baseline_desc:
+                        parts.append(f"System baseline: {baseline_desc[:120]}")
             except Exception as e:  # noqa: BLE001
                 note_swallowed(
                     "frontal_lobe.prefrontal._introspect_learning_systems",

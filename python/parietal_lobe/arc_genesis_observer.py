@@ -1,4 +1,5 @@
 """Route ARC telemetry through Genesis's world and language-latent interfaces."""
+
 from __future__ import annotations
 
 import json
@@ -112,9 +113,7 @@ class GenesisArcObserver:
                     default=str,
                     separators=(",", ":"),
                 )
-                self._world.it_acted(
-                    f"ARC-AGI-3 action {action} in game {game_id}", detail=detail
-                )
+                self._world.it_acted(f"ARC-AGI-3 action {action} in game {game_id}", detail=detail)
             elif event == "observation":
                 observation = payload.get("observation")
                 phase = str(payload.get("phase", "observation"))

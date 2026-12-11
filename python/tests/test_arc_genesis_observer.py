@@ -1,4 +1,5 @@
 """Tests for bridge-to-Genesis event and latent-state routing."""
+
 from __future__ import annotations
 
 from types import SimpleNamespace
@@ -10,6 +11,7 @@ from temporal_lobe.comprehension import Comprehension
 
 class FakeWorld:
     """OuterWorld stand-in recording perceptions and actions."""
+
     def __init__(self):
         """Initialize the fake's recorded state."""
         self.events = []
@@ -27,15 +29,14 @@ class FakeWorld:
 
 class FakeMind:
     """Mind stand-in exposing a world and the inner world's language organ."""
+
     def __init__(self):
         """Initialize the fake's recorded state."""
         self.world = FakeWorld()
         self.inner_life = SimpleNamespace(
             inner_world=SimpleNamespace(language_latent_space=LanguageLatentSpace())
         )
-        self.brain = SimpleNamespace(
-            temporal=SimpleNamespace(comprehension=Comprehension())
-        )
+        self.brain = SimpleNamespace(temporal=SimpleNamespace(comprehension=Comprehension()))
 
 
 def test_observer_routes_observation_into_world_and_language_latent():

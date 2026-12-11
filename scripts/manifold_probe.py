@@ -184,7 +184,8 @@ for r in (0.2, 0.5, 1.0):
     check(
         f"circle C({r})",
         c_meas < 2.0 * np.pi * r and abs(c_meas - 2.0 * np.pi * np.sin(r)) < 1e-3,
-        f"measured {c_meas:.4f} vs flat {2*np.pi*r:.4f} vs S^3 theory {2*np.pi*np.sin(r):.4f}",
+        f"measured {c_meas:.4f} vs flat {2 * np.pi * r:.4f} "
+        f"vs S^3 theory {2 * np.pi * np.sin(r):.4f}",
         required=True,
     )
 
@@ -200,7 +201,7 @@ excess = A + B + C - np.pi
 check(
     "triangle excess",
     excess > 0.0,
-    f"angle sum {A+B+C:.4f} = pi + {excess:.4f} (excess>0 only in positive curvature)",
+    f"angle sum {A + B + C:.4f} = pi + {excess:.4f} (excess>0 only in positive curvature)",
     required=True,
 )
 
@@ -215,8 +216,8 @@ for t in (0.5, 1.0):
     check(
         f"geodesic separation t={t}",
         abs(d_meas - delta * np.sin(t)) < 1e-4 and d_meas < delta * t,
-        f"measured {d_meas:.6f}; flat {delta*t:.6f}; S^3 {delta*np.sin(t):.6f}; "
-        f"hyp {delta*np.sinh(t):.6f}",
+        f"measured {d_meas:.6f}; flat {delta * t:.6f}; S^3 {delta * np.sin(t):.6f}; "
+        f"hyp {delta * np.sinh(t):.6f}",
         required=True,
     )
 
@@ -279,8 +280,7 @@ check(
 )
 # offset sampling so no point lands exactly on the crossing plane
 _alpha = np.linspace(np.pi / 2000, 2 * np.pi + np.pi / 2000, 2000, endpoint=False)
-core1_xy = stereo(np.c_[np.cos(_alpha), np.sin(_alpha),
-                        np.zeros(2000), np.zeros(2000)])
+core1_xy = stereo(np.c_[np.cos(_alpha), np.sin(_alpha), np.zeros(2000), np.zeros(2000)])
 lk_cores = halfplane_crossings(core1_xy)
 check("core-core linking", abs(lk_cores) == 1, f"crossings {lk_cores}")
 
@@ -305,6 +305,7 @@ print(f"      membrane (Clifford torus) at |z1| = {membrane:.4f}")
 print("=" * 72)
 print("Double helix / vesica piscis slice")
 print("=" * 72)
+
 
 # On each torus layer the (1,1) and (1,-1) families are Villarceau circles.
 # Scan depths for the layer where their stereographic images form an exact
@@ -371,6 +372,7 @@ print("=" * 72)
 pts = rand_s3(256)
 pair = dist(pts[0], pts[1])
 
+
 def phase_move(pts: np.ndarray, t1: float, t2: float) -> np.ndarray:
     out = pts.copy()
     rot1 = np.array([[np.cos(t1), -np.sin(t1)], [np.sin(t1), np.cos(t1)]])
@@ -378,6 +380,7 @@ def phase_move(pts: np.ndarray, t1: float, t2: float) -> np.ndarray:
     out[:, :2] = pts[:, :2] @ rot1.T
     out[:, 2:] = pts[:, 2:] @ rot2.T
     return out
+
 
 # frame rotation (heartbeat): equal phase on both planes = motion along fibers
 hb = phase_move(pts, 0.7, 0.7)

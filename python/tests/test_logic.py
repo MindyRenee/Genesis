@@ -398,3 +398,43 @@ def test_polysyllogism_rejects_disconnected_chain():
 def test_polysyllogism_rejects_empty_chain():
     with pytest.raises(ValueError, match="at least one step"):
         polysyllogism([])
+
+
+def test_verify_reports_models_examined():
+    """The deduction carries its own effort accounting.
+
+    ``models_examined`` is how many worlds the model checker actually
+    walked before the verdict — the cost of the answer, introspectable
+    on the result rather than lost in the enumeration.
+    """
+    premises = [P("p -> q"), P("p")]
+    deduction = verify(premises, P("q"))
+    assert deduction.valid
+    assert deduction.models_examined >= 1
+
+    invalid = verify([P("p -> q")], P("q"))
+    assert not invalid.valid
+    assert invalid.countermodel is not None
+    assert invalid.models_examined >= 1
+
+
+def test_some_not_is_a_first_class_quantifier():
+    """SOME_NOT ("some A are not B") checks its own Venn region.
+
+    The existential-negative quantifier is the fourth categorical
+    form; the region test is explicit, not a fall-through default.
+    Valid instance: some birds are penguins, no penguins are fliers
+    → some birds are not fliers (the SOME premise guarantees birds
+    exist — modern semantics, no existential import).
+    """
+    some = Cat(Quantifier.SOME, "birds", "penguins")
+    no_pf = Cat(Quantifier.NO, "penguins", "fliers")
+    some_not = Cat(Quantifier.SOME_NOT, "birds", "fliers")
+    deduction = syllogism(some, no_pf, some_not)
+    assert deduction.valid
+    assert deduction.models_examined >= 1
+    # And the empty world is not a model: without the SOME premise
+    # the conclusion does not follow (no existential import).
+    assert not syllogism(
+        Cat(Quantifier.ALL, "penguins", "birds"), no_pf, some_not
+    ).valid

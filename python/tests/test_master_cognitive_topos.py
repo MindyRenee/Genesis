@@ -13,8 +13,8 @@ from self.master_cognitive_topos import (
 
 
 def test_transport_changes_dimension_and_normalizes_nonzero_rows() -> None:
-    transport = EhresmannConnectionTransport(3, 2, np.array([[1., 0., 0.], [0., 1., 0.]]))
-    result = transport.forward([[3., 4., 0.], [0., 0., 0.]])
+    transport = EhresmannConnectionTransport(3, 2, np.array([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]))
+    result = transport.forward([[3.0, 4.0, 0.0], [0.0, 0.0, 0.0]])
     assert result.shape == (2, 2)
     assert np.allclose(np.linalg.norm(result[0]), 1.0)
     assert np.allclose(result[1], 0.0)
@@ -27,13 +27,12 @@ def test_transport_rejects_incompatible_connection() -> None:
 
 def test_free_energy_is_finite_nonnegative_and_coupled() -> None:
     objective = MasterFreeEnergyOptimizer()
-    total, penalty = objective.forward([1., 2.], [2., 2.], [1., 1.], [1., 1.])
+    total, penalty = objective.forward([1.0, 2.0], [2.0, 2.0], [1.0, 1.0], [1.0, 1.0])
     assert total > 0
     assert penalty >= 0
     assert np.isfinite(total)
     with pytest.raises(ValueError, match="non-negative"):
-        objective.forward([-1.], [1.], [1.], [1.])
-
+        objective.forward([-1.0], [1.0], [1.0], [1.0])
 
 
 def test_free_energy_alignment_penalty_does_not_cancel_across_batch() -> None:
@@ -48,6 +47,7 @@ def test_free_energy_alignment_penalty_does_not_cancel_across_batch() -> None:
     )
     assert penalty == pytest.approx(2.0)
     assert total > 0
+
 
 def test_kuramoto_uses_theta_j_minus_theta_i_sign() -> None:
     sync = KuramotoRiemannianSynchronizer(2, np.zeros(2))
@@ -85,10 +85,16 @@ def test_engine_rejects_batch_mismatch_and_bad_metric_shape() -> None:
     states = [np.zeros((2, 3)) for _ in range(4)]
     with pytest.raises(ValueError, match="batch size"):
         engine.forward(
-            states[0], states[1], states[2], states[3],
-            np.zeros((1, 3)), np.zeros((2, 3, 3)),
+            states[0],
+            states[1],
+            states[2],
+            states[3],
+            np.zeros((1, 3)),
+            np.zeros((2, 3, 3)),
         )
     with pytest.raises(ValueError, match="metric_weights"):
         engine.forward(
-            *states, np.zeros((2, 3)), np.zeros((2, 3, 2)),
+            *states,
+            np.zeros((2, 3)),
+            np.zeros((2, 3, 2)),
         )

@@ -264,8 +264,7 @@ class ArchivalMixin:
                     relation = RelationType(edge_data["relation"])
                 except ValueError:
                     logger.error(
-                        "Keeping %d archive concept rows: unknown archived edge "
-                        "relation %r",
+                        "Keeping %d archive concept rows: unknown archived edge relation %r",
                         len(dupes),
                         edge_data["relation"],
                     )
@@ -367,8 +366,7 @@ class ArchivalMixin:
                 return False
             if archived_count != len(edge_dicts):
                 logger.error(
-                    "Archived %d of %d spill edges; refusing to retract the "
-                    "canonical edge log",
+                    "Archived %d of %d spill edges; refusing to retract the canonical edge log",
                     archived_count,
                     len(edge_dicts),
                 )
@@ -564,8 +562,7 @@ class ArchivalMixin:
 
         if spilled != len(items):
             logger.error(
-                "spill archived %d of %d concepts; leaving all candidates "
-                "in working memory",
+                "spill archived %d of %d concepts; leaving all candidates in working memory",
                 spilled,
                 len(items),
             )

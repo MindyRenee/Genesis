@@ -9,6 +9,7 @@ an optimal-transport summary, not a learned semantic map or isometry.
 
 NumPy only; no LLM, Torch, pretrained weights, or network access.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -24,8 +25,14 @@ _LATENT_DIM = 32
 _ASCII_COUNT = 128
 _EPS = 1e-10
 _ROLE_CHANNELS = (
-    "AGENT", "PATIENT", "LOCATION", "SOURCE", "DESTINATION",
-    "INSTRUMENT", "TIME", "CAUSE",
+    "AGENT",
+    "PATIENT",
+    "LOCATION",
+    "SOURCE",
+    "DESTINATION",
+    "INSTRUMENT",
+    "TIME",
+    "CAUSE",
 )
 _TOKEN_RE = re.compile(r"\w+|[^\w\s]", re.UNICODE)
 
@@ -57,8 +64,9 @@ def decode_ascii(codes: tuple[int, ...], bit_length: int) -> str:
         raise TypeError("bit_length must be an integer")
     if bit_length < 0 or bit_length % 7 or bit_length != len(codes) * 7:
         raise ValueError("bit_length must equal the number of ASCII codes times 7")
-    if any(isinstance(code, bool) or not isinstance(code, int) or not 0 <= code < 128
-           for code in codes):
+    if any(
+        isinstance(code, bool) or not isinstance(code, int) or not 0 <= code < 128 for code in codes
+    ):
         raise ValueError("ASCII codes must be integers in range 0..127")
     encoded = bytes(codes).decode("ascii", errors="strict")
     decoded = []
@@ -72,7 +80,7 @@ def decode_ascii(codes: tuple[int, ...], bit_length: int) -> str:
             if end < 0:
                 raise ValueError("malformed Unicode escape in ASCII text")
             try:
-                codepoint = int(encoded[index + 3:end], 16)
+                codepoint = int(encoded[index + 3 : end], 16)
                 if not 0 <= codepoint <= 0x10FFFF or 0xD800 <= codepoint <= 0xDFFF:
                     raise ValueError
                 decoded.append(chr(codepoint))
@@ -194,10 +202,7 @@ class LanguageLatentSpace:
         target_ids = np.arange(_ASCII_COUNT)
         costs = np.empty((source_ids.size, _ASCII_COUNT), dtype=np.float64)
         for row, cell_value in enumerate(source_ids):
-            costs[row] = [
-                int(cell_value ^ int(proto)).bit_count() / 7.0
-                for proto in target_ids
-            ]
+            costs[row] = [int(cell_value ^ int(proto)).bit_count() / 7.0 for proto in target_ids]
         plan, transport_cost = _sinkhorn(source_mass, target, costs)
         row_marginal_error = float(np.max(np.abs(plan.sum(axis=1) - source_mass)))
         column_marginal_error = float(np.max(np.abs(plan.sum(axis=0) - target)))
@@ -220,9 +225,7 @@ class LanguageLatentSpace:
             centered = features - self._mean
             self._m2 += np.outer(delta, centered)
             transition = (
-                float(np.linalg.norm(features - previous))
-                if self._observations > 1
-                else 0.0
+                float(np.linalg.norm(features - previous)) if self._observations > 1 else 0.0
             )
             covariance = (
                 self._m2 / (self._observations - 1)
@@ -306,8 +309,8 @@ class LanguageLatentSpace:
                 term = str(getattr(proposition, slot, "") or "").casefold().strip()
                 if term:
                     token_digest = hashlib.blake2b(
-                    term.encode("ascii", errors="backslashreplace"), digest_size=8
-                ).digest()
+                        term.encode("ascii", errors="backslashreplace"), digest_size=8
+                    ).digest()
                     vector[16 + token_digest[0] % 16] += -1.0 if token_digest[1] & 1 else 1.0
         grounded = getattr(result, "grounded", ()) or ()
         for proposition in grounded:
@@ -324,9 +327,7 @@ class LanguageLatentSpace:
                     ("concept:" + concept_id).encode("ascii", errors="backslashreplace"),
                     digest_size=8,
                 ).digest()
-                vector[16 + concept_digest[0] % 16] += (
-                    -1.0 if concept_digest[1] & 1 else 1.0
-                )
+                vector[16 + concept_digest[0] % 16] += -1.0 if concept_digest[1] & 1 else 1.0
         for token in tokens:
             token_digest = hashlib.blake2b(
                 token.encode("ascii", errors="backslashreplace"), digest_size=8

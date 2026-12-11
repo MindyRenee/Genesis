@@ -161,11 +161,13 @@ class ConversationThread:
 
     def describe(self) -> str:
         """Describe this thread."""
+        age_s = max(0.0, (time.time() * 1000 - self.started_at) / 1000.0)
+        age = f"{age_s:.0f}s old" if age_s < 120 else f"{age_s / 60:.0f}m old"
         if self.turn_count == 0:
-            return f"Thread about {self.topic} (just started)"
+            return f"Thread about {self.topic} (just started, {age})"
         return (
             f"Thread about {self.topic} "
-            f"({self.turn_count} turns, concepts: "
+            f"({self.turn_count} turns, {age}, concepts: "
             f"{', '.join(sorted(self.key_concepts)[:5])})"
         )
 
@@ -1171,9 +1173,18 @@ class WorkingMemory:
         """Describe the current working memory state."""
         top = self.get_top_attention(3)
         thread_desc = self.get_thread_summary()
+        # The articulatory count on the strongest slot — how many times
+        # she has rehearsed what she is holding most tightly.
+        top_slot = max(self._slots, key=lambda s: s.activation, default=None)
+        rehearsal_note = (
+            f" Top item rehearsed {top_slot.rehearsals}×."
+            if top_slot is not None and top_slot.rehearsals > 1
+            else ""
+        )
         return (
             f"Working memory: {len(self._recent_turns)} recent turns, "
             f"{self.thread_count} threads. "
-            f"Attending to: {', '.join(top) if top else 'nothing'}. "
+            f"Attending to: {', '.join(top) if top else 'nothing'}."
+            f"{rehearsal_note} "
             f"{thread_desc}"
         )

@@ -5,6 +5,7 @@ ARC-AGI-1 examples and the official ARC-AGI-3 environment API to Genesis'
 own reasoning/action-selection systems. The optional arc extra provides
 the ARC-AGI-3 toolkit.
 """
+
 from __future__ import annotations
 
 import json
@@ -27,9 +28,7 @@ def arc1_root(root: str | Path | None = None) -> Path:
     return Path(configured).expanduser() if configured else DEFAULT_ARC1_ROOT
 
 
-def list_arc1_tasks(
-    split: str = "training", root: str | Path | None = None
-) -> list[Path]:
+def list_arc1_tasks(split: str = "training", root: str | Path | None = None) -> list[Path]:
     """List task JSON files from the official ARC-AGI-1 data split."""
     if split not in {"training", "evaluation"}:
         raise ValueError("split must be 'training' or 'evaluation'")
@@ -122,8 +121,7 @@ def _arc3_toolkit() -> tuple[Any, Any]:
         from arc_agi import Arcade, OperationMode
     except ImportError as exc:
         raise ARCSourceError(
-            "ARC-AGI-3 toolkit is not installed. Install with "
-            "python -m pip install -e '.[arc]'."
+            "ARC-AGI-3 toolkit is not installed. Install with python -m pip install -e '.[arc]'."
         ) from exc
     return Arcade, OperationMode
 
@@ -205,9 +203,7 @@ def observation_grid(observation: Any) -> list[list[int]] | None:
 def _int_field(observation: Any, key: str) -> int | None:
     """Read a non-boolean integer field from a mapping or object, else None."""
     value = (
-        observation.get(key)
-        if isinstance(observation, dict)
-        else getattr(observation, key, None)
+        observation.get(key) if isinstance(observation, dict) else getattr(observation, key, None)
     )
     if isinstance(value, bool) or not isinstance(value, int):
         return None
@@ -273,9 +269,7 @@ def close_arc3_scorecard(arcade: Any) -> Any:
     return arcade.close_scorecard()
 
 
-def list_arc3_games(
-    *, offline: bool = False, arcade: Any | None = None
-) -> list[dict[str, Any]]:
+def list_arc3_games(*, offline: bool = False, arcade: Any | None = None) -> list[dict[str, Any]]:
     """List game IDs and titles from the official ARC-AGI-3 toolkit."""
     active = arcade if arcade is not None else arc3_arcade(offline=offline)
     games = active.get_environments()

@@ -1,4 +1,5 @@
 """Tests for lossless six-dot-cell ARC game encoding."""
+
 import pytest
 from parietal_lobe.arc_braille import (
     decode_game_record,
@@ -22,7 +23,8 @@ def test_full_observation_round_trips_without_losing_fields() -> None:
 
 def test_full_transition_preserves_action_and_terminal_outcome() -> None:
     record = transition_record(
-        "game-17", 4,
+        "game-17",
+        4,
         {"grid": [[0]], "state": "PLAYING"},
         ["ACTION1"],
         {"name": "ACTION1", "data": {"x": 1}},

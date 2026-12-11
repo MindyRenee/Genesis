@@ -4,6 +4,7 @@ Enable with GENESIS_ANDROID_SENSORS=1. Requires the Termux:API companion app
 and package. Missing sensors, permissions, or API failures are reported as
 absence; this module never substitutes invented zero readings.
 """
+
 from __future__ import annotations
 
 import json

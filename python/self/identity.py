@@ -306,16 +306,18 @@ class DevelopmentalTracker:
             stages, and advancement history.
         """
         return {
-            "current_stage": self._current_stage.name,
-            "current_crisis": self._current_stage.crisis,
+            "current_stage": self.current_stage.name,
+            "current_crisis": self.current_stage.crisis,
             "stages": {
                 stage.name: {
-                    "resolution": self._resolutions[stage].resolution,
-                    "resolved": self._resolutions[stage].resolved,
-                    "positive": self._resolutions[stage].positive,
-                    "evidence_count": len(self._resolutions[stage].evidence),
+                    "resolution": self.stage_resolution(stage).resolution,
+                    "resolved": self.stage_resolution(stage).resolved,
+                    "positive": self.stage_resolution(stage).positive,
+                    "virtue": stage.virtue,
+                    "genesis_mapping": stage.genesis_mapping,
+                    "evidence_count": len(self.stage_resolution(stage).evidence),
                 }
-                for stage in IdentityStage
+                for stage in self.all_stages
             },
             "advancement_history": list(self._stage_history),
         }
@@ -331,10 +333,10 @@ class DevelopmentalTracker:
             "current_stage": self._current_stage.name,
             "resolutions": {
                 stage.name: {
-                    "resolution": self._resolutions[stage].resolution,
-                    "evidence": list(self._resolutions[stage].evidence),
+                    "resolution": self.stage_resolution(stage).resolution,
+                    "evidence": list(self.stage_resolution(stage).evidence),
                 }
-                for stage in IdentityStage
+                for stage in self.all_stages
             },
             "stage_history": list(self._stage_history),
         }

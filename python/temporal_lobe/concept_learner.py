@@ -274,12 +274,16 @@ class ConceptLearner:
         conditioning while novel words respond quickly to a few
         pairings. Returns the new score.
         """
-        from limbic_system.sentiment import lookup_sentiment
+        from limbic_system.sentiment import has_learned_sentiment, lookup_sentiment
 
         w = word.lower().strip()
         if not w:
             return 0.0
-        current = lookup_sentiment(w) or 0.0
+        # Conditioning reads only the learned score — a seed-lexicon
+        # fallback is a prior, not something felt valence should
+        # drift away from zero.
+        current = lookup_sentiment(w) if has_learned_sentiment(w) else 0.0
+        current = current or 0.0
         new = current + felt_valence * _EC_GAIN * (1.0 - abs(current) / 4.0)
         polarity = "positive" if new >= 0 else "negative"
         self.connect_word_to_valence(w, polarity, new)

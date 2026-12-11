@@ -1,4 +1,5 @@
 """Tests for the binary mathematical language substrate."""
+
 import pytest
 from parietal_lobe.binary_language import (
     BitCell,

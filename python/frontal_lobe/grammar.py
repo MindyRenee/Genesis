@@ -195,6 +195,20 @@ _INFORM_STRUCTURES = [
         S("{content} {causal_connector} {reason_clause}."),
         weight=0.3,
     ),
+    # Conditional form — "if X, then Y" reasoning over what it knows.
+    # The condition rides the content slot; the consequence is what it
+    # already connects to it.
+    SentenceStructure(
+        SentenceType.CONDITIONAL,
+        S("If {content}, {reason_clause}."),
+        weight=0.2,
+    ),
+    # Imperative form — a suggestion, not a command to the user.
+    SentenceStructure(
+        SentenceType.IMPERATIVE,
+        S("Consider {content}."),
+        weight=0.15,
+    ),
 ]
 
 _ASK_STRUCTURES = [
@@ -268,6 +282,13 @@ _EMOTION_STRUCTURES = [
         SentenceType.REFLECTIVE,
         S("{emotion_clause}. {content}. {self_reflection_clause}"),
         weight=0.3,
+    ),
+    # Exclamatory form — a strong feeling breaks the declarative frame.
+    # The generator closes exclamatory structures with "!" itself.
+    SentenceStructure(
+        SentenceType.EXCLAMATORY,
+        S("{emotion_clause} — {content}"),
+        weight=0.2,
     ),
 ]
 

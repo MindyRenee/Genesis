@@ -194,6 +194,7 @@ __all__ = [
     "reset_wave_phase",
     "resolve_waking_drowsy",
     "wave_phase_of",
+    "wave_signal_of",
 ]
 
 
@@ -349,6 +350,11 @@ class BrainWaveState:
     # phase-aware cross-frequency computation.
     phases: dict[BrainWave, float] = field(default_factory=dict)
 
+    # Assessments the oscillator has run since its last reset — the
+    # wave clock's own uptime, so a reader can tell a warmed-up
+    # meter from a cold one.
+    oscillator_ticks: int = 0
+
     # Per-region power distribution — each region's normalised
     # band-power vector, derived from the global powers weighted by
     # band→region affinities (phase-aware). This is what makes the
@@ -414,6 +420,31 @@ class BrainWaveState:
 
         if self.consolidation > 0.6:
             parts.append("consolidating memories")
+
+        # Cross-frequency coupling — the strongest slow→fast gate the
+        # oscillator measured this assessment, when one cleared the
+        # noise floor.
+        if self.cross_frequency:
+            strongest = max(
+                self.cross_frequency.values(), key=lambda c: c.coupling_strength
+            )
+            if strongest.coupling_strength > 0.3:
+                parts.append(
+                    f"{strongest.slow_band}→{strongest.fast_band} "
+                    f"coupling ({strongest.mode})"
+                )
+
+        # Kramers flicker — the wave texture is being pulled toward
+        # the other attractor's regime: sleepward while the wake
+        # branch dominates, wakeward (micro-arousal texture) while
+        # the sleep bands dominate.
+        if self.flicker > 0.2:
+            sleep_dominant = self.dominant in (
+                BrainWave.INFRASLOW,
+                BrainWave.DELTA,
+                BrainWave.THETA,
+            )
+            parts.append(f"flickering toward {'wake' if sleep_dominant else 'sleep'}")
 
         return ", ".join(parts)
 
@@ -620,7 +651,8 @@ class ThetaGammaCoupling:
         """Human-readable description of the coupling."""
         return (
             f"[theta-gamma CFC] strength {self.coupling_strength:.2f}, "
-            f"preferred phase {self.preferred_phase:.2f} rad ({self.mode})"
+            f"preferred phase {self.preferred_phase:.2f} rad ({self.mode}), "
+            f"θ={self.theta_power:.2f} γ={self.gamma_power:.2f}"
         )
 
 
@@ -2367,6 +2399,10 @@ class BrainWaveOscillator:
         # is MI = -log(1 - m^2/2) ≈ m^2/2 for small m
         # where m is the modulation depth.
 
+        if fast_amplitude <= 0.0:
+            # No fast-band signal to modulate — PAC needs both a
+            # carrier and a signal.
+            return 0.0
         # Here we use the instantaneous phase to compute the expected
         # modulation. The modulation strength is the PAC depth times
         # the geometric mean of amplitudes (as computed in _step).
@@ -2446,6 +2482,7 @@ class BrainWaveOscillator:
             label=label,
             description=description,
             phases=dict(self._phase),
+            oscillator_ticks=self._tick_count,
             regional_powers=_regional_powers(powers, summary.phase_name),
             regional_gamma_phases=dict(self._regional_gamma_phase),
             gamma_plv=gamma_plv,
@@ -2506,7 +2543,19 @@ class BrainWaveOscillator:
                 phase_mod = 0.5 + 0.5 * _wave_phase_value(
                     slow, self._phase[slow], self._last_phase_name or ""
                 )
-                strength = max(0.0, min(1.0, mi * (0.7 + 0.3 * phase_mod)))
+                # Instantaneous phase-lock depth from the measured
+                # phasors — the Tort-style estimate gated by the fast
+                # band's live amplitude. Normalized to [0,1] it damps
+                # the coupling claim when the slow phase sits at the
+                # carrier's node.
+                lock = self._modulation_index(
+                    self._phase[slow], self._amplitude[fast], slow
+                )
+                lock_norm = lock / self._PAC_DEPTH if self._PAC_DEPTH > 0.0 else 0.0
+                strength = max(
+                    0.0,
+                    min(1.0, mi * (0.7 + 0.3 * phase_mod) * (0.5 + 0.5 * lock_norm)),
+                )
                 mode = _cognitive_mode_for_coupling(slow.value, fast.value)
                 key = f"{slow.value}->{fast.value}"
                 result[key] = CrossFrequencyCoupling(
@@ -2604,6 +2653,16 @@ def reset_wave_phase(band: BrainWave, phase: float = 0.0) -> None:
 def wave_phase_of(band: BrainWave) -> float:
     """Current instantaneous phase of ``band`` (radians)."""
     return _get_oscillator().phase_of(band)
+
+
+def wave_signal_of(band: BrainWave) -> float:
+    """Current instantaneous waveform value of ``band`` — Re(z).
+
+    The signal counterpart of :func:`wave_phase_of`: phase says where
+    in the cycle the band sits, signal says what the cycle's real
+    axis reads right now.
+    """
+    return _get_oscillator().signal_of(band)
 
 
 def reset_oscillator(texture: float = 0.0) -> None:

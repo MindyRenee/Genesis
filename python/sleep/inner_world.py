@@ -6,6 +6,7 @@ a norm-preserving Hamiltonian update. This is a numerical cognitive state
 model, not evidence of subjective experience. No neural-network dependency or
 randomly initialized encoder is introduced.
 """
+
 from __future__ import annotations
 
 import math
@@ -91,8 +92,11 @@ class AffectiveFiberQualiaSpace:
         axes = np.array([x[0], x[1], x[2], x[3]], dtype=np.float64)
         angles = np.pi * np.tanh(axes)
         torus = np.array(
-            [component for angle in angles
-             for component in (math.sin(float(angle)), math.cos(float(angle)))],
+            [
+                component
+                for angle in angles
+                for component in (math.sin(float(angle)), math.cos(float(angle)))
+            ],
             dtype=np.float64,
         )
         return np.concatenate((base, torus))
@@ -159,7 +163,7 @@ class UltrametricEpisodicMemorySpace:
         for record in self._records:
             distance = self._distance_codes(query, tuple(record["code"]))
             ranked.append({"id": record["id"], "label": record["label"], "distance": distance})
-        return sorted(ranked, key=lambda item: (item["distance"], item["id"]))[:max(0, limit)]
+        return sorted(ranked, key=lambda item: (item["distance"], item["id"]))[: max(0, limit)]
 
     def to_dict(self) -> dict[str, Any]:
         return {

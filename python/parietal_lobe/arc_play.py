@@ -6,6 +6,7 @@ each observation and available action set to that policy, recovers from
 ``GAME_OVER`` with ``RESET`` (as the official toolkit documents), tracks
 level progress, and returns a replayable in-memory episode record.
 """
+
 from __future__ import annotations
 
 from collections.abc import Callable
@@ -68,9 +69,7 @@ def _levels(observation: Any) -> tuple[int, int | None]:
     return view["levels_completed"] or 0, view["win_levels"]
 
 
-def transition_reward(
-    levels_before: int, levels_after: int, state_after: str | None
-) -> float:
+def transition_reward(levels_before: int, levels_after: int, state_after: str | None) -> float:
     """Explicit environment feedback for one transition.
 
     +1 per level completed, +1 for winning the game, -1 for causing a game

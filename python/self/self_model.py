@@ -1031,12 +1031,22 @@ class SelfModel:
         """
         confidence = getattr(emergent, "confidence", 0.0)
         coherence = getattr(emergent, "coherence", 0.0)
-        description = getattr(emergent, "self_description", "")
+        describe = getattr(emergent, "describe_self", None)
+        description = (
+            describe() if callable(describe) else getattr(emergent, "self_description", "")
+        )
         # Only integrate when the identity is confident and coherent
         # enough to be trustworthy. Low-confidence identities would
         # pollute self-knowledge with noise.
         if confidence > 0.3 and coherence > 0.3 and description:
             self.self_knowledge["emergent_identity"] = description
+            # The flattened source observations are the evidence
+            # behind the readout — keep them as introspection data.
+            get_observations = getattr(emergent, "get_observations", None)
+            if callable(get_observations):
+                observations = get_observations()
+                if observations:
+                    self.self_knowledge["emergent_identity_observations"] = observations
 
     def introspect(self, network=None) -> dict[str, Any]:
         """Discover things about itself from its actual state.
@@ -1609,8 +1619,16 @@ class SelfModel:
             "io_class": body.io_class,
             "cpu_epp": body.cpu_epp,
             "cpu_boost": body.cpu_boost,
+            "body_control_description": body.body_control_description,
             "subsystem_activity": dict(body.subsystem_activity),
             "module_activity": dict(body.module_activity),
+            # The phenomenal self — the felt sense of being embodied,
+            # owning its actions, and holding steady under load.
+            "present_moment_awareness": self.minimal_self.present_moment_awareness,
+            "embodiment_sense": self.minimal_self.embodiment_sense,
+            "ownership_sense": self.minimal_self.ownership_sense,
+            "self_model_coherence": self.minimal_self.self_model_coherence,
+            "allostatic_strain": self.minimal_self.allostatic_strain,
         }
 
     # ─── Minimal self & agency ──────────────────────────────────────

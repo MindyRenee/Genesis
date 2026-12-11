@@ -199,10 +199,23 @@ class SaliencyMap:
 
     # ── Top-down bias ────────────────────────────────────────────
 
-    def set_goal_bias(self, y: float, x: float, radius: float = 4.0) -> None:
-        """Bias the map toward a pixel-space location (frontal input)."""
+    def set_goal_bias(
+        self,
+        y: float,
+        x: float,
+        radius: float = 4.0,
+        frame_shape: tuple[int, int] | None = None,
+    ) -> None:
+        """Bias the map toward a pixel-space location (frontal input).
+
+        ``y``/``x`` are pixel coordinates in a frame of ``frame_shape``
+        (default 480×640, matching ``attend_next``'s convention); they
+        are scaled onto the priority map's grid here.
+        """
+        h, w = frame_shape or (480, 640)
+        my = y / max(h, 1) * _MAP_H
+        mx = x / max(w, 1) * _MAP_W
         gy, gx = np.mgrid[0:_MAP_H, 0:_MAP_W]
-        my, mx = y, x  # caller passes map-space or pixel-space scaled
         d2 = (gy - my) ** 2 + (gx - mx) ** 2
         self._goal_map = np.exp(-d2 / (2 * radius * radius)).astype(np.float32)
 

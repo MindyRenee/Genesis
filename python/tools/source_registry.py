@@ -1746,9 +1746,7 @@ class SourceRegistry:
         # never heal.
         if remote_attempted:
             outcome = 0.0 if online_got_content else 1.0
-            self._offline_estimate += _OFFLINE_EST_ALPHA * (
-                outcome - self._offline_estimate
-            )
+            self._offline_estimate += _OFFLINE_EST_ALPHA * (outcome - self._offline_estimate)
             self._offline_estimate_at = time.time()
             self._last_query_offline = outcome > 0.5
             self._last_query_offline_at = time.time()
@@ -1880,10 +1878,7 @@ class SourceRegistry:
         if self._offline_estimate_at:
             dt = now - self._offline_estimate_at
             self._offline_estimate *= 0.5 ** (dt / OFFLINE_COOLDOWN)
-        observed = (
-            self._last_query_offline
-            and now - self._last_query_offline_at < OFFLINE_COOLDOWN
-        )
+        observed = self._last_query_offline and now - self._last_query_offline_at < OFFLINE_COOLDOWN
         if observed:
             return True
         return self._connectivity_probe and self._offline_estimate >= _OFFLINE_PREDICT

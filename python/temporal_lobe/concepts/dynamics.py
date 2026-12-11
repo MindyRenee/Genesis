@@ -167,6 +167,7 @@ class DynamicsMixin:
         amount: float = 0.2,
         depth: int = 2,
         column_context: set[str] | None = None,
+        decay: float = 0.5,
     ) -> dict[str, float]:
         """Spread activation from given concepts through the network.
 
@@ -208,7 +209,8 @@ class DynamicsMixin:
         # activation than one with few neighbors — each neighbor gets a
         # share proportional to the edge weight. This is the standard
         # spreading activation model (Anderson & Pirolli, 1984).
-        decay = 0.5  # per-depth attenuation
+        # Per-depth attenuation — callers (semantic priming, spreading
+        # activation) tune this to their own spread profile.
         # Hasselmo ACh gate: the recurrent cascade is suppressed while
         # the body is in encode mode and released in retrieve mode —
         # retrieval_gain carries the body's ACh-derived weight.

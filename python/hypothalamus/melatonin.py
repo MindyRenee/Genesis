@@ -255,5 +255,11 @@ class Melatonin:
     wave_sign: float = 1.0
     circadian_modifier: str = "1.0 (driven by oscillator, not baseline modulation)"
     role: str = "circadian sleep hormone, MT1/MT2 activation, sleep onset"
+    # The nocturnal steady state the secretion rate is calibrated to
+    # reach (MELATONIN_SECRETION_RATE = 0.80 · k_clear).
     peak_level: float = 0.80
-    approach_rate: float = 0.05
+    # MELATONIN_METABOLIC_RATE — plasma clearance (t½ ≈ 30 min). The
+    # DLMO-to-peak rise and morning washout run through this rate; the
+    # old standalone approach rate chased the envelope in ~2 s and was
+    # superseded (neurochemical.rs records why).
+    metabolic_rate: float = 3.9e-4

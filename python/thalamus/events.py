@@ -10,6 +10,7 @@ InnerLife for introspection and persistence.
 
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass, field
 
 __all__ = [
@@ -84,7 +85,13 @@ class HypnagogicState:
     def describe(self) -> str:
         """Human-readable description of the hypnagogic state."""
         pct = self.progress * 100
-        return f"[hypnagogic] {pct:.0f}% toward sleep, {self.hallucination_count} hallucination(s)"
+        elapsed = ""
+        if self.started_at > 0.0:
+            elapsed = f", {time.time() - self.started_at:.0f}s in"
+        return (
+            f"[hypnagogic] {pct:.0f}% toward sleep, "
+            f"{self.hallucination_count} hallucination(s){elapsed}"
+        )
 
 
 @dataclass(slots=True)
@@ -127,7 +134,13 @@ class SleepInertia:
         """Human-readable description of the sleep inertia state."""
         if not self.is_active:
             return "[inertia] clear"
-        return f"[inertia] {self.severity:.0%} severity, {self.remaining_seconds:.0f}s remaining"
+        woke = ""
+        if self.woke_at > 0.0:
+            woke = f", woke {time.time() - self.woke_at:.0f}s ago"
+        return (
+            f"[inertia] {self.severity:.0%} severity, "
+            f"{self.remaining_seconds:.0f}s remaining{woke}"
+        )
 
 
 @dataclass(slots=True)

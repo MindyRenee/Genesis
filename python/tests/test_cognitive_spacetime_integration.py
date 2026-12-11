@@ -11,9 +11,7 @@ from temporal_lobe.spacetime_workspace import SpacetimeWorkspace
 
 def test_cognitive_map_publishes_self_and_outer_events():
     cognitive_map = CognitiveMap()
-    cognitive_map.observe(
-        position=(2.0, 3.0), entities=[], bounds=(10, 10)
-    )
+    cognitive_map.observe(position=(2.0, 3.0), entities=[], bounds=(10, 10))
     snapshot = cognitive_map.spacetime.snapshot()
     assert snapshot.apex.domain is WorldDomain.SELF
     assert snapshot.apex.position == (2.0, 3.0, 0.0)
@@ -46,10 +44,5 @@ def test_visual_and_map_events_share_one_workspace():
     assert result.accepted
     snapshot = workspace.snapshot()
     assert snapshot.apex.domain is WorldDomain.SELF
-    assert any(
-        item.event_id == "camera:integration" for item in snapshot.outer_view
-    )
-    assert any(
-        item.event_id.startswith("map-observation:")
-        for item in snapshot.outer_view
-    )
+    assert any(item.event_id == "camera:integration" for item in snapshot.outer_view)
+    assert any(item.event_id.startswith("map-observation:") for item in snapshot.outer_view)

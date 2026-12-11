@@ -2387,8 +2387,8 @@ class TemporalReasoning:
         Returns:
             The TemporalRelation between event_a and event_b.
         """
-        interval_a = self._intervals.get(event_a)
-        interval_b = self._intervals.get(event_b)
+        interval_a = self.get_interval(event_a)
+        interval_b = self.get_interval(event_b)
 
         if interval_a is None or interval_b is None:
             # If we have a concept network, try to use TEMPORAL_ORDER edges

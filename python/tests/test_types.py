@@ -1036,16 +1036,6 @@ def test_core_state_reads_the_network_sleep_pressure() -> None:
     assert approx_equal(state.sleep_pressure, 0.5)
 
 
-
-
-
-
-
-
-
-
-
-
 def test_core_state_rejects_truncated_body() -> None:
     """A short body is a refusal, not a misread."""
     data = bytearray(3400)
@@ -1104,15 +1094,15 @@ def test_field_signature_unpack() -> None:
     from genesis_client.types import FieldSignature
 
     vals = (
-        62.8318530718,   # omega_rad_s — 10 Hz carrier
-        0.03,            # coherent_current_a
-        0.3,             # consensus_speed
-        1.0e-9,          # dipole_moment_am2
-        1.5e-9,          # b_axial_t
-        2.0e-8,          # e_induction_vm
-        1.0e-40,         # radiated_power_w
-        0.02,            # disagreement
-        0.05,            # temperature
+        62.8318530718,  # omega_rad_s — 10 Hz carrier
+        0.03,  # coherent_current_a
+        0.3,  # consensus_speed
+        1.0e-9,  # dipole_moment_am2
+        1.5e-9,  # b_axial_t
+        2.0e-8,  # e_induction_vm
+        1.0e-40,  # radiated_power_w
+        0.02,  # disagreement
+        0.05,  # temperature
     )
     flags = 0b111  # signature + integration + quasi-static
     data = struct.pack("<BB3x9d", 1, flags, *vals)

@@ -1918,13 +1918,13 @@ class SelfDirectedLearner:
         # Add semantic relations to the concept network
         relations_added = 0
         relation_map = {
-            "hypernyms": RelationType.IS_A,
-            "meronyms": RelationType.PART_OF,
-            "similar_to": RelationType.SIMILAR_TO,
-            "antonyms": RelationType.OPPOSITE_OF,
+            RelationType.IS_A: entry.hypernyms,
+            RelationType.PART_OF: entry.meronyms,
+            RelationType.SIMILAR_TO: entry.similar_to,
+            RelationType.OPPOSITE_OF: entry.antonyms,
         }
-        for rel_key, rel_type in relation_map.items():
-            for related in getattr(entry, rel_key, []):
+        for rel_type, terms in relation_map.items():
+            for related in terms:
                 related_clean = related.replace("_", " ")
                 if related_clean == concept_id:
                     continue

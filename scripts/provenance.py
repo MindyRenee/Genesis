@@ -125,13 +125,15 @@ def main() -> int:
     args = ap.parse_args()
 
     message, problems = verify(args.root)
+    assembled_sha = hashlib.sha256(message.encode()).hexdigest()
     print(f"message: {message!r}")
-    print(f"sha256 : {hashlib.sha256(message.encode()).hexdigest()}")
+    print(f"sha256 : {assembled_sha}")
+    print(f"expect : {MESSAGE_SHA256}")
     print("sites  :")
     for idx, (_, _, _, site) in sorted(scan(args.root).items()):
         print(f"  G{idx:02d}  {site}")
 
-    ok = not problems and message == EXPECTED_MESSAGE
+    ok = not problems and assembled_sha == MESSAGE_SHA256
     if message != EXPECTED_MESSAGE:
         problems.append(f"assembled message {message!r} != expected {EXPECTED_MESSAGE!r}")
 

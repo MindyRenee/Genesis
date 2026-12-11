@@ -163,7 +163,16 @@ class ChannelBoard:
         self._cell_line(lines)
 
     _FIELD_BAND_NAMES = (
-        "infr", "del", "the", "alp", "sig", "b1", "b2", "b3", "gam", "eps",
+        "infr",
+        "del",
+        "the",
+        "alp",
+        "sig",
+        "b1",
+        "b2",
+        "b3",
+        "gam",
+        "eps",
     )
 
     def _field_lines(self, lines: list[str]) -> None:
@@ -210,9 +219,7 @@ class ChannelBoard:
             return
         # The substrate's own spectrum — top flux bands by energy,
         # the tension channel's turbulence, the carrier's phase.
-        top = sorted(
-            range(10), key=lambda i: spec.flux.energies[i], reverse=True
-        )[:3]
+        top = sorted(range(10), key=lambda i: spec.flux.energies[i], reverse=True)[:3]
         bits = [
             f"{self._FIELD_BAND_NAMES[i]} {spec.flux.energies[i]:.2f}"
             for i in top
@@ -283,8 +290,6 @@ class ChannelBoard:
         except Exception:  # noqa: BLE001
             stm_live = core.stm_count
         lines.extend(_board_pack("mem", [f"stm {stm_live}", f"ltm {core.ltm_episode_count:,}"]))
-
-
 
     def _cell_line(self, lines: list[str]) -> None:
         """The cell's modeled electrochemical state — the ion model's

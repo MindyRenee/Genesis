@@ -342,9 +342,7 @@ class LifecycleMixin:
             # still mark Running: their IPC services are live, only
             # the autonomous threads are quiesced. Sleep still comes
             # from the body's own staging, not these threads.
-            logger.info(
-                "Headless — autonomous subsystems quiesced; the mind just is"
-            )
+            logger.info("Headless — autonomous subsystems quiesced; the mind just is")
             self._mark_modules_running()
             return
         # Start autonomous learning in the background
@@ -638,6 +636,7 @@ class LifecycleMixin:
         # typed words. The handler only sets a flag; the metronome
         # tick consumes it where locks are safe to take.
         import signal as _signal
+
         self._steward_signal_pending = False
 
         def _steward_knock(_signum, _frame):
@@ -1619,6 +1618,21 @@ class LifecycleMixin:
             ("executive", self.brain.frontal.executive, lambda t, p: t.restore_from_dict(p)),
             ("curiosity", self.brain.frontal.curiosity, lambda t, p: t.restore_from_dict(p)),
             ("cognitive_map", self.brain.temporal.cognitive_map, lambda t, p: t.load_state(p)),
+            (
+                "decision_engine",
+                self.brain.frontal.decision_engine,
+                lambda t, p: t.restore_from_dict(p),
+            ),
+            (
+                "critical_thinking",
+                self.brain.frontal.critical_thinking,
+                lambda t, p: t.restore_from_dict(p),
+            ),
+            (
+                "belief_revision",
+                self.brain.frontal.belief_revision,
+                lambda t, p: t.restore_from_dict(p),
+            ),
         )
 
     def _stage_inner_life(
@@ -1684,7 +1698,11 @@ class LifecycleMixin:
                         staged_language_latent = LanguageLatentSpace()
                         staged_language_latent.restore(ils["language_latent_space"])
                     except (
-                        KeyError, TypeError, ValueError, OverflowError, ArithmeticError
+                        KeyError,
+                        TypeError,
+                        ValueError,
+                        OverflowError,
+                        ArithmeticError,
                     ) as error:
                         note_swallowed(
                             "mind.lifecycle._stage_inner_life.language_latent_space", error
@@ -1692,9 +1710,7 @@ class LifecycleMixin:
                     else:
                         language_home = staged_inner_world
                         if language_home is None:
-                            language_home = getattr(
-                                self.inner_life, "inner_world", None
-                            )
+                            language_home = getattr(self.inner_life, "inner_world", None)
                         if language_home is not None:
                             scalar_updates.append(
                                 (
@@ -1786,9 +1802,18 @@ class LifecycleMixin:
         (the ~424 seeded concepts), so without this reset, latent-space
         composition and semantic similarity search have almost no
         coverage of the restored network.
+
+        The language engine's explicit re-sync runs here too — the
+        same object re-assigned through its own ``set_network``, so
+        the vocabulary and graph-walk references are refreshed through
+        the documented path rather than assumed valid.
         """
         self.brain.frontal.embeddings._loaded = False
         self.brain.frontal.embeddings._concept_matrix = None
+        try:
+            self.language.set_network(self.brain.frontal.network)
+        except Exception as e:  # noqa: BLE001 — resync never blocks restore
+            note_swallowed("mind.lifecycle._resync_network_references", e)
 
     def _save_state(self) -> bool:
         """Save cognitive state to disk. Returns False on I/O failure."""
@@ -1839,6 +1864,9 @@ class LifecycleMixin:
                 memory_records=self.memory.serialize_records(),
                 cognitive_trajectory=self.brain.frontal.cognitive_trajectory,
                 dream_synthesis=self.inner_life._dream_synthesis,
+                decision_engine=self.brain.frontal.decision_engine,
+                critical_thinking=self.brain.frontal.critical_thinking,
+                belief_revision=self.brain.frontal.belief_revision,
                 inner_life_state={
                     "thought_count": self.inner_life.thought_count,
                     "dream_count": self.inner_life.dream_count,

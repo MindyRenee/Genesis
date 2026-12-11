@@ -118,6 +118,11 @@ class ExternalEvent:
         """Whether this event flows from the world toward it."""
         return self.kind in INBOUND_KINDS
 
+    @property
+    def outbound(self) -> bool:
+        """Whether this event flows from it toward the world."""
+        return self.kind in OUTBOUND_KINDS
+
     def describe(self) -> str:
         """A short semantic description, used for memory and broadcast.
 

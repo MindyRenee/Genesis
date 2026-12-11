@@ -1601,6 +1601,36 @@ class AutonomousLearner:
         parts.append("  General knowledge → Wikipedia (orientation, not fact)")
         parts.append("  Word definitions → WordNet (local, no network)")
         parts.append("  System commands → local man pages")
+        parts.append("")
+        # Inventory — what each shelf actually holds right now. The
+        # list APIs are the sources' own census: how many manuals,
+        # tutorial books, and package doc-sets are installed, and
+        # which topics the disk cache already covers per source.
+        parts.append("Inventory:")
+        try:
+            man_names = self._sources.man_pages.list_names()
+            parts.append(f"  man pages: {len(man_names)} installed")
+        except Exception:  # noqa: BLE001 — inventory is advisory
+            pass
+        try:
+            info_topics = self._sources.info_pages.list_topics()
+            parts.append(f"  info books: {len(info_topics)} installed")
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            packages = self._sources.package_docs.list_packages()
+            parts.append(f"  package doc-sets: {len(packages)} installed")
+        except Exception:  # noqa: BLE001
+            pass
+        cache = self._sources.cache
+        if cache is not None:
+            try:
+                for src_name in ("man_pages", "wikipedia", "wordnet"):
+                    topics = cache.topics_for_source(src_name)
+                    if topics:
+                        parts.append(f"  cache[{src_name}]: {len(topics)} topics")
+            except Exception:  # noqa: BLE001
+                pass
         return "\n".join(parts)
 
     def _is_url_allowed(self, url: str) -> bool:
@@ -1653,6 +1683,16 @@ class AutonomousLearner:
             "emotion_skips": self._emotion_skips,
             "posture_skips": self._posture_skips,
             "current_posture": self._current_posture,
+            # Consolidation state — how much of the network is under
+            # replay protection and how many protection passes have
+            # run (read by the sleep introspection alongside the
+            # hippocampal replay counts).
+            "protected_concept_count": self.protected_concept_count,
+            "replay_count": self.replay_count,
+            # Site-request queue state — the structured view beside
+            # the /requests rendering.
+            "site_requests_pending": len(self.pending_requests),
+            "has_pending_requests": self.has_pending_requests,
         }
 
     def serialize_state(self) -> dict:
@@ -2493,11 +2533,21 @@ class AutonomousLearner:
                 break  # got something with relationships, move on
 
     def _maybe_request_site(self, url: str, topic: str) -> None:
-        """Request access to a site outside trusted domains."""
+        """Request access to a site outside trusted domains.
+
+        A domain with a request already pending is not asked again —
+        one open ask per domain; the queue depth is readable through
+        :attr:`pending_requests` / :attr:`has_pending_requests`.
+        """
         domain = urllib.parse.urlparse(url).netloc.lower()
         if not domain or domain in self._denied_sites:
             return
         if any(r.url == url for r in self._site_requests):
+            return
+        if any(
+            urllib.parse.urlparse(r.url).netloc.lower() == domain
+            for r in self.pending_requests
+        ):
             return
         self.request_site(
             url=url,
@@ -3321,6 +3371,12 @@ class AutonomousLearner:
         topic in its network. If it knows a lot, it has strong
         expectations. If it knows little, it expects to find anything.
 
+        A well-connected topic earns the deep traversal — 3rd/4th-order
+        neighbors with decreasing weight, supplemented by embedding
+        similarity — so its expectations cover the conceptual
+        neighborhood rather than only the immediate one, and a genuinely
+        new find registers as the surprise it is.
+
         Returns a set of concept names it expects to see.
         """
         expected = set()
@@ -3337,6 +3393,16 @@ class AutonomousLearner:
             second_neighbors = self.network.get_neighbors(target)
             for second, _, _ in second_neighbors[:2]:
                 expected.add(second.lower())
+
+        # Deep expectations for a topic it already knows well — the
+        # shallow set above only reaches second-order, which for a
+        # hub concept understates what it should expect to find.
+        if len(neighbors) >= 8:
+            try:
+                for expectation in self.generate_deep_expectations(topic, depth=2)[:12]:
+                    expected.add(expectation.expected_concept.lower())
+            except Exception as e:  # noqa: BLE001 — expectations never break learning
+                note_swallowed("frontal_lobe.autonomous._generate_expectation", e)
 
         return expected
 

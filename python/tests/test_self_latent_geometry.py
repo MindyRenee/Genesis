@@ -99,7 +99,6 @@ def test_integrated_architecture_rejects_batch_mismatch() -> None:
         )
 
 
-
 def test_real_signal_observation_updates_shared_transition_state() -> None:
     model = SelfLatentSpaceArchitecture()
     first = model.observe_signal(
@@ -128,13 +127,10 @@ def test_real_signal_observation_updates_shared_transition_state() -> None:
 def test_real_signal_observation_is_deterministic_and_validates_inputs() -> None:
     model = SelfLatentSpaceArchitecture()
     first = model.observe_signal("same input", kind="thought:reflection")
-    other = SelfLatentSpaceArchitecture().observe_signal(
-        "same input", kind="thought:reflection"
-    )
+    other = SelfLatentSpaceArchitecture().observe_signal("same input", kind="thought:reflection")
     assert first["agency_fiber_states"] == other["agency_fiber_states"]
     with pytest.raises(ValueError, match="salience"):
         model.observe_signal("bad", kind="test", salience=2.0)
-
 
 
 def test_self_latent_state_round_trips_with_transition_context() -> None:
@@ -159,7 +155,6 @@ def test_self_latent_restore_rejects_malformed_state_without_mutation() -> None:
     with pytest.raises(ValueError, match="previous vector"):
         model.restore({"version": 1, "observations": 2, "last_state": None, "last_snapshot": {}})
     assert model.to_dict() == before
-
 
 
 def test_self_latent_snapshot_cannot_mutate_internal_state() -> None:

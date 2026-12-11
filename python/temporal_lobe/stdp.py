@@ -250,6 +250,9 @@ class STDP:
 
     def load_state(self, state: dict[str, object]) -> None:
         """Restore persistent synaptic efficacy."""
+        # Transient spike traces belong to the pre-restore session —
+        # pending eligibility must not leak across a state transplant.
+        self.clear_history()
         synapses = state.get("synapses")
         if isinstance(synapses, dict):
             self.synapses.load_state(synapses)

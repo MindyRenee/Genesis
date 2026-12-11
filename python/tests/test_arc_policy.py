@@ -1,4 +1,5 @@
 """Tests for the bounded ARC-AGI-3 exploration policy."""
+
 from __future__ import annotations
 
 from types import SimpleNamespace
@@ -36,9 +37,7 @@ def test_policy_uses_transition_history_to_avoid_repeating_state_action() -> Non
             "action": "ACTION2",
         },
     ]
-    decision = ARC3ExplorationPolicy().choose_action(
-        observation, ["ACTION1", "ACTION2"], history
-    )
+    decision = ARC3ExplorationPolicy().choose_action(observation, ["ACTION1", "ACTION2"], history)
 
     assert decision.action == "ACTION1"
     assert decision.reasoning["local_state_action_visits"] == 0
@@ -72,9 +71,7 @@ def test_policy_uses_explicit_terminal_outcome_for_same_state_action() -> None:
         {"grid": [[0, 0]], "state": "GAME_OVER"},
         "GAME_OVER",
     )
-    losing_decision = losing_policy.choose_action(
-        observation, ["ACTION1", "ACTION2"], []
-    )
+    losing_decision = losing_policy.choose_action(observation, ["ACTION1", "ACTION2"], [])
     assert losing_decision.action == "ACTION1"
 
 
@@ -104,9 +101,7 @@ def test_policy_reconstructs_seen_state_from_prior_transition_key() -> None:
         }
     ]
 
-    decision = ARC3ExplorationPolicy().choose_action(
-        observation, ["ACTION1", "ACTION2"], history
-    )
+    decision = ARC3ExplorationPolicy().choose_action(observation, ["ACTION1", "ACTION2"], history)
 
     assert decision.reasoning["state_novel"] is False
 
@@ -118,18 +113,14 @@ def test_policy_restores_terminal_outcomes_from_saved_history() -> None:
     history = [
         {
             "state_signature": signature,
-            "next_state_signature": observation_signature(
-                {"grid": [[1, 1]], "state": "WIN"}
-            ),
+            "next_state_signature": observation_signature({"grid": [[1, 1]], "state": "WIN"}),
             "action": "ACTION2",
             "terminal_state": None,
             "state_after": "WIN",
         }
     ]
 
-    decision = ARC3ExplorationPolicy().choose_action(
-        observation, ["ACTION1", "ACTION2"], history
-    )
+    decision = ARC3ExplorationPolicy().choose_action(observation, ["ACTION1", "ACTION2"], history)
 
     assert decision.action == "ACTION2"
 
@@ -199,7 +190,7 @@ def test_neuro_loop_closes_field_waves_and_chemicals() -> None:
 
     calls: list[int] = []
 
-    def field(oscillator) -> bool:
+    def field(_oscillator) -> bool:
         """A live EM channel that records each beat."""
         calls.append(1)
         return True

@@ -163,9 +163,7 @@ class _Browser:
         """
         binary = _browser_binary()
         self._bidi = _is_firefox(binary)
-        self._profile = _browser_profile(
-            "web-firefox" if self._bidi else purpose
-        )
+        self._profile = _browser_profile("web-firefox" if self._bidi else purpose)
         # Port 0 — the browser picks a free port and announces it on
         # stderr. A fixed port makes two runs collide: the second
         # attaches to the first's browser and dies with it.
@@ -431,9 +429,7 @@ class _Browser:
         if contexts:
             self._context = contexts[0]["context"]
         else:
-            made = await self._cmd(
-                "browsingContext.create", type="tab", url="about:blank"
-            )
+            made = await self._cmd("browsingContext.create", type="tab", url="about:blank")
             self._context = made["context"]
 
     async def _reader(self) -> None:
@@ -566,8 +562,7 @@ class _Browser:
 
     def _no_input_on_bidi(self, what: str) -> None:
         raise RuntimeError(
-            f"{what} needs synthesized input — the BiDi transport "
-            "does not implement input actions"
+            f"{what} needs synthesized input — the BiDi transport does not implement input actions"
         )
 
     def key(self, name: str, code: int) -> None:

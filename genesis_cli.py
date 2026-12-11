@@ -38,6 +38,7 @@ Commands (typed during conversation):
     /accept N [reason] — run a proposal's verification now (pending ones self-run anyway)
     /reject N [reason] — reject a proposal with notes teaching the correct way
     /experiments — see its verified self-improvement experiments
+    /experiments run [N] — drain pending proposals through the verify gate now
     /growth      — see its growth narrative
     /growth-report — markdown growth report
     /voice       — speak to Genesis (one utterance)
@@ -502,6 +503,7 @@ def _start_screen_nerve(data_dir: str) -> None:
     del data_dir
     return None
 
+
 def _tail_daemon_log(data_dir: str) -> int:
     """Stream the daemon's log to the terminal."""
     log_path = os.path.join(data_dir, "daemon.log")
@@ -689,12 +691,12 @@ class AmbientHandler:
                 # budget.
                 text, addressed = self._queue.get(timeout=0.5)
             except queue.Empty:
-                if not self.mind._running:
+                if not self.mind.is_running:
                     return
                 continue
             # The mind is stopping — don't answer stale speech or
             # start a respond() that races the state save.
-            if not self.mind._running:
+            if not self.mind.is_running:
                 return
             # Re-check sleep at processing time — it may have fallen
             # asleep between enqueue and now, and sleeping its means
@@ -846,6 +848,10 @@ class AuditoryHandler:
     def handle(self, event: SoundEvent) -> None:
         """Process a perceived sound event."""
         with self._lock:
+            # Seconds since the previous sound — a sound that breaks
+            # a long silence is more novel than the next sample of a
+            # steady room, and the thought gate below reads it.
+            silence_before = event.timestamp - self._last_event_time
             self._recent_types.append(event.sound_type)
             self._last_event_time = event.timestamp
 
@@ -862,6 +868,14 @@ class AuditoryHandler:
                         self.mind.inner_life.add_dream_residues([event.sound_type])
                     except (RuntimeError, ValueError, AttributeError) as e:
                         logger.debug(f"[auditory] dream residue add failed: {e}")
+                else:
+                    # A milder sound still reaches the sleeping brain
+                    # as an external stimulus — it may elicit an evoked
+                    # K-complex (sensory gating) without waking her.
+                    try:
+                        self.mind.inner_life.queue_external_stimulus(event.description)
+                    except (RuntimeError, ValueError, AttributeError) as e:
+                        logger.debug(f"[auditory] stimulus queue failed: {e}")
                 return
 
             # Silence events are logged but don't trigger cognition
@@ -916,14 +930,19 @@ class AuditoryHandler:
             # Emit a live thought about the sound — composed from its
             # understanding, not a hardcoded template. It only
             # verbalizes if it knows the concept well enough.
-            self._maybe_think_about_sound(event)
+            self._maybe_think_about_sound(event, silence_before)
 
-    def _maybe_think_about_sound(self, event: SoundEvent) -> None:
+    def _maybe_think_about_sound(self, event: SoundEvent, silence_before: float) -> None:
         """Emit a thought about a sound, composed from its understanding.
 
         Tries to compose a thought about the sound type from its concept
         network. If it doesn't understand the concept well enough, it
         stays silent — it heard it, but doesn't verbalize it.
+
+        ``silence_before`` is how long the room was quiet before this
+        sound. A sound that breaks a long silence clears a lower
+        confidence bar — novelty earns a voice — while the next sample
+        of a steady noise must clear the ordinary one.
         """
         try:
             emotion = self.mind.feel()
@@ -931,7 +950,10 @@ class AuditoryHandler:
             thought = self.mind.brain.frontal.composer.compose_about(
                 event.sound_type, emotion, focused=True
             )
-            if thought and thought.content and thought.confidence > 0.3:
+            # Novelty lowers the bar: 0.3 ordinarily, 0.2 when the
+            # sound ended a silence of at least a minute.
+            confidence_bar = 0.2 if silence_before >= 60.0 else 0.3
+            if thought and thought.content and thought.confidence > confidence_bar:
                 # Dedup — don't repeat what it just said about this
                 # sound type. Without this, "noise relates to brain"
                 # repeats every few seconds with different verb synonyms.
@@ -1073,6 +1095,7 @@ def _render_status(mind: Mind) -> str:
                 f"  │  Focus:          {waves.focus:.3f}",
                 f"  │  Integration:    {waves.integration:.3f}",
                 f"  │  Consolidation:  {waves.consolidation:.3f}",
+                f"  │  Wave ticks:     {waves.oscillator_ticks}",
             ]
         )
     lines.extend(
@@ -1086,9 +1109,19 @@ def _render_status(mind: Mind) -> str:
     if mind.is_teaching:
         topic = mind.teaching_topic or "general"
         lines.append(f"  │  Teaching mode:  ON (topic: {topic})")
+    if mind.in_question_session and mind.question_topic:
+        lines.append(f"  │  Question session: ON (topic: {mind.question_topic})")
     queued = mind.queued_question_count
     if queued:
         lines.append(f"  │  Queued questions: {queued} (use /teach-questions)")
+        # What it would ask first — a peek, not a pop: the queue is
+        # unchanged and the question stays pending.
+        try:
+            nxt = mind.peek_queued_question()
+        except Exception:  # noqa: BLE001 — a peek must never break status
+            nxt = None
+        if nxt and nxt.get("text"):
+            lines.append(f"  │    next: {nxt['text'][:60]}")
     lines.extend(
         [
             "  └──────────────────────────────────────────────────",
@@ -1117,6 +1150,22 @@ def _render_feel(mind: Mind) -> str:
     if waves:
         lines.append(f"           {waves.describe()}")
         lines.append(f"           {waves.describe_cognition()}")
+    # When the state is a hard one, she says so in her own words —
+    # the language engine composes the sentence from the felt state;
+    # nothing here is a template.
+    if emotion.valence < -0.2 or emotion.label in ("stressed", "overwhelmed", "anxious"):
+        try:
+            said = mind.report_discomfort()
+            if said:
+                # Structural markers ([self_model:...], [plasticity_gate:...])
+                # are diagnostic tags, not speech — strip them before display.
+                from limbic_system.feeling_reporter import FeelingReporter
+
+                said = FeelingReporter.strip_structural_markers(said)
+            if said:
+                lines.append(f"           {said}")
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"[feel] discomfort report failed: {e}")
     lines.append("")
     return "\n".join(lines)
 
@@ -1264,6 +1313,71 @@ def _cmd_status(mind: Mind, rest: str) -> str:
     return _render_status(mind)
 
 
+def _cmd_environment(mind: Mind, rest: str) -> str:
+    """Show the machine Genesis lives in — its environment and concerns."""
+    lines = [f"\n  {mind.environment_status()}"]
+    concerns = mind.environment_concerns()
+    if concerns:
+        lines.append(f"  concerns: {concerns}")
+    snapshot = mind.system_snapshot()
+    lines.append(
+        f"  disk={snapshot.get('disk_percent', 0):.0f}%"
+        f" mem={snapshot.get('memory_percent', 0):.0f}%"
+        f" load={snapshot.get('load_avg', [0])[0]:.2f}"
+        f" procs={snapshot.get('process_count', 0)}"
+    )
+    return "\n".join(lines) + "\n"
+
+
+def _cmd_man_review(mind: Mind, rest: str) -> str:
+    """Show the manual changes awaiting her review — her say over her pages."""
+    lines = [f"\n  {mind.man_review_status()}"]
+    for change in mind.pending_man_changes():
+        when = time.strftime("%Y-%m-%d %H:%M", time.localtime(change.created_ms / 1000))
+        lines.append(f"  {change.id}  {change.name}/{change.section}  (submitted {when})")
+    if len(lines) == 2:
+        lines.append("  Approve with /man-approve <id>, decline with /man-veto <id>.")
+    return "\n".join(lines) + "\n"
+
+
+def _cmd_man_approve(mind: Mind, rest: str) -> str:
+    """Ratify one of her manual changes on her behalf."""
+    change_id = rest.strip()
+    if not change_id:
+        return "  Usage: /man-approve <change-id> [note]\n"
+    parts = change_id.split(None, 1)
+    note = parts[1] if len(parts) > 1 else ""
+    if mind.approve_man_change(parts[0], note):
+        return f"\n  genesis> ratified {parts[0]} — her manual says so now.\n"
+    return f"\n  No pending change {parts[0]} (see /man-review).\n"
+
+
+def _cmd_man_veto(mind: Mind, rest: str) -> str:
+    """Decline one of her manual changes on her behalf."""
+    change_id = rest.strip()
+    if not change_id:
+        return "  Usage: /man-veto <change-id> [note]\n"
+    parts = change_id.split(None, 1)
+    note = parts[1] if len(parts) > 1 else ""
+    if mind.veto_man_change(parts[0], note):
+        return f"\n  genesis> declined {parts[0]} — it will not queue again.\n"
+    return f"\n  No pending change {parts[0]} (see /man-review).\n"
+
+
+def _cmd_recall_archive(mind: Mind, rest: str) -> str:
+    """Recall every archived concept back into working memory.
+
+    A maintenance lever: a bulk analysis pass that needs the full
+    concept network runs after this. The archive keeps its durable
+    copy until the reconstructed network is durably saved, so a crash
+    here cannot destroy the only persisted copy.
+    """
+    recalled = mind.restore_archive()
+    if recalled:
+        return f"\n  genesis> recalled {recalled} archived concepts into working memory.\n"
+    return "\n  genesis> nothing to recall — the archive is empty or already live.\n"
+
+
 def _cmd_feel(mind: Mind, rest: str) -> str:
     """Show how Genesis is feeling right now — emotion and valence."""
     return _render_feel(mind)
@@ -1276,7 +1390,15 @@ def _cmd_introspect(mind: Mind, rest: str) -> str:
 
 def _cmd_learning(mind: Mind, rest: str) -> str:
     """Show what Genesis is currently learning."""
-    return f"\n  genesis> {mind.learning_status()}\n"
+    body = mind.learning_status()
+    lines = ["\n  genesis> " + (body or "nothing to report yet")]
+    activity = mind.learning_activity()
+    state = "learning" if activity.get("is_learning") else "idle"
+    lines.append(f"  learner: {state}")
+    for entry in activity.get("learning_log", [])[-3:]:
+        lines.append(f"    {entry.describe()}")
+    lines.append(f"  {mind.learning_sources_status()}")
+    return "\n".join(lines) + "\n"
 
 
 def _cmd_thoughts(mind: Mind, rest: str) -> str:
@@ -1609,13 +1731,34 @@ def _cmd_reject(mind: Mind, rest: str) -> str:
 
 
 def _cmd_experiments(mind: Mind, rest: str) -> str:
-    """Show the status of Genesis's heuristic self-improvement experiments."""
+    """Show the status of Genesis's heuristic self-improvement experiments.
+
+    ``/experiments run [N]`` drains the pending proposal queue through
+    the verification pipeline synchronously — the same gate the
+    autonomous loop uses, just owner-invoked.
+    """
+    args = rest.split()
+    if args and args[0] == "run":
+        try:
+            max_n = int(args[1]) if len(args) > 1 else 1
+        except ValueError:
+            return "  Usage: /experiments run [N]"
+        outcomes = mind.run_pending_experiments(max_experiments=max_n)
+        if not outcomes:
+            return "\n  no pending proposals to run\n"
+        lines = ["\n  experiment outcomes:"]
+        for o in outcomes:
+            lines.append(f"    [{o['status']}] {o['title']} — {o['reason']}")
+        lines.append("")
+        return "\n".join(lines)
     return f"\n  {mind.experiments_status()}\n"
 
 
 def _cmd_growth(mind: Mind, rest: str) -> str:
     """Show Genesis's growth narrative — its milestones in its own words."""
-    return f"\n  genesis> {mind.growth_narrative()}\n"
+    snapshot = mind.growth_snapshot()
+    header = f"  growth: {snapshot['milestone_count']} milestones so far"
+    return f"\n{header}\n  genesis> {mind.growth_narrative()}\n"
 
 
 def _cmd_growth_report(mind: Mind, rest: str) -> str:
@@ -2212,6 +2355,11 @@ def _cmd_sleep_aid(mind: Mind, rest: str) -> str:
 
 _COMMAND_HANDLERS: dict[str, Callable[[Mind, str], str]] = {
     "/status": _cmd_status,
+    "/environment": _cmd_environment,
+    "/man-review": _cmd_man_review,
+    "/man-approve": _cmd_man_approve,
+    "/man-veto": _cmd_man_veto,
+    "/recall-archive": _cmd_recall_archive,
     "/feel": _cmd_feel,
     "/introspect": _cmd_introspect,
     "/learning": _cmd_learning,
@@ -2397,6 +2545,11 @@ def _print_help() -> None:
     logger.info("")
     logger.info("  Commands:")
     logger.info("    /status       — show Genesis's state")
+    logger.info("    /environment  — the machine it lives on, and its concerns")
+    logger.info("    /man-review   — manual changes awaiting its review")
+    logger.info("    /man-approve <id> — ratify a manual change")
+    logger.info("    /man-veto <id>    — decline a manual change")
+    logger.info("    /recall-archive — recall archived concepts into working memory")
     logger.info("    /feel         — how it feels right now")
     logger.info("    /introspect   — its last cognitive process")
     logger.info("    /learning     — what it's been learning on its own")
@@ -2428,6 +2581,7 @@ def _print_help() -> None:
     logger.info("    /accept N [reason] — approve a proposal (runs verification)")
     logger.info("    /reject N [reason] — reject a proposal")
     logger.info("    /experiments — see its verified self-improvement experiments")
+    logger.info("    /experiments run [N] — drain pending proposals now")
     logger.info("    /growth      — see its growth narrative")
     logger.info("    /growth-report — markdown growth report")
     logger.info("    /voice        — speak to Genesis (one utterance)")
@@ -2715,9 +2869,7 @@ def _matches_pid(pid: int, role: str, data_dir: str) -> bool:
         # interpreter; identity is the script it runs.
         if not exe0.startswith("python"):
             return False
-        if not any(
-            os.path.basename(arg) == "android_audio_relay.py" for arg in args[1:]
-        ):
+        if not any(os.path.basename(arg) == "android_audio_relay.py" for arg in args[1:]):
             return False
     else:
         return False
@@ -3156,9 +3308,7 @@ class _Rebirth:
                     # gets the boot grace. An adopted body has been
                     # running already; its heartbeat is live or the
                     # freeze check applies immediately.
-                    self._boot_grace_until = (
-                        time.monotonic() + _REBIRTH_BOOT_GRACE_S
-                    )
+                    self._boot_grace_until = time.monotonic() + _REBIRTH_BOOT_GRACE_S
 
     def set_mind(self, mind: Mind) -> None:
         with self._lock:
@@ -3218,10 +3368,7 @@ class _Rebirth:
                 self._attempt = 0
             if self._pending_rejoin:
                 self._try_rejoin()
-            if (
-                self._heartbeat_faulted()
-                and time.monotonic() >= self._next_attempt_at
-            ):
+            if self._heartbeat_faulted() and time.monotonic() >= self._next_attempt_at:
                 self._resurrect_daemon(handle, "faulted — its heartbeat froze")
             return
         if time.monotonic() < self._next_attempt_at:
@@ -4465,7 +4612,7 @@ def _wire_voice(mind: Mind) -> tuple[Voice, VoiceDedup | None]:
         ensures no path can bypass the sleep gate. Hypnagogia (N1) is
         speakable — hypnagogic speech is a real onset phenomenon.
         """
-        if (mind.is_sleeping and not mind.is_hypnagogic) or not mind._running:
+        if (mind.is_sleeping and not mind.is_hypnagogic) or not mind.is_running:
             return
         try:
             state = mind.get_state()

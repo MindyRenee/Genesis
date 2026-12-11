@@ -32,10 +32,16 @@ BOX_NAMES = (
 
 
 def put_bytes(space: LanguageSpace, name: str, raw: bytes) -> None:
-    """Deposit raw contents into the space (upsert by name)."""
+    """Deposit raw contents into the space (upsert by name).
+
+    Each box lands under its own kind (``content:<name>``) so a
+    snapshot reset can silence one box's deposits without touching
+    the rest; ``kinds()`` still groups them under the ``content``
+    root and prefix readers match as before.
+    """
     space.deposit(
         name,
-        kind="content",
+        kind=f"content:{name}",
         payload=np.frombuffer(raw, dtype=np.uint8),
         meta={"name": name},
     )
@@ -74,6 +80,10 @@ def ingest_data_dir(space: LanguageSpace, data_dir: str | None = None) -> dict[s
     for name in BOX_NAMES:
         path = os.path.join(ddir, name)
         if not os.path.exists(path):
+            # A box that vanished since the last ingest leaves its
+            # deposit live forever without this — the space mirrors
+            # the data dir, so silence the stale kind.
+            space.clear_kind(f"content:{name}")
             continue
         if name == "concept_archive.db":
             # WAL-mode sqlite: the -wal sidecar holds recent rows, so

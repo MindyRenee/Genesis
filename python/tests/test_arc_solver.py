@@ -24,6 +24,7 @@ def test_arc1_solver_uses_spatial_reasoner_and_returns_grid_predictions(tmp_path
 
     class FakeReasoner:
         """Record the problem passed to the reasoner and return a known result."""
+
         def solve(self, examples, tests, **kwargs):
             """Assert task conversion and return a deterministic fake solution."""
             assert len(examples) == 1

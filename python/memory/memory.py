@@ -495,6 +495,13 @@ class MemorySystem:
         self.somatic_provider: Callable[[], dict[str, float] | None] | None = None
         self.somatic_weight: float = 0.15
 
+        # Dual-system retrieval (wired by the Mind; None keeps legacy
+        # behaviour): returns the dual-store's (key, similarity,
+        # system) matches for a query — the fast hippocampal and slow
+        # neocortical associations the learner encodes into. Their
+        # keys enrich the retrieval query in build_context.
+        self.dual_retriever: Callable[[str], list[tuple[str, float, str]]] | None = None
+
         # Emotional memory (amygdala-dependent): tags memories with
         # emotional context and prioritises emotionally congruent
         # memories during retrieval (mood-congruent memory).
@@ -821,9 +828,7 @@ class MemorySystem:
         if manifold is not None:
             try:
                 seen = {r.episode_id for r in results}
-                for _, kk, score, dist in manifold.resonate(
-                    query, k=limit, prefix="memory:"
-                ):
+                for _, kk, score, dist in manifold.resonate(query, k=limit, prefix="memory:"):
                     try:
                         eid = int(kk.rsplit(":", 1)[-1])
                     except ValueError:
@@ -1216,6 +1221,24 @@ class MemorySystem:
         retrieved: list[SimilarEpisode] = []
         if current_topics:
             query = self._enrich_query(" ".join(current_topics))
+            # Dual-system associations — the fast (hippocampal) and
+            # slow (neocortical) stores the learner encodes into.
+            # The keys they associate with this query are appended to
+            # it, so LTM retrieval is biased toward what the dual
+            # stores hold: specific recent recall and generalized
+            # knowledge both shape what comes back. Consulted only
+            # when wired; a failure never breaks retrieval.
+            if self.dual_retriever is not None:
+                try:
+                    extra = [
+                        key
+                        for key, sim, _system in self.dual_retriever(query)[:3]
+                        if sim >= 0.3 and key
+                    ]
+                    if extra:
+                        query = self._enrich_query(" ".join([query, *extra]))
+                except Exception as e:  # noqa: BLE001
+                    logger.debug(f"dual-system retrieval failed: {e}")
             retrieved = self.retrieve_relevant(query, limit=retrieval_limit)
 
         # Get total memory count

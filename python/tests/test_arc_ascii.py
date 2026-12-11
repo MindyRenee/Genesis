@@ -1,4 +1,5 @@
 """Tests for lossless ASCII JSON ARC game encoding."""
+
 import pytest
 from parietal_lobe.arc_ascii import (
     AsciiGameRecord,
@@ -33,9 +34,13 @@ def test_non_ascii_values_round_trip_via_ascii_json_escapes() -> None:
 def test_full_transition_preserves_action_and_terminal_outcome() -> None:
     """Check that full transition preserves action and terminal outcome."""
     record = transition_record(
-        "game-17", 4, {"grid": [[0]], "state": "PLAYING"}, ["ACTION1"],
+        "game-17",
+        4,
+        {"grid": [[0]], "state": "PLAYING"},
+        ["ACTION1"],
         {"name": "ACTION1", "data": {"x": 1}},
-        {"grid": [[1]], "state": "WIN"}, "WIN",
+        {"grid": [[1]], "state": "WIN"},
+        "WIN",
     )
     assert decode_game_record(encode_game_record(record)) == record
 

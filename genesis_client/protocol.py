@@ -319,7 +319,6 @@ SET_VOLITION = 46
 # 408 bytes.
 
 
-
 # RETIRED — pinned so the wire number is never reused. The per-person
 # dyadic snapshot channel was removed with the person registry; the
 # interlocutor model's coupling output is applied to neurochemistry

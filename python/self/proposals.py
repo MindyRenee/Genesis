@@ -153,9 +153,7 @@ class ProposalsMixin:
                 line_hint=proposal.line_hint,
             )
         except Exception as e:
-            logger.warning(
-                f"heuristic experiment for proposal #{proposal.id} failed: {e}"
-            )
+            logger.warning(f"heuristic experiment for proposal #{proposal.id} failed: {e}")
             raise
 
     def poll_proposal_experiment(self, handle):

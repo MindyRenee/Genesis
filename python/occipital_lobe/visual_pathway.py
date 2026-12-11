@@ -76,6 +76,7 @@ class VisualPathway:
         self.lgn = lgn if lgn is not None else LGNRelay()
         self.v1 = v1 if v1 is not None else V1Model()
         self._frame_counter = 0
+        self._last_output: VisualPathwayOutput | None = None
 
     def process_from_nerve(self, nerve: OpticNerve) -> VisualPathwayOutput:
         """Process a frame from the optic nerve through the full pathway.
@@ -113,7 +114,7 @@ class VisualPathway:
         self._frame_counter += 1
         processing_time = (time.time() - t0) * 1000.0
 
-        return VisualPathwayOutput(
+        output = VisualPathwayOutput(
             lgn=lgn_output,
             dorsal_field=dorsal_field,
             ventral_field=ventral_field,
@@ -121,6 +122,8 @@ class VisualPathway:
             processing_time_ms=processing_time,
             frame_counter=self._frame_counter,
         )
+        self._last_output = output
+        return output
 
     def process_frame(self, frame: np.ndarray) -> VisualPathwayOutput:
         """Process a raw frame through the full pathway.
@@ -152,7 +155,7 @@ class VisualPathway:
         self._frame_counter += 1
         processing_time = (time.time() - t0) * 1000.0
 
-        return VisualPathwayOutput(
+        output = VisualPathwayOutput(
             lgn=lgn_output,
             dorsal_field=dorsal_field,
             ventral_field=ventral_field,
@@ -160,6 +163,25 @@ class VisualPathway:
             processing_time_ms=processing_time,
             frame_counter=self._frame_counter,
         )
+        self._last_output = output
+        return output
+
+    def stats(self) -> dict:
+        """Pathway introspection — frames run and last-pass cost.
+
+        Reads the last output's own bookkeeping (per-stage latency,
+        frame counter) plus the LGN relay's stats, so the whole
+        afferent chain's throughput is visible as data.
+        """
+        last = self._last_output
+        return {
+            "frames_processed": self._frame_counter,
+            "last_frame_counter": last.frame_counter if last else 0,
+            "last_processing_ms": (
+                round(last.processing_time_ms, 3) if last else 0.0
+            ),
+            "lgn": self.lgn.stats(),
+        }
 
     def _combine_fields(self, dorsal: VisualField, ventral: VisualField) -> VisualField:
         """Combine dorsal and ventral fields into a unified percept.

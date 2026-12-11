@@ -1,4 +1,5 @@
 """Tests for opt-in Android camera frame decoding."""
+
 from __future__ import annotations
 
 import numpy as np
@@ -14,7 +15,6 @@ def test_camera_jpeg_decodes_to_detached_rgb_uint8(tmp_path) -> None:
     assert frame.dtype == np.uint8
     assert frame.flags.owndata
     assert np.allclose(frame[0, 0], [20, 80, 140], atol=3)
-
 
 
 def test_microphone_pcm_decoder_rejects_partial_and_nonfinite_samples() -> None:
@@ -37,7 +37,6 @@ def test_float32_pcm_decoder_rejects_partial_and_nonfinite_samples() -> None:
         decode_float32_audio(b"abc")
     with pytest.raises(ValueError):
         decode_float32_audio(np.array([np.nan], dtype="<f4").tobytes())
-
 
 
 def test_on_demand_camera_capture_is_absent_outside_android(monkeypatch) -> None:

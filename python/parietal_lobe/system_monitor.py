@@ -152,6 +152,8 @@ class SystemSnapshot:
             )
         if self.cpu_governor and self.cpu_governor != "unknown":
             parts.append(f"cpu governor {self.cpu_governor}, {self.cpu_mhz} MHz.")
+        if self.network_interfaces:
+            parts.append(f"network reaches through {', '.join(self.network_interfaces)}.")
         return " ".join(parts)
 
     def concerns(self) -> list[str]:
@@ -175,6 +177,11 @@ class SystemSnapshot:
         if self.process_count > 500:
             concerns.append(
                 f"{self.process_count} processes running — a lot of activity on this machine"
+            )
+        if self.swap_total_gb > 0 and self.swap_used_gb > 0.8 * self.swap_total_gb:
+            concerns.append(
+                f"Swap is {self.swap_used_gb:.1f} of {self.swap_total_gb:.1f} GB — "
+                "the machine has run out of fast memory"
             )
         return concerns
 
@@ -771,11 +778,20 @@ class SystemMonitor:
             return None
 
     def find_own_processes(self) -> list[dict[str, Any]]:
-        """Find processes related to Genesis (daemon, mind, etc.)."""
+        """Find processes related to Genesis (daemon, mind, etc.).
+
+        The census matches the command line against the family names,
+        and always includes the mind's own process — the snapshot's
+        ``own_pid`` — even when its cmdline carries none of them (a
+        renamed or wrapped launcher is still her).
+        """
+        own_pid = self._last_snapshot.own_pid if self._last_snapshot else 0
         own: list[dict[str, Any]] = []
         for proc in self.list_processes(limit=1000):
             cmdline = proc.get("cmdline", "").lower()
             if any(keyword in cmdline for keyword in ("genesis", "genesis-daemon", "genesis_cli")):
+                own.append(proc)
+            elif own_pid and proc.get("pid") == own_pid:
                 own.append(proc)
         return own
 
@@ -925,7 +941,11 @@ class SystemMonitor:
         """First-person description of her environment."""
         if self._last_snapshot is None:
             return "hasn't looked at environment yet"
-        return self._last_snapshot.describe()
+        text = self._last_snapshot.describe()
+        own = self.find_own_processes()
+        if own:
+            text += f" {len(own)} of the running processes are hers."
+        return text
 
     def describe_concerns(self) -> str:
         """Description of environmental concerns.

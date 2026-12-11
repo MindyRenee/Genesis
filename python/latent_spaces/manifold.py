@@ -372,11 +372,7 @@ class LatentManifold:
         # Identity and experience are all three: the same moment lands
         # at her circle, the vesica, and the world side — same phases
         # at three depths, one three-fold moment sharing a rung.
-        domains = (
-            ("self", "inner", "outer")
-            if prefix in _FANOUT_KINDS
-            else (_domain_of(kind),)
-        )
+        domains = ("self", "inner", "outer") if prefix in _FANOUT_KINDS else (_domain_of(kind),)
         points = [self._place(position, content, kind, d) for d in domains]
         born = int(time.time() * 1000) if now_ms is None else int(now_ms)
         strand = STRAND_HOPF if inbound else STRAND_ANTI
@@ -430,9 +426,7 @@ class LatentManifold:
         ang = t[:, None, None] * d[None, :, None]
         samples = np.cos(ang) * cue[None, None, :] + np.sin(ang) * v[None, :, :]
         flat = samples.reshape(-1, 4)
-        phi = g.warp_field(flat, epoch_points, self._warp).reshape(
-            n_samples, len(d)
-        )
+        phi = g.warp_field(flat, epoch_points, self._warp).reshape(n_samples, len(d))
         w = np.exp(phi)
         factor = (0.5 * w[0] + w[1:-1].sum(axis=0) + 0.5 * w[-1]) / (n_samples - 1)
         return d * factor
@@ -478,9 +472,7 @@ class LatentManifold:
         else:
             v = np.asarray(cue, dtype=np.float64).ravel()
             cue_point = (
-                g.unit(v.reshape(1, -1))[0]
-                if v.size == 4
-                else g.project_to_s3(v, seed=seed)
+                g.unit(v.reshape(1, -1))[0] if v.size == 4 else g.project_to_s3(v, seed=seed)
             )
         if radius <= 0 or not np.isfinite(radius):
             raise ValueError("radius must be positive and finite")
@@ -503,9 +495,7 @@ class LatentManifold:
                 * (g.heat_kernel(d, self._bandwidth) / np.maximum(peak, 1e-300))
             )
             if prefix is not None:
-                score = score * np.array(
-                    [kk.startswith(prefix) for kk in self._kinds]
-                )
+                score = score * np.array([kk.startswith(prefix) for kk in self._kinds])
             order = np.argsort(score)[::-1][:k]
             floor = _SCORE_FLOOR * self._floor_ema
             hits = [
@@ -518,9 +508,7 @@ class LatentManifold:
             # more they have been reactivated (plasticity potentiates).
             if hits:
                 idx = np.array([i for i, _, _, _ in hits])
-                self._reach[idx] += (
-                    _REACH_BOOST * self._plasticity[idx] * (1.0 - self._reach[idx])
-                )
+                self._reach[idx] += _REACH_BOOST * self._plasticity[idx] * (1.0 - self._reach[idx])
                 self._plasticity[idx] += _POTENTIATION_RATE * (
                     _PLASTICITY_MAX - self._plasticity[idx]
                 )
@@ -620,10 +608,7 @@ class LatentManifold:
             if len(legs) == 1:
                 return self.segment(legs[0], n=per_leg)
             epoch = self._epoch_points(legs)
-            arcs = [
-                g.arc(epoch[i], epoch[i + 1], per_leg)
-                for i in range(len(legs) - 1)
-            ]
+            arcs = [g.arc(epoch[i], epoch[i + 1], per_leg) for i in range(len(legs) - 1)]
             path = np.vstack([a[:-1] for a in arcs] + [arcs[-1][-1:]])
             if close_loop:
                 back = g.arc(epoch[-1], self._home_point(), per_leg)
@@ -774,11 +759,7 @@ class LatentManifold:
             for rung in rungs:
                 legs = np.flatnonzero(self._rung == rung)
                 if len(legs):
-                    w = (
-                        reach_boost
-                        * self._plasticity[legs]
-                        * taper ** np.arange(len(legs))
-                    )
+                    w = reach_boost * self._plasticity[legs] * taper ** np.arange(len(legs))
                     self._reach[legs] += w * (1.0 - self._reach[legs])
                     self._plasticity[legs] += _POTENTIATION_RATE * (
                         _PLASTICITY_MAX - self._plasticity[legs]
@@ -787,23 +768,15 @@ class LatentManifold:
             mask = np.isin(self._rung, np.asarray(rungs, dtype=np.int64))
             if not mask.any():
                 return
-            self._replay_fidelity = min(
-                1.0, self._replay_fidelity + _REPLAY_FIDELITY_RATE * fired
-            )
+            self._replay_fidelity = min(1.0, self._replay_fidelity + _REPLAY_FIDELITY_RATE * fired)
             # Paths she re-walks contract — the replayed region pulls
             # tighter in the metric.
-            self._warp[mask] = np.maximum(
-                -_WARP_MAX, self._warp[mask] - _WARP_REPLAY
-            )
+            self._warp[mask] = np.maximum(-_WARP_MAX, self._warp[mask] - _WARP_REPLAY)
             if growth > 1.0:
-                self._bandwidth[mask] = np.minimum(
-                    self._bandwidth[mask] * growth, self._gist_bw
-                )
+                self._bandwidth[mask] = np.minimum(self._bandwidth[mask] * growth, self._gist_bw)
             if migrate > 0.0:
                 gisted = np.clip(self._bandwidth / self._gist_bw, 0.0, 1.0)
-                self._points[mask] = g.migrate_depth(
-                    self._points[mask], migrate * gisted[mask]
-                )
+                self._points[mask] = g.migrate_depth(self._points[mask], migrate * gisted[mask])
             self._dirty = True
 
     # ------------------------------------------------------------------
@@ -847,15 +820,11 @@ class LatentManifold:
             if migrate > 0.0 and len(self._points):
                 gisted = np.clip(self._bandwidth / self._gist_bw, 0.0, 1.0)
                 self._points = g.migrate_depth(self._points, migrate * gisted)
-            self._bandwidth = np.minimum(
-                self._bandwidth * growth, self._gist_bw
-            )
+            self._bandwidth = np.minimum(self._bandwidth * growth, self._gist_bw)
             # The metric deforms with consolidation: fully gisted
             # regions contract toward _WARP_MAX — familiar terrain
             # is metrically shorter, grown not set.
-            self._warp = -_WARP_MAX * np.clip(
-                self._bandwidth / self._gist_bw, 0.0, 1.0
-            )
+            self._warp = -_WARP_MAX * np.clip(self._bandwidth / self._gist_bw, 0.0, 1.0)
             # The shadow speaks in dreams: repressed traces regain
             # reach in sleep, asymptotically toward full integration.
             # Individuation is slow and homeostatic, never a switch.
@@ -903,9 +872,7 @@ class LatentManifold:
             if len(self._kinds) == 0:
                 return None
             rows = np.arange(len(self._kinds))
-            mask = np.array(
-                [_domain_of(k) in ("inner", "boundary") for k in self._kinds]
-            )
+            mask = np.array([_domain_of(k) in ("inner", "boundary") for k in self._kinds])
             rows = rows[mask][-n:]
             if len(rows) == 0:
                 return None
@@ -941,9 +908,7 @@ class LatentManifold:
             d_phase = heartbeat_omega * dt
             d_shear = shear * dt
             if len(self._points):
-                self._points = g.rotate(
-                    self._points, d_phase + d_shear, d_phase - d_shear
-                )
+                self._points = g.rotate(self._points, d_phase + d_shear, d_phase - d_shear)
             # The higher medium turns too — the same heartbeat, one
             # octave up. The inner world's lifted coordinates ride
             # the S7 isoclinic rotation alongside the substrate.
@@ -964,8 +929,7 @@ class LatentManifold:
                 load = float(self._reach.mean())
                 self._forget_gain = float(
                     np.clip(
-                        self._forget_gain
-                        + _HOMEOSTASIS_RATE * dt * (load - _REACH_LOAD_TARGET),
+                        self._forget_gain + _HOMEOSTASIS_RATE * dt * (load - _REACH_LOAD_TARGET),
                         _FORGET_MIN,
                         _FORGET_MAX,
                     )
@@ -1057,9 +1021,7 @@ class LatentManifold:
         else:
             v = np.asarray(cue, dtype=np.float64).ravel()
             cue_point = (
-                g.unit(v.reshape(1, -1))[0]
-                if v.size == 4
-                else g.project_to_s3(v, seed=seed)
+                g.unit(v.reshape(1, -1))[0] if v.size == 4 else g.project_to_s3(v, seed=seed)
             )
         with self._lock:
             raw = self._higher.resonate(cue_point, k=k)
@@ -1099,11 +1061,7 @@ class LatentManifold:
 
     @property
     def image_path(self) -> str | None:
-        return (
-            os.path.join(self.data_dir, "manifold.npz")
-            if self.data_dir is not None
-            else None
-        )
+        return os.path.join(self.data_dir, "manifold.npz") if self.data_dir is not None else None
 
     def save(self) -> None:
         """Write the manifold's image atomically. Errors propagate."""
@@ -1126,9 +1084,7 @@ class LatentManifold:
                 plasticity=self._plasticity,
                 warp=self._warp,
                 higher_points=self._higher._points,
-                higher_sources=np.asarray(
-                    self._higher._sources, dtype=np.int64
-                ),
+                higher_sources=np.asarray(self._higher._sources, dtype=np.int64),
                 higher_phase=np.array(self._higher._phase, dtype=np.float64),
                 higher_phase0=self._higher._phase0,
                 kinds=str_array(self._kinds),
@@ -1185,9 +1141,10 @@ class LatentManifold:
         # v1 images predate rungs (5 scalars); v2 predates plasticity
         # (6 scalars, no plasticity column). Both load with metaplastic
         # defaults — the substrate retunes itself from here anyway.
-        if scalars.shape != ({1: 5, 2: 6, 3: 10, 4: 10}[version],) or not np.isfinite(
-            scalars
-        ).all():
+        if (
+            scalars.shape != ({1: 5, 2: 6, 3: 10, 4: 10}[version],)
+            or not np.isfinite(scalars).all()
+        ):
             raise ValueError("corrupt manifold image: bad scalars")
         with self._lock:
             self._points = points
@@ -1235,13 +1192,9 @@ class LatentManifold:
                 hp = np.asarray(data["higher_points"], dtype=np.float64)
                 if hp.size:
                     self._higher._points = hp.reshape(-1, 8)
-                    self._higher._sources = [
-                        int(s) for s in data["higher_sources"]
-                    ]
+                    self._higher._sources = [int(s) for s in data["higher_sources"]]
                     self._higher._phase = (
-                        float(data["higher_phase"])
-                        if "higher_phase" in data
-                        else 0.0
+                        float(data["higher_phase"]) if "higher_phase" in data else 0.0
                     )
                     if "higher_phase0" in data:
                         p0 = np.asarray(data["higher_phase0"], dtype=np.float64)

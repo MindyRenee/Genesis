@@ -73,9 +73,7 @@ class TestPositiveCurvature:
         th = np.linspace(0.0, 2.0 * np.pi, 2001)
         u = np.outer(np.cos(th), e1) + np.outer(np.sin(th), e2)
         circ = math.cos(r) * p + math.sin(r) * u
-        seg = np.arccos(
-            np.clip(np.einsum("ij,ij->i", circ, np.roll(circ, -1, axis=0)), -1, 1)
-        )
+        seg = np.arccos(np.clip(np.einsum("ij,ij->i", circ, np.roll(circ, -1, axis=0)), -1, 1))
         measured = seg.sum()
         assert measured < 2.0 * np.pi * r
         assert abs(measured - 2.0 * np.pi * math.sin(r)) < 1e-3
@@ -269,15 +267,11 @@ class TestLieGroup:
 
     def test_left_spin_is_the_heartbeat(self):
         pts = _rand_s3(64)
-        assert np.allclose(
-            g.left_spin(pts, 0.7, "i"), g.rotate(pts, 0.7, 0.7), atol=1e-12
-        )
+        assert np.allclose(g.left_spin(pts, 0.7, "i"), g.rotate(pts, 0.7, 0.7), atol=1e-12)
 
     def test_right_spin_is_the_braid(self):
         pts = _rand_s3(64)
-        assert np.allclose(
-            g.right_spin(pts, 0.7, "i"), g.rotate(pts, 0.7, -0.7), atol=1e-12
-        )
+        assert np.allclose(g.right_spin(pts, 0.7, "i"), g.rotate(pts, 0.7, -0.7), atol=1e-12)
 
     def test_adjoint_fixes_scalar_and_is_isometry(self):
         pts = _rand_s3(64)
@@ -734,14 +728,10 @@ class TestN3Wiring:
 
         manifold = LatentManifold()
         manifold.observe("yesterday's rain", kind="world:percept", salience=0.8)
-        client = SimpleNamespace(
-            get_state=lambda: SimpleNamespace(consolidation_weight=weight)
-        )
+        client = SimpleNamespace(get_state=lambda: SimpleNamespace(consolidation_weight=weight))
         holder = SimpleNamespace(
             manifold=manifold,
-            inner_life=SimpleNamespace(
-                sleep_cycle=SimpleNamespace(current_stage=stage)
-            ),
+            inner_life=SimpleNamespace(sleep_cycle=SimpleNamespace(current_stage=stage)),
             client=client,
         )
         return holder, CycleMixin._manifold_n3_consolidate, manifold
@@ -920,9 +910,7 @@ class TestReplay:
         with m._lock:
             assert m._reach[1] > m._reach[0]
             # rate = forget_gain * (1 - 0.5*salience): high = 0.55
-            assert m._reach[1] == pytest.approx(
-                np.exp(-m._forget_gain * 0.55), rel=0.02
-            )
+            assert m._reach[1] == pytest.approx(np.exp(-m._forget_gain * 0.55), rel=0.02)
 
     def test_latest_rungs_newest_first(self):
         m = LatentManifold()
@@ -951,9 +939,7 @@ class TestReplay:
                 sleep_cycle=SimpleNamespace(current_stage=SleepStage.N3),
                 swr_count=swr_box["count"],
             ),
-            client=SimpleNamespace(
-                get_state=lambda: SimpleNamespace(consolidation_weight=0.8)
-            ),
+            client=SimpleNamespace(get_state=lambda: SimpleNamespace(consolidation_weight=0.8)),
         )
         CycleMixin._manifold_n3_consolidate(holder)
         with manifold._lock:
@@ -1032,9 +1018,7 @@ class TestConformalMetric:
         assert flat == pytest.approx(np.pi / 2, rel=1e-3)
         assert warped == pytest.approx(np.pi / 2 * np.exp(-0.3), rel=1e-3)
         # symmetric — trapezoid over the same sampled arc
-        assert g.conformal_distance(b, a, lambda p: -0.3 * np.ones(len(p))) == pytest.approx(
-            warped
-        )
+        assert g.conformal_distance(b, a, lambda p: -0.3 * np.ones(len(p))) == pytest.approx(warped)
 
     def test_consolidation_contracts_the_metric(self):
         m = LatentManifold()
@@ -1140,8 +1124,8 @@ class TestHigherStratum:
 
     def test_inner_deposits_lift(self):
         m = LatentManifold()
-        m.observe("a thought", kind="thought:x")       # inner -> lifts
-        m.observe("a feeling", kind="emotion:x")        # boundary -> no
+        m.observe("a thought", kind="thought:x")  # inner -> lifts
+        m.observe("a feeling", kind="emotion:x")  # boundary -> no
         m.observe("the world", kind="world:x", inbound=True)  # outer -> no
         assert len(m._higher) == 1
         c = m._higher.centroid()
@@ -1165,9 +1149,9 @@ class TestHigherStratum:
             d = g.depth(m._points[first : first + 3])
             rungs = m._rung[first : first + 3]
         assert len(m) == 3
-        assert 0.05 <= d[0] <= 0.60   # her circle
-        assert 0.79 <= d[1] <= 0.94   # the vesica
-        assert d[2] >= 0.72           # the world side
+        assert 0.05 <= d[0] <= 0.60  # her circle
+        assert 0.79 <= d[1] <= 0.94  # the vesica
+        assert d[2] >= 0.72  # the world side
         assert (rungs == rungs[0]).all()  # one three-fold moment
         # the inner leg lifts to S7
         assert len(m._higher) == 1
@@ -1207,10 +1191,7 @@ class TestHigherStratum:
         assert sections["inner"] == 1
         assert sections["outer"] == 1
 
-        assert (
-            m.resonate_section("self", "who I am", kind="self:core")[0][1]
-            == "self:core"
-        )
+        assert m.resonate_section("self", "who I am", kind="self:core")[0][1] == "self:core"
         assert (
             m.resonate_section("inner", "deep reflection", kind="inner:thought")[0][1]
             == "inner:thought"
@@ -1237,9 +1218,7 @@ class TestShadow:
 
         p = np.array([0.5, 0.5, 0.5, 0.5])
         s = g.antipode(p)
-        assert g.depth(p.reshape(1, 4))[0] == pytest.approx(
-            g.depth(s.reshape(1, 4))[0]
-        )
+        assert g.depth(p.reshape(1, 4))[0] == pytest.approx(g.depth(s.reshape(1, 4))[0])
         assert g.geodesic(p, s) == pytest.approx(np.pi)  # maximal distance
 
     def test_shadow_born_repressed(self):
@@ -1278,10 +1257,8 @@ class TestSemanticRecall:
         base = np.random.default_rng(1).standard_normal(50)
         near = base + 0.02 * np.random.default_rng(2).standard_normal(50)
         far = np.random.default_rng(3).standard_normal(50)
-        m.observe("alpha", kind="concept:alpha",
-                  position=g.project_to_s3(base, seed=0xCE1))
-        m.observe("beta", kind="concept:beta",
-                  position=g.project_to_s3(far, seed=0xCE1))
+        m.observe("alpha", kind="concept:alpha", position=g.project_to_s3(base, seed=0xCE1))
+        m.observe("beta", kind="concept:beta", position=g.project_to_s3(far, seed=0xCE1))
         hits = m.resonate(base, k=2, prefix="concept:", seed=0xCE1)
         assert hits[0][1] == "concept:alpha"
         # the near neighbor answers closer than the far one
@@ -1298,7 +1275,7 @@ class TestSemanticRecall:
         m.observe("other", kind="edge:o:causes:x", salience=0.9)
         cue = g.project_to_s3(src, seed=0xA55E)
         hits = m.resonate(cue, k=5, prefix="edge:s:causes:")
-        targets = [kk[len("edge:s:causes:"):] for _, kk, _, _ in hits]
+        targets = [kk[len("edge:s:causes:") :] for _, kk, _, _ in hits]
         assert "t1" in targets and "t2" in targets
         assert all(not kk.startswith("edge:o") for _, kk, _, _ in hits)
 
@@ -1424,12 +1401,8 @@ class TestMetaplasticity:
             bw0 = manifold._bandwidth[0]
         holder = SimpleNamespace(
             manifold=manifold,
-            inner_life=SimpleNamespace(
-                sleep_cycle=SimpleNamespace(current_stage=SleepStage.N3)
-            ),
-            client=SimpleNamespace(
-                get_state=lambda: SimpleNamespace(consolidation_weight=0.8)
-            ),
+            inner_life=SimpleNamespace(sleep_cycle=SimpleNamespace(current_stage=SleepStage.N3)),
+            client=SimpleNamespace(get_state=lambda: SimpleNamespace(consolidation_weight=0.8)),
         )
         CycleMixin._manifold_n3_consolidate(holder)
         with manifold._lock:

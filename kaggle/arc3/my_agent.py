@@ -12,6 +12,7 @@ per-game code.
 The Genesis source is bundled into the notebook and unpacked to
 ``GENESIS_SRC`` (default ``/tmp/genesis_src``) before this module loads.
 """
+
 from __future__ import annotations
 
 import logging

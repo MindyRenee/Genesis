@@ -226,7 +226,7 @@ def test_chain_stops_when_sleep_onsets_mid_chain() -> None:
     state = {"asleep": False, "n": 0}
     il._is_mind_sleeping = lambda: state["asleep"]  # type: ignore[method-assign]
 
-    def fake_thought(emotion_arg, *_a):
+    def fake_thought(_emotion_arg, *_a):
         state["n"] += 1
         if state["n"] == 1:
             # She falls asleep right after the first thought.
@@ -235,7 +235,7 @@ def test_chain_stops_when_sleep_onsets_mid_chain() -> None:
 
     il._generate_thought = fake_thought  # type: ignore[method-assign]
     il._generate_seeded_thought = fake_thought  # type: ignore[method-assign]
-    il._chain_length = lambda emotion_arg: 8  # type: ignore[method-assign,assignment]
+    il._chain_length = lambda _emotion_arg: 8  # type: ignore[method-assign,assignment]
     il._chain_continue_probability = (  # type: ignore[assignment]
         lambda emotion, thought: 1.0
     )

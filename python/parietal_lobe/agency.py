@@ -507,9 +507,7 @@ class ActingLoop:
                 _OBSERVE, _OBSERVE_INTERNALS
             ):
                 return _OBSERVE_INTERNALS
-            if not self.offline and not self._recently_acted(
-                _OBSERVE, _OBSERVE_ACTUATORS
-            ):
+            if not self.offline and not self._recently_acted(_OBSERVE, _OBSERVE_ACTUATORS):
                 return _OBSERVE_ACTUATORS
             if not self._recently_acted(_OBSERVE, _OBSERVE_CPU):
                 return _OBSERVE_CPU
@@ -819,30 +817,42 @@ class ActingLoop:
         present = [a["name"] for a in limbs if a.get("available")]
         absent = [a for a in limbs if not a.get("available")]
         unknown = [n for n in present + [a["name"] for a in absent] if n not in ALL_LIMBS]
-        result.discoveries.append(
-            f"{len(present)} limbs present ({', '.join(present) or 'none'})"
-        )
+        result.discoveries.append(f"{len(present)} limbs present ({', '.join(present) or 'none'})")
         for a in absent:
-            result.discoveries.append(
-                f"{a['name']} absent — {a.get('reason') or 'unreported'}"
-            )
+            result.discoveries.append(f"{a['name']} absent — {a.get('reason') or 'unreported'}")
         for n in unknown:
             result.discoveries.append(f"{n} — a limb the vocabulary doesn't name")
         # Efferent readback — GET_MOTOR_TARGET decodes which actuator
         # the motor field currently selects. The census is what she
-        # can do; this is what the field is deciding.
+        # can do; this is what the field is deciding, reported as the
+        # decoded decision: the selected action and how strongly the
+        # field holds it, the pointed cell, and the field's shape.
         if self.get_motor_target is not None:
             try:
                 target = self.get_motor_target()
             except Exception:  # noqa: BLE001
                 target = None
             if target is not None:
-                name = (
-                    getattr(target, "name", None)
-                    or getattr(target, "tensor", None)
-                    or str(target)
+                parts: list[str] = []
+                if getattr(target, "has_action", False):
+                    parts.append(
+                        f"action {getattr(target, 'action_id', '?')}"
+                        f" at strength {getattr(target, 'action_strength', 0.0):.2f}"
+                    )
+                if getattr(target, "has_cell", False):
+                    parts.append(
+                        f"cell ({getattr(target, 'x', '?')}, {getattr(target, 'y', '?')})"
+                        f" at strength {getattr(target, 'cell_strength', 0.0):.2f}"
+                    )
+                if getattr(target, "has_distribution", False):
+                    parts.append(
+                        f"centroid ({getattr(target, 'centroid_x', 0.0):.1f},"
+                        f" {getattr(target, 'centroid_y', 0.0):.1f})"
+                        f" spread {getattr(target, 'spread', 0.0):.1f}"
+                    )
+                result.discoveries.append(
+                    "motor field points at " + ("; ".join(parts) if parts else "nothing yet")
                 )
-                result.discoveries.append(f"motor field points at {name}")
         result.success = True
 
     def _execute_measure(self, intention: Intention, result: ActingResult) -> None:

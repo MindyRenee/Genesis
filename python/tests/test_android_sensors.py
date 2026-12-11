@@ -1,4 +1,5 @@
 """Tests for Android sensor payload parsing and sampling thresholds."""
+
 from __future__ import annotations
 
 from brainstem.android_sensors import _readings, _sensor_names
@@ -36,7 +37,6 @@ def test_readings_accept_json_lines() -> None:
         '{"Proximity":{"name":"Proximity","values":[3.0]}}\n'
     )
     assert [item["name"] for item in _readings(payload)] == ["Light", "Proximity"]
-
 
 
 def test_android_extra_sensor_names_are_discovered() -> None:

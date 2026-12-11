@@ -251,6 +251,7 @@ class QuestionHandler:
         user_profile: UserProfile | None = None,
         situation_model: SituationModel | None = None,
         judge: Judge | None = None,
+        sync_lookup: Callable[[str], Any] | None = None,
     ) -> None:
         """Wire the question handler to its concept network and language engine."""
         self._network = network
@@ -276,6 +277,12 @@ class QuestionHandler:
         self._relation_verb = relation_verb
         self._resolve_topics = resolve_topics
         self._user_profile = user_profile
+        # The autonomous learner's synchronous lookup — the on-demand
+        # knowledge acquisition path. Optional so the handler stays
+        # constructible without one; wired in production so a question
+        # about an unknown topic can be learned right now instead of
+        # answered from ignorance.
+        self._sync_lookup = sync_lookup
 
         # Build the verb → relation mapping now that we can import.
         self._question_verbs = _build_question_verbs()
@@ -299,6 +306,7 @@ class QuestionHandler:
         memory: MemoryContext,
         reasoning_results: list[ReasoningResult] | None = None,
         retrieve_episode: Callable[[int], Any] | None = None,
+        somatic_congruence: Callable[[int], float | None] | None = None,
         resolved_text: str | None = None,
         propositions: Sequence[Proposition] | None = None,
     ) -> Thought:
@@ -344,15 +352,26 @@ class QuestionHandler:
         if result is not None:
             return result
         if retrieve_episode is not None:
-            result = self.question_memory_retrieval(perception, emotion, memory, retrieve_episode)
+            result = self.question_memory_retrieval(
+                perception, emotion, memory, retrieve_episode, somatic_congruence
+            )
             if result is not None:
                 return result
         result = self.question_tool_lookup(perception, emotion)
         if result is not None:
             return result
+        # The topic may be one it has never learned. The learner's
+        # synchronous path fetches it right now — knowledge first,
+        # answer after — instead of answering from ignorance or
+        # queuing the topic for the idle learner.
+        result = self.question_learn_now(perception, emotion)
+        if result is not None:
+            return result
         result = self.question_compose_reasoning(perception, emotion, reasoning_results)
         if result is not None:
-            return self._enrich_with_memory(result, perception, memory, retrieve_episode)
+            return self._enrich_with_memory(
+                result, perception, memory, retrieve_episode, somatic_congruence
+            )
         # Web search — when it can't answer from its own knowledge,
         # it searches the web and expresses what it finds. This is
         # its on-demand gateway to the wider web: in conversation, for
@@ -360,9 +379,13 @@ class QuestionHandler:
         # never reciting the page verbatim.
         result = self.question_web_search(perception, emotion)
         if result is not None:
-            return self._enrich_with_memory(result, perception, memory, retrieve_episode)
+            return self._enrich_with_memory(
+                result, perception, memory, retrieve_episode, somatic_congruence
+            )
         result = self.question_reflection_fallback(perception, emotion)
-        return self._enrich_with_memory(result, perception, memory, retrieve_episode)
+        return self._enrich_with_memory(
+            result, perception, memory, retrieve_episode, somatic_congruence
+        )
 
     # ─── Discourse situation (state under discussion) ───────────
 
@@ -480,6 +503,14 @@ class QuestionHandler:
                     confidence=0.75,
                 )
 
+        # The event-indexed queries — causation, intention, motivation,
+        # attribution, and spatial relations. These run before the
+        # general wh parse because several of their forms ("why did",
+        # "what does X want", "how many") the wh regex cannot express.
+        ext = self._situation_extended_answer(text, emotion)
+        if ext is not None:
+            return ext
+
         # The general form: "Where is X?" / "Who is in the kitchen?"
         m = self._SITUATION_WH_RE.match(text)
         if not m:
@@ -523,6 +554,258 @@ class QuestionHandler:
                     objects=sorted(candidates),
                     confidence=0.5,
                 )
+
+        return None
+
+    def _situation_extended_answer(
+        self, text: str, emotion: EmotionalState
+    ) -> Thought | None:
+        """Dispatch the event-indexed situation queries.
+
+        Each branch asks the model a question its indices are built to
+        answer — causation ("why did"), intention ("what does X want"),
+        fears, color, size fit, direction, previous location, giver,
+        carry count, reported speech, and last action. ``None`` from
+        the model means the discourse did not establish it.
+        """
+        model = self._situation
+        assert model is not None  # guarded by question_situation
+
+        # "Why did John go (to the store)?" — the causation index first;
+        # a stated state ("John was hungry") is the motivation fallback.
+        m = re.match(
+            r"why\s+(?:did|does|do|is|are|was|were)\s+(\w+)(?:\s+(.+?))?\s*$",
+            text,
+            re.I,
+        )
+        if m:
+            entity, predicate = m.group(1), (m.group(2) or "")
+            reason = model.why_did(entity, predicate)
+            if reason is not None:
+                return self._situation_thought(
+                    emotion,
+                    kind="reason",
+                    subject=entity,
+                    objects=[entity],
+                    confidence=0.7,
+                    extra={"claim": reason},
+                )
+            state = model.state_of(entity)
+            if state is not None:
+                return self._situation_thought(
+                    emotion,
+                    kind="motivation",
+                    subject=entity,
+                    objects=[entity],
+                    confidence=0.6,
+                    extra={"claim": state},
+                )
+            return None
+
+        # "What does John want/hope/plan?" — stated purposes only.
+        m = re.match(
+            r"what\s+(?:does|is|did|was|were)\s+(\w+)\s+"
+            r"(?:want|wants|intend|hopes?|wishes?|tries|trying|aims?|plans?|planning)\b",
+            text,
+            re.I,
+        )
+        if m:
+            entity = m.group(1)
+            intentions = model.intentions_of(entity)
+            if intentions:
+                return self._situation_thought(
+                    emotion,
+                    kind="intention",
+                    subject=entity,
+                    objects=[entity],
+                    confidence=0.7,
+                    extra={"claim": " and ".join(intentions)},
+                )
+            return None
+
+        # "What is John afraid of?" / "What does John fear?"
+        m = re.match(r"what\s+(?:is|are)\s+(\w+)\s+afraid\s+of\b", text, re.I) or re.match(
+            r"what\s+(?:does|do|did)\s+(\w+)\s+fear", text, re.I
+        )
+        if m:
+            entity = m.group(1)
+            fears = model.fears_of(entity)
+            if fears:
+                return self._situation_thought(
+                    emotion,
+                    kind="fears",
+                    subject=entity,
+                    objects=[entity],
+                    confidence=0.7,
+                    extra={"claim": " and ".join(fears)},
+                )
+            return None
+
+        # "What color is the ball?"
+        m = re.match(r"what\s+colou?r\s+(?:is|are)\s+(.+?)\s*$", text, re.I)
+        if m:
+            entity = re.sub(r"^the\s+", "", m.group(1).strip())
+            color = model.color_of(entity)
+            if color is not None:
+                return self._situation_thought(
+                    emotion,
+                    kind="color",
+                    subject=entity,
+                    objects=[entity],
+                    confidence=0.7,
+                    extra={"claim": color},
+                )
+            return None
+
+        # "Does the ball fit in the box?"
+        m = re.match(r"(?:does|do|did)\s+(.+?)\s+fit\s+in\s+(.+?)\s*$", text, re.I)
+        if m:
+            a, b = m.group(1).strip(), re.sub(r"^the\s+", "", m.group(2).strip())
+            verdict = model.fits_in(a, b)
+            if verdict is not None:
+                return self._situation_thought(
+                    emotion,
+                    kind="fits_in",
+                    subject=a,
+                    objects=[b],
+                    confidence=0.75,
+                    extra={"claim": verdict},
+                )
+            return None
+
+        # "What is north of the kitchen?" — place_dir relations.
+        m = re.match(
+            r"what\s+(?:(?:is|lies|sits|stands|can be found)\s+)?"
+            r"(north|south|east|west)\s+of\s+(?:the\s+)?(.+?)\s*$",
+            text,
+            re.I,
+        )
+        if m:
+            rel, place = m.group(1).lower(), m.group(2).strip()
+            found = model.direction_of(place, rel)
+            if found is not None:
+                return self._situation_thought(
+                    emotion,
+                    kind="direction",
+                    subject=place,
+                    objects=[found],
+                    confidence=0.7,
+                    extra={"claim": f"the {found} is {rel} of the {place}"},
+                )
+            return None
+
+        # "Where was John before (it went to the kitchen)?"
+        m = re.match(r"where\s+(?:was|were)\s+(\w+)\s+before\b\s*(.*?)\s*$", text, re.I)
+        if m:
+            entity = m.group(1)
+            rest = m.group(2).strip()
+            place = ""
+            if rest:
+                place = re.sub(
+                    r"^(?:it\s+)?(?:went|go|going|moved|move|moving|came|come|coming|"
+                    r"got|get|getting)\s+",
+                    "",
+                    rest,
+                    flags=re.I,
+                )
+                place = re.sub(r"^(?:to|in|at|into|inside)\s+(?:the\s+)?", "", place, flags=re.I)
+                place = re.sub(r"^the\s+", "", place, flags=re.I).strip(" .!?")
+            if not place:
+                place, _candidates = model.where_is(entity)
+            if place:
+                prev = model.where_was_before(entity, place)
+                if prev is not None:
+                    return self._situation_thought(
+                        emotion,
+                        kind="previous_location",
+                        subject=entity,
+                        objects=[prev],
+                        confidence=0.7,
+                    )
+            return None
+
+        # "Who gave the book to Mary?"
+        m = re.match(r"who\s+(?:gave|give|gives)\s+(.+?)\s+to\s+(.+?)\s*$", text, re.I)
+        if m:
+            item = re.sub(r"^the\s+", "", m.group(1).strip())
+            recipient = re.sub(r"^the\s+", "", m.group(2).strip())
+            giver = model.who_gave(item, recipient)
+            if giver is not None:
+                rcpt = recipient[:1].upper() + recipient[1:]
+                return self._situation_thought(
+                    emotion,
+                    kind="giver",
+                    subject=recipient,
+                    objects=[giver],
+                    confidence=0.75,
+                    extra={"claim": f"the {item} to {rcpt}"},
+                )
+            return None
+
+        # "How many things is John carrying?"
+        m = re.match(
+            r"how\s+many\s+(?:\w+\s+)?(?:is|are|was|were)\s+(\w+)\s+"
+            r"(?:carrying|holding|has|have)\b",
+            text,
+            re.I,
+        )
+        if m:
+            entity = m.group(1)
+            count = model.count_carried(entity)
+            if count is not None:
+                noun = "thing" if count == 1 else "things"
+                return self._situation_thought(
+                    emotion,
+                    kind="count",
+                    subject=entity,
+                    objects=[entity],
+                    confidence=0.75,
+                    extra={"claim": f"{count} {noun}"},
+                )
+            return None
+
+        # "What did John say/report?" — public speech acts.
+        m = re.match(
+            r"what\s+(?:did|does|do)\s+(\w+)\s+"
+            r"(?:say|says|tell|tells|report|reports|claim|claims|announce|announces)\b",
+            text,
+            re.I,
+        )
+        if m:
+            entity = m.group(1)
+            reports = model.reports_of(entity)
+            if reports:
+                return self._situation_thought(
+                    emotion,
+                    kind="reported",
+                    subject=entity,
+                    objects=[entity],
+                    confidence=0.7,
+                    extra={"claim": "; ".join(reports[-3:])},
+                )
+            return None
+
+        # "What was John doing?" / "What did John last do?"
+        m = re.match(
+            r"what\s+(?:did|was|were|is|are)\s+(\w+)\s+"
+            r"(?:last\s+)?(?:do|doing|done)\b",
+            text,
+            re.I,
+        )
+        if m:
+            entity = m.group(1)
+            action = model.last_action_object(entity)
+            if action is not None:
+                pred, obj = action
+                return self._situation_thought(
+                    emotion,
+                    kind="last_action",
+                    subject=entity,
+                    objects=[obj or pred],
+                    confidence=0.65,
+                    extra={"claim": f"{pred} {obj}".strip()},
+                )
+            return None
 
         return None
 
@@ -940,6 +1223,42 @@ class QuestionHandler:
             },
         )
 
+    def question_learn_now(
+        self, perception: Perception, emotion: EmotionalState
+    ) -> Thought | None:
+        """Learn an unknown topic right now, then answer from what it just learned.
+
+        The learner's synchronous path (Wikipedia, dictionary, cache)
+        runs in the conversation thread when a question asks about a
+        topic the network doesn't hold or can't define — the knowledge
+        is added immediately, so the answer comes from its own new
+        understanding rather than from honest uncertainty or a bare
+        web quote. Falls through (``None``) when no learner is wired,
+        the topic is already known, or the lookup found nothing — the
+        pipeline then continues to composed reasoning and web search.
+        """
+        if self._sync_lookup is None or not perception.topics:
+            return None
+        topic = perception.topics[0]
+        concept = self._network.get_concept(topic)
+        if concept is not None and concept.properties.get("definition"):
+            # Known and defined — the earlier stages should have
+            # answered; learning again would only repeat the fetch.
+            return None
+        try:
+            learned = self._sync_lookup(topic)
+        except Exception as e:  # noqa: BLE001 — the lookup never breaks the answer path
+            from genesis_client.swallow import note_swallowed
+
+            note_swallowed("frontal_lobe.question_handler.question_learn_now", e)
+            return None
+        if learned is None:
+            return None
+        # The network now holds the topic — answer from it through the
+        # ordinary tool path, so the answer carries the same structure
+        # (edges + definition) any other concept answer would.
+        return self.question_tool_lookup(perception, emotion)
+
     # ─── Web search ─────────────────────────────────────────────
 
     def question_web_search(
@@ -1249,6 +1568,7 @@ class QuestionHandler:
         emotion: EmotionalState,
         memory: MemoryContext,
         retrieve_episode: Callable[[int], Any],
+        somatic_congruence: Callable[[int], float | None] | None = None,
     ) -> Thought | None:
         """Answer an explicit memory question from retrieved episodes.
 
@@ -1275,6 +1595,7 @@ class QuestionHandler:
             return None
 
         ep_text = self._clean_episode_text(ep)
+        somatic = self._somatic_congruence(best.episode_id, somatic_congruence)
         if ep_text is None:
             # The memory is too long or noisy to quote directly. It
             # knows it encountered this before but can't articulate it
@@ -1290,6 +1611,7 @@ class QuestionHandler:
                     "reasoning": [
                         "remember learning about this, still putting pieces together",
                     ],
+                    "somatic_congruence": somatic,
                 },
             )
         return Thought(
@@ -1299,7 +1621,10 @@ class QuestionHandler:
             topics=perception.topics,
             confidence=0.6,
             self_reflection=True,
-            metadata={"reasoning": [f"remember learning about this: {ep_text}"]},
+            metadata={
+                "reasoning": [f"remember learning about this: {ep_text}"],
+                "somatic_congruence": somatic,
+            },
         )
 
     def _enrich_with_memory(
@@ -1308,6 +1633,7 @@ class QuestionHandler:
         perception: Perception,
         memory: MemoryContext,
         retrieve_episode: Callable[[int], Any] | None,
+        somatic_congruence: Callable[[int], float | None] | None = None,
     ) -> Thought:
         """Weave a highly-relevant episodic memory into a thought.
 
@@ -1353,7 +1679,29 @@ class QuestionHandler:
         # this into the composed statement alongside concept-network
         # knowledge — it is not a verbatim quote appended to the end.
         thought.metadata["memory"] = ep_text
+        # The as-if signal on the recall itself: how congruent the
+        # body is now with the body that encoded it (Eich 1980).
+        thought.metadata["somatic_congruence"] = self._somatic_congruence(
+            best.episode_id, somatic_congruence
+        )
         return thought
+
+    @staticmethod
+    def _somatic_congruence(
+        episode_id: int,
+        congruence_fn: Callable[[int], float | None] | None,
+    ) -> float | None:
+        """Body-now vs body-then congruence for a recalled episode.
+
+        ``None`` when the somatic channel has no reading — absence of
+        bodily evidence is not evidence of dissimilarity.
+        """
+        if congruence_fn is None:
+            return None
+        try:
+            return congruence_fn(episode_id)
+        except Exception:  # noqa: BLE001
+            return None
 
     @staticmethod
     def _extract_genesis_response(ep_text: str) -> str:

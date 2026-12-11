@@ -415,6 +415,14 @@ class SynapticDownscaler:
 # in certain contexts, but 20× remains a reasonable default.
 REPLAY_COMPRESSION = 20.0
 
+# How long a queued experience stays consolidatable, in wall-clock
+# seconds. Systems consolidation works on the recent past — the
+# hippocampal trace that drives replay fades over hours-to-days
+# (Squire & Alvarez, 1995) — so an item still un-replayed after a
+# full day and a night is dropped rather than strengthened from a
+# faded trace.
+_REPLAY_TRACE_WINDOW_S = 24 * 3600.0
+
 # ─── Optional future enhancements ──────────────────────────────────
 #
 # Sleep microstructure (Nature, 2024):
@@ -533,6 +541,16 @@ class HippocampalReplay:
 
         if dt <= 0.0 or not self._queue:
             return []
+
+        # The hippocampal trace has its own half-life: an experience
+        # that has waited too long for consolidation is no longer the
+        # vivid sequence it was — systems consolidation works on the
+        # recent past (cortical stabilization runs on hours-to-days).
+        # Stale items are dropped unreplayed rather than strengthened
+        # from a faded trace.
+        now = time.time()
+        while self._queue and now - self._queue[0].queued_at > _REPLAY_TRACE_WINDOW_S:
+            self._queue.popleft()
 
         # Compressed replay budget: each second of N3 affords
         # REPLAY_COMPRESSION seconds of replayed experience. We model

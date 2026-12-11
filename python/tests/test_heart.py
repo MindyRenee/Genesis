@@ -93,9 +93,7 @@ def test_absent_signature_reports_a_flat_heart():
 def test_signature_without_velocity_still_gives_coherence():
     """Integration present but no measurable winding yet: the lock
     reads, the carrier does not — absent is honest, not zero."""
-    client = _FakeClient(
-        sig=_sig(freq=0.0, signature_present=False, disagreement=0.02)
-    )
+    client = _FakeClient(sig=_sig(freq=0.0, signature_present=False, disagreement=0.02))
     heart = _heart(client)
     heart.tick(now=0.0)
     st = heart.state

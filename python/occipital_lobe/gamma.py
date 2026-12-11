@@ -15,6 +15,7 @@ pre-recognition.
 Discipline: this layer forms objects; it never recognizes them. A frame it
 cannot bind reports absence — an empty scene, never a fabricated object.
 """
+
 from __future__ import annotations
 
 import math
@@ -22,11 +23,11 @@ from dataclasses import dataclass
 from typing import cast
 
 TAU = math.tau
-_LOCAL_K = 0.7      # contiguity coupling — the dominant Gestalt term
-_SIMILAR_K = 0.05   # similarity coupling — same-colour remote fragments
-_WINDOW = 8         # receptive window for the similarity term
-_PHASE_TOL = 0.35   # merge tolerance on collective locked phase
-_STEPS = 40         # integration horizon — most fields settle well before
+_LOCAL_K = 0.7  # contiguity coupling — the dominant Gestalt term
+_SIMILAR_K = 0.05  # similarity coupling — same-colour remote fragments
+_WINDOW = 8  # receptive window for the similarity term
+_PHASE_TOL = 0.35  # merge tolerance on collective locked phase
+_STEPS = 40  # integration horizon — most fields settle well before
 
 
 @dataclass(slots=True)

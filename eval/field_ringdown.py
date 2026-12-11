@@ -137,20 +137,16 @@ def run(drive_s: float = 30.0, ringdown_s: float = 60.0, settle_s: float = 18.0)
     flux_decay = _fit_decay(env, "flux")
     tension_decay = _fit_decay(env, "tension")
     report["flux_decay_per_s"] = None if flux_decay is None else round(flux_decay, 4)
-    report["tension_decay_per_s"] = (
-        None if tension_decay is None else round(tension_decay, 4)
-    )
+    report["tension_decay_per_s"] = None if tension_decay is None else round(tension_decay, 4)
     if flux_decay is not None:
         report["verdict"].append(
-            f"flux theta ring-down τ ≈ {1.0 / flux_decay:.1f} s "
-            f"(decay {flux_decay:.3f}/s)"
+            f"flux theta ring-down τ ≈ {1.0 / flux_decay:.1f} s (decay {flux_decay:.3f}/s)"
         )
     else:
         report["verdict"].append("flux theta showed no measurable decay — sustained or absent")
     if tension_decay is not None:
         report["verdict"].append(
-            f"tension theta ring-down τ ≈ {1.0 / tension_decay:.1f} s "
-            f"(decay {tension_decay:.3f}/s)"
+            f"tension theta ring-down τ ≈ {1.0 / tension_decay:.1f} s (decay {tension_decay:.3f}/s)"
         )
     else:
         report["verdict"].append("tension theta showed no measurable decay — sustained or absent")

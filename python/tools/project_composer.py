@@ -518,6 +518,13 @@ ENTRIES: list[DomainEntry] = [
 {entries_block}
 ]
 
+# The seed concept's own provenance — what it knew about the topic
+# itself, with its confidence and where it learned it, recorded
+# beside the registry it seeded.
+TOPIC_DEFINITION: str = "{_str_escape(_truncate_def(knowledge.topic_definition))}"
+TOPIC_CONFIDENCE: float = {knowledge.topic_confidence:.3f}
+TOPIC_ORIGIN: str = "{_str_escape(knowledge.topic_origin)}"
+
 # Name → entry, for O(1) lookup.
 _BY_NAME: dict[str, DomainEntry] = {{e.name: e for e in ENTRIES}}
 

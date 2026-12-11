@@ -951,9 +951,7 @@ class DiscordListener:
         # cursors begin at each channel's newest message so boot doesn't
         # replay backlogs into her ear.
         page = self._channel_id
-        channels = ([page] if page else []) + [
-            c for c in self._extra_channels if c != page
-        ]
+        channels = ([page] if page else []) + [c for c in self._extra_channels if c != page]
         cursors: dict[str, str | None] = {c: self._latest(c) for c in channels}
         while not self._stop.is_set():
             if self.deaf:
@@ -978,9 +976,7 @@ class DiscordListener:
                     # An extra channel the bot cannot read costs that
                     # channel, not her whole ear.
                     self._deaf_channels.add(channel_id)
-                    logger.warning(
-                        f"[discord] skipping unreadable listen channel {channel_id}"
-                    )
+                    logger.warning(f"[discord] skipping unreadable listen channel {channel_id}")
                     continue
                 if retry_after is not None:
                     self._stop.wait(retry_after)

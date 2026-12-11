@@ -59,12 +59,14 @@ def _claims(region: str) -> dict[str, str]:
 def test_every_claim_resolves(region: str) -> None:
     """No regional claim may raise on first attribute access."""
     mod = REGION_MODULES[region]
+    claims = _claims(region)
     broken = []
-    for name in mod.__all__:
+    for name, path in claims.items():
         try:
             getattr(mod, name)
+            importlib.import_module(path)
         except Exception as e:  # noqa: BLE001
-            broken.append(f"{name}: {e}")
+            broken.append(f"{name} ({path}): {e}")
     assert not broken, f"{region} has {len(broken)} broken claim(s): {broken}"
 
 

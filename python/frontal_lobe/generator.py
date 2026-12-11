@@ -35,7 +35,7 @@ from typing import Any
 
 from limbic_system.emotion import EmotionalState
 from self import SelfModel
-from temporal_lobe.acquisition import LanguageAcquisition
+from temporal_lobe.acquisition import LanguageAcquisition, LearnedUnit
 from temporal_lobe.base import Language, Thought
 from temporal_lobe.statistical_learner import StatisticalLanguageLearner
 from temporal_lobe.vocabulary import Vocabulary
@@ -295,6 +295,7 @@ class GenerativeLanguage(Language):
         # for future integration; the acquisition model itself is a
         # language-engine concern, not a cognition-engine concern.
         self._acquisition = LanguageAcquisition()
+        self._last_acquired_units: list[LearnedUnit] = []
 
         # Statistical language learner — n-gram models (bigrams,
         # trigrams) and user style profiling (formal/casual/technical
@@ -350,8 +351,29 @@ class GenerativeLanguage(Language):
         Called by the cognition engine on every user turn, before
         perception.
         """
-        self._acquisition.acquire_from_input(text)
+        units = self._acquisition.acquire_from_input(text)
         self._statistical_learner.learn_from_input(text)
+        self._last_acquired_units = units
+
+    @property
+    def recently_learned(self) -> list[dict]:
+        """Language units learned from the most recent input.
+
+        Each entry carries the unit's text, kind (word/chunk),
+        observation frequency, confidence, and — for words — the
+        mean within-unit transitional probability the Saffran model
+        used to segment it. Empty until the first acquire call.
+        """
+        return [
+            {
+                "text": u.text,
+                "kind": u.kind,
+                "frequency": u.frequency,
+                "confidence": u.confidence,
+                "transitional_prob": u.transitional_prob,
+            }
+            for u in self._last_acquired_units
+        ]
 
     @property
     def learned_words(self) -> set[str]:

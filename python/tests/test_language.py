@@ -902,12 +902,33 @@ def test_graph_walk_low_engagement_shorter_output() -> None:
     """Low engagement reduces walk depth (fewer hops)."""
     net = _make_network_with_concepts()
     voice = Voice(_make_personality_gw(), seed=42)
-    gen = GraphWalkGenerator(net, voice, _make_personality_gw(), seed=42)
+    # Low-openness personality isolates the engagement effect —
+    # high openness independently stretches the walk by a hop.
+    gen = GraphWalkGenerator(
+        net, voice, _make_personality_gw(openness=0.5), seed=42
+    )
 
     # Test the walk depth directly — the voice layer can add random
     # connectors that affect text length independently of walk depth.
     assert gen._walk_depth(_make_emotion_gw(openness_to_engage=0.9)) == 2
     assert gen._walk_depth(_make_emotion_gw(openness_to_engage=0.1)) == 1
+
+
+def test_graph_walk_openness_stretches_walk() -> None:
+    """High trait openness extends the walk by a hop, but disengagement
+    still wins."""
+    net = _make_network_with_concepts()
+    voice = Voice(_make_personality_gw(), seed=42)
+    open_gen = GraphWalkGenerator(net, voice, _make_personality_gw(), seed=42)
+    closed_gen = GraphWalkGenerator(
+        net, voice, _make_personality_gw(openness=0.5), seed=42
+    )
+
+    engaged = _make_emotion_gw(openness_to_engage=0.9)
+    assert open_gen._walk_depth(engaged) == 3
+    assert closed_gen._walk_depth(engaged) == 2
+    # Disengagement shortens regardless of openness.
+    assert open_gen._walk_depth(_make_emotion_gw(openness_to_engage=0.1)) == 1
 
 
 # ─── Seed concept extraction ───────────────────────────────────

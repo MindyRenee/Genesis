@@ -275,7 +275,7 @@ class NetworkTopology:
         import random as _rng
 
         sample_size = min(200, n)
-        sample = _rng.sample(list(self.network._concepts.keys()), sample_size)
+        sample = _rng.sample(self.network.iter_concept_names(), sample_size)
         path_lengths = []
         for i in range(0, len(sample), 2):
             if i + 1 >= len(sample):
@@ -371,7 +371,7 @@ class NetworkTopology:
         skipped to ensure responsiveness. Only fast metrics (degree
         centrality, eigenvector centrality, communities) are computed.
         """
-        concepts = list(self.network._concepts.keys())
+        concepts = self.network.iter_concept_names()
         n = len(concepts)
         if n == 0:
             self._cache = self._build_topology_cache(

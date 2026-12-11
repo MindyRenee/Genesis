@@ -54,6 +54,7 @@ the language engine — it doesn't recite a template.
 from __future__ import annotations
 
 import logging
+import math
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -61,6 +62,7 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 from occipital_lobe.v1 import name_color
+from parietal_lobe.saliency import SaliencyMap
 from temporal_lobe.concepts import RelationType
 
 from genesis_client.optic_nerve import (
@@ -86,6 +88,7 @@ from occipital_lobe import V1Model, VisualField
 from temporal_lobe import DetectedObject, ObjectRecognizer
 
 from ..epipolar import EpipolarProcessor, TwoViewReport
+from ..motion import MotionProcessor
 from . import illumination, optics
 from .phototransduction import PhototransductionCascade, PhototransductionState
 from .recognition import FaceRecognizer
@@ -151,6 +154,7 @@ class VisionScene:
     """
 
     # "ok" | "unavailable" | "mid_update" | "unprocessed" | "gated"
+    # | "no-eye" | "stale-feed"
     status: str = "ok"
     # Which afferent nerve this look came through — "optic" (the
     # body's camera eye) or "screen" (the display-capture nerve).
@@ -211,6 +215,17 @@ class VisionScene:
     # Phototransduction cascade state — enzymatic dynamics of cone signaling.
     # None when the cascade is not active (e.g., no camera or gated).
     phototransduction: PhototransductionState | None = None
+    # Dorsal stream attention — the MT/V5 optic-flow summary and the
+    # LIP priority map's chosen locus for this look, as data:
+    # {"motion_cells", "moving", "global_motion",
+    #  "dominant_direction_deg", "fastest", "scene_salience",
+    #  "attended": {"y", "x", "map_y", "map_x", "salience", "feature"}}.
+    # Empty when the dorsal stage did not run.
+    dorsal: dict = field(default_factory=dict)
+    # Illuminant gradient magnitude — how directional the light is,
+    # independent of which way it comes from (``light_direction``
+    # quantizes the azimuth; this is the raw strength).
+    light_gradient: float = 0.0
 
     def as_metadata(self) -> dict:
         """The scene as language-engine metadata (the ``vision_scene`` slot)."""
@@ -233,11 +248,22 @@ class VisionScene:
             "near_structure": self.near_structure,
             "movers": self.movers,
             "illuminant": self.illuminant,
+            "light_gradient": self.light_gradient,
             "shadow_fraction": self.shadow_fraction,
             "shadow_direction": self.shadow_direction,
             "focus_m": self.focus_m,
             "lid": self.lid,
             "eye": dict(self.eye),
+            # Phototransduction cascade — the cone's enzymatic state
+            # (cGMP, calcium, photocurrent, light-adaptation timer).
+            "phototransduction": (
+                self.phototransduction.describe()
+                if self.phototransduction is not None
+                else None
+            ),
+            # Dorsal attention — the MT/LIP read of this look: optic
+            # flow summary and where the priority map placed attention.
+            "dorsal": dict(self.dorsal),
         }
 
     def memory_text(self) -> str:
@@ -268,6 +294,16 @@ class VisionScene:
             parts.append(f"near: {self.near_structure}")
         if self.movers:
             parts.append(f"movers: {self.movers}")
+        if self.dorsal.get("moving"):
+            flow = (
+                f"flow: {self.dorsal.get('cells', 0)} cells "
+                f"{self.dorsal.get('global_motion', 0.0):.2f} field "
+                f"{self.dorsal.get('direction_deg', 0.0):.0f}deg"
+            )
+            attended = self.dorsal.get("attended_x")
+            if attended:
+                flow += f" @({self.dorsal.get('attended_y', 0.0):.0f},{attended:.0f})"
+            parts.append(flow)
         return " | ".join(parts)
 
 
@@ -360,6 +396,12 @@ class Vision:
         # Lazily created on first use. Simulates the enzyme kinetics that
         # convert photon absorption into electrical signals.
         self._phototransduction: PhototransductionCascade | None = None
+        # Dorsal stream — MT/V5 optic flow between successive looks
+        # feeding the LIP priority map (biased competition: a detected
+        # face is the top-down bias, the way FFA input biases LIP).
+        self._motion_processor = MotionProcessor()
+        self._saliency_map = SaliencyMap()
+        self._last_face_center: tuple[float, float] | None = None
         # Optional calibrated bridge to the shared self/inner/outer causal
         # workspace. Disabled until the caller supplies a valid coordinate
         # transform; raw camera pixels are never treated as world position.
@@ -434,6 +476,21 @@ class Vision:
         if self._occipital is None:
             self._occipital = V1Model(seed=42)
         return self._occipital
+
+    def v1_stats(self) -> dict | None:
+        """V1 introspection — frames seen, dictionary census, top detectors.
+
+        ``None`` when the occipital model has not been built yet (no
+        glance has run); building it just to report zeros would pretend
+        sight that never happened.
+        """
+        if self._occipital is None:
+            return None
+        try:
+            return self._occipital.stats()
+        except Exception as e:  # noqa: BLE001
+            note_swallowed("occipital_lobe.perception.vision.v1_stats", e)
+            return None
 
     def _get_face_recognizer(self) -> FaceRecognizer | None:
         """Get or lazily create the face recognizer.
@@ -512,6 +569,79 @@ class Vision:
             )
             return None
 
+    def _dorsal_attention(
+        self,
+        rgb,
+        field: VisualField | None,
+        emotion: EmotionalState | None,
+    ) -> dict | None:
+        """MT/V5 motion → LIP priority map → where attention lands.
+
+        The dorsal stream's 'where' channel: optic flow between this
+        look and the last feeds the priority map alongside bottom-up
+        salience and V1 orientation; a detected face is the top-down
+        bias; LC–NE sets the contrast gain from the emotion read's
+        chemistry. Inhibition-of-return makes successive looks scan
+        rather than lock. A failure degrades to no dorsal report —
+        it doesn't blind the look.
+        """
+        try:
+            motion_field = self._motion_processor.process(rgb)
+            ne = 0.5
+            if emotion is not None:
+                ne = float(
+                    emotion.chemicals.get("norepinephrine", emotion.alertness)
+                )
+            self._saliency_map.set_norepinephrine(max(0.0, min(1.0, ne)))
+            if self._last_face_center is not None:
+                self._saliency_map.set_goal_bias(
+                    self._last_face_center[0],
+                    self._last_face_center[1],
+                    frame_shape=rgb.shape[:2],
+                )
+            else:
+                self._saliency_map.clear_goal_bias()
+            salience = self._saliency_map.compute(rgb, v1=field, motion=motion_field)
+            attended = self._saliency_map.attend_next(
+                salience, frame_shape=rgb.shape[:2]
+            )
+            fastest_cell = motion_field.fastest()
+            return {
+                "motion_cells": len(motion_field.cells),
+                "moving": motion_field.moving,
+                "global_motion": round(motion_field.global_motion, 3),
+                "dominant_direction_deg": round(
+                    math.degrees(motion_field.dominant_direction), 1
+                ),
+                "fastest": (
+                    {
+                        "y": round(fastest_cell.y, 1),
+                        "x": round(fastest_cell.x, 1),
+                        "speed": round(fastest_cell.speed, 2),
+                    }
+                    if fastest_cell is not None
+                    else None
+                ),
+                "scene_salience": round(salience.scene_salience, 3),
+                "attended": (
+                    {
+                        "y": round(attended.y, 1),
+                        "x": round(attended.x, 1),
+                        "map_y": attended.map_y,
+                        "map_x": attended.map_x,
+                        "salience": round(attended.salience, 3),
+                        "feature": attended.feature,
+                    }
+                    if attended is not None
+                    else None
+                ),
+            }
+        except Exception as e:  # noqa: BLE001
+            note_swallowed(
+                "occipital_lobe.perception.vision._dorsal_attention", e
+            )
+            return None
+
     def get_face_recognizer(self) -> FaceRecognizer | None:
         """Public access to the face recognizer for registration."""
         return self._get_face_recognizer()
@@ -546,6 +676,13 @@ class Vision:
         """Return the names of objects it last saw (empty if none)."""
         return list(self._last_objects)
 
+    def last_two_view_report(self, nerve: str = "optic") -> TwoViewReport | None:
+        """The dorsal stream's latest two-view geometry read, if any."""
+        epipolar = self._epipolar if nerve == "optic" else self._epipolars.get(nerve)
+        if epipolar is None:
+            return None
+        return epipolar.last_report()
+
     def _recognize_objects(self, rgb) -> tuple[list[DetectedObject], dict[str, str]]:
         """Detect and identify objects (IT cortex), enriching with colors.
 
@@ -577,6 +714,7 @@ class Vision:
         face_names: list[str] = []
         n_unknown_faces = 0
         person_keys: list[str] = []
+        self._last_face_center = None
         recognizer = self._get_face_recognizer()
         self._last_face_px = 0
         if recognizer is not None:
@@ -596,7 +734,13 @@ class Vision:
                     # The largest face's angular size is what the
                     # ciliary servo accommodates to — the attended
                     # social stimulus owns the focal plane.
-                    self._last_face_px = max(f.bbox[3] for f in faces)
+                    largest = max(faces, key=lambda f: f.bbox[2] * f.bbox[3])
+                    self._last_face_px = largest.bbox[3]
+                    # Its centre is the dorsal stream's top-down bias —
+                    # LIP's biased competition toward the social
+                    # stimulus, in the frame's own pixel coordinates.
+                    fx, fy, fw, fh = largest.bbox
+                    self._last_face_center = (fy + fh / 2.0, fx + fw / 2.0)
             except Exception as e:  # noqa: BLE001
                 note_swallowed(
                     "occipital_lobe.perception.vision._recognize_faces",
@@ -749,9 +893,7 @@ class Vision:
                 "pupil_mm": out.get("pupil_mm", 0.0),
                 "irradiance_gain": out.get("irradiance_gain", 0.0),
                 "gaze": out.get("gaze"),
-                "cortical_energy": [
-                    sum(plane) / n for plane in cortical
-                ] if n else [],
+                "cortical_energy": [sum(plane) / n for plane in cortical] if n else [],
                 "grid": [small.shape[1], small.shape[0]],
             }
         except Exception as e:  # noqa: BLE001
@@ -858,6 +1000,15 @@ class Vision:
                 )
                 optic = None
             if optic is not None:
+                # The body's own account of the eye comes before the
+                # gate: "no eye" and "a stalled feed" are different
+                # blind looks from "the relay is closed", and each is
+                # reported as itself rather than read through the
+                # gate's numbers.
+                if not getattr(optic, "eye_present", True):
+                    return VisionScene(status="no-eye", relay_gate=relay_gate)
+                if not getattr(optic, "frames_fresh", True):
+                    return VisionScene(status="stale-feed", relay_gate=relay_gate)
                 relay_gate = optic.relay_gain
                 pupil_mm = optic.pupil_mm
                 focus_m = optic.focus_m
@@ -957,6 +1108,16 @@ class Vision:
             except Exception as error:  # noqa: BLE001 — causal telemetry must not blind vision
                 note_swallowed("occipital_lobe.perception.vision.visual_spacetime", error)
 
+        # ── Dorsal stream: MT/V5 flow → LIP priority map ──────
+        # Optic flow between this look and the last, splatted into
+        # the saliency map's motion channel alongside V1's
+        # orientation map; the winner-take-all pick (with inhibition
+        # of return) is where attention lands. A detected face is the
+        # top-down bias — biased competition, the way FFA input
+        # weights LIP. LC–NE sharpens the map's contrast from the
+        # emotion read's chemistry when present.
+        dorsal = self._dorsal_attention(rgb, field, emotion)
+
         # ── Package the structured scene percept ────────────────
         scene = _build_scene(
             color_info,
@@ -973,6 +1134,7 @@ class Vision:
         scene.focus_m = optical.focus_m
         scene.lid = optical.lid
         scene.phototransduction = pt_state
+        scene.dorsal = dorsal or {}
 
         self._integrate_scene(
             scene,
@@ -1576,6 +1738,9 @@ def _build_scene(
         n_unknown_faces=n_unknown_faces,
         objects=obj_entries,
         light_direction=light_direction,
+        light_gradient=(
+            round(math.hypot(*illum.light_vector), 4) if illum is not None else 0.0
+        ),
         illuminant=illum.illuminant_name if illum is not None else "",
         shadow_fraction=illum.shadow_fraction if illum is not None else 0.0,
         shadow_direction=illum.shadow_direction if illum is not None else "",

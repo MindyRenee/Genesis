@@ -16,6 +16,7 @@ Detection is runtime and cached. Capability checks answer "can we reach it"
 rather than "what is the kernel", and an absent capability must stay absent —
 never fabricate a reading.
 """
+
 from __future__ import annotations
 
 import os
@@ -92,9 +93,7 @@ def pulse_audio_available() -> bool:
     import subprocess
 
     try:
-        result = subprocess.run(
-            ["pactl", "info"], capture_output=True, timeout=3, check=False
-        )
+        result = subprocess.run(["pactl", "info"], capture_output=True, timeout=3, check=False)
         return result.returncode == 0
     except (OSError, subprocess.SubprocessError):
         return False

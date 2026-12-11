@@ -32,8 +32,12 @@ from parietal_lobe.arc_sources import (  # noqa: E402
 def _frame(board, *, guid="a", state=None, levels=0):
     """Build a real FrameDataRaw with a 64x64 board."""
     raw = arcengine.FrameDataRaw(
-        game_id="g", guid=guid, state=state or arcengine.GameState.NOT_FINISHED,
-        levels_completed=levels, win_levels=3, available_actions=[1, 6],
+        game_id="g",
+        guid=guid,
+        state=state or arcengine.GameState.NOT_FINISHED,
+        levels_completed=levels,
+        win_levels=3,
+        available_actions=[1, 6],
     )
     raw.frame = [np.array(board, dtype=np.int8)]
     return raw

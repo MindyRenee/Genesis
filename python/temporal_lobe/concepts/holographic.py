@@ -449,11 +449,7 @@ class HolographicGraph:
         # same SDR projected, prefix-filtered to this source+relation,
         # so resonance returns the targets that belong to this source.
         manifold = getattr(self, "manifold", None)
-        if (
-            manifold is not None
-            and candidate_ids is None
-            and source in self._addresses
-        ):
+        if manifold is not None and candidate_ids is None and source in self._addresses:
             try:
                 from latent_spaces import geometry as _g
 
@@ -463,7 +459,7 @@ class HolographicGraph:
                 )
                 prefix = f"edge:{source}:{relation}:"
                 hits = manifold.resonate(cue, k=top_k, radius=0.6, prefix=prefix)
-                out = [(kk[len(prefix):], float(sc)) for (_, kk, sc, _) in hits]
+                out = [(kk[len(prefix) :], float(sc)) for (_, kk, sc, _) in hits]
                 if out:
                     if cache_key is not None:
                         self._cache_put(cache_key, list(out))
@@ -882,8 +878,7 @@ class HolographicGraph:
         self._encoding = int(data["encoding"]) if "encoding" in data else 1
         concept_ids = list(data["concept_ids"])
         self._addresses = {
-            str(cid): data["addr_matrix"][i].astype(np.float32)
-            for i, cid in enumerate(concept_ids)
+            str(cid): data["addr_matrix"][i].astype(np.float32) for i, cid in enumerate(concept_ids)
         }
         self._registered_concepts = set(self._addresses)
         self._memory = {}

@@ -205,14 +205,33 @@ def test_overwhelmed_stronger_intervention() -> None:
 
 
 def test_drowsy_strong_wake_up() -> None:
-    """When drowsy, it sends a strong wake-up (stronger than old +0.02/-0.01)."""
+    """When drowsy with the user present, it sends a strong wake-up."""
     reg, impulses = capture_impulses()
+    reg.social_modulation(user_present=True, engagement=0.5)
     emotion = make_emotion(label="drowsy", alertness=0.25, plasticity=0.5)
     reg._regulate(emotion)
     amounts = chem_amounts(impulses)
     assert amounts.get(CHEM_ACETYLCHOLINE, 0) >= 0.06, f"Expected strong ACh, got {amounts}"
     assert amounts.get(CHEM_HISTAMINE, 0) >= 0.04, f"Expected strong histamine, got {amounts}"
     assert CHEM_ADENOSINE not in amounts, f"Wake-up must not drain the homeostat, got {amounts}"
+
+
+def test_drowsy_alone_lets_sleep_come() -> None:
+    """When drowsy and alone, the wake-up is withheld.
+
+    Fighting the body's own sleep drive with no one to talk to eats
+    the rest cycle; the alerting nudge is only for being awake with
+    someone. Adenosine stays untouched either way — the homeostat is
+    never drained by the mind.
+    """
+    reg, impulses = capture_impulses()
+    reg.social_modulation(user_present=False, engagement=0.0)
+    emotion = make_emotion(label="drowsy", alertness=0.25, plasticity=0.5)
+    reg._regulate(emotion)
+    amounts = chem_amounts(impulses)
+    assert CHEM_ACETYLCHOLINE not in amounts, f"Expected no wake-up alone, got {amounts}"
+    assert CHEM_HISTAMINE not in amounts, f"Expected no wake-up alone, got {amounts}"
+    assert CHEM_ADENOSINE not in amounts, f"Homeostat must stay untouched, got {amounts}"
 
 
 def test_sleeping_boosts_bdnf() -> None:

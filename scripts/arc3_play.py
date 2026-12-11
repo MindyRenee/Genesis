@@ -4,6 +4,7 @@ All games in a run share one toolkit ``Arcade`` (one API key and one
 scorecard), and the scorecard is closed at the end so the run produces a
 final score.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -60,21 +61,37 @@ def main() -> int:
                     choose_action=policy.choose_action,
                     max_steps=args.max_steps,
                 )
-            print(json.dumps({
-                "game_id": game_id,
-                "actions": episode.actions_taken,
-                "resets": episode.resets,
-                "levels_completed": episode.levels_completed,
-                "win_levels": episode.win_levels,
-                "final_state": episode.final_state,
-                "stopped_reason": episode.stopped_reason,
-                "distinct_states": len({t["next_state_signature"] for t in episode.transitions}),
-                "world_latent_observations": arena.visits[-1].latent_observations if arena else 0,
-            }), flush=True)
+            print(
+                json.dumps(
+                    {
+                        "game_id": game_id,
+                        "actions": episode.actions_taken,
+                        "resets": episode.resets,
+                        "levels_completed": episode.levels_completed,
+                        "win_levels": episode.win_levels,
+                        "final_state": episode.final_state,
+                        "stopped_reason": episode.stopped_reason,
+                        "distinct_states": len(
+                            {t["next_state_signature"] for t in episode.transitions}
+                        ),
+                        "world_latent_observations": arena.visits[-1].latent_observations
+                        if arena
+                        else 0,
+                    }
+                ),
+                flush=True,
+            )
     finally:
         scorecard = close_arc3_scorecard(arcade)
-        print(json.dumps({"scorecard": getattr(scorecard, "card_id", None),
-                          "score": getattr(scorecard, "score", None)}, default=str))
+        print(
+            json.dumps(
+                {
+                    "scorecard": getattr(scorecard, "card_id", None),
+                    "score": getattr(scorecard, "score", None),
+                },
+                default=str,
+            )
+        )
     return 0
 
 

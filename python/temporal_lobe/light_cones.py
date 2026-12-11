@@ -210,6 +210,24 @@ class LightConeModel:
 
     def state_summary(self) -> dict[str, object]:
         """Serializable diagnostics without raw sensor payloads."""
+        relations = self.classify_all() if self._apex is not None else ()
+        nearest: dict[str, object] = {}
+        for domain in WorldDomain:
+            domain_relations = [r for r in relations if r.domain is domain]
+            if not domain_relations:
+                continue
+            # The causally nearest event in each domain — the one
+            # closest to the apex in time — carries the quantitative
+            # payload (Minkowski interval, spatial distance, time
+            # delta) that the kind booleans summarize.
+            near = min(domain_relations, key=lambda r: abs(r.time_delta_s))
+            nearest[domain.value] = {
+                "event_id": near.event_id,
+                "kind": near.kind.value,
+                "interval_minkowski": round(near.interval_minkowski, 6),
+                "spatial_distance": round(near.spatial_distance, 6),
+                "time_delta_s": round(near.time_delta_s, 6),
+            }
         return {
             "apex_id": None if self._apex is None else self._apex.event_id,
             "apex_time_s": None if self._apex is None else self._apex.time_s,
@@ -219,6 +237,7 @@ class LightConeModel:
                 domain.value: sum(event.domain is domain for event in self._events.values())
                 for domain in WorldDomain
             },
+            "nearest_by_domain": nearest,
         }
 
 

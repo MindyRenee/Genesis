@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Score Genesis' ARC-AGI-1 solver on a whole split with official pass@k rules."""
+
 from __future__ import annotations
 
 import argparse
@@ -56,7 +57,7 @@ def main() -> int:
         "unsolved": sum(not r["solved"] for r in rows),
         "verified_but_wrong": sum(r["solved"] and not r["passk"] for r in rows),
         "wrong_rules": [
-            f'{r["task"]}: {r["rule"]}' for r in rows if r["solved"] and not r["passk"]
+            f"{r['task']}: {r['rule']}" for r in rows if r["solved"] and not r["passk"]
         ],
     }
     if args.details:

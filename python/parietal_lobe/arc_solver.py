@@ -4,6 +4,7 @@ No external model is used. Demonstration pairs are converted into Genesis
 Grid/Example objects and solved by SpatialReasoner; only exactly verified
 training rules produce predictions.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field

@@ -167,9 +167,17 @@ class AmbientListener:
             self._init_error = f"Vosk model not found at {model_dir}"
             return False
         try:
-            try:
-                from vosk_termux import Model
-            except (ImportError, OSError):
+            # The Termux vosk wheel binds the Android audio stack; the
+            # canonical platform tag decides which import to try first
+            # (brainstem.platform — one detection, three realities).
+            from brainstem.platform import TERMUX, platform_name
+
+            if platform_name() == TERMUX:
+                try:
+                    from vosk_termux import Model
+                except (ImportError, OSError):
+                    from vosk import Model
+            else:
                 from vosk import Model
 
             self._vosk_model = Model(str(model_dir))

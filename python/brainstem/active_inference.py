@@ -462,6 +462,11 @@ class ActiveInferenceReader:
             parts.append("unexpected-reward")
         elif signals.prediction_error_cortisol > 0.05:
             parts.append("unexpected-stress")
+        elif signals.prediction_error_serotonin > 0.05:
+            # Serotonin's PE is the mood-model's residual — the world
+            # is not as the tone expected it. Neither reward nor
+            # threat: a wrongness in the standing mood itself.
+            parts.append("unexpected-mood")
 
         return " ".join(parts)
 

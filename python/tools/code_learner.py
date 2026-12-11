@@ -99,6 +99,18 @@ class CodeInvestigation:
     change_pressure: float
     retention_pressure: float
 
+    def describe(self) -> str:
+        """The evidence behind the choice, as inspectable text."""
+        return (
+            f"{Path(self.filepath).name}: score={self.score:.2f} "
+            f"({self.reason}) — novelty={self.novelty:.2f} "
+            f"uncertainty={self.uncertainty:.2f} "
+            f"dependency={self.dependency_value:.2f} "
+            f"goal={self.goal_relevance:.2f} "
+            f"change={self.change_pressure:.2f} "
+            f"retention-loss={self.retention_pressure:.2f}"
+        )
+
 
 # ─── Code-specific spaced repetition ──────────────────────────────────
 
@@ -1191,7 +1203,7 @@ class CodeLearner:
             if decision is None or decision.filepath in investigated:
                 break
             investigated.add(decision.filepath)
-            reasons[decision.filepath] = decision.reason
+            reasons[decision.filepath] = decision.describe()
             results.append(self.learn_file(decision.filepath, force=True, should_stop=should_stop))
         return CodeLearningResult(
             files_analyzed=len(results),
@@ -1437,6 +1449,10 @@ class CodeLearner:
                     props["returns"] = sym.returns
                 if sym.raises:
                     props["raises"] = sym.raises
+                if sym.decorators:
+                    props["decorators"] = sym.decorators
+            if sym.decorators and sym.kind == "class":
+                props["decorators"] = sym.decorators
             if sym.end_line > sym.line:
                 props["span"] = sym.end_line - sym.line + 1
 

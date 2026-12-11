@@ -169,6 +169,9 @@ class Voice:
         self._termux_available = shutil.which("termux-tts-speak") is not None
         self._piper_available = self._check_piper()
         self._espeak_available = self._check_espeak()
+        # Which player the liveness probe verified: "aplay" or "paplay".
+        # _speak_piper uses it to pick the playback command.
+        self._player: str | None = None
         self._playback_available = self._check_playback()
         self._model = (
             _PIPER_MODEL
@@ -230,30 +233,45 @@ class Voice:
         the same rule as a missing microphone.
         """
         if shutil.which("aplay") is not None:
-            # ALSA output needs a sound device the process can reach.
-            return os.path.isdir("/dev/snd") and os.access(
-                "/dev/snd", os.R_OK | os.W_OK, effective_ids=True
-            )
+            # /dev/snd access was the old test, but it misses the
+            # ALSA→Pulse plugin: a proot on Android has no usable
+            # /dev/snd yet aplay still reaches sound through Pulse.
+            # Probe the real output path with 40 ms of silence — a dead
+            # ALSA or a refused Pulse connection fails fast instead of
+            # hanging once per utterance.
+            try:
+                if (
+                    subprocess.run(
+                        ["aplay", "-t", "raw", "-f", "u8", "-r", "8000", "-c", "1", "-q"],
+                        input=b"\x80" * 320,
+                        capture_output=True,
+                        timeout=5,
+                    ).returncode
+                    == 0
+                ):
+                    self._player = "aplay"
+                    return True
+            except (FileNotFoundError, subprocess.TimeoutExpired):
+                pass
+            # aplay exists but can't reach sound — Pulse may still
+            # serve paplay; fall through to that probe.
         if shutil.which("paplay") is None:
             return False
         # PulseAudio/PipeWire: ask the server rather than trusting the
-        # client binary — a refused daemon answers instantly.
+        # client binary — a refused daemon answers instantly. The
+        # canonical probe lives in brainstem.platform (the same check
+        # the proot audio bridge publishes).
         if shutil.which("pactl") is not None:
-            try:
-                return (
-                    subprocess.run(
-                        ["pactl", "info"],
-                        capture_output=True,
-                        timeout=3,
-                    ).returncode
-                    == 0
-                )
-            except (FileNotFoundError, subprocess.TimeoutExpired):
-                return False
+            from brainstem.platform import pulse_audio_available
+
+            if pulse_audio_available():
+                self._player = "paplay"
+                return True
+            return False
         # No pactl: play 40 ms of silence through the same raw path
         # Piper uses — a cheap end-to-end liveness probe.
         try:
-            return (
+            if (
                 subprocess.run(
                     ["paplay", "--raw", "--rate=8000", "--format=u8", "--channels=1"],
                     input=b"\x80" * 320,
@@ -261,7 +279,10 @@ class Voice:
                     timeout=5,
                 ).returncode
                 == 0
-            )
+            ):
+                self._player = "paplay"
+                return True
+            return False
         except (FileNotFoundError, subprocess.TimeoutExpired):
             return False
 
@@ -589,11 +610,15 @@ class Voice:
             # The crackling was specifically caused by the default
             # ~50ms buffer with the PipeWire backend — any scheduling
             # hiccup would underrun it. 200ms is 4x that, stable.
-            # Player selection: aplay on ALSA systems; paplay where
-            # PulseAudio/PipeWire is the only bridge (e.g. a proot
-            # distro on Android, which has no /dev/snd). paplay takes
-            # the same raw S16_LE stream Piper emits.
-            if shutil.which("aplay") is not None:
+            # Player selection: whichever transport the liveness probe
+            # verified. aplay reaches sound through hardware or the
+            # ALSA→Pulse plugin (a proot on Android has no /dev/snd but
+            # aplay still plays through Pulse); paplay speaks Pulse
+            # natively and takes the same raw S16_LE stream Piper emits.
+            player = getattr(self, "_player", None)
+            if player is None:
+                player = "aplay" if shutil.which("aplay") is not None else "paplay"
+            if player == "aplay":
                 play_cmd = [
                     "aplay",
                     "-r",

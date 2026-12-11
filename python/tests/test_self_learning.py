@@ -1420,6 +1420,24 @@ class TestHeuristicExperimentExecution:
         assert record.status == "reverted"
         assert "no change" in record.reason
 
+    def test_experiment_inside_package_skeleton(self, experiment, temp_project, tmp_path):
+        """An experiment can land inside a nested own-source package —
+        the temp skeleton keeps its imports free of the real
+        cognitive-mind graph."""
+        _make_importable_pkg(str(temp_project))
+        mod = temp_project / "python" / "brokenpkg" / "mod.py"
+        mod.write_text('VALUE = "original"\n')
+
+        record = experiment.run_experiment(
+            file_path="python/brokenpkg/mod.py",
+            original_code='VALUE = "original"',
+            proposed_code='VALUE = "proposed"',
+            description="nested package edit",
+        )
+
+        assert record.status == "applied"
+        assert 'VALUE = "proposed"' in mod.read_text()
+
 
 class TestHeuristicExperimentAuditLog:
     """Tests for the audit log tracking."""

@@ -414,6 +414,30 @@ class Vocabulary:
                         origin="learned",
                     )
 
+    def lexicon_summary(self) -> dict[str, dict[str, int]]:
+        """Per-slot lexicon census — learned vs seed word counts.
+
+        For every utterance-function hub, reports how many attached
+        words she acquired herself versus developer-seeded building
+        blocks. Slots with no words are omitted; the summary is the
+        shape of her acquired lexicon as data.
+        """
+        if self._network is None:
+            return {}
+        out: dict[str, dict[str, int]] = {}
+        for slot in sorted(self._UTTERANCE_HUBS):
+            items = self._network.find_utterance_words_with_provenance(slot)
+            if not items:
+                continue
+            learned = sum(1 for p in items if not p.is_seed)
+            out[slot] = {
+                "learned": learned,
+                "seed": len(items) - learned,
+                "total": len(items),
+                "has_learned": self._network.has_learned_utterances(slot),
+            }
+        return out
+
     # ── Lexical competition ────────────────────────────────────
     #
     # A slot that names an utterance function is a *population* in
@@ -1430,9 +1454,11 @@ class Vocabulary:
         ]
         if not is_a_targets:
             return None
-        # Use relation-phrase templates from the graph (seeded
-        # building blocks) to compose first-person clauses.
-        phrases = self._network.find_relation_phrases(RelationType.IS_A)
+        # Relation-phrase templates from the graph — learned phrasings
+        # preferred over seeded building blocks when both exist.
+        provenance = self._network.find_relation_phrases_with_provenance(RelationType.IS_A)
+        learned_phrases = [p.text for p in provenance if not p.is_seed]
+        phrases = learned_phrases or [p.text for p in provenance]
         clauses: list[str] = []
         for target in is_a_targets[:3]:
             display = target.replace("_", " ")
@@ -4523,12 +4549,21 @@ class Vocabulary:
 
     def _relation_verb_for(self, rel: RelationType, fallback: str) -> str:
         """Pick a relation verb phrase — learned from the concept
-        network when available, else the seed fallback."""
+        network when available, else the seed fallback.
+
+        Verbs she acquired herself are preferred over seeded ones —
+        the provenance readout splits the hub population by origin so
+        her own words surface before developer-authored building
+        blocks. When nothing learned exists the full population
+        (seeds included) still competes.
+        """
         if self._network is not None:
             try:
-                learned = self._network.find_relation_verbs(rel)
-                if learned:
-                    return self._rng.choice(learned)
+                provenance = self._network.find_relation_verbs_with_provenance(rel)
+                learned = [p.text for p in provenance if not p.is_seed]
+                pool = learned or [p.text for p in provenance]
+                if pool:
+                    return self._rng.choice(pool)
             except Exception as e:  # noqa: BLE001
                 note_swallowed(
                     "language.vocabulary._relation_verb_for",

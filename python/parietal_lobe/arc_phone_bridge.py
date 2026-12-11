@@ -5,6 +5,7 @@ current legal actions, and applies explicitly requested legal actions. It does
 not choose actions or claim to solve games. Bind to loopback by default; do not
 expose this unauthenticated development service to a network.
 """
+
 from __future__ import annotations
 
 import ipaddress
@@ -146,8 +147,12 @@ class ArcPhoneBridge:
 
     def health(self) -> dict[str, Any]:
         """Report liveness, protocol version, and whether Genesis is attached."""
-        return {"ok": True, "service": "genesis-arc-phone-bridge", "protocol": 1,
-                "genesis_observer_connected": self._observer is not None}
+        return {
+            "ok": True,
+            "service": "genesis-arc-phone-bridge",
+            "protocol": 1,
+            "genesis_observer_connected": self._observer is not None,
+        }
 
     def _notify(self, event: str, payload: dict[str, Any]) -> None:
         """Publish bridge events without letting telemetry failure corrupt a game step."""
@@ -184,10 +189,16 @@ class ArcPhoneBridge:
         session = _Session(game_id=game_id, environment=env, observation=observation)
         with self._lock:
             self._sessions[session_id] = session
-        self._notify("observation", {
-            "game_id": game_id, "step": 0, "phase": "initial",
-            "observation": observation, "legal_actions": self._legal_actions(env),
-        })
+        self._notify(
+            "observation",
+            {
+                "game_id": game_id,
+                "step": 0,
+                "phase": "initial",
+                "observation": observation,
+                "legal_actions": self._legal_actions(env),
+            },
+        )
         return self._session_view(session_id, session)
 
     def step_session(self, session_id: str, payload: dict[str, Any]) -> dict[str, Any]:
@@ -232,17 +243,28 @@ class ArcPhoneBridge:
             )
             session.observation = next_observation
             session.steps += 1
-            self._notify("action", {
-                "game_id": session.game_id, "step": session.steps, "action": action,
-                "data": data, "reasoning": reasoning,
-                "observation_before": previous_observation,
-                "observation_after": next_observation,
-            })
-            self._notify("observation", {
-                "game_id": session.game_id, "step": session.steps,
-                "phase": "after_action", "observation": next_observation,
-                "legal_actions": self._legal_actions(session.environment),
-            })
+            self._notify(
+                "action",
+                {
+                    "game_id": session.game_id,
+                    "step": session.steps,
+                    "action": action,
+                    "data": data,
+                    "reasoning": reasoning,
+                    "observation_before": previous_observation,
+                    "observation_after": next_observation,
+                },
+            )
+            self._notify(
+                "observation",
+                {
+                    "game_id": session.game_id,
+                    "step": session.steps,
+                    "phase": "after_action",
+                    "observation": next_observation,
+                    "legal_actions": self._legal_actions(session.environment),
+                },
+            )
             return self._session_view(session_id, session)
 
     def genesis_step(self, session_id: str) -> dict[str, Any]:
@@ -344,6 +366,7 @@ class ArcPhoneBridge:
 
         class Handler(BaseHTTPRequestHandler):
             """JSON-over-HTTP handler delegating to the bound bridge."""
+
             server_version = "GenesisArcBridge/1"
 
             def log_message(self, fmt: str, *args: Any) -> None:
@@ -451,6 +474,7 @@ def serve(
             from parietal_lobe.arc_genesis_observer import GenesisArcObserver
 
             from mind import Mind
+
             mind = Mind(mind_socket, headless=True)
             mind.start()
             observer = GenesisArcObserver(mind)

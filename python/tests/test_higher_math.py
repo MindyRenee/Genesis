@@ -383,3 +383,20 @@ def test_no_eval_anywhere():
         for node in ast.walk(tree):
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
                 assert node.func.id not in ("eval", "exec")
+
+
+def test_rule_registry_has_rule():
+    """The registry's membership accessor answers for its own set.
+
+    ``has_rule`` is the registry's public query — the same predicate
+    the identity helpers inline against ``enabled_rules`` — so a
+    caller holding the registry asks it directly.
+    """
+    from frontal_lobe.reasoning.math_reasoning import MathRuleRegistry
+
+    registry = MathRuleRegistry()
+    assert registry.has_rule("constant_fold")
+    assert not registry.has_rule("rule_she_never_learned")
+    custom = MathRuleRegistry(enabled_rules={"constant_fold"})
+    assert custom.has_rule("constant_fold")
+    assert not custom.has_rule("additive_identity")

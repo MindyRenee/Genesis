@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 
 from genesis_client.protocol import PHASE_NAMES
 
-from .baseline import CIRCADIAN_SENSITIVE, DEFAULT_BASELINES, Snapshot
+from .baseline import CHEM_ORDER, CIRCADIAN_SENSITIVE, DEFAULT_BASELINES, PROTOCOL_VERSION, Snapshot
 
 # (warn_abs, fail_abs) per signal. Calibrated against repeated fresh
 # captures, which are bit-identical when taken at the same circadian
@@ -131,14 +131,42 @@ def compare_snapshots(baseline: Snapshot, current: Snapshot) -> DriftReport:
     """Compare a fresh snapshot against a stored baseline."""
     report = DriftReport()
 
-    for name, base_val in baseline.chemicals.items():
+    # A baseline captured under a different wire/settle protocol is not
+    # comparable field-for-field — its tolerances were calibrated
+    # against different dynamics. Flag it before trusting the deltas.
+    if baseline.protocol_version != current.protocol_version:
+        report.entries.append(
+            DriftEntry(
+                field="protocol.version",
+                baseline=baseline.protocol_version,
+                current=current.protocol_version,
+                delta="mismatch",
+                severity="warn",
+            )
+        )
+    if (
+        baseline.protocol_version != PROTOCOL_VERSION
+        or current.protocol_version != PROTOCOL_VERSION
+    ):
+        report.entries.append(
+            DriftEntry(
+                field="protocol.current",
+                baseline=baseline.protocol_version,
+                current=PROTOCOL_VERSION,
+                delta="stale" if baseline.protocol_version != PROTOCOL_VERSION else "ok",
+                severity="warn" if baseline.protocol_version != PROTOCOL_VERSION else "ok",
+            )
+        )
+
+    for name in CHEM_ORDER:
+        base_val = baseline.chemicals.get(name)
         cur_val = current.chemicals.get(name)
-        if cur_val is None:
+        if base_val is None or cur_val is None:
             report.entries.append(
                 DriftEntry(
                     field=f"chem.{name}",
-                    baseline=base_val,
-                    current="missing",
+                    baseline=base_val if base_val is not None else "missing",
+                    current=cur_val if cur_val is not None else "missing",
                     delta="missing",
                     severity="fail",
                 )

@@ -6,6 +6,7 @@ invent a separate sensor stream. The fixed feature mapping is deterministic
 and documented; it is a bridge between existing unequal-dimensional state
 representations, not a learned semantic encoder.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -43,12 +44,14 @@ def _text_features(kind: str, content: str, dim: int = _STATE_DIM) -> np.ndarray
     raw = np.frombuffer(digest, dtype=np.uint8).astype(np.float64)
     raw = (raw / 127.5) - 1.0
     tokens = normalized.split()
-    scalars = np.array([
-        min(len(normalized), 4096) / 4096.0,
-        min(len(tokens), 256) / 256.0,
-        len(set(tokens)) / max(len(tokens), 1),
-        float(bool(normalized)),
-    ])
+    scalars = np.array(
+        [
+            min(len(normalized), 4096) / 4096.0,
+            min(len(tokens), 256) / 256.0,
+            len(set(tokens)) / max(len(tokens), 1),
+            float(bool(normalized)),
+        ]
+    )
     return _resize(np.concatenate((raw, scalars)), dim)
 
 
@@ -56,11 +59,7 @@ class CognitiveToposRuntime:
     """Thread-safe bridge from live Genesis events to the unified engine."""
 
     def __init__(self, latent_dim: int = _STATE_DIM) -> None:
-        if (
-            isinstance(latent_dim, bool)
-            or not isinstance(latent_dim, int)
-            or latent_dim < 1
-        ):
+        if isinstance(latent_dim, bool) or not isinstance(latent_dim, int) or latent_dim < 1:
             raise ValueError("latent_dim must be a positive integer")
         self.latent_dim = latent_dim
         self.engine = MasterCognitiveToposEngine(latent_dim)
@@ -146,8 +145,10 @@ class CognitiveToposRuntime:
             states = [self._states[key][None, :] for key in ("outer", "inner", "self", "language")]
             # The oscillator phases are tied to current state coordinates.
             # Integrate one bounded phase step, then carry it into the next event.
-            self._phases = np.arctan2(np.sin(self._phases + self._states[domain][None, :]),
-                                     np.cos(self._phases + self._states[domain][None, :]))
+            self._phases = np.arctan2(
+                np.sin(self._phases + self._states[domain][None, :]),
+                np.cos(self._phases + self._states[domain][None, :]),
+            )
             output = self.engine.forward(
                 *states,
                 self._phases,

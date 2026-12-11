@@ -2122,7 +2122,6 @@ class BodyControlState:
         )
 
 
-
 @dataclass(frozen=True, slots=True)
 class OpticState:
     """The optic nerve's subcortical channel state — the body's own
@@ -2224,12 +2223,8 @@ class OpticState:
         (pupil_mm,) = struct.unpack_from("<f", data, 47) if len(data) >= 51 else (0.0,)
         (accommodation_dpt,) = struct.unpack_from("<f", data, 51) if len(data) >= 55 else (0.0,)
         (lid,) = struct.unpack_from("<f", data, 55) if len(data) >= 59 else (1.0,)
-        (proto_objects,) = (
-            struct.unpack_from("<f", data, 59) if len(data) >= 63 else (0.0,)
-        )
-        (binding_coherence,) = (
-            struct.unpack_from("<f", data, 63) if len(data) >= 67 else (0.0,)
-        )
+        (proto_objects,) = struct.unpack_from("<f", data, 59) if len(data) >= 63 else (0.0,)
+        (binding_coherence,) = struct.unpack_from("<f", data, 63) if len(data) >= 67 else (0.0,)
         return cls(
             eye_present=bool(flags & 1),
             frames_fresh=bool(flags & 2),
@@ -2473,9 +2468,7 @@ class FieldSpectrum:
             carrier_freq_hz=carrier_freq_hz,
             consensus_speed=consensus_speed,
             sample_rate_hz=sample_rate_hz,
-            flux=SpectrumBandChannel(
-                energies=flux_e, phases=flux_p, mean=flux_mean, cv=flux_cv
-            ),
+            flux=SpectrumBandChannel(energies=flux_e, phases=flux_p, mean=flux_mean, cv=flux_cv),
             tension=SpectrumBandChannel(
                 energies=tension_e,
                 phases=tension_p,

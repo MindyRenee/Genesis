@@ -265,6 +265,11 @@ class ConversationMixin:
         return self._answering_questions
 
     @property
+    def question_topic(self) -> str:
+        """The topic the open question session is scoped to."""
+        return self._question_topic
+
+    @property
     def teaching_topic(self) -> str:
         """The topic the user is currently teaching it about."""
         return self._teaching_topic
@@ -446,6 +451,7 @@ class ConversationMixin:
         except Exception as exc:  # noqa: BLE001
             # Experimental geometry must never interrupt established cognition.
             note_swallowed("mind.conversation._feed_light_cone_experience", exc)
+
     def _observe_language_input(self, content: str) -> None:
         """Record received language in the inner world's language organ."""
         frontal = getattr(self.brain, "frontal", None)
@@ -1574,6 +1580,13 @@ class ConversationMixin:
                     "confidence": percept.confidence,
                     "surprise": percept.surprise,
                     "novel": percept.is_novel,
+                    # Predictive-coding decomposition — where the
+                    # surprise came from (V1 edges, V4 surfaces, VTC
+                    # concepts) and how much V4 machinery fired.
+                    "v1_prediction_error": percept.v1_prediction_error,
+                    "v4_prediction_error": percept.v4_prediction_error,
+                    "vtc_prediction_error": percept.vtc_prediction_error,
+                    "v4_units": percept.n_v4_units,
                     "color": percept.dominant_color,
                     "brightness": percept.brightness,
                     "candidates": candidates_meta,
@@ -1759,6 +1772,14 @@ class ConversationMixin:
             return False
         self.exit_question_mode()
         return True
+
+    def peek_queued_question(self) -> dict[str, str] | None:
+        """Peek at the next queued question without consuming it.
+
+        The queue is unchanged and no question mode is entered — a
+        preview for surfaces that show what it would ask first.
+        """
+        return self.brain.frontal.peek_next_question()
 
     def pop_queued_question(self) -> dict[str, str] | None:
         """Pop the next queued question.

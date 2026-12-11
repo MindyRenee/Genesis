@@ -501,6 +501,7 @@ class BeliefRevision:
                     "old_weight": r.old_weight,
                     "new_weight": r.new_weight,
                     "reason": r.reason,
+                    "evidence_summary": r.evidence_summary,
                 }
                 for r in self._records[-20:]
             ],

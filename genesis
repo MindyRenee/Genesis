@@ -504,8 +504,41 @@ if _on_android; then
     fi
 fi
 
+# The voice needs a live Pulse server. Andronix launches one per
+# session (andronix.pa null-sinks output to the app over a unix
+# socket), but a stale pid file in the socket dir aborts its start —
+# "Assuming it is and the daemon is already running" — and she stays
+# mute until it is cleared. Cheap ensure: only when the configured
+# server is unreachable, drop pid files naming dead processes, then
+# start the daemon with the config sitting beside the socket. A
+# healthy server, no PULSE_SERVER, or no pulseaudio: untouched.
+_ensure_audio_server() {
+    [ -n "${PULSE_SERVER:-}" ] || return 0
+    command -v pactl >/dev/null 2>&1 || return 0
+    pactl info >/dev/null 2>&1 && return 0
+    command -v pulseaudio >/dev/null 2>&1 || return 0
+    local sockdir="${PULSE_SERVER#unix:}"
+    sockdir="${sockdir%/*}"
+    local f pid
+    for f in "$sockdir/pid" "$HOME"/.config/pulse/*-runtime/pid; do
+        [ -f "$f" ] || continue
+        pid="$(cat "$f" 2>/dev/null)"
+        kill -0 "$pid" 2>/dev/null || rm -f "$f"
+    done
+    local conf="$sockdir/andronix.pa"
+    if [ -f "$conf" ]; then
+        pulseaudio -n --daemonize --file="$conf" --exit-idle-time=-1 >/dev/null 2>&1
+    else
+        pulseaudio --start >/dev/null 2>&1
+    fi
+    return 0
+}
+
 # The ear's relay is entirely proot-side — it only needs pactl and
-# the env flag; the Android half connects from the bridge app.
+# the env flag; the Android half connects from the bridge app. The
+# server itself must be up first or the relay and the voice both
+# find nothing to talk to.
+_ensure_audio_server
 _start_android_audio
 
 PYTHONPATH="$PWD/python:${PYTHONPATH:-}" "$VENV_PY" genesis_cli.py --data-dir "$DATA_DIR" ${OFFLINE_ARG:+$OFFLINE_ARG} ${GAME_ARG:+$GAME_ARG} ${HEADLESS_ARG:+$HEADLESS_ARG}

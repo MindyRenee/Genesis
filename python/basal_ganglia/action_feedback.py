@@ -979,7 +979,7 @@ class ActionFeedback:
         discrepancy = attempt.discrepancy
         magnitude = discrepancy.magnitude if discrepancy is not None else 0.0
         ok = actual.get("ok")
-        if ok is True:
+        if attempt.succeeded:
             reward = _REWARD_MATCHED_SUCCESS - _REWARD_SUCCESS_DISCREPANCY_WEIGHT * magnitude
         elif ok is False:
             cause = self._actual_cause(actual)

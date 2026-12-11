@@ -16,8 +16,12 @@ from parietal_lobe import arc_play
 def _obs(grid, state="NOT_FINISHED", levels=0, win_levels=3):
     """Build a toolkit-shaped observation namespace."""
     return SimpleNamespace(
-        frame=[grid], state=state, levels_completed=levels, win_levels=win_levels,
-        guid="session", available_actions=[1, 2],
+        frame=[grid],
+        state=state,
+        levels_completed=levels,
+        win_levels=win_levels,
+        guid="session",
+        available_actions=[1, 2],
     )
 
 
@@ -75,7 +79,9 @@ def test_episode_runner_rejects_illegal_policy_action(scripted) -> None:
     env = scripted([])
     with pytest.raises(ARCSourceError):
         run_arc3_episode(
-            env, game_id="g", initial_observation=_obs([[1]]),
+            env,
+            game_id="g",
+            initial_observation=_obs([[1]]),
             choose_action=lambda o, legal, h: ARC3Decision("ACTION9"),
         )
     assert env.calls == []
@@ -86,18 +92,23 @@ def test_episode_runner_requires_positive_step_budget() -> None:
     for bad in (0, -1, True):
         with pytest.raises(ValueError):
             run_arc3_episode(
-                object(), game_id="g", initial_observation={}, choose_action=_first,
+                object(),
+                game_id="g",
+                initial_observation={},
+                choose_action=_first,
                 max_steps=bad,
             )
 
 
 def test_game_over_is_recovered_with_reset_and_play_continues(scripted) -> None:
     """Issue RESET after GAME_OVER, count it, and keep playing."""
-    env = scripted([
-        _obs([[3]], "GAME_OVER", levels=1),
-        _obs([[1]], levels=1),
-        _obs([[4]], "WIN", levels=3),
-    ])
+    env = scripted(
+        [
+            _obs([[3]], "GAME_OVER", levels=1),
+            _obs([[1]], levels=1),
+            _obs([[4]], "WIN", levels=3),
+        ]
+    )
     episode = run_arc3_episode(
         env, game_id="g", initial_observation=_obs([[1]]), choose_action=_first
     )
@@ -111,14 +122,20 @@ def test_game_over_is_recovered_with_reset_and_play_continues(scripted) -> None:
 def test_game_over_stops_when_reset_disabled_or_exhausted(scripted) -> None:
     """Honour reset_on_game_over=False and max_resets."""
     episode = run_arc3_episode(
-        scripted([_obs([[3]], "GAME_OVER")]), game_id="g", initial_observation=_obs([[1]]),
-        choose_action=_first, reset_on_game_over=False,
+        scripted([_obs([[3]], "GAME_OVER")]),
+        game_id="g",
+        initial_observation=_obs([[1]]),
+        choose_action=_first,
+        reset_on_game_over=False,
     )
     assert episode.terminal_state == "GAME_OVER"
     assert episode.stopped_reason == "terminal_state"
     episode = run_arc3_episode(
-        scripted([_obs([[3]], "GAME_OVER")]), game_id="g", initial_observation=_obs([[1]]),
-        choose_action=_first, max_resets=0,
+        scripted([_obs([[3]], "GAME_OVER")]),
+        game_id="g",
+        initial_observation=_obs([[1]]),
+        choose_action=_first,
+        max_resets=0,
     )
     assert episode.stopped_reason == "reset_limit"
 
@@ -141,7 +158,10 @@ def test_episode_runner_routes_board_percepts_to_outer_world(scripted) -> None:
 
     env = scripted([_obs([[2, 0]], "WIN")])
     run_arc3_episode(
-        env, game_id="g", initial_observation=_obs([[1, 0]]), choose_action=_first,
+        env,
+        game_id="g",
+        initial_observation=_obs([[1, 0]]),
+        choose_action=_first,
         outer_world=World(),
     )
     assert events[0][1]["percept"] == {"grid": [[1, 0]]}
@@ -155,7 +175,10 @@ def test_episode_runner_stops_when_outer_world_cannot_perceive(scripted) -> None
     world = SimpleNamespace(perceive=lambda *a, **k: None, it_acted=lambda *a, **k: None)
     env = scripted([])
     episode = run_arc3_episode(
-        env, game_id="g", initial_observation=_obs([[1]]), choose_action=_first,
+        env,
+        game_id="g",
+        initial_observation=_obs([[1]]),
+        choose_action=_first,
         outer_world=world,
     )
     assert episode.stopped_reason == "outer_world_unavailable"
@@ -176,7 +199,9 @@ def test_episode_runner_feeds_level_reward_back_to_bound_policy(scripted) -> Non
     object.__setattr__(policy, "observe_transition", spy)
     env = scripted([_obs([[2]], levels=1), _obs([[5]], "WIN", levels=3)])
     episode = run_arc3_episode(
-        env, game_id="g", initial_observation=_obs([[1]]),
+        env,
+        game_id="g",
+        initial_observation=_obs([[1]]),
         choose_action=policy.choose_action,
     )
     assert seen == [1.0, 3.0]
@@ -186,7 +211,8 @@ def test_episode_runner_feeds_level_reward_back_to_bound_policy(scripted) -> Non
 def test_episode_runner_recognizes_mapping_shaped_terminal_state(scripted) -> None:
     """Treat {"state": {"name": "WIN"}} as terminal."""
     episode = run_arc3_episode(
-        scripted([]), game_id="g",
+        scripted([]),
+        game_id="g",
         initial_observation={"grid": [[1]], "state": {"name": "WIN"}},
         choose_action=_first,
     )
@@ -200,7 +226,9 @@ def test_policy_clicks_objects_with_coordinates(scripted) -> None:
     grid[5][2] = 7
     env = scripted([_obs(grid, "WIN")], legal=("ACTION6",))
     episode = run_arc3_episode(
-        env, game_id="g", initial_observation=_obs(grid),
+        env,
+        game_id="g",
+        initial_observation=_obs(grid),
         choose_action=ARC3ExplorationPolicy().choose_action,
     )
     assert env.calls == [("ACTION6", {"x": 2, "y": 5})]

@@ -200,3 +200,18 @@ def test_canonical_order() -> None:
         (("a", True), ("b", True)),
     )
     assert a == b and hash(a) == hash(b)
+
+
+def test_induction_result_carries_search_size() -> None:
+    """The posterior reports how many hypotheses it enumerated.
+
+    ``enumerated`` is the search's own measure — the size of the
+    hypothesis space the posterior was computed over — so a caller
+    can see how much evidence the MAP rule beat.
+    """
+    d = DorsolateralPFC()
+    d.observe({"a", "b"}, True)
+    d.observe({"a"}, False)
+    result = d.induce()
+    assert result.enumerated >= 1
+    assert result.enumerated >= len(result.posterior)

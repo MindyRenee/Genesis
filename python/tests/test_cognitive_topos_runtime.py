@@ -12,19 +12,28 @@ def test_live_signals_update_all_four_domains_and_engine() -> None:
     outer_state = {"state": np.linspace(0.0, 1.0, 22).tolist()}
 
     runtime.observe(
-        "outer", kind="perception", content="observed grid",
-        outer_snapshot=outer_state, self_snapshot=self_state,
-    )
-    runtime.observe(
-        "inner", kind="reflection", content="compare prior prediction",
+        "outer",
+        kind="perception",
+        content="observed grid",
+        outer_snapshot=outer_state,
         self_snapshot=self_state,
     )
     runtime.observe(
-        "self", kind="agency", content="selected action",
+        "inner",
+        kind="reflection",
+        content="compare prior prediction",
+        self_snapshot=self_state,
+    )
+    runtime.observe(
+        "self",
+        kind="agency",
+        content="selected action",
         self_snapshot=self_state,
     )
     output = runtime.observe(
-        "language", kind="utterance", content="the object moved",
+        "language",
+        kind="utterance",
+        content="the object moved",
         self_snapshot=self_state,
     )
 
@@ -47,7 +56,6 @@ def test_runtime_rejects_unknown_domain_without_advancing() -> None:
     assert runtime.updates == 0
 
 
-
 def test_runtime_consumes_real_inner_and_language_latent_snapshots() -> None:
     runtime = CognitiveToposRuntime(latent_dim=8)
     inner_state = np.linspace(-0.8, 0.8, 32)
@@ -64,11 +72,13 @@ def test_runtime_consumes_real_inner_and_language_latent_snapshots() -> None:
         language_snapshot={"latent_state": language_state.tolist()},
     )
     # The inner domain consumes the real recursive state, not the text hash.
-    expected_inner = np.tanh(np.interp(
-        np.linspace(0.0, 1.0, 8),
-        np.linspace(0.0, 1.0, inner_state.size),
-        inner_state,
-    ))
+    expected_inner = np.tanh(
+        np.interp(
+            np.linspace(0.0, 1.0, 8),
+            np.linspace(0.0, 1.0, inner_state.size),
+            inner_state,
+        )
+    )
     assert np.allclose(output["states"]["inner"], expected_inner)
 
     runtime.observe(
@@ -78,11 +88,13 @@ def test_runtime_consumes_real_inner_and_language_latent_snapshots() -> None:
         self_snapshot={"agency_fiber_states": np.zeros(40).tolist()},
         language_snapshot={"latent_state": language_state.tolist()},
     )
-    expected_language = np.tanh(np.interp(
-        np.linspace(0.0, 1.0, 8),
-        np.linspace(0.0, 1.0, language_state.size),
-        language_state,
-    ))
+    expected_language = np.tanh(
+        np.interp(
+            np.linspace(0.0, 1.0, 8),
+            np.linspace(0.0, 1.0, language_state.size),
+            language_state,
+        )
+    )
     assert np.allclose(runtime.snapshot()["states"]["language"], expected_language)
 
 

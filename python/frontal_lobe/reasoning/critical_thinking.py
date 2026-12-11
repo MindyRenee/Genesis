@@ -258,6 +258,7 @@ class CriticalThinker:
         self.network = network
         self._assessments: list[CriticalAssessment] = []
         self._downgraded_count = 0
+        self._upgraded_count = 0
         self._rejected_count = 0
         self._fallacy_count = 0
 
@@ -270,6 +271,11 @@ class CriticalThinker:
     def downgraded_count(self) -> int:
         """Total claims downgraded by critical evaluation."""
         return self._downgraded_count
+
+    @property
+    def upgraded_count(self) -> int:
+        """Total claims strengthened by critical evaluation."""
+        return self._upgraded_count
 
     @property
     def rejected_count(self) -> int:
@@ -355,6 +361,8 @@ class CriticalThinker:
             del self._assessments[: len(self._assessments) - 500]
         if assessment.is_downgraded:
             self._downgraded_count += 1
+        if assessment.is_upgraded:
+            self._upgraded_count += 1
         if recommendation == AssessmentRecommendation.REJECT:
             self._rejected_count += 1
         self._fallacy_count += len(fallacies)
@@ -625,6 +633,10 @@ class CriticalThinker:
         A single high-reliability source scores ~0.5. Multiple
         independent high-reliability sources can reach 1.0.
         """
+        # Only items whose own polarity says "supports" count — the
+        # flag is the item's verdict on the claim, so a disconfirming
+        # item mis-filed into this list cannot inflate quality.
+        supporting = [e for e in supporting if e.supports]
         if not supporting:
             return 0.0
         # Count independent sources (by origin).
@@ -808,6 +820,7 @@ class CriticalThinker:
         """Serialize state for persistence."""
         return {
             "downgraded_count": self._downgraded_count,
+            "upgraded_count": self._upgraded_count,
             "rejected_count": self._rejected_count,
             "fallacy_count": self._fallacy_count,
             "recent_assessments": [
@@ -827,9 +840,11 @@ class CriticalThinker:
     def restore_from_dict(self, data: dict[str, object]) -> None:
         """Restore state from persistence."""
         downgraded = data.get("downgraded_count", 0)
+        upgraded = data.get("upgraded_count", 0)
         rejected = data.get("rejected_count", 0)
         fallacy = data.get("fallacy_count", 0)
         self._downgraded_count = int(downgraded) if isinstance(downgraded, (int, float)) else 0
+        self._upgraded_count = int(upgraded) if isinstance(upgraded, (int, float)) else 0
         self._rejected_count = int(rejected) if isinstance(rejected, (int, float)) else 0
         self._fallacy_count = int(fallacy) if isinstance(fallacy, (int, float)) else 0
 

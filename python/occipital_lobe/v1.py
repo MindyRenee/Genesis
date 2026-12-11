@@ -90,6 +90,7 @@ class VisualFeature:
     strength: float  # post-ReLU latent activity z_i
     feature_index: int  # index into the dictionary / latent space
     channel: str = "lum"  # "lum" | "rg" | "by" — which opponent channel
+    pathway: str = "legacy"  # "m" | "p" | "legacy" — which geniculostriate route
 
     @property
     def position(self) -> tuple[float, float]:
@@ -251,6 +252,9 @@ class V1Model:
         # Diagnostic counters.
         self.patches_seen = 0
         self.frames_seen = 0
+        # Per-detector activation census over the legacy dictionary —
+        # which Gabor atoms actually fire, for introspection.
+        self._feature_usage = np.zeros(self.n_features, dtype=np.int64)
 
     # ═══════════════════════════════════════════════════════════════════
     # Public API
@@ -349,7 +353,9 @@ class V1Model:
                 return VisualField(summary="P-pathway: view too small")
             X = _whiten_patches(patches)
             Z = self._infer_latents(X, phi=self.phi_p, phi_phi=self._phi_p_phi_p, M=self.M_p)
-            channel_features = self._latents_to_features(Z, grid, channel=channel_name)
+            channel_features = self._latents_to_features(
+                Z, grid, pathway="p", channel=channel_name
+            )
             features.extend(channel_features)
             n_chromatic += len(channel_features) if channel_name != "lum" else 0
             latents.append(Z)
@@ -429,6 +435,11 @@ class V1Model:
                 n_chromatic += len(c_features)
                 latents.append(Z_c)
 
+        # Census which dictionary atoms fired — the legacy dictionary
+        # backs every channel in this path, so all indices are valid.
+        for f in features:
+            self._feature_usage[f.feature_index] += 1
+
         # Learn from co-active features if requested.
         if learn and features:
             for z in latents:
@@ -451,6 +462,7 @@ class V1Model:
             brightness,
             gamma,
             features=features,
+            contours=contours,
             n_chromatic=n_chromatic,
         )
 
@@ -469,6 +481,29 @@ class V1Model:
         """Reset M to the structured co-circular prior."""
         self.M = self._build_initial_interaction_matrix()
         self.patches_seen = 0
+
+    def stats(self) -> dict:
+        """Introspection: what V1 has seen and which detectors fire.
+
+        Returns the diagnostic counters (frames, patches, dictionary
+        geometry) plus the activation census — the dictionary atoms
+        that have fired most often, so which edges her V1 actually
+        responds to is visible as data.
+        """
+        top = np.argsort(self._feature_usage)[-5:][::-1]
+        return {
+            "frames_seen": self.frames_seen,
+            "patches_seen": self.patches_seen,
+            "feature_dims": self.feature_dims,
+            "dictionary_features": self.n_features,
+            "m_pathway_features": self.p_n_features,
+            "interactions_learned": self.patches_seen > 0,
+            "top_detectors": [
+                {"feature_index": int(i), "activations": int(self._feature_usage[i])}
+                for i in top
+                if self._feature_usage[i] > 0
+            ],
+        }
 
     # ═══════════════════════════════════════════════════════════════════
     # Dictionary construction
@@ -687,6 +722,7 @@ class V1Model:
                         strength=float(z[j]),
                         feature_index=j,
                         channel=channel,
+                        pathway=pathway,
                     )
                 )
         return features
@@ -974,8 +1010,12 @@ def _dominant_region_color(region: np.ndarray) -> str:
     counts, edges = np.histogram(hues, bins=12, range=(0.0, 360.0))
     order = np.argsort(counts)[::-1]
     peak = order[0]
-    peak_hue = (edges[peak] + edges[peak + 1]) / 2.0
     peak_mask = (hues >= edges[peak]) & (hues < edges[peak + 1])
+    # The cluster's hue is the circular mean of its members — hue
+    # lives on S¹, so 350° and 10° average to 0°, not 180°.
+    from occipital_lobe.color import circular_mean
+
+    peak_hue = float(np.degrees(circular_mean(np.radians(hues[peak_mask]))))
     first = name_color(
         peak_hue,
         float(sat[chroma][peak_mask].mean()),
@@ -983,14 +1023,25 @@ def _dominant_region_color(region: np.ndarray) -> str:
     )
     if len(order) > 1 and counts[order[1]] >= 0.4 * counts[peak]:
         second_bin = order[1]
-        second_hue = (edges[second_bin] + edges[second_bin + 1]) / 2.0
         second_mask = (hues >= edges[second_bin]) & (hues < edges[second_bin + 1])
+        second_hue = float(np.degrees(circular_mean(np.radians(hues[second_mask]))))
         second = name_color(
             second_hue,
             float(sat[chroma][second_mask].mean()),
             float(mx[chroma][second_mask].mean()),
         )
-        if second != first:
+        # Two names can still be one perceived colour — only report a
+        # boundary when the clusters differ past a JND in CIELAB.
+        from occipital_lobe.color import delta_e, srgb_to_lab
+
+        chroma_flat = flat[chroma]
+        d_e = float(
+            delta_e(
+                srgb_to_lab(chroma_flat[peak_mask].mean(axis=0, keepdims=True))[0],
+                srgb_to_lab(chroma_flat[second_mask].mean(axis=0, keepdims=True))[0],
+            )
+        )
+        if second != first and d_e > 6.0:
             return f"{first}-{second}"
     return first
 
@@ -1096,6 +1147,7 @@ def _build_summary(
     brightness: float,
     gamma: float,
     features: list[VisualFeature] | None = None,
+    contours: list[VisualContour] | None = None,
     n_chromatic: int = 0,
 ) -> str:
     """Generate a concise V1-level summary.
@@ -1128,9 +1180,19 @@ def _build_summary(
         norm_x = mean_x / (max_x + 1) if max_x > 0 else 0.5
         norm_y = mean_y / (max_y + 1) if max_y > 0 else 0.5
 
-        # Dominant orientation.
-        orientations = [f.orientation for f in features]
-        mean_ori = float(np.mean(orientations))
+        # Dominant orientation. Contour mean orientations are already
+        # circular means per group; pooling them by salience on the
+        # doubled angle keeps the π-periodicity intact (0 ≡ π).
+        if contours:
+            doubled = np.array([2.0 * c.mean_orientation for c in contours])
+            weights = np.array([max(c.salience, 1e-6) for c in contours])
+            mean_ori = float(
+                np.angle(np.average(np.exp(1j * doubled), weights=weights)) / 2.0
+            ) % np.pi
+        else:
+            orientations = [f.orientation for f in features]
+            doubled = np.array([2.0 * o for o in orientations])
+            mean_ori = float(np.angle(np.mean(np.exp(1j * doubled))) / 2.0) % np.pi
         ori_deg = np.degrees(mean_ori)
         if ori_deg < 22.5 or ori_deg >= 157.5:
             ori_name = "vertical"

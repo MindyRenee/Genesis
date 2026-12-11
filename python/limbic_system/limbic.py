@@ -42,6 +42,14 @@ class LimbicSystem:
 
         self.amygdala = Amygdala()
         self.regulator.set_amygdala(self.amygdala)
+        from basal_ganglia.action_feedback import ActionFeedback
+
+        # The reusable action-feedback learner — the same engine the
+        # regulator's body-attempt path uses to learn what a chemical
+        # impulse actually did (prediction error against the
+        # independently read state, not the request's word).
+        self.action_feedback = ActionFeedback()
+        self.regulator.set_action_feedback(self.action_feedback)
         self.feeling_reporter = None
 
     def grow_feeling_reporter(self, **deps: Any):

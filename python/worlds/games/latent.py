@@ -34,6 +34,7 @@ class ExperientialLatent:
     category: str
     confidence: float
 
+
 FEATURE_DIMENSIONS = 19 + ARC_COLORS + 2 * OBJECT_FEATURES
 
 

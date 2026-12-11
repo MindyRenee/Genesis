@@ -10,6 +10,7 @@ The state is grounded in OuterWorld events: kind, direction, salience,
 addressedness, topic count, time, structured numeric payload summaries,
 and explicitly marked sentiment-derived valence.
 """
+
 from __future__ import annotations
 
 import math
@@ -84,8 +85,7 @@ class ExperientialLatentSpace:
         result["observations"] = self._seen
         result["state"] = self._state.tolist()
         result["feature_variance"] = (
-            (self._m2 / (self._seen - 1)).tolist() if self._seen > 1
-            else [0.0] * _STATE_DIM
+            (self._m2 / (self._seen - 1)).tolist() if self._seen > 1 else [0.0] * _STATE_DIM
         )
         total_kinds = float(self._kind_counts.sum())
         result["event_kind_probabilities"] = (
@@ -93,8 +93,10 @@ class ExperientialLatentSpace:
         )
         result["valence"] = float(self._state[20])
         result["valence_sign"] = (
-            "positive" if self._state[20] > 0.0
-            else "negative" if self._state[20] < 0.0
+            "positive"
+            if self._state[20] > 0.0
+            else "negative"
+            if self._state[20] < 0.0
             else "neutral"
         )
         return result
@@ -177,32 +179,20 @@ class ExperientialLatentSpace:
         if value is None:
             return np.empty(0, dtype=np.float64)
         if isinstance(value, dict):
-            chunks = [
-                ExperientialLatentSpace._numeric_payload(item)
-                for item in value.values()
-            ]
+            chunks = [ExperientialLatentSpace._numeric_payload(item) for item in value.values()]
             chunks = [chunk for chunk in chunks if chunk.size]
-            return (
-                np.concatenate(chunks)[:4096]
-                if chunks
-                else np.empty(0, dtype=np.float64)
-            )
+            return np.concatenate(chunks)[:4096] if chunks else np.empty(0, dtype=np.float64)
         try:
             array = np.asarray(value, dtype=np.float64).reshape(-1)
         except (TypeError, ValueError):
             if isinstance(value, (list, tuple)):
-                chunks = [
-                    ExperientialLatentSpace._numeric_payload(item) for item in value
-                ]
+                chunks = [ExperientialLatentSpace._numeric_payload(item) for item in value]
                 chunks = [chunk for chunk in chunks if chunk.size]
-                return (
-                    np.concatenate(chunks)[:4096]
-                    if chunks
-                    else np.empty(0, dtype=np.float64)
-                )
+                return np.concatenate(chunks)[:4096] if chunks else np.empty(0, dtype=np.float64)
             return np.empty(0, dtype=np.float64)
         array = array[np.isfinite(array)]
         return array[:4096]
+
     def _derive(self, state: np.ndarray, timestamp: float) -> dict[str, Any]:
         # Attention is bounded and derived from observed salience/direction.
         attention = np.clip(np.abs(state[8:12]), 0.0, 1.0)
@@ -232,8 +222,11 @@ class ExperientialLatentSpace:
         # phase is driven by observed payload values, not a random projection.
         sensory_phase = np.pi * np.tanh(state[16:20])
         toroidal = np.array(
-            [component for phase in sensory_phase
-             for component in (math.sin(float(phase)), math.cos(float(phase)))],
+            [
+                component
+                for phase in sensory_phase
+                for component in (math.sin(float(phase)), math.cos(float(phase)))
+            ],
             dtype=np.float64,
         )
         # Diagonal Fisher information for independent Bernoulli feature

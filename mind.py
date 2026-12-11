@@ -625,6 +625,10 @@ class Mind(
             config=self.config.emotional,
             socket_path=self.socket_path,
         )
+        # The limbic region owns the felt-state reporter; the frontal
+        # projection now exists on both sides, so re-grow it through
+        # the region (the lobe's standalone instance is replaced).
+        self.brain.frontal.set_limbic(self.brain.limbic)
 
         # Subcognitive→cognitive notification queue. Detects phase
         # changes and dream insights from the subcognitive daemon and
@@ -720,6 +724,16 @@ class Mind(
         # engine reads the live state without a hard dependency on the
         # Mind. No age, no regime: plasticity stays available for life.
         self.memory.somatic_provider = self._current_somatic_dict
+
+        # Dual-system recall — the learner's fast (hippocampal) and
+        # slow (neocortical) stores bias LTM retrieval: the keys they
+        # associate with a query enrich it in build_context. Wired
+        # through a closure so the late-created learner is read live.
+        self.memory.dual_retriever = (
+            lambda query: self.brain.frontal.autonomous_learner.retrieve_dual(query)
+            if self.brain.frontal.autonomous_learner is not None
+            else []
+        )
 
         # Psychoanalysis — the analytic engine. It reads the emotional
         # memory's amygdala charge against the concept network's

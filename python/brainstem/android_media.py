@@ -6,6 +6,7 @@ pipeline. The microphone records opt-in clips through termux-microphone-record
 into Termux's shared Download directory. Missing commands, permissions, or
 hardware mean no frame or clip is emitted.
 """
+
 from __future__ import annotations
 
 import json

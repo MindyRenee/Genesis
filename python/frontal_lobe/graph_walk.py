@@ -560,10 +560,17 @@ class GraphWalkGenerator:
         """How many hops to walk, modulated by emotional state.
 
         Base: 2 hops. High creativity → 3. Low engagement → 1.
+        Openness (the trait's own curiosity pole) stretches the walk —
+        an open mind follows the association one hop further.
         """
         depth = 2
         if emotion.creativity > 0.6:
             depth = 3
+        # Openness (the trait's own curiosity pole) stretches the walk —
+        # an open mind follows the association one hop further. Applied
+        # before the engagement check so disengagement still shortens.
+        if self._personality is not None and self._personality.openness > 0.75:
+            depth = min(3, depth + 1)
         if emotion.openness_to_engage < 0.3:
             depth = 1
         if emotion.alertness > 0.7:

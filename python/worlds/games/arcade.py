@@ -393,8 +393,22 @@ class Arcade:
 
     # ── seeing ─────────────────────────────────────────────────
 
-    def see(self, how: str = "text") -> str:
-        """Look at the open board: ``text``, ``image``, ``change`` or ``objects``."""
+    def see(self, how: str = "text", path: str = "") -> str:
+        """Look at the open board: ``text``, ``image``, ``change``, ``objects`` or ``picture``.
+
+        ``picture`` reads a rendered image back into a board — the
+        inverse of ``image``, for when she is looking at a picture of
+        a board rather than the board itself. ``path`` names the
+        picture; empty means the most recent one she saved.
+        """
+        if how == "picture":
+            target = Path(path) if path else self._latest_picture()
+            if target is None:
+                return "no board picture to read — save one with how=image first"
+            try:
+                return sight.see_text(sight.read_image(target))
+            except Exception as e:  # noqa: BLE001 — a bad picture degrades the look, not the game
+                return f"could not read that picture: {e}"
         session = self.session
         if session is None or session.board is None:
             return "no game is open"
@@ -407,6 +421,13 @@ class Arcade:
         if how == "change":
             return f"moves allowed: {', '.join(self.moves(session.board))}"
         return sight.see_text(grid)
+
+    def _latest_picture(self) -> Path | None:
+        """The most recently saved board picture, if any."""
+        if not self.image_dir.is_dir():
+            return None
+        pics = sorted(self.image_dir.glob("*.png"), key=lambda p: p.stat().st_mtime)
+        return pics[-1] if pics else None
 
     # ── telemetry and persistence ──────────────────────────────
 
@@ -527,8 +548,8 @@ class Arcade:
             ("arcade_enter", "Go to a game in the arcade (game_id, or let her pick)", enter),
             (
                 "arcade_see",
-                "See the open board: how=text|image|change|objects",
-                lambda how="text": self.see(how),
+                "See the open board: how=text|image|change|objects|picture",
+                lambda how="text", path="": self.see(how, path),
             ),
             ("arcade_act", "Make one move, e.g. ACTION1 or ACTION6@row,col", act),
             (

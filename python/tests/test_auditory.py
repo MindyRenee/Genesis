@@ -147,6 +147,17 @@ class TestClassifySound:
         assert sound_type == "impact"
         assert conf > 0.5
 
+    def test_impact_audio_end_to_end(self) -> None:
+        """Generated impact audio classifies as impact through the
+        real feature path: silence block → impact block onset flux."""
+        silence = _generate_silence()
+        impact = _generate_impact()
+        prev = _compute_features(silence, 16000)
+        features = _compute_features(impact, 16000)
+        sound_type, conf = _classify_sound(features, 0.1, prev)
+        assert sound_type == "impact"
+        assert conf > 0.5
+
     def test_music_classification(self) -> None:
         """Tonal + sustained + moderate brightness = music."""
         features = {

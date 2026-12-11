@@ -1,4 +1,5 @@
 """Tests for the inner world's language organ — machine-native language latent geometry."""
+
 from __future__ import annotations
 
 import numpy as np
@@ -101,7 +102,6 @@ def test_sinkhorn_rejects_invalid_marginals() -> None:
         _sinkhorn(np.array([0.4, 0.4]), np.array([1.0]), np.zeros((2, 1)))
 
 
-
 def test_language_latent_tracks_direction_for_inbound_and_outbound_text() -> None:
     parser = Comprehension()
     latent = LanguageLatentSpace()
@@ -132,7 +132,6 @@ def test_sinkhorn_rejects_negative_or_nonfinite_marginals() -> None:
         _sinkhorn(np.array([-0.1, 1.1]), np.array([0.5, 0.5]), cost)
     with pytest.raises(ValueError):
         _sinkhorn(np.array([np.nan, np.nan]), np.array([0.5, 0.5]), cost)
-
 
 
 def test_ascii_hamming_cost_is_seven_bit_metric() -> None:

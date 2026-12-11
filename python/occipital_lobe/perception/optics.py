@@ -116,7 +116,7 @@ def irradiance_gain(pupil_mm: float) -> float:
     """
     if pupil_mm <= 0.0 or not math.isfinite(pupil_mm):
         return 1.0
-    d = min(pupil_mm, PUPIL_MAX_MM)
+    d = min(max(pupil_mm, PUPIL_MIN_MM), PUPIL_MAX_MM)
     return (d / REFERENCE_PUPIL_MM) ** 2
 
 

@@ -625,7 +625,13 @@ class SelfInquiryHandler:
                     emotion=emotion.label,
                     confidence=thought.confidence,
                     topics=[seed],
-                    metadata={"field": "embodiment"},
+                    metadata={
+                        "field": "embodiment",
+                        # The sensed substrate as structured facts — the
+                        # language engine composes from these rather than
+                        # from a canned description of her body.
+                        "embodiment_facts": self._self_model.embodiment_facts(),
+                    },
                 )
         return None
 

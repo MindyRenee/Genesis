@@ -220,4 +220,6 @@ class CRH:
     wave_sign: float = 1.0
     circadian_modifier: str = "1.0 (no circadian modulation)"
     role: str = "HPA cascade initiator, stress response, anxiety"
-    metabolic_decay_rate: float = 0.005
+    # CRH_METABOLIC_RATE — the fast portal-pulse component (t½ ≈ 6 min;
+    # modeled variable is the hypophyseal-portal signal, not plasma CRH).
+    metabolic_decay_rate: float = 1.9e-3

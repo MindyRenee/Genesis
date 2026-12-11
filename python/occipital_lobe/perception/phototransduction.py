@@ -61,6 +61,18 @@ class PhototransductionState:
     # Time since last photon (for adaptation tracking)
     time_since_light: float = 0.0
 
+    def describe(self) -> dict[str, float]:
+        """The cascade state as plain data — for scene metadata and
+        introspection."""
+        return {
+            "photocurrent": self.photocurrent,
+            "cgmp": self.cgmp,
+            "calcium": self.calcium,
+            "r_star": self.r_star,
+            "pde_star": self.pde_star,
+            "time_since_light_s": self.time_since_light,
+        }
+
 
 @dataclass
 class PhototransductionParams:
@@ -120,7 +132,10 @@ class PhototransductionCascade:
             params: Kinetic parameters. If None, uses default cone parameters.
         """
         self.params = params or PhototransductionParams()
-        self.state = PhototransductionState()
+        self.state = PhototransductionState(
+            cgmp=self.params.cgmp_dark,
+            calcium=self.params.ca_dark,
+        )
         self._time = 0.0
         # Compute initial photocurrent from dark-adapted cGMP level
         self._update_photocurrent()
@@ -135,7 +150,10 @@ class PhototransductionCascade:
 
     def reset(self) -> None:
         """Reset the cascade to dark-adapted baseline."""
-        self.state = PhototransductionState()
+        self.state = PhototransductionState(
+            cgmp=self.params.cgmp_dark,
+            calcium=self.params.ca_dark,
+        )
         self._time = 0.0
         self._update_photocurrent()
 
@@ -182,8 +200,12 @@ class PhototransductionCascade:
 
         # ── Calcium dynamics (exchanger-driven) ───────────────────────
         # Calcium follows cGMP: lower cGMP → closed channels → lower Ca
-        # Ca exchanger pulls Ca down proportional to current
-        target_ca = s.cgmp  # Simplified: Ca tracks cGMP in steady state
+        # Ca exchanger pulls Ca down proportional to current. The dark
+        # pair (cgmp_dark, ca_dark) anchors the ratio — at the dark
+        # level the target is ca_dark by construction.
+        target_ca = (
+            p.ca_dark * s.cgmp / p.cgmp_dark if p.cgmp_dark > 0 else s.cgmp
+        )
         dca = p.ca_exchange_rate * (target_ca - s.calcium)
         s.calcium += dca * p.dt
         s.calcium = max(0.01, min(2.0, s.calcium))

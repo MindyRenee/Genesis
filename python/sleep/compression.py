@@ -167,6 +167,7 @@ DEFAULT_RECENT_GRACE_MS = 2 * 24 * 3600 * 1000
 # is reached over consecutive nights instead of in a single sweep.
 DEFAULT_MAX_ARCHIVE_PER_SWEEP = 1000
 
+
 class SleepCompressor:
     """Algorithmic sleep compression pass.
 
@@ -219,6 +220,11 @@ class SleepCompressor:
 
         # Load existing state if available
         self._load()
+
+    @property
+    def language_space(self):
+        """The language latent space this compressor persists into."""
+        return self._language_space
 
     # ─── Public API ─────────────────────────────────────────────
 

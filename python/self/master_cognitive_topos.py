@@ -70,9 +70,7 @@ class EhresmannConnectionTransport:
         else:
             self.connection = _finite_array(self.connection, "connection", 2)
             if self.connection.shape != (self.target_dim, self.source_dim):
-                raise ValueError(
-                    f"connection must have shape {(self.target_dim, self.source_dim)}"
-                )
+                raise ValueError(f"connection must have shape {(self.target_dim, self.source_dim)}")
 
     def forward(self, state_source: object) -> FloatArray:
         source = _state(state_source, "state_source", self.source_dim)
@@ -135,8 +133,10 @@ class MasterFreeEnergyOptimizer:
         outer_language = float(np.mean(np.abs(outer - language)))
         inner_self = float(np.mean(np.abs(inner - self_energy)))
         coupling = outer_language + inner_self
-        total = base_energy + self.lambda_1 * coupling + self.lambda_2 * (
-            outer_language**2 + inner_self**2
+        total = (
+            base_energy
+            + self.lambda_1 * coupling
+            + self.lambda_2 * (outer_language**2 + inner_self**2)
         )
         return float(total), float(coupling)
 
@@ -221,8 +221,10 @@ class MasterCognitiveToposEngine:
         self.transport_i_to_s = EhresmannConnectionTransport(latent_dim, latent_dim)
         self.transport_s_to_l = EhresmannConnectionTransport(latent_dim, latent_dim)
         self.free_energy_engine = MasterFreeEnergyOptimizer(lambda_1, lambda_2)
-        frequencies = None if natural_frequencies is None else np.asarray(
-            natural_frequencies, dtype=np.float64
+        frequencies = (
+            None
+            if natural_frequencies is None
+            else np.asarray(natural_frequencies, dtype=np.float64)
         )
         self.kuramoto_sync = KuramotoRiemannianSynchronizer(latent_dim, frequencies)
 
@@ -255,6 +257,7 @@ class MasterCognitiveToposEngine:
 
         def energy(state: FloatArray) -> FloatArray:
             return np.sum(state * state, axis=-1)
+
         total_fe, coupling_penalty = self.free_energy_engine.forward(
             energy(outer), energy(inner), energy(own), energy(language)
         )

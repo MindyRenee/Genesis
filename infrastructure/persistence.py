@@ -198,6 +198,9 @@ def save_state(
     executive: ExecutiveFunction | None = None,
     curiosity: Curiosity | None = None,
     cognitive_map: CognitiveMap | None = None,
+    decision_engine: Any = None,
+    critical_thinking: Any = None,
+    belief_revision: Any = None,
 ) -> None:
     """Save Genesis's cognitive state to disk.
 
@@ -262,6 +265,9 @@ def save_state(
         executive=executive,
         curiosity=curiosity,
         cognitive_map=cognitive_map,
+        decision_engine=decision_engine,
+        critical_thinking=critical_thinking,
+        belief_revision=belief_revision,
     )
 
     _atomic_write_state(data_dir, state)
@@ -424,6 +430,9 @@ def _add_optional_state(
     executive: ExecutiveFunction | None = None,
     curiosity: Curiosity | None = None,
     cognitive_map: CognitiveMap | None = None,
+    decision_engine: Any = None,
+    critical_thinking: Any = None,
+    belief_revision: Any = None,
 ) -> None:
     """Add optional state fields to the state dict.
 
@@ -496,6 +505,12 @@ def _add_optional_state(
         state["curiosity"] = curiosity.to_dict()
     if cognitive_map is not None:
         state["cognitive_map"] = cognitive_map.save_state()
+    if decision_engine is not None:
+        state["decision_engine"] = decision_engine.to_dict()
+    if critical_thinking is not None:
+        state["critical_thinking"] = critical_thinking.to_dict()
+    if belief_revision is not None:
+        state["belief_revision"] = belief_revision.to_dict()
 
 
 def load_state(data_dir: str) -> dict[str, Any] | None:

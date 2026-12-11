@@ -105,6 +105,7 @@ class LGNRelay:
         # Temporal filter state for M-pathway (motion enhancement)
         self._m_prev_frame: np.ndarray | None = None
         self._frame_counter = 0
+        self._last_output: LGNOutput | None = None
 
     def process(self, frame: np.ndarray) -> LGNOutput:
         """Process a retinal frame through the LGN relay.
@@ -193,7 +194,7 @@ class LGNRelay:
         self._frame_counter += 1
         processing_time = (time.time() - t0) * 1000.0
 
-        return LGNOutput(
+        output = LGNOutput(
             m_luminance=m_luminance.astype(np.float32),
             m_timestamp=time.time(),
             p_color=p_color.astype(np.float32),
@@ -203,6 +204,27 @@ class LGNRelay:
             frame_counter=self._frame_counter,
             processing_time_ms=processing_time,
         )
+        self._last_output = output
+        return output
+
+    def stats(self) -> dict:
+        """Relay introspection — frames relayed and last-pass cost.
+
+        Reads the last output's own bookkeeping (per-pathway
+        timestamps, frame counter, processing time) so the thalamic
+        relay's throughput is visible as data.
+        """
+        last = self._last_output
+        return {
+            "frames_relayed": self._frame_counter,
+            "last_frame_counter": last.frame_counter if last else 0,
+            "last_processing_ms": (
+                round(last.processing_time_ms, 3) if last else 0.0
+            ),
+            "last_m_timestamp": last.m_timestamp if last else 0.0,
+            "last_p_timestamp": last.p_timestamp if last else 0.0,
+            "last_k_timestamp": last.k_timestamp if last else 0.0,
+        }
 
     def _neutral_output(self) -> LGNOutput:
         """Return a neutral output when no valid frame is available."""

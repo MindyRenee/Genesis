@@ -707,9 +707,7 @@ def test_post_reply_permanent_failure_degrades_to_page(monkeypatch):
 
     def fake_urlopen(req, timeout=0):
         if "/channels/" in req.full_url:
-            raise urllib.error.HTTPError(
-                req.full_url, 403, "Forbidden", {}, io.BytesIO(b"")
-            )
+            raise urllib.error.HTTPError(req.full_url, 403, "Forbidden", {}, io.BytesIO(b""))
         posts.append(json.loads(req.data.decode("utf-8")))
         return _FakeResponse()
 

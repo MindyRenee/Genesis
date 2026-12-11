@@ -2291,6 +2291,10 @@ class MathResult:
     result_type: str  # "computation", "solution", "proof", "discovery"
     steps: list[str] = field(default_factory=list)
     success: bool = True
+    # For proofs: the strategy that carried it ("direct computation",
+    # "direct proof", "mathematical induction", "algebraic expansion").
+    # Empty for non-proof results.
+    proof_type: str = ""
 
 
 def _math_fragment(lower: str) -> str:
@@ -2614,6 +2618,7 @@ def _try_proof(question: str, lower: str) -> MathResult | None:
             "proof",
             [f"{s.statement} ({s.justification})" for s in result.steps],
             result.success,
+            result.proof_type,
         )
     return None
 

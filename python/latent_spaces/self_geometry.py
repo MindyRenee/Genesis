@@ -68,9 +68,7 @@ class NarrativeAgencyBaseManifold:
         if not np.isfinite(self.coupling) or self.coupling < 0:
             raise ValueError("coupling must be finite and non-negative")
 
-    def forward(
-        self, narrative_coords: Any, causal_efficacy: Any
-    ) -> tuple[FloatArray, FloatArray]:
+    def forward(self, narrative_coords: Any, causal_efficacy: Any) -> tuple[FloatArray, FloatArray]:
         coords = _matrix(narrative_coords, "narrative_coords")
         efficacy = np.asarray(causal_efficacy, dtype=np.float64)
         if coords.shape[1] != self.base_dim:
@@ -157,6 +155,17 @@ class GrassmannianSubspaceModule:
     _basis: FloatArray = None  # type: ignore[assignment]
     _projector: FloatArray = None  # type: ignore[assignment]
 
+    @property
+    def basis(self) -> FloatArray:
+        """The orthonormal basis spanning the projection subspace.
+
+        ``forward`` hands out the projector (basis @ basis.T); the
+        basis itself is the interpretable form — the directions the
+        state is kept in and the orthogonal complement it is folded
+        out of.
+        """
+        return self._basis
+
     def forward(self, states: Any) -> tuple[FloatArray, FloatArray]:
         values = _matrix(states, "states")
         if values.shape[1] != self.latent_dim:
@@ -225,10 +234,12 @@ class AutopoieticSymplecticFlow:
         if not np.isfinite(self.stiffness) or self.stiffness <= 0:
             raise ValueError("stiffness must be finite and positive")
         half = self.dim // 2
-        self._J = np.block([
-            [np.zeros((half, half)), np.eye(half)],
-            [-np.eye(half), np.zeros((half, half))],
-        ])
+        self._J = np.block(
+            [
+                [np.zeros((half, half)), np.eye(half)],
+                [-np.eye(half), np.zeros((half, half))],
+            ]
+        )
         self._A = self._J * self.stiffness
 
     _J: FloatArray = None  # type: ignore[assignment]
@@ -316,18 +327,21 @@ class SelfLatentSpaceArchitecture:
                 efficacy_value = 0.0
             if not np.isfinite(efficacy_value):
                 efficacy_value = 0.0
-        narrative = np.array([[
-            salience,
-            float(inbound),
-            float(addressed),
-            min(len(content), 4096) / 4096.0,
-        ]], dtype=np.float64)
+        narrative = np.array(
+            [
+                [
+                    salience,
+                    float(inbound),
+                    float(addressed),
+                    min(len(content), 4096) / 4096.0,
+                ]
+            ],
+            dtype=np.float64,
+        )
         with self._lock:
             fiber = self.agency_bundle.forward(ego.reshape(1, -1))
             previous = (
-                fiber.copy()
-                if self._last_state is None
-                else self._last_state.reshape(1, -1).copy()
+                fiber.copy() if self._last_state is None else self._last_state.reshape(1, -1).copy()
             )
             metric, efficacy_weight = self.base_manifold.forward(
                 narrative, np.array([[efficacy_value]], dtype=np.float64)
@@ -347,6 +361,7 @@ class SelfLatentSpaceArchitecture:
                 "agency_fiber_states": fiber[0].tolist(),
                 "grassmannian_subspace_states": subspace[0].tolist(),
                 "grassmannian_projection_operator": projector.tolist(),
+                "grassmannian_subspace_basis": self.grassmannian.basis.tolist(),
                 "consistency_information_metric": consistency_metric[0].tolist(),
                 "coherence_loss": float(coherence_loss[0]),
                 "predicted_transition_state": predicted[0].tolist(),
@@ -429,15 +444,13 @@ class SelfLatentSpaceArchitecture:
         observed_actions: Any,
         dt: float = 0.01,
     ) -> dict[str, FloatArray]:
-        metric, efficacy_weight = self.base_manifold.forward(
-            narrative_coords, causal_efficacy
-        )
+        metric, efficacy_weight = self.base_manifold.forward(narrative_coords, causal_efficacy)
         fiber_states = self.agency_bundle.forward(ego_inputs)
         if metric.shape[0] != fiber_states.shape[0]:
             raise ValueError("all inputs must have the same batch size")
         subspace_states, projector = self.grassmannian.forward(fiber_states)
-        consistency_metric, coherence_loss, predicted_actions = (
-            self.consistency_geometry.forward(fiber_states, observed_actions)
+        consistency_metric, coherence_loss, predicted_actions = self.consistency_geometry.forward(
+            fiber_states, observed_actions
         )
         evolved = self.autopoietic_flow.forward(fiber_states, dt=dt)
         return {

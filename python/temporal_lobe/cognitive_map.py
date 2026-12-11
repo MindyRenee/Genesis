@@ -223,9 +223,7 @@ class CognitiveMap:
         # Shared causal view over allocentric map coordinates. The signal
         # speed is normalized (map-units/second), not physical light speed.
         self.spacetime = (
-            spacetime
-            if spacetime is not None
-            else SpacetimeWorkspace(signal_speed=1.0)
+            spacetime if spacetime is not None else SpacetimeWorkspace(signal_speed=1.0)
         )
         self._spacetime_observation_count = 0
 
@@ -581,6 +579,37 @@ class CognitiveMap:
         if ctx.n_episodes > 1:
             parts.append(f"visited {ctx.n_episodes} times")
         return "; ".join(parts)
+
+    def describe(self) -> dict[str, Any]:
+        """Structured readout of the egocentric fix — where she is.
+
+        Surfaces the grid-cell phase code, the current place node, and
+        the boundary-vector population's peak (preferred barrier
+        distance and direction) for introspection. All fields are
+        None/empty before the first observation anchors the map.
+        """
+        code = self.position_code
+        place = self.current_place
+        out: dict[str, Any] = {
+            "summary": self.summary(),
+            "episode": self._episode,
+            "position": list(self._pos) if self._pos is not None else None,
+            "place_id": place.id if place is not None else None,
+            "place_visits": place.visits if place is not None else None,
+            "grid_phases": (
+                [round(float(x), 3) for x in code] if code is not None else []
+            ),
+        }
+        bvc = self.boundary_vector()
+        if bvc.size and float(bvc.max()) > 0.01:
+            peak = int(np.argmax(bvc))
+            di, ai = divmod(peak, _BVC_DIRECTIONS)
+            out["boundary_peak"] = {
+                "distance": _BVC_DISTANCES[di],
+                "direction_rad": round(2 * math.pi * ai / _BVC_DIRECTIONS, 3),
+                "activity": round(float(bvc[peak]), 3),
+            }
+        return out
 
     # ─── Persistence ────────────────────────────────────────────
 

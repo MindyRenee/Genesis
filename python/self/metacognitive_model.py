@@ -902,7 +902,10 @@ class CognitiveProcessModel:
                 f"obs={lvl.observations}"
             )
         if self.feedback is not None:
-            lines.append(f"  feedback: meta_surprise={self.feedback.metacognitive_surprise:.3f}")
+            lines.append(
+                f"  feedback: meta_surprise={self.feedback.metacognitive_surprise:.3f} "
+                f"type_err={self.feedback.error_type_distribution:.3f}"
+            )
         return "\n".join(lines)
 
     # ── Persistence ─────────────────────────────────────────────

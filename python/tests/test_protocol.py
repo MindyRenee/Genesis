@@ -353,6 +353,12 @@ def _client_with_socket():
     return client, sock
 
 
+# NamedTemporaryFile handles for the fake socket paths in
+# _client_with_read_socket — held here so the files stay on disk for
+# the life of the test session.
+_SOCKET_FILE_KEEPALIVE: list = []
+
+
 def _client_with_read_socket():
     """Helper: client with a mock read-channel socket.
 
@@ -365,8 +371,8 @@ def _client_with_read_socket():
     # socket file as "daemon gone" and fails quietly instead of
     # retrying — retry coverage needs a path that is present.
     tmp = tempfile.NamedTemporaryFile(prefix="genesis-test-", suffix=".sock")
+    _SOCKET_FILE_KEEPALIVE.append(tmp)  # the file must outlive this helper
     client = GenesisClient(tmp.name, request_timeout=1.5)
-    client._socket_file = tmp  # keep the file alive for the client's life
     sock = Mock(spec=socket.socket)
     sock.gettimeout.return_value = 1.5
     client._read_sock = sock
@@ -879,8 +885,6 @@ def test_daemon_not_running_caught_by_os_error():
         raise DaemonNotRunning("test")
     except OSError as exc:
         assert isinstance(exc, DaemonNotRunning)
-    else:
-        raise AssertionError("DaemonNotRunning should be caught by except OSError")
 
 
 def test_episode_not_found_caught_by_lookup_error():
@@ -891,8 +895,6 @@ def test_episode_not_found_caught_by_lookup_error():
         raise EpisodeNotFound("test")
     except LookupError as exc:
         assert isinstance(exc, EpisodeNotFound)
-    else:
-        raise AssertionError("EpisodeNotFound should be caught by except LookupError")
 
 
 def test_set_wake_alarm_packs_u64_and_returns_armed_epoch():
@@ -1144,7 +1146,6 @@ def test_neuro_adjust_baseline_is_retired_opcode_23() -> None:
     assert protocol.NEURO_ADJUST_BASELINE == 23
     assert "NEURO_ADJUST_BASELINE" in protocol.__all__
     assert not hasattr(protocol, "neuro_adjust_baseline")
-
 
     assert not hasattr(protocol, "set_field_phase")
 

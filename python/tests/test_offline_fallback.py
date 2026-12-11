@@ -432,11 +432,6 @@ def test_registry_probe_disabled_reports_observed_offline(monkeypatch) -> None:
     assert registry.check_connectivity() is True
 
 
-
-
-
-
-
 # ─── Query-observed connectivity estimate ─────────────────────────────
 
 

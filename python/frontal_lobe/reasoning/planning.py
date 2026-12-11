@@ -189,6 +189,9 @@ class Plan:
             f"progress: {self.progress:.0%}, "
             f"step {self.current_step_index + 1}/{len(self.steps)}",
         ]
+        current = self.current_step
+        if current is not None and current.description:
+            lines.append(f"  now: {current.description}")
         for i, step in enumerate(self.steps):
             marker = "→" if i == self.current_step_index else " "
             status = step.status.value
@@ -256,6 +259,13 @@ class Planner:
     def active_plans(self) -> list[Plan]:
         """All currently active plans."""
         return [p for p in self._plans if p.status == PlanStatus.ACTIVE]
+
+    def describe_active_plans(self) -> str:
+        """The active plans, each rendered — the goal pursuit agenda."""
+        active = self.active_plans
+        if not active:
+            return "no active plans"
+        return "\n".join(plan.describe() for plan in active)
 
     @property
     def completed_count(self) -> int:

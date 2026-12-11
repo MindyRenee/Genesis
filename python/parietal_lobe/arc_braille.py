@@ -6,6 +6,7 @@ actions, decision, transition, terminal outcome) as UTF-8 bytes packed into
 six-bit cells. The payload is reversible; the cell values do not themselves
 claim to be words or meanings.
 """
+
 from __future__ import annotations
 
 import json
@@ -65,7 +66,10 @@ def _canonical_bytes(record: Mapping[str, Any]) -> bytes:
         raise TypeError("game record must be a mapping")
     try:
         payload = json.dumps(
-            _plain(record), sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+            _plain(record),
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=False,
             allow_nan=False,
         ).encode("utf-8")
     except (TypeError, ValueError) as exc:
@@ -79,19 +83,16 @@ def encode_game_record(record: Mapping[str, Any]) -> BrailleGameRecord:
     bit_string = "".join(format(byte, "08b") for byte in raw)
     bit_length = len(bit_string)
     bit_string += "0" * ((-bit_length) % 6)
-    cells = tuple(
-        BitCell(int(bit_string[i:i + 6], 2))
-        for i in range(0, len(bit_string), 6)
-    )
+    cells = tuple(BitCell(int(bit_string[i : i + 6], 2)) for i in range(0, len(bit_string), 6))
     return BrailleGameRecord(cells=cells, bit_length=bit_length)
 
 
 def decode_game_record(encoded: BrailleGameRecord) -> dict[str, Any]:
     """Recover the exact JSON structure represented by the six-dot cells."""
-    bits = "".join(cell.bits for cell in encoded.cells)[:encoded.bit_length]
+    bits = "".join(cell.bits for cell in encoded.cells)[: encoded.bit_length]
     if len(bits) % 8:
         raise ValueError("record bit length is not byte-aligned")
-    raw = bytes(int(bits[i:i + 8], 2) for i in range(0, len(bits), 8))
+    raw = bytes(int(bits[i : i + 8], 2) for i in range(0, len(bits), 8))
     if len(raw) < 12 or raw[:4] != _MAGIC:
         raise ValueError("invalid Braille game record header")
     payload_size = int.from_bytes(raw[4:12], "big")

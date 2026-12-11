@@ -2071,6 +2071,7 @@ def test_archive_persistence_across_network_restart() -> None:
         assert recalled.confidence == 0.7
         net2._archive.close()
 
+
 def test_restore_archive_keeps_durable_copy_until_deduplication() -> None:
     """Reconstruction must not consume archive data before a save commits."""
     with tempfile.TemporaryDirectory() as tmpdir:

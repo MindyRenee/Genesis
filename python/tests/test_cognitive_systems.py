@@ -3927,12 +3927,8 @@ def test_hear_channel_reply_pacing() -> None:
     """A second addressed message inside the window is still heard —
     it just isn't answered twice."""
     _holder, posts, world, _emitted, calls = _channel_holder()
-    world._channel_heard(
-        "amy", "genesis are you there?", {"id": "1", "channel_id": "555"}
-    )
-    world._channel_heard(
-        "amy", "genesis did you hear me?", {"id": "2", "channel_id": "555"}
-    )
+    world._channel_heard("amy", "genesis are you there?", {"id": "1", "channel_id": "555"})
+    world._channel_heard("amy", "genesis did you hear me?", {"id": "2", "channel_id": "555"})
     assert calls == ["(public channel) amy: genesis are you there?"]
     assert posts == [("reply", "555", "1", "her answer")]
     assert len(_heard_speech(world)) == 2
@@ -4038,11 +4034,6 @@ def _board_holder(**overrides):
     )
     board = ChannelBoard(holder)
     holder._update_channel_board = board.update
-    holder._channel_board_text = board.board_text
-    holder._board_core_lines = board._core_lines
-    holder._board_neuro_lines = board._neuro_lines
-    holder._board_cell_line = board._cell_line
-    holder._board_footer_lines = board._footer_lines
     for key, value in overrides.items():
         if key == "channel":
             holder.world.channel = value

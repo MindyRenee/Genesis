@@ -82,6 +82,22 @@ def test_agency_topic_produces_learn_intention() -> None:
         assert intention.origin == "agency"
 
 
+def test_world_topic_queues_onto_learner() -> None:
+    """A world-concept learn intention hands the topic to the
+    autonomous learner's queue — the deep pipeline takes it further
+    than the one-shot probe."""
+    with tempfile.TemporaryDirectory() as tmp:
+        learner = _FakeLearner()
+        loop = _make_loop(
+            tmp,
+            learner=learner,
+            get_agency_topic=lambda: "photosynthesis",
+        )
+        result = loop.act_once()
+        assert result is not None
+        assert learner.topics == ["photosynthesis"]
+
+
 def test_curiosity_code_concept_produces_inspect() -> None:
     """A curiosity question about a code concept becomes an inspection."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -384,18 +400,19 @@ def test_successful_act_records_everywhere() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         events: list[str] = []
         memories: list[str] = []
-        impulses: list[int] = []
+        impulses: list[tuple[str, float]] = []
         loop = _make_loop(
             tmp,
             on_event=events.append,
             on_store_memory=lambda text, salience: memories.append(text),
-            on_neuro_impulse=lambda chem, amt: impulses.append(chem),
+            on_neuro_impulse=lambda chem, amt: impulses.append((chem, amt)),
             on_live_thought=lambda kind, text: None,
         )
         result = loop.act_once()
         assert result is not None
         assert events  # world got the act
         assert result.steps  # tools were used
+        assert impulses  # dopamine reached the body
 
 
 def test_same_intention_not_repeated() -> None:

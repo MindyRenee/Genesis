@@ -919,8 +919,79 @@ class PredictiveCodingLayer:
         # ── Level 1: update concept co-occurrence model ──
         self._update_concept_cooccurrence(actual_topics, error.magnitude)
 
+        # ── Extinction: weaken the expectations the input violated ──
+        # PredictionError.missing_concepts documents that their
+        # weights "should weaken" — the delta-rule λ=0 arm. Without
+        # it the model only ever accumulates confidence; extinction
+        # is what lets a wrong prediction die.
+        if self._last_prediction is not None:
+            self._extinguish_violated_expectations(
+                self._last_prediction,
+                error,
+                context,
+                actual_intent,
+                actual_topics,
+                effective_lr,
+            )
+
         # ── Update history for future context ──
         self._update_history(actual_input)
+
+    def _extinguish_violated_expectations(
+        self,
+        prediction: Prediction,
+        error: PredictionError,
+        context: PredictionContext,
+        actual_intent: str,
+        actual_topics: list[str],
+        effective_lr: float,
+    ) -> None:
+        """Decay transition weights for predictions the input missed.
+
+        The mirror of the strengthening pass above: what was predicted
+        but did not arrive loses weight in proportion to the same
+        error-scaled learning rate, floored at the smoothing prior so
+        a violated expectation decays toward ignorance rather than
+        below it into negative evidence.
+        """
+        prior = self.smoothing_prior
+        actual_lower = {t.lower() for t in actual_topics}
+
+        # Topic level: the predicted topic that never arrived loses
+        # the outgoing weight from the last observed topic.
+        predicted_topic = prediction.expected_topic.lower()
+        if predicted_topic and predicted_topic not in actual_lower and context.recent_topics:
+            last_topic = context.recent_topics[-1]
+            row = self._topic_transitions.get(last_topic)
+            if row is not None:
+                weight = row.get(predicted_topic)
+                if weight is not None and weight > prior:
+                    row[predicted_topic] = max(prior, weight - effective_lr)
+
+        # Intent level: the top predicted intent that didn't occur.
+        if prediction.expected_intents and error.intent_mismatch and context.recent_intents:
+            predicted_intent = prediction.expected_intents[0][0]
+            if predicted_intent != actual_intent:
+                last_intent = context.recent_intents[-1]
+                row = self._intent_transitions.get(last_intent)
+                if row is not None:
+                    weight = row.get(predicted_intent)
+                    if weight is not None and weight > prior:
+                        row[predicted_intent] = max(prior, weight - effective_lr)
+
+        # Concept level: missing concepts lose co-occurrence with the
+        # concepts that did arrive. The update pass is symmetric, so
+        # decay both directions.
+        present = [t.lower() for t in actual_topics]
+        for missing in error.missing_concepts:
+            for other in present:
+                for a, b in ((other, missing), (missing, other)):
+                    row = self._concept_cooccurrence.get(a)
+                    if row is None:
+                        continue
+                    weight = row.get(b)
+                    if weight is not None and weight > prior:
+                        row[b] = max(prior, weight - effective_lr)
 
     def _update_concept_cooccurrence(self, concepts: list[str], error_magnitude: float) -> None:
         """Update the concept co-occurrence model from observed concepts.

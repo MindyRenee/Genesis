@@ -267,6 +267,13 @@ class Curiosity:
                 # Keep the set in sync with the deque's maxlen pruning.
                 if len(self._resolved_questions_set) > self._resolved_questions_maxlen:
                     self._resolved_questions_set = set(self._resolved_questions)
+                # Resolving a concept is exposure to its gaps — the
+                # learning pass engaged them even though no question
+                # was asked, so their habituation counts rise and
+                # future questions about them start cooler.
+                prefix = f"{concept}:"
+                for gap_id in [k for k in self._exposure_counts if k.startswith(prefix)]:
+                    self.habituate(gap_id)
                 logger.debug(f"Curiosity question resolved for '{concept}'")
 
     def assess_curiosity(
@@ -794,8 +801,13 @@ class Curiosity:
 
     # ─── Habituation ───────────────────────────────────────────────
 
-    def _gap_id(self, question: Question) -> str:
-        """Construct a unique gap identifier from a question."""
+    def gap_id(self, question: Question) -> str:
+        """Construct a unique gap identifier from a question.
+
+        Public so callers outside question generation (learning,
+        contemplation) can name the same gap ``habituate`` and
+        ``get_exposure_count`` track.
+        """
         return f"{question.target_concept.lower()}:{question.gap_type}:{question.question_type}"
 
     def _apply_habituation(self, question: Question) -> None:
@@ -808,7 +820,7 @@ class Curiosity:
 
         Also records the exposure for future habituation tracking.
         """
-        gap_id = self._gap_id(question)
+        gap_id = self.gap_id(question)
         concept = self.network.get_concept(question.target_concept)
         current_confidence = concept.confidence if concept else 0.0
 
@@ -825,15 +837,16 @@ class Curiosity:
                 )
 
         # Get current exposure count
-        exposure = self._exposure_counts.get(gap_id, 0)
+        exposure = self.get_exposure_count(gap_id)
 
         # Apply habituation: curiosity decreases with 1/(1+exposure)
         if exposure > 0:
             habituation_factor = 1.0 / (1.0 + exposure)
             question.curiosity_score *= habituation_factor
 
-        # Record this exposure
-        self._exposure_counts[gap_id] = exposure + 1
+        # Record this exposure — through the public counter so manual
+        # habituation and generated-question exposure share one ledger.
+        self.habituate(gap_id)
         self._last_exposure_confidence[gap_id] = current_confidence
 
     def habituate(self, gap_id: str) -> None:

@@ -75,4 +75,5 @@ jobs:
       - run: ruff check
       - run: python3 -m pyflakes python/ genesis_client/ infrastructure/ eval/ *.py scripts/*.py
       - run: python3 -m mypy python/ genesis_client/ infrastructure/ eval/ --ignore-missing-imports
+      - run: python3 -m vulture python/ genesis_client/ infrastructure/ eval/ *.py scripts/*.py scripts/vulture_whitelist.py --min-confidence 60
       - run: PYTHONPATH=python:. python3 -m pytest python/tests/ -q -o addopts=''

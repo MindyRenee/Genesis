@@ -540,9 +540,7 @@ class EmbeddingStore:
         # the same neighborhood the hybrid distance would surface.
         vec = self.get_concept_vector(concept_name)
         if vec is not None:
-            hits = self._manifold_similar(
-                vec, k, threshold, {concept_name}
-            )
+            hits = self._manifold_similar(vec, k, threshold, {concept_name})
             if hits:
                 return hits
         with self._lock:
@@ -566,9 +564,7 @@ class EmbeddingStore:
         if manifold is None:
             return []
         try:
-            hits = manifold.resonate(
-                vector, k=k + 8, radius=0.6, prefix="concept:", seed=0xCE1
-            )
+            hits = manifold.resonate(vector, k=k + 8, radius=0.6, prefix="concept:", seed=0xCE1)
         except (TypeError, ValueError, ArithmeticError):
             return []
         excl = exclude_names or set()
@@ -738,9 +734,7 @@ class EmbeddingStore:
         if vec is None:
             return exact[:k]
 
-        m_hits = self._manifold_similar(
-            vec, k, threshold, {exclude} if exclude else None
-        )
+        m_hits = self._manifold_similar(vec, k, threshold, {exclude} if exclude else None)
         if m_hits:
             return self._merge_exact_matches(m_hits, exact, k)
         results = self._search_concept_matrix(

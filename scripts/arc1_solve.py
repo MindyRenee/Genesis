@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Run one ARC-AGI-1 task through Genesis' symbolic spatial reasoner."""
+
 from __future__ import annotations
 
 import argparse
@@ -74,18 +75,25 @@ def main() -> int:
         print(f"ARC solve error: {exc}", file=sys.stderr)
         return 2
 
-    print(json.dumps({
-        "task_path": result.task_path,
-        "solved": result.solved,
-        "rule": result.rule,
-        "predictions": result.predictions,
-        "guesses": result.guesses,
-        "correct_first_guess": score_guesses(result.guesses[:1], expected),
-        f"correct_within_{args.num_guesses}_guesses": score_guesses(result.guesses, expected),
-        "verified_rules": result.verified_rules,
-        "nodes_explored": result.nodes_explored,
-        "failure": result.failure,
-    }, indent=2))
+    print(
+        json.dumps(
+            {
+                "task_path": result.task_path,
+                "solved": result.solved,
+                "rule": result.rule,
+                "predictions": result.predictions,
+                "guesses": result.guesses,
+                "correct_first_guess": score_guesses(result.guesses[:1], expected),
+                f"correct_within_{args.num_guesses}_guesses": score_guesses(
+                    result.guesses, expected
+                ),
+                "verified_rules": result.verified_rules,
+                "nodes_explored": result.nodes_explored,
+                "failure": result.failure,
+            },
+            indent=2,
+        )
+    )
     return 0 if result.solved else 1
 
 

@@ -1881,7 +1881,6 @@ class TestSpatialColorScene:
 pytestmark = pytest.mark.usefixtures("learned_sentiment")
 
 
-
 def test_android_frame_entry_rejects_non_rgb_without_running_pipeline() -> None:
     vision = Vision()
     result = vision.see_frame(np.zeros((4, 4), dtype=np.uint8), nerve="android_camera")

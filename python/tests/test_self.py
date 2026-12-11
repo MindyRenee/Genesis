@@ -8,7 +8,6 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import logging
 
 import pytest
-from frontal_lobe import CognitiveState
 from limbic_system.emotion import EmotionalState
 from occipital_lobe.perception import Intent, Perception, QuestionType
 from self import (
@@ -35,6 +34,7 @@ from temporal_lobe.base import Thought
 from temporal_lobe.concepts import ConceptNetwork, RelationType
 from thalamus.brain_waves import BrainWave, BrainWaveState
 
+from frontal_lobe import CognitiveState
 from memory import MemoryContext
 
 logger = logging.getLogger(__name__)

@@ -932,6 +932,51 @@ class TwoViewReport:
     movers: int = 0  # cleanly-tracked structure the model rejected
     mover_centroid: tuple[float, float] | None = None
 
+    def describe(self) -> str:
+        """Render the full two-view read for status/introspection.
+
+        Every field the geometry estimated, in one line — the dorsal
+        stream's account of what the eye did between looks.
+        """
+        if not self.kind:
+            return "two-view: no baseline yet"
+        parts = [
+            f"two-view={self.kind}",
+            f"tracks={self.n_tracks}",
+            f"inliers={self.n_inliers}",
+            f"inlier_ratio={self.inlier_ratio:.2f}",
+        ]
+        if self.mean_residual:
+            parts.append(f"residual={self.mean_residual:.1f}px")
+        if self.rotation_deg:
+            parts.append(f"swing={self.rotation_deg:.1f}°")
+        if self.direction:
+            parts.append(f"dir={self.direction}")
+        if self.heading_deg:
+            parts.append(f"heading={self.heading_deg:.0f}°")
+        if self.bearing_deg:
+            parts.append(f"bearing={self.bearing_deg:.0f}°")
+        if self.elevation_deg:
+            parts.append(f"elev={self.elevation_deg:+.0f}°")
+        if self.epipole is not None:
+            parts.append(f"epipole=({self.epipole[0]:.0f},{self.epipole[1]:.0f})")
+        if self.fundamental is not None:
+            parts.append("F=yes")
+        if self.essential is not None:
+            parts.append("E=yes")
+        if self.median_depth:
+            parts.append(f"depth={self.median_depth:.2f}")
+            parts.append(f"near={self.near_fraction:.2f}")
+        if self.nearest_region:
+            parts.append(f"nearest={self.nearest_region}")
+        if self.movers:
+            parts.append(f"movers={self.movers}")
+            if self.mover_centroid is not None:
+                parts.append(
+                    f"mover_at=({self.mover_centroid[0]:.0f},{self.mover_centroid[1]:.0f})"
+                )
+        return " ".join(parts)
+
 
 class EpipolarProcessor:
     """MSTd — self-motion and parallax depth across successive looks.
@@ -958,18 +1003,27 @@ class EpipolarProcessor:
         self._rng = np.random.default_rng(seed)
         self._prev: np.ndarray | None = None
         self._prev_pts: np.ndarray | None = None
+        self._last_report: TwoViewReport | None = None
         self._lock = threading.Lock()
+
+    def last_report(self) -> TwoViewReport | None:
+        """The most recent two-view read, or None before the first pair."""
+        with self._lock:
+            return self._last_report
 
     def reset(self) -> None:
         """Drop the previous view — the next look opens a new pair."""
         with self._lock:
             self._prev = None
             self._prev_pts = None
+            self._last_report = None
 
     def process(self, rgb: np.ndarray) -> TwoViewReport:
         """Relate this look to the last and report what moved."""
         with self._lock:
-            return self._process(rgb)
+            report = self._process(rgb)
+            self._last_report = report
+            return report
 
     def _process(self, rgb: np.ndarray) -> TwoViewReport:
         gray, _scale = _shrink(_to_luminance(rgb), self._max_dim)

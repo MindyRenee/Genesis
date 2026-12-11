@@ -324,6 +324,14 @@ class CycleMixin:
                     anomalies = self.system_monitor.baseline.deviations(snapshot)
                     telemetry_anomaly = min(1.0, len(anomalies) / 3.0)
                 body_distress = min(1.0, len(snapshot.self_concerns()) / 2.0)
+                # The allostatic load's third domain — her own
+                # body's distress joins the inference and cortisol
+                # domains in the median, so sustained self-concern
+                # registers as load rather than only as a volition
+                # signal.
+                tracker = getattr(self.regulator, "allostatic_load_tracker", None)
+                if tracker is not None:
+                    tracker.set_body_stress(body_distress)
                 self._last_threat_snapshot = now
             except Exception as e:  # noqa: BLE001
                 note_swallowed(
@@ -606,9 +614,7 @@ class CycleMixin:
             if stage is not SleepStage.N3:
                 return
         try:
-            weight = float(
-                getattr(self.client.get_state(), "consolidation_weight", 0.5)
-            )
+            weight = float(getattr(self.client.get_state(), "consolidation_weight", 0.5))
             weight = max(0.0, min(1.0, weight))
             # Replay rides the ripples: each SWR re-fires one sequence,
             # newest exchanges first — the same trigger the
@@ -1125,6 +1131,14 @@ class CycleMixin:
             except Exception as e:  # noqa: BLE001
                 note_swallowed("mind.cycle.sensors.get_body_state", e)
                 body_state = None
+        if body_state is None:
+            # The daemon's channels are all dark — fall back to local
+            # proprioception: its own process footprint and CPU, sensed
+            # directly. Degrades gracefully when even that is absent.
+            try:
+                self.self_model.sense_body()
+            except Exception as e:  # noqa: BLE001
+                note_swallowed("mind.cycle.sensors.sense_body", e)
         if body_state is not None:
             # Which sensors this machine actually has. Fetched
             # with the body state rather than counted from it:
@@ -1696,6 +1710,6 @@ class CycleMixin:
             engagement = 0.0
         # Engagement pulls the poll toward 0.2 s, sleep drifts it
         # toward 5 s — the afferent sampling rate tracks arousal.
-        self._cadence_period = self._cadence_max - (
-            self._cadence_max - self._cadence_min
-        ) * engagement
+        self._cadence_period = (
+            self._cadence_max - (self._cadence_max - self._cadence_min) * engagement
+        )

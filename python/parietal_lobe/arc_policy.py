@@ -10,6 +10,7 @@ sweep. Explicit level-completion and game-over feedback is used as reward;
 board changes are used as an exploration prior. It does not claim to infer
 game rules or guarantee progress.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -208,8 +209,7 @@ def _object_targets(grid: list[list[int]] | None) -> list[tuple[int, int]]:
         return []
     objs = sorted(_gamma_bind(grid), key=lambda o: o.size)
     return [
-        (min(63, max(0, round(o.centroid[1]))), min(63, max(0, round(o.centroid[0]))))
-        for o in objs
+        (min(63, max(0, round(o.centroid[1]))), min(63, max(0, round(o.centroid[0])))) for o in objs
     ]
 
 
@@ -268,9 +268,7 @@ class ARC3ExplorationPolicy:
     _value: dict[str, float] = field(default_factory=dict, init=False)
     _dopamine: float = field(default=0.0, init=False)
     _neuro: ArcNeuroLoop = field(default_factory=ArcNeuroLoop, init=False)
-    _payload: dict[str, tuple[str, dict[str, Any] | None]] = field(
-        default_factory=dict, init=False
-    )
+    _payload: dict[str, tuple[str, dict[str, Any] | None]] = field(default_factory=dict, init=False)
     _skill: list[str] = field(default_factory=list, init=False)
     _replay: int = field(default=-1, init=False)
 
@@ -314,10 +312,7 @@ class ARC3ExplorationPolicy:
         if len(after) != height or len(after[0]) != width:
             return False
         changed = [
-            (r, c)
-            for r in range(height)
-            for c in range(width)
-            if before[r][c] != after[r][c]
+            (r, c) for r in range(height) for c in range(width) if before[r][c] != after[r][c]
         ]
         self._grid_transitions += 1
         lines: set[tuple[str, int]] = set()
@@ -576,6 +571,11 @@ class ARC3ExplorationPolicy:
             dopamine_rpe=self._dopamine,
         )
         chosen = next((item for item in ranked if item[2] == result.selected), ranked[0])
+        # The field's own release strength for the action it elected —
+        # the winner's channel when the field's pick is the one taken,
+        # the taken action's channel otherwise.
+        if chosen[2] == result.selected:
+            return chosen, result.selected_disinhibition
         return chosen, result.disinhibition.get(chosen[2], 0.0)
 
     def _dopamine_update(self, prior: str, nxt: str, reward: float, terminal: bool) -> None:
@@ -736,9 +736,7 @@ class ARC3ExplorationPolicy:
         novel = nxt != prior and nxt not in self._graph.seen
         self._dopamine_update(prior, nxt, item.reward, terminal)
         self._neuro.beat(dopamine_rpe=self._dopamine, novel=novel, changed=not unchanged)
-        self._graph.add(
-            prior, item.key, item.action, nxt, item.reward, item.state_after, item.cls
-        )
+        self._graph.add(prior, item.key, item.action, nxt, item.reward, item.state_after, item.cls)
 
 
 def _action_class(grid: Any, action: str, data: dict[str, Any] | None) -> str | None:

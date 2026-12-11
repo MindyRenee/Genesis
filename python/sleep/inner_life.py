@@ -3477,6 +3477,32 @@ class InnerLife:
         if not questions:
             return
 
+        # The curiosity drive has a chemical signature — perceptual
+        # questions are dopamine (novelty), epistemic are acetylcholine
+        # (knowledge gap), social are oxytocin (other minds). A burst
+        # of questions in one mode is a phasic event in its chemical;
+        # emit it through the body's own impulse channel, scaled by
+        # how many questions that mode produced (capped — a burst,
+        # not a flood).
+        if self._on_neuro_impulse is not None:
+            try:
+                from genesis_client.protocol import CHEM_NAMES
+
+                name_to_id = {v: k for k, v in CHEM_NAMES.items()}
+                by_chem: dict[int, int] = {}
+                for q in questions:
+                    chem_name = q.curiosity_type.primary_neurochemical
+                    chem_id = name_to_id.get(chem_name)
+                    if chem_id is not None:
+                        by_chem[chem_id] = by_chem.get(chem_id, 0) + 1
+                for chem_id, n in by_chem.items():
+                    self._on_neuro_impulse(chem_id, 0.02 * min(n, 3))
+            except Exception as e:  # noqa: BLE001
+                note_swallowed(
+                    "sleep.inner_life._curiosity_learning_cycle.chemistry",
+                    e,
+                )
+
         # Surface questions meant for the user as spontaneous thoughts.
         # These appear as genesis~ lines in the CLI when the user is idle.
         # Skip surfacing when there's a pending question in conversation
@@ -4022,7 +4048,13 @@ class InnerLife:
         """
         candidates: list[dict[str, Any]] = []
         if emotion.alertness > 0.08:
-            salience = 0.15 + emotion.alertness * 0.1 + abs(emotion.valence) * 0.05
+            # Self-esteem gates volunteering: low self-worth waits to
+            # be asked, high self-worth offers opinions unprompted.
+            esteem = getattr(
+                getattr(self._self_model, "self_esteem", None), "willingness_to_share", None
+            )
+            share = esteem() if callable(esteem) else 1.0
+            salience = (0.15 + emotion.alertness * 0.1 + abs(emotion.valence) * 0.05) * share
             candidates.append(
                 {
                     "topic": "expression",
@@ -4301,8 +4333,13 @@ class InnerLife:
             return self._curiosity_thought(emotion)
 
         if mode == "reflect":
-            # Reflect on the topic from its own knowledge.
+            # Reflect on the topic from its own knowledge. When the
+            # topic itself is too thin to articulate, follow the
+            # network's own structure to a related concept it knows
+            # well enough to think about — no fixed seed list.
             composed = self._compose_thought_from_knowledge(topic, emotion)
+            if not composed:
+                composed = self._compose_from_related(topic, emotion)
             if composed:
                 return SpontaneousThought(
                     content=composed,
@@ -4317,6 +4354,8 @@ class InnerLife:
             if concept is not None:
                 self.network.review_concept(topic, success=True)
             composed = self._compose_thought_from_knowledge(topic, emotion)
+            if not composed:
+                composed = self._compose_from_related(topic, emotion)
             if composed:
                 return SpontaneousThought(
                     content=composed,
@@ -4419,9 +4458,37 @@ class InnerLife:
         """Fall back to the curiosity engine when QuestionComposer is unavailable.
 
         If QuestionComposer isn't available or returned nothing, generate
-        a question from the curiosity engine instead.
+        a question from the curiosity engine instead — social questions
+        first (theory-of-mind, from what it knows of the user), then
+        general knowledge-gap questions.
         """
-        questions = self.curiosity.generate_questions(emotion, max_questions=1)
+        questions: list[Any] = []
+        if self.curiosity is not None:
+            # Social curiosity — questions about the user's inner
+            # state, built from what the self-model knows of them
+            # (world knowledge + distilled relationship notes).
+            user_model: dict[str, Any] = {}
+            if self._self_model is not None:
+                wk = getattr(self._self_model, "world_knowledge", None) or {}
+                user_model.update(
+                    {k: v for k, v in wk.items() if isinstance(v, (str, list))}
+                )
+                notes = list(getattr(self._self_model, "relationship_notes", ()) or ())
+                if notes:
+                    user_model.setdefault("beliefs", notes)
+            try:
+                questions = self.curiosity.generate_social_questions(
+                    user_model, emotion, max_questions=1
+                )
+            except Exception:  # noqa: BLE001
+                questions = []
+            if not questions:
+                try:
+                    questions = self.curiosity.generate_questions(
+                        emotion, max_questions=1
+                    )
+                except Exception:  # noqa: BLE001
+                    questions = []
         if questions:
             q = questions[0]
             if not q.text and hasattr(self, "_frontal") and self._frontal:
@@ -5061,6 +5128,7 @@ class InnerLife:
 
     def _observe_inner_world(self, thought: SpontaneousThought, emotion: EmotionalState) -> None:
         """Map measured affect and this thought into the inner-world state."""
+
         def bounded(name: str, default: float, low: float = -1.0, high: float = 1.0) -> float:
             try:
                 value = float(getattr(emotion, name, default))
@@ -5083,8 +5151,14 @@ class InnerLife:
         is_dream = bool(getattr(thought, "is_dream", False))
         content = str(getattr(thought, "content", ""))
         signals = [
-            valence, arousal, tone, plasticity, intensity, novelty,
-            float(is_dream), min(len(content), 1000) / 1000.0,
+            valence,
+            arousal,
+            tone,
+            plasticity,
+            intensity,
+            novelty,
+            float(is_dream),
+            min(len(content), 1000) / 1000.0,
         ]
         try:
             from latent_spaces import geometry as _g
@@ -5112,9 +5186,7 @@ class InnerLife:
                 f"valence={valence:.2f} arousal={arousal:.2f}",
                 "emotion:affect",
                 salience=max(0.0, min(1.0, intensity)),
-                position=_g.project_to_s3(
-                    [valence, arousal, tone, plasticity], seed=0xAFE4
-                ),
+                position=_g.project_to_s3([valence, arousal, tone, plasticity], seed=0xAFE4),
             )
             # Negative affect casts a shadow: the same territory,
             # antipodal — her unintegrated dark side, born repressed
@@ -5125,9 +5197,7 @@ class InnerLife:
                     f"shadow:{'dream' if is_dream else 'thought'}",
                     salience=max(0.0, min(1.0, intensity)),
                     position=_g.antipode(
-                        _g.project_to_s3(
-                            [valence, arousal, tone, plasticity], seed=0xAFE4
-                        )
+                        _g.project_to_s3([valence, arousal, tone, plasticity], seed=0xAFE4)
                     ),
                 )
         except (TypeError, ValueError, ArithmeticError):
@@ -5531,10 +5601,10 @@ class InnerLife:
             parts.append(self._hippocampal_replay.describe())
 
         # Append rumination and insight summaries
-        if self._rumination_count > 0:
-            parts.append(f"Rumination episodes: {self._rumination_count}.")
-        if self._insight_count > 0:
-            parts.append(f"Insights detected: {self._insight_count}.")
+        if self.rumination_count > 0:
+            parts.append(f"Rumination episodes: {self.rumination_count}.")
+        if self.insight_count > 0:
+            parts.append(f"Insights detected: {self.insight_count}.")
 
         return "\n".join(parts)
 

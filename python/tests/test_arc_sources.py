@@ -72,8 +72,10 @@ def test_list_arc1_tasks_rejects_unknown_split() -> None:
 
 def test_arc3_legal_actions_reads_current_environment_action_space() -> None:
     """Return sorted action names from the environment's current action space."""
+
     class Action:
         """Represent a toolkit action with a public name field."""
+
         def __init__(self, name: str) -> None:
             """Store the action name used by the adapter."""
             self.name = name
@@ -90,6 +92,7 @@ def test_arc3_legal_actions_reads_current_environment_action_space() -> None:
 
 def test_arc3_legal_actions_rejects_missing_action_space() -> None:
     """Raise a clear adapter error when the environment exposes no actions."""
+
     class Environment:
         """Represent a malformed environment with no action space."""
 
@@ -112,6 +115,10 @@ def test_arc3_step_rejects_action_when_legal_set_is_empty(monkeypatch) -> None:
         ACTION1 = object()
         RESET = object()
 
+    # The adapter resolves actions via getattr/dir on the enum —
+    # pin that the stand-in exposes the members it looks up.
+    assert FakeGameAction.ACTION1 is not None
+    assert FakeGameAction.RESET is not None
     monkeypatch.setitem(sys.modules, "arcengine", SimpleNamespace(GameAction=FakeGameAction))
 
     class Environment:

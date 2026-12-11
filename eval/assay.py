@@ -157,7 +157,29 @@ class AssayResult:
                 f"{e.name:<16} {e.d_arousal_slow:+9.3f} {e.d_valence_slow:+9.3f} "
                 f"{e.d_plasticity_slow:+8.3f} {transition:<22} {coupled}"
             )
+        lines += ["", self._trajectory_header()]
+        for e in self.effects:
+            lines.append(self._trajectory_line(e))
         return lines
+
+    @staticmethod
+    def _trajectory_header() -> str:
+        return (
+            f"{'chemical':<16} {'own pre':>8} {'own fast':>9} {'own slow':>9} "
+            f"{'d_aro_f':>8} {'d_aro_s':>8} {'d_val_f':>8} {'d_val_s':>8} "
+            f"{'d_enc':>7} {'d_con':>7} {'d_ret':>7} {'phase fast->slow':<22}"
+        )
+
+    @staticmethod
+    def _trajectory_line(e: ChemicalEffect) -> str:
+        phase = f"{e.phase_fast}->{e.phase_slow}"
+        return (
+            f"{e.name:<16} {e.pre_self:8.3f} {e.post_fast_self:9.3f} {e.post_slow_self:9.3f} "
+            f"{e.d_arousal_fast:+8.3f} {e.d_arousal_slow:+8.3f} "
+            f"{e.d_valence_fast:+8.3f} {e.d_valence_slow:+8.3f} "
+            f"{e.d_encoding_slow:+7.3f} {e.d_consolidation_slow:+7.3f} "
+            f"{e.d_retrieval_slow:+7.3f} {phase:<22}"
+        )
 
 
 def _is_finite_state(state: Any) -> bool:

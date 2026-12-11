@@ -153,9 +153,7 @@ class LanguageSpace:
         off, ln = int(self._payload_off[idx]), int(self._payload_len[idx])
         if ln <= 0:
             return None
-        a = np.frombuffer(
-            bytes(self._payload_blob[off : off + ln]), dtype=self._payload_dtype[idx]
-        )
+        a = np.frombuffer(bytes(self._payload_blob[off : off + ln]), dtype=self._payload_dtype[idx])
         return a.reshape(self._payload_shape[idx]).copy()
 
     # ── deposit ─────────────────────────────────────────────────
@@ -190,7 +188,10 @@ class LanguageSpace:
             idx = self._index.get(key)
             if idx is None:
                 idx = len(self._keys)
-                off, ln, shape, dtype = (0, 0, (), "")
+                off: int = 0
+                ln: int = 0
+                shape: tuple[int, ...] = ()
+                dtype: str = ""
                 if body is not None:
                     off, ln, shape, dtype = self._store_payload(body)
                 self._keys.append(key)
@@ -277,14 +278,10 @@ class LanguageSpace:
             self._reactivate(np.array([idx]))
             return self._payload_at(idx), dict(self._meta[idx])
 
-    def entries(
-        self, kind_prefix: str
-    ) -> Iterator[tuple[str, np.ndarray | None, dict[str, Any]]]:
+    def entries(self, kind_prefix: str) -> Iterator[tuple[str, np.ndarray | None, dict[str, Any]]]:
         """Every live deposit under a kind prefix — the feed for readers."""
         with self._lock:
-            idxs = [
-                i for i, k in enumerate(self._kinds) if k.startswith(kind_prefix)
-            ]
+            idxs = [i for i, k in enumerate(self._kinds) if k.startswith(kind_prefix)]
             for i in idxs:
                 if self._reach[i] <= 0.0:
                     continue
@@ -356,9 +353,7 @@ class LanguageSpace:
         if not np.isfinite(seconds) or seconds <= 0:
             return
         with self._lock:
-            decay = _REACH_DECAY * seconds * (
-                1.0 - _EMOTIONAL_DURABILITY * self._salience
-            )
+            decay = _REACH_DECAY * seconds * (1.0 - _EMOTIONAL_DURABILITY * self._salience)
             self._reach = np.maximum(0.0, self._reach - decay)
 
     # ── persistence ─────────────────────────────────────────────
@@ -379,9 +374,7 @@ class LanguageSpace:
             # image stays proportional to what she actually holds.
             new_blob = bytearray()
             new_off = np.zeros(len(self._keys), dtype=np.int64)
-            for i, (o, ln) in enumerate(
-                zip(self._payload_off, self._payload_len, strict=True)
-            ):
+            for i, (o, ln) in enumerate(zip(self._payload_off, self._payload_len, strict=True)):
                 new_off[i] = len(new_blob)
                 new_blob.extend(self._payload_blob[o : o + ln])
             self._payload_blob = new_blob
@@ -438,9 +431,7 @@ class LanguageSpace:
             self._payload_off = np.asarray(data["payload_off"], dtype=np.int64)
             self._payload_len = np.asarray(data["payload_len"], dtype=np.int64)
             shape_arr = np.asarray(data["payload_shape"], dtype=np.int64)
-            self._payload_shape = [
-                tuple(int(s) for s in row if s >= 0) for row in shape_arr
-            ]
+            self._payload_shape = [tuple(int(s) for s in row if s >= 0) for row in shape_arr]
             self._payload_dtype = [str(d) for d in data["payload_dtype"]]
             self._dirty = False
         return True

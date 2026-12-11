@@ -666,8 +666,18 @@ def test_cipher_vigenere(tools: ToolRegistry) -> None:
 
 def test_lab_registered(tools: ToolRegistry) -> None:
     for name in (
-        "life", "astro", "bytebeat", "tune", "soundcheck", "unicodeit",
-        "qr", "oneliner", "latex", "jupyter", "game_arena", "arc",
+        "life",
+        "astro",
+        "bytebeat",
+        "tune",
+        "soundcheck",
+        "unicodeit",
+        "qr",
+        "oneliner",
+        "latex",
+        "jupyter",
+        "game_arena",
+        "arc",
     ):
         assert name in tools._tools, name
 
@@ -752,9 +762,7 @@ def test_arc_bridge(tools: ToolRegistry) -> None:
 def test_mindy_exchange(tools: ToolRegistry) -> None:
     r = tools.run("mindy", action="fact", deposit="")
     assert not r.success  # no deposit, no fact
-    r = tools.run(
-        "mindy", action="fact", deposit="I am made of Rust and Python"
-    )
+    r = tools.run("mindy", action="fact", deposit="I am made of Rust and Python")
     assert r.success and "Mindy fact" in r.output
     r = tools.run(
         "mindy",

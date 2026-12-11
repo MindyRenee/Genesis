@@ -53,6 +53,27 @@ def see_image(grid: Grid, path: str | Path, scale: int = 8) -> Path:
     return out
 
 
+def read_image(path: str | Path, grid_size: int = 64) -> Grid:
+    """Read a rendered board picture back into a palette grid.
+
+    The inverse of ``see_image``: each output cell takes the palette
+    index nearest its pixels' mean colour, measured in CIELAB —
+    classification in a perceptually uniform space, so antialiasing,
+    compositing, and gamma drift don't bend the wire colours. The
+    picture is resampled to ``grid_size``² first, so any rendered
+    resolution reads back.
+    """
+    import numpy as np
+    from occipital_lobe.color import nearest_palette, palette_lab_table
+    from PIL import Image
+
+    img = Image.open(path).convert("RGB")
+    small = img.resize((grid_size, grid_size), Image.Resampling.BILINEAR)
+    rgb = np.asarray(small, dtype=np.float64) / 255.0
+    palette_lab = palette_lab_table(np.asarray(PALETTE, dtype=np.float64) / 255.0)
+    return [[int(v) for v in row] for row in nearest_palette(rgb, palette_lab)]
+
+
 @dataclass(frozen=True, slots=True)
 class Change:
     """The difference between two boards."""

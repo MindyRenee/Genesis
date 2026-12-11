@@ -78,6 +78,17 @@ else
     SKIPPED=1
 fi
 
+if python3 -m vulture --version >/dev/null 2>&1; then
+    if ! vulture_out="$(python3 -m vulture python/ genesis_client/ infrastructure/ eval/ *.py scripts/*.py scripts/vulture_whitelist.py --min-confidence 60 2>&1)"; then
+        echo "❌ vulture found dead code. Wire it (see scripts/vulture_whitelist.py for the FP mechanism)."
+        echo "$vulture_out"
+        exit 1
+    fi
+else
+    echo "❌ vulture not found — check cannot be verified. Install: pip install -r python/requirements-dev.txt"
+    SKIPPED=1
+fi
+
 if [ "$SKIPPED" -ne 0 ]; then
     echo "❌ Verification incomplete; commit blocked."
     exit 1

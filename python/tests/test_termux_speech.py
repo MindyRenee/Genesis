@@ -1,4 +1,5 @@
 """Tests for the Android system speech fallback."""
+
 from __future__ import annotations
 
 import subprocess

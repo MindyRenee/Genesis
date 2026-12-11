@@ -8,6 +8,7 @@ This module provides an encoding and a small evidence-based association
 store. It does not claim that bit patterns alone produce language: meanings
 must be grounded in observations and tested against later evidence.
 """
+
 from __future__ import annotations
 
 from collections.abc import Iterable
@@ -21,6 +22,7 @@ CELL_MASK = CELL_COUNT - 1
 
 class Role(IntEnum):
     """Typed roles for compositional frames; values are structural markers."""
+
     OBSERVATION = 1
     ENTITY = 2
     PROPERTY = 3
@@ -37,6 +39,7 @@ class Role(IntEnum):
 @dataclass(frozen=True, slots=True)
 class BitCell:
     """One six-bit pattern, independent of any preassigned natural-language word."""
+
     value: int
 
     def __post_init__(self) -> None:
@@ -72,6 +75,7 @@ class BitCell:
 @dataclass(frozen=True, slots=True)
 class Symbol:
     """A locally assigned symbol; its meaning is an evidence-backed hypothesis."""
+
     cell: BitCell
     role: Role = Role.UNKNOWN
 
@@ -79,6 +83,7 @@ class Symbol:
 @dataclass(frozen=True, slots=True)
 class Frame:
     """A typed, ordered composition of symbols."""
+
     role: Role
     symbols: tuple[Symbol, ...]
 
@@ -92,6 +97,7 @@ class Frame:
 @dataclass(slots=True)
 class Association:
     """Evidence linking a pattern to a grounded referent or observed outcome."""
+
     pattern: tuple[int, ...]
     referent: str
     positive_evidence: int = 0
@@ -101,9 +107,7 @@ class Association:
     @property
     def support(self) -> float:
         """Smoothed support ratio, not a calibrated probability."""
-        return (self.positive_evidence + 1) / (
-            self.positive_evidence + self.counter_evidence + 2
-        )
+        return (self.positive_evidence + 1) / (self.positive_evidence + self.counter_evidence + 2)
 
 
 @dataclass(slots=True)
@@ -114,6 +118,7 @@ class GroundingMemory:
     A positive observation supports a hypothesis; a counterexample weakens it.
     The support score is a simple bookkeeping statistic, not proof of meaning.
     """
+
     associations: dict[tuple[tuple[int, ...], str], Association] = field(default_factory=dict)
 
     def observe(
@@ -156,7 +161,7 @@ def encode_bits(value: int, width: int = CELL_BITS) -> tuple[int, ...]:
         raise ValueError("width must be a positive integer")
     bit_string = format(value, "b")
     padded = bit_string.zfill(((len(bit_string) + CELL_BITS - 1) // CELL_BITS) * CELL_BITS)
-    cells = tuple(int(padded[i:i + CELL_BITS], 2) for i in range(0, len(padded), CELL_BITS))
+    cells = tuple(int(padded[i : i + CELL_BITS], 2) for i in range(0, len(padded), CELL_BITS))
     if len(cells) > width:
         raise ValueError("value does not fit requested cell width")
     return (0,) * (width - len(cells)) + cells

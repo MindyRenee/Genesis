@@ -171,16 +171,8 @@ def _analyze(rows: list[dict]) -> dict:
         u_delta = phase_mean("control", "driven", band) - phase_mean("control", "idle", band)
         # Correlate the tension channel's turbulence with the coupled
         # band — the substrate's own argument against the model's rhythm.
-        xs = [
-            r["spec"]["tension_cv"]
-            for r in rows
-            if r["spec"] is not None and r["spec"]["warm"]
-        ]
-        ys = [
-            r["coupled"][band]
-            for r in rows
-            if r["spec"] is not None and r["spec"]["warm"]
-        ]
+        xs = [r["spec"]["tension_cv"] for r in rows if r["spec"] is not None and r["spec"]["warm"]]
+        ys = [r["coupled"][band] for r in rows if r["spec"] is not None and r["spec"]["warm"]]
         n = min(len(xs), len(ys))
         report["bands"][band] = {
             "control_drive_delta": round(u_delta, 4),
@@ -190,12 +182,8 @@ def _analyze(rows: list[dict]) -> dict:
 
     # Channel-level: did the substrate channels themselves move?
     for ch in ("tension_cv", "flux_mean", "tension_mean", "carrier_freq"):
-        idle_v = [
-            r["spec"][ch] for r in rows if r["phase"] == "idle" and r["spec"] is not None
-        ]
-        drv_v = [
-            r["spec"][ch] for r in rows if r["phase"] == "driven" and r["spec"] is not None
-        ]
+        idle_v = [r["spec"][ch] for r in rows if r["phase"] == "idle" and r["spec"] is not None]
+        drv_v = [r["spec"][ch] for r in rows if r["phase"] == "driven" and r["spec"] is not None]
         if idle_v and drv_v:
             report["channels"][ch] = {
                 "idle_mean": round(sum(idle_v) / len(idle_v), 4),

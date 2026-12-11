@@ -183,6 +183,25 @@ class Heart:
         self._carriers: deque[float] = deque(maxlen=_JITTER_WINDOW)
         self.state = CardiacState()
 
+    def describe(self) -> dict[str, object]:
+        """The current beat as introspectable data — the cardiac
+        center's own readout for the status surface. ``lag_rad`` is
+        reported as ``None`` deliberately: the field signature has
+        no conduction-delay analog, and the slot stays on the schema
+        so a future signature channel fills it without a migration."""
+        st = self.state
+        return {
+            "rate_hz": st.rate_hz,
+            "lock": st.lock,
+            "lag_rad": st.lag_rad,
+            "jitter": st.jitter,
+            "work_a": st.work_a,
+            "depth": st.depth,
+            "arrhythmic": st.arrhythmic,
+            "pulse_armed": st.pulse_armed,
+            "keeper_armed": self._keeper_armed,
+        }
+
     def tick(self, now: float | None = None) -> None:
         """One cardiac reflex: read the pulse, drive, feel."""
         ts = time.time() if now is None else now

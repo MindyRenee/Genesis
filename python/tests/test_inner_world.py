@@ -1,4 +1,5 @@
 """Tests for the NumPy inner-world experiential state model."""
+
 import os
 import sys
 
@@ -41,8 +42,7 @@ def test_affective_fiber_has_40_finite_coordinates_and_unit_circle_factors():
 def test_ultrametric_memory_satisfies_strong_triangle_inequality():
     memory = UltrametricEpisodicMemorySpace(levels=8)
     vectors = [
-        AffectiveFiberQualiaSpace().forward(_signals(seed))
-        for seed in (0.0, 0.01, 0.2, 0.6)
+        AffectiveFiberQualiaSpace().forward(_signals(seed)) for seed in (0.0, 0.01, 0.2, 0.6)
     ]
     for x in vectors:
         for y in vectors:

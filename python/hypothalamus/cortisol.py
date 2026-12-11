@@ -329,4 +329,9 @@ class Cortisol:
     role: str = "stress response, HPA cascade, BDNF suppression"
     metabolic_decay_rate: float = 1.75e-4
     clearance_rate: float = 0.08
-    hpa_feedback_rate: float = 0.02
+    # HPA_CORTISOL_FEEDBACK_GAIN — the long-loop negative feedback is a
+    # dimensionless gain applied against ACTH_APPROACH_RATE (the drain
+    # is cort_eff × gain × rate × dt); the old absolute per-tick rate
+    # crushed ACTH once the approach was slowed to the measured ~60 s
+    # onset scale (neurochemical.rs records why).
+    hpa_feedback_gain: float = 1.0

@@ -557,12 +557,9 @@ class ExecutiveFunction:
         for c in actionable:
             attempts_k, successes_k = self._kind_reliability.get(c.kind, (0, 0))
             mu, sigma = _beta_posterior(attempts_k, successes_k)
-            drive = (
-                max(0.0, c.priority)
-                * max(c.confidence, 0.05)
-                * (mu + _ARBITRATION_UCB * sigma)
-                - _ATTEMPT_PENALTY * min(c.attempts, _INTENTION_MAX_ATTEMPTS)
-            )
+            drive = max(0.0, c.priority) * max(c.confidence, 0.05) * (
+                mu + _ARBITRATION_UCB * sigma
+            ) - _ATTEMPT_PENALTY * min(c.attempts, _INTENTION_MAX_ATTEMPTS)
             key = beta * drive + _gumbel(self._rng)
             if key > best_key:
                 best_key = key

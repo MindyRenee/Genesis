@@ -668,7 +668,6 @@ def test_rebirth_respawns_a_dead_daemon_and_rejoins_the_mind(tmp_path):
     assert not rebirth.self_terminated
 
 
-
 def test_rebirth_gives_up_when_the_body_wont_reincarnate(tmp_path):
     """Exhausting the backoff table ends the organism whole — she does
     not run bodiless; the exit reads as death, not a stop."""
@@ -712,8 +711,6 @@ def test_rejoin_failure_retries_on_the_next_cycle(tmp_path):
     mind.rejoin_body.return_value = True
     rebirth._check_daemon()
     assert not rebirth._pending_rejoin
-
-
 
 
 def test_rebirth_healthy_heartbeat_never_faults(tmp_path):
@@ -799,9 +796,7 @@ def test_rebirth_heartbeat_probe_is_throttled(tmp_path):
     not per watcher tick."""
     rebirth = _make_rebirth(tmp_path)
     reads = []
-    with patch.object(
-        rebirth, "_read_heartbeat", side_effect=lambda: reads.append(1) or 7
-    ):
+    with patch.object(rebirth, "_read_heartbeat", side_effect=lambda: reads.append(1) or 7):
         assert rebirth._heartbeat_faulted() is False  # first read arms
         assert rebirth._heartbeat_faulted() is False  # throttled — no read
         assert len(reads) == 1

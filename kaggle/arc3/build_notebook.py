@@ -13,6 +13,7 @@ The notebook follows the exact pattern used by Kaggle's official sample
 
 You don't normally need to call this directly — `make submit` runs it for you.
 """
+
 from __future__ import annotations
 
 import json
@@ -32,10 +33,10 @@ ACCELERATOR = "cpu"
 
 # Internal mapping; don't edit unless Kaggle adds new options.
 _ACCELERATORS = {
-    "cpu":     {"name": "none",            "gpu": False},
-    "t4":      {"name": "nvidiaTeslaT4",   "gpu": True},
-    "p100":    {"name": "nvidiaTeslaP100", "gpu": True},
-    "rtx6000": {"name": "nvidiaRtx6000",   "gpu": True},
+    "cpu": {"name": "none", "gpu": False},
+    "t4": {"name": "nvidiaTeslaT4", "gpu": True},
+    "p100": {"name": "nvidiaTeslaP100", "gpu": True},
+    "rtx6000": {"name": "nvidiaRtx6000", "gpu": True},
 }
 
 ROOT = Path(__file__).resolve().parent
@@ -64,6 +65,7 @@ def build() -> dict:
     agent_body = AGENT_SRC.read_text()
 
     import base64
+
     bundle = ROOT / "build" / "genesis_src.tar.gz"
     if not bundle.exists():
         raise SystemExit(f"Missing Genesis bundle at {bundle}")
@@ -90,9 +92,7 @@ def build() -> dict:
     # as a notebook output. Otherwise the "Submit to Competition" UI would
     # offer it as a candidate submission file alongside submission.parquet,
     # and an unlucky default selection rejects the submission.
-    write_agent_cell = code_cell(
-        "%%writefile /tmp/my_agent.py\n" + agent_body
-    )
+    write_agent_cell = code_cell("%%writefile /tmp/my_agent.py\n" + agent_body)
 
     run_cell_source = dedent(
         """\
@@ -170,8 +170,7 @@ def build() -> dict:
 
     if ACCELERATOR not in _ACCELERATORS:
         raise SystemExit(
-            f"Unknown ACCELERATOR={ACCELERATOR!r}. Pick one of: "
-            f"{sorted(_ACCELERATORS)}"
+            f"Unknown ACCELERATOR={ACCELERATOR!r}. Pick one of: {sorted(_ACCELERATORS)}"
         )
     accel = _ACCELERATORS[ACCELERATOR]
 
@@ -218,8 +217,7 @@ def build() -> dict:
 def main() -> None:
     NOTEBOOK_PATH.parent.mkdir(parents=True, exist_ok=True)
     NOTEBOOK_PATH.write_text(json.dumps(build(), indent=1))
-    print(f"[build_notebook] Wrote {NOTEBOOK_PATH.relative_to(ROOT)}  "
-          f"(accelerator: {ACCELERATOR})")
+    print(f"[build_notebook] Wrote {NOTEBOOK_PATH.relative_to(ROOT)}  (accelerator: {ACCELERATOR})")
 
     # Keep notebooks/kernel-metadata.json in sync so the user never has to
     # edit it just to flip CPU ↔ GPU.
@@ -229,8 +227,9 @@ def main() -> None:
         if meta.get("enable_gpu") != wanted:
             meta["enable_gpu"] = wanted
             METADATA_PATH.write_text(json.dumps(meta, indent=2) + "\n")
-            print(f"[build_notebook] Synced enable_gpu={wanted} in "
-                  f"{METADATA_PATH.relative_to(ROOT)}")
+            print(
+                f"[build_notebook] Synced enable_gpu={wanted} in {METADATA_PATH.relative_to(ROOT)}"
+            )
 
 
 if __name__ == "__main__":

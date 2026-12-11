@@ -236,6 +236,10 @@ class Solution:
             f"Problem: {self.problem.goal} ({self.problem.goal_type.value}) — {status}",
             f"Confidence: {self.confidence:.2f}",
         ]
+        # A subproblem names the goal it serves — the tree's shape is
+        # part of the record.
+        if self.problem.parent_goal:
+            lines.append(f"Serves: {self.problem.parent_goal}")
         if self.verification_basis:
             lines.append(f"Basis: {self.verification_basis}")
         if self.blocked_reason:
@@ -432,6 +436,11 @@ class ProblemSolver:
 
         # 6. Verify — is the goal now satisfied?
         verified = self._verify(problem, steps, sub_solutions)
+        if verified:
+            # The problem's own record: this goal was achieved and
+            # verified. The solution carries the details; the status
+            # is what a later scan of open problems reads.
+            problem.status = ProblemStatus.SOLVED
 
         # Compute overall confidence from steps and sub-solutions.
         confidence = self._compute_confidence(steps, sub_solutions, verified)

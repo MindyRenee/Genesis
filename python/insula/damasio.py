@@ -214,6 +214,18 @@ class CoreSelfEpisode:
             return "unpleasant"
         return "neutral"
 
+    def describe(self) -> str:
+        """The episode as a transition — what the proto-self was,
+        what it became, and how far it moved."""
+        dv = self.post_state.valence - self.pre_state.valence
+        da = self.post_state.arousal - self.pre_state.arousal
+        return (
+            f"{self.feeling_label} from {self.trigger}: "
+            f"valence {self.pre_state.valence:+.2f}→{self.post_state.valence:+.2f} "
+            f"({dv:+.2f}), arousal {self.pre_state.arousal:.2f}→"
+            f"{self.post_state.arousal:.2f} ({da:+.2f})"
+        )
+
 
 class ProtoSelf:
     """The proto-self — non-cognitive representation of body state.
@@ -886,6 +898,11 @@ class DamasioSelfHierarchy:
     def core_episodes(self) -> list[CoreSelfEpisode]:
         """Shortcut to the core self's episodes."""
         return self.core_self.episodes
+
+    @property
+    def latest_core_episode(self) -> CoreSelfEpisode | None:
+        """The most recent core-self episode, if any."""
+        return self.core_self.latest_episode
 
     @property
     def autobiographical_event_count(self) -> int:

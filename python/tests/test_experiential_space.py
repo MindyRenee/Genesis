@@ -1,4 +1,5 @@
 """Tests for the outer world's numerical experiential geometry."""
+
 import os
 import sys
 
@@ -39,10 +40,7 @@ def test_experiential_space_uses_observed_events_and_returns_finite_geometry():
     geometry = result["global_geometry"]
     assert np.linalg.norm(geometry["hyperbolic_state"]) < 1.0
     np.testing.assert_allclose(np.linalg.norm(geometry["spherical_state"]), 1.0)
-    assert all(
-        np.isfinite(value)
-        for value in geometry["distances_from_reference"].values()
-    )
+    assert all(np.isfinite(value) for value in geometry["distances_from_reference"].values())
     assert result["fisher_volume"] > 0
 
 
@@ -78,9 +76,7 @@ def test_experiential_state_roundtrip_preserves_online_statistics():
 
 def test_outer_world_records_each_event_into_experiential_space_and_persists_it():
     world = OuterWorld()
-    world.perceive(
-        "a visual observation", source="camera", percept=np.array([[0, 1], [2, 3]])
-    )
+    world.perceive("a visual observation", source="camera", percept=np.array([[0, 1], [2, 3]]))
     assert world.experiential_space.observations == 1
     saved = world.to_dict()
     restored = OuterWorld()

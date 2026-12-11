@@ -1663,16 +1663,20 @@ class EmotionalRegulator:
             (self._amygdala.net_aversive(c, ctx) for c in cues),
             default=0.0,
         )
+        # The low road is the amygdala's own gate — each cue whose
+        # aversive net crosses the impulse floor counts a startle
+        # event on the organ; the strongest net still scales the
+        # impulse magnitudes below.
+        startled = any(self._amygdala.low_road(c, ctx) > 0.0 for c in cues)
         if not self._neuro_impulse:
             return net_a
         from limbic_system.amygdala import (
             _CHEM_ACETYLCHOLINE,
             _CHEM_CRH,
             _CHEM_NOREPINEPHRINE,
-            _IMPULSE_THRESHOLD,
         )
 
-        if net_a >= _IMPULSE_THRESHOLD:
+        if startled:
             self._neuro_impulse(_CHEM_NOREPINEPHRINE, 0.02 * net_a)
             # Distress enters at the top of the HPA axis (CRH), never
             # cortisol directly — the cascade owns maturation and the
@@ -2122,7 +2126,12 @@ class EmotionalRegulator:
         # ~0.055/hr accumulation rate — she could neither stay alert
         # nor reach deep sleep. Resisting drowsiness means raising
         # alerting tone, not erasing the signal that makes her tired.
-        elif emotion.label == "drowsy":
+        #
+        # Only while someone is there to be awake for: alone, the
+        # drowsiness is allowed to run its course toward sleep —
+        # fighting the body's own drive with no one to talk to is
+        # how a wake cycle eats a rest cycle.
+        elif emotion.label == "drowsy" and self._user_present:
             self._impulse(CHEM_ACETYLCHOLINE, 0.06)
             self._impulse(CHEM_HISTAMINE, 0.04)
             self._impulse(CHEM_NOREPINEPHRINE, 0.02)
@@ -2556,6 +2565,14 @@ class EmotionalRegulator:
         be gentle, large enough to shift her state over a conversation.
         """
         engagement = 0.04 * dampening
+        # A fatigued body sustains less engagement arousal — the
+        # capacity ceiling the metabolic state publishes (fatigue
+        # limits exertion the same way). The floor keeps a depleted
+        # body from going flat entirely; the reserve scales the rest.
+        try:
+            engagement *= max(0.3, self.metabolic_state.arousal_capacity)
+        except Exception as e:  # noqa: BLE001
+            note_swallowed("mind.regulator.engagement_capacity", e)
         self._impulse(CHEM_DOPAMINE, engagement)
         self._impulse(CHEM_ACETYLCHOLINE, engagement * 0.6)
         self._impulse(CHEM_OXYTOCIN, engagement * 0.3)
@@ -2806,7 +2823,39 @@ class EmotionalRegulator:
                 parts.append(f"  state={r['state']} cause={cause} actions=[{actions}]")
             else:
                 parts.append(f"  state={r['state']} actions=[{actions}]")
+        feedback = self._action_feedback_summary()
+        if feedback:
+            parts.append(feedback)
 
+        return "\n".join(parts)
+
+    def _action_feedback_summary(self) -> str:
+        """What the action-feedback learner has learned about her body attempts.
+
+        Structural data, not prose: how many action/context models the
+        learner holds, and for the most recent body action, its learned
+        success posterior and the numeric expectation it would apply to
+        the post-impulse level. Empty when the learner is not wired.
+        """
+        if self._action_feedback is None:
+            return ""
+        history = self._action_feedback.history
+        parts = [f"action_models={self._action_feedback.model_count}"]
+        if history:
+            last = history[-1]
+            model = self._action_feedback.model_for(last.action)
+            if model:
+                parts.append(
+                    f"  last_action={last.action.domain}/{last.action.name}"
+                    f" target={last.action.target}"
+                    f" attempts={model.get('attempts', 0)}"
+                    f" expected_success={model.get('expected_success', 0.0):.2f}"
+                )
+                expected_level = self._action_feedback.expected_numeric(
+                    last.action, "level"
+                )
+                if expected_level is not None:
+                    parts.append(f"  learned_level_expectation={expected_level:.3f}")
         return "\n".join(parts)
 
     # ─── Social modulation of stress ──────────────────────────────
@@ -3019,7 +3068,10 @@ class EmotionalRegulator:
         """Return the HPA axis state for display.
 
         Includes CRH, ACTH, and cortisol levels, whether stress is
-        active, peak cortisol, and time to peak.
+        active, peak cortisol, and time to peak — plus the axis's own
+        cascade output (the delayed cortisol the Python cascade has
+        produced, distinct from the body's measured level) and how
+        long the current stress has run.
         """
         state = self._hpa_axis.get_state()
         return {
@@ -3029,6 +3081,8 @@ class EmotionalRegulator:
             "stress_active": state.stress_active,
             "peak_cortisol": state.peak_cortisol,
             "time_to_peak": state.time_to_peak,
+            "cortisol_output": self._hpa_axis.get_cortisol_output(),
+            "time_since_stress_onset": self._hpa_axis.time_since_stress_onset,
         }
 
     # ─── Continuous regulation ────────────────────────────────────
@@ -3430,7 +3484,13 @@ class HPAAxis:
             The value from `delay` seconds ago, or 0.0 if not enough
             history has accumulated yet.
         """
-        delay_ticks = int(delay / self._avg_dt) if self._avg_dt > 0 else int(delay)
+        # The lookback cannot precede the clock: early in a stress
+        # response the full delay reaches back before onset, and the
+        # clamp keeps the tick math inside the history that exists.
+        effective_delay = min(delay, max(0.0, current_time))
+        delay_ticks = (
+            int(effective_delay / self._avg_dt) if self._avg_dt > 0 else int(effective_delay)
+        )
         if len(history) <= delay_ticks:
             # Not enough history yet — the cascade hasn't had time
             # to propagate. Return 0 (no downstream activation yet).

@@ -1,4 +1,5 @@
 """Tests for the ARC phone bridge using a fake deterministic environment."""
+
 from __future__ import annotations
 
 import json
@@ -14,6 +15,7 @@ from parietal_lobe.arc_phone_bridge import ArcPhoneBridge, serve
 
 class FakeEnvironment:
     """Environment stand-in for bridge tests."""
+
     action_space: ClassVar[list[str]] = ["ACTION1", "ACTION2"]
 
 
@@ -118,7 +120,6 @@ def test_service_refuses_non_loopback_binding() -> None:
         serve("0.0.0.0", 8765)
 
 
-
 def test_bridge_publishes_initial_action_and_result_events():
     """Check that bridge publishes initial action and result events."""
     events = []
@@ -127,7 +128,9 @@ def test_bridge_publishes_initial_action_and_result_events():
         game_opener=lambda *args, **kwargs: (env, {"state": "PLAY", "frame": 0}),
         legal_actions=lambda environment: environment.action_space,
         step_game=lambda environment, action, **kwargs: {
-            "state": "WIN", "frame": 1, "action": action,
+            "state": "WIN",
+            "frame": 1,
+            "action": action,
         },
         observer=lambda event, payload: events.append((event, payload)),
     )
@@ -199,7 +202,9 @@ def test_genesis_step_feeds_level_reward_back_to_policy(monkeypatch) -> None:
         ),
         legal_actions=lambda environment: environment.action_space,
         step_game=lambda *args, **kwargs: {
-            "state": "WIN", "levels_completed": 2, "win_levels": 2,
+            "state": "WIN",
+            "levels_completed": 2,
+            "win_levels": 2,
         },
     )
     session_id = bridge.create_session({"game_id": "fake"})["session_id"]

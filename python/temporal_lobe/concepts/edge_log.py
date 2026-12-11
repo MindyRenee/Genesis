@@ -485,7 +485,7 @@ class EdgeLog:
 def open_edge_log(
     data_dir: str | Path,
     decay_fn: Callable[[Edge, int], float] | None = None,
-) -> EdgeLog:
+) -> EdgeLog | SpaceEdgeLog:
     """Open the canonical edge log — fed by the language latent space.
 
     The stream used to live in ``edge_log.jsonl``; its events now live
@@ -656,9 +656,7 @@ class SpaceEdgeLog:
                 for e in live.values()
                 if not is_derivable_edge(e.relation, e.origin)
             ]
-            before = len(
-                "\n".join(json.dumps(e, separators=(",", ":")) for e in self._events)
-            )
+            before = len("\n".join(json.dumps(e, separators=(",", ":")) for e in self._events))
             self._events = [{"op": "snapshot", "edges": payload}]
             self._persist()
             return before

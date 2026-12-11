@@ -42,6 +42,29 @@ from genesis_client.swallow import note_swallowed
 logger = logging.getLogger(__name__)
 
 
+def _two_view_desc(vision: Any) -> str | None:
+    """Describe the dorsal stream's latest two-view geometry read."""
+    try:
+        report = vision.last_two_view_report()
+    except Exception:  # noqa: BLE001
+        return None
+    return report.describe() if report is not None else None
+
+
+def _language_space_status(compressor: Any) -> dict[str, Any]:
+    """Occupancy of the language latent space the compressor persists into."""
+    if compressor is None:
+        return {}
+    space = getattr(compressor, "language_space", None)
+    if space is None:
+        return {}
+    return {
+        "deposits": len(space),
+        "kinds": space.kinds(),
+        "live_content": space.live_count("content"),
+    }
+
+
 @dataclass(frozen=True)
 class ReadinessReport:
     """Whether the whole entity is fit for demanding focused work.
@@ -227,6 +250,27 @@ class StatusMixin:
         than a placeholder sentence.
         """
         return self.learner.describe_recent_learning()
+
+    def learning_sources_status(self) -> str:
+        """Get its own account of the knowledge sources it learns from.
+
+        The learner's epistemic self-awareness — what each source
+        provides and how much it trusts it — reported as data for the
+        introspection surface.
+        """
+        return self.learner.describe_sources()
+
+    def learning_activity(self) -> dict[str, Any]:
+        """The learner's current activity, as plain data.
+
+        Whether a learning pass is running and what it has logged —
+        the introspection surface reads the learner's own bookkeeping
+        rather than reaching into its internals.
+        """
+        return {
+            "is_learning": self.learner.is_learning,
+            "learning_log": list(self.learner.learning_log),
+        }
 
     def inner_life_status(self) -> str:
         """Get a description of its recent spontaneous thoughts and inner life.
@@ -1199,6 +1243,21 @@ class StatusMixin:
             analogy_engine.pairs_found,
             f"Analogous pairs found: {analogy_engine.pairs_found}",
         )
+        # Inference discipline — how many candidate inferences the
+        # analogies proposed and how many validation rejected. The
+        # ratio is the engine's precision, as data.
+        self.growth_ledger.record(
+            "analogy",
+            "inferences_proposed",
+            analogy_engine.inferences_proposed,
+            f"Candidate inferences proposed: {analogy_engine.inferences_proposed}",
+        )
+        self.growth_ledger.record(
+            "analogy",
+            "inferences_rejected",
+            analogy_engine.inferences_rejected,
+            f"Candidate inferences rejected: {analogy_engine.inferences_rejected}",
+        )
 
     def _record_inner_life_growth(self) -> None:
         self.growth_ledger.record(
@@ -1217,6 +1276,16 @@ class StatusMixin:
             "dream_count",
             self.inner_life.dream_count,
             f"Dream sequences: {self.inner_life.dream_count}",
+        )
+        # Curiosity→learning throughput — how many of its own
+        # questions became learning topics. The pipeline's yield,
+        # as data.
+        self.growth_ledger.record(
+            "inner_life",
+            "curiosity_topics_queued",
+            self.inner_life._curiosity_topics_queued,
+            f"Curiosity topics queued for learning: "
+            f"{self.inner_life._curiosity_topics_queued}",
         )
 
     def growth_narrative(self) -> str:
@@ -1303,6 +1372,9 @@ class StatusMixin:
             emotion = field.update(summary, core_state.chemicals, field_state=field_state)
         else:
             emotion = assess_emotion(summary, core_state.chemicals, field_state=field_state)
+        # Keep the resolved state — the extended status surfaces its
+        # mixed-membership readout (a state is rarely one pure region).
+        self._last_emotion_state = emotion
 
         status = {
             "running": self._running,
@@ -1364,7 +1436,34 @@ class StatusMixin:
             # The commands she can issue to herself — her own
             # volitional vocabulary, reported as data so an
             # introspection can see the full self-invocation surface.
-            "self_invocable_commands": sorted(self._SELF_COMMANDS),
+            "self_invocable_commands": self.self_invokeable_commands(),
+            # The cardiac center's current beat — carrier rate, field
+            # lock, tempo jitter, contractility depth, and whether the
+            # hypnagogic keep is armed. The medulla's readout, felt
+            # from inside.
+            "cardiac": (
+                self.heart.describe() if getattr(self, "heart", None) is not None else {}
+            ),
+            # Site requests awaiting approval — the structured count
+            # beside the /requests rendering, so introspection sees
+            # the queue depth even when approval is bypassed.
+            "site_requests_pending": len(self.learner.pending_requests),
+            # Prosody — the rhythm/intonation of its last utterance,
+            # as data: it can observe its own speech music.
+            "last_prosody": self._last_prosody_summary(),
+            # Language style — the statistical learner's profile of
+            # its own output style (register, sentence length,
+            # vocabulary), and how it mirrors the user's.
+            "language_style": (
+                self.brain.frontal.language.statistical_learner.user_style_profile()
+            ),
+            # Statistical acquisition — the units the Saffran model
+            # segmented from the most recent input, with the
+            # within-unit transitional probability that licensed each
+            # boundary.
+            "recently_learned": getattr(
+                self.brain.frontal.language, "recently_learned", []
+            ),
             # Holographic graph — fixed-size associative memory stats.
             # Exposes the stats() API for introspection so the holographic
             # graph's state (edge count, storage, concepts/relations) is
@@ -1383,10 +1482,19 @@ class StatusMixin:
                 if self._sleep_compressor is not None
                 else {}
             ),
+            # Language space — the holographic medium holding her
+            # compressed language. kinds() groups deposits by kind
+            # root; live_count() reports how many still carry reach
+            # under the content kind (silence attenuates, never
+            # deletes, so dead deposits still occupy the image).
+            "language_space": _language_space_status(self._sleep_compressor),
             # Growth ledger — how many milestones it's reached,
             # plus the latest values per dimension for introspection.
             "growth_milestones": self.growth_ledger.milestone_count,
             "growth_latest": self._growth_latest_values(),
+            # The ledger's own brief summary — the one-line state of
+            # its growth across dimensions, alongside the raw counts.
+            "growth_summary": self.growth_summary(),
             # User profile — what Genesis knows about the human. The
             # summarize() method returns a short, human-readable summary
             # of the user's name, preferences, and goals, exposing the
@@ -1400,6 +1508,12 @@ class StatusMixin:
             "vision_available": self.vision.is_available(),
             "vision_last_faces": self.vision.last_faces_seen(),
             "vision_last_objects": self.vision.last_objects_seen(),
+            # Dorsal stream — the latest two-view geometry read
+            # (self-motion, heading, parallax depth, movers).
+            "vision_last_two_view": _two_view_desc(self.vision),
+            # V1 — the sparse-coding stage's own census: frames seen,
+            # dictionary geometry, and which Gabor detectors fire most.
+            "vision_v1": self.vision.v1_stats(),
             # Volition — its current urges and their strengths, plus
             # the buildup records (onset→crossing→act) of the urges
             # that most recently fired: the readiness potential as
@@ -1442,4 +1556,320 @@ class StatusMixin:
             # introspection. Computed lazily and cached by the
             # topology module; refreshed after sleep consolidation.
             "topology": self._topology_status_summary(),
+            # Subsystem telemetry — the daemon's last per-process and
+            # per-brain-part activity report (pid, CPU/I/O share,
+            # self-reported activity). Exposes the interoception
+            # system's stored views so which organ is firing is
+            # visible alongside the cognitive state it produces.
+            "subsystem_telemetry": self._subsystem_telemetry_summary(),
+            # Concept network — the cortical sheet's structure as
+            # data: column sizes, the global laminar distribution,
+            # semantic hubs, and the body's current memory-mode gains
+            # (encoding/consolidation/retrieval drives from the
+            # neurochemical weights).
+            "concept_network": self._concept_network_summary(),
+            # Embedding store — whether concept vectors and pretrained
+            # GloVe word vectors are loaded, and the space's
+            # dimensionality. The substrate compositional discovery
+            # and similarity search run on.
+            "embeddings": self._embeddings_summary(),
+            # Lexicon — per-slot census of the utterance-function
+            # hubs: how many words she acquired versus seeded
+            # building blocks, and which slots hold learned words.
+            "lexicon": self._lexicon_summary(),
+            # Memory subsystems — the counters and introspection
+            # properties of each memory store (emotional conditioning,
+            # attractor patterns, priming, working memory buffers,
+            # procedural skills, semantic facts, review schedule,
+            # episodic provenance). The shape of what she remembers
+            # and how, as data.
+            "memory_subsystems": self._memory_subsystems_summary(),
+            # Neurochemistry — the chemical fact sheet: every
+            # modulatory chemical's declared pharmacology (receptors,
+            # projections, circadian rule, role) as data.
+            "neurochemistry_specs": self._neurochemistry_specs_summary(),
+            # Affect field — the resolved emotional state's full
+            # membership vector (mixed states live here, not just in
+            # the argmax label) plus the integrator's pre-masking
+            # field, so the continuous affective state is visible.
+            "affect_field": self._affect_field_summary(),
+            # World model — who is present, and what the learned
+            # successor maps predict comes next (engagement, activity,
+            # answer likelihood). The predictive read of the world
+            # she inhabits, as data.
+            "world_model": self._world_model_summary(),
+        }
+
+    def _world_model_summary(self) -> dict[str, Any]:
+        """Presence census plus the world's predictive-map readouts."""
+        world = getattr(self, "world", None)
+        if world is None:
+            return {}
+        out: dict[str, Any] = {}
+        try:
+            present = world.present_presences()
+            out["present"] = [getattr(p, "name", str(p)) for p in present]
+            out["presence_count"] = len(world.presences())
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            out["expected_engagement"] = world.expected_engagement()
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            out["answer_expectation"] = world.answer_expectation()
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            out["expected_events"] = {
+                getattr(k, "value", str(k)): v
+                for k, v in world.expected_events().items()
+            }
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            out["expected_activity"] = world.expected_activity()
+        except Exception:  # noqa: BLE001
+            pass
+        return out
+
+    def _affect_field_summary(self) -> dict[str, Any]:
+        """The emotional state's membership readout, as data."""
+        emotion = getattr(self, "_last_emotion_state", None)
+        out: dict[str, Any] = {}
+        if emotion is not None:
+            out["label"] = emotion.label
+            out["intensity"] = emotion.intensity
+            out["memberships"] = dict(emotion.memberships)
+        field = getattr(self.regulator, "field", None)
+        try:
+            field_memberships = getattr(field, "memberships", None)
+            if field_memberships:
+                out["field_memberships"] = {
+                    getattr(k, "value", str(k)): v
+                    for k, v in field_memberships.items()
+                }
+        except Exception:  # noqa: BLE001
+            pass
+        return out
+
+    def _memory_subsystems_summary(self) -> dict[str, Any]:
+        """Memory-subsystem counters and introspection properties."""
+        frontal = self.brain.frontal
+        mem = self.memory
+        wm = frontal.working_memory
+        out: dict[str, Any] = {
+            # Emotional memory (amygdala) — conditioning and
+            # extinction tallies beside the live/extinct split.
+            "emotional": {
+                "conditioned": mem.emotional_memory.conditioning_count,
+                "extinguished": mem.emotional_memory.extinction_count,
+                "memories": mem.emotional_memory.count,
+                "active": mem.emotional_memory.active_count,
+            },
+            # Attractor network (CA3) — stored patterns against
+            # capacity, plus lifetime retrievals.
+            "attractor": {
+                "patterns": mem.attractor.pattern_count,
+                "capacity": mem.attractor.capacity,
+                "over_capacity": mem.attractor.over_capacity,
+                "retrievals": mem.attractor.retrieval_count,
+            },
+            # Spreading activation — how many concepts are currently
+            # above the activation floor.
+            "spreading_activation": {"active": mem.spreading_activation.active_count},
+            # Working memory (Baddeley) — slave-system occupancy,
+            # executive tallies, and thread/question state.
+            "working_memory": {
+                "phonological_items": wm.phonological_loop.item_count,
+                "spatial_relations": wm.visuospatial_sketchpad.relation_count,
+                "suppressions": wm.central_executive.suppressions,
+                "task_switches": wm.central_executive.task_switches,
+                "capacity": wm.current_capacity,
+                "total_turns": wm.total_turns,
+                "retained_threads": wm.retained_thread_count,
+                "open_questions": wm.get_open_questions(),
+                "attention": wm.get_attention(),
+            },
+            # Procedural memory — skills/habits learned, formed, and
+            # executed, beside the live store's per-skill detail
+            # (strength, practice, success/failure tallies, predicted
+            # response time, habit flag).
+            "procedural": {
+                "skills_learned": frontal.procedural_memory.skills_learned,
+                "habits_formed": frontal.procedural_memory.habits_formed,
+                "executions": frontal.procedural_memory.executions,
+                "skills": frontal.procedural_memory.skill_count,
+                "habits": frontal.procedural_memory.habit_count,
+                "skill_detail": [
+                    {
+                        "name": s.name,
+                        "strength": s.strength,
+                        "practice_count": s.practice_count,
+                        "last_practiced": s.last_practiced,
+                        "success_count": s.success_count,
+                        "failure_count": s.failure_count,
+                        "is_habit": s.is_habit,
+                        "response_time": s.response_time,
+                    }
+                    for s in frontal.procedural_memory.get_all_skills()
+                ],
+                "habit_detail": [
+                    {"name": h.name, "strength": h.strength}
+                    for h in frontal.procedural_memory.get_habits()
+                ],
+            },
+            # Semantic memory — facts and schemas held, with the
+            # provenance split (where the knowledge came from) and
+            # the schema rollup.
+            "semantic": {
+                "facts": frontal.semantic_memory.fact_count,
+                "schemas": frontal.semantic_memory.schema_count,
+                "sources": mem.source_summary(),
+                "schema_names": [
+                    s.concept for s in frontal.semantic_memory.get_all_schemas()
+                ],
+            },
+            # Spaced repetition — the review schedule's own stats and
+            # the next concept due for review.
+            "spaced_repetition": {
+                **frontal.spaced_repetition.get_statistics(),
+                "next_review": frontal.spaced_repetition.get_next_review(),
+            },
+            # Episodic store — tracked vs live records and the
+            # recent conversation topics still in the window.
+            "episodic": {
+                "tracked": mem.tracked_memory_count,
+                "active": mem.active_memory_count,
+                "recent_topics": mem.get_recent_topics(),
+                "systems_consolidations": mem.systems_consolidation_count,
+            },
+            # Cognitive map (hippocampus–entorhinal) — the allocentric
+            # world's egocentric fix as data: place, grid phases,
+            # boundary-vector peak, and episode count.
+            "cognitive_map": self._cognitive_map_summary(),
+        }
+        return out
+
+    def _cognitive_map_summary(self) -> dict[str, Any]:
+        """The cognitive map's describe() readout, guarded."""
+        temporal = getattr(self.brain, "temporal", None)
+        cmap = getattr(temporal, "cognitive_map", None) if temporal else None
+        if cmap is None:
+            return {}
+        try:
+            return cmap.describe()
+        except Exception:  # noqa: BLE001 — introspection must not break status
+            return {}
+
+    def _embeddings_summary(self) -> dict[str, Any]:
+        """The embedding store's load state as data."""
+        store = getattr(self.brain.frontal, "embeddings", None)
+        if store is None:
+            return {}
+        try:
+            return {
+                "has_embeddings": store.has_embeddings,
+                "has_glove": store.has_glove,
+                "dimensionality": store.dimensionality,
+            }
+        except Exception:  # noqa: BLE001 — introspection must not break status
+            return {}
+
+    def _concept_network_summary(self) -> dict[str, Any]:
+        """The concept network's cortical structure as data.
+
+        Column census (minicolumn → concept count), the per-column
+        laminar distribution, the global layer histogram, the
+        semantic hubs consolidation has marked, and the body's
+        memory-mode gains — the encode/consolidate/retrieve drives
+        the network is currently running under.
+        """
+        net = self.brain.frontal.network
+        columns = net.get_columns()
+        return {
+            "working_concepts": net.size,
+            "archive_concepts": net.archive_size,
+            "edges": net.edge_count,
+            "columns": columns,
+            "column_layers": {
+                col: net.get_column_layers(col) for col in columns
+            },
+            "layer_distribution": net.get_layer_distribution(),
+            "semantic_hubs": [c.id for c in net.semantic_hubs],
+            "memory_gains": {
+                "encoding": net.encoding_gain,
+                "consolidation": net.consolidation_gain,
+                "retrieval": net.retrieval_gain,
+            },
+        }
+
+    def _lexicon_summary(self) -> dict[str, Any]:
+        """The acquired lexicon's census — per-slot learned vs seed
+        word counts from the utterance-function hubs."""
+        vocabulary = getattr(self.brain.frontal.language, "vocabulary", None)
+        if vocabulary is None:
+            return {}
+        # Learned preferences — the utterance slots whose word choice
+        # conditioning has biased (preferred/avoided fragments per
+        # intent slot), so the acquired stance is visible beside the
+        # acquired words.
+        try:
+            preferred = vocabulary.get_preferred()
+            avoided = vocabulary.get_avoided()
+        except Exception:  # noqa: BLE001 — introspection must not break status
+            preferred, avoided = {}, {}
+        return {
+            "slots": vocabulary.lexicon_summary(),
+            "preferred": {k: list(v) for k, v in preferred.items()},
+            "avoided": {k: sorted(v) for k, v in avoided.items()},
+        }
+
+    def _neurochemistry_specs_summary(self) -> list[dict[str, Any]]:
+        """The chemical fact sheet — every modulatory chemical's
+        declared pharmacology (receptors, projections, circadian
+        rule, role) as data, from the region descriptors."""
+        from neurochemistry import spec_sheet
+
+        return spec_sheet()
+
+    def _last_prosody_summary(self) -> dict[str, Any] | None:
+        """The prosody of its last utterance, as plain data."""
+        prosody = getattr(self.brain.frontal.language, "last_prosody", None)
+        if prosody is None:
+            return None
+        return {
+            "rhythm": prosody.rhythm,
+            "pacing": prosody.pacing,
+            "intonation": prosody.intonation,
+            "stress_pattern": prosody.stress_pattern,
+        }
+
+    def _subsystem_telemetry_summary(self) -> dict[str, Any]:
+        """The last daemon telemetry, as plain data for introspection."""
+        intero = self.regulator.interoception
+        views = getattr(intero, "last_views", ())
+        modules = getattr(intero, "last_modules", ())
+        return {
+            "subsystems": [
+                {
+                    "subsystem": getattr(v, "subsystem_name", "?"),
+                    "pid": getattr(v, "pid", None),
+                    "cpu": getattr(v, "cpu", None),
+                    "io": getattr(v, "io", None),
+                    "cache_miss_rate": getattr(v, "cache_miss_rate", None),
+                    "branch_miss_rate": getattr(v, "branch_miss_rate", None),
+                }
+                for v in views
+            ],
+            "modules": [
+                {
+                    "module": getattr(m, "module_name", None),
+                    "status": getattr(m, "status_name", None),
+                    "cpu_share": getattr(m, "cpu_share", None),
+                    "task_id": getattr(m, "task_id", None),
+                    "error_code": getattr(m, "error_code", None),
+                }
+                for m in modules
+            ],
         }

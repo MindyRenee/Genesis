@@ -1475,10 +1475,13 @@ class SituationModel:
             return "Situation model: nothing in mind."
         parts = ", ".join(self.active_participants()) or "no one"
         last = self.events[-1].describe()
+        pending = len(self.open_requests())
+        bound = sum(1 for ev in self.events if ev.bound_to)
+        pending_str = f", {pending} pending" if pending else ""
         return (
-            f"Situation model: episode {self._episode} of "
-            f"{self.episode_count}, {len(self.events)} events, "
-            f"active: {parts}. Last: {last}."
+            f"Situation model: episode {self.current_episode} of "
+            f"{self.episode_count}, {len(self.events)} events "
+            f"({bound} bound), active: {parts}{pending_str}. Last: {last}."
         )
 
     def direction_of(self, place: str, rel: str) -> str | None:

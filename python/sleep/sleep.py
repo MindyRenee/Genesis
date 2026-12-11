@@ -646,6 +646,22 @@ class SleepMixin:
 
         self._n3_processes["plasticity"] = _once(_plasticity)
 
+        def _replay_protect() -> dict:
+            # Elastic weight consolidation + replay: mark the
+            # well-connected, high-confidence concepts as important,
+            # then re-activate them — the core of what she knows is
+            # reinforced so the day's new learning cannot overwrite
+            # it (the same protection replay gives hippocampal
+            # memories in the ripple loop).
+            learner = self.brain.frontal.autonomous_learner
+            if learner is None:
+                return {}
+            protected = learner.protect_important_concepts()
+            replayed = learner.replay_consolidation()
+            return {"protected": protected, "replayed": replayed}
+
+        self._n3_processes["replay_protect"] = _once(_replay_protect)
+
         def _embeddings() -> dict:
             embeddings = self.brain.frontal.embeddings
             if not embeddings.has_embeddings:
@@ -1139,6 +1155,77 @@ class SleepMixin:
                 f"pgo={inner.pgo_count} "
                 f"kcomplexes={inner.kcomplex_count}"
             )
+            # The night's quality and residue, as data: spindle density
+            # (consolidation quality), sleep inertia on waking, dream
+            # synthesis yield, and the parasomnia/hypnagogic tallies.
+            extras: list[str] = []
+            density = inner.spindle_density
+            if density > 0.0:
+                extras.append(f"spindle_density={density:.2f}/min")
+            inertia = inner.sleep_inertia
+            impairment = getattr(inertia, "cognitive_impairment", 0.0)
+            if impairment > 0.0:
+                extras.append(f"sleep_inertia={impairment:.2f}")
+            if inner.parasomnia_count:
+                extras.append(f"parasomnias={inner.parasomnia_count}")
+            if inner.hypnagogic_count:
+                extras.append(f"hypnagogic={inner.hypnagogic_count}")
+            if inner.emotional_memories_processed:
+                extras.append(f"emotional_replay={inner.emotional_memories_processed}")
+            # Consolidation yield and replay backlog — how much
+            # synaptic weight N3 downscaled (SHY) and how many
+            # experience sequences still await hippocampal replay.
+            downscaled = inner.total_synaptic_downscaling
+            if downscaled > 0.0:
+                extras.append(f"synaptic_downscaling={downscaled:.3f}")
+            replay_q = inner.replay_queue_size
+            if replay_q:
+                extras.append(f"replay_queue={replay_q}")
+            if extras:
+                lines.append(f"  Sleep quality: {' '.join(extras)}")
+            # The residue queues — dream impressions awaiting
+            # reflection and agency topics awaiting the learner,
+            # plus the retained dream count.
+            residue_bits: list[str] = []
+            try:
+                n_dreams = len(inner.recent_dreams)
+            except Exception:  # noqa: BLE001
+                n_dreams = 0
+            if n_dreams:
+                residue_bits.append(f"retained_dreams={n_dreams}")
+            try:
+                n_dream_residues = len(inner.dream_residues)
+            except Exception:  # noqa: BLE001
+                n_dream_residues = 0
+            if n_dream_residues:
+                residue_bits.append(f"dream_residues={n_dream_residues}")
+            try:
+                n_agency = len(inner.agency_topics)
+            except Exception:  # noqa: BLE001
+                n_agency = 0
+            if n_agency:
+                residue_bits.append(f"agency_topics={n_agency}")
+            if residue_bits:
+                lines.append(f"  Inner-life queues: {' '.join(residue_bits)}")
+            # The most recent event of each kind — the night's own
+            # record, not just tallies.
+            for label, events in (
+                ("swr", inner.recent_swr_events),
+                ("pgo", inner.recent_pgo_events),
+                ("spindle", inner.recent_spindle_events),
+                ("kcomplex", inner.recent_kcomplex_events),
+                ("parasomnia", inner.recent_parasomnia_events),
+            ):
+                try:
+                    if events:
+                        lines.append(f"  Last {label}: {events[-1].describe()}")
+                except Exception as e:  # noqa: BLE001
+                    note_swallowed("mind.sleep.status.last_event", e)
+            insights = inner.dream_synthesis_insights
+            if insights:
+                last = insights[-1]
+                text = getattr(last, "describe", lambda: str(last))()
+                lines.append(f"  Latest dream insight: {text[:90]}")
 
         # Receptor safety — wake_readiness() is the one gate; the
         # status line reports what it says rather than re-deriving it.
@@ -1803,7 +1890,27 @@ class SleepMixin:
         Called periodically by the /meditate command while the
         meditation timer is running. This sustains the calming effect
         over the meditation period rather than applying it all at once.
+
+        The primary path is the harmonic retune: a proportional pull
+        on *every* chemical toward its homeostatic set-point, gated
+        by meditative coherence — the more alpha/theta-entrained the
+        wave state, the deeper the convergence. When the wave state
+        or chemical vector can't be read, fall back to the fixed
+        calming impulses.
         """
+        try:
+            from limbic_system.emotional_regulator import harmonic_corrections
+            from thalamus.brain_waves import meditative_coherence
+
+            waves = self.brain_waves()
+            coherence = meditative_coherence(waves)
+            chemicals = dict(self.client.get_state().chemicals)
+            corrections = harmonic_corrections(chemicals, coherence=coherence)
+            for chem_id, magnitude in corrections:
+                self._learner_neuro_impulse(chem_id, magnitude)
+            return
+        except Exception as e:  # noqa: BLE001
+            note_swallowed("mind.sleep.emit_meditation_impulses.harmonic", e)
         self._learner_neuro_impulse(CHEM_GABA, 0.05)
         self._learner_neuro_impulse(CHEM_SEROTONIN, 0.03)
         self._learner_neuro_impulse(CHEM_DOPAMINE, -0.02)

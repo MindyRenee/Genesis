@@ -1236,6 +1236,12 @@ class SelfMonitor:
                 "issue": last.issue,
                 "repair": last.repair,
             }
+            # The recent repair trail — its own error patterns, as
+            # data for introspection.
+            result["recent_repairs"] = [
+                {"check_type": r.check_type, "issue": r.issue, "repair": r.repair}
+                for r in self.recent_repairs[-5:]
+            ]
         return result
 
     def add_known_fact(self, topic: str, truth: str) -> None:

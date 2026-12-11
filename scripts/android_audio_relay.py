@@ -62,9 +62,7 @@ class PipeSource:
         # module-pipe-source mkfifo()s the path itself and fails with
         # EEXIST when the file already exists — never pre-create it.
         # A fifo left by a dead relay is stale and must go first.
-        loaded = subprocess.run(
-            ["pactl", "list", "sources"], capture_output=True, text=True
-        )
+        loaded = subprocess.run(["pactl", "list", "sources"], capture_output=True, text=True)
         have_source = False
         if loaded.returncode == 0:
             # A same-named source bound to a different fifo is a zombie
@@ -91,7 +89,9 @@ class PipeSource:
             for _attempt in range(5):
                 out = subprocess.run(
                     [
-                        "pactl", "load-module", "module-pipe-source",
+                        "pactl",
+                        "load-module",
+                        "module-pipe-source",
                         f"source_name={self.name}",
                         f"file={self.fifo}",
                         "format=s16le",
@@ -214,8 +214,10 @@ def main() -> int:
 
     source = PipeSource(name, rate)
     source.load()
-    print(f"[audio-relay] pipe source '{name}' ready at {source.fifo} "
-          f"(module={source.module_id})", flush=True)
+    print(
+        f"[audio-relay] pipe source '{name}' ready at {source.fifo} (module={source.module_id})",
+        flush=True,
+    )
     # Retry accounting mirrors the eye limb: connect failures spend the
     # notice budget, then the ear is accepted absent — a silent keepalive
     # keeps probing since the adapter can appear at any time, but the log
@@ -234,8 +236,7 @@ def main() -> int:
                         print(f"[audio-relay] {e}; reconnecting", flush=True)
                     elif failures == NOTICE_BUDGET + 1:
                         print(
-                            "[audio-relay] adapter unreachable — accepted absent; "
-                            "probing quietly",
+                            "[audio-relay] adapter unreachable — accepted absent; probing quietly",
                             flush=True,
                         )
                     stop.wait(2.0 if failures <= NOTICE_BUDGET else SILENT_PROBE_S)

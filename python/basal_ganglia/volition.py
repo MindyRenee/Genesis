@@ -504,10 +504,15 @@ class VolitionMixin:
                 span = max(1e-6, 1.0 - urge.threshold)
                 overshoot = min(1.0, max(0.0, (urge.value - urge.threshold) / span))
             try:
+                # The kind's own track record tempers the priority: an
+                # urge whose episodes keep failing crystallizes weaker
+                # (Beta-smoothed posterior mean, so an untried kind
+                # keeps its full 0.5-neutral weight).
+                reliability = executive.intention_reliability(name)
                 executive.form_intention(
                     objective,
                     reason="urge",
-                    priority=0.55 + 0.4 * overshoot,
+                    priority=(0.55 + 0.4 * overshoot) * (0.7 + 0.3 * reliability),
                     confidence=0.6,
                 )
             except Exception as e:  # noqa: BLE001
@@ -534,9 +539,7 @@ class VolitionMixin:
             return
         try:
             candidates = [
-                i
-                for i in executive.actionable_intentions
-                if i.kind in self._VOLITION_KINDS
+                i for i in executive.actionable_intentions if i.kind in self._VOLITION_KINDS
             ]
         except Exception as e:  # noqa: BLE001
             note_swallowed("mind.volition._advance_volition_episode", e)
@@ -555,16 +558,12 @@ class VolitionMixin:
             executive.defer_intention(selected)
         elif status == "fail":
             try:
-                executive.observe_intention(
-                    selected, actual_outcome=summary, success=False
-                )
+                executive.observe_intention(selected, actual_outcome=summary, success=False)
             except Exception as e:  # noqa: BLE001
                 note_swallowed("mind.volition._advance_volition_episode.observe", e)
         else:
             try:
-                executive.observe_intention(
-                    selected, actual_outcome=summary, success=True
-                )
+                executive.observe_intention(selected, actual_outcome=summary, success=True)
             except Exception as e:  # noqa: BLE001
                 note_swallowed("mind.volition._advance_volition_episode.observe", e)
 
@@ -614,6 +613,21 @@ class VolitionMixin:
         if posture == LEARNING_POSTURE_PROTECTIVE:
             ready = [r for r in ready if r not in heavy_cpu]
 
+        # The metabolic gate — a depleted body cannot sustain exertion.
+        # ``learning_capacity`` is the energy-scaled ceiling on heavy
+        # learning work and ``arousal_capacity`` the ceiling on
+        # high-arousal action; both read the same fuel gauge the
+        # heartbeat updates (``update_metabolism`` — the battery when
+        # one is present, the synthetic balance when not). Depleted
+        # holds the heavy activities entirely; a low ceiling holds
+        # them until the reserve recovers.
+        try:
+            metabolic = self.regulator.metabolic_state
+            if metabolic.is_depleted or metabolic.learning_capacity < 0.5:
+                ready = [r for r in ready if r not in heavy_cpu]
+        except Exception as e:  # noqa: BLE001
+            note_swallowed("mind.volition._filter_ready_urges.metabolic", e)
+
         # Gate creative urges on brain-wave state. Delta (deep rest)
         # suppresses drawing — creative expression needs at least
         # theta-level arousal. Without this, the draw urge fires in
@@ -657,9 +671,7 @@ class VolitionMixin:
                 waves = self.brain_waves()
                 if waves.dominant in (BrainWave.DELTA, BrainWave.THETA):
                     return ("done", f"{waves.dominant.value}-dominant — not analytical")
-                self._emit_volition_thought(
-                    ("improvement", "progress", "better"), "thinking"
-                )
+                self._emit_volition_thought(("improvement", "progress", "better"), "thinking")
                 new = self.self_improvement.generate_proposals(max_proposals=3)
                 if new:
                     self._emit_proposal_thoughts(new)
@@ -668,11 +680,7 @@ class VolitionMixin:
             if stage == "drain":
                 pending = self.self_improvement.get_pending_proposals()
                 proposal = next(
-                    (
-                        p
-                        for p in pending
-                        if self.self_improvement._proposal_can_apply(p)
-                    ),
+                    (p for p in pending if self.self_improvement._proposal_can_apply(p)),
                     None,
                 )
                 if proposal is None:
@@ -722,16 +730,13 @@ class VolitionMixin:
                 "code",
                 f"applied my own change to {title} — verified, it stays",
             )
-            self.brain.frontal.narrative.check_milestone(
-                "first self-modification"
-            )
+            self.brain.frontal.narrative.check_milestone("first self-modification")
             return ("done", f"applied {title}")
         notes = self._build_rejection_notes(proposal, record)
         self.self_improvement.reject_proposal(proposal.id, notes)
         self._emit_live_thought(
             "code",
-            f"my change to {title} failed verification ({record.status})"
-            " — reverted, rethinking",
+            f"my change to {title} failed verification ({record.status}) — reverted, rethinking",
         )
         return ("done", f"{title} {record.status}")
 
@@ -744,10 +749,32 @@ class VolitionMixin:
         the board is won, the move budget is spent, or the arcade
         closes. Game mode holds across beats — she is *playing*, not
         replaying a script.
+
+        The readiness gate runs before the bout opens and again
+        between attempts: an entity that isn't well shouldn't be
+        worked, and a body that can't be reached can't report
+        otherwise. An unready read defers the engagement — the urge
+        keeps accumulating and discharges when she is fit again.
         """
         arcade = getattr(self.world, "arcade", None)
         if arcade is None or self.is_resting:
             return ("done", "arcade unavailable")
+        try:
+            readiness = self.readiness()
+        except Exception as e:  # noqa: BLE001 — a failed probe never crashes play
+            note_swallowed("mind.volition._episode_play.readiness", e)
+            readiness = None
+        if readiness is not None and not readiness.ok:
+            self._engagements.pop(objective, None)
+            if not readiness.embodied:
+                # The body's account of itself could not be read —
+                # play without the body is a bench exercise, not play.
+                return ("done", "not ready to play — the body can't be read")
+            wave = f" ({readiness.dominant_wave}-dominant)" if readiness.dominant_wave else ""
+            return (
+                "done",
+                f"not ready to play{wave}: {'; '.join(readiness.reasons) or 'unfit'}",
+            )
         eng = self._engagements.setdefault(objective, {"stage": "open"})
         stage = eng["stage"]
         try:
@@ -806,8 +833,7 @@ class VolitionMixin:
         level = board.levels_completed if board else eng.get("start_level", 0)
         goal = board.win_levels if board else "?"
         summary = (
-            f"played {eng.get('made', 0)} moves of {eng.get('game_id', '?')}: "
-            f"level {level}/{goal}"
+            f"played {eng.get('made', 0)} moves of {eng.get('game_id', '?')}: level {level}/{goal}"
         )
         arcade_mod.record_event(
             "arcade_bout",
@@ -815,9 +841,7 @@ class VolitionMixin:
             game=eng.get("game_id"),
             moves=eng.get("made", 0),
             level=level,
-            best_level=arcade._memory(eng["game_id"]).best_level
-            if eng.get("game_id")
-            else 0,
+            best_level=arcade._memory(eng["game_id"]).best_level if eng.get("game_id") else 0,
         )
         self._emit_live_thought("play", summary)
         self._exit_game_mode()
@@ -1006,11 +1030,7 @@ class VolitionMixin:
             return encoding_is_open
 
         def should_stop() -> bool:
-            return (
-                self._cycle_stop.is_set()
-                or not self._running
-                or not encoding_open()
-            )
+            return self._cycle_stop.is_set() or not self._running or not encoding_open()
 
         try:
             goal = self.get_mission() or None
@@ -1028,6 +1048,12 @@ class VolitionMixin:
             )
             explored = len(self.code_learner.explored_files)
             detail = f"{result.files_analyzed} files this bout; {explored} known"
+            # The investigation's own evidence — why each file was
+            # chosen (novelty, uncertainty, dependency impact) — is
+            # part of the act's report, not hidden bookkeeping.
+            whys = [r for r in result.investigation_reasons.values() if r]
+            if whys:
+                detail += "; because " + "; ".join(whys[:3])
             nxt = self.code_learner.select_next_file(goal=goal)
             if nxt:
                 try:
@@ -1469,7 +1495,6 @@ class VolitionMixin:
                 e,
             )
 
-
     def _hear_channel(self, author: str, content: str, message: dict) -> None:
         """A public message on her channel — the reply side of hearing.
 
@@ -1563,9 +1588,7 @@ class VolitionMixin:
                 self_model.self_knowledge["current_speaker"] = author
         try:
             if lucid_turn:
-                response = self.respond(
-                    f"(public channel) {display_author}: {text}", lucid=True
-                )
+                response = self.respond(f"(public channel) {display_author}: {text}", lucid=True)
             else:
                 response = self.respond(f"(public channel) {display_author}: {text}")
         except Exception as e:  # noqa: BLE001
@@ -1600,9 +1623,7 @@ class VolitionMixin:
         if ref.get("webhook_id"):
             return True
         ref_author = ref.get("author") or {}
-        return bool(
-            bot_id is not None and str(ref_author.get("id") or "") == str(bot_id)
-        )
+        return bool(bot_id is not None and str(ref_author.get("id") or "") == str(bot_id))
 
     def _broadcast_topic(self) -> str | None:
         """Pick what she'd speak about publicly — whatever is most

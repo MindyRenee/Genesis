@@ -424,7 +424,7 @@ class GenesisClient:
             GET_BODY_STATE,
             GET_BODY_CONTROL,
             GET_PLASTICITY_PROFILE,
-                    GET_FOLD_MARGINS,
+            GET_FOLD_MARGINS,
             GET_INTERNALS,
             GET_ION_SUMMARY,
             GET_MOTOR_TARGET,
@@ -515,7 +515,7 @@ class GenesisClient:
             LIST_TENSORS,
             DROP_TENSOR,
             GET_MOTOR_TARGET,
-    LIST_ACTUATORS,
+            LIST_ACTUATORS,
         }
     )
 
@@ -1110,7 +1110,6 @@ class GenesisClient:
         """
         resp = self._request(GET_MOTOR_TARGET, timeout=timeout)
         return unpack_motor_target(resp)
-
 
     def get_actuators(self, *, timeout: float | None = None) -> list[tuple[str, int, bool, str]]:
         """The body's actuator census — what she can DO right now.

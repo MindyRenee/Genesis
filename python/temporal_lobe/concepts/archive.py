@@ -87,6 +87,12 @@ class ConceptArchive:
                 "WHERE alias != normalize_alias(alias)",
             )
 
+    @property
+    def db_path(self) -> Path:
+        """Where the archive's SQLite image lives — introspection and
+        diagnostics read this; the connection itself never needs it."""
+        return self._db_path
+
     # ─── Write path ───────────────────────────────────────────────
 
     def archive_concept(
@@ -410,9 +416,7 @@ class SpaceArchive(ConceptArchive):
         if raw:
             self._tmp.write(raw)
             self._tmp.flush()
-        self._conn = sqlite3.connect(
-            self._tmp.name, check_same_thread=False, timeout=30
-        )
+        self._conn = sqlite3.connect(self._tmp.name, check_same_thread=False, timeout=30)
         self._conn.executescript(_SCHEMA)
         self._conn.create_function("normalize_alias", 1, _normalize_id, deterministic=True)
         with self._conn:

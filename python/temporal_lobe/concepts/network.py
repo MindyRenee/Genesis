@@ -1674,6 +1674,74 @@ class ConceptNetwork(
             "the {place} has {who} in it",
             "{who} {be} found in the {place}",
         ],
+        # "Why did X go?" — the stated cause travels as {claim}.
+        "reason": [
+            "{subject} did it because {claim}",
+            "because {claim}",
+            "the reason is {claim}",
+        ],
+        # "Why did X go?" when the discourse gave a state, not a cause —
+        # "Mary was hungry" is the model's motivation read.
+        "motivation": [
+            "{subject} was {claim}",
+            "{subject} felt {claim}",
+            "{subject} was feeling {claim}",
+        ],
+        # "What does X want/hope to do?" — stated purposes as {claim}.
+        "intention": [
+            "{subject} wants to {claim}",
+            "{subject} hopes to {claim}",
+            "{subject} is trying to {claim}",
+        ],
+        # "What is X afraid of?" — feared things joined as {claim}.
+        "fears": [
+            "{subject} is afraid of {claim}",
+            "{subject} fears {claim}",
+        ],
+        # "What color is X?" — the color word as {claim}.
+        "color": [
+            "{subject} is {claim}",
+            "{subject} is the color {claim}",
+        ],
+        # "Does X fit in Y?" — the yes/no lands as {claim}.
+        "fits_in": [
+            "{claim} — {subject} fits in the {place}",
+            "{claim}: {subject} fits in the {place}",
+        ],
+        # "What is north of the kitchen?" — both ends are places, so
+        # the composed clause travels as {claim} ("the garden is north
+        # of the kitchen") rather than the name-cased {subject} slot.
+        "direction": [
+            "{claim}",
+            "from what i've heard, {claim}",
+        ],
+        # "Where was X before?" — {place} is where it was before.
+        "previous_location": [
+            "{subject} was in the {place} before",
+            "before that, {subject} was in the {place}",
+        ],
+        # "Who gave the book to Mary?" — {who} is the giver, {claim}
+        # carries "the book to mary".
+        "giver": [
+            "{who} gave {claim}",
+            "{who} was the one who gave {claim}",
+        ],
+        # "How many things is X carrying?" — the count as {claim}.
+        "count": [
+            "{subject} is carrying {claim}",
+            "{subject} has {claim} with them",
+        ],
+        # "What did X say?" — reported content joined as {claim}.
+        "reported": [
+            "{subject} said {claim}",
+            "{subject} reported {claim}",
+            "{subject} told me {claim}",
+        ],
+        # "What did X last do?" — predicate + object as {claim}.
+        "last_action": [
+            "{subject} {claim}",
+            "the last thing {subject} did was {claim}",
+        ],
         # Yes/no questions — the stance a judgment took on the claim.
         # {claim} is the checked content's surface form, so restating
         # it under a stance lets her say what she judged, not just how.
