@@ -43,7 +43,7 @@
 //! - When **overwhelmed**: shed all non-essential tasks — the system
 //!   needs to recover before doing anything else
 
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use crate::cognition::{IntentionManager, SelfModel};
 use crate::latent_spaces::{FieldIntegration, FieldRuntime};
@@ -137,6 +137,17 @@ pub const AUTONOMOUS_INTERVAL_MS: u64 = 200;
 /// Consolidation threshold: entries with a consolidation score below
 /// this are skipped (left to decay in the ring buffer).
 pub const CONSOLIDATION_THRESHOLD: f32 = 0.15;
+
+/// Wall-clock budget for one memory-maintenance pass (consolidate,
+/// associate, or dream). Each `LtmStore` write pays two fsyncs, so a
+/// pass over a large STM backlog or association candidate set can run
+/// for tens of seconds on slow storage — long enough to freeze the
+/// published heartbeat and trip the liveness probe's rebirth. The
+/// pass callbacks kick the heartbeat every step and stop the pass
+/// once this budget is spent; leftover work resumes on the next
+/// pass. Four seconds keeps a single pass well inside the mind's
+/// 30 s IPC timeout while still moving real work per slice.
+const MAINTENANCE_PASS_BUDGET: Duration = Duration::from_millis(4_000);
 
 /// Nominal association cadence — the 5 Hz reference the
 /// [`super::adaptive::AdaptiveGate`] on `TickLoop` is tuned to. The
@@ -1136,7 +1147,12 @@ impl TickLoop {
             // We scan the index for the highest episode IDs (most recent)
             // rather than assuming sequential IDs, which breaks on deletion.
             let recent_ids = ltm_guard.recent_episode_ids(5);
-            let assoc_result = AssociationEngine::associate(&mut ltm_guard, &recent_ids, now_ms);
+            let assoc_result = AssociationEngine::associate(
+                &mut ltm_guard,
+                &recent_ids,
+                now_ms,
+                maintenance_progress(mmap),
+            );
             result.associations = assoc_result.new_associations;
             if assoc_result.new_associations > 0 || did_consolidate {
                 self.assoc_gate.demand();
@@ -1152,7 +1168,12 @@ impl TickLoop {
         let mut did_dream = false;
         if is_sleeping && self.dream_gate.due(now_ms) {
             let mut ltm_guard = ltm.access();
-            let dream_result = AssociationEngine::dream(&mut ltm_guard, now_ms, MAX_DREAM_HOPS);
+            let dream_result = AssociationEngine::dream(
+                &mut ltm_guard,
+                now_ms,
+                MAX_DREAM_HOPS,
+                maintenance_progress(mmap),
+            );
             result.dream_insights = dream_result.insights;
             did_dream = true;
             if phase == MentalPhase::REM {
@@ -2202,7 +2223,8 @@ impl TickLoop {
         }
 
         let recent_ids = ltm.recent_episode_ids(5);
-        let assoc_result = AssociationEngine::associate(ltm, &recent_ids, now_ms);
+        let assoc_result =
+            AssociationEngine::associate(ltm, &recent_ids, now_ms, maintenance_progress(mmap));
 
         // Update manifest — heartbeat the subcognitive module and set
         // the EPISODIC_INDEXING flag, matching the pattern in
@@ -2228,7 +2250,8 @@ impl TickLoop {
     /// Run one dream cycle. Returns the number of insights found.
     pub fn dream(&mut self, mmap: &MmapState, ltm: &mut LtmStore) -> u32 {
         let now_ms = current_ms();
-        let dream_result = AssociationEngine::dream(ltm, now_ms, MAX_DREAM_HOPS);
+        let dream_result =
+            AssociationEngine::dream(ltm, now_ms, MAX_DREAM_HOPS, maintenance_progress(mmap));
 
         // Update manifest flags.
         if let Err(e) = mmap.modify(now_ms, |state| {
@@ -2628,6 +2651,19 @@ impl Default for TickLoop {
     }
 }
 
+/// Build the progress callback handed to the memory-maintenance
+/// engines. Each invocation republishes the core state — stamping
+/// `heartbeat`/`last_updated` — so a long store loop can never look
+/// like a wedged body to the liveness probe, and reports whether the
+/// pass is still inside [`MAINTENANCE_PASS_BUDGET`].
+fn maintenance_progress(mmap: &MmapState) -> impl FnMut() -> bool {
+    let started = Instant::now();
+    move || {
+        let _ = mmap.modify(current_ms(), |_| {});
+        started.elapsed() < MAINTENANCE_PASS_BUDGET
+    }
+}
+
 /// Run consolidation, working around the borrow checker (we need
 /// mutable access to both the mmap state and the LTM store).
 fn consolidate_with_state(
@@ -2662,6 +2698,7 @@ fn consolidate_with_state(
         ltm,
         now_ms,
         CONSOLIDATION_THRESHOLD,
+        maintenance_progress(mmap),
     );
 
     // Write back only the fields consolidation changed. Copying the

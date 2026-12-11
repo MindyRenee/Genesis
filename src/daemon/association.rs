@@ -139,10 +139,22 @@ impl AssociationEngine {
     /// - `ltm`: the long-term memory store
     /// - `recent_ids`: episode IDs to find associations for
     /// - `now_ms`: current timestamp
-    pub fn associate(ltm: &mut LtmStore, recent_ids: &[u64], now_ms: u64) -> AssociationResult {
+    /// - `progress`: invoked per source episode and per candidate
+    ///   bridge; keeps the body's heartbeat alive through the
+    ///   retrieve/store fsyncs and returns `false` once the caller's
+    ///   pass budget is spent, ending the pass early.
+    pub fn associate(
+        ltm: &mut LtmStore,
+        recent_ids: &[u64],
+        now_ms: u64,
+        mut progress: impl FnMut() -> bool,
+    ) -> AssociationResult {
         let mut result = AssociationResult::default();
 
         for &episode_id in recent_ids {
+            if !progress() {
+                break;
+            }
             result.scanned += 1;
 
             // Cheap flag check first — a flagged meta-memory is
@@ -175,6 +187,9 @@ impl AssociationEngine {
                 Self::find_associations(ltm, episode.association_hash, ASSOCIATION_CANDIDATE_LIMIT);
 
             for (assoc_id, dist) in associations {
+                if !progress() {
+                    return result;
+                }
                 if assoc_id == episode_id {
                     continue; // Don't associate with self
                 }
@@ -273,7 +288,15 @@ impl AssociationEngine {
     /// - `ltm`: the long-term memory store
     /// - `now_ms`: current timestamp
     /// - `max_hops`: maximum chain length
-    pub fn dream(ltm: &mut LtmStore, now_ms: u64, max_hops: u32) -> DreamResult {
+    /// - `progress`: invoked per hop; keeps the body's heartbeat alive
+    ///   through the retrieve/store fsyncs and returns `false` once
+    ///   the caller's pass budget is spent, ending the walk early.
+    pub fn dream(
+        ltm: &mut LtmStore,
+        now_ms: u64,
+        max_hops: u32,
+        mut progress: impl FnMut() -> bool,
+    ) -> DreamResult {
         let mut result = DreamResult::default();
         let mut chain: Vec<u64> = Vec::new();
         let mut visited: HashSet<u64> = HashSet::new();
@@ -300,6 +323,9 @@ impl AssociationEngine {
         };
 
         for _hop in 0..max_hops {
+            if !progress() {
+                break;
+            }
             // Find associations for the current memory
             let associations = Self::find_associations(ltm, current_hash, 5);
 

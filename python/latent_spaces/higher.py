@@ -203,6 +203,14 @@ class HigherStratum:
         }
 
     def load_state(self, data: dict[str, Any]) -> None:
+        """Restore the stratum from a ``to_state`` payload.
+
+        An empty or shapeless ``points`` array leaves the stratum
+        untouched — a snapshot taken before the first point was
+        recorded restores to the same empty state it captured.
+        ``phase0`` is accepted per-source; a missing or wrongly
+        shaped array zero-fills rather than failing the restore.
+        """
         pts = np.asarray(data.get("points", []), dtype=np.float64)
         if pts.size == 0:
             return

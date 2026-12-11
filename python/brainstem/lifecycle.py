@@ -445,12 +445,12 @@ class LifecycleMixin:
         try:
             resting = self._is_sleeping or self._is_meditating
             self.client.set_lid(0.15 if resting else 1.0)
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception:
+            logger.debug("silenced exception", exc_info=True)
         try:
             self.client.set_focus(0.0)
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception:
+            logger.debug("silenced exception", exc_info=True)
 
     def _note_discontinuity(self, *, mind_rejoin: bool = False) -> None:
         """Acknowledge any interruption since she was last alive.

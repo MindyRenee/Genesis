@@ -709,7 +709,8 @@ fn prop_consolidation_preserves_emotional_tag_integrity() {
 
     // Consolidate
     mmap.modify(2000, |state| {
-        let result = ConsolidationEngine::consolidate(state, &stm, &mut ltm, 2000, 0.1);
+        let result =
+            ConsolidationEngine::consolidate(state, &stm, &mut ltm, 2000, 0.1, &mut || true);
         assert!(result.promoted > 0, "no entries were consolidated");
     })
     .expect("modify");
@@ -796,7 +797,8 @@ fn prop_consolidation_skips_low_salience() {
     // Consolidate with a moderate threshold
     let ltm_count_before = ltm.count();
     mmap.modify(2000, |state| {
-        let result = ConsolidationEngine::consolidate(state, &stm, &mut ltm, 2000, 0.5);
+        let result =
+            ConsolidationEngine::consolidate(state, &stm, &mut ltm, 2000, 0.5, &mut || true);
         // With salience 0.01 and consolidation_weight < 1.0,
         // score should be below 0.5 threshold
         assert_eq!(
@@ -868,7 +870,8 @@ fn prop_consolidation_blocked_by_chronic_stress() {
 
     let ltm_count_before = ltm.count();
     mmap.modify(2000, |state| {
-        let result = ConsolidationEngine::consolidate(state, &stm, &mut ltm, 2000, 0.1);
+        let result =
+            ConsolidationEngine::consolidate(state, &stm, &mut ltm, 2000, 0.1, &mut || true);
         assert_eq!(
             result.promoted, 0,
             "consolidation should be blocked by chronic stress"

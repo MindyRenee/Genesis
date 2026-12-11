@@ -138,6 +138,7 @@ fn test_consolidation_promotes_high_salience() {
                 &mut sys.ltm,
                 3000,
                 0.15,
+                &mut || true,
             ));
         })
         .expect("modify");
@@ -148,6 +149,68 @@ fn test_consolidation_promotes_high_salience() {
         "high-salience entries should be promoted"
     );
     assert_eq!(sys.ltm.count(), result.promoted);
+}
+
+#[test]
+fn test_consolidation_progress_callback_stops_pass() {
+    // The maintenance budget: a progress callback that reports the
+    // budget spent must end the pass before any entry is promoted —
+    // this is what keeps a long store loop from freezing the body's
+    // heartbeat into a false rebirth.
+    let mut sys = TestSystem::new("consol_budget", 16, 64);
+
+    sys.stm.push(RingBufferEntry::new(
+        1000,
+        EventType::UserInput,
+        4,
+        0.90,
+        make_emotional_tag(),
+        "High salience entry one",
+    ));
+    sys.stm.push(RingBufferEntry::new(
+        2000,
+        EventType::Observation,
+        6,
+        0.85,
+        make_emotional_tag(),
+        "High salience entry two",
+    ));
+
+    sys.mmap
+        .modify(3000, |state| {
+            state
+                .neurochemicals
+                .get_mut(NeurochemicalId::BDNF)
+                .unwrap()
+                .level = 0.60;
+            state
+                .neurochemicals
+                .get_mut(NeurochemicalId::Cortisol)
+                .unwrap()
+                .level = 0.15;
+            state.neurochemicals.recompute_derived();
+            state.sync_neurochemistry_to_state();
+        })
+        .expect("modify");
+
+    let mut result = None;
+    sys.mmap
+        .modify(3000, |state| {
+            result = Some(ConsolidationEngine::consolidate(
+                state,
+                &sys.stm,
+                &mut sys.ltm,
+                3000,
+                0.15,
+                &mut || false,
+            ));
+        })
+        .expect("modify");
+    let result = result.expect("consolidation ran inside modify");
+
+    assert_eq!(result.scanned, 0, "budget spent before first entry");
+    assert_eq!(result.promoted, 0);
+    assert_eq!(sys.ltm.count(), 0);
 }
 
 #[test]
@@ -191,6 +254,7 @@ fn test_consolidation_skips_low_salience() {
                 &mut sys.ltm,
                 2000,
                 0.15,
+                &mut || true,
             ));
         })
         .expect("modify");
@@ -251,6 +315,7 @@ fn test_consolidation_blocked_by_chronic_stress() {
                 &mut sys.ltm,
                 2000,
                 0.15,
+                &mut || true,
             ));
         })
         .expect("modify");
@@ -300,7 +365,14 @@ fn test_consolidation_preserves_emotional_tags() {
 
     sys.mmap
         .modify(2000, |state| {
-            ConsolidationEngine::consolidate(state, &sys.stm, &mut sys.ltm, 2000, 0.15);
+            ConsolidationEngine::consolidate(
+                state,
+                &sys.stm,
+                &mut sys.ltm,
+                2000,
+                0.15,
+                &mut || true,
+            );
         })
         .expect("modify");
 
@@ -397,7 +469,7 @@ fn test_association_creates_meta_memories() {
     let count_before = sys.ltm.count();
 
     // Run association
-    let result = AssociationEngine::associate(&mut sys.ltm, &[1, 2], 5000);
+    let result = AssociationEngine::associate(&mut sys.ltm, &[1, 2], 5000, &mut || true);
 
     assert!(result.new_associations > 0, "should create meta-memories");
     assert!(sys.ltm.count() > count_before, "LTM should have grown");
@@ -427,7 +499,7 @@ fn test_dreaming_runs_with_memories() {
     let _count_before = sys.ltm.count();
 
     // Run dreaming
-    let result = AssociationEngine::dream(&mut sys.ltm, 100_000, 5);
+    let result = AssociationEngine::dream(&mut sys.ltm, 100_000, 5, &mut || true);
 
     // Should have traversed a chain
     assert!(!result.chain.is_empty(), "dreaming should produce a chain");
@@ -483,7 +555,7 @@ fn test_dream_insight_embeds_episode_text() {
     }
 
     // Run dreaming with enough hops to potentially find insights
-    let _result = AssociationEngine::dream(&mut sys.ltm, 100_000, 8);
+    let _result = AssociationEngine::dream(&mut sys.ltm, 100_000, 8, &mut || true);
 
     // Search for dream insight meta-memories and verify they contain
     // embedded text (tab-delimited after the structural header)
@@ -549,7 +621,7 @@ fn test_association_embeds_episode_text() {
         .expect("store");
 
     // Run association
-    let result = AssociationEngine::associate(&mut sys.ltm, &[1, 2], 5000);
+    let result = AssociationEngine::associate(&mut sys.ltm, &[1, 2], 5000, &mut || true);
     assert!(result.new_associations > 0, "should create associations");
 
     // Find the association meta-memory and verify it contains embedded text
@@ -628,7 +700,7 @@ fn test_association_floor_rejects_near_duplicates() {
         )
         .expect("store");
 
-    let result = AssociationEngine::associate(&mut sys.ltm, &[a, b], 5000);
+    let result = AssociationEngine::associate(&mut sys.ltm, &[a, b], 5000, &mut || true);
     assert_eq!(
         result.new_associations, 0,
         "identical texts must not bridge — distance 0 is below the floor"
@@ -665,7 +737,7 @@ fn test_association_dedup_spans_whole_store() {
         )
         .expect("store");
 
-    let first = AssociationEngine::associate(&mut sys.ltm, &[a, b], 5000);
+    let first = AssociationEngine::associate(&mut sys.ltm, &[a, b], 5000, &mut || true);
     assert_eq!(first.new_associations, 1, "the pair bridges exactly once");
     assert_eq!(first.duplicates, 1, "reverse direction dedups in-pass");
 
@@ -673,10 +745,10 @@ fn test_association_dedup_spans_whole_store() {
     // from the bridge in the index — must find the existing bridge.
     // The old check scanned only the last ~200 episodes, which the
     // flood's own write rate outran.
-    let second = AssociationEngine::associate(&mut sys.ltm, &[a, b], 6000);
+    let second = AssociationEngine::associate(&mut sys.ltm, &[a, b], 6000, &mut || true);
     assert_eq!(second.new_associations, 0);
     assert_eq!(second.duplicates, 2);
-    let third = AssociationEngine::associate(&mut sys.ltm, &[b, a], 7000);
+    let third = AssociationEngine::associate(&mut sys.ltm, &[b, a], 7000, &mut || true);
     assert_eq!(
         third.new_associations, 0,
         "normalized pair dedups in both directions"
@@ -712,7 +784,7 @@ fn test_find_associations_ignores_meta_memories() {
         )
         .expect("store");
 
-    AssociationEngine::associate(&mut sys.ltm, &[a, b], 5000);
+    AssociationEngine::associate(&mut sys.ltm, &[a, b], 5000, &mut || true);
     assert_eq!(sys.ltm.count(), 3, "2 real episodes + 1 bridge");
 
     // Querying with the bridge's own hash must never surface another

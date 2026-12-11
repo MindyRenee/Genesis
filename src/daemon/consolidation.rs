@@ -75,6 +75,11 @@ impl ConsolidationEngine {
     /// - `stm`: the short-term memory ring buffer
     /// - `ltm`: the long-term memory store
     /// - `now_ms`: current timestamp
+    /// - `progress`: invoked once per scanned entry; the callback keeps
+    ///   the body's heartbeat alive through the store loop's fsyncs
+    ///   and returns `false` once the caller's pass budget is spent,
+    ///   ending the pass early. Unpromoted entries simply wait for
+    ///   the next pass.
     ///
     /// # Consolidation score
     ///
@@ -99,6 +104,7 @@ impl ConsolidationEngine {
         ltm: &mut LtmStore,
         now_ms: u64,
         threshold: f32,
+        mut progress: impl FnMut() -> bool,
     ) -> ConsolidationResult {
         let mut result = ConsolidationResult::default();
 
@@ -127,6 +133,9 @@ impl ConsolidationEngine {
         let entries = stm.iter_with_slots();
 
         for (slot, entry) in entries {
+            if !progress() {
+                break;
+            }
             result.scanned += 1;
 
             // Skip entries that have already been consolidated

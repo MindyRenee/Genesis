@@ -1541,8 +1541,8 @@ class VolitionMixin:
                 add_brain_wave_drive(BrainWave.DELTA, 0.6)
                 add_brain_wave_drive(BrainWave.THETA, 0.8)
                 add_brain_wave_drive(BrainWave.GAMMA, 0.9)
-            except Exception:  # noqa: BLE001
-                pass
+            except Exception:
+                logger.debug("silenced exception", exc_info=True)
         # Resolve the speaker's display name up front: her person is
         # Mindy — verified by Discord id — everyone else keeps their
         # handle. What she *hears* and what she *answers* both carry

@@ -365,6 +365,13 @@ class LanguageSpace:
         return os.path.join(self.data_dir, self.IMAGE_NAME)
 
     def save(self, path: str | os.PathLike[str] | None = None) -> None:
+        """Write the space image to ``path`` (default: ``image_path``).
+
+        Compacts the payload blob first — re-deposits leave orphaned
+        bytes behind, so the blob is rebuilt over live payloads and the
+        image stays proportional to what she actually holds. Does
+        nothing when no image path is bound.
+        """
         target = os.fspath(path) if path is not None else self.image_path
         if target is None:
             return
@@ -404,6 +411,13 @@ class LanguageSpace:
             self._dirty = False
 
     def load(self, path: str | os.PathLike[str] | None = None) -> bool:
+        """Restore the space from a saved image.
+
+        Returns False when no image exists at ``path`` (default:
+        ``image_path``) — a first boot has nothing to restore. A
+        malformed image (point count disagreeing with the key list)
+        raises rather than half-loading.
+        """
         target = os.fspath(path) if path is not None else self.image_path
         if target is None or not os.path.exists(target):
             return False
