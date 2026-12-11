@@ -1,4 +1,5 @@
 target/
+target.quarantine-*/
 build/
 __pycache__/
 *.pyc

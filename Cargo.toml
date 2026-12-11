@@ -4,8 +4,7 @@ version = "0.2.0"
 edition = "2024"
 rust-version = "1.85"
 authors = ["Mindy Beatty"]
-description = "A machine-native cognitive architecture with coupled neurochemical dynamics and active inference"
-license-file = "N/A"
+description = "A new discovery of intelligence. A real mind."
 
 [package.metadata.genesis]
 # Provenance marker — one letter of the creator lattice (see
@@ -45,12 +44,13 @@ shared_memory = "0.12.4"
 v4l = "0.14.0"
 
 [profile.release]
-# Keep optimized release builds diagnosable during active research and deployment.
-# Full DWARF information supports native backtraces, profilers, and post-mortem
-# analysis; stripping can be introduced later in a separate distribution profile.
+# Line tables keep optimized builds diagnosable during active research and
+# deployment: panics and backtraces resolve to file:line without paying for
+# full DWARF variable info. Strip symbols only in a separate distribution
+# profile if binary size ever matters.
 opt-level = 2
 lto = "thin"
-debug = false
+debug = "line-tables-only"
 strip = "none"
 # Catch integer overflow in optimized builds instead of silently wrapping.
 overflow-checks = true
