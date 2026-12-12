@@ -1764,7 +1764,7 @@ class LifecycleMixin:
             if not self.user_profile.save():
                 return False
         except Exception as e:  # noqa: BLE001
-            # orjson/gzip/TypeError can escape serialization; a failed
+            # serialization/gzip/TypeError errors can escape save_state; a failed
             # save must return False, never crash shutdown.
             logger.warning(f"could not save state: {e}")
             return False
