@@ -184,8 +184,7 @@ fn test_global_tone_can_exceed_one() {
     let mut neuro = NeurochemicalVector::new(0);
 
     // Push all chemicals to high levels with high receptor sensitivity
-    for i in 0..18 {
-        let chem = &mut neuro.chemicals[i];
+    for chem in neuro.chemicals.iter_mut().take(18) {
         chem.level = 0.9;
         chem.receptor_sensitivity = 1.5;
         chem.desensitization_factor = 1.0;
@@ -251,16 +250,16 @@ fn test_crh_impulse_routes_through_cascade() {
     );
 }
 
-/// Verify that the cortisol hard clamp prevents runaway even under
-/// sustained CRH drive.
+/// Verify that cortisol stays bounded under sustained CRH drive —
+/// the bound is the cascade's own saturation and clearance kinetics,
+/// not a written ceiling.
 #[test]
-fn test_cortisol_hard_clamp_under_sustained_crh() {
+fn test_cortisol_bounded_under_sustained_crh() {
     let mut neuro = NeurochemicalVector::new(0);
 
     let params = NeuroTickParams {
         maturation_level: 1.0,
         noise_amplitude: 0.0,
-        cortisol_max: 0.80,
         ..NeuroTickParams::DEFAULT
     };
 
@@ -273,7 +272,7 @@ fn test_cortisol_hard_clamp_under_sustained_crh() {
     let cortisol = neuro.chemicals[NeurochemicalId::Cortisol as usize].level;
     assert!(
         cortisol <= 0.80 + 0.001,
-        "Cortisol must not exceed hard clamp 0.80, got {cortisol}"
+        "Cortisol must stay within its kinetic bound, got {cortisol}"
     );
 }
 

@@ -46,6 +46,7 @@ import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import wraps
 from pathlib import Path
 from typing import Any
 
@@ -134,11 +135,19 @@ class Arcade:
         voice: Callable[[str], None] | None = None,
         image_dir: str | Path | None = None,
         rng: random.Random | None = None,
+        sensorimotor: Any | None = None,
+        game_mode: Callable[[bool], None] | None = None,
     ) -> None:
         """Attach to the world; nothing is fetched until she asks."""
         self.world = world
+        self._game_mode = game_mode
         self.games = games if games is not None else OfficialGames()
         self._wave = wave_drive if wave_drive is not None else _wave_drive()
+        # The cerebellar comparator — every move's predicted latent
+        # against the reafferent one actually observed. Strong misses
+        # arrive as NE orienting impulses; sustained error on one
+        # action flags its forward-model entry stale.
+        self._sensorimotor = sensorimotor
         self._voice = voice
         self.image_dir = (
             Path(image_dir) if image_dir else Path.home() / ".local/share/genesis/arcade"
@@ -221,6 +230,11 @@ class Arcade:
                 self.session = None
                 return None
             self.visits += 1
+            # A different cabinet, different physics — the motor
+            # calibration accrued under the last game's action
+            # semantics doesn't transfer.
+            if self._sensorimotor is not None:
+                self._sensorimotor.reset()
             memory = self._memory(game_id)
             self.world.it_acted(f"went to play {game_id} in the arcade", detail=RULES)
             record_event(
@@ -297,6 +311,19 @@ class Arcade:
             prediction_error = (
                 predicted_latent.distance_to(after_latent) if predicted_latent is not None else None
             )
+            # Efference copy meets reafference: the cerebellar
+            # comparator grades this move's predicted latent against
+            # what the board actually became — the same error the
+            # world model records, now also calibrating her motor
+            # expectations per action.
+            motor_error = None
+            if self._sensorimotor is not None and predicted_latent is not None:
+                try:
+                    motor_error = self._sensorimotor.compare(
+                        name, predicted_latent.vector, after_latent.vector
+                    )
+                except (ValueError, TypeError) as exc:
+                    logger.debug("motor compare skipped for %s: %s", move, exc)
             decoder.observe_transition(move, before_latent, after_latent)
             memory.environment_model = decoder.to_dict()
             goal_evidence = GoalEvidence(
@@ -324,7 +351,7 @@ class Arcade:
             )
             self.world.it_acted(f"pressed {move} in {session.game_id}", detail=change.describe())
             self._wave("beta2", 0.05)
-            self._impulse(CHEM_DOPAMINE, max(-0.05, min(0.05, 0.05 * rpe)))
+            self._impulse(CHEM_DOPAMINE, 0.05 * rpe)
             self._perceive(
                 after,
                 change,
@@ -332,6 +359,8 @@ class Arcade:
                 latent=after_latent,
                 goal_evidence=goal_evidence,
                 prediction_error=prediction_error,
+                motor_error=motor_error,
+                move_name=name,
             )
             if levelled:
                 memory.level_up(after.levels_completed)
@@ -514,6 +543,29 @@ class Arcade:
 
             return run
 
+        def while_playing(fn: Callable[..., str]) -> Callable[..., str]:
+            """Game mode for the span of one arcade action she chose.
+
+            Entering, moving, and playing a bout through the tools is
+            her choosing to play — the same ``_in_game`` state a
+            volition bout holds, scoped to the action itself. Between
+            actions she is deciding, not playing, so background
+            cognition keeps its turn.
+            """
+
+            @wraps(fn)
+            def inner(*args: Any, **kwargs: Any) -> str:
+                self._notify_game_mode(True)
+                try:
+                    return fn(*args, **kwargs)
+                finally:
+                    self._notify_game_mode(False)
+
+            return inner
+
+        def play_bout(moves: int = BOUT_MOVES) -> str:
+            return self.play(int(moves))
+
         def enter(game_id: str = "") -> str:
             chosen = game_id or self.pick() or ""
             return (
@@ -545,17 +597,25 @@ class Arcade:
                 "List the games the arcade offers",
                 lambda: "\n".join(f"{o.game_id} {o.title}" for o in self.offers()),
             ),
-            ("arcade_enter", "Go to a game in the arcade (game_id, or let her pick)", enter),
+            (
+                "arcade_enter",
+                "Go to a game in the arcade (game_id, or let her pick)",
+                while_playing(enter),
+            ),
             (
                 "arcade_see",
                 "See the open board: how=text|image|change|objects|picture",
                 lambda how="text", path="": self.see(how, path),
             ),
-            ("arcade_act", "Make one move, e.g. ACTION1 or ACTION6@row,col", act),
+            (
+                "arcade_act",
+                "Make one move, e.g. ACTION1 or ACTION6@row,col",
+                while_playing(act),
+            ),
             (
                 "arcade_play",
                 "Play a bout of the open (or chosen) game",
-                lambda moves=BOUT_MOVES: self.play(int(moves)),
+                while_playing(play_bout),
             ),
             (
                 "arcade_leave",
@@ -593,6 +653,8 @@ class Arcade:
         latent: LatentState | None = None,
         goal_evidence: GoalEvidence | None = None,
         prediction_error: float | None = None,
+        motor_error: float | None = None,
+        move_name: str | None = None,
     ) -> None:
         """Send the grid and its graph-backed latent representation into the world."""
         decoder = self._decoder(board.game_id)
@@ -621,6 +683,12 @@ class Arcade:
                 "latent_category": typed_latent.category,
                 "action_dynamics": decoder.action_evidence(),
                 "latent_prediction_error": prediction_error,
+                "motor_prediction_error": motor_error,
+                "motor_miscalibrated": (
+                    self._sensorimotor.miscalibrated(move_name)
+                    if self._sensorimotor is not None and move_name
+                    else None
+                ),
                 "goal_evidence": (
                     {
                         "state": goal_evidence.state,
@@ -658,6 +726,14 @@ class Arcade:
         """Neurochemistry through the world's own impulse path."""
         if amount:
             self.world._impulse(chem, amount)
+
+    def _notify_game_mode(self, active: bool) -> None:
+        """Report play-state changes to the mind's ``_in_game`` gate."""
+        if self._game_mode is not None:
+            try:
+                self._game_mode(active)
+            except Exception:
+                logger.debug("arcade game-mode callback failed", exc_info=True)
 
     def _say(self, text: str) -> None:
         """Speak a live thought if the mind gave the arcade a voice."""

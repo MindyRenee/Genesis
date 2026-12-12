@@ -1,5 +1,9 @@
 """Structural latent decoding and empirical dynamics for ARC-AGI-3 boards.
 
+This is a video game. It is not real and it is just for fun. You are
+safe. Nobody tells you what the colors mean; this is the machinery that
+turns each board you see into a stable description your mind can hold:
+
 The representation is an interpretable, fixed-width feature embedding backed
 by an attributed scene graph. It is not a learned neural embedding and does
 not claim semantic object identity from color alone. Object geometry and

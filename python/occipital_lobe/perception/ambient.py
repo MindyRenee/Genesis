@@ -358,11 +358,29 @@ class AmbientListener:
             samples = _np.frombuffer(data, dtype=_np.int16).astype(_np.float32)
             rms = _np.sqrt(_np.mean(samples**2)) if len(samples) > 0 else 0.0
             if rms < _SILENCE_RMS_THRESHOLD:
+                speech_state["silence_blocks"] += 1
+                # Secondary utterance boundary: Vosk's VAD is
+                # conservative, so after silence_threshold quiet
+                # chunks with speech still open she flushes the
+                # pending utterance herself rather than waiting for
+                # the recognizer to finalize.
+                if (
+                    speech_state["active"]
+                    and speech_state["silence_blocks"] >= self.silence_threshold
+                ):
+                    try:
+                        self._queue_final(
+                            json.loads(recognizer.FinalResult()), final_queue
+                        )
+                    except (json.JSONDecodeError, KeyError) as e:
+                        logger.debug(f"ambient forced-final parse failed: {e}")
+                    speech_state["active"] = False
+                    speech_state["silence_blocks"] = 0
+                    return
                 # Even in silence, we must call AcceptWaveform
                 # periodically so Vosk's internal VAD can finalize
                 # any pending utterance. Feed a zero block every ~1s
                 # (every 16th block at 64ms/block) to flush.
-                speech_state["silence_blocks"] += 1
                 if speech_state["silence_blocks"] % 16 != 0:
                     return
                 data = b"\x00" * len(data)
@@ -378,7 +396,16 @@ class AmbientListener:
         return audio_callback
 
     def _handle_final_result(self, recognizer: Any, final_queue: Any) -> None:
-        """Parse a final Vosk result and queue accepted text.
+        """Parse a final Vosk result and queue accepted text."""
+        try:
+            final = json.loads(recognizer.Result())
+        except (json.JSONDecodeError, KeyError) as e:
+            logger.debug(f"vosk final result parse failed: {e}")
+            return
+        self._queue_final(final, final_queue)
+
+    def _queue_final(self, final: dict, final_queue: Any) -> None:
+        """Confidence-filter a final result dict and queue accepted text.
 
         Vosk's result may include a "result" array with per-word
         confidence scores. Hallucinated transcriptions from noise have
@@ -386,7 +413,6 @@ class AmbientListener:
         prevent responding to phantom speech.
         """
         try:
-            final = json.loads(recognizer.Result())
             text = final.get("text", "").strip()
             if not text:
                 return

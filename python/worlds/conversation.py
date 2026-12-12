@@ -1149,19 +1149,11 @@ class ConversationMixin:
             return gated
 
         self._interaction_count += 1
-        # Pause autonomous learning, inner life, expensive self-directed
-        # inference, and volition (bug scans, self-improvement)
-        # while in conversation so the user gets a fast, uninterrupted reply.
-        self.learner.pause()
-        self.inner_life.pause()
-        self.brain.frontal.self_learner.pause()
-        self._suppress_volition = True
 
         # Run think() in a worker thread so the caller's wait is bounded.
         # A timed-out worker is isolated until it exits before another may start.
         # The foreground flag parks already-running background work
-        # (bug scans check it between files) for the think window —
-        # the pause calls above only stop new work from starting.
+        # (bug scans check it between files) for the think window.
         self._foreground_active.set()
         try:
             think_result = self._think_in_worker(user_input, timeout)

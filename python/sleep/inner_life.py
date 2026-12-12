@@ -3496,7 +3496,7 @@ class InnerLife:
                     if chem_id is not None:
                         by_chem[chem_id] = by_chem.get(chem_id, 0) + 1
                 for chem_id, n in by_chem.items():
-                    self._on_neuro_impulse(chem_id, 0.02 * min(n, 3))
+                    self._on_neuro_impulse(chem_id, 0.02 * n)
             except Exception as e:  # noqa: BLE001
                 note_swallowed(
                     "sleep.inner_life._curiosity_learning_cycle.chemistry",

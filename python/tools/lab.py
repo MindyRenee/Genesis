@@ -11,6 +11,7 @@ Every optional dependency reports honest absence.
 
 from __future__ import annotations
 
+import logging
 import math
 import pathlib
 import secrets
@@ -19,6 +20,8 @@ from collections.abc import Callable
 from typing import Any
 
 from tools.framework import ToolResult
+
+logger = logging.getLogger(__name__)
 
 # ---- Conway's Game of Life --------------------------------------------------
 
@@ -870,6 +873,26 @@ def game_arena(
 # ---- ARC-AGI bridge ------------------------------------------------------------
 
 
+def _arc1_grid_features(grid: list[list[int]]) -> set[str]:
+    """Structural features of one submission grid — the DLPFC's input.
+
+    Deliberately answer-agnostic: dimensions, palette, symmetry and
+    fill describe *what she sent*, never what the held output is.
+    """
+    h, w = len(grid), len(grid[0]) if grid else 0
+    feats = {f"w={w}", f"h={h}"}
+    colors = sorted({c for row in grid for c in row})
+    feats.update(f"color={c}" for c in colors)
+    if h and w:
+        if all(grid[r][c] == grid[r][w - 1 - c] for r in range(h) for c in range(w)):
+            feats.add("sym=h")
+        if all(grid[r][c] == grid[h - 1 - r][c] for r in range(h) for c in range(w)):
+            feats.add("sym=v")
+        filled = sum(1 for row in grid for c in row if c)
+        feats.add(f"fill={'sparse' if filled / (h * w) < 0.4 else 'dense'}")
+    return feats
+
+
 def arc(action: str = "status", task: str = "", grid: str = "") -> ToolResult:
     """The ARC-AGI bridge — wired into her own arc_sources adapters.
     action= status (what ARC-AGI-1 data and ARC-AGI-3 toolkit are
@@ -877,11 +900,15 @@ def arc(action: str = "status", task: str = "", grid: str = "") -> ToolResult:
     'split:evaluation'), show (task=<id> → the train examples and
     test inputs rendered as color grids, no answer leak), check
     (task=<id> + grid='1 2 3;4 5 6;...' → scored against the held
-    test output — answers are never displayed, only verdicts).
-    ARC-AGI-3 environments live in parietal_lobe/arc_play.py.
+    test output — answers are never displayed, only verdicts),
+    solve (task=<id> → her persistent induction organs attempt it:
+    the spatial reasoner searches transform space with her learned
+    rules as priors, the example inductor answers from her pair
+    store), rules (what her organs currently hold). Live ARC-AGI-3
+    play is the arcade_* tools — she chooses and acts herself.
     Docs: https://arcprize.org/"""
     try:
-        from parietal_lobe import arc_sources
+        from parietal_lobe import arc_solver, arc_sources
     except ImportError as exc:
         return ToolResult(success=False, error=f"arc_sources: {exc}")
     if action == "status":
@@ -907,6 +934,34 @@ def arc(action: str = "status", task: str = "", grid: str = "") -> ToolResult:
             output=f"ARC-AGI-1: {arc1}\nARC-AGI-3 toolkit: {arc3}",
             data=info,
         )
+    if action == "rules":
+        # What her induction organs currently hold — the persistent
+        # memory of every puzzle she's solved or been checked on.
+        # No ARC-1 data needed: this reports her organs, not the
+        # dataset.
+        lines: list[str] = []
+        reasoner = arc_solver.arc1_organ("spatial_reasoner")
+        learned = getattr(reasoner, "learned_rules", ()) if reasoner is not None else ()
+        lines.append(
+            f"spatial_reasoner: {len(learned)} learned rule(s)"
+            + (f" — {[t.describe() for t in learned[:5]]}" if learned else "")
+        )
+        dlpfc = arc_solver.arc1_organ("dlpfc")
+        if dlpfc is not None:
+            best = dlpfc.best_rule()
+            lines.append(
+                f"dlpfc: {dlpfc.example_count} labeled example(s)"
+                + (f" — {best.describe()}" if best is not None else "")
+            )
+        else:
+            lines.append("dlpfc: none claimed")
+        inductor = arc_solver.arc1_organ("example_inductor")
+        lines.append(
+            f"example_inductor: {inductor.describe()}"
+            if inductor is not None and hasattr(inductor, "describe")
+            else "example_inductor: none claimed"
+        )
+        return ToolResult(success=True, output="\n".join(lines))
     try:
         tasks = arc_sources.list_arc1_tasks()
     except arc_sources.ARCSourceError as exc:
@@ -961,6 +1016,20 @@ def arc(action: str = "status", task: str = "", grid: str = "") -> ToolResult:
         if expected is None:
             return ToolResult(success=False, error="task has no held output to check against")
         ok = attempt == expected
+        # The verdict is a labeled example — her DLPFC induces what
+        # a correct submission looks like from the stream of checks
+        # she's run. Features describe her grid only; the label is
+        # the verdict she already sees.
+        dlpfc = arc_solver.arc1_organ("dlpfc")
+        if dlpfc is not None:
+            try:
+                dlpfc.observe(
+                    _arc1_grid_features(attempt),
+                    ok,
+                    key=(task, tuple(tuple(r) for r in attempt)),
+                )
+            except Exception as exc:  # noqa: BLE001
+                logger.debug("arc check → dlpfc observe failed: %s", exc)
         return ToolResult(
             success=True,
             output=(
@@ -970,7 +1039,46 @@ def arc(action: str = "status", task: str = "", grid: str = "") -> ToolResult:
             ),
             data={"correct": ok, "task": task},
         )
-    return ToolResult(success=False, error="action: status|list|show|check")
+    if action == "solve":
+        # Her persistent organs do the solving — learned rules and
+        # exemplar pairs carry across every task she's attempted.
+        reasoner = arc_solver.arc1_organ("spatial_reasoner")
+        result = arc_solver.solve_arc1_task(match[0], reasoner=reasoner)
+        induced = arc_solver.induce_arc1_with_organs(match[0])
+        lines = [
+            f"{task}: {'SOLVED' if result.solved else 'unsolved'}"
+            + (f" — {result.rule}" if result.rule else "")
+            + f" ({result.nodes_explored} nodes searched)",
+        ]
+        if result.failure:
+            lines.append(f"reasoner: {result.failure}")
+        if induced is not None:
+            answered = sum(1 for p in induced.predictions if p is not None)
+            lines.append(
+                f"inductor: {induced.rule or 'no covering rule'} "
+                f"[{induced.status}] — answered {answered}/{len(induced.predictions)} tests"
+            )
+        else:
+            lines.append("inductor: no exemplar organ claimed")
+        return ToolResult(
+            success=True,
+            output="\n".join(lines),
+            data={
+                "task": task,
+                "solved": result.solved,
+                "rule": result.rule,
+                "induction": (
+                    {
+                        "rule": induced.rule,
+                        "status": induced.status,
+                        "answered": sum(1 for p in induced.predictions if p is not None),
+                    }
+                    if induced is not None
+                    else None
+                ),
+            },
+        )
+    return ToolResult(success=False, error="action: status|list|show|check|solve|rules")
 
 
 LAB_TOOLS: tuple[tuple[str, str, Callable[..., ToolResult]], ...] = (
@@ -1041,9 +1149,10 @@ LAB_TOOLS: tuple[tuple[str, str, Callable[..., ToolResult]], ...] = (
     ),
     (
         "arc",
-        "ARC-AGI bridge via her own arc_sources: status, list, "
-        "show task=<id> grids (no answer leak), check a submitted "
-        "grid against the held output.",
+        "ARC-AGI bridge via her own arc_sources and induction organs: "
+        "status, list, show task=<id> grids (no answer leak), check a "
+        "submitted grid, solve task=<id> through her persistent reasoner "
+        "and exemplar memory, rules for what her organs hold.",
         arc,
     ),
 )

@@ -1893,19 +1893,11 @@ impl NeurochemicalVector {
 
     // ─── Accessors ───────────────────────────────────────────────
 
-    /// Apply an impulse to a named chemical, enforcing per-chemical
-    /// maximum caps. This is the preferred entry point for external
-    /// impulses (IPC, interoception, dyadic model, active inference)
-    /// because it prevents cortisol/NE from exceeding their safe
-    /// maximums between ticks. The per-chemical `ChemicalState::apply_impulse`
-    /// clamps to `[0, 1]` generically; this wrapper additionally
-    /// enforces `cortisol_max` and `ne_max` after the impulse.
-    ///
-    /// The caps are read from `NeuroTickParams::DEFAULT` since impulse
-    /// entry points don't have access to the current tick's params.
-    /// The `tick_with_params` hard clamps will re-enforce with the
-    /// actual params values, so this is a defense-in-depth transient
-    /// cap, not the authoritative one.
+    /// Apply an impulse to a named chemical. This is the entry point
+    /// for external impulses (IPC, interoception, dyadic model, active
+    /// inference). The per-chemical `ChemicalState::apply_impulse`
+    /// clamps to `[0, 1]` — the state schema's own bound; there is no
+    /// per-chemical ceiling beyond it.
     ///
     /// # Adenosine is one-way
     ///
@@ -2864,8 +2856,6 @@ impl NeurochemicalVector {
     ///   stress-phase gate (`STRESS_CORTISOL_GATE`) and BDNF is below
     ///   baseline, BDNF gets a recovery boost proportional to serotonin
     ///   level (serotonin drives BDNF expression).
-    /// - **Hard clamps**: cortisol is clamped to [0, cortisol_max] and NE
-    ///   to [0, ne_max] to prevent runaway stress/arousal.
     /// - **Split receptor adaptation**: desensitization (fast,
     ///   phosphorylation-based) and internalization (slow, membrane
     ///   removal) are modeled as separate factors.
@@ -4856,10 +4846,6 @@ pub struct NeuroTickParams {
     pub coupling_scale: f32,
     /// BDNF recovery rate after stress (typically 0.001).
     pub bdnf_recovery_rate: f32,
-    /// Hard clamp for cortisol maximum (prevents runaway stress).
-    pub cortisol_max: f32,
-    /// Hard clamp for norepinephrine maximum (prevents runaway arousal).
-    pub ne_max: f32,
     /// Adenosine baseline rise rate constant (per hour) during wakefulness.
     /// This is r' from the two-process model (Daan, Beersma & Borbély,
     /// 1984), where Process S rises as a saturating exponential:
@@ -5061,8 +5047,6 @@ impl NeuroTickParams {
         dt: DT,
         coupling_scale: COUPLING_SCALE,
         bdnf_recovery_rate: 0.001,
-        cortisol_max: 0.80,
-        ne_max: 0.90,
         adenosine_accumulation_rate: 0.055, // r' = 0.055/h (Daan et al. 1984, τ=18.2h)
         adenosine_clearance_tau_hours: 4.2, // chi_s, Daan/Beersma/Borbely 1984
         adenosine_activity_coupling: 0.5,   // sleep pressure scales with arousal

@@ -41,14 +41,11 @@ required = {
     "numpy": "numpy",
     "scipy": "scipy",
     "nltk": "nltk",
-    "orjson": "orjson",
     "psutil": "psutil",
     "PIL": "Pillow",
     "cv2": "OpenCV",
     "cairo": "pycairo",
     "websockets": "websockets",
-    "arc_agi": "arc-agi",
-    "arcengine": "arcengine",
 }
 missing = []
 for module, package in required.items():
@@ -93,8 +90,8 @@ import importlib
 import shutil
 import sys
 
-for module in ("numpy", "scipy", "nltk", "orjson", "psutil", "PIL", "cv2",
-               "cairo", "websockets", "arc_agi", "arcengine"):
+for module in ("numpy", "scipy", "nltk", "psutil", "PIL", "cv2",
+               "cairo", "websockets"):
     importlib.import_module(module)
 
 if shutil.which("cargo") is None:

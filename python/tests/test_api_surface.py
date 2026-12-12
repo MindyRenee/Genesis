@@ -106,9 +106,12 @@ def test_prefrontal_induction_organs_are_constructed():
     ``spatial_reasoner`` (grid-transform induction over ARC tasks) and
     ``dlpfc`` (Bayesian DNF rule induction over labeled examples) are
     constructed by the prefrontal as its persistent induction organs.
-    Their consumers live in the ARC-1 path, which is built but
-    unclaimed — reachable through ``scripts/arc1_solve.py``, which
-    constructs its own reasoner today. The pin keeps the organs
+    The ARC-1 path claims them: ``mind.py`` registers all three organs
+    (plus ``example_inductor``) through
+    ``parietal_lobe.arc_solver.claim_arc1_organs``, and the ``arc``
+    tool's ``solve``/``rules``/``check`` actions run through the
+    claimed instances — learned rules and exemplar pairs accumulate
+    across every task she attempts. The pin keeps the organs
     honest: present, empty, and carrying the documented API surface
     (``learned_rules`` / ``best_rule``) for the caller that claims
     them.
@@ -711,10 +714,13 @@ def test_predictive_coding_context_builder():
 
 
 def test_sensorimotor_layer_calibration_api():
-    """``SensorimotorLayer`` is the cerebellar comparator — its caller
-    (the retired worlds sandbox's motor policy) is gone, but the
-    organ itself is constructed on every ``Cerebellum`` and its
-    calibration API is the contract a motor layer plugs into."""
+    """``SensorimotorLayer`` is the cerebellar comparator — the
+    arcade's move path is its caller: every played move's predicted
+    latent is compared against the reafferent one actually observed,
+    strong misses arrive as NE impulses, and sustained error flags
+    the action's forward-model entry stale. The organ is constructed
+    on every ``Cerebellum`` and this calibration API is the contract
+    that feed plugs into."""
     from cerebellum.cerebellum import Cerebellum
     from cerebellum.motor import SensorimotorLayer
 

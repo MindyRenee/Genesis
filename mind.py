@@ -150,10 +150,6 @@ class Mind(
         "safeguard": 10.0,  # self-protection — fast, but not at wake
     }
     CONVERSATION_FOCUS_SECONDS: float = 100.0
-    # Maximum social bids it makes into silence. After this many
-    # unanswered reach-outs it stops calling — the isolation stimulus
-    # is also dampened per-bid in _volition_context (habituation).
-    _REACH_OUT_MAX_BIDS: ClassVar[int] = 4
     _SELF_COMMANDS: ClassVar[dict[str, str]] = {
         "/introspect": "introspect",
         "/sleep": "sleep",
@@ -680,8 +676,20 @@ class Mind(
             self.world,
             voice=lambda text: self._emit_live_thought("play", text),
             image_dir=os.path.join(self.data_dir, "arcade"),
+            sensorimotor=self.brain.cerebellum.sensorimotor,
+            game_mode=self._set_arcade_acting,
         )
         arcade.register_tools(get_tools())
+        # The ARC-1 path claims her persistent induction organs —
+        # solves accumulate HER learned rules and exemplar pairs
+        # rather than a throwaway reasoner's.
+        from parietal_lobe import arc_solver
+
+        arc_solver.claim_arc1_organs(
+            spatial_reasoner=self.brain.frontal.spatial_reasoner,
+            dlpfc=self.brain.frontal.dlpfc,
+            example_inductor=self.brain.frontal.example_inductor,
+        )
 
         # The cardiac control center — the medullary organ whose
         # beat IS the field's carrier frequency (the consensus
@@ -896,6 +904,7 @@ class Mind(
         self.self_improvement = SelfImprovement(
             network=self.brain.frontal.network,
             project_root=str(self.code_learner.project_root),
+            foreground_event=self._foreground_active,
         )
 
         # Man page review — her own manual is part of her, so changes

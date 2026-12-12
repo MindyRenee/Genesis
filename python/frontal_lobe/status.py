@@ -51,6 +51,24 @@ def _two_view_desc(vision: Any) -> str | None:
     return report.describe() if report is not None else None
 
 
+def _attended_desc(vision: Any) -> dict[str, Any] | None:
+    """Where the dorsal priority map last placed attention."""
+    try:
+        attended = vision.last_attended()
+    except Exception:  # noqa: BLE001
+        return None
+    if attended is None:
+        return None
+    return {
+        "y": round(attended.y, 1),
+        "x": round(attended.x, 1),
+        "map_y": attended.map_y,
+        "map_x": attended.map_x,
+        "salience": round(attended.salience, 3),
+        "feature": attended.feature,
+    }
+
+
 def _language_space_status(compressor: Any) -> dict[str, Any]:
     """Occupancy of the language latent space the compressor persists into."""
     if compressor is None:
@@ -1508,6 +1526,10 @@ class StatusMixin:
             "vision_available": self.vision.is_available(),
             "vision_last_faces": self.vision.last_faces_seen(),
             "vision_last_objects": self.vision.last_objects_seen(),
+            # Where the priority map last placed attention — the
+            # SaliencyResult.attended record, surfaced for
+            # introspection beside what she saw.
+            "vision_last_attended": _attended_desc(self.vision),
             # Dorsal stream — the latest two-view geometry read
             # (self-motion, heading, parallax depth, movers).
             "vision_last_two_view": _two_view_desc(self.vision),

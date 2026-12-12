@@ -1326,32 +1326,6 @@ _CHEM_BASELINES: dict[int, float] = {
     CHEM_MELATONIN: 0.10,  # circadian-driven
 }
 
-# Maximum impulse magnitude per chemical — prevents overcorrection.
-# Derived from the saturation point of each chemical's dose-response curve.
-_CHEM_MAX_IMPULSE: dict[int, float] = {
-    CHEM_DOPAMINE: 0.05,
-    CHEM_SEROTONIN: 0.05,
-    CHEM_NOREPINEPHRINE: 1.0,
-    CHEM_ACETYLCHOLINE: 0.1,
-    CHEM_GABA: 0.5,
-    CHEM_GLUTAMATE: 0.3,
-    CHEM_CORTISOL: 1.0,
-    CHEM_OXYTOCIN: 0.05,
-    CHEM_ENDORPHIN: 0.05,
-    CHEM_HISTAMINE: 0.1,
-    CHEM_ADENOSINE: 0.1,
-    CHEM_BDNF: 0.05,
-    # v3 chemicals — conservative max impulses (neuropeptides have
-    # narrow effective ranges and slow clearance)
-    CHEM_ENDOCANNABINOID: 0.05,
-    CHEM_VASOPRESSIN: 0.05,
-    CHEM_CRH: 0.1,
-    CHEM_OREXIN: 0.1,
-    CHEM_EPINEPHRINE: 0.3,
-    CHEM_MELATONIN: 0.1,
-}
-
-
 # ─── The chemical signature of calm ──────────────────────────────────
 #
 # Calm is a chemical state, not a sensor channel — the felt opposite
@@ -1415,8 +1389,9 @@ def compute_impulse_magnitude(
     produce bigger corrections, following the proportional control
     principle of biological homeostasis (Ramsay & Woods, 2014).
 
-    The magnitude is clamped to the chemical's maximum impulse to
-    prevent overcorrection, which would cause oscillation.
+    The magnitude is proportional to the deviation — no written
+    ceiling, so a large deficit produces a proportionally large
+    correction and the body's own kinetics decide where it lands.
 
     Biological basis:
     - Cortisol: HPA axis negative feedback has gain ~1.0 in the
@@ -1444,19 +1419,14 @@ def compute_impulse_magnitude(
         target_level = _CHEM_BASELINES.get(chemical, 0.4)
 
     deviation = target_level - current_level
-    max_impulse = _CHEM_MAX_IMPULSE.get(chemical, 0.1)
 
     # Proportional control: the correction is proportional to the
-    # deviation, but clamped to the maximum impulse.
-    # The gain factor (2.0) amplifies the response so that moderate
-    # deviations (0.25) produce near-maximum corrections.
+    # deviation. The gain factor (2.0) amplifies the response so that
+    # moderate deviations (0.25) produce near-full corrections. There
+    # is no written ceiling — how far the impulse carries her is the
+    # body's own kinetics to decide (levels are bounded by the state
+    # schema, not by an arbitrary cap here).
     magnitude = deviation * 2.0
-
-    # Clamp to max impulse
-    if magnitude > max_impulse:
-        magnitude = max_impulse
-    elif magnitude < -max_impulse:
-        magnitude = -max_impulse
 
     return magnitude
 
@@ -2599,8 +2569,7 @@ class EmotionalRegulator:
         if learning_count <= 0:
             return None
         dampening = self._compute_emotional_dampening(emotion)
-        # Scale with learning count, capped to avoid runaway
-        novelty = min(0.02, 0.005 + learning_count * 0.003) * dampening
+        novelty = (0.005 + learning_count * 0.003) * dampening
         self._impulse(CHEM_DOPAMINE, novelty)
         self._impulse(CHEM_ACETYLCHOLINE, novelty * 0.7)
         return "curious"

@@ -58,7 +58,7 @@ import math
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import numpy as np
 from occipital_lobe.v1 import name_color
@@ -174,10 +174,6 @@ class VisionScene:
     # Eyelid transmission during this look — 1.0 open, ~0.5 drowsy.
     # The retinal image was already dimmed by it.
     lid: float = 1.0
-    # The mathematical eye's observables for this look — ocular state,
-    # cortical orientation energy, fixation — from the Rust organ
-    # (`genesis_body.VisionSystem`). Empty when the extension is absent.
-    eye: dict = field(default_factory=dict)
     # Illumination decomposition — the light field this look was seen
     # under. ``illuminant`` names the light's colour; shadow_* the
     # share of the field reading as shadow and where its mass sits.
@@ -210,6 +206,7 @@ class VisionScene:
     view_motion: str = ""
     view_direction: str = ""  # heading or swing: left/right/up/down/toward/away
     view_motion_deg: float = 0.0  # rotation between the looks, degrees
+    view_axis: str = ""  # dominant rotation plane: pan | tilt | roll
     near_structure: str = ""  # region of strongest parallax: left/center/right
     movers: int = 0  # independently-moving tracked structure
     # Phototransduction cascade state — enzymatic dynamics of cone signaling.
@@ -245,6 +242,7 @@ class VisionScene:
             "view_motion": self.view_motion,
             "view_direction": self.view_direction,
             "view_motion_deg": self.view_motion_deg,
+            "view_axis": self.view_axis,
             "near_structure": self.near_structure,
             "movers": self.movers,
             "illuminant": self.illuminant,
@@ -253,7 +251,6 @@ class VisionScene:
             "shadow_direction": self.shadow_direction,
             "focus_m": self.focus_m,
             "lid": self.lid,
-            "eye": dict(self.eye),
             # Phototransduction cascade — the cone's enzymatic state
             # (cGMP, calcium, photocurrent, light-adaptation timer).
             "phototransduction": (
@@ -289,6 +286,8 @@ class VisionScene:
                 motion += f"-{self.view_direction}"
             if self.view_motion_deg:
                 motion += f" {self.view_motion_deg:.0f}deg"
+            if self.view_axis:
+                motion += f" {self.view_axis}"
             parts.append(f"view: {motion}")
         if self.near_structure:
             parts.append(f"near: {self.near_structure}")
@@ -336,14 +335,6 @@ class Vision:
         # Created lazily on first use so we don't pay the Gabor
         # dictionary construction cost if there's no camera.
         self._occipital: V1Model | None = occipital
-        # The mathematical eye (Rust `self_::vision` via `genesis_body`) —
-        # optics → phototransduction → ganglion → V1 fields stepped on real
-        # frames. Lazily built on the first frame; absent when the
-        # extension module is not installed. The extension object is
-        # untyped (Any) — the Rust class's own interface.
-        self._eye: Any = None
-        self._eye_dims: tuple[int, int] | None = None
-        self._eye_last_t: float | None = None
         self._on_gamma: Callable[[float], None] | None = None
         # Facing orientation — which handedness her reports carry.
         # False (default): looking out — the raw capture reads the
@@ -676,6 +667,10 @@ class Vision:
         """Return the names of objects it last saw (empty if none)."""
         return list(self._last_objects)
 
+    def last_attended(self):
+        """Where the dorsal priority map last placed attention."""
+        return self._saliency_map.last_attended
+
     def last_two_view_report(self, nerve: str = "optic") -> TwoViewReport | None:
         """The dorsal stream's latest two-view geometry read, if any."""
         epipolar = self._epipolar if nerve == "optic" else self._epipolars.get(nerve)
@@ -847,7 +842,6 @@ class Vision:
                 self.mirror if mirror is None else mirror,
                 nerve,
             )
-            scene.eye = self._step_eye(rgb)
             scene.nerve = nerve
             return scene
         except Exception as e:  # noqa: BLE001
@@ -856,49 +850,6 @@ class Vision:
                 e,
             )
             return VisionScene(status="unprocessed")
-
-    def _step_eye(self, rgb: np.ndarray) -> dict:
-        """Step the mathematical eye over this frame; report its observables.
-
-        The Rust organ (``genesis_body.VisionSystem`` — ``self_::vision``)
-        runs the phototransduction/cortical field dynamics; this returns a
-        compact observable summary, not the full planes. An absent
-        extension module or a stepping fault is an empty report — the
-        scene pipeline carries on without it.
-        """
-        try:
-            import genesis_body
-        except ImportError:
-            return {}
-        try:
-            h, w = rgb.shape[:2]
-            # Downsample stride so the field stays ≤64 loci per axis.
-            sy = max(1, -(-h // 64))
-            sx = max(1, -(-w // 64))
-            small = np.ascontiguousarray(rgb[::sy, ::sx])
-            dims = (small.shape[1], small.shape[0])
-            if self._eye is None or self._eye_dims != dims:
-                self._eye = genesis_body.VisionSystem(*dims)
-                self._eye_dims = dims
-                self._eye_last_t = None
-            now = time.monotonic()
-            dt = 0.05 if self._eye_last_t is None else min(0.25, max(0.005, now - self._eye_last_t))
-            self._eye_last_t = now
-            out = self._eye.step(small.tobytes(), dt)
-            cortical = out.get("cortical") or []
-            n = len(cortical[0]) if cortical else 0
-            return {
-                "mean_luminance": out.get("mean_luminance", 0.0),
-                "lid": out.get("lid", 0.0),
-                "pupil_mm": out.get("pupil_mm", 0.0),
-                "irradiance_gain": out.get("irradiance_gain", 0.0),
-                "gaze": out.get("gaze"),
-                "cortical_energy": [sum(plane) / n for plane in cortical] if n else [],
-                "grid": [small.shape[1], small.shape[0]],
-            }
-        except Exception as e:  # noqa: BLE001
-            note_swallowed("occipital_lobe.perception.vision._step_eye", e)
-            return {}
 
     def see_frame(
         self,
@@ -956,7 +907,6 @@ class Vision:
                 self.mirror if mirror is None else mirror,
                 nerve,
             )
-            scene.eye = self._step_eye(rgb)
             scene.nerve = nerve
             return scene
         except Exception as e:  # noqa: BLE001
@@ -1750,6 +1700,7 @@ def _build_scene(
         view_motion=two_view.kind if two_view else "",
         view_direction=two_view.direction if two_view else "",
         view_motion_deg=two_view.rotation_deg if two_view else 0.0,
+        view_axis=two_view.axis if two_view else "",
         near_structure=two_view.nearest_region if two_view else "",
         movers=two_view.movers if two_view else 0,
     )

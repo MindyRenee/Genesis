@@ -91,6 +91,7 @@ import logging
 import os
 import re
 import subprocess
+import threading
 import time
 from collections import OrderedDict, deque
 from dataclasses import dataclass, field
@@ -393,10 +394,19 @@ class SelfImprovement:
         self,
         network: ConceptNetwork | None = None,
         project_root: str = ".",
+        foreground_event: threading.Event | None = None,
     ) -> None:
-        """Initialize the engine with optional network and project root."""
+        """Initialize the engine with optional network and project root.
+
+        ``foreground_event`` is the mind's think-window signal: while
+        it is set a conversation turn owns the foreground, and the
+        file scans below park between chunks instead of starving the
+        interactive path for the GIL.
+        """
         self.network = network
         self.project_root = project_root
+        self._foreground_event = foreground_event
+        self._foreground_yielded = False
 
         self._proposals: list[Proposal] = []
         self._next_id = 1
@@ -853,6 +863,9 @@ class SelfImprovement:
                 continue
             if len(proposals) >= max_proposals:
                 break
+            self._yield_to_foreground()
+            if self._foreground_yielded:
+                break
 
             rel_path = os.path.relpath(filepath, self.project_root)
 
@@ -865,6 +878,23 @@ class SelfImprovement:
             proposals.extend(file_proposals)
 
         return proposals
+
+    def _yield_to_foreground(self) -> None:
+        """Park between work chunks while a think turn owns the foreground.
+
+        Polls in short slices so the scan resumes the moment the turn
+        ends; if the foreground stays claimed past the bound, the rest
+        of the file list waits for the next generation cycle rather
+        than holding this thread hostage.
+        """
+        self._foreground_yielded = False
+        event = self._foreground_event
+        if event is None or not event.is_set():
+            return
+        deadline = time.monotonic() + 30.0
+        while event.is_set() and time.monotonic() < deadline:
+            time.sleep(0.05)
+        self._foreground_yielded = event.is_set()
 
     def _collect_experimentable_files(self) -> list[str]:
         """Collect all experimentable Python files under _OWN_SOURCE_DIRS.

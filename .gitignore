@@ -56,8 +56,8 @@ AGENTS.md
 # channel exists only as a sealed stand-in.
 genesis_client/creator.py
 
-# Dart package tooling
-dart/genesis_arc_bridge/.dart_tool/
-dart/genesis_arc_bridge/pubspec.lock
 .genesis-discord-steward
 .genesis-discord-channels
+
+# Downloaded benchmark data (ARC-AGI-1 clone etc.) — outside source control
+data/

@@ -860,6 +860,23 @@ def _rotation_deg(r: np.ndarray) -> float:
     return math.degrees(math.acos(max(-1.0, min(1.0, c))))
 
 
+def _rotation_axis(r: np.ndarray) -> str:
+    """Dominant rotation plane of a camera rotation, as a word.
+
+    The rotation vector's largest component names the plane she
+    turned in: about the forward axis (z) the horizon rolls, about
+    the down axis (y) the gaze pans, about the right axis (x) it
+    tilts. Neutral on sign — the flow-derived ``direction`` word
+    already carries which way; this is the geometry's own account
+    of *which plane* the swing lived in.
+    """
+    w = _rotation_log(r)
+    if not np.any(w):
+        return ""
+    i = int(np.argmax(np.abs(w)))
+    return ("tilt", "pan", "roll")[i]
+
+
 def _direction_word(t: np.ndarray) -> str:
     """Heading category of a unit translation, camera-frame:
     x→right, y→down, z→through the view. A second component at
@@ -918,6 +935,7 @@ class TwoViewReport:
     mean_residual: float = 0.0  # Sampson px of the explained tracks
     rotation: np.ndarray | None = None  # 3×3 camera rotation
     rotation_deg: float = 0.0
+    axis: str = ""  # dominant rotation plane: pan | tilt | roll
     translation: np.ndarray | None = None  # unit heading, camera frame
     direction: str = ""  # heading word: six primaries, compounding to diagonals
     heading_deg: float = 0.0  # angle of travel off the optical axis
@@ -950,6 +968,8 @@ class TwoViewReport:
             parts.append(f"residual={self.mean_residual:.1f}px")
         if self.rotation_deg:
             parts.append(f"swing={self.rotation_deg:.1f}°")
+        if self.axis:
+            parts.append(f"axis={self.axis}")
         if self.direction:
             parts.append(f"dir={self.direction}")
         if self.heading_deg:
@@ -1197,6 +1217,7 @@ class EpipolarProcessor:
         cheirality = float(front.mean()) if len(front) else 0.0
         report.rotation = r
         report.rotation_deg = _rotation_deg(r)
+        report.axis = _rotation_axis(r)
         e1, _e2 = epipoles(f)
         if abs(e1[2]) > 1e-9:
             report.epipole = (float(e1[0] / e1[2]), float(e1[1] / e1[2]))
@@ -1251,6 +1272,7 @@ class EpipolarProcessor:
         r = rotation_from_homography(hg, k)
         report.rotation = r
         report.rotation_deg = _rotation_deg(r)
+        report.axis = _rotation_axis(r)
         report.direction = _turn_word(p1, p2, hin)
         report.fundamental = None
         self._movers(report, hin, clean, p1)

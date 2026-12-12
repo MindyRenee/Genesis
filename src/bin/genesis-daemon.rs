@@ -58,7 +58,7 @@
 use std::os::fd::AsRawFd;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use genesis::daemon::{IpcServer, TickLoop, reactive_handler};
 use genesis::store::{LtmStore, MmapState, RingBuffer};
@@ -563,19 +563,69 @@ fn main() {
     // ~1 Hz, REM at 2 Hz, and anything else holds the 5 Hz reference
     // cadence the dynamics were tuned at.
     let mut axle_ms: u64 = genesis::daemon::tick::AUTONOMOUS_INTERVAL_MS;
+    // Heartbeat stall watch. The heartbeat only advances inside
+    // `write_begin`, so a frozen counter means *no* advance_neuro ran
+    // from any source — mind-driven IPC or this fallback. The mind's
+    // own watchdog reincarnates the body after ~30 s of that, so the
+    // daemon logs the stall itself at 5 s with the lock states at that
+    // instant: a held `tick_loop`/`ltm` points at a long IPC handler,
+    // both free points at IPC starvation or host CPU starvation.
+    let mut last_hb: u64 = 0;
+    let mut last_hb_change = Instant::now();
+    let mut stall_reported = false;
     while !shutdown_flag.load(std::sync::atomic::Ordering::Relaxed)
         && !ipc_shutdown_flag.load(std::sync::atomic::Ordering::Relaxed)
     {
         std::thread::sleep(Duration::from_millis(axle_ms));
         let now_ms = genesis::daemon::tick::current_ms();
 
-        // One read feeds the axle and the phase-driven gates below.
-        let phase = mmap.read_consistent().map(|s| s.zones.phase());
+        // One read feeds the axle, the stall watch, and the
+        // phase-driven gates below.
+        let snap = mmap.read_consistent();
+        let phase = snap.as_ref().map(|s| s.zones.phase());
         axle_ms = match phase {
             Some(genesis::state::MentalPhase::NREM) => 1_000,
             Some(genesis::state::MentalPhase::REM) => 500,
             _ => genesis::daemon::tick::AUTONOMOUS_INTERVAL_MS,
         };
+
+        if let Some(s) = snap.as_ref() {
+            let hb = s.header.heartbeat;
+            if hb != last_hb {
+                if stall_reported {
+                    eprintln!(
+                        "[genesis] heartbeat resumed after {:.1}s stall",
+                        last_hb_change.elapsed().as_secs_f64()
+                    );
+                }
+                last_hb = hb;
+                last_hb_change = Instant::now();
+                stall_reported = false;
+            } else if !stall_reported && last_hb_change.elapsed() >= Duration::from_secs(5) {
+                stall_reported = true;
+                let (tick_state, lease) = match tick_loop.try_lock() {
+                    Ok(tl) => {
+                        let lease = tl.mind_lease_expired();
+                        ("free", lease)
+                    }
+                    Err(std::sync::TryLockError::WouldBlock) => ("HELD", false),
+                    Err(std::sync::TryLockError::Poisoned(_)) => ("poisoned", false),
+                };
+                let ltm_state = match ltm.try_lock() {
+                    Ok(_) => "free",
+                    Err(std::sync::TryLockError::WouldBlock) => "HELD",
+                    Err(std::sync::TryLockError::Poisoned(_)) => "poisoned",
+                };
+                eprintln!(
+                    "[genesis] heartbeat stalled {:.1}s — tick_loop={} ltm={} \
+                     lease_expired={} (mind watchdog rebirths at ~30s)",
+                    last_hb_change.elapsed().as_secs_f64(),
+                    tick_state,
+                    ltm_state,
+                    lease
+                );
+            }
+        }
 
         // Publish the fallback's own gears for GET_INTERNALS — one
         // snapshot per iteration, before any gate fires this pass.

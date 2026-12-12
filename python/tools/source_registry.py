@@ -322,7 +322,7 @@ class SourceCache:
 # disk cache instead. Cached Wikipedia articles remain readable
 # offline; this only stops new network fetches. Flip back to True to
 # re-enable — nothing is removed.
-WIKIPEDIA_ENABLED = False
+WIKIPEDIA_ENABLED = True
 
 _WIKIPEDIA_API = "https://en.wikipedia.org/w/api.php"
 _WIKIPEDIA_REST = "https://en.wikipedia.org/api/rest_v1/page/summary/"

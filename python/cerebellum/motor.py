@@ -63,8 +63,8 @@ class SensorimotorLayer:
     def compare(
         self,
         action: str,
-        expected: tuple[float, float],
-        observed: tuple[float, float],
+        expected: tuple[float, ...],
+        observed: tuple[float, ...],
     ) -> float:
         """Grade one reafferent mismatch; return its magnitude.
 
@@ -72,9 +72,13 @@ class SensorimotorLayer:
         stride: a full refusal (predicted a step, observed nothing)
         and an orthogonal landing (predicted right, went down) are
         both maximal surprises; a partial slide is partial error.
+        Vectors of any dimension compare the same way — the arcade
+        feeds whole latent states through here.
         """
-        miss = math.hypot(observed[0] - expected[0], observed[1] - expected[1])
-        norm = math.hypot(*expected)
+        miss = math.sqrt(
+            sum((o - e) ** 2 for o, e in zip(observed, expected, strict=True))
+        )
+        norm = math.sqrt(sum(e * e for e in expected))
         # A predicted refusal has no stride to normalize against —
         # graded on the miss alone: a body that stayed put confirmed
         # it, any motion at all is the whole surprise.

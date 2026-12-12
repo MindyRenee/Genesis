@@ -1720,6 +1720,13 @@ class ConceptNetwork(
             "{subject} was in the {place} before",
             "before that, {subject} was in the {place}",
         ],
+        # "Where was X when <event>?" — {place} is where it was at
+        # that event's index; {claim} restates the event clause.
+        "location_when": [
+            "when {claim}, {subject} was in the {place}",
+            "{subject} was in the {place} at that point",
+            "back then, {subject} was in the {place}",
+        ],
         # "Who gave the book to Mary?" — {who} is the giver, {claim}
         # carries "the book to mary".
         "giver": [
@@ -2383,9 +2390,11 @@ class ConceptNetwork(
         information from diverse sources and are critical for
         semantic memory retrieval.
 
-        NOT WIRED: this has no callers, so `Concept.is_semantic_hub`
-        is never set and the dynamics multipliers that read it do not
-        apply. Kept for the day the hub machinery is connected up.
+        Called by ``consolidate_during_sleep`` after REM bridging and
+        hub attachment rewires the graph, so ``is_semantic_hub`` and
+        the dynamics multipliers that read it (1.3x spread, 0.7x
+        decay) reflect the night's new topology. The flag also
+        persists through concept archival.
 
         This method computes betweenness centrality for all concepts
         (using a sampled approximation for large networks) and marks

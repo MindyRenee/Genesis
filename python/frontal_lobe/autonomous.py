@@ -156,7 +156,6 @@ TRUSTED_EXACT_DOMAINS: set[str] = set()
 # makes that flow live again.
 ALLOW_ALL_DOMAINS = True
 RATE_LIMIT_DELAY = 8.0  # seconds between requests
-MAX_PAGES_PER_SESSION = 50
 MAX_TEXT_LENGTH = 50000  # don't process pages longer than this
 # When throttled by the emotional regulator (CPU stress self-regulation),
 # the delay between learning cycles is multiplied by this factor. This
@@ -168,8 +167,7 @@ THROTTLED_DELAY_MULTIPLIER = 5.0
 # Retained learning results. Every consumer of the log looks at a
 # recent window (introspection, `get_recent_learning`, the status
 # readout), and the log is serialized in full on each autosave, so an
-# unbounded list is pure growth. Roughly a day of the 50-page-per-
-# session maximum.
+# unbounded list is pure growth.
 _MAX_LEARNING_LOG = 500
 # Queued curiosity topics. A bounded FIFO — a topic queued long ago is
 # not what it is curious about now, and the queue is persisted, so
@@ -845,7 +843,7 @@ class AutonomousLearner:
         # long-running fetch path.
         self._learning_log: deque[LearningResult] = deque(maxlen=_MAX_LEARNING_LOG)
         self._pages_fetched = 0  # cumulative (persisted, for stats)
-        self._session_pages = 0  # per-session (resets on start(), for limit)
+        self._session_pages = 0  # per-session page count (resets on start(), for stats)
         self._concepts_learned = 0
         self._relationships_learned = 0
         self._stats_lock = threading.Lock()
@@ -2035,21 +2033,16 @@ class AutonomousLearner:
 
     def _work_ready(self) -> bool:
         """Whether learning may proceed — False while emotionally
-        gated or past the per-session page limit, waiting on
-        _state_event either way.
+        gated, waiting on _state_event.
 
         Emotional gating: don't learn if it's in a bad state. Learning
         requires curiosity and openness; if it's stressed, overwhelmed,
         or anxious, it should rest instead. The wait blocks on
         _state_event — wake when state changes, not on a fixed timer —
         with a periodic re-check in case the event was missed
-        (defensive). The page limit resets on each start().
+        (defensive).
         """
         if not self._should_learn():
-            self._state_event.clear()
-            self._state_event.wait(timeout=60)
-            return False
-        if self._session_pages >= MAX_PAGES_PER_SESSION:
             self._state_event.clear()
             self._state_event.wait(timeout=60)
             return False
@@ -2682,8 +2675,6 @@ class AutonomousLearner:
         self._pages_fetched += 1
         self._session_pages += 1
         self._log_web_access(sr.url, sr.source_name, topic, True)
-        if self._session_pages >= MAX_PAGES_PER_SESSION:
-            return None
 
         # WordNet is reference text, not corpus text — its definitions
         # contain grammar labels and examples that should not become
@@ -2992,10 +2983,10 @@ class AutonomousLearner:
                 # adaptation — it learns to expect the reward after
                 # a few successful episodes)
                 self._predicted_reward = 0.9 * self._predicted_reward + 0.1 * actual_reward
-                # Only send positive RPE as dopamine (negative RPE
-                # would be a dopamine dip, handled by the error
-                # monitor). Clamp to [0, 0.2] — no runaway dopamine.
-                dopamine_impulse = max(0.0, min(0.2, rpe))
+                # Only positive RPE becomes a dopamine impulse here —
+                # a negative RPE is a dopamine dip, handled by the
+                # error monitor rather than this channel.
+                dopamine_impulse = max(0.0, rpe)
                 if dopamine_impulse > 0.001:
                     self._on_neuro_impulse(CHEM_DOPAMINE, dopamine_impulse)
             except (OSError, ConnectionError, RuntimeError) as e:
@@ -3171,8 +3162,6 @@ class AutonomousLearner:
             self._pages_fetched += 1
             self._session_pages += 1
             self._log_web_access(url, "web", topic, True)
-            if self._session_pages >= MAX_PAGES_PER_SESSION:
-                return None
 
             # Extract concepts from the text
             source = _web_source_record(url, "web")
@@ -3274,8 +3263,6 @@ class AutonomousLearner:
             topic,
             True,
         )
-        if self._session_pages >= MAX_PAGES_PER_SESSION:
-            return None
 
         # Extract concepts from the text
         new_concepts = self._extract_and_add_concepts(text, topic)

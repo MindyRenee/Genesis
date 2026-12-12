@@ -438,6 +438,8 @@ class DualSystemLearner:
                 "slow_memories": len(self._slow_store),
                 "total_encoded": self.total_encoded,
                 "total_consolidated": self.total_consolidated,
+                "fast_lr": self.fast_lr,
+                "slow_lr": self.slow_lr,
                 "avg_replay_count": (
                     sum(e.replay_count for e in self._fast_store) / len(self._fast_store)
                     if self._fast_store

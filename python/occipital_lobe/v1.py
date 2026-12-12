@@ -496,7 +496,10 @@ class V1Model:
             "patches_seen": self.patches_seen,
             "feature_dims": self.feature_dims,
             "dictionary_features": self.n_features,
-            "m_pathway_features": self.p_n_features,
+            "m_pathway_features": self.m_n_features,
+            "p_pathway_features": self.p_n_features,
+            "m_pathway_scales": self.m_scales,
+            "p_pathway_scales": self.p_scales,
             "interactions_learned": self.patches_seen > 0,
             "top_detectors": [
                 {"feature_index": int(i), "activations": int(self._feature_usage[i])}

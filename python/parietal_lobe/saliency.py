@@ -269,6 +269,11 @@ class SaliencyMap:
         self.last = result
         return result
 
+    @property
+    def last_attended(self) -> AttendedLocation | None:
+        """Where the priority map last placed attention, if it has."""
+        return self.last.attended if self.last is not None else None
+
     def attend_next(
         self,
         result: SaliencyResult | None = None,

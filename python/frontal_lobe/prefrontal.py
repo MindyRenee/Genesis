@@ -818,6 +818,15 @@ class FrontalLobe:
 
         self.dlpfc = DorsolateralPFC()
 
+        # Rostrolateral PFC — paired-example induction: the rule
+        # covering every exemplar at once, with an exemplar-
+        # similarity fallback when no operator does. Its pair store
+        # is her ARC-1 memory: every puzzle she's seen stays a
+        # retrievable demonstration.
+        from .reasoning.induction import ExampleInductor
+
+        self.example_inductor = ExampleInductor()
+
         from frontal_lobe.reasoning import CriticalThinker
 
         self.critical_thinking = CriticalThinker(self.network)

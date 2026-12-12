@@ -51,8 +51,8 @@
 use std::os::unix::io::AsRawFd;
 
 use libc::{
-    MAP_FAILED, MAP_SHARED, MS_SYNC, PROT_READ, PROT_WRITE, c_void, close, fdatasync, ftruncate,
-    mmap, msync, munmap,
+    LOCK_EX, LOCK_NB, MAP_FAILED, MAP_SHARED, MS_SYNC, PROT_READ, PROT_WRITE, c_void, close,
+    fdatasync, flock, ftruncate, mmap, msync, munmap,
 };
 
 // ─────────────────────────────────────────────────────────────────
@@ -470,6 +470,17 @@ impl BundleStore {
             .open(path)?;
         let fd = file.as_raw_fd();
 
+        // Sole mapper: one live BundleStore per file. A second open is
+        // refused with EWOULDBLOCK, so rebuild's private-file-then-
+        // rename is the only way the bytes change under a mapping.
+        // The lock dies with the fd — Drop's close releases it.
+        // SAFETY: `fd` is a valid open file descriptor.
+        unsafe {
+            if flock(fd, LOCK_EX | LOCK_NB) != 0 {
+                return Err(std::io::Error::last_os_error());
+            }
+        }
+
         let mmap_len = bundle_mmap_size();
 
         // Allocate the file with the page-aligned size so the entire
@@ -563,6 +574,17 @@ impl BundleStore {
             .write(true)
             .open(path)?;
         let fd = file.as_raw_fd();
+
+        // Sole mapper — same invariant as create_file: a second live
+        // BundleStore on this file is refused with EWOULDBLOCK. The
+        // lock dies with the fd — Drop's close releases it.
+        // SAFETY: `fd` is a valid open file descriptor.
+        unsafe {
+            if flock(fd, LOCK_EX | LOCK_NB) != 0 {
+                return Err(std::io::Error::last_os_error());
+            }
+        }
+
         let meta = file.metadata()?;
         let len = meta.len() as usize;
 

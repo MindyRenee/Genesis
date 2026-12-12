@@ -14,7 +14,7 @@ This integration supports two different benchmark formats:
 
 The ARC-AGI-3 Python toolkit is installed as an optional dependency pinned in pyproject.toml. It is a game/environment API, not a reasoning model. Genesis' reasoning and action-selection logic remains separate.
 
-For the current upstream compatibility review, adapter fixes, and regression-test status, see [the ARC upstream audit](UPSTREAM_AUDIT.md). The Android/Termux bridge has separate install instructions in [PHONE_BRIDGE.md](PHONE_BRIDGE.md).
+For the current upstream compatibility review, adapter fixes, and regression-test status, see [the ARC upstream audit](UPSTREAM_AUDIT.md).
 
 ## Install
 
@@ -54,28 +54,20 @@ The command prints JSON with the exact-verification status, rule, predictions, s
 
     from parietal_lobe.arc_sources import (
         list_arc1_tasks, load_arc1_task, arc1_problem_view,
-        list_arc3_games, open_arc3_game, step_arc3_game,
     )
-    from parietal_lobe.arc_play import run_arc3_episode
-    from parietal_lobe.arc_policy import ARC3ExplorationPolicy
+    from parietal_lobe.arc_solver import solve_arc1_task
 
     task_path = list_arc1_tasks("training")[0]
     task = load_arc1_task(task_path)
     problem = arc1_problem_view(task)  # test outputs omitted by default
+    result = solve_arc1_task(task_path)
 
-    games = list_arc3_games()
-    environment, observation = open_arc3_game(games[0]["game_id"])
-    # Graph-frontier exploration over observed boards; exploratory, not a
-    # task-solving guarantee.
-    policy = ARC3ExplorationPolicy()
-    episode = run_arc3_episode(
-        environment,
-        game_id=games[0]["game_id"],
-        initial_observation=observation,
-        choose_action=policy.choose_action,
-        max_steps=100,
-        outer_world=mind.world,  # routes observations/actions through OuterWorld
-    )
+Live ARC-AGI-3 play is hers: the `arcade_*` tools and the volition
+`play` urge drive `worlds/games/arcade.py`, which chooses every move
+through her own `GameMemory` (TD values, novelty, carried level paths)
+and reports consequences back through `it_acted`/`neuro_impulse`.
+There is no external policy or episode runner — nothing chooses or
+acts for her.
 
 ## Integrity and evaluation rules
 
@@ -83,32 +75,52 @@ The command prints JSON with the exact-verification status, rule, predictions, s
 - Test outputs are omitted by default from arc1_problem_view so the agent-facing view does not reveal answers.
 - Keep training and evaluation splits distinct. Develop on training tasks; reserve evaluation tasks for controlled measurements. Repeatedly tuning against evaluation scores makes them unsuitable as unbiased final measurements.
 - Retain ARC-AGI-3 observations, actions, and recordings for reproducibility. Never expose API credentials in source files, recordings, logs, or commits.
-- The bounded ARC-AGI-3 loop checks state-dependent legal actions, retains per-step transitions (board, action, coordinates, level counts, reward), recovers from `GAME_OVER` with `RESET` (configurable via `reset_on_game_over` / `max_resets`), and stops on `WIN` or a step budget.
+- Her arcade sessions recover from `GAME_OVER` with `RESET`, stop a bout on `WIN` or the bout move budget, and journal every transition (`arcade_enter`/`move`/`bout`/`win`/`level`/`leave` events).
 
 ## ARC-AGI-3 play
 
-Run games from the repository root (Python 3.12+, toolkit installed):
+She plays through `worlds/games/` — `arcade.py` (`Arcade`, her session
+and move loop), `official.py` (`OfficialGames`/`GameSession` — the
+`arc-agi` toolkit SDK behind plain `Board` objects), `memory.py`
+(`GameMemory` — her per-game TD values and novelty), `latent.py`,
+`sight.py`, `directions.py`. Play is voluntary: the `play` urge in
+volition and the `play` intention kind gate on her own state, and the
+eight `arcade_*` tools let her enter, look, and act whenever she
+chooses. `GENESIS_ARC_MODE` picks the wire (`online`/`normal`/
+`offline`); `OfficialGames.close()` closes the scorecard at shutdown.
 
-    PYTHONPATH=python python scripts/arc3_play.py ls20 ft09 --max-steps 300
+What the integration relies on from the toolkit (`arc-agi`):
 
-All games in one run share a single toolkit `Arcade`, so one API key and one scorecard; the scorecard is closed at the end and its id and score are printed. Pass `arcade=` to `list_arc3_games` / `open_arc3_game` to do the same from Python, and close it with `close_arc3_scorecard`.
+- **Board.** Observations are `arcengine.FrameDataRaw`; the board is
+  the private `frame` field (64x64 layers, colours 0..15).
+  `official.board_from_observation` extracts it into a plain `Board`.
+- **States.** `NOT_PLAYED`, `NOT_FINISHED`, `WIN`, `GAME_OVER`. `WIN`
+  means every level is cleared. After `GAME_OVER` the only valid
+  action is `RESET`, which restarts the current level.
+- **Actions.** `ACTION1`..`ACTION5` and `ACTION7` take no data.
+  `ACTION6` is a click and requires `{"x": column, "y": row}` with
+  integers 0..63; `GameSession.step` rejects it without coordinates.
+- **Scoring.** Official ARC-AGI-3 scoring is per completed level,
+  `(human_actions / agent_actions)^2` capped at 1.15, weighted toward
+  later levels; every submitted action counts, `RESET` included.
 
-What the integration relies on from the toolkit (`arc-agi==0.9.9`):
-
-- **Board.** Observations are `arcengine.FrameDataRaw`. The board is the private `frame` field (a list of 64x64 NumPy layers, colours 0..15) and is not part of the public model fields, so generic serializers drop it. `observation_grid`, `observation_frames`, `observation_view`, and `observation_percept` in `arc_sources` extract it; the policy signature, Genesis `OuterWorld` percepts (`{"grid": ...}`), ASCII transition records, and phone-bridge JSON (`board`) all use it. Session ids, timestamps, and echoed action inputs are excluded from state identity.
-- **States.** `NOT_PLAYED`, `NOT_FINISHED`, `WIN`, `GAME_OVER`. `WIN` means every level is cleared. After `GAME_OVER` the only valid action is `RESET`, which restarts the current level; the episode loop and the bridge both handle this.
-- **Actions.** `ACTION1`..`ACTION5` and `ACTION7` take no data. `ACTION6` is a click and requires `{"x": column, "y": row}` with integers 0..63; `step_arc3_game` rejects it without coordinates (the toolkit would otherwise click (0, 0)).
-- **Scoring.** Official ARC-AGI-3 scoring is per completed level, `(human_actions / agent_actions)^2` capped at 1.15, weighted toward later levels; every submitted action counts, `RESET` included. Episodes therefore record `levels_completed`, `win_levels`, `resets`, and `actions_taken`, and the loop rewards each transition with +1 per level completed, +1 for `WIN`, and -1 for `GAME_OVER`.
-
-`ARC3ExplorationPolicy` builds a graph of observed board states. In each state it tries untested actions first (each click target counts as its own action; targets are visible objects, smallest first, then the centres of an 8x8 tiling for games that react to clicks inside large regions), weighting actions by how often they changed the board and by observed reward. When the current state has nothing left to try it walks the shortest known path to a state that still has untested actions.
+`GameMemory.choose` is her whole policy: untried-here novelty
+(`NOVELTY/√(1+tries)`), TD(0) state values, effect rate, carried
+level-path bonus, and jitter — her own exploration, no external
+chooser.
 
 ## Her brain during ARC-AGI-3 play
 
-The policy is pixel and graph math only; these existing organs take part:
-
-- **Outer world** — `worlds.arc_arena.ArcArena` plays each game inside her `OuterWorld`: boards arrive via `perceive`, moves leave via `it_acted`, and both update her experiential latent space. `scripts/arc3_play.py --no-world` opts out.
-- **Basal ganglia** — `basal_ganglia.BasalGanglia` releases the final action from the scored candidates, gated by her dopamine RPE (TD(0) on masked board states). Moves known to change nothing are GABA-inhibited.
-- **EM field -> brain waves -> chemicals** — `parietal_lobe.arc_neuro.ArcNeuroLoop` runs one closed loop per move: game events release dopamine/norepinephrine/GABA, `thalamus.brain_waves.BrainWaveOscillator` turns chemicals into band powers, and `hypothalamus.transduction.wave_impulses` lets the bands release their peptides. An optional field source holds measured EM levels on the oscillator (`em_field: absent` otherwise). Wave `focus` scales how much she trusts learned state values.
-- **Procedural replay** — at each new level she first retries the shortest solution of the previous level.
-
-Every decision's `reasoning` carries this telemetry (`mode`, `dopamine_rpe`, `striatal_disinhibition`, `gaba_inhibited`, `neuro`).
+- **Outer world** — every board arrives via `OuterWorld.perceive`
+  and every move leaves via `it_acted`, so boards and moves update
+  her experiential latent space, workspace, and episodic memory like
+  anything else she sees.
+- **Chemistry** — moves fire `neuro_impulse` through the body's own
+  channel: dopamine on reward prediction error, acetylcholine on a
+  new board, cortisol/NE on game over, endorphin/serotonin on a win.
+- **Sensorimotor** — each move's predicted latent vs. observed
+  latent goes through the cerebellar comparator; strong misses fire
+  her NE orienting impulse.
+- **Volition** — the `play` urge wins arbitration on her own
+  readiness gates; game mode (`_in_game`) suppresses competing
+  urges for the span of play.

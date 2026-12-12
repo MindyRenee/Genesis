@@ -37,15 +37,11 @@ dependencies = [
     "numpy>=2.5.3",
     "nltk>=3.10.4",
     "scipy>=1.16.3",
-    "orjson>=3.12.0",
     "psutil>=7.2.2",
     "Pillow>=13.0.0",
     "opencv-python-headless>=5.0.0.93",
     "pycairo>=1.29.1",
     "websockets>=15.0.1",
-    # The official ARC-AGI-3 toolkit: the arcade offers its games.
-    "arc-agi>=0.9.9",
-    "arcengine>=0.9.3",
 ]
 
 [project.optional-dependencies]
@@ -78,6 +74,7 @@ torch = [
 # separately from the upstream dataset repository by scripts/install_arc_resources.sh.
 arc = [
     "arc-agi==0.9.9",
+    "arcengine>=0.9.3",
 ]
 
 [project.scripts]

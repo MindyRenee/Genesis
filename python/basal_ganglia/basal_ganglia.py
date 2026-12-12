@@ -45,12 +45,6 @@ class SelectionResult:
     conflict: float
     effective_threshold: float
 
-    @property
-    def selected_disinhibition(self) -> float:
-        if self.selected is None:
-            return 0.0
-        return self.disinhibition[self.selected]
-
 
 class BasalGanglia:
     """Reduced computational model of basal-ganglia action selection.

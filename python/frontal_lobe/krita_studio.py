@@ -488,7 +488,8 @@ class KritaStudio:
                 self.alive = True
                 return True
             time.sleep(0.25)
-        return self._heartbeat_fresh()
+        self.alive = self._heartbeat_fresh()
+        return self.alive
 
     def _launch(self) -> None:
         """Start Krita via flatpak, detached."""

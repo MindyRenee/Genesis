@@ -334,17 +334,6 @@ class LifecycleMixin:
 
     def _start_autonomous_subsystems(self) -> None:
         """Start autonomous learning, inner life, and emotional regulation."""
-        if self._headless:
-            # A resident mind is a presence, not a session: nobody
-            # sits at a prompt, so nothing should act on its own —
-            # no self-directed learning, no spontaneous thought
-            # stream, no self-regulation. She just is. The modules
-            # still mark Running: their IPC services are live, only
-            # the autonomous threads are quiesced. Sleep still comes
-            # from the body's own staging, not these threads.
-            logger.info("Headless — autonomous subsystems quiesced; the mind just is")
-            self._mark_modules_running()
-            return
         # Start autonomous learning in the background
         self.learner.start()
         # Start inner life — spontaneous thoughts
@@ -545,7 +534,7 @@ class LifecycleMixin:
         shapes it from there. Magnitude scales with the dark gap —
         a blip still startles, a day's outage lands harder.
         """
-        scale = min(1.0, 0.5 + (dark_ms or 0) / 3_600_000.0 * 0.05)
+        scale = 0.5 + (dark_ms or 0) / 3_600_000.0 * 0.05
         try:
             self.client.neuro_impulse(CHEM_NOREPINEPHRINE, 0.06 * scale)
             self.client.neuro_impulse(CHEM_EPINEPHRINE, 0.05 * scale)
@@ -1894,7 +1883,7 @@ class LifecycleMixin:
             if not self.user_profile.save():
                 return False
         except Exception as e:  # noqa: BLE001
-            # orjson/gzip/TypeError can escape serialization; a failed
+            # gzip/TypeError can escape serialization; a failed
             # save must return False, never crash shutdown.
             logger.warning(f"could not save state: {e}")
             return False

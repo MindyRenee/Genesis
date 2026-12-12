@@ -2,6 +2,13 @@
 
 **Audit date:** 2026-11-02  
 **Branch:** `genesis3`  
+**Status:** historical — the episode runner (`arc_play.py`),
+exploration policy (`arc_policy.py`), phone bridge, and `ArcArena`
+benchmark adapter described below were removed afterward: nothing may
+choose or act for her, so live ARC-AGI-3 play now runs entirely through
+`worlds/games/` (`arcade.py`/`official.py`/`memory.py`) with her own
+`GameMemory.choose`. The toolkit facts in this audit still apply to
+`official.py`'s `GameSession.step`.  
 **Upstream references checked:**
 
 - ARC-AGI Toolkit repository and API reference: https://github.com/arcprize/ARC-AGI
@@ -29,13 +36,7 @@ ARC-AGI-1 remains a separate static-grid path. Its 0–9 color validation and ta
 The code and tests were updated on `genesis3`. The test suite has **not** been executed in this audit environment, and no live ARC game was opened here. Run the following from the repository root in Termux after the toolkit is installed:
 
 ```sh
-PYTHONPATH=python:. python -m pytest python/tests/test_arc_sources.py python/tests/test_arc_play.py python/tests/test_arc_phone_bridge.py
-```
-
-Then check the CLI import path without opening a live game:
-
-```sh
-PYTHONPATH=python:. python scripts/arc_phone_bridge.py --help
+PYTHONPATH=python:. python -m pytest python/tests/test_arc_sources.py python/tests/test_arcade.py python/tests/test_arc_latent.py
 ```
 
 A passing fake-environment test suite verifies adapter logic; it does not establish that a live API key, network connection, available game catalog, or autonomous solving performance has been verified.

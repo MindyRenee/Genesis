@@ -41,15 +41,6 @@ _TextExtractor.handle_startendtag
 _TextExtractor.handle_endtag
 _TextExtractor.handle_data
 
-# http.server.BaseHTTPRequestHandler overrides
-# (parietal_lobe/arc_phone_bridge.py — the phone bridge's JSON API).
-from parietal_lobe.arc_phone_bridge import _ArcRequestHandler as _ArcRequestHandler
-
-_ArcRequestHandler.do_GET
-_ArcRequestHandler.do_POST
-_ArcRequestHandler.do_DELETE
-_ArcRequestHandler.log_message
-
 # torch.nn.Module repr hook (temporal_lobe/light_cone_torch.py).
 from temporal_lobe.light_cone_torch import LightConeTorch as _LightConeTorch
 
@@ -170,14 +161,10 @@ _Browser.click
 _Browser.key
 _Browser.move_mouse
 
-# The prefrontal's induction-organ handles — the persistent instances
-# the ARC-1 path claims when it arrives (the classes and their API are
-# pinned in test_api_surface; the organs themselves are constructed by
-# the prefrontal and network-grounded).
-from frontal_lobe.prefrontal import FrontalLobe as _FrontalLobe
-
-_FrontalLobe.spatial_reasoner
-_FrontalLobe.dlpfc
+# The prefrontal's induction-organ handles — claimed at startup by
+# mind.py through parietal_lobe.arc_solver.claim_arc1_organs, which
+# hands the persistent instances to the ARC-1 path (the `arc` tool's
+# solve/rules actions and check-verdict stream).
 
 # ─── Neurochemical descriptor kinetics ───────────────────────────────
 # The chemical spec dataclasses' kinetics fields (degradation,
@@ -217,16 +204,6 @@ _NeuroMirrorFields.upper_asymptote
 _NeuroMirrorFields.lower_asymptote
 _NeuroMirrorFields.peak_level
 _NeuroMirrorFields.narcolepsy_threshold
-
-# ─── Situation-model event index bookkeeping ─────────────────────────
-# EntityState.location_seq is the event-log stamp of the entity's
-# latest location change — the temporal index the event-indexed model
-# (Zwaan & Radvansky) keeps so location claims can be ordered against
-# event seqs. Written on every location transition; read by the
-# event-time queries the model's indices exist for.
-from parietal_lobe.situation_model import EntityState as _EntityState
-
-_EntityState.location_seq
 
 # BrainWaveOscillator._advance_phase — retained stable name for phase
 # advancement per its docstring; production paths call

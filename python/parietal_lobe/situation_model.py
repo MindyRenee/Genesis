@@ -1304,6 +1304,24 @@ class SituationModel:
         e = self.entities.get(_norm(entity))
         return len(e.carrying) if e else None
 
+    def location_at(self, entity: str, seq: int) -> str | None:
+        """Where the entity was at event index ``seq``.
+
+        The event-time query ``location_seq`` exists for: the scalar
+        marks the latest location change, so any index at or after it
+        is the current location; earlier indices walk the location
+        history for the place that was current then.
+        """
+        e = self.entities.get(_norm(entity))
+        if e is None:
+            return None
+        if seq >= e.location_seq:
+            return e.location
+        for s, place in reversed(e.location_history):
+            if s <= seq:
+                return place
+        return None
+
     def where_was_before(self, entity: str, place: str) -> str | None:
         """The entity's location immediately before arriving at place."""
         e = self.entities.get(_norm(entity))

@@ -627,6 +627,9 @@ class Canvas:
                 "hues": hues,
                 "strokes": result.strokes,
                 "mood": result.mood,
+                "paper": (
+                    list(self._sheet.paper) if self._sheet is not None else None
+                ),
             }
         )
         del self._history[: max(0, len(self._history) - self._HISTORY_LIMIT)]

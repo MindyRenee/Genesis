@@ -242,19 +242,11 @@ _ALLOWLIST: dict[str, str] = {
     "parietal_lobe.math.real_analysis": "math leaf — parietal library tissue",
     "parietal_lobe.math.topology": "math leaf — parietal library tissue",
     "parietal_lobe.math.trig": "math leaf — parietal library tissue",
-    # ARC benchmark adapters — external task harness over parietal
-    # spatial reasoning, not a brain function of their own.
-    "parietal_lobe.arc_ascii": "ARC benchmark adapter — task I/O encoding",
-    "parietal_lobe.arc_braille": "ARC benchmark adapter — six-dot-cell record encoding",
-    "parietal_lobe.binary_language": "ARC record cell library — BitCell tissue used by arc_braille",
-    "parietal_lobe.arc_genesis_observer": "ARC benchmark adapter — routes games into Genesis",
-    "worlds.arc_arena": "ARC-AGI-3 games as a place in the outer world (benchmark adapter)",
-    "parietal_lobe.arc_neuro": "ARC benchmark adapter — EM field, brain waves, chemicals in play",
-    "parietal_lobe.arc_phone_bridge": "ARC benchmark adapter — HTTP bridge for phone clients",
-    "parietal_lobe.arc_play": "ARC benchmark adapter — ARC-AGI-3 episode loop",
-    "parietal_lobe.arc_policy": "ARC benchmark adapter — ARC-AGI-3 exploration policy",
-    "parietal_lobe.arc_solver": "ARC benchmark adapter — ARC-AGI-1 front-end",
-    "parietal_lobe.arc_sources": "ARC benchmark adapter — toolkit and dataset access",
+    # ARC modules — her own organs and dataset adapter, reached through
+    # the `arc` tool (lab.py) and mind.py's organ claims.
+    "parietal_lobe.binary_language": "parietal library tissue — six-bit cell substrate",
+    "parietal_lobe.arc_solver": "ARC-AGI-1 solver — her induction organs' front-end",
+    "parietal_lobe.arc_sources": "ARC-AGI-1 dataset adapter — loaders for arc_solver/the arc tool",
     "brainstem.android_media": "Termux platform adapter",
     "brainstem.android_sensors": "Termux platform adapter",
     "brainstem.platform": "runtime platform detection — brainstem support tissue",

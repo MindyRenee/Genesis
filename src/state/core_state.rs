@@ -409,16 +409,27 @@ impl GenesisCoreState {
                         .all(|&v| v == 0.0)
                 });
                 if new_slots_uninit {
-                    for i in 0..18 {
-                        for j in 12..18 {
-                            self.neurochemicals.coupling_matrix[i][j] =
-                                crate::state::neurochemical::DEFAULT_COUPLING_MATRIX[i][j];
+                    for (i, row) in self
+                        .neurochemicals
+                        .coupling_matrix
+                        .iter_mut()
+                        .enumerate()
+                        .take(18)
+                    {
+                        for (j, cell) in row.iter_mut().enumerate().take(18).skip(12) {
+                            *cell = crate::state::neurochemical::DEFAULT_COUPLING_MATRIX[i][j];
                         }
                     }
-                    for i in 12..18 {
-                        for j in 0..18 {
-                            self.neurochemicals.coupling_matrix[i][j] =
-                                crate::state::neurochemical::DEFAULT_COUPLING_MATRIX[i][j];
+                    for (i, row) in self
+                        .neurochemicals
+                        .coupling_matrix
+                        .iter_mut()
+                        .enumerate()
+                        .skip(12)
+                        .take(6)
+                    {
+                        for (j, cell) in row.iter_mut().enumerate().take(18) {
+                            *cell = crate::state::neurochemical::DEFAULT_COUPLING_MATRIX[i][j];
                         }
                     }
                 }

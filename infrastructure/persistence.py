@@ -27,9 +27,10 @@ Using a single file keeps it simple. The file is written atomically
 
 # Performance
 
-Uses ``orjson`` (Rust-backed JSON library) when available for 6x
-faster serialization. Falls back to stdlib ``json`` if orjson is
-not installed.
+Stdlib ``json`` only. ``orjson`` was removed: unpatched critical
+vulnerabilities (heap OOB writes in ``dumps``, key-substitution cache
+poisoning in ``loads`` — Trail of Bits/OpenAI, Dec 2026, no upstream
+fix) and the 6-minute autosave cadence makes the speed irrelevant.
 """
 
 from __future__ import annotations
@@ -45,13 +46,6 @@ import zlib
 from collections import deque
 from collections.abc import Callable, Iterable
 from typing import TYPE_CHECKING, Any
-
-try:
-    import orjson
-
-    _HAS_ORJSON = True
-except ImportError:
-    _HAS_ORJSON = False
 
 from basal_ganglia.td import TDLearner, TDTransition
 from cerebellum.predictive import PredictiveCodingLayer
@@ -318,12 +312,9 @@ def _atomic_write_state(data_dir: str, state: dict[str, Any]) -> None:
     os.makedirs(data_dir, mode=0o700, exist_ok=True)
     path = os.path.join(data_dir, "cognitive_state.json")
 
-    # Serialize with orjson (6x faster) or stdlib fallback
+    # Serialize with stdlib json
     try:
-        if _HAS_ORJSON:
-            data_bytes = orjson.dumps(state, default=str)
-        else:
-            data_bytes = json.dumps(state, default=str).encode("utf-8")
+        data_bytes = json.dumps(state, default=str).encode("utf-8")
     except TypeError as e:
         # ``default=str`` coerces values only — a non-str dict key
         # anywhere in the tree fails the whole save with an opaque
@@ -535,7 +526,7 @@ def load_state(data_dir: str) -> dict[str, Any] | None:
         # Auto-detect gzip by magic bytes (0x1f 0x8b)
         if raw[:2] == _GZIP_MAGIC:
             raw = gzip.decompress(raw)
-        data = orjson.loads(raw) if _HAS_ORJSON else json.loads(raw)
+        data = json.loads(raw)
         if not isinstance(data, dict):
             raise ValueError("saved state must be an object")
         if type(data.get("version", 1)) is not int or data.get("version", 1) not in (1, 2):

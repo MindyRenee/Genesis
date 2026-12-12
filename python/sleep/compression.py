@@ -962,6 +962,13 @@ class SleepCompressor:
         """Recall VQ codebook and holographic graph from the space."""
         vq_loaded = self.vq_codebook.load_space(self._language_space)
         hg_loaded = self.holographic_graph.load_space(self._language_space)
+        if vq_loaded and self.vq_codebook.k != self.vq_k:
+            logger.warning(
+                "VQ codebook holds %d prototypes but this compressor was "
+                "configured for vq_k=%d — the persisted codebook wins",
+                self.vq_codebook.k,
+                self.vq_k,
+            )
         if vq_loaded:
             s = self.vq_codebook.stats()
             logger.info(

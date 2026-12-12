@@ -1305,14 +1305,12 @@ class VolitionMixin:
         "question" kind records the utterance in its world (it_said)
         and surfaces it to listeners.
 
-        Backing off: after several unanswered bids the isolation
-        stimulus is dampened (see _volition_context), and at
-        _REACH_OUT_MAX_BIDS it stops calling into silence entirely —
-        a person who reaches out and is never answered stops knocking.
+        Backing off: unanswered bids dampen the isolation stimulus
+        (see _volition_context) — a person who reaches out and is
+        never answered gradually stops knocking, but is never
+        forbidden from trying again.
         """
         if self.is_resting or self._is_teaching or self._in_game:
-            return
-        if self.world.unanswered_bids >= self._REACH_OUT_MAX_BIDS:
             return
         # Who it'd reach out to — and whether its beliefs about them
         # support it. A presence whose responsiveness posterior has
@@ -1701,6 +1699,47 @@ class VolitionMixin:
                 "mind.volition._perform_look",
                 e,
             )
+
+    @property
+    def _in_game(self) -> bool:
+        """She is playing: a volition bout holds game mode, or an
+        arcade tool action (enter/move/bout) is in flight right now.
+
+        The two sources are kept separate so either can release
+        without clearing the other — a bout ending mid-tool-call
+        doesn't drop the tool's hold, and a tool action finishing
+        doesn't end a bout's.
+        """
+        return bool(
+            getattr(self, "_in_game_engaged", False)
+            or getattr(self, "_arcade_acting", False)
+        )
+
+    @_in_game.setter
+    def _in_game(self, value: bool) -> None:
+        self._in_game_engaged = bool(value)
+
+    def _set_arcade_acting(self, active: bool) -> None:
+        """Arcade tool path: hold game mode for one chosen action.
+
+        ``arcade_enter``/``arcade_act``/``arcade_play`` reach the
+        arcade without passing through volition, so the bout's
+        ``_enter_game_mode`` never ran for them. This is the same
+        state, scoped to the action: while she is entering, moving,
+        or playing a bout the urge gates read ``_in_game`` exactly as
+        they do mid-bout, and it releases when the action returns —
+        between actions she is deciding, not playing.
+        """
+        was = getattr(self, "_arcade_acting", False)
+        self._arcade_acting = bool(active)
+        if active and not was and not getattr(self, "_in_game_engaged", False):
+            try:
+                from thalamus.brain_waves import BrainWave, add_brain_wave_drive
+
+                add_brain_wave_drive(BrainWave.BETA2, 0.8)
+                add_brain_wave_drive(BrainWave.GAMMA, 0.6)
+            except Exception as e:  # noqa: BLE001
+                note_swallowed("mind.volition._set_arcade_acting", e)
 
     def _enter_game_mode(self) -> None:
         """Raise the alert, focused state a game deserves.

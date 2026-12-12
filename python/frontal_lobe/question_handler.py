@@ -724,6 +724,28 @@ class QuestionHandler:
                     )
             return None
 
+        # "Where was John when the ball dropped?" — event-time
+        # recall: find the event the clause describes, then ask the
+        # situation model where the entity was at that index. This
+        # is the query EntityState.location_seq exists for.
+        m = re.match(r"where\s+(?:was|were)\s+(\w+)\s+when\s+(.+?)\s*$", text, re.I)
+        if m:
+            entity = m.group(1)
+            clause = m.group(2).strip()
+            seq = self._event_seq_for_clause(model, clause)
+            if seq is not None:
+                place = model.location_at(entity, seq)
+                if place:
+                    return self._situation_thought(
+                        emotion,
+                        kind="location_when",
+                        subject=entity,
+                        objects=[place],
+                        confidence=0.7,
+                        extra={"claim": clause},
+                    )
+            return None
+
         # "Who gave the book to Mary?"
         m = re.match(r"who\s+(?:gave|give|gives)\s+(.+?)\s+to\s+(.+?)\s*$", text, re.I)
         if m:
@@ -842,6 +864,47 @@ class QuestionHandler:
             confidence=confidence,
             metadata=meta,
         )
+
+    @staticmethod
+    def _event_seq_for_clause(model: Any, clause: str) -> int | None:
+        """Seq of the event a free-text clause best describes.
+
+        Content-word overlap against each event's "subject predicate
+        object" rendering — the clause names the event loosely
+        ("the ball dropped"), the log holds it bound. Returns the
+        best-scoring event's index, or None when nothing overlaps.
+        """
+        words = {
+            w
+            for w in re.findall(r"[a-z']+", clause.lower())
+            if len(w) > 2
+            and w
+            not in {
+                "the",
+                "and",
+                "was",
+                "were",
+                "did",
+                "does",
+                "you",
+                "your",
+                "that",
+                "this",
+                "with",
+                "from",
+                "when",
+            }
+        }
+        if not words:
+            return None
+        best_seq: int | None = None
+        best_score = 0
+        for ev in model.events:
+            text = ev.describe().lower()
+            score = sum(1 for w in words if w in text)
+            if score > best_score:
+                best_seq, best_score = ev.seq, score
+        return best_seq
 
     # ─── Relation query (wh-questions via graph traversal) ───────
 
