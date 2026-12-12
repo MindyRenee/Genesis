@@ -769,6 +769,7 @@ class VoiceInput:
         self.sample_rate = sample_rate
         self._backend: str | None = None
         self._vosk_model: Any = None
+        self._vosk_module: Any = None
         self._sr_recognizer: Any = None
         self._lock = threading.Lock()
 
@@ -803,6 +804,29 @@ class VoiceInput:
             "Voice input: no backend available. Install a Vosk model or configure an audio backend."
         )
 
+    def _vosk_binding(self) -> Any:
+        """Import the Vosk binding this platform actually has.
+
+        ``vosk_termux`` is the Android/Termux wheel; everywhere else —
+        desktop Linux and Android-proot distros alike — the canonical
+        ``vosk`` package is the binding. Mirrors the selection in
+        ``occipital_lobe.perception.ambient`` so both listeners load
+        the same module the model was built with.
+        """
+        if self._vosk_module is not None:
+            return self._vosk_module
+        import importlib
+
+        from brainstem.platform import TERMUX, platform_name
+
+        names = ("vosk_termux", "vosk") if platform_name() == TERMUX else ("vosk",)
+        for name in names:
+            try:
+                return importlib.import_module(name)
+            except (ImportError, OSError):
+                continue
+        return None
+
     def _can_use_vosk(self) -> bool:
         """Check whether Vosk *could* be used, without loading the model."""
         model_path = VOSK_MODEL_DIR / VOSK_MODEL_NAME
@@ -810,7 +834,10 @@ class VoiceInput:
             return False
         import importlib.util
 
-        return importlib.util.find_spec("vosk_termux") is not None
+        from brainstem.platform import TERMUX, platform_name
+
+        names = ("vosk_termux", "vosk") if platform_name() == TERMUX else ("vosk",)
+        return any(importlib.util.find_spec(name) is not None for name in names)
 
     def _can_use_google(self) -> bool:
         """Check whether the Google SR module is available."""
@@ -832,10 +859,13 @@ class VoiceInput:
         if not model_path.exists():
             logger.debug(f"Vosk model not found at {model_path}")
             return False
+        module = self._vosk_binding()
+        if module is None:
+            logger.debug("Vosk binding not importable on this platform")
+            return False
+        self._vosk_module = module
         try:
-            from vosk_termux import Model
-
-            self._vosk_model = Model(str(model_path))
+            self._vosk_model = module.Model(str(model_path))
             logger.debug("Vosk model loaded")
             return True
         except Exception as e:  # noqa: BLE001
@@ -927,7 +957,11 @@ class VoiceInput:
         except (ImportError, OSError) as e:
             logger.debug(f"audio input unavailable: {e}")
             return None
-        from vosk_termux import KaldiRecognizer
+        module = self._vosk_binding()
+        if module is None:
+            logger.debug("Vosk binding not importable on this platform")
+            return None
+        KaldiRecognizer = module.KaldiRecognizer
 
         recognizer = KaldiRecognizer(self._vosk_model, self.sample_rate)
         recognizer.SetWords(True)

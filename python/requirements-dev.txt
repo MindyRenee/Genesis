@@ -20,6 +20,9 @@ sympy==1.12
 # mpmath>=1.4 deprecated names sympy 1.12 still calls
 # (ctx_mp.bitcount, mpnumeric); keep it below the break.
 mpmath<1.4
+# Pure-Python QR encoder — the `qr` tool prefers the qrencode binary
+# and falls back to segno; test_toolshop asserts the fallback works.
+segno==1.6.6
 
 # Test
 pytest==9.1.1

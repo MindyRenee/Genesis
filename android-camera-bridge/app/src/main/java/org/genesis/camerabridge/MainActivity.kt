@@ -96,6 +96,11 @@ class MainActivity : Activity() {
         }
         startStreamService()
         startAudioService()
+        // The services are headless foreground services — once they are
+        // started this activity has nothing left to do. Closing it
+        // returns the user to their terminal instead of pinning a
+        // control panel over it.
+        finish()
     }
 
     private fun requestMicAndStart() {
@@ -105,6 +110,7 @@ class MainActivity : Activity() {
             return
         }
         startAudioService()
+        finish()
     }
 
     override fun onRequestPermissionsResult(
@@ -118,10 +124,16 @@ class MainActivity : Activity() {
             if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
                 startAudioService()
             }
+            finish()
         } else if (requestCode == 42 && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
             startAudioService()
+            finish()
         } else {
             status.text = "Camera and microphone permissions are required to stream senses."
+            // Denial is a choice, not a state to babysit — close the
+            // activity so the terminal stays usable. Reopening the app
+            // retries the prompt.
+            finish()
         }
     }
 
