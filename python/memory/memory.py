@@ -1095,14 +1095,20 @@ class MemorySystem:
 
         # Vectorized cosine similarity: (M × D) @ (D × R) → (M × R).
         # Take the max over R to find each candidate's strongest competitor.
-        cand_mat = np.array(candidate_tags, dtype=np.float64)
-        retr_mat = np.array(retrieved_tags, dtype=np.float64)
-        # Pad to matching column count if tags differ in length.
-        d = max(cand_mat.shape[1], retr_mat.shape[1])
-        if cand_mat.shape[1] < d:
-            cand_mat = np.pad(cand_mat, ((0, 0), (0, d - cand_mat.shape[1])))
-        if retr_mat.shape[1] < d:
-            retr_mat = np.pad(retr_mat, ((0, 0), (0, d - retr_mat.shape[1])))
+        # Tags can differ in length (records stored while the wire
+        # protocol carried a different tag width), so pad each row to
+        # the widest tag *before* building the matrices — np.array on
+        # ragged lists raises before the column-padding below can run.
+        width = max(
+            max((len(t) for t in candidate_tags), default=0),
+            max((len(t) for t in retrieved_tags), default=0),
+        )
+        cand_mat = np.array(
+            [t + [0.0] * (width - len(t)) for t in candidate_tags], dtype=np.float64
+        )
+        retr_mat = np.array(
+            [t + [0.0] * (width - len(t)) for t in retrieved_tags], dtype=np.float64
+        )
 
         cand_norms = np.linalg.norm(cand_mat, axis=1)
         retr_norms = np.linalg.norm(retr_mat, axis=1)
