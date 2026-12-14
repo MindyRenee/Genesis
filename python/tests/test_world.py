@@ -212,17 +212,14 @@ def test_hear_user_applies_social_impulse():
     assert any(c == CHEM_OXYTOCIN and a > 0 for c, a in impulses)
 
 
-def test_hear_user_resets_isolation_and_bids():
-    """Addressed contact clears social pressure and outreach bids."""
+def test_hear_user_resets_bids():
+    """Addressed contact clears outreach bids."""
     world = _make_world()
-    world._last_addressed_time = time.time() - 4000.0
     world.note_outreach()
     world.note_outreach()
     assert world.unanswered_bids == 2
-    assert world.social_isolation() > 0.0
     world.hear_user("hi")
     assert world.unanswered_bids == 0
-    assert world.social_isolation() < 0.05
 
 
 def test_hear_overheard_creates_ambient_presence():
@@ -428,27 +425,6 @@ def test_tick_rate_limited():
     assert presence.present
     world.tick(now=now + 10.0)  # past the interval — departs
     assert not presence.present
-
-
-# ─── Social isolation ───────────────────────────────────────
-
-
-def test_social_isolation_rises_over_time():
-    """Isolation grows toward 1.0 over the isolation period."""
-    world = _make_world()
-    world._last_addressed_time = time.time() - 900.0
-    iso = world.social_isolation()
-    assert 0.4 < iso < 0.6
-
-
-def test_company_dampens_isolation():
-    """Someone present-but-silent counts socially, just less."""
-    world = _make_world()
-    world._last_addressed_time = time.time() - 900.0
-    alone = world.social_isolation()
-    world.hear_overheard("a voice nearby")
-    with_company = world.social_isolation()
-    assert with_company < alone
 
 
 def test_engaged_and_last_seen_presence():

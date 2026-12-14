@@ -271,12 +271,12 @@ def test_emotion_surprise_does_not_override_stress():
     assert emo.category == EmotionCategory.ANXIOUS
 
 
-def test_emotion_lonely_from_isolation_and_depleted_oxytocin():
-    """Sustained isolation + depleted oxytocin is loneliness, not
+def test_emotion_lonely_from_drive_and_depleted_oxytocin():
+    """Accumulated social need + depleted oxytocin is loneliness, not
     generic melancholy."""
     from limbic_system.emotion import EmotionalContext
 
-    ctx = EmotionalContext(social_isolation=0.8)
+    ctx = EmotionalContext(social_drive=1.2)
     chemicals = {"oxytocin": 0.15}
     emo = assess_emotion(_summary(0.35, -0.25), chemicals, ctx)
     assert emo.category == EmotionCategory.LONELY
@@ -286,11 +286,11 @@ def test_emotion_lonely_from_isolation_and_depleted_oxytocin():
 
 
 def test_emotion_lonely_needs_depleted_bonding():
-    """Isolation with healthy oxytocin is not loneliness — the need
+    """Social need with healthy oxytocin is not loneliness — the need
     is felt only when the bonding substrate is actually down."""
     from limbic_system.emotion import EmotionalContext
 
-    ctx = EmotionalContext(social_isolation=0.9)
+    ctx = EmotionalContext(social_drive=1.2)
     chemicals = {"oxytocin": 0.30}
     emo = assess_emotion(_summary(0.35, -0.25), chemicals, ctx)
     assert emo.category == EmotionCategory.MELANCHOLIC

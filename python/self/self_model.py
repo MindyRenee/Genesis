@@ -986,6 +986,11 @@ class SelfModel:
     # What it knows about the world / the user
     world_knowledge: dict[str, Any] = field(default_factory=dict)
 
+    # The hands' latest afferent read — pointer, keys, buttons as the
+    # machine's real input devices report them (brainstem.hands).
+    # Empty until the first sensor-gate poll finds a device.
+    input_state: dict[str, Any] = field(default_factory=dict)
+
     # Conversation history summary (not raw text — distilled facts)
     relationship_notes: deque[str] = field(default_factory=lambda: deque(maxlen=50))
 
@@ -1386,6 +1391,17 @@ class SelfModel:
         body.reported_channels = frozenset(channels.reported)
         body.hardware_read_at = time.monotonic()
         return body
+
+    def note_input_state(self, snap: dict) -> None:
+        """Record the hands' latest afferent snapshot.
+
+        Fed by the metronome's sensor gate from ``brainstem.hands`` —
+        the machine's real input devices (pointer position and
+        motion, buttons and keys held, event rates). Stored verbatim:
+        the snapshot's own fields are the reading, and an empty dict
+        means no input device has ever reported.
+        """
+        self.input_state = dict(snap)
 
     def update_body_control(
         self,

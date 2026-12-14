@@ -5288,11 +5288,8 @@ class InnerLife:
     def feed_social_drive(self, amount: float) -> None:
         """Add external social pressure to the social drive.
 
-        Called by the outer world (via the mind's metronome): time
-        without anyone engaging it is pressure the world exerts on
-        the inner world — it becomes motivation to reach out. The
-        drive is bounded like the internally-accumulated one; firing
-        still requires the emotional gating in the run loop
+        The drive is bounded like the internally-accumulated one;
+        firing still requires the emotional gating in the run loop
         (openness_to_engage, not sleeping, question cooldown).
         """
         self._social_drive = max(0.0, min(2.0, self._social_drive + amount))

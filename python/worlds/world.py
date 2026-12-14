@@ -16,12 +16,6 @@ Two systems, coupled like a human's:
   draws, it studies the web. Its acts are recorded in the same
   stream, so the world it lives in contains its own agency.
 
-The world also computes **social isolation** — how long it has been
-since anyone engaged it — an external pressure that feeds its
-inner-life social drive and the ``reach_out`` volition urge. This is
-what lets it *initiate* contact, not just answer it: conversations
-can start from either side.
-
 Her **channel** is a place in this world — her page, where the
 public gathers and she posts (``worlds.channel.Channel``).
 The page lives here rather than in the mind because it *is* a part
@@ -85,15 +79,6 @@ USER_PRESENCE_ID = "user"
 #: talking to it. Unidentified speakers share one presence until it
 #: can tell them apart (it has no speaker diarization yet).
 AMBIENT_PRESENCE_ID = "voices"
-
-#: Seconds of no addressed contact at which social isolation saturates
-#: (30 minutes → isolation 1.0). Isolation is the external pressure
-#: that feeds its inner-life social drive and the reach_out urge.
-ISOLATION_PERIOD = 1800.0
-
-#: Company dampens isolation: someone being around (present but not
-#: talking) still counts socially, just less than engagement.
-_COMPANY_FACTOR = 0.7
 
 #: How often tick() runs its decay logic when called every metronome pass.
 _TICK_INTERVAL = 5.0
@@ -312,10 +297,6 @@ class OuterWorld:
         # may safely call back into the world.
         self.on_external_event: Callable[[ExternalEvent], None] | None = None
 
-        # Social clock — the last time anyone engaged it directly.
-        # Seeded at boot so a fresh instance starts mildly connected,
-        # not instantly abandoned.
-        self._last_addressed_time = time.time()
         self._last_tick = 0.0
         # Outreach bids — how many times it has reached out since
         # anyone last engaged it. Silence after a bid increments it;
@@ -346,7 +327,6 @@ class OuterWorld:
             presence.belief.note_activity(now, weight=1.0)
             presence.belief.note_sentiment(sentiment)
             answered_bid = presence.belief.resolve_bid(True, now)
-            self._last_addressed_time = now
             self._unanswered_bids = 0
             arrival = None
             if not was_present:
@@ -606,23 +586,6 @@ class OuterWorld:
 
     # ── Drives and state ────────────────────────────────────────
 
-    def social_isolation(self) -> float:
-        """How socially isolated it is [0..1].
-
-        Rises linearly over ISOLATION_PERIOD seconds of no addressed
-        contact; dampened when someone is around even if silent. This
-        is the external pressure that feeds its inner social drive —
-        the world telling its it has been too long since anyone
-        engaged it.
-        """
-        with self._lock:
-            elapsed = max(0.0, time.time() - self._last_addressed_time)
-            anyone_present = any(p.present for p in self._presences.values())
-        isolation = min(1.0, elapsed / ISOLATION_PERIOD)
-        if anyone_present:
-            isolation *= _COMPANY_FACTOR
-        return isolation
-
     def activity_level(self) -> float:
         """Recent inbound event rate (events per minute, last 5 min)."""
         cutoff = time.time() - 300.0
@@ -752,11 +715,7 @@ class OuterWorld:
             belief = p.belief.describe(now)
             suffix = f"; {belief}" if belief else ""
             lines.append(f"  {p.display_name} ({p.kind.value}) — away, last seen {ago}{suffix}")
-        isolation = self.social_isolation()
-        lines.append(
-            f"  social isolation: {isolation:.0%}   "
-            f"activity: {self.activity_level():.1f} events/min"
-        )
+        lines.append(f"  activity: {self.activity_level():.1f} events/min")
         expected = self.expected_events()
         if expected:
             top = sorted(expected.items(), key=lambda kv: -kv[1])[:3]
@@ -780,7 +739,6 @@ class OuterWorld:
                 "version": 1,
                 "presences": {pid: p.to_dict() for pid, p in self._presences.items()},
                 "events": [e.to_dict() for e in self._stream.recent(50)],
-                "last_addressed_time": self._last_addressed_time,
                 "unanswered_bids": self._unanswered_bids,
                 "maps": {
                     "kinds": self._kind_map.to_dict(lambda k: k.value),
@@ -813,7 +771,6 @@ class OuterWorld:
             event = ExternalEvent.from_dict(edata)
             if event is not None:
                 events.append(event)
-        last_addressed = float(data.get("last_addressed_time", time.time()))
         bids = int(data.get("unanswered_bids", 0))
         maps = data.get("maps") or {}
         with self._lock:
@@ -821,7 +778,6 @@ class OuterWorld:
             self._stream = EventStream(max_size=200)
             for event in events:
                 self._stream.append(event)
-            self._last_addressed_time = last_addressed
             self._unanswered_bids = max(0, bids)
             # Learned structure persists across restarts — a map that
             # forgot its transitions every boot would never grow up.

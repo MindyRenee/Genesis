@@ -368,6 +368,10 @@ _EXPORTS: dict[str, str] = {
     # publishes module activity to the manifest. A scheduler, not an
     # organ: the ticker is not her heart.
     "MetronomeMixin": "brainstem.metronome",
+    # The hands — the machine's real input devices: evdev sense of
+    # the human's pointer and keys, uinput actuation as a virtual
+    # device she drives herself
+    "Hands": "brainstem.hands",
     # The medullary cardiac center — reads the body's carrier pulse,
     # drives contractility, feels arrhythmia
     "Heart": "brainstem.heart",
@@ -416,10 +420,6 @@ _EXPORTS: dict[str, str] = {
     # limbic_system)
     "ProtoSelf": "insula.damasio",
     "ProtoSelfState": "insula.damasio",
-    # Opt-in Android sensory afferents through Termux:API — the
-    # camera and microphone nerves when the body is a phone
-    "AndroidCameraAdapter": "brainstem.android_media",
-    "AndroidMicrophoneAdapter": "brainstem.android_media",
     # The region itself — the reticular core
     "Brainstem": "brainstem.brainstem",
 }

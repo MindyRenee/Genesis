@@ -202,7 +202,6 @@ class VolitionMixin:
         threat_data = self._read_threat_signals()
         chemical = self._chemical_signals()
         concept_growth = self._concept_growth()
-        social_isolation = self._social_isolation()
         boredom = self._boredom_signal(idle, emotional_intensity, concept_growth)
 
         appetitive = {
@@ -219,8 +218,8 @@ class VolitionMixin:
             "emotional_intensity": emotional_intensity,
             "creativity": creativity,
             "concept_growth": concept_growth,
-            "social_isolation": social_isolation,
             "open_problems": self._open_problem_signal(),
+            "social_drive": self._social_drive_signal(),
         }
         return {
             **appetitive,
@@ -323,29 +322,20 @@ class VolitionMixin:
             )
             return 0.0
 
-    def _social_isolation(self) -> float:
-        """Time since anyone engaged it, from its external world.
-        Dampened by unanswered outreach bids: after several calls into
-        silence, the room's quiet is expected, so the pressure eases
-        (habituation). Sharpened by what it's learned about the target:
-        silence from someone whose responsiveness posterior has
-        collapsed is expected and isolates less; silence from a
-        responsive presence still registers at full weight."""
+    def _social_drive_signal(self) -> float:
+        """The inner life's accumulated need for company, normalized to [0, 1].
+
+        This is her own drive — felt social need from sustained
+        openness — not an external isolation clock. It is what makes
+        reach_out and broadcast socially motivated.
+        """
         try:
-            social_isolation = self.world.social_isolation() * (
-                1.0 - 0.2 * min(3, self.world.unanswered_bids)
-            )
-            target = self.world.engaged_presence() or self.world.last_seen_presence()
-            if target is not None:
-                r = target.belief.responsiveness
-                trust = min(1.0, r.evidence / 8.0)
-                social_isolation *= 1.0 - 0.5 * (1.0 - r.mean) * trust
-            return social_isolation
+            inner_life = getattr(self, "inner_life", None)
+            if inner_life is None:
+                return 0.0
+            return min(1.0, float(getattr(inner_life, "_social_drive", 0.0)) / 2.0)
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.volition._volition_context",
-                e,
-            )
+            note_swallowed("mind.volition._social_drive_signal", e)
             return 0.0
 
     def _research_workbench(self):
@@ -993,8 +983,8 @@ class VolitionMixin:
     def _perform_reach_out(self) -> None:
         """Initiate social contact because the urge crossed threshold.
 
-        The reach_out urge builds from social isolation — the external
-        world's pressure when nobody has engaged it. When it fires,
+        The reach_out urge builds from her accumulated social drive —
+        the inner life's need for company. When it fires,
         it makes a social bid: a question composed through its
         question composer from something it and the presence share,
         or from its own current curiosity. The words come from its

@@ -577,10 +577,6 @@ class Mind(
         """
         drives: dict[str, float] = {}
         try:
-            drives["social"] = float(self.world.social_isolation())
-        except Exception:  # noqa: BLE001
-            pass
-        try:
             for name, urge in self.volition.urges.items():
                 drives[name] = float(getattr(urge, "value", 0.0))
         except Exception:  # noqa: BLE001

@@ -481,13 +481,6 @@ class StatusMixin:
         """
         context = EmotionalContext(tonic_phasic=tonic_phasic)
 
-        world = getattr(self, "world", None)
-        if world is not None:
-            try:
-                context.social_isolation = world.social_isolation()
-            except Exception as e:  # noqa: BLE001
-                note_swallowed("mind.status.emotional_context", e)
-
         inner_life = getattr(self, "inner_life", None)
         if inner_life is not None:
             context.social_drive = getattr(inner_life, "_social_drive", 0.0)
