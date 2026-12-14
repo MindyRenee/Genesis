@@ -10,12 +10,6 @@ import time
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from infrastructure.thresholds import (
-    SLEEP_URGE_ADENOSINE_FLOOR,
-    WAKE_RESCUE_ADENOSINE,
-    WAKE_RESCUE_MELATONIN,
-    WAKE_STABILIZATION_WINDOW,
-)
 from frontal_lobe.canvas import DrawingResult
 from frontal_lobe.volition import Urge, Volition
 from tools.project_creator import create_project, manage_project_lifecycle
@@ -25,6 +19,12 @@ from genesis_client.swallow import note_swallowed
 from genesis_client.threads import named_thread
 from infrastructure.journal import record_error
 from infrastructure.text import is_blank
+from infrastructure.thresholds import (
+    SLEEP_URGE_ADENOSINE_FLOOR,
+    WAKE_RESCUE_ADENOSINE,
+    WAKE_RESCUE_MELATONIN,
+    WAKE_STABILIZATION_WINDOW,
+)
 
 logger = logging.getLogger(__name__)
 

@@ -24,15 +24,15 @@ import tempfile
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import pytest
+from frontal_lobe.reasoning import Reasoner
+from limbic_system.curiosity import Curiosity
+from self import Reflection, SelfModel
 from sleep.architecture import (
     HippocampalReplay,
     SleepCycleTracker,
     SleepStage,
     SynapticDownscaler,
 )
-from frontal_lobe.reasoning import Reasoner
-from limbic_system.curiosity import Curiosity
-from self import Reflection, SelfModel
 from sleep.inner_life import InnerLife
 from temporal_lobe.concepts import ConceptNetwork, RelationType
 from thalamus.events import HypnagogicState, SleepInertia

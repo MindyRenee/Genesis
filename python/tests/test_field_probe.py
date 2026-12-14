@@ -548,11 +548,12 @@ def test_v5_signature_leaves_phasors_none() -> None:
 def test_rf_flux_phasors_entrain_the_band() -> None:
     """A coherent measured rhythm Adler-pulls the matched band's
     phase toward the measured angle — coh × gain × sin(Δφ)."""
-    from infrastructure.field_probe import _RF_PLL_GAIN, _apply_rf_entrainment
     from thalamus.brain_waves import (
         reset_oscillator,
         wave_phase_of,
     )
+
+    from infrastructure.field_probe import _RF_PLL_GAIN, _apply_rf_entrainment
 
     reset_oscillator()  # every band starts at phase 0
     try:
@@ -580,11 +581,12 @@ def test_rf_flux_phasors_entrain_the_band() -> None:
 def test_rf_entrainment_gates_on_rhythm_evidence() -> None:
     """A phase needs a rhythm: low coherence or no band energy →
     no pull — the angle of noise is not a measurement."""
-    from infrastructure.field_probe import _apply_rf_entrainment
     from thalamus.brain_waves import (
         reset_oscillator,
         wave_phase_of,
     )
+
+    from infrastructure.field_probe import _apply_rf_entrainment
 
     reset_oscillator()
     try:

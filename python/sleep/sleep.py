@@ -10,21 +10,8 @@ from enum import Enum
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from sleep.architecture import SleepStage
-from infrastructure.thresholds import (
-    AUTO_SLEEP_MIN_AWAKE,
-    AUTO_SLEEP_MIN_IDLE,
-    AUTO_WAKE_ADENOSINE,
-    AUTO_WAKE_CORTISOL,
-    DROWSINESS_ADENOSINE,
-    DROWSINESS_CONFIRM_S,
-    DROWSINESS_EXIT,
-    WAKE_DESYNC_GRACE_SECONDS,
-    WAKE_DESYNC_SETTLE_SECONDS,
-    WAKE_RESCUE_ADENOSINE,
-    WAKE_RESCUE_MELATONIN,
-)
 from parietal_lobe.situation_model import SituationModel
+from sleep.architecture import SleepStage
 
 from commitment import CommitmentBoundary
 from genesis_client.protocol import (
@@ -46,6 +33,19 @@ from genesis_client.protocol import (
 from genesis_client.swallow import note_swallowed
 from genesis_client.threads import named_thread
 from infrastructure.journal import record_event
+from infrastructure.thresholds import (
+    AUTO_SLEEP_MIN_AWAKE,
+    AUTO_SLEEP_MIN_IDLE,
+    AUTO_WAKE_ADENOSINE,
+    AUTO_WAKE_CORTISOL,
+    DROWSINESS_ADENOSINE,
+    DROWSINESS_CONFIRM_S,
+    DROWSINESS_EXIT,
+    WAKE_DESYNC_GRACE_SECONDS,
+    WAKE_DESYNC_SETTLE_SECONDS,
+    WAKE_RESCUE_ADENOSINE,
+    WAKE_RESCUE_MELATONIN,
+)
 
 logger = logging.getLogger(__name__)
 

@@ -84,14 +84,15 @@ if TYPE_CHECKING:
     from worlds.channel import Channel
 from basal_ganglia.volition import VolitionMixin
 from brainstem.heart import Heart
-from infrastructure.lifecycle import LifecycleMixin
-from infrastructure.metronome import MetronomeMixin
 from frontal_lobe.conversation import ConversationMixin
 from frontal_lobe.projects import ProjectsMixin
 from frontal_lobe.status import StatusMixin
 from self.man_review import ManReviewMixin
 from self.proposals import ProposalsMixin
 from sleep.sleep import SleepMixin
+
+from infrastructure.lifecycle import LifecycleMixin
+from infrastructure.metronome import MetronomeMixin
 
 # Provenance marker — one letter of the creator lattice (see
 # PROVENANCE.md).

@@ -16,13 +16,13 @@ from typing import cast
 from unittest.mock import MagicMock
 
 import pytest
-from sleep.architecture import SleepStage
 from memory.systems import (
     EmotionalMemorySystem,
     PrimingSystem,
     SpreadingActivation,
     _emotional_similarity,
 )
+from sleep.architecture import SleepStage
 from temporal_lobe.concepts import ConceptNetwork, RelationType
 
 from genesis_client.types import ArchivedEpisode, Episode, MemoryStats, SimilarEpisode

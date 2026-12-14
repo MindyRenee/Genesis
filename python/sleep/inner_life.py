@@ -55,7 +55,6 @@ if TYPE_CHECKING:
 
     from genesis_client import NeuroSummary
 
-from sleep.architecture import HippocampalReplay, SleepCycleTracker, SynapticDownscaler
 from frontal_lobe.thoughts import SpontaneousThought, ThoughtChainType
 from limbic_system.curiosity import Curiosity
 from limbic_system.emotion import (
@@ -64,6 +63,7 @@ from limbic_system.emotion import (
     EmotionCategory,
 )
 from self import Insight, Reflection
+from sleep.architecture import HippocampalReplay, SleepCycleTracker, SynapticDownscaler
 from sleep.dream_synthesis import DreamSynthesis
 from temporal_lobe.concepts import ConceptNetwork, RelationType, strip_sense_suffix
 from temporal_lobe.concepts.types import Neighbor

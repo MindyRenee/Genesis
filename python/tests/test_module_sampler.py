@@ -18,13 +18,6 @@ import threading
 import time
 from collections.abc import Callable
 
-from infrastructure.module_sampler import (
-    ModuleSampler,
-    _module_for_frame,
-    _module_of_filename,
-)
-
-from infrastructure import module_sampler
 from genesis_client.protocol import (
     MODULE_ATTENTION,
     MODULE_DREAMING,
@@ -36,6 +29,12 @@ from genesis_client.protocol import (
     MODULE_MOTOR,
     MODULE_REASONING,
     MODULE_SENSORY,
+)
+from infrastructure import module_sampler
+from infrastructure.module_sampler import (
+    ModuleSampler,
+    _module_for_frame,
+    _module_of_filename,
 )
 
 PKG = module_sampler._PKG_DIR  # the region-tree root — python/ in this checkout
