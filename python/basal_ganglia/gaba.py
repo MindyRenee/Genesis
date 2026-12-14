@@ -100,7 +100,7 @@ Allosteric modulation (GABA-A):
     enhancement of GABA-A sensitivity.
 
     effective = base * (1 + gaba_a_allosteric * 0.5)
-    (clamped to [0, 2])
+    (unclamped — NaN/inf sanitized only)
 
     This field is reserved for future IPC-driven pharmacological
     modulation. It is not currently driven by any daemon dynamics —
@@ -129,7 +129,7 @@ dopamine.py.
 Effective level (with allosteric modulation):
     base = subtype_effective_level()
     effective = base * (1 + gaba_a_allosteric * 0.5)
-    (clamped to [0, 2])
+    (unclamped — NaN/inf sanitized only)
 
 GABA disinhibition:
     if gaba_eff > 0.8 and ach_eff > 0.6:

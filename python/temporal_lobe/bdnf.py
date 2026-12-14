@@ -148,7 +148,7 @@ ROLE IN EMERGENT PHASES
 
 Plasticity gate:
     plasticity_gate = BDNF * (1 - CORT * 0.5)
-    (clamped to [0, 1])
+    (unclamped — NaN/inf sanitized only)
 
     BDNF promotes plasticity, cortisol suppresses it. This is the
     structural basis of why chronic stress impairs learning:

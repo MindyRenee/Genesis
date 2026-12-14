@@ -46,6 +46,18 @@ pub fn finite_or(v: f32, default: f32) -> f32 {
     if v.is_finite() { v } else { default }
 }
 
+/// Floor `v` at `floor` if it is finite; return `floor` if it is
+/// NaN or ±inf.
+///
+/// For quantities that are physically non-negative (chemical
+/// concentrations) but otherwise unclamped above: a neurotransmitter
+/// level cannot be negative, but it has no artificial ceiling.
+#[inline]
+#[must_use]
+pub fn finite_floor(v: f32, floor: f32) -> f32 {
+    if v.is_finite() { v.max(floor) } else { floor }
+}
+
 /// Clamp `v` to `[min, max]` if it is finite; return `min` if it is
 /// NaN or ±inf.
 ///

@@ -54,6 +54,7 @@ the language engine — it doesn't recite a template.
 from __future__ import annotations
 
 import logging
+import numbers
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -61,7 +62,9 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 from occipital_lobe import V1Model, VisualField
+from occipital_lobe.motion import MotionProcessor
 from occipital_lobe.v1 import name_color
+from parietal_lobe.saliency import SaliencyMap
 from temporal_lobe import DetectedObject, ObjectRecognizer
 from temporal_lobe.concepts import RelationType
 
@@ -212,6 +215,21 @@ class VisionScene:
     # Phototransduction cascade state — enzymatic dynamics of cone signaling.
     # None when the cascade is not active (e.g., no camera or gated).
     phototransduction: PhototransductionState | None = None
+    # V1's own account of the structure it found — the dominant
+    # contour's orientation/extent/colour and the leading feature
+    # atoms, kept so episodic memory records what cortex actually
+    # extracted, not just that a look happened.
+    v1_note: str = ""
+    # LIP — where the priority map says attention should land this
+    # look: pixel-space winner, its map cell, the feature map that
+    # contributed most, and the peak priority value.
+    attention_x: float = 0.0
+    attention_y: float = 0.0
+    attention_map_x: int = 0
+    attention_map_y: int = 0
+    attention_feature: str = ""
+    attention_peak: float = 0.0
+    attention_scene_salience: float = 0.0
 
     def as_metadata(self) -> dict:
         """The scene as language-engine metadata (the ``vision_scene`` slot)."""
@@ -248,6 +266,11 @@ class VisionScene:
             "relay_p_contrast": self.relay_p_contrast,
             "relay_k_opponent": self.relay_k_opponent,
             "carrier_hz": self.carrier_hz,
+            "attention_x": self.attention_x,
+            "attention_y": self.attention_y,
+            "attention_feature": self.attention_feature,
+            "attention_peak": self.attention_peak,
+            "attention_scene_salience": self.attention_scene_salience,
             "illuminant": self.illuminant,
             "shadow_fraction": self.shadow_fraction,
             "shadow_direction": self.shadow_direction,
@@ -299,6 +322,14 @@ class VisionScene:
             parts.append(f"fit: {self.view_fit}")
         if self.view_calibrated:
             parts.append("calibrated")
+        if self.attention_peak > 0:
+            parts.append(
+                f"attend: {self.attention_feature or 'scene'}"
+                f"@({self.attention_x:.0f},{self.attention_y:.0f})"
+                f" p={self.attention_peak:.2f}"
+            )
+        if self.v1_note:
+            parts.append(f"v1: {self.v1_note}")
         return " | ".join(parts)
 
 
@@ -386,6 +417,15 @@ class Vision:
         # Lazily created on first use. Simulates the enzyme kinetics that
         # convert photon absorption into electrical signals.
         self._phototransduction: PhototransductionCascade | None = None
+        # LIP — the parietal priority map: bottom-up feature maps
+        # (intensity, colour, V1 orientation, MT motion) combined into
+        # one saliency map, winner-take-all with inhibition-of-return.
+        # This is *where* in the field attention lands, complementing
+        # the ventral stream's *what*. NE gain sharpens the map's
+        # contrast (Aston-Jones & Cohen 2005); recognized objects
+        # supply the top-down goal bias.
+        self._saliency = SaliencyMap()
+        self._motion_proc = MotionProcessor()
 
     def set_gamma_callback(self, callback: Callable[[float], None]) -> None:
         """Register a callback for V1 gamma power updates.
@@ -457,6 +497,21 @@ class Vision:
                 )
                 self._available = False
         return self._available
+
+    def v1_stats(self) -> dict:
+        """V1 diagnostic counters — frames/patches processed, dictionary sizes."""
+        if self._occipital is None:
+            return {}
+        return self._occipital.stats()
+
+    def reset_v1(self) -> None:
+        """Return V1's interaction matrices to the co-circular prior.
+
+        The calibration entry point — forgets learned contour
+        co-activation statistics while keeping the dictionaries.
+        """
+        if self._occipital is not None:
+            self._occipital.reset_interactions()
 
     def _get_occipital(self) -> V1Model:
         """Get or lazily create the occipital subsystem."""
@@ -691,6 +746,44 @@ class Vision:
             rgb_small = rgb
         return subsystem.process(rgb_small, learn=True)
 
+    def _run_attention_map(self, rgb, field, objects, emotion):
+        """Run the LIP priority map for this look; return the attended spot.
+
+        Feeds the saliency map the frame's bottom-up feature maps,
+        V1's orientation structure, and the MT motion field; sets the
+        LC–NE contrast gain from the current chemistry; biases toward
+        the most confident recognized object — top-down attention
+        toward what she knows. Returns the ``AttendedLocation`` for
+        the scene, or None when the map produced no winner.
+        """
+        try:
+            # LC–NE gain — the body's alerting tone sharpens the
+            # priority map's effective contrast.
+            chemicals = getattr(emotion, "chemicals", None) or {}
+            ne = chemicals.get("norepinephrine")
+            if isinstance(ne, numbers.Real):
+                self._saliency.set_norepinephrine(float(ne))
+
+            # Top-down goal bias — the strongest recognized object
+            # pulls the priority map toward itself for this look.
+            if objects:
+                top = max(objects, key=lambda o: o.confidence)
+                cx, cy = top.center
+                self._saliency.bias_toward_normalized(cx, cy)
+
+            motion = self._motion_proc.process(rgb)
+            result = self._saliency.compute(rgb, v1=field, motion=motion)
+            attended = self._saliency.attend_next(result, frame_shape=rgb.shape[:2])
+        except Exception as e:  # noqa: BLE001
+            note_swallowed(
+                "occipital_lobe.perception.vision._run_attention_map",
+                e,
+            )
+            return None, None
+        finally:
+            self._saliency.clear_goal_bias()
+        return attended, result
+
     @staticmethod
     def _v1_stream_field(subsystem: V1Model, lgn_out) -> VisualField | None:
         """Run V1 over the LGN's M/P/K streams and merge the fields.
@@ -705,6 +798,7 @@ class Vision:
         the unified frame pass.
         """
         try:
+            subsystem.frames_seen += 1
             m_field = subsystem.process_m_pathway(lgn_out.m_luminance, learn=True)
 
             p_rgb = lgn_out.p_color
@@ -947,6 +1041,14 @@ class Vision:
         # ── V1 sparse coding (sublayer: edges, gamma) ──────────
         field = self._run_v1_sparse_coding(rgb, lgn_out)
 
+        # ── LIP (parietal priority map): where attention lands ──
+        # Bottom-up maps from the frame, V1 orientation structure,
+        # and MT motion; NE sharpens the map's contrast; a recognized
+        # object supplies the top-down goal bias — she looks toward
+        # what she knows. Winner-take-all with inhibition-of-return
+        # makes attention scan rather than lock.
+        attended, saliency_result = self._run_attention_map(rgb, field, objects, emotion)
+
         # ── MSTd (dorsal stream): two-view geometry of this look
         # against the last — self-motion, heading, parallax depth
         two_view = self._two_view_geometry(rgb, nerve)
@@ -969,6 +1071,17 @@ class Vision:
         scene.focus_m = optical.focus_m
         scene.lid = optical.lid
         scene.phototransduction = pt_state
+        if field is not None and field.features:
+            scene.v1_note = field.describe()
+        if attended is not None:
+            scene.attention_x = attended.x
+            scene.attention_y = attended.y
+            scene.attention_map_x = attended.map_x
+            scene.attention_map_y = attended.map_y
+            scene.attention_feature = attended.feature
+            scene.attention_peak = attended.salience
+        if saliency_result is not None and saliency_result.scene_salience > 0:
+            scene.attention_scene_salience = saliency_result.scene_salience
 
         self._integrate_scene(
             scene,

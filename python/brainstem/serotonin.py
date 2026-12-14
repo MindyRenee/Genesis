@@ -115,14 +115,14 @@ Subtype-weighted effective level:
 
     balance = (ht1a - ht2a) / total
     subtype_effective = base * (1.0 + 0.3 * balance)
-    (clamped to [0, 2])
+    (unclamped — NaN/inf sanitized only)
 
 Phasic boost:
     Phasic bursts activate low-affinity 5-HT2A (excitatory)
     receptors, adding signaling beyond the tonic baseline.
 
     effective = base + phasic_level * ht2a_weight * 0.2
-    (clamped to [0, 2])
+    (unclamped — NaN/inf sanitized only)
 
     Tonic level activates high-affinity 5-HT1A (anxiolytic). Phasic
     bursts activate low-affinity 5-HT2A (excitatory).
@@ -145,7 +145,7 @@ Homeostatic force (with autoreceptor nonlinearity):
 
 Effective level:
     effective = level * receptor_sensitivity * desensitization * internalization
-    (clamped to [0, 2])
+    (unclamped — NaN/inf sanitized only)
 
 Subtype-weighted effective level:
     ht1a = receptor_subtypes[0]
@@ -153,11 +153,11 @@ Subtype-weighted effective level:
     total = ht1a + ht2a
     balance = (ht1a - ht2a) / total
     subtype_effective = base * (1.0 + 0.3 * balance)
-    (clamped to [0, 2])
+    (unclamped — NaN/inf sanitized only)
 
 Phasic boost:
     effective = base + phasic_level * ht2a_weight * 0.2
-    (clamped to [0, 2])
+    (unclamped — NaN/inf sanitized only)
 
 Coupling force, vesicular pool, tonic/phasic, receptor adaptation,
 baseline adaptation: same general formulas as dopamine.py.

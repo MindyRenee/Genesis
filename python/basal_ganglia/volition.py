@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import math
 import os
 import sys
 import threading
@@ -246,7 +247,10 @@ class VolitionMixin:
             note_swallowed("mind.volition._chemical_signals", e)
             return {}
         return {
-            f"chem_{name}": min(1.0, max(0.0, float(level))) for name, level in chemicals.items()
+            # Effective levels are unclamped signals — pass through
+            # with NaN/inf sanitized, no range bound.
+            f"chem_{name}": (v if math.isfinite(v := float(level)) else 0.0)
+            for name, level in chemicals.items()
         }
 
     def _drive_signals(self) -> dict[str, float]:

@@ -311,6 +311,10 @@ class VisualCortex:
             n_iters: number of passes over the image set.
         """
         logger.info(f"Pre-training visual cortex on {len(frames)} images, {n_iters} iterations")
+        # The batch defines the interaction statistics — reset V1's
+        # co-activation matrices to the prior so foreign-image
+        # structure doesn't inherit whatever the camera last saw.
+        self.occipital.reset_interactions()
         for iteration in range(n_iters):
             for i, frame in enumerate(frames):
                 self.see(frame, learn=True)

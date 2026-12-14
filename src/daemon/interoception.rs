@@ -2444,7 +2444,7 @@ impl Interoceptor {
     /// style saturation); a negative impulse fades as the level
     /// nears its floor (there is no tone to withdraw). The values
     /// therefore set themselves from Genesis's own state on every
-    /// call; `apply_impulse_capped` remains the hard bound.
+    /// call; concentrations themselves are unclamped.
     ///
     /// Positive values increase the chemical, negative values
     /// decrease it. All values are in the same units as
@@ -2822,14 +2822,21 @@ impl Interoceptor {
     /// its ceiling — autoreceptor-style saturation: the closer the
     /// chemical already is to full, the weaker the reflex pushes.
     /// Negative impulses fade as the level nears its floor — there
-    /// is no tone to withdraw. `apply_impulse_capped` stays the
-    /// hard bound on top of this self-limiting factor.
+    /// is no tone to withdraw. The self-limiting factor is the only
+    /// bound — concentrations are unclamped.
     fn self_scaled(neuro: &NeurochemicalVector, id: NeurochemicalId, raw: f32) -> f32 {
         let level = neuro.get(id).map(|c| c.level).unwrap_or(0.0);
+        // Soft saturation, no hard bound: impulse gain fades smoothly
+        // as the level grows in the impulse's own direction — the
+        // autoreceptor idea without re-imposing a ceiling the
+        // unclamped chemistry no longer has.
         if raw >= 0.0 {
-            raw * (1.0 - level).clamp(0.0, 1.0)
+            raw / (1.0 + level.max(0.0))
         } else {
-            raw * level.clamp(0.0, 1.0)
+            // Withdrawal fades to zero as the level nears its floor:
+            // at level 0 there is no tone to withdraw.
+            let tone = level.max(0.0);
+            raw * tone / (1.0 + tone)
         }
     }
 
@@ -4817,8 +4824,10 @@ mod tests {
     fn test_neuro_impulses_self_scaled_by_live_levels() {
         // The magnitudes set themselves from the organism's own
         // chemistry: the same signal against a half-full target
-        // offers half, and against a full target offers nothing —
-        // autoreceptor-style saturation on the reflex itself.
+        // offers less, and against a saturated target the offer fades
+        // toward zero — autoreceptor-style saturation on the reflex
+        // itself. Saturation is soft: there is no hard ceiling, so
+        // "full" means far above the reference level, not a bound.
         let intero = Interoceptor::new();
         let body = BodyState {
             cpu_temp_c: 90.0,
@@ -4836,14 +4845,18 @@ mod tests {
         let mut half = baseline_neuro();
         half.get_mut(NeurochemicalId::CRH).unwrap().level = 0.5;
         let mut full = baseline_neuro();
-        full.get_mut(NeurochemicalId::CRH).unwrap().level = 1.0;
+        full.get_mut(NeurochemicalId::CRH).unwrap().level = 50.0;
 
         let at_rest = crh_of(&fresh);
         let at_half = crh_of(&half);
         let at_full = crh_of(&full);
         assert!(at_rest > 0.0, "a hot body must offer CRH at baseline");
         assert!(at_half < at_rest, "headroom shrinks the offer");
-        assert_eq!(at_full, 0.0, "a saturated target gets no offer");
+        assert!(at_full < at_half, "saturation shrinks the offer further");
+        assert!(
+            at_full < at_rest * 0.1,
+            "a saturated target's offer fades toward zero",
+        );
 
         // The floor direction mirrors it: deep-rest withdrawal
         // offers scale with the alerting tone that exists, and at

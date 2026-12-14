@@ -91,6 +91,14 @@ fn run(coupling_scale: f32) -> Vec<(NeurochemicalId, f32, f32)> {
             .unwrap_or(f32::NAN);
         all.push((id, raw, state.neurochemicals.effective(id)));
     }
+    eprintln!(
+        "acth={:.4} crh_eff={:.4} cort_eff={:.4} end_eff={:.4} gt={:.4}",
+        state.neurochemicals.acth_level,
+        state.neurochemicals.effective(NeurochemicalId::CRH),
+        state.neurochemicals.effective(NeurochemicalId::Cortisol),
+        state.neurochemicals.effective(NeurochemicalId::Endorphin),
+        state.neurochemicals.global_tone,
+    );
     all
 }
 

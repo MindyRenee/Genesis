@@ -331,11 +331,13 @@ impl IonState {
         self.recompute_derived();
         let dt = finite_clamp(finite_or(dt, super::neurochemical::DT), 0.001, 1.0);
 
-        let glutamate = finite_clamp(neuro.effective(NeurochemicalId::Glutamate), 0.0, 2.0);
-        let gaba = finite_clamp(neuro.effective(NeurochemicalId::GABA), 0.0, 2.0);
-        let acetylcholine = finite_clamp(neuro.effective(NeurochemicalId::Acetylcholine), 0.0, 2.0);
-        let adenosine = finite_clamp(neuro.effective(NeurochemicalId::Adenosine), 0.0, 1.0);
-        let cortisol = finite_clamp(neuro.effective(NeurochemicalId::Cortisol), 0.0, 1.0);
+        // Effective levels are unclamped — finite_or sanitizes
+        // NaN/inf only; ion channels respond to the true signal.
+        let glutamate = finite_or(neuro.effective(NeurochemicalId::Glutamate), 0.0);
+        let gaba = finite_or(neuro.effective(NeurochemicalId::GABA), 0.0);
+        let acetylcholine = finite_or(neuro.effective(NeurochemicalId::Acetylcholine), 0.0);
+        let adenosine = finite_or(neuro.effective(NeurochemicalId::Adenosine), 0.0);
+        let cortisol = finite_or(neuro.effective(NeurochemicalId::Cortisol), 0.0);
 
         let voltage = self.membrane_potential_mv;
         let sodium_gate = sigmoid((voltage + 35.0) / 6.0);

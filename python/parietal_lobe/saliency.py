@@ -79,25 +79,34 @@ def _normalize(map_: np.ndarray) -> np.ndarray:
 
 
 def _center_surround(map_: np.ndarray) -> np.ndarray:
-    """Centre-minus-surround difference at fixed map scales."""
+    """Centre-minus-surround difference at fixed map scales.
+
+    Difference of *means*, not weighted sums — a flat field must give
+    zero regardless of how the window weights fall, and a region
+    larger than the surround cancels (correct centre-surround
+    behaviour: it fires on contrast at its own scale only).
+    """
     padded = np.pad(map_, _SURROUND_R, mode="edge")
-    out = np.zeros_like(map_)
+    center = np.zeros_like(map_)
+    surround = np.zeros_like(map_)
+    n_center = n_surround = 0
     for dy in range(-_SURROUND_R, _SURROUND_R + 1):
         for dx in range(-_SURROUND_R, _SURROUND_R + 1):
             r2 = dy * dy + dx * dx
-            if r2 <= _CENTER_R * _CENTER_R:
-                w = 1.0
-            elif r2 <= _SURROUND_R * _SURROUND_R:
-                w = -0.5
-            else:
+            is_center = r2 <= _CENTER_R * _CENTER_R
+            if not is_center and r2 > _SURROUND_R * _SURROUND_R:
                 continue
-            out += (
-                w
-                * padded[
-                    _SURROUND_R + dy : _SURROUND_R + dy + map_.shape[0],
-                    _SURROUND_R + dx : _SURROUND_R + dx + map_.shape[1],
-                ]
-            )
+            block = padded[
+                _SURROUND_R + dy : _SURROUND_R + dy + map_.shape[0],
+                _SURROUND_R + dx : _SURROUND_R + dx + map_.shape[1],
+            ]
+            if is_center:
+                center += block
+                n_center += 1
+            else:
+                surround += block
+                n_surround += 1
+    out = center / max(1, n_center) - surround / max(1, n_surround)
     return np.clip(out, 0.0, None)
 
 
@@ -125,17 +134,18 @@ class SaliencyMap:
     def set_norepinephrine(self, level: float) -> None:
         """Set the LC–NE drive on the priority map.
 
-        ``level`` is the body's effective norepinephrine in ~[0,1].
-        The map applies priority^γ with γ = 0.5 + level, so rising NE
-        progressively exponentiates the map — the phasic-mode gain of
-        Aston-Jones & Cohen (2005): task-relevant peaks win harder,
-        background salience loses contrast.
+        ``level`` is the body's effective norepinephrine — unclamped,
+        like the chemistry itself. The map applies priority^γ with
+        γ = 0.5 + level, so rising NE progressively exponentiates the
+        map — the phasic-mode gain of Aston-Jones & Cohen (2005):
+        task-relevant peaks win harder, background salience loses
+        contrast. Only non-finite input is rejected.
         """
         import math
 
         if not math.isfinite(level):
             return
-        self._ne_gamma = 0.5 + max(0.0, min(1.0, float(level)))
+        self._ne_gamma = 0.5 + float(level)
 
     # ── Feature maps ─────────────────────────────────────────────
 
@@ -206,6 +216,14 @@ class SaliencyMap:
         d2 = (gy - my) ** 2 + (gx - mx) ** 2
         self._goal_map = np.exp(-d2 / (2 * radius * radius)).astype(np.float32)
 
+    def bias_toward_normalized(self, nx: float, ny: float, radius: float = 4.0) -> None:
+        """Top-down bias toward a normalized [0,1] image position.
+
+        Recognizers report object centres in normalized coordinates;
+        this converts them into the map-space goal bias.
+        """
+        self.set_goal_bias(float(ny) * _MAP_H, float(nx) * _MAP_W, radius=radius)
+
     def clear_goal_bias(self) -> None:
         """Remove the current top-down location bias."""
         self._goal_map = None
@@ -234,11 +252,15 @@ class SaliencyMap:
         # LC–NE contrast gain: priority^γ sharpens (γ>1) or flattens
         # (γ<1) the winner-take-all landscape without moving cells —
         # norepinephrine modulates salience contrast, not salience
-        # content (Aston-Jones & Cohen, 2005).
+        # content (Aston-Jones & Cohen, 2005). γ is unclamped; the
+        # where() keeps zero-priority cells at zero even when γ<0
+        # (0^negative would be infinite).
         if self._ne_gamma != 1.0:
-            priority = np.power(np.clip(priority, 0.0, None), np.float32(self._ne_gamma)).astype(
-                np.float32
-            )
+            priority = np.where(
+                priority > 0,
+                np.power(np.clip(priority, 1e-12, None), np.float32(self._ne_gamma)),
+                0.0,
+            ).astype(np.float32)
 
         # Inhibition of return — recently attended cells are suppressed.
         now = time.monotonic()

@@ -138,21 +138,20 @@ fn test_engine_new_identity_prediction() {
 }
 
 #[test]
-fn test_engine_predict_clamps_to_range() {
-    // Predictions should be clamped to [0, 2] since effective levels
-    // can exceed 1.0 under phasic bursts (dopamine D1, serotonin 5-HT2A)
-    // and allosteric modulation (GABA).
+fn test_engine_predict_unclamped_but_finite() {
+    // Predictions are unclamped — the effective levels they model
+    // are unclamped. They must still be finite for any finite input.
     let engine = ActiveInferenceEngine::new();
     let current = [0.0f32; NEUROCHEMICAL_COUNT];
     let predicted = engine.predict(&current);
     for p in predicted {
-        assert!((0.0..=2.0).contains(&p), "predicted {} out of [0,2]", p);
+        assert!(p.is_finite(), "predicted {} not finite", p);
     }
 
     let current = [2.0f32; NEUROCHEMICAL_COUNT];
     let predicted = engine.predict(&current);
     for p in predicted {
-        assert!((0.0..=2.0).contains(&p), "predicted {} out of [0,2]", p);
+        assert!(p.is_finite(), "predicted {} not finite", p);
     }
 }
 

@@ -627,35 +627,27 @@ pub fn derive_policy(effective_levels: &[f32; 18], freq_min: u32, freq_max: u32)
     // breaker and this call. finite_clamp replaces NaN/inf with 0.0
     // (the min), which produces a neutral "low arousal" policy —
     // safe but conservative.
-    let da = crate::state::sanitize::finite_clamp(
+    let da = crate::state::sanitize::finite_or(
         effective_levels[NeurochemicalId::Dopamine as usize],
         0.0,
-        2.0,
     );
-    let gaba = crate::state::sanitize::finite_clamp(
-        effective_levels[NeurochemicalId::GABA as usize],
-        0.0,
-        2.0,
-    );
-    let mel = crate::state::sanitize::finite_clamp(
+    let gaba =
+        crate::state::sanitize::finite_or(effective_levels[NeurochemicalId::GABA as usize], 0.0);
+    let mel = crate::state::sanitize::finite_or(
         effective_levels[NeurochemicalId::Melatonin as usize],
         0.0,
-        2.0,
     );
-    let ne = crate::state::sanitize::finite_clamp(
+    let ne = crate::state::sanitize::finite_or(
         effective_levels[NeurochemicalId::Norepinephrine as usize],
         0.0,
-        2.0,
     );
-    let adn = crate::state::sanitize::finite_clamp(
+    let adn = crate::state::sanitize::finite_or(
         effective_levels[NeurochemicalId::Adenosine as usize],
         0.0,
-        2.0,
     );
-    let ach = crate::state::sanitize::finite_clamp(
+    let ach = crate::state::sanitize::finite_or(
         effective_levels[NeurochemicalId::Acetylcholine as usize],
         0.0,
-        2.0,
     );
 
     // Guard against inconsistent sysfs reports where freq_max < freq_min.
@@ -846,9 +838,10 @@ pub fn set_priority(pid: u32, nice: i32) -> bool {
 /// Normal ACh → 0 (default).
 pub fn derive_nice(ach: f32) -> i32 {
     // Sanitize input — consistent with derive_policy. NaN would
-    // produce NaN → 0 as i32 (safe but misleading). finite_clamp
-    // replaces NaN/inf with 0.0, producing nice=5 (background).
-    let ach = crate::state::sanitize::finite_clamp(ach, 0.0, 2.0);
+    // produce NaN → 0 as i32 (safe but misleading). finite_or
+    // replaces NaN/inf with 0.5 (neutral), producing nice=0.
+    // ACh itself is unclamped.
+    let ach = crate::state::sanitize::finite_or(ach, 0.5);
     // Map ACh [0,1] to nice [-5, 5]
     // ACh=0.5 → nice=0 (neutral)
     // ACh=0.9 → nice=-4 (very focused)
@@ -941,25 +934,21 @@ pub fn derive_cognitive_nice(effective_levels: &[f32; 18]) -> i32 {
     // but misleading — 0 is "normal priority", not "fallback").
     // finite_clamp replaces NaN/inf with 0.0, producing a neutral
     // "tired but awake" policy.
-    let da = crate::state::sanitize::finite_clamp(
+    let da = crate::state::sanitize::finite_or(
         effective_levels[NeurochemicalId::Dopamine as usize],
         0.0,
-        2.0,
     );
-    let ne = crate::state::sanitize::finite_clamp(
+    let ne = crate::state::sanitize::finite_or(
         effective_levels[NeurochemicalId::Norepinephrine as usize],
         0.0,
-        2.0,
     );
-    let mel = crate::state::sanitize::finite_clamp(
+    let mel = crate::state::sanitize::finite_or(
         effective_levels[NeurochemicalId::Melatonin as usize],
         0.0,
-        2.0,
     );
-    let adn = crate::state::sanitize::finite_clamp(
+    let adn = crate::state::sanitize::finite_or(
         effective_levels[NeurochemicalId::Adenosine as usize],
         0.0,
-        2.0,
     );
 
     // Sleep mode: melatonin high → deprioritize cognitive mind heavily
@@ -1232,31 +1221,22 @@ pub fn derive_epp(effective_levels: &[f32; 18]) -> String {
     }
 
     // Sanitize inputs — consistent with derive_policy.
-    let da = crate::state::sanitize::finite_clamp(
+    let da = crate::state::sanitize::finite_or(
         effective_levels[NeurochemicalId::Dopamine as usize],
         0.0,
-        2.0,
     );
-    let gaba = crate::state::sanitize::finite_clamp(
-        effective_levels[NeurochemicalId::GABA as usize],
-        0.0,
-        2.0,
-    );
-    let mel = crate::state::sanitize::finite_clamp(
+    let gaba =
+        crate::state::sanitize::finite_or(effective_levels[NeurochemicalId::GABA as usize], 0.0);
+    let mel = crate::state::sanitize::finite_or(
         effective_levels[NeurochemicalId::Melatonin as usize],
         0.0,
-        2.0,
     );
-    let adn = crate::state::sanitize::finite_clamp(
+    let adn = crate::state::sanitize::finite_or(
         effective_levels[NeurochemicalId::Adenosine as usize],
         0.0,
-        2.0,
     );
-    let crh = crate::state::sanitize::finite_clamp(
-        effective_levels[NeurochemicalId::CRH as usize],
-        0.0,
-        2.0,
-    );
+    let crh =
+        crate::state::sanitize::finite_or(effective_levels[NeurochemicalId::CRH as usize], 0.0);
 
     // Sleep mode: melatonin high → power (minimum V/F)
     if mel > 0.5 {

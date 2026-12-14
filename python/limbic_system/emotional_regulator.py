@@ -3312,7 +3312,7 @@ class HPAAxis:
         """
         intensity = max(0.0, min(1.0, intensity))
         self._state.stress_active = True
-        self._state.crh_level = min(1.0, self._state.crh_level + intensity * self.CRH_ONSET_JUMP)
+        self._state.crh_level = self._state.crh_level + intensity * self.CRH_ONSET_JUMP
         if self._stress_onset_time is None:
             self._stress_onset_time = self._state.elapsed_time
             self._peak_reached = False
@@ -3366,7 +3366,7 @@ class HPAAxis:
         # CRH rises when stress is active, decays otherwise
         if self._state.stress_active:
             crh_rise = self.CRH_RISE_RATE * dt
-            self._state.crh_level = min(1.0, self._state.crh_level + crh_rise)
+            self._state.crh_level = self._state.crh_level + crh_rise
         else:
             crh_decay = self.CRH_DECAY_RATE * dt
             self._state.crh_level = max(0.0, self._state.crh_level - crh_decay)
@@ -3390,7 +3390,7 @@ class HPAAxis:
 
         if delayed_crh > self.config.hpa_hormone_gate:
             acth_rise = delayed_crh * self.ACTH_RISE_RATE * dt
-            self._state.acth_level = min(1.0, self._state.acth_level + acth_rise)
+            self._state.acth_level = self._state.acth_level + acth_rise
         else:
             acth_decay = self.ACTH_DECAY_RATE * dt
             self._state.acth_level = max(0.0, self._state.acth_level - acth_decay)
@@ -3414,7 +3414,7 @@ class HPAAxis:
 
         if delayed_acth > self.config.hpa_hormone_gate:
             cortisol_rise = delayed_acth * self.CORTISOL_RISE_RATE * dt
-            self._state.cortisol_level = min(1.0, self._state.cortisol_level + cortisol_rise)
+            self._state.cortisol_level = self._state.cortisol_level + cortisol_rise
         else:
             cortisol_decay = self.CORTISOL_DECAY_RATE * dt
             self._state.cortisol_level = max(0.0, self._state.cortisol_level - cortisol_decay)

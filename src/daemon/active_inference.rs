@@ -1223,13 +1223,9 @@ impl ActiveInferenceEngine {
     /// learned transition matrix to predict where the neurochemical
     /// state will move on the next tick.
     ///
-    /// The prediction is clamped to [0, 2] to match the effective
-    /// level range of the neurochemical system. GABA allosteric
-    /// modulation, dopamine D1 phasic bursts, and serotonin 5-HT2A
-    /// phasic bursts can push effective signaling above 1.0 (up to
-    /// 2.0). Clamping at 1.0 would make the model unable to predict
-    /// high DA/SRT/GABA states, producing spurious positive prediction
-    /// errors and false dopamine reward impulses.
+    /// The prediction is unclamped — the effective levels it models
+    /// are unclamped. NaN/inf are sanitized to 0.0 so a corrupted
+    /// matrix cannot inject non-finite predictions.
     pub fn predict(&self, current: &[f32; DIM]) -> [f32; DIM] {
         self.predict_with_action(current, &[0.0; DIM])
     }
@@ -1247,8 +1243,7 @@ impl ActiveInferenceEngine {
     /// conflating the two and corrupting the endogenous dynamics
     /// estimate.
     ///
-    /// The prediction is clamped to [0, 2] to match the effective
-    /// level range (see [`predict`] for rationale).
+    /// The prediction is unclamped — see [`predict`].
     fn predict_with_action(&self, current: &[f32; DIM], action: &[f32; DIM]) -> [f32; DIM] {
         let mut predicted = [0.0f32; DIM];
         for (i, pred) in predicted.iter_mut().enumerate() {
@@ -1259,10 +1254,11 @@ impl ActiveInferenceEngine {
             for (j, &act) in action.iter().enumerate() {
                 sum += self.action_matrix[i][j] * act;
             }
-            // Use finite_clamp: if the matrix or bias was corrupted
+            // Use finite_or: if the matrix or bias was corrupted
             // (e.g., from a partially-written model file), the sum
-            // could be NaN or inf. Native clamp passes NaN through.
-            *pred = crate::state::sanitize::finite_clamp(sum, 0.0, 2.0);
+            // could be NaN or inf. Predictions are unclamped — the
+            // chemicals they model are unclamped.
+            *pred = crate::state::sanitize::finite_or(sum, 0.0);
         }
         predicted
     }
@@ -1421,8 +1417,8 @@ impl ActiveInferenceEngine {
         let mut post = [0.0f32; DIM];
         let mut target = [0.0f32; DIM];
         for i in 0..DIM {
-            pre[i] = crate::state::sanitize::finite_clamp(pre_tick[i], 0.0, 2.0);
-            post[i] = crate::state::sanitize::finite_clamp(post_tick[i], 0.0, 2.0);
+            pre[i] = crate::state::sanitize::finite_or(pre_tick[i], 0.0);
+            post[i] = crate::state::sanitize::finite_or(post_tick[i], 0.0);
             // The free energy is computed against what she *prefers*,
             // not against where she currently is.
             //
@@ -1437,7 +1433,7 @@ impl ActiveInferenceEngine {
             // defaults — but it is a seed, not a fixed goal, and
             // `adapt_preference` moves it as she learns.
             let _ = &baselines;
-            target[i] = crate::state::sanitize::finite_clamp(self.preferred[i], 0.0, 2.0);
+            target[i] = crate::state::sanitize::finite_or(self.preferred[i], 0.0);
         }
         // Validate dt at the dynamics boundary. The IPC handler clamps
         // dt, but this method can be called from other paths. A NaN or

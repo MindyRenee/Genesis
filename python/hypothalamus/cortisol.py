@@ -145,14 +145,15 @@ Cortisol metabolic clearance (hepatic 11β-HSD):
     level *= exp(-clearance_exponent)
 
     This models the biological upregulation of 11β-HSD2 under
-    sustained high cortisol, creating a soft ceiling that prevents
-    cortisol from pinning at the hard clamp. The exponential form
+    sustained high cortisol, creating a soft ceiling that keeps the
+    level bounded through its own dynamics. The exponential form
     composes exactly over sub-steps, so the decay is invariant to
     the caller's tick cadence.
 
-Hard clamp:
-    Cortisol is hard-clamped to [0, cortisol_max] (default 0.80)
-    to prevent runaway stress. This is a safety mechanism.
+Unclamped:
+    Cortisol carries no range ceiling — only NaN/inf sanitization.
+    Runaway is bounded by the HPA cascade's own clearance and
+    negative-feedback dynamics, not an artificial clamp.
 
 Negative feedback to ACTH:
     High cortisol suppresses ACTH (long-loop negative feedback).
@@ -200,8 +201,9 @@ Cortisol clearance:
 Negative feedback to ACTH:
     acth_level -= cort_eff * 0.02 * dt_scale
 
-Hard clamp:
-    level = clamp(level, 0.0, cortisol_max)  where cortisol_max = 0.80
+Floor:
+    level = max(0.0, level)  — concentrations cannot go negative;
+    there is no upper bound.
 
 Effective level, coupling force, vesicular pool, tonic/phasic,
 receptor adaptation: same general formulas as dopamine.py.
@@ -327,7 +329,6 @@ class Cortisol:
     wave_sign: float = -1.0
     circadian_modifier: str = "1.0 (NO circadian modulation — stress hormone)"
     role: str = "stress response, HPA cascade, BDNF suppression"
-    hard_clamp_max: float = 0.80
     metabolic_decay_rate: float = 1.75e-4
     clearance_rate: float = 0.08
     hpa_feedback_rate: float = 0.02

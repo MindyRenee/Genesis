@@ -38,8 +38,8 @@ this loop (Lenbury & Pornsawad, 2005) are the physiological reference
 for its structure; the coefficients here are this module's own, not
 fitted to that paper. Receptor physiology is from de Kloet, Joëls &
 Holsboer (2005). With CRH ``x``, ACTH ``a``, and cortisol ``c``, each
-clamped to [0, 1], and stress indicator ``S(t)`` in {0, 1}, the
-implemented dynamics are:
+floored at zero (no upper bound), and stress indicator ``S(t)``
+in {0, 1}, the implemented dynamics are:
 
     CRH       dx/dt = S·r_x − d_x·(1 − S) − k_x·c
     ACTH      da/dt = [x(t − τ_a) > θ]·r_a·x(t − τ_a)
@@ -54,8 +54,8 @@ make the response lag its trigger: in simulation, cortisol first rises
 about 16 minutes after onset and peaks about 27 minutes after it, the
 range measured for human cortisol responses to psychosocial stress
 (peak ~38 min in the TSST meta-analysis, Frontiers in Neuroendocrinology
-2022). Every level is clamped to [0, 1], so the state stays in the unit
-cube, and the feedback term returns it to baseline once the stressor
+2022). Every level is floored at zero — there is no upper bound —
+so the feedback term returns it to baseline once the stressor
 ends.
 
 ════════════════════════════════════════════════════════════════════════

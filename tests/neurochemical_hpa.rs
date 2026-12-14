@@ -14,19 +14,17 @@
 //! the SHRP protection is broken and the developing brain is exposed
 //! to cortisol's neurotoxic effects.
 //!
-//! ## global_tone IPC clamp
+//! ## global_tone IPC passthrough
 //!
-//! `global_tone` is the mean of effective levels, each in [0, 2].
-//! The Rust internal state clamps it to [0, 2]. The IPC
-//! GET_NEURO_SUMMARY handler must use the same range — clamping to
-//! [-1, 1] truncates values above 1.0 in extreme states, causing
-//! the Python cognitive mind to see a different value than the Rust
-//! daemon stores.
+//! `global_tone` is the mean of effective levels. Both the Rust
+//! internal state and the IPC GET_NEURO_SUMMARY handler pass it
+//! through unclamped (NaN sanitization only) — the Python cognitive
+//! mind must see the same value the Rust daemon stores.
 
 use genesis::state::neurochemical::{
     NeuroTickParams, Neurochemical, NeurochemicalId, NeurochemicalVector,
 };
-use genesis::state::sanitize::finite_clamp;
+use genesis::state::sanitize::finite_or;
 
 // ─── HPA cascade maturation gating ─────────────────────────────
 
@@ -153,27 +151,18 @@ fn test_hpa_cascade_partial_at_half_maturation() {
 
 // ─── global_tone IPC clamp range ───────────────────────────────
 
-/// The IPC GET_NEURO_SUMMARY handler must clamp global_tone to
-/// [0, 2], matching the Rust internal state's range. The previous
-/// clamp of [-1, 1] truncated values above 1.0 in extreme states.
-///
-/// This test verifies the clamp range directly — the IPC handler
-/// uses `finite_clamp(state.neurochemicals.global_tone, 0.0, 2.0)`,
-/// which must preserve values in [0, 2] and reject NaN.
+/// The IPC GET_NEURO_SUMMARY handler passes global_tone through with
+/// NaN sanitization only — global_tone is the mean of unclamped
+/// effective levels, so it carries no range ceiling either.
 #[test]
-fn test_global_tone_ipc_clamp_preserves_full_range() {
-    // Verify finite_clamp with [0, 2] preserves values in the full range
-    assert_eq!(finite_clamp(0.0, 0.0, 2.0), 0.0);
-    assert_eq!(finite_clamp(0.5, 0.0, 2.0), 0.5);
-    assert_eq!(finite_clamp(1.0, 0.0, 2.0), 1.0);
-    assert_eq!(finite_clamp(1.5, 0.0, 2.0), 1.5);
-    assert_eq!(finite_clamp(2.0, 0.0, 2.0), 2.0);
-    // Above 2.0 clamps to 2.0
-    assert_eq!(finite_clamp(3.0, 0.0, 2.0), 2.0);
-    // Below 0.0 clamps to 0.0
-    assert_eq!(finite_clamp(-0.5, 0.0, 2.0), 0.0);
-    // NaN returns 0.0 (the min)
-    assert_eq!(finite_clamp(f32::NAN, 0.0, 2.0), 0.0);
+fn test_global_tone_ipc_passthrough_preserves_value() {
+    // finite_or preserves any finite value and rejects NaN
+    assert_eq!(finite_or(0.0, 0.0), 0.0);
+    assert_eq!(finite_or(0.5, 0.0), 0.5);
+    assert_eq!(finite_or(1.5, 0.0), 1.5);
+    assert_eq!(finite_or(3.7, 0.0), 3.7);
+    assert_eq!(finite_or(-0.5, 0.0), -0.5);
+    assert_eq!(finite_or(f32::NAN, 0.0), 0.0);
 }
 
 /// Verify that global_tone can actually exceed 1.0 in the Rust
@@ -193,13 +182,13 @@ fn test_global_tone_can_exceed_one() {
     }
     neuro.recompute_derived();
 
-    // global_tone is the mean of effective levels
+    // global_tone is the mean of effective levels — unclamped
     let gt = neuro.global_tone;
     assert!(
         gt > 1.0,
         "global_tone should exceed 1.0 with high levels + sensitivity, got {gt}"
     );
-    assert!(gt <= 2.0, "global_tone must not exceed 2.0, got {gt}");
+    assert!(gt.is_finite(), "global_tone must be finite, got {gt}");
 }
 
 // ─── CRH impulse routing through the cascade ───────────────────
@@ -251,20 +240,22 @@ fn test_crh_impulse_routes_through_cascade() {
     );
 }
 
-/// Verify that the cortisol hard clamp prevents runaway even under
-/// sustained CRH drive.
+/// Verify that cortisol is unclamped under sustained CRH drive —
+/// concentrations carry no artificial ceiling, only NaN/inf
+/// sanitization. The HPA cascade's own clearance and feedback bound
+/// the level dynamically.
 #[test]
-fn test_cortisol_hard_clamp_under_sustained_crh() {
+fn test_cortisol_unclamped_under_sustained_crh() {
     let mut neuro = NeurochemicalVector::new(0);
 
     let params = NeuroTickParams {
         maturation_level: 1.0,
         noise_amplitude: 0.0,
-        cortisol_max: 0.80,
         ..NeuroTickParams::DEFAULT
     };
 
-    // Sustained CRH drive
+    // Sustained CRH drive — far beyond what the old 0.80 hard clamp
+    // permitted.
     for _ in 0..5000 {
         neuro.apply_impulse_capped(NeurochemicalId::CRH, 0.05, 0);
         neuro.tick_with_params(&params);
@@ -272,8 +263,12 @@ fn test_cortisol_hard_clamp_under_sustained_crh() {
 
     let cortisol = neuro.chemicals[NeurochemicalId::Cortisol as usize].level;
     assert!(
-        cortisol <= 0.80 + 0.001,
-        "Cortisol must not exceed hard clamp 0.80, got {cortisol}"
+        cortisol.is_finite(),
+        "Cortisol must stay finite under sustained drive, got {cortisol}"
+    );
+    assert!(
+        cortisol > 0.80,
+        "Cortisol is unclamped — sustained CRH drive should push it past the old 0.80 ceiling, got {cortisol}"
     );
 }
 

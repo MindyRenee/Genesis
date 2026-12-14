@@ -1546,6 +1546,9 @@ class StatusMixin:
             "vision_available": self.vision.is_available(),
             "vision_last_faces": self.vision.last_faces_seen(),
             "vision_last_objects": self.vision.last_objects_seen(),
+            # V1 counters — frames/patches processed and dictionary
+            # sizes across the M/P/legacy streams.
+            "vision_v1": self.vision.v1_stats(),
             # Volition — its current urges and their strengths, plus
             # the buildup records (onset→crossing→act) of the urges
             # that most recently fired: the readiness potential as

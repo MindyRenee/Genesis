@@ -131,10 +131,11 @@ fn live_emotional_tag(mmap: &MmapState, client_tag: [f32; 12]) -> [f32; 12] {
         Some(state) => {
             let mut tag = [0.0f32; 12];
             for (i, v) in tag.iter_mut().enumerate() {
-                *v = crate::state::sanitize::finite_clamp(
+                // Effective levels are unclamped — sanitize NaN/inf
+                // only so the tag carries the body's true chemistry.
+                *v = crate::state::sanitize::finite_or(
                     state.neurochemicals.effective_levels[i],
                     0.0,
-                    1.0,
                 );
             }
             tag
@@ -2991,10 +2992,9 @@ pub fn default_handler<L: LtmAccess>(
                             -1.0,
                             1.0,
                         ),
-                        global_tone: crate::state::sanitize::finite_clamp(
+                        global_tone: crate::state::sanitize::finite_or(
                             state.neurochemicals.global_tone,
                             0.0,
-                            2.0,
                         ),
                         plasticity_gate: crate::state::sanitize::finite_clamp(
                             state.neurochemicals.plasticity_gate,
@@ -3070,10 +3070,10 @@ pub fn default_handler<L: LtmAccess>(
                 // Sanitize each emotional tag value: NaN/inf would
                 // corrupt the emotional tag and later the LTM
                 // associative retrieval (SimHash is sensitive to NaN).
-                emotional_tag[i] = crate::state::sanitize::finite_clamp(
+                // The tag carries unclamped effective levels.
+                emotional_tag[i] = crate::state::sanitize::finite_or(
                     f32::from_le_bytes(chunk.try_into().unwrap_or_default()),
                     0.0,
-                    1.0,
                 );
             }
             let text_len =
@@ -3609,35 +3609,29 @@ pub fn default_handler<L: LtmAccess>(
                             0.0,
                             1.0,
                         ),
-                        bdnf_effective: crate::state::sanitize::finite_clamp(
+                        bdnf_effective: crate::state::sanitize::finite_or(
                             n.effective_levels[bdnf_idx],
                             0.0,
-                            1.0,
                         ),
-                        bdnf_tonic: crate::state::sanitize::finite_clamp(
+                        bdnf_tonic: crate::state::sanitize::finite_or(
                             n.chemicals[bdnf_idx].tonic_level,
                             0.0,
-                            1.0,
                         ),
-                        cortisol_effective: crate::state::sanitize::finite_clamp(
+                        cortisol_effective: crate::state::sanitize::finite_or(
                             n.effective_levels[cort_idx],
                             0.0,
-                            1.0,
                         ),
-                        cortisol_tonic: crate::state::sanitize::finite_clamp(
+                        cortisol_tonic: crate::state::sanitize::finite_or(
                             n.chemicals[cort_idx].tonic_level,
                             0.0,
-                            1.0,
                         ),
-                        dopamine_effective: crate::state::sanitize::finite_clamp(
+                        dopamine_effective: crate::state::sanitize::finite_or(
                             n.effective_levels[da_idx],
                             0.0,
-                            1.0,
                         ),
-                        serotonin_effective: crate::state::sanitize::finite_clamp(
+                        serotonin_effective: crate::state::sanitize::finite_or(
                             n.effective_levels[srt_idx],
                             0.0,
-                            1.0,
                         ),
                         coupling_drift,
                         mean_receptor_sensitivity: mean_rs,
@@ -3954,10 +3948,9 @@ pub fn default_handler<L: LtmAccess>(
             );
             let mut emotional_tag = [0.0f32; 12];
             for (i, chunk) in payload[14..62].chunks(4).enumerate() {
-                emotional_tag[i] = crate::state::sanitize::finite_clamp(
+                emotional_tag[i] = crate::state::sanitize::finite_or(
                     f32::from_le_bytes(chunk.try_into().unwrap_or_default()),
                     0.0,
-                    1.0,
                 );
             }
             let text_len =

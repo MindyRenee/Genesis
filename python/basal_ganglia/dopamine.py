@@ -113,14 +113,14 @@ Subtype-weighted effective level:
     different coupling depending on receptor state.
 
     subtype_effective_level = base * (d1 - d2) / total * 2.0 + base
-    (clamped to [0, 2])
+    (unclamped — NaN/inf sanitized only)
 
 Phasic boost:
     Phasic bursts activate low-affinity D1 (excitatory) receptors,
     adding signaling beyond the tonic baseline.
 
     effective = base + phasic_level * d1_weight * 0.3
-    (clamped to [0, 2])
+    (unclamped — NaN/inf sanitized only)
 
     Tonic level activates high-affinity D2 receptors (mood
     maintenance). Phasic bursts activate low-affinity D1 receptors
@@ -160,7 +160,7 @@ Homeostatic force (with autoreceptor nonlinearity):
 Effective level:
 
     effective = level * receptor_sensitivity * desensitization * internalization
-    (clamped to [0, 2])
+    (unclamped — NaN/inf sanitized only)
 
 Subtype-weighted effective level:
 
@@ -168,12 +168,12 @@ Subtype-weighted effective level:
     d2 = receptor_subtypes[1]
     total = d1 + d2
     subtype_effective = base * (d1 - d2) / total * 2.0 + base
-    (clamped to [0, 2])
+    (unclamped — NaN/inf sanitized only)
 
 Phasic boost:
 
     effective = base + phasic_level * d1_weight * 0.3
-    (clamped to [0, 2])
+    (unclamped — NaN/inf sanitized only)
 
 Coupling force (sum over all chemicals j != i):
 

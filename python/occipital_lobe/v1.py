@@ -170,10 +170,24 @@ class VisualField:
             return "only diffuse light — no structure formed"
         parts = [self.summary]
         if self.contours:
+            top = self.contours[0]
+            deg = round(math.degrees(top.mean_orientation)) % 180
+            contour_desc = f"strongest contour runs at {deg}° over {top.length:.0f}px"
+            if top.color:
+                contour_desc += f" in {top.color}"
             parts.append(
                 f"{self.contour_count()} shape-like arrangement"
-                f"{'s' if self.contour_count() != 1 else ''}"
+                f"{'s' if self.contour_count() != 1 else ''} — {contour_desc}"
             )
+        # The dominant feature atoms — which dictionary elements
+        # carried the view, where they sit, and through which stream.
+        top_features = sorted(self.features, key=lambda f: -f.strength)[:3]
+        atoms = ", ".join(
+            f"atom#{f.feature_index} ({math.degrees(f.orientation):.0f}° "
+            f"{f.channel}/{f.pathway} @({f.position[1]:.0f},{f.position[0]:.0f}))"
+            for f in top_features
+        )
+        parts.append(f"leading atoms: {atoms}")
         parts.append(f"The view sets my visual gamma at {self.gamma_power:.2f}.")
         return " ".join(parts)
 
@@ -467,9 +481,29 @@ class V1Model:
         )
 
     def reset_interactions(self) -> None:
-        """Reset M to the structured co-circular prior."""
+        """Reset every interaction matrix to the structured co-circular prior.
+
+        Covers the magnocellular, parvocellular, and legacy matrices —
+        the thalamic stream path trains ``M_m``/``M_p``, so resetting
+        only the legacy ``M`` would leave the live matrices stale.
+        """
         self.M = self._build_initial_interaction_matrix()
+        self.M_m = self._build_initial_interaction_matrix(self.m_n_features)
+        self.M_p = self._build_initial_interaction_matrix(self.p_n_features)
         self.patches_seen = 0
+        self.frames_seen = 0
+
+    def stats(self) -> dict:
+        """Diagnostic counters and dictionary sizes for introspection."""
+        return {
+            "frames_seen": self.frames_seen,
+            "patches_seen": self.patches_seen,
+            "patch_size": self.patch_size,
+            "feature_dims": self.feature_dims,
+            "n_features": self.n_features,
+            "m_features": self.m_n_features,
+            "p_features": self.p_n_features,
+        }
 
     # ═══════════════════════════════════════════════════════════════════
     # Dictionary construction
@@ -760,8 +794,9 @@ class V1Model:
             doubled = np.array([2.0 * f.orientation for f in group])
             mean_or = float(np.angle(np.mean(np.exp(1j * doubled))) / 2.0) % np.pi
             # Contour length in pixel space.
-            ys = [f.y for f in group]
-            xs = [f.x for f in group]
+            positions = [f.position for f in group]
+            ys = [p[0] for p in positions]
+            xs = [p[1] for p in positions]
             dr = max(ys) - min(ys)
             dc = max(xs) - min(xs)
             length = math.sqrt(dr * dr + dc * dc)

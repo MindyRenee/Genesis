@@ -92,11 +92,10 @@ COUPLING: HOW NOREPINEPHRINE AFFECTS OTHERS (matrix column 2)
 SPECIAL DYNAMICS
 ════════════════════════════════════════════════════════════════════════
 
-Hard clamp:
-    NE is hard-clamped to [0, ne_max] (default 0.90) to prevent
-    runaway arousal. This is a safety mechanism in case the
-    emotional regulator fails or coupling forces push beyond safe
-    limits.
+Unclamped:
+    NE carries no range ceiling — only NaN/inf sanitization.
+    Runaway arousal is bounded by the coupling and clearance
+    dynamics themselves, not an artificial clamp.
 
 Network-driven release (sleep):
     When the sleep-wake network is running, NE is driven toward the
@@ -119,8 +118,9 @@ Homeostatic force, effective level, coupling force, vesicular pool,
 tonic/phasic, receptor adaptation, baseline adaptation: same
 general formulas as dopamine.py.
 
-Hard clamp:
-    level = clamp(level, 0.0, ne_max)  where ne_max = 0.90
+Floor:
+    level = max(0.0, level)  — concentrations cannot go negative;
+    there is no upper bound.
 
 
 ════════════════════════════════════════════════════════════════════════
@@ -234,4 +234,3 @@ class Norepinephrine:
     brain_waves: tuple[str, ...] = ("beta",)
     circadian_modifier: str = "1.0 (no circadian modulation)"
     role: str = "arousal, vigilance, active data work"
-    hard_clamp_max: float = 0.90

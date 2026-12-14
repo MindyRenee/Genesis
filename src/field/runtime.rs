@@ -256,7 +256,9 @@ fn unit_finite(value: f32) -> f64 {
 }
 
 fn effective(state: &GenesisCoreState, id: NeurochemicalId) -> f32 {
-    state.neurochemicals.effective(id).clamp(0.0, 2.0)
+    // Effective levels are unclamped — sanitize NaN/inf only. The
+    // unit() projections below still normalize onto their own scales.
+    crate::state::sanitize::finite_or(state.neurochemicals.effective(id), 0.0)
 }
 
 fn body_projection(state: &GenesisCoreState) -> Vector {

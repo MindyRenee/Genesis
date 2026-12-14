@@ -616,14 +616,15 @@ class MemorySystem:
         elif memory_mode == "retrieval":
             salience = max(0.0, salience * 0.8)
 
-        # Clamp salience and emotional_tag to [0,1] with NaN/Inf
-        # replaced by neutral defaults, matching the Rust IPC's
-        # finite_clamp. This ensures the Python-side MemoryRecord,
+        # Salience stays bounded [0,1]; the emotional_tag carries
+        # unclamped effective chemical levels — non-finite values are
+        # replaced by the neutral default, matching the Rust IPC's
+        # finite_or. This ensures the Python-side MemoryRecord,
         # the Rust-side LTM store, and the wired subsystems all
         # agree on the same values.
         salience = _finite_clamp(salience, 0.0, 1.0, default=0.5)
         if emotional_tag is not None:
-            emotional_tag = [_finite_clamp(v, 0.0, 1.0, default=0.5) for v in emotional_tag]
+            emotional_tag = [v if math.isfinite(v) else 0.5 for v in emotional_tag]
         # The daemon refuses blank episodes (LtmError::EmptyPayload —
         # an episode with no text is noise, not a memory). Refusing
         # here saves the doomed IPC round trip, and naming the caller
@@ -700,7 +701,7 @@ class MemorySystem:
         (which scales tau by rec.salience) to produce incorrect decay.
         """
         clean_salience = _finite_clamp(salience, 0.0, 1.0, default=0.5)
-        clean_tag = [_finite_clamp(v, 0.0, 1.0, default=0.5) for v in emotional_tag]
+        clean_tag = [v if math.isfinite(v) else 0.5 for v in emotional_tag]
         record = MemoryRecord(
             episode_id=eid,
             salience=clean_salience,
