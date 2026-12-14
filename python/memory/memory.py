@@ -37,6 +37,7 @@ import hashlib
 import logging
 import math
 import random
+import sys
 import time
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
@@ -623,6 +624,20 @@ class MemorySystem:
         salience = _finite_clamp(salience, 0.0, 1.0, default=0.5)
         if emotional_tag is not None:
             emotional_tag = [_finite_clamp(v, 0.0, 1.0, default=0.5) for v in emotional_tag]
+        # The daemon refuses blank episodes (LtmError::EmptyPayload —
+        # an episode with no text is noise, not a memory). Refusing
+        # here saves the doomed IPC round trip, and naming the caller
+        # in the record is what identifies which producer sends one.
+        if not isinstance(text, str) or not text.strip():
+            caller = sys._getframe(1)
+            note_swallowed(
+                "memory.memory.store_memory",
+                ValueError(
+                    "blank episode text refused before IPC "
+                    f"(caller {caller.f_code.co_filename}:{caller.f_lineno})"
+                ),
+            )
+            return False
         eid, stamped_tag = self.client.store_episode(
             timestamp=int(time.time() * 1000),
             event_type=event_type,
