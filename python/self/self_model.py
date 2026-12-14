@@ -987,7 +987,7 @@ class SelfModel:
     world_knowledge: dict[str, Any] = field(default_factory=dict)
 
     # The hands' latest afferent read — pointer, keys, buttons as the
-    # machine's real input devices report them (brainstem.hands).
+    # machine's real input devices report them (infrastructure.hands).
     # Empty until the first sensor-gate poll finds a device.
     input_state: dict[str, Any] = field(default_factory=dict)
 
@@ -1395,7 +1395,7 @@ class SelfModel:
     def note_input_state(self, snap: dict) -> None:
         """Record the hands' latest afferent snapshot.
 
-        Fed by the metronome's sensor gate from ``brainstem.hands`` —
+        Fed by the metronome's sensor gate from ``infrastructure.hands`` —
         the machine's real input devices (pointer position and
         motion, buttons and keys held, event rates). Stored verbatim:
         the snapshot's own fields are the reading, and an empty dict

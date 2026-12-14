@@ -26,7 +26,7 @@ from genesis_client.types import CoreState
 if TYPE_CHECKING:
     from limbic_system.curiosity import Question
     from thalamus.brain_waves import BrainWaveState
-from brainstem.thresholds import (
+from infrastructure.thresholds import (
     READY_ALLOSTASIS_MAX,
     WARN_ADENOSINE,
     WARN_AROUSAL,

@@ -1029,7 +1029,7 @@ build needs **libclang** and kernel V4L2 headers, and the canvas dependency
 
 ```bash
 cargo build --release
-pip install -r python/requirements.txt
+pip install -r requirements.txt
 python3 -c "import nltk; nltk.download('wordnet'); nltk.download('punkt_tab')"
 ./genesis
 ```

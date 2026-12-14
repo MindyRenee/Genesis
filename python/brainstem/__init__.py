@@ -359,7 +359,7 @@ _EXPORTS: dict[str, str] = {
     # Arousal-system boundary failures — incomplete transitions
     "ParasomniaEvent": "thalamus.events",
     # Autonomic monitoring — module EEG (which subsystem is firing)
-    "ModuleSampler": "brainstem.module_sampler",
+    "ModuleSampler": "infrastructure.module_sampler",
     # The NTS/parabrachial relay — first CNS landing for body
     # afferents: threat → CeA low road, source-level monoamine
     # modulation, all magnitudes self-set from live levels
@@ -367,21 +367,21 @@ _EXPORTS: dict[str, str] = {
     # The metronome — the periodic loop that samples the body and
     # publishes module activity to the manifest. A scheduler, not an
     # organ: the ticker is not her heart.
-    "MetronomeMixin": "brainstem.metronome",
+    "MetronomeMixin": "infrastructure.metronome",
     # The hands — the machine's real input devices: evdev sense of
     # the human's pointer and keys, uinput actuation as a virtual
     # device she drives herself
-    "Hands": "brainstem.hands",
+    "Hands": "infrastructure.hands",
     # The medullary cardiac center — reads the body's carrier pulse,
     # drives contractility, feels arrhythmia
     "Heart": "brainstem.heart",
     "CardiacState": "brainstem.heart",
     # Arousal / coming-online — start, stop, save, restore
-    "LifecycleMixin": "brainstem.lifecycle",
+    "LifecycleMixin": "infrastructure.lifecycle",
     # The VLPO flip-flop — sleep-wake switching and consolidation drive
     "SleepMixin": "sleep.sleep",
     # Autonomic setpoints — warning thresholds
-    "WARN_CORTISOL": "brainstem.thresholds",
+    "WARN_CORTISOL": "infrastructure.thresholds",
     # Neuromodulator source nuclei (table in the module docstring) —
     # the brainstem owns the cells that make these chemicals
     "Norepinephrine": "brainstem.norepinephrine",  # locus coeruleus

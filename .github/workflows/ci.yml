@@ -69,8 +69,8 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: ~/.cache/pip
-          key: pip-${{ matrix.python-version }}-${{ hashFiles('python/requirements*.txt') }}
-      - run: pip install -r python/requirements-dev.txt
+          key: pip-${{ matrix.python-version }}-${{ hashFiles('requirements*.txt') }}
+      - run: pip install -r requirements-dev.txt
       - run: python3 -c "import nltk; nltk.download('wordnet', quiet=True); nltk.download('punkt_tab', quiet=True)"
       - run: ruff check
       - run: python3 -m pyflakes python/ genesis_client/ infrastructure/ eval/ *.py scripts/*.py

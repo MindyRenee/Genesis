@@ -1295,7 +1295,7 @@ def test_failed_onset_wakes_after_drive_expires():
     """
     import time as _time
 
-    from brainstem.thresholds import (
+    from infrastructure.thresholds import (
         WAKE_DESYNC_GRACE_SECONDS,
         WAKE_DESYNC_SETTLE_SECONDS,
     )
@@ -1352,7 +1352,7 @@ def _wake_stabilization_mind(data_dir: str, *, user_initiated: bool):
     mind._last_wake_user_initiated = user_initiated
     # Wake() ran before the flutter grace began — the post-wake grace
     # measures from _wake_time, and 0 would read as "just woke".
-    from brainstem.thresholds import WAKE_DESYNC_GRACE_SECONDS
+    from infrastructure.thresholds import WAKE_DESYNC_GRACE_SECONDS
 
     mind._wake_time = now - WAKE_DESYNC_GRACE_SECONDS - 1.0
     return mind
@@ -1402,7 +1402,7 @@ def test_user_wake_still_sleeps_on_genuine_exhaustion():
     The exemption covers circadian pressure only — real residual sleep
     pressure overrides any wake request.
     """
-    from brainstem.thresholds import WAKE_RESCUE_ADENOSINE
+    from infrastructure.thresholds import WAKE_RESCUE_ADENOSINE
 
     with tempfile.TemporaryDirectory() as data_dir:
         mind = _wake_stabilization_mind(data_dir, user_initiated=True)
@@ -1475,7 +1475,7 @@ def test_mind_wakes_when_body_persistently_awake():
     """
     import time as _time
 
-    from brainstem.thresholds import WAKE_DESYNC_GRACE_SECONDS
+    from infrastructure.thresholds import WAKE_DESYNC_GRACE_SECONDS
 
     with tempfile.TemporaryDirectory() as data_dir:
         mind = _make_wake_readiness_mind(data_dir, adenosine=0.1, phase="active")
@@ -1611,7 +1611,7 @@ def test_restored_sleep_follows_a_woken_body():
     """
     import time as _time
 
-    from brainstem.thresholds import WAKE_DESYNC_GRACE_SECONDS
+    from infrastructure.thresholds import WAKE_DESYNC_GRACE_SECONDS
 
     with tempfile.TemporaryDirectory() as data_dir:
         mind = _make_wake_readiness_mind(data_dir, adenosine=0.3, phase="active")

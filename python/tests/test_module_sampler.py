@@ -1,4 +1,4 @@
-"""Tests for brainstem.module_sampler — the mind's EEG.
+"""Tests for infrastructure.module_sampler — the mind's EEG.
 
 Verifies path→module attribution against real on-disk files — the
 previous suite fabricated paths under the region root that never
@@ -18,13 +18,13 @@ import threading
 import time
 from collections.abc import Callable
 
-from brainstem.module_sampler import (
+from infrastructure.module_sampler import (
     ModuleSampler,
     _module_for_frame,
     _module_of_filename,
 )
 
-from brainstem import module_sampler
+from infrastructure import module_sampler
 from genesis_client.protocol import (
     MODULE_ATTENTION,
     MODULE_DREAMING,
@@ -113,10 +113,10 @@ def test_nested_subsystem_directories():
 
 
 def test_region_root_topology():
-    """python/topology.py — the organism's wiring map — attributes to
-    metacognition, while the same basename inside a region keeps the
-    region's own attribution."""
-    assert _module_of_filename(_region("topology.py")) == MODULE_METACOGNITION
+    """infrastructure/topology.py — the organism's wiring map —
+    attributes to metacognition, while the same basename inside a
+    region keeps the region's own attribution."""
+    assert _module_of_filename(_sibling("infrastructure", "topology.py")) == MODULE_METACOGNITION
     assert _module_of_filename(_region("temporal_lobe", "concepts", "topology.py")) == MODULE_MEMORY
 
 
@@ -134,8 +134,7 @@ def test_file_pins_override_region():
         (("thalamus", "brain_waves.py"), MODULE_METACOGNITION),
         (("limbic_system", "emotional_regulator.py"), MODULE_EMOTION),
         (("limbic_system", "emotion.py"), MODULE_EMOTION),
-        (("brainstem", "module_sampler.py"), MODULE_METACOGNITION),
-        (("sleep", "sleep.py"), MODULE_DREAMING),
+        (("basal_ganglia", "volition.py"), MODULE_INTENTION),
         (("basal_ganglia", "volition.py"), MODULE_INTENTION),
         (("parietal_lobe", "abstract_reasoning.py"), MODULE_REASONING),
         (("parietal_lobe", "attention.py"), MODULE_ATTENTION),

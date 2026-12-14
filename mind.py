@@ -84,8 +84,8 @@ if TYPE_CHECKING:
     from worlds.channel import Channel
 from basal_ganglia.volition import VolitionMixin
 from brainstem.heart import Heart
-from brainstem.lifecycle import LifecycleMixin
-from brainstem.metronome import MetronomeMixin
+from infrastructure.lifecycle import LifecycleMixin
+from infrastructure.metronome import MetronomeMixin
 from frontal_lobe.conversation import ConversationMixin
 from frontal_lobe.projects import ProjectsMixin
 from frontal_lobe.status import StatusMixin

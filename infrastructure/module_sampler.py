@@ -57,25 +57,18 @@ logger = logging.getLogger(__name__)
 def _package_root() -> str:
     """The directory holding the region packages — the whole-brain tree.
 
-    This module lives inside a brain-region subpackage, so the
-    region-tree root is the directory *above* its own package —
-    ``python/`` in a checkout, the site root in an installed layout.
-    Resolving through the imported package (rather than walking
-    ``__file__`` parents for ``__init__.py``) makes it correct in
-    both: a checkout wraps the regions in the ``python`` namespace
-    package, an install does not — the filesystem walk used to stop
-    at ``site-packages/brainstem`` and attribute nothing.
+    This module lives in ``infrastructure/`` — beside the region tree,
+    not inside it — so the root is resolved through a region package
+    rather than this module's own package: ``brainstem``'s parent is
+    ``python/`` in a checkout and the site root in an installed layout.
     """
-    parts = __name__.split(".")
-    # A ``python.``-rooted import sees the regions as subpackages —
-    # anchor on ``python.<region>``; otherwise the first component IS
-    # the region package.
-    anchor = ".".join(parts[:2]) if parts[0] == "python" else parts[0]
-    pkg = sys.modules.get(anchor)
-    if pkg is not None:
-        path = getattr(pkg, "__path__", None)
-        pkg_dir = path[0] if path else os.path.dirname(pkg.__file__ or "")
-        return os.path.dirname(pkg_dir)
+    spec = importlib.util.find_spec("brainstem")
+    if spec is not None:
+        locations = spec.submodule_search_locations
+        if locations:
+            return os.path.dirname(os.path.abspath(locations[0]))
+        if spec.origin:
+            return os.path.dirname(os.path.dirname(os.path.abspath(spec.origin)))
     return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -138,11 +131,23 @@ _DIR_MODULE = {
 }
 
 # Files inside infrastructure/ that attribute to something other
-# than the default (metacognition — support systems).
+# than the default (metacognition — support systems). The pins
+# preserve the attribution the files had when they lived under
+# brainstem/ — felt substrate and body sampling stay emotion;
+# the sampler itself stays metacognition.
 _INFRA_FILE_MODULE = {
     "persistence.py": MODULE_MEMORY,
     "vq_codebook.py": MODULE_MEMORY,
     "wordnet_dictionary.py": MODULE_MEMORY,
+    "metronome.py": MODULE_EMOTION,
+    "hands.py": MODULE_EMOTION,
+    "lifecycle.py": MODULE_EMOTION,
+    "module_sampler.py": MODULE_METACOGNITION,
+    "thresholds.py": MODULE_EMOTION,
+    "cpufreq.py": MODULE_EMOTION,
+    "field_probe.py": MODULE_EMOTION,
+    "field_audio.py": MODULE_EMOTION,
+    "topology.py": MODULE_METACOGNITION,
 }
 
 # Organism-level py-modules that live *beside* the region tree at the
@@ -352,7 +357,7 @@ class ModuleSampler:
             try:
                 self._sample(now - last)
             except Exception as e:  # noqa: BLE001 — telemetry must never kill the loop
-                note_swallowed("brainstem.module_sampler._sample", e)
+                note_swallowed("infrastructure.module_sampler._sample", e)
             last = now
 
     def _sample(self, dt: float) -> None:

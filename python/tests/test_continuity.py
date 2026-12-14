@@ -13,7 +13,7 @@ import json
 import os
 from unittest.mock import Mock
 
-from brainstem.lifecycle import _CONTINUITY_FILE, _CONTINUITY_SEEN, _MIND_SESSION_FILE
+from infrastructure.lifecycle import _CONTINUITY_FILE, _CONTINUITY_SEEN, _MIND_SESSION_FILE
 
 
 def _mind(tmp_path):

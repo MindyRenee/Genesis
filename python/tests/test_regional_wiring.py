@@ -214,9 +214,8 @@ _ALLOWLIST: dict[str, str] = {
     "discord_feed": "platform adapter",
     "setup_embeddings": "one-off embedding setup script",
     "_views": "the view machinery itself",
-    # Constant tables — no class/function to carry __module__, but the
-    # file is brainstem's autonomic setpoints
-    "brainstem.thresholds": "autonomic setpoints — constants owned by brainstem",
+    # Constant tables carry no class/function __module__ to claim them.
+    "infrastructure.thresholds": "autonomic setpoints — constants, no symbols to claim",
     "parietal_lobe.motion": "compatibility projection of occipitotemporal MT/V5",
     "parietal_lobe.epipolar": "compatibility projection of occipital MSTd",
     "tools.charter": "a prose letter to the organism — no code, nothing to claim",

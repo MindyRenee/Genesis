@@ -979,7 +979,7 @@ class MetronomeMixin:
         try:
             hands = getattr(self, "_hands", None)
             if hands is None:
-                from brainstem.hands import Hands
+                from infrastructure.hands import Hands
 
                 hands = Hands()
                 hands.start()

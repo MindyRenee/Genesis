@@ -1,7 +1,7 @@
 """Topology — the spine stays connected.
 
 ``src/topology.rs`` declares the body's half of the region map;
-``python/topology.py`` declares the same table back. The join key is
+``infrastructure/topology.py`` declares the same table back. The join key is
 the region name, and the ends are real files: a moved, renamed, or
 deleted package or module leaves a dangling end, which is exactly
 the drift this guards against.
@@ -9,7 +9,7 @@ the drift this guards against.
 
 from __future__ import annotations
 
-import topology
+from infrastructure import topology
 
 
 def test_every_region_package_imports() -> None:

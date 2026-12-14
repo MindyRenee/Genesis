@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 import pytest
-from brainstem.lifecycle import LifecycleMixin
+from infrastructure.lifecycle import LifecycleMixin
 
 import genesis_cli
 

@@ -209,7 +209,9 @@ def connect(root: Path | None = None) -> tuple[RegionWiring, ...]:
     both ends are present; a body-only region (``package == ""``)
     counts on its modules alone.
     """
-    root = Path(root) if root is not None else Path(__file__).resolve().parents[1]
+    from infrastructure.paths import code_root
+
+    root = Path(root) if root is not None else code_root()
     src = root / "src"
     wiring = []
     for r in REGIONS:

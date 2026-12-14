@@ -986,7 +986,7 @@ def test_inner_life_gets_a_shutdown_budget_matching_its_longest_phase() -> None:
     """
     import inspect
 
-    from brainstem.lifecycle import LifecycleMixin
+    from infrastructure.lifecycle import LifecycleMixin
 
     budgets = LifecycleMixin._SUBSYSTEM_STOP_TIMEOUTS
     assert budgets["InnerLife"] >= 30.0, (
@@ -1007,7 +1007,7 @@ def test_shutdown_warning_reports_how_long_it_waited() -> None:
     """
     import inspect
 
-    from brainstem.lifecycle import LifecycleMixin
+    from infrastructure.lifecycle import LifecycleMixin
 
     src = inspect.getsource(LifecycleMixin._join_shutdown_thread)
     assert "did not exit within" in src, "the warning must name the budget it exceeded"

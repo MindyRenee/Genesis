@@ -20,5 +20,11 @@ thalamus, cerebellum, basal_ganglia).
                              onto brain-wave stimulus.
     field_audio.py           The machine's acoustic self-emission read as
                              wave-oscillator stimulus.
+    metronome.py             The periodic mind cycle — a scheduler, not an organ.
+    hands.py                 The machine's real input devices (evdev/uinput).
+    lifecycle.py             Mind start/stop/save/restore.
+    module_sampler.py        Execution attribution — which subsystem is firing.
+    thresholds.py            Autonomic warning and sleep-signal constants.
+    topology.py              The anatomical region map joining body and mind.
     _npz_io.py               Atomic, pickle-free .npz artifact writes.
 """

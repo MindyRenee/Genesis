@@ -59,7 +59,7 @@ In Genesis: ``neurochemical/adenosine.py`` is the chemical model;
 the daemon integrates its level with wake time and the sleep-wake
 network's homeostat reads it for onset — the signal is claimed here;
 the mind's voluntary half is the self-sleep urge floor
-(``SLEEP_URGE_ADENOSINE_FLOOR`` in ``brainstem/thresholds.py``).
+(``SLEEP_URGE_ADENOSINE_FLOOR`` in ``infrastructure/thresholds.py``).
 
 
 ════════════════════════════════════════════════════════════════════════

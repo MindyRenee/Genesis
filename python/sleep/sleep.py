@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from sleep.architecture import SleepStage
-from brainstem.thresholds import (
+from infrastructure.thresholds import (
     AUTO_SLEEP_MIN_AWAKE,
     AUTO_SLEEP_MIN_IDLE,
     AUTO_WAKE_ADENOSINE,
