@@ -89,10 +89,23 @@ if [ ! -x "$VENV/bin/python" ]; then
 fi
 
 say "Installing genesis-cognitive (editable — code stays this checkout)"
-if ! "$VENV/bin/python" -m pip install -e "$REPO" 2>/dev/null; then
+# The arcade extra carries the official ARC-AGI-3 toolkit; without it
+# she simply isn't offered games.
+if ! "$VENV/bin/python" -m pip install -e "$REPO[arcade]" 2>/dev/null; then
     # Offline or old toolchain: use the host's setuptools directly.
     say "Isolated build failed; retrying with --no-build-isolation"
-    "$VENV/bin/python" -m pip install -e "$REPO" --no-build-isolation
+    "$VENV/bin/python" -m pip install -e "$REPO[arcade]" --no-build-isolation
+fi
+
+# NLTK data — the wordnet corpus and punkt_tab sentence tokenizer.
+# Without them her lexical tools degrade to fallbacks (see
+# infrastructure/wordnet_dictionary.py, infrastructure/text.py).
+if "$VENV/bin/python" -c "import nltk" 2>/dev/null; then
+    "$VENV/bin/python" - <<'PY' || say "NOTE: NLTK data download failed — language tools use fallbacks"
+import nltk
+nltk.download("wordnet", quiet=True)
+nltk.download("punkt_tab", quiet=True)
+PY
 fi
 
 # Ship the binaries next to the interpreter — the CLI's packaged-install
