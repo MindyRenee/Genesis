@@ -78,7 +78,6 @@ def test_region_directory_attribution():
         (("parietal_lobe", "agency.py"), MODULE_SENSORY),
         (("thalamus", "relay.py"), MODULE_ATTENTION),
         (("limbic_system", "amygdala.py"), MODULE_EMOTION),
-        (("brainstem", "metronome.py"), MODULE_EMOTION),
         (("basal_ganglia", "basal_ganglia.py"), MODULE_INTENTION),
         (("cerebellum", "cerebellum.py"), MODULE_MOTOR),
         (("sleep", "inner_life.py"), MODULE_DREAMING),
@@ -134,7 +133,7 @@ def test_file_pins_override_region():
         (("thalamus", "brain_waves.py"), MODULE_METACOGNITION),
         (("limbic_system", "emotional_regulator.py"), MODULE_EMOTION),
         (("limbic_system", "emotion.py"), MODULE_EMOTION),
-        (("basal_ganglia", "volition.py"), MODULE_INTENTION),
+        (("sleep", "sleep.py"), MODULE_DREAMING),
         (("basal_ganglia", "volition.py"), MODULE_INTENTION),
         (("parietal_lobe", "abstract_reasoning.py"), MODULE_REASONING),
         (("parietal_lobe", "attention.py"), MODULE_ATTENTION),
@@ -154,6 +153,12 @@ def test_support_packages_attributed():
     # metacognition by default.
     config = _sibling("infrastructure", "config.py")
     assert _module_of_filename(config) == MODULE_METACOGNITION
+    # The sampler itself, moved out of brainstem — still metacognition.
+    sampler = _sibling("infrastructure", "module_sampler.py")
+    assert _module_of_filename(sampler) == MODULE_METACOGNITION
+    # The metronome moved too — body sampling stays emotion.
+    metronome = _sibling("infrastructure", "metronome.py")
+    assert _module_of_filename(metronome) == MODULE_EMOTION
     harness = _sibling("eval", "harness.py")
     assert _module_of_filename(harness) == MODULE_METACOGNITION
 
@@ -218,7 +223,7 @@ def test_frame_inside_sampler_attributes():
     frames = []
     code = compile(
         "result.append(_module_for_frame(sys._getframe()))",
-        _region("brainstem", "module_sampler.py"),
+        _sibling("infrastructure", "module_sampler.py"),
         "exec",
     )
     exec(
@@ -249,7 +254,7 @@ def test_ipc_leaf_attributes_to_cognitive_caller():
         "client_file": _sibling("genesis_client", "client.py"),
     }
     ns["ns"] = ns
-    exec(compile(metronome_src, _region("brainstem", "metronome.py"), "exec"), ns)
+    exec(compile(metronome_src, _sibling("infrastructure", "metronome.py"), "exec"), ns)
     ns["ipc_caller"]()
     assert frames == [MODULE_EMOTION]
 
