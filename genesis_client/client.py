@@ -55,6 +55,7 @@ import logging
 import os
 import socket
 import struct
+import sys
 import threading
 import time
 from typing import Any
@@ -1445,6 +1446,23 @@ class GenesisClient:
             raise ValueError(f"event_type must be 0-255, got {event_type}")
         if not (0 <= source_module <= 255):
             raise ValueError(f"source_module must be 0-255, got {source_module}")
+
+        # The daemon refuses blank episodes (LtmError::EmptyPayload —
+        # an episode with no text is noise, not a memory). Refusing
+        # here saves the doomed IPC round trip, and naming the caller
+        # identifies which producer sends one — store_memory guards
+        # its own callers, but this is the wire boundary every path
+        # shares.
+        if not isinstance(text, str) or not text.strip():
+            caller = sys._getframe(1)
+            note_swallowed(
+                "genesis_client.client.store_episode",
+                ValueError(
+                    "blank episode text refused before IPC "
+                    f"(caller {caller.f_code.co_filename}:{caller.f_lineno})"
+                ),
+            )
+            return None, None
 
         # Truncate to the u16 wire-protocol limit (65535 bytes) on a
         # UTF-8 character boundary. Unlike store_event (STM), whose

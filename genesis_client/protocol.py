@@ -215,7 +215,12 @@ GET_ION_SUMMARY = 40
 # daemon reads ``[f32; 12]`` (see ``STORE_EPISODE`` in src/daemon/ipc.rs)
 # and passes the values through positionally, so sender and receiver
 # must agree on the width or the tag is silently truncated.
-EMOTIONAL_TAG_SIZE = 18
+#
+# This is the first 12 chemicals (dopamine..bdnf) — the v3 additions
+# (endocannabinoid..melatonin, ids 12-17) are not on the wire. The
+# daemon stamps the tag from its own live chemistry on store anyway,
+# so the sent values are advisory.
+EMOTIONAL_TAG_SIZE = 12
 
 # ─── Command IDs ──────────────────────────────────────────────
 
