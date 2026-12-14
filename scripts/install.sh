@@ -7,7 +7,7 @@
 #
 # Layout:
 #   ~/.local/lib/genesis/venv/    python env, genesis-cognitive (editable)
-#   ~/.local/lib/genesis/venv/bin/{genesis-daemon,retina}
+#   ~/.local/lib/genesis/venv/bin/genesis-daemon
 #   ~/.local/bin/genesis          PATH-visible launcher
 #   ~/.config/genesis/agent.env   deployed environment (Discord webhook, etc.)
 #   ~/.config/systemd/user/genesis.service
@@ -98,8 +98,7 @@ fi
 # Ship the binaries next to the interpreter — the CLI's packaged-install
 # lookup (venv/bin). Editable installs also find target/release first;
 # these copies keep the venv self-contained.
-cp "$REPO/target/release/genesis-daemon" "$REPO/target/release/retina" \
-    "$VENV/bin/"
+cp "$REPO/target/release/genesis-daemon" "$VENV/bin/"
 
 mkdir -p "$USER_BIN"
 ln -sf "$VENV/bin/genesis" "$USER_BIN/genesis"
@@ -181,7 +180,7 @@ else
     say "Skipping systemd unit (--no-service or no systemctl)"
 fi
 
-cat <<EOF
+cat <<'EOF'
 
 Genesis is installed.
 
@@ -191,7 +190,7 @@ Genesis is installed.
   genesis --tail       tail the daemon log
 EOF
 if [ "$want_service" -eq 1 ]; then
-    cat <<EOF
+    cat <<'EOF'
   systemctl --user start genesis    wake her now (resident)
   systemctl --user stop  genesis    put her down
   journalctl --user -u genesis -f   watch her logs
