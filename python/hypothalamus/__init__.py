@@ -111,7 +111,7 @@ from _views import view_getattr
 
 _EXPORTS: dict[str, str] = {
     "SleepStage": "thalamus.brain_waves",
-    "SleepCycleTracker": "brainstem.architecture",
+    "SleepCycleTracker": "sleep.architecture",
     "SleepMixin": "sleep.sleep",
     # The orexin-stabilization lag — the hypothalamic peptide holds
     # the monoaminergic pole of the flip-flop, so the grogginess after

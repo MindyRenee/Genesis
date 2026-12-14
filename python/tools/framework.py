@@ -682,7 +682,7 @@ def sense_cpu(**_kwargs: Any) -> ToolResult:
     anything — and she no longer has a lever that would: the governor
     is the host's now, not hers.
     """
-    from brainstem.cpufreq import CpuSpeed
+    from infrastructure.cpufreq import CpuSpeed
 
     state = CpuSpeed().sense()
     return ToolResult(
@@ -711,7 +711,7 @@ def set_cpu_effort(effort: str = "auto", **_kwargs: Any) -> ToolResult:
     nothing here is a one-way door (``nice`` is deliberately absent:
     unprivileged she could raise her niceness but never lower it again).
     """
-    from brainstem.cpufreq import CpuSpeed
+    from infrastructure.cpufreq import CpuSpeed
 
     result = CpuSpeed().set_effort(effort)
     if result.ok:

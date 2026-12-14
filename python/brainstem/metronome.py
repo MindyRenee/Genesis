@@ -375,7 +375,7 @@ class MetronomeMixin:
                 # path.
                 if control.thermally_capped != self._thermally_throttled:
                     self._thermally_throttled = control.thermally_capped
-                    from brainstem.cpufreq import CpuSpeed
+                    from infrastructure.cpufreq import CpuSpeed
 
                     CpuSpeed().set_effort("slow" if self._thermally_throttled else "fast")
         except (OSError, ConnectionError, ValueError) as e:

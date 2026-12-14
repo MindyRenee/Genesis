@@ -1644,7 +1644,7 @@ class LifecycleMixin:
         subsystems are started — otherwise the learner thread would
         start after the pause and run unpaused.
         """
-        from brainstem.architecture import SleepCycleTracker
+        from sleep.architecture import SleepCycleTracker
 
         from infrastructure.persistence import restore_sleep_cycle
 

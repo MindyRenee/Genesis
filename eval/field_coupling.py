@@ -211,7 +211,7 @@ def _analyze(rows: list[dict]) -> dict:
     ]
 
     # ─── Phase lock (the entrainment leg) ──────────────────────
-    from brainstem.field_probe import field_phase_lock
+    from infrastructure.field_probe import field_phase_lock
 
     lock = field_phase_lock()
     report["phase_lock"] = lock

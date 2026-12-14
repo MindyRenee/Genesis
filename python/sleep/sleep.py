@@ -10,7 +10,7 @@ from enum import Enum
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from brainstem.architecture import SleepStage
+from sleep.architecture import SleepStage
 from brainstem.thresholds import (
     AUTO_SLEEP_MIN_AWAKE,
     AUTO_SLEEP_MIN_IDLE,

@@ -2639,7 +2639,7 @@ def assess_brain_waves(
     the body's *real* measured substrate dynamics — is applied as
     stimulus before the assess step, so the wave state carries actual
     physics, not only neurochemical targets (see
-    ``brainstem.field_probe``), and the LC–VLPO switch's measured
+    ``infrastructure.field_probe``), and the LC–VLPO switch's measured
     fold margins feed the Kramers telegraph. ``fold`` may be passed
     directly instead — the explicit value wins over the client
     fetch, which is how callback-driven callers (InnerLife) reach
@@ -2668,7 +2668,7 @@ def assess_brain_waves(
     enlarge specific cycles above their neurochemical radii.
     """
     if client is not None:
-        from brainstem.field_probe import apply_field_stimulus
+        from infrastructure.field_probe import apply_field_stimulus
 
         apply_field_stimulus(client)
         if fold is None:

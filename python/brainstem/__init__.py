@@ -349,7 +349,7 @@ _EXPORTS: dict[str, str] = {
     "SleepStage": "thalamus.brain_waves",
     # The N1 -> N2 -> N3 -> N2 -> REM ultradian progression — the
     # implemented analogue of the LCRIM limit cycle
-    "SleepCycleTracker": "brainstem.architecture",
+    "SleepCycleTracker": "sleep.architecture",
     # The orexin-stabilization lag after the wake flip
     "SleepInertia": "thalamus.events",
     # The N1 transition — the flip-flop mid-flip
@@ -393,11 +393,9 @@ _EXPORTS: dict[str, str] = {
     # cognitive modulation (attention / integration / consolidation)
     "IonCognitiveContext": "brainstem.electrochemistry",
     "interpret_ions": "brainstem.electrochemistry",
-    # The substrate interface — the machine's own physical dynamics
-    # (throughput/jitter/P-states/interrupts, and the acoustic
-    # self-emission) read as wave-oscillator stimulus
-    "apply_field_stimulus": "brainstem.field_probe",
-    "field_phase_lock": "brainstem.field_probe",
+    # The acoustic self-emission channel — the machine's own sound
+    # read as wave-oscillator stimulus (the substrate probe itself
+    # lives in infrastructure.field_probe)
     "apply_audio_stimulus": "brainstem.field_audio",
     # Anticipatory regulation — the mind's reader of the body's
     # generative self-model (free energy, precision, surprise,
@@ -408,11 +406,6 @@ _EXPORTS: dict[str, str] = {
     "SelfModelState": "brainstem.active_inference",
     "DyadicState": "brainstem.active_inference",
     "UserAffectEstimate": "brainstem.active_inference",
-    # Autonomic frequency reflex — the mind's own-process priority
-    # and I/O class, the counterpart of the body's governor policy
-    "CpuSpeed": "brainstem.cpufreq",
-    "CpuSpeedState": "brainstem.cpufreq",
-    "SpeedResult": "brainstem.cpufreq",
     # The proto-self — Damasio's primordial self is rooted in the
     # brainstem's body-mapping nuclei (NTS, parabrachial, PAG,
     # reticular formation): the first map of "how the organism is"

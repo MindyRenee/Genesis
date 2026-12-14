@@ -15,5 +15,8 @@ thalamus, cerebellum, basal_ganglia).
     user_profile.py          What Genesis knows about the human.
     vq_codebook.py           Compression of the concept embedding space.
     wordnet_dictionary.py    Lexical-semantic reference.
+    cpufreq.py               Her own-process CPU speed levers (affinity, I/O class).
+    field_probe.py           The daemon's substrate-dynamics signature mapped
+                             onto brain-wave stimulus.
     _npz_io.py               Atomic, pickle-free .npz artifact writes.
 """

@@ -1,7 +1,7 @@
 """Tests for the physical field probe → brain-wave stimulus coupling.
 
 The daemon's field probe measures real substrate dynamics and exposes
-them as band energies; ``brainstem.field_probe`` maps the signature
+them as band energies; ``infrastructure.field_probe`` maps the signature
 onto the wave oscillator's stimulus pathway. The contract under test:
 
 - wire order is infraslow, delta, theta, alpha, sigma, beta1, beta2,
@@ -82,7 +82,7 @@ def test_unpack_rejects_short_and_bad_version() -> None:
 def test_wire_order_maps_to_correct_bands() -> None:
     """Wire index 3 is alpha; index 8 is gamma — declaration order
     would get this wrong."""
-    from brainstem.field_probe import _signature_stimulus
+    from infrastructure.field_probe import _signature_stimulus
 
     t = [0.0] * 10
     t[3] = 0.4  # alpha slot on the wire
@@ -95,7 +95,7 @@ def test_wire_order_maps_to_correct_bands() -> None:
 
 
 def test_slow_channels_map_to_alert_bands() -> None:
-    from brainstem.field_probe import _signature_stimulus
+    from infrastructure.field_probe import _signature_stimulus
 
     pairs = dict(_signature_stimulus(_signature(pstate_rate=5.0, irq_rate=2000.0)))
     assert pairs.get(BrainWave.BETA3, 0.0) > 0.0
@@ -130,7 +130,7 @@ def _no_audio(monkeypatch):
 
 
 def test_absent_channel_injects_nothing() -> None:
-    from brainstem.field_probe import apply_field_stimulus
+    from infrastructure.field_probe import apply_field_stimulus
 
     assert apply_field_stimulus(_FakeClient(None)) is False
     assert apply_field_stimulus(_FakeClient(_signature(samples_ok=False))) is False
@@ -138,7 +138,7 @@ def test_absent_channel_injects_nothing() -> None:
 
 
 def test_live_signature_applies_stimulus() -> None:
-    from brainstem import field_probe
+    from infrastructure import field_probe
     from thalamus import brain_waves
 
     brain_waves.reset_oscillator()
@@ -159,7 +159,7 @@ def test_live_signature_applies_stimulus() -> None:
 def test_channels_apply_independently(monkeypatch, _no_audio) -> None:
     """Each channel is real or absent on its own — either one alone
     is enough to count as applied."""
-    from brainstem import field_probe
+    from infrastructure import field_probe
     from thalamus import brain_waves
 
     brain_waves.reset_oscillator()
@@ -182,7 +182,7 @@ def test_per_band_jitter_step_nudges_phase(monkeypatch, _no_audio) -> None:
     phase by π/2 — the physical-transient channel."""
     import math
 
-    from brainstem import field_probe
+    from infrastructure import field_probe
     from thalamus import brain_waves
 
     brain_waves.reset_oscillator()
@@ -205,7 +205,7 @@ def test_per_band_jitter_step_nudges_phase(monkeypatch, _no_audio) -> None:
 def test_global_shudder_resets_alert_band(monkeypatch, _no_audio) -> None:
     """jitter_cv ≥ 1.5 — a whole-scheduler shudder — resets the
     broadband alert band to phase zero."""
-    from brainstem import field_probe
+    from infrastructure import field_probe
     from thalamus import brain_waves
 
     brain_waves.reset_oscillator()
@@ -220,7 +220,7 @@ def test_global_shudder_resets_alert_band(monkeypatch, _no_audio) -> None:
 
 
 def test_carrier_band_mapping() -> None:
-    from brainstem.field_probe import _carrier_band
+    from infrastructure.field_probe import _carrier_band
 
     # The real carrier setpoints: wake alpha, REM theta, NREM delta —
     # each sitting exactly on its Goertzel bin center.
@@ -235,7 +235,7 @@ def test_phase_lock_syncs_when_coherent(_no_audio) -> None:
     """Full measured coherence → the modeled band's phase *is* the
     physical phase (the continuous weight reaches 1). The lock runs
     one way only — physics → model; nothing is pushed back."""
-    from brainstem import field_probe
+    from infrastructure import field_probe
     from thalamus import brain_waves
 
     brain_waves.reset_oscillator()
@@ -256,7 +256,7 @@ def test_phase_lock_syncs_when_coherent(_no_audio) -> None:
 def test_phase_lock_pull_is_coherence_weighted(_no_audio) -> None:
     """Partial coherence → the pull is a continuous weight between
     the soft-PLL floor and a full sync, never a threshold step."""
-    from brainstem import field_probe
+    from infrastructure import field_probe
     from thalamus import brain_waves
 
     brain_waves.reset_oscillator()
@@ -276,7 +276,7 @@ def test_phase_lock_pull_is_coherence_weighted(_no_audio) -> None:
 
 def test_v1_signature_skips_phase_lock(_no_audio) -> None:
     """A v1 signature has no phase fields — absent channel, no pull."""
-    from brainstem import field_probe
+    from infrastructure import field_probe
     from thalamus import brain_waves
 
     brain_waves.reset_oscillator()
@@ -289,7 +289,7 @@ def test_v1_signature_skips_phase_lock(_no_audio) -> None:
 
 
 def test_field_phase_lock_metric(_no_audio) -> None:
-    from brainstem import field_probe
+    from infrastructure import field_probe
 
     field_probe._phase_errs.clear()
     assert field_probe.field_phase_lock()["plv"] == 0.0
@@ -428,7 +428,7 @@ def test_v3_signature_leaves_radio_none() -> None:
 def test_rf_flux_maps_to_matching_bands() -> None:
     """The radio traffic envelope lands stimulus on its own band —
     wire index 3 is alpha."""
-    from brainstem.field_probe import _signature_stimulus
+    from infrastructure.field_probe import _signature_stimulus
 
     flux = [0.0] * 10
     flux[3] = 0.3  # alpha slot on the wire
@@ -442,7 +442,7 @@ def test_rf_flux_maps_to_matching_bands() -> None:
 def test_rf_rssi_nyquist_gate() -> None:
     """Bands at/above the telemetry Nyquist are staircase artifacts —
     skipped the same way the power channel gates."""
-    from brainstem.field_probe import _signature_stimulus
+    from infrastructure.field_probe import _signature_stimulus
 
     rssi = [0.3] * 10
     sig = _signature()
@@ -458,7 +458,7 @@ def test_rf_rssi_nyquist_gate() -> None:
 def test_bt_events_map_to_beta2() -> None:
     """HCI event flux reads as medium-band activation like other
     event-flux channels."""
-    from brainstem.field_probe import _signature_stimulus
+    from infrastructure.field_probe import _signature_stimulus
 
     sig = _signature()
     object.__setattr__(sig, "bt_events_s", 50.0)
@@ -505,7 +505,7 @@ def test_v5_station_tail_decodes() -> None:
 def test_link_strain_maps_to_beta3() -> None:
     """Retransmission/drop/beacon-loss flux is the link's own strain
     ledger — it lands on BETA3 like the silicon's vigilance flux."""
-    from brainstem.field_probe import _signature_stimulus
+    from infrastructure.field_probe import _signature_stimulus
 
     sig = _signature()
     object.__setattr__(sig, "rf_retry_rate", 10.0)
@@ -548,7 +548,7 @@ def test_v5_signature_leaves_phasors_none() -> None:
 def test_rf_flux_phasors_entrain_the_band() -> None:
     """A coherent measured rhythm Adler-pulls the matched band's
     phase toward the measured angle — coh × gain × sin(Δφ)."""
-    from brainstem.field_probe import _RF_PLL_GAIN, _apply_rf_entrainment
+    from infrastructure.field_probe import _RF_PLL_GAIN, _apply_rf_entrainment
     from thalamus.brain_waves import (
         reset_oscillator,
         wave_phase_of,
@@ -580,7 +580,7 @@ def test_rf_flux_phasors_entrain_the_band() -> None:
 def test_rf_entrainment_gates_on_rhythm_evidence() -> None:
     """A phase needs a rhythm: low coherence or no band energy →
     no pull — the angle of noise is not a measurement."""
-    from brainstem.field_probe import _apply_rf_entrainment
+    from infrastructure.field_probe import _apply_rf_entrainment
     from thalamus.brain_waves import (
         reset_oscillator,
         wave_phase_of,

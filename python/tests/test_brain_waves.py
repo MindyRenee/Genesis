@@ -681,7 +681,7 @@ def test_synaptic_downscaler_body_pressure_drives_shy():
     """SHY renormalisation is proportional, pressure-driven, and
     non-destructive: every edge loses weight ∝ w × rate × dt, no edge
     is deleted, and higher body sleep pressure downscales faster."""
-    from brainstem.architecture import SynapticDownscaler
+    from sleep.architecture import SynapticDownscaler
     from temporal_lobe.concepts import ConceptNetwork, RelationType
 
     net = ConceptNetwork()

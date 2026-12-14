@@ -40,7 +40,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
-from brainstem.cpufreq import CpuSpeed
+from infrastructure.cpufreq import CpuSpeed
 
 logger = logging.getLogger(__name__)
 

@@ -16,7 +16,7 @@ from typing import cast
 from unittest.mock import MagicMock
 
 import pytest
-from brainstem.architecture import SleepStage
+from sleep.architecture import SleepStage
 from memory.systems import (
     EmotionalMemorySystem,
     PrimingSystem,
@@ -1788,7 +1788,7 @@ def test_replay_empty_store_does_nothing():
 
 def test_replay_integrated_with_n3_consolidation():
     """N3 consolidation should include experience replay."""
-    from brainstem.architecture import SleepStage
+    from sleep.architecture import SleepStage
 
     client = _make_mock_client_recons(ltm_count=1)
     engine = MemorySystem(client=client)

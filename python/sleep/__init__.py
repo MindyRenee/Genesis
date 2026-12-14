@@ -16,6 +16,9 @@ while the body is down:
     - ``compression`` — the algorithmic sleep-compaction pass: VQ
       codebook retraining, edge migration into the holographic
       graph, episode summarization, synaptic homeostasis.
+    - ``architecture`` — the structural machinery of sleep: the
+      ultradian cycle tracker, synaptic homeostasis downscaler,
+      and hippocampal replay.
 """
 
 from __future__ import annotations
@@ -39,6 +42,14 @@ _EXPORTS: dict[str, str] = {
     "SpontaneousThought": "frontal_lobe.thoughts",
     # Sleep compression — the boundedness pass that runs while down
     "SleepCompressor": "sleep.compression",
+    # Sleep architecture — the structural machinery: the ultradian
+    # cycle tracker, synaptic homeostasis downscaler, hippocampal
+    # replay
+    "SleepCycleTracker": "sleep.architecture",
+    "HippocampalReplay": "sleep.architecture",
+    "ReplayItem": "sleep.architecture",
+    "SynapticDownscaler": "sleep.architecture",
+    "REPLAY_COMPRESSION": "sleep.architecture",
 }
 
 __all__ = sorted(_EXPORTS)

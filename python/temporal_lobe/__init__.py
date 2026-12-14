@@ -802,9 +802,9 @@ _EXPORTS: dict[str, str] = {
     # Sleep architecture's consolidation machinery — the synaptic
     # homeostasis downscaler (SHY) and hippocampal replay (the
     # ultradian tracker is claimed by brainstem)
-    "HippocampalReplay": "brainstem.architecture",
-    "ReplayItem": "brainstem.architecture",
-    "SynapticDownscaler": "brainstem.architecture",
+    "HippocampalReplay": "sleep.architecture",
+    "ReplayItem": "sleep.architecture",
+    "SynapticDownscaler": "sleep.architecture",
     # Concept-network utilities — word-sense stripping and the
     # world-concept test used by the learners
     "is_world_concept": "temporal_lobe.concepts.classify",
@@ -840,7 +840,7 @@ _EXPORTS: dict[str, str] = {
     "BDNF": "temporal_lobe.bdnf",
     # The replay-compression constant — replay's transfer rate during
     # consolidation (the rest of architecture.py is claimed above)
-    "REPLAY_COMPRESSION": "brainstem.architecture",
+    "REPLAY_COMPRESSION": "sleep.architecture",
     # The region itself — Wernicke + ATL hub + medial-temporal
     # encoding as one object
     "TemporalLobe": "temporal_lobe.temporal",

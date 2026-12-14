@@ -1169,7 +1169,7 @@ def test_wake_readiness_returns_ready_when_awake():
 
 def test_wake_readiness_blocks_on_n3():
     """wake_readiness() should return False when in N3 deep sleep."""
-    from brainstem.architecture import SleepCycleTracker
+    from sleep.architecture import SleepCycleTracker
     from thalamus.brain_waves import SleepStage
 
     with tempfile.TemporaryDirectory() as data_dir:
@@ -1227,7 +1227,7 @@ def test_wake_readiness_blocks_on_low_bdnf():
 
 def test_wake_readiness_ready_when_all_signals_pass():
     """wake_readiness() should return True when all signals indicate readiness."""
-    from brainstem.architecture import SleepCycleTracker
+    from sleep.architecture import SleepCycleTracker
     from thalamus.brain_waves import SleepStage
 
     with tempfile.TemporaryDirectory() as data_dir:
