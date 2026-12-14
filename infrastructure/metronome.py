@@ -157,11 +157,28 @@ class MetronomeMixin:
         time_since_rest = time.time() - self._last_rest_time
         sustained_activity = min(1.0, time_since_rest / (75 * 60))
 
+        # Metabolic fatigue — her energy budget's own verdict.
+        # update_metabolism tracks depletion/restoration each cycle;
+        # arousal_capacity is the energy left to sustain exertion,
+        # and is_depleted marks the floor where fatigue is felt.
+        metabolic_fatigue = 0.0
+        try:
+            metabolic = self.regulator.metabolic_state
+            metabolic_fatigue = (
+                1.0 if metabolic.is_depleted else max(0.0, 1.0 - metabolic.arousal_capacity)
+            )
+        except Exception as e:  # noqa: BLE001
+            note_swallowed(
+                "mind.metronome._read_interoceptive_signals.metabolic",
+                e,
+            )
+
         return {
             "overstimulation": overstimulation,
             "receptor_fatigue": receptor_fatigue,
             "sustained_activity": sustained_activity,
             "elevated_cortisol": elevated_cortisol,
+            "metabolic_fatigue": metabolic_fatigue,
         }
 
     def _read_threat_signals(self) -> dict[str, float]:

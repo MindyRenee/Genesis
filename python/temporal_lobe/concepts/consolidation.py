@@ -685,7 +685,12 @@ class ConsolidationMixin:
         as w → 1 prevent saturation and preserve discriminative power
         (the old fixed ``+0.05`` saturated every strong edge to 1.0).
         """
-        rate = policy.strengthen_rate if policy is not None else 0.05
+        # The body's consolidation weight is the promotion drive —
+        # high consolidation gain replays deeper (stronger
+        # potentiation per edge), low gain consolidates gently.
+        rate = (policy.strengthen_rate if policy is not None else 0.05) * getattr(
+            self, "consolidation_gain", 1.0
+        )
         strengthened = 0
         for edge in self._edges:
             src = self._concepts.get(edge.source)

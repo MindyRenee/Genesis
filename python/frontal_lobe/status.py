@@ -1025,6 +1025,62 @@ class StatusMixin:
                 "bridge_concepts": [],
             }
 
+    def _network_shape_summary(self) -> dict[str, Any]:
+        """Columnar anatomy of the concept network.
+
+        Per-column concept counts, each column's cortical-layer
+        distribution, the global layer distribution, and the semantic
+        hubs — the network's own introspection accessors composed
+        into one status surface.
+        """
+        try:
+            network = self.brain.frontal.network
+            columns = network.get_columns()
+            return {
+                "columns": columns,
+                "column_layers": {col: network.get_column_layers(col) for col in columns},
+                "layer_distribution": network.get_layer_distribution(),
+                "semantic_hubs": [
+                    {"concept": c.name, "origin": c.origin} for c in network.semantic_hubs[:10]
+                ],
+                "semantic_hub_count": len(network.semantic_hubs),
+            }
+        except Exception as e:  # noqa: BLE001
+            note_swallowed(
+                "mind.status._network_shape_summary",
+                e,
+            )
+            return {}
+
+    def _utterance_functions_learned(self) -> dict[str, Any]:
+        """Which utterance-function slots hold non-seed (learned) words.
+
+        Reads ``ConceptNetwork.has_learned_utterances`` for every slot
+        in the vocabulary's utterance-hub set, so the status surface
+        shows which speech acts she has grown her own words for versus
+        which still run on the developer-seeded population.
+        """
+        try:
+            vocabulary = getattr(self.language, "vocabulary", None)
+            network = self.brain.frontal.network
+            if vocabulary is None:
+                return {"learned": 0, "total": 0, "slots": {}}
+            slots = {
+                slot: network.has_learned_utterances(slot) for slot in vocabulary._UTTERANCE_HUBS
+            }
+            learned = sum(1 for v in slots.values() if v)
+            return {
+                "learned": learned,
+                "total": len(slots),
+                "slots": {k: v for k, v in slots.items() if v},
+            }
+        except Exception as e:  # noqa: BLE001
+            note_swallowed(
+                "mind.status._utterance_functions_learned",
+                e,
+            )
+            return {}
+
     def record_growth_snapshot(self) -> None:
         """Record a snapshot of current growth metrics to the ledger.
 
@@ -1251,6 +1307,81 @@ class StatusMixin:
             getattr(inertia, "cognitive_impairment", 0.0),
             f"Sleep inertia impairment: {getattr(inertia, 'cognitive_impairment', 0.0):.2f}",
         )
+        # Brain-wave telemetry — the oscillator's own readings.
+        # Flicker (attractor hopping), regional gamma PLV (binding),
+        # the strongest cross-frequency coupling, and the oscillator's
+        # age were all computed into BrainWaveState but had no
+        # reader outside tests; the ledger is her introspection path.
+        try:
+            waves = self.brain_waves()
+        except Exception:  # noqa: BLE001
+            waves = None
+        if waves is not None:
+            self.growth_ledger.record(
+                "inner_life",
+                "wave_flicker",
+                waves.flicker,
+                f"Brain-wave flicker: {waves.flicker:.2f}",
+            )
+            self.growth_ledger.record(
+                "inner_life",
+                "gamma_plv",
+                waves.gamma_plv if waves.gamma_plv is not None else -1.0,
+                f"Regional gamma PLV: "
+                f"{waves.gamma_plv if waves.gamma_plv is not None else 'unmeasured'}",
+            )
+            self.growth_ledger.record(
+                "inner_life",
+                "oscillator_ticks",
+                waves.ticks,
+                f"Wave oscillator ticks: {waves.ticks}",
+            )
+            top_coupling = ""
+            top_strength = 0.0
+            for key, coupling in (waves.cross_frequency or {}).items():
+                strength = getattr(coupling, "coupling_strength", 0.0)
+                if strength > top_strength:
+                    top_strength = strength
+                    top_coupling = key
+            self.growth_ledger.record(
+                "inner_life",
+                "top_cross_frequency",
+                top_strength,
+                f"Strongest cross-frequency coupling: {top_coupling or 'none'} "
+                f"({top_strength:.2f})",
+            )
+        # Subsystem telemetry — which part of her process tree and
+        # which brain module is firing hardest, as the daemon
+        # measured it. The interoception layer stored these records
+        # every sensor cycle; the ledger is where she can look.
+        intero = getattr(self.regulator, "interoception", None)
+        if intero is not None:
+            top_sub = ""
+            top_sub_cpu = 0.0
+            for view in intero.last_views:
+                cpu = getattr(view, "cpu", 0.0)
+                if cpu > top_sub_cpu:
+                    top_sub_cpu = cpu
+                    top_sub = getattr(view, "subsystem_name", "?")
+            self.growth_ledger.record(
+                "interoception",
+                "top_subsystem",
+                top_sub_cpu,
+                f"Busiest subsystem: {top_sub or 'none'} ({top_sub_cpu:.2f})",
+            )
+            top_mod = ""
+            top_mod_share = 0.0
+            for mod in intero.last_modules:
+                share = getattr(mod, "cpu_share", 0.0)
+                if share > top_mod_share:
+                    top_mod_share = share
+                    top_mod = getattr(mod, "module_name", "?")
+            self.growth_ledger.record(
+                "interoception",
+                "top_module",
+                top_mod_share,
+                f"Busiest brain module: {top_mod or 'none'} ({top_mod_share:.2f})",
+            )
 
     def growth_narrative(self) -> str:
         """Return a first-person narrative of Genesis's growth."""
@@ -1352,6 +1483,9 @@ class StatusMixin:
             "language": self.language.name,
             "allostatic_load": self.regulator.allostatic_load(),
             "hpa_active": self.regulator.hpa_axis.is_active,
+            "time_since_rest_s": self.regulator.time_since_rest_seconds,
+            "user_present": self.regulator.user_present,
+            "metabolic_energy": self.regulator.metabolic_state.energy,
             "primed_concepts": self.memory.priming.primed_count,
             "working_concepts": self.brain.frontal.network.size,
             "archive_concepts": self.brain.frontal.network.archive_size,
@@ -1428,6 +1562,21 @@ class StatusMixin:
             # already includes hpa_active (boolean); this exposes the
             # full hpa_axis_status() dict for detailed introspection.
             "hpa_axis_status": self.hpa_axis_status(),
+            # Autonomous learner — its own introspection surface:
+            # whether the loop is live, how much it has learned,
+            # what it has visited, and what it is waiting on.
+            "learner_is_learning": self.learner.is_learning,
+            "learner_log_size": len(self.learner.learning_log),
+            "learner_pending_requests": len(self.learner.pending_requests),
+            "learner_web_visits": len(self.learner.web_history(0)),
+            "learner_stats": self.learner.stats(),
+            "learner_sources": self.learner.describe_sources(),
+            # Spatial reasoner — the parietal grid-transform faculty.
+            # Its learned-rule memory is introspectable even though no
+            # example-pair channel feeds solve() yet.
+            "spatial_rules_learned": len(
+                getattr(self.brain.frontal.spatial_reasoner, "learned_rules", lambda: ())()
+            ),
             # Narrative — its self-story stats. Exposes the narrative
             # engine's event_count, chapter_count, temporal_link_count,
             # and life-script deviations for introspection.
@@ -1447,6 +1596,18 @@ class StatusMixin:
             # portfolio is visible for introspection (e.g., checking
             # how many projects it's built, how many are archived).
             "projects": self._projects_status_summary(),
+            # Network shape — the cortical-column organisation of the
+            # concept graph: per-column sizes, per-column cortical
+            # layer distribution, the global layer distribution, and
+            # the semantic hubs (high-centrality concepts). These are
+            # the network's own introspection accessors; wiring them
+            # here makes the columnar anatomy of her knowledge visible
+            # from the status surface.
+            "network_shape": self._network_shape_summary(),
+            # Utterance functions she has actually learned words for —
+            # has_learned_utterances() distinguishes acquired lexicon
+            # from the developer-seeded slot population.
+            "utterance_functions_learned": self._utterance_functions_learned(),
             # Topology — structural self-awareness of its knowledge
             # network. Exposes graph-theoretic metrics (clustering,
             # small-world coefficient, communities, hubs, bridges)

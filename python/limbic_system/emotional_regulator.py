@@ -2990,6 +2990,25 @@ class EmotionalRegulator:
         return self._metabolic_state
 
     @property
+    def time_since_rest_seconds(self) -> float:
+        """Seconds since the last rest period ended.
+
+        ``notify_rest_ended`` stamps this when meditation or sleep
+        finishes; the metronome's sustained-activity signal and any
+        introspection surface read it as her BRAC clock.
+        """
+        return time.time() - self._last_rest_time
+
+    @property
+    def user_present(self) -> bool:
+        """Whether the user was present at the last social check.
+
+        Set by :meth:`social_modulation` each sensor cycle; the
+        social-buffering model's own record of who was there.
+        """
+        return self._user_present
+
+    @property
     def interoception(self) -> InteroceptionSystem:
         """The interoception system for sensing internal state."""
         return self._interoception
@@ -3025,10 +3044,11 @@ class EmotionalRegulator:
         return {
             "crh": state.crh_level,
             "acth": state.acth_level,
-            "cortisol": state.cortisol_level,
+            "cortisol": self._hpa_axis.get_cortisol_output(),
             "stress_active": state.stress_active,
             "peak_cortisol": state.peak_cortisol,
             "time_to_peak": state.time_to_peak,
+            "time_since_stress_onset": self._hpa_axis.time_since_stress_onset,
         }
 
     # ─── Continuous regulation ────────────────────────────────────
@@ -3109,6 +3129,16 @@ class EmotionalRegulator:
             "bdnf": CHEM_BDNF,
         }
 
+        # A depleted energy budget quiets the whole regulatory
+        # loop — fatigue is not a state to correct aggressively,
+        # it is a state to rest in. learning_capacity scales every
+        # correction (0.3 floor even at empty), and a depleted
+        # metabolism adds a small GABA settle on top.
+        capacity = self._metabolic_state.learning_capacity
+        if self._metabolic_state.is_depleted:
+            self._impulse(CHEM_GABA, 0.002 * dt)
+            corrections["gaba_fatigue"] = 0.002 * dt
+
         for chem_name, chem_id in chem_map.items():
             current = chemicals.get(chem_name)
             if current is None:
@@ -3118,7 +3148,7 @@ class EmotionalRegulator:
             # discrete impulses — 1/10th the magnitude), scaled by the
             # measured interval so cadence changes granularity, not rate.
             magnitude = compute_impulse_magnitude(chem_id, current)
-            continuous_magnitude = magnitude * 0.1 * dt
+            continuous_magnitude = magnitude * 0.1 * dt * capacity
 
             # Only apply if the correction is meaningful
             if abs(continuous_magnitude) > 1e-5:

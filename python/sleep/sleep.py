@@ -730,6 +730,44 @@ class SleepMixin:
                 f"Sleep schema induction: {schemas} reified schema edges",
             )
 
+        # Rule induction — the DLPFC's posterior over the DNF rules
+        # it has been shown during waking (plan-step outcomes). Sleep
+        # is where the day's evidence condenses into the induced
+        # hypothesis; the MAP rule is journaled so she knows what
+        # pattern she now believes.
+        dlpfc = getattr(self.brain.frontal, "dlpfc", None)
+        if dlpfc is not None and dlpfc.has_examples:
+            try:
+                result = dlpfc.induce()
+                if result.acquired and result.map_rule is not None:
+                    self._emit_live_thought(
+                        "learning",
+                        f"Sleep rule induction: acquired "
+                        f"{result.map_rule.describe()} "
+                        f"({result.confidence:.0%} of {dlpfc.example_count} examples)",
+                    )
+            except Exception as e:  # noqa: BLE001
+                note_swallowed("mind.sleep.dlpfc_induction", e)
+
+        # Forgetting protection — replay is what sleep consolidation
+        # is *for*: the day's important concepts (well-connected and
+        # confident) are re-activated so new learning doesn't wash
+        # them out. protect() refreshes the protected set from the
+        # current network; replay() reinforces it.
+        learner = getattr(self, "learner", None)
+        if learner is not None:
+            try:
+                learner.protect_important_concepts()
+                replayed = learner.replay_consolidation()
+                if replayed > 0:
+                    self._emit_live_thought(
+                        "learning",
+                        f"Sleep replay: {replayed} protected concepts "
+                        f"re-consolidated ({learner.protected_concept_count} watched)",
+                    )
+            except Exception as e:  # noqa: BLE001
+                note_swallowed("mind.sleep.forgetting_protection", e)
+
     def _check_sleep_sync(self) -> None:
         """Keep the mind's sleep state synced to the body's, and run
         the waking-side sleep signals.
@@ -1774,6 +1812,24 @@ class SleepMixin:
         self._learner_neuro_impulse(CHEM_DOPAMINE, -0.02)
         self._learner_neuro_impulse(CHEM_NOREPINEPHRINE, -0.02)
         self._learner_neuro_impulse(CHEM_CORTISOL, -0.02)
+
+        # The harmonic retune — a full-spectrum proportional pull of
+        # every chemical toward its homeostatic set-point, gated by
+        # meditative coherence: the more alpha/theta-entrained her
+        # oscillations, the deeper the convergence. The fixed impulses
+        # above are the floor; this is the tide that carries the rest
+        # of her chemistry home with her.
+        try:
+            from limbic_system.emotional_regulator import harmonic_corrections
+            from thalamus.brain_waves import meditative_coherence
+
+            state = self.client.get_state()
+            chemicals = dict(getattr(state, "chemicals", {}) or {})
+            coherence = meditative_coherence(self.brain_waves())
+            for chem_id, magnitude in harmonic_corrections(chemicals, coherence=coherence):
+                self._learner_neuro_impulse(chem_id, magnitude * 0.05)
+        except Exception as e:  # noqa: BLE001
+            note_swallowed("mind.sleep.meditation_harmonic_retune", e)
 
     def sleep_aid(self) -> None:
         """Administer an acute neurochemical sleep aid for stress-induced insomnia.

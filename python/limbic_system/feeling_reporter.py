@@ -343,6 +343,10 @@ class FeelingReporter:
                 self._system_monitor.snapshot()
             snap = self._system_monitor.last_snapshot
             if snap:
+                # Her own body distress outranks the room's — a
+                # restricted affinity mask is felt before a crowded
+                # process table is noticed.
+                hints.extend(c.lower() for c in snap.self_concerns())
                 env_concerns = snap.concerns()
                 if env_concerns:
                     hints.append(env_concerns[0].lower())
@@ -371,14 +375,18 @@ class FeelingReporter:
             snap = self._system_monitor.last_snapshot
             if snap:
                 env_concerns = snap.concerns()
-                if env_concerns:
+                body_concerns = snap.self_concerns()
+                if body_concerns or env_concerns:
                     env_thought = Thought(
                         content="env concerns",
                         intent="self_report",
                         emotion=emotion.label,
                         confidence=0.6,
                         self_reflection=True,
-                        metadata={"env_concerns": env_concerns[:2]},
+                        metadata={
+                            "env_concerns": env_concerns[:2],
+                            "body_concerns": body_concerns[:2],
+                        },
                     )
                     parts.append(self._language.render(env_thought, emotion))
                     for concern in env_concerns[:2]:
@@ -389,6 +397,16 @@ class FeelingReporter:
                             confidence=0.6,
                             self_reflection=True,
                             metadata={"env_concern": concern},
+                        )
+                        parts.append(self._language.render(concern_thought, emotion))
+                    for concern in body_concerns[:2]:
+                        concern_thought = Thought(
+                            content="body concern",
+                            intent="self_report",
+                            emotion=emotion.label,
+                            confidence=0.7,
+                            self_reflection=True,
+                            metadata={"body_concern": concern},
                         )
                         parts.append(self._language.render(concern_thought, emotion))
                 elif not parts:

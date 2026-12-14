@@ -1166,7 +1166,7 @@ class ConceptNetwork(
         Boosts activation, adds aliases, updates confidence and
         properties, and registers the new column.
         """
-        existing.activation = min(1.0, (existing.activation or 0.0) + 0.3 * self._encoding_gain)
+        existing.activation = min(1.0, (existing.activation or 0.0) + 0.3 * self.encoding_gain)
         self._mark_active(existing.id)
         if aliases:
             for a in aliases:
@@ -1274,7 +1274,7 @@ class ConceptNetwork(
                 src_id,
                 tgt_id,
                 relation,
-                min(1.0, existing.weight + 0.2 * self._encoding_gain),
+                min(1.0, existing.weight + 0.2 * self.encoding_gain),
             )
 
         # A live edge log never materializes derivable edges — they
@@ -1290,7 +1290,7 @@ class ConceptNetwork(
             source=src_id,
             target=tgt_id,
             relation=relation,
-            weight=min(1.0, weight * self._encoding_gain),
+            weight=min(1.0, weight * self.encoding_gain),
             origin=origin,
         )
         if self._edge_log is not None:

@@ -3936,6 +3936,9 @@ class InnerLife:
         if snap is None:
             return []
         concerns = snap.concerns()
+        # Her own body distress is a topic too — restricted affinity,
+        # a heavy footprint, a nearly-full persistence medium.
+        concerns = concerns + snap.self_concerns()
         if monitor.baseline.is_established:
             concerns = concerns + monitor.baseline.deviations(snap)
         if not concerns:

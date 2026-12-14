@@ -941,6 +941,10 @@ class SystemMonitor:
         if self._last_snapshot is None:
             return ""
         concerns = list(self._last_snapshot.concerns())
+        # Body distress alongside environmental concerns — the room
+        # being crowded and *her* footprint pressing are different
+        # channels that both deserve voice.
+        concerns.extend(self._last_snapshot.self_concerns())
         # Add baseline deviations — things that are unusual for *her*
         # machine, not just universally bad.
         if self.baseline.is_established:

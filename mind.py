@@ -740,6 +740,14 @@ class Mind(
             throttle=self.learner.throttle,
             unthrottle=self.learner.unthrottle,
         )
+        # Action feedback — every neurochemical impulse is a
+        # body_control action with a predicted outcome; the daemon's
+        # post-impulse chemical vector is the independent observation.
+        # The engine learns which commands actually moved the
+        # chemistry and grounds revisions in the concept network.
+        from basal_ganglia.action_feedback import ActionFeedback
+
+        self.regulator.set_action_feedback(ActionFeedback(network=self.brain.frontal.network))
 
         self._init_vision_systems()
 

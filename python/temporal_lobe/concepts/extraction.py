@@ -812,10 +812,31 @@ class ExtractionMixin:
             f"Concept network: {self.size} concepts, {self.edge_count} relationships",
         ]
 
+        # Columnar anatomy — per-column sizes and the cortical-layer
+        # distribution across the graph.
+        columns = self.get_columns()
+        if columns:
+            ranked = sorted(columns.items(), key=lambda kv: -kv[1])
+            lines.append("Columns: " + ", ".join(f"{col}={n}" for col, n in ranked))
+        layers = self.get_layer_distribution()
+        if layers:
+            lines.append(
+                "Layers: " + ", ".join(f"{layer}={n}" for layer, n in sorted(layers.items()))
+            )
+        hubs = self.semantic_hubs
+        if hubs:
+            names = ", ".join(c.name for c in hubs[:5])
+            lines.append(f"Semantic hubs ({len(hubs)}): {names}")
+
         # Show most activated concepts
         top = self.most_activated(5)
         if top:
             lines.append("Most active: " + ", ".join(f"{name} ({act:.2f})" for name, act in top))
+        else:
+            names = self.iter_concept_names()
+            if names:
+                sample = ", ".join(sorted(names)[:8])
+                lines.append(f"Concepts: {sample}{'…' if len(names) > 8 else ''}")
 
         # Show some relationships
         if self._edges:

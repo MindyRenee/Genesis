@@ -393,6 +393,11 @@ class BrainWaveState:
     # stage-5 dips), wakeward on the sleep branch (micro-arousals).
     flicker: float = 0.0
 
+    # Assess ticks since the oscillator started — its age in
+    # integration steps. Lets consumers tell a settled rhythm from
+    # a freshly (re)seated one.
+    ticks: int = 0
+
     def describe(self) -> str:
         """First-person description of the current brain wave state."""
         return f"mind in {self.label} — {self.description}"
@@ -2460,6 +2465,7 @@ class BrainWaveOscillator:
             bistable=self._last_fold.bistable if self._last_fold is not None else False,
             early_warning=dict(self._early_warning),
             flicker=self._flicker,
+            ticks=self._tick_count,
         )
         # Cross-frequency coupling from actual phase state
         state.cross_frequency = self._compute_cross_frequency(powers, consolidation_w, encoding_w)
@@ -2507,6 +2513,11 @@ class BrainWaveOscillator:
                 # with depth d, MI = -log(1 - d^2/2) ≈ d^2/2.
                 d = math.sqrt(slow_power * fast_power) * self._PAC_DEPTH * gate
                 mi = -math.log(1 - d * d / 2) if d < 1.0 else 2.0
+                # Instantaneous Tort MI from the live phasors — the
+                # slow band's measured phase against the fast band's
+                # actual signal value, not just the power product.
+                instant = self._modulation_index(self._phase[slow], abs(self.signal_of(fast)), slow)
+                mi = max(mi, min(1.0, instant / max(self._PAC_DEPTH, 1e-9)))
                 # Phase modulation: how much the slow phase currently
                 # boosts or suppresses the fast band
                 phase_mod = 0.5 + 0.5 * _wave_phase_value(

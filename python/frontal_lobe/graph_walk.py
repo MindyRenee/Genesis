@@ -1197,8 +1197,16 @@ class GraphWalkGenerator:
         """
         rel_key = relation.value
 
-        # Try learned verbs from the concept network
-        learned = self._network.find_relation_verbs(relation)
+        # Try learned verbs from the concept network — the
+        # provenance-aware lookup distinguishes her own acquired
+        # verbs from the developer-seeded frame set, and hers are
+        # preferred when present.
+        verb_items = self._network.find_relation_verbs_with_provenance(relation)
+        learned = (
+            [p.text for p in verb_items if not p.is_seed] or [p.text for p in verb_items]
+            if verb_items
+            else self._network.find_relation_verbs(relation)
+        )
 
         if rel_key == "has_property":
             return self._rng.choice(

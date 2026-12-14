@@ -1155,6 +1155,9 @@ def _render_status(mind: Mind) -> str:
     queued = mind.queued_question_count
     if queued:
         lines.append(f"  │  Queued questions: {queued} (use /teach-questions)")
+        nxt = mind.peek_queued_question
+        if nxt and nxt.get("text"):
+            lines.append(f"  │  Next: {nxt['text'][:60]}")
     lines.extend(
         [
             "  └──────────────────────────────────────────────────",
@@ -1199,6 +1202,19 @@ def _get_cognitive_state_dict(mind: Mind) -> dict | None:
         result["prediction_error_label"] = (
             "surprised" if pe > 0.7 else "mildly surprised" if pe > 0.4 else "expected that"
         )
+    level_errors = getattr(state, "prediction_level_errors", None)
+    if level_errors:
+        top = sorted(level_errors.items(), key=lambda kv: -abs(kv[1]))[:3]
+        result["prediction_level_errors"] = {k: round(v, 2) for k, v in top}
+    items = getattr(state, "workspace_items", None)
+    if items:
+        result["workspace_items"] = list(items)[:5]
+    option = getattr(state, "decision_option", None)
+    if option:
+        result["decision_option"] = option
+    stamp = getattr(state, "timestamp", None)
+    if stamp:
+        result["state_age_ms"] = max(0, int(time.time() * 1000) - int(stamp))
     foci = getattr(state, "attention_foci", None)
     if foci:
         result["attention_foci"] = foci[:3]
@@ -2516,6 +2532,15 @@ def _render_cognitive_state(cog: dict | None) -> str:
         parts.append(
             f"{cog['prediction_error_label']} (prediction error: {cog['prediction_error']:.2f})"
         )
+    if "prediction_level_errors" in cog:
+        errs = ", ".join(f"{k}={v}" for k, v in cog["prediction_level_errors"].items())
+        parts.append(f"level errors: {errs}")
+    if "workspace_items" in cog:
+        parts.append(f"workspace: {len(cog['workspace_items'])} item(s)")
+    if "decision_option" in cog:
+        parts.append(f"chose: {cog['decision_option']}")
+    if "state_age_ms" in cog:
+        parts.append(f"state age: {cog['state_age_ms'] / 1000:.1f}s")
     if "attention_foci" in cog:
         parts.append(f"attention: {', '.join(cog['attention_foci'][:3])}")
     if "executive_goal" in cog:

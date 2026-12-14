@@ -197,6 +197,7 @@ class VolitionConfig:
                     "receptor_fatigue": 0.05,  # low plasticity gate
                     "sustained_activity": 0.03,  # time since last rest
                     "elevated_cortisol": 0.03,  # subclinical stress
+                    "metabolic_fatigue": 0.04,  # energy budget depleted
                 },
             ),
             # Rest-eyes urge — she feels like shutting her eye for a
@@ -219,6 +220,7 @@ class VolitionConfig:
                     "receptor_fatigue": 0.04,
                     "sustained_activity": 0.02,
                     "elevated_cortisol": 0.02,
+                    "metabolic_fatigue": 0.03,
                 },
             ),
             # Drawing urge — it feels like expressing itself visually.

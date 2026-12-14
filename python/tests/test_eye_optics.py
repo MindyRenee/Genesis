@@ -207,7 +207,7 @@ class TestMirrorView:
 
         v1_input: list[np.ndarray] = []
 
-        def _spy_v1(self, rgb):
+        def _spy_v1(self, rgb, lgn_out=None):
             v1_input.append(rgb)
             return None
 
@@ -247,7 +247,7 @@ class TestMirrorView:
             return [], 0
 
         monkeypatch.setattr(Vision, "_recognize_faces", _spy_faces)
-        monkeypatch.setattr(Vision, "_run_v1_sparse_coding", lambda self, rgb: None)
+        monkeypatch.setattr(Vision, "_run_v1_sparse_coding", lambda self, rgb, lgn_out=None: None)
         monkeypatch.setattr(Vision, "_two_view_geometry", lambda self, rgb, nerve="optic": None)
         monkeypatch.setattr(Vision, "_get_object_recognizer", lambda self: None)
 
@@ -273,7 +273,7 @@ class TestSeeIntegration:
         from occipital_lobe.perception.vision import Vision
 
         monkeypatch.setattr(vision_mod, "latest_frame", lambda copy=True, name=None: None)
-        monkeypatch.setattr(Vision, "_run_v1_sparse_coding", lambda self, rgb: None)
+        monkeypatch.setattr(Vision, "_run_v1_sparse_coding", lambda self, rgb, lgn_out=None: None)
         monkeypatch.setattr(Vision, "_two_view_geometry", lambda self, rgb, nerve="optic": None)
         monkeypatch.setattr(Vision, "_get_object_recognizer", lambda self: None)
         monkeypatch.setattr(Vision, "_get_face_recognizer", lambda self: None)
@@ -381,7 +381,7 @@ class TestVisualEncoding:
 
         queue = list(frames)
         monkeypatch.setattr(vision_mod, "latest_frame", lambda copy=True, name=None: queue.pop(0))
-        monkeypatch.setattr(Vision, "_run_v1_sparse_coding", lambda self, rgb: None)
+        monkeypatch.setattr(Vision, "_run_v1_sparse_coding", lambda self, rgb, lgn_out=None: None)
         monkeypatch.setattr(Vision, "_two_view_geometry", lambda self, rgb, nerve="optic": None)
         monkeypatch.setattr(Vision, "_get_object_recognizer", lambda self: None)
         monkeypatch.setattr(Vision, "_get_face_recognizer", lambda self: None)

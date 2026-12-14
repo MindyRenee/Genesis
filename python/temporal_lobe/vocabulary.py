@@ -1430,9 +1430,14 @@ class Vocabulary:
         ]
         if not is_a_targets:
             return None
-        # Use relation-phrase templates from the graph (seeded
-        # building blocks) to compose first-person clauses.
-        phrases = self._network.find_relation_phrases(RelationType.IS_A)
+        # Use relation-phrase templates from the graph — her acquired
+        # phrases preferred over the seeded building blocks.
+        phrase_items = self._network.find_relation_phrases_with_provenance(RelationType.IS_A)
+        phrases = (
+            [p.text for p in phrase_items if not p.is_seed] or [p.text for p in phrase_items]
+            if phrase_items
+            else self._network.find_relation_phrases(RelationType.IS_A)
+        )
         clauses: list[str] = []
         for target in is_a_targets[:3]:
             display = target.replace("_", " ")

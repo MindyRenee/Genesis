@@ -724,6 +724,12 @@ class FrontalLobe:
         # raises it (information stays noncognitive).
         self._last_gamma_synchrony: float = 0.5
 
+        # Cache the most recent theta-gamma PAC coupling so the
+        # broadcast gate can read the carrier-band binding measure
+        # alongside the regional PLV — two independent signatures
+        # of the same 40 Hz binding process (Crick & Koch, 1990).
+        self._last_theta_gamma: Any = None
+
         # Unexpected-uncertainty detector state (Yu & Dayan, 2005):
         # running mean/variance of |TD error| — an outlier triggers
         # the phasic-NE context reset.
@@ -2619,8 +2625,21 @@ class FrontalLobe:
         return ", ".join(clean[:-1]) + f", and {clean[-1]}"
 
     def _get_active_goals(self) -> list:
-        """Return unresolved learning goals, newest first."""
-        return [g for g in self._goals if not getattr(g, "resolved", False)]
+        """Return unresolved learning goals, newest first.
+
+        ``Goal.timestamp`` is what makes "newest" honest — the stack
+        is append-ordered but the mission goal is pinned at the front
+        regardless of age, so recency is read from the stamp, not the
+        position.
+        """
+        active = [g for g in self._goals if not getattr(g, "resolved", False)]
+        missions = [g for g in active if g.goal_type == "mission"]
+        rest = sorted(
+            (g for g in active if g.goal_type != "mission"),
+            key=lambda g: g.timestamp,
+            reverse=True,
+        )
+        return missions + rest
 
     def _compose_preference_answer(self, sub_kind: str, emotion: EmotionalState) -> Thought:
         """Compose a personal answer about its preferences.
@@ -3886,7 +3905,7 @@ class FrontalLobe:
         This is the "broadcast more strongly" effect of integration
         (Baars, 1988; Tononi, 2004).
         """
-        gamma_gate = 0.5 + 0.5 * self._last_gamma_synchrony
+        gamma_gate = self._broadcast_gamma_gate()
         integration_boost = 1.0 + self._last_integration * 0.3
         self.global_workspace.broadcast(
             content=perception.raw_text,
@@ -4513,6 +4532,7 @@ class FrontalLobe:
                 encoding_weight=summary.encoding_weight,
             )
             memory_mode = coupling.mode
+            self._last_theta_gamma = coupling
         except Exception:  # noqa: BLE001
             memory_mode = "balanced"
         self._last_memory_mode = memory_mode
@@ -5220,6 +5240,22 @@ class FrontalLobe:
             metadata=thought.metadata,
         )
 
+    def _broadcast_gamma_gate(self) -> float:
+        """Ignition gate for workspace broadcast, 0.5..1.0.
+
+        Reads the stronger of the two independent 40 Hz binding
+        signatures: the regional gamma PLV (phase-locking across
+        areas) and the theta-gamma PAC coupling strength (the
+        carrier-band modulation measured by
+        ``compute_theta_gamma_coupling``). Either alone can carry
+        content to cognitive access.
+        """
+        pac = (
+            self._last_theta_gamma.coupling_strength if self._last_theta_gamma is not None else 0.0
+        )
+        binding = max(self._last_gamma_synchrony, pac)
+        return 0.5 + 0.5 * binding
+
     def _broadcast_deliberation(self, thought: Thought, perception: Perception) -> None:
         """Broadcast the winning thought and perception to the global workspace.
 
@@ -5238,7 +5274,7 @@ class FrontalLobe:
         This is the "orienting" part of the cognitive strange loop:
         unexpected thoughts become MORE cognitive, not less.
         """
-        gamma_gate = 0.5 + 0.5 * self._last_gamma_synchrony  # 0.5..1.0
+        gamma_gate = self._broadcast_gamma_gate()
         broadcast_activation = min(1.0, (thought.confidence + 0.2) * gamma_gate)
 
         cog_reading = self.cognitive_trajectory.last_reading
@@ -5255,6 +5291,17 @@ class FrontalLobe:
                 "topics": thought.topics,
                 "emotion": thought.emotion,
                 "gamma_synchrony": self._last_gamma_synchrony,
+                "theta_gamma": (
+                    {
+                        "mode": self._last_theta_gamma.mode,
+                        "strength": self._last_theta_gamma.coupling_strength,
+                        "theta_power": self._last_theta_gamma.theta_power,
+                        "gamma_power": self._last_theta_gamma.gamma_power,
+                        "preferred_phase": self._last_theta_gamma.preferred_phase,
+                    }
+                    if self._last_theta_gamma is not None
+                    else None
+                ),
             },
         )
         # Also broadcast perception and emotion for cross-module integration
@@ -7408,6 +7455,19 @@ class FrontalLobe:
         elif step.step_type == "verify":
             step_goal_type = GoalType.UNDERSTAND
 
+        # The DLPFC's rule-induction posterior learns which kinds of
+        # plan steps verify — the features are the step's goal type,
+        # its kind, and whether the target is a known concept; the
+        # label is the solver's verdict. predict() is her learned
+        # prior over this step's success, recorded alongside the
+        # outcome so the guess and the result stay comparable.
+        dlpfc_features = [
+            f"goal:{step_goal_type.name}",
+            f"step:{step.step_type}",
+            f"known:{self.network.get_concept(step.target_concept) is not None}",
+        ]
+        dlpfc_p = self.dlpfc.predict(dlpfc_features) if self.dlpfc.has_examples else None
+
         solution = self.problem_solver.solve(
             step.target_concept,
             goal_type=step_goal_type,
@@ -7415,14 +7475,19 @@ class FrontalLobe:
         )
 
         success = solution.verified and bool(solution.all_knowledge)
+        try:
+            self.dlpfc.observe(dlpfc_features, success)
+        except Exception as e:  # noqa: BLE001
+            note_swallowed("frontal_lobe.prefrontal.dlpfc_observe", e)
+        p_str = f", dlpfc_p={dlpfc_p:.2f}" if dlpfc_p is not None else ""
         self.planning_engine.mark_step(
             plan,
             step,
             success=success,
             result_summary=(
-                f"verified={solution.verified}, confidence={solution.confidence:.2f}"
+                f"verified={solution.verified}, confidence={solution.confidence:.2f}{p_str}"
                 if success
-                else f"unverified, confidence={solution.confidence:.2f}"
+                else f"unverified, confidence={solution.confidence:.2f}{p_str}"
             ),
             confidence=solution.confidence,
             # ProblemSolver is an epistemic verifier — it confirms

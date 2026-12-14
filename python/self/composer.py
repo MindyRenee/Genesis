@@ -350,8 +350,18 @@ class SelfComposer:
         graph_verbs: list[str] = []
         graph_phrases: list[str] = []
         if network is not None:
-            graph_verbs = network.find_relation_verbs(relation)
-            graph_phrases = network.find_relation_phrases(relation)
+            verb_items = network.find_relation_verbs_with_provenance(relation)
+            graph_verbs = (
+                [p.text for p in verb_items if not p.is_seed] or [p.text for p in verb_items]
+                if verb_items
+                else network.find_relation_verbs(relation)
+            )
+            phrase_items = network.find_relation_phrases_with_provenance(relation)
+            graph_phrases = (
+                [p.text for p in phrase_items if not p.is_seed] or [p.text for p in phrase_items]
+                if phrase_items
+                else network.find_relation_phrases(relation)
+            )
 
         def _pick_phrase(phrases: list[str], weight: float) -> tuple[str, str, float] | None:
             """Pick a random first-person phrase template and fill {target}.

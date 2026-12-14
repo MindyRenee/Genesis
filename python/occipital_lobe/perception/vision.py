@@ -514,10 +514,13 @@ class Vision:
     def _relay_frame(self, rgb: np.ndarray, nerve: str = "optic") -> LGNOutput | None:
         """Run this look through the dLGN relay — the thalamic stage.
 
-        The relay's own streams feed nothing downstream yet (V1 reads
-        the frame directly); what it contributes here is the relay's
-        *timing* — how long the M/P/K split took and when each stream
-        was stamped — carried into the scene as sensory metadata.
+        The relay's M/P/K streams are V1's actual input: the
+        magnocellular stream feeds ``process_m_pathway`` (motion and
+        luminance), the parvocellular stream plus the koniocellular
+        blue-yellow channel feed ``process_p_pathway`` (colour and
+        fine detail). What the scene keeps beyond the streams
+        themselves is the relay's *timing* — how long the split took
+        and when each stream was stamped.
         """
         if rgb.dtype != np.uint8:
             return None
@@ -655,16 +658,30 @@ class Vision:
         self._last_person_keys = person_keys
         return face_names, n_unknown_faces
 
-    def _run_v1_sparse_coding(self, rgb):
+    def _run_v1_sparse_coding(self, rgb, lgn_out=None):
         """Run V1 sparse coding as a sublayer (edges, contours, gamma).
 
         V1 runs on every look — it is the ventral stream's own input,
         processed in parallel with IT object recognition, not replaced
         by it. Skipping it on object-rich frames starved the gamma
         feed, chromatic features, and contour learning exactly when
-        the scene was busiest. Downsample only — sparse coding is
-        expensive.
+        the scene was busiest.
+
+        When the dLGN relay produced this look's streams, V1 reads
+        them the way the anatomy specifies: the magnocellular
+        luminance stream through the M dictionary (motion, coarse
+        detail), the parvocellular colour stream plus the
+        koniocellular blue-yellow channel through the P dictionary
+        (fine detail, colour-opponent boundaries). Each stream keeps
+        its own plastic interaction matrix. Without relay output V1
+        falls back to the unified ``process`` pass on the frame.
+        Downsample only — sparse coding is expensive.
         """
+        subsystem = self._get_occipital()
+        if lgn_out is not None:
+            field = self._v1_stream_field(subsystem, lgn_out)
+            if field is not None:
+                return field
         h, _w = rgb.shape[:2]
         if h > 240:
             rgb_small = rgb[::4, ::4]
@@ -672,8 +689,67 @@ class Vision:
             rgb_small = rgb[::2, ::2]
         else:
             rgb_small = rgb
-        subsystem = self._get_occipital()
         return subsystem.process(rgb_small, learn=True)
+
+    @staticmethod
+    def _v1_stream_field(subsystem: V1Model, lgn_out) -> VisualField | None:
+        """Run V1 over the LGN's M/P/K streams and merge the fields.
+
+        The M stream is already spatially downsampled by the relay;
+        the P stream is brought to V1's working scale here (the K
+        channel is downsampled identically so its shape still matches
+        the P opponent image inside ``process_p_pathway``). Features
+        keep their ``pathway`` tag, so downstream can tell motion
+        structure from colour/detail structure. Returns None when
+        neither stream produced features — the caller falls back to
+        the unified frame pass.
+        """
+        try:
+            m_field = subsystem.process_m_pathway(lgn_out.m_luminance, learn=True)
+
+            p_rgb = lgn_out.p_color
+            h = p_rgb.shape[0] if p_rgb.ndim == 3 else 0
+            step = 4 if h > 480 else 2 if h > 240 else 1
+            if step > 1:
+                p_rgb = p_rgb[::step, ::step]
+                k_by = (
+                    lgn_out.k_blue_yellow[::step, ::step]
+                    if lgn_out.k_blue_yellow is not None
+                    else None
+                )
+            else:
+                k_by = lgn_out.k_blue_yellow
+            p_field = subsystem.process_p_pathway(p_rgb, learn=True, k_by=k_by)
+
+            if not m_field.features and not p_field.features:
+                return None
+
+            features = list(m_field.features) + list(p_field.features)
+            contours = sorted(
+                list(m_field.contours) + list(p_field.contours),
+                key=lambda c: c.salience,
+                reverse=True,
+            )
+            return VisualField(
+                summary=(
+                    f"M+P streams: {len(m_field.features)} motion features, "
+                    f"{len(p_field.features)} detail features "
+                    f"({p_field.chromatic_features} chromatic)"
+                ),
+                features=features,
+                contours=contours,
+                dominant_color=p_field.dominant_color or m_field.dominant_color,
+                brightness=max(m_field.brightness, p_field.brightness),
+                salience=max(m_field.salience, p_field.salience),
+                gamma_power=max(m_field.gamma_power, p_field.gamma_power),
+                chromatic_features=p_field.chromatic_features,
+            )
+        except Exception as e:  # noqa: BLE001
+            note_swallowed(
+                "occipital_lobe.perception.vision._v1_stream_field",
+                e,
+            )
+            return None
 
     def see(
         self,
@@ -864,15 +940,16 @@ class Vision:
         faces_rgb = optics.mirror_view(rgb) if mirror else rgb
         face_names, n_unknown_faces = self._recognize_faces(faces_rgb)
 
+        # ── dLGN (thalamic relay): M/P/K split of this look — V1's
+        # actual input streams, plus the relay timing the scene keeps ──
+        lgn_out = self._relay_frame(rgb, nerve)
+
         # ── V1 sparse coding (sublayer: edges, gamma) ──────────
-        field = self._run_v1_sparse_coding(rgb)
+        field = self._run_v1_sparse_coding(rgb, lgn_out)
 
         # ── MSTd (dorsal stream): two-view geometry of this look
         # against the last — self-motion, heading, parallax depth
         two_view = self._two_view_geometry(rgb, nerve)
-
-        # ── dLGN (thalamic relay): M/P/K split timing of this look ──
-        lgn_out = self._relay_frame(rgb, nerve)
 
         # ── Package the structured scene percept ────────────────
         scene = _build_scene(

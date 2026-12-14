@@ -279,6 +279,11 @@ class ConversationMixin:
         return self.brain.frontal.queued_question_count()
 
     @property
+    def peek_queued_question(self) -> dict[str, str] | None:
+        """The next queued question without removing it."""
+        return self.brain.frontal.peek_next_question()
+
+    @property
     def on_speak(self) -> Callable[[str], None] | None:
         """Callback used when the speech urge fires."""
         return self._on_speak
@@ -918,9 +923,44 @@ class ConversationMixin:
             return self._said(self._respond_error(think_result))
 
         response, state = think_result
+        # Knowledge-gap rescue — she reached for something she doesn't
+        # know. Before settling for "I don't know", the learner's
+        # on-demand path fetches it synchronously: the fact lands in
+        # the concept network now, and one more think composes the
+        # answer from what she just learned.
+        gap_topic = self._knowledge_gap_topic(state)
+        if gap_topic is not None:
+            try:
+                learned = self.learner.lookup_topic_sync(gap_topic)
+            except Exception as e:  # noqa: BLE001
+                note_swallowed("mind.conversation.knowledge_gap_lookup", e)
+                learned = None
+            if learned is not None:
+                retry = self._think_in_worker(user_input, timeout)
+                if isinstance(retry, tuple):
+                    response, state = retry
         self.brain.frontal.self_learner.resume()
         self._after_thought(user_input, response, state)
         return self._said(response)
+
+    @staticmethod
+    def _knowledge_gap_topic(state) -> str | None:
+        """The concept an ``unknown``-intent thought was reaching for.
+
+        Returns the target concept name when the deliberated thought
+        is a knowledge gap, else None — only gaps with a nameable
+        target are rescuable (an unresolved reference has nothing to
+        look up).
+        """
+        thought = getattr(state, "thought", None)
+        if thought is None or getattr(thought, "intent", None) != "unknown":
+            return None
+        metadata = getattr(thought, "metadata", None) or {}
+        gap = metadata.get("knowledge_gap")
+        if gap not in (None, "unknown"):
+            return None
+        target = metadata.get("target_concept")
+        return target if isinstance(target, str) and target.strip() else None
 
     def _respond_while_busy(self, user_input: str, timeout: float) -> str | None:
         """The active-worker gate: a think worker or think-recovery

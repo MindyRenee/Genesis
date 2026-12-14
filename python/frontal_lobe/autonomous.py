@@ -3288,20 +3288,21 @@ class AutonomousLearner:
 
         Returns a set of concept names it expects to see.
         """
-        expected = set()
-        # Add the topic itself
-        expected.add(topic.lower())
+        expected = {topic.lower()}
 
-        # Add concepts it already knows are connected to the topic
-        neighbors = self.network.get_neighbors(topic)
-        for target, _relation, _weight in neighbors:
-            expected.add(target.lower())
-
-        # Add concepts that share neighbors (second-order expectations)
-        for target, _, _ in neighbors[:3]:
-            second_neighbors = self.network.get_neighbors(target)
-            for second, _, _ in second_neighbors[:2]:
-                expected.add(second.lower())
+        # Deep expectations — the weighted traversal reaches 3rd/4th
+        # order neighbors and supplements with embedding similarity,
+        # so a concept reachable through a longer path still counts
+        # as expected rather than reading as surprise. Low-weight
+        # tail entries are dropped: an expectation she can barely
+        # ground isn't one she can be surprised by.
+        try:
+            deep = self.generate_deep_expectations(topic, depth=3)
+        except Exception as e:  # noqa: BLE001
+            note_swallowed("frontal_lobe.autonomous.deep_expectations", e)
+            deep = []
+        ranked = sorted(deep, key=lambda e: -e.weight)[:40]
+        expected.update(e.expected_concept.lower() for e in ranked if e.weight >= 0.1)
 
         return expected
 
@@ -3654,6 +3655,28 @@ class AutonomousLearner:
                 concepts_str = ", ".join(result.concepts_learned[:5])
                 parts.append(f"  {result.title}: {concepts_str}")
 
+        # Dual-system recall — the same topics read back through the
+        # hippocampal/neocortical stores show which memories are still
+        # episodic (fast, specific) versus consolidated (slow,
+        # generalized). A topic only the fast store holds is fresh;
+        # one the slow store also holds has been replayed into
+        # long-term structure.
+        try:
+            recalled: set[str] = set()
+            for result in recent[:3]:
+                topic = (result.title or "").replace("Observed: ", "").strip()
+                if not topic:
+                    continue
+                for key, _sim, system in self.retrieve_dual(topic)[:3]:
+                    recalled.add(f"{key}({system})")
+            if recalled:
+                parts.append("  dual-store recall: " + ", ".join(sorted(recalled)[:8]))
+        except Exception as e:  # noqa: BLE001
+            note_swallowed(
+                "frontal_lobe.autonomous.describe_recent_learning.dual",
+                e,
+            )
+
         return "\n".join(parts)
 
     # ─── Scaled learning reward (dopamine impulse) ───────────────
@@ -3980,6 +4003,18 @@ class AutonomousLearner:
 
         # Reward learning from observation (social learning).
         self._reward_observation_learning(concepts_learned, relationships_learned)
+
+        # Perceptual learning — every observed turn is also category
+        # experience: the extracted concepts reinforce the perceptual
+        # categories she sorts the world into (bottom-up; the user's
+        # framing isn't a category label, so no top-down feedback).
+        try:
+            self.perceptual_learning(user_input)
+        except Exception as e:  # noqa: BLE001
+            note_swallowed(
+                "frontal_lobe.autonomous.perceptual_learning",
+                e,
+            )
 
         return result
 

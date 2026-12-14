@@ -970,6 +970,24 @@ class SelfImprovement:
                     if proposal:
                         proposals.append(proposal)
 
+            # Mechanical fixes — the allowlisted bug kinds. Each fixer
+            # returns (original, proposed) only when the edit is
+            # provably safe; anything ambiguous stays untouched.
+            else:
+                fix = self._mechanical_fix(tree, source, lines, node)
+                if fix is not None:
+                    kind, original, proposed = fix
+                    if kind not in self._AUTONOMOUS_FIX_CATEGORIES:
+                        continue
+                    source_key = f"autofix:{kind}:{node.lineno}"
+                    if source_key in existing_sources:
+                        continue
+                    proposal = self._propose_mechanical_fix(
+                        kind, original, proposed, rel_path, source_key, node.lineno
+                    )
+                    if proposal:
+                        proposals.append(proposal)
+
         # Long functions: skipped. Refactoring a long function requires
         # semantic understanding — extracting the wrong helper breaks
         # invariants. A TODO comment is not a real fix (see the
@@ -977,6 +995,253 @@ class SelfImprovement:
         # it can actually generate correctly.
 
         return proposals
+
+    # ─── Mechanical fix detectors ────────────────────────────────
+    #
+    # Each detector returns ``(kind, original_code, proposed_code)``
+    # only when the edit is provably safe, or None. The kinds are the
+    # _AUTONOMOUS_FIX_CATEGORIES entries — fixes that add
+    # observability or correct idiomatic style without changing
+    # control flow. Anything ambiguous is left untouched: a proposal
+    # it cannot generate correctly is worse than no proposal.
+
+    def _mechanical_fix(
+        self,
+        tree: ast.Module,
+        source: str,
+        lines: list[str],
+        node: ast.AST,
+    ) -> tuple[str, str, str] | None:
+        """Dispatch one AST node to the mechanical fix detectors."""
+        for detector in (
+            self._fix_silent_except,
+            self._fix_none_comparison,
+            self._fix_print_call,
+        ):
+            fix = detector(tree, source, lines, node)
+            if fix is not None:
+                return fix
+        return None
+
+    def _propose_mechanical_fix(
+        self,
+        kind: str,
+        original: str,
+        proposed: str,
+        rel_path: str,
+        source_key: str,
+        line: int,
+    ) -> Proposal:
+        """Wrap a mechanical (original, proposed) edit as a BUGFIX proposal."""
+        titles = {
+            "silent_except": "Log silenced exceptions",
+            "none_comparison": "Use identity comparison for None",
+            "print_in_code": "Route stray print through the logger",
+        }
+        return Proposal(
+            id=0,
+            title=f"{titles.get(kind, kind)} in {os.path.basename(rel_path)}:{line}",
+            category=ProposalCategory.BUGFIX,
+            file_path=rel_path,
+            description=titles.get(kind, kind),
+            rationale=(
+                "Mechanical fix from the autonomous allowlist — adds "
+                "observability or corrects idiomatic style without "
+                "changing control flow."
+            ),
+            expected_benefit="Failures become observable; style matches the codebase.",
+            original_code=original,
+            proposed_code=proposed,
+            confidence=0.7 * self._category_confidence(ProposalCategory.BUGFIX),
+            source=source_key,
+            line_hint=line,
+        )
+
+    def _fix_silent_except(
+        self,
+        tree: ast.Module,
+        source: str,
+        lines: list[str],
+        node: ast.AST,
+    ) -> tuple[str, str, str] | None:
+        """Turn ``except ...: pass`` into ``except ...: logger.debug(...)``.
+
+        Only the canonical silent handler qualifies: a lone ``pass``
+        body under a bare ``except`` or ``except Exception`` /
+        ``BaseException`` (a tuple of those is fine too). Specific
+        exception types are often deliberate fallbacks, and a handler
+        with real statements already observes its failure. A prose
+        comment marks the silence as intentional; a module without a
+        ``logger`` binding cannot take the injected call.
+        """
+        if not isinstance(node, ast.ExceptHandler):
+            return None
+        if len(node.body) != 1 or not isinstance(node.body[0], ast.Pass):
+            return None
+        handler_type = node.type
+        if handler_type is not None:
+            if isinstance(handler_type, ast.Name):
+                names = [handler_type.id]
+            elif isinstance(handler_type, ast.Tuple):
+                names = [e.id for e in handler_type.elts if isinstance(e, ast.Name)]
+                if len(names) != len(handler_type.elts):
+                    return None
+            else:
+                return None
+            if any(n not in ("Exception", "BaseException") for n in names):
+                return None
+        if not _module_has_logger(source):
+            return None
+
+        pass_stmt = node.body[0]
+        start = node.lineno - 1
+        end = pass_stmt.end_lineno  # exclusive line bound for the slice
+        segment = "".join(lines[start:end])
+        if _comment_has_prose(segment):
+            return None
+
+        original = segment.rstrip("\n")
+        seg_lines = [line.rstrip("\n") for line in lines[start:end]]
+        pass_idx = pass_stmt.lineno - node.lineno
+        pass_line = lines[pass_stmt.lineno - 1]
+        if pass_stmt.col_offset is None or pass_stmt.end_col_offset is None:
+            return None
+        new_pass_line = _splice_line(
+            pass_line,
+            pass_stmt.col_offset,
+            pass_stmt.end_col_offset,
+            'logger.debug("silenced exception", exc_info=True)',
+        )
+        seg_lines[pass_idx] = new_pass_line.rstrip("\n")
+        return "silent_except", original, "\n".join(seg_lines)
+
+    def _fix_none_comparison(
+        self,
+        tree: ast.Module,
+        source: str,
+        lines: list[str],
+        node: ast.AST,
+    ) -> tuple[str, str, str] | None:
+        """Rewrite ``x == None`` / ``x != None`` as ``is``/``is not``.
+
+        Only a single-line, single-operand comparison with exactly one
+        ``None`` side qualifies — chained or multi-line comparisons
+        are left alone rather than guessed at.
+        """
+        if not isinstance(node, ast.Compare):
+            return None
+        if node.lineno != node.end_lineno:
+            return None
+        if len(node.ops) != 1 or len(node.comparators) != 1:
+            return None
+        if not isinstance(node.ops[0], (ast.Eq, ast.NotEq)):
+            return None
+        left_none = isinstance(node.left, ast.Constant) and node.left.value is None
+        comp = node.comparators[0]
+        comp_none = isinstance(comp, ast.Constant) and comp.value is None
+        if left_none == comp_none:
+            return None
+        # The splice below needs this to be the line's own single-line
+        # Compare node — _compares_on_line enforces exactly that.
+        if node not in _compares_on_line(tree, node.lineno):
+            return None
+
+        line = lines[node.lineno - 1]
+        data = line.encode("utf-8")
+        left_span = _operand_span(data, node.left)
+        comp_span = _operand_span(data, comp)
+        if left_span is None or comp_span is None or left_span[1] > comp_span[0]:
+            return None
+        gap = data[left_span[1] : comp_span[0]]
+        if gap.strip() not in (b"==", b"!="):
+            return None
+        op_match = re.search(rb"==|!=", gap)
+        if op_match is None:
+            return None
+        new_op = "is" if isinstance(node.ops[0], ast.Eq) else "is not"
+        op_start = left_span[1] + op_match.start()
+        op_end = left_span[1] + op_match.end()
+        new_line = _splice_line(line, op_start, op_end, new_op)
+        return "none_comparison", line.rstrip("\n"), new_line.rstrip("\n")
+
+    def _fix_print_call(
+        self,
+        tree: ast.Module,
+        source: str,
+        lines: list[str],
+        node: ast.AST,
+    ) -> tuple[str, str, str] | None:
+        """Rewrite a single-argument ``print(x)`` as ``logger.debug(x)``.
+
+        Multi-argument prints carry ``print``'s space-joining semantics
+        that ``logger.debug`` does not share, keyword arguments
+        (``sep``/``end``/``file``) have no logging equivalent, and a
+        module without a ``logger`` binding cannot take the call.
+        Prints inside ``__main__`` guards and ``main``-style entry
+        functions are user-facing CLI output, not stray debug noise,
+        and are left alone.
+        """
+        if not isinstance(node, ast.Expr) or not isinstance(node.value, ast.Call):
+            return None
+        call = node.value
+        if call.keywords or len(call.args) != 1:
+            return None
+        if node.lineno != node.end_lineno:
+            return None
+        if not _module_has_logger(source):
+            return None
+        if self._in_entry_point(tree, node.lineno):
+            return None
+        func = call.func
+        if not isinstance(func, ast.Name) or func.id != "print":
+            return None
+        if func.col_offset is None or func.end_col_offset is None:
+            return None
+        line = lines[node.lineno - 1]
+        new_line = _splice_line(line, func.col_offset, func.end_col_offset, "logger.debug")
+        return "print_in_code", line.rstrip("\n"), new_line.rstrip("\n")
+
+    @staticmethod
+    def _in_entry_point(tree: ast.Module, lineno: int) -> bool:
+        """True when ``lineno`` sits in a ``__main__`` guard or entry function.
+
+        ``print`` in ``if __name__ == "__main__":`` blocks and in
+        functions named ``main``/``_main``/``cli`` is deliberate
+        user-facing output — a server banner, usage text — not debug
+        noise routed through the wrong channel.
+        """
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name in (
+                "main",
+                "_main",
+                "cli",
+            ):
+                if node.lineno <= lineno <= (node.end_lineno or node.lineno):
+                    return True
+            elif isinstance(node, ast.If) and SelfImprovement._is_main_guard(node.test):
+                body_start = min(s.lineno for s in node.body)
+                body_end = max(s.end_lineno or s.lineno for s in node.body)
+                if body_start <= lineno <= body_end:
+                    return True
+        return False
+
+    @staticmethod
+    def _is_main_guard(test: ast.expr) -> bool:
+        """True for ``__name__ == "__main__"`` (either operand order)."""
+        if not isinstance(test, ast.Compare) or len(test.ops) != 1:
+            return False
+        if not isinstance(test.ops[0], (ast.Eq, ast.NotEq)) or not test.comparators:
+            return False
+        left, right = test.left, test.comparators[0]
+        for a, b in ((left, right), (right, left)):
+            if (
+                isinstance(a, ast.Name)
+                and a.id == "__name__"
+                and isinstance(b, ast.Constant)
+                and b.value == "__main__"
+            ):
+                return True
+        return False
 
     def _has_docstring(self, node: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
         """Check if a function has a docstring."""
