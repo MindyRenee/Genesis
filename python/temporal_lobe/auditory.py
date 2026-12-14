@@ -502,6 +502,14 @@ class AuditoryCortex:
 
         def audio_callback(indata: bytes, frames: int, time_info: object, status: object) -> None:
             """Capture audio block and queue it for processing."""
+            if frames <= 0:
+                return
+            # CallbackTime latency: input_buffer_adc_time is when the
+            # first buffered frame hit the ADC, current_time is now.
+            _adc = getattr(time_info, "input_buffer_adc_time", None)
+            _now = getattr(time_info, "current_time", None)
+            if _adc is not None and _now is not None and _now - _adc > 0.25:
+                logger.debug("capture latency %.0f ms", (_now - _adc) * 1000.0)
             if status:
                 logger.debug(f"[auditory] PortAudio status: {status}")
             if self._is_speaking is not None and self._is_speaking():

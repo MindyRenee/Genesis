@@ -480,6 +480,272 @@ class QuestionHandler:
                     confidence=0.75,
                 )
 
+        # "Who gave the ball to Mary?" — the event log's transfer
+        # lookup, checked before the general wh parse.
+        m = re.match(r"who\s+gave\s+(.+?)\s+to\s+(.+?)$", text, re.I)
+        if m:
+            giver = model.who_gave(m.group(1).strip(), m.group(2).strip())
+            if giver:
+                return self._situation_thought(
+                    emotion,
+                    kind="giver",
+                    subject=m.group(2).strip(),
+                    objects=[giver, m.group(1).strip()],
+                    confidence=0.7,
+                )
+
+        # "Why did John run?" — the stated cause of the matching
+        # event, when the discourse gave one.
+        m = re.match(r"why\s+did\s+(.+?)(?:\s+(.+))?$", text, re.I)
+        if m:
+            cause = model.why_did(m.group(1).strip(), (m.group(2) or "").strip())
+            if cause:
+                return self._situation_thought(
+                    emotion,
+                    kind="reason",
+                    subject=m.group(1).strip(),
+                    objects=[cause],
+                    confidence=0.7,
+                )
+
+        # "What does John want/intend/plan?" — the intention index.
+        m = re.match(
+            r"what\s+(?:does|is|was)\s+(.+?)\s+"
+            r"(?:want|wants|intend|intends|plan|plans|hope|hopes|wish|wishes)"
+            r"(?:\s+to\s+(.+))?$",
+            text,
+            re.I,
+        )
+        if m:
+            wants = model.intentions_of(m.group(1).strip())
+            if wants:
+                return self._situation_thought(
+                    emotion,
+                    kind="intention",
+                    subject=m.group(1).strip(),
+                    objects=wants,
+                    confidence=0.7,
+                )
+
+        # "What does John believe/think?" — attributed mind content.
+        m = re.match(
+            r"what\s+(?:does|is|was)\s+(.+?)\s+(?:believe|believes|think|thinks)"
+            r"(?:\s+about\s+(.+))?$",
+            text,
+            re.I,
+        )
+        if m:
+            beliefs = model.beliefs_of(m.group(1).strip())
+            if beliefs:
+                return self._situation_thought(
+                    emotion,
+                    kind="belief",
+                    subject=m.group(1).strip(),
+                    objects=beliefs,
+                    confidence=0.7,
+                )
+
+        # "What did John say/report?" — public speech acts.
+        m = re.match(
+            r"what\s+did\s+(.+?)\s+(?:say|tell|report|claim|announce|shout)"
+            r"(?:\s+about\s+(.+))?$",
+            text,
+            re.I,
+        )
+        if m:
+            said = model.reports_of(m.group(1).strip())
+            if said:
+                return self._situation_thought(
+                    emotion,
+                    kind="report",
+                    subject=m.group(1).strip(),
+                    objects=said,
+                    confidence=0.7,
+                )
+
+        # "Where was John before the park?" — location prior to
+        # arriving at the named place.
+        m = re.match(r"where\s+(?:was|were)\s+(.+?)\s+before\s+(.+?)$", text, re.I)
+        if m:
+            prior = model.where_was_before(m.group(1).strip(), m.group(2).strip())
+            if prior:
+                return self._situation_thought(
+                    emotion,
+                    kind="prior_location",
+                    subject=m.group(1).strip(),
+                    objects=[prior],
+                    confidence=0.7,
+                )
+
+        # "What happened to John?" / "What did John do?" — the
+        # protagonist index over the event log.
+        m = re.match(
+            r"what\s+(?:happened\s+(?:to|with)|did)\s+(.+?)(?:\s+do)?$",
+            text,
+            re.I,
+        )
+        if m:
+            events = model.events_involving(m.group(1).strip(), limit=3)
+            if events:
+                desc = [f"{e.predicate} {e.object}".strip() for e in events]
+                return self._situation_thought(
+                    emotion,
+                    kind="events",
+                    subject=m.group(1).strip(),
+                    objects=desc,
+                    confidence=0.7,
+                )
+
+        # "What was John's last action?" — most recent event's
+        # predicate and object.
+        m = re.match(
+            r"what\s+(?:was|were)\s+(.+?)'s?\s+last\s+(?:action|thing|move)",
+            text,
+            re.I,
+        )
+        if m:
+            last = model.last_action_object(m.group(1).strip())
+            if last:
+                return self._situation_thought(
+                    emotion,
+                    kind="last_action",
+                    subject=m.group(1).strip(),
+                    objects=[f"{last[0]} {last[1]}".strip()],
+                    confidence=0.7,
+                )
+
+        # "Is the box bigger than the bag?" — transitive size.
+        m = re.match(r"(?:is|was)\s+(.+?)\s+bigger\s+than\s+(.+?)$", text, re.I)
+        if m:
+            verdict = model.is_bigger(m.group(1).strip(), m.group(2).strip())
+            if verdict:
+                return self._situation_thought(
+                    emotion,
+                    kind="size",
+                    subject=m.group(1).strip(),
+                    objects=[verdict, m.group(2).strip()],
+                    confidence=0.7,
+                )
+
+        # "Does the ball fit in the box?" — size under containment.
+        m = re.match(r"does\s+(.+?)\s+fit\s+in(?:to)?\s+(.+?)$", text, re.I)
+        if m:
+            verdict = model.fits_in(m.group(1).strip(), m.group(2).strip())
+            if verdict:
+                return self._situation_thought(
+                    emotion,
+                    kind="fits_in",
+                    subject=m.group(1).strip(),
+                    objects=[verdict, m.group(2).strip()],
+                    confidence=0.7,
+                )
+
+        # "What is north of the hallway?" — directional place query.
+        m = re.match(
+            r"what(?:'s|\s+is)\s+(?:to\s+the\s+)?"
+            r"(north|south|east|west|left|right|above|below)"
+            r"(?:\s+of)?\s+(.+?)$",
+            text,
+            re.I,
+        )
+        if m:
+            found = model.direction_of(m.group(2).strip(), m.group(1).lower())
+            if found:
+                return self._situation_thought(
+                    emotion,
+                    kind="direction",
+                    subject=m.group(2).strip(),
+                    objects=[found],
+                    confidence=0.7,
+                )
+
+        # "Is the circle left of the square?" — positional relation.
+        m = re.match(
+            r"(?:is|was)\s+(.+?)\s+"
+            r"(north|south|east|west|left|right|above|below)\s+of\s+(.+?)$",
+            text,
+            re.I,
+        )
+        if m:
+            verdict = model.place_relation(
+                m.group(1).strip(), m.group(2).lower(), m.group(3).strip()
+            )
+            if verdict:
+                return self._situation_thought(
+                    emotion,
+                    kind="place_relation",
+                    subject=m.group(1).strip(),
+                    objects=[verdict, m.group(3).strip()],
+                    confidence=0.7,
+                )
+
+        # "What state is John in?" / "How is John doing?" — the
+        # entity's most recent state attribute.
+        m = re.match(
+            r"(?:what\s+state\s+is|how\s+is|how\s+does)\s+(.+?)\s+"
+            r"(?:in|doing|feeling)?\s*$",
+            text,
+            re.I,
+        )
+        if m and ("state" in text.lower() or "doing" in text.lower() or "feeling" in text.lower()):
+            state = model.state_of(m.group(1).strip())
+            if state:
+                return self._situation_thought(
+                    emotion,
+                    kind="state",
+                    subject=m.group(1).strip(),
+                    objects=[state],
+                    confidence=0.7,
+                )
+
+        # "What is John afraid of?" — own fears plus class fears.
+        m = re.match(
+            r"what\s+(?:is|does)\s+(.+?)\s+(?:afraid\s+of|fear|dread)",
+            text,
+            re.I,
+        )
+        if m:
+            fears = model.fears_of(m.group(1).strip())
+            if fears:
+                return self._situation_thought(
+                    emotion,
+                    kind="fears",
+                    subject=m.group(1).strip(),
+                    objects=fears,
+                    confidence=0.7,
+                )
+
+        # "What color is the ball?" — attribute or class induction.
+        m = re.match(r"what\s+colou?r\s+is\s+(.+?)$", text, re.I)
+        if m:
+            color = model.color_of(m.group(1).strip())
+            if color:
+                return self._situation_thought(
+                    emotion,
+                    kind="color",
+                    subject=m.group(1).strip(),
+                    objects=[color],
+                    confidence=0.7,
+                )
+
+        # "How many things is John carrying?" — carried count.
+        m = re.match(
+            r"how\s+many\s+(?:things\s+)?(?:is|does|did)\s+(.+?)\s+"
+            r"(?:carry|carries|held|hold|holding)",
+            text,
+            re.I,
+        )
+        if m:
+            n = model.count_carried(m.group(1).strip())
+            if n is not None:
+                return self._situation_thought(
+                    emotion,
+                    kind="carried_count",
+                    subject=m.group(1).strip(),
+                    objects=[str(n)],
+                    confidence=0.7,
+                )
+
         # The general form: "Where is X?" / "Who is in the kitchen?"
         m = self._SITUATION_WH_RE.match(text)
         if not m:

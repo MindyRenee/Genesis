@@ -1627,6 +1627,18 @@ class SelfModel:
             "cpu_boost": body.cpu_boost,
             "subsystem_activity": dict(body.subsystem_activity),
             "module_activity": dict(body.module_activity),
+            # The channels that were measured but had no reader:
+            # the hands' latest afferent snapshot, the body-control
+            # loop's own description of what it did, and the minimal
+            # self's felt states — awareness, embodiment, ownership,
+            # and allostatic strain.
+            "input_state": dict(getattr(self, "input_state", {}) or {}),
+            "body_control_description": getattr(self, "body_control_description", ""),
+            "present_moment_awareness": self.minimal_self.present_moment_awareness,
+            "embodiment_sense": self.minimal_self.embodiment_sense,
+            "ownership_sense": self.minimal_self.ownership_sense,
+            "self_model_coherence": self.minimal_self.self_model_coherence,
+            "allostatic_strain": self.minimal_self.allostatic_strain,
         }
 
     # ─── Minimal self & agency ──────────────────────────────────────

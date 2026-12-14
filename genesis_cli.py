@@ -590,6 +590,9 @@ class ThoughtCollector:
     def __init__(self) -> None:
         """Initialize an empty thought buffer with a condition variable."""
         self._buffer: list[dict] = []
+        # True while the interactive loop sits at the "you>" prompt —
+        # thoughts tagged with it arrived while she waited on you.
+        self._at_prompt = False
         # A Condition (rather than a plain Lock) lets the idle ticker
         # block until a thought actually arrives instead of polling on
         # a fixed interval. Producers notify on append; the ticker waits.
@@ -597,7 +600,12 @@ class ThoughtCollector:
 
     def on_live_thought(self, kind: str, text: str) -> None:
         """Append a live thought to the buffer and notify waiters."""
-        thought = {"kind": kind, "text": text, "timestamp": time.time()}
+        thought = {
+            "kind": kind,
+            "text": text,
+            "timestamp": time.time(),
+            "at_prompt": self._at_prompt,
+        }
         with self._cond:
             self._buffer.append(thought)
             if len(self._buffer) > 100:
@@ -605,7 +613,13 @@ class ThoughtCollector:
             self._cond.notify_all()
 
     def set_at_prompt(self, at_prompt: bool) -> None:
-        """Live-thought listener hook; unused in the single-process CLI."""
+        """Mark whether the interactive loop is parked at the prompt.
+
+        Thoughts collected while this is true are tagged ``at_prompt``
+        so listeners can tell "she thought while waiting on you" from
+        "she thought while you were typing".
+        """
+        self._at_prompt = at_prompt
 
     def get_and_clear_since(self, since: float) -> list[dict]:
         """Return and clear thoughts newer than *since* (epoch timestamp)."""
@@ -907,6 +921,11 @@ class AuditoryHandler:
                     # appear in its dreams as a residue.
                     try:
                         self.mind.inner_life.add_dream_residues([event.sound_type])
+                        # Also queue it as an external stimulus — during
+                        # N2 a loud sound can elicit a K-complex without
+                        # waking her; the stimulus waits for the next
+                        # N2 window.
+                        self.mind.inner_life.queue_external_stimulus(event.description)
                     except (RuntimeError, ValueError, AttributeError) as e:
                         logger.debug(f"[auditory] dream residue add failed: {e}")
                 return
@@ -3694,11 +3713,13 @@ def _run_interactive_loop(
             # (i.e. it can't mash a line the user is mid-way
             # through), and buffered thoughts drain after submit.
             state.awaiting_input = True
+            thought_collector.set_at_prompt(True)
             try:
                 while not shutting_down.is_set() and not _stdin_ready(0.5):
                     pass
             finally:
                 state.awaiting_input = False
+                thought_collector.set_at_prompt(False)
             if shutting_down.is_set():
                 break
             state.suppress_thoughts = True

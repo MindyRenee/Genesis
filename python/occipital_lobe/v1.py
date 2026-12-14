@@ -90,6 +90,7 @@ class VisualFeature:
     strength: float  # post-ReLU latent activity z_i
     feature_index: int  # index into the dictionary / latent space
     channel: str = "lum"  # "lum" | "rg" | "by" — which opponent channel
+    pathway: str = "legacy"  # "m" | "p" | "legacy" — which LGN stream
 
     @property
     def position(self) -> tuple[float, float]:
@@ -687,6 +688,7 @@ class V1Model:
                         strength=float(z[j]),
                         feature_index=j,
                         channel=channel,
+                        pathway=pathway,
                     )
                 )
         return features

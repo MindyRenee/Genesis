@@ -14,7 +14,12 @@ from unittest.mock import MagicMock, Mock, patch
 import pytest
 
 from genesis_client.client import GenesisClient
-from genesis_client.exceptions import ConnectionError, ProtocolError
+from genesis_client.exceptions import (
+    ConnectionError,
+    DaemonNotRunning,
+    EpisodeNotFound,
+    ProtocolError,
+)
 from genesis_client.protocol import (
     ADVANCE_NEURO,
     ADVANCE_PHYSICS,
@@ -864,6 +869,14 @@ def test_exception_hierarchy():
     assert issubclass(EpisodeNotFound, LookupError)
 
 
+def _raise_daemon_not_running() -> None:
+    raise DaemonNotRunning("test")
+
+
+def _raise_episode_not_found() -> None:
+    raise EpisodeNotFound("test")
+
+
 def test_daemon_not_running_caught_by_os_error():
     """DaemonNotRunning must be catchable by `except OSError`.
 
@@ -873,10 +886,8 @@ def test_daemon_not_running_caught_by_os_error():
         except (OSError, ConnectionError) as e:
             print(f"Error: cannot connect to daemon: {e}")
     """
-    from genesis_client.exceptions import DaemonNotRunning
-
     try:
-        raise DaemonNotRunning("test")
+        _raise_daemon_not_running()
     except OSError as exc:
         assert isinstance(exc, DaemonNotRunning)
     else:
@@ -885,10 +896,8 @@ def test_daemon_not_running_caught_by_os_error():
 
 def test_episode_not_found_caught_by_lookup_error():
     """EpisodeNotFound must be catchable by `except LookupError`."""
-    from genesis_client.exceptions import EpisodeNotFound
-
     try:
-        raise EpisodeNotFound("test")
+        _raise_episode_not_found()
     except LookupError as exc:
         assert isinstance(exc, EpisodeNotFound)
     else:

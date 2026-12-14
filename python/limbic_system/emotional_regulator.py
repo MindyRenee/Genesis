@@ -3430,6 +3430,10 @@ class HPAAxis:
             The value from `delay` seconds ago, or 0.0 if not enough
             history has accumulated yet.
         """
+        # Elapsed time bounds the lookback even when the deque is long:
+        # a freshly (re)started axis has history but no delay behind it.
+        if current_time < delay:
+            return 0.0
         delay_ticks = int(delay / self._avg_dt) if self._avg_dt > 0 else int(delay)
         if len(history) <= delay_ticks:
             # Not enough history yet — the cascade hasn't had time

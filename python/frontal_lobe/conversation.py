@@ -874,6 +874,19 @@ class ConversationMixin:
                 e,
             )
 
+        # The parietal calculation faculty — math-shaped input is
+        # computed before deliberation so the result is already a
+        # known fact when she thinks about the question.
+        try:
+            parietal = getattr(self.brain, "parietal", None)
+            if parietal is not None:
+                parietal.consider_math(user_input)
+        except Exception as e:  # noqa: BLE001
+            note_swallowed(
+                "mind.conversation._respond_once.math",
+                e,
+            )
+
         gated = self._respond_while_busy(user_input, timeout)
         if gated is not None:
             return gated
@@ -946,6 +959,15 @@ class ConversationMixin:
         self-invoke check (background thread so it doesn't delay
         the reply)."""
         self._record_developmental_evidence(user_input, response, state)
+        # Social learning — she learns from observing what the user
+        # says and demonstrates, not only from her own research.
+        try:
+            self.learner.learn_from_observation(user_input)
+        except Exception as e:  # noqa: BLE001
+            note_swallowed(
+                "mind.conversation._after_thought.observe",
+                e,
+            )
         self._last_interaction_time = time.time()
         # Resume after a short delay (give conversation breathing room)
         self._defer(10.0, self._resume_background)

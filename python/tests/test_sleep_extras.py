@@ -1328,6 +1328,45 @@ def test_onset_window_holds_for_user_initiated_sleep():
 
 
 # ======================================================================
+# Held sleep drive — the cascade is re-asserted until the body crosses,
+# because a single impulse pulse decays before the flip-flop switches.
+# ======================================================================
+
+
+def test_sleep_drive_held_until_body_confirms():
+    """While the body hasn't reached NREM/REM, the sleep cascade is
+    re-sent on the refresh cadence — sustained pressure, not one pulse."""
+    import time as _time
+
+    with tempfile.TemporaryDirectory() as data_dir:
+        mind = _make_wake_readiness_mind(data_dir, adenosine=0.1)
+        mind.sleep(user_initiated=False)
+        mock = mind.client  # type: ignore[assignment]
+        attempt = mind._last_sleep_attempt
+        n0 = len(mock.impulses)
+
+        # Throttle closed: a sync right after onset sends nothing new.
+        mind._check_sleep_sync()
+        assert len(mock.impulses) == n0
+
+        # Throttle open: the drive is re-asserted, and the onset
+        # window still measures from the original attempt — the
+        # refresh must not extend it.
+        mind._last_sleep_drive = _time.time() - 31.0
+        mind._check_sleep_sync()
+        assert len(mock.impulses) > n0
+        assert mind._last_sleep_attempt == attempt
+        assert mind.is_sleeping
+
+        # Once the body confirms, the drive is no longer held.
+        mind._body_sleep_confirmed = True
+        n1 = len(mock.impulses)
+        mind._last_sleep_drive = _time.time() - 31.0
+        mind._check_sleep_sync()
+        assert len(mock.impulses) == n1
+
+
+# ======================================================================
 # Wake stabilization — an explicit /wake must hold through circadian
 # pressure, or it can never keep her up at night.
 # ======================================================================

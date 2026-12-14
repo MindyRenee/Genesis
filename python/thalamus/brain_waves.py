@@ -2375,7 +2375,9 @@ class BrainWaveOscillator:
         # Here we use the instantaneous phase to compute the expected
         # modulation. The modulation strength is the PAC depth times
         # the geometric mean of amplitudes (as computed in _step).
-        return self._PAC_DEPTH * abs(math.cos(slow_phase))
+        # Coupling only counts when the fast oscillation is actually
+        # carrying amplitude — a silent band cannot be phase-locked.
+        return self._PAC_DEPTH * abs(math.cos(slow_phase)) * min(1.0, abs(fast_amplitude))
 
     def _build_state(
         self,

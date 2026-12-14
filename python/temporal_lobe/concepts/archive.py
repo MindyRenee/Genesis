@@ -349,6 +349,10 @@ class ConceptArchive:
         return self
 
     def __exit__(self, exc_type: object, exc_val: object, exc_tb: object) -> None:
+        if exc_type is not None:
+            logging.getLogger(__name__).debug(
+                "concept archive closed during %r (tb: %r)", exc_val, exc_tb
+            )
         self.close()
 
 

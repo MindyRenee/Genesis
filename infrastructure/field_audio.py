@@ -82,6 +82,13 @@ class _FieldAudio:
         return (s1 * s1 + s2 * s2 - coeff * s1 * s2) / (n * n)
 
     def _on_block(self, indata: Any, frames: int, time_info: Any, status: Any) -> None:
+        if frames <= 0:
+            return
+        # CallbackTime latency rides the block record: input_buffer_adc_time
+        # is when the first buffered frame hit the ADC, current_time is now.
+        _adc = getattr(time_info, "input_buffer_adc_time", None)
+        _now = getattr(time_info, "current_time", None)
+        latency_ms = (_now - _adc) * 1000.0 if _adc is not None and _now is not None else 0.0
         mono = indata[:, 0]
         rms = float(math.sqrt(float((mono * mono).mean()) + 1e-18))
         powers = [self._goertzel(mono, c) for c in self._coeffs]
@@ -102,6 +109,7 @@ class _FieldAudio:
                 "p300": powers[0],
                 "p2000": powers[1],
                 "p5000": powers[2],
+                "latency_ms": latency_ms,
             }
         )
 

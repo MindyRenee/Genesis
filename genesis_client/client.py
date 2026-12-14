@@ -354,6 +354,8 @@ class GenesisClient:
 
     def __exit__(self, exc_type: object, exc_val: object, exc_tb: object) -> None:
         """Context manager exit — disconnect."""
+        if exc_type is not None:
+            logger.debug("genesis client exiting during %r (tb: %r)", exc_val, exc_tb)
         self.disconnect()
 
     @property

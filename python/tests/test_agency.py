@@ -381,18 +381,19 @@ def test_successful_act_records_everywhere() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         events: list[str] = []
         memories: list[str] = []
-        impulses: list[int] = []
+        impulses: list[tuple] = []
         loop = _make_loop(
             tmp,
             on_event=events.append,
             on_store_memory=lambda text, salience: memories.append(text),
-            on_neuro_impulse=lambda chem, amt: impulses.append(chem),
+            on_neuro_impulse=lambda chem, amt: impulses.append((chem, amt)),
             on_live_thought=lambda kind, text: None,
         )
         result = loop.act_once()
         assert result is not None
         assert events  # world got the act
         assert result.steps  # tools were used
+        assert impulses  # dopamine got the reward signal
 
 
 def test_same_intention_not_repeated() -> None:

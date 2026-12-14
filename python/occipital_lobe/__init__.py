@@ -397,7 +397,6 @@ from .lgn import LGNOutput, LGNRelay, lgn_from_nerve
 from .v1 import V1Model, VisualContour, VisualFeature, VisualField
 from .v4 import V4Model
 from .visual_cortex import VisualCortex, VisualPercept
-from .visual_pathway import VisualPathway, VisualPathwayOutput, create_visual_pathway
 
 __all__ = [
     "LGNOutput",
@@ -408,10 +407,7 @@ __all__ = [
     "VisualCortex",
     "VisualFeature",
     "VisualField",
-    "VisualPathway",
-    "VisualPathwayOutput",
     "VisualPercept",
-    "create_visual_pathway",
     "decode_image_bytes",
     "lgn_from_nerve",
     "load_image",
@@ -492,10 +488,6 @@ _EXPORTS: dict[str, str] = {
     "xyz_to_lab": "occipital_lobe.color",
     # V4 — mid-level visual cortex (chromatic, shape processing)
     "V4Model": "occipital_lobe.v4",
-    # Visual pathway orchestrator — nerve → LGN → V1 → dorsal/ventral streams
-    "VisualPathway": "occipital_lobe.visual_pathway",
-    "VisualPathwayOutput": "occipital_lobe.visual_pathway",
-    "create_visual_pathway": "occipital_lobe.visual_pathway",
 }
 
 __all__ = [
@@ -528,12 +520,9 @@ __all__ = [
     "VisualCortex",
     "VisualFeature",
     "VisualField",
-    "VisualPathway",
-    "VisualPathwayOutput",
     "VisualPercept",
     "chroma",
     "cone_opponent",
-    "create_visual_pathway",
     "decode_image_bytes",
     "defocus_sigma",
     "hue_angle",

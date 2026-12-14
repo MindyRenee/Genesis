@@ -610,6 +610,8 @@ def _categorical_ok(cat: Categorical, inhabited: int, order: tuple[str, str, str
         return inhabited & a & b == 0
     if cat.quantifier == Quantifier.SOME:
         return inhabited & a & b != 0
+    if cat.quantifier == Quantifier.SOME_NOT:
+        return inhabited & a & ~b != 0
     return inhabited & a & ~b != 0
 
 

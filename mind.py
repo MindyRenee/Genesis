@@ -641,6 +641,8 @@ class Mind(
         self.vision = self.brain.occipital.vision
         self.vision.set_gamma_callback(self._on_v1_gamma)
         self.vision.set_sight_callback(self._on_sight)
+        # Her heart is the carrier frequency — sight keeps time by it.
+        self.vision.set_carrier_callback(lambda: self.heart.state.rate_hz if self.heart else 0.0)
         # Wire the face recognizer to its data directory so known
         # faces persist across sessions
         self.vision._face_recognizer = FaceRecognizer(data_dir=self.data_dir)

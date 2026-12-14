@@ -713,6 +713,11 @@ class InnerLife:
         return self._lucid_dream_count
 
     @property
+    def curiosity_topics_queued(self) -> int:
+        """Total curiosity-driven topics queued to the learner."""
+        return self._curiosity_topics_queued
+
+    @property
     def dream_synthesis_insights(self) -> list:
         """Validated dream-synthesis insights (novel connections made in sleep)."""
         return self._dream_synthesis.insights
@@ -3221,8 +3226,10 @@ class InnerLife:
         neighbors = self.network.get_associations(topic)
 
         # Try to compose from its actual knowledge first — this is
-        # the generative path that uses the ThoughtComposer.
-        composed = self._compose_thought_from_knowledge(topic, emotion)
+        # the generative path that uses the ThoughtComposer. When the
+        # topic itself won't compose, follow the network's own
+        # structure to a neighbor she knows well enough to voice.
+        composed = self._compose_topic_flexible(topic, emotion)
         if composed:
             return SpontaneousThought(
                 content=composed,
@@ -4290,7 +4297,7 @@ class InnerLife:
 
         if mode == "reflect":
             # Reflect on the topic from its own knowledge.
-            composed = self._compose_thought_from_knowledge(topic, emotion)
+            composed = self._compose_topic_flexible(topic, emotion)
             if composed:
                 return SpontaneousThought(
                     content=composed,
@@ -4304,7 +4311,7 @@ class InnerLife:
             concept = self.network.get_concept(topic)
             if concept is not None:
                 self.network.review_concept(topic, success=True)
-            composed = self._compose_thought_from_knowledge(topic, emotion)
+            composed = self._compose_topic_flexible(topic, emotion)
             if composed:
                 return SpontaneousThought(
                     content=composed,
@@ -4325,7 +4332,7 @@ class InnerLife:
         if mode == "embodiment":
             # The topic was named by the deviating body signal. Compose
             # from its knowledge of that topic — no hardcoded seed list.
-            composed = self._compose_thought_from_knowledge(topic, emotion)
+            composed = self._compose_topic_flexible(topic, emotion)
             if composed:
                 return SpontaneousThought(
                     content=composed,
@@ -4337,7 +4344,7 @@ class InnerLife:
         if mode == "interoceptive":
             # The topic was named by the most surprising signal. Compose
             # from its knowledge of that topic — no hardcoded seed list.
-            composed = self._compose_thought_from_knowledge(topic, emotion)
+            composed = self._compose_topic_flexible(topic, emotion)
             if composed:
                 return SpontaneousThought(
                     content=composed,
@@ -4592,6 +4599,12 @@ class InnerLife:
         if emotion.alertness < 0.08:
             return None  # too drowsy to express anything
 
+        # Self-esteem sets how readily she volunteers — low esteem
+        # waits to be asked rather than speaking unprompted.
+        se = getattr(getattr(self, "_self_model", None), "self_esteem", None)
+        if se is not None and self._rng.random() > se.willingness_to_share():
+            return None
+
         seed_concepts = self._collect_expression_seeds(emotion)
         if not seed_concepts:
             return None  # it doesn't know enough to express anything
@@ -4704,6 +4717,19 @@ class InnerLife:
                 return None
             return thought.content
         return None
+
+    def _compose_topic_flexible(self, topic: str, emotion: EmotionalState) -> str | None:
+        """Compose about a topic, falling back to its network neighbors.
+
+        ``_compose_from_related`` already tries the topic itself
+        first, so this is the topic-thought path's single entry:
+        direct knowledge composition, then the network's own
+        structure when the topic alone won't articulate.
+        """
+        composed = self._compose_thought_from_knowledge(topic, emotion)
+        if composed:
+            return composed
+        return self._compose_from_related(topic, emotion)
 
     def _compose_from_related(self, root_concept: str, emotion: EmotionalState) -> str | None:
         """Compose a thought from concepts related to *root_concept*.

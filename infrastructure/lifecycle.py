@@ -1769,6 +1769,8 @@ class LifecycleMixin:
 
     def __exit__(self, exc_type: object, exc_val: object, exc_tb: object) -> None:
         """Stop the mind and surface a failed final save."""
+        if exc_type is not None:
+            logger.debug("mind exiting during %r (tb: %r)", exc_val, exc_tb)
         if not self.stop() and exc_type is None:
             raise RuntimeError("cognitive-state shutdown did not complete cleanly")
 

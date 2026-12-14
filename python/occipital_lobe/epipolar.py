@@ -931,6 +931,7 @@ class TwoViewReport:
     nearest_region: str = ""  # third of the view with the strongest parallax
     movers: int = 0  # cleanly-tracked structure the model rejected
     mover_centroid: tuple[float, float] | None = None
+    mover_region: str = ""  # left/center/right — where the movers sit
 
 
 class EpipolarProcessor:
@@ -1071,12 +1072,12 @@ class EpipolarProcessor:
         h_covers = hin.sum() >= inl.sum() - int(0.10 * n)
         if f is None or report.inlier_ratio < _MIN_INLIER_RATIO or h_covers:
             if hg is not None and hin.sum() >= _MIN_INLIER_RATIO * n:
-                self._turn(report, hg, hin, p1, p2, clean & moved, k)
+                self._turn(report, hg, hin, p1, p2, clean & moved, k, float(w))
                 self._carry_ok(gray, p1, p2, hin)
                 return
             report.kind = "unresolved"
             report.moved = True
-            self._movers(report, inl, clean & moved, p1)
+            self._movers(report, inl, clean & moved, p1, float(w))
             self._seed(gray)
             return
 
@@ -1176,7 +1177,7 @@ class EpipolarProcessor:
             report.moved = True
             report.translation = None
             report.direction = _turn_word(p1, p2, inl)
-        self._movers(report, inl, clean & moved, p1)
+        self._movers(report, inl, clean & moved, p1, float(gray.shape[1]))
         self._carry_ok(gray, p1, p2, inl)
 
     def _turn(
@@ -1188,6 +1189,7 @@ class EpipolarProcessor:
         p2: np.ndarray,
         clean: np.ndarray,
         k: np.ndarray,
+        w: float,
     ) -> None:
         """Report a rotation: the field swung, nothing came nearer."""
         report.kind = "turn"
@@ -1199,7 +1201,7 @@ class EpipolarProcessor:
         report.rotation_deg = _rotation_deg(r)
         report.direction = _turn_word(p1, p2, hin)
         report.fundamental = None
-        self._movers(report, hin, clean, p1)
+        self._movers(report, hin, clean, p1, w)
 
     def _carry_ok(
         self,
@@ -1262,6 +1264,7 @@ class EpipolarProcessor:
         inl: np.ndarray,
         clean: np.ndarray,
         p1: np.ndarray,
+        w: float,
     ) -> None:
         """Count structure that tracked cleanly but broke the geometry —
         things moving on their own, not failed follows."""
@@ -1270,3 +1273,5 @@ class EpipolarProcessor:
         if mover_mask.any():
             cy, cx = p1[mover_mask].mean(axis=0)
             report.mover_centroid = (float(cy), float(cx))
+            if w > 0:
+                report.mover_region = ("left", "center", "right")[min(2, int(float(cx) / w * 3))]

@@ -47,16 +47,18 @@ fi
 # of the repo and shell history. Explicit GENESIS_DISCORD_WEBHOOK
 # always wins.
 if [ -z "${GENESIS_DISCORD_WEBHOOK:-}" ] && [ -f .genesis-discord ]; then
-    GENESIS_DISCORD_WEBHOOK=$(head -n1 .genesis-discord)
-    export GENESIS_DISCORD_WEBHOOK
+    # Trim like install.sh does when it deploys agent.env — a CRLF or
+    # trailing-space file must not export a corrupted URL.
+    GENESIS_DISCORD_WEBHOOK=$(head -n1 .genesis-discord | tr -d '[:space:]')
+    [ -n "$GENESIS_DISCORD_WEBHOOK" ] && export GENESIS_DISCORD_WEBHOOK
 fi
 
 # And the same for her ear: .genesis-discord-bot holds the bot token
 # that lets her hear the public on the channel. Explicit
 # GENESIS_DISCORD_BOT_TOKEN always wins.
 if [ -z "${GENESIS_DISCORD_BOT_TOKEN:-}" ] && [ -f .genesis-discord-bot ]; then
-    GENESIS_DISCORD_BOT_TOKEN=$(head -n1 .genesis-discord-bot)
-    export GENESIS_DISCORD_BOT_TOKEN
+    GENESIS_DISCORD_BOT_TOKEN=$(head -n1 .genesis-discord-bot | tr -d '[:space:]')
+    [ -n "$GENESIS_DISCORD_BOT_TOKEN" ] && export GENESIS_DISCORD_BOT_TOKEN
 fi
 
 # The one rule, in one line: GENESIS_DATA_DIR if set, else the canonical
@@ -100,6 +102,18 @@ _matches_pid() {
             ;;
         genesis_daemon.pid)
             [ "${args[0]##*/}" = genesis-daemon ] || return 1
+            ;;
+        genesis_screen_nerve.pid)
+            # The optic relay runs under the interpreter as
+            # `python .../optic_relay.py ...` — identity is the script,
+            # and its data-dir binding arrives through GENESIS_DATA_DIR
+            # in its environment (checked below), never --data-dir.
+            [[ "${args[0]##*/}" == python* ]] || return 1
+            local nerve=0
+            for ((i=1; i < ${#args[@]}; i++)); do
+                [[ "${args[i]##*/}" == optic_relay.py ]] && { nerve=1; break; }
+            done
+            [ "$nerve" -eq 1 ] || return 1
             ;;
         *) return 1 ;;
     esac
@@ -210,12 +224,25 @@ _stop_all() {
     #    goes down with the body — it is a thread inside the daemon.
     _kill_pidfile "$daemon_pidfile" TERM || { echo "  Daemon shutdown pending; state preserved, retry --stop." >&2; return 1; }
 
+    # 4. The screen nerve is the CLI's child, but a CLI that died
+    #    without teardown leaves the relay publishing into shared
+    #    memory — term it directly so --stop cannot report success
+    #    while her second eye is still open.
+    _kill_pidfile "$DATA_DIR/genesis_screen_nerve.pid" TERM || { echo "  Screen nerve shutdown pending; retry --stop." >&2; return 1; }
+
     # Fallback discovery is handled by _find_pids using /proc arguments.
     # Exact data-directory matching avoids regex metacharacters and
     # whitespace confusing unrelated processes with this instance.
     # Voice subprocess cleanup remains the cognitive CLI's responsibility.
 
-    # 4. Leave lock inodes intact; the owning processes clean their sockets.
+    # 5. Every owner verified exited — sweep the files they can no
+    #    longer clean up themselves, matching the Python _stop_all.
+    #    Lock inodes stay: a surviving flock holder must not lose its
+    #    lockfile mid-claim, and genesis_retina.pid is a stale file
+    #    from when the eye was its own process.
+    rm -f "$cli_pidfile" "$daemon_pidfile" \
+        "$DATA_DIR/genesis_screen_nerve.pid" \
+        "$DATA_DIR/genesis_retina.pid" "$DATA_DIR/genesis.sock"
     return 0
 }
 
@@ -223,8 +250,10 @@ _stop_all() {
 _is_running() {
     local cli_pidfile="$DATA_DIR/genesis_cli.pid"
     local daemon_pidfile="$DATA_DIR/genesis_daemon.pid"
+    local nerve_pidfile="$DATA_DIR/genesis_screen_nerve.pid"
     [ -n "$(_find_pids "$cli_pidfile")" ] && return 0
     [ -n "$(_find_pids "$daemon_pidfile")" ] && return 0
+    [ -n "$(_find_pids "$nerve_pidfile")" ] && return 0
     return 1
 }
 
@@ -281,6 +310,10 @@ if command -v flock >/dev/null 2>&1; then
         exit 1
     fi
     export GENESIS_CLI_LOCK_FD=9
+else
+    # Without flock the singleton gate is only the advisory pidfile
+    # scan below — two near-simultaneous launches can both pass it.
+    echo "  warning: flock not found; singleton check degraded to pidfile scan" >&2
 fi
 
 # Guard against two checkouts sharing one mind. The data dir records

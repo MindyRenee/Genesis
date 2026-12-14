@@ -1163,6 +1163,7 @@ class FrontalLobe:
         and the fundamental ideas it's built from.
         """
         self._seed_self_concepts()
+        self._seed_neurochemistry_concepts()
         self._seed_play_vocabulary()
         self._seed_self_edges()
 
@@ -1378,6 +1379,71 @@ class FrontalLobe:
         self.network.add_edge("public", "channel", RelationType.AGENT_PATIENT, 0.5)
         self.network.add_edge("genesis", "public", RelationType.RELATED_TO, 0.6)
         self.network.add_edge("channel", "connection", RelationType.ENABLES, 0.5)
+
+    def _seed_neurochemistry_concepts(self) -> None:
+        """Seed each neurochemical's wiring spec as concept knowledge.
+
+        Every chemical module carries a frozen dataclass — the
+        declarative spec (receptors, origin, projections, kinetics,
+        role) synchronized with the Rust dynamics. Seeding the spec
+        fields as concept properties gives the composer her own
+        chemistry as something she knows, not just levels she feels.
+        """
+        import dataclasses as _dc
+
+        from basal_forebrain.adenosine import Adenosine
+        from basal_forebrain.acetylcholine import Acetylcholine
+        from basal_ganglia.dopamine import Dopamine
+        from basal_ganglia.gaba import GABA
+        from brainstem.epinephrine import Epinephrine
+        from brainstem.norepinephrine import Norepinephrine
+        from brainstem.serotonin import Serotonin
+        from cerebellum.endocannabinoid import Endocannabinoid
+        from frontal_lobe.glutamate import Glutamate
+        from hypothalamus.cortisol import Cortisol
+        from hypothalamus.crh import CRH
+        from hypothalamus.histamine import Histamine
+        from hypothalamus.melatonin import Melatonin
+        from hypothalamus.orexin import Orexin
+        from hypothalamus.oxytocin import Oxytocin
+        from hypothalamus.vasopressin import Vasopressin
+        from limbic_system.endorphin import Endorphin
+        from temporal_lobe.bdnf import BDNF
+
+        for spec in (
+            Adenosine(),
+            Acetylcholine(),
+            Dopamine(),
+            GABA(),
+            Epinephrine(),
+            Norepinephrine(),
+            Serotonin(),
+            Endocannabinoid(),
+            Glutamate(),
+            Cortisol(),
+            CRH(),
+            Histamine(),
+            Melatonin(),
+            Orexin(),
+            Oxytocin(),
+            Vasopressin(),
+            Endorphin(),
+            BDNF(),
+        ):
+            props: dict[str, Any] = {}
+            for f in _dc.fields(spec):
+                v = getattr(spec, f.name)
+                if isinstance(v, (tuple, list)):
+                    v = ", ".join(str(x) for x in v)
+                elif not isinstance(v, (str, int, float, bool)):
+                    v = str(v)
+                props[f.name] = v
+            props["definition"] = f"{spec.name} — {spec.role}"
+            self.network.add_concept(
+                spec.name,
+                confidence=0.6,
+                properties=props,
+            )
 
     def _seed_foundational_knowledge(self) -> None:
         """Seed foundational concepts about the world and human experience.
@@ -6704,6 +6770,18 @@ class FrontalLobe:
         # mid-story question answering rather than breaking anything.
         try:
             self.situation_model.update(comprehension_result)
+            # An episode boundary in the discourse is a structural
+            # event worth journaling — the story moved to a new
+            # scene and the model segmented it.
+            if self.situation_model.consume_episode_shift():
+                from infrastructure.journal import record_event
+
+                record_event(
+                    "episode_shift",
+                    f"discourse moved to episode {self.situation_model.current_episode}",
+                    episode=self.situation_model.current_episode,
+                    events=len(self.situation_model.events),
+                )
         except Exception as e:  # noqa: BLE001
             note_swallowed(
                 "frontal_lobe.prefrontal._think_comprehend_and_predict",

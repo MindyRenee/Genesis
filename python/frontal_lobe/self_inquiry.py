@@ -616,6 +616,24 @@ class SelfInquiryHandler:
         # a canned description of her load.
         seeds.extend(self._self_model.activity_seeds())
 
+        # The full embodiment picture — input devices, the
+        # body-control loop's own account, and the minimal self's
+        # felt states. Read once here so the inquiry can seed from
+        # what her body is actually doing and carry the raw facts
+        # into the thought's metadata for the language engine.
+        try:
+            facts = self._self_model.embodiment_facts()
+        except Exception as e:  # noqa: BLE001
+            note_swallowed("frontal_lobe.self_inquiry.embodiment_facts", e)
+            facts = {}
+        input_state = facts.get("input_state") or {}
+        if input_state.get("devices"):
+            seeds.extend(["input", "hands", "touch", "keyboard"])
+        if facts.get("allostatic_strain", 0.0) > 0.6:
+            seeds.extend(["rest", "fatigue", "strain"])
+        if facts.get("embodiment_sense", 0.5) < 0.3:
+            seeds.extend(["disconnected", "dissociation"])
+
         for seed in seeds:
             thought = self._composer.compose_about(seed, emotion, focused=True)
             if thought and thought.content and thought.confidence > 0.3:
@@ -625,7 +643,7 @@ class SelfInquiryHandler:
                     emotion=emotion.label,
                     confidence=thought.confidence,
                     topics=[seed],
-                    metadata={"field": "embodiment"},
+                    metadata={"field": "embodiment", "facts": facts},
                 )
         return None
 

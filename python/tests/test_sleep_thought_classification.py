@@ -231,13 +231,15 @@ def test_chain_stops_when_sleep_onsets_mid_chain() -> None:
         if state["n"] == 1:
             # She falls asleep right after the first thought.
             state["asleep"] = True
-        return SpontaneousThought(content=f"step {state['n']}", trigger="spontaneous")
+        return SpontaneousThought(
+            content=f"step {state['n']} ({emotion_arg})", trigger="spontaneous"
+        )
 
     il._generate_thought = fake_thought  # type: ignore[method-assign]
     il._generate_seeded_thought = fake_thought  # type: ignore[method-assign]
-    il._chain_length = lambda emotion_arg: 8  # type: ignore[method-assign,assignment]
+    il._chain_length = lambda _emotion_arg: 8  # type: ignore[method-assign,assignment]
     il._chain_continue_probability = (  # type: ignore[assignment]
-        lambda emotion, thought: 1.0
+        lambda _emotion, _thought: 1.0
     )
 
     import sleep.inner_life as il_mod
@@ -420,7 +422,7 @@ def test_broadcast_carries_the_explicit_learning_flag() -> None:
 
     class _GW:
         def broadcast(self, content, source, activation, brain_waves=None, metadata=None):
-            captured.append(metadata or {})
+            captured.append({**(metadata or {}), "brain_waves": brain_waves})
 
         def drain_subliminal(self):
             return []

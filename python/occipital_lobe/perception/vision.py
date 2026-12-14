@@ -85,6 +85,7 @@ from genesis_client.protocol import (
 from genesis_client.swallow import note_swallowed
 
 from ..epipolar import EpipolarProcessor, TwoViewReport
+from ..lgn import LGNOutput, LGNRelay
 from . import illumination, optics
 from .phototransduction import PhototransductionCascade, PhototransductionState
 from .recognition import FaceRecognizer
@@ -183,6 +184,31 @@ class VisionScene:
     view_motion_deg: float = 0.0  # rotation between the looks, degrees
     near_structure: str = ""  # region of strongest parallax: left/center/right
     movers: int = 0  # independently-moving tracked structure
+    # Two-view geometry detail — the degrees and fit quality behind
+    # view_direction, so memory and the language engine keep the
+    # measurement, not just the word.
+    view_heading_deg: float = 0.0  # angle of travel off the optical axis
+    view_bearing_deg: float = 0.0  # azimuth around the up-axis
+    view_elevation_deg: float = 0.0  # above/below the eye-line, +up/−down
+    view_epipole: str = ""  # focus of expansion, work-scale px "x,y"
+    view_near_fraction: float = 0.0  # share of structure nearer than median
+    view_mover_xy: str = ""  # mover centroid, work-scale px "x,y"
+    view_fit: str = ""  # two-view fit quality: inliers + mean residual
+    view_calibrated: bool = False  # fundamental + essential matrices solved
+    # dLGN relay timing — how long the thalamic M/P/K split took and
+    # when it finished stamping this look's streams.
+    relay_ms: float = 0.0  # LGN processing time for this look
+    relay_frame: int = 0  # relay's frame counter
+    relay_done_at: float = 0.0  # latest stream timestamp (relay done)
+    # What the relay's streams carried — the thalamic split's own
+    # measurements: magnocellular luminance contrast, parvocellular
+    # colour contrast, koniocellular blue-yellow opponent energy.
+    relay_m_contrast: float = 0.0
+    relay_p_contrast: float = 0.0
+    relay_k_opponent: float = 0.0
+    # The body's clock her sight kept time by — the cardiac carrier
+    # frequency (Hz) at the moment of this look.
+    carrier_hz: float = 0.0
     # Phototransduction cascade state — enzymatic dynamics of cone signaling.
     # None when the cascade is not active (e.g., no camera or gated).
     phototransduction: PhototransductionState | None = None
@@ -207,6 +233,21 @@ class VisionScene:
             "view_motion_deg": self.view_motion_deg,
             "near_structure": self.near_structure,
             "movers": self.movers,
+            "view_heading_deg": self.view_heading_deg,
+            "view_bearing_deg": self.view_bearing_deg,
+            "view_elevation_deg": self.view_elevation_deg,
+            "view_epipole": self.view_epipole,
+            "view_near_fraction": self.view_near_fraction,
+            "view_mover_xy": self.view_mover_xy,
+            "view_fit": self.view_fit,
+            "view_calibrated": self.view_calibrated,
+            "relay_ms": self.relay_ms,
+            "relay_frame": self.relay_frame,
+            "relay_done_at": self.relay_done_at,
+            "relay_m_contrast": self.relay_m_contrast,
+            "relay_p_contrast": self.relay_p_contrast,
+            "relay_k_opponent": self.relay_k_opponent,
+            "carrier_hz": self.carrier_hz,
             "illuminant": self.illuminant,
             "shadow_fraction": self.shadow_fraction,
             "shadow_direction": self.shadow_direction,
@@ -242,6 +283,22 @@ class VisionScene:
             parts.append(f"near: {self.near_structure}")
         if self.movers:
             parts.append(f"movers: {self.movers}")
+        if self.view_heading_deg or self.view_bearing_deg or self.view_elevation_deg:
+            parts.append(
+                f"heading: {self.view_heading_deg:.0f}deg "
+                f"bearing {self.view_bearing_deg:.0f} "
+                f"elev {self.view_elevation_deg:+.0f}"
+            )
+        if self.view_epipole:
+            parts.append(f"epipole: {self.view_epipole}")
+        if self.view_near_fraction:
+            parts.append(f"near_frac: {self.view_near_fraction:.2f}")
+        if self.view_mover_xy:
+            parts.append(f"mover_at: {self.view_mover_xy}")
+        if self.view_fit:
+            parts.append(f"fit: {self.view_fit}")
+        if self.view_calibrated:
+            parts.append("calibrated")
         return " | ".join(parts)
 
 
@@ -288,6 +345,10 @@ class Vision:
         # input reaching cortex suppresses occipital alpha whether
         # or not the look produced V1 features.
         self._on_sight: Callable[[float], None] | None = None
+        # The body's master clock — her heart's carrier frequency.
+        # Sight keeps time by it: each look's scene is stamped with
+        # the rate the heartbeat was carrying when it landed.
+        self._carrier_hz_fn: Callable[[], float] | None = None
         # Object recognition — its "inferotemporal cortex" (IT).
         # Lazily created on first use. Detects and identifies objects.
         self._object_recognizer: ObjectRecognizer | None = None
@@ -309,6 +370,12 @@ class Vision:
         # keeps its own pair history instead of contaminating the room
         # eye's motion parallax with desktop frames.
         self._epipolars: dict[str, EpipolarProcessor] = {}
+        # The dLGN relay — the thalamic stage the optic signal crosses
+        # before V1. Statefull per afferent for the same reason as the
+        # epipolar stage: the M pathway's motion enhancement diffs
+        # against the previous frame *through the same nerve*.
+        self._lgn: LGNRelay | None = None
+        self._lgns: dict[str, LGNRelay] = {}
         # Corticothalamic engagement — how strongly recent seeing has
         # been attending vision, decayed toward the next look. The
         # heartbeat pushes it to the body as SET_OPTIC_GAIN — V1's
@@ -338,6 +405,26 @@ class Vision:
         arrived.
         """
         self._on_sight = callback
+
+    def set_carrier_callback(self, callback: Callable[[], float]) -> None:
+        """Register the body's clock for sight.
+
+        The callback returns her heart's carrier frequency (Hz). Each
+        look's scene is stamped with it — the rate the heartbeat was
+        carrying when the look landed — so sight's timing is kept by
+        the body, not the wall clock.
+        """
+        self._carrier_hz_fn = callback
+
+    def _carrier_hz(self) -> float:
+        """Current carrier rate her sight keeps time by (0 when unbound)."""
+        if self._carrier_hz_fn is None:
+            return 0.0
+        try:
+            return float(self._carrier_hz_fn())
+        except Exception:
+            logger.debug("carrier read failed", exc_info=True)
+            return 0.0
 
     def is_available(self, nerve: str = "optic") -> bool:
         """Return whether a live optic-nerve feed can be read.
@@ -413,6 +500,32 @@ class Vision:
         if nerve not in self._epipolars:
             self._epipolars[nerve] = EpipolarProcessor()
         return self._epipolars[nerve]
+
+    def _get_lgn(self, nerve: str = "optic") -> LGNRelay:
+        """Get or lazily create the dLGN relay for an afferent nerve."""
+        if nerve == "optic":
+            if self._lgn is None:
+                self._lgn = LGNRelay()
+            return self._lgn
+        if nerve not in self._lgns:
+            self._lgns[nerve] = LGNRelay()
+        return self._lgns[nerve]
+
+    def _relay_frame(self, rgb: np.ndarray, nerve: str = "optic") -> LGNOutput | None:
+        """Run this look through the dLGN relay — the thalamic stage.
+
+        The relay's own streams feed nothing downstream yet (V1 reads
+        the frame directly); what it contributes here is the relay's
+        *timing* — how long the M/P/K split took and when each stream
+        was stamped — carried into the scene as sensory metadata.
+        """
+        if rgb.dtype != np.uint8:
+            return None
+        try:
+            return self._get_lgn(nerve).process(rgb)
+        except Exception as e:  # noqa: BLE001
+            note_swallowed("occipital_lobe.perception.vision._relay_frame", e)
+            return None
 
     def _get_phototransduction(self) -> PhototransductionCascade:
         """Get or lazily create the phototransduction cascade model."""
@@ -758,6 +871,9 @@ class Vision:
         # against the last — self-motion, heading, parallax depth
         two_view = self._two_view_geometry(rgb, nerve)
 
+        # ── dLGN (thalamic relay): M/P/K split timing of this look ──
+        lgn_out = self._relay_frame(rgb, nerve)
+
         # ── Package the structured scene percept ────────────────
         scene = _build_scene(
             color_info,
@@ -768,6 +884,8 @@ class Vision:
             field,
             two_view,
             illum,
+            lgn_out,
+            carrier_hz=self._carrier_hz(),
         )
         scene.relay_gate = relay_gate
         scene.pupil_mm = optical.pupil_mm
@@ -1272,6 +1390,8 @@ def _build_scene(
     field: VisualField | None = None,
     two_view: TwoViewReport | None = None,
     illum: illumination.Illumination | None = None,
+    lgn_out: LGNOutput | None = None,
+    carrier_hz: float = 0.0,
 ) -> VisionScene:
     """Package the percept as structured data for the language engine.
 
@@ -1341,6 +1461,37 @@ def _build_scene(
         view_motion_deg=two_view.rotation_deg if two_view else 0.0,
         near_structure=two_view.nearest_region if two_view else "",
         movers=two_view.movers if two_view else 0,
+        view_heading_deg=two_view.heading_deg if two_view else 0.0,
+        view_bearing_deg=two_view.bearing_deg if two_view else 0.0,
+        view_elevation_deg=two_view.elevation_deg if two_view else 0.0,
+        view_epipole=(
+            f"{two_view.epipole[0]:.0f},{two_view.epipole[1]:.0f}"
+            if two_view and two_view.epipole is not None
+            else ""
+        ),
+        view_near_fraction=two_view.near_fraction if two_view else 0.0,
+        view_mover_xy=(
+            f"{two_view.mover_centroid[0]:.0f},{two_view.mover_centroid[1]:.0f}"
+            if two_view and two_view.mover_centroid is not None
+            else ""
+        ),
+        view_fit=(
+            f"{two_view.n_inliers} inliers {two_view.mean_residual:.2f}px"
+            if two_view and two_view.moved
+            else ""
+        ),
+        view_calibrated=bool(
+            two_view and two_view.fundamental is not None and two_view.essential is not None
+        ),
+        relay_ms=lgn_out.processing_time_ms if lgn_out else 0.0,
+        relay_frame=lgn_out.frame_counter if lgn_out else 0,
+        relay_done_at=(
+            max(lgn_out.m_timestamp, lgn_out.p_timestamp, lgn_out.k_timestamp) if lgn_out else 0.0
+        ),
+        relay_m_contrast=(float(np.std(lgn_out.m_luminance)) if lgn_out else 0.0),
+        relay_p_contrast=(float(np.std(lgn_out.p_color)) if lgn_out else 0.0),
+        relay_k_opponent=(float(np.abs(lgn_out.k_blue_yellow).mean()) if lgn_out else 0.0),
+        carrier_hz=carrier_hz,
     )
 
 
@@ -1550,6 +1701,16 @@ def _learn_view_motion(
             weight=w * 0.7,
             origin="sensory",
         )
+        # Where the mover sits — its region localizes the independent
+        # motion the ego-model rejected.
+        if report.mover_region:
+            network.add_edge(
+                "external_motion",
+                report.mover_region,
+                RelationType.SPATIAL_RELATION,
+                weight=w * 0.5,
+                origin="sensory",
+            )
     if report.kind == "travel" and report.direction:
         network.add_concept("heading", origin="sensory")
         network.add_concept(report.direction, origin="sensory")
@@ -1569,7 +1730,9 @@ def _learn_view_motion(
         )
     # Parallax depth — the spatial relation the flat image lacks.
     # Objects sitting in the nearest third of the field are "near".
-    if report.kind == "travel" and report.nearest_region:
+    # The claim needs a real share of the field showing parallax —
+    # a sliver of near structure is noise, not depth.
+    if report.kind == "travel" and report.nearest_region and report.near_fraction > 0.15:
         network.add_concept("depth", origin="sensory")
         network.add_concept("near", origin="sensory")
         network.add_edge(

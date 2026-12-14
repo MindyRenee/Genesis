@@ -54,6 +54,13 @@ logger = logging.getLogger(__name__)
 # suppression the Mind applies to its urges.
 _LEARNER_WAKE_RESUME_DELAY_S = 60.0
 
+# Seconds between re-assertions of the sleep chemical cascade while
+# the body has not yet confirmed NREM/REM. Impulses decay; a single
+# onset pulse can fade before the flip-flop's ~23-minute LC switch
+# completes, so the drive is held on a slow cadence until the body
+# crosses — sustained pressure, not a bigger shove.
+_SLEEP_DRIVE_REFRESH_S = 30.0
+
 
 class WakeOutcome(Enum):
     """What `wake()` actually did, so callers can report it honestly.
@@ -195,6 +202,10 @@ class SleepMixin:
         # inside the window is the body's own onset pace — the sync
         # check only flags a failed onset once the window has closed.
         self._last_sleep_attempt: float = 0.0
+        # Last sleep-drive refresh sent while the body is still
+        # awake-side of an unconfirmed onset — throttles
+        # `_hold_sleep_drive` on the metronome tick.
+        self._last_sleep_drive: float = 0.0
         # Body-side sleep trackers for the wake-desync check: the body
         # owns the transition in both directions, so while the mind is
         # asleep the daemon's phase is the truth to sync to.
@@ -778,6 +789,10 @@ class SleepMixin:
 
         # ── Body-state sync ──
         if self._is_sleeping:
+            # Hold the sleep drive until the body confirms the
+            # crossing — a faded onset pulse leaves her asleep on an
+            # awake body for the whole desync window.
+            self._hold_sleep_drive()
             # The body owns the transition in both directions: a
             # daemon phase that has genuinely woken while the mind
             # still sleeps pulls the mind up — the two are never in
@@ -1478,7 +1493,40 @@ class SleepMixin:
         self._learner_neuro_impulse(CHEM_HISTAMINE, -0.10)
         self._learner_neuro_impulse(CHEM_NOREPINEPHRINE, -0.05)
         self._last_sleep_attempt = time.time()
+        # The onset pulse counts as the first drive assertion — the
+        # next refresh waits a full interval rather than firing on the
+        # very next metronome tick.
+        self._last_sleep_drive = self._last_sleep_attempt
         self._last_wake_attempt = 0.0
+
+    def _hold_sleep_drive(self) -> None:
+        """Re-assert the sleep cascade until the body confirms sleep.
+
+        ``sleep()`` sends the chemistry once, but impulses decay — a
+        single pulse against daytime wake pressure can fade long
+        before the flip-flop's ~23-minute LC switch completes, which
+        is how the mind ends up asleep on an awake body: eye open,
+        senses live, for the whole desync window. Re-sending the same
+        cascade on a slow cadence keeps the drive sustained; the
+        body's own chemistry still decides whether and when it
+        crosses — this only keeps her hand on the push.
+
+        The refresh deliberately does NOT extend the onset window:
+        ``_last_sleep_attempt`` is restored afterwards so
+        ``_check_wake_desync`` still measures the body's crossing
+        time from the original attempt, and a body that never sleeps
+        still wakes the mind once the window closes.
+        """
+        if self._body_sleep_confirmed:
+            return
+        now = time.time()
+        if now - self._last_sleep_drive < _SLEEP_DRIVE_REFRESH_S:
+            return
+        attempt = self._last_sleep_attempt
+        self._send_sleep_neuro_impulses()
+        self._last_sleep_attempt = attempt
+        # _send_sleep_neuro_impulses stamps _last_sleep_drive itself —
+        # the throttle survives the attempt-timestamp restore.
 
     def _check_sleep_desync(self) -> bool:
         """Compare this layer's sleep state against the daemon's.

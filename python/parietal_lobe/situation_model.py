@@ -614,7 +614,10 @@ class SituationEvent:
 
     def describe(self) -> str:
         """Compact "subject predicate object" rendering."""
-        return " ".join(p for p in (self.subject, self.predicate, self.object) if p)
+        base = " ".join(p for p in (self.subject, self.predicate, self.object) if p)
+        if self.bound_to:
+            base += f" (bound: {','.join(str(s) for s in self.bound_to)})"
+        return base
 
 
 @dataclass
@@ -1475,10 +1478,20 @@ class SituationModel:
             return "Situation model: nothing in mind."
         parts = ", ".join(self.active_participants()) or "no one"
         last = self.events[-1].describe()
+        pending = self.open_requests()
+        pending_txt = f"; open requests: {len(pending)}" if pending else ""
+        located = ", ".join(
+            f"{name}@{e.location}#{e.location_seq}"
+            for name, e in sorted(self.entities.items())
+            if e.location
+        )
+        loc_txt = f"; located: {located}" if located else ""
+        rel = self.recent_relations(1)
+        rel_txt = f"; last relation: {' '.join(rel[0])}" if rel else ""
         return (
-            f"Situation model: episode {self._episode} of "
+            f"Situation model: episode {self.current_episode} of "
             f"{self.episode_count}, {len(self.events)} events, "
-            f"active: {parts}. Last: {last}."
+            f"active: {parts}{pending_txt}{loc_txt}{rel_txt}. Last: {last}."
         )
 
     def direction_of(self, place: str, rel: str) -> str | None:

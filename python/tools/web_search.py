@@ -443,11 +443,22 @@ class _TextExtractor(html.parser.HTMLParser):
             self._skip_depth += 1
         if tag == "title":
             self._in_title = True
+        if tag == "img":
+            # Alt text is content the page chose to publish — keep it.
+            for name, value in attrs:
+                if name == "alt" and value:
+                    self._text_parts.append(f" {value} ")
+                    break
 
     def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         """Handle self-closing tags (e.g. <input/>). These don't affect depth."""
         if tag == "title":
             self._in_title = True
+        if tag == "img":
+            for name, value in attrs:
+                if name == "alt" and value:
+                    self._text_parts.append(f" {value} ")
+                    break
 
     def handle_endtag(self, tag: str) -> None:
         if tag in self._SKIP_TAGS and tag not in self._VOID_TAGS and self._skip_depth > 0:

@@ -949,6 +949,14 @@ class MetronomeMixin:
                 self.self_model.update_hardware_body(body_state, presence)
             except Exception as e:  # noqa: BLE001
                 note_swallowed("mind.metronome.sensors.hardware_body", e)
+        else:
+            # No daemon body state — fall back to sensing its own
+            # process (RSS, CPU) so the body model still has a pulse
+            # rather than freezing at the last daemon reading.
+            try:
+                self.self_model.sense_body()
+            except Exception as e:  # noqa: BLE001
+                note_swallowed("mind.metronome.sensors.sense_body", e)
         try:
             report = self.client.get_subsystem_telemetry()
         except Exception as e:  # noqa: BLE001

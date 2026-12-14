@@ -361,8 +361,10 @@ class ProblemSolver:
         if len(self._solutions) > 500:
             del self._solutions[: len(self._solutions) - 500]
         if solution.verified:
+            problem.status = ProblemStatus.SOLVED
             self._solved_count += 1
         elif solution.is_blocked:
+            problem.status = ProblemStatus.BLOCKED
             self._blocked_count += 1
         return solution
 
@@ -382,6 +384,8 @@ class ProblemSolver:
         5. Apply operators → reasoning + network queries → steps.
         6. Verify → is the goal now satisfied?
         """
+        if problem.status == ProblemStatus.OPEN:
+            problem.status = ProblemStatus.IN_PROGRESS
         # 1. Cycle and depth guards.
         goal_key = problem.key
         if problem.depth >= _MAX_DEPTH:

@@ -46,7 +46,7 @@ BTN_LEFT = 0x110
 BTN_MIDDLE = 0x112
 BTN_RIGHT = 0x111
 
-KEY_A = 0x14
+KEY_A = 0x1E
 KEY_LEFTSHIFT = 0x2A
 KEY_RIGHTSHIFT = 0x36
 
@@ -66,7 +66,7 @@ _POLL_TIMEOUT_S = 0.25
 
 # char -> (evdev code, needs_shift). QWERTY positions, not letters.
 _KEYMAP = {
-    "a": (0x1E, 0),
+    "a": (KEY_A, 0),
     "b": (0x30, 0),
     "c": (0x2E, 0),
     "d": (0x20, 0),
@@ -250,7 +250,7 @@ class Hands:
         key = self._bits(fd, EV_KEY, 96)
         pointer = (_bit(rel, REL_X) and _bit(rel, REL_Y)) or (_bit(abs_, 0x00) and _bit(abs_, 0x01))
         # A real keyboard has letter keys; a power/lid button doesn't.
-        keys = any(_bit(key, c) for c in (0x14, 0x1E, 0x2A, 0x39))
+        keys = any(_bit(key, c) for c in (0x14, KEY_A, KEY_LEFTSHIFT, KEY_RIGHTSHIFT, 0x39))
         if pointer and keys:
             return "both"
         if pointer:
@@ -307,7 +307,7 @@ class Hands:
                             else:
                                 self.pointer_y += d
                             self.pointer_events += 1
-                    elif etype == EV_REL and code == REL_WHEEL:
+                    elif etype == EV_REL and code in (REL_WHEEL, REL_HWHEEL):
                         with self._lock:
                             self.scroll_events += 1
                     elif etype == EV_ABS and code in (0x00, 0x01):
@@ -330,11 +330,20 @@ class Hands:
 
     def snapshot(self) -> dict:
         """The afferent read — what the hands currently feel."""
+        button_names = {
+            BTN_LEFT: "left",
+            BTN_RIGHT: "right",
+            BTN_MIDDLE: "middle",
+        }
         with self._lock:
+            buttons_down = [
+                name for code, name in button_names.items() if self.buttons & (1 << (code - 0x100))
+            ]
             return {
                 "pointer_x": self.pointer_x,
                 "pointer_y": self.pointer_y,
                 "buttons": self.buttons,
+                "buttons_down": buttons_down,
                 "keys": self.keys,
                 "keys_down": self.keys.bit_count(),
                 "pointer_events": self.pointer_events,

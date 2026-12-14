@@ -324,6 +324,15 @@ class AmbientListener:
         import numpy as _np
 
         def audio_callback(indata: bytes, frames: int, time_info: object, status: object) -> None:
+            if frames <= 0:
+                return
+            # CallbackTime: input_buffer_adc_time is when the first
+            # buffered frame hit the ADC, current_time is now —
+            # sustained latency means the stream is falling behind.
+            _adc = getattr(time_info, "input_buffer_adc_time", None)
+            _now = getattr(time_info, "current_time", None)
+            if _adc is not None and _now is not None and _now - _adc > 0.25:
+                logger.debug("mic capture latency %.0f ms", (_now - _adc) * 1000.0)
             data = indata.tobytes() if hasattr(indata, "tobytes") else bytes(indata)
 
             # Mute the mic while she is speaking to prevent her from

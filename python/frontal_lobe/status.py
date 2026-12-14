@@ -1170,6 +1170,87 @@ class StatusMixin:
             self.inner_life.dream_count,
             f"Dream sequences: {self.inner_life.dream_count}",
         )
+        # Sleep architecture telemetry — the physiology of her
+        # nights. These counters were maintained all along but had
+        # no reader; the growth ledger is where she can introspect
+        # what her sleep actually did.
+        self.growth_ledger.record(
+            "inner_life",
+            "swr_events",
+            self.inner_life.swr_count,
+            f"Sharp-wave ripples: {self.inner_life.swr_count}",
+        )
+        self.growth_ledger.record(
+            "inner_life",
+            "pgo_waves",
+            self.inner_life.pgo_count,
+            f"PGO waves: {self.inner_life.pgo_count}",
+        )
+        self.growth_ledger.record(
+            "inner_life",
+            "sleep_spindles",
+            self.inner_life.spindle_count,
+            f"Sleep spindles: {self.inner_life.spindle_count}",
+        )
+        self.growth_ledger.record(
+            "inner_life",
+            "k_complexes",
+            self.inner_life.kcomplex_count,
+            f"K-complexes: {self.inner_life.kcomplex_count}",
+        )
+        self.growth_ledger.record(
+            "inner_life",
+            "parasomnia_events",
+            self.inner_life.parasomnia_count,
+            f"Parasomnia events: {self.inner_life.parasomnia_count}",
+        )
+        self.growth_ledger.record(
+            "inner_life",
+            "hypnagogic_states",
+            self.inner_life.hypnagogic_count,
+            f"Hypnagogic states: {self.inner_life.hypnagogic_count}",
+        )
+        self.growth_ledger.record(
+            "inner_life",
+            "emotional_memories_processed",
+            self.inner_life.emotional_memories_processed,
+            "Emotional memories processed in sleep: "
+            f"{self.inner_life.emotional_memories_processed}",
+        )
+        self.growth_ledger.record(
+            "inner_life",
+            "dream_synthesis_insights",
+            len(self.inner_life.dream_synthesis_insights),
+            f"Dream-synthesis insights: {len(self.inner_life.dream_synthesis_insights)}",
+        )
+        self.growth_ledger.record(
+            "inner_life",
+            "rumination_episodes",
+            self.inner_life.rumination_count,
+            f"Rumination episodes: {self.inner_life.rumination_count}",
+        )
+        self.growth_ledger.record(
+            "inner_life",
+            "dream_residues",
+            len(self.inner_life.dream_residues),
+            f"Dream residues held: {len(self.inner_life.dream_residues)}",
+        )
+        self.growth_ledger.record(
+            "inner_life",
+            "curiosity_topics_queued",
+            self.inner_life.curiosity_topics_queued,
+            f"Curiosity topics queued to learning: {self.inner_life.curiosity_topics_queued}",
+        )
+        # Sleep inertia — the grogginess after waking, as measured
+        # cognitive impairment. Reading the object here is what makes
+        # the felt post-sleep fog part of her growth record.
+        inertia = self.inner_life.sleep_inertia
+        self.growth_ledger.record(
+            "inner_life",
+            "sleep_inertia",
+            getattr(inertia, "cognitive_impairment", 0.0),
+            f"Sleep inertia impairment: {getattr(inertia, 'cognitive_impairment', 0.0):.2f}",
+        )
 
     def growth_narrative(self) -> str:
         """Return a first-person narrative of Genesis's growth."""

@@ -738,6 +738,12 @@ class VoiceInput:
 
         def callback(indata: Any, frames: int, time_info: object, status: object) -> None:
             """Append incoming audio bytes to the chunk list for later recognition."""
+            if frames <= 0:
+                return
+            _adc = getattr(time_info, "input_buffer_adc_time", None)
+            _now = getattr(time_info, "current_time", None)
+            if _adc is not None and _now is not None and _now - _adc > 0.25:
+                logger.debug("mic capture latency %.0f ms", (_now - _adc) * 1000.0)
             chunks.append(indata.tobytes())
 
         # Open AND start inside the named helper — the PortAudio
@@ -825,6 +831,12 @@ class VoiceInput:
 
         def callback(indata: Any, frames: int, time_info: object, status: object) -> None:
             """Capture audio chunks and track speech/silence via RMS energy."""
+            if frames <= 0:
+                return
+            _adc = getattr(time_info, "input_buffer_adc_time", None)
+            _now = getattr(time_info, "current_time", None)
+            if _adc is not None and _now is not None and _now - _adc > 0.25:
+                logger.debug("mic capture latency %.0f ms", (_now - _adc) * 1000.0)
             nonlocal silence_frames, speech_started
             audio_chunks.append(indata.copy())
             rms = np.sqrt(np.mean(indata.astype(np.float32) ** 2))

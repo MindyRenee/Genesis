@@ -7,9 +7,13 @@ live here.
 
 from __future__ import annotations
 
+import re
+
 from parietal_lobe.attention import AttentionSystem
 from parietal_lobe.correspondence import CorrespondenceLedger
+from parietal_lobe.math import ParietalMath
 from parietal_lobe.situation_model import SituationModel
+from temporal_lobe.concepts import RelationType
 
 
 class ParietalLobe:
@@ -32,3 +36,332 @@ class ParietalLobe:
         # The correspondence ledger checks claims against this model —
         # truth lives where the described world is represented.
         self.correspondence = CorrespondenceLedger(self.situation_model)
+        # The calculation faculty — the intraparietal number cortex.
+        # Every domain detector and operator lives behind this facade.
+        self.math = ParietalMath()
+
+    # ── Calculation faculty ─────────────────────────────────────
+    #
+    # consider_math() is the parietal lobe's answer to "can you
+    # compute this?": the domain detectors route the input to the
+    # right faculty, the result is rendered, and the computation is
+    # taught into the shared semantic network — the answer becomes
+    # something she knows, not just something she said once.
+
+    _INT_RE = re.compile(r"-?\d+\.?\d*")
+    _BRACKET_RE = re.compile(r"\[([^\[\]]+)\]")
+
+    def consider_math(self, text: str) -> str | None:
+        """Compute a math-shaped input and teach the result.
+
+        Returns the rendered answer when the input routed to a
+        faculty and computed, else None. The computation is always
+        recorded in the semantic network (origin ``calculated``) so
+        deliberation can retrieve it.
+        """
+        m = self.math
+        low = text.lower()
+
+        # Detectors overlap — "area of polygon [...]" smells like
+        # linear algebra to the bracket-happy detector. Every domain
+        # whose detector fires gets a turn, in specificity order;
+        # the first route that actually computes wins.
+        routes = (
+            (m.looks_like_calculus, "calculus", self._route_calculus),
+            (m.looks_like_algebra, "algebra", self._route_algebra),
+            (m.looks_like_trig, "trigonometry", self._route_trig),
+            (m.looks_like_statistics, "statistics", self._route_statistics),
+            (m.looks_like_geometry, "geometry", self._route_geometry),
+            (m.looks_like_linear_algebra, "linear algebra", self._route_linear_algebra),
+            (m.looks_like_analysis, "analysis", self._route_analysis),
+            (m.looks_like_complex, "complex analysis", self._route_complex),
+            (m.looks_like_number_theory, "number theory", self._route_number_theory),
+            (m.looks_like_topology, "topology", self._route_topology),
+            (m.looks_like_discrete, "discrete mathematics", self._route_discrete),
+            (m.looks_like_counting, "counting", self._route_counting),
+            (m.looks_like_group, "group theory", lambda t, _low: m.permutation_describe(t)),
+            (m.looks_like_math, "arithmetic", lambda t, _low: m.evaluate(t)),
+        )
+        for detector, domain, router in routes:
+            if not detector(text):
+                continue
+            try:
+                result = router(text, low)
+            except Exception:
+                import logging
+
+                logging.getLogger(__name__).debug(
+                    "math route %s failed on %r", domain, text, exc_info=True
+                )
+                continue
+            if result is None or not getattr(result, "ok", True):
+                continue
+            answer = self._render_result(result)
+            if answer is None:
+                continue
+            self._teach_calculation(text, answer, domain)
+            return answer
+        return None
+
+    # -- domain routers -------------------------------------------------
+
+    def _route_calculus(self, text: str, low: str):
+        m = self.math
+        if "taylor" in low or "maclaurin" in low:
+            return m.taylor_series(text)
+        if "limit" in low:
+            return None  # analysis's domain — let it take the turn
+        if "slope" in low:
+            at = re.search(r"(-?\d+\.?\d*)\s*$", text.strip())
+            if at:
+                return m.slope_at(text, float(at.group(1)))
+            return None
+        if "integral" in low or "integrate" in low or "antiderivative" in low:
+            bounds = re.search(r"from\s+(-?\d+\.?\d*)\s+to\s+(-?\d+\.?\d*)", low)
+            if bounds:
+                return m.integrate_between(text, float(bounds.group(1)), float(bounds.group(2)))
+            return m.integrate(text)
+        return m.differentiate(text)
+
+    def _route_algebra(self, text: str, low: str):
+        m = self.math
+        if "simplify" in low:
+            return m.simplify(text)
+        if "expand" in low:
+            return m.expand(text)
+        if "factor" in low:
+            return m.factor(text)
+        # An equation gets solved; a bare expression gets simplified.
+        return m.solve(text) if "=" in text else m.simplify(text)
+
+    _FILLER_RE = re.compile(
+        r"^\s*(?:please\s+)?(?:can you\s+|could you\s+)?"
+        r"(?:what\s+is\s+|what's\s+|whats\s+|compute\s+|calculate\s+|"
+        r"evaluate\s+|find\s+|convert\s+|tell me\s+)?",
+        re.IGNORECASE,
+    )
+
+    @classmethod
+    def _strip_filler(cls, text: str) -> str:
+        return cls._FILLER_RE.sub("", text.strip())
+
+    def _route_trig(self, text: str, low: str):
+        m = self.math
+        func = next(
+            (f for f in ("sin", "cos", "tan", "sec", "csc", "cot") if re.search(rf"\b{f}\b", low)),
+            None,
+        )
+        if func:
+            angle = re.sub(rf"\b{func}\b", "", text, count=1, flags=re.IGNORECASE)
+            angle = self._strip_filler(re.sub(r"\bof\b", " ", angle))
+            return m.trig_ratio(func, angle)
+        if "radian" in low or "degree" in low:
+            # The target unit is the one named after "to"/"into"/"in";
+            # absent that, convert away from whichever unit is named.
+            target = re.search(r"\b(?:to|into|in)\s+(degrees?|radians?)\b", low)
+            if target:
+                to = "degrees" if target.group(1).startswith("deg") else "radians"
+            else:
+                to = "radians" if "degree" in low else "degrees"
+            # convert_text wants the bare angle — "90 degrees", not
+            # the whole question.
+            angle = re.split(r"\s+(?:to|into|in)\s+", text, maxsplit=1)[0]
+            angle = self._strip_filler(angle)
+            return m.convert_angle(angle, to)
+        nums = [float(n) for n in self._INT_RE.findall(text)]
+        if len(nums) == 3:
+            return m.triangle(nums)
+        return None
+
+    def _route_statistics(self, text: str, low: str):
+        nums = [float(n) for n in self._INT_RE.findall(text)]
+        if len(nums) < 2:
+            return None
+        summary = self.math.summarize(nums)
+
+        class _Summary:
+            ok = True
+            output = (
+                f"n={summary.n} mean={summary.arithmetic_mean:.4g} "
+                f"median={summary.median:.4g} sd={summary.standard_deviation:.4g}"
+            )
+
+        return _Summary()
+
+    def _route_linear_algebra(self, text: str, low: str):
+        m = self.math
+        # The matrix text is the bracketed portion — strip the
+        # question's words before the faculty parses it.
+        mat = re.search(r"\[.*\]", text, re.DOTALL)
+        mat_text = mat.group(0) if mat else text
+        if "rank" in low:
+            return m.matrix_rank(mat_text)
+        if "solve" in low or "system" in low:
+            mats = self._BRACKET_RE.findall(text)
+            if len(mats) >= 2:
+                return m.solve_system(mats[0], mats[1])
+            return None
+        if "multiply" in low or "product" in low:
+            mats = self._BRACKET_RE.findall(text)
+            if len(mats) >= 2:
+                return m.matmul(mats[0], mats[1])
+            return None
+        return m.determinant(mat_text)
+
+    def _route_analysis(self, text: str, low: str):
+        m = self.math
+        if "limit" in low:
+            at = re.search(r"(-?\d+\.?\d*)\s*$", text.strip())
+            if not at:
+                return None
+            # limit() wants the bare expression — the words between
+            # "limit of" and "as x approaches N" are not math.
+            mexpr = re.search(
+                r"limit\s+(?:of\s+)?(.+?)\s+"
+                r"(?:as|approaches?|when|tends?\s+to)\b",
+                text,
+                re.IGNORECASE,
+            )
+            expr = mexpr.group(1) if mexpr else self._strip_filler(text)
+            return m.limit(expr, float(at.group(1)))
+        bounds = re.search(r"from\s+(-?\d+\.?\d*)\s+to\s+(-?\d+\.?\d*)", low)
+        if bounds:
+            return m.numeric_integral(text, float(bounds.group(1)), float(bounds.group(2)))
+        if "plot" in low or "graph" in low:
+            bounds = re.search(r"(-?\d+\.?\d*)\s+to\s+(-?\d+\.?\d*)", low)
+            lo, hi = (float(bounds.group(1)), float(bounds.group(2))) if bounds else (-10.0, 10.0)
+            return m.plot(text, lo, hi)
+        return None
+
+    def _route_complex(self, text: str, low: str):
+        m = self.math
+        if "root" in low or "unity" in low:
+            n = next((int(float(x)) for x in self._INT_RE.findall(low) if float(x) > 1), 0)
+            if n:
+                return m.roots_of_unity(n)
+            return None
+        if "power" in low or "**" in low or "^" in low:
+            nums = self._INT_RE.findall(low)
+            if nums:
+                return m.complex_power(text, int(float(nums[-1])))
+        return m.complex_describe(text)
+
+    def _route_number_theory(self, text: str, low: str):
+        m = self.math
+        nums = [int(float(x)) for x in self._INT_RE.findall(low)]
+        if "prime" in low:
+            return m.is_prime(nums[-1]) if nums else None
+        if "congruence" in low or " mod " in f" {low} ":
+            if len(nums) >= 3:
+                return m.solve_congruence(nums[-3], nums[-2], nums[-1])
+            return None
+        if "chinese" in low or "remainder" in low:
+            return None  # needs explicit (remainder, modulus) pairs
+        if "gcd" in low or "greatest common" in low:
+            if len(nums) >= 2:
+                return m.gcd(nums[-2], nums[-1])
+            return None
+        if "factor" in low:
+            return m.factor_number(nums[-1]) if nums else None
+        return None
+
+    def _route_topology(self, text: str, low: str):
+        if "euler" in low or "characteristic" in low:
+            nums = [int(float(x)) for x in self._INT_RE.findall(low)]
+            if len(nums) >= 3:
+                return self.math.euler_characteristic(nums[-3], nums[-2], nums[-1])
+        return None
+
+    def _route_geometry(self, text: str, low: str):
+        m = self.math
+        # Coordinate lists arrive bracketed — hand the faculty the
+        # bracketed portion, not the question's words.
+        mat = re.search(r"\[.*\]", text, re.DOTALL)
+        mat_text = mat.group(0) if mat else text
+        if "inside" in low:
+            # The point is the first bracketed group; the polygon is
+            # the outer [[...]] block that follows it.
+            point = self._BRACKET_RE.search(text)
+            poly = re.search(r"\[\[.*\]\]", text, re.DOTALL)
+            if point and poly:
+                return m.point_inside(point.group(1), poly.group(0))
+            return None
+        if "hull" in low:
+            return m.convex_hull(mat_text)
+        if "area" in low:
+            return m.polygon_area(mat_text)
+        if "distance" in low:
+            return m.distance(mat_text)
+        return None
+
+    def _route_discrete(self, text: str, low: str):
+        m = self.math
+        if "connect" in low or "graph" in low:
+            return m.graph_connected(text)
+        if "relation" in low or "property" in low or "symmetric" in low or "transitive" in low:
+            return m.relation_properties(text)
+        return None
+
+    def _route_counting(self, text: str, low: str):
+        m = self.math
+        nums = [int(float(x)) for x in self._INT_RE.findall(low) if float(x) >= 0]
+        if "derangement" in low:
+            return m.derangements(nums[-1]) if nums else None
+        if "choose" in low or "combination" in low:
+            if len(nums) >= 2:
+                return m.choose(nums[-2], nums[-1])
+            return None
+        if "arrange" in low or "permutation" in low:
+            return m.arrange(nums[-1], nums[-2] if len(nums) >= 2 else None) if nums else None
+        return None
+
+    # -- result rendering and teaching ---------------------------------
+
+    @staticmethod
+    def _render_result(result) -> str | None:
+        """Pull a speakable answer out of any faculty result type."""
+        output = getattr(result, "output", None)
+        if output:
+            return str(output)
+        value = getattr(result, "value", None)
+        if value is not None:
+            expr = getattr(result, "expression", "")
+            return f"{expr} = {value}".strip(" =")
+        summary = getattr(result, "summary", None)
+        if summary:
+            return str(summary)
+        return None
+
+    def _teach_calculation(self, text: str, answer: str, domain: str) -> None:
+        """Write the computation into the semantic network.
+
+        The question and its answer become related concepts — she
+        knows the result the way she knows a seen scene: as a fact
+        her memory can walk back to.
+        """
+        expr = re.sub(r"\s+", " ", text.strip())[:80]
+        ans = answer[:80]
+        if not expr or not ans:
+            return
+        try:
+            self.network.add_concept(f"{domain} question", origin="calculated")
+            self.network.add_concept(expr, origin="calculated")
+            self.network.add_concept(ans, origin="calculated")
+            self.network.add_edge(
+                expr,
+                ans,
+                RelationType.RELATED_TO,
+                weight=0.9,
+                origin="calculated",
+            )
+            self.network.add_edge(
+                f"{domain} question",
+                expr,
+                RelationType.RELATED_TO,
+                weight=0.7,
+                origin="calculated",
+            )
+        except Exception:
+            import logging
+
+            logging.getLogger(__name__).debug("math result teaching failed", exc_info=True)
