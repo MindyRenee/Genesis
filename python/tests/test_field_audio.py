@@ -32,7 +32,7 @@ def _clean_oscillator():
 
 
 def test_absent_device_injects_nothing(monkeypatch) -> None:
-    from brainstem import field_audio
+    from infrastructure import field_audio
     from thalamus import brain_waves
 
     monkeypatch.setattr(field_audio, "_get_listener", lambda: None)
@@ -49,7 +49,7 @@ def test_absent_device_injects_nothing(monkeypatch) -> None:
 def test_unwarmed_listener_injects_nothing(monkeypatch) -> None:
     """A listener that opened but has produced no blocks yet is still
     an absent channel — not a zero reading."""
-    from brainstem import field_audio
+    from infrastructure import field_audio
     from thalamus import brain_waves
 
     monkeypatch.setattr(field_audio, "_get_listener", lambda: _StubListener(None))
@@ -64,7 +64,7 @@ def test_unwarmed_listener_injects_nothing(monkeypatch) -> None:
 
 
 def test_live_signature_stimulates_gamma(monkeypatch) -> None:
-    from brainstem import field_audio
+    from infrastructure import field_audio
     from thalamus import brain_waves
 
     sig = {
@@ -86,7 +86,7 @@ def test_live_signature_stimulates_gamma(monkeypatch) -> None:
 
 
 def test_transient_resets_gamma_phase(monkeypatch) -> None:
-    from brainstem import field_audio
+    from infrastructure import field_audio
     from thalamus import brain_waves
 
     sig = {
@@ -103,7 +103,7 @@ def test_transient_resets_gamma_phase(monkeypatch) -> None:
 
 
 def test_env_disable_is_absent(monkeypatch) -> None:
-    from brainstem import field_audio
+    from infrastructure import field_audio
 
     monkeypatch.setenv("GENESIS_FIELD_AUDIO", "0")
     monkeypatch.setattr(field_audio, "_listener", None)

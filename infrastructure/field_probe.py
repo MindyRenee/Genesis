@@ -432,7 +432,7 @@ def apply_field_stimulus(client: GenesisClient) -> bool:
         applied = True
 
     try:
-        from brainstem.field_audio import apply_audio_stimulus
+        from infrastructure.field_audio import apply_audio_stimulus
 
         if apply_audio_stimulus():
             applied = True

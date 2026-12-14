@@ -123,9 +123,9 @@ def _no_audio(monkeypatch):
     import sys
     import types
 
-    mod = types.ModuleType("brainstem.field_audio")
+    mod = types.ModuleType("infrastructure.field_audio")
     mod.apply_audio_stimulus = lambda: False  # type: ignore[attr-defined]
-    monkeypatch.setitem(sys.modules, "brainstem.field_audio", mod)
+    monkeypatch.setitem(sys.modules, "infrastructure.field_audio", mod)
     return mod
 
 

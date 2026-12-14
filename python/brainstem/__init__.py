@@ -393,10 +393,6 @@ _EXPORTS: dict[str, str] = {
     # cognitive modulation (attention / integration / consolidation)
     "IonCognitiveContext": "brainstem.electrochemistry",
     "interpret_ions": "brainstem.electrochemistry",
-    # The acoustic self-emission channel — the machine's own sound
-    # read as wave-oscillator stimulus (the substrate probe itself
-    # lives in infrastructure.field_probe)
-    "apply_audio_stimulus": "brainstem.field_audio",
     # Anticipatory regulation — the mind's reader of the body's
     # generative self-model (free energy, precision, surprise,
     # allostatic load); the engine itself is the daemon's

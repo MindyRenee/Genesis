@@ -18,5 +18,7 @@ thalamus, cerebellum, basal_ganglia).
     cpufreq.py               Her own-process CPU speed levers (affinity, I/O class).
     field_probe.py           The daemon's substrate-dynamics signature mapped
                              onto brain-wave stimulus.
+    field_audio.py           The machine's acoustic self-emission read as
+                             wave-oscillator stimulus.
     _npz_io.py               Atomic, pickle-free .npz artifact writes.
 """
