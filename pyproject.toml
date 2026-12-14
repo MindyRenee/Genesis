@@ -32,10 +32,13 @@ classifiers = [
 dependencies = [
     # Pinned mirrors of requirements.txt — update both together.
     "numpy==2.5.3",
-    "nltk==3.10.3",
+    "nltk==3.10.4",
+    # \p{L} Unicode classes in semantic.py / concepts/classify.py —
+    # nltk pulls it transitively, but the direct import must be declared.
+    "regex==2026.9.29",
     "scipy==1.16.3",
     "psutil==7.2.2",
-    "Pillow==12.3.0",
+    "Pillow==13.0.0",
     "opencv-python-headless==5.0.0.93",
     "pycairo==1.29.1",
     "websockets==15.0.1",
@@ -63,10 +66,9 @@ math = [
 ]
 # Official ARC-AGI-3 games (worlds/games/official.py). Lazy import —
 # without it the arcade simply isn't offered. arcengine rides in as
-# arc-agi's dependency. Pinned below 0.9.10: that release requires
-# pillow>=13, which would break the Pillow==12.3.0 runtime pin.
+# arc-agi's dependency.
 arcade = [
-    "arc-agi==0.9.9",
+    "arc-agi==0.9.10",
 ]
 
 [project.scripts]
