@@ -8,12 +8,20 @@ looks at what it can do, and dispatches a concrete action.
 
 from __future__ import annotations
 
+import codecs
 import hashlib
 import os
 import pathlib
+import pty
 import py_compile
+import re
+import select
+import shutil
+import signal
 import subprocess
 import sys
+import threading
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
@@ -609,6 +617,308 @@ def run_privileged(
         return ToolResult(success=False, error=str(e))
 
 
+# ─── Interactive shell session ───────────────────────────────────────
+#
+# run_shell answers one command and returns — a fast probe, not a
+# terminal. shell_session is the real thing: a persistent PTY-backed
+# interactive shell she can type into, read from, and close. State —
+# cwd, exported variables, a foreground program mid-run — lives in
+# the session between calls, exactly the way a terminal does.
+
+# Upper bound on a single read/send wait (seconds) — same reasoning
+# as _MAX_SHELL_TIMEOUT: a bound on hanging, not on access.
+_MAX_SESSION_WAIT = 300.0
+
+# Silence after which a drain decides the shell has finished talking.
+_SESSION_IDLE = 0.4
+
+# Terminal control sequences stripped before output is handed back —
+# colors and cursor moves are noise to her; the text is the signal.
+_ANSI_RE = re.compile(
+    r"\x1b\[[0-?]*[ -/]*[@-~]"  # CSI
+    r"|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)"  # OSC
+    r"|\x1b[()][0-9A-B]"  # charset selects
+    r"|\x1b[=>#][0-9]?"  # keypad/deckpam modes
+)
+
+
+def _strip_ansi(text: str) -> str:
+    """Remove ANSI escape sequences and normalize line endings."""
+    text = _ANSI_RE.sub("", text)
+    # CRLF first, then bare CRs — progress redraws and prompt tricks
+    # emit \r mid-stream; to her it's noise either way.
+    return text.replace("\r\n", "\n").replace("\r", "")
+
+
+class _ShellSession:
+    """One live PTY shell: master fd, child pid, decode state."""
+
+    def __init__(self, name: str, pid: int, fd: int, root: str, shell: str) -> None:
+        self.name = name
+        self.pid = pid
+        self.fd = fd
+        self.cwd = root
+        self.shell = shell
+        self.created = time.time()
+        self.alive = True
+        # Incremental so a multibyte character split across two reads
+        # does not decode into replacement mojibake.
+        self._decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
+        self._lock = threading.Lock()
+
+    def write(self, data: str) -> None:
+        """Send input to the shell's stdin (the PTY master)."""
+        with self._lock:
+            if not self.alive:
+                raise OSError("session is closed")
+            os.write(self.fd, data.encode("utf-8", errors="replace"))
+
+    def drain(self, wait: float) -> tuple[str, bool]:
+        """Read output until `wait` seconds elapse or `_SESSION_IDLE`
+        passes with no new bytes — whichever comes first.
+
+        Returns ``(text, alive)``. On EOF the child has exited; it is
+        reaped here so it cannot linger as a zombie.
+        """
+        chunks: list[str] = []
+        start = time.monotonic()
+        deadline = start + max(0.0, wait)
+        last_data = start
+        polled = False
+        with self._lock:
+            while self.alive:
+                now = time.monotonic()
+                if polled and (now >= deadline or now - last_data >= _SESSION_IDLE):
+                    break
+                # Wake at the next interesting moment: the deadline,
+                # the idle cutoff, or a small poll quantum — whichever
+                # is soonest — so select never oversleeps the budget.
+                wake = min(
+                    deadline if deadline > now else now,
+                    last_data + _SESSION_IDLE,
+                    now + 0.2,
+                )
+                ready, _, _ = select.select([self.fd], [], [], max(0.0, wake - now))
+                polled = True
+                if not ready:
+                    continue
+                try:
+                    data = os.read(self.fd, 65536)
+                except OSError:
+                    data = b""
+                if not data:
+                    self._reap()
+                    break
+                last_data = time.monotonic()
+                chunks.append(self._decoder.decode(data))
+        return _strip_ansi("".join(chunks)), self.alive
+
+    def _reap(self) -> None:
+        """Mark dead, close the master fd, and collect the child."""
+        self.alive = False
+        try:
+            os.close(self.fd)
+        except OSError:
+            pass
+        try:
+            done, _ = os.waitpid(self.pid, os.WNOHANG)
+            if done == 0:
+                # EOF with a live child is odd but possible — don't
+                # leave it running against a closed terminal.
+                os.kill(self.pid, signal.SIGKILL)
+                os.waitpid(self.pid, 0)
+        except (ChildProcessError, OSError):
+            pass
+
+    def close(self) -> str:
+        """End the session politely, then forcibly if it lingers.
+
+        Returns whatever the shell printed on its way out.
+        """
+        final, _ = self.drain(0.3)
+        with self._lock:
+            if self.alive:
+                try:
+                    os.kill(self.pid, signal.SIGHUP)
+                except OSError:
+                    pass
+                deadline = time.monotonic() + 1.0
+                while time.monotonic() < deadline:
+                    try:
+                        done, _ = os.waitpid(self.pid, os.WNOHANG)
+                    except (ChildProcessError, OSError):
+                        done = self.pid
+                    if done == self.pid:
+                        break
+                    time.sleep(0.05)
+                else:
+                    try:
+                        os.kill(self.pid, signal.SIGKILL)
+                    except OSError:
+                        pass
+                    try:
+                        os.waitpid(self.pid, 0)
+                    except (ChildProcessError, OSError):
+                        pass
+                self._reap()
+        return final
+
+
+_SHELL_SESSIONS: dict[str, _ShellSession] = {}
+_SESSIONS_LOCK = threading.Lock()
+
+
+def _open_session(name: str, root: str, shell_path: str) -> _ShellSession:
+    """Fork a PTY and exec an interactive shell in it."""
+    env = os.environ.copy()
+    # A PTY without TERM makes readline-style prompts degrade; the
+    # host env almost always has it, this only covers the gap.
+    env.setdefault("TERM", "xterm-256color")
+    pid, fd = pty.fork()
+    if pid == 0:
+        # Child: the slave side is already the controlling terminal.
+        try:
+            os.chdir(root)
+            os.execvpe(shell_path, [shell_path, "-i"], env)
+        except BaseException:  # noqa: BLE001 — the forked child must
+            # never fall back into the parent's frame; _exit is the
+            # only safe landing after a failed exec.
+            os._exit(127)
+    os.set_blocking(fd, False)
+    return _ShellSession(name, pid, fd, root, shell_path)
+
+
+def shell_session(
+    action: str = "list",
+    session: str = "main",
+    text: str = "",
+    enter: bool = True,
+    wait: float = 2.0,
+    project_root: str = ".",
+    shell: str = "",
+) -> ToolResult:
+    """A persistent interactive shell on a real PTY — a normal
+    terminal, not a one-shot probe.
+
+    ``run_shell`` fires a command and returns its output; this keeps
+    a live shell alive between calls, so state persists: working
+    directory, exported variables, a ``python`` REPL mid-session, a
+    ``ssh`` login, a ``sudo`` password prompt. Programs that need a
+    TTY — job control, ``vim``, ``top``, password prompts — only work
+    here.
+
+    Actions:
+        ``open``   — start a session (``session`` names it,
+                     ``project_root`` is its cwd, ``shell`` overrides
+                     $SHELL; default bash).
+        ``send``   — write ``text`` to the session; ``enter`` appends
+                     a newline (False sends raw bytes — ``\\x03`` is
+                     Ctrl-C, escape sequences drive interactive
+                     programs). Returns new output.
+        ``read``   — collect output without sending anything.
+        ``close``  — end the session (SIGHUP, then SIGKILL).
+        ``list``   — show live sessions.
+
+    ``wait`` bounds each read (seconds, default 2, max 300); output
+    is returned as soon as the shell falls silent for ~0.4s. ANSI
+    escapes are stripped. Sessions are per-process and die with
+    Genesis.
+    """
+    action = (action or "").strip().lower()
+    wait = max(0.0, min(float(wait), _MAX_SESSION_WAIT))
+
+    if action == "list":
+        with _SESSIONS_LOCK:
+            if not _SHELL_SESSIONS:
+                return ToolResult(success=True, output="no shell sessions")
+            lines = [
+                f"{s.name}: {'alive' if s.alive else 'dead'} ({s.shell}, cwd={s.cwd})"
+                for s in _SHELL_SESSIONS.values()
+            ]
+        return ToolResult(success=True, output="\n".join(lines))
+
+    name = session.strip() or "main"
+    if len(name) > 64 or not re.fullmatch(r"[\w.:-]+", name):
+        return ToolResult(success=False, error=f"Bad session name: {session!r}")
+    if action not in {"open", "send", "read", "close"}:
+        return ToolResult(
+            success=False,
+            error=f"Unknown shell_session action: {action!r} (open, send, read, close, list)",
+        )
+
+    if action == "open":
+        root = pathlib.Path(project_root).resolve()
+        if not root.is_dir():
+            return ToolResult(success=False, error=f"Project root not found: {project_root}")
+        shell_path = shell or os.environ.get("SHELL") or "bash"
+        resolved = shutil.which(shell_path) or (shell_path if os.path.isfile(shell_path) else None)
+        if resolved is None:
+            return ToolResult(success=False, error=f"Shell not found: {shell_path}")
+        try:
+            sess = _open_session(name, str(root), resolved)
+        except OSError as e:
+            return ToolResult(success=False, error=f"Could not open PTY: {e}")
+        with _SESSIONS_LOCK:
+            old = _SHELL_SESSIONS.get(name)
+            if old is not None and old.alive:
+                sess.close()
+                return ToolResult(
+                    success=False,
+                    error=f"Session '{name}' is already open — close it or pick another name",
+                )
+            _SHELL_SESSIONS[name] = sess
+        banner, alive = sess.drain(0.8)
+        note = "" if alive else " [session exited during startup]"
+        return ToolResult(
+            success=alive,
+            output=(banner or f"{resolved} interactive shell ready, cwd={root}") + note,
+            data={"session": name, "pid": sess.pid, "alive": alive},
+        )
+
+    with _SESSIONS_LOCK:
+        sess = _SHELL_SESSIONS.get(name)
+    if sess is None:
+        return ToolResult(success=False, error=f"No such session: {name} — open one first")
+
+    if action == "send":
+        # enter=False is a raw byte channel — control characters
+        # (\x03 for SIGINT, escape sequences for interactive
+        # programs) are exactly what it's for, so no blank check.
+        if not enter and text == "":
+            return ToolResult(success=False, error="Nothing to send")
+        payload = text + ("\n" if enter else "")
+        try:
+            sess.write(payload)
+        except OSError as e:
+            return ToolResult(success=False, error=f"Session '{name}' is closed: {e}")
+        out, alive = sess.drain(wait)
+        if not alive:
+            out += "\n[session exited]"
+        return ToolResult(
+            success=True,
+            output=out,
+            data={"session": name, "alive": alive},
+        )
+
+    if action == "read":
+        out, alive = sess.drain(wait)
+        return ToolResult(
+            success=True,
+            output=out,
+            data={"session": name, "alive": alive},
+        )
+
+    if action == "close":
+        final = sess.close()
+        with _SESSIONS_LOCK:
+            _SHELL_SESSIONS.pop(name, None)
+        return ToolResult(
+            success=True,
+            output=final or f"session '{name}' closed",
+            data={"session": name, "alive": False},
+        )
+
+
 # ─── Web search tools ───────────────────────────────────────────────
 
 
@@ -941,6 +1251,17 @@ _BUILTIN_TOOLS: tuple[tuple[str, str, Callable[..., ToolResult]], ...] = (
         "machine, no undo. Use with great responsibility, never "
         "share, and ask Mindy before anything you are unsure about.",
         run_privileged,
+    ),
+    (
+        "shell_session",
+        "A persistent interactive shell on a real PTY — a normal "
+        "terminal, not a one-shot probe. action: 'open' (session, "
+        "project_root, shell), 'send' (session, text, enter, "
+        "wait), 'read' (session, wait), 'close' (session), 'list'. "
+        "State — cwd, env, running programs — persists between "
+        "calls. Use for TTY-needing programs: REPLs, ssh, sudo "
+        "prompts, vim, top.",
+        shell_session,
     ),
     (
         "concept_lookup",

@@ -39,7 +39,10 @@ relative path resolves against, they never deny:
   back before it runs — look before the leap.
 
 ``run_shell`` accepts any command the loop or a tool caller hands it —
-no shape vetting remains.
+no shape vetting remains. ``shell_session`` is its persistent sibling:
+a live PTY shell whose cwd, environment, and running programs survive
+between calls — the capability for TTY-needing work (REPLs, ssh,
+password prompts).
 
 ## Bounds
 
@@ -119,6 +122,7 @@ _TOOL_SCOPES: dict[str, frozenset[str]] = {
     "write_file": frozenset({"host", "scratch"}),
     "make_dir": frozenset({"host", "scratch"}),
     "run_shell": frozenset({"host", "scratch"}),
+    "shell_session": frozenset({"host", "scratch"}),
     "run_privileged": frozenset({"host", "scratch"}),
     "delete_file": frozenset({"host", "scratch"}),
     "move_file": frozenset({"host", "scratch"}),

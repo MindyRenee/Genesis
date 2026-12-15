@@ -513,6 +513,7 @@ class Mind(
             voice=lambda text: self._emit_live_thought("play", text),
             image_dir=os.path.join(self.data_dir, "arcade"),
             imagery=self.brain.parietal.imagery,
+            frontal=self.brain.frontal,
         )
         arcade.register_tools(get_tools())
 

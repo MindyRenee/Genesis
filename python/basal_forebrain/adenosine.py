@@ -238,7 +238,7 @@ One-way rule:
     Process S only moves down through sleep. `apply_impulse_capped`
     ignores negative adenosine impulses: external events may add
     metabolic load, but clearance belongs to the dedicated mechanism
-    (glymphatic during sleep, offline rest). Fighting drowsiness is
+    (glymphatic during sleep). Fighting drowsiness is
     done on the alerting transmitters (ACh, histamine, NE), never by
     editing the homeostat — a periodic drain cannot distinguish
     coupling drift from genuine wake-time accumulation, and at any

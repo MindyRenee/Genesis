@@ -195,6 +195,45 @@ if ! ls "${VOICES_DIR}"/*.onnx >/dev/null 2>&1; then
 fi
 
 # ─────────────────────────────────────────────────────────────────
+# 3b. Vision models — the eyes' recognition cortex
+# ─────────────────────────────────────────────────────────────────
+# occipital_lobe.perception.recognition (YuNet + SFace) and
+# temporal_lobe.object_recognition (YOLOv5s) read ONNX files from
+# <data dir>/models/. Without them every look silently skips
+# recognition — the camera streams fine, she just can't tell a face
+# from a chair.
+head_ "Vision models"
+if [ -n "${GENESIS_DATA_DIR:-}" ]; then
+    MODELS_DIR="${GENESIS_DATA_DIR}/models"
+else
+    MODELS_DIR="$HOME/.local/share/genesis/models"
+fi
+mkdir -p "$MODELS_DIR"
+fetch_model() {
+    local name="$1" url="$2"
+    if [ -s "${MODELS_DIR}/${name}" ]; then
+        ok "${name} present"
+        return 0
+    fi
+    if [ "$VERIFY_ONLY" -eq 1 ]; then
+        warn "${name} missing — face/object recognition unavailable"
+        return 0
+    fi
+    say "  downloading ${name} ..."
+    if curl -fsSL --retry 2 -o "${MODELS_DIR}/${name}" "$url"; then
+        ok "${name} downloaded"
+    else
+        warn "${name} download failed — recognition unavailable"
+    fi
+}
+fetch_model face_detection_yunet.onnx \
+    "https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx"
+fetch_model face_recognition_sface.onnx \
+    "https://github.com/opencv/opencv_zoo/raw/main/models/face_recognition_sface/face_recognition_sface_2021dec.onnx"
+fetch_model yolov5s.onnx \
+    "https://github.com/ultralytics/yolov5/releases/download/v7.0/yolov5s.onnx"
+
+# ─────────────────────────────────────────────────────────────────
 # 4. Verify — prove each capability, don't assume it
 # ─────────────────────────────────────────────────────────────────
 head_ "Verification"
@@ -267,12 +306,22 @@ def ions():
     interpret_ions(None)
     return f"opcode {GET_ION_SUMMARY}, neutral ctx ok"
 
+def vision():
+    from occipital_lobe.perception.recognition import FaceRecognizer
+    from temporal_lobe.object_recognition import ObjectRecognizer
+    face = FaceRecognizer().is_available()
+    obj = ObjectRecognizer().is_available()
+    if not (face and obj):
+        raise RuntimeError(f"face={face} objects={obj} — models missing")
+    return "face + object models load"
+
 for n, f in (
     ("text to speech", tts),
     ("speech recognition", stt),
     ("microphone", mic),
     ("canvas drawing", drawing),
     ("ion layer", ions),
+    ("vision models", vision),
 ):
     check(n, f)
 

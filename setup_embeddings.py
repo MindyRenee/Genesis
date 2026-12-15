@@ -27,7 +27,10 @@ from infrastructure.config import default_data_dir
 
 # ─── Config ──────────────────────────────────────────────────────
 
-GLOVE_URL = "http://nlp.stanford.edu/data/glove.6B.zip"
+# nlp.stanford.edu has been unreachable for stretches (dead host,
+# expired certs); the stanfordnlp org mirrors the same archive on
+# Hugging Face — same bytes, maintained by the authors.
+GLOVE_URL = "https://huggingface.co/stanfordnlp/glove/resolve/main/glove.6B.zip"
 GLOVE_DIM = 50  # 50d is compact and sufficient for semantic similarity
 
 

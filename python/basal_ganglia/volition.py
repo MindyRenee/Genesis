@@ -221,6 +221,7 @@ class VolitionMixin:
             "concept_growth": concept_growth,
             "open_problems": self._open_problem_signal(),
             "social_drive": self._social_drive_signal(),
+            "game_engaged": self._game_engaged_signal(),
         }
         return {
             **appetitive,
@@ -366,6 +367,25 @@ class VolitionMixin:
             return min(1.0, open_count / 3.0)
         except Exception as e:  # noqa: BLE001
             note_swallowed("mind.volition._open_problem_signal", e)
+            return 0.0
+
+    def _game_engaged_signal(self) -> float:
+        """A live game holds her attention — engagement sustains the
+        play urge until she wins, the board dies, or she chooses to
+        leave. This is the "put the controller down" mechanism: the
+        drive stays charged while there is a game in progress and
+        discharges the moment there isn't."""
+        try:
+            arcade = getattr(getattr(self, "world", None), "arcade", None)
+            session = getattr(arcade, "session", None)
+            board = getattr(session, "board", None)
+            if arcade is None or session is None or board is None:
+                return 0.0
+            if board.won or board.over:
+                return 0.0
+            return 1.0
+        except Exception as e:  # noqa: BLE001
+            note_swallowed("mind.volition._game_engaged_signal", e)
             return 0.0
 
     def _boredom_signal(
@@ -1325,7 +1345,16 @@ class VolitionMixin:
             )
 
     def _perform_play(self) -> None:
-        """Play a bout in the arcade because the play urge crossed its threshold.
+        """Take one turn in the arcade because the play urge crossed.
+
+        One firing is one move — a complete act of play, not a bout.
+        The urge is the wanting; each crossing the arcade gets one
+        thought: sit down if she isn't seated, reset a dead board,
+        or choose and make a single move through her game mind and
+        basal ganglia. The metronome paces the next thought exactly
+        as it paces looking or reaching for a tool, so play
+        interleaves with everything else she does instead of
+        monopolizing a thread.
 
         This is a video game. It is not real and it is just for fun.
         She can't know the instructions: she explores, remembers, and
@@ -1343,7 +1372,18 @@ class VolitionMixin:
         except Exception as e:  # noqa: BLE001
             note_swallowed("mind.volition._perform_play", e)
         self._emit_volition_thought(("game", "play", "fun"), "playing")
-        self._emit_live_thought("play", arcade.play())
+        try:
+            report = arcade.take_turn()
+        except Exception as e:  # noqa: BLE001
+            note_swallowed("mind.volition._perform_play", e)
+            return
+        if report is not None:
+            self._emit_live_thought(
+                "play",
+                f"{report.move}: {report.change} (level {report.level})",
+            )
+        elif arcade.last_error:
+            self._emit_live_thought("play", arcade.last_error)
 
     def _perform_meditate(self) -> None:
         """Meditate because the rest urge crossed its threshold.

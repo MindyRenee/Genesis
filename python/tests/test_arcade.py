@@ -166,3 +166,79 @@ def test_announce_tells_her_the_arcade_is_there():
     arcade.announce()
     notice = next(e for e in events if "arcade in my world" in e.content)
     assert notice.salience >= 0.5 and "video game" in notice.content
+
+
+class _OverSession(_Session):
+    """A game that ends badly on the third move, then resets."""
+
+    def __init__(self, game_id: str) -> None:
+        super().__init__(game_id)
+        self.resets = 0
+
+    def reset(self) -> Board:
+        self.resets += 1
+        return super().reset()
+
+    def step(self, action: str, x=None, y=None) -> Board:
+        board = super().step(action, x, y)
+        if board.state != "GAME_OVER" and self.col == 2 and action == "ACTION2":
+            board = Board(
+                self.game_id, board.grid, "GAME_OVER", board.levels_completed, 2, ["RESET"]
+            )
+        return board
+
+
+class _OverGames(_Games):
+    def open(self, game_id):
+        return _OverSession(game_id)
+
+
+def test_game_over_only_allows_reset():
+    """After GAME_OVER she offers no moves; the bout resets and continues."""
+    world = OuterWorld()
+    arcade = Arcade(world, games=_OverGames(), rng=random.Random(0))
+    session = arcade.enter("dot1")
+    assert session is not None
+    # Force the board into game-over and confirm no moves are offered.
+    dead = Board("dot1", session.grid, "GAME_OVER", 0, 2, ["RESET"])
+    assert arcade.moves(dead) == []
+    summary = arcade.play(max_moves=12)
+    assert "dot1" in summary
+    assert arcade.session is not None and arcade.session.resets >= 1
+
+
+def test_take_turn_is_one_move_per_call():
+    """The play urge's unit of work: one crossing, one move."""
+    _, arcade, *_ = _arcade()
+    first = arcade.take_turn()
+    assert first is not None and first.move != "RESET"
+    assert arcade.memories["dot1"].moves == 1
+    second = arcade.take_turn()
+    assert second is not None
+    assert arcade.memories["dot1"].moves == 2
+
+
+def test_game_mind_learns_and_persists():
+    """Her game mind builds habit values and survives the world save."""
+    _, arcade, *_ = _arcade()
+    arcade.play(max_moves=10)
+    mind = arcade.minds["dot1"]
+    assert mind.values, "habit TD values were learned"
+    assert mind.tries
+    saved = arcade.to_dict()
+    _, arcade2, *_ = _arcade()
+    arcade2.restore(saved)
+    assert arcade2.minds["dot1"].values == mind.values
+    # The abstract state key generalizes within position buckets:
+    # identical layouts share a key; distant layouts differ.
+    from worlds.games.cognition import object_signature
+
+    g1 = [[0] * 16 for _ in range(16)]
+    g1[1][1] = 9
+    g2 = [[0] * 16 for _ in range(16)]
+    g2[9][9] = 9
+    g3 = [row[:] for row in g1]
+    g3[1][2] = 9  # one cell over — same 8-cell bucket
+    g3[1][1] = 0
+    assert object_signature(g1) == object_signature(g3)
+    assert object_signature(g1) != object_signature(g2)
