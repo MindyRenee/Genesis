@@ -10,12 +10,10 @@ Dependencies (passed to ``__init__``):
     - client: GenesisClient for store_event (cognitive memory) and neuro summary
     - regulator: EmotionalRegulator for neurochemical responses to interactions
     - self_model: SelfModel for learning user facts and interests
-    - td_learner: TDLearner for dopamine signal
     - is_bonded_speaker: callable reporting whether the current
       attributed speaker is the person her profile names
     - current_speaker_getter: callable returning the attributed
       speaker's name, or "" when the turn is unattributed
-    - last_summary_getter: callable returning last neuro summary
     - last_memory_mode_getter: callable returning current memory mode
 """
 
@@ -24,7 +22,7 @@ from __future__ import annotations
 import logging
 import time
 from collections.abc import Callable
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from limbic_system.emotion import EmotionalState
 from occipital_lobe.perception import Perception
@@ -34,7 +32,6 @@ from genesis_client.protocol import EMOTIONAL_TAG_SIZE
 from genesis_client.swallow import note_swallowed
 
 if TYPE_CHECKING:
-    from basal_ganglia.td import TDLearner
     from limbic_system.emotional_regulator import EmotionalRegulator
     from self import SelfModel
 
@@ -59,10 +56,8 @@ class MemoryStore:
         client: GenesisClient,
         regulator: EmotionalRegulator | None,
         self_model: SelfModel,
-        td_learner: TDLearner,
         is_bonded_speaker: Callable[[], bool],
         current_speaker_getter: Callable[[], str],
-        last_summary_getter: Callable[[], Any],
         last_memory_mode_getter: Callable[[], str],
     ) -> None:
         """Wire the memory store to its engine, client, and self-model."""
@@ -70,10 +65,8 @@ class MemoryStore:
         self._client = client
         self._regulator = regulator
         self._self_model = self_model
-        self._td_learner = td_learner
         self._is_bonded_speaker = is_bonded_speaker
         self._current_speaker_getter = current_speaker_getter
-        self._last_summary_getter = last_summary_getter
         self._last_memory_mode_getter = last_memory_mode_getter
 
     # ─── Emotional response ──────────────────────────────────────
@@ -192,18 +185,17 @@ class MemoryStore:
     def get_dopamine_level(self) -> float:
         """Get the current dopamine level for habit go/no-go modulation.
 
-        Dopamine modulates the basal-ganglia direct (GO) pathway.
-        Approximated from the last neurochemical summary's valence and
-        the TD learner's dopamine signal.
+        Reads the body's own report — the daemon's effective dopamine
+        concentration. The TD learner's reward signal is a separate
+        channel (learned prediction, not a level) and stays available
+        through ``td_learner.get_dopamine_signal()`` for callers that
+        want it; blending the two here would be a proxy.
         """
-        base = 0.5
-        summary = self._last_summary_getter()
-        if summary is not None:
-            base = max(0.0, min(1.0, 0.5 + summary.valence * 0.25))
-        td_signal = self._td_learner.get_dopamine_signal()
-        if abs(td_signal) > 0.001:
-            base = max(0.0, min(1.0, base + td_signal * 0.15))
-        return base
+        try:
+            state = self._client.get_state(timeout=2.0)
+            return float(state.chemicals.get("dopamine", 0.5))
+        except Exception:  # noqa: BLE001 — daemon absent → neutral
+            return 0.5
 
     # ─── Emotional tag ───────────────────────────────────────────
 
@@ -211,33 +203,24 @@ class MemoryStore:
     def build_emotional_tag(
         emotion: EmotionalState,
         perception: Perception,
-    ) -> list[float]:
-        """Build an emotional tag for memory storage.
+    ) -> list[float] | None:
+        """Carry the body's own chemical vector as the memory tag.
 
-        Captures the neurochemical state at the time of the interaction.
+        The tag is the effective-level map the daemon reported on the
+        emotion read, indexed by the protocol's chemical order —
+        never fabricated from emotion axes. ``None`` when the reading
+        carries no chemicals: the daemon stamps the live tag on store
+        regardless, so absent is honest absence, not a proxy.
         """
+        from genesis_client.protocol import CHEM_NAMES
+
+        chemicals = getattr(emotion, "chemicals", None) or {}
+        if not chemicals:
+            return None
         tag = [0.5] * EMOTIONAL_TAG_SIZE
-
-        # Dopamine (0) — from valence
-        tag[0] = max(0.0, min(1.0, 0.5 + emotion.valence * 0.3))
-
-        # Serotonin (1) — from global tone
-        tag[1] = max(0.0, min(1.0, 0.5 + emotion.valence * 0.2))
-
-        # Norepinephrine (2) — from alertness
-        tag[2] = max(0.0, min(1.0, emotion.alertness))
-
-        # Cortisol (6) — from stress/negative valence
-        if emotion.label in ("stressed", "anxious", "overwhelmed"):
-            tag[6] = 0.7
-        elif emotion.valence < -0.2:
-            tag[6] = 0.6
-        else:
-            tag[6] = 0.2
-
-        # BDNF (11) — from plasticity
-        tag[11] = max(0.0, min(1.0, emotion.plasticity))
-
+        for idx, name in CHEM_NAMES.items():
+            if name in chemicals:
+                tag[idx] = chemicals[name]
         return tag
 
     # ─── Cognitive memory ────────────────────────────────────────

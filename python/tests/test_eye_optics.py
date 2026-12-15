@@ -402,7 +402,16 @@ class TestVisualEncoding:
         assert client.stored[0]["emotional_tag"] is None
 
     def test_an_emotional_reading_rides_as_the_advisory_tag(self, monkeypatch) -> None:
-        emotion = SimpleNamespace(valence=0.5, alertness=0.7, label="calm", plasticity=0.6)
+        # The tag is the body's own chemical vector — never fabricated
+        # from emotion axes. Channels the reading doesn't report stay
+        # neutral; the daemon re-stamps live levels on store anyway.
+        emotion = SimpleNamespace(
+            valence=0.5,
+            alertness=0.7,
+            label="calm",
+            plasticity=0.6,
+            chemicals={"norepinephrine": 0.7, "cortisol": 0.2, "bdnf": 0.6},
+        )
         vis, _ = self._vision_with_stub_stages(
             monkeypatch, [np.full((48, 64, 3), 200, dtype=np.uint8)]
         )
@@ -410,9 +419,21 @@ class TestVisualEncoding:
         vis.see(client=client, emotion=emotion)
         assert len(client.stored) == 1
         tag = client.stored[0]["emotional_tag"]
-        assert tag[2] == pytest.approx(0.7)  # norepinephrine ← alertness
-        assert tag[6] == pytest.approx(0.2)  # calm: cortisol stays low
-        assert tag[11] == pytest.approx(0.6)  # BDNF ← plasticity
+        assert tag[2] == pytest.approx(0.7)  # norepinephrine
+        assert tag[6] == pytest.approx(0.2)  # cortisol
+        assert tag[11] == pytest.approx(0.6)  # bdnf
+
+    def test_a_reading_without_chemicals_sends_no_tag(self, monkeypatch) -> None:
+        # Axes alone are not a chemical report — absent stays absent
+        # rather than becoming a proxy tag.
+        emotion = SimpleNamespace(valence=0.5, alertness=0.7, label="calm", plasticity=0.6)
+        vis, _ = self._vision_with_stub_stages(
+            monkeypatch, [np.full((48, 64, 3), 200, dtype=np.uint8)]
+        )
+        client = _OpticClient(_optic(4.5))
+        vis.see(client=client, emotion=emotion)
+        assert len(client.stored) == 1
+        assert client.stored[0]["emotional_tag"] is None
 
     def test_an_unchanged_mundane_scene_writes_once(self, monkeypatch) -> None:
         """The same blank wall twice is one episode, not two."""

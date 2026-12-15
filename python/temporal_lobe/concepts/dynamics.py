@@ -167,6 +167,7 @@ class DynamicsMixin:
         amount: float = 0.2,
         depth: int = 2,
         column_context: set[str] | None = None,
+        decay: float = 0.5,
     ) -> dict[str, float]:
         """Spread activation from given concepts through the network.
 
@@ -208,7 +209,6 @@ class DynamicsMixin:
         # activation than one with few neighbors — each neighbor gets a
         # share proportional to the edge weight. This is the standard
         # spreading activation model (Anderson & Pirolli, 1984).
-        decay = 0.5  # per-depth attenuation
         # Hasselmo ACh gate: the recurrent cascade is suppressed while
         # the body is in encode mode and released in retrieve mode —
         # retrieval_gain carries the body's ACh-derived weight.
@@ -450,43 +450,6 @@ class DynamicsMixin:
         if edge.target not in activated or activated[edge.target] < spread:
             activated[edge.target] = max(activated.get(edge.target, 0), spread)
             frontier.append((edge.target, d + 1))
-
-    def decay_activation(self, rate: float = 0.05) -> None:
-        """Decay all concept activations using exponential decay.
-
-        Exponential decay: a(t+1) = a(t) * (1 - rate)
-        This is biologically plausible — neural activation decays
-        proportionally to its current level, not by a fixed amount.
-        A concept at activation 1.0 loses 0.05, but a concept at 0.1
-        loses only 0.005. This preserves recently-activated concepts
-        longer than ones that were barely activated.
-
-        Semantic hubs decay more slowly (0.7x decay rate) — they are
-        convergence zones that maintain activation longer to integrate
-        information across the network (Damasio, 1989).
-
-        Motor concepts have shorter decay (1.3x decay rate) — motor
-        representations are transient, activating briefly for action
-        execution then fading quickly (motor cortex shows rapid
-        onset-offset dynamics).
-        """
-        # Hub decay multiplier: hubs decay slower (0.7x rate)
-        HUB_DECAY_MULTIPLIER = 0.7
-        # Motor modality decay multiplier: motor concepts decay faster
-        MOTOR_DECAY_MULTIPLIER = 1.3
-
-        for concept in list(self._concepts.values()):
-            if concept.activation is None:
-                concept.activation = 0.0
-            effective_rate = rate
-            # Semantic hubs decay slower
-            if concept.is_semantic_hub:
-                effective_rate *= HUB_DECAY_MULTIPLIER
-            # Motor concepts decay faster
-            if concept.modality == ConceptModality.MOTOR:
-                effective_rate *= MOTOR_DECAY_MULTIPLIER
-            decay_factor = 1.0 - effective_rate
-            concept.activation *= decay_factor
 
     def context_reset(self, strength: float = 0.5) -> None:
         """Attenuate the persistent activation field — a context reset.

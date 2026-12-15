@@ -129,11 +129,6 @@ _OWNERSHIP_PINS: tuple[tuple[str, tuple[str, ...], tuple[str, ...]], ...] = (
     ("HPAAxis", ("hypothalamus", "limbic_system"), ()),
     ("Orexin", ("hypothalamus",), ()),
     ("Melatonin", ("hypothalamus",), ()),
-    # Source nuclei of the ascending neuromodulators are brainstem.
-    ("Norepinephrine", ("brainstem",), ()),
-    ("Serotonin", ("brainstem",), ()),
-    # Aggregate ACh includes basal-forebrain and pontine projections.
-    ("Acetylcholine", ("basal_forebrain", "brainstem"), ()),
     # Interoception is insular; the metronome that samples the body is
     # brainstem; both are claimed by each.
     ("InteroceptionSystem", ("insula", "limbic_system"), ()),
@@ -149,9 +144,6 @@ _OWNERSHIP_PINS: tuple[tuple[str, tuple[str, ...], tuple[str, ...]], ...] = (
     # The event stream's direction classification rides with it.
     ("INBOUND_KINDS", ("temporal_lobe",), ()),
     ("OUTBOUND_KINDS", ("temporal_lobe",), ()),
-    # Process S: the adenosine signal accumulates and acts in the
-    # basal forebrain (A1 inhibition of wake-active neurons).
-    ("Adenosine", ("basal_forebrain",), ()),
     # Orexin-timescale grogginess — hypothalamic peptide, brainstem switch.
     ("SleepInertia", ("brainstem", "hypothalamus"), ()),
     # PGO: generated pontine, projected occipital.
@@ -181,9 +173,6 @@ _OWNERSHIP_PINS: tuple[tuple[str, tuple[str, ...], tuple[str, ...]], ...] = (
     ("EmotionalMemorySystem", ("temporal_lobe", "limbic_system"), ()),
     # Interoceptive somatic-marker congruence is read in the insula.
     ("SomaticSnapshot", ("limbic_system", "insula"), ()),
-    # Region-owned chemicals the table assigns but nothing claimed.
-    ("BDNF", ("temporal_lobe",), ()),
-    ("Endorphin", ("hypothalamus",), ()),
 )
 
 
@@ -234,6 +223,21 @@ _ALLOWLIST: dict[str, str] = {
     "parietal_lobe.math.real_analysis": "math leaf — parietal library tissue",
     "parietal_lobe.math.topology": "math leaf — parietal library tissue",
     "parietal_lobe.math.trig": "math leaf — parietal library tissue",
+    # Neurochemical spec leaves — docstring-only impulse tables left
+    # behind when the descriptor dataclasses were retired; the live
+    # chemical state lives in the Rust daemon, so there is nothing
+    # here for a region to claim.
+    "frontal_lobe.glutamate": "neurochemical spec docstring — descriptor table retired",
+    "temporal_lobe.bdnf": "neurochemical spec docstring — descriptor table retired",
+    "limbic_system.endorphin": "neurochemical spec docstring — descriptor table retired",
+    "basal_ganglia.dopamine": "neurochemical spec docstring — descriptor table retired",
+    "basal_ganglia.gaba": "neurochemical spec docstring — descriptor table retired",
+    "cerebellum.endocannabinoid": "neurochemical spec docstring — descriptor table retired",
+    "brainstem.epinephrine": "neurochemical spec docstring — descriptor table retired",
+    "brainstem.norepinephrine": "neurochemical spec docstring — descriptor table retired",
+    "brainstem.serotonin": "neurochemical spec docstring — descriptor table retired",
+    "basal_forebrain.acetylcholine": "neurochemical spec docstring — descriptor table retired",
+    "basal_forebrain.adenosine": "neurochemical spec docstring — descriptor table retired",
 }
 
 _FUNCTIONAL_PACKAGES = (

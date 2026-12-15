@@ -1629,50 +1629,6 @@ class ActionFeedback:
                 score = _clamp01(0.65 * score + 0.35 * _clamp01(value))
         return score
 
-    # ─── Convenience execution loop ───────────────────────────────
-
-    def run_action(
-        self,
-        action: ActionSpec,
-        *,
-        execute: Callable[[ActionSpec, ActionAttempt], Any],
-        observe: Callable[[ActionSpec, Any, ActionAttempt], OutcomeState | dict[str, Any]],
-        expected: OutcomeState | dict[str, Any] | None = None,
-        alternatives: Iterable[ActionSpec] | None = None,
-        max_attempts: int = 1,
-    ) -> list[ActionAttempt]:
-        """Execute an action-feedback loop with bounded revision.
-
-        ``execute`` performs the action. ``observe`` must read the actual
-        post-action world/tool result and convert it to an OutcomeState.
-        The learner does not assume success from the action request.
-        """
-        attempts: list[ActionAttempt] = []
-        current = action
-        for _ in range(max(1, max_attempts)):
-            attempt = self.begin(
-                current,
-                expected=expected,
-                retry_of=attempts[-1].attempt_id if attempts else "",
-            )
-            raw_result = execute(current, attempt)
-            actual = observe(current, raw_result, attempt)
-            attempt = self.observe(
-                attempt,
-                actual,
-                alternatives=alternatives,
-            )
-            attempts.append(attempt)
-            revision = attempt.revision
-            if (
-                revision is None
-                or revision.kind not in {RevisionKind.RETRY, RevisionKind.CHOOSE}
-                or revision.action is None
-            ):
-                break
-            current = revision.action
-        return attempts
-
     # ─── Persistence / introspection ──────────────────────────────
 
     def statistics(self) -> dict[str, Any]:

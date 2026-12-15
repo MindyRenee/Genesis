@@ -172,6 +172,11 @@ class SystemSnapshot:
                 f"System load {self.load_avg[0]:.1f} is much higher than "
                 f"CPU count {self.cpu_count} — the machine is overloaded"
             )
+        if self.swap_total_gb > 0 and self.swap_used_gb / self.swap_total_gb > 0.5:
+            concerns.append(
+                f"Swap is {self.swap_used_gb / self.swap_total_gb * 100:.0f}% used "
+                "— the machine is paging"
+            )
         if self.process_count > 500:
             concerns.append(
                 f"{self.process_count} processes running — a lot of activity on this machine"

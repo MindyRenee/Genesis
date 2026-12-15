@@ -532,6 +532,18 @@ class Curiosity:
         max_questions: int,
     ) -> list[Question]:
         """Sort, set should_ask, and truncate the question list."""
+        # Each curiosity type is defined by its driving chemical —
+        # perceptual by dopamine, epistemic by acetylcholine, social
+        # by oxytocin. The body's live level of that chemical modulates
+        # the question's pull: a gap she's chemically primed to chase
+        # outranks an equally-sized one she's not.
+        chemicals = getattr(emotion, "chemicals", None) or {}
+        if chemicals:
+            for q in questions:
+                driver = chemicals.get(q.curiosity_type.primary_neurochemical)
+                if driver is not None:
+                    q.curiosity_score = max(0.0, min(1.0, 0.7 * q.curiosity_score + 0.3 * driver))
+
         # Sort by combined curiosity score and information gain.
         # Questions with high info gain are prioritized, weighted by
         # curiosity score — a gap it's not curious about isn't worth
@@ -857,6 +869,24 @@ class Curiosity:
         """
         return self._exposure_counts.get(gap_id, 0)
 
+    def habituate_concept(self, concept_id: str) -> None:
+        """Record a gap encounter for a concept across its question types.
+
+        Called when the mind bumps into a concept it doesn't know
+        outside question generation — e.g., the knowledge-gap rescue
+        path reaching for an unknown target. An unknown concept
+        generates its isolation and uncertainty questions, so both
+        gap ids take the exposure.
+        """
+        cid = concept_id.lower().strip()
+        if not cid:
+            return
+        for gap_type, question_type in (
+            ("missing_edge", "isolation"),
+            ("low_confidence", "uncertainty"),
+        ):
+            self.habituate(f"{cid}:{gap_type}:{question_type}")
+
     # ─── Social curiosity ──────────────────────────────────────────
 
     def generate_social_questions(
@@ -912,6 +942,17 @@ class Curiosity:
             for q in questions:
                 self._apply_habituation(q)
                 q.info_gain = self.compute_information_gap(q)
+
+            # Social curiosity is oxytocin-driven — the body's live
+            # level modulates each question's pull (see _finalize_questions).
+            if emotion is not None:
+                chemicals = getattr(emotion, "chemicals", None) or {}
+                driver = chemicals.get(CuriosityType.SOCIAL.primary_neurochemical)
+                if driver is not None:
+                    for q in questions:
+                        q.curiosity_score = max(
+                            0.0, min(1.0, 0.7 * q.curiosity_score + 0.3 * driver)
+                        )
 
         # Sort by curiosity score
         questions.sort(key=lambda q: -q.curiosity_score)

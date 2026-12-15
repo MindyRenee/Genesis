@@ -228,17 +228,16 @@ class GlobalWorkspace:
         self.coupling_rate = coupling_rate
         self.max_coupling_delta = max_coupling_delta
         self.pending_capacity = pending_capacity
+        # The body's electrochemical state gates cognitive access:
+        # driven by IonCognitiveContext.workspace_gain each cognition
+        # turn (>1 = healthier ions = easier ignition). 1.0 = neutral.
+        self.workspace_gain = 1.0
         self.pending_ttl_s = pending_ttl_s
         self.pending_influence = pending_influence
         self._modules: list[WorkspaceModule] = []
         self._items: list[WorkspaceItem] = []
         self._pending: list[WorkspaceItem] = []
         self._broadcast_count: int = 0
-        # Regions that produce a spoken answer register here. Heard
-        # speech is a broadcast like any other; the first region that
-        # returns words is the reply. There is no cognition engine
-        # sitting above them taking the turn.
-        self._responders: list[Callable[[WorkspaceItem], str | None]] = []
         # Optional hook fired once per fresh ignition (candidate or
         # coalition), after distribution. Signature: (item,
         # via_recurrent) — via_recurrent is True when ignition owed to
@@ -269,35 +268,6 @@ class GlobalWorkspace:
         """
         if module not in self._modules:
             self._modules.append(module)
-
-    def register_responder(self, responder: Callable[[WorkspaceItem], str | None]) -> None:
-        """Register a region that can answer a heard utterance.
-
-        A responder is a region, not an engine. It receives the same
-        broadcast every other region receives and returns words if the
-        broadcast is speech it can answer. The first non-empty reply
-        is the one spoken.
-        """
-        if responder not in self._responders:
-            self._responders.append(responder)
-
-    def respond_to(self, item: WorkspaceItem) -> str | None:
-        """Ask registered regions for a reply to an ignited item.
-
-        Only heard speech is answered. Other broadcasts stay what they
-        are: information available to every region, not a prompt.
-        """
-        if item.metadata.get("kind") != "heard":
-            return None
-        for responder in self._responders:
-            try:
-                reply = responder(item)
-            except Exception:
-                logger.debug("region responder failed", exc_info=True)
-                continue
-            if reply:
-                return reply
-        return None
 
     def unregister_module(self, module: WorkspaceModule) -> None:
         """Remove a module from the broadcast distribution list."""
@@ -360,13 +330,15 @@ class GlobalWorkspace:
         Gamma: long-range synchrony → easier ignition (lower threshold).
         Delta: deep rest → harder ignition (higher threshold)."""
         effective = self.ignition_threshold
+        # Ion state moves the baseline: strained electrochemistry
+        # raises the bar to ignition, healthy state lowers it.
+        effective /= max(0.5, min(1.5, self.workspace_gain))
         if brain_waves is not None:
             if brain_waves.dominant == BrainWave.GAMMA:
                 effective -= 0.1 * brain_waves.integration
             elif brain_waves.dominant == BrainWave.DELTA:
                 effective += 0.15
-            effective = max(0.3, min(0.95, effective))
-        return effective
+        return max(0.3, min(0.95, effective))
 
     def _contend(
         self,

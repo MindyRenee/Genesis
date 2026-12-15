@@ -33,7 +33,7 @@ from __future__ import annotations
 import logging
 import threading
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 
 logger = logging.getLogger(__name__)
 
@@ -189,9 +189,3 @@ def reset_swallow_tallies() -> None:
         _counts.clear()
         _reported_upto.clear()
         _reported_at.clear()
-
-
-def iter_sites() -> Iterator[str]:
-    """Iterate the site names seen so far."""
-    with _lock:
-        yield from list(_counts)

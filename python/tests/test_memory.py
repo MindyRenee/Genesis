@@ -1180,18 +1180,20 @@ def test_store_memory_handles_nan_salience() -> None:
     assert not math.isnan(rec.salience)
 
 
-def test_store_memory_clamps_out_of_range_emotional_tag() -> None:
-    """store_memory clamps emotional_tag elements to [0,1]."""
+def test_store_memory_sanitizes_out_of_range_emotional_tag() -> None:
+    """store_memory passes emotional_tag elements through unclamped.
+
+    The tag carries effective chemical levels, which have no range
+    bound — only non-finite values are replaced by the neutral 0.5.
+    """
     engine = _make_engine()
     tag = [2.0, -1.0, 0.5, float("inf"), 0.5] + [0.5] * 7
     engine.store_memory("test memory", salience=0.5, emotional_tag=tag)
     rec = engine.get_memory_record(1)
     assert rec is not None
-    assert rec.emotional_tag[0] == 1.0, "2.0 should clamp to 1.0"
-    assert rec.emotional_tag[1] == 0.0, "-1.0 should clamp to 0.0"
+    assert rec.emotional_tag[0] == 2.0, "2.0 passes through unclamped"
+    assert rec.emotional_tag[1] == -1.0, "-1.0 passes through unclamped"
     assert rec.emotional_tag[3] == 0.5, "Inf should become 0.5"
-    for v in rec.emotional_tag:
-        assert 0.0 <= v <= 1.0, f"all tag values should be in [0,1], got {v}"
 
 
 # ======================================================================

@@ -1721,17 +1721,15 @@ fn test_metaplasticity_coupling_matrix_adapts() {
     let end_idx = NeurochemicalId::Endorphin as usize;
     let initial_coupling = state.neurochemicals.coupling_matrix[da_idx][end_idx];
 
-    // Apply a large dopamine impulse to create sustained high DA
+    // Apply repeated dopamine impulses to create sustained high DA —
+    // metaplasticity reads tonic (sustained) levels, so a single
+    // impulse decays before the hours-timescale adaptation accumulates.
     // SAFETY: single-threaded test — no concurrent writers.
-    unsafe { state.write_begin(0) };
-    state.neurochemicals.chemicals[da_idx].apply_impulse(0.8, 0);
-    state.write_end();
-
-    // Run 10000 ticks — enough for tonic levels to rise and
-    // metaplasticity to produce measurable coupling changes
-    for _ in 0..10000 {
-        // SAFETY: single-threaded test — no concurrent writers.
+    for tick in 0..10000u64 {
         unsafe { state.write_begin(0) };
+        if tick % 50 == 0 {
+            state.neurochemicals.chemicals[da_idx].apply_impulse(0.8, tick);
+        }
         state.neuro_tick_with_params(&params);
         state.write_end();
     }
@@ -2084,7 +2082,12 @@ fn test_receptor_burnout_recovery_through_sleep() {
             .neurochemicals
             .get_mut(NeurochemicalId::Adenosine)
             .unwrap();
-        adn.apply_impulse(0.5, 0); // accumulate sleep pressure
+        // Sleep pressure drive, sized to hold adenosine near the old
+        // 1.0 ceiling: concentrations are unclamped now, so the old
+        // 0.5/tick sledgehammer would accumulate without bound and
+        // dominate the coupling matrix. ~0.001/tick balances the
+        // compressed glymphatic clearance at level ~1.0-1.5.
+        adn.apply_impulse(0.001, 0);
         state.sleep_network = ASLEEP_NET;
         state.neuro_tick_with_params(&params);
         state.apply_network_phase();

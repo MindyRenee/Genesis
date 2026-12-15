@@ -246,7 +246,6 @@ class SleepMixin:
         # stop/clear, or when the user goes quiet for the
         # conversation focus window.
         self._answering_questions = False
-        self._question_topic = ""
         # Commitment boundaries on the sleep-wake axis — the
         # digitizers that turn continuous adenosine pressure into
         # discrete transitions. Both require a sustained crossing
@@ -644,10 +643,13 @@ class SleepMixin:
             # Embedding-level Hebbian consolidation + edge-weight
             # Hebbian plasticity — the day's co-occurrences move
             # together in latent space and strengthen their links.
+            # The body's electrochemistry gates how much the edges
+            # can strengthen: strained ions → less synaptic gain.
+            ion_gain = getattr(self.brain.frontal.ion_context, "synaptic_plasticity_gain", 1.0)
             out = self.brain.frontal.plasticity.apply_sleep_consolidation()
             out.update(
                 self.brain.frontal.plasticity.apply_edge_plasticity(
-                    learning_rate=0.02,
+                    learning_rate=0.02 * ion_gain,
                     decay_rate=0.005,
                 )
             )
@@ -670,6 +672,18 @@ class SleepMixin:
         self._n3_processes["topology"] = _once(
             lambda: (self.brain.frontal.topology.refresh(), {"refreshed": 1})[1]
         )
+
+        def _method_consolidation() -> dict:
+            # Replay mining: compress the day's verified solution
+            # trajectories into replayable methods and persist them.
+            lib = self.brain.frontal.method_library
+            if lib is None:
+                return {}
+            stats = lib.consolidate(self.brain.frontal.problem_solver.solutions)
+            lib.save()
+            return stats
+
+        self._n3_processes["method_consolidation"] = _once(_method_consolidation)
 
         # Compression phases as processes — VQ iterates once per slice,
         # holographize persists with its migration, LTM compacts
@@ -1065,6 +1079,18 @@ class SleepMixin:
         # fires as the cycle progresses, doing stage-appropriate memory
         # consolidation at each transition.
         #
+        # Episode boundary: sleep ends the current experience run.
+        # The cognitive map keeps everything it learned — places,
+        # transitions, anchors — and only clears the egocentric
+        # estimate; the next observation re-anchors it.
+        try:
+            temporal = getattr(self.brain.frontal, "_temporal", None)
+            cmap = getattr(temporal, "cognitive_map", None) if temporal is not None else None
+            if cmap is not None:
+                cmap.reset_episode()
+        except Exception as e:  # noqa: BLE001 — map reset must not break sleep onset
+            note_swallowed("sleep.sleep._engage_sleep_mechanism.cognitive_map", e)
+
         # CRITICAL: if a conversation happened just before /sleep,
         # inner life may still be paused (the 10s _resume_background
         # timer checks is_sleeping and skips the resume). We must

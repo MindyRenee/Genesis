@@ -158,8 +158,8 @@ def test_support_packages_attributed():
     # The metronome moved too — body sampling stays emotion.
     metronome = _sibling("infrastructure", "metronome.py")
     assert _module_of_filename(metronome) == MODULE_EMOTION
-    harness = _sibling("eval", "harness.py")
-    assert _module_of_filename(harness) == MODULE_METACOGNITION
+    drift = _sibling("eval", "drift.py")
+    assert _module_of_filename(drift) == MODULE_METACOGNITION
 
 
 def test_root_modules_attributed():

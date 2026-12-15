@@ -53,6 +53,7 @@ from __future__ import annotations
 import heapq
 import logging
 import math
+import os
 import random
 import re
 import threading
@@ -71,6 +72,7 @@ from genesis_client.protocol import (
     MODULE_SENSORY,
     PHASE_NREM,
     PHASE_REM,
+    ZONE_SLEEPING,
 )
 from genesis_client.swallow import note_swallowed
 
@@ -94,10 +96,11 @@ from thalamus.brain_waves import (
     BrainWaveState,
     add_brain_wave_drive,
     assess_brain_waves,
+    resolve_waking_drowsy,
 )
 from .meta_cognitive_router import MetaCognitiveRouter, Route
 from temporal_lobe.concepts import ConceptNetwork, RelationType, is_world_concept
-from limbic_system.emotion import EmotionalState, assess_emotion
+from limbic_system.emotion import EmotionalContext, EmotionalState, assess_emotion
 from frontal_lobe.executive import ExecutiveFunction, TaskState
 from frontal_lobe.global_workspace import GlobalWorkspace, WorkspaceItem
 from temporal_lobe.comprehension import Comprehension
@@ -489,10 +492,8 @@ class FrontalLobe:
             client=self.client,
             regulator=self.regulator,
             self_model=self_model,
-            td_learner=self.td_learner,
             is_bonded_speaker=self._is_bonded_speaker,
             current_speaker_getter=self._current_speaker,
-            last_summary_getter=lambda: self._last_summary,
             last_memory_mode_getter=lambda: self._last_memory_mode,
         )
         # Concept learner — extracted subsystem for word labeling.
@@ -651,7 +652,13 @@ class FrontalLobe:
         # cross-domain analogies — connections humans haven't seen.
         from frontal_lobe.reasoning import Analogizer
 
-        self.analogy_engine = Analogizer(self.network, self.embeddings)
+        self.analogy_engine = Analogizer(
+            self.network,
+            self.embeddings,
+            abstract_reasoner=(
+                self._parietal.abstract_reasoner if self._parietal is not None else None
+            ),
+        )
 
         # Schema inducer — reifies repeated relational structure into
         # schema concepts (``_gen:`` hubs) during sleep consolidation.
@@ -923,6 +930,16 @@ class FrontalLobe:
 
         self.self_learner = SelfDirectedLearner(self.network, data_dir=data_dir)
 
+        # Method library — wake–sleep strategy memory for the problem
+        # solver. N3 sleep consolidates verified solutions into
+        # methods; waking solves replay the best method for the goal
+        # type and report the outcome back.
+        from frontal_lobe.reasoning.method_library import MethodLibrary
+
+        lib_path = os.path.join(data_dir, "method_library.json") if data_dir else None
+        self.method_library = MethodLibrary(path=lib_path)
+        self.problem_solver.method_library = self.method_library
+
         # Autonomous learner — injected by Mind after creation.
         # Used by _get_recent_learning() to access Wikipedia/GitHub
         # learning topics. Set via set_autonomous_learner().
@@ -1169,7 +1186,6 @@ class FrontalLobe:
         and the fundamental ideas it's built from.
         """
         self._seed_self_concepts()
-        self._seed_neurochemistry_concepts()
         self._seed_play_vocabulary()
         self._seed_self_edges()
 
@@ -1385,71 +1401,6 @@ class FrontalLobe:
         self.network.add_edge("public", "channel", RelationType.AGENT_PATIENT, 0.5)
         self.network.add_edge("genesis", "public", RelationType.RELATED_TO, 0.6)
         self.network.add_edge("channel", "connection", RelationType.ENABLES, 0.5)
-
-    def _seed_neurochemistry_concepts(self) -> None:
-        """Seed each neurochemical's wiring spec as concept knowledge.
-
-        Every chemical module carries a frozen dataclass — the
-        declarative spec (receptors, origin, projections, kinetics,
-        role) synchronized with the Rust dynamics. Seeding the spec
-        fields as concept properties gives the composer her own
-        chemistry as something she knows, not just levels she feels.
-        """
-        import dataclasses as _dc
-
-        from basal_forebrain.adenosine import Adenosine
-        from basal_forebrain.acetylcholine import Acetylcholine
-        from basal_ganglia.dopamine import Dopamine
-        from basal_ganglia.gaba import GABA
-        from brainstem.epinephrine import Epinephrine
-        from brainstem.norepinephrine import Norepinephrine
-        from brainstem.serotonin import Serotonin
-        from cerebellum.endocannabinoid import Endocannabinoid
-        from frontal_lobe.glutamate import Glutamate
-        from hypothalamus.cortisol import Cortisol
-        from hypothalamus.crh import CRH
-        from hypothalamus.histamine import Histamine
-        from hypothalamus.melatonin import Melatonin
-        from hypothalamus.orexin import Orexin
-        from hypothalamus.oxytocin import Oxytocin
-        from hypothalamus.vasopressin import Vasopressin
-        from limbic_system.endorphin import Endorphin
-        from temporal_lobe.bdnf import BDNF
-
-        for spec in (
-            Adenosine(),
-            Acetylcholine(),
-            Dopamine(),
-            GABA(),
-            Epinephrine(),
-            Norepinephrine(),
-            Serotonin(),
-            Endocannabinoid(),
-            Glutamate(),
-            Cortisol(),
-            CRH(),
-            Histamine(),
-            Melatonin(),
-            Orexin(),
-            Oxytocin(),
-            Vasopressin(),
-            Endorphin(),
-            BDNF(),
-        ):
-            props: dict[str, Any] = {}
-            for f in _dc.fields(spec):
-                v = getattr(spec, f.name)
-                if isinstance(v, (tuple, list)):
-                    v = ", ".join(str(x) for x in v)
-                elif not isinstance(v, (str, int, float, bool)):
-                    v = str(v)
-                props[f.name] = v
-            props["definition"] = f"{spec.name} — {spec.role}"
-            self.network.add_concept(
-                spec.name,
-                confidence=0.6,
-                properties=props,
-            )
 
     def _seed_foundational_knowledge(self) -> None:
         """Seed foundational concepts about the world and human experience.
@@ -1951,7 +1902,7 @@ class FrontalLobe:
             note_swallowed("frontal_lobe.prefrontal.neuro_summary", e)
 
         if summary is not None:
-            return assess_emotion(summary)
+            return self._felt_emotion()
 
         return EmotionalState(
             label="neutral",
@@ -3500,13 +3451,17 @@ class FrontalLobe:
                 e,
             )
         # Minimal self update — the pre-reflective "I" is updated from
-        # current neurochemistry. Arousal maps to present-moment
-        # awareness (acetylcholine-driven). Without this, the minimal
-        # self only updates during active inference, missing the
-        # continuous neurochemistry-to-self mapping.
+        # current neurochemistry. The body's own reported chemical
+        # levels (effective concentrations from the daemon's core
+        # state) feed it — acetylcholine drives present-moment
+        # awareness. Without the real dict the minimal self was
+        # updating from a synthetic proxy (arousal relabeled as ACh),
+        # not from the body itself.
         try:
-            summary = self._read_neuro_summary()
-            self.self_model.update_minimal_self(neurochemistry={"acetylcholine": summary.arousal})
+            core = self._last_core_state
+            self.self_model.update_minimal_self(
+                neurochemistry=dict(core.chemicals) if core is not None else None
+            )
         except Exception as e:  # noqa: BLE001
             note_swallowed(
                 "frontal_lobe.prefrontal.tick",
@@ -3651,9 +3606,32 @@ class FrontalLobe:
                 topics=perception.topics,
                 sentiment=state.emotion.valence,
             )
+            self._note_temporal_mentions(perception.topics)
         except Exception as e:  # noqa: BLE001
             note_swallowed(
                 "frontal_lobe.prefrontal._record_early_turn",
+                e,
+            )
+
+    def _note_temporal_mentions(self, topics: list[str]) -> None:
+        """Stamp conversational topic mentions as point intervals.
+
+        Allen's interval algebra needs events with times; every topic
+        she discusses becomes a point interval keyed by concept ID
+        (falling back to the topic string), so the problem solver's
+        temporal operator can order causes and effects by the
+        chronology she actually lived — "we talked about X before Y"
+        is evidence, not just edge topology.
+        """
+        try:
+            now = time.time()
+            for topic in topics or ():
+                concept = self.network.get_concept(topic)
+                key = concept.id if concept is not None else topic
+                self.temporal_reasoning.add_event(key, now, now + 1e-3)
+        except Exception as e:  # noqa: BLE001
+            note_swallowed(
+                "frontal_lobe.prefrontal._note_temporal_mentions",
                 e,
             )
 
@@ -3876,8 +3854,7 @@ class FrontalLobe:
         teach the word "positive").
         """
         try:
-            summary = self.client.get_neuro_summary()
-            quick_emotion = assess_emotion(summary)
+            quick_emotion = self._felt_emotion()
             self._learn_word_from_labeling(raw_input, quick_emotion)
         except Exception as e:  # noqa: BLE001
             note_swallowed(
@@ -4107,6 +4084,27 @@ class FrontalLobe:
             comprehension_result.propositions,
             context=user_input,
         )
+
+        # ── 0.4 Proposition-level learning ──
+        # The parser's (subject, predicate, object) triples feed the
+        # network's relation learner — the structured complement to
+        # the regex extractor below, which sees only surface text.
+        # Negated clauses and questions assert nothing, so they teach
+        # nothing; embedded complements are attributed, not asserted.
+        if not comprehension_result.is_question:
+            for prop in comprehension_result.propositions:
+                if prop.negated or not prop.verb_found or prop.embedded is not None:
+                    continue
+                subj = re.sub(r"^(?:the|a|an)\s+", "", prop.subject.strip(), flags=re.I)
+                obj = re.sub(r"^(?:the|a|an)\s+", "", prop.object.strip(), flags=re.I)
+                if subj and obj and prop.predicate:
+                    try:
+                        self.network.learn_from_statement(subj, prop.predicate, obj)
+                    except Exception as e:  # noqa: BLE001
+                        note_swallowed(
+                            "frontal_lobe.prefrontal._think_comprehend_and_predict",
+                            e,
+                        )
 
         # If a metaphor was detected, interpret it so Genesis
         # understands what the metaphor means — not just that it
@@ -4481,6 +4479,12 @@ class FrontalLobe:
             logger.debug(f"get_ion_summary failed in think(): {e}")
             summary = getattr(self, "_last_ion_summary", None)
         self._last_ion_context = interpret_ions(summary)
+        # The workspace gate the docstring promises: ion state moves
+        # the ignition threshold through the same context object the
+        # wave and memory gates read.
+        workspace = getattr(self, "global_workspace", None)
+        if workspace is not None:
+            workspace.workspace_gain = self._last_ion_context.workspace_gain
         return summary
 
     def _modulate_brain_waves_by_ions(self, brain_waves: BrainWaveState) -> BrainWaveState:
@@ -4506,6 +4510,89 @@ class FrontalLobe:
             min(1.0, brain_waves.consolidation * ctx.memory_consolidation_gain),
         )
         return brain_waves
+
+    def _felt_emotion(self) -> EmotionalState:
+        """The canonical emotion read — every channel ``feel()`` uses.
+
+        The bare neuro summary carries only the arousal/valence axes.
+        The felt state also lives in the 18-channel chemical vector,
+        the tonic/phasic split, felt-context drives (social need,
+        boundary strain, prediction error, curiosity), the oscillator
+        band powers, the latent field's self-coherence, and the OU
+        field's integrated memberships. Cognition paths that called
+        ``assess_emotion(summary)`` alone were reading a two-axis
+        shadow of the body; this assembles the same substrate
+        ``StatusMixin.feel()`` does, from this lobe's own handles.
+        """
+        try:
+            core = self._last_core_state
+            if core is None:
+                core = self.client.get_state(timeout=2.0)
+                self._last_core_state = core
+        except Exception as e:  # noqa: BLE001
+            note_swallowed("frontal_lobe.prefrontal._felt_emotion.state", e)
+            core = None
+        if core is None:
+            return assess_emotion(self._read_neuro_summary())
+
+        if core.cognitive_zone == ZONE_SLEEPING:
+            phase = core.emergent_phase if core.emergent_phase == PHASE_REM else PHASE_NREM
+        else:
+            phase = resolve_waking_drowsy(core.emergent_phase, core.arousal)
+        summary = NeuroSummary(
+            arousal=core.arousal,
+            valence=core.valence,
+            global_tone=core.global_tone,
+            plasticity_gate=core.plasticity_gate,
+            encoding_weight=core.encoding_weight,
+            consolidation_weight=core.consolidation_weight,
+            retrieval_weight=core.retrieval_weight,
+            phase=phase,
+        )
+        chemicals = core.chemicals
+        tonic_phasic = (
+            self.regulator.assess_tonic_phasic(chemicals) if self.regulator is not None else {}
+        )
+        context = EmotionalContext(tonic_phasic=tonic_phasic)
+        inner_life = getattr(self, "inner_life", None)
+        if inner_life is not None:
+            context.social_drive = getattr(inner_life, "_social_drive", 0.0)
+        context.boundary_strain = self._boundary_strain
+        inference = getattr(core, "inference", None)
+        if inference is not None:
+            context.prediction_error = inference.surprise_ema
+        try:
+            provisional = assess_emotion(summary, chemicals)
+            context.curiosity = self.curiosity.assess_curiosity(provisional)
+        except Exception as e:  # noqa: BLE001
+            note_swallowed("frontal_lobe.prefrontal._felt_emotion.curiosity", e)
+        stage = None
+        if phase in (PHASE_NREM, PHASE_REM):
+            cycle = getattr(getattr(self, "inner_life", None), "sleep_cycle", None)
+            if cycle is not None:
+                stage = cycle.current_stage
+        try:
+            waves = self._modulate_brain_waves_by_ions(
+                assess_brain_waves(summary, stage, client=self.client, chemicals=chemicals)
+            )
+        except Exception as e:  # noqa: BLE001
+            note_swallowed("frontal_lobe.prefrontal._felt_emotion.waves", e)
+            waves = None
+        field_state = None
+        try:
+            field_state = self.client.get_field_state()
+        except Exception as e:  # noqa: BLE001
+            note_swallowed("frontal_lobe.prefrontal._felt_emotion.field_state", e)
+        field = getattr(self.regulator, "field", None)
+        if field is not None:
+            emotion = field.update(summary, chemicals, context, waves, field_state)
+        else:
+            emotion = assess_emotion(summary, chemicals, context, waves, field_state)
+        emotion.chemicals = chemicals
+        emotion.tonic_phasic = tonic_phasic
+        if self.regulator is not None and self.regulator.last_cause:
+            emotion.cause = self.regulator.last_cause
+        return emotion
 
     def _compute_memory_mode_and_sync(
         self, summary: NeuroSummary, brain_waves: BrainWaveState
@@ -4667,14 +4754,25 @@ class FrontalLobe:
         # refresh it here so every downstream gate below sees one
         # coherent snapshot of the turn.
         self._refresh_ion_context()
-        emotion = assess_emotion(summary)
+        emotion = self._felt_emotion()
         try:
             core = self._last_core_state
             chemicals = core.chemicals if core is not None else None
         except Exception:  # noqa: BLE001
             chemicals = None
+        # Same sleep-stage pass-through StatusMixin.brain_waves does —
+        # during NREM/REM the ultradian tracker's stage is authoritative
+        # because the daemon clamps arousal for the whole of NREM.
+        wave_stage = None
+        try:
+            if core is not None and core.cognitive_zone == ZONE_SLEEPING:
+                cycle = getattr(getattr(self, "inner_life", None), "sleep_cycle", None)
+                if cycle is not None:
+                    wave_stage = cycle.current_stage
+        except Exception:  # noqa: BLE001
+            wave_stage = None
         brain_waves = self._modulate_brain_waves_by_ions(
-            assess_brain_waves(summary, client=self.client, chemicals=chemicals)
+            assess_brain_waves(summary, wave_stage, client=self.client, chemicals=chemicals)
         )
 
         # Expose the current brain wave state to the language engine
@@ -5484,6 +5582,12 @@ class FrontalLobe:
         # loop: reflect → strategy → adjusted behavior.
         response = self._apply_response_style(response, thought)
 
+        # Facts she's learned about the user are known truths — the
+        # monitor's factual check can only fire if they're registered.
+        for key, value in self.memory.get_user_facts().items():
+            if isinstance(value, str) and value:
+                self.self_monitor.add_known_fact(f"your {key.replace('_', ' ')}", value)
+
         # ── 7.5 Self-monitor — check output BEFORE returning ──
         monitor_result = self.self_monitor.monitor_detailed(
             response,
@@ -5894,6 +5998,7 @@ class FrontalLobe:
             topics=perception.topics,
             sentiment=emotion.valence,
         )
+        self._note_temporal_mentions(perception.topics)
 
         # Learn from the interaction
         self._learn_from_input(perception)
@@ -6124,7 +6229,7 @@ class FrontalLobe:
 
         # Get current emotion for the acknowledgment
         try:
-            emotion = assess_emotion(self.client.get_neuro_summary())
+            emotion = self._felt_emotion()
         except Exception as e:  # noqa: BLE001
             note_swallowed(
                 "frontal_lobe.prefrontal._process_question_answer",
@@ -6568,6 +6673,9 @@ class FrontalLobe:
             )
             # Record co-occurrences between topics and thought metadata
             if thought.topics:
+                self.plasticity.record_co_occurrences(
+                    thought.topics, strength=self.plasticity.CO_OCCURRENCE_RESPONSE
+                )
                 all_concepts = list(set(perception.topics + thought.topics))
                 self.plasticity.record_co_occurrences(
                     all_concepts, strength=self.plasticity.CO_OCCURRENCE_CROSS
@@ -7852,13 +7960,15 @@ class FrontalLobe:
         """
         from frontal_lobe.reasoning.math_reasoning import try_math
 
-        # Consolidation is neuromodulatorily graded: the arousal
-        # (norepinephrine) and dopamine state at encoding decide
-        # whether a verified episode proceduralizes into a skill or
-        # stays merely episodic.
+        # Consolidation is neuromodulatorily graded: the norepinephrine
+        # (attentional tag) and dopamine (reward tag) state at encoding
+        # decide whether a verified episode proceduralizes into a skill
+        # or stays merely episodic. NE is the body's own chemical
+        # report; arousal is only the fallback when absent.
+        norepi = (getattr(emotion, "chemicals", None) or {}).get("norepinephrine", emotion.arousal)
         salience = max(
             0.0,
-            min(1.0, 0.5 * emotion.arousal + 0.5 * self._get_dopamine_level()),
+            min(1.0, 0.5 * norepi + 0.5 * self._get_dopamine_level()),
         )
         math_result = try_math(
             perception.raw_text,
@@ -8403,6 +8513,7 @@ class FrontalLobe:
             propositions=(
                 comprehension_result.propositions if comprehension_result is not None else None
             ),
+            somatic_congruence=self.memory.somatic_congruence_of,
         )
 
     def _resolve_topics(self, topics: list[str], raw_text: str) -> list[str]:
@@ -8620,14 +8731,17 @@ class FrontalLobe:
         """Ambient neuromodulatory gain for competence consolidation.
 
         Broadcast signal every competence adapter reads at
-        consolidation time: arousal (norepinephrine — the attentional
-        tag) blended with dopamine level (the reward tag). Low state
+        consolidation time: norepinephrine (the attentional tag)
+        blended with dopamine level (the reward tag). Low state
         means verified episodes stay episodic instead of
-        proceduralizing.
+        proceduralizing. NE comes from the body's own chemical
+        report; arousal is only the fallback when the vector is
+        unavailable.
         """
         arousal = 0.5
         try:
-            arousal = self._build_meta_emotion().arousal
+            emo = self._build_meta_emotion()
+            arousal = (getattr(emo, "chemicals", None) or {}).get("norepinephrine", emo.arousal)
         except Exception as e:  # noqa: BLE001 — meta-emotion may be
             # unavailable before first turn; fall back to neutral 0.5.
             note_swallowed(
@@ -8643,7 +8757,7 @@ class FrontalLobe:
         self,
         emotion: EmotionalState,
         perception: Perception,
-    ) -> list[float]:
+    ) -> list[float] | None:
         """Build an emotional tag for memory storage.
 
         Delegates to the MemoryStore subsystem.

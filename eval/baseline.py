@@ -1,10 +1,10 @@
-"""Resting-state snapshot: what "normal" looks like, as data.
+"""Resting-state snapshot format: what "normal" looks like, as data.
 
-A :class:`Snapshot` is a deterministic capture of a freshly settled
-isolated daemon: per-chemical effective levels, arousal/valence,
-plasticity gate, memory gating weights, phase, plasticity profile,
-and inference summary. Serialized to JSON,
-it becomes a baseline file that :mod:`drift` compares against.
+A :class:`Snapshot` is a serialized resting-state capture: per-chemical
+effective levels, arousal/valence, plasticity gate, memory gating
+weights, phase, plasticity profile, and inference summary. Stored as
+JSON, it is the baseline file that :mod:`drift` compares new captures
+against.
 
 ``DEFAULT_BASELINES`` mirrors ``NeurochemicalId::default_baseline()``
 in ``src/state/neurochemical.rs`` — the genetic set-points the
@@ -16,16 +16,10 @@ with them.
 from __future__ import annotations
 
 import json
-import logging
-import time
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
-from genesis_client import GenesisClient
-from genesis_client.protocol import CHEM_NAMES, PROTOCOL_VERSION
-from genesis_client.swallow import note_swallowed
-
-logger = logging.getLogger(__name__)
+from genesis_client.protocol import PROTOCOL_VERSION
 
 FORMAT_VERSION = 1
 
@@ -56,8 +50,6 @@ DEFAULT_BASELINES: dict[str, float] = {
 # serotonin via melatonin conversion, histamine ±20%, melatonin driven
 # directly. Drift checks use wider tolerances for these (see drift.py).
 CIRCADIAN_SENSITIVE = frozenset({"dopamine", "serotonin", "histamine", "melatonin"})
-
-CHEM_ORDER: list[str] = [CHEM_NAMES[i] for i in sorted(CHEM_NAMES)]
 
 
 @dataclass
@@ -117,68 +109,3 @@ class Snapshot:
         """Read a snapshot from a JSON file."""
         with open(path, encoding="utf-8") as f:
             return cls.from_dict(json.load(f))
-
-
-def capture_snapshot(
-    client: GenesisClient,
-    *,
-    settle_ticks: int = 60,
-    settle_dt: float = 1.0,
-) -> Snapshot:
-    """Settle the daemon to rest, then capture a Snapshot.
-
-    Must be called on an isolated daemon (see harness.isolated_daemon)
-    so impulses from production activity cannot pollute the capture.
-    """
-    from .harness import settle
-
-    settle(client, ticks=settle_ticks, dt=settle_dt)
-    state = client.get_state()
-    plasticity = client.get_plasticity_profile()
-    inference = client.get_inference_summary()
-
-    resting_emotion: dict[str, str] = {}
-    try:
-        from limbic_system.emotion import assess_emotion
-
-        summary = client.get_neuro_summary()
-        emo = assess_emotion(summary, dict(state.chemicals))
-        resting_emotion = {
-            "label": emo.label,
-            "cognitive_style": emo.cognitive_style,
-            "cause": emo.cause,
-        }
-    except ImportError as e:
-        # Emotion module unavailable in minimal installs — baseline simply
-        # omits the resting-emotion enrichment rather than failing.
-        note_swallowed(
-            "eval.baseline.capture_snapshot",
-            e,
-        )
-
-    return Snapshot(
-        captured_at_unix=time.time(),
-        protocol_version=PROTOCOL_VERSION,
-        settle_ticks=settle_ticks,
-        settle_dt=settle_dt,
-        chemicals=dict(state.chemicals),
-        arousal=state.arousal,
-        valence=state.valence,
-        global_tone=state.global_tone,
-        plasticity_gate=state.plasticity_gate,
-        encoding_weight=state.encoding_weight,
-        consolidation_weight=state.consolidation_weight,
-        retrieval_weight=state.retrieval_weight,
-        phase=state.emergent_phase,
-        phase_name=state.phase_name,
-        coupling_drift=plasticity.coupling_drift,
-        mean_receptor_sensitivity=plasticity.mean_receptor_sensitivity,
-        bdnf_effective=plasticity.bdnf_effective,
-        cortisol_effective=plasticity.cortisol_effective,
-        surprise_ema=inference.surprise_ema,
-        free_energy=inference.free_energy,
-        precision=inference.precision,
-        allostatic_load=inference.allostasis_load,
-        model_maturity=inference.model_maturity,
-        resting_emotion=resting_emotion,
-    )

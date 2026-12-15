@@ -1663,16 +1663,22 @@ class EmotionalRegulator:
             (self._amygdala.net_aversive(c, ctx) for c in cues),
             default=0.0,
         )
+        # The low road is the pre-cortical startle gate: it returns the
+        # net only when it crosses the impulse floor (and counts the
+        # fire); sub-threshold nets only bias encoding via ACh below.
+        startle = max(
+            (self._amygdala.low_road(c, ctx) for c in cues),
+            default=0.0,
+        )
         if not self._neuro_impulse:
             return net_a
         from limbic_system.amygdala import (
             _CHEM_ACETYLCHOLINE,
             _CHEM_CRH,
             _CHEM_NOREPINEPHRINE,
-            _IMPULSE_THRESHOLD,
         )
 
-        if net_a >= _IMPULSE_THRESHOLD:
+        if startle > 0.0:
             self._neuro_impulse(_CHEM_NOREPINEPHRINE, 0.02 * net_a)
             # Distress enters at the top of the HPA axis (CRH), never
             # cortisol directly — the cascade owns maturation and the
@@ -2675,7 +2681,9 @@ class EmotionalRegulator:
             fields={
                 "ok": True,
                 "status": "completed",
-                "level": max(0.0, min(1.0, before + amount)),
+                # Concentrations are unclamped above — the prediction
+                # must match what the body can actually reach.
+                "level": max(0.0, before + amount),
                 "delta": amount,
             },
             observed=False,

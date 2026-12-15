@@ -194,14 +194,6 @@ class Histamine:
     index: int = CHEM_HISTAMINE
     name: str = "histamine"
     baseline: float = 0.30
-    receptor_adaptation_multiplier: float = 1.0
-    receptor_subtypes: tuple[str, str] = ("H1", "H2")
-    receptor_subtype_balance: tuple[float, float] = (1.0, 1.0)
     max_impulse: float = 0.1
-    origin: tuple[str, ...] = ("tuberomammillary nucleus",)
-    projections: tuple[str, ...] = ("throughout brain",)
-    receptors: tuple[str, ...] = ("H1", "H2", "H3")
     brain_waves: tuple[str, ...] = ("beta",)
     wave_sign: float = 1.0
-    circadian_modifier: str = "1.0 + 0.20 * sin(2π * (phase - 0.25))"
-    role: str = "wakefulness, arousal maintenance, narcolepsy modeling"

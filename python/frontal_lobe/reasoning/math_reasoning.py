@@ -1577,7 +1577,6 @@ class ProofResult:
     conclusion: str
     steps: list[ProofStep] = field(default_factory=list)
     success: bool = True
-    proof_type: str = ""
 
 
 def prove(statement: str) -> ProofResult:

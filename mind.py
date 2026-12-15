@@ -494,6 +494,7 @@ class Mind(
             # a brain's, not at N2 like a session's.
             is_sleeping=lambda: self._is_sleeping or (self._headless and self.is_hypnagogic),
             get_user_name=self.user_profile.get_name,
+            get_user_facts=self.memory.get_user_facts,
             channel=channel,
             on_channel_speech=self._hear_channel,
         )
@@ -511,6 +512,7 @@ class Mind(
             self.world,
             voice=lambda text: self._emit_live_thought("play", text),
             image_dir=os.path.join(self.data_dir, "arcade"),
+            imagery=self.brain.parietal.imagery,
         )
         arcade.register_tools(get_tools())
 
@@ -550,10 +552,11 @@ class Mind(
 
         # Somatic recall — the memory engine stamps each encoded memory
         # with the body state at encoding and re-ranks recall by
-        # body-congruence (state-dependent memory). Wired here so the
-        # engine reads the live state without a hard dependency on the
-        # Mind. No age, no regime: plasticity stays available for life.
-        self.memory.somatic_provider = self._current_somatic_dict
+        # body-congruence (state-dependent memory). The provider is
+        # wired inside PrefrontalLobe init to the canonical read —
+        # SomaticSnapshot.from_core_state, the body's own scalars plus
+        # the computed interoceptive balance. No age, no regime:
+        # plasticity stays available for life.
 
         # Psychoanalysis — the analytic engine. It reads the emotional
         # memory's amygdala charge against the concept network's

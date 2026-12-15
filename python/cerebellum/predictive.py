@@ -384,8 +384,7 @@ class PredictiveCodingLayer:
         # Total number of predictions made (for introspection).
         self._prediction_count: int = 0
 
-        # ── Last prediction (for learn_from_error to reference) ──
-        self._last_prediction: Prediction | None = None
+        # ── Last context (for learn_from_error to reference) ──
         self._last_context: PredictionContext | None = None
 
         # ── Recent observation history (for context & introspection) ──
@@ -448,7 +447,6 @@ class PredictiveCodingLayer:
             expected_topic=expected_topic,
             confidence=round(confidence, 4),
         )
-        self._last_prediction = prediction
         self._last_context = context
         self._prediction_count += 1
         return prediction

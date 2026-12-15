@@ -244,16 +244,6 @@ class Melatonin:
     index: int = CHEM_MELATONIN
     name: str = "melatonin"
     baseline: float = 0.10
-    receptor_adaptation_multiplier: float = 0.4
-    receptor_subtypes: tuple[str, str] = ("MT1", "MT2")
-    receptor_subtype_balance: tuple[float, float] = (0.5, 0.5)
     max_impulse: float = 0.1
-    origin: tuple[str, ...] = ("pineal gland",)
-    projections: tuple[str, ...] = ("bloodstream", "SCN")
-    receptors: tuple[str, ...] = ("MT1", "MT2")
     brain_waves: tuple[str, ...] = ("delta",)
     wave_sign: float = 1.0
-    circadian_modifier: str = "1.0 (driven by oscillator, not baseline modulation)"
-    role: str = "circadian sleep hormone, MT1/MT2 activation, sleep onset"
-    peak_level: float = 0.80
-    approach_rate: float = 0.05

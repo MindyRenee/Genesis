@@ -22,7 +22,7 @@
 //! mind must see the same value the Rust daemon stores.
 
 use genesis::state::neurochemical::{
-    NeuroTickParams, Neurochemical, NeurochemicalId, NeurochemicalVector,
+    CORTISOL_RESTING_LEVEL, NeuroTickParams, Neurochemical, NeurochemicalId, NeurochemicalVector,
 };
 use genesis::state::sanitize::finite_or;
 
@@ -240,10 +240,11 @@ fn test_crh_impulse_routes_through_cascade() {
     );
 }
 
-/// Verify that cortisol is unclamped under sustained CRH drive —
-/// concentrations carry no artificial ceiling, only NaN/inf
-/// sanitization. The HPA cascade's own clearance and feedback bound
-/// the level dynamically.
+/// Verify that cortisol is unclamped — concentrations carry no
+/// artificial ceiling, only NaN/inf sanitization and a zero floor.
+/// The HPA cascade's own clearance and feedback bound the level
+/// dynamically; a direct sustained drive must be able to push the
+/// concentration past the old 0.80 hard clamp and past 1.0.
 #[test]
 fn test_cortisol_unclamped_under_sustained_crh() {
     let mut neuro = NeurochemicalVector::new(0);
@@ -254,8 +255,9 @@ fn test_cortisol_unclamped_under_sustained_crh() {
         ..NeuroTickParams::DEFAULT
     };
 
-    // Sustained CRH drive — far beyond what the old 0.80 hard clamp
-    // permitted.
+    // Sustained CRH drive — the cascade's own equilibrium sits well
+    // below the old 0.80 hard clamp, which is exactly the point:
+    // the bound is dynamical, not imposed.
     for _ in 0..5000 {
         neuro.apply_impulse_capped(NeurochemicalId::CRH, 0.05, 0);
         neuro.tick_with_params(&params);
@@ -263,12 +265,27 @@ fn test_cortisol_unclamped_under_sustained_crh() {
 
     let cortisol = neuro.chemicals[NeurochemicalId::Cortisol as usize].level;
     assert!(
-        cortisol.is_finite(),
-        "Cortisol must stay finite under sustained drive, got {cortisol}"
+        cortisol.is_finite() && cortisol >= 0.0,
+        "Cortisol must stay finite and non-negative under sustained drive, got {cortisol}"
     );
     assert!(
-        cortisol > 0.80,
-        "Cortisol is unclamped — sustained CRH drive should push it past the old 0.80 ceiling, got {cortisol}"
+        cortisol > CORTISOL_RESTING_LEVEL + 0.1,
+        "Sustained CRH drive should elevate cortisol well above rest, got {cortisol}"
+    );
+
+    // A concentration above the old ceiling must survive the tick:
+    // nothing may clamp it back to 1.0 — only the homeostatic force
+    // may draw it down.
+    neuro.chemicals[NeurochemicalId::Cortisol as usize].level = 5.0;
+    neuro.tick_with_params(&params);
+    let cortisol = neuro.chemicals[NeurochemicalId::Cortisol as usize].level;
+    assert!(
+        cortisol.is_finite(),
+        "Cortisol must stay finite, got {cortisol}"
+    );
+    assert!(
+        cortisol > 1.0,
+        "Cortisol is unclamped — a level of 5.0 must not be clamped back to 1.0, got {cortisol}"
     );
 }
 

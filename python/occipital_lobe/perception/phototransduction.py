@@ -152,8 +152,13 @@ class PhototransductionCascade:
         s = self.state
 
         # ── Visual pigment activation (R*) ─────────────────────────────
-        # Photon absorption creates R*; inactivation removes it
-        dr_star = (p.k_r * light_intensity) - (p.k_r_inact * s.r_star)
+        # Photon absorption creates R*; inactivation removes it.
+        # Dark adaptation: the longer the cascade has been in darkness,
+        # the more pigment is regenerated and available to absorb —
+        # sensitivity climbs toward 2× over ~60 s of cascade time and
+        # resets the moment light returns (time_since_light → 0).
+        adapt_gain = 1.0 + min(1.0, s.time_since_light / 60.0)
+        dr_star = (p.k_r * adapt_gain * light_intensity) - (p.k_r_inact * s.r_star)
         s.r_star += dr_star * p.dt
         s.r_star = max(0.0, s.r_star)
 
@@ -181,9 +186,10 @@ class PhototransductionCascade:
         s.cgmp = max(0.01, min(2.0, s.cgmp))  # Clamp to physiological range
 
         # ── Calcium dynamics (exchanger-driven) ───────────────────────
-        # Calcium follows cGMP: lower cGMP → closed channels → lower Ca
-        # Ca exchanger pulls Ca down proportional to current
-        target_ca = s.cgmp  # Simplified: Ca tracks cGMP in steady state
+        # Calcium follows cGMP relative to the dark-adapted references:
+        # lower cGMP → closed channels → lower Ca. ca_dark/cgmp_dark are
+        # the normalization anchors the state variables are expressed in.
+        target_ca = p.ca_dark * s.cgmp / max(p.cgmp_dark, 1e-9)
         dca = p.ca_exchange_rate * (target_ca - s.calcium)
         s.calcium += dca * p.dt
         s.calcium = max(0.01, min(2.0, s.calcium))

@@ -115,7 +115,6 @@ class Task:
     goal: str = ""
     state: TaskState = TaskState.SUSPENDED
     rules: dict[str, str] = field(default_factory=dict)
-    activated_at: int = 0
     # How many times this task has been switched to (for adaptation)
     switch_count: int = 0
 
@@ -485,7 +484,7 @@ class ExecutiveFunction:
         selected = max(
             actionable,
             key=lambda c: (
-                c.priority * max(c.confidence, 0.05),
+                c.priority * max(c.confidence, 0.05) * self.intention_reliability(c.kind),
                 -c.attempts,
             ),
         )
@@ -817,7 +816,6 @@ class ExecutiveFunction:
 
         # Activate the new task
         task.state = TaskState.ACTIVE
-        task.activated_at = int(time.time() * 1000)
         task.switch_count += 1
         self._active_task = task_name
         self._switch_count += 1

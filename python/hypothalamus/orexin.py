@@ -225,15 +225,6 @@ class Orexin:
     index: int = CHEM_OREXIN
     name: str = "orexin"
     baseline: float = 0.30
-    receptor_adaptation_multiplier: float = 0.9
-    receptor_subtypes: tuple[str, str] = ("OX1R", "OX2R")
-    receptor_subtype_balance: tuple[float, float] = (0.50, 0.50)
     max_impulse: float = 0.1
-    origin: tuple[str, ...] = ("lateral hypothalamus", "perifornical area")
-    projections: tuple[str, ...] = ("locus coeruleus", "raphe", "TMN", "VTA", "throughout brain")
-    receptors: tuple[str, ...] = ("OX1R", "OX2R")
     brain_waves: tuple[str, ...] = ("beta",)
     wave_sign: float = 1.0
-    circadian_modifier: str = "1.0 (no circadian modulation)"
-    role: str = "wake stabilization, flip-flop stabilizer, narcolepsy modeling"
-    narcolepsy_threshold: float = 0.10

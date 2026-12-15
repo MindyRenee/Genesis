@@ -310,12 +310,14 @@ class DevelopmentalTracker:
             "current_crisis": self._current_stage.crisis,
             "stages": {
                 stage.name: {
-                    "resolution": self._resolutions[stage].resolution,
-                    "resolved": self._resolutions[stage].resolved,
-                    "positive": self._resolutions[stage].positive,
-                    "evidence_count": len(self._resolutions[stage].evidence),
+                    "resolution": self.stage_resolution(stage).resolution,
+                    "resolved": self.stage_resolution(stage).resolved,
+                    "positive": self.stage_resolution(stage).positive,
+                    "evidence_count": len(self.stage_resolution(stage).evidence),
+                    "virtue": stage.virtue,
+                    "genesis_mapping": stage.genesis_mapping,
                 }
-                for stage in IdentityStage
+                for stage in self.all_stages
             },
             "advancement_history": list(self._stage_history),
         }

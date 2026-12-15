@@ -556,13 +556,25 @@ class GraphWalkGenerator:
 
     # ─── Walk parameters ───────────────────────────────────────
 
+    def _exploratory(self, emotion: EmotionalState) -> bool:
+        """Whether this walk should range wide.
+
+        Emotional creativity opens the walk on its own; a
+        constitutionally open mind (high trait openness) explores on
+        moderate creativity where a less open one would stay shallow.
+        """
+        if emotion.creativity > 0.6:
+            return True
+        openness = getattr(self._personality, "openness", 0.0)
+        return emotion.creativity > 0.4 and openness > 0.7
+
     def _walk_depth(self, emotion: EmotionalState) -> int:
         """How many hops to walk, modulated by emotional state.
 
         Base: 2 hops. High creativity → 3. Low engagement → 1.
         """
         depth = 2
-        if emotion.creativity > 0.6:
+        if self._exploratory(emotion):
             depth = 3
         if emotion.openness_to_engage < 0.3:
             depth = 1
@@ -576,7 +588,7 @@ class GraphWalkGenerator:
         Base: 2. High creativity → 3. High caution → 1.
         """
         branch = 2
-        if emotion.creativity > 0.6:
+        if self._exploratory(emotion):
             branch = 3
         if emotion.caution > 0.6:
             branch = 1

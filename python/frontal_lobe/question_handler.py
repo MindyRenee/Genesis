@@ -301,6 +301,7 @@ class QuestionHandler:
         retrieve_episode: Callable[[int], Any] | None = None,
         resolved_text: str | None = None,
         propositions: Sequence[Proposition] | None = None,
+        somatic_congruence: Callable[[int], float | None] | None = None,
     ) -> Thought:
         """Handle a general question.
 
@@ -344,7 +345,9 @@ class QuestionHandler:
         if result is not None:
             return result
         if retrieve_episode is not None:
-            result = self.question_memory_retrieval(perception, emotion, memory, retrieve_episode)
+            result = self.question_memory_retrieval(
+                perception, emotion, memory, retrieve_episode, somatic_congruence
+            )
             if result is not None:
                 return result
         result = self.question_tool_lookup(perception, emotion)
@@ -1515,6 +1518,7 @@ class QuestionHandler:
         emotion: EmotionalState,
         memory: MemoryContext,
         retrieve_episode: Callable[[int], Any],
+        somatic_congruence: Callable[[int], float | None] | None = None,
     ) -> Thought | None:
         """Answer an explicit memory question from retrieved episodes.
 
@@ -1540,6 +1544,15 @@ class QuestionHandler:
         if not ep:
             return None
 
+        # Somatic congruence — does her body feel the way it did when
+        # this was encoded? Damasio's as-if loop: recall reactivates
+        # the bodily state, and the match (or mismatch) is part of
+        # what the memory *means* to her now.
+        congruence = somatic_congruence(best.episode_id) if somatic_congruence is not None else None
+        somatic_meta: dict = {}
+        if congruence is not None:
+            somatic_meta["somatic_congruence"] = round(congruence, 3)
+
         ep_text = self._clean_episode_text(ep)
         if ep_text is None:
             # The memory is too long or noisy to quote directly. It
@@ -1556,8 +1569,18 @@ class QuestionHandler:
                     "reasoning": [
                         "remember learning about this, still putting pieces together",
                     ],
+                    **somatic_meta,
                 },
             )
+        reasoning = [f"remember learning about this: {ep_text}"]
+        if congruence is not None:
+            if congruence > 0.6:
+                felt = "the same as"
+            elif congruence < 0.3:
+                felt = "different than"
+            else:
+                felt = "much like"
+            reasoning.append(f"my body feels {felt} it did then")
         return Thought(
             content="memory",
             intent="reflect",
@@ -1565,7 +1588,7 @@ class QuestionHandler:
             topics=perception.topics,
             confidence=0.6,
             self_reflection=True,
-            metadata={"reasoning": [f"remember learning about this: {ep_text}"]},
+            metadata={"reasoning": reasoning, **somatic_meta},
         )
 
     def _enrich_with_memory(

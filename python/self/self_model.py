@@ -960,6 +960,11 @@ class SelfModel:
     # rest of SelfModel represents.
     minimal_self: MinimalSelf = field(default_factory=MinimalSelf)
 
+    # The body's own chemical report — the latest effective levels the
+    # daemon measured, retained by update_minimal_self and surfaced by
+    # embodiment_facts so her chemistry knowledge comes from the body.
+    last_neurochemistry: dict[str, float] = field(default_factory=dict)
+
     # Agency detection — tracks whether intentions match outcomes.
     # High agency = "I meant to do that"; low agency = "I didn't mean
     # to do that." The agency_score is a snapshot of the detector's
@@ -1639,6 +1644,10 @@ class SelfModel:
             "ownership_sense": self.minimal_self.ownership_sense,
             "self_model_coherence": self.minimal_self.self_model_coherence,
             "allostatic_strain": self.minimal_self.allostatic_strain,
+            # The body's own chemical report — effective levels as the
+            # daemon last measured them. Her chemistry knowledge is
+            # interoception, not seeded facts.
+            "neurochemistry": dict(self.last_neurochemistry),
         }
 
     # ─── Minimal self & agency ──────────────────────────────────────
@@ -1673,6 +1682,14 @@ class SelfModel:
             The updated MinimalSelf.
         """
         ms = self.minimal_self
+
+        # Retain the body's own chemical report — the latest effective
+        # levels the daemon measured. embodiment_facts surfaces it so
+        # her self-description of her chemistry comes from the body,
+        # not from seeded or synthetic values. A None update leaves
+        # the last report standing rather than erasing it.
+        if neurochemistry:
+            self.last_neurochemistry = dict(neurochemistry)
 
         # Present-moment awareness from acetylcholine
         if neurochemistry:

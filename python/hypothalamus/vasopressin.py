@@ -163,14 +163,6 @@ class Vasopressin:
     index: int = CHEM_VASOPRESSIN
     name: str = "vasopressin"
     baseline: float = 0.20
-    receptor_adaptation_multiplier: float = 0.6
-    receptor_subtypes: tuple[str, str] = ("V1a", "V1b")
-    receptor_subtype_balance: tuple[float, float] = (1.0, 1.0)
     max_impulse: float = 0.05
-    origin: tuple[str, ...] = ("PVN", "SON")
-    projections: tuple[str, ...] = ("posterior pituitary", "amygdala", "septum", "autonomics")
-    receptors: tuple[str, ...] = ("V1a", "V1b", "V2")
     brain_waves: tuple[str, ...] = ("alpha",)
     wave_sign: float = 1.0
-    circadian_modifier: str = "1.0 (no circadian modulation)"
-    role: str = "social bonding, aggression, water retention, pair bonding"

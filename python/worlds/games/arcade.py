@@ -56,6 +56,7 @@ from worlds.games.memory import (
     GameMemory,
 )
 from worlds.games.official import (
+    ACTION_NAMES,
     POINTING_ACTION,
     Board,
     GameOffer,
@@ -128,6 +129,7 @@ class Arcade:
         wave_drive: Callable[[str, float], None] | None = None,
         voice: Callable[[str], None] | None = None,
         image_dir: str | Path | None = None,
+        imagery: Any = None,
         rng: random.Random | None = None,
     ) -> None:
         """Attach to the world; nothing is fetched until she asks."""
@@ -135,6 +137,7 @@ class Arcade:
         self.games = games if games is not None else OfficialGames()
         self._wave = wave_drive if wave_drive is not None else _wave_drive()
         self._voice = voice
+        self._imagery = imagery
         self.image_dir = (
             Path(image_dir) if image_dir else Path.home() / ".local/share/genesis/arcade"
         )
@@ -144,6 +147,12 @@ class Arcade:
         self._offered_at = 0.0
         self.session: GameSession | None = None
         self.memories: dict[str, GameMemory] = {}
+        # Per-game rule inductors — each game's mechanics are their own
+        # transformation domain, so pairs from different games would
+        # contradict each other. ``_reported_rules`` dedupes the
+        # induction notes she sees.
+        self._inductors: dict[str, Any] = {}
+        self._reported_rules: dict[str, str] = {}
         self.last_error = ""
         self.visits = 0
         world.arcade = self
@@ -250,13 +259,14 @@ class Arcade:
         """The moves this board allows: plain actions, and pointing at shapes."""
         options = [a for a in board.actions if a not in ("RESET", POINTING_ACTION)]
         if POINTING_ACTION in board.actions:
-            shapes = sight.see_objects(board.grid, limit=POINT_TARGETS + 1)[
-                1:
-            ]  # skip the background
-            for shape in shapes[:POINT_TARGETS]:
-                row, col = shape.center
+            # The scene parser emits only the colored blobs — the
+            # background is never an object, so nothing is skipped
+            # here; the sweep inside click_points covers unshaped
+            # (placeable/background) click targets.
+            shapes = sight.see_objects(board.grid, limit=POINT_TARGETS)
+            for row, col in sight.click_points(shapes, len(board.grid)):
                 options.append(f"{POINTING_ACTION}@{row},{col}")
-        return options or ["RESET"]
+        return options or list(ACTION_NAMES[1:])
 
     def move(self, move: str, why: str = "her choice") -> MoveReport | None:
         """Make one move on the open game and feel what it did."""
@@ -299,7 +309,15 @@ class Arcade:
                 bool(change.count),
                 self.moves(after),
             )
-            self.world.it_acted(f"pressed {move} in {session.game_id}", detail=change.describe())
+            skills = self._recognized_transforms(before.grid, after.grid)
+            rule_note = self._induce_game_rule(session.game_id, before.grid, after.grid)
+            if rule_note is not None:
+                skills = [*skills, rule_note]
+            skill_note = f" — {'; '.join(skills)}" if skills else ""
+            self.world.it_acted(
+                f"pressed {move} in {session.game_id}",
+                detail=change.describe() + skill_note,
+            )
             self._wave("beta2", 0.05)
             self._impulse(CHEM_DOPAMINE, max(-0.05, min(0.05, 0.05 * rpe)))
             self._perceive(after, change, new=new)
@@ -325,6 +343,60 @@ class Arcade:
             return MoveReport(
                 move, why, change.describe(), change.count, after.state, after.levels_completed, rpe
             )
+
+    def _recognized_transforms(self, before: Any, after: Any) -> list[str]:
+        """Which known spatial skills explain an observed board change.
+
+        The parietal imagery workspace runs its generative model
+        backward: each candidate transform is imagined on the prior
+        board and compared to what the move actually produced. Empty
+        when no single skill explains the change — unfamiliar change
+        is an epistemic gap, not a failure.
+        """
+        imagery = self._imagery
+        if imagery is None:
+            return []
+        try:
+            from parietal_lobe.grid import Grid as ParietalGrid
+
+            return imagery.recognize_change(
+                ParietalGrid.from_lists(before), ParietalGrid.from_lists(after)
+            )
+        except Exception as e:  # noqa: BLE001 — imagery must never break play
+            logger.debug(f"transform recognition failed: {e}")
+            return []
+
+    def _induce_game_rule(self, game_id: str, before: Any, after: Any) -> str | None:
+        """Feed one observed move to the game's rule inductor.
+
+        Every move is a (board → board) demonstration pair; once the
+        standing rule is refuted or none exists yet, the rostrolateral
+        search runs and a covering rule is reported — once per rule,
+        not once per move.
+        """
+        try:
+            from frontal_lobe.reasoning.induction import ExampleInductor
+            from parietal_lobe.grid import Grid as ParietalGrid
+
+            inductor = self._inductors.get(game_id)
+            if inductor is None:
+                inductor = ExampleInductor()
+                self._inductors[game_id] = inductor
+            inductor.begin_frame()
+            inductor.observe(ParietalGrid.from_lists(before), ParietalGrid.from_lists(after))
+            if inductor.rule is not None and not inductor.needs_search:
+                return None
+            rule = inductor.induce()
+            if rule is None:
+                return None
+            desc = f"induced rule: {rule.describe()}"
+            if self._reported_rules.get(game_id) == desc:
+                return None
+            self._reported_rules[game_id] = desc
+            return desc
+        except Exception as e:  # noqa: BLE001 — induction must never break play
+            logger.debug(f"rule induction failed: {e}")
+            return None
 
     def play(self, max_moves: int = BOUT_MOVES) -> str:
         """One bout of play she chose: explore, remember, try to win."""
@@ -372,6 +444,12 @@ class Arcade:
         if how == "image":
             stamp = time.strftime("%Y%m%d-%H%M%S")
             return str(sight.see_image(grid, self.image_dir / f"{session.game_id}-{stamp}.png"))
+        if how == "palette":
+            stamp = time.strftime("%Y%m%d-%H%M%S")
+            png = sight.see_image(grid, self.image_dir / f"{session.game_id}-{stamp}.png")
+            confidence = sight.palette_confidence(png, len(grid))
+            note = f"(palette read confidence ΔE={confidence:.2f})"
+            return f"{sight.palette_view(png, len(grid))}\n{note}"
         if how == "objects":
             return sight.describe_objects(sight.see_objects(grid))
         if how == "change":

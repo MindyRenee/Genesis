@@ -206,18 +206,6 @@ class CRH:
     index: int = CHEM_CRH
     name: str = "crh"
     baseline: float = 0.0
-    receptor_adaptation_multiplier: float = 0.5
-    receptor_subtypes: tuple[str, str] = ("CRF1", "CRF2")
-    receptor_subtype_balance: tuple[float, float] = (1.0, 1.0)
     max_impulse: float = 0.1
-    origin: tuple[str, ...] = ("PVN (hypothalamus)",)
-    projections: tuple[str, ...] = (
-        "median eminence -> pituitary",
-        "throughout brain (central CRH)",
-    )
-    receptors: tuple[str, ...] = ("CRF1", "CRF2")
     brain_waves: tuple[str, ...] = ("beta",)
     wave_sign: float = 1.0
-    circadian_modifier: str = "1.0 (no circadian modulation)"
-    role: str = "HPA cascade initiator, stress response, anxiety"
-    metabolic_decay_rate: float = 0.005

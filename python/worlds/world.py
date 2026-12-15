@@ -254,6 +254,7 @@ class OuterWorld:
         neuro_impulse: Callable[[int, float], None] | None = None,
         is_sleeping: Callable[[], bool] | None = None,
         get_user_name: Callable[[], str | None] | None = None,
+        get_user_facts: Callable[[], dict[str, str]] | None = None,
         channel: Channel | None = None,
         on_channel_speech: Callable[[str, str, dict], None] | None = None,
     ) -> None:
@@ -262,6 +263,7 @@ class OuterWorld:
         self._neuro_impulse = neuro_impulse
         self._is_sleeping = is_sleeping
         self._get_user_name = get_user_name
+        self._get_user_facts = get_user_facts
 
         # Her page — the place in this world where the public gathers.
         # The world owns the hearing: the channel's inbound speech is
@@ -320,6 +322,7 @@ class OuterWorld:
         with self._lock:
             presence = self._presence_locked(USER_PRESENCE_ID, PresenceKind.USER)
             self._sync_user_name(presence)
+            self._sync_user_facts(presence)
             was_present = presence.present
             presence.interacted(sentiment, topics, now=now)
             # Belief update — they were active, they carried sentiment,
@@ -697,7 +700,7 @@ class OuterWorld:
                 key=lambda p: p.last_seen,
                 reverse=True,
             )
-        present = [p for p in presences if p.present]
+        present = sorted(self.present_presences(), key=lambda p: p.last_seen, reverse=True)
         now = time.time()
         if present:
             for p in present:
@@ -881,6 +884,23 @@ class OuterWorld:
             return
         if name:
             presence.set_name(name)
+
+    def _sync_user_facts(self, presence: Presence) -> None:
+        """Mirror the user-facts store into the presence's fact ledger.
+
+        ``memory.learn_user_fact`` is the canonical store; the
+        presence keeps its own bounded ``facts`` map so the world
+        model can answer "what do I know about this person" without
+        reaching into memory. Sync is idempotent — ``learn_fact``
+        overwrites same keys.
+        """
+        if self._get_user_facts is None:
+            return
+        try:
+            for key, value in self._get_user_facts().items():
+                presence.learn_fact(key, value)
+        except Exception:  # noqa: BLE001 — fact sync must not break interaction
+            return
 
     def _impulse(self, chem: int, amount: float) -> None:
         """Apply a neurochemical impulse via the wiring callback."""

@@ -382,13 +382,6 @@ _EXPORTS: dict[str, str] = {
     "SleepMixin": "sleep.sleep",
     # Autonomic setpoints — warning thresholds
     "WARN_CORTISOL": "infrastructure.thresholds",
-    # Neuromodulator source nuclei (table in the module docstring) —
-    # the brainstem owns the cells that make these chemicals
-    "Norepinephrine": "brainstem.norepinephrine",  # locus coeruleus
-    "Serotonin": "brainstem.serotonin",  # dorsal/median raphe
-    "Dopamine": "basal_ganglia.dopamine",  # VTA, substantia nigra
-    "Acetylcholine": "basal_forebrain.acetylcholine",
-    "Epinephrine": "brainstem.epinephrine",  # adrenal-medullary surge
     # Ionic state — electrochemical gradients read as bounded
     # cognitive modulation (attention / integration / consolidation)
     "IonCognitiveContext": "brainstem.electrochemistry",

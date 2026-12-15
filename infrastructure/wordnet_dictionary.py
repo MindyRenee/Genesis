@@ -134,15 +134,3 @@ def _build_wordnet_entry(synset, word: str, pos_map: dict[str, str]) -> WordNetE
         similar_to=similar,
         antonyms=antonyms,
     )
-
-
-def lookup_definition(word: str) -> str | None:
-    """Look up just the primary definition for a word.
-
-    Returns the first noun sense definition, or the first sense
-    if no noun sense exists. Returns None if not in WordNet.
-    """
-    entries = lookup_word(word, max_senses=1)
-    if entries:
-        return entries[0].definition
-    return None

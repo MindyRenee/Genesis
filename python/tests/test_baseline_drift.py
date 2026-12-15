@@ -1,8 +1,7 @@
 """Offline tests for the baseline / drift harness.
 
 No daemon required: these cover the default-baseline table, snapshot
-serialization, and drift-comparison math. Live-daemon coverage lives
-in test_chemical_assay_live.py.
+serialization, and drift-comparison math.
 """
 
 from __future__ import annotations
@@ -15,7 +14,6 @@ from eval import (
     check_snapshot_vs_defaults,
     compare_snapshots,
 )
-from eval.assay import AssayResult, ChemicalEffect
 from genesis_client.protocol import CHEM_NAMES, PHASE_ACTIVE, PHASE_STRESS
 
 
@@ -80,17 +78,6 @@ def test_snapshot_save_load_tmp(tmp_path) -> None:
     loaded = Snapshot.load(path)
     assert loaded.chemicals["dopamine"] == pytest.approx(0.35)
     assert loaded == _resting_snapshot()
-
-
-def test_assay_result_round_trip() -> None:
-    """Assay matrix serialization preserves effects."""
-    eff = ChemicalEffect(chem_id=0, name="dopamine", d_valence_slow=0.011)
-    res = AssayResult(effects=[eff])
-    clone = AssayResult.from_dict(res.to_dict())
-    effect = clone.by_name("dopamine")
-    assert effect is not None
-    assert effect.d_valence_slow == pytest.approx(0.011)
-    assert clone.by_name("missing") is None
 
 
 # ─── Drift comparison ───────────────────────────────────────────

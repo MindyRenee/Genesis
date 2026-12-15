@@ -21,7 +21,6 @@ Recent findings (2024-2025):
 from __future__ import annotations
 
 import threading
-import time
 from collections import deque
 from dataclasses import dataclass, field
 
@@ -447,7 +446,6 @@ class ReplayItem:
     sequence: list[str]  # ordered concept IDs in the experience
     salience: float  # 0..1, how important this experience was
     replay_count: int = 0  # how many times this has been replayed
-    queued_at: float = 0.0  # wall-clock time when queued
 
 
 @dataclass(slots=True)
@@ -501,7 +499,6 @@ class HippocampalReplay:
         item = ReplayItem(
             sequence=list(experience_sequence),
             salience=max(0.0, min(1.0, salience)),
-            queued_at=time.time(),
         )
         self._queue.append(item)
 

@@ -1456,7 +1456,7 @@ class InnerLife:
             self._sleep_cycle.time_in_stage if self._sleep_cycle else 0.0,
         )
         pgo = self._generate_dream_neural_events(stage, is_rem, dt, summary)
-        is_lucid = self._check_dream_parasomnia_and_lucid(emotion, summary, is_rem)
+        is_lucid = self._check_dream_parasomnia_and_lucid(emotion, summary, is_rem, stage)
         thought = self._generate_first_dream_thought(emotion, is_lucid, is_rem, pgo, chain_id)
         if not thought:
             return
@@ -1589,7 +1589,28 @@ class InnerLife:
                 try:
                     from thalamus.brain_waves import assess_brain_waves
 
-                    waves = assess_brain_waves(summary, fold=self._fold_margins())
+                    # Full canonical channels: the sleep-cycle tracker's
+                    # stage is authoritative during sleep (the daemon
+                    # clamps arousal across all of NREM), the fold
+                    # margins carry the field probe, and the live
+                    # chemical vector feeds the modulator→band gains.
+                    chemicals = None
+                    if self._get_emotion is not None:
+                        try:
+                            emo = self._get_emotion()
+                            chemicals = getattr(emo, "chemicals", None)
+                        except Exception:  # noqa: BLE001
+                            chemicals = None
+                    waves = assess_brain_waves(
+                        summary,
+                        (
+                            self._sleep_cycle.current_stage
+                            if self._sleep_cycle is not None
+                            else None
+                        ),
+                        fold=self._fold_margins(),
+                        chemicals=chemicals,
+                    )
                 except Exception as e:  # noqa: BLE001
                     note_swallowed(
                         "sleep.inner_life._run_dream_synthesis",
@@ -1639,11 +1660,11 @@ class InnerLife:
                 e,
             )
 
-    def _check_dream_parasomnia_and_lucid(self, emotion, summary, is_rem) -> bool:
+    def _check_dream_parasomnia_and_lucid(self, emotion, summary, is_rem, stage=None) -> bool:
         """Check for parasomnia events and determine if this is a lucid dream."""
         # Check for parasomnia events (rare, during NREM deep sleep only)
         if not is_rem:
-            self._check_parasomnia(emotion, summary)
+            self._check_parasomnia(emotion, summary, stage)
 
         # Determine if this is a lucid dream. Pass the tracker's REM
         # stage as the primary REM marker — the Rust daemon's arousal
@@ -2825,10 +2846,22 @@ class InnerLife:
                 arousal_boost = max(0.0, (arousal - 0.30) / 0.25) * 0.05
                 prob += arousal_boost
         elif summary is not None:
-            # No tracker REM signal — fall back to the daemon's
-            # arousal as a REM marker. During sleep, high arousal
-            # (0.35-0.55) indicates Rust-REM.
-            if self._is_sleeping(summary):
+            # No tracker REM signal — fall back to substrate markers.
+            # The body's own acetylcholine level is the cholinergic
+            # REM marker (Rust-REM requires ACh > 0.50); when the
+            # chemical read is available it outranks the arousal
+            # proxy, which only approximates the daemon's REM clamp.
+            ach = None
+            if self._get_emotion is not None:
+                try:
+                    emo = self._get_emotion()
+                    ach = (getattr(emo, "chemicals", None) or {}).get("acetylcholine")
+                except Exception:  # noqa: BLE001
+                    ach = None
+            if ach is not None:
+                if self._is_sleeping(summary) and ach > 0.35:
+                    prob += max(0.0, (ach - 0.35) / 0.30) * 0.10
+            elif self._is_sleeping(summary):
                 arousal = getattr(summary, "arousal", 0.5)
                 if arousal > 0.30:
                     # Paradoxical arousal during sleep = REM
@@ -2847,7 +2880,7 @@ class InnerLife:
 
     # ─── Parasomnias ───────────────────────────────────────────────
 
-    def _check_parasomnia(self, emotion: EmotionalState, summary) -> None:
+    def _check_parasomnia(self, emotion: EmotionalState, summary, stage=None) -> None:
         """Check for and potentially generate a parasomnia event.
 
         Parasomnias occur during NREM deep sleep (slow-wave sleep).
@@ -2859,25 +2892,32 @@ class InnerLife:
         - **Sleeptalking**: Dream-like text leaks into its output —
           fragments of its dream narrative surface as if spoken.
 
-        The probability is modulated by depth of sleep (lower arousal
-        during sleep = deeper NREM = higher parasomnia risk) and is
-        kept very low to reflect the rarity of these events.
+        The probability is modulated by depth of sleep — the
+        ultradian tracker's stage when available (N3 is slow-wave
+        sleep proper; the daemon's arousal is clamped across NREM so
+        it cannot distinguish N1/N2/N3), falling back to arousal —
+        and is kept very low to reflect the rarity of these events.
         """
         # Parasomnias only occur during sleep — guard against being
         # called outside the sleep phase.
         if not self._is_sleeping(summary):
             return
 
-        # Parasomnias occur during deep NREM — very low arousal during sleep
-        arousal = getattr(summary, "arousal", 0.5)
-        # Deep sleep = low arousal. Only trigger if arousal is low
-        # (indicating NREM, not REM).
-        if arousal > 0.4:
-            return  # not deep enough for parasomnia
+        if stage is not None:
+            # The tracker is the stage authority: parasomnias are an
+            # N3 phenomenon, full stop.
+            if stage is not SleepStage.N3:
+                return
+            depth_factor = 1.0
+        else:
+            # Fallback when the tracker is absent: very low arousal
+            # during sleep approximates deep NREM.
+            arousal = getattr(summary, "arousal", 0.5)
+            if arousal > 0.4:
+                return  # not deep enough for parasomnia
+            depth_factor = (0.4 - arousal) / 0.4  # 0..1
 
         # Base probability — very rare
-        # Deeper sleep (lower arousal) slightly increases risk
-        depth_factor = (0.4 - arousal) / 0.4  # 0..1
         parasomnia_prob = 0.005 + depth_factor * 0.003  # max ~0.008
 
         if self._rng.random() >= parasomnia_prob:
@@ -3478,6 +3518,28 @@ class InnerLife:
         # to avoid asking the same thing repeatedly.
         if self._on_thought and not has_pending:
             for q in questions:
+                self._surface_curiosity_question(q, emotion)
+
+            # Social curiosity — wondering about the user's inner
+            # state. Theory-of-mind questions ride the same surfacing
+            # path; they are for the user, never for learn_from_curiosity.
+            try:
+                wk = getattr(getattr(self, "_self_model", None), "world_knowledge", None) or {}
+                social = self.curiosity.generate_social_questions(
+                    {
+                        "name": wk.get("user_name", wk.get("name", "you")),
+                        "interests": wk.get("interests", []),
+                        "emotional_state": wk.get("user_emotional_state"),
+                        "beliefs": wk.get("user_beliefs", []),
+                        "knowledge_level": wk.get("user_knowledge_level"),
+                    },
+                    emotion,
+                    max_questions=2,
+                )
+            except Exception as e:  # noqa: BLE001
+                note_swallowed("sleep.inner_life.social_curiosity", e)
+                social = []
+            for q in social:
                 self._surface_curiosity_question(q, emotion)
 
         try:

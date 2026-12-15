@@ -9,8 +9,6 @@ projection that feeds it.
 
 from __future__ import annotations
 
-from typing import Any
-
 from limbic_system.emotional_regulator import EmotionalRegulator
 
 
@@ -19,8 +17,8 @@ class LimbicSystem:
 
     Attributes:
         regulator: affect dynamics — reads the body, drives emotion.
-        feeling_reporter: felt-state narration (grown by the frontal
-            projection — it reports *frontal's* felt states).
+        amygdala: conditioned-value organ — cues associated to
+            unconditioned stimuli, with the low-road startle path.
     """
 
     def __init__(
@@ -42,11 +40,3 @@ class LimbicSystem:
 
         self.amygdala = Amygdala()
         self.regulator.set_amygdala(self.amygdala)
-        self.feeling_reporter = None
-
-    def grow_feeling_reporter(self, **deps: Any):
-        """Grow the felt-state reporter from the frontal projection."""
-        from limbic_system.feeling_reporter import FeelingReporter
-
-        self.feeling_reporter = FeelingReporter(**deps)
-        return self.feeling_reporter

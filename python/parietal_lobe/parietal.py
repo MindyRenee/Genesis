@@ -9,10 +9,12 @@ from __future__ import annotations
 
 import re
 
+from parietal_lobe.abstract_reasoning import AbstractReasoner
 from parietal_lobe.attention import AttentionSystem
 from parietal_lobe.correspondence import CorrespondenceLedger
 from parietal_lobe.math import ParietalMath
 from parietal_lobe.situation_model import SituationModel
+from parietal_lobe.spatial_imagery import SpatialImagery
 from temporal_lobe.concepts import RelationType
 
 
@@ -39,6 +41,12 @@ class ParietalLobe:
         # The calculation faculty — the intraparietal number cortex.
         # Every domain detector and operator lives behind this facade.
         self.math = ParietalMath()
+        # The depictive workspace — imagine and recognize spatial
+        # transforms on an internal grid, grounded in the network.
+        self.imagery = SpatialImagery(network=network)
+        # Relational abstraction — content-free schemas over the
+        # network's structure, upstream of the frontal analogy engine.
+        self.abstract_reasoner = AbstractReasoner(network=network)
 
     # ── Calculation faculty ─────────────────────────────────────
     #
@@ -72,14 +80,19 @@ class ParietalLobe:
             (m.looks_like_trig, "trigonometry", self._route_trig),
             (m.looks_like_statistics, "statistics", self._route_statistics),
             (m.looks_like_geometry, "geometry", self._route_geometry),
+            # Axioms before linear algebra — a Cayley table literal
+            # [[0,1],[1,0]] is bracket-shaped and would otherwise be
+            # claimed as a matrix determinant.
+            (m.looks_like_axioms, "axioms", self._route_axioms),
             (m.looks_like_linear_algebra, "linear algebra", self._route_linear_algebra),
             (m.looks_like_analysis, "analysis", self._route_analysis),
             (m.looks_like_complex, "complex analysis", self._route_complex),
             (m.looks_like_number_theory, "number theory", self._route_number_theory),
             (m.looks_like_topology, "topology", self._route_topology),
             (m.looks_like_discrete, "discrete mathematics", self._route_discrete),
+            (m.looks_like_group, "group theory", self._route_group),
             (m.looks_like_counting, "counting", self._route_counting),
-            (m.looks_like_group, "group theory", lambda t, _low: m.permutation_describe(t)),
+            (m.looks_like_proof, "logic", self._route_proof),
             (m.looks_like_math, "arithmetic", lambda t, _low: m.evaluate(t)),
         )
         for detector, domain, router in routes:
@@ -125,6 +138,10 @@ class ParietalLobe:
 
     def _route_algebra(self, text: str, low: str):
         m = self.math
+        # Complex-flavored roots belong to the complex faculty —
+        # decline so its later route claims them.
+        if "root" in low and re.search(r"\bi\b|\bunity\b", low):
+            return None
         if "simplify" in low:
             return m.simplify(text)
         if "expand" in low:
@@ -208,6 +225,55 @@ class ParietalLobe:
             return None
         return m.determinant(mat_text)
 
+    def _route_group(self, text: str, low: str):
+        m = self.math
+        if "compose" in low or "product of" in low:
+            # Cycle notations are parenthesized — the first two are
+            # the operands, left then right.
+            perms = re.findall(r"\([^()]*\d[^()]*\)", text)
+            if len(perms) >= 2:
+                return m.permutation_compose(perms[0], perms[1])
+            return None
+        if "order" in low:
+            return m.permutation_order(text)
+        return m.permutation_describe(text)
+
+    def _route_axioms(self, text: str, low: str):
+        from parietal_lobe.math.axioms import parse_table
+
+        if "truth table" in low or "input/output" in low:
+            return None
+        table = parse_table(text)
+        if table is None:
+            return None
+        return self.math.classify_structure(table)
+
+    def _route_proof(self, text: str, low: str):
+        from parietal_lobe.math.proof import (
+            has_entailment_marker,
+            parse_entailment,
+            parse_proposition,
+        )
+
+        entailed = parse_entailment(text)
+        if entailed is not None:
+            premises, goal = entailed
+            return self.math.entails(premises, goal)
+        if has_entailment_marker(text):
+            return None
+        prop = parse_proposition(text)
+        if prop is None:
+            return None
+        if (
+            "satisf" in low
+            or "consistent" in low
+            or "possible" in low
+            or re.search(r"\bholds?\b", low)
+            or "realizable" in low
+        ):
+            return self.math.is_satisfiable(prop)
+        return self.math.is_tautology(prop)
+
     def _route_analysis(self, text: str, low: str):
         m = self.math
         if "limit" in low:
@@ -236,8 +302,44 @@ class ParietalLobe:
     def _route_complex(self, text: str, low: str):
         m = self.math
         if "root" in low or "unity" in low:
-            n = next((int(float(x)) for x in self._INT_RE.findall(low) if float(x) > 1), 0)
+            # n lives before "roots" — digits inside the target
+            # ("roots of 16i") are the radicand, not the order.
+            head = low.split("root", 1)[0]
+            n = next((int(float(x)) for x in self._INT_RE.findall(head) if float(x) > 1), 0)
+            if not n:
+                ordinal = re.search(
+                    r"\b(first|second|third|cube|square|fourth|fifth|sixth|"
+                    r"seventh|eighth|ninth|tenth)\b",
+                    head,
+                )
+                n = (
+                    {
+                        "first": 1,
+                        "second": 2,
+                        "third": 3,
+                        "cube": 3,
+                        "square": 2,
+                        "fourth": 4,
+                        "fifth": 5,
+                        "sixth": 6,
+                        "seventh": 7,
+                        "eighth": 8,
+                        "ninth": 9,
+                        "tenth": 10,
+                    }.get(ordinal.group(1), 0)
+                    if ordinal
+                    else 0
+                )
+            if not n:
+                order = re.search(r"\border\s+(\d+)", low)
+                n = int(order.group(1)) if order else 0
             if n:
+                # "nth roots of X" for X ≠ unity is complex_roots —
+                # bare "nth roots"/"roots of unity" stays roots_of_unity.
+                mroots = re.search(r"roots?\s+of\s+(.+)$", text.strip(), re.IGNORECASE)
+                target = mroots.group(1).strip().rstrip("?.") if mroots else ""
+                if target and "unity" not in low and target not in ("1", "one"):
+                    return m.complex_roots(target, n)
                 return m.roots_of_unity(n)
             return None
         if "power" in low or "**" in low or "^" in low:
@@ -251,12 +353,21 @@ class ParietalLobe:
         nums = [int(float(x)) for x in self._INT_RE.findall(low)]
         if "prime" in low:
             return m.is_prime(nums[-1]) if nums else None
+        if "chinese" in low or "remainder" in low:
+            # "x ≡ 2 (mod 3), x ≡ 3 (mod 5)" — (residue, modulus) pairs.
+            pairs = [
+                (int(r), int(mod))
+                for r, mod in re.findall(r"≡\s*(-?\d+)\s*\(?\s*mod\s*(\d+)\s*\)?", low)
+            ]
+            if len(pairs) < 2:
+                pairs = [(int(r), int(mod)) for r, mod in re.findall(r"(-?\d+)\s*mod\s*(\d+)", low)]
+            if len(pairs) >= 2:
+                return m.chinese_remainder(pairs)
+            return None
         if "congruence" in low or " mod " in f" {low} ":
             if len(nums) >= 3:
                 return m.solve_congruence(nums[-3], nums[-2], nums[-1])
             return None
-        if "chinese" in low or "remainder" in low:
-            return None  # needs explicit (remainder, modulus) pairs
         if "gcd" in low or "greatest common" in low:
             if len(nums) >= 2:
                 return m.gcd(nums[-2], nums[-1])

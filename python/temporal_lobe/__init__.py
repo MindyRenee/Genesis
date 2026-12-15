@@ -707,7 +707,6 @@ _EXPORTS: dict[str, str] = {
     "EmbeddingStore": "temporal_lobe.concepts.embeddings",
     # Lexical-semantic knowledge — the dictionary
     "WordNetEntry": "infrastructure.wordnet_dictionary",
-    "lookup_definition": "infrastructure.wordnet_dictionary",
     "lookup_word": "infrastructure.wordnet_dictionary",
     # Semantic compression and associative memory
     "HolographicGraph": "temporal_lobe.concepts.holographic",
@@ -835,9 +834,6 @@ _EXPORTS: dict[str, str] = {
     # autobiographical memory (co-claimed with limbic_system, which
     # owns the Damasio hierarchy)
     "AutobiographicalSelf": "insula.damasio",
-    # The hippocampal neurotrophin — plasticity and consolidation
-    # gain (the table's "hippocampus, cortex" chemical)
-    "BDNF": "temporal_lobe.bdnf",
     # The replay-compression constant — replay's transfer rate during
     # consolidation (the rest of architecture.py is claimed above)
     "REPLAY_COMPRESSION": "sleep.architecture",

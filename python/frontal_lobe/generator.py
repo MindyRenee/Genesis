@@ -435,13 +435,6 @@ class GenerativeLanguage(Language):
             self._graph_walk.set_embeddings(embeddings)
         self.vocabulary.set_embeddings(embeddings)
 
-    def set_network(self, network: Any) -> None:
-        """Re-sync the concept network reference after state restore."""
-        self._network = network
-        self.vocabulary._network = network
-        if self._graph_walk is not None:
-            self._graph_walk._network = network
-
     def set_self_composer(self, composer: Any, reflection: Any) -> None:
         """Wire the self-composer and reflection engine into the vocabulary.
 

@@ -54,6 +54,7 @@ the language engine — it doesn't recite a template.
 from __future__ import annotations
 
 import logging
+import math
 import numbers
 import time
 from collections.abc import Callable
@@ -230,10 +231,16 @@ class VisionScene:
     attention_feature: str = ""
     attention_peak: float = 0.0
     attention_scene_salience: float = 0.0
+    # MT motion field summary — ego-motion proxy (share of the frame
+    # that moved), the mean flow direction in degrees, and the fastest
+    # cell's speed.
+    motion_coverage: float = 0.0
+    motion_flow_deg: float = 0.0
+    motion_fastest: float = 0.0
 
     def as_metadata(self) -> dict:
         """The scene as language-engine metadata (the ``vision_scene`` slot)."""
-        return {
+        meta = {
             "nerve": self.nerve,
             "light": self.light_level,
             "warmth": self.warmth,
@@ -268,15 +275,24 @@ class VisionScene:
             "carrier_hz": self.carrier_hz,
             "attention_x": self.attention_x,
             "attention_y": self.attention_y,
+            "attention_map_x": self.attention_map_x,
+            "attention_map_y": self.attention_map_y,
             "attention_feature": self.attention_feature,
             "attention_peak": self.attention_peak,
             "attention_scene_salience": self.attention_scene_salience,
             "illuminant": self.illuminant,
             "shadow_fraction": self.shadow_fraction,
             "shadow_direction": self.shadow_direction,
+            "motion_coverage": self.motion_coverage,
+            "motion_flow_deg": self.motion_flow_deg,
+            "motion_fastest": self.motion_fastest,
             "focus_m": self.focus_m,
             "lid": self.lid,
         }
+        if self.phototransduction is not None:
+            meta["retinal_photocurrent"] = round(self.phototransduction.photocurrent, 4)
+            meta["retinal_dark_seconds"] = round(self.phototransduction.time_since_light, 2)
+        return meta
 
     def memory_text(self) -> str:
         """Compact structural record for episodic memory — data, not speech."""
@@ -512,6 +528,21 @@ class Vision:
         """
         if self._occipital is not None:
             self._occipital.reset_interactions()
+
+    def recalibrate(self) -> dict:
+        """Return the visual system's learned priors to their seeds.
+
+        V1's contour co-activation statistics and every epipolar
+        tracker's previous view are dropped; the next look starts a
+        fresh calibration. Phototransduction dark adaptation is left
+        alone — it tracks real elapsed darkness, not learned priors.
+        """
+        self.reset_v1()
+        for ep in self._epipolars.values():
+            ep.reset()
+        if self._epipolar is not None:
+            self._epipolar.reset()
+        return {"v1_reset": True, "epipolar_reset": True}
 
     def _get_occipital(self) -> V1Model:
         """Get or lazily create the occipital subsystem."""
@@ -779,10 +810,10 @@ class Vision:
                 "occipital_lobe.perception.vision._run_attention_map",
                 e,
             )
-            return None, None
+            return None, None, None
         finally:
             self._saliency.clear_goal_bias()
-        return attended, result
+        return attended, result, motion
 
     @staticmethod
     def _v1_stream_field(subsystem: V1Model, lgn_out) -> VisualField | None:
@@ -1047,7 +1078,9 @@ class Vision:
         # object supplies the top-down goal bias — she looks toward
         # what she knows. Winner-take-all with inhibition-of-return
         # makes attention scan rather than lock.
-        attended, saliency_result = self._run_attention_map(rgb, field, objects, emotion)
+        attended, saliency_result, motion_field = self._run_attention_map(
+            rgb, field, objects, emotion
+        )
 
         # ── MSTd (dorsal stream): two-view geometry of this look
         # against the last — self-motion, heading, parallax depth
@@ -1082,6 +1115,12 @@ class Vision:
             scene.attention_peak = attended.salience
         if saliency_result is not None and saliency_result.scene_salience > 0:
             scene.attention_scene_salience = saliency_result.scene_salience
+        if motion_field is not None and motion_field.moving:
+            scene.motion_coverage = motion_field.global_motion
+            scene.motion_flow_deg = math.degrees(motion_field.dominant_direction)
+            fastest = motion_field.fastest()
+            if fastest is not None:
+                scene.motion_fastest = fastest.speed
 
         self._integrate_scene(
             scene,
@@ -1997,30 +2036,24 @@ def _store_vision_event(
 
 
 def _emotional_tag(emotion: EmotionalState | None) -> list[float] | None:
-    """Build a neurochemical tag from an EmotionalState.
+    """Carry the body's own chemical vector as the look's tag.
 
-    Advisory only — the daemon stamps the stored tag from its own
-    live chemistry on receipt. ``None`` (a look taken without an
-    emotional reading) sends the all-zero "unspecified" encoding and
-    still encodes: the tag modulates the trace, it is not a license
-    to write it.
+    The tag is the effective-level map the daemon reported on the
+    emotion read, indexed by the protocol's chemical order — never
+    fabricated from emotion axes. ``None`` (no reading, or a reading
+    without chemicals) sends the all-zero "unspecified" encoding and
+    still encodes: the daemon stamps the live tag on store, so an
+    absent reading is honest absence, not a proxy.
     """
     if emotion is None:
         return None
+    chemicals = getattr(emotion, "chemicals", None) or {}
+    if not chemicals:
+        return None
+    from genesis_client.protocol import CHEM_NAMES
+
     tag = [0.5] * EMOTIONAL_TAG_SIZE
-    # Dopamine (0)
-    tag[0] = max(0.0, min(1.0, 0.5 + emotion.valence * 0.3))
-    # Serotonin (1)
-    tag[1] = max(0.0, min(1.0, 0.5 + emotion.valence * 0.2))
-    # Norepinephrine (2)
-    tag[2] = emotion.alertness
-    # Cortisol (6)
-    if emotion.label in ("stressed", "anxious", "overwhelmed"):
-        tag[6] = 0.7
-    elif emotion.valence < -0.2:
-        tag[6] = 0.6
-    else:
-        tag[6] = 0.2
-    # BDNF / plasticity (11)
-    tag[11] = emotion.plasticity
+    for idx, name in CHEM_NAMES.items():
+        if name in chemicals:
+            tag[idx] = chemicals[name]
     return tag

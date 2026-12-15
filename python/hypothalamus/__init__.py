@@ -94,7 +94,7 @@ cascade and the load tracker.
 Neuroendocrine and neuromodulator outputs (co-claimed with
 ``neurochemical/``, whose files stay at top level because the hormone
 systems are distributed): CRH, cortisol, vasopressin, oxytocin,
-orexin, histamine, melatonin, endorphin.
+orexin, histamine, melatonin.
 
 The sleep-wake circuit's hypothalamic half (co-claimed with
 ``brainstem``, which runs the switch): the VLPO/orexin/SCN side of
@@ -131,8 +131,6 @@ _EXPORTS: dict[str, str] = {
     # Magnocellular (SON, PVN) neuropeptides — osmotic balance, bonding
     "Vasopressin": "hypothalamus.vasopressin",
     "Oxytocin": "hypothalamus.oxytocin",
-    # Arcuate/pituitary opioid peptide — pain relief and reward
-    "Endorphin": "limbic_system.endorphin",
     # Lateral hypothalamus — orexin/hypocretin wake stabilization
     "Orexin": "hypothalamus.orexin",
     # Tuberomammillary nucleus — histamine cortical arousal

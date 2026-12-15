@@ -62,7 +62,7 @@ import logging
 import time
 from collections import Counter
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from temporal_lobe.concepts import ConceptNetwork, RelationType
 
@@ -194,6 +194,7 @@ class Analogizer:
         network: ConceptNetwork,
         embeddings: EmbeddingStore | None = None,
         min_similarity: float = _MIN_ANALOGY_SIMILARITY,
+        abstract_reasoner: Any | None = None,
     ) -> None:
         """Initialize with a concept network and optional embeddings.
 
@@ -204,10 +205,16 @@ class Analogizer:
                 validation. When absent, validation is structural only.
             min_similarity: Minimum profile cosine similarity for two
                 concepts to be considered analogs.
+            abstract_reasoner: Optional parietal ``AbstractReasoner``.
+                When present, relational-schema isomorphism supplies a
+                second structural channel for pair discovery — profile
+                cosine first, schema matches filling the remaining
+                budget.
         """
         self.network = network
         self.embeddings = embeddings
         self.min_similarity = min_similarity
+        self._abstract_reasoner = abstract_reasoner
         self._insights: list[AnalogyInsight] = []
         self._pairs_found = 0
         self._inferences_proposed = 0
@@ -277,8 +284,11 @@ class Analogizer:
         profiles = self._compute_profiles(concept_ids)
         inverted = self._build_inverted_index(concept_ids, profiles)
 
-        # Find analogous pairs across columns.
+        # Find analogous pairs across columns — relation profiles
+        # first, then relational-schema isomorphs fill whatever
+        # budget remains (the deeper structural channel).
         pairs = self._find_analogous_pairs(concept_ids, profiles, inverted, max_pairs)
+        pairs.extend(self._find_schema_pairs(concept_ids, pairs, max_pairs - len(pairs)))
         self._pairs_found += len(pairs)
 
         if not pairs:
@@ -527,6 +537,70 @@ class Analogizer:
                 )
 
         return pairs
+
+    # Cap on schema-isomorph seeds per discovery pass — skeleton
+    # extraction is a per-concept edge scan, so the structural
+    # channel samples rather than sweeping the whole network.
+    _SCHEMA_SEED_CAP = 150
+
+    def _find_schema_pairs(
+        self,
+        concept_ids: list[str],
+        existing: list[AnalogyPair],
+        budget: int,
+    ) -> list[AnalogyPair]:
+        """Relational-schema isomorphism as a second pair channel.
+
+        The parietal ``AbstractReasoner`` abstracts each seed into a
+        content-free skeleton; ``find_isomorphs`` returns concepts
+        whose own skeletons satisfy it — a structure-only match that
+        profile cosine can miss when surface relations differ. Only
+        fills budget the profile channel left unused.
+        """
+        reasoner = self._abstract_reasoner
+        if reasoner is None or budget <= 0:
+            return []
+        seen = {p.key for p in existing}
+        out: list[AnalogyPair] = []
+        for cid in concept_ids[: self._SCHEMA_SEED_CAP]:
+            if len(out) >= budget:
+                break
+            try:
+                schema = reasoner.skeleton(cid)
+            except Exception as e:  # noqa: BLE001 — one bad skeleton must not stop the pass
+                note_swallowed("frontal_lobe.reasoning.analogy._find_schema_pairs", e)
+                continue
+            if schema is None or len(schema.atoms) < 2:
+                continue
+            shared = frozenset(
+                a.relation for a in schema.atoms if a.relation in _STRUCTURAL_RELATIONS
+            )
+            if not shared:
+                continue
+            try:
+                isomorphs = reasoner.find_isomorphs(schema, limit=3)
+            except Exception as e:  # noqa: BLE001
+                note_swallowed("frontal_lobe.reasoning.analogy._find_schema_pairs", e)
+                continue
+            columns = self.network.get_columns_for(cid)
+            for cand, score in isomorphs:
+                if len(out) >= budget:
+                    break
+                key = tuple(sorted((cid, cand)))
+                if key in seen:
+                    continue
+                seen.add(key)
+                cand_cols = self.network.get_columns_for(cand)
+                out.append(
+                    AnalogyPair(
+                        source=cid,
+                        target=cand,
+                        structural_similarity=score,
+                        shared_relations=shared,
+                        cross_domain=not (columns & cand_cols),
+                    )
+                )
+        return out
 
     def _are_connected(self, c1: str, c2: str) -> bool:
         """Check if two concepts already have any edge between them."""
@@ -840,6 +914,25 @@ class Analogizer:
             except Exception as e:  # noqa: BLE001
                 note_swallowed(
                     "reasoning.analogy._count_corroborations",
+                    e,
+                )
+
+            # 3. Vesica corroboration — a third concept sitting in the
+            #    intersection of both embedding neighbourhoods is
+            #    common ground the pair shares in latent space, the
+            #    geometric counterpart of the shared-hub edge check.
+            try:
+                vesica = self.embeddings.find_concepts_related_to_both(
+                    src,
+                    tgt,
+                    k=1,
+                    threshold=0.4,
+                )
+                if vesica:
+                    count += 1
+            except Exception as e:  # noqa: BLE001
+                note_swallowed(
+                    "reasoning.analogy._count_corroborations.vesica",
                     e,
                 )
 

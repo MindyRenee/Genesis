@@ -102,7 +102,9 @@ fn prop_chemical_levels_stay_in_bounds_after_impulses() {
         vec.recompute_derived();
         vec.tick_default();
 
-        // After each tick, all levels must stay in [0, 1]
+        // After each tick, all levels must stay finite and non-negative.
+        // Concentrations are unclamped above — the homeostatic force,
+        // not a range bound, is what keeps them near baseline.
         for chem in &vec.chemicals {
             assert!(
                 chem.level.is_finite(),
@@ -111,8 +113,8 @@ fn prop_chemical_levels_stay_in_bounds_after_impulses() {
                 chem.level
             );
             assert!(
-                chem.level >= 0.0 && chem.level <= 1.0,
-                "chemical {} level out of bounds: {}",
+                chem.level >= 0.0,
+                "chemical {} level below the concentration floor: {}",
                 chem.id,
                 chem.level
             );
@@ -288,11 +290,12 @@ fn prop_dynamics_stable_over_1000_ticks_from_random_starts() {
             );
         }
 
-        // After 1000 ticks, the system should have settled — no extreme values
+        // After 1000 ticks, the system should have settled — levels
+        // finite and non-negative (unclamped above by design).
         for chem in &vec.chemicals {
             assert!(
-                chem.level >= 0.0 && chem.level <= 1.0,
-                "chemical {} level out of bounds after 1000 ticks: {}",
+                chem.level >= 0.0,
+                "chemical {} level below the concentration floor after 1000 ticks: {}",
                 chem.id,
                 chem.level
             );

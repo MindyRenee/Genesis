@@ -173,14 +173,6 @@ class Oxytocin:
     index: int = CHEM_OXYTOCIN
     name: str = "oxytocin"
     baseline: float = 0.25
-    receptor_adaptation_multiplier: float = 0.7
-    receptor_subtypes: tuple[str, str] = ("OXTR", "OXTR")
-    receptor_subtype_balance: tuple[float, float] = (1.0, 1.0)
     max_impulse: float = 0.05
-    origin: tuple[str, ...] = ("PVN", "SON")
-    projections: tuple[str, ...] = ("posterior pituitary", "amygdala", "nucleus accumbens", "PFC")
-    receptors: tuple[str, ...] = ("OXTR",)
     brain_waves: tuple[str, ...] = ("alpha",)
     wave_sign: float = 1.0
-    circadian_modifier: str = "1.0 (no circadian modulation)"
-    role: str = "social bonding, trust, dyadic attunement, stress buffering"

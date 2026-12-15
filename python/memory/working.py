@@ -137,7 +137,6 @@ class ConversationThread:
 
     topic: str
     turns: list[Turn] = field(default_factory=list)
-    started_at: int = field(default_factory=lambda: int(time.time() * 1000))
     key_concepts: set[str] = field(default_factory=set)
 
     @property
@@ -1112,11 +1111,6 @@ class WorkingMemory:
     def slots(self) -> list[WorkingMemorySlot]:
         """The current capacity-limited attention slots."""
         return self._slots
-
-    @property
-    def current_capacity(self) -> int:
-        """The current working memory capacity (dynamically gated)."""
-        return self.capacity
 
     def was_topic_discussed(self, topic: str, within_last: int = 5) -> bool:
         """Was this topic discussed recently?"""

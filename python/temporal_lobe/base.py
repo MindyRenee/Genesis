@@ -179,19 +179,6 @@ class Language(ABC):
         """
         return None
 
-    def set_network(self, network: Any) -> None:
-        """Re-sync the concept network reference after state restore.
-
-        Default implementation is a no-op. Subclasses (e.g.
-        GenerativeLanguage) override this to update the network
-        reference in the engine, vocabulary, and graph-walk generator.
-
-        Called by the mind after state restore replaces the concept
-        network — without this, the language engine would check
-        concept existence against the old (pre-restore) network.
-        """
-        return None
-
     def set_self_composer(self, composer: Any, reflection: Any) -> None:
         """Wire the self-composer and reflection engine.
 

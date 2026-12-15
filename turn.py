@@ -58,15 +58,13 @@ class Turn:
 
         engine._think_learn_emotion_label(raw_input)
 
-        # Frontal: route before the full pipeline. An early route is
-        # a complete answer and ends the turn here.
+        # Question-answer protocol inputs are ingested before cognition
+        # proper so pending-question bookkeeping sees them, but they no
+        # longer short-circuit the turn: the reply is composed by the
+        # same deliberation/workspace path as every other utterance.
         t1 = _time.perf_counter()
-        early = engine._think_early_routes(resolved, perception, raw_input)
-        timing["early_routes"] = _time.perf_counter() - t1
-        if early is not None:
-            timing["total"] = _time.perf_counter() - t0
-            logger.debug("think() timing (early route): %s", timing)
-            return early
+        engine._think_ingest_answer_protocol(resolved, perception, raw_input)
+        timing["answer_protocol"] = _time.perf_counter() - t1
 
         engine._think_early_broadcast(perception)
         engine._think_cognitive_surprise()

@@ -249,7 +249,13 @@ class STDP:
             }
 
     def load_state(self, state: dict[str, object]) -> None:
-        """Restore persistent synaptic efficacy."""
+        """Restore persistent synaptic efficacy.
+
+        Transient spike timing does not survive a restore — pending
+        updates were computed against the pre-restore clock and would
+        apply stale eligibility traces to freshly loaded weights.
+        """
+        self.clear_history()
         synapses = state.get("synapses")
         if isinstance(synapses, dict):
             self.synapses.load_state(synapses)

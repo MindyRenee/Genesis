@@ -512,7 +512,14 @@ class SelfInquiryHandler:
             summary = self._client.get_neuro_summary()
             from thalamus.brain_waves import assess_brain_waves
 
-            waves = assess_brain_waves(summary, client=self._client)
+            # The emotion read already carries the live chemical
+            # vector — feed it through so the wave bands get the same
+            # modulator gains the canonical path uses.
+            waves = assess_brain_waves(
+                summary,
+                client=self._client,
+                chemicals=getattr(emotion, "chemicals", None),
+            )
             fragments = self._self_composer.emotional_state_fragments(emotion, waves, self._network)
             return Thought(
                 content="how I feel",

@@ -77,6 +77,9 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import TYPE_CHECKING
 
+if TYPE_CHECKING:
+    from .method_library import Method, MethodLibrary
+
 from temporal_lobe.concepts import ConceptNetwork, RelationType
 
 from genesis_client.swallow import note_swallowed
@@ -236,6 +239,8 @@ class Solution:
             f"Problem: {self.problem.goal} ({self.problem.goal_type.value}) — {status}",
             f"Confidence: {self.confidence:.2f}",
         ]
+        if self.problem.parent_goal:
+            lines.append(f"Under: {self.problem.parent_goal}")
         if self.verification_basis:
             lines.append(f"Basis: {self.verification_basis}")
         if self.blocked_reason:
@@ -278,6 +283,7 @@ class ProblemSolver:
         probabilistic: ProbabilisticReasoning | None = None,
         temporal: TemporalReasoning | None = None,
         counterfactual: CounterfactualReasoning | None = None,
+        method_library: MethodLibrary | None = None,
     ) -> None:
         """Initialize with a concept network and optional reasoning engines.
 
@@ -299,6 +305,12 @@ class ProblemSolver:
             counterfactual: Counterfactual reasoning engine — provides
                 the ``counterfactual`` operator for what-if analysis.
                 If None, counterfactual operator is skipped.
+            method_library: Wake–sleep method memory — ``suggest``
+                offers the best compressed strategy for the goal type
+                and the solver replays only its operator set; the
+                verification outcome is reported back through
+                ``observe_use``. If None, all applicable operators
+                run uniformly.
         """
         self.network = network
         self.reasoning = reasoning
@@ -306,6 +318,7 @@ class ProblemSolver:
         self.probabilistic = probabilistic
         self.temporal = temporal
         self.counterfactual = counterfactual
+        self.method_library = method_library
         self._solutions: list[Solution] = []
         self._solved_count = 0
         self._blocked_count = 0
@@ -367,6 +380,16 @@ class ProblemSolver:
             problem.status = ProblemStatus.BLOCKED
             self._blocked_count += 1
         return solution
+
+    def _suggest_method(self, problem: Problem):
+        """The method library's best compressed strategy for this
+        problem's goal type, or None when the library has none."""
+        if self.method_library is None:
+            return None
+        try:
+            return self.method_library.suggest(problem)
+        except Exception:  # noqa: BLE001 — a broken library never blocks solving
+            return None
 
     # ─── Core means-ends analysis ─────────────────────────────────
 
@@ -431,11 +454,24 @@ class ProblemSolver:
             sub_sol = self._solve(sub, visited)
             sub_solutions.append(sub_sol)
 
-        # 5. Apply operators to the problem itself.
-        steps = self._apply_operators(problem, sub_solutions)
+        # 5. Apply operators to the problem itself. When the method
+        # library suggests a compressed strategy for this goal type,
+        # only its operator set runs — the replay the wake role of
+        # method learning exists for.
+        method = self._suggest_method(problem)
+        steps = self._apply_operators(problem, sub_solutions, method=method)
 
         # 6. Verify — is the goal now satisfied?
         verified = self._verify(problem, steps, sub_solutions)
+
+        # The replay's outcome is the recognition model's training
+        # signal: a verified solve under the method's operator set
+        # raises its reliability; a failure lowers it toward archive.
+        if method is not None and self.method_library is not None:
+            try:
+                self.method_library.observe_use(method.method_id, verified)
+            except Exception:  # noqa: BLE001
+                pass
 
         # Compute overall confidence from steps and sub-solutions.
         confidence = self._compute_confidence(steps, sub_solutions, verified)
@@ -684,6 +720,7 @@ class ProblemSolver:
         self,
         problem: Problem,
         sub_solutions: list[Solution],
+        method: Method | None = None,
     ) -> list[SolutionStep]:
         """Apply reasoning operators to the problem.
 
@@ -706,6 +743,13 @@ class ProblemSolver:
         """
         steps: list[SolutionStep] = []
 
+        # A suggested method replays only its compressed operator set;
+        # without one, every applicable operator runs.
+        allowed = frozenset(method.operators) if method is not None else None
+
+        def _run(op: str) -> bool:
+            return allowed is None or op in allowed
+
         # Use MetaReasoning to decide which strategies to emphasize.
         # The meta-reasoner classifies the problem and picks the best
         # strategy from the available ones. We still apply all
@@ -724,7 +768,7 @@ class ProblemSolver:
                 selected_strategy = None
 
         # Operator 1: Reason about the concept (if reasoning engine available).
-        if self.reasoning is not None:
+        if self.reasoning is not None and _run("reason"):
             reason_step = self._op_reason(problem)
             if reason_step is not None:
                 # Boost confidence if MetaReasoning selected deductive/analogical.
@@ -740,24 +784,27 @@ class ProblemSolver:
                 self._record_meta(problem, "synthesis", reason_step.confidence, True)
 
         # Operator 2: Find prerequisites.
-        prereq_step = self._op_find_prerequisites(problem)
-        if prereq_step is not None:
-            steps.append(prereq_step)
+        if _run("find_prerequisites"):
+            prereq_step = self._op_find_prerequisites(problem)
+            if prereq_step is not None:
+                steps.append(prereq_step)
 
         # Operator 3: Find properties.
-        prop_step = self._op_find_properties(problem)
-        if prop_step is not None:
-            steps.append(prop_step)
+        if _run("find_properties"):
+            prop_step = self._op_find_properties(problem)
+            if prop_step is not None:
+                steps.append(prop_step)
 
         # Operator 3.5: Find causal role (what it causes / what causes it).
         # For UNDERSTAND, knowing what a concept causes and is caused by
         # is core to understanding it — not just for ACHIEVE/EXPLAIN.
-        cause_step = self._op_find_causes(problem)
-        if cause_step is not None:
-            if selected_strategy is not None and selected_strategy.value == "causal":
-                cause_step.confidence = min(1.0, cause_step.confidence + 0.1)
-            steps.append(cause_step)
-            self._record_meta(problem, "causal", cause_step.confidence, True)
+        if _run("find_causes"):
+            cause_step = self._op_find_causes(problem)
+            if cause_step is not None:
+                if selected_strategy is not None and selected_strategy.value == "causal":
+                    cause_step.confidence = min(1.0, cause_step.confidence + 0.1)
+                steps.append(cause_step)
+                self._record_meta(problem, "causal", cause_step.confidence, True)
 
         # Operator 4: Find causes (for ACHIEVE and EXPLAIN).
         if problem.goal_type in (GoalType.ACHIEVE, GoalType.EXPLAIN):
@@ -765,7 +812,7 @@ class ProblemSolver:
             pass
 
         # Operator 5: Find analogies (for UNDERSTAND).
-        if problem.goal_type == GoalType.UNDERSTAND:
+        if problem.goal_type == GoalType.UNDERSTAND and _run("find_analogies"):
             analogy_step = self._op_find_analogies(problem)
             if analogy_step is not None:
                 if selected_strategy is not None and selected_strategy.value == "analogical":
@@ -778,6 +825,7 @@ class ProblemSolver:
             problem,
             steps,
             selected_strategy,
+            method=method,
         )
 
         return steps
@@ -787,22 +835,28 @@ class ProblemSolver:
         problem: Problem,
         steps: list[SolutionStep],
         selected_strategy: ReasoningStrategy | None,
+        method: Method | None = None,
     ) -> None:
         """Apply goal-type-dependent operators 6-10."""
+        allowed = frozenset(method.operators) if method is not None else None
+
+        def _run(op: str) -> bool:
+            return allowed is None or op in allowed
+
         # Operator 6: Resolve contradiction (for RESOLVE).
-        if problem.goal_type == GoalType.RESOLVE:
+        if problem.goal_type == GoalType.RESOLVE and _run("resolve_contradiction"):
             resolve_step = self._op_resolve_contradiction(problem)
             if resolve_step is not None:
                 steps.append(resolve_step)
 
         # Operator 7: Find relationship (for COMPARE).
-        if problem.goal_type == GoalType.COMPARE:
+        if problem.goal_type == GoalType.COMPARE and _run("find_relationship"):
             compare_step = self._op_find_relationship(problem)
             if compare_step is not None:
                 steps.append(compare_step)
 
         # Operator 8: Probabilistic inference (if available).
-        if self.probabilistic is not None:
+        if self.probabilistic is not None and _run("probabilistic_infer"):
             prob_step = self._op_probabilistic(problem)
             if prob_step is not None:
                 if selected_strategy is not None and selected_strategy.value == "probabilistic":
@@ -811,7 +865,7 @@ class ProblemSolver:
                 self._record_meta(problem, "probabilistic", prob_step.confidence, True)
 
         # Operator 9: Temporal ordering (if available).
-        if self.temporal is not None:
+        if self.temporal is not None and _run("temporal_order"):
             temporal_step = self._op_temporal(problem)
             if temporal_step is not None:
                 if selected_strategy is not None and selected_strategy.value == "temporal":
@@ -820,10 +874,15 @@ class ProblemSolver:
                 self._record_meta(problem, "temporal", temporal_step.confidence, True)
 
         # Operator 10: Counterfactual analysis (if available).
-        if self.counterfactual is not None and problem.goal_type in (
-            GoalType.UNDERSTAND,
-            GoalType.EXPLAIN,
-            GoalType.ACHIEVE,
+        if (
+            self.counterfactual is not None
+            and _run("counterfactual")
+            and problem.goal_type
+            in (
+                GoalType.UNDERSTAND,
+                GoalType.EXPLAIN,
+                GoalType.ACHIEVE,
+            )
         ):
             cf_step = self._op_counterfactual(problem)
             if cf_step is not None:
@@ -1104,14 +1163,45 @@ class ProblemSolver:
                 after.append(edge.target)
         if not before and not after:
             return None
+
+        def _interval_key(name: str) -> str | None:
+            """Resolve a concept name to its temporal-interval key."""
+            if self.temporal is None:
+                return None
+            if self.temporal.get_interval(name) is not None:
+                return name
+            concept = self.network.get_concept(name)
+            if concept is not None and self.temporal.get_interval(concept.id) is not None:
+                return concept.id
+            return None
+
+        goal_key = _interval_key(problem.goal)
         knowledge: list[tuple[str, str, float]] = []
         evidence: list[str] = []
         for src in before:
-            knowledge.append(("before", src, 0.6))
-            evidence.append(f"{src} happens before {problem.goal}")
+            src_key = _interval_key(src)
+            confidence = 0.6
+            note = f"{src} happens before {problem.goal}"
+            if src_key is not None and goal_key is not None:
+                rel = self.temporal.temporal_infer(src_key, goal_key)
+                if rel.value in ("before", "meets", "starts", "overlaps", "during", "contains"):
+                    # The observed chronology agrees with the causal
+                    # edge — stronger evidence than topology alone.
+                    confidence = 0.75
+                    note += f" (chronology: {rel.value})"
+            knowledge.append(("before", src, confidence))
+            evidence.append(note)
         for tgt in after:
-            knowledge.append(("after", tgt, 0.6))
-            evidence.append(f"{tgt} happens after {problem.goal}")
+            tgt_key = _interval_key(tgt)
+            confidence = 0.6
+            note = f"{tgt} happens after {problem.goal}"
+            if tgt_key is not None and goal_key is not None:
+                rel = self.temporal.temporal_infer(tgt_key, goal_key)
+                if rel.value in ("after", "met_by", "started_by", "overlapped_by"):
+                    confidence = 0.75
+                    note += f" (chronology: {rel.value})"
+            knowledge.append(("after", tgt, confidence))
+            evidence.append(note)
         return SolutionStep(
             description=f"temporal ordering for {problem.goal}",
             operator="temporal_order",

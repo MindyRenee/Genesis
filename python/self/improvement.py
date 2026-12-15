@@ -914,9 +914,8 @@ class SelfImprovement:
         except OSError:
             return []
 
-        try:
-            tree = ast.parse(source)
-        except SyntaxError:
+        tree = _parse_source_tree(source)
+        if tree is None:
             return []
 
         lines = source.splitlines(keepends=True)

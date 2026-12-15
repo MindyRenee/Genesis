@@ -142,7 +142,7 @@ def klein_table() -> Table:
 _AX_WORD = re.compile(
     r"\b(?:axiom|axioms|closed|closure|associative|identity|"
     r"inverse|commutative|abelian|magma|semigroup|monoid|"
-    r"group|ring|field|cayley table|operation table)\b",
+    r"group|ring|field|cayley|structure|table)\b",
     re.IGNORECASE,
 )
 
@@ -167,3 +167,53 @@ def classify_text(table: list[list[int]]) -> AxiomResult:
     if "witness" in info:
         out += f" — witnessed by {info['witness']}"
     return AxiomResult("classify", str(table), out, True, data=info)
+
+
+# ── Text → table ──────────────────────────────────────────────────
+#
+# Two honest forms: a literal matrix ``[[0,1],[1,0]]`` and a block
+# of bare numbers — rows separated by newlines, semicolons, pipes,
+# or slashes; elements within a row split on spaces or commas.
+# Prose breaks the block, so "order 3" can never merge into a row.
+# A candidate must be square with entries in ``0..n-1`` — the
+# carrier convention — or it is not a table at all.
+
+_TABLE_LITERAL_RE = re.compile(r"\[\s*\[[0-9\s,\-]+\](?:\s*,\s*\[[0-9\s,\-]+\])*\s*\]")
+_TABLE_BLOCK_RE = re.compile(r"\d[\d\s,;\n|/\-]*\d|\d")
+_TABLE_ROW_CHARS = re.compile(r"^[\d\s,\-]+$")
+
+
+def _rows_valid(rows: list[list[int]]) -> bool:
+    if len(rows) < 2 or len({len(r) for r in rows}) != 1:
+        return False
+    n = len(rows)
+    return all(len(r) == n and all(0 <= v < n for v in r) for r in rows)
+
+
+def parse_table(text: str) -> Table | None:
+    """Extract a Cayley table from text — ``None`` when the text
+    carries no well-formed table."""
+    lit = _TABLE_LITERAL_RE.search(text)
+    if lit:
+        try:
+            import json
+
+            rows = json.loads(lit.group(0))
+        except ValueError:
+            rows = None
+        if rows and all(isinstance(r, list) for r in rows):
+            table = [[int(v) for v in r] for r in rows]
+            if _rows_valid(table):
+                return table
+    for block in _TABLE_BLOCK_RE.finditer(text):
+        rows: list[list[int]] = []
+        for chunk in re.split(r"[;\n|]+|/+", block.group(0)):
+            chunk = chunk.strip().strip(",")
+            if not chunk or not _TABLE_ROW_CHARS.match(chunk):
+                continue
+            nums = [int(v) for v in re.findall(r"-?\d+", chunk)]
+            if nums:
+                rows.append(nums)
+        if _rows_valid(rows):
+            return rows
+    return None

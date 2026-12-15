@@ -112,13 +112,9 @@ _EXPORTS: dict[str, str] = {
     # which holds the urge primitive)
     "Urge": "frontal_lobe.volition",
     "Volition": "frontal_lobe.volition",
-    # GABA — the striatum's own inhibitory currency: direct/indirect
-    # pathway gating lives here, not in a general pool
-    "GABA": "basal_ganglia.gaba",
 }
 
 __all__ = [
-    "GABA",
     "HABIT_THRESHOLD",
     "ActionBid",
     "ActionFeedback",

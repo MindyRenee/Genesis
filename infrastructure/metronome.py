@@ -117,6 +117,7 @@ class MetronomeMixin:
         receptor_fatigue = 0.0
         sustained_activity = 0.0
         elevated_cortisol = 0.0
+        emotion = None
         try:
             emotion = self.feel()
             if emotion:
@@ -138,14 +139,17 @@ class MetronomeMixin:
                 e,
             )
 
+        # Elevated cortisol: above resting (~0.02) but below the
+        # 0.06 stress-phase gate is subclinical stress. The body's own
+        # report — feel() attaches the live chemical vector to the
+        # emotion it returns, so no extra IPC is needed. (This used
+        # to approximate cortisol from global_tone/valence because
+        # NeuroSummary doesn't expose it; the chemicals do.)
         try:
-            summary = self.client.get_neuro_summary()
-            # Elevated cortisol: above resting (~0.02) but below the
-            # 0.06 stress-phase gate is subclinical stress. We
-            # approximate using global_tone and valence since
-            # NeuroSummary doesn't expose cortisol directly.
-            if summary.global_tone > 0.35 and summary.valence < 0.1:
-                elevated_cortisol = min(1.0, (summary.global_tone - 0.35) * 3.0)
+            if emotion is not None:
+                cortisol = (emotion.chemicals or {}).get("cortisol", 0.0)
+                if cortisol > 0.02:
+                    elevated_cortisol = min(1.0, (cortisol - 0.02) / 0.04)
         except Exception as e:  # noqa: BLE001
             note_swallowed(
                 "mind.metronome._read_interoceptive_signals",
@@ -766,6 +770,20 @@ class MetronomeMixin:
                     "mind.metronome._cycle_periodic_maintenance",
                     e,
                 )
+            # Task-competence crash checkpoint — bounds the loss if the
+            # process dies between main state saves. The restore side
+            # adopts it only when it is newer than the main ledger.
+            try:
+                from pathlib import Path
+
+                self.brain.frontal.task_competence.save_checkpoint(
+                    Path(self.data_dir) / "task_competence.checkpoint.json"
+                )
+            except Exception as e:  # noqa: BLE001
+                note_swallowed(
+                    "mind.metronome._cycle_periodic_maintenance.competence_checkpoint",
+                    e,
+                )
 
         # ── 9b. Emergent identity synthesis (experience-driven) ──
         self._cycle_identity(now)
@@ -844,6 +862,20 @@ class MetronomeMixin:
                     "mind.metronome._cycle_sensors",
                     e,
                 )
+            # Policy authority — how much of stance selection (calm,
+            # focus, bond, rest, mobilise…) she delegates to the
+            # inference engine. The engine always evaluates and
+            # reports its choice; this grant decides whether it may
+            # also act. Delegation follows engagement: while she is
+            # talking, learning or mid-volition the judgement is hers;
+            # settled and asleep, routine nudges can be the engine's.
+            try:
+                self.client.set_policy_authority(self._policy_authority(now))
+            except (OSError, ConnectionError, RuntimeError) as e:
+                note_swallowed(
+                    "mind.metronome._cycle_sensors",
+                    e,
+                )
             # Engagement is the demand: recent interaction → sense
             # sooner; asleep or long idle → drift toward the ceiling.
             idle = now - getattr(self, "_last_interaction_time", 0.0)
@@ -851,6 +883,27 @@ class MetronomeMixin:
             if self._is_sleeping:
                 engagement *= 0.1
             self._sensor_gate.drive(engagement)
+
+    def _policy_authority(self, now: float) -> float:
+        """How much stance-selection authority to delegate to the engine.
+
+        The grant is hers to give and hers to withdraw: cognition
+        keeps judgement while it is engaged — conversation, teaching,
+        an active volition — and delegates routine policy nudges only
+        when settled. Asleep she delegates part of it: the engine's
+        rest/sleep-consistent policies are physiology-aligned, and her
+        own sleep systems still own the stage transitions. The homeo-
+        static reflex is unaffected at any value — delegation covers
+        judgement about stance, never the capacity to regulate.
+        """
+        if getattr(self, "_suppress_volition", False) or getattr(self, "_volition_active", None):
+            return 0.0
+        if self._is_sleeping:
+            return 0.5
+        idle = now - getattr(self, "_last_interaction_time", 0.0)
+        if idle < 120.0 or getattr(self, "_is_teaching", False):
+            return 0.0
+        return 0.35
 
     def _report_module_heartbeats(self, heartbeat_modules, channel) -> float:
         """Report per-module activity shares with the cycle and

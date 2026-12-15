@@ -627,7 +627,11 @@ class CodeLearner:
         if not result.analyzed:
             return result
 
+        reanalysis = rel in self._analyzed_files
         self._analyzed_files.add(rel)
+
+        if reanalysis:
+            self._apply_reanalysis_boost(rel)
 
         # Record complexity and schedule re-analysis
         self._record_file_complexity(rel, result.functions, result.classes, result.lines)
@@ -638,6 +642,23 @@ class CodeLearner:
         self._persist_investigation_state(rel, fingerprint, self._file_uncertainty[rel])
 
         return result
+
+    def _apply_reanalysis_boost(self, rel: str) -> None:
+        """Strengthen the confidence of concepts re-learned from a file.
+
+        Each re-analysis pass is another exposure: the spaced-repetition
+        scheduler's ``strengthen_concept`` computes the per-review boost
+        (diminishing returns, scaled by file importance) and it is added
+        to every concept the file owns, capped at 1.0.
+        """
+        boost = self._spaced_repetition.strengthen_concept(rel, rel)
+        if boost <= 0.0:
+            return
+        for cid in self.network.concept_ids:
+            concept = self.network.get_concept(cid)
+            if concept is None or concept.properties.get("file") != rel:
+                continue
+            concept.confidence = min(1.0, concept.confidence + boost)
 
     def learn_python_file(
         self, filepath: str, *, should_stop: Callable[[], bool] | None = None

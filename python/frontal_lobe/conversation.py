@@ -939,6 +939,16 @@ class ConversationMixin:
                 retry = self._think_in_worker(user_input, timeout)
                 if isinstance(retry, tuple):
                     response, state = retry
+            else:
+                # The fetch failed — she remains ignorant of the
+                # concept. The reach still counts as exposure:
+                # repeated failed encounters habituate the gap so
+                # curiosity stops re-asking about what she can't learn.
+                try:
+                    cid = self.brain.frontal.network._resolve(gap_topic) or gap_topic
+                    self.learner.curiosity.habituate_concept(cid)
+                except Exception as e:  # noqa: BLE001
+                    note_swallowed("mind.conversation.gap_habituation", e)
         self.brain.frontal.self_learner.resume()
         self._after_thought(user_input, response, state)
         return self._said(response)
@@ -1519,6 +1529,14 @@ class ConversationMixin:
         self.brain.frontal.teaching_mode = True
         self.brain.frontal.teaching_topic = topic
 
+        # The named lesson is taught knowledge, not conversation —
+        # it enters the network at taught confidence.
+        if topic:
+            try:
+                self.brain.frontal.network.teach_concept(topic, confidence=0.8, origin="taught")
+            except Exception as e:  # noqa: BLE001
+                note_swallowed("frontal_lobe.conversation.enter_teaching_mode", e)
+
         self.learner.pause()
         self.inner_life.pause()
 
@@ -1559,7 +1577,6 @@ class ConversationMixin:
             # Re-entering on the next pop — the new question's
             # concept becomes the scope.
             if topic:
-                self._question_topic: str = topic
                 self.brain.frontal.teaching_topic = topic
                 try:
                     self.brain.frontal.executive.switch_task(topic)
@@ -1567,7 +1584,6 @@ class ConversationMixin:
                     logger.debug(f"executive task switch failed: {e}")
             return
         self._answering_questions: bool = True
-        self._question_topic = topic
         # Save whatever lesson scope was in force — a /teach active
         # on entry gets its filter back on exit.
         self._prior_qa_teaching = (
@@ -1593,7 +1609,6 @@ class ConversationMixin:
         if not self._answering_questions:
             return
         self._answering_questions = False
-        self._question_topic = ""
         teaching_mode, teaching_topic = getattr(self, "_prior_qa_teaching", (False, ""))
         self.brain.frontal.teaching_mode = teaching_mode
         self.brain.frontal.teaching_topic = teaching_topic

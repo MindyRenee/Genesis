@@ -349,11 +349,11 @@ class StatusMixin:
         # Record significant identity shifts in the narrative engine
         # so they become part of its life story. Only record when the
         # identity is confident enough to be meaningful.
-        if self._emergent_identity.confidence > 0.4 and self._emergent_identity.self_description:
+        if self._emergent_identity.confidence > 0.4 and self._emergent_identity.describe_self():
             try:
                 emotion = self.feel()
                 self.brain.frontal.narrative.record_event(
-                    summary=self._emergent_identity.self_description,
+                    summary=self._emergent_identity.describe_self(),
                     significance="emergent_identity_synthesis",
                     emotion=emotion,
                     concepts=["genesis", "identity", "self"],
@@ -733,7 +733,9 @@ class StatusMixin:
             cycle = getattr(self.inner_life, "sleep_cycle", None)
             if cycle is not None:
                 stage = cycle.current_stage
-        return assess_brain_waves(summary, stage, client=self.client)
+        return assess_brain_waves(
+            summary, stage, client=self.client, chemicals=core_state.chemicals
+        )
 
     def readiness(self, *, require_body: bool = True) -> ReadinessReport:
         """Whether she is fit for demanding focused work right now.
@@ -844,36 +846,6 @@ class StatusMixin:
         """
         return self._developmental_tracker.developmental_summary()
 
-    def _current_somatic_dict(self) -> dict[str, float] | None:
-        """Current body snapshot as a flat dict for somatic tagging.
-
-        Read from the live emotional state (itself derived from the
-        daemon's neurochemistry). Best-effort: any IPC failure yields
-        None, and the memory engine treats None as "no bodily
-        evidence" — recall falls back to legacy order.
-        """
-        try:
-            emo = self.feel()
-        except Exception as e:  # noqa: BLE001
-            note_swallowed("mind.status._current_somatic_dict", e)
-            return None
-        try:
-            arousal = float(getattr(emo, "alertness", 0.5))
-            valence = float(getattr(emo, "valence", 0.0))
-            chemicals = getattr(emo, "chemicals", {}) or {}
-            tone = float(chemicals.get("global_tone", 0.5)) if isinstance(chemicals, dict) else 0.5
-            plasticity = float(getattr(emo, "plasticity", 0.5))
-            return {
-                "arousal": arousal,
-                "valence": valence,
-                "tone": tone,
-                "plasticity": plasticity,
-                "balance": 0.8,
-            }
-        except Exception as e:  # noqa: BLE001
-            note_swallowed("mind.status._current_somatic_dict", e)
-            return None
-
     def environment_status(self) -> str:
         """Return a description of Genesis's machine environment."""
         self.system_monitor.snapshot()
@@ -887,7 +859,9 @@ class StatusMixin:
 
     def system_snapshot(self) -> dict:
         """Return a raw system snapshot as a dict."""
-        return self.system_monitor.snapshot().to_dict()
+        snap = self.system_monitor.snapshot().to_dict()
+        snap["own_processes"] = self.system_monitor.find_own_processes()
+        return snap
 
     def fetch_docs(self, query: str, language: str = "python") -> str:
         """Fetch documentation for a specific API or concept.
@@ -933,7 +907,10 @@ class StatusMixin:
 
         Returns a human-readable summary of what it learned.
         """
-        result = self.code_learner.learn_codebase(max_files=max_files)
+        # Bulk analysis needs the full concept network — recall any
+        # dormant concepts the autosave loop spilled to the archive.
+        recalled = self.restore_archive()
+        result = self.code_learner.investigate_code(max_files=max_files)
         # Create bridges between the new code concepts and existing
         # dictionary/personal concepts — this is how it connects
         # what it learned from code to what it already knows.
@@ -942,8 +919,9 @@ class StatusMixin:
         hubs = self.brain.frontal.network._attach_orphans_to_hubs(max_new=2000)
         # Refresh topology — the network changed
         self.brain.frontal.topology = NetworkTopology(self.brain.frontal.network)
+        recalled_note = f" Recalled {recalled} archived concepts." if recalled else ""
         return (
-            f"Analyzed {result.files_analyzed} source files. "
+            f"Analyzed {result.files_analyzed} source files.{recalled_note} "
             f"Learned {result.concepts_added} code concepts and "
             f"{result.relationships_added} relationships. "
             f"Found {result.total_functions} functions and "
@@ -1154,6 +1132,31 @@ class StatusMixin:
             sum(s.episodes for s in competence.schemas.values()),
             f"Task episodes: {sum(s.episodes for s in competence.schemas.values())}",
         )
+        # The memory stores behind the competence metrics — semantic
+        # facts/schemas and procedural skills/habits. Their list
+        # accessors existed with no reader; the ledger is the
+        # introspection surface.
+        semantic = self.brain.frontal.semantic_memory
+        self.growth_ledger.record(
+            "competence",
+            "semantic_facts",
+            len(semantic.get_all_facts()),
+            f"Semantic facts stored: {len(semantic.get_all_facts())}",
+        )
+        self.growth_ledger.record(
+            "competence",
+            "semantic_schemas",
+            len(semantic.get_all_schemas()),
+            f"Semantic schemas formed: {len(semantic.get_all_schemas())}",
+        )
+        procedural = self.brain.frontal.procedural_memory
+        habits = procedural.get_habits()
+        self.growth_ledger.record(
+            "competence",
+            "procedural_skills",
+            len(procedural.get_all_skills()),
+            f"Procedural skills: {len(procedural.get_all_skills())} ({len(habits)} habits)",
+        )
 
     def _record_self_improvement_growth(self) -> None:
         proposals = self.self_improvement.get_all_proposals()
@@ -1230,35 +1233,45 @@ class StatusMixin:
         # nights. These counters were maintained all along but had
         # no reader; the growth ledger is where she can introspect
         # what her sleep actually did.
+        recent_swr = self.inner_life.recent_swr_events
         self.growth_ledger.record(
             "inner_life",
             "swr_events",
             self.inner_life.swr_count,
-            f"Sharp-wave ripples: {self.inner_life.swr_count}",
+            f"Sharp-wave ripples: {self.inner_life.swr_count}"
+            + (f" — last: {recent_swr[-1].describe()}" if recent_swr else ""),
         )
+        recent_pgo = self.inner_life.recent_pgo_events
         self.growth_ledger.record(
             "inner_life",
             "pgo_waves",
             self.inner_life.pgo_count,
-            f"PGO waves: {self.inner_life.pgo_count}",
+            f"PGO waves: {self.inner_life.pgo_count}"
+            + (f" — last: {recent_pgo[-1].describe()}" if recent_pgo else ""),
         )
+        recent_spindles = self.inner_life.recent_spindle_events
         self.growth_ledger.record(
             "inner_life",
             "sleep_spindles",
             self.inner_life.spindle_count,
-            f"Sleep spindles: {self.inner_life.spindle_count}",
+            f"Sleep spindles: {self.inner_life.spindle_count}"
+            + (f" — last: {recent_spindles[-1].describe()}" if recent_spindles else ""),
         )
+        recent_kcomplex = self.inner_life.recent_kcomplex_events
         self.growth_ledger.record(
             "inner_life",
             "k_complexes",
             self.inner_life.kcomplex_count,
-            f"K-complexes: {self.inner_life.kcomplex_count}",
+            f"K-complexes: {self.inner_life.kcomplex_count}"
+            + (f" — last: {recent_kcomplex[-1].describe()}" if recent_kcomplex else ""),
         )
+        recent_parasomnias = self.inner_life.recent_parasomnia_events
         self.growth_ledger.record(
             "inner_life",
             "parasomnia_events",
             self.inner_life.parasomnia_count,
-            f"Parasomnia events: {self.inner_life.parasomnia_count}",
+            f"Parasomnia events: {self.inner_life.parasomnia_count}"
+            + (f" — last: {recent_parasomnias[-1].describe()}" if recent_parasomnias else ""),
         )
         self.growth_ledger.record(
             "inner_life",
@@ -1455,18 +1468,10 @@ class StatusMixin:
             phase=self._effective_phase(core_state),
         )
         # Report the integrated field — the same state feel() exposes.
-        # field.update is idempotent per elapsed time, so probing it
-        # here only advances the integrator by the real interval.
-        field_state = None
-        try:
-            field_state = self.client.get_field_state()
-        except Exception as e:  # noqa: BLE001
-            note_swallowed("mind.status.field_state", e)
-        field = getattr(self.regulator, "field", None)
-        if field is not None:
-            emotion = field.update(summary, core_state.chemicals, field_state=field_state)
-        else:
-            emotion = assess_emotion(summary, core_state.chemicals, field_state=field_state)
+        # Passing the already-fetched core_state avoids a second IPC
+        # round-trip; the OU integrator advances only by real elapsed
+        # time, so this probe stays honest.
+        emotion = self.feel(core_state=core_state)
 
         status = {
             "running": self._running,
@@ -1487,6 +1492,8 @@ class StatusMixin:
             "user_present": self.regulator.user_present,
             "metabolic_energy": self.regulator.metabolic_state.energy,
             "primed_concepts": self.memory.priming.primed_count,
+            "tracked_memories": self.memory.tracked_memory_count,
+            "active_memories": self.memory.active_memory_count,
             "working_concepts": self.brain.frontal.network.size,
             "archive_concepts": self.brain.frontal.network.archive_size,
             "total_concepts": self.brain.frontal.network.total_concept_count,
@@ -1533,6 +1540,12 @@ class StatusMixin:
             # plus the latest values per dimension for introspection.
             "growth_milestones": self.growth_ledger.milestone_count,
             "growth_latest": self._growth_latest_values(),
+            "growth_snapshot": self.growth_snapshot(),
+            # Machine environment — what her body-monitor considers
+            # concerning right now, and what "normal" means on this
+            # specific hardware (the learned baseline).
+            "environment_concerns": self.environment_concerns(),
+            "environment_baseline": self.system_monitor.describe_baseline(),
             # User profile — what Genesis knows about the human. The
             # summarize() method returns a short, human-readable summary
             # of the user's name, preferences, and goals, exposing the
@@ -1560,6 +1573,10 @@ class StatusMixin:
             # introspection so its current stage, crisis, and
             # resolution scores are visible.
             "developmental_summary": self.developmental_summary(),
+            # Emergent identity — the flattened observations every
+            # identity source has contributed, so what she takes as
+            # evidence for who she is is inspectable.
+            "emergent_identity_observations": self._emergent_identity.get_observations(),
             # HPA axis — the full stress response state (CRH, ACTH,
             # cortisol, peak cortisol, time to peak). The status
             # already includes hpa_active (boolean); this exposes the
@@ -1572,13 +1589,13 @@ class StatusMixin:
             "learner_log_size": len(self.learner.learning_log),
             "learner_pending_requests": len(self.learner.pending_requests),
             "learner_web_visits": len(self.learner.web_history(0)),
-            "learner_stats": self.learner.stats(),
+            "learner_stats": self.learner.stats,
             "learner_sources": self.learner.describe_sources(),
             # Spatial reasoner — the parietal grid-transform faculty.
             # Its learned-rule memory is introspectable even though no
             # example-pair channel feeds solve() yet.
             "spatial_rules_learned": len(
-                getattr(self.brain.frontal.spatial_reasoner, "learned_rules", lambda: ())()
+                getattr(self.brain.frontal.spatial_reasoner, "learned_rules", ())
             ),
             # Narrative — its self-story stats. Exposes the narrative
             # engine's event_count, chapter_count, temporal_link_count,
@@ -1618,4 +1635,39 @@ class StatusMixin:
             # introspection. Computed lazily and cached by the
             # topology module; refreshed after sleep consolidation.
             "topology": self._topology_status_summary(),
+            # Daemon health — which of her own processes are alive
+            # and how often zone/phase changed. A subsystem that
+            # dies used to vanish silently; deaths counts the
+            # transitions so loss is distinguishable from absence.
+            # Both are IPC queries; empty dicts when the daemon is
+            # unreachable (offline mode is a supported state).
+            "daemon_process_health": self._daemon_process_health(),
+            "daemon_zone_transitions": self._daemon_zone_transitions(),
+        }
+
+    def _daemon_process_health(self) -> dict:
+        """Alive/dead mask and death count for her own processes."""
+        try:
+            health = self.client.get_process_health()
+        except Exception:  # noqa: BLE001 — daemon may be absent
+            return {}
+        return {
+            "alive": sorted(health.alive()),
+            "missing": sorted(health.missing()),
+            "deaths": health.deaths,
+        }
+
+    def _daemon_zone_transitions(self) -> dict:
+        """Zone/phase transition counts and dwell times from the daemon."""
+        try:
+            zones = self.client.get_zone_transitions()
+        except Exception:  # noqa: BLE001 — daemon may be absent
+            return {}
+        busiest = zones.busiest_zone()
+        settled = zones.most_settled_phase()
+        return {
+            "zone_transitions": zones.total_zone_transitions(),
+            "phase_transitions": zones.total_phase_transitions(),
+            "busiest_zone": busiest.zone_name if busiest is not None else None,
+            "most_settled_phase": settled.phase_name if settled is not None else None,
         }

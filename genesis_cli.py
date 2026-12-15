@@ -40,6 +40,10 @@ Commands (typed during conversation):
     /experiments — see its verified self-improvement experiments
     /growth      — see its growth narrative
     /growth-report — markdown growth report
+    /environment — describe the machine it lives on, plus concerns
+    /system      — raw system snapshot telemetry
+    /readiness   — whether it's fit for demanding focused work
+    /discomfort  — ask it to say how it feels in its own words
     /voice       — speak to Genesis (one utterance)
     /voice-mode  — continuous voice conversation
     /look        — ask it what it sees through the eye
@@ -890,7 +894,6 @@ class AuditoryHandler:
     def __init__(self, mind: Mind) -> None:
         """Initialize the auditory handler."""
         self.mind = mind
-        self._last_event_time = 0.0
         self._lock = threading.Lock()
         # Track recent sound types to detect patterns (e.g., repeated barking)
         self._recent_types: deque[str] = deque(maxlen=10)
@@ -908,7 +911,6 @@ class AuditoryHandler:
         """Process a perceived sound event."""
         with self._lock:
             self._recent_types.append(event.sound_type)
-            self._last_event_time = event.timestamp
 
             # Sensory gating during sleep — only sudden loud sounds
             # penetrate (like a loud bang waking you up). Hypnagogia
@@ -1698,12 +1700,45 @@ def _cmd_experiments(mind: Mind, rest: str) -> str:
 
 def _cmd_growth(mind: Mind, rest: str) -> str:
     """Show Genesis's growth narrative — its milestones in its own words."""
-    return f"\n  genesis> {mind.growth_narrative()}\n"
+    return f"\n  {mind.growth_summary()}\n\n  genesis> {mind.growth_narrative()}\n"
 
 
 def _cmd_growth_report(mind: Mind, rest: str) -> str:
     """Show a structured growth report across knowledge, dreams, and emotion."""
     return f"\n{mind.growth_report()}\n"
+
+
+def _cmd_environment(mind: Mind, rest: str) -> str:
+    """Describe the machine Genesis lives on, plus its concerns."""
+    lines = [mind.environment_status()]
+    concerns = mind.environment_concerns()
+    if concerns:
+        lines.append(f"\n  concerns: {concerns}")
+    return "\n".join(lines)
+
+
+def _cmd_system(mind: Mind, rest: str) -> str:
+    """Raw system snapshot — telemetry as data."""
+    import json
+
+    return f"\n{json.dumps(mind.system_snapshot(), indent=2, default=str)}\n"
+
+
+def _cmd_readiness(mind: Mind, rest: str) -> str:
+    """Whether Genesis is fit for demanding focused work right now."""
+    r = mind.readiness()
+    lines = [f"readiness: {'ok' if r.ok else 'not ready'}"]
+    if r.reasons:
+        lines.append("  reasons: " + "; ".join(r.reasons))
+    if r.warnings:
+        lines.append("  warnings: " + "; ".join(r.warnings))
+    lines.append(f"  phase={r.phase} wave={r.dominant_wave} embodied={r.embodied}")
+    return "\n".join(lines)
+
+
+def _cmd_discomfort(mind: Mind, rest: str) -> str:
+    """Ask Genesis to say how it feels in its own composed words."""
+    return f"\n  genesis> {mind.report_discomfort()}\n"
 
 
 def _cmd_look(mind: Mind, rest: str) -> str:
@@ -1768,6 +1803,16 @@ def _cmd_look(mind: Mind, rest: str) -> str:
             metadata={"vision_empty": True},
         )
     return f"\n  genesis> {nerve_result}\n"
+
+
+def _cmd_recalibrate(mind: Mind, rest: str) -> str:
+    """Reset the visual system's learned priors to their seeds."""
+    result = mind._render_self_report(
+        "vision recalibrated — contour priors and motion tracking reset",
+        confidence=0.9,
+        metadata={"vision_recalibrated": True, **mind.vision.recalibrate()},
+    )
+    return f"\n  genesis> {result}\n"
 
 
 def _cmd_register_face(mind: Mind, rest: str) -> str:
@@ -2236,6 +2281,116 @@ def _cmd_teach_questions(mind: Mind, rest: str) -> str:
     return "\n".join(parts)
 
 
+def _cmd_pretrain_vision(mind: Mind, rest: str) -> str:
+    """Pre-train the visual cortex dictionaries on a directory of images.
+
+    Unsupervised — the V1/V4 dictionaries learn natural image
+    statistics before any concept is taught, mirroring how the
+    human visual system develops before language.
+
+    Usage: /pretrain-vision /path/to/images
+    """
+    directory = rest.strip()
+    if not directory:
+        return "usage: /pretrain-vision <image-directory>"
+    cortex = getattr(mind, "visual_cortex", None)
+    if cortex is None:
+        return "no visual cortex available"
+    from occipital_lobe.image_utils import load_image
+
+    root = Path(directory)
+    if not root.is_dir():
+        return f"not a directory: {directory}"
+    frames = []
+    for path in sorted(root.iterdir()):
+        if path.suffix.lower() not in {".png", ".jpg", ".jpeg", ".bmp", ".webp"}:
+            continue
+        img = load_image(path)
+        if img is not None:
+            frames.append(img)
+    if not frames:
+        return f"no images loaded from {directory}"
+    cortex.pretrain(frames)
+    return f"pre-trained visual cortex on {len(frames)} images"
+
+
+def _cmd_solve_grid(mind: Mind, rest: str) -> str:
+    """Solve an ARC-style grid induction task from a JSON file.
+
+    The file holds ``train`` pairs and ``test`` inputs::
+
+        {"train": [{"input": [[0,1],[1,0]], "output": [[1,0],[0,1]]}],
+         "test":  [{"input": [[0,1],[1,0]]}]}
+
+    Test entries may include ``output`` — when they do, her guesses
+    are scored against it and the outcome is recorded back into
+    task competence (what worked becomes a prior for next time).
+    """
+    path = rest.strip()
+    if not path:
+        return "usage: /solve-grid <task.json>"
+    import json as _json
+
+    try:
+        data = _json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        return f"could not read task file: {e}"
+    try:
+        from parietal_lobe.grid import Grid as ParietalGrid
+
+        examples = [
+            (ParietalGrid.from_lists(t["input"]), ParietalGrid.from_lists(t["output"]))
+            for t in data.get("train", [])
+        ]
+        tests = [ParietalGrid.from_lists(t["input"]) for t in data.get("test", [])]
+        targets = [t.get("output") for t in data.get("test", [])]
+    except (KeyError, TypeError, ValueError) as e:
+        return f"malformed task file: {e}"
+    if not examples or not tests:
+        return "task file needs at least one train pair and one test input"
+
+    reasoner = mind.brain.frontal.spatial_reasoner
+    solution = reasoner.solve(examples, tests)
+
+    # A verified hypothesis is a learned transform — register its
+    # ops in the imagery repertoire so recognize_change can spot the
+    # same structure in future boards.
+    imagery = getattr(getattr(mind.brain, "parietal", None), "imagery", None)
+    if imagery is not None and solution.hypothesis is not None:
+        for t in solution.hypothesis.transforms:
+            imagery.register_skill(t.describe(), t.apply)
+
+    # Score against provided test outputs; the outcome feeds task
+    # competence so verified solves bias future search.
+    score = 0.0
+    scored = 0
+    if all(t is not None for t in targets) and solution.predictions:
+        for pred, tgt in zip(solution.predictions, targets, strict=False):
+            target_grid = ParietalGrid.from_lists(tgt)
+            scored += 1
+            score += sum(1 for r, c, v in pred.iter_cells() if v == target_grid.at(r, c)) / max(
+                1, pred.width * pred.height
+            )
+        score = score / scored if scored else 0.0
+        reasoner.record_task_outcome(
+            solution, success=score >= 0.99, score=score, examples=examples
+        )
+
+    lines = [
+        f"solve-grid: {'SOLVED' if solution.solved else 'unsolved'} "
+        f"({solution.nodes_explored} nodes explored)"
+    ]
+    if solution.hypothesis is not None:
+        lines.append(f"  rule: {solution.hypothesis.describe()}")
+    if solution.verified_rules:
+        lines.append(f"  verified rules: {len(solution.verified_rules)}")
+    if scored:
+        lines.append(f"  test score: {score:.2f} over {scored} test(s)")
+    if solution.failure is not None:
+        lines.append(f"  failure: {solution.failure.describe()}")
+    return "\n".join(lines)
+
+
 def _cmd_sleep_aid(mind: Mind, rest: str) -> str:
     """Administer an acute neurochemical sleep aid for stress-induced insomnia.
 
@@ -2292,6 +2447,8 @@ _COMMAND_HANDLERS: dict[str, Callable[[Mind, str], str]] = {
     "/approve": _cmd_approve,
     "/deny": _cmd_deny,
     "/learn-code": _cmd_learn_code,
+    "/pretrain-vision": _cmd_pretrain_vision,
+    "/solve-grid": _cmd_solve_grid,
     "/explore": _cmd_explore,
     "/code-summary": _cmd_code_summary,
     "/create-project": _cmd_create_project,
@@ -2310,7 +2467,12 @@ _COMMAND_HANDLERS: dict[str, Callable[[Mind, str], str]] = {
     "/experiments": _cmd_experiments,
     "/growth": _cmd_growth,
     "/growth-report": _cmd_growth_report,
+    "/environment": _cmd_environment,
+    "/system": _cmd_system,
+    "/readiness": _cmd_readiness,
+    "/discomfort": _cmd_discomfort,
     "/look": _cmd_look,
+    "/recalibrate": _cmd_recalibrate,
     "/register-face": _cmd_register_face,
     "/faces": _cmd_faces,
     "/mission": _cmd_mission,
@@ -2500,10 +2662,15 @@ def _print_help() -> None:
     logger.info("    /experiments — see its verified self-improvement experiments")
     logger.info("    /growth      — see its growth narrative")
     logger.info("    /growth-report — markdown growth report")
+    logger.info("    /environment — describe the machine it lives on")
+    logger.info("    /system      — raw system snapshot telemetry")
+    logger.info("    /readiness   — whether it's fit for demanding work")
+    logger.info("    /discomfort  — ask it to say how it feels")
     logger.info("    /voice        — speak to Genesis (one utterance)")
     logger.info("    /voice-mode   — continuous voice conversation")
     logger.info("    /look         — ask it what it sees through the eye")
     logger.info("    /look at <p>  — ask it to look at an image file")
+    logger.info("    /recalibrate  — reset its visual priors to seeds")
     logger.info("    /draw         — ask it to draw what it feels right now")
     logger.info("    /register-face <name> — teach it your face")
     logger.info("    /faces        — show known faces and who it last saw")

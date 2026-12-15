@@ -531,10 +531,10 @@ class LifecycleMixin:
         (summary, significance, chemical label); composing what it
         means is the language engine's work, not the record's.
         """
-        from limbic_system.emotion import EmotionalState, assess_emotion
+        from limbic_system.emotion import EmotionalState
 
         try:
-            emotion = assess_emotion(self.client.get_neuro_summary())
+            emotion = self.feel()
         except Exception:  # noqa: BLE001 — client absent (tests, offline)
             emotion = EmotionalState(
                 label="surprised",
@@ -1235,6 +1235,25 @@ class LifecycleMixin:
         except Exception as e:  # noqa: BLE001
             note_swallowed(
                 "mind.lifecycle._load_saved_state",
+                e,
+            )
+
+        # Task-competence crash checkpoint — the main state save only
+        # runs on shutdown or sleep, so a mid-run crash would take
+        # every operator and skill the episode just earned. The
+        # checkpoint file is adopted only when it carries more
+        # evidence (higher transition_count) than the restored ledger.
+        try:
+            from pathlib import Path
+
+            result = self.brain.frontal.task_competence.restore_checkpoint(
+                Path(self.data_dir) / "task_competence.checkpoint.json"
+            )
+            if result == "loaded":
+                logger.info("Task-competence checkpoint adopted (newer than main save)")
+        except Exception as e:  # noqa: BLE001
+            note_swallowed(
+                "mind.lifecycle._load_saved_state.competence_checkpoint",
                 e,
             )
 

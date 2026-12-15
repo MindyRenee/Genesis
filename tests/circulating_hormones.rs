@@ -412,8 +412,9 @@ fn hormone_pools_rest_at_baseline() {
     }
 }
 
-/// Sustained maximal stress must keep every pool finite and inside
-/// [0, 1] — the measured clearance channels bound the drives.
+/// Sustained maximal stress must keep every pool finite and
+/// non-negative — concentrations are unclamped above, so the measured
+/// clearance channels are what bound the drives.
 #[test]
 fn hormone_pools_bounded_under_sustained_stress() {
     let params = NeuroTickParams {
@@ -433,8 +434,8 @@ fn hormone_pools_bounded_under_sustained_stress() {
         let c = nv.get(id).unwrap();
         assert!(c.level.is_finite(), "{id:?} level not finite: {}", c.level);
         assert!(
-            (0.0..=1.0).contains(&c.level),
-            "{id:?} level {} out of bounds",
+            c.level >= 0.0,
+            "{id:?} level {} below the concentration floor",
             c.level
         );
     }

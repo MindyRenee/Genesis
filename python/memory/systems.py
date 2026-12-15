@@ -339,7 +339,10 @@ class PrimingSystem:
         # Spread priming to neighbours via the concept network.
         if self._network is not None:
             spread = self._network.spread_activation(
-                [cid], amount=amount * 0.5, depth=self._spread_depth
+                [cid],
+                amount=amount * 0.5,
+                depth=self._spread_depth,
+                decay=self._spread_decay,
             )
             for neighbor_id, activation in spread.items():
                 if neighbor_id == cid:
@@ -732,7 +735,12 @@ class SpreadingActivation:
 
         # Spread through the network.
         if self._network is not None:
-            spread = self._network.spread_activation([cid], amount=amount, depth=self._max_depth)
+            spread = self._network.spread_activation(
+                [cid],
+                amount=amount,
+                depth=self._max_depth,
+                decay=self._spread_decay,
+            )
             for neighbor_id, act in spread.items():
                 n_current, _ = self._activation.get(neighbor_id, (0.0, 0.0))
                 self._activation[neighbor_id] = (

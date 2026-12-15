@@ -314,21 +314,10 @@ class Cortisol:
     index: int = CHEM_CORTISOL
     name: str = "cortisol"
     baseline: float = 0.0
-    receptor_adaptation_multiplier: float = 0.5
-    receptor_subtypes: tuple[str, str] = ("GR", "MR")
-    receptor_subtype_balance: tuple[float, float] = (1.0, 1.0)
     max_impulse: float = 1.0
-    origin: tuple[str, ...] = ("adrenal cortex",)
-    projections: tuple[str, ...] = ("bloodstream", "hippocampus", "PFC", "amygdala")
-    receptors: tuple[str, ...] = ("GR", "MR")
     brain_waves: tuple[str, ...] = ("delta",)
     # The DOWN member of the delta pair: delta-band dominance is the
     # cortisol nadir (melatonin is the pair's UP member). A positive
     # sign here would pump a stress hormone during slow-wave sleep —
     # the recurring cortisol regression. -1 means the band suppresses.
     wave_sign: float = -1.0
-    circadian_modifier: str = "1.0 (NO circadian modulation — stress hormone)"
-    role: str = "stress response, HPA cascade, BDNF suppression"
-    metabolic_decay_rate: float = 1.75e-4
-    clearance_rate: float = 0.08
-    hpa_feedback_rate: float = 0.02

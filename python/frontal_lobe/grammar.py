@@ -62,9 +62,6 @@ class SentenceType(Enum):
     REFLECTIVE = "reflective"  # "There's something about X..."
     CONCESSIVE = "concessive"  # "X, but Y"
     CAUSAL = "causal"  # "X because Y"
-    CONDITIONAL = "conditional"  # "If X, then Y"
-    IMPERATIVE = "imperative"  # "Consider X"
-    EXCLAMATORY = "exclamatory"  # "X!"
 
 
 # ─── Segment types ─────────────────────────────────────────────

@@ -258,9 +258,6 @@ _EXPORTS: dict[str, str] = {
     "Cerebellum": "cerebellum.cerebellum",
     # Sensorimotor prediction error — reafference vs efference copy
     "SensorimotorLayer": "cerebellum.motor",
-    # Endocannabinoid signalling — retrograde modulation at parallel-
-    # fiber synapses; cerebellar LTD depends on it
-    "Endocannabinoid": "cerebellum.endocannabinoid",
 }
 
 __all__ = sorted(_EXPORTS)

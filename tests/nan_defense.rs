@@ -145,9 +145,12 @@ fn test_apply_impulse_clamps_huge_magnitude_velocity() {
         chem.velocity
     );
     assert!(chem.level.is_finite());
+    // Concentrations are unclamped above — a huge impulse lands as a
+    // huge level that the homeostatic force then restores. Only the
+    // non-negativity floor and finiteness are invariants.
     assert!(
-        chem.level <= 1.0,
-        "level must be in [0, 1], got {}",
+        chem.level >= 0.0,
+        "level must stay at or above the concentration floor, got {}",
         chem.level
     );
 }
@@ -194,9 +197,10 @@ fn test_effective_level_returns_finite_for_nan_sensitivity() {
 // ─── subtype_effective_level dopamine branch ───────────────────
 
 #[test]
-fn test_subtype_effective_level_dopamine_clamped_to_2() {
+fn test_subtype_effective_level_dopamine_unclamped() {
     let mut chem = Neurochemical::new(NeurochemicalId::Dopamine, 0);
-    // Set up conditions that would produce a value > 2.0 without clamping:
+    // Set up conditions that produce a value far above the old [0, 2]
+    // effective-level clamp:
     // base = level × sensitivity × desens × intern
     // For base = 2.0: level=1.0, sensitivity=2.0, desens=1.0, intern=1.0
     chem.level = 1.0;
@@ -204,16 +208,16 @@ fn test_subtype_effective_level_dopamine_clamped_to_2() {
     chem.desensitization_factor = 1.0;
     chem.internalization_factor = 1.0;
     // D1=1.0, D2=0.0 → (d1-d2)/total = 1.0
-    // raw = 2.0 * 1.0 * 2.0 + 2.0 = 6.0 (without clamping)
+    // raw = 2.0 * 1.0 * 2.0 + 2.0 = 6.0 — effective levels are
+    // unclamped, so the full 6.0 comes through.
     chem.receptor_subtypes = [1.0, 0.0];
 
     let eff = chem.subtype_effective_level();
     assert!(
-        eff <= 2.0,
-        "subtype_effective_level for dopamine must be clamped to [0, 2], got {}",
+        (eff - 6.0).abs() < 1e-4,
+        "subtype_effective_level for dopamine is unclamped, got {}",
         eff
     );
-    assert!(eff >= 0.0);
 }
 
 #[test]

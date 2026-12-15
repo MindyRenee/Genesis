@@ -34,9 +34,10 @@ class ComplexResult:
 
 
 _COMPLEX_LIT = re.compile(
-    r"^\s*\(?\s*(-?[\d.]+)\s*([+-])\s*([\d.]+)\s*i\s*\)?\s*$",
+    r"^\s*\(?\s*(-?[\d.]+)\s*([+-])\s*([\d.]*)\s*i\s*\)?\s*$",
     re.IGNORECASE,
 )
+_IMAG_LIT = re.compile(r"^\s*\(?\s*(-?[\d.]+)\s*i\s*\)?\s*$", re.IGNORECASE)
 _PAIR_LIT = re.compile(r"^\s*\(?\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*\)?\s*$")
 _CIS_LIT = re.compile(r"^\s*cis\s+(.+)$", re.IGNORECASE)
 _I_LIT = re.compile(r"^\s*(-?)i\s*$", re.IGNORECASE)
@@ -48,7 +49,9 @@ def parse_complex(text: str) -> complex | None:
     t = text.strip()
     if m := _COMPLEX_LIT.match(t):
         re_, sgn, im = m.groups()
-        return complex(float(re_), (1 if sgn == "+" else -1) * float(im))
+        return complex(float(re_), (1 if sgn == "+" else -1) * float(im or 1))
+    if m := _IMAG_LIT.match(t):
+        return complex(0.0, float(m.group(1)))
     if m := _PAIR_LIT.match(t):
         return complex(float(m.group(1)), float(m.group(2)))
     if m := _CIS_LIT.match(t):
@@ -105,7 +108,7 @@ def winding_number(path: list[complex], center: complex = 0j) -> int:
 _CX_WORD = re.compile(
     r"\b(?:complex|imaginary|modulus|argument|conjugate|polar|"
     r"rectangular|euler's|de moivre|roots of unity|winding)\b|"
-    r"\d\s*[+-]\s*[\d.]*i\b|\bcis\b",
+    r"\d\s*[+-]\s*[\d.]*i\b|\b\d+i\b|\bcis\b",
     re.IGNORECASE,
 )
 

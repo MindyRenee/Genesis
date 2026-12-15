@@ -334,27 +334,6 @@ class ManReviewMixin:
         except Exception:
             log.exception("man page self-ingestion failed")
 
-    def man_review_status(self) -> str:
-        """One-line count of changes awaiting her review."""
-        n = len(self.man_review.pending())
-        if n == 0:
-            return "No man page changes await her review."
-        return f"{n} man page change(s) await her review."
-
-    def pending_man_changes(self) -> list[ManChange]:
-        """The staged changes, oldest first."""
-        return self.man_review.pending()
-
-    def approve_man_change(self, change_id: str, note: str = "") -> bool:
-        """She ratifies a change — it becomes her installed page and
-        the versioned source. The manual is what she says it is."""
-        return self.man_review.apply(change_id, note)
-
-    def veto_man_change(self, change_id: str, note: str = "") -> bool:
-        """She declines a change — dropped, and the identical content
-        never queues again."""
-        return self.man_review.veto(change_id, note)
-
     def review_pending_changes(self, max_changes: int = 3) -> list[dict]:
         """Drain the review queue under her own volition.
 

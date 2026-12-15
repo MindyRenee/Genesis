@@ -103,6 +103,7 @@ class Shape:
     left: int
     bottom: int
     right: int
+    cells: tuple[tuple[int, int], ...] = ()
 
     @property
     def center(self) -> tuple[int, int]:
@@ -122,9 +123,55 @@ def see_objects(grid: Grid, limit: int = 64) -> list[Shape]:
         rows = [r for r, _ in cells]
         cols = [c for _, c in cells]
         color = int(getattr(obj, "color", grid[rows[0]][cols[0]]))
-        shapes.append(Shape(color, len(cells), min(rows), min(cols), max(rows), max(cols)))
+        shapes.append(
+            Shape(
+                color,
+                len(cells),
+                min(rows),
+                min(cols),
+                max(rows),
+                max(cols),
+                tuple((int(r), int(c)) for r, c in cells),
+            )
+        )
     shapes.sort(key=lambda s: -s.size)
     return shapes[:limit]
+
+
+def click_points(
+    shapes: list[Shape],
+    board_size: int = 64,
+    per_shape: int = 3,
+    sweep_step: int = 16,
+    limit: int = 48,
+) -> list[tuple[int, int]]:
+    """Candidate (row, col) points for pointing actions on a board.
+
+    A shape's bounding-box center can land on a hole or a non-clickable
+    pixel, so each shape contributes its center plus a spread of its
+    actual cells. A coarse sweep covers clickable ground that is not a
+    named shape at all — placeable areas and other background targets
+    the scene parser folds into the largest blob.
+    """
+    points: list[tuple[int, int]] = []
+    seen: set[tuple[int, int]] = set()
+
+    def add(p: tuple[int, int]) -> None:
+        if p not in seen and len(points) < limit:
+            seen.add(p)
+            points.append(p)
+
+    for shape in shapes:
+        candidates = [shape.center]
+        if shape.cells:
+            step = max(1, len(shape.cells) // max(1, per_shape - 1))
+            candidates.extend(shape.cells[::step])
+        for p in candidates[:per_shape]:
+            add(p)
+    for r in range(0, board_size, sweep_step):
+        for c in range(0, board_size, sweep_step):
+            add((r, c))
+    return points
 
 
 def describe_objects(shapes: list[Shape], limit: int = 8) -> str:
@@ -141,3 +188,67 @@ def describe_objects(shapes: list[Shape], limit: int = 8) -> str:
 def signature(grid: Grid) -> str:
     """A short fingerprint of the board, for remembering where she has been."""
     return hashlib.blake2b(bytes(v & 15 for row in grid for v in row), digest_size=8).hexdigest()
+
+
+def palette_view(image_path: str | Path, grid_size: int) -> str:
+    """Read a rendered board image back as color indices.
+
+    Classifies each cell's pixels against the ARC palette in CIELAB
+    space (``occipital_lobe.color``) — the same perceptual metric her
+    colour vision uses — so a picture of the board comes back as the
+    color numbers the game deals in, however the pixels were rendered.
+    Cells are read at their centres; antialiased edges vote by the
+    majority index inside each cell.
+    """
+    import numpy as np
+    from occipital_lobe.color import nearest_palette, palette_lab_table
+    from PIL import Image
+
+    img = np.asarray(Image.open(image_path).convert("RGB"), dtype=np.float64) / 255.0
+    h, w, _ = img.shape
+    palette_lab = palette_lab_table(np.array(PALETTE, dtype=np.float64) / 255.0)
+
+    cell_h, cell_w = h / grid_size, w / grid_size
+    rows = []
+    for r in range(grid_size):
+        row = []
+        for c in range(grid_size):
+            y0, y1 = int(r * cell_h), max(int((r + 1) * cell_h), int(r * cell_h) + 1)
+            x0, x1 = int(c * cell_w), max(int((c + 1) * cell_w), int(c * cell_w) + 1)
+            block = img[y0:y1, x0:x1].reshape(-1, 3)
+            idx = nearest_palette(block, palette_lab)
+            counts = np.bincount(idx, minlength=len(PALETTE))
+            row.append(f"{int(counts.argmax()):x}")
+        rows.append("".join(row))
+    return "\n".join(rows)
+
+
+def palette_confidence(image_path: str | Path, grid_size: int) -> float:
+    """Mean ΔE between each cell's pixels and its winning palette colour.
+
+    How sure the palette read is: 0 means every pixel landed exactly
+    on a palette entry; larger values mean the image drifted (photo,
+    compression, a different renderer) and the indices are guesses.
+    """
+    import numpy as np
+    from occipital_lobe.color import delta_e, nearest_palette, palette_lab_table, srgb_to_lab
+    from PIL import Image
+
+    img = np.asarray(Image.open(image_path).convert("RGB"), dtype=np.float64) / 255.0
+    h, w, _ = img.shape
+    palette_rgb = np.array(PALETTE, dtype=np.float64) / 255.0
+    palette_lab = palette_lab_table(palette_rgb)
+
+    cell_h, cell_w = h / grid_size, w / grid_size
+    errors = []
+    for r in range(grid_size):
+        for c in range(grid_size):
+            y0, y1 = int(r * cell_h), max(int((r + 1) * cell_h), int(r * cell_h) + 1)
+            x0, x1 = int(c * cell_w), max(int((c + 1) * cell_w), int(c * cell_w) + 1)
+            block = img[y0:y1, x0:x1].reshape(-1, 3)
+            idx = nearest_palette(block, palette_lab)
+            winner = int(np.bincount(idx, minlength=len(PALETTE)).argmax())
+            lab = srgb_to_lab(block)
+            d = delta_e(lab, palette_lab[winner])
+            errors.append(float(d.mean()))
+    return float(np.mean(errors)) if errors else 0.0

@@ -992,9 +992,6 @@ _EXPORTS: dict[str, str] = {
     # Spatial reasoning — the dorsal-stream solver; the play
     # faculties themselves are world adapters in ``worlds``.
     "SpatialSolution": "parietal_lobe.spatial.solver",
-    # Glutamate — the cortex-wide excitatory drive; the cortical
-    # regions share it, and the executive is where it is claimed.
-    "Glutamate": "frontal_lobe.glutamate",
     # Open-ended agency — intentions formed from cognitive state,
     # planned and executed through the tool layer (PFC agency)
     "ActingLoop": "parietal_lobe.agency",

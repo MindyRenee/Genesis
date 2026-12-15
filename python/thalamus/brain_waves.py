@@ -2037,17 +2037,6 @@ class BrainWaveOscillator:
         """
         self._relax_once(dt, targets)
 
-    def _advance_phase(self, dt: float) -> None:
-        """Advance every band's oscillation by dt without retargeting.
-
-        Retained as the stable name for phase advancement; delegates to
-        the closed-form rotation, then emits the interval's trace so
-        the meter's record covers the span.
-        """
-        self._advance_phase_exact(dt)
-        for band in BrainWave:
-            self._emit_trace(band, dt)
-
     def _emit_trace(self, band: BrainWave, h: float) -> None:
         """Emit the band's shaped trace into the metering ring.
 
