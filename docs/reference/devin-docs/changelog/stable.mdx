@@ -1,0 +1,1387 @@
+---
+title: "Changelog (Stable)"
+description: "Release notes for the Devin CLI stable channel: new features, improvements, and fixes in each stable release of the command-line interface."
+keywords: ['Devin CLI', 'changelog', 'release notes', 'stable channel', 'command line']
+---
+
+<Update label="v3000.17.16" description="December 9, 2026">
+
+### Added
+- Added a [`SessionTitle`](/cli/extensibility/hooks/lifecycle-hooks#sessiontitle) hook event that runs when a new session's generated title is ready, allowing hooks to customize the title while keeping titles set with `/rename`.
+- `PreCompact` hook payloads now include `context_usage_percent`, `context_tokens`, and `context_window_size`.
+- With mouse capture enabled (`/mouse on`), clicking in the prompt now moves the cursor to the clicked position, including in multiline drafts and with inline autocomplete visible.
+- Added Program Resume Protocol (OSC 7577) support so compatible terminals (such as Rex) can resume a Devin session after restarting.
+
+### Fixed
+- `/handoff` and `/pickup` now work on Cloud sessions before a pull request is opened, and `/handoff` prints the Cloud session URL in terminals without clickable hyperlinks and omits local credential files from the handoff diff.
+- [Cloud setup](/work-with-devin/cloud-setup) (`/cloud-setup` and `devin cloud setup`) now redacts local file paths in uploaded memory files, starts with bundled plugins unselected, lists planned secret names and scopes before sending, and supports larger plugins.
+- `/revert` (and double-tapping `Esc`) now opens with the latest step selected instead of the first step in the conversation.
+- `/bug`, `/export`, `/share`, and `/debug` now include the conversation when run while a new session's first turn is still in progress.
+- Prompts that start with a file path no longer trigger a workspace-wide skill disk scan before sending.
+- MCP OAuth sign-in (`devin mcp login`) now sends a `User-Agent` header on OAuth requests and no longer opens a doubled authorize URL on WSL2 and remote Linux hosts.
+- When MCP registry enforcement is enabled and a registry fetch fails, blocked MCP servers now report the registry URL and error instead of saying the server is not in the allowlist.
+- `devin plugins update` no longer times out after 20 seconds on slow git hosts, and HTTPS plugin URLs with `#subdir` fragments now install from the specified subdirectory.
+- `devin skills list/show`, `devin rules list/show`, and startup config loading now report files that failed to parse instead of silently skipping them, and Markdown rules and skills saved with a UTF-8 BOM now preserve their frontmatter.
+- `devin ls` no longer starts configured MCP servers or runs plugin discovery when listing sessions.
+- Cited file snippet links now include the line range (`#Lstart-Lend`), and hyperlinks in Rex, kitty, Alacritty, and foot no longer repeat the raw URL in parentheses.
+- `devin --help` now groups commands by category, and `devin plugins list/info`, `devin mcp get`, and `devin models list` use consistent aligned table layouts.
+- `devin auth`, `devin daemon start/stop`, `devin migrate`, `devin plugins`, `devin rm --force`, `devin uninstall`, and `devin update` now exit cleanly when piped to commands like `head`.
+- Improved permission and sandbox handling for `Write` deny rules in Accept Edits and Smart modes, environment variables passed to shell commands, `.git/config` writes, and macOS network-restricted sandboxes.
+
+</Update>
+
+<Update label="v3000.16.16" description="December 3, 2026">
+
+These changes apply to organizations with [cloud setup](/work-with-devin/cloud-setup#availability) enabled.
+
+### Added
+- `devin cloud setup` now includes enabled Grok Build plugins in the list of plugins you can import.
+
+### Fixed
+- Cloud setup now keeps both MCP servers when two coding agents use the same server name.
+- Cloud setup now marks plugins and MCP servers your organization does not allow, so you can see which ones you cannot import.
+
+</Update>
+
+<Update label="v3000.16.11" description="December 2, 2026">
+
+### Added
+- `devin completion <shell>` prints Tab autocompletion setup for bash, zsh, fish, and PowerShell to load from your shell config (for example, `source <(devin completion zsh)`).
+- When Devin needs to work in a folder outside the current workspace (such as a git worktree), it can now ask for your approval to add that folder to the session.
+- Typing `/fork ` or `/revert ` now shows a list of earlier steps in the conversation (with each step's prompt) so you can pick one without running `/steps` first.
+- The `/model` picker now shows a model's retirement date when highlighting a retiring model.
+- [OpenTelemetry monitoring](/cli/reference/otel) now emits `skill_activated` events and adds subagent IDs and additional metadata to existing tool, response, and error events.
+
+### Fixed
+- System-level skills, rules (`rules/*.md`), and `hooks.json` now load from the `Devin` system configuration directory first (even with Windsurf imports disabled) before falling back to the legacy `Windsurf` directory.
+- On Windows, Claude Code hooks configured with `"shell": "powershell"` now run in PowerShell, pass event JSON on stdin, and preserve the hook's exit code.
+- `devin -p` now reads piped stdin when no prompt argument is given and prints the error message directly on failed turns instead of raw JSON.
+- `/fast` now switches to the current model family's Fast Mode variant instead of the account's default fast model.
+- `/mode <mode> <prompt>` now runs the prompt after switching modes instead of discarding it.
+- Pressing `Esc` at the `/add-dir` Workspace Trust prompt now cancels the command instead of leaving the session unresponsive.
+- Typing `exit` or `quit` while Devin is working now quits the CLI immediately instead of queuing it as a message.
+- Pressing `Ctrl+C` in the `Ctrl+O` transcript view now closes the view instead of arming CLI exit.
+- Pressing `Esc` in `/model`, `/resume`, `/revert`, and `Ctrl+R` pickers now clears the search query before closing the picker, and `Ctrl+R` deduplicates repeated prompts.
+- Pressing `Enter` on the last question of a multi-question prompt now returns to skipped questions instead of submitting without them.
+- Reopening an active background session with `devin -r`, `devin -c`, or `/resume` now preserves its generated title.
+- Pasting text in `/config` now inserts into the active value or search box, and entering an invalid number shows an error instead of closing silently.
+- `/export` and `--export` now create missing parent directories and save inside existing directories using the default filename.
+- `devin mcp add` now rejects empty server names and invalid HTTP(S) URLs, and failed MCP tool calls report the server's error message instead of a connection failure.
+- In `tmux`, streaming a long reply or redrawing the screen no longer leaves stale frames in scrollback.
+- The cursor now stays visible when editing prompts taller than the terminal window, and failed tool cards in `Ctrl+O` wrap full error messages instead of truncating them.
+- Tool rows in a turn now appear in the order the model called them, and interrupted foreground subagents show as interrupted instead of completed.
+- GIF, WebP, and truncated JPEG images are now converted to PNG or JPEG before sending to models that do not support them natively.
+- `devin worker start` now deletes a terminated session's state directory on disk while preserving suspended sessions for resume.
+- `devin skills list/show` and `devin rules list/show` now display sorted, column-aligned tables, and `devin skills list` labels built-in skills as `built-in`.
+- `devin doctor`, `devin list`, `devin version`, `devin daemon status`, and `devin plugins`/`mcp`/`rules` subcommands now exit cleanly when piped to commands like `head`.
+- In Vim mode, counts before `D`, `C`, and `$` now span multiple lines, inner bracket objects (`di(`, `ci{`) keep multi-line brackets intact, and Visual `$` includes the line break.
+
+</Update>
+
+<Update label="v3000.15.14" description="November 25, 2026">
+
+### Added
+- Cloud MCP tool approvals now offer "Allow for this session" to approve a tool once for the rest of the session.
+- `devin worker start --concurrency N` now runs N workers concurrently so child sessions on an outpost do not wait behind their parent.
+- Devin CLI is now available as `devin-cli` (`devin-cli-next` for Next) `.deb` and `.rpm` packages from the Devin Desktop apt and yum repositories.
+
+### Fixed
+- The CLI now draws the prompt immediately on startup without waiting for the agent process, model list, or team settings to finish loading.
+- Smart mode now refuses PowerShell commands that recursively delete your home directory, a drive root, or a system directory, matching bash.
+- The session monitor (`devin ls`, `devin -r`, `/resume`) now shows status labels (`Needs you`, `Working`, `Unread`, `Open`, `Idle`, `Done`), color-coded titles, and full details below the list, and `/resume` now includes the current session.
+- Claude Code skills with unquoted `argument-hint` or `description` values now load instead of being skipped silently.
+- A read-only shell command whose file argument or `cd` target contains a glob or brace pattern now asks for approval instead of auto-approving.
+- Typing `/<skill-name>` after other text in a prompt now tells the agent to invoke that skill.
+- Resumed sessions now preserve separate thinking blocks in place, keep assistant text above subagent rows, and show running turns with grouped tool rows.
+- `devin` invoked by an agent command inside Devin Desktop now uses the CLI's own login instead of reporting "Not logged in".
+- `/accept-edits <prompt>` now runs the prompt after switching to Accept Edits mode instead of discarding it.
+- `/model` now selects versions with repeated digits (such as `/model opus 5.5`), selects searched variants directly, accepts pasted text, and no longer shifts the screen layout.
+- `/config` search now finds settings inside collapsed sections and shows their full dotted paths.
+- Bash mode (`!`) no longer opens slash-command or `@` menus, and pressing `Esc` after closing a completion menu no longer reopens it.
+- Accepting a slash command from the completion menu now immediately opens its argument completions.
+- Searching the session list by directory name now finds sessions in the current directory, and `devin list`, `/continue`, and `/resume` no longer show empty unsaved sessions.
+- `devin plugins update` now downloads uploaded plugins up to 28 MiB instead of failing over 8 MiB, and `devin plugin install` re-enables disabled plugins instead of creating duplicate entries.
+- `devin rules list` now displays each rule's file path and `devin rules show` accepts paths to disambiguate same-named rules.
+- Rules in `.devin/rules` and `.windsurf/rules` now accept single quoted `globs` strings, and plugin rules match paths relative to the repository root.
+- Command and approval cards now preserve blank lines, render tabs cleanly, wrap long unbroken tokens, show carriage-return progress updates in place, and name each file in multi-file patch cards.
+- Markdown tables in replies now follow column alignment, wrap long words inside cells, avoid flashing raw pipe text while streaming, and label stacked narrow-terminal tables accurately.
+- Pasting large text no longer consumes excessive memory, and pasting text with a trailing newline no longer leaves a blank line.
+- `Ctrl+G` now falls back to `vi` when `$VISUAL` and `$EDITOR` are unset.
+- Interrupting a turn while the agent is thinking no longer keeps unfinished thinking as a reply or leaves paused subagents shown as running.
+- `devin -p` now starts a new paragraph after tool calls instead of concatenating text across them.
+- TypeScript, TSX/JSX, and C++ code blocks now render with full syntax highlighting, and replace-all edits report the actual number of changed lines.
+- `devin models`, `devin skills list`, `devin rules list`, and `devin mcp list` now exit cleanly when piped to commands like `head`.
+
+</Update>
+
+<Update label="v3000.14.30821" description="November 17, 2026">
+
+### Fixed
+- The CLI now retries a stalled model stream after 40 seconds instead of staying on "Running tools" for 4 minutes.
+- `devin worker start` now lets you choose another organization when the configured organization is unavailable to your account.
+- `/rename` no longer includes surrounding quotes in session titles.
+- Moving the cursor in `/resume` and other picker search boxes no longer changes the highlighted row.
+- Alt+U, Alt+L, and Alt+C now stop at punctuation when changing word case.
+- The spinner above an open agents or shells tray no longer shows `esc twice to interrupt`.
+- In Vim mode, whole-line yanks and deletes (`yy`, `dd`) now preserve blank lines.
+- In Vim mode, `J` now joins lines in a Visual selection.
+
+</Update>
+
+<Update label="v3000.13.4" description="November 16, 2026">
+
+### Added
+- Local sessions now run in a background process, so you can close or reopen Devin Desktop or the CLI without stopping a session, and open the same session in multiple clients at once.
+- With the background process, a session that is open in another terminal or editor is no longer locked: opening it joins the session, and every client shows its output and questions.
+- `devin daemon` subcommands start, stop, and check the background process, which exits on its own about ten minutes after its last session and client are gone.
+- The `--process-model` option chooses between the background process (`daemon`) and running sessions inside the CLI itself (`in-process`), and the `process_model` setting in `config.json` or `/config` sets the default.
+- Skills in `.kiro/skills/<name>/SKILL.md` are now discovered, in a project and in `~/.kiro/skills/`. Set `read_config_from.kiro` to `false` to turn them off.
+- In kitty and Ghostty, the prompt now shows a small thumbnail of each attached image.
+
+### Changed
+- `devin ls`, `devin -r`, and `/resume` now open a session monitor that lists sessions by last update with their status, directory, and message count.
+- With the sandbox on, an enterprise domain allowlist is now a hard limit: the CLI blocks a domain outside the list instead of asking you to allow it.
+- When you allow a cloud MCP tool that your organization set to "ask", the tool now runs once with those arguments.
+- Large responses now render faster, and cursor movement in a long prompt and prompt history search (Ctrl+R) respond faster.
+
+### Fixed
+- A repo's `AGENTS.md`, `CLAUDE.md`, and other rules now load after a command enters the repo with `cd`.
+- A malformed entry in an MCP config file or hooks file no longer hides the other servers and hooks in that file.
+- The CLI no longer crashes when it runs a shell command while an environment variable is not valid UTF-8.
+
+</Update>
+
+<Update label="v3000.12.57" description="November 12, 2026">
+
+### Fixed
+- Approving a plan implements the plan file as saved at that moment.
+- Images sent to GPT and Gemini models are sized to the limits of those models (2048 px and 3072 px on the longest side).
+- The CLI deletes overflow files older than 7 days when it starts, so long command output no longer accumulates in the temp directory.
+
+</Update>
+
+<Update label="v3000.12.43" description="November 9, 2026">
+
+### Added
+- Image reads take an `image_size`. The default sends 70% of the original's longest side, at least 1024 px, and images sent to GPT and Gemini models use those models' own size limits.
+
+### Changed
+- When a response stops at the output limit before a tool call, the CLI continues the turn instead of ending it. `--continue-on-output-truncation=false` restores the old behavior.
+- GPT models keep working instead of stopping to ask for input they can work out, and add fewer low-value tests.
+
+</Update>
+
+<Update label="v3000.12.17" description="November 6, 2026">
+
+### Added
+- `/vim` turns on Vim editing in the prompt box. Press Esc for Normal mode to navigate by word, edit text objects, or select text in Visual mode.
+- Pin a model with Alt+P in `/model`. Pinned models appear first, and Alt+N cycles through them without reopening the picker.
+- Set `permission_mode` in `/config` to choose the starting mode for new local sessions. `--permission-mode` overrides it for one launch.
+- `devin mcp list --json` lists configured MCP servers and their enabled state, transport, and disabled tools.
+- Paste clipboard images on Windows with Alt+V; in WSL, use Ctrl+V or Alt+V.
+
+### Changed
+- `/resume` shows each session's project and age. Search by project name, or press Alt+G to switch between the current directory and all projects, ordered by last activity.
+- In a tool approval prompt, press `1` for Once, `2` for Session, `3` for Project, or `4` for Always.
+- `/clear` lets you type immediately and queues your prompt until the new session is ready.
+- `ContextInput` hooks can observe relayed text such as subagent reports.
+- `PostToolUse` hooks get the path to the complete output when a tool result is truncated.
+
+### Fixed
+- Plan approvals now show the plan summary and file path before you decide.
+- Ensured `UserPromptSubmit` hooks run when a task is transferred via `/handoff`.
+- Changes saved in `/config` take effect on `/clear`, `/resume`, or `/cloud` without restarting the CLI.
+- Sending a follow-up while an edit awaits approval no longer leaves the session stuck without approval buttons.
+- Accept Edits and Smart mode now recognize workspace edits on Windows network shares, including WSL folders.
+- The CLI no longer loses config changes saved in quick succession, such as pinning two models.
+- Images that cannot be decoded no longer cause the whole turn to fail. 
+- `devin -p` now continues to an answer after denying a tool call that would need interactive approval.
+- The CLI warns and keeps running if it cannot create its log file. PowerShell command output on Windows now preserves non-ASCII characters.
+
+</Update>
+
+<Update label="v3000.11.234" description="October 29, 2026">
+
+### Fixed
+- When Devin Local asks a question that accepts several answers, Devin Desktop now shows checkboxes instead of forcing a single choice.
+
+</Update>
+
+<Update label="v3000.11.228" description="October 26, 2026">
+
+### Changed
+- When Devin CLI asks for permission, the prompt now shows the exact rule you are allowing, such as `Exec(docker build)`.
+
+### Fixed
+- Fixed uncommon "Failed to list sessions" error after an update. Devin CLI now repairs partial database migrations on startup.
+- Commands that print inline images (sixel, iTerm2, or kitty) no longer crash Devin CLI.
+
+</Update>
+
+<Update label="v3000.11.205" description="October 22, 2026">
+
+### Added
+- Steering improved to immediately interrupt Devin when a new message is received, without losing progress on long-running terminal commands.
+- `/rename` with no argument generates a new session title from the conversation so far. `/rename <new title>` still sets the title you give it.
+- `/pickup` (and `/handoff` from a cloud session) gives the new local session a summary of the cloud session as background context.
+- Set `read_config_from.cloud`: set it to `false` to keep your Devin Cloud account's MCP servers and personal plugins out of the CLI. Plugins your organization requires still load.
+- [Experimental] Introduced a new `DEVIN_SESSION_STORE=files` option to keep session history as a folder of files instead of SQLite, so `devin -r` works when your home directory is on NFS, SMB or another shared filesystem.
+- Hooks:
+  - `fail_closed: true` blocks the action a hook guards when the hook itself fails to run, instead of going ahead without it.
+  - A hook can end the agent's turn from any event with `stop: "<reason>"` in its output (Claude-format hooks: `continue: false` / `stopReason`).
+  - `PostToolUse` hooks can replace a tool result before the model reads it with `hookSpecificOutput.updatedToolOutput`, for example to redact content a tool returned.
+- New `/confetti` command.
+
+### Changed
+- Tool calls show as compact single-line summaries in the transcript; press `Ctrl+O` for the full tool cards. Commands that exit with a nonzero status show a red cross.
+  - Use the new `agent.verbosity` setting to control how much detail is shown in the transcript.
+- The tool approval prompt is now Allow, Bypass mode and Deny. Use ←/→ on Allow to pick how long the grant lasts (Once, Session, Project, Always), and press `e` to edit the command.
+- The `/model` picker lists models in the same order as Devin Desktop.
+- The `/config` editor looks like the model picker: a search box on top, the setting's description under the list, and values in one aligned column.
+- `/context` draws one bar per section (system prompt, tools, messages, free) in the same style as `/session-stats`.
+- The session picker (`devin --resume`, `/resume`, `devin ls`) opens as soon as the session list is read instead of taking seconds on a large sessions database; type-to-search matches session titles only. `/resume` with no id opens the picker over the running session.
+- `devin models` on its own lists the available models.
+- A session you own is made private when your machine connects through a `devin --cloud` session or Devin Desktop local access, not only through `devin connect <code>`. Only the user whose machine is connected can approve a local tool call or turn on bypass permissions from the cloud session.
+- `/loop` and its `agent.model_mixture` setting are removed. Use `/goal` to keep Devin working on an objective until it is done.
+
+### Fixed
+- Interrupting a turn (Esc-Esc, Ctrl+C, or a steer message) no longer waits for an MCP server that is still connecting or waiting for OAuth sign-in.
+- MCP servers that answer the `server/discover` probe with an incomplete result (for example MCP Toolbox for Databases) now connect instead of failing with "expected initialized result".
+- GPT-5.x / GPT-6 models can use `ask_user_question` and `todo_write` again, in normal and plan mode.
+- A message with more image data than the server accepts no longer leaves the session failing every later turn with "Request payload is too large"; the images that do not fit are dropped and the turn continues.
+- Reopening a session (`devin -r`, or a click in the Devin Desktop sidebar) no longer moves it to the top of the session list; a session moves only when you send a message, rename it, or change its mode, model, or directory.
+- A change saved to your personal or org plugin in Customize is picked up by the next session, instead of only after the plugin cache's refresh interval.
+- A hook matcher written as a list of strings (`"tool_name": ["shell", "bash"]`) matches any of them.
+- Local tool use: a `local_exec` command that names a credential path without `~` (`$HOME/.aws/...`, `%USERPROFILE%\...`, an absolute home path) now always asks for approval, as the `~` form already did.
+- Windows: `devin acp` no longer leaks memory while sessions sit idle.
+- The thinking-level shortcut (Opt+T / Alt+T) steps through the levels in order (low, medium, high, xhigh, max) and leaves Fast Mode unchanged.
+- When the connection drops mid-response, text already streamed stays in the transcript while the request is retried, and repeated failures show as one notice instead of a line per retry.
+- Rendering: the input box no longer jumps by a line while a reply streams in, wrapped list lines line up under the item's text, and the session title, tip and placeholder no longer run into the model name or folder path in narrow terminals.
+
+</Update>
+
+<Update label="v3000.11.92" description="October 14, 2026">
+
+### Added
+- New `/goal <objective>` command: Devin keeps working on the objective across turns, continuing automatically each time a turn ends, until it reports the goal complete or blocked. `/goal` shows its status, `/goal resume` continues after an interrupt, and `/goal clear` drops it. A run pauses itself after 50 turns. Not available on prompt-based plans.
+- Added steering support: a message typed while Devin is working is handed to the running turn instead of waiting in the queue: Devin reads it at its next step, with nothing cancelled. `Cmd+Enter` (`Ctrl+Enter` on other platforms) queues the message until the turn ends instead.
+- Provider billing: when your account can pay for a provider's models with a provider plan such as [your ChatGPT plan](/admin/billing/chatgpt), the model picker marks those models with an asterisk. Press `Ctrl+S` in the picker or use `/billing` (`/billing on|off`) to switch the plan on or off for your account.
+- Press `Alt+Enter` in the model picker (`/model`, `Alt+M`) to switch models for the current session only. `Enter` still saves the pick as the default for new sessions. Rebind it with `model_picker.confirm_for_session`.
+- New `config.json` settings:
+  - `typewriter`: set it to `false` to show streamed text as soon as it arrives
+  - `agent.subagent_model`: the model for `subagent_explore` and custom subagents that don't set their own
+  - `local_tools_bypass_permissions`: start every local-tools connection, such as `devin connect`, with Bypass Permissions on; `deny` and `ask` rules still apply
+- `devin plugins install owner/repo` accepts repositories that ship only `skills/<name>/SKILL.md` and no plugin manifest, such as `anthropics/skills`.
+- `DEVIN_SESSIONS_DIR` moves the session history database to another directory, for example a local scratch disk when your home directory is on NFS.
+- Plugins can declare where they apply with `platforms` (`cloud`, `local`, or both) in the plugin manifest, and plugin hooks can use `PLUGIN_ROOT` for bundled files and `PLUGIN_DATA` for data that survives plugin updates.
+- `PreCompact` and `PostCompact` command hooks run before and after context compaction, with `manual` and `auto` trigger matchers. Hook failures do not block compaction, and the existing `PostCompaction` hook remains supported.
+- MCP improvements:
+  - Added support for MCP servers on protocol revision 2026-07-28.
+  - `devin mcp list` and `devin mcp get` show a `Source:` line for each server, naming the config file or plugin it was loaded from.
+  - HTTP and SSE requests to MCP servers send a `User-Agent: Devin-CLI/<version> (<ide>)` header unless the server's configured headers set one.
+  - **[Private Preview]** Devin CLI can now connect to remote MCPs configured in Devin Cloud. Only enterprise-level MCPs will be reached.
+  - When an MCP server rejects its saved OAuth sign-in and it cannot be refreshed, the credentials are removed and you are told once; the server asks you to sign in again the next time it is used.
+- The REPL reports its status (idle, working, blocked on a prompt, done, or failed) to the terminal with OSC 7501, so terminals that support it can show which Devin sessions need you. `disable_osc` turns it off.
+- Sandbox permission prompts can offer to let every run of a command (for example `go build`) run outside the sandbox, which saves it to `sandbox.excluded.allow`.
+- `devin connect`: cloud sessions can view image files on the local machine and copy files between the local machine and the session VM. When a rule forces an approval for a command a cloud session runs on your machine, the approval card names the rule and where it comes from.
+- In a multiline prompt, `Ctrl+U` at the start of a line removes the line break, so repeated `Ctrl+U` clears the prompt line by line.
+- Added the ability to force open sessions that are currently open elsewhere/held by a stale process.
+- `Ctrl+C` clears a non-empty draft, including image attachments, without interrupting the running task. Press it with an empty input to cancel the task.
+- `devin cloud` with no subcommand opens a Devin Cloud session, the same as `devin --cloud`, and `devin --cloud` no longer warns about running from your home directory or asks you to trust the current directory.
+
+### Changed
+- Permission prompts forced by an organization-managed "ask" rule now say so.
+- Changing the thinking effort of the current model mid-session no longer discards the prompt cache on models that support per-message effort (Claude Opus 5, Opus 5.5, Fable 5.1, and GPT-6).
+- In ACP clients, `/normal` is an alias of `/code`, `/context` shows a table of tokens and percent per section, and a `/bug` report that fails to submit fails the request with the reason.
+- Session search results are ordered by relevance instead of recency, and the `/model` picker lists recommended models right after your recently used ones.
+- Visual polish: Markdown headings follow one color hierarchy, muted text in the light theme meets WCAG AA contrast, warnings are marked with a triangle (▲), pending tool calls use a yellow dot, command cards no longer show the `Session:` and `Timeout:` lines, `/login-status` lists its fields in aligned columns, the login flow is cleaner, and the `devin update` progress bar is a solid bar.
+
+### Fixed
+- Smart mode asks less often, with routine commands auto-approved. Destructive Git commands, requests that send data, and writes outside your project still require approval.
+- Improved performance:
+  - Deferred background tasks during startup to make the CLI even faster to start.
+  - Switched to gzip for all API requests. Set `"proxy": { "gzip": false }` in `config.json` if a proxy cannot handle compressed requests.
+  - Reduced redraw/rendering overhead for long sessions.
+  - Optimized parsing for repos many skills
+- A plugin with a non-semver `version` (for example `v2` or `2024.01`) loads instead of being rejected, and a marketplace that lists plugins from its own repository at a branch is downloaded once per install instead of twice.
+- `devin --cloud` and `devin --cloud -p` report the failure at once when the Devin API refuses the connection or the host does not resolve, instead of hanging or retrying for about 31 seconds, and `-p` prints the server's reason when the cloud session cannot start.
+- Cloud WebSocket connections (`/org`, `/handoff`, `devin connect`) and plugin bundle downloads go through the configured proxy like every other API call.
+- Re-authenticating from inside a session opens the deployment you signed in to (Fed, EU, or a dedicated tenant) instead of `app.devin.ai`.
+- Sessions on a model router such as Adaptive no longer get stuck on "Authentication failed: an internal error occurred" once the cached model assignment expires, for example after the machine slept overnight.
+- In `devin acp`, a session no longer picks up another repository's rules, skills, or repo plugins after running a command, and agent messages streamed live carry a timestamp.
+- Choosing "Yes, switch to bypass mode" (or "switch to accept edits") on one permission prompt also approves the session's other open prompts that offered the same switch.
+- In autonomous (sandbox) mode, `Write(...)` allow rules auto-approve matching file edits.
+- Sandboxed commands on Linux no longer fail with "Couldn't connect to server" when they open a connection before the sandbox's network proxy is ready.
+- `read_config_from` in a project's `.devin/config.json` holds for everything loaded from that project, even when your user config turns the provider on, and skills from a provider that is turned off can no longer be invoked by name or found by skill search.
+- Rules: `.devin/global_rules.md` and `.devin/rules/` still load with `read_config_from.windsurf = false`, `devin rules list` honors `read_config_from`, a rule that is both always-on and path-triggered is injected once, and rule files in a directory created mid-session are loaded.
+- Hooks: a hook file that declares Claude Code's `Notification` or `SubagentStop` events no longer loses all of its hooks, and Windsurf-format command and write hooks fire on GPT models.
+- Plugins: optional plugins pinned to a branch and marketplace plugins with nested agent profiles in a private repository load, and one unreadable plugin no longer hides the others offered alongside it.
+- Session history on a network filesystem (NFS, SMB, Lustre, AFS) no longer fails with `session/list failed`, `disk I/O error`, or `database is locked`.
+- Command output containing terminal escape sequences (such as OSC 8 hyperlinks) no longer leaks into your terminal, and non-ASCII model output no longer occasionally turns into `�`.
+- A background shell the agent kills disappears from the shell tray, and an environment variable whose value contains a NUL byte no longer makes every shell command fail to start.
+- `/usage` refreshes the account's ACU total and limit instead of showing the values from startup.
+- `--model <slug>` no longer fails with `Unknown model` when the server is slow to return the model list on a cold start.
+
+</Update>
+
+<Update label="v3000.11.3" description="September 22, 2026">
+
+### Fixed
+- Browser login records the webapp host of the account you signed in to, so on a dedicated tenant (`<customer>.devinenterprise.com`) the session links printed by `/handoff` and `/share` open on your tenant instead of `app.devin.ai`. Re-run `/login` to pick up the fix.
+
+</Update>
+
+<Update label="v3000.11.1" description="September 21, 2026">
+
+<a href="https://devin.ai/blog/devin-cloud-in-your-terminal">
+  <img
+    src="https://devin.ai/images/blog/devin-cloud-in-your-terminal/cover.png"
+    alt="Devin Cloud in your terminal"
+    style={{ marginBottom: "1.5rem" }}
+    noZoom
+  />
+</a>
+
+### Added
+- Run Devin Cloud sessions from the CLI with `devin --cloud` or `/cloud`
+- `/handoff` and `/pickup` bring a cloud session's pull request branch into a local session, offering to select a PR or clone its repository when needed.
+- Use `devin ssh` or `/ssh` to connect to a Devin Cloud VM.
+- ACP clients can select Devin models, thinking effort, and speed through session configuration controls.
+- Agent shell commands expose `AI_AGENT=devin_<version>_agent` unless another agent already set that variable.
+- Export agent events and metrics to an OpenTelemetry collector using the `otel` block in the user config or standard `OTEL_EXPORTER_OTLP_*` variables.
+- Optional organization and enterprise plugins installed through Customize now load in the CLI, subject to the current organization.
+
+### Changed
+- ACP authentication can answer from cached team settings while account details refresh in the background, so returning users can start without waiting on those network calls.
+- ACP reports a structured, retryable error when an agent's communication channel closes, allowing clients to reconnect rather than retry a prompt.
+- In Bypass Permissions mode, file edits no longer open an editor review.
+- `/loop` now runs each review in a fresh read-only subagent without clearing the working agent's conversation or session history.
+- Rules are discovered recursively under `.devin/rules/` and `.windsurf/rules/`.
+- Refreshing git plugins reuses unchanged refs and shared downloads, and refreshes stale plugins concurrently.
+- Session-lock errors identify the process holding the lock, including over ACP.
+
+### Fixed
+- ACP clients can use MCP servers supplied in `session/new` or `session/load`, including HTTP and SSE servers; plugin operations also report their failure reasons instead of a generic internal error.
+- Custom subagent profiles and skills can grant the `write` tool using `allowed-tools`, and permission rules recognize it.
+- Cursor rules with string-valued `globs` load correctly.
+- Esc in an expanded model picker returns to the family row, and the Lead list offers every lead even when the current configuration has no pairing.
+- PowerShell commands with literal variable assignments prompt for approval of the script rather than a hashtable key; long script paths in allow options remain identifiable.
+- Resizing terminals with long transcripts no longer causes a redraw storm, and wide Markdown tables no longer clip their last column.
+- Skills from Claude and Windsurf directories report the correct provider; skills, rules, and custom subagents load in a stable order.
+- On Windows, PowerShell command output no longer intermittently comes back empty or includes the echoed command, and restarting `devin forward` on the same port waits for the old forward to release it.
+- Interrupting an agent parks running subagents for the next message rather than killing them, except for a running Fusion sidekick.
+- Subagents start with global and workspace always-on rules, and the Subagents, Shells, and Cloud agents trays scroll when taller than the terminal.
+- `/login` is hidden in cloud sessions so an API key cannot accidentally be sent as a cloud message. To switch accounts, use `devin auth login` and then `/clear`.
+
+</Update>
+
+<Update label="v3000.10.31" description="September 16, 2026">
+
+### Fixed
+- A command deny such as `Exec(rm)` blocks the command even when a broader `ask` or `allow` rule covers the whole tool.
+- `Exec(*)` in a permission rule matches every command.
+
+</Update>
+
+<Update label="v3000.10.27" description="September 15, 2026">
+
+### Changed
+- GPT-6 Astra batches shell commands and file reads into fewer turns and prefers targeted commands over dumping whole files or running full test suites.
+
+</Update>
+
+<Update label="v3000.10.21" description="September 10, 2026">
+
+<a href="https://cognition.com/blog/local-fusion">
+  <img
+    src="https://exafunction.github.io/public/images/fusion-available-in-devin-local.jpg"
+    alt="Introducing Fusion in Devin Desktop and Devin CLI"
+    style={{ marginBottom: "1.5rem" }}
+    noZoom
+  />
+</a>
+
+### Added
+- New mode slash commands alongside `/ask` and `/plan`: `/code` returns to Code mode, `/smart` switches to Smart mode, and `/bypass` (alias `/bypass-permissions`) switches to Bypass Permissions. With a prompt they switch and then run it under the new mode.
+- `/session-stats` now ends with a "by model" chart of the session's billing metric, with per-model totals
+- Disable tools by name with `disabled_tools` in your user `config.json`, for example `"disabled_tools": ["webfetch", "web_search"]`.
+- Set `agent.compaction_threshold_tokens` in the user config to trigger automatic compaction earlier than the context-window-based default.
+- Added an `agent.codex_tools` setting (off by default) enabling GPT models to use the Codex tool set — shell commands for reading and searching, `apply_patch` for edits
+- Beta: `shell.exec_shell` (`bash`/`zsh`/`fish`/`pwsh`) selects the shell the agent's `exec` tool uses, and the agent can now pick a shell per command instead of always getting the machine's default.
+- `Ctrl+Y` pastes the text most recently deleted with `Ctrl+U`, `Ctrl+K`, `Ctrl+W`, `Alt+D`, or `Alt+Backspace` back at the cursor, with a footer hint until it is yanked back. Rebind it via `editor.yank`.
+- Refusal fallback: when a provider refuses a request under its usage policy, Devin can switch to another model and retry the turn. Set `DEVIN_REFUSAL_FALLBACK` to a comma-separated list of models (or pass `--refusal-fallback` to `devin acp`); disabled unless configured.
+- `PreToolUse` hooks receive a `tool_provenance` object identifying the skill or MCP server behind the call, and the config file or plugin that declared it.
+- Terminals without kitty keyboard protocol support (e.g. Apple Terminal) see an "Alt+Enter for multiline prompts" tip.
+- Skill list and search can target active plugin skills without changing their existing project-path behavior.
+
+### Changed
+- Model families remember the last configuration you selected, including reasoning level, effort, and fast settings.
+- Shell commands that only read, search, or list files are titled like the matching tool call ("Read lines 10-20 in src/main.rs", "Searched for foo in src") and render as compact title-only cards when they succeed.
+- Large diff previews show the last 50 diff lines behind a `[... N lines truncated ...]` marker so big edits no longer slow down rendering.
+- Unchanged context lines in diffs have a subtle gray background, and in-progress tools use yellow hollow indicators.
+- Reopening a local session streams the stored conversation to the client message by message and no longer keeps a second copy in memory, roughly halving the memory a large reopened session uses.
+- `--model` now applies when resuming with `-c`/`--continue` or `-r`/`--resume`, switching the rest of the conversation to that model instead of being ignored.
+- More specific command permission allows (e.g. allowing `git status`) can override a broader ask rule at the same configuration level.
+- Usage-limit warnings follow the enterprise's configured request action, linking to its own intake tool or showing its guidance; enterprises without one keep the "Request more usage" link.
+- `devin plugins install` on a Claude Code plugin *marketplace* now recognizes it and offers to install a plugin (with a picker for multi-plugin marketplaces) instead of failing to read a manifest, and a repository with no manifest at any supported location fails with "no plugin manifest found".
+- MCP OAuth logins advertise `http://localhost:8765/callback` as the redirect URI (previously `http://127.0.0.1:8765/auth/callback`). If your identity provider allowlists Devin's redirect URI by exact string, update it to the new value.
+- The startup workspace trust prompt, login selection screen, and login confirmations were reworked for clearer navigation and consistent Devin branding.
+
+### Fixed
+- The CLI no longer shows Devin as idle while a background subagent is still running: the turn stays active until it finishes, so the usual interrupt (esc esc or ctrl+c) cancels it, and its tool cards show live instead of being dumped into your next turn.
+- Smart mode is never less permissive than Code mode: allow rules and auto-approved workspace edits are honored identically. Sensitive paths still always prompt, with the session's plan files exempt. Starting or resuming in Smart mode also no longer prints a spurious "Smart permission mode is not available" warning.
+- Resuming a session and choosing its original directory no longer hangs when that directory has been deleted, and listing local sessions no longer fails entirely when a single stored row is unreadable.
+- Server-side model errors show the Devin API's own explanation instead of a generic "Connection error", and server rate limits are no longer labeled "Quota exhausted".
+- `cd`-prefixed commands whose target can resolve differently at runtime keep the fail-closed permission behavior, and on Windows a PowerShell command starting with a parenthesized expression offers the real command name to allow.
+- `web_search` can now be used as a tool name in `permissions.deny` / `permissions.ask` / `permissions.allow`; previously it was rejected and web searches were always auto-approved.
+- Skills under `.cursor/skills/` and `~/.cursor/skills/` are auto-loaded like `.claude/skills/`, skills reachable through more than one path (e.g. symlinked directories) load once instead of per alias, and skills dropped from context by compaction are discovered again when the agent next touches their trigger paths.
+- Invalid saved plugin entries no longer prevent unrelated plugins from loading, plugins required only by a forbidden plugin no longer activate, and git plugin sources with `@` in repository paths keep a consistent identity across HTTPS and SSH URLs.
+- `devin mcp login` succeeds against authorization servers that advertise RFC 9207 issuer identification, MCP connection setup times out instead of leaving later requests waiting on a stalled server, and MCP prompt commands no longer generate background requests every 15 seconds per conversation.
+- `/compact` shows only a spinner until it finishes and queues prompts typed during compaction, `/fast <prompt>` runs the prompt after switching models, long `/btw` answers scroll with Up/Down, and you can revert the first prompt while Devin is active.
+- Reduced the risk of local session database corruption with upstream SQLite fixes.
+- Shared conversation titles show file mention names instead of local file paths.
+- Debug exports preserve linked foreground and background subagent chains so trajectory viewers can open each agent's trace, and `/debug` links directly to the upload page for viewing the export.
+- Removed the `e` / Shift+Enter "select+type" shortcut in the question tool. Explanations typed this way were silently dropped; use the "Other" option for custom text.
+
+</Update>
+
+<Update label="v3000.6.14" description="September 3, 2026">
+
+### Changed
+- Reduced Devin's reliance on subagents.
+- Added a background cache-refresh task to improve token efficiency during long-running tasks.
+
+</Update>
+
+<Update label="v3000.6.12" description="September 2, 2026">
+
+### Fixed
+- Repaired a regression connecting to MCP servers via Streamable HTTP that was introduced in v3000.6.11 
+
+</Update>
+
+<Update label="v3000.6.11" description="September 1, 2026">
+
+### Fixed
+- MCP connection setup now times out instead of leaving later requests waiting on a stalled server, so a retry can establish a fresh connection.
+- `devin worker start` no longer fails with `HTTP 403 Forbidden` when bootstrapping a personal outpost from an enterprise CLI login.
+
+</Update>
+
+<Update label="v3000.6.7" description="August 28, 2026">
+
+### Fixed
+- MCP registry fetches now use the platform certificate store and configured proxy settings, so custom registries load correctly on networks with a corporate proxy or TLS inspection, and registry-allowed servers are no longer incorrectly blocked.
+- Reduced rendering CPU usage for long text, code blocks, and tables in the terminal, including when only the spinner changes.
+- Reduced allocation overhead when drawing terminal content.
+
+</Update>
+
+<Update label="v3000.6.2" description="August 24, 2026">
+
+### Fixed
+- Read-only commands prefixed with `cd`, such as `cd /repo && find .`, now resolve relative paths against the target directory for permissions. Ambiguous paths and output redirects continue to fail closed.
+- The CLI no longer grows in memory on every screen redraw while waiting on an open prompt or a long-running turn.
+- A `pre_tool` hook that blocks a tool call now returns its reason to the agent and lets the turn and sibling tool calls continue.
+- Windows shell sessions no longer risk hanging indefinitely when closed immediately after startup.
+
+</Update>
+
+<Update label="v3000.5.20" description="August 21, 2026">
+
+### Added
+- New `devin rm <session-id-or-name>` deletes a session, with confirmation by default and `--force` for non-interactive use; deletion is refused while another Devin instance has the session open.
+- New `devin desktop` shortcut opens Devin Desktop if installed, and a bare path such as `devin .` opens Devin Desktop on that path.
+- New `devin doctor` command checks custom subagent profiles for incorrect frontmatter.
+- New `/recap` command catches you up on the session with a short agent-generated summary of what was worked on, key decisions, and where things stand.
+- New `/rename <new title>` renames the current session.
+- New Alt+P shortcut toggles Plan mode without clearing the input.
+- `/handoff` now asks which OS the cloud session should continue in when your organization has more than one platform available, instead of silently reusing the last cloud session's environment.
+- Ask and Plan modes can now use the read-only `webfetch` and `notebook_read` tools for research.
+- Plugins are now compatible with the [Agent Plugins 1.0.0](https://github.com/agentplugins/agent-plugins-spec) format.
+- Plan mode writes plans to a file so they always have a heading and summary paragraph.
+- The subagent tray and detail view show which model a subagent is running on when it differs from the parent's model.
+- Accounts billed in credits now see a model's credit multiplier in the model selector (e.g. `1.25 credits / message`) instead of only a relative cost label.
+- The input footer shows a "ctrl+v to paste image in clipboard" hint while an image is on the system clipboard.
+
+### Changed
+- Instant slash commands (`/status`, `/context`, `/fast`, `/session-stats`, `/help`, etc.) now run immediately while the agent is working instead of queueing until the turn finishes, render their replies in scrollback instantly rather than through the typewriter, and pair each reply with its own command.
+- Unknown slash commands now fail instantly with `Unknown command: /notacommand. Use /help to see available commands.`
+- `/model`, `/models`, the model keyboard shortcuts, and the footer model picker now apply while Devin is working, so the next request uses the selected model.
+- `/btw` now opens a side-chat panel that runs in parallel with the main agent: questions are answered from the conversation's context while the agent keeps working.
+- `/usage` shows a richer panel: daily/weekly quota progress bars with reset times, an extra usage balance line when present, and more info on the current session.
+- The session picker (`devin -r`, `/resume`, `devin ls`) shows all sessions by default with the current directory's sessions sorted to the top; Alt+G narrows to the current directory.
+- The background shells tray (Ctrl+B) lists all running background commands.
+- Command card titles show the meaningful command instead of the first shell token, skipping `cd`, environment prefixes, and wrappers like `sudo`/`env`
+- Queued messages render in a distinct "N queued" section above the input box with `↑ edit` / `↵ send now` hints.
+- Faster session startup, especially in large repositories with many rule and skill files.
+- On Unix, cancelling or timing out a shell command now sends SIGTERM to the process group first and SIGKILL only after a 5-second grace period.
+- Read-only git command detection is now shared across bash, PowerShell, and smart mode.
+- `/bug` opens the bug submitter when run without a description, rejects submissions from outdated CLI versions, and shows a checklist receipt of what was sent (with the local zip path for zero-data-retention accounts).
+- Presentation polish across the REPL: agent output is inset by one column with tighter tool cards, code blocks are indented two cells with balanced padding, inline code has padded backgrounds, `/help` aligns and dims descriptions, the interrupt hint turns a warning color, and the first-run welcome screen is a compact tips card.
+- Broader Claude plugin compatibility: hooks are also loaded from `hooks/hooks.json`, hook commands additionally receive `CLAUDE_PROJECT_DIR` and `CLAUDE_PLUGIN_ROOT`, and subagent profiles accept the `tools` frontmatter field as an alias for `allowed-tools`.
+- The model picker has been redesigned for improved price transparency and more intuitive navigation.
+
+<img src="/images/cli/changelog/model-picker-3000.5.20.png" alt="The reworked Devin CLI model picker: model list with reasoning effort and Fast Mode columns, pricing beneath, and a new/promotion/beta legend" />
+
+### Fixed
+- Hitting a monthly usage limit now shows a "Usage limit reached" alert with a clickable "Request more usage" link instead of a raw permission-denied error, and the "Quota exhausted" alert links to usage settings.
+- Background shells keep streaming live output to their command card after the turn ends — including after an interruption — and show the full output on completion instead of a 1000-character preview.
+- Command cards carry the full retained terminal scrollback (up to ~3500 lines), show a scrollable ~100-line window while streaming, elide the middle of very large output with a marker instead of showing only a tail, and no longer lose chunks from commands that emit fast bursts.
+- Shell commands with endless output no longer grow memory without bound.
+- `--continue` now continues the most recent session in the current directory that is not already open in another process, instead of failing on a locked session.
+- A single invalid value in `config.json` no longer discards all user settings.
+- Permission rules now match correctly when a workspace, config, or granted directory name contains glob metacharacters such as `[`, `]`, `{`, `}`, `*`, or `?`.
+- `SessionEnd` lifecycle hooks now run when a session ends, with a `reason` matching Claude Code's vocabulary.
+- `Stop` hooks now receive `last_assistant_message` in their stdin payload, so they can read the agent's final response without parsing a transcript. Hooks contributed by a plugin also get `DEVIN_PLUGIN_ROOT`.
+- Hooks from a second workspace directory now run in that workspace, and `DEVIN_PROJECT_DIR` always points at the hook's project root.
+- Skills, rules, hooks, and subagent profiles that come from an installed plugin now appear in the Skills, Rules, Hooks, and Subagents lists, labeled with the plugin's name.
+- Invoking a skill passes the whole `SKILL.md` to the model instead of truncating it to the tool-result budget, and `$ARGUMENTS` / `$1`–`$9` placeholders are interpolated with the arguments passed to `/skill-name`.
+- Skills discovered mid-session are listed again after context compaction instead of disappearing for the rest of the session.
+- Ask and Plan modes can use web search for read-only research when the tool is available.
+- Pressing `x` on the tray's Subagents tab kills only the selected subagent instead of cancelling the whole turn.
+- An interrupted auto-update can no longer leave the installation broken with `current` pointing at a missing version directory; `devin update` also repairs an already-dangling installation.
+- Windows: multi-line pastes no longer split into separate prompts, `pty_for_noninteractive_exec` no longer makes every non-interactive command hang, cancelled commands kill the whole process tree, and Chrome discovery checks per-user installations.
+- Terminal rendering fixes: multiline paste works in terminals without bracketed paste, selection lists scroll instead of overflowing short terminals, searchable pickers move the highlight to the adjacent visible row, wrapped inline code no longer leaves a stray highlighted cell, the live area flickers less when it resizes, streaming tool-call arguments animate smoothly again, and sending queued messages no longer shows a spurious cancellation prompt.
+
+</Update>
+
+<Update label="v3000.4.25" description="August 13, 2026">
+
+### Changed
+- `/share` now displays the share URL returned by the Devin server, so the link always matches where the server hosts the share; the CLI only builds the URL itself when talking to older servers.
+- `/share` no longer uploads a conversation into a specific organization. Shared conversations are scoped to your account, so the link works for everyone in the account — including enterprise accounts — without choosing an organization first.
+
+### Fixed
+- Refused `/share` requests now report the server's actual reason, such as conversation sharing being disabled, instead of suggesting you log in again.
+- MCP servers whose protected-resource metadata lists `resource` as an array, such as self-hosted GitLab servers at `/api/v4/mcp`, now complete OAuth discovery instead of failing with an authorization-server issuer mismatch.
+
+</Update>
+
+<Update label="v3000.4.16" description="August 10, 2026">
+
+### Added
+- `devin auth status` now shows the primary organization for enterprise accounts.
+- Nested `AGENTS.md` files, lowercase `agents.md` files, and rules in supported dot-directories are now discovered and remain scoped to the directory where they apply.
+- Completed `ask_user_question` prompts now appear as `/steps` entries that you can revert to or fork from. Reverting to a question asks it again.
+- Press Esc twice within three seconds to interrupt a running turn; Ctrl+C still interrupts on the first press.
+
+### Removed
+- We have removed the shell integration feature. It was in preview and we have decided not to make it generally available. Use `devin shell remove` to clean up old integration blocks.
+
+### Changed
+- Slash-command completion descriptions now appear for every result in a consistent aligned column.
+- `/add-dir` now checks workspace trust before attaching an untrusted directory, makes attached directories writable in the OS sandbox, and revokes that access when they are removed. Skills from attached directories also appear immediately in slash-command completion.
+- Plugin installation now uses personal plugins by default, syncing to Devin Cloud and other devices; use `--local` for a device-only install.
+- All `devin plugins` commands now require login, and plugin MCP servers discovered after a workspace root is attached or first touched now register correctly.
+- Permission denials now identify the layer responsible.
+- Plan mode now uses the normal permission system, and "always allow" choices appear only when they can take effect.
+- ACP session persistence and resume now restore titles, modes, and usage totals consistently. `/continue` resolves the most recent session, `/fork` defaults to the latest step, and ACP revert can cancel an active turn before rewinding.
+- `/fast` now selects SWE-1.7 Lightning when available, falling back to SWE-1.6 Fast or other fast models.
+- Quota-exhaustion messages now link to usage settings for on-demand usage and auto-reload.
+
+### Fixed
+- Ensured `ask_user_question` requests now use standard ACP elicitation so third-party clients like Zed can answer them.
+- Large-file reads through ACP are bounded and paginated instead of repeatedly rereading overflow files. Late terminal flushes now preserve complete output and cannot reopen completed command cards.
+- Model refusals now show a warning instead of silently ending a turn, and image prompts continue to inference after captioning completes.
+- Resuming, continuing, or reverting a session no longer duplicates workspace context, and skill invocations can be repeated after a session restart.
+- Non-UTF-8 command output is reported with the real output and exit code.
+- Linux sandbox startup no longer hangs while expanding filesystem globs; unsupported glob rules are ignored and logged, while trailing `/**` continues to cover a directory tree.
+- Notebook edits now change only the target cell and preserve unrelated metadata, outputs, attachments, ids, and fields.
+- Uninstalling a plugin also removes and stops its MCP servers, and plugin registries are now flushed safely before replacement so crashes cannot erase them.
+- Shell commands blocked on a `sudo` password prompt now fail fast with an explanation instead of hanging.
+- Smart mode and other flag-gated features now refresh immediately when authentication or team context changes.
+
+</Update>
+
+<Update label="v3000.3.27" description="August 1, 2026">
+
+### Fixed
+- The `edit`, `write`, `apply_patch`, and `notebook_edit` tools now refuse to write through a symlink, so an approved edit can no longer be redirected to an unexpected location.
+
+</Update>
+
+<Update label="v3000.3.22" description="July 29, 2026">
+
+### Added
+- New `smart` permission mode: workspace edits auto-approve like Accept Edits, and a fast model decides whether other actions (shell commands, fetches, out-of-workspace writes) are safe to auto-run, falling back to the normal prompt otherwise. Auto-approval is limited to routine development work (building, testing, linting) — package installs, downloads that execute code, mutating `git`, `rm`, `sudo`, `kubectl delete`, cloud CLIs, and anything destructive always prompt, as do sensitive paths (dotenv, key material, Git config, agent configuration). Switch with `/smart`, `/mode smart`, Shift+Tab, or `--permission-mode smart`. Available in all builds, off unless the server-side rollout flag is enabled for your client.
+- Plugins can now contribute rules, hooks, MCP servers, and custom subagents, not just skills. Plugin `AGENTS.md`/`AGENT.md`/`.windsurfrules` load as always-on rules, `hooks.json` loads alongside project hooks, MCP servers declared via a root `.mcp.json` or an inline manifest `mcpServers` map run for the session, and `agents/<name>/AGENT.md` files surface as `<plugin>:<agent>` subagent profiles. `devin plugins info` and the install trust prompt list all of them before you confirm, and `devin rules list` / `devin mcp list` include them.
+- New plugin sources and manifest options: the `git-subdir` source kind installs a plugin living in a subdirectory of a shared repo (`devin plugins install acme/vendor-plugins#plugins/stripe`), a `skills` manifest field controls where skills load from (or disables them with `[]`), and a Claude-compatible `.claude-plugin/plugin.json` manifest is used when no `.devin-plugin/plugin.json` is present.
+- MCP prompts support: prompts offered by connected MCP servers are available as `/mcp__<server>__<prompt>` slash commands, with arguments mapped positionally onto the prompt's declared arguments.
+- Editable command approvals: the shell-command permission prompt now offers "Edit command" to tweak the proposed command inline before approving, and "Describe change to command" to have a fast model rewrite it in plain language (out-of-band — nothing enters the conversation) for review. ACP clients get the same affordances.
+- Command permission prompts now offer a global "Yes, always allow `<cmd>` commands in all projects" option saved to the user-level `config.json`, alongside the existing per-project option. Web-fetch prompts gained an equivalent "always allow all web fetches" option.
+- Configurable keybindings via a `keymap` section in `config.json`, keyed by context then action (e.g. `{ "keymap": { "global": { "clear_screen": "ctrl-shift-k" } } }`). `/shortcuts` now lists every binding across all contexts, shows each action's `context.action` identifier, and lets you rebind interactively. `Ctrl+C` cannot be unbound.
+- Copilot agent skills are discovered automatically from `.github/skills/` and `~/.copilot/skills/`, toggled with the `copilot` key under `read_config_from`. 
+- New `subagents_enabled` setting in `config.json` (on by default) turns the `run_subagent` / `read_subagent` tools off; changes apply live to the running session.
+- In plan mode, a megaplan keyword (`megaplan`, `ultraplan`, `masterplan`) triggers extra planning guidance: the agent plans more extensively and always asks at least one clarifying question before writing the plan.
+- Old log files are gzip-compressed on startup — logs from finished processes untouched for 48 hours become `.log.gz` (still searchable with `zgrep`/`rg -z`).
+- Administrators can configure the CLI's outbound HTTP proxy through the MDM-distributed enterprise policy file (`system.json`); it takes precedence over the user config, and the updater honors it too.
+- `devin acp --model <name>` (or `DEVIN_MODEL`) sets the default model for every session the ACP server creates, matched the same way `/model` matches it. `devin acp --cloud` (insiders) relays the ACP connection to Devin cloud instead of running the local agent.
+- `/btw`, `/loop`, `/mcp`, `/context`, `/add-dir`, `/undo-add-dir`, and `/workspace` are now advertised as agent-side ACP slash commands, so any ACP client (Devin Desktop, JetBrains, or Zed) can invoke them and their progress streams back as session updates. `/remove-dir` and `/workspaces` were added as second names for `/undo-add-dir` and `/workspace`.
+
+### Changed
+- MCP servers now live in dedicated config files — `~/.config/devin/mcp_config.json` (`%APPDATA%\devin\mcp_config.json` on Windows), `.devin/mcp_config.json`, and `.devin/mcp_config.local.json` — instead of the `mcpServers` key of `config.json`. Existing `mcpServers` entries in `config.json` are migrated automatically on startup. See [MCP Configuration](/cli/extensibility/mcp/configuration).
+- Shell commands run by the agent now inherit your login shell's environment (`.bashrc`/`.zshrc`/`.zprofile`/fish config), so nvm, pyenv, rbenv, direnv, and custom PATH entries just work. Snapshotted once per session; macOS/Linux only.
+- Plan mode now allows read-only MCP tools (those annotated `readOnlyHint: true`) plus listing MCP servers, tools, and resources, so the agent can gather context while planning.
+- Relative plugin references (`./path`) in manifests and repo plugin configs now resolve against the entity that declares them rather than the process working directory — including `forbiddenPlugins` deny entries, which previously matched nothing. Manifests with unresolvable relative references now fail to parse instead of carrying a silently dead entry.
+- Organization sandbox enforcement now applies to running sessions: team settings are refreshed at each prompt, and turning on required sandboxing mid-session refuses further prompts with a message asking you to restart.
+- `/session-stats` renders every usage dimension the server reports — credits, ACUs, agent messages, turn continuations, token usage — using the server's own labels and grouping, the `Model` row names the model that actually served the billed turns, and totals persist across resume.
+- Automatic context compaction is no longer surfaced in the scrollback or the ACP conversation view; an explicit `/compact` still confirms in the transcript.
+
+### Fixed
+- Interrupting the agent now pauses running subagents instead of leaving them working in the background: they park with their state intact and resume on your next message. Subagent activity also survives a session reload, and a subagent's approval prompt now shows the command and names the requesting subagent.
+- Sending a queued message immediately (Enter on an empty input while Devin is working) actually interrupts the current turn instead of leaving the message queued until the turn finished.
+- Exiting plan mode now injects an explicit mode-change announcement, so the agent reliably starts acting in the new mode instead of continuing to follow plan-mode restrictions from earlier in the conversation.
+- Permission rules with recursive globs (e.g. `deny: ["Read(/etc/**)"]`) now also cover the base directory itself.
+- On Windows, `Deny` rules now block a forbidden command hidden behind a safe leading command in a `&&`, `||`, or `&` chain (e.g. `Get-ChildItem && git push`); the PowerShell parser previously collapsed these into a single scope.
+- When running sandboxed through an ACP client, commands reaching a network host outside the sandbox allow list now surface a permission prompt instead of being silently blocked.
+- `apply_patch` no longer rewrites a whole Windows (CRLF) file's line endings to LF, so a one-line edit no longer produces a whole-file diff.
+- `@` file mentions pick up files created, moved, or deleted while the CLI is running instead of showing a stale snapshot from startup.
+- Attached images tell the model where the file lives on disk.
+- Reverting removes the empty directories Devin created to hold a new file (only ones it created, and only while empty), and `/revert` no longer ends the session with an "already open in another process" lock error.
+- The context window usage indicator appears immediately after resuming an old session, and revert steps are available as soon as a session is reopened.
+- The ACP server stays responsive while opening, listing, saving, or updating sessions — persistence runs on a dedicated database thread with a reused connection instead of blocking the async runtime.
+- ACP resource links and inline `<ref_file>` links show the file's basename on Windows and build well-formed, percent-encoded `file://` URIs (`file:///C:/Users/you/file.txt`) instead of malformed backslash paths.
+- Skipping some questions in an `ask_user_question` will no longer block progress.
+- Claude-format hooks that block by exiting with code 2 now take their block reason from stderr, matching Claude Code's convention.
+- The `exec` tool rejects empty commands with an error instead of silently reporting success, preventing repeated empty-command loops.
+- The "Update vX available!" banner will never advertise a version older than the one you're running.
+
+### Outposts
+- `devin worker start` no longer requires a pre-provisioned outposts token: with no `--token` / `DEVIN_OUTPOSTS_TOKEN` it creates an outpost with your CLI login and reuses the saved worker token on later runs.
+- `devin worker start` downloads the correct `devin-remote` binary on Windows x64 and passes the Windows system environment through, fixing the immediate `os error 10106` crash on every Windows outpost session. It also accepts an outpost name as well as an id, and fails fast on an OS mismatch instead of repeatedly claiming and releasing queued sessions.
+
+</Update>
+
+<Update label="v3000.2.17" description="July 19, 2026">
+
+### Added
+- MCP servers can now override the RFC 8707 OAuth `resource` parameter via a new `oauthResource` field in the MCP server config (or `--oauth-resource` on `devin mcp add` / `devin mcp login`) — needed for identity providers like Microsoft Entra that reject requests containing `resource`.
+- Command hooks now receive the agent's session id (`session_id` for Claude-format hooks, `trajectory_id` for Windsurf-format hooks) and a per-turn id (`prompt_id` / `execution_id`) in their stdin payload.
+
+### Changed
+- Command permission prompts now scope known program runners to the wrapped program: `uv run ruff check` offers to always allow `uv run ruff` rather than the much broader `uv run`. Also applies to `poetry run`, `pdm run`, `pipenv run`, `rye run`, `hatch run`, `pnpm exec`, `pnpm dlx`, `npm exec`, `yarn dlx`, and `bun run`.
+- Sessions now start faster, especially when several reconnect at once.
+- The `devin migrate` command (`devin migrate hooks`, `devin migrate workflows`) is now available for migrating from legacy Cascade.
+- When the same skill name is loaded from more than one location, each copy now surfaces with a location prefix (`/agents:foo`, `/claude:foo`) instead of appearing as indistinguishable duplicates.
+
+### Fixed
+- Hooks are now discovered in ancestor directories up to the repository root, matching how skills and rules are loaded.
+- Improved support for deleting and renaming files with GPT-5.6 models.
+- Image-heavy sessions no longer invalidate the provider prompt cache on every request once the trailing-image cap is reached; older images are evicted in batches, reducing token costs and latency in long sessions.
+- The CLI no longer leaks a terminal/PTY per tool call: one-shot foreground commands free their shell session as soon as the command finishes, and deliberately retained shells (explicit `shell_id`, `tty`, or backgrounded commands) are capped at 16 with least-recently-used eviction.
+- Reusing a shell id for a non-interactive command now works instead of failing with "This shell may not be functional"; a busy shell serializes the next command.
+- Hooks are now deduplicated by source file, so a hook no longer runs multiple times when the same directory is re-added, workspace directories overlap, or a hook file is reached through a symlink.
+- Telemetry: rejected, blocked, or permission-denied tool calls are now recorded with their actual failure reason instead of being mislabelled "turn complete".
+
+</Update>
+
+<Update label="v3000.1.27" description="July 6, 2026">
+
+### Fixed
+- Fixes issues with diff viewing in autonomous mode.
+
+</Update>
+
+<Update label="v3000.1.23" description="July 4, 2026">
+
+### Added
+- Added an `/mcp` slash command with a live MCP server status panel.
+- ACU usage is now shown in the `/usage` command.
+- Enterprise login policies are now enforced in the CLI.
+- Added a `sandbox.excluded` allow/ask/deny config (user and team settings) to run specific commands outside the sandbox; excluded commands also skip the sandbox proxy environment.
+
+### Changed
+- Edits produced in autonomous mode now produce reviewable diffs.
+- Skill `permissions:` frontmatter now applies to auto-approvals.
+
+### Fixed
+- Fixed command approval parsing for PowerShell `$variable` assignment prefixes.
+
+</Update>
+
+<Update label="v2026.8.18" description="June 23, 2026">
+
+### Added
+- Subagents can now be configured with a default model.
+- Added an `attribution` option to the Devin Local [config file](/cli/reference/configuration/config-file); set it to `false` to suppress Devin mentions in commit messages.
+
+### Changed
+- The MCP registry cache is now warmed during startup, so MCP servers are ready sooner.
+
+### Fixed
+- On Windows, `bash` now resolves to Git Bash instead of the WSL launcher stub.
+- Injected context is no longer included in auto-generated session titles.
+- Fixed full-width wrapping of CLI question replies.
+
+</Update>
+
+<Update label="v2026.7.23" description="June 18, 2026">
+
+### Fixed
+- Made MCP registry parsing more tolerant of old and inconsistent schemas.
+
+</Update>
+
+<Update label="v2026.7.19" description="June 17, 2026">
+
+### Fixed
+- Fixed a bug with loading skill files that use alternative fields.
+
+</Update>
+
+<Update label="v2026.7.16" description="June 16, 2026">
+
+### Plugins
+
+Install bundles of skills from a GitHub repo, a git URL, or a local folder, and share them across projects. A plugin is any source containing a `.devin-plugin/plugin.json` manifest and a `skills/` directory; its skills become available as `/<plugin>:<skill>`. A plugin can require other plugins (installed automatically), endorse optional ones, and forbid others — so a plugin can act as a curated, governed collection. Plugins are in beta and opt-in for enterprises, so behavior and configuration may change in future releases. See the [plugins overview](/cli/extensibility/plugins/overview) for details.
+
+### Enterprise controls
+
+Expanded controls for admins to govern what Devin Local can do and which tools it can reach.
+
+- Teams can define terminal command allow/deny lists, enforced through CLI permission scopes with exact-command matching and `*` wildcards.
+- Org-level control to disable Devin CLI plugins: when set, the CLI refuses to install or update plugins and skips the skills from any installed plugins.
+- The "Disable CLI access" team setting is now enforced for Devin Local (the CLI hosted in Windsurf), including the bundled agent registry and the allowed-MCP-server allowlist.
+
+### Added
+- `devin plugins install <source>` installs a plugin (and its required plugins) from a GitHub `owner/repo`, a git URL, or a local path.
+- `devin plugins list` shows installed plugins with their version and whether they are currently blocked by policy.
+- `devin plugins info <plugin>` shows the skills a plugin provides and its required, optional, and forbidden lists.
+- `devin plugins update [plugin]` re-fetches a plugin (or all plugins) at the latest version; local plugins are linked to their source folder so edits are live without re-installing.
+- `devin plugins remove <plugin>` uninstalls a plugin, leaving any auto-installed required plugins in place.
+- `forbiddenPlugins` entries accept glob patterns (e.g. `acme/*`, `*/secrets`, `https://gitlab.com/acme/*`) in addition to exact identities and the lone `*` lockdown.
+
+### Changed
+- Improved authentication in third-party ACP clients, including JetBrains and Zed: both browser and manual sign-in now use the Devin auth flow, so the manual `/login` fallback works where it previously failed.
+
+</Update>
+
+<Update label="v2026.5.26-8" description="June 9, 2026">
+
+### Fixed
+- Signing in to Devin now honors the `proxy` settings in `config.json` (`mode`, `url`, `no_proxy`). Previously the login token exchange always connected directly (apart from `HTTP_PROXY`/`HTTPS_PROXY` env vars), ignoring a configured `manual` proxy URL, `off` mode, and config-level `no_proxy`.
+
+</Update>
+
+<Update label="v2026.5.26-7" description="June 8, 2026">
+
+### Fixed
+- Custom HTTP headers are now forwarded through the MCP OAuth discovery and authorization flows, so MCP servers behind a gateway that requires extra headers (e.g. an authorization header) can complete OAuth sign-in.
+- Built-in MCP OAuth strategies (such as Figma's) are now matched by issuer rather than gateway hostname, so they resolve correctly when the server is reached through a gateway or proxy.
+
+</Update>
+
+<Update label="v2026.5.26-6" description="June 5, 2026">
+
+### Fixed
+- IDE editor context (active file, cursor position, open tabs) now includes explicit relevance guidance, so the agent no longer treats passive code browsing as a request to act on the focused file.
+- IDE editor context (active file, cursor position, open tabs) is now injected once alongside each user message instead of being repeated before every model response, so the agent no longer narrates whether the open IDE files are related to the request.
+
+</Update>
+
+<Update label="v2026.5.26-5" description="June 3, 2026">
+
+### Fixed
+- Starting Devin CLI and exiting without sending a message no longer leaves an empty "Untitled" session in `devin list`; sessions are saved once you send your first message.
+
+</Update>
+
+<Update label="v2026.5.26-0" description="May 26, 2026">
+
+### Added
+- Gemini 3.5 Flash model support.
+- New `/cloud-attach <session-id>` command to attach to an existing cloud Devin session with full TUI rendering (tool calls, messages, plans, file edits). The existing `/handoff` behavior is unchanged.
+- New `/cloud-sessions [--all]` command to list recent cloud Devin sessions and their attachable session IDs.
+- Custom subagent profiles can opt in to nested subagent spawning via the `max-nesting` frontmatter field, overriding the default depth limit.
+- Supported editor integrations, including Windsurf, now show the agent which file you have open, your cursor position, and other open editor tabs as part of its context.
+- `--export` flag for exporting conversation history in ATIF format.
+- New `/fast` slash command to quickly switch to SWE-1.6 Fast, with pricing comparison against the current model.
+- Figma MCP servers can now authenticate with `devin mcp add figma --url https://mcp.figma.com/v1` without additional configuration.
+- When prompted for an MCP tool permission, two additional server-level options are now offered: approve all tools on the server for the current session, or permanently. This lets you grant broader access without re-approving each tool individually.
+- Prompt navigation and collapsible command sections in terminals with shell integration. VS Code, Windsurf, Ghostty, iTerm2, kitty, WezTerm, and Windows Terminal users can now jump between prompts with keyboard shortcuts (e.g. Ctrl+Shift+Up/Down in VS Code), see prompt markers in the scrollbar, and collapse agent output sections (iTerm2). Prompt marks also survive session restore.
+- Revert preview now shows line diff stats (`+N -M`) and a "View diff" button for all action types (restore, delete, recreate).
+- `show_hints` config option to suppress "Did you know" tips between turns (default: on)
+
+### Changed
+- Long conversations are compacted earlier in the background so the agent spends less time pausing when context is nearly full.
+- ATIF exports now include richer per-step transcript details, including telemetry and timing metrics.
+- Shell commands that continue running in the background after a timeout now report how long Devin waited before returning.
+- The built-in Explore subagent can now use web search to research topics outside the codebase, in addition to its read-only codebase tools. It still cannot fetch arbitrary URLs or edit files.
+- Homebrew installations are now externally-managed. The `/update` command will direct users to upgrade via `brew upgrade devin` instead of attempting self-update.
+- HTTP MCP servers now try Streamable HTTP first and automatically fall back to legacy SSE when the server responds with an HTTP 4xx error, per the [MCP spec](https://spec.modelcontextprotocol.io/specification/2025-03-26/basic/transports/#backwards-compatibility).
+- MCP OAuth callback pages now show Devin-branded success and failure screens instead of plain text.
+- Renamed the product from "Devin for Terminal" to "Devin CLI" in user-facing UI, the REPL welcome and startup banner, slash command descriptions (`/bug`), bug report output, cloud handoff messages, version self-manage messages, tips, and public documentation. The binary name, config paths, and install URLs are unchanged.
+- Revert preview now shows descriptive warnings for irreversible actions instead of empty placeholders.
+- Read-only shell commands (e.g. `ls`, `cat`, `pwd`) no longer trigger irreversible action warnings during revert.
+- Shell integration startup is faster, reducing noticeable delay when opening a shell.
+- Trimmed the first-run welcome message for Devin CLI.
+- Windows: default non-interactive shell is now PowerShell instead of Git Bash. Git for Windows is no longer required to run Devin CLI on Windows.
+
+### Fixed
+- Image attachments in Windsurf now show the correct warning when the selected Devin CLI model does not support images.
+- Responses silently truncated when the model hits its max output token limit now show a warning and exit non-zero in pipe mode instead of returning partial output as if complete.
+- Persist the reduced trailing-image cap across turns after HTTP 413; prevents the cap from resetting to 20 each turn and triggering repeated 413 cycles
+- Re-encode bmp/tiff/ico images to PNG at the message-forest chokepoint instead of forwarding them to Anthropic with an unsupported `mime_type`, which surfaced as `messages.N.content.0.image.source.base64.media_type: Input should be 'image/jpeg', 'image/png', 'image/gif' or 'image/webp'` 400 errors.
+- Drop oversize (>5 MB) images whose bytes can't be fully decoded instead of passing them through verbatim, which surfaced as `image exceeds 5 MB maximum` 400 errors.
+- Typing into a multiple-choice question's "Other (type your own)" field no longer drops `e`/space or treats `j`/`k`/digits as shortcuts; all characters now insert into the answer.
+- Plan mode is now available when your organization requires sandbox mode. Previously `/plan` and `/mode plan` were rejected with "Plan mode is not available", even though plan mode is read-only.
+- Pre-user-prompt hooks that exit with code 2 now correctly block the prompt instead of being silently ignored.
+- Reverting a step no longer reports a spurious "file was modified externally" conflict for files where the agent's edit was rejected in the IDE.
+- Reverting or editing a cancelled prompt (stopped before any output streamed) no longer fails with "could not resolve step."
+- Sandbox mode no longer leaves empty ghost dotfiles (`.bashrc`, `.gitconfig`, `.mcp.json`, etc.) in the project directory after commands finish.
+- The in-session `skill` tool now finds skills behind symlinked directories under `.windsurf/skills/`, `.agents/skills/`, and `.claude/skills/`, matching `devin skills list`.
+- `/handoff` now collects untracked files from the entire repository, not just the current subdirectory
+- `/handoff` now includes untracked files in the git diff sent to cloud Devin, not just tracked changes
+- "Always Allow" permission grants in Windsurf now persist across sessions. Previously, selecting "Always Allow" in the ACP permission dialog only granted the scope for the current session.
+
+</Update>
+
+<Update label="v2026.5.6-1" description="May 8, 2026">
+
+### Web search
+
+Search the web directly from your Devin CLI sessions. The agent can
+look up documentation, find solutions, and pull in relevant information
+from the internet without leaving the terminal.
+
+### Added
+- Built-in OAuth device flow for GitHub MCP server. `devin mcp add github --url https://api.githubcopilot.com/mcp/` now authenticates via device flow (enter a code at github.com/login/device) without needing `--oauth-client-id`.
+- `/copy` command to copy the last agent response to the system clipboard. Works over SSH connections and on Linux desktops.
+- Numbered options in select prompts can now be picked directly with the `1`-`9` keys instead of arrowing + Enter. The shortcut is shown as a digit prefix on each option in non-search prompts.
+- `web_search` tool for searching the web during agent sessions.
+
+### Fixed
+- Cancelling a session now also stops running subagents instead of letting them continue in the background
+- Shell commands that redirect output to `/dev/null` (e.g. `2>/dev/null`, `>/dev/null`, `&>/dev/null`) no longer prompt for write permission to `/dev/null`.
+- Edit tool previews now show correct file line numbers instead of always starting from 1.
+- Output token limit raised from 16k to match each model's actual capacity (128k for Opus, 64k for Sonnet), preventing premature response truncation.
+- Option+Backspace now correctly deletes words in select menus (user question "Other" field and search) on BS-mode terminals, instead of inserting 'h'.
+- Slash command output now has consistent visual separation from the prompt, matching how agent responses are displayed.
+
+</Update>
+
+<Update label="v2026.5.5-0" description="May 5, 2026">
+
+### Added
+- `skill search` can find model-invocable skills recursively under a project path and filter them by keywords.
+
+### Changed
+- Default model is now SWE 1.6 Fast instead of Adaptive.
+
+### Fixed
+- `apply_patch` diffs now appear incrementally as the patch is being written, not just after it completes. Both new-file and modify-existing-file patches show diffs progressively.
+- Command hints now show the binary name used to launch Devin CLI when run through a renamed binary, symlink, or alias.
+- Fixed process hang when MCP OAuth dynamic client registration fails. The local callback server was not properly shut down on error, causing the process to block indefinitely waiting for a browser redirect that would never arrive.
+- `/steps`, `/revert`, and `/fork` now show and work with steps from before compaction. Previously, compacting a session made all earlier steps invisible and unrevertible.
+- Text now correctly appears before tool calls in scrollback when both are produced in the same streaming turn.
+
+</Update>
+
+<Update label="v2026.4.30-4" description="May 1, 2026">
+
+### Fixed
+- `/usage` command now shows quota % remaining and overage balance for quota-billing users instead of "no credits consumed."
+
+</Update>
+
+<Update label="v2026.4.30-0" description="April 30, 2026">
+
+---
+bumps:
+  chisel: minor
+  config-importers: minor
+---
+
+Added MCP config import support for OpenCode, VS Code, and Zed editors.
+Added Cursor global MCP config loading (`~/.cursor/mcp.json`).
+New providers can be toggled via `read_config_from` in user config.
+### Added
+- File edits from `apply_patch` now display as inline diffs in Windsurf, matching the diff preview already shown for the `edit` tool.
+- `/login-status` command to show login debugging info (email, plan, team).
+
+- New `post_compaction` hook event that fires after context compaction, with the compaction summary available on stdin.
+
+### Changed
+- Permission prompts now use clearer wording for always-allow command choices and can offer switching to Bypass when allowed by org policy.
+- Background shell commands now render as a single exec card with a spinner instead of showing separate "Command Read" / "Killing shell" cards for each `get_output` and `kill_shell` poll.
+
+- Ctrl+L now clears the screen properly, like bash and other shells. Visible content is scrolled into the terminal's scrollback buffer so you can still scroll up to see it. Full redraw (re-render all content from scratch) moved to Ctrl+Shift+L.
+- Startup banner no longer shows the user's email address.
+
+- Resuming a session from a different directory now prompts you to choose between the session's original directory, switching permanently to your current directory, or using your current directory just this time.
+- Improved streaming view for model output.
+
+- Updated the startup braille logo to match the design on devin.ai/terminal.
+
+### Fixed
+- Resuming a Windsurf session with `devin -r` now shows the conversation history instead of a blank screen.
+- MCP OAuth discovery now works with POST-only servers and servers whose `.well-known` paths are behind SSO.
+- Resuming a session now correctly restores the selected mode (Plan, Ask, Code) instead of silently reverting to Code.
+- Skill discovery no longer picks up duplicate skills from nested configuration directories inside skill folders, reducing token usage at session start.
+- Shell integration setup (`devin shell setup`) is now available for enterprise accounts.
+
+</Update>
+
+<Update label="v2026.4.24-9" description="April 27, 2026">
+
+### Fixed
+- Opt+backspace no longer inserts 'h' on terminals that send BS for backspace.
+
+</Update>
+
+<Update label="v2026.4.24-1" description="April 24, 2026">
+
+### Interactive step picker for `/revert`
+
+`/revert` with no arguments now opens an interactive searchable picker showing all conversation steps. Select a step to revert to it. Double-tap Esc while the agent is idle to open the same picker.
+### Added
+- MCP servers configured with `"transport": "sse"` (legacy SSE protocol) are now fully supported. Previously, these servers were rejected with an error; they now connect via the legacy SSE protocol (GET for event stream, POST for messages). Stored OAuth tokens are injected automatically, and 401 responses trigger the interactive OAuth flow.
+- Terminal notification (bell + desktop notification) on successful authentication, making it easier to return to the terminal after logging in via the browser.
+- `/btw <prompt>` asks the agent a quick side question using the current conversation context. The answer streams into a box below the agent's output without adding the question to the main conversation, so you can check in without disrupting what the agent is working on.
+
+- `devin cloud drs` subcommands for managing environment blueprints, sandbox sessions, and builds directly from the CLI.
+- First-startup welcome box with tips for getting started in Devin for Terminal.
+- Git provider connection prompt during `devin setup`: detects locally logged-in `gh` CLI accounts and offers to connect them to Devin, or open the browser to set up a GitHub App or other provider.
+
+- Typing `&` on an empty prompt enters handoff mode, a shortcut for `/handoff` that mirrors the `!` bash-mode pattern.
+- Context-aware placeholder text in the input field guides users based on agent state: prompts to ask Devin for help when idle, suggests guiding Devin while it works, and indicates how to send queued messages.
+- Support disabling individual MCP tools per server via `disabledTools` in the MCP config. Disabled tools are hidden from the agent and rejected at call time.
+- `devin mcp enable` and `devin mcp disable` subcommands to toggle MCP servers on/off without removing them. Supports `--scope` (user, local, project). Disabled servers show with a `(disabled)` label in `devin mcp list` and a status line in `devin mcp get`.
+- Support for MCP servers that require a pre-registered OAuth client (e.g. GitHub). Pass `--oauth-client-id` (and optionally `--oauth-client-secret`) to `devin mcp add` and `devin mcp login`, or set `oauthClientId` / `oauthClientSecret` in your MCP config.
+- Organization selection is now part of the setup wizard. Users with multiple Devin organizations are prompted to choose one during onboarding; single-org users are auto-selected.
+- `/org` command for selecting a Devin organization from the terminal.
+
+- Option to hand off a plan to a cloud Devin session when exiting plan mode, available for users signed in with a Devin account.
+- `Ctrl+R` fuzzy search for inserting previous prompts into the input box.
+- Proxy configuration section in `config.json` for controlling how the CLI routes outbound HTTP traffic. Set `proxy.mode` to `"system"` (default), `"manual"`, or `"off"`, provide a `proxy.url` for manual mode, and use `proxy.no_proxy` to bypass specific hosts.
+- Add `terminal-light` and `terminal-dark` theme names for 16-color terminal themes. `16color` and `terminal-colors` remain supported for backwards compatibility with `terminal-dark`.
+- `/theme` accepts an optional theme name, such as `/theme dark` or `/theme light`.
+- When opening the CLI inside a repo that has a Devin wiki, the wiki is now downloaded in the background and made available to the agent on subsequent sessions, so it can answer project questions using an explore subagent.
+
+### Changed
+- Browser authentication pages redesigned to show a connection status between your computer and Devin, matching the devin.ai website style.
+- Login and API-key authentication labels now use Devin or generic API-key wording instead of legacy Windsurf-only wording.
+- Code mode now auto-approves file edits in workspace directories. The separate "Accept Edits" mode has been folded into Code; both display as "Code" in the mode picker, with the auto-approval variant used when the org policy allows it.
+- The default model is now Adaptive, which automatically routes each turn to the best model for the task. You can still pick a specific model with `/model` or by setting `agent.model` in your config.
+
+- Declarative Repo Setup (DRS) is now a builtin agent skill instead of a `/drs` slash command. The agent automatically invokes it when you ask about environment setup. The `devin cloud drs` subcommands continue to work as before.
+- Shell command previews use clearer titles and show commands with a prompt prefix in the preview body.
+
+- Cloud handoffs now send gathered terminal context in an expandable section.
+- `/handoff` now stops when the selected organization has no connected git provider and asks the user to run `devin setup` before retrying.
+- New Devin CLI sessions use memorable word-pair IDs.
+- Model picker now shows labeled pricing (e.g. "$5 / MTok In · $25 / MTok Out") on the highlighted model instead of unlabeled dollar amounts.
+
+- Slash commands now show confirmation messages when switching models, themes, or modes via the interactive picker.
+- Cleaned up slash command output: removed unnecessary colors, improved spacing, and simplified progress messages.
+
+- Improved how freeform "Other" answers are handled in agent questions. Typed responses that don't match a predefined option are now recognized as custom answers automatically.
+
+- `/resume` now opens the interactive session picker when run without a session ID.
+- Rule files use tighter injection limits and switch to path-only guidance when triggered rules exceed the available context budget.
+- Selection prompts now use a neutral highlighted row with clearer contrast and show item descriptions consistently.
+
+- Normalized tool preview verb tenses: streaming previews now use present progressive ("Editing file.rs") and completed previews use past tense ("Edited file.rs").
+- Status messages (warnings, errors, tips) now render through the Alert component with proper icons and theme-aware colors.
+- Added meaningful titles to error messages: "Something went wrong", "Quota exhausted", "Turn limit reached", "Couldn't open browser".
+- Standardized "cancelled" spelling to "canceled" (one L) in all user-facing strings.
+- "Connection lost, retrying..." replaces "Inference failed mid-stream, retrying...".
+- Muted text is now easier to read in both dark and light themes.
+- Multiple-choice questions now use the same selection UI as other CLI prompts, including typed custom answers.
+
+### Fixed
+- File writes from `apply_patch` now appear in the agent timeline / worklog alongside writes from the `write` and `edit` tools.
+- Long sessions exit more quickly when shutting down.
+- Code blocks no longer lose their last character when text fills the terminal width.
+- Input responsiveness while the agent is actively streaming events.
+- Numbered lists in rendered markdown now show numeric markers (`1.`, `2.`, `3.`) instead of bullet points.
+
+- OpenAI reasoning models no longer fail when a request configures temperature.
+- Prompt history opens while Devin is running, including when completions are visible.
+
+- Todo list no longer disappears after the agent finishes updating it.
+- `/upgrade` opens Devin plans instead of Windsurf pricing.
+
+- Opening a session database that was written by a newer CLI now shows a clear "please run `devin update`" message instead of a raw "migration is missing from the filesystem" error.
+
+- `/handoff` now sets the repo via the session config option and tags the session as "Terminal".
+- Model picker search no longer replaces family grouping with individual variants.
+- The "Update vX available!" banner is no longer shown when background auto-update is going to install the new version on its own. It now only appears when the user has to take action (e.g. externally managed installs, or when auto-update has been disabled).
+- File and code snippet references now render as readable paths instead of raw XML tags.
+
+</Update>
+
+<Update label="v2026.4.17-0" description="April 17, 2026">
+
+### Background auto-updates
+
+On macOS and Linux, new releases are now downloaded and activated while Devin for Terminal runs, so the next invocation picks up the latest version automatically. Quitting mid-update is safe and cannot leave the installation in a broken state. Opt out by setting `"auto_update": false` in `config.json`.
+### Interactive config editor
+
+`/config` opens an interactive in-terminal config editor with tree navigation, search, and type-aware value editing.
+### `/handoff` to cloud Devin
+
+The `/handoff` slash command is now generally available. Hand off a task to a remote Devin session with live status updates showing what the agent is currently working on.
+### Searchable model picker
+
+The model picker now has a searchable interface: type to filter models, navigate with arrow keys, and see pricing info at a glance.
+### Added
+- Support for adaptive and model-router selections, which now resolve to concrete models automatically during inference.
+- Detailed login info in `devin auth status`: login method, user name and email, user ID, team ID, plan and tier, and cached team settings.
+- Added a tray panel listing running background shells. Press the down arrow from the input to open it, navigate with up/down, and press `x` to kill the selected shell.
+- Support for an enterprise-configured default model. Admins can set a team-wide default model for new sessions via the Windsurf or Devin enterprise admin dashboards.
+- Added keyboard selection in the cloud agents tray: use the arrow keys to pick a cloud agent and press Enter to open its session in the default browser. The session URL is still shown below each entry as a fallback when a browser can't be launched.
+- Enforcement of the organization's "Auto run terminal commands" setting. Enterprise admins can now restrict which permission modes are available to CLI users — for example, preventing selection of Bypass mode when the org policy is set to "Auto" or below.
+
+- Added a way to flush queued messages to the agent immediately by pressing Enter on an empty input box while the agent is busy, so they're picked up as soon as the current tool call finishes (without interrupting it).
+- `/handoff` now attaches the local git diff to the Devin session, giving it visibility into uncommitted changes.
+- Interactive organization picker for `/handoff` when no org is configured, replacing the previous error that required manual config editing.
+- `legacy_terminal` config option for VT100 terminal compatibility, disabling keyboard enhancement probing, OSC sequences, and theme auto-detection.
+- `disable_osc` config option to independently control OSC sequence emission (terminal titles and hyperlinks).
+- `skip_workspace_trust` config option to bypass workspace trust prompts.
+
+- Per-model token pricing in the model selector, showing input and output cost per million tokens.
+- NEW, PROMO, and BETA badges in the model picker for models flagged by the server.
+- Relative cost tier (Free / $ / $$ / $$$) as a fallback description when per-token pricing is unavailable.
+- Added `/rename-session` slash command to rename the current session.
+- Added `/revert <step>` command to undo file changes back to a specific conversation step
+- Added `/steps` command to list conversation steps for use with `/fork` and `/revert`
+- Added optional `[step]` argument to `/fork` to branch from an earlier conversation point
+- Shift+Insert now pastes from the clipboard, matching the standard X11/Linux paste shortcut.
+
+### Changed
+- `/bug` now clarifies that the report is sent to the Devin for Terminal developers.
+
+- Improved model selector with compact single-height items, a visible search input border, and streamlined pricing display for the selected model.
+- Unknown slash commands now show "did you mean?" suggestions based on similar command names.
+- Styled `/handoff` status lines with the standard animated spinner and muted text, replacing the static half-circle symbol and blue accent color.
+
+- `/handoff` can now be used without arguments. It summarizes the current conversation and hands off to a remote Devin session to continue the task.
+- Error message when switching to an unavailable permission mode now explains that sandbox mode restricts available modes and whether the restriction is enforced by the organization.
+- Model name below the input box now uses the default text color instead of blue.
+- Login experience streamlined: the spinner now offers "Press Enter to paste a token manually instead" and the manual-token path prints a single concise line instead of a multi-step wall of text.
+- "Logging in with Windsurf. If the browser didn't open..." preamble removed from the login spinner.
+- Plan mode approval prompt now shows plan-specific options: "Yes, implement plan and accept edits", "Yes, implement plan and bypass permissions", and "No, plan needs changes".
+- "16-color" theme renamed to "Terminal colors" to clarify that it inherits your terminal emulator's color scheme.
+- Session resume picker (`devin -r`, `devin list`) now has a searchable type-to-filter interface, matching the model selector experience.
+- Updated the tray panel to always show both Cloud agents and Subagents tabs, with an empty-state hint describing the other feature when a list has no entries.
+- Subagents and cloud agents tray panels now sort in reverse chronological order so the most recently launched agent appears at the top.
+- Always-on rule files (such as `AGENTS.md`) injected into context are now capped at 32 KiB each. Oversized rules are truncated with a hint pointing at the source path so the agent can read the full file on demand.
+
+### Fixed
+
+- Errors from upstream servers (quota exhaustion, 5xx responses, connection drops, etc.) now show up as legible warnings in the REPL with a retry hint instead of raw `Error: …` text, and reach ACP clients with a typed cause so they can render them with the right severity.
+- Honored user `deny` / `allow` / `ask` permission rules (including `Read(...)` and `Write(...)`) in Devin for Terminal running inside Windsurf, matching standalone CLI behavior.
+- Unnecessary compaction is no longer triggered on every turn when using the adaptive model.
+
+- Logo now appears above conversation history when resuming a session, matching the layout of a fresh session.
+- `/add-dir` on Windows no longer mangles paths containing backslashes. Both `D:\Source\Project` and `..\Project` forms now work correctly.
+- Startup banner text alignment is now correct on continuation lines at narrow terminal widths.
+- Day-of-week is now correct when asking for the current date.
+
+- Compound shell commands are now blocked when they include a command you've denied in your CLI permissions.
+- Fixed selected/highlighted UI elements (like active question tabs, selected image attachments, and selected subagents) rendering with the same text color as un-highlighted text, making them hard to distinguish.
+- MCP servers configured with `"transport": "sse"` now fail with a clear error explaining that legacy SSE is unsupported, instead of silently connecting over the wrong transport.
+- Unnecessary permission prompts for shell commands no longer appear in autonomous mode with sandboxing enabled.
+
+- Clarified in the docs and `devin skills paths` output that on Windows, global skills live in `%APPDATA%\devin\skills\` instead of `~/.config/devin/skills/`.
+- Cursor positioning now uses VT100-compatible sequences (CR + CUF) instead of CHA, which is not supported by all terminals.
+- Tips and spinner symbols now respect the ASCII mode setting.
+
+- Fixed the browser login page to only say "Authentication Successful" once sign-in actually completes, and show a failure page when it doesn't.
+- Unrecognized slash commands now show an error instead of being sent to the model.
+- Clear install-instructions error when `socat` is missing on Linux, instead of failing silently.
+- File edits in the same turn no longer occasionally overwrite each other.
+
+</Update>
+
+<Update label="v2026.4.9-0" description="April 9, 2026">
+
+### Read-only tools allowed by default
+
+Read-only tool calls (file reads, grep, glob, thinking) are now always allowed and no longer surface a permission prompt. User-, project-, and organization-configured deny rules still take precedence, so you can still restrict reads to sensitive paths.
+### `.devin/hooks.v1.json` support
+
+Define pre- and post-command hooks in a standalone `.devin/hooks.v1.json` file using the same format as Claude Code hooks.
+### `devin mcp add` overhaul
+
+`devin mcp add` now matches Claude Code's syntax: positional URL argument (e.g. `devin mcp add notion https://mcp.notion.com/mcp`), inferred transport from `--url` (HTTP) or trailing args (stdio), default scope changed from `user` to `local` (writes to `.devin/config.local.json`, gitignored), and new short flags (`-t`, `-s`, `-e`, `-H`).
+### Agent mode and permission mode separation
+
+Agent profiles (normal, plan, ask) and permission modes (normal, accept edits, bypass, autonomous) are now two independent controls. Profiles are switched via `/plan`, `/ask`, `/normal` slash commands. `/plan <prompt>` switches to plan mode and immediately sends the prompt in one step. Permission modes are cycled with Shift+Tab or `/mode`.
+
+### Live streaming tool previews
+
+Tool calls now appear immediately as arguments stream in, showing structured titles and content (diffs for edits, code blocks for writes, commands for exec) instead of waiting for the full request.
+### Terminal notifications
+
+The CLI now sends terminal notifications when the agent finishes, needs input, or requests tool approval. Triggers dock badge and notification banners in supported terminal emulators. Controlled by the `notify` config option: `"never"`, `"smart"` (default, only when unfocused), or `"always"`.
+### Added
+- Added structured form-based input support when connected to ACP clients that advertise elicitation capability.
+- Added inference tool name metadata to ACP tool call events so ACP clients can make per-tool presentation decisions (for example, hiding the arguments panel for internal tools).
+- Enabled the `devin acp` subcommand on stable and next, so any released build of Devin for Terminal can be launched as an Agent Client Protocol server by ACP-aware editors.
+
+- Added `/ask`, `/compact`, `/context`, and `/undo-add-dir` slash commands for ACP clients (e.g. JetBrains).
+- Expanded `/help` output in ACP sessions to list all built-in commands and discovered skills.
+
+- Show subagent activity and lifecycle events in the Windsurf UI.
+- Made the "Mode:" and "Model:" labels in the footer clickable to open their selector menus
+- Added mouse support to selector menus: click to select, scroll wheel to navigate, hover to highlight
+- Autocomplete for `/continue` and `/rm-session` commands showing recent sessions with ID prefix, time ago, and title.
+- `--force` flag on `devin update` and `/update` to force re-install even when already on the latest version.
+
+- Added interactive OAuth support for MCP servers — when an MCP server requires authentication, the browser opens automatically and a status message appears in the REPL.
+- `/new` as an alias for `/clear` to start a fresh conversation.
+- Active permission level in the top border of the input box.
+
+- Thumbs up/down feedback for agent responses via `Alt+↑`/`Alt+↓` and `/feedback`.
+- `respect_gitignore` config option to control whether the agent respects `.gitignore` when accessing files via tools (default: off). Separate from `include_gitignored_files`, which only affects `@` tab completion.
+- `/resume` as an alias for `/ls` (list recent sessions).
+- Subagent prompt in the expanded view (Ctrl+O) when a subagent completes.
+- Live streaming of subagent actions while waiting on a foreground subagent or a `read_subagent` call.
+- `/session-stats` command to display cumulative session statistics (tool calls, files changed, commands run, tokens, model, request ID).
+
+### Changed
+
+- Changed workspace directory updates via ACP to use replacement semantics, enabling directory removal through the config option.
+- Made `/ask <question>` a one-shot command matching REPL behavior: temporarily switches to Ask mode, submits the question, then restores the previous mode.
+- Made session troubleshooting easier in Windsurf by showing diagnostic logs directly in the output panel.
+- Presented related agent questions in a single paginated form instead of one at a time.
+- Improved the plan mode exit approval with a dedicated review UI showing the plan summary and contextual button labels.
+
+- Improved Windsurf hook scripts to receive richer tool information on stdin, including edit details, MCP tool results, and assistant responses
+- `devin mcp add` no longer requires `--transport` or `--command` for the common stdio case — transport is inferred from `--url` (HTTP) or trailing args (stdio), and the first trailing arg is used as the command when `--command` is omitted
+- `/mode` now opens an interactive dropdown selector (like `/model`) instead of printing a static list. Use arrow keys to navigate, Enter to confirm, Esc to cancel.
+- `-p`/`--print` now accepts an optional inline prompt, so `devin -p "fix the bug"` works without needing the `--` separator. The old `devin -p -- fix the bug` syntax continues to work.
+- Shortened the "always allow" label for command permission prompts to "Always allow `<cmd>` commands in `<workspace>`", where `<workspace>` is just the last path element of the workspace directory, so it no longer overflows narrow terminals or ACP client UIs when the workspace path is long.
+- `/mode` now opens an interactive dropdown selector (like `/model`) instead of printing a static list. Use arrow keys to navigate, Enter to confirm, Esc to cancel.
+- Plan mode exit approval now has a dedicated review UI showing the plan summary and contextual button labels.
+
+
+- Removed the brand colors from the startup logo so it uses the terminal's default foreground color.
+- Truncation notices now include a "(ctrl+o to expand)" hint.
+- Consolidated the mode and permission pickers into a single unified mode selector in Windsurf. The available modes are now Code, Ask, Plan, Accept Edits, and Bypass Permissions.
+- Each Devin CLI channel now reads Windsurf config (MCP servers, skills) from its matching channel-specific directory under `~/.codeium/`
+
+### Fixed
+
+- Fixed ACP sessions to require host-provided credentials instead of silently falling back to local CLI credentials, ensuring usage is properly attributed to the correct account.
+- Preserved streamed shell command output in ACP chat UIs so it stays visible after the command completes, with the exit code shown alongside instead of replacing the output.
+- Session mode selector now updates immediately after choosing "switch to accept edits" from a permission prompt.
+- Skipping a tool call in Windsurf no longer stops the agent — the LLM now sees the rejection and can try an alternative approach
+- Tool failure messages now show the error reason in Windsurf instead of just "Failed" with no explanation.
+
+- Fixed `/add-dir` and `/undo-add-dir` failing to handle directory paths containing spaces. Slash command arguments are now parsed with shell-style quoting (e.g. `/add-dir "my dir"` or `/add-dir my\ dir`), and tab completions automatically escape spaces in directory names.
+
+- Fixed excessive line spacing in the ASCII mode startup banner.
+- Long-running shell commands like dev servers now start reliably without blocking subsequent work.
+
+- Fixed bypass mode not auto-approving MCP `read_resource`, computer use, recording, and browser tools due to incorrect permission scopes.
+- Fixed autonomous mode silently auto-approving privacy-sensitive tools (computer use, recording, browser) that operate outside the OS sandbox.
+- Fixed browser screenshot path authorization mismatch when the screenshots directory was relative.
+
+- Fixed wide character (CJK/emoji) display corruption when deleting characters adjacent to them.
+- Fixed "always allow" for command permissions silently failing to persist when running outside a git repository.
+- Improved text visibility when the terminal background doesn't match the selected color theme.
+- Fixed alphabetic sorting in directory completion menus so that shorter directory names sort before longer ones that share the same prefix (e.g., `devin/` now correctly appears before `devin-docs/`).
+- Shell command output is no longer lost after long terminal sessions with extensive scrollback.
+
+- Fixed injected lint diagnostics appearing as fake user messages when reopening a saved session.
+
+- Fixed an issue where the agent would not automatically review and fix lint errors detected after code edits.
+- Improved lint error presentation with more detailed information including severity level, source, and precise location.
+- Added a safety cap on lint-fix injection count to prevent infinite loops when a lint cannot be resolved.
+- Separated new and persistent lint errors with distinct instruction text so the agent understands which lints it has seen before.
+- ANSI color escape codes are no longer written to log files or piped stdout/stderr. Colored output is only emitted to real terminals and respects the `NO_COLOR` environment variable.
+- Mode is now properly restored on session resume.
+- Session resume no longer drops early conversation messages after multiple compaction rounds.
+- Permission mode no longer resets unexpectedly mid-session.
+- Sandbox sessions no longer revert from autonomous to normal mode when exiting plan mode.
+- Code diffs and other rich tool call content no longer disappear from edit/write tool calls after reloading a session in the replay UI.
+- `shell run` no longer leaves the terminal in a bad state after exit.
+- Fixed silent crashes when a corporate proxy or firewall resets a network connection mid-session.
+- Ctrl+C now exits quickly even when the network connection is slow or stalled.
+- Session and always-allow choices in permission prompts now work correctly for terminal commands that also write files.
+
+- Thinking output now always renders before content when a model skips the `ThinkingComplete` event
+- Malformed tool-call error messages now point to the specific field and expected value type.
+- Windows no longer shows double authentication prompts during initial setup.
+- Windows installer now places files in the correct directory so PATH resolves properly.
+- Windows config file location is now clearly documented as `%APPDATA%\devin\config.json` instead of `~/.config/devin/config.json`.
+- Grep now searches hidden files like `.env` and `.github/`, matching the behavior of `rg --hidden`. The `.git/` directory remains excluded.
+- Large images (over 5 MB) no longer fail to send.
+- Local shell commands no longer continue running in the background after a session is interrupted or cancelled.
+- Preserved rich mention rendering (e.g. `@README.md` chips) when resuming a session, instead of showing raw markdown text.
+
+### Removed
+- Removed the in-REPL overage status indicator banner
+- "Thought for Xs" duration display no longer appears in the REPL scrollback.
+
+</Update>
+
+<Update label="v2026.4.1-4" description="April 8, 2026">
+
+### Removed
+- In-REPL overage status indicator banner is no longer shown.
+
+</Update>
+
+<Update label="v2026.4.1-3" description="April 8, 2026">
+
+### Added
+- Warning when your account is in overage so you know requests are being billed to your team's prepaid balance.
+- `/usage` command to show Windsurf credits and ACUs consumed during the current session.
+
+</Update>
+
+<Update label="v2026.4.1-2" description="April 6, 2026">
+
+### Fixed
+- The installer now accepts existing `~/.local/bin/devin` symlinks pointing to the legacy `~/.local/share/cognition/cli/...` path and refreshes them correctly after the cognition-to-devin migration.
+
+</Update>
+
+<Update label="v2026.4.1-1" description="April 2, 2026">
+
+### Fixed
+- Wide character (CJK/emoji) display corruption no longer occurs when deleting characters adjacent to them.
+
+</Update>
+
+<Update label="v2026.4.1-0" description="April 1, 2026">
+
+### Added
+- Show subagent activity and lifecycle events in the Windsurf UI.
+- "Mode:" and "Model:" labels in the footer are now clickable to open their selector menus.
+- Mouse support in selector menus: click to select, scroll wheel to navigate, hover to highlight.
+- Autocomplete for `/continue` and `/rm-session` commands showing recent sessions with ID prefix, time ago, and title.
+- Added `--force` flag to `devin update` and `/update` to force re-install even when already on the latest version.
+
+- Added support for reading hooks from `.devin/hooks.v1.json`, a standalone hooks file using the same format as Claude Code hooks
+
+- Show subagent prompt in the expanded view (Ctrl+O) when a subagent completes.
+- Stream subagent actions in the live display while waiting on a foreground subagent or a `read_subagent` call.
+
+- New `notify` config option that controls terminal notifications when the agent finishes, needs input, or requests tool approval. Set to `"never"`, `"smart"` (default), or `"always"`. In `smart` mode, notifications are only sent when the terminal window is unfocused. Triggers dock badge and notification banners in supported terminal emulators.
+
+### Changed
+- `devin mcp add` no longer requires `--transport` or `--command` for the common stdio case — transport is inferred from `--url` (HTTP) or trailing args (stdio), and the first trailing arg is used as the command when `--command` is omitted
+- `/mode` now opens an interactive dropdown selector (like `/model`) instead of printing a static list. Use arrow keys to navigate, Enter to confirm, Esc to cancel.
+
+- `-p`/`--print` now accepts an optional inline prompt, so `devin -p "fix the bug"` works without needing the `--` separator. The old `devin -p -- fix the bug` syntax continues to work.
+- Added "(ctrl+o to expand)" hint to truncation notices so users know how to view full output.
+
+### Fixed
+- Skipping a tool call in Windsurf no longer stops the agent — the LLM now sees the rejection and can try an alternative approach
+- Tool failure messages now show the error reason in Windsurf instead of just "Failed" with no explanation.
+- `/add-dir` and `/undo-add-dir` now handle directory paths containing spaces. Slash command arguments are parsed with shell-style quoting (e.g. `/add-dir "my dir"` or `/add-dir my\ dir`), and tab completions automatically escape spaces in directory names.
+- "Always allow" for command permissions now persists correctly even when running outside a git repository.
+- Text visibility improved when the terminal background doesn't match the selected color theme.
+- Alphabetic sorting in directory completion menus now correctly places shorter names before longer ones with the same prefix (e.g. `devin/` before `devin-docs/`).
+- Mode is now properly restored on session resume.
+- Silent crashes no longer occur when a corporate proxy or firewall resets a network connection mid-session.
+- Thinking output now always renders before content when a model skips the `ThinkingComplete` event.
+
+- Fixed double authentication prompts on Windows during initial setup.
+- Fixed Windows installer placing files in the wrong directory, causing PATH to point to the wrong location
+
+- Fixed large images (over 5 MB) failing to send.
+
+</Update>
+
+<Update label="v2026.3.20-2" description="March 23, 2026">
+
+### Added
+- Add `16color` and `nocolor` theme modes. `16color` quantizes output to the 16 ANSI color palette (respects terminal color scheme). `nocolor` disables all color output for VT100 and other monochrome terminals.
+ - Support multi-root workspaces with additional directories beyond the session working directory.
+ - Add `/workspace` and `/add-dir` slash commands for listing and adding workspace directories at runtime.
+ - Add `workspace-dirs` config option for setting workspace directories programmatically.
+- Add Ask mode (`/ask`) for read-only question answering without code changes
+- Add `/bug` slash command for submitting bug reports from the stdio server
+
+ - Display a persistent warning banner when running in Windows Conhost, recommending Windows Terminal or Git Bash for a better experience.
+
+- `Ctrl+Left` and `Ctrl+Right` now jump between words, matching standard Linux and Windows terminal behavior. `Ctrl+Backspace` and `Ctrl+Delete` delete words backward and forward respectively.
+- Add custom subagent profiles: define specialized subagents with their own system prompts, tools, and models via `AGENT.md` files in your project's `agents/` directory (experimental)
+- Add `subagent` and `agent` frontmatter fields for skills, allowing skills to run as independent subagents instead of inline (experimental)
+- Add `include_gitignored_files` config option to include gitignored files in @ tab completion results (default: off)
+- `/undo-add-dir` command to remove directories from the workspace.
+- `/rm-session` command to delete sessions.
+- Added `request_scope` tool for requesting read/write access to directories when running in sandbox mode
+- Added sandbox mode system prompt that informs the agent about sandbox restrictions and how to request additional access
+- The `--sandbox` flag and `devin sandbox setup` command are now available on all build channels (previously insiders-only)
+- Add `unicode_mode` config option (`auto`/`unicode`/`ascii`) for terminals that don't support Unicode glyphs
+- Add `devin version` subcommand as an alias for `devin --version`
+
+### Changed
+- Include the active interface mode in bug report details
+ - Migrate all config, data, and cache directories from `~/.config/cognition/`, `~/.local/share/cognition/`, and `~/.cache/cognition/` to `devin/`. A backward-compatibility symlink is created at each old path so older sessions continue working.
+ - Rename the project-level config directory from `.cognition/` to `.devin/`. Existing `.cognition/` directories are still read (with a deprecation warning) for backward compatibility.
+
+### Fixed
+- Hooks defined in `.claude/settings.json` are now loaded by the CLI (both project-level and global `~/.claude/settings.json`)
+- Cmd+V now triggers clipboard paste in terminals that report it as a key event (e.g. when pasting non-text data like images)
+ - Fixed panic when piping CLI output to commands that close early (e.g. `devin -p "..." | head`).
+- Fix partial agent output (thinking and content) being silently dropped when the agent stops with an error during streaming
+
+- Fixed image uploads failing when the file extension doesn't match the actual image format (e.g. a JPEG saved as `.png`). The MIME type is now detected from the image content rather than trusting the caller-supplied value.
+- Fix `devin mcp login` failing against servers (e.g. Glean) that only allow `/auth/callback` as the OAuth redirect path
+- Fix CLI freeze when pasting very long single-line text (e.g. JSON blobs, base64 strings) by collapsing pastes that exceed 5,000 characters
+- Skills now display their true source path (e.g. `.agents/skills/`) instead of always showing `.devin/skills/`
+
+- Fixed pasting text (Ctrl+V / bracketed paste) into slash command prompts like `/bug`
+- Respect the `disabled: true` flag in MCP server configurations, so servers marked as disabled in Windsurf, Claude, or Devin config files are no longer loaded
+
+</Update>
+
+<Update label="v2026.3.17-3" description="March 19, 2026">
+
+### Fixed
+ - Load skills and agents from `~/.config/devin/` and `.devin/` directories as documented, in addition to the legacy `~/.config/cognition/` and `.cognition/` paths.
+
+</Update>
+
+<Update label="v2026.3.16-0" description="March 16, 2026">
+
+### Added
+- Add automatic generation of descriptive session titles.
+- Add `CHISEL_LOG_STDERR` env var to direct log output to stderr
+- Add PAC (Proxy Auto-Configuration) support on Windows and macOS. The CLI now respects system-level PAC settings and WPAD auto-detection, routing traffic through the correct proxy without requiring manual environment variable configuration.
+- Add `!<command>` syntax to run shell commands directly from the REPL. Output streams in real-time and is automatically added to the conversation context for your next message. Typing `!` enters bash mode with a dedicated prompt and title indicator. Use Ctrl+C to cancel a running command.
+- Display Devin logo alongside product info on CLI startup.
+
+### Changed
+ - The `/bug` command now automatically includes terminal environment info (`TERM_PROGRAM`, `TERM_PROGRAM_VERSION`, `TERM`) in bug reports.
+- Change permission prompt default selection from "Yes, always allow" back to "Yes" (approve once)
+
+### Fixed
+- Fix "Always Allow" permission not persisting across tool calls when running inside Windsurf
+- Fix enterprise team-enforced permission rules not being applied when running inside Windsurf
+- Fixed `Co-Authored-By` commit trailer to use the correct GitHub App bot email instead of `noreply@cognition.ai`
+ - Fix permission suggestions including file paths as part of the command prefix
+   (e.g. `allow cat foo/bar/baz.txt` now correctly shows `allow cat`).
+- Fix repeated "Context compacted" notifications when inference fails mid-stream and retries
+- Fixed off-by-one error in edit tool's reported start/end line numbers when the edit is not at the beginning of the file
+- Fix "always allow fetches to" permission not being recognized after restart
+
+- `mcp_list_tools` now includes the `input_schema` for each tool, so the agent can discover parameter requirements without needing to trigger a tool call error first.
+- Fix `devin mcp login` failing on servers that use RFC 8414 OAuth discovery instead of RFC 9728 (e.g. Atlassian)
+ - Fix pasting text that starts with `#` (e.g. markdown headings) being silently dropped.
+- Fix spinner disappearing after a sub-agent completes while the main session is still running
+- Fixed layout shift in the startup banner where text jumped when account info loaded
+- Fixed stray `<` character appearing at the start of terminal output on headless environments where `TERM=dumb`
+ - Fixed missing whitespace in thoughts.
+- Allow long question headers in `ask_user_question` instead of rejecting them; headers over 16 characters are now truncated with an ellipsis (…) for display
+- Fix missing DLL errors on Windows ARM by statically linking the C runtime
+
+### Removed
+ - Removed the "Loading configuration from..." startup notice. Configuration import from Cursor, Windsurf, and Claude Code still works — the notice is simply no longer displayed.
+
+</Update>
+
+<Update label="v2026.3.9-0" description="March 9, 2026">
+
+### Added
+- Add `show_path` config option to display the current working directory in the input border
+</Update>

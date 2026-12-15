@@ -1,0 +1,244 @@
+---
+title: "Devin CLI partner builds"
+sidebarTitle: "Partner builds"
+description: "Run the Devin CLI partner build headlessly against any OpenAI-compatible endpoint with custom system prompts, custom or disabled tools, and direct tool calls."
+keywords: ["Devin CLI", "partner build", "OpenAI-compatible", "harness", "headless", "system prompt", "custom tools", "exec-tool", "dump-tools"]
+public: false
+hidden: true
+noindex: true
+---
+
+<Warning>
+**Approved partners only.** The build described on this page is only made available to approved partners and is not supported for general use. If Cognition has not provided you with a partner build, the flags, commands, and environment variables below will not be available in your Devin CLI installation.
+</Warning>
+
+The Devin CLI partner build runs headlessly and routes all inference to an OpenAI-compatible endpoint of your choosing (e.g. `https://api.openai.com/v1`). It also supports custom system prompts, custom/disabled tools, and direct tool execution.
+
+## What this binary supports
+
+- OpenAI-compatible API endpoint via environment variables
+- Custom system prompt with `--sysprompt`
+- Custom tools with `--extend-tools`
+- Disabling built-in tools with `--disable-tools`
+- Dumping the default system prompt with `dump-sysprompt`
+- Exporting tool schemas with `dump-tools`
+- Direct tool execution with `exec-tool`
+
+## Installation
+
+Partner builds are downloaded through the Devin API, so the installer needs a Devin credential in `DEVIN_API_KEY`. Any of these work, as long as the organization is an approved partner (other organizations get `403`):
+
+- An organization API key (`apk_...`) from the [API keys page](https://app.devin.ai/settings/api-keys).
+- An org-scoped [service user key](/api-reference/authentication#service-users-recommended-for-automation) (`cog_...`).
+- A [personal access token](/api-reference/authentication#personal-access-tokens) (`cog_...`). Tokens are scoped to your account, not an organization, so also set `DEVIN_ORG_ID` to the organization's id and pass it as the `x-cog-org-id` header. Enterprise (account-level) service user keys are not accepted.
+
+<Tabs>
+  <Tab title="macOS / Linux">
+    ```bash
+    export DEVIN_API_KEY="..."
+    curl -fsSL -H "Authorization: Bearer $DEVIN_API_KEY" https://api.devin.ai/v1/cli-partner/setup.sh | bash
+    ```
+
+    With a personal access token:
+
+    ```bash
+    export DEVIN_API_KEY="cog_..."
+    export DEVIN_ORG_ID="org_..."
+    curl -fsSL -H "Authorization: Bearer $DEVIN_API_KEY" -H "x-cog-org-id: $DEVIN_ORG_ID" https://api.devin.ai/v1/cli-partner/setup.sh | bash
+    ```
+  </Tab>
+  <Tab title="Windows (PowerShell)">
+    ```powershell
+    $env:DEVIN_API_KEY = "..."
+    irm https://api.devin.ai/v1/cli-partner/setup.ps1 -Headers @{ Authorization = "Bearer $env:DEVIN_API_KEY" } | iex
+    ```
+
+    With a personal access token:
+
+    ```powershell
+    $env:DEVIN_API_KEY = "cog_..."
+    $env:DEVIN_ORG_ID = "org_..."
+    irm https://api.devin.ai/v1/cli-partner/setup.ps1 -Headers @{ Authorization = "Bearer $env:DEVIN_API_KEY"; "x-cog-org-id" = $env:DEVIN_ORG_ID } | iex
+    ```
+  </Tab>
+</Tabs>
+
+The API key is only sent to `api.devin.ai`. The installer:
+
+1. Detects your platform (macOS/Linux/Windows, x86_64/arm64)
+2. Fetches the release manifest with your API key and downloads the appropriate binary from a short-lived signed URL
+3. Verifies the SHA256 checksum
+4. Installs to `~/.local/share/devin/cli/_versions/<version>/`
+5. Symlinks `devin` to `~/.local/bin/` (or copies to `%LOCALAPPDATA%\devin\cli\bin\` on Windows)
+6. Runs `devin setup` to configure `PATH`
+
+### Manual install
+
+If you were sent a signed, notarized binary for your platform directly, unzip it — the executable inside is named `devin`. Move it onto your `PATH` (or run it as `./devin`). On macOS, make it runnable with `chmod +x devin` and clear the download quarantine flag with `xattr -d com.apple.quarantine devin`.
+
+## 1) Configure API access
+
+The binary speaks the OpenAI-compatible protocol, so it works against any endpoint that implements it. Set these environment variables before running:
+
+| Variable | Required | Description |
+| --- | --- | --- |
+| `OPENAI_API_BASE` | Yes | API base URL (e.g. `https://api.openai.com/v1`) |
+| `OPENAI_API_KEY` | Yes | API key |
+| `OPENAI_MODEL` | Yes | Model name (e.g. `gpt-5.5`) |
+| `OPENAI_REASONING_EFFORT` | No | Optional reasoning effort setting |
+| `CHISEL_OPENAI_EXTRA_FIELDS` | No | JSON object merged into each request body |
+| `CHISEL_OPENAI_EXTRA_HEADERS` | No | JSON object of additional request headers |
+| `CHISEL_OPENAI_REASONING_FIELD` | No | Streaming reasoning field name: `reasoning_content` (default) or `reasoning` |
+| `CHISEL_OPENAI_USE_STREAMING` | No | `true` (default) or `false` |
+| `USE_COMPLETIONS` | No | `true` to force the legacy `/chat/completions` format instead of the Responses API |
+
+Example (headless, one-shot):
+
+```bash
+OPENAI_API_BASE="https://api.openai.com/v1" \
+OPENAI_API_KEY="$OPENAI_API_KEY" \
+OPENAI_MODEL="gpt-5.5" \
+devin -- "summarize the repository layout"
+```
+
+Against `api.openai.com` the binary uses the Responses API by default, so you don't need `USE_COMPLETIONS`. Omit the `-- "prompt"` suffix to drop into the interactive REPL instead of a one-shot run.
+
+## 2) Replace the system prompt
+
+```bash
+devin --sysprompt ./prompt.txt -- "refactor this function"
+```
+
+`--sysprompt` takes a plaintext file. Its contents completely replace the default system prompt. Dump the current default first (section 5) if you want a starting point.
+
+## 3) Add custom tools
+
+```bash
+devin --extend-tools ./tools.json -- "run my custom tool on this input"
+```
+
+`--extend-tools` takes a JSON file containing tool definitions. Example `tools.json`:
+
+```json
+{
+  "tools": [
+    {
+      "exec": "python my_tool.py",
+      "schema": {
+        "type": "function",
+        "function": {
+          "name": "my_tool",
+          "description": "Processes input text",
+          "parameters": {
+            "type": "object",
+            "properties": { "input": { "type": "string", "description": "Input text" } },
+            "required": ["input"]
+          }
+        }
+      }
+    }
+  ]
+}
+```
+
+When the tool executes, arguments are passed in `TOOL_ARGS` as a JSON string. Example `my_tool.py`:
+
+```python
+import json
+import os
+
+args = json.loads(os.environ["TOOL_ARGS"])
+print(f"Processed: {args['input']}")
+```
+
+## 4) Disable built-in tools
+
+```bash
+devin --disable-tools ./disabled.json -- "complete this task without file writes"
+```
+
+`--disable-tools` takes a JSON array of tool names. Example `disabled.json`:
+
+```json
+["read", "write", "edit"]
+```
+
+## 5) Dump the default system prompt
+
+```bash
+devin dump-sysprompt out.txt
+```
+
+Writes the exact prompt the agent receives at startup, with all template variables filled in (working directory, git info, date, platform, etc.) — useful for inspecting/diffing or as a starting point for `--sysprompt`.
+
+## 6) Dump the default tool interfaces
+
+```bash
+devin dump-tools ./tools-export.json
+```
+
+Outputs the exact OpenAI-compatible function-calling schemas (names + definitions) the agent sees on every request, as a JSON array:
+
+```json
+[
+  {
+    "type": "function",
+    "function": {
+      "name": "grep",
+      "description": "...",
+      "parameters": { "type": "object", "properties": { "pattern": { "type": "string" } }, "required": ["pattern"] }
+    }
+  }
+]
+```
+
+<Note>
+`dump-tools` always dumps the unmodified default tool set; it does **not** honor `--extend-tools`/`--disable-tools` on the same invocation. To inspect a modified tool set, use `exec-tool` (section 7), which does apply those flags. The dumped schema is a good starting template for authoring `tools.json`.
+</Note>
+
+## 7) Execute a tool directly
+
+```bash
+devin exec-tool <TOOL_NAME> [TOOL_ARGS_JSON]
+```
+
+Runs any tool from the registry directly, without starting an agent session. `TOOL_ARGS_JSON` defaults to `{}` and must match the schema from `dump-tools`. Examples:
+
+```bash
+devin exec-tool read '{"file_path": "/tmp/hello.txt"}'
+devin exec-tool grep '{"pattern": "fn main", "path": "./src"}'
+devin exec-tool find_file_by_name '{"pattern": "**/*.rs", "path": "./src"}'
+devin exec-tool edit '{"file_path": "/tmp/hello.txt", "old_string": "Hello", "new_string": "Hi"}'
+```
+
+`exec-tool` respects `--extend-tools`/`--disable-tools`, so you can execute custom tools too:
+
+```bash
+devin --extend-tools tools.json exec-tool my_custom_tool '{"input": "hello"}'
+```
+
+## 8) Combine options
+
+```bash
+OPENAI_API_BASE="https://api.openai.com/v1" \
+OPENAI_API_KEY="$OPENAI_API_KEY" \
+OPENAI_MODEL="gpt-5.5" \
+devin \
+  --sysprompt ./prompt.txt \
+  --extend-tools ./tools.json \
+  --disable-tools ./disabled.json \
+  -- "fix lint errors in src/main.rs"
+```
+
+Disabling happens before extending, so you can disable a default tool and replace it with a custom implementation.
+
+## Validation checklist
+
+1. **Version**: `devin --version` reports the expected version.
+2. **Connectivity**: run a simple one-shot prompt (`devin -- "say hi"`) and confirm a model response.
+3. **Prompt override**: pass `--sysprompt` and verify behavior changes.
+4. **Tool extension**: add one custom tool and verify it is called.
+5. **Tool disable**: disable one built-in tool and verify it is unavailable.
+6. **Prompt export**: run `devin dump-sysprompt out.txt` and verify the rendered prompt is written.
+7. **Schema export**: run `devin dump-tools tools.json` and verify JSON output is produced.
+8. **Direct tool run**: run `devin exec-tool read '{"file_path":"./somefile"}'` and verify the file contents are printed.

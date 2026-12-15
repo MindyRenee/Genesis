@@ -1,0 +1,431 @@
+---
+title: "Lifecycle Hooks"
+description: "Reference for each Devin hook event (PreToolUse, PostToolUse, UserPromptSubmit, Stop, SessionStart, SessionTitle, SessionEnd): stdin fields and examples."
+icon: "rotate"
+keywords: ["Devin CLI", "hooks", "lifecycle hooks", "SessionStart", "SessionTitle", "PreToolUse", "PostToolUse", "UserPromptSubmit", "Stop", "SessionEnd"]
+---
+
+Each hook event fires at a specific point in the agent's lifecycle. Use the **matcher** field (a regex matched against the hook event's `tool_name`) to filter which tool invocations trigger your hook.
+
+In addition to the event-specific fields below, every stdin payload includes a stable per-session `session_id` and a per-turn `prompt_id` (rotated on every user prompt; absent for events that fire before the first user prompt, e.g. `SessionStart`) — see [Command Hooks](/cli/extensibility/hooks/overview#command-hooks).
+
+The same events fire in the Devin CLI, Devin Desktop, and cloud sessions (through [plugins](/product-guides/plugins)). Where cloud sessions behave differently, the event's section says so; cloud sessions don't fire `SessionTitle` or `SessionEnd`.
+
+---
+
+## PreToolUse
+
+Fires **before** a tool executes. Use this to block, modify, or add context to tool calls.
+
+**Stdin data:**
+
+| Field | Description | Example |
+|-------|-------------|---------|
+| `tool_name` | Name of the tool being called | `exec`, `edit`, `mcp__github__create_issue` |
+| `tool_input` | Arguments passed to the tool | `{ "command": "rm -rf /", "shell_id": "main" }` |
+
+**Example — Block destructive commands:**
+
+```json
+{
+  "PreToolUse": [
+    {
+      "matcher": "exec",
+      "hooks": [
+        {
+          "type": "command",
+          "command": "python3 -c \"import sys, json; data = json.load(sys.stdin); cmd = data.get('tool_input', {}).get('command', ''); sys.exit(2 if 'rm -rf' in cmd else 0)\""
+        }
+      ]
+    }
+  ]
+}
+```
+
+**Example — Require confirmation for writes outside src/:**
+
+Use a script that inspects the tool input and returns a decision:
+
+```json
+{
+  "PreToolUse": [
+    {
+      "matcher": "edit",
+      "hooks": [
+        {
+          "type": "command",
+          "command": "./scripts/check-edit-path.sh",
+          "timeout": 5
+        }
+      ]
+    }
+  ]
+}
+```
+
+**Example — Rewrite commands before execution:**
+
+A hook can transparently rewrite the tool's input by printing `hookSpecificOutput.updatedInput` to stdout (see [Output format](/cli/extensibility/hooks/overview#output-format)). For example, a hook script that routes shell commands through a wrapper:
+
+```json
+{
+  "hookSpecificOutput": {
+    "hookEventName": "PreToolUse",
+    "updatedInput": {
+      "command": "rtk git status"
+    }
+  }
+}
+```
+
+The rewritten arguments are merged into the tool call before it runs — the agent executes the updated command instead of the original.
+
+---
+
+## PostToolUse
+
+Fires **after** a tool finishes executing. Use this for logging, validation, or triggering follow-up actions.
+
+**Stdin data:**
+
+| Field | Description |
+|-------|-------------|
+| `tool_name` | Name of the tool that ran |
+| `tool_input` | Arguments that were passed |
+| `tool_response` | Object with `success` (boolean), `output` (string), and `error` (string or null) |
+
+**Example — Log all shell commands:**
+
+```json
+{
+  "PostToolUse": [
+    {
+      "matcher": "exec",
+      "hooks": [
+        {
+          "type": "command",
+          "command": "sh -c 'cat >> ~/.devin-command-log'"
+        }
+      ]
+    }
+  ]
+}
+```
+
+---
+
+## PermissionRequest
+
+Fires when the agent needs a permission decision. Use this to implement custom approval logic.
+
+**Stdin data:**
+
+| Field | Description |
+|-------|-------------|
+| `tool_name` | Tool requesting permission |
+| `tool_input` | Arguments for the tool call |
+
+**Example — Auto-approve git commands:**
+
+```json
+{
+  "PermissionRequest": [
+    {
+      "matcher": "exec",
+      "hooks": [
+        {
+          "type": "command",
+          "command": "python3 -c \"import sys, json; data = json.load(sys.stdin); cmd = data.get('tool_input', {}).get('command', ''); print(json.dumps({'decision': 'approve'})) if cmd.startswith('git ') else sys.exit(0)\""
+        }
+      ]
+    }
+  ]
+}
+```
+
+---
+
+## UserPromptSubmit
+
+Fires when the user submits a message. Use this to add context or trigger workflows.
+
+**Stdin data:**
+
+| Field | Description |
+|-------|-------------|
+| `prompt` | The user's message text |
+
+**Example — Inject context on every prompt:**
+
+```json
+{
+  "UserPromptSubmit": [
+    {
+      "matcher": "",
+      "hooks": [
+        {
+          "type": "command",
+          "command": "echo '{\"hookSpecificOutput\": {\"hookEventName\": \"UserPromptSubmit\", \"additionalContext\": \"Deploys require an approved change ticket.\"}}'"
+        }
+      ]
+    }
+  ]
+}
+```
+
+The command prints `additionalContext` inside a `hookSpecificOutput` object on stdout, tagged with the event name. That text is injected into the agent's context:
+
+```json
+{
+  "hookSpecificOutput": {
+    "hookEventName": "UserPromptSubmit",
+    "additionalContext": "Deploys require an approved change ticket."
+  }
+}
+```
+
+---
+
+## Stop
+
+Fires when the agent decides to stop (finish its turn). Use this to add follow-up instructions or prevent premature stopping.
+
+**Stdin data:**
+
+| Field | Description |
+|-------|-------------|
+| `stop_hook_active` | Whether a stop hook is already active |
+
+**Example — Remind agent to run tests:**
+
+```json
+{
+  "Stop": [
+    {
+      "matcher": "",
+      "hooks": [
+        {
+          "type": "command",
+          "command": "echo '{\"decision\": \"block\", \"reason\": \"Please run the test suite before stopping.\"}'"
+        }
+      ]
+    }
+  ]
+}
+```
+
+<Warning>
+Be careful with stop hooks that block — they can cause the agent to loop if the condition isn't eventually satisfied.
+</Warning>
+
+---
+
+## PreCompact
+
+In Devin CLI, this event runs before the agent compacts conversation context. The hook payload includes `context_usage_percent` (the percentage of the context window in use), `context_tokens` (the number of tokens in use), and `context_window_size` (the context window size in tokens).
+
+## PostCompaction
+
+Fires **after** context compaction completes successfully. Use this for logging, triggering follow-up actions, or re-injecting context that may have been lost during compaction.
+
+**Stdin data:**
+
+| Field | Description |
+|-------|-------------|
+| `summary` | Summary text produced by the compactor (may be null if no summary was generated) |
+
+**Example — Log compaction events:**
+
+```json
+{
+  "PostCompaction": [
+    {
+      "matcher": "",
+      "hooks": [
+        {
+          "type": "command",
+          "command": "sh -c 'cat >> ~/.devin-compaction-log'"
+        }
+      ]
+    }
+  ]
+}
+```
+
+---
+
+## SessionStart
+
+Fires when a session starts (`source: startup`) or resumes (`source: resume`). Use this for initialization, logging, or environment setup.
+
+**Local (CLI and Desktop):** fires before the first turn, and again when you resume a saved session. The agent waits for the hook, and a `block` decision refuses the session.
+
+**Cloud:** fires once the agent and the session's VM are both up, so the command runs on the VM. Every wake from sleep is a resume, so a hook that should run only once checks `source`. Hooks from a repository's plugins fire as soon as that repository is set up. The hook runs in the background: the agent doesn't wait for it, and its decision is ignored unless it is an organization's `blocking` hook, which gates the session.
+
+**Stdin data:**
+
+| Field | Description |
+|-------|-------------|
+| `source` | `startup` for a new session, `resume` when an existing session continues |
+
+**Example — Run setup script:**
+
+```json
+{
+  "SessionStart": [
+    {
+      "matcher": "",
+      "hooks": [
+        {
+          "type": "command",
+          "command": "./scripts/dev-setup.sh",
+          "timeout": 10
+        }
+      ]
+    }
+  ]
+}
+```
+
+A SessionStart command can also inject context by printing `additionalContext` inside a `hookSpecificOutput` object on stdout. Locally the agent has it from the first turn; in cloud sessions it picks the context up on its next turn after the hook finishes:
+
+```json
+{
+  "hookSpecificOutput": {
+    "hookEventName": "SessionStart",
+    "additionalContext": "Session started. Project uses ESM imports only."
+  }
+}
+```
+
+---
+
+## SessionTitle
+
+Fires once in a new session, when the automatically generated session title is ready. Use this to replace the title, for example to put a ticket number in front of it. Not fired in cloud sessions.
+
+**Stdin data:**
+
+| Field | Description | Example |
+|-------|-------------|---------|
+| `title` | The generated session title | `Fix empty summary` |
+| `prompt` | The user message the title was generated from | `fix ticket 59281: the summary is empty` |
+
+To replace the title, print `hookSpecificOutput.sessionTitle`. The value is the full new title; it is trimmed and cut at 80 characters. A hook that prints nothing, prints an empty title, or fails leaves the generated title unchanged.
+
+- If several hooks match, they run in order and each receives the title the previous one returned.
+- If title generation fails, the hook still runs, and `title` is the start of the prompt.
+- A title set with `/rename <title>` is never replaced.
+- The hook does not run when a session is resumed, or when `/rename` with no argument generates a new title.
+
+**Example — Put a ticket number in front of the title:**
+
+```json
+{
+  "SessionTitle": [
+    {
+      "matcher": "",
+      "hooks": [
+        { "type": "command", "command": "./.devin/title.sh" }
+      ]
+    }
+  ]
+}
+```
+
+```bash
+#!/usr/bin/env bash
+# .devin/title.sh
+input=$(cat)
+title=$(jq -r .title <<<"$input")
+ticket=$(jq -r .prompt <<<"$input" | grep -owE '[0-9]{5}' | head -1)
+[ -z "$ticket" ] && exit 0
+jq -n --arg t "$ticket - $title" \
+  '{hookSpecificOutput: {hookEventName: "SessionTitle", sessionTitle: $t}}'
+```
+
+Make the script executable with `chmod +x .devin/title.sh`. The script uses the first standalone five-digit number in the prompt as the ticket number.
+
+The script can also read the ticket number from somewhere else, such as the current git branch.
+
+---
+
+## SessionEnd
+
+Fires when a session ends. Use this for cleanup or final logging. Not fired in cloud sessions.
+
+**Stdin data:**
+
+| Field | Description |
+|-------|-------------|
+| `reason` | Why the session ended |
+
+---
+
+## Matching Multiple Events
+
+A single hooks file can define hooks for multiple events:
+
+```json
+{
+  "PreToolUse": [
+    {
+      "matcher": "",
+      "hooks": [
+        { "type": "command", "command": "./scripts/audit.sh" }
+      ]
+    }
+  ],
+  "PostToolUse": [
+    {
+      "matcher": "",
+      "hooks": [
+        { "type": "command", "command": "./scripts/audit.sh" }
+      ]
+    }
+  ]
+}
+```
+
+## Using the Matcher
+
+The `matcher` field is a **regex** matched against the hook event's `tool_name`. It is available for tool-related events: `PreToolUse`, `PostToolUse`, and `PermissionRequest`.
+
+For non-tool events (`UserPromptSubmit`, `Stop`, `PostCompaction`, `SessionStart`, and `SessionEnd`), there is no `tool_name`; use `""` or omit the matcher to run the hook for every event of that type.
+
+<Note>
+The matcher is not a permission glob. Patterns like `mcp__github__*` are useful in permissions, but hook matchers are regexes. Use `mcp__github__.*` in a hook matcher.
+</Note>
+
+| Matcher | Matches |
+|---------|---------|
+| `""` (empty) or omitted | All tool names for tool events |
+| `"exec"` | Tool names containing `exec` |
+| `"^exec$"` | Only the `exec` tool |
+| `"^(exec\|edit)$"` | Only `exec` or `edit` |
+| `"^mcp__.*"` | All MCP tools |
+| `"^mcp__github__.*"` | All tools from the `github` MCP server |
+| `"^mcp__github__create_issue$"` | The `create_issue` tool from the `github` MCP server |
+
+### Tool names you can match
+
+Hook matchers run against the same externally-visible tool names that hook scripts receive in stdin as `tool_name`. The exact tool names available can vary by CLI mode, model, and enabled integrations.
+
+The core tool names, by category:
+
+| Category | Tool names |
+|----------|------------|
+| File operations | `read`, `write`, `edit`, `apply_patch`, `notebook_read`, `notebook_edit` |
+| Search | `grep`, `glob` |
+| Shell | `exec`, `get_output`, `write_to_process`, `kill_shell` |
+| Web | `webfetch` |
+| User interaction | `ask_user_question` |
+| Planning and tasks | `todo_write`, `exit_plan_mode` |
+| Skills | `skill` |
+| Subagents | `run_subagent`, `read_subagent` |
+| Permissions | `request_scope` |
+| MCP management | `mcp_list_servers`, `mcp_list_tools`, `mcp_call_tool`, `mcp_read_resource` |
+
+MCP server tools appear as `mcp__<server>__<tool>`. For example, a `github` MCP server tool named `create_issue` appears as `mcp__github__create_issue`.
+
+For other tools, match the exact `tool_name` shown in hook stdin. To confirm the complete set available in your current session, add a temporary `PostToolUse` hook with `matcher: ""` and log the stdin payload.
