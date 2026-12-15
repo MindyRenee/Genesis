@@ -1,0 +1,36 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Fetch the cache line that contains address `p` using the given `RW` and `LOCALITY`."><title>_prefetch in core::arch::aarch64 - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="core" data-themes="" data-resource-suffix="1.100.1" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items1.100.1.js"></script><script defer src="../../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"></head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">_prefetch</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><a class="logo-container" href="../../../core/index.html"><img class="rust-logo" src="../../../static.files/rust-logo-9a9549ea.svg" alt="logo"></a><h2><a href="../../../core/index.html">core</a><span class="version">1.100.1</span></h2></div><div class="version">(20ddd0171	2026-11-25)</div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In core::<wbr>arch::<wbr>aarch64</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">core</a>::<wbr><a href="../index.html">arch</a>::<wbr><a href="index.html">aarch64</a></div><h1>Function <span class="fn">_prefetch</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/core/stdarch/crates/core_arch/src/aarch64/prefetch.rs.html#75-80">Source</a> </span></div><pre class="rust item-decl"><code>pub unsafe fn _prefetch(p: <a class="primitive" href="../../primitive.pointer.html">*const </a><a class="primitive" href="../../primitive.i8.html">i8</a>, const RW: <a class="primitive" href="../../primitive.i32.html">i32</a>, const LOCALITY: <a class="primitive" href="../../primitive.i32.html">i32</a>)</code></pre><span class="item-info"><div class="stab unstable"><span class="emoji">🔬</span><span>This is a nightly-only experimental API. (<code>stdarch_aarch64_prefetch</code>&nbsp;<a href="https://github.com/rust-lang/rust/issues/117217">#117217</a>)</span></div><div class="stab portability">Available on <strong>AArch64 or ARM64EC</strong> only.</div></span><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Fetch the cache line that contains address <code>p</code> using the given <code>RW</code> and <code>LOCALITY</code>.</p>
+<p>The <code>RW</code> must be one of:</p>
+<ul>
+<li>
+<p><a href="constant._PREFETCH_READ.html"><code>_PREFETCH_READ</code></a>: the prefetch is preparing
+for a read.</p>
+</li>
+<li>
+<p><a href="constant._PREFETCH_WRITE.html"><code>_PREFETCH_WRITE</code></a>: the prefetch is preparing
+for a write.</p>
+</li>
+</ul>
+<p>The <code>LOCALITY</code> must be one of:</p>
+<ul>
+<li>
+<p><a href="constant._PREFETCH_LOCALITY0.html"><code>_PREFETCH_LOCALITY0</code></a>: Streaming or
+non-temporal prefetch, for data that is used only once.</p>
+</li>
+<li>
+<p><a href="constant._PREFETCH_LOCALITY1.html"><code>_PREFETCH_LOCALITY1</code></a>: Fetch into level 3 cache.</p>
+</li>
+<li>
+<p><a href="constant._PREFETCH_LOCALITY2.html"><code>_PREFETCH_LOCALITY2</code></a>: Fetch into level 2 cache.</p>
+</li>
+<li>
+<p><a href="constant._PREFETCH_LOCALITY3.html"><code>_PREFETCH_LOCALITY3</code></a>: Fetch into level 1 cache.</p>
+</li>
+</ul>
+<p>The prefetch memory instructions signal to the memory system that memory accesses
+from a specified address are likely to occur in the near future. The memory system
+can respond by taking actions that are expected to speed up the memory access when
+they do occur, such as preloading the specified address into one or more caches.
+Because these signals are only hints, it is valid for a particular CPU to treat
+any or all prefetch instructions as a NOP.</p>
+<p><a href="https://developer.arm.com/documentation/den0024/a/the-a64-instruction-set/memory-access-instructions/prefetching-memory?lang=en">Arm’s documentation</a></p>
+</div></details></section></div></main></body></html>

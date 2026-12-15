@@ -1,0 +1,109 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Launches a kernel on an offload device (e.g., a GPU)."><title>offload in std::offload::offload - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="std" data-themes="" data-resource-suffix="1.100.1" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items1.100.1.js"></script><script defer src="../../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"></head><body class="rustdoc macro"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">offload</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><a class="logo-container" href="../../../std/index.html"><img class="rust-logo" src="../../../static.files/rust-logo-9a9549ea.svg" alt="logo"></a><h2><a href="../../../std/index.html">std</a><span class="version">1.100.1</span></h2></div><div class="version">(20ddd0171	2026-11-25)</div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">offload</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#examples" title="Examples">Examples</a></li></ul></section><div id="rustdoc-modnav"><h2><a href="index.html">In std::<wbr>offload::<wbr>offload</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">std</a>::<wbr><a href="../index.html">offload</a>::<wbr><a href="index.html">offload</a></div><h1>Macro <span class="macro">offload</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/core/offload/mod.rs.html#41">Source</a> </span></div><pre class="rust item-decl"><code>macro_rules! offload {
+    ($($field:ident = $val:expr),* $(,)?) =&gt; { ... };
+    (
+        @ munch[kernel = $val:expr $(, $rest_f:ident = $rest_v:expr)*]; kernel
+        = NONE; workgroup_dim = $w:tt; thread_dim = $t:tt; dyn_cache = $d:tt;
+        device = $device:tt; args = $a:tt
+    ) =&gt; { ... };
+    (
+        @ munch[kernel = $val:expr $(, $rest_f:ident = $rest_v:expr)*]; kernel
+        = (SOME $old:expr); workgroup_dim = $w:tt; thread_dim = $t:tt;
+        dyn_cache = $d:tt; device = $device:tt; args = $a:tt
+    ) =&gt; { ... };
+    (
+        @ munch[workgroup_dim = $val:expr $(, $rest_f:ident = $rest_v:expr)*];
+        kernel = $k:tt; workgroup_dim = ([1, 1, 1]); thread_dim = $t:tt;
+        dyn_cache = $d:tt; device = $device:tt; args = $a:tt
+    ) =&gt; { ... };
+    (
+        @ munch[workgroup_dim = $val:expr $(, $rest_f:ident = $rest_v:expr)*];
+        kernel = $k:tt; workgroup_dim = (SOME $old:expr); thread_dim = $t:tt;
+        dyn_cache = $d:tt; device = $device:tt; args = $a:tt
+    ) =&gt; { ... };
+    (
+        @ munch[thread_dim = $val:expr $(, $rest_f:ident = $rest_v:expr)*];
+        kernel = $k:tt; workgroup_dim = $w:tt; thread_dim = ([1, 1, 1]);
+        dyn_cache = $d:tt; device = $device:tt; args = $a:tt
+    ) =&gt; { ... };
+    (
+        @ munch[thread_dim = $val:expr $(, $rest_f:ident = $rest_v:expr)*];
+        kernel = $k:tt; workgroup_dim = $w:tt; thread_dim = (SOME $old:expr);
+        dyn_cache = $d:tt; device = $device:tt; args = $a:tt
+    ) =&gt; { ... };
+    (
+        @ munch[dyn_cache = $val:expr $(, $rest_f:ident = $rest_v:expr)*];
+        kernel = $k:tt; workgroup_dim = $w:tt; thread_dim = $t:tt; dyn_cache =
+        (0); device = $device:tt; args = $a:tt
+    ) =&gt; { ... };
+    (
+        @ munch[dyn_cache = $val:expr $(, $rest_f:ident = $rest_v:expr)*];
+        kernel = $k:tt; workgroup_dim = $w:tt; thread_dim = $t:tt; dyn_cache =
+        (SOME $old:expr); device = $device:tt; args = $a:tt
+    ) =&gt; { ... };
+    (
+        @ munch[device = $val:expr $(, $rest_f:ident = $rest_v:expr)*]; kernel
+        = $k:tt; workgroup_dim = $w:tt; thread_dim = $t:tt; dyn_cache = $d:tt;
+        device = NONE; args = $a:tt
+    ) =&gt; { ... };
+    (
+        @ munch[device = $val:expr $(, $rest_f:ident = $rest_v:expr)*]; kernel
+        = $k:tt; workgroup_dim = $w:tt; thread_dim = $t:tt; dyn_cache = $d:tt;
+        device = (SOME $old:expr); args = $a:tt
+    ) =&gt; { ... };
+    (
+        @ munch[args = $val:expr $(, $rest_f:ident = $rest_v:expr)*]; kernel =
+        $k:tt; workgroup_dim = $w:tt; thread_dim = $t:tt; dyn_cache = $d:tt;
+        device = $device:tt; args = NONE
+    ) =&gt; { ... };
+    (
+        @ munch[args = $val:expr $(, $rest_f:ident = $rest_v:expr)*]; kernel =
+        $k:tt; workgroup_dim = $w:tt; thread_dim = $t:tt; dyn_cache = $d:tt;
+        device = $device:tt; args = (SOME $old:expr)
+    ) =&gt; { ... };
+    (
+        @ munch[$invalid:ident = $val:expr $(, $rest_f:ident =
+        $rest_v:expr)*]; kernel = $k:tt; workgroup_dim = $w:tt; thread_dim =
+        $t:tt; dyn_cache = $d:tt; device = $device:tt; args = $a:tt
+    ) =&gt; { ... };
+    (
+        @ munch[]; kernel = NONE; workgroup_dim = $w:tt; thread_dim = $t:tt;
+        dyn_cache = $d:tt; device = $device:tt; args = $a:tt
+    ) =&gt; { ... };
+    (
+        @ munch[]; kernel = $k:tt; workgroup_dim = $w:tt; thread_dim = $t:tt;
+        dyn_cache = $d:tt; device = $device:tt; args = NONE
+    ) =&gt; { ... };
+    (
+        @ munch[]; kernel = (SOME $kernel:expr); workgroup_dim = $w:tt;
+        thread_dim = $t:tt; dyn_cache = $d:tt; device = $device:tt; args =
+        (SOME $args:expr)
+    ) =&gt; { ... };
+    (@ value(SOME $val:expr)) =&gt; { ... };
+    (@ value($val:expr)) =&gt; { ... };
+    (@ device NONE) =&gt; { ... };
+    (@ device(SOME $val:expr)) =&gt; { ... };
+}</code></pre><span class="item-info"><div class="stab unstable"><span class="emoji">🔬</span><span>This is a nightly-only experimental API. (<code>gpu_offload</code>&nbsp;<a href="https://github.com/rust-lang/rust/issues/131513">#131513</a>)</span></div></span><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Launches a kernel on an offload device (e.g., a GPU).</p>
+<p>This macro is an interface over the <code>offload</code> intrinsic. The kernel itself must be defined
+using the <a href="../attr.offload_kernel.html" title="attr std::offload::offload_kernel"><code>offload_kernel</code></a> macro.</p>
+<p>The following named arguments are accepted:</p>
+<ul>
+<li><code>kernel</code>: The kernel function to offload. Must be a function item. (required)</li>
+<li><code>args</code>: A tuple of arguments forwarded to <code>kernel</code>. (required)</li>
+<li><code>workgroup_dim</code>: A 3D size specifying the number of workgroups to launch.
+Defaults to <code>[1, 1, 1]</code>.</li>
+<li><code>thread_dim</code>: A 3D size specifying the number of threads per workgroup.
+Defaults to <code>[1, 1, 1]</code>.</li>
+<li><code>dyn_cache</code>: The amount of dynamic shared memory, in bytes, to allocate for the kernel.
+Defaults to <code>0</code>.</li>
+<li><code>device</code>: The index of the device to offload to. Must be <code>&gt;= 0</code>. If omitted, the
+default device is used. Use <a href="../../intrinsics/fn.offload_get_num_devices.html" title="fn std::intrinsics::offload_get_num_devices"><code>crate::intrinsics::offload_get_num_devices</code></a> to discover
+which device ids are valid.</li>
+</ul>
+<p>Each argument may only be specified once.</p>
+<h2 id="examples"><a class="doc-anchor" href="#examples">§</a>Examples</h2>
+<div class="example-wrap ignore"><a href="#" class="tooltip" title="This example is not tested">ⓘ</a><pre class="rust rust-example-rendered"><code><span class="kw">let </span><span class="kw-2">mut </span>x = [<span class="number">0.0f64</span>; <span class="number">256</span>];
+<span class="macro">core::offload::offload!</span> {
+    kernel = kernel,
+    workgroup_dim = [<span class="number">256</span>, <span class="number">1</span>, <span class="number">1</span>],
+    args = (<span class="kw-2">&amp;mut </span>x <span class="kw">as </span><span class="kw-2">*mut </span>[f64; <span class="number">256</span>],),
+}</code></pre><a class="test-arrow" target="_blank" title="Run code" href="https://play.rust-lang.org/?code=%23!%5Ballow(unused)%5D%0Afn+main()+%7B%0A++++let+mut+x+=+%5B0.0f64;+256%5D;%0A++++core::offload::offload!+%7B%0A++++++++kernel+=+kernel,%0A++++++++workgroup_dim+=+%5B256,+1,+1%5D,%0A++++++++args+=+(%26mut+x+as+*mut+%5Bf64;+256%5D,),%0A++++%7D%0A%7D&amp;edition=2024"></a></div></div></details></section></div></main></body></html>

@@ -1,0 +1,1654 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Code generation - The Rust Reference</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="../favicon-8114d1fc.png">
+        <link rel="stylesheet" href="../css/variables-8adf115d.css">
+        <link rel="stylesheet" href="../css/general-e96d0476.css">
+        <link rel="stylesheet" href="../css/chrome-d279d366.css">
+        <link rel="stylesheet" href="../css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="../highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="../theme/reference-0ae80b2d.css">
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../searchindex-2c57a8b3.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../toc-824727da.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">The Rust Reference</h1>
+
+                    <div class="right-buttons">
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/rust-lang/reference/" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/rust-lang/reference/edit/master/src/attributes/codegen.md" title="Suggest an edit" aria-label="Suggest an edit" rel="edit">
+                            <span class=fa-svg id="git-edit-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M421.7 220.3l-11.3 11.3-22.6 22.6-205 205c-6.6 6.6-14.8 11.5-23.8 14.1L30.8 511c-8.4 2.5-17.5 .2-23.7-6.1S-1.5 489.7 1 481.2L38.7 353.1c2.6-9 7.5-17.2 14.1-23.8l205-205 22.6-22.6 11.3-11.3 33.9 33.9 62.1 62.1 33.9 33.9zM96 353.9l-9.3 9.3c-.9 .9-1.6 2.1-2 3.4l-25.3 86 86-25.3c1.3-.4 2.5-1.1 3.4-2l9.3-9.3H112c-8.8 0-16-7.2-16-16V353.9zM453.3 19.3l39.4 39.4c25 25 25 65.5 0 90.5l-14.5 14.5-22.6 22.6-11.3 11.3-33.9-33.9-62.1-62.1L314.3 67.7l11.3-11.3 22.6-22.6 14.5-14.5c25-25 65.5-25 90.5 0z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <style type="text/css">
+/* mdBook light theme. */
+.light svg.railroad {
+background-color: hsl(30, 20%, 95%);
+background-size: 15px 15px;
+background-image: linear-gradient(to right, rgba(30, 30, 30, .05) 1px, transparent 1px),
+		  linear-gradient(to bottom, rgba(30, 30, 30, .05) 1px, transparent 1px);
+}
+
+.light svg.railroad rect.railroad_canvas {
+stroke-width: 0px;
+fill: none;
+}
+
+.light svg.railroad path {
+stroke-width: 3px;
+stroke: black;
+fill: none;
+}
+
+.light svg.railroad .debug {
+stroke-width: 1px;
+stroke: red;
+}
+
+.light svg.railroad text {
+font: 14px monospace;
+text-anchor: middle;
+}
+
+.light svg.railroad .nonterminal text {
+font-weight: bold;
+}
+
+.light svg.railroad text.comment {
+font: italic 12px monospace;
+}
+
+.light svg.railroad rect {
+stroke-width: 3px;
+stroke: black;
+fill:hsl(-290, 70%, 90%);
+}
+
+.light svg.railroad g.labeledbox > rect {
+stroke-width: 1px;
+stroke: grey;
+stroke-dasharray: 5px;
+fill: rgb(90, 90, 150);
+fill-opacity: .1;
+}
+
+/* mdBook rust theme. */
+/*
+Railroad styling derived from mdBook's Rust theme palette.
+Palette source (MPL-2.0):
+https://github.com/rust-lang/mdBook/blob/b90df240a318da0c59ec3efe6b75a58f63c6c459/crates/mdbook-html/front-end/css/variables.css
+*/
+.rust svg.railroad {
+background-color: hsl(60, 9%, 87%);
+background-size: 15px 15px;
+background-image: linear-gradient(to right, rgba(38, 38, 37, .05) 1px, transparent 1px),
+		  linear-gradient(to bottom, rgba(38, 38, 37, .05) 1px, transparent 1px);
+}
+
+.rust svg.railroad rect.railroad_canvas {
+stroke-width: 0px;
+fill: none;
+}
+
+.rust svg.railroad path {
+stroke-width: 3px;
+stroke: #262625;
+fill: none;
+}
+
+.rust svg.railroad .debug {
+stroke-width: 1px;
+stroke: red;
+}
+
+.rust svg.railroad text {
+font: 14px monospace;
+text-anchor: middle;
+fill: #262625;
+}
+
+.rust svg.railroad .nonterminal text {
+font-weight: bold;
+}
+
+.rust svg.railroad text.comment {
+font: italic 12px monospace;
+}
+
+.rust svg.railroad rect {
+stroke-width: 3px;
+stroke: #b38f6b;
+fill: #b3a497;
+}
+
+.rust svg.railroad g.labeledbox > rect {
+stroke-width: 1px;
+stroke: #b38f6b;
+stroke-dasharray: 5px;
+fill: rgb(230, 159, 103);
+fill-opacity: .1;
+}
+
+/* mdBook coal theme. */
+/*
+Railroad styling derived from mdBook's Coal theme palette.
+Palette source (MPL-2.0):
+https://github.com/rust-lang/mdBook/blob/b90df240a318da0c59ec3efe6b75a58f63c6c459/crates/mdbook-html/front-end/css/variables.css
+*/
+.coal svg.railroad {
+background-color: hsl(200, 7%, 8%);
+background-size: 15px 15px;
+background-image: linear-gradient(to right, rgba(152, 163, 173, .05) 1px, transparent 1px),
+		  linear-gradient(to bottom, rgba(152, 163, 173, .05) 1px, transparent 1px);
+}
+
+.coal svg.railroad rect.railroad_canvas {
+stroke-width: 0px;
+fill: none;
+}
+
+.coal svg.railroad path {
+stroke-width: 3px;
+stroke: #98a3ad;
+fill: none;
+}
+
+.coal svg.railroad .debug {
+stroke-width: 1px;
+stroke: red;
+}
+
+.coal svg.railroad text {
+font: 14px monospace;
+text-anchor: middle;
+fill: #98a3ad;
+}
+
+.coal svg.railroad .nonterminal text {
+font-weight: bold;
+}
+
+.coal svg.railroad text.comment {
+font: italic 12px monospace;
+}
+
+.coal svg.railroad rect {
+stroke-width: 3px;
+stroke: #43484d;
+fill: #1f2124;
+}
+
+.coal svg.railroad g.labeledbox > rect {
+stroke-width: 1px;
+stroke: #43484d;
+stroke-dasharray: 5px;
+fill: rgb(52, 115, 173);
+fill-opacity: .1;
+}
+
+/* mdBook navy theme. */
+/*
+Railroad styling derived from mdBook's Navy theme palette.
+Palette source (MPL-2.0):
+https://github.com/rust-lang/mdBook/blob/b90df240a318da0c59ec3efe6b75a58f63c6c459/crates/mdbook-html/front-end/css/variables.css
+*/
+.navy svg.railroad {
+background-color: hsl(226, 23%, 11%);
+background-size: 15px 15px;
+background-image: linear-gradient(to right, rgba(188, 189, 208, .05) 1px, transparent 1px),
+		  linear-gradient(to bottom, rgba(188, 189, 208, .05) 1px, transparent 1px);
+}
+
+.navy svg.railroad rect.railroad_canvas {
+stroke-width: 0px;
+fill: none;
+}
+
+.navy svg.railroad path {
+stroke-width: 3px;
+stroke: #bcbdd0;
+fill: none;
+}
+
+.navy svg.railroad .debug {
+stroke-width: 1px;
+stroke: red;
+}
+
+.navy svg.railroad text {
+font: 14px monospace;
+text-anchor: middle;
+fill: #bcbdd0;
+}
+
+.navy svg.railroad .nonterminal text {
+font-weight: bold;
+}
+
+.navy svg.railroad text.comment {
+font: italic 12px monospace;
+}
+
+.navy svg.railroad rect {
+stroke-width: 3px;
+stroke: #737480;
+fill: #282e40;
+}
+
+.navy svg.railroad g.labeledbox > rect {
+stroke-width: 1px;
+stroke: #737480;
+stroke-dasharray: 5px;
+fill: rgb(43, 121, 162);
+fill-opacity: .1;
+}
+
+/* mdBook ayu theme. */
+/*
+Railroad styling derived from mdBook's Ayu theme palette.
+Palette source (MPL-2.0):
+https://github.com/rust-lang/mdBook/blob/b90df240a318da0c59ec3efe6b75a58f63c6c459/crates/mdbook-html/front-end/css/variables.css
+*/
+.ayu svg.railroad {
+background-color: hsl(210, 25%, 8%);
+background-size: 15px 15px;
+background-image: linear-gradient(to right, rgba(197, 197, 197, .05) 1px, transparent 1px),
+		  linear-gradient(to bottom, rgba(197, 197, 197, .05) 1px, transparent 1px);
+}
+
+.ayu svg.railroad rect.railroad_canvas {
+stroke-width: 0px;
+fill: none;
+}
+
+.ayu svg.railroad path {
+stroke-width: 3px;
+stroke: #c5c5c5;
+fill: none;
+}
+
+.ayu svg.railroad .debug {
+stroke-width: 1px;
+stroke: red;
+}
+
+.ayu svg.railroad text {
+font: 14px monospace;
+text-anchor: middle;
+fill: #c5c5c5;
+}
+
+.ayu svg.railroad .nonterminal text {
+font-weight: bold;
+}
+
+.ayu svg.railroad text.comment {
+font: italic 12px monospace;
+}
+
+.ayu svg.railroad rect {
+stroke-width: 3px;
+stroke: #5c6773;
+fill: #191f26;
+}
+
+.ayu svg.railroad g.labeledbox > rect {
+stroke-width: 1px;
+stroke: #5c6773;
+stroke-dasharray: 5px;
+fill: rgb(255, 180, 84);
+fill-opacity: .1;
+}
+
+
+</style>
+<div class="rule" id="r-attributes.codegen"><a class="rule-link" href="#r-attributes.codegen" title="attributes.codegen"><span>[attributes<wbr>.codegen]</span></a>
+</div>
+
+<h1 id="code-generation-attributes"><a class="header" href="#code-generation-attributes">Code generation attributes</a></h1>
+<div class="rule" id="r-attributes.codegen.intro"><a class="rule-link" href="#r-attributes.codegen.intro" title="attributes.codegen.intro"><span>[attributes<wbr>.codegen<wbr>.intro]</span></a>
+</div>
+
+<p>The following <a href="../attributes.html">attributes</a> are used for controlling code generation.</p>
+<!-- template:attributes -->
+<div class="rule" id="r-attributes.codegen.inline"><a class="rule-link" href="#r-attributes.codegen.inline" title="attributes.codegen.inline"><span>[attributes<wbr>.codegen<wbr>.inline]</span></a>
+</div>
+
+<h3 id="the-inline-attribute"><a class="header" href="#the-inline-attribute">The <code>inline</code> attribute</a></h3>
+<div class="rule" id="r-attributes.codegen.inline.intro"><a class="rule-link" href="#r-attributes.codegen.inline.intro" title="attributes.codegen.inline.intro"><span>[attributes<wbr>.codegen<wbr>.inline<wbr>.intro]</span></a>
+</div>
+
+<p>The <em><code>inline</code> <a href="../attributes.html">attribute</a></em> suggests whether a copy of the attributed function’s code should be placed in the caller rather than generating a call to the function.</p>
+<div class="alert alert-example">
+<blockquote>
+<p class="alert-title"><svg viewbox="0 0 16 16" width="18" height="18"><path d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Zm4.879-2.773 4.264 2.559a.25.25 0 0 1 0 .428l-4.264 2.559A.25.25 0 0 1 6 10.559V5.442a.25.25 0 0 1 .379-.215Z"></path></svg>Example</p>
+
+<pre class="playground"><code class="language-rust edition2024"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>#[inline]
+pub fn example1() {}
+
+#[inline(always)]
+pub fn example2() {}
+
+#[inline(never)]
+pub fn example3() {}
+<span class="boring">}</span></code></pre>
+</blockquote>
+</div>
+
+<div class="alert alert-note">
+<blockquote>
+<p class="alert-title"><svg viewbox="0 0 16 16" width="18" height="18"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"></path></svg>Note</p>
+
+<p><code>rustc</code> automatically inlines functions when doing so seems worthwhile. Use this attribute carefully as poor decisions about what to inline can slow down programs.</p>
+</blockquote>
+</div>
+
+<div class="rule" id="r-attributes.codegen.inline.syntax"><a class="rule-link" href="#r-attributes.codegen.inline.syntax" title="attributes.codegen.inline.syntax"><span>[attributes<wbr>.codegen<wbr>.inline<wbr>.syntax]</span></a>
+</div>
+
+<p>The syntax for the <code>inline</code> attribute is:</p>
+<div class="grammar-container">
+<p><strong><sup>Syntax</sup></strong>
+<br>
+<span class="grammar-text grammar-production" id="grammar-InlineAttribute" onclick="show_railroad()"><a href="codegen.html#railroad-InlineAttribute">InlineAttribute</a></span> → <br>      <span class="grammar-literal">inline</span> <span class="grammar-literal">(</span> <span class="grammar-literal">always</span> <span class="grammar-literal">)</span> <br>    | <span class="grammar-literal">inline</span> <span class="grammar-literal">(</span> <span class="grammar-literal">never</span> <span class="grammar-literal">)</span> <br>    | <span class="grammar-literal">inline</span></p>
+<p><button class="grammar-toggle-railroad" type="button" title="Toggle railroad display" onclick="toggle_railroad()">Show Railroad</button></p>
+</div>
+
+<div class="grammar-railroad grammar-hidden">
+<div style="width: 340px; height: auto; max-width: 100%; max-height: 100%" class="railroad-production" id="railroad-InlineAttribute"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" class="railroad" viewbox="0 0 340 140">
+<rect width="100%" height="100%" class="railroad_canvas" />
+<g class="verticalgrid">
+<a xlink:href="codegen.html#grammar-InlineAttribute" class="link">
+<text class="comment" x="67" y="25">
+InlineAttribute</text>
+</a>
+<g class="sequence">
+<path d=" M 10 53 a 5 5 0 0 1 5 -5 a 5 5 0 0 1 5 5 a 5 5 0 0 1 -5 5 a 5 5 0 0 1 -5 -5 m 10 0 h 5" />
+<g class="multichoice">
+<path d=" M 35 53 h 24" />
+<path d=" M 35 53 a 12 12 0 0 1 12 12" />
+<path d=" M 47 65 v 9" />
+<path d=" M 47 74 v 33" />
+<g class="sequence">
+<g class="terminal">
+<rect x="59" y="42" height="22" width="68" rx="10" ry="10" />
+<text x="93" y="58">
+inline</text>
+</g>
+<g class="terminal">
+<rect x="137" y="42" height="22" width="28" rx="10" ry="10" />
+<text x="151" y="58">
+(</text>
+</g>
+<g class="terminal">
+<rect x="175" y="42" height="22" width="68" rx="10" ry="10" />
+<text x="209" y="58">
+always</text>
+</g>
+<g class="terminal">
+<rect x="253" y="42" height="22" width="28" rx="10" ry="10" />
+<text x="267" y="58">
+)</text>
+</g>
+<path d=" M 127 53 h 10" />
+<path d=" M 165 53 h 10" />
+<path d=" M 243 53 h 10" />
+</g>
+<path d=" M 281 53 h 24" />
+<path d=" M 47 74 a 12 12 0 0 0 12 12 h 0" />
+<g class="sequence">
+<g class="terminal">
+<rect x="59" y="75" height="22" width="68" rx="10" ry="10" />
+<text x="93" y="91">
+inline</text>
+</g>
+<g class="terminal">
+<rect x="137" y="75" height="22" width="28" rx="10" ry="10" />
+<text x="151" y="91">
+(</text>
+</g>
+<g class="terminal">
+<rect x="175" y="75" height="22" width="60" rx="10" ry="10" />
+<text x="205" y="91">
+never</text>
+</g>
+<g class="terminal">
+<rect x="245" y="75" height="22" width="28" rx="10" ry="10" />
+<text x="259" y="91">
+)</text>
+</g>
+<path d=" M 127 86 h 10" />
+<path d=" M 165 86 h 10" />
+<path d=" M 235 86 h 10" />
+</g>
+<path d=" M 273 86 h 8 a 12 12 0 0 0 12 -12" />
+<path d=" M 47 107 a 12 12 0 0 0 12 12 h 0" />
+<g class="terminal">
+<rect x="59" y="108" height="22" width="68" rx="10" ry="10" />
+<text x="93" y="124">
+inline</text>
+</g>
+<path d=" M 127 119 h 154 m -74 0 l -5 -5 m 0 10 l 5 -5 m 74 0 a 12 12 0 0 0 12 -12" />
+<path d=" M 293 107 v -33" />
+<path d=" M 293 74 v -9 a 12 12 0 0 1 12 -12" />
+</g>
+<path d=" M 315 53 h 5 a 5 5 0 0 1 5 -5 a 5 5 0 0 1 5 5 a 5 5 0 0 1 -5 5 a 5 5 0 0 1 -5 -5" />
+<path d=" M 25 53 h 10" />
+<path d=" M 305 53 h 10" />
+</g>
+</g>
+</svg>
+</div>
+
+</div>
+
+<div class="rule" id="r-attributes.codegen.inline.allowed-positions"><a class="rule-link" href="#r-attributes.codegen.inline.allowed-positions" title="attributes.codegen.inline.allowed-positions"><span>[attributes<wbr>.codegen<wbr>.inline<wbr>.allowed-positions]</span></a>
+</div>
+
+<p>The <code>inline</code> attribute may only be applied to functions with <a href="../items/functions.html#r-items.fn.body">bodies</a> — <a href="../expressions/closure-expr.html#r-expr.closure">closures</a>, <a href="../expressions/block-expr.html#r-expr.block.async">async blocks</a>, <a href="../items/functions.html#r-items.fn">free functions</a>, <a href="../items/associated-items.html#r-items.associated.fn">associated functions</a> in an <a href="../items/implementations.html#r-items.impl.inherent">inherent impl</a> or <a href="../items/implementations.html#r-items.impl.trait">trait impl</a>, and associated functions in a <a href="../items/traits.html#r-items.traits">trait definition</a> when those functions have a <a href="../items/traits.html#r-items.traits.associated-item-decls">default definition</a> .</p>
+<div class="alert alert-note">
+<blockquote>
+<p class="alert-title"><svg viewbox="0 0 16 16" width="18" height="18"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"></path></svg>Note</p>
+
+<p><code>rustc</code> ignores use in other positions but lints against it. This may become an error in the future.</p>
+</blockquote>
+</div>
+
+<div class="alert alert-note">
+<blockquote>
+<p class="alert-title"><svg viewbox="0 0 16 16" width="18" height="18"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"></path></svg>Note</p>
+
+<p>Though the attribute can be applied to <a href="../expressions/closure-expr.html#r-expr.closure">closures</a> and <a href="../expressions/block-expr.html#r-expr.block.async">async blocks</a>, the usefulness of this is limited as we do not yet support attributes on expressions.</p>
+<pre class="playground"><code class="language-rust edition2024"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>// We allow attributes on statements.
+#[inline] || (); // OK
+#[inline] async {}; // OK
+<span class="boring">}</span></code></pre>
+<pre class="playground"><code class="language-rust compile_fail E0658 edition2024"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>// We don't yet allow attributes on expressions.
+let f = #[inline] || (); // ERROR
+<span class="boring">}</span></code></pre>
+</blockquote>
+</div>
+
+<div class="rule" id="r-attributes.codegen.inline.duplicates"><a class="rule-link" href="#r-attributes.codegen.inline.duplicates" title="attributes.codegen.inline.duplicates"><span>[attributes<wbr>.codegen<wbr>.inline<wbr>.duplicates]</span></a>
+</div>
+
+<p>Only the first use of <code>inline</code> on a function has effect.</p>
+<div class="alert alert-note">
+<blockquote>
+<p class="alert-title"><svg viewbox="0 0 16 16" width="18" height="18"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"></path></svg>Note</p>
+
+<p><code>rustc</code> lints against any use following the first. This may become an error in the future.</p>
+</blockquote>
+</div>
+
+<div class="rule" id="r-attributes.codegen.inline.modes"><a class="rule-link" href="#r-attributes.codegen.inline.modes" title="attributes.codegen.inline.modes"><span>[attributes<wbr>.codegen<wbr>.inline<wbr>.modes]</span></a>
+</div>
+
+<p>The <code>inline</code> attribute supports these modes:</p>
+<ul>
+<li><code>#[inline]</code> <em>suggests</em> performing inline expansion.</li>
+<li><code>#[inline(always)]</code> <em>suggests</em> that inline expansion should always be performed.</li>
+<li><code>#[inline(never)]</code> <em>suggests</em> that inline expansion should never be performed.</li>
+</ul>
+<div class="alert alert-note">
+<blockquote>
+<p class="alert-title"><svg viewbox="0 0 16 16" width="18" height="18"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"></path></svg>Note</p>
+
+<p>In every form the attribute is a hint. The compiler may ignore it.</p>
+</blockquote>
+</div>
+
+<div class="rule" id="r-attributes.codegen.inline.trait"><a class="rule-link" href="#r-attributes.codegen.inline.trait" title="attributes.codegen.inline.trait"><span>[attributes<wbr>.codegen<wbr>.inline<wbr>.trait]</span></a>
+</div>
+
+<p>When <code>inline</code> is applied to a function in a <a href="../items/traits.html#r-items.traits">trait</a>, it applies only to the code of the <a href="../items/traits.html#r-items.traits.associated-item-decls">default definition</a>.</p>
+<div class="rule" id="r-attributes.codegen.inline.async"><a class="rule-link" href="#r-attributes.codegen.inline.async" title="attributes.codegen.inline.async"><span>[attributes<wbr>.codegen<wbr>.inline<wbr>.async]</span></a>
+</div>
+
+<p>When <code>inline</code> is applied to an <a href="../items/functions.html#r-items.fn.async">async function</a> or <a href="../expressions/closure-expr.html#r-expr.closure.async">async closure</a>, it applies only to the code of the generated <code>poll</code> function.</p>
+<div class="alert alert-note">
+<blockquote>
+<p class="alert-title"><svg viewbox="0 0 16 16" width="18" height="18"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"></path></svg>Note</p>
+
+<p>For more details, see <a href="https://github.com/rust-lang/rust/issues/129347">Rust issue #129347</a>.</p>
+</blockquote>
+</div>
+
+<div class="rule" id="r-attributes.codegen.inline.externally-exported"><a class="rule-link" href="#r-attributes.codegen.inline.externally-exported" title="attributes.codegen.inline.externally-exported"><span>[attributes<wbr>.codegen<wbr>.inline<wbr>.externally-exported]</span></a>
+</div>
+
+<p>The <code>inline</code> attribute is ignored if the function is externally exported with <a href="../abi.html#r-abi.no_mangle"><code>no_mangle</code></a> or <a href="../abi.html#r-abi.export_name"><code>export_name</code></a>.</p>
+<!-- template:attributes -->
+<div class="rule" id="r-attributes.codegen.cold"><a class="rule-link" href="#r-attributes.codegen.cold" title="attributes.codegen.cold"><span>[attributes<wbr>.codegen<wbr>.cold]</span></a>
+</div>
+
+<h3 id="the-cold-attribute"><a class="header" href="#the-cold-attribute">The <code>cold</code> attribute</a></h3>
+<div class="rule" id="r-attributes.codegen.cold.intro"><a class="rule-link" href="#r-attributes.codegen.cold.intro" title="attributes.codegen.cold.intro"><span>[attributes<wbr>.codegen<wbr>.cold<wbr>.intro]</span></a>
+<br>
+<div class="test-link">
+<a href="javascript:void(0)" onclick="spec_toggle_tests(&#39;attributes.codegen.cold.intro&#39;);"><span>Tests</span></a></div>
+
+</div>
+
+<div id="tests-attributes.codegen.cold.intro" class="tests-popup popup-hidden">
+Tests with this rule:
+<ul>
+<li><a href="https://github.com/rust-lang/rust/blob/1.100.1/tests/codegen-llvm/cold-attribute.rs">tests/codegen-llvm/cold-attribute.rs</a></li>
+
+</ul>
+</div>
+
+<p>The <em><code>cold</code> <a href="../attributes.html">attribute</a></em> suggests that the attributed function is unlikely to be called which may help the compiler produce better code.</p>
+<div class="alert alert-example">
+<blockquote>
+<p class="alert-title"><svg viewbox="0 0 16 16" width="18" height="18"><path d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Zm4.879-2.773 4.264 2.559a.25.25 0 0 1 0 .428l-4.264 2.559A.25.25 0 0 1 6 10.559V5.442a.25.25 0 0 1 .379-.215Z"></path></svg>Example</p>
+
+<pre class="playground"><code class="language-rust edition2024"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>#[cold]
+pub fn example() {}
+<span class="boring">}</span></code></pre>
+</blockquote>
+</div>
+
+<div class="rule" id="r-attributes.codegen.cold.syntax"><a class="rule-link" href="#r-attributes.codegen.cold.syntax" title="attributes.codegen.cold.syntax"><span>[attributes<wbr>.codegen<wbr>.cold<wbr>.syntax]</span></a>
+</div>
+
+<p>The <code>cold</code> attribute uses the <a href="../attributes.html#grammar-MetaWord">MetaWord</a> syntax.</p>
+<div class="rule" id="r-attributes.codegen.cold.allowed-positions"><a class="rule-link" href="#r-attributes.codegen.cold.allowed-positions" title="attributes.codegen.cold.allowed-positions"><span>[attributes<wbr>.codegen<wbr>.cold<wbr>.allowed-positions]</span></a>
+</div>
+
+<p>The <code>cold</code> attribute may only be applied to functions with <a href="../items/functions.html#r-items.fn.body">bodies</a> — <a href="../expressions/closure-expr.html#r-expr.closure">closures</a>, <a href="../expressions/block-expr.html#r-expr.block.async">async blocks</a>, <a href="../items/functions.html#r-items.fn">free functions</a>, <a href="../items/associated-items.html#r-items.associated.fn">associated functions</a> in an <a href="../items/implementations.html#r-items.impl.inherent">inherent impl</a> or <a href="../items/implementations.html#r-items.impl.trait">trait impl</a>, and associated functions in a <a href="../items/traits.html#r-items.traits">trait definition</a> when those functions have a <a href="../items/traits.html#r-items.traits.associated-item-decls">default definition</a> .</p>
+<div class="alert alert-note">
+<blockquote>
+<p class="alert-title"><svg viewbox="0 0 16 16" width="18" height="18"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"></path></svg>Note</p>
+
+<p><code>rustc</code> ignores use in other positions but lints against it. This may become an error in the future.</p>
+</blockquote>
+</div>
+
+<div class="alert alert-note">
+<blockquote>
+<p class="alert-title"><svg viewbox="0 0 16 16" width="18" height="18"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"></path></svg>Note</p>
+
+<p>Though the attribute can be applied to <a href="../expressions/closure-expr.html#r-expr.closure">closures</a> and <a href="../expressions/block-expr.html#r-expr.block.async">async blocks</a>, the usefulness of this is limited as we do not yet support attributes on expressions.</p>
+</blockquote>
+</div>
+
+<!-- TODO: rustc currently seems to allow cold on a trait function without a body, but it appears to be ignored. I think that may be a bug, and it should at least warn if not reject (like inline does). -->
+<div class="rule" id="r-attributes.codegen.cold.extern-custom"><a class="rule-link" href="#r-attributes.codegen.cold.extern-custom" title="attributes.codegen.cold.extern-custom"><span>[attributes<wbr>.codegen<wbr>.cold<wbr>.extern-custom]</span></a>
+</div>
+
+<p>The <code>cold</code> attribute may not be applied to an <a href="../items/functions.html#r-items.fn.extern.custom"><code>extern "custom"</code> function</a>.</p>
+<pre class="playground"><code class="language-rust compile_fail edition2024"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>#[cold] // ERROR: Not allowed.
+#[unsafe(naked)]
+unsafe extern "custom" fn f() {
+    core::arch::naked_asm!("ret")
+}
+<span class="boring">}</span></code></pre>
+<div class="rule" id="r-attributes.codegen.cold.duplicates"><a class="rule-link" href="#r-attributes.codegen.cold.duplicates" title="attributes.codegen.cold.duplicates"><span>[attributes<wbr>.codegen<wbr>.cold<wbr>.duplicates]</span></a>
+</div>
+
+<p>Only the first use of <code>cold</code> on a function has effect.</p>
+<div class="alert alert-note">
+<blockquote>
+<p class="alert-title"><svg viewbox="0 0 16 16" width="18" height="18"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"></path></svg>Note</p>
+
+<p><code>rustc</code> lints against any use following the first. This may become an error in the future.</p>
+</blockquote>
+</div>
+
+<div class="rule" id="r-attributes.codegen.cold.trait"><a class="rule-link" href="#r-attributes.codegen.cold.trait" title="attributes.codegen.cold.trait"><span>[attributes<wbr>.codegen<wbr>.cold<wbr>.trait]</span></a>
+<br>
+<div class="test-link">
+<a href="javascript:void(0)" onclick="spec_toggle_tests(&#39;attributes.codegen.cold.trait&#39;);"><span>Tests</span></a></div>
+
+</div>
+
+<div id="tests-attributes.codegen.cold.trait" class="tests-popup popup-hidden">
+Tests with this rule:
+<ul>
+<li><a href="https://github.com/rust-lang/rust/blob/1.100.1/tests/codegen-llvm/cold-attribute.rs">tests/codegen-llvm/cold-attribute.rs</a></li>
+
+</ul>
+</div>
+
+<p>When <code>cold</code> is applied to a function in a <a href="../items/traits.html#r-items.traits">trait</a>, it applies only to the code of the <a href="../items/traits.html#r-items.traits.associated-item-decls">default definition</a>.</p>
+<!-- template:attributes -->
+<div class="rule" id="r-attributes.codegen.naked"><a class="rule-link" href="#r-attributes.codegen.naked" title="attributes.codegen.naked"><span>[attributes<wbr>.codegen<wbr>.naked]</span></a>
+</div>
+
+<h2 id="the-naked-attribute"><a class="header" href="#the-naked-attribute">The <code>naked</code> attribute</a></h2>
+<div class="rule" id="r-attributes.codegen.naked.intro"><a class="rule-link" href="#r-attributes.codegen.naked.intro" title="attributes.codegen.naked.intro"><span>[attributes<wbr>.codegen<wbr>.naked<wbr>.intro]</span></a>
+</div>
+
+<p>The <em><code>naked</code> <a href="../attributes.html">attribute</a></em> prevents the compiler from emitting a function prologue and epilogue for the attributed function — a <em>naked function</em>.</p>
+<div class="alert alert-example">
+<blockquote>
+<p class="alert-title"><svg viewbox="0 0 16 16" width="18" height="18"><path d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Zm4.879-2.773 4.264 2.559a.25.25 0 0 1 0 .428l-4.264 2.559A.25.25 0 0 1 6 10.559V5.442a.25.25 0 0 1 .379-.215Z"></path></svg>Example</p>
+
+<pre class="playground"><code class="language-rust edition2024"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span><span class="boring">#[cfg(target_arch = "x86_64")] {
+</span>/// Adds 3 to the given number.
+// SAFETY: The body respects the "sysv64" calling convention,
+// upholds the signature, and does not fall through.
+#[unsafe(naked)]
+pub extern "sysv64" fn add_n(number: u64) -&gt; u64 {
+    core::arch::naked_asm!(
+        "add rdi, {}",
+        "mov rax, rdi",
+        "ret",
+        const 3,
+    )
+}
+<span class="boring">}
+</span><span class="boring">}</span></code></pre>
+</blockquote>
+</div>
+
+<div class="alert alert-note">
+<blockquote>
+<p class="alert-title"><svg viewbox="0 0 16 16" width="18" height="18"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"></path></svg>Note</p>
+
+<p>The assembly code of a naked function often does not follow the calling convention of any ABI known to the compiler. Such a function should be declared as an <a href="../items/functions.html#r-items.fn.extern.custom"><code>extern "custom"</code> function</a>.</p>
+</blockquote>
+</div>
+
+<div class="rule" id="r-attributes.codegen.naked.syntax"><a class="rule-link" href="#r-attributes.codegen.naked.syntax" title="attributes.codegen.naked.syntax"><span>[attributes<wbr>.codegen<wbr>.naked<wbr>.syntax]</span></a>
+</div>
+
+<p>The <code>naked</code> attribute uses the <a href="../attributes.html#grammar-MetaWord">MetaWord</a> syntax.</p>
+<div class="rule" id="r-attributes.codegen.naked.allowed-positions"><a class="rule-link" href="#r-attributes.codegen.naked.allowed-positions" title="attributes.codegen.naked.allowed-positions"><span>[attributes<wbr>.codegen<wbr>.naked<wbr>.allowed-positions]</span></a>
+</div>
+
+<p>The <code>naked</code> attribute may only be applied to <a href="../items/functions.html#r-items.fn">free functions</a>, <a href="../items/associated-items.html#r-items.associated.fn">associated functions</a> in an <a href="../items/implementations.html#r-items.impl.inherent">inherent impl</a> or <a href="../items/implementations.html#r-items.impl.trait">trait impl</a>, and associated functions in a <a href="../items/traits.html#r-items.traits">trait definition</a> when those functions have a <a href="../items/traits.html#r-items.traits.associated-item-decls">default definition</a>.</p>
+<div class="rule" id="r-attributes.codegen.naked.duplicates"><a class="rule-link" href="#r-attributes.codegen.naked.duplicates" title="attributes.codegen.naked.duplicates"><span>[attributes<wbr>.codegen<wbr>.naked<wbr>.duplicates]</span></a>
+</div>
+
+<p>Only the first use of <code>naked</code> on a function has effect.</p>
+<div class="alert alert-note">
+<blockquote>
+<p class="alert-title"><svg viewbox="0 0 16 16" width="18" height="18"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"></path></svg>Note</p>
+
+<p><code>rustc</code> lints against any use following the first.</p>
+</blockquote>
+</div>
+
+<div class="rule" id="r-attributes.codegen.naked.unsafe"><a class="rule-link" href="#r-attributes.codegen.naked.unsafe" title="attributes.codegen.naked.unsafe"><span>[attributes<wbr>.codegen<wbr>.naked<wbr>.unsafe]</span></a>
+</div>
+
+<p>The <code>naked</code> attribute must be marked with <a href="../attributes.html#r-attributes.safety"><code>unsafe</code></a> because the body must respect the function’s calling convention, uphold its signature, and either return or diverge (i.e., not fall through past the end of the assembly code).</p>
+<div class="rule" id="r-attributes.codegen.naked.body"><a class="rule-link" href="#r-attributes.codegen.naked.body" title="attributes.codegen.naked.body"><span>[attributes<wbr>.codegen<wbr>.naked<wbr>.body]</span></a>
+<br>
+<div class="test-link">
+<a href="javascript:void(0)" onclick="spec_toggle_tests(&#39;attributes.codegen.naked.body&#39;);"><span>Tests</span></a></div>
+
+</div>
+
+<div id="tests-attributes.codegen.naked.body" class="tests-popup popup-hidden">
+Tests with this rule:
+<ul>
+<li><a href="https://github.com/rust-lang/rust/blob/1.100.1/tests/ui/asm/naked-functions/naked-functions.rs">tests/ui/asm/naked-functions/naked-functions.rs</a></li>
+
+</ul>
+</div>
+
+<p>The <a href="../items/functions.html#r-items.fn.body">function body</a> must consist of exactly one <a href="../inline-assembly.html#r-asm"><code>naked_asm!</code></a> macro invocation.</p>
+<div class="rule" id="r-attributes.codegen.naked.prologue-epilogue"><a class="rule-link" href="#r-attributes.codegen.naked.prologue-epilogue" title="attributes.codegen.naked.prologue-epilogue"><span>[attributes<wbr>.codegen<wbr>.naked<wbr>.prologue-epilogue]</span></a>
+</div>
+
+<p>The compiler emits no prologue or epilogue for a naked function: the assembly code in the <a href="../inline-assembly.html#r-asm"><code>naked_asm!</code></a> invocation constitutes its entire body.</p>
+<div class="rule" id="r-attributes.codegen.naked.call-stack"><a class="rule-link" href="#r-attributes.codegen.naked.call-stack" title="attributes.codegen.naked.call-stack"><span>[attributes<wbr>.codegen<wbr>.naked<wbr>.call-stack]</span></a>
+</div>
+
+<p>On entry the assembly code may assume that the call stack and register state are valid per the function’s signature and calling convention.</p>
+<div class="rule" id="r-attributes.codegen.naked.no-duplication"><a class="rule-link" href="#r-attributes.codegen.naked.no-duplication" title="attributes.codegen.naked.no-duplication"><span>[attributes<wbr>.codegen<wbr>.naked<wbr>.no-duplication]</span></a>
+</div>
+
+<p>The compiler may not duplicate the assembly code except when monomorphizing a polymorphic function.</p>
+<div class="alert alert-note">
+<blockquote>
+<p class="alert-title"><svg viewbox="0 0 16 16" width="18" height="18"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"></path></svg>Note</p>
+
+<p>This guarantee matters for naked functions that define symbols.</p>
+</blockquote>
+</div>
+
+<div class="rule" id="r-attributes.codegen.naked.unused-variables"><a class="rule-link" href="#r-attributes.codegen.naked.unused-variables" title="attributes.codegen.naked.unused-variables"><span>[attributes<wbr>.codegen<wbr>.naked<wbr>.unused-variables]</span></a>
+</div>
+
+<p>The <a href="../../rustc/lints/listing/warn-by-default.html#unused-variables"><code>unused_variables</code> lint</a> is suppressed in naked functions.</p>
+<div class="rule" id="r-attributes.codegen.naked.inline"><a class="rule-link" href="#r-attributes.codegen.naked.inline" title="attributes.codegen.naked.inline"><span>[attributes<wbr>.codegen<wbr>.naked<wbr>.inline]</span></a>
+<br>
+<div class="test-link">
+<a href="javascript:void(0)" onclick="spec_toggle_tests(&#39;attributes.codegen.naked.inline&#39;);"><span>Tests</span></a></div>
+
+</div>
+
+<div id="tests-attributes.codegen.naked.inline" class="tests-popup popup-hidden">
+Tests with this rule:
+<ul>
+<li><a href="https://github.com/rust-lang/rust/blob/1.100.1/tests/ui/asm/naked-functions/inline.rs">tests/ui/asm/naked-functions/inline.rs</a></li>
+
+</ul>
+</div>
+
+<p>The <a href="codegen.html#r-attributes.codegen.inline"><code>inline</code> attribute</a> cannot be applied to a naked function.</p>
+<div class="rule" id="r-attributes.codegen.naked.track_caller"><a class="rule-link" href="#r-attributes.codegen.naked.track_caller" title="attributes.codegen.naked.track_caller"><span>[attributes<wbr>.codegen<wbr>.naked<wbr>.track_caller]</span></a>
+</div>
+
+<p>The <a href="codegen.html#r-attributes.codegen.track_caller"><code>track_caller</code> attribute</a> cannot be applied to a naked function.</p>
+<div class="rule" id="r-attributes.codegen.naked.testing"><a class="rule-link" href="#r-attributes.codegen.naked.testing" title="attributes.codegen.naked.testing"><span>[attributes<wbr>.codegen<wbr>.naked<wbr>.testing]</span></a>
+<br>
+<div class="test-link">
+<a href="javascript:void(0)" onclick="spec_toggle_tests(&#39;attributes.codegen.naked.testing&#39;);"><span>Tests</span></a></div>
+
+</div>
+
+<div id="tests-attributes.codegen.naked.testing" class="tests-popup popup-hidden">
+Tests with this rule:
+<ul>
+<li><a href="https://github.com/rust-lang/rust/blob/1.100.1/tests/ui/asm/naked-functions/testattrs.rs">tests/ui/asm/naked-functions/testattrs.rs</a></li>
+
+</ul>
+</div>
+
+<p>The <a href="testing.html#r-attributes.testing">testing attributes</a> cannot be applied to a naked function.</p>
+<div class="rule" id="r-attributes.codegen.naked.target_feature"><a class="rule-link" href="#r-attributes.codegen.naked.target_feature" title="attributes.codegen.naked.target_feature"><span>[attributes<wbr>.codegen<wbr>.naked<wbr>.target_feature]</span></a>
+</div>
+
+<p>The <a href="codegen.html#r-attributes.codegen.target_feature"><code>target_feature</code> attribute</a> cannot be applied to a naked function.</p>
+<!-- TODO: Reflexive rules? -->
+<div class="rule" id="r-attributes.codegen.naked.abi"><a class="rule-link" href="#r-attributes.codegen.naked.abi" title="attributes.codegen.naked.abi"><span>[attributes<wbr>.codegen<wbr>.naked<wbr>.abi]</span></a>
+</div>
+
+<p>A naked function cannot use the <a href="../items/external-blocks.html#r-items.extern.abi.rust">“Rust” ABI</a>.</p>
+<!-- template:attributes -->
+<div class="rule" id="r-attributes.codegen.no_builtins"><a class="rule-link" href="#r-attributes.codegen.no_builtins" title="attributes.codegen.no_builtins"><span>[attributes<wbr>.codegen<wbr>.no_builtins]</span></a>
+</div>
+
+<h2 id="the-no_builtins-attribute"><a class="header" href="#the-no_builtins-attribute">The <code>no_builtins</code> attribute</a></h2>
+<div class="rule" id="r-attributes.codegen.no_builtins.intro"><a class="rule-link" href="#r-attributes.codegen.no_builtins.intro" title="attributes.codegen.no_builtins.intro"><span>[attributes<wbr>.codegen<wbr>.no_builtins<wbr>.intro]</span></a>
+</div>
+
+<p>The <em><code>no_builtins</code> <a href="../attributes.html">attribute</a></em> disables optimization of certain code patterns related to calls to library functions that are assumed to exist.</p>
+<!-- TODO: This needs expanding, see <https://github.com/rust-lang/reference/issues/542>. -->
+<div class="alert alert-example">
+<blockquote>
+<p class="alert-title"><svg viewbox="0 0 16 16" width="18" height="18"><path d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Zm4.879-2.773 4.264 2.559a.25.25 0 0 1 0 .428l-4.264 2.559A.25.25 0 0 1 6 10.559V5.442a.25.25 0 0 1 .379-.215Z"></path></svg>Example</p>
+
+<pre class="playground"><code class="language-rust edition2024"><span class="boring">#![allow(unused)]
+</span>#![no_builtins]
+<span class="boring">fn main() {
+</span><span class="boring">}</span></code></pre>
+</blockquote>
+</div>
+
+<div class="rule" id="r-attributes.codegen.no_builtins.syntax"><a class="rule-link" href="#r-attributes.codegen.no_builtins.syntax" title="attributes.codegen.no_builtins.syntax"><span>[attributes<wbr>.codegen<wbr>.no_builtins<wbr>.syntax]</span></a>
+</div>
+
+<p>The <code>no_builtins</code> attribute uses the <a href="../attributes.html#grammar-MetaWord">MetaWord</a> syntax.</p>
+<div class="rule" id="r-attributes.codegen.no_builtins.allowed-positions"><a class="rule-link" href="#r-attributes.codegen.no_builtins.allowed-positions" title="attributes.codegen.no_builtins.allowed-positions"><span>[attributes<wbr>.codegen<wbr>.no_builtins<wbr>.allowed-positions]</span></a>
+</div>
+
+<p>The <code>no_builtins</code> attribute can only be applied to the crate root.</p>
+<div class="rule" id="r-attributes.codegen.no_builtins.duplicates"><a class="rule-link" href="#r-attributes.codegen.no_builtins.duplicates" title="attributes.codegen.no_builtins.duplicates"><span>[attributes<wbr>.codegen<wbr>.no_builtins<wbr>.duplicates]</span></a>
+</div>
+
+<p>Only the first use of the <code>no_builtins</code> attribute has effect.</p>
+<div class="alert alert-note">
+<blockquote>
+<p class="alert-title"><svg viewbox="0 0 16 16" width="18" height="18"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"></path></svg>Note</p>
+
+<p><code>rustc</code> lints against any use following the first.</p>
+</blockquote>
+</div>
+
+<div class="rule" id="r-attributes.codegen.target_feature"><a class="rule-link" href="#r-attributes.codegen.target_feature" title="attributes.codegen.target_feature"><span>[attributes<wbr>.codegen<wbr>.target_feature]</span></a>
+</div>
+
+<h2 id="the-target_feature-attribute"><a class="header" href="#the-target_feature-attribute">The <code>target_feature</code> attribute</a></h2>
+<div class="rule" id="r-attributes.codegen.target_feature.intro"><a class="rule-link" href="#r-attributes.codegen.target_feature.intro" title="attributes.codegen.target_feature.intro"><span>[attributes<wbr>.codegen<wbr>.target_feature<wbr>.intro]</span></a>
+</div>
+
+<p>The <em><code>target_feature</code> <a href="../attributes.html">attribute</a></em> may be applied to a function to
+enable code generation of that function for specific platform architecture
+features. It uses the <a href="../attributes.html#grammar-MetaListNameValueStr">MetaListNameValueStr</a> syntax with a single key of
+<code>enable</code> whose value is a string of comma-separated feature names to enable.</p>
+<pre class="playground"><code class="language-rust edition2024"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span><span class="boring">#[cfg(target_feature = "avx2")]
+</span>#[target_feature(enable = "avx2")]
+fn foo_avx2() {}
+<span class="boring">}</span></code></pre>
+<div class="rule" id="r-attributes.codegen.target_feature.arch"><a class="rule-link" href="#r-attributes.codegen.target_feature.arch" title="attributes.codegen.target_feature.arch"><span>[attributes<wbr>.codegen<wbr>.target_feature<wbr>.arch]</span></a>
+</div>
+
+<p>Each <a href="../conditional-compilation.html#target_arch">target architecture</a> has a set of features that may be enabled. It is an
+error to specify a feature for a target architecture that the crate is not
+being compiled for.</p>
+<div class="rule" id="r-attributes.codegen.target_feature.closures"><a class="rule-link" href="#r-attributes.codegen.target_feature.closures" title="attributes.codegen.target_feature.closures"><span>[attributes<wbr>.codegen<wbr>.target_feature<wbr>.closures]</span></a>
+</div>
+
+<p>Closures defined within a <code>target_feature</code>-annotated function inherit the
+attribute from the enclosing function.</p>
+<div class="rule" id="r-attributes.codegen.target_feature.target-ub"><a class="rule-link" href="#r-attributes.codegen.target_feature.target-ub" title="attributes.codegen.target_feature.target-ub"><span>[attributes<wbr>.codegen<wbr>.target_feature<wbr>.target-ub]</span></a>
+</div>
+
+<p>It is <a href="../behavior-considered-undefined.html">undefined behavior</a> to call a function that is compiled with a feature
+that is not supported on the current platform the code is running on, <em>except</em>
+if the platform explicitly documents this to be safe.</p>
+<div class="rule" id="r-attributes.codegen.target_feature.safety-restrictions"><a class="rule-link" href="#r-attributes.codegen.target_feature.safety-restrictions" title="attributes.codegen.target_feature.safety-restrictions"><span>[attributes<wbr>.codegen<wbr>.target_feature<wbr>.safety-restrictions]</span></a>
+</div>
+
+<p>The following restrictions apply unless otherwise specified by the platform rules below:</p>
+<ul>
+<li>Safe <code>#[target_feature]</code> functions (and closures that inherit the attribute) can only be safely called within a caller that enables all the <code>target_feature</code>s that the callee enables.
+This restriction does not apply in an <code>unsafe</code> context.</li>
+<li>Safe <code>#[target_feature]</code> functions (and closures that inherit the attribute) can only be coerced to <em>safe</em> function pointers in contexts that enable all the <code>target_feature</code>s that the coercee enables.
+This restriction does not apply to <code>unsafe</code> function pointers.</li>
+</ul>
+<p>Implicitly enabled features are included in this rule. For example an <code>sse2</code> function can call ones marked with <code>sse</code>.</p>
+<pre class="playground"><code class="language-rust edition2024"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span><span class="boring">#[cfg(target_feature = "sse2")] {
+</span>#[target_feature(enable = "sse")]
+fn foo_sse() {}
+
+fn bar() {
+    // Calling `foo_sse` here is unsafe, as we must ensure that SSE is
+    // available first, even if `sse` is enabled by default on the target
+    // platform or manually enabled as compiler flags.
+    unsafe {
+        foo_sse();
+    }
+}
+
+#[target_feature(enable = "sse")]
+fn bar_sse() {
+    // Calling `foo_sse` here is safe.
+    foo_sse();
+    || foo_sse();
+}
+
+#[target_feature(enable = "sse2")]
+fn bar_sse2() {
+    // Calling `foo_sse` here is safe because `sse2` implies `sse`.
+    foo_sse();
+}
+<span class="boring">}
+</span><span class="boring">}</span></code></pre>
+<div class="rule" id="r-attributes.codegen.target_feature.fn-traits"><a class="rule-link" href="#r-attributes.codegen.target_feature.fn-traits" title="attributes.codegen.target_feature.fn-traits"><span>[attributes<wbr>.codegen<wbr>.target_feature<wbr>.fn-traits]</span></a>
+</div>
+
+<p>A function with a <code>#[target_feature]</code> attribute <em>never</em> implements the <code>Fn</code> family of traits, although closures inheriting features from the enclosing function do.</p>
+<div class="rule" id="r-attributes.codegen.target_feature.allowed-positions"><a class="rule-link" href="#r-attributes.codegen.target_feature.allowed-positions" title="attributes.codegen.target_feature.allowed-positions"><span>[attributes<wbr>.codegen<wbr>.target_feature<wbr>.allowed-positions]</span></a>
+</div>
+
+<p>The <code>#[target_feature]</code> attribute is not allowed on the following places:</p>
+<ul>
+<li><a href="../crates-and-source-files.html#r-crate.main">the <code>main</code> function</a></li>
+<li>a <a href="../panic.html#r-panic.panic_handler"><code>panic_handler</code> function</a></li>
+<li>safe trait methods</li>
+<li>safe default functions in traits</li>
+</ul>
+<div class="rule" id="r-attributes.codegen.target_feature.inline"><a class="rule-link" href="#r-attributes.codegen.target_feature.inline" title="attributes.codegen.target_feature.inline"><span>[attributes<wbr>.codegen<wbr>.target_feature<wbr>.inline]</span></a>
+</div>
+
+<p>Functions marked with <code>target_feature</code> are not inlined into a context that
+does not support the given features. The <code>#[inline(always)]</code> attribute may not
+be used with a <code>target_feature</code> attribute.</p>
+<div class="rule" id="r-attributes.codegen.target_feature.availability"><a class="rule-link" href="#r-attributes.codegen.target_feature.availability" title="attributes.codegen.target_feature.availability"><span>[attributes<wbr>.codegen<wbr>.target_feature<wbr>.availability]</span></a>
+</div>
+
+<h3 id="available-features"><a class="header" href="#available-features">Available features</a></h3>
+<p>The following is a list of the available feature names.</p>
+<div class="rule" id="r-attributes.codegen.target_feature.x86"><a class="rule-link" href="#r-attributes.codegen.target_feature.x86" title="attributes.codegen.target_feature.x86"><span>[attributes<wbr>.codegen<wbr>.target_feature<wbr>.x86]</span></a>
+</div>
+
+<h4 id="x86-or-x86_64"><a class="header" href="#x86-or-x86_64"><code>x86</code> or <code>x86_64</code></a></h4>
+<p>Executing code with unsupported features is undefined behavior on this platform.
+Hence on this platform use of <code>#[target_feature]</code> functions follows the
+<a href="codegen.html#r-attributes.codegen.target_feature.safety-restrictions">above restrictions</a>.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Feature</th><th>Implicitly Enables</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>adx</code></td><td></td><td><a href="https://en.wikipedia.org/wiki/Intel_ADX">ADX</a> — Multi-Precision Add-Carry Instruction Extensions</td></tr>
+<tr><td><code>aes</code></td><td><code>sse2</code></td><td><a href="https://en.wikipedia.org/wiki/AES_instruction_set">AES</a> — Advanced Encryption Standard</td></tr>
+<tr><td><code>avx</code></td><td><code>sse4.2</code></td><td><a href="https://en.wikipedia.org/wiki/Advanced_Vector_Extensions">AVX</a> — Advanced Vector Extensions</td></tr>
+<tr><td><code>avx2</code></td><td><code>avx</code></td><td><a href="https://en.wikipedia.org/wiki/Advanced_Vector_Extensions#AVX2">AVX2</a> — Advanced Vector Extensions 2</td></tr>
+<tr><td><code>avx512bf16</code></td><td><code>avx512bw</code></td><td><a href="https://en.wikipedia.org/wiki/AVX-512#BF16">AVX512-BF16</a> — Advanced Vector Extensions 512-bit - Bfloat16 Extensions</td></tr>
+<tr><td><code>avx512bitalg</code></td><td><code>avx512bw</code></td><td><a href="https://en.wikipedia.org/wiki/AVX-512#VPOPCNTDQ_and_BITALG">AVX512-BITALG</a> — Advanced Vector Extensions 512-bit - Bit Algorithms</td></tr>
+<tr><td><code>avx512bw</code></td><td><code>avx512f</code></td><td><a href="https://en.wikipedia.org/wiki/AVX-512#BW,_DQ_and_VBMI">AVX512-BW</a> — Advanced Vector Extensions 512-bit - Byte and Word Instructions</td></tr>
+<tr><td><code>avx512cd</code></td><td><code>avx512f</code></td><td><a href="https://en.wikipedia.org/wiki/AVX-512#Conflict_detection">AVX512-CD</a> — Advanced Vector Extensions 512-bit - Conflict Detection Instructions</td></tr>
+<tr><td><code>avx512dq</code></td><td><code>avx512f</code></td><td><a href="https://en.wikipedia.org/wiki/AVX-512#BW,_DQ_and_VBMI">AVX512-DQ</a> — Advanced Vector Extensions 512-bit - Doubleword and Quadword Instructions</td></tr>
+<tr><td><code>avx512f</code></td><td><code>avx2</code>, <code>fma</code>, <code>f16c</code></td><td><a href="https://en.wikipedia.org/wiki/AVX-512">AVX512-F</a> — Advanced Vector Extensions 512-bit - Foundation</td></tr>
+<tr><td><code>avx512fp16</code></td><td><code>avx512bw</code></td><td><a href="https://en.wikipedia.org/wiki/AVX-512#FP16">AVX512-FP16</a> — Advanced Vector Extensions 512-bit - Float16 Extensions</td></tr>
+<tr><td><code>avx512ifma</code></td><td><code>avx512f</code></td><td><a href="https://en.wikipedia.org/wiki/AVX-512#IFMA">AVX512-IFMA</a> — Advanced Vector Extensions 512-bit - Integer Fused Multiply Add</td></tr>
+<tr><td><code>avx512vbmi</code></td><td><code>avx512bw</code></td><td><a href="https://en.wikipedia.org/wiki/AVX-512#BW,_DQ_and_VBMI">AVX512-VBMI</a> — Advanced Vector Extensions 512-bit - Vector Byte Manipulation Instructions</td></tr>
+<tr><td><code>avx512vbmi2</code></td><td><code>avx512bw</code></td><td><a href="https://en.wikipedia.org/wiki/AVX-512#VBMI2">AVX512-VBMI2</a> — Advanced Vector Extensions 512-bit - Vector Byte Manipulation Instructions 2</td></tr>
+<tr><td><code>avx512vl</code></td><td><code>avx512f</code></td><td><a href="https://en.wikipedia.org/wiki/AVX-512">AVX512-VL</a> — Advanced Vector Extensions 512-bit - Vector Length Extensions</td></tr>
+<tr><td><code>avx512vnni</code></td><td><code>avx512f</code></td><td><a href="https://en.wikipedia.org/wiki/AVX-512#VNNI">AVX512-VNNI</a> — Advanced Vector Extensions 512-bit - Vector Neural Network Instructions</td></tr>
+<tr><td><code>avx512vp2intersect</code></td><td><code>avx512f</code></td><td><a href="https://en.wikipedia.org/wiki/AVX-512#VP2INTERSECT">AVX512-VP2INTERSECT</a> — Advanced Vector Extensions 512-bit - Vector Pair Intersection to a Pair of Mask Registers</td></tr>
+<tr><td><code>avx512vpopcntdq</code></td><td><code>avx512f</code></td><td><a href="https://en.wikipedia.org/wiki/AVX-512#VPOPCNTDQ_and_BITALG">AVX512-VPOPCNTDQ</a> — Advanced Vector Extensions 512-bit - Vector Population Count Instruction</td></tr>
+<tr><td><code>avxifma</code></td><td><code>avx2</code></td><td><a href="https://en.wikipedia.org/wiki/Advanced_Vector_Extensions#AVX-VNNI,_AVX-IFMA">AVX-IFMA</a> — Advanced Vector Extensions - Integer Fused Multiply Add</td></tr>
+<tr><td><code>avxneconvert</code></td><td><code>avx2</code></td><td><a href="https://en.wikipedia.org/wiki/Advanced_Vector_Extensions#AVX-VNNI,_AVX-IFMA">AVX-NE-CONVERT</a> — Advanced Vector Extensions - No-Exception Floating-Point conversion Instructions</td></tr>
+<tr><td><code>avxvnni</code></td><td><code>avx2</code></td><td><a href="https://en.wikipedia.org/wiki/Advanced_Vector_Extensions#AVX-VNNI,_AVX-IFMA">AVX-VNNI</a> — Advanced Vector Extensions - Vector Neural Network Instructions</td></tr>
+<tr><td><code>avxvnniint16</code></td><td><code>avx2</code></td><td><a href="https://en.wikipedia.org/wiki/Advanced_Vector_Extensions#AVX-VNNI,_AVX-IFMA">AVX-VNNI-INT16</a> — Advanced Vector Extensions - Vector Neural Network Instructions with 16-bit Integers</td></tr>
+<tr><td><code>avxvnniint8</code></td><td><code>avx2</code></td><td><a href="https://en.wikipedia.org/wiki/Advanced_Vector_Extensions#AVX-VNNI,_AVX-IFMA">AVX-VNNI-INT8</a> — Advanced Vector Extensions - Vector Neural Network Instructions with 8-bit Integers</td></tr>
+<tr><td><code>bmi1</code></td><td></td><td><a href="https://en.wikipedia.org/wiki/Bit_Manipulation_Instruction_Sets">BMI1</a> — Bit Manipulation Instruction Sets</td></tr>
+<tr><td><code>bmi2</code></td><td></td><td><a href="https://en.wikipedia.org/wiki/Bit_Manipulation_Instruction_Sets#BMI2">BMI2</a> — Bit Manipulation Instruction Sets 2</td></tr>
+<tr><td><code>cmpxchg16b</code></td><td></td><td><a href="https://www.felixcloutier.com/x86/cmpxchg8b:cmpxchg16b"><code>cmpxchg16b</code></a> — Compares and exchange 16 bytes (128 bits) of data atomically</td></tr>
+<tr><td><code>f16c</code></td><td><code>avx</code></td><td><a href="https://en.wikipedia.org/wiki/F16C">F16C</a> — 16-bit floating point conversion instructions</td></tr>
+<tr><td><code>fma</code></td><td><code>avx</code></td><td><a href="https://en.wikipedia.org/wiki/FMA_instruction_set">FMA3</a> — Three-operand fused multiply-add</td></tr>
+<tr><td><code>fxsr</code></td><td></td><td><a href="https://www.felixcloutier.com/x86/fxsave"><code>fxsave</code></a> and <a href="https://www.felixcloutier.com/x86/fxrstor"><code>fxrstor</code></a> — Save and restore x87 FPU, MMX Technology, and SSE State</td></tr>
+<tr><td><code>gfni</code></td><td><code>sse2</code></td><td><a href="https://en.wikipedia.org/wiki/AVX-512#GFNI">GFNI</a> — Galois Field New Instructions</td></tr>
+<tr><td><code>kl</code></td><td><code>sse2</code></td><td><a href="https://en.wikipedia.org/wiki/List_of_x86_cryptographic_instructions#Intel_Key_Locker_instructions">KEYLOCKER</a> — Intel Key Locker Instructions</td></tr>
+<tr><td><code>lzcnt</code></td><td></td><td><a href="https://www.felixcloutier.com/x86/lzcnt"><code>lzcnt</code></a> — Leading zeros count</td></tr>
+<tr><td><code>movbe</code></td><td></td><td><a href="https://www.felixcloutier.com/x86/movbe"><code>movbe</code></a> — Move data after swapping bytes</td></tr>
+<tr><td><code>pclmulqdq</code></td><td><code>sse2</code></td><td><a href="https://www.felixcloutier.com/x86/pclmulqdq"><code>pclmulqdq</code></a> — Packed carry-less multiplication quadword</td></tr>
+<tr><td><code>popcnt</code></td><td></td><td><a href="https://www.felixcloutier.com/x86/popcnt"><code>popcnt</code></a> — Count of bits set to 1</td></tr>
+<tr><td><code>rdrand</code></td><td></td><td><a href="https://en.wikipedia.org/wiki/RdRand"><code>rdrand</code></a> — Read random number</td></tr>
+<tr><td><code>rdseed</code></td><td></td><td><a href="https://en.wikipedia.org/wiki/RdRand"><code>rdseed</code></a> — Read random seed</td></tr>
+<tr><td><code>sha</code></td><td><code>sse2</code></td><td><a href="https://en.wikipedia.org/wiki/Intel_SHA_extensions">SHA</a> — Secure Hash Algorithm</td></tr>
+<tr><td><code>sha512</code></td><td><code>avx2</code></td><td><a href="https://en.wikipedia.org/wiki/Intel_SHA_extensions">SHA512</a> — Secure Hash Algorithm with 512-bit digest</td></tr>
+<tr><td><code>sm3</code></td><td><code>avx</code></td><td><a href="https://en.wikipedia.org/wiki/List_of_x86_cryptographic_instructions#Intel_SHA_and_SM3_instructions">SM3</a> — ShangMi 3 Hash Algorithm</td></tr>
+<tr><td><code>sm4</code></td><td><code>avx2</code></td><td><a href="https://en.wikipedia.org/wiki/List_of_x86_cryptographic_instructions#Intel_SHA_and_SM3_instructions">SM4</a> — ShangMi 4 Cipher Algorithm</td></tr>
+<tr><td><code>sse</code></td><td></td><td><a href="https://en.wikipedia.org/wiki/Streaming_SIMD_Extensions">SSE</a> — Streaming <abbr title="Single Instruction Multiple Data">SIMD</abbr> Extensions</td></tr>
+<tr><td><code>sse2</code></td><td><code>sse</code></td><td><a href="https://en.wikipedia.org/wiki/SSE2">SSE2</a> — Streaming SIMD Extensions 2</td></tr>
+<tr><td><code>sse3</code></td><td><code>sse2</code></td><td><a href="https://en.wikipedia.org/wiki/SSE3">SSE3</a> — Streaming SIMD Extensions 3</td></tr>
+<tr><td><code>sse4.1</code></td><td><code>ssse3</code></td><td><a href="https://en.wikipedia.org/wiki/SSE4#SSE4.1">SSE4.1</a> — Streaming SIMD Extensions 4.1</td></tr>
+<tr><td><code>sse4.2</code></td><td><code>sse4.1</code></td><td><a href="https://en.wikipedia.org/wiki/SSE4#SSE4.2">SSE4.2</a> — Streaming SIMD Extensions 4.2</td></tr>
+<tr><td><code>sse4a</code></td><td><code>sse3</code></td><td><a href="https://en.wikipedia.org/wiki/SSE4#SSE4a">SSE4a</a> — Streaming SIMD Extensions 4a</td></tr>
+<tr><td><code>ssse3</code></td><td><code>sse3</code></td><td><a href="https://en.wikipedia.org/wiki/SSSE3">SSSE3</a> — Supplemental Streaming SIMD Extensions 3</td></tr>
+<tr><td><code>tbm</code></td><td></td><td><a href="https://en.wikipedia.org/wiki/X86_Bit_manipulation_instruction_set#TBM_(Trailing_Bit_Manipulation)">TBM</a> — Trailing Bit Manipulation</td></tr>
+<tr><td><code>vaes</code></td><td><code>avx2</code>, <code>aes</code></td><td><a href="https://en.wikipedia.org/wiki/AVX-512#VAES">VAES</a> — Vector AES Instructions</td></tr>
+<tr><td><code>vpclmulqdq</code></td><td><code>avx</code>, <code>pclmulqdq</code></td><td><a href="https://en.wikipedia.org/wiki/AVX-512#VPCLMULQDQ">VPCLMULQDQ</a> — Vector Carry-less multiplication of Quadwords</td></tr>
+<tr><td><code>widekl</code></td><td><code>kl</code></td><td><a href="https://en.wikipedia.org/wiki/List_of_x86_cryptographic_instructions#Intel_Key_Locker_instructions">KEYLOCKER_WIDE</a> — Intel Wide Keylocker Instructions</td></tr>
+<tr><td><code>xsave</code></td><td></td><td><a href="https://www.felixcloutier.com/x86/xsave"><code>xsave</code></a> — Save processor extended states</td></tr>
+<tr><td><code>xsavec</code></td><td></td><td><a href="https://www.felixcloutier.com/x86/xsavec"><code>xsavec</code></a> — Save processor extended states with compaction</td></tr>
+<tr><td><code>xsaveopt</code></td><td></td><td><a href="https://www.felixcloutier.com/x86/xsaveopt"><code>xsaveopt</code></a> — Save processor extended states optimized</td></tr>
+<tr><td><code>xsaves</code></td><td></td><td><a href="https://www.felixcloutier.com/x86/xsaves"><code>xsaves</code></a> — Save processor extended states supervisor</td></tr>
+</tbody>
+</table>
+</div>
+<!-- Keep links near each table to make it easier to move and update. -->
+<div class="rule" id="r-attributes.codegen.target_feature.aarch64"><a class="rule-link" href="#r-attributes.codegen.target_feature.aarch64" title="attributes.codegen.target_feature.aarch64"><span>[attributes<wbr>.codegen<wbr>.target_feature<wbr>.aarch64]</span></a>
+</div>
+
+<h4 id="aarch64"><a class="header" href="#aarch64"><code>aarch64</code></a></h4>
+<p>On this platform the use of <code>#[target_feature]</code> functions follows the
+<a href="codegen.html#r-attributes.codegen.target_feature.safety-restrictions">above restrictions</a>.</p>
+<p>Further documentation on these features can be found in the <a href="https://developer.arm.com/documentation/ddi0487/latest">ARM Architecture
+Reference Manual</a>, or elsewhere on <a href="https://developer.arm.com">developer.arm.com</a>.</p>
+<div class="alert alert-note">
+<blockquote>
+<p class="alert-title"><svg viewbox="0 0 16 16" width="18" height="18"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"></path></svg>Note</p>
+
+<p>The following pairs of features should both be marked as enabled or disabled together if used:</p>
+<ul>
+<li><code>paca</code> and <code>pacg</code>, which LLVM currently implements as one feature.</li>
+</ul>
+</blockquote>
+</div>
+
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Feature</th><th>Implicitly Enables</th><th>Feature Name</th></tr>
+</thead>
+<tbody>
+<tr><td><code>aes</code></td><td><code>neon</code></td><td>FEAT_AES &amp; FEAT_PMULL — Advanced <abbr title="Single Instruction Multiple Data">SIMD</abbr> AES &amp; PMULL instructions</td></tr>
+<tr><td><code>bf16</code></td><td></td><td>FEAT_BF16 — BFloat16 instructions</td></tr>
+<tr><td><code>bti</code></td><td></td><td>FEAT_BTI — Branch Target Identification</td></tr>
+<tr><td><code>crc</code></td><td></td><td>FEAT_CRC — CRC32 checksum instructions</td></tr>
+<tr><td><code>dit</code></td><td></td><td>FEAT_DIT  — Data Independent Timing instructions</td></tr>
+<tr><td><code>dotprod</code></td><td><code>neon</code></td><td>FEAT_DotProd — Advanced SIMD Int8 dot product instructions</td></tr>
+<tr><td><code>dpb</code></td><td></td><td>FEAT_DPB — Data cache clean to point of persistence</td></tr>
+<tr><td><code>dpb2</code></td><td><code>dpb</code></td><td>FEAT_DPB2 — Data cache clean to point of deep persistence</td></tr>
+<tr><td><code>f32mm</code></td><td><code>sve</code></td><td>FEAT_F32MM — SVE single-precision FP matrix multiply instruction</td></tr>
+<tr><td><code>f64mm</code></td><td><code>sve</code></td><td>FEAT_F64MM — SVE double-precision FP matrix multiply instruction</td></tr>
+<tr><td><code>fcma</code></td><td><code>neon</code></td><td>FEAT_FCMA — Floating point complex number support</td></tr>
+<tr><td><code>fhm</code></td><td><code>fp16</code></td><td>FEAT_FHM — Half-precision FP FMLAL instructions</td></tr>
+<tr><td><code>flagm</code></td><td></td><td>FEAT_FLAGM — Conditional flag manipulation</td></tr>
+<tr><td><code>fp16</code></td><td><code>neon</code></td><td>FEAT_FP16 — Half-precision FP data processing</td></tr>
+<tr><td><code>frintts</code></td><td></td><td>FEAT_FRINTTS — Floating-point to int helper instructions</td></tr>
+<tr><td><code>i8mm</code></td><td></td><td>FEAT_I8MM — Int8 Matrix Multiplication</td></tr>
+<tr><td><code>jsconv</code></td><td><code>neon</code></td><td>FEAT_JSCVT — JavaScript conversion instruction</td></tr>
+<tr><td><code>lor</code></td><td></td><td>FEAT_LOR — Limited Ordering Regions extension</td></tr>
+<tr><td><code>lse</code></td><td></td><td>FEAT_LSE — Large System Extensions</td></tr>
+<tr><td><code>mte</code></td><td></td><td>FEAT_MTE &amp; FEAT_MTE2 — Memory Tagging Extension</td></tr>
+<tr><td><code>neon</code></td><td></td><td>FEAT_AdvSimd &amp; FEAT_FP — Floating Point and Advanced SIMD extension</td></tr>
+<tr><td><code>paca</code></td><td></td><td>FEAT_PAUTH — Pointer Authentication (address authentication)</td></tr>
+<tr><td><code>pacg</code></td><td></td><td>FEAT_PAUTH — Pointer Authentication (generic authentication)</td></tr>
+<tr><td><code>pan</code></td><td></td><td>FEAT_PAN — Privileged Access-Never extension</td></tr>
+<tr><td><code>pmuv3</code></td><td></td><td>FEAT_PMUv3 — Performance Monitors extension (v3)</td></tr>
+<tr><td><code>rand</code></td><td></td><td>FEAT_RNG — Random Number Generator</td></tr>
+<tr><td><code>ras</code></td><td></td><td>FEAT_RAS &amp; FEAT_RASv1p1 — Reliability, Availability and Serviceability extension</td></tr>
+<tr><td><code>rcpc</code></td><td></td><td>FEAT_LRCPC — Release consistent Processor Consistent</td></tr>
+<tr><td><code>rcpc2</code></td><td><code>rcpc</code></td><td>FEAT_LRCPC2 — RcPc with immediate offsets</td></tr>
+<tr><td><code>rdm</code></td><td><code>neon</code></td><td>FEAT_RDM — Rounding Double Multiply accumulate</td></tr>
+<tr><td><code>sb</code></td><td></td><td>FEAT_SB — Speculation Barrier</td></tr>
+<tr><td><code>sha2</code></td><td><code>neon</code></td><td>FEAT_SHA1 &amp; FEAT_SHA256 — Advanced SIMD SHA instructions</td></tr>
+<tr><td><code>sha3</code></td><td><code>sha2</code></td><td>FEAT_SHA512 &amp; FEAT_SHA3 — Advanced SIMD SHA instructions</td></tr>
+<tr><td><code>sm4</code></td><td><code>neon</code></td><td>FEAT_SM3 &amp; FEAT_SM4 — Advanced SIMD SM3/4 instructions</td></tr>
+<tr><td><code>spe</code></td><td></td><td>FEAT_SPE — Statistical Profiling Extension</td></tr>
+<tr><td><code>ssbs</code></td><td></td><td>FEAT_SSBS &amp; FEAT_SSBS2 — Speculative Store Bypass Safe</td></tr>
+<tr><td><code>sve</code></td><td><code>neon</code></td><td>FEAT_SVE — Scalable Vector Extension</td></tr>
+<tr><td><code>sve2</code></td><td><code>sve</code></td><td>FEAT_SVE2 — Scalable Vector Extension 2</td></tr>
+<tr><td><code>sve2-aes</code></td><td><code>sve2</code>, <code>aes</code></td><td>FEAT_SVE_AES &amp; FEAT_SVE_PMULL128 — SVE AES instructions</td></tr>
+<tr><td><code>sve2-bitperm</code></td><td><code>sve2</code></td><td>FEAT_SVE2_BitPerm — SVE Bit Permute</td></tr>
+<tr><td><code>sve2-sha3</code></td><td><code>sve2</code>, <code>sha3</code></td><td>FEAT_SVE2_SHA3 — SVE SHA3 instructions</td></tr>
+<tr><td><code>sve2-sm4</code></td><td><code>sve2</code>, <code>sm4</code></td><td>FEAT_SVE2_SM4 — SVE SM4 instructions</td></tr>
+<tr><td><code>tme</code></td><td></td><td>FEAT_TME — Transactional Memory Extension</td></tr>
+<tr><td><code>vh</code></td><td></td><td>FEAT_VHE — Virtualization Host Extensions</td></tr>
+</tbody>
+</table>
+</div>
+<div class="rule" id="r-attributes.codegen.target_feature.loongarch"><a class="rule-link" href="#r-attributes.codegen.target_feature.loongarch" title="attributes.codegen.target_feature.loongarch"><span>[attributes<wbr>.codegen<wbr>.target_feature<wbr>.loongarch]</span></a>
+</div>
+
+<h4 id="loongarch"><a class="header" href="#loongarch"><code>loongarch</code></a></h4>
+<p>On this platform the use of <code>#[target_feature]</code> functions follows the
+<a href="codegen.html#r-attributes.codegen.target_feature.safety-restrictions">above restrictions</a>.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Feature</th><th>Implicitly Enables</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>f</code></td><td></td><td><a href="https://loongson.github.io/LoongArch-Documentation/LoongArch-Vol1-EN.html#cpucfg-fp_sp">F</a> — Single-precision float-point instructions</td></tr>
+<tr><td><code>d</code></td><td><code>f</code></td><td><a href="https://loongson.github.io/LoongArch-Documentation/LoongArch-Vol1-EN.html#cpucfg-fp_dp">D</a> — Double-precision float-point instructions</td></tr>
+<tr><td><code>frecipe</code></td><td></td><td><a href="https://loongson.github.io/LoongArch-Documentation/LoongArch-Vol1-EN.html#cpucfg-frecipe">FRECIPE</a> — Reciprocal approximation instructions</td></tr>
+<tr><td><code>lasx</code></td><td><code>lsx</code></td><td><a href="https://loongson.github.io/LoongArch-Documentation/LoongArch-Vol1-EN.html#cpucfg-lasx">LASX</a> — 256-bit vector instructions</td></tr>
+<tr><td><code>lbt</code></td><td></td><td><a href="https://loongson.github.io/LoongArch-Documentation/LoongArch-Vol1-EN.html#cpucfg-lbt_x86">LBT</a> — Binary translation instructions</td></tr>
+<tr><td><code>lsx</code></td><td><code>d</code></td><td><a href="https://loongson.github.io/LoongArch-Documentation/LoongArch-Vol1-EN.html#cpucfg-lsx">LSX</a> — 128-bit vector instructions</td></tr>
+<tr><td><code>lvz</code></td><td></td><td><a href="https://loongson.github.io/LoongArch-Documentation/LoongArch-Vol1-EN.html#cpucfg-lvz">LVZ</a> — Virtualization instructions</td></tr>
+<tr><td><code>div32</code></td><td></td><td><a href="https://loongson.github.io/LoongArch-Documentation/LoongArch-Vol1-EN.html#cpucfg-div32">DIV32</a> — Division instructions accepting non-sign-extended 32-bit operands</td></tr>
+<tr><td><code>lam-bh</code></td><td></td><td><a href="https://loongson.github.io/LoongArch-Documentation/LoongArch-Vol1-EN.html#cpucfg-lam_bh">LAM-BH</a> — Atomic swap and add instructions for byte and halfword</td></tr>
+<tr><td><code>lamcas</code></td><td></td><td><a href="https://loongson.github.io/LoongArch-Documentation/LoongArch-Vol1-EN.html#cpucfg-lamcas">LAMCAS</a> — Atomic compare-and-swap instructions for byte, halfword, word, and doubleword</td></tr>
+<tr><td><code>ld-seq-sa</code></td><td></td><td><a href="https://loongson.github.io/LoongArch-Documentation/LoongArch-Vol1-EN.html#cpucfg-ld_seq_sa">LD-SEQ-SA</a> — Sequential ordering of load operations to the same address</td></tr>
+<tr><td><code>scq</code></td><td></td><td><a href="https://loongson.github.io/LoongArch-Documentation/LoongArch-Vol1-EN.html#cpucfg-scq">SCQ</a> — Store-conditional quadword instructions</td></tr>
+</tbody>
+</table>
+</div>
+<!-- Keep links near each table to make it easier to move and update. -->
+<div class="rule" id="r-attributes.codegen.target_feature.riscv"><a class="rule-link" href="#r-attributes.codegen.target_feature.riscv" title="attributes.codegen.target_feature.riscv"><span>[attributes<wbr>.codegen<wbr>.target_feature<wbr>.riscv]</span></a>
+</div>
+
+<h4 id="riscv32-or-riscv64"><a class="header" href="#riscv32-or-riscv64"><code>riscv32</code> or <code>riscv64</code></a></h4>
+<p>On this platform the use of <code>#[target_feature]</code> functions follows the
+<a href="codegen.html#r-attributes.codegen.target_feature.safety-restrictions">above restrictions</a>.</p>
+<p>Further documentation on these features can be found in their respective
+specification. Many specifications are described in the <a href="https://github.com/riscv/riscv-isa-manual">RISC-V ISA Manual</a>,
+<a href="https://github.com/riscv/riscv-isa-manual/tree/20250508">version 20250508</a>, or in another manual hosted on the <a href="https://github.com/riscv">RISC-V GitHub Account</a>.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Feature</th><th>Implicitly Enables</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>a</code></td><td><code>zaamo</code>, <code>zalrsc</code></td><td><a href="https://github.com/riscv/riscv-isa-manual/blob/20250508/src/a-st-ext.adoc">A</a> — Atomic instructions</td></tr>
+<tr><td><code>b</code></td><td><code>zba</code>, <code>zbc</code>, <code>zbs</code></td><td><a href="https://github.com/riscv/riscv-isa-manual/blob/20250508/src/b-st-ext.adoc">B</a> — Bit Manipulation instructions</td></tr>
+<tr><td><code>c</code></td><td><code>zca</code></td><td><a href="https://github.com/riscv/riscv-isa-manual/blob/20250508/src/c-st-ext.adoc">C</a> — Compressed instructions</td></tr>
+<tr><td><code>m</code></td><td></td><td><a href="https://github.com/riscv/riscv-isa-manual/blob/20250508/src/m-st-ext.adoc">M</a> — Integer Multiplication and Division instructions</td></tr>
+<tr><td><code>za64rs</code></td><td><code>za128rs</code></td><td><a href="https://github.com/riscv/riscv-profiles/blob/rva23-rvb23-ratified/src/rva23-profile.adoc">Za64rs</a> — Platform Behavior: Naturally aligned Reservation sets with ≦ 64 Bytes</td></tr>
+<tr><td><code>za128rs</code></td><td></td><td><a href="https://github.com/riscv/riscv-profiles/blob/v1.0/profiles.adoc">Za128rs</a> — Platform Behavior: Naturally aligned Reservation sets with ≦ 128 Bytes</td></tr>
+<tr><td><code>zaamo</code></td><td></td><td><a href="https://github.com/riscv/riscv-isa-manual/blob/20250508/src/a-st-ext.adoc">Zaamo</a> — Atomic Memory Operation instructions</td></tr>
+<tr><td><code>zabha</code></td><td><code>zaamo</code></td><td><a href="https://github.com/riscv/riscv-isa-manual/blob/20250508/src/zabha.adoc">Zabha</a> — Byte and Halfword Atomic Memory Operation instructions</td></tr>
+<tr><td><code>zacas</code></td><td><code>zaamo</code></td><td><a href="https://github.com/riscv/riscv-isa-manual/blob/20250508/src/zacas.adoc">Zacas</a> — Atomic Compare-and-Swap (CAS) instructions</td></tr>
+<tr><td><code>zalrsc</code></td><td></td><td><a href="https://github.com/riscv/riscv-isa-manual/blob/20250508/src/a-st-ext.adoc">Zalrsc</a> — Load-Reserved/Store-Conditional instructions</td></tr>
+<tr><td><code>zama16b</code></td><td></td><td><a href="https://github.com/riscv/riscv-profiles/blob/rva23-rvb23-ratified/src/rva23-profile.adoc">Zama16b</a> — Platform Behavior: Misaligned loads, stores, and AMOs to main memory regions that do not cross a naturally aligned 16-byte boundary are atomic</td></tr>
+<tr><td><code>zawrs</code></td><td></td><td><a href="https://github.com/riscv/riscv-isa-manual/blob/20250508/src/zawrs.adoc">Zawrs</a> — Wait-on-Reservation-Set instructions</td></tr>
+<tr><td><code>zba</code></td><td></td><td><a href="https://github.com/riscv/riscv-isa-manual/blob/20250508/src/b-st-ext.adoc">Zba</a> — Address Generation instructions</td></tr>
+<tr><td><code>zbb</code></td><td></td><td><a href="https://github.com/riscv/riscv-isa-manual/blob/20250508/src/b-st-ext.adoc">Zbb</a> — Basic bit-manipulation</td></tr>
+<tr><td><code>zbc</code></td><td><code>zbkc</code></td><td><a href="https://github.com/riscv/riscv-isa-manual/blob/20250508/src/b-st-ext.adoc">Zbc</a> — Carry-less multiplication</td></tr>
+<tr><td><code>zbkb</code></td><td></td><td><a href="https://github.com/riscv/riscv-isa-manual/blob/20250508/src/b-st-ext.adoc">Zbkb</a> — Bit Manipulation Instructions for Cryptography</td></tr>
+<tr><td><code>zbkc</code></td><td></td><td><a href="https://github.com/riscv/riscv-isa-manual/blob/20250508/src/b-st-ext.adoc">Zbkc</a> — Carry-less multiplication for Cryptography</td></tr>
+<tr><td><code>zbkx</code></td><td></td><td><a href="https://github.com/riscv/riscv-isa-manual/blob/20250508/src/b-st-ext.adoc">Zbkx</a> — Crossbar permutations</td></tr>
+<tr><td><code>zbs</code></td><td></td><td><a href="https://github.com/riscv/riscv-isa-manual/blob/20250508/src/b-st-ext.adoc">Zbs</a> — Single-bit instructions</td></tr>
+<tr><td><code>zca</code></td><td></td><td><a href="https://github.com/riscv/riscv-isa-manual/blob/20250508/src/zc.adoc">Zca</a> — Compressed instructions: integer part subset</td></tr>
+<tr><td><code>zcb</code></td><td><code>zca</code></td><td><a href="https://github.com/riscv/riscv-isa-manual/blob/20250508/src/zc.adoc">Zcb</a> — Simple Code-size Saving Compressed instructions</td></tr>
+<tr><td><code>zcmop</code></td><td><code>zca</code></td><td><a href="https://github.com/riscv/riscv-isa-manual/blob/20250508/src/zimop.adoc">Zcmop</a> — Compressed May-Be-Operations</td></tr>
+<tr><td><code>zic64b</code></td><td></td><td><a href="https://github.com/riscv/riscv-profiles/blob/v1.0/profiles.adoc">Zic64b</a> — Platform Behavior: Naturally aligned 64 byte Cache blocks</td></tr>
+<tr><td><code>zicbom</code></td><td></td><td><a href="https://github.com/riscv/riscv-isa-manual/blob/20250508/src/cmo.adoc">Zicbom</a> — Cache-Block Management instructions</td></tr>
+<tr><td><code>zicbop</code></td><td></td><td><a href="https://github.com/riscv/riscv-isa-manual/blob/20250508/src/cmo.adoc">Zicbop</a> — Cache-Block Prefetch Hint instructions</td></tr>
+<tr><td><code>zicboz</code></td><td></td><td><a href="https://github.com/riscv/riscv-isa-manual/blob/20250508/src/cmo.adoc">Zicboz</a> — Cache-Block Zero instruction</td></tr>
+<tr><td><code>ziccamoa</code></td><td></td><td><a href="https://github.com/riscv/riscv-profiles/blob/v1.0/profiles.adoc">Ziccamoa</a> — Platform Behavior: Cacheable and Coherent Main memory supports all basic atomic operations</td></tr>
+<tr><td><code>ziccif</code></td><td></td><td><a href="https://github.com/riscv/riscv-profiles/blob/v1.0/profiles.adoc">Ziccif</a> — Platform Behavior: Cacheable and Coherent Main memory supports instruction fetch and fetches of naturally aligned power-of-2 sizes up to <code>min(ILEN,XLEN)</code> are atomic</td></tr>
+<tr><td><code>zicclsm</code></td><td></td><td><a href="https://github.com/riscv/riscv-profiles/blob/v1.0/profiles.adoc">Zicclsm</a> — Platform Behavior: Cacheable and Coherent Main memory supports misaligned load/store accesses</td></tr>
+<tr><td><code>ziccrse</code></td><td></td><td><a href="https://github.com/riscv/riscv-profiles/blob/v1.0/profiles.adoc">Ziccrse</a> — Platform Behavior: Cacheable and Coherent Main memory guarantees eventual success on LR/SC sequences</td></tr>
+<tr><td><code>zicntr</code></td><td><code>zicsr</code></td><td><a href="https://github.com/riscv/riscv-isa-manual/blob/20250508/src/counters.adoc">Zicntr</a> — Base Counters and Timers</td></tr>
+<tr><td><code>zicond</code></td><td></td><td><a href="https://github.com/riscv/riscv-isa-manual/blob/20250508/src/zicond.adoc">Zicond</a> — Integer Conditional Operation instructions</td></tr>
+<tr><td><code>zicsr</code></td><td></td><td><a href="https://github.com/riscv/riscv-isa-manual/blob/20250508/src/zicsr.adoc">Zicsr</a> — Control and Status Register (CSR) instructions</td></tr>
+<tr><td><code>zifencei</code></td><td></td><td><a href="https://github.com/riscv/riscv-isa-manual/blob/20250508/src/zifencei.adoc">Zifencei</a> — Instruction-Fetch Fence instruction</td></tr>
+<tr><td><code>zihintntl</code></td><td></td><td><a href="https://github.com/riscv/riscv-isa-manual/blob/20250508/src/zihintntl.adoc">Zihintntl</a> — Non-Temporal Locality Hint instructions</td></tr>
+<tr><td><code>zihintpause</code></td><td></td><td><a href="https://github.com/riscv/riscv-isa-manual/blob/20250508/src/zihintpause.adoc">Zihintpause</a> — Pause Hint instruction</td></tr>
+<tr><td><code>zihpm</code></td><td><code>zicsr</code></td><td><a href="https://github.com/riscv/riscv-isa-manual/blob/20250508/src/counters.adoc">Zihpm</a> — Hardware Performance Counters</td></tr>
+<tr><td><code>zimop</code></td><td></td><td><a href="https://github.com/riscv/riscv-isa-manual/blob/20250508/src/zimop.adoc">Zimop</a> — May-Be-Operations</td></tr>
+<tr><td><code>zk</code></td><td><code>zkn</code>, <code>zkr</code>, <code>zks</code>, <code>zkt</code>, <code>zbkb</code>, <code>zbkc</code>, <code>zkbx</code></td><td><a href="https://github.com/riscv/riscv-isa-manual/blob/20250508/src/scalar-crypto.adoc">Zk</a> — Scalar Cryptography</td></tr>
+<tr><td><code>zkn</code></td><td><code>zknd</code>, <code>zkne</code>, <code>zknh</code>, <code>zbkb</code>, <code>zbkc</code>, <code>zkbx</code></td><td><a href="https://github.com/riscv/riscv-isa-manual/blob/20250508/src/scalar-crypto.adoc">Zkn</a> — NIST Algorithm suite extension</td></tr>
+<tr><td><code>zknd</code></td><td></td><td><a href="https://github.com/riscv/riscv-isa-manual/blob/20250508/src/scalar-crypto.adoc">Zknd</a> — NIST Suite: AES Decryption</td></tr>
+<tr><td><code>zkne</code></td><td></td><td><a href="https://github.com/riscv/riscv-isa-manual/blob/20250508/src/scalar-crypto.adoc">Zkne</a> — NIST Suite: AES Encryption</td></tr>
+<tr><td><code>zknh</code></td><td></td><td><a href="https://github.com/riscv/riscv-isa-manual/blob/20250508/src/scalar-crypto.adoc">Zknh</a> — NIST Suite: Hash Function Instructions</td></tr>
+<tr><td><code>zkr</code></td><td></td><td><a href="https://github.com/riscv/riscv-isa-manual/blob/20250508/src/scalar-crypto.adoc">Zkr</a> — Entropy Source Extension</td></tr>
+<tr><td><code>zks</code></td><td><code>zksed</code>, <code>zksh</code>, <code>zbkb</code>, <code>zbkc</code>, <code>zkbx</code></td><td><a href="https://github.com/riscv/riscv-isa-manual/blob/20250508/src/scalar-crypto.adoc">Zks</a> — ShangMi Algorithm Suite</td></tr>
+<tr><td><code>zksed</code></td><td></td><td><a href="https://github.com/riscv/riscv-isa-manual/blob/20250508/src/scalar-crypto.adoc">Zksed</a> — ShangMi Suite: SM4 Block Cipher Instructions</td></tr>
+<tr><td><code>zksh</code></td><td></td><td><a href="https://github.com/riscv/riscv-isa-manual/blob/20250508/src/scalar-crypto.adoc">Zksh</a> — ShangMi Suite: SM3 Hash Function Instructions</td></tr>
+<tr><td><code>zkt</code></td><td></td><td><a href="https://github.com/riscv/riscv-isa-manual/blob/20250508/src/scalar-crypto.adoc">Zkt</a> — Data Independent Execution Latency Subset</td></tr>
+<tr><td><code>ztso</code></td><td></td><td><a href="https://github.com/riscv/riscv-isa-manual/blob/20250508/src/ztso-st-ext.adoc">Ztso</a> — Total Store Ordering</td></tr>
+</tbody>
+</table>
+</div>
+<!-- Keep links near each table to make it easier to move and update. -->
+<div class="rule" id="r-attributes.codegen.target_feature.wasm"><a class="rule-link" href="#r-attributes.codegen.target_feature.wasm" title="attributes.codegen.target_feature.wasm"><span>[attributes<wbr>.codegen<wbr>.target_feature<wbr>.wasm]</span></a>
+</div>
+
+<h4 id="wasm32-or-wasm64"><a class="header" href="#wasm32-or-wasm64"><code>wasm32</code> or <code>wasm64</code></a></h4>
+<p>Safe <code>#[target_feature]</code> functions may always be used in safe contexts on Wasm
+platforms. It is impossible to cause undefined behavior via the
+<code>#[target_feature]</code> attribute because attempting to use instructions
+unsupported by the Wasm engine will fail at load time without the risk of being
+interpreted in a way different from what the compiler expected.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Feature</th><th>Implicitly Enables</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>bulk-memory</code></td><td></td><td><a href="https://github.com/WebAssembly/bulk-memory-operations">WebAssembly bulk memory operations proposal</a></td></tr>
+<tr><td><code>extended-const</code></td><td></td><td><a href="https://github.com/WebAssembly/extended-const">WebAssembly extended const expressions proposal</a></td></tr>
+<tr><td><code>mutable-globals</code></td><td></td><td><a href="https://github.com/WebAssembly/mutable-global">WebAssembly mutable global proposal</a></td></tr>
+<tr><td><code>nontrapping-fptoint</code></td><td></td><td><a href="https://github.com/WebAssembly/nontrapping-float-to-int-conversions">WebAssembly non-trapping float-to-int conversion proposal</a></td></tr>
+<tr><td><code>relaxed-simd</code></td><td><code>simd128</code></td><td><a href="https://github.com/WebAssembly/relaxed-simd">WebAssembly relaxed simd proposal</a></td></tr>
+<tr><td><code>sign-ext</code></td><td></td><td><a href="https://github.com/WebAssembly/sign-extension-ops">WebAssembly sign extension operators Proposal</a></td></tr>
+<tr><td><code>simd128</code></td><td></td><td><a href="https://github.com/webassembly/simd">WebAssembly simd proposal</a></td></tr>
+<tr><td><code>multivalue</code></td><td></td><td><a href="https://github.com/webassembly/multi-value">WebAssembly multivalue proposal</a></td></tr>
+<tr><td><code>reference-types</code></td><td></td><td><a href="https://github.com/webassembly/reference-types">WebAssembly reference-types proposal</a></td></tr>
+<tr><td><code>tail-call</code></td><td></td><td><a href="https://github.com/webassembly/tail-call">WebAssembly tail-call proposal</a></td></tr>
+</tbody>
+</table>
+</div>
+<div class="rule" id="r-attributes.codegen.target_feature.s390x"><a class="rule-link" href="#r-attributes.codegen.target_feature.s390x" title="attributes.codegen.target_feature.s390x"><span>[attributes<wbr>.codegen<wbr>.target_feature<wbr>.s390x]</span></a>
+</div>
+
+<h4 id="s390x"><a class="header" href="#s390x"><code>s390x</code></a></h4>
+<p>On <code>s390x</code> targets, use of functions with the <code>#[target_feature]</code> attribute follows the <a href="codegen.html#r-attributes.codegen.target_feature.safety-restrictions">above restrictions</a>.</p>
+<p>Further documentation on these features can be found in the “Additions to z/Architecture” section of Chapter 1 of the <em><a href="https://publibfp.dhe.ibm.com/epubs/pdf/a227832d.pdf">z/Architecture Principles of Operation</a></em>.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Feature</th><th>Implicitly Enables</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>vector</code></td><td></td><td>128-bit vector instructions</td></tr>
+<tr><td><code>vector-enhancements-1</code></td><td><code>vector</code></td><td>vector enhancements 1</td></tr>
+<tr><td><code>vector-enhancements-2</code></td><td><code>vector-enhancements-1</code></td><td>vector enhancements 2</td></tr>
+<tr><td><code>vector-enhancements-3</code></td><td><code>vector-enhancements-2</code></td><td>vector enhancements 3</td></tr>
+<tr><td><code>vector-packed-decimal</code></td><td><code>vector</code></td><td>vector packed-decimal</td></tr>
+<tr><td><code>vector-packed-decimal-enhancement</code></td><td><code>vector-packed-decimal</code></td><td>vector packed-decimal enhancement</td></tr>
+<tr><td><code>vector-packed-decimal-enhancement-2</code></td><td><code>vector-packed-decimal-enhancement-2</code></td><td>vector packed-decimal enhancement 2</td></tr>
+<tr><td><code>vector-packed-decimal-enhancement-3</code></td><td><code>vector-packed-decimal-enhancement-3</code></td><td>vector packed-decimal enhancement 3</td></tr>
+<tr><td><code>nnp-assist</code></td><td><code>vector</code></td><td>nnp assist</td></tr>
+<tr><td><code>miscellaneous-extensions-2</code></td><td></td><td>miscellaneous extensions 2</td></tr>
+<tr><td><code>miscellaneous-extensions-3</code></td><td></td><td>miscellaneous extensions 3</td></tr>
+<tr><td><code>miscellaneous-extensions-4</code></td><td></td><td>miscellaneous extensions 4</td></tr>
+</tbody>
+</table>
+</div>
+<div class="rule" id="r-attributes.codegen.target_feature.info"><a class="rule-link" href="#r-attributes.codegen.target_feature.info" title="attributes.codegen.target_feature.info"><span>[attributes<wbr>.codegen<wbr>.target_feature<wbr>.info]</span></a>
+</div>
+
+<h3 id="additional-information"><a class="header" href="#additional-information">Additional information</a></h3>
+<div class="rule" id="r-attributes.codegen.target_feature.remark-cfg"><a class="rule-link" href="#r-attributes.codegen.target_feature.remark-cfg" title="attributes.codegen.target_feature.remark-cfg"><span>[attributes<wbr>.codegen<wbr>.target_feature<wbr>.remark-cfg]</span></a>
+</div>
+
+<p>See the <a href="../conditional-compilation.html#target_feature"><code>target_feature</code> conditional compilation option</a> for selectively
+enabling or disabling compilation of code based on compile-time settings. Note
+that this option is not affected by the <code>target_feature</code> attribute, and is
+only driven by the features enabled for the entire crate.</p>
+<div class="rule" id="r-attributes.codegen.target_feature.remark-rt"><a class="rule-link" href="#r-attributes.codegen.target_feature.remark-rt" title="attributes.codegen.target_feature.remark-rt"><span>[attributes<wbr>.codegen<wbr>.target_feature<wbr>.remark-rt]</span></a>
+</div>
+
+<p>Whether a feature is enabled can be checked at runtime using a platform-specific macro from the standard library, for instance <a href="../../std/arch/macro.is_x86_feature_detected.html"><code>is_x86_feature_detected</code></a> or <a href="../../std/arch/macro.is_aarch64_feature_detected.html"><code>is_aarch64_feature_detected</code></a>.</p>
+<div class="alert alert-note">
+<blockquote>
+<p class="alert-title"><svg viewbox="0 0 16 16" width="18" height="18"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"></path></svg>Note</p>
+
+<p><code>rustc</code> has a default set of features enabled for each target and CPU. The CPU may be chosen with the <a href="../../rustc/codegen-options/index.html#target-cpu"><code>-C target-cpu</code></a> flag. Individual features may be enabled or disabled for an entire crate with the <a href="../../rustc/codegen-options/index.html#target-feature"><code>-C target-feature</code></a> flag.</p>
+</blockquote>
+</div>
+
+<div class="rule" id="r-attributes.codegen.track_caller"><a class="rule-link" href="#r-attributes.codegen.track_caller" title="attributes.codegen.track_caller"><span>[attributes<wbr>.codegen<wbr>.track_caller]</span></a>
+</div>
+
+<h2 id="the-track_caller-attribute"><a class="header" href="#the-track_caller-attribute">The <code>track_caller</code> attribute</a></h2>
+<div class="rule" id="r-attributes.codegen.track_caller.allowed-positions"><a class="rule-link" href="#r-attributes.codegen.track_caller.allowed-positions" title="attributes.codegen.track_caller.allowed-positions"><span>[attributes<wbr>.codegen<wbr>.track_caller<wbr>.allowed-positions]</span></a>
+</div>
+
+<p>The <code>track_caller</code> attribute may be applied to any function with <a href="../items/external-blocks.html#abi"><code>"Rust"</code> ABI</a>
+with the exception of the entry point <code>fn main</code>.</p>
+<div class="rule" id="r-attributes.codegen.track_caller.traits"><a class="rule-link" href="#r-attributes.codegen.track_caller.traits" title="attributes.codegen.track_caller.traits"><span>[attributes<wbr>.codegen<wbr>.track_caller<wbr>.traits]</span></a>
+</div>
+
+<p>When applied to functions and methods in trait declarations, the attribute applies to all implementations. If the trait provides a
+default implementation with the attribute, then the attribute also applies to override implementations.</p>
+<div class="rule" id="r-attributes.codegen.track_caller.extern"><a class="rule-link" href="#r-attributes.codegen.track_caller.extern" title="attributes.codegen.track_caller.extern"><span>[attributes<wbr>.codegen<wbr>.track_caller<wbr>.extern]</span></a>
+</div>
+
+<p>When applied to a function in an <code>extern</code> block the attribute must also be applied to any linked
+implementations, otherwise undefined behavior results. When applied to a function which is made
+available to an <code>extern</code> block, the declaration in the <code>extern</code> block must also have the attribute,
+otherwise undefined behavior results.</p>
+<div class="rule" id="r-attributes.codegen.track_caller.behavior"><a class="rule-link" href="#r-attributes.codegen.track_caller.behavior" title="attributes.codegen.track_caller.behavior"><span>[attributes<wbr>.codegen<wbr>.track_caller<wbr>.behavior]</span></a>
+</div>
+
+<h3 id="behavior"><a class="header" href="#behavior">Behavior</a></h3>
+<p>Applying the attribute to a function <code>f</code> allows code within <code>f</code> to get a hint of the <a href="../../core/panic/location/struct.Location.html"><code>Location</code></a> of
+the “topmost” tracked call that led to <code>f</code>’s invocation. At the point of observation, an
+implementation behaves as if it walks up the stack from <code>f</code>’s frame to find the nearest frame of an
+<em>unattributed</em> function <code>outer</code>, and it returns the <a href="../../core/panic/location/struct.Location.html"><code>Location</code></a> of the tracked call in <code>outer</code>.</p>
+<pre class="playground"><code class="language-rust edition2024"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>#[track_caller]
+fn f() {
+    println!("{}", std::panic::Location::caller());
+}
+<span class="boring">}</span></code></pre>
+<div class="alert alert-note">
+<blockquote>
+<p class="alert-title"><svg viewbox="0 0 16 16" width="18" height="18"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"></path></svg>Note</p>
+
+<p><code>core</code> provides <a href="../../core/panic/location/struct.Location.html#method.caller"><code>core::panic::Location::caller</code></a> for observing caller locations. It wraps the <a href="../../core/intrinsics/fn.caller_location.html"><code>core::intrinsics::caller_location</code></a> intrinsic implemented by <code>rustc</code>.</p>
+</blockquote>
+</div>
+
+<div class="alert alert-note">
+<blockquote>
+<p class="alert-title"><svg viewbox="0 0 16 16" width="18" height="18"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"></path></svg>Note</p>
+
+<p>Because the resulting <code>Location</code> is a hint, an implementation may halt its walk up the stack early. See <a href="#limitations">Limitations</a> for important caveats.</p>
+</blockquote>
+</div>
+
+<h4 id="examples"><a class="header" href="#examples">Examples</a></h4>
+<p>When <code>f</code> is called directly by <code>calls_f</code>, code in <code>f</code> observes its callsite within <code>calls_f</code>:</p>
+<pre class="playground"><code class="language-rust edition2024"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span><span class="boring">#[track_caller]
+</span><span class="boring">fn f() {
+</span><span class="boring">    println!("{}", std::panic::Location::caller());
+</span><span class="boring">}
+</span>fn calls_f() {
+    f(); // &lt;-- f() prints this location
+}
+<span class="boring">}</span></code></pre>
+<p>When <code>f</code> is called by another attributed function <code>g</code> which is in turn called by <code>calls_g</code>, code in
+both <code>f</code> and <code>g</code> observes <code>g</code>’s callsite within <code>calls_g</code>:</p>
+<pre class="playground"><code class="language-rust edition2024"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span><span class="boring">#[track_caller]
+</span><span class="boring">fn f() {
+</span><span class="boring">    println!("{}", std::panic::Location::caller());
+</span><span class="boring">}
+</span>#[track_caller]
+fn g() {
+    println!("{}", std::panic::Location::caller());
+    f();
+}
+
+fn calls_g() {
+    g(); // &lt;-- g() prints this location twice, once itself and once from f()
+}
+<span class="boring">}</span></code></pre>
+<p>When <code>g</code> is called by another attributed function <code>h</code> which is in turn called by <code>calls_h</code>, all code
+in <code>f</code>, <code>g</code>, and <code>h</code> observes <code>h</code>’s callsite within <code>calls_h</code>:</p>
+<pre class="playground"><code class="language-rust edition2024"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span><span class="boring">#[track_caller]
+</span><span class="boring">fn f() {
+</span><span class="boring">    println!("{}", std::panic::Location::caller());
+</span><span class="boring">}
+</span><span class="boring">#[track_caller]
+</span><span class="boring">fn g() {
+</span><span class="boring">    println!("{}", std::panic::Location::caller());
+</span><span class="boring">    f();
+</span><span class="boring">}
+</span>#[track_caller]
+fn h() {
+    println!("{}", std::panic::Location::caller());
+    g();
+}
+
+fn calls_h() {
+    h(); // &lt;-- prints this location three times, once itself, once from g(), once from f()
+}
+<span class="boring">}</span></code></pre>
+<p>And so on.</p>
+<div class="rule" id="r-attributes.codegen.track_caller.limits"><a class="rule-link" href="#r-attributes.codegen.track_caller.limits" title="attributes.codegen.track_caller.limits"><span>[attributes<wbr>.codegen<wbr>.track_caller<wbr>.limits]</span></a>
+</div>
+
+<h3 id="limitations"><a class="header" href="#limitations">Limitations</a></h3>
+<div class="rule" id="r-attributes.codegen.track_caller.hint"><a class="rule-link" href="#r-attributes.codegen.track_caller.hint" title="attributes.codegen.track_caller.hint"><span>[attributes<wbr>.codegen<wbr>.track_caller<wbr>.hint]</span></a>
+</div>
+
+<p>This information is a hint and implementations are not required to preserve it.</p>
+<div class="rule" id="r-attributes.codegen.track_caller.decay"><a class="rule-link" href="#r-attributes.codegen.track_caller.decay" title="attributes.codegen.track_caller.decay"><span>[attributes<wbr>.codegen<wbr>.track_caller<wbr>.decay]</span></a>
+</div>
+
+<p>In particular, coercing a function with <code>#[track_caller]</code> to a function pointer creates a shim which
+appears to observers to have been called at the attributed function’s definition site, losing actual
+caller information across virtual calls. A common example of this coercion is the creation of a
+trait object whose methods are attributed.</p>
+<div class="alert alert-note">
+<blockquote>
+<p class="alert-title"><svg viewbox="0 0 16 16" width="18" height="18"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"></path></svg>Note</p>
+
+<p>The aforementioned shim for function pointers is necessary because <code>rustc</code> implements <code>track_caller</code> in a codegen context by appending an implicit parameter to the function ABI, but this would be unsound for an indirect call because the parameter is not a part of the function’s type and a given function pointer type may or may not refer to a function with the attribute. The creation of a shim hides the implicit parameter from callers of the function pointer, preserving soundness.</p>
+</blockquote>
+</div>
+
+<!-- template:attributes -->
+<div class="rule" id="r-attributes.codegen.instruction_set"><a class="rule-link" href="#r-attributes.codegen.instruction_set" title="attributes.codegen.instruction_set"><span>[attributes<wbr>.codegen<wbr>.instruction_set]</span></a>
+</div>
+
+<h2 id="the-instruction_set-attribute"><a class="header" href="#the-instruction_set-attribute">The <code>instruction_set</code> attribute</a></h2>
+<div class="rule" id="r-attributes.codegen.instruction_set.intro"><a class="rule-link" href="#r-attributes.codegen.instruction_set.intro" title="attributes.codegen.instruction_set.intro"><span>[attributes<wbr>.codegen<wbr>.instruction_set<wbr>.intro]</span></a>
+</div>
+
+<p>The <em><code>instruction_set</code> <a href="../attributes.html">attribute</a></em> specifies the instruction set that a function will use during code generation. This allows mixing more than one instruction set in a single program.</p>
+<div class="alert alert-example">
+<blockquote>
+<p class="alert-title"><svg viewbox="0 0 16 16" width="18" height="18"><path d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Zm4.879-2.773 4.264 2.559a.25.25 0 0 1 0 .428l-4.264 2.559A.25.25 0 0 1 6 10.559V5.442a.25.25 0 0 1 .379-.215Z"></path></svg>Example</p>
+
+<!-- ignore: arm-only -->
+<pre><code class="language-rust ignore">#[instruction_set(arm::a32)]
+fn arm_code() {}
+
+#[instruction_set(arm::t32)]
+fn thumb_code() {}</code></pre>
+</blockquote>
+</div>
+
+<div class="rule" id="r-attributes.codegen.instruction_set.syntax"><a class="rule-link" href="#r-attributes.codegen.instruction_set.syntax" title="attributes.codegen.instruction_set.syntax"><span>[attributes<wbr>.codegen<wbr>.instruction_set<wbr>.syntax]</span></a>
+</div>
+
+<p>The <code>instruction_set</code> attribute uses the <a href="../attributes.html#grammar-MetaListPaths">MetaListPaths</a> syntax to specify a single path consisting of the architecture family name and instruction set name.</p>
+<div class="rule" id="r-attributes.codegen.instruction_set.allowed-positions"><a class="rule-link" href="#r-attributes.codegen.instruction_set.allowed-positions" title="attributes.codegen.instruction_set.allowed-positions"><span>[attributes<wbr>.codegen<wbr>.instruction_set<wbr>.allowed-positions]</span></a>
+</div>
+
+<p>The <code>instruction_set</code> attribute may only be applied to functions with <a href="../items/functions.html#r-items.fn.body">bodies</a> — <a href="../expressions/closure-expr.html#r-expr.closure">closures</a>, <a href="../expressions/block-expr.html#r-expr.block.async">async blocks</a>, <a href="../items/functions.html#r-items.fn">free functions</a>, <a href="../items/associated-items.html#r-items.associated.fn">associated functions</a> in an <a href="../items/implementations.html#r-items.impl.inherent">inherent impl</a> or <a href="../items/implementations.html#r-items.impl.trait">trait impl</a>, and associated functions in a <a href="../items/traits.html#r-items.traits">trait definition</a> when those functions have a <a href="../items/traits.html#r-items.traits.associated-item-decls">default definition</a> .</p>
+<div class="alert alert-note">
+<blockquote>
+<p class="alert-title"><svg viewbox="0 0 16 16" width="18" height="18"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"></path></svg>Note</p>
+
+<p><code>rustc</code> ignores use in other positions but lints against it. This may become an error in the future.</p>
+</blockquote>
+</div>
+
+<div class="alert alert-note">
+<blockquote>
+<p class="alert-title"><svg viewbox="0 0 16 16" width="18" height="18"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"></path></svg>Note</p>
+
+<p>Though the attribute can be applied to <a href="../expressions/closure-expr.html#r-expr.closure">closures</a> and <a href="../expressions/block-expr.html#r-expr.block.async">async blocks</a>, the usefulness of this is limited as we do not yet support attributes on expressions.</p>
+</blockquote>
+</div>
+
+<div class="rule" id="r-attributes.codegen.instruction_set.duplicates"><a class="rule-link" href="#r-attributes.codegen.instruction_set.duplicates" title="attributes.codegen.instruction_set.duplicates"><span>[attributes<wbr>.codegen<wbr>.instruction_set<wbr>.duplicates]</span></a>
+</div>
+
+<p>The <code>instruction_set</code> attribute may be used only once on a function.</p>
+<div class="rule" id="r-attributes.codegen.instruction_set.target-limits"><a class="rule-link" href="#r-attributes.codegen.instruction_set.target-limits" title="attributes.codegen.instruction_set.target-limits"><span>[attributes<wbr>.codegen<wbr>.instruction_set<wbr>.target-limits]</span></a>
+</div>
+
+<p>The <code>instruction_set</code> attribute may only be used with a target that supports the given value.</p>
+<div class="rule" id="r-attributes.codegen.instruction_set.inline-asm"><a class="rule-link" href="#r-attributes.codegen.instruction_set.inline-asm" title="attributes.codegen.instruction_set.inline-asm"><span>[attributes<wbr>.codegen<wbr>.instruction_set<wbr>.inline-asm]</span></a>
+</div>
+
+<p>When the <code>instruction_set</code> attribute is used, any inline assembly in the function must use the specified instruction set instead of the target default.</p>
+<div class="rule" id="r-attributes.codegen.instruction_set.arm"><a class="rule-link" href="#r-attributes.codegen.instruction_set.arm" title="attributes.codegen.instruction_set.arm"><span>[attributes<wbr>.codegen<wbr>.instruction_set<wbr>.arm]</span></a>
+</div>
+
+<h3 id="instruction_set-on-arm"><a class="header" href="#instruction_set-on-arm"><code>instruction_set</code> on ARM</a></h3>
+<p>When targeting the <code>ARMv4T</code> and <code>ARMv5te</code> architectures, the supported values for <code>instruction_set</code> are:</p>
+<ul>
+<li><code>arm::a32</code> — Generate the function as A32 “ARM” code.</li>
+<li><code>arm::t32</code> — Generate the function as T32 “Thumb” code.</li>
+</ul>
+<p>If the address of the function is taken as a function pointer, the low bit of the address will depend on the selected instruction set:</p>
+<ul>
+<li>For <code>arm::a32</code> (“ARM”), it will be 0.</li>
+<li>For <code>arm::t32</code> (“Thumb”), it will be 1.</li>
+</ul>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../attributes/diagnostics.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="../attributes/limits.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../attributes/diagnostics.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="../attributes/limits.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr-ef4e11c1.min.js"></script>
+        <script src="../mark-09e88c2c.min.js"></script>
+        <script src="../searcher-09f2665d.js"></script>
+
+        <script src="../clipboard-1626706a.min.js"></script>
+        <script src="../highlight-abc7f01d.js"></script>
+        <script src="../book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../theme/reference-da60281b.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

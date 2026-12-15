@@ -199,7 +199,6 @@ _FILE_MODULE = {
     "grammar.py": MODULE_LANGUAGE,
     "graph_walk.py": MODULE_LANGUAGE,
     "memory_store.py": MODULE_MEMORY,
-    "meta_cognitive_router.py": MODULE_METACOGNITION,
     "mind.py": MODULE_METACOGNITION,
     "module_sampler.py": MODULE_METACOGNITION,
     "morphology.py": MODULE_LANGUAGE,

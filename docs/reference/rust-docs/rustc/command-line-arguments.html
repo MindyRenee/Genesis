@@ -1,0 +1,646 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Command-line Arguments - The rustc book</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-4d54af64.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-a5e22816.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">The rustc book</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/rust-lang/rust/tree/HEAD/src/doc/rustc" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/rust-lang/rust/edit/main/src/doc/rustc/src/command-line-arguments.md" title="Suggest an edit" aria-label="Suggest an edit" rel="edit">
+                            <span class=fa-svg id="git-edit-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M421.7 220.3l-11.3 11.3-22.6 22.6-205 205c-6.6 6.6-14.8 11.5-23.8 14.1L30.8 511c-8.4 2.5-17.5 .2-23.7-6.1S-1.5 489.7 1 481.2L38.7 353.1c2.6-9 7.5-17.2 14.1-23.8l205-205 22.6-22.6 11.3-11.3 33.9 33.9 62.1 62.1 33.9 33.9zM96 353.9l-9.3 9.3c-.9 .9-1.6 2.1-2 3.4l-25.3 86 86-25.3c1.3-.4 2.5-1.1 3.4-2l9.3-9.3H112c-8.8 0-16-7.2-16-16V353.9zM453.3 19.3l39.4 39.4c25 25 25 65.5 0 90.5l-14.5 14.5-22.6 22.6-11.3 11.3-33.9-33.9-62.1-62.1L314.3 67.7l11.3-11.3 22.6-22.6 14.5-14.5c25-25 65.5-25 90.5 0z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="command-line-arguments"><a class="header" href="#command-line-arguments">Command-line Arguments</a></h1>
+<p>Here’s a list of command-line arguments to <code>rustc</code> and what they do.</p>
+<p><a id="option-help"></a></p>
+<h2 id="-h--help-get-help"><a class="header" href="#-h--help-get-help"><code>-h</code>/<code>--help</code>: get help</a></h2>
+<p>This flag will print out help information for <code>rustc</code>.</p>
+<p><a id="option-cfg"></a></p>
+<h2 id="--cfg-configure-the-compilation-environment"><a class="header" href="#--cfg-configure-the-compilation-environment"><code>--cfg</code>: configure the compilation environment</a></h2>
+<p>This flag can turn on or off various <code>#[cfg]</code> settings for <a href="../reference/conditional-compilation.html">conditional
+compilation</a>.</p>
+<p>The value can either be a single identifier or two identifiers separated by <code>=</code>.</p>
+<p>For examples, <code>--cfg 'verbose'</code> or <code>--cfg 'feature="serde"'</code>. These correspond
+to <code>#[cfg(verbose)]</code> and <code>#[cfg(feature = "serde")]</code> respectively.</p>
+<p><a id="option-check-cfg"></a></p>
+<h2 id="--check-cfg-configure-compile-time-checking-of-conditional-compilation"><a class="header" href="#--check-cfg-configure-compile-time-checking-of-conditional-compilation"><code>--check-cfg</code>: configure compile-time checking of conditional compilation</a></h2>
+<p>This flag enables checking conditional configurations of the crate at compile-time,
+specifically it helps configure the set of expected cfg names and values, in order
+to check that every <em>reachable</em> <code>#[cfg]</code> matches the expected config names and values.</p>
+<p>This is different from the <code>--cfg</code> flag above which activates some config but do
+not expect them. This is useful to prevent stalled conditions, typos, …</p>
+<p>Refer to the <a href="check-cfg.html">Checking conditional configurations</a> of this book
+for further details and explanation.</p>
+<p>For examples, <code>--check-cfg 'cfg(verbose)'</code> or <code>--check-cfg 'cfg(feature, values("serde"))'</code>.
+These correspond to <code>#[cfg(verbose)]</code> and <code>#[cfg(feature = "serde")]</code> respectively.</p>
+<p><a id="option-l-search-path"></a></p>
+<h2 id="-l-add-a-directory-to-the-library-search-path"><a class="header" href="#-l-add-a-directory-to-the-library-search-path"><code>-L</code>: add a directory to the library search path</a></h2>
+<p>The <code>-L</code> flag adds a path to search for external crates and libraries.</p>
+<p>The kind of search path can optionally be specified with the form <code>-L KIND=PATH</code> where <code>KIND</code> may be one of:</p>
+<ul>
+<li><code>dependency</code> — Only search for transitive dependencies in this directory.</li>
+<li><code>crate</code> — Only search for this crate’s direct dependencies in this
+directory.</li>
+<li><code>native</code> — Only search for native libraries in this directory.</li>
+<li><code>framework</code> — Only search for macOS frameworks in this directory.</li>
+<li><code>all</code> — Search for all library kinds in this directory, except frameworks. This is the default
+if <code>KIND</code> is not specified.</li>
+</ul>
+<p><a id="option-l-link-lib"></a></p>
+<h2 id="-l-link-the-generated-crate-to-a-native-library"><a class="header" href="#-l-link-the-generated-crate-to-a-native-library"><code>-l</code>: link the generated crate to a native library</a></h2>
+<p>Syntax: <code>-l [KIND[:MODIFIERS]=]NAME[:RENAME]</code>.</p>
+<p>This flag allows you to specify linking to a specific native library when building
+a crate.</p>
+<p>The kind of library can optionally be specified with the form <code>-l KIND=lib</code>
+where <code>KIND</code> may be one of:</p>
+<ul>
+<li><code>dylib</code> — A native dynamic library.</li>
+<li><code>static</code> — A native static library (such as a <code>.a</code> archive).</li>
+<li><code>framework</code> — A macOS framework.</li>
+</ul>
+<p>If the kind is specified, then linking modifiers can be attached to it.
+Modifiers are specified as a comma-delimited string with each modifier prefixed with
+either a <code>+</code> or <code>-</code> to indicate that the modifier is enabled or disabled, respectively.
+Specifying multiple <code>modifiers</code> arguments in a single <code>link</code> attribute,
+or multiple identical modifiers in the same <code>modifiers</code> argument is not currently supported. <br>Example: <code>-l static:+whole-archive=mylib</code>.</p>
+<p>The kind of library and the modifiers can also be specified in a <a href="../reference/items/external-blocks.html#the-link-attribute"><code>#[link]</code>
+attribute</a>. If the kind is not specified in the <code>link</code>
+attribute or on the command-line, it will link a dynamic library by default,
+except when building a static executable. If the kind is specified on the
+command-line, it will override the kind specified in a <code>link</code> attribute.</p>
+<p>The name used in a <code>link</code> attribute may be overridden using the form <code>-l ATTR_NAME:LINK_NAME</code> where <code>ATTR_NAME</code> is the name in the <code>link</code> attribute,
+and <code>LINK_NAME</code> is the name of the actual library that will be linked.</p>
+<h3 id="linking-modifiers-whole-archive"><a class="header" href="#linking-modifiers-whole-archive">Linking modifiers: <code>whole-archive</code></a></h3>
+<p>This modifier is only compatible with the <code>static</code> linking kind.
+Using any other kind will result in a compiler error.</p>
+<p><code>+whole-archive</code> means that the static library is linked as a whole archive
+without throwing any object files away.</p>
+<p>This modifier translates to <code>--whole-archive</code> for <code>ld</code>-like linkers,
+to <code>/WHOLEARCHIVE</code> for <code>link.exe</code>, and to <code>-force_load</code> for <code>ld64</code>.
+The modifier does nothing for linkers that don’t support it.</p>
+<p>The default for this modifier is <code>-whole-archive</code>.</p>
+<h3 id="linking-modifiers-bundle"><a class="header" href="#linking-modifiers-bundle">Linking modifiers: <code>bundle</code></a></h3>
+<p>This modifier is only compatible with the <code>static</code> linking kind.
+Using any other kind will result in a compiler error.</p>
+<p>When building a rlib or staticlib <code>+bundle</code> means that the native static library
+will be packed into the rlib or staticlib archive, and then retrieved from there
+during linking of the final binary.</p>
+<p>When building a rlib <code>-bundle</code> means that the native static library is registered as a dependency
+of that rlib “by name”, and object files from it are included only during linking of the final
+binary, the file search by that name is also performed during final linking. <br>When building a staticlib <code>-bundle</code> means that the native static library is simply not included
+into the archive and some higher level build system will need to add it later during linking of
+the final binary.</p>
+<p>This modifier has no effect when building other targets like executables or dynamic libraries.</p>
+<p>The default for this modifier is <code>+bundle</code>.</p>
+<h3 id="linking-modifiers-verbatim"><a class="header" href="#linking-modifiers-verbatim">Linking modifiers: <code>verbatim</code></a></h3>
+<p>This modifier is compatible with all linking kinds.</p>
+<p><code>+verbatim</code> means that rustc itself won’t add any target-specified library prefixes or suffixes
+(like <code>lib</code> or <code>.a</code>) to the library name, and will try its best to ask for the same thing from the
+linker.</p>
+<p>For <code>ld</code>-like linkers supporting GNU extensions rustc will use the <code>-l:filename</code> syntax (note the
+colon) when passing the library, so the linker won’t add any prefixes or suffixes to it.
+See <a href="https://sourceware.org/binutils/docs/ld/Options.html"><code>-l namespec</code></a> in ld documentation for
+more details. <br>For linkers not supporting any verbatim modifiers (e.g. <code>link.exe</code> or <code>ld64</code>) the library name will
+be passed as is. So the most reliable cross-platform use scenarios for this option are when no
+linker is involved, for example bundling native libraries into rlibs.</p>
+<p><code>-verbatim</code> means that rustc will either add a target-specific prefix and suffix to the library
+name before passing it to linker, or won’t prevent linker from implicitly adding it. <br>In case of <code>raw-dylib</code> kind in particular <code>.dll</code> will be added to the library name on Windows.</p>
+<p>The default for this modifier is <code>-verbatim</code>.</p>
+<p>NOTE: Even with <code>+verbatim</code> and <code>-l:filename</code> syntax <code>ld</code>-like linkers do not typically support
+passing absolute paths to libraries. Usually such paths need to be passed as input files without
+using any options like <code>-l</code>, e.g. <code>ld /my/absolute/path</code>. <br><code>-Clink-arg=/my/absolute/path</code> can be used for doing this from stable <code>rustc</code>.</p>
+<p><a id="option-crate-type"></a></p>
+<h2 id="--crate-type-a-list-of-types-of-crates-for-the-compiler-to-emit"><a class="header" href="#--crate-type-a-list-of-types-of-crates-for-the-compiler-to-emit"><code>--crate-type</code>: a list of types of crates for the compiler to emit</a></h2>
+<p>This instructs <code>rustc</code> on which crate type to build. This flag accepts a
+comma-separated list of values, and may be specified multiple times. The valid
+crate types are:</p>
+<ul>
+<li><code>lib</code> — Generates a library kind preferred by the compiler, currently
+defaults to <code>rlib</code>.</li>
+<li><code>rlib</code> — A Rust static library.</li>
+<li><code>staticlib</code> — A native static library.</li>
+<li><code>dylib</code> — A Rust dynamic library.</li>
+<li><code>cdylib</code> — A native dynamic library.</li>
+<li><code>bin</code> — A runnable executable program.</li>
+<li><code>proc-macro</code> — Generates a format suitable for a procedural macro library
+that may be loaded by the compiler.</li>
+</ul>
+<p>The crate type may be specified with the <a href="../reference/linkage.html"><code>crate_type</code> attribute</a>.
+The <code>--crate-type</code> command-line value will override the <code>crate_type</code>
+attribute.</p>
+<p>More details may be found in the <a href="../reference/linkage.html">linkage chapter</a> of the reference.</p>
+<p><a id="option-crate-name"></a></p>
+<h2 id="--crate-name-specify-the-name-of-the-crate-being-built"><a class="header" href="#--crate-name-specify-the-name-of-the-crate-being-built"><code>--crate-name</code>: specify the name of the crate being built</a></h2>
+<p>This informs <code>rustc</code> of the name of your crate.</p>
+<p><a id="option-edition"></a></p>
+<h2 id="--edition-specify-the-edition-to-use"><a class="header" href="#--edition-specify-the-edition-to-use"><code>--edition</code>: specify the edition to use</a></h2>
+<p>This flag takes a value of <code>2015</code>, <code>2018</code>,<code>2021</code>, or <code>2024</code>. The default is <code>2015</code>. More
+information about editions may be found in the <a href="../edition-guide/introduction.html">edition guide</a>.</p>
+<p><a id="option-emit"></a></p>
+<h2 id="--emit-specifies-the-types-of-output-files-to-generate"><a class="header" href="#--emit-specifies-the-types-of-output-files-to-generate"><code>--emit</code>: specifies the types of output files to generate</a></h2>
+<p>This flag controls the types of output files generated by the compiler. It
+accepts a comma-separated list of values, and may be specified multiple times.
+The valid emit kinds are:</p>
+<ul>
+<li><code>asm</code> — Generates a file with the crate’s assembly code. The default output
+filename is <code>CRATE_NAME.s</code>.</li>
+<li><code>dep-info</code> — Generates a file with Makefile syntax that indicates all the
+source files that were loaded to generate the crate. The default output
+filename is <code>CRATE_NAME.d</code>.</li>
+<li><code>link</code> — Generates the crates specified by <code>--crate-type</code>. The default
+output filenames depend on the crate type and platform. This is the default
+if <code>--emit</code> is not specified.</li>
+<li><code>llvm-bc</code> — Generates a binary file containing the <a href="https://llvm.org/docs/BitCodeFormat.html">LLVM bitcode</a>. The
+default output filename is <code>CRATE_NAME.bc</code>.</li>
+<li><code>llvm-ir</code> — Generates a file containing <a href="https://llvm.org/docs/LangRef.html">LLVM IR</a>. The default output
+filename is <code>CRATE_NAME.ll</code>.</li>
+<li><code>metadata</code> — Generates a file containing metadata about the crate. The
+default output filename is <code>libCRATE_NAME.rmeta</code>.</li>
+<li><code>mir</code> — Generates a file containing rustc’s mid-level intermediate
+representation. The default output filename is <code>CRATE_NAME.mir</code>.</li>
+<li><code>obj</code> — Generates a native object file. The default output filename is
+<code>CRATE_NAME.o</code>.</li>
+</ul>
+<p>The output filename can be set with the <a href="#option-o-output"><code>-o</code> flag</a>. A
+suffix may be added to the filename with the
+<a href="codegen-options/index.html#extra-filename"><code>-C extra-filename</code> flag</a>.</p>
+<p>Output files are written to the current directory unless the
+<a href="#option-out-dir"><code>--out-dir</code> flag</a> is used.</p>
+<h3 id="custom-paths-for-individual-emit-kinds"><a class="header" href="#custom-paths-for-individual-emit-kinds">Custom paths for individual emit kinds</a></h3>
+<p>Each emit type can optionally be followed by <code>=</code> to specify an explicit output
+path that only applies to the output of that type. For example:</p>
+<ul>
+<li><code>--emit=link,dep-info=/path/to/dep-info.d</code>
+<ul>
+<li>Emit the crate itself as normal,
+and also emit dependency info to the specified path.</li>
+</ul>
+</li>
+<li><code>--emit=llvm-ir=-,mir</code>
+<ul>
+<li>Emit MIR to the default filename (based on crate name),
+and emit LLVM IR to stdout.</li>
+</ul>
+</li>
+</ul>
+<h3 id="emitting-to-stdout"><a class="header" href="#emitting-to-stdout">Emitting to stdout</a></h3>
+<p>When using <code>--emit</code> or <a href="#option-o-output"><code>-o</code></a>, output can be sent to stdout
+by specifying <code>-</code> as the path (e.g. <code>-o -</code>).</p>
+<p>Binary output types can only be written to stdout if it is not a tty.
+Text output types (<code>asm</code>, <code>dep-info</code>, <code>llvm-ir</code> and <code>mir</code>) can be written to
+stdout regardless of whether it is a tty or not.</p>
+<p>Only one type of output can be written to stdout. Attempting to write multiple
+types to stdout at the same time will result in an error.</p>
+<p><a id="option-print"></a></p>
+<h2 id="--print-print-compiler-information"><a class="header" href="#--print-print-compiler-information"><code>--print</code>: print compiler information</a></h2>
+<p>This flag will allow you to set <a href="command-line-arguments/print-options.html">print options</a>.</p>
+<p><a id="option-g-debug"></a></p>
+<h2 id="-g-include-debug-information"><a class="header" href="#-g-include-debug-information"><code>-g</code>: include debug information</a></h2>
+<p>A synonym for <a href="codegen-options/index.html#debuginfo"><code>-C debuginfo=2</code></a>.</p>
+<p><a id="option-o-optimize"></a></p>
+<h2 id="-o-optimize-your-code"><a class="header" href="#-o-optimize-your-code"><code>-O</code>: optimize your code</a></h2>
+<p>A synonym for <a href="codegen-options/index.html#opt-level"><code>-C opt-level=3</code></a>.</p>
+<p><a id="option-o-output"></a></p>
+<h2 id="-o-filename-of-the-output"><a class="header" href="#-o-filename-of-the-output"><code>-o</code>: filename of the output</a></h2>
+<p>This flag controls the output filename.</p>
+<p><a id="option-out-dir"></a></p>
+<h2 id="--out-dir-directory-to-write-the-output-in"><a class="header" href="#--out-dir-directory-to-write-the-output-in"><code>--out-dir</code>: directory to write the output in</a></h2>
+<p>The outputted crate will be written to this directory. This flag is ignored if
+the <a href="#option-o-output"><code>-o</code> flag</a> is used.</p>
+<p><a id="option-explain"></a></p>
+<h2 id="--explain-provide-a-detailed-explanation-of-an-error-message"><a class="header" href="#--explain-provide-a-detailed-explanation-of-an-error-message"><code>--explain</code>: provide a detailed explanation of an error message</a></h2>
+<p>Each error of <code>rustc</code>’s comes with an error code; this will print
+out a longer explanation of a given error.</p>
+<p><a id="option-test"></a></p>
+<h2 id="--test-build-a-test-harness"><a class="header" href="#--test-build-a-test-harness"><code>--test</code>: build a test harness</a></h2>
+<p>When compiling this crate, <code>rustc</code> will ignore your <code>main</code> function
+and instead produce a test harness. See the <a href="tests/index.html">Tests chapter</a>
+for more information about tests.</p>
+<p><a id="option-target"></a></p>
+<h2 id="--target-select-a-target-tuple-to-build"><a class="header" href="#--target-select-a-target-tuple-to-build"><code>--target</code>: select a target tuple to build</a></h2>
+<p>This controls which <a href="targets/index.html">target</a> to produce.</p>
+<p><a id="option-w-warn"></a></p>
+<h2 id="-w-set-lint-warnings"><a class="header" href="#-w-set-lint-warnings"><code>-W</code>: set lint warnings</a></h2>
+<p>This flag will set which lints should be set to the <a href="lints/levels.html#warn">warn level</a>.</p>
+<p><em>Note:</em> The order of these lint level arguments is taken into account, see <a href="lints/levels.html#via-compiler-flag">lint level via compiler flag</a> for more information.</p>
+<p><a id="option-force-warn"></a></p>
+<h2 id="--force-warn-force-a-lint-to-warn"><a class="header" href="#--force-warn-force-a-lint-to-warn"><code>--force-warn</code>: force a lint to warn</a></h2>
+<p>This flag sets the given lint to the <a href="lints/levels.html#force-warn">forced warn level</a> and the level cannot be overridden, even ignoring the <a href="lints/levels.html#capping-lints">lint caps</a>.</p>
+<p><a id="option-a-allow"></a></p>
+<h2 id="-a-set-lint-allowed"><a class="header" href="#-a-set-lint-allowed"><code>-A</code>: set lint allowed</a></h2>
+<p>This flag will set which lints should be set to the <a href="lints/levels.html#allow">allow level</a>.</p>
+<p><em>Note:</em> The order of these lint level arguments is taken into account, see <a href="lints/levels.html#via-compiler-flag">lint level via compiler flag</a> for more information.</p>
+<p><a id="option-d-deny"></a></p>
+<h2 id="-d-set-lint-denied"><a class="header" href="#-d-set-lint-denied"><code>-D</code>: set lint denied</a></h2>
+<p>This flag will set which lints should be set to the <a href="lints/levels.html#deny">deny level</a>.</p>
+<p><em>Note:</em> The order of these lint level arguments is taken into account, see <a href="lints/levels.html#via-compiler-flag">lint level via compiler flag</a> for more information.</p>
+<p><a id="option-f-forbid"></a></p>
+<h2 id="-f-set-lint-forbidden"><a class="header" href="#-f-set-lint-forbidden"><code>-F</code>: set lint forbidden</a></h2>
+<p>This flag will set which lints should be set to the <a href="lints/levels.html#forbid">forbid level</a>.</p>
+<p><em>Note:</em> The order of these lint level arguments is taken into account, see <a href="lints/levels.html#via-compiler-flag">lint level via compiler flag</a> for more information.</p>
+<p><a id="option-z-unstable"></a></p>
+<h2 id="-z-set-unstable-options"><a class="header" href="#-z-set-unstable-options"><code>-Z</code>: set unstable options</a></h2>
+<p>This flag will allow you to set unstable options of rustc. In order to set multiple options,
+the -Z flag can be used multiple times. For example: <code>rustc -Z verbose-internals -Z time-passes</code>.
+Specifying options with -Z is only available on nightly. To view all available options
+run: <code>rustc -Z help</code>, or see <a href="../unstable-book/index.html">The Unstable Book</a>.</p>
+<p><a id="option-cap-lints"></a></p>
+<h2 id="--cap-lints-set-the-most-restrictive-lint-level"><a class="header" href="#--cap-lints-set-the-most-restrictive-lint-level"><code>--cap-lints</code>: set the most restrictive lint level</a></h2>
+<p>This flag lets you ‘cap’ lints, for more, <a href="lints/levels.html#capping-lints">see here</a>.</p>
+<p><a id="option-codegen"></a></p>
+<h2 id="-c--codegen-code-generation-options"><a class="header" href="#-c--codegen-code-generation-options"><code>-C</code>/<code>--codegen</code>: code generation options</a></h2>
+<p>This flag will allow you to set <a href="codegen-options/index.html">codegen options</a>.</p>
+<p><a id="option-version"></a></p>
+<h2 id="-v--version-print-a-version"><a class="header" href="#-v--version-print-a-version"><code>-V</code>/<code>--version</code>: print a version</a></h2>
+<p>This flag will print out <code>rustc</code>’s version.</p>
+<p><a id="option-verbose"></a></p>
+<h2 id="-v--verbose-use-verbose-output"><a class="header" href="#-v--verbose-use-verbose-output"><code>-v</code>/<code>--verbose</code>: use verbose output</a></h2>
+<p>This flag, when combined with other flags, makes them produce extra output.</p>
+<p><a id="option-extern"></a></p>
+<h2 id="--extern-specify-where-an-external-library-is-located"><a class="header" href="#--extern-specify-where-an-external-library-is-located"><code>--extern</code>: specify where an external library is located</a></h2>
+<p>This flag allows you to pass the name and location for an external crate of a
+direct dependency. Indirect dependencies (dependencies of dependencies) are
+located using the <a href="#option-l-search-path"><code>-L</code> flag</a>. The given crate name is
+added to the <a href="../reference/names/preludes.html#extern-prelude">extern prelude</a>, similar to specifying <code>extern crate</code> within the
+root module. The given crate name does not need to match the name
+the library was built with.</p>
+<p>Specifying <code>--extern</code> has one behavior difference from <code>extern crate</code>:
+<code>--extern</code> merely makes the crate a <em>candidate</em> for being linked; it does not
+actually link it unless it’s actively used. In rare occasions you may wish
+to ensure a crate is linked even if you don’t actively use it from your
+code: for example, if it changes the global allocator or if it contains
+<code>#[no_mangle]</code> symbols for use by other programming languages. In such
+cases you’ll need to use <code>extern crate</code>.</p>
+<p>This flag may be specified multiple times. This flag takes an argument with
+either of the following formats:</p>
+<ul>
+<li><code>CRATENAME=PATH</code> — Indicates the given crate is found at the given path.</li>
+<li><code>CRATENAME</code> — Indicates the given crate may be found in the search path,
+such as within the sysroot or via the <code>-L</code> flag.</li>
+</ul>
+<p>The same crate name may be specified multiple times for different crate types.
+If both an <code>rlib</code> and <code>dylib</code> are found, an internal algorithm is used to
+decide which to use for linking. The <a href="codegen-options/index.html#prefer-dynamic"><code>-C prefer-dynamic</code>
+flag</a> may be used to influence which is used.</p>
+<p>If the same crate name is specified with and without a path, the one with the
+path is used and the pathless flag has no effect.</p>
+<p><a id="option-sysroot"></a></p>
+<h2 id="--sysroot-override-the-system-root"><a class="header" href="#--sysroot-override-the-system-root"><code>--sysroot</code>: Override the system root</a></h2>
+<p>The “sysroot” is where <code>rustc</code> looks for the crates that come with the Rust
+distribution; this flag allows that to be overridden.</p>
+<p><a id="option-error-format"></a></p>
+<h2 id="--error-format-control-how-errors-are-produced"><a class="header" href="#--error-format-control-how-errors-are-produced"><code>--error-format</code>: control how errors are produced</a></h2>
+<p>This flag lets you control the format of messages. Messages are printed to
+stderr. The valid options are:</p>
+<ul>
+<li><code>human</code> — Human-readable output. This is the default.</li>
+<li><code>json</code> — Structured JSON output. See <a href="json.html">the JSON chapter</a> for more detail.</li>
+<li><code>short</code> — Short, one-line messages.</li>
+</ul>
+<p><a id="option-color"></a></p>
+<h2 id="--color-configure-coloring-of-output"><a class="header" href="#--color-configure-coloring-of-output"><code>--color</code>: configure coloring of output</a></h2>
+<p>This flag lets you control color settings of the output. The valid options
+are:</p>
+<ul>
+<li><code>auto</code> — Use colors if output goes to a tty. This is the default.</li>
+<li><code>always</code> — Always use colors.</li>
+<li><code>never</code> — Never colorize output.</li>
+</ul>
+<p><a id="option-diagnostic-width"></a></p>
+<h2 id="--diagnostic-width-specify-the-terminal-width-for-diagnostics"><a class="header" href="#--diagnostic-width-specify-the-terminal-width-for-diagnostics"><code>--diagnostic-width</code>: specify the terminal width for diagnostics</a></h2>
+<p>This flag takes a number that specifies the width of the terminal in characters.
+Formatting of diagnostics will take the width into consideration to make them better fit on the screen.</p>
+<p><a id="option-remap-path-prefix"></a></p>
+<h2 id="--remap-path-prefix-remap-source-paths-in-output"><a class="header" href="#--remap-path-prefix-remap-source-paths-in-output"><code>--remap-path-prefix</code>: remap source paths in output</a></h2>
+<p>Remap source path prefixes in all output, including compiler diagnostics,
+debug information, macro expansions, etc. It takes a value of the form <code>FROM=TO</code>
+where a path prefix equal to <code>FROM</code> is rewritten to the value <code>TO</code>. This flag may be
+specified multiple times.</p>
+<p>Refer to the <a href="remap-source-paths.html">Remap source paths</a> section of this book for
+further details and explanation.</p>
+<p><a id="option-remap-path-scope"></a></p>
+<h2 id="--remap-path-scope-remap-source-paths-in-output"><a class="header" href="#--remap-path-scope-remap-source-paths-in-output"><code>--remap-path-scope</code>: remap source paths in output</a></h2>
+<p>Defines which scopes of paths should be remapped by <code>--remap-path-prefix</code>.</p>
+<p>Refer to the <a href="remap-source-paths.html">Remap source paths</a> section of this book for
+further details and explanation.</p>
+<p><a id="option-json"></a></p>
+<h2 id="--json-configure-json-messages-printed-by-the-compiler"><a class="header" href="#--json-configure-json-messages-printed-by-the-compiler"><code>--json</code>: configure json messages printed by the compiler</a></h2>
+<p>When the <a href="#option-error-format"><code>--error-format=json</code> option</a> is passed to
+rustc then all of the compiler’s diagnostic output will be emitted in the form
+of JSON blobs. The <code>--json</code> argument can be used in conjunction with
+<code>--error-format=json</code> to configure what the JSON blobs contain as well as
+which ones are emitted.</p>
+<p>With <code>--error-format=json</code> the compiler will always emit any compiler errors as
+a JSON blob, but the following options are also available to the <code>--json</code> flag
+to customize the output:</p>
+<ul>
+<li>
+<p><code>diagnostic-short</code> - json blobs for diagnostic messages should use the “short”
+rendering instead of the normal “human” default. This means that the output of
+<code>--error-format=short</code> will be embedded into the JSON diagnostics instead of
+the default <code>--error-format=human</code>.</p>
+</li>
+<li>
+<p><code>diagnostic-rendered-ansi</code> - by default JSON blobs in their <code>rendered</code> field
+will contain a plain text rendering of the diagnostic. This option instead
+indicates that the diagnostic should have embedded ANSI color codes intended
+to be used to colorize the message in the manner rustc typically already does
+for terminal outputs. Note that this is usefully combined with crates like
+<a href="https://crates.io/crates/fwdansi"><code>fwdansi</code></a> to translate these ANSI codes
+on Windows to console commands or
+<a href="https://crates.io/crates/strip-ansi-escapes"><code>strip-ansi-escapes</code></a> if you’d
+like to optionally remove the ansi colors afterwards.</p>
+</li>
+<li>
+<p><code>artifacts</code> - this instructs rustc to emit a JSON blob for each artifact that
+is emitted. An artifact corresponds to a request from the <a href="#option-emit"><code>--emit</code> CLI
+argument</a>, and as soon as the artifact is available on the
+filesystem a notification will be emitted.</p>
+</li>
+<li>
+<p><code>future-incompat</code> - includes a JSON message that contains a report if the
+crate contains any code that may fail to compile in the future.</p>
+</li>
+<li>
+<p><code>timings</code> - output a JSON message when a certain compilation “section”
+(such as frontend analysis, code generation, linking) begins or ends.</p>
+</li>
+</ul>
+<p>Note that it is invalid to combine the <code>--json</code> argument with the
+<a href="#option-color"><code>--color</code></a> argument, and it is required to combine <code>--json</code>
+with <code>--error-format=json</code>.</p>
+<p>See <a href="json.html">the JSON chapter</a> for more detail.</p>
+<p><a id="option-jobs"></a></p>
+<h2 id="-j--jobs---jobs-frontend---jobs-backend---jobs-linker-limit-parallelism"><a class="header" href="#-j--jobs---jobs-frontend---jobs-backend---jobs-linker-limit-parallelism"><code>-j</code>/<code>--jobs</code>, <code>--jobs-frontend</code>, <code>--jobs-backend</code>, <code>--jobs-linker</code>: limit parallelism</a></h2>
+<p>These flags specify the maximum number of parallel jobs used by the compiler, or its specific parts.</p>
+<p>All the options accept a number from 0 to 255, or <code>sync</code>.</p>
+<ul>
+<li><code>0</code> is equivalent to the number of available logical CPUs.</li>
+<li><code>sync</code> is equivalent to <code>1</code>, but with synchronization overhead enabled (for benchmarking).</li>
+</ul>
+<p><code>jobs</code> is the common upper limit on everything,
+more specific <code>jobs-*</code> options cannot specify larger values.</p>
+<h3 id="frontend-parallelism"><a class="header" href="#frontend-parallelism">Frontend parallelism</a></h3>
+<p>Parallelism used by compilation stages from lexing to generation of backend IR (e.g. LLVM IR).</p>
+<ul>
+<li>If <code>jobs-frontend</code> is passed, then it is used as the limit,</li>
+<li>otherwise <code>1</code> is used as the limit (parallelism is disabled), this default may change,
+but if it’s changed to a larger value the limit from <code>jobs</code> will still be respected.</li>
+</ul>
+<p>In any case the parallelism here may be additionally limited dynamically by jobserver
+passed from a higher level build system like cargo.</p>
+<h3 id="backend-parallelism"><a class="header" href="#backend-parallelism">Backend parallelism</a></h3>
+<p>Parallelism used by compilation stages converting backend IR to object files.</p>
+<ul>
+<li>If <code>jobs-backend</code> is passed, then it is used as the limit,</li>
+<li>otherwise if <code>jobs</code> is passed, then it is used as the limit,</li>
+<li>otherwise the number of available logical CPUs is used as the limit, this default may change.</li>
+</ul>
+<p>In any case the parallelism here may be additionally limited dynamically by jobserver
+passed from a higher level build system like cargo.</p>
+<h3 id="linker-parallelism"><a class="header" href="#linker-parallelism">Linker parallelism</a></h3>
+<p>Parallelism used by linker when combining object files into a final binary.</p>
+<ul>
+<li>If <code>jobs-linker</code> is passed, then it is used as the limit,</li>
+<li>otherwise if <code>jobs</code> is passed, then it is used as the limit,</li>
+<li>otherwise no options are passed to the linker and its default behavior is used,
+this default may change.</li>
+</ul>
+<p>Note: this option is best effort, if the linker doesn’t support parallelism,
+we cannot enable it, and if the linker uses parallelism by default and doesn’t allow limiting it,
+then we cannot limit it.</p>
+<p>Currently only LLD supports controlling parallelism.</p>
+<p><a id="at-path"></a></p>
+<h2 id="path-load-command-line-flags-from-a-path"><a class="header" href="#path-load-command-line-flags-from-a-path"><code>@path</code>: load command-line flags from a path</a></h2>
+<p>If you specify <code>@path</code> on the command-line, then it will open <code>path</code> and read
+command line options from it. These options are one per line; a blank line indicates
+an empty option. The file can use Unix or Windows style line endings, and must be
+encoded as UTF-8.</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="what-is-rustc.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="command-line-arguments/print-options.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="what-is-rustc.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="command-line-arguments/print-options.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

@@ -2225,8 +2225,7 @@ impl TickLoop {
             // sysfs when the profile changes. On acpi-cpufreq
             // systems (no EPP), derive_epp returns an empty string
             // and set_epp is a no-op.
-            let cpu_epp =
-                super::cpufreq::derive_epp(&snap.neurochemicals.effective_levels);
+            let cpu_epp = super::cpufreq::derive_epp(&snap.neurochemicals.effective_levels);
             if cpu_epp != self.last_epp {
                 super::cpufreq::set_epp(&cpu_epp);
                 self.last_epp = cpu_epp.clone();

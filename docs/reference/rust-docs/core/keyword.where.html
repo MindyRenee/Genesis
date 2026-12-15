@@ -1,0 +1,75 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Add constraints that must be upheld to use an item."><title>where - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../" data-static-root-path="../static.files/" data-current-crate="core" data-themes="" data-resource-suffix="1.100.1" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items1.100.1.js"></script><script defer src="../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../static.files/favicon-044be391.svg"></head><body class="rustdoc keyword"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">where</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><a class="logo-container" href="../core/index.html"><img class="rust-logo" src="../static.files/rust-logo-9a9549ea.svg" alt="logo"></a><h2><a href="../core/index.html">core</a><span class="version">1.100.1</span></h2></div><div class="version">(20ddd0171	2026-11-25)</div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">where</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#examples" title="Examples">Examples</a></li></ul></section><div id="rustdoc-modnav"><h2 class="in-crate"><a href="index.html">In crate core</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1>Keyword <span class="keyword">where</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../src/core/keyword_docs.rs.html#2510">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Add constraints that must be upheld to use an item.</p>
+<p><code>where</code> allows specifying constraints on lifetime and generic parameters.
+The <a href="https://rust-lang.github.io/rfcs/0135-where.html">RFC</a> introducing <code>where</code> contains detailed information about the
+keyword.</p>
+<h2 id="examples"><a class="doc-anchor" href="#examples">§</a>Examples</h2>
+<p><code>where</code> can be used for constraints with traits:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">fn </span>new&lt;T: Default&gt;() -&gt; T {
+    T::default()
+}
+
+<span class="kw">fn </span>new_where&lt;T&gt;() -&gt; T
+<span class="kw">where
+    </span>T: Default,
+{
+    T::default()
+}
+
+<span class="macro">assert_eq!</span>(<span class="number">0.0</span>, new());
+<span class="macro">assert_eq!</span>(<span class="number">0.0</span>, new_where());
+
+<span class="macro">assert_eq!</span>(<span class="number">0</span>, new());
+<span class="macro">assert_eq!</span>(<span class="number">0</span>, new_where());</code></pre><a class="test-arrow" target="_blank" title="Run code" href="https://play.rust-lang.org/?code=%23!%5Ballow(unused)%5D%0Afn+main()+%7B%0A++++fn+new%3CT:+Default%3E()+-%3E+T+%7B%0A++++++++T::default()%0A++++%7D%0A++++%0A++++fn+new_where%3CT%3E()+-%3E+T%0A++++where%0A++++++++T:+Default,%0A++++%7B%0A++++++++T::default()%0A++++%7D%0A++++%0A++++assert_eq!(0.0,+new());%0A++++assert_eq!(0.0,+new_where());%0A++++%0A++++assert_eq!(0,+new());%0A++++assert_eq!(0,+new_where());%0A%7D&amp;edition=2024"></a></div>
+<p><code>where</code> can also be used for lifetimes.</p>
+<p>This compiles because <code>longer</code> outlives <code>shorter</code>, thus the constraint is
+respected:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">fn </span>select&lt;<span class="lifetime">'short</span>, <span class="lifetime">'long</span>&gt;(s1: <span class="kw-2">&amp;</span><span class="lifetime">'short </span>str, s2: <span class="kw-2">&amp;</span><span class="lifetime">'long </span>str, second: bool) -&gt; <span class="kw-2">&amp;</span><span class="lifetime">'short </span>str
+<span class="kw">where
+    </span><span class="lifetime">'long</span>: <span class="lifetime">'short</span>,
+{
+    <span class="kw">if </span>second { s2 } <span class="kw">else </span>{ s1 }
+}
+
+<span class="kw">let </span>outer = String::from(<span class="string">"Long living ref"</span>);
+<span class="kw">let </span>longer = <span class="kw-2">&amp;</span>outer;
+{
+    <span class="kw">let </span>inner = String::from(<span class="string">"Short living ref"</span>);
+    <span class="kw">let </span>shorter = <span class="kw-2">&amp;</span>inner;
+
+    <span class="macro">assert_eq!</span>(select(shorter, longer, <span class="bool-val">false</span>), shorter);
+    <span class="macro">assert_eq!</span>(select(shorter, longer, <span class="bool-val">true</span>), longer);
+}</code></pre><a class="test-arrow" target="_blank" title="Run code" href="https://play.rust-lang.org/?code=%23!%5Ballow(unused)%5D%0Afn+main()+%7B%0A++++fn+select%3C'short,+'long%3E(s1:+%26'short+str,+s2:+%26'long+str,+second:+bool)+-%3E+%26'short+str%0A++++where%0A++++++++'long:+'short,%0A++++%7B%0A++++++++if+second+%7B+s2+%7D+else+%7B+s1+%7D%0A++++%7D%0A++++%0A++++let+outer+=+String::from(%22Long+living+ref%22);%0A++++let+longer+=+%26outer;%0A++++%7B%0A++++++++let+inner+=+String::from(%22Short+living+ref%22);%0A++++++++let+shorter+=+%26inner;%0A++++%0A++++++++assert_eq!(select(shorter,+longer,+false),+shorter);%0A++++++++assert_eq!(select(shorter,+longer,+true),+longer);%0A++++%7D%0A%7D&amp;edition=2024"></a></div>
+<p>On the other hand, this will not compile because the <code>where 'b: 'a</code> clause
+is missing: the <code>'b</code> lifetime is not known to live at least as long as <code>'a</code>
+which means this function cannot ensure it always returns a valid reference:</p>
+
+<div class="example-wrap compile_fail"><a href="#" class="tooltip" title="This example deliberately fails to compile">ⓘ</a><pre class="rust rust-example-rendered"><code><span class="kw">fn </span>select&lt;<span class="lifetime">'a</span>, <span class="lifetime">'b</span>&gt;(s1: <span class="kw-2">&amp;</span><span class="lifetime">'a </span>str, s2: <span class="kw-2">&amp;</span><span class="lifetime">'b </span>str, second: bool) -&gt; <span class="kw-2">&amp;</span><span class="lifetime">'a </span>str
+{
+    <span class="kw">if </span>second { s2 } <span class="kw">else </span>{ s1 }
+}</code></pre><a class="test-arrow" target="_blank" title="Run code" href="https://play.rust-lang.org/?code=%23!%5Ballow(unused)%5D%0Afn+main()+%7B%0A++++fn+select%3C'a,+'b%3E(s1:+%26'a+str,+s2:+%26'b+str,+second:+bool)+-%3E+%26'a+str%0A++++%7B%0A++++++++if+second+%7B+s2+%7D+else+%7B+s1+%7D%0A++++%7D%0A%7D&amp;edition=2024"></a></div>
+<p><code>where</code> can also be used to express more complicated constraints that cannot
+be written with the <code>&lt;T: Trait&gt;</code> syntax:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">fn </span>first_or_default&lt;I&gt;(<span class="kw-2">mut </span>i: I) -&gt; I::Item
+<span class="kw">where
+    </span>I: Iterator,
+    I::Item: Default,
+{
+    i.next().unwrap_or_else(I::Item::default)
+}
+
+<span class="macro">assert_eq!</span>(first_or_default([<span class="number">1</span>, <span class="number">2</span>, <span class="number">3</span>].into_iter()), <span class="number">1</span>);
+<span class="macro">assert_eq!</span>(first_or_default(Vec::&lt;i32&gt;::new().into_iter()), <span class="number">0</span>);</code></pre><a class="test-arrow" target="_blank" title="Run code" href="https://play.rust-lang.org/?code=%23!%5Ballow(unused)%5D%0Afn+main()+%7B%0A++++fn+first_or_default%3CI%3E(mut+i:+I)+-%3E+I::Item%0A++++where%0A++++++++I:+Iterator,%0A++++++++I::Item:+Default,%0A++++%7B%0A++++++++i.next().unwrap_or_else(I::Item::default)%0A++++%7D%0A++++%0A++++assert_eq!(first_or_default(%5B1,+2,+3%5D.into_iter()),+1);%0A++++assert_eq!(first_or_default(Vec::%3Ci32%3E::new().into_iter()),+0);%0A%7D&amp;edition=2024"></a></div>
+<p><code>where</code> is available anywhere generic and lifetime parameters are available,
+as can be seen with the <a href="../std/borrow/enum.Cow.html"><code>Cow</code></a> type from the standard
+library:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">pub enum </span>Cow&lt;<span class="lifetime">'a</span>, B&gt;
+<span class="kw">where
+    </span>B: ToOwned + <span class="question-mark">?</span>Sized,
+{
+    Borrowed(<span class="kw-2">&amp;</span><span class="lifetime">'a </span>B),
+    Owned(&lt;B <span class="kw">as </span>ToOwned&gt;::Owned),
+}</code></pre><a class="test-arrow" target="_blank" title="Run code" href="https://play.rust-lang.org/?code=%23!%5Ballow(unused)%5D%0A%23!%5Ballow(dead_code)%5D%0A%0Afn+main()+%7B%0A++++pub+enum+Cow%3C'a,+B%3E%0A++++where%0A++++++++B:+ToOwned+%2B+?Sized,%0A++++%7B%0A++++++++Borrowed(%26'a+B),%0A++++++++Owned(%3CB+as+ToOwned%3E::Owned),%0A++++%7D%0A%7D&amp;edition=2024"></a></div></div></details></section></div></main></body></html>

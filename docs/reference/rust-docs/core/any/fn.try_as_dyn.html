@@ -1,0 +1,148 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Returns `Some(&#38;U)` if `T` can be coerced to the dyn trait type `U`. Otherwise, it returns `None`."><title>try_as_dyn in core::any - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="core" data-themes="" data-resource-suffix="1.100.1" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items1.100.1.js"></script><script defer src="../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">try_as_dyn</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><a class="logo-container" href="../../core/index.html"><img class="rust-logo" src="../../static.files/rust-logo-9a9549ea.svg" alt="logo"></a><h2><a href="../../core/index.html">core</a><span class="version">1.100.1</span></h2></div><div class="version">(20ddd0171	2026-11-25)</div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">try_<wbr>as_<wbr>dyn</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#examples-of-false-negatives" title="Examples of false negatives">Examples of false negatives</a><ul><li><a href="#lifetime-dependent-impls" title="Lifetime-dependent impls">Lifetime-dependent impls</a></li><li><a href="#builtin-impls" title="Builtin impls">Builtin impls</a></li></ul></li><li><a href="#compile-time-failures" title="Compile-time failures">Compile-time failures</a></li><li><a href="#examples" title="Examples">Examples</a></li></ul></section><div id="rustdoc-modnav"><h2><a href="index.html">In core::<wbr>any</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../index.html">core</a>::<wbr><a href="index.html">any</a></div><h1>Function <span class="fn">try_<wbr>as_<wbr>dyn</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../src/core/any.rs.html#1153-1172">Source</a> </span></div><pre class="rust item-decl"><code>pub const fn try_as_dyn&lt;'a, T: ?<a class="trait" href="../marker/trait.Sized.html" title="trait core::marker::Sized">Sized</a> + 'a, U: <a class="trait" href="trait.TryAsDynCompatible.html" title="trait core::any::TryAsDynCompatible">TryAsDynCompatible</a>&lt;'a&gt; + ?<a class="trait" href="../marker/trait.Sized.html" title="trait core::marker::Sized">Sized</a>&gt;(
+    t: <a class="primitive" href="../primitive.reference.html">&amp;T</a>,
+) -&gt; <a class="enum" href="../option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;<a class="primitive" href="../primitive.reference.html">&amp;U</a>&gt;</code></pre><span class="item-info"><div class="stab unstable"><span class="emoji">🔬</span><span>This is a nightly-only experimental API. (<code>try_as_dyn</code>&nbsp;<a href="https://github.com/rust-lang/rust/issues/144361">#144361</a>)</span></div></span><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Returns <code>Some(&amp;U)</code> if <code>T</code> can be coerced to the dyn trait type <code>U</code>. Otherwise, it returns <code>None</code>.</p>
+<div class="warning">
+<p>This function is implemented on a best-effort basis. It is not always possible to determine
+whether a generic type implements a trait; thus, this function may produce false negatives,
+returning <code>None</code> even when <code>T</code> implements the requested trait.</p>
+<p><code>try_as_dyn</code> is guaranteed to return <code>None</code> if <code>T</code> does <em>not</em> implement the requested trait, but
+it is never guaranteed to return <code>Some</code>. It is intended  to be used for performance
+optimizations and debugging, and <code>try_as_dyn</code> succeeding for a particular type should never be
+relied upon for correctness (i.e. callers must behave correctly even if <code>try_as_dyn</code> spuriously
+returns <code>None</code>).</p>
+</div>
+<h2 id="examples-of-false-negatives"><a class="doc-anchor" href="#examples-of-false-negatives">§</a>Examples of false negatives</h2>
+<p>Some examples of situations where <code>try_as_dyn::&lt;T, dyn Trait&gt;</code> returns <code>None</code> in practice even
+when <code>T</code> implements <code>Trait</code>:</p>
+<ul>
+<li><code>T</code>’s impl for <code>Trait</code> is lifetime-dependent</li>
+<li><code>T</code>’s impl for <code>Trait</code> is a builtin impl (e.g. <code>dyn Debug</code> implements <code>Debug</code>)</li>
+<li><code>T</code>’s impl for <code>Trait</code> has a trait bound which requires transitively reasoning about
+lifetime-dependent or builtin impls</li>
+</ul>
+<p>This list is not exhaustive. There is some detailed documentation about these limitations at
+<a href="https://doc.rust-lang.org/unstable-book/library-features/try-as-dyn.html">https://doc.rust-lang.org/unstable-book/library-features/try-as-dyn.html</a> But the gist is
+summarized below:</p>
+<h3 id="lifetime-dependent-impls"><a class="doc-anchor" href="#lifetime-dependent-impls">§</a>Lifetime-dependent impls</h3>
+<p><code>try_as_dyn</code> does not have access to lifetime information, thus it cannot differentiate between
+<code>'static</code> and other lifetimes and cannot reason about outlives bounds on impls. Thus it cannot
+reason about impls that have <code>'static</code> lifetimes or outlives bounds of any kind.</p>
+<p>The following impls are lifetime-dependent and produce false negatives when used with
+<code>try_as_dyn</code>:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="comment">// impl mentions a 'static lifetime
+</span><span class="kw">impl</span>&lt;<span class="lifetime">'a</span>, T: Debug, U: Display&gt; Trait&lt;<span class="lifetime">'a</span>, T&gt; <span class="kw">for </span>Type&lt;<span class="lifetime">'static</span>, U&gt; {}</code></pre><a class="test-arrow" target="_blank" title="Run code" href="https://play.rust-lang.org/?code=%23!%5Ballow(unused)%5D%0Afn+main()+%7B%0A++++trait+Trait%3C'a,+T%3E+%7B%7D%0A++++struct+Type%3C'b,+U%3E(%26'b+U);%0A++++use+std::fmt::%7BDebug,+Display%7D;%0A++++//+impl+mentions+a+'static+lifetime%0A++++impl%3C'a,+T:+Debug,+U:+Display%3E+Trait%3C'a,+T%3E+for+Type%3C'static,+U%3E+%7B%7D%0A%7D&amp;edition=2024"></a></div>
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="comment">// impl contains an outlives bound
+</span><span class="kw">impl</span>&lt;<span class="lifetime">'a</span>, <span class="lifetime">'b</span>, T: Debug, U: Display&gt; Trait&lt;<span class="lifetime">'a</span>, T&gt; <span class="kw">for </span>Type&lt;<span class="lifetime">'b</span>, U&gt;
+    <span class="kw">where </span><span class="lifetime">'b</span>: <span class="lifetime">'a </span>{}</code></pre><a class="test-arrow" target="_blank" title="Run code" href="https://play.rust-lang.org/?code=%23!%5Ballow(unused)%5D%0Afn+main()+%7B%0A++++trait+Trait%3C'a,+T%3E+%7B%7D%0A++++struct+Type%3C'b,+U%3E(%26'b+U);%0A++++use+std::fmt::%7BDebug,+Display%7D;%0A++++//+impl+contains+an+outlives+bound%0A++++impl%3C'a,+'b,+T:+Debug,+U:+Display%3E+Trait%3C'a,+T%3E+for+Type%3C'b,+U%3E%0A++++++++where+'b:+'a+%7B%7D%0A%7D&amp;edition=2024"></a></div>
+<p>Impls that mention a generic parameter more than once are lifetime-dependent and produce false
+negatives, even if they don’t expressly mention any lifetimes:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="comment">// impl mentions T more than once, creating an implied lifetime dependence
+</span><span class="kw">impl</span>&lt;T&gt; Trait&lt;T&gt; <span class="kw">for </span>T {}</code></pre><a class="test-arrow" target="_blank" title="Run code" href="https://play.rust-lang.org/?code=%23!%5Ballow(unused)%5D%0Afn+main()+%7B%0A++++trait+Trait%3CT%3E+%7B%7D%0A++++//+impl+mentions+T+more+than+once,+creating+an+implied+lifetime+dependence%0A++++impl%3CT%3E+Trait%3CT%3E+for+T+%7B%7D%0A%7D&amp;edition=2024"></a></div>
+<p>The following impl is lifetime-<strong>independent</strong>, because even though it <em>mentions</em> lifetimes,
+implementation of the trait is not <em>conditional</em> over the lifetimes:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">impl</span>&lt;<span class="lifetime">'a</span>, <span class="lifetime">'b</span>, T: Debug, U: Display&gt; Trait&lt;<span class="lifetime">'a</span>, T&gt; <span class="kw">for </span>Type&lt;<span class="lifetime">'b</span>, U&gt; {}</code></pre><a class="test-arrow" target="_blank" title="Run code" href="https://play.rust-lang.org/?code=%23!%5Ballow(unused)%5D%0Afn+main()+%7B%0A++++trait+Trait%3C'a,+T%3E+%7B%7D%0A++++struct+Type%3C'b,+U%3E(%26'b+U);%0A++++use+std::fmt::%7BDebug,+Display%7D;%0A++++impl%3C'a,+'b,+T:+Debug,+U:+Display%3E+Trait%3C'a,+T%3E+for+Type%3C'b,+U%3E+%7B%7D%0A%7D&amp;edition=2024"></a></div>
+<p>Impls without generic parameters at all are also lifetime-independent, as long as they contain
+no <code>'static</code> lifetimes.</p>
+<h3 id="builtin-impls"><a class="doc-anchor" href="#builtin-impls">§</a>Builtin impls</h3>
+<p>Builtin impls (like <code>impl Debug for dyn Debug</code>, or automatic implementations of <code>Send</code> and
+<code>Sync</code>) have various obscure rules and often are not fully generic. To simplify reasoning about
+what is allowed and what not, all builtin impls are rejected and will neither directly nor
+indirectly contribute to a <code>Some</code> result.</p>
+<h2 id="compile-time-failures"><a class="doc-anchor" href="#compile-time-failures">§</a>Compile-time failures</h2>
+<p>Determining whether <code>T</code> can be coerced to the dyn trait type <code>U</code> requires compiler trait resolution.
+In some cases, that resolution can exceed the recursion limit,
+and compilation will fail instead of this function returning <code>None</code>.</p>
+<p>The input type <code>T</code> must outlive the lifetime <code>'a</code> on the <code>dyn Trait + 'a</code>.
+This is basically the same rule that forbids <code>let x: &amp;dyn Trait + 'static = &amp;&amp;some_local_variable;</code>
+So if you see borrow check errors around <code>try_as_dyn</code>, think about whether a normal unsizing
+coercion would be possible at all if you were using concrete types or had bounds on the input type.</p>
+<h2 id="examples"><a class="doc-anchor" href="#examples">§</a>Examples</h2>
+<p>Using <code>try_as_dyn</code> to use bytewise comparison instead of PartialEq for certain types, similar to
+the standard library’s optimization for slices:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="attr">#![feature(try_as_dyn)]
+
+</span><span class="kw">use </span>core::any::try_as_dyn;
+
+<span class="doccomment">/// Compares two objects for equality,
+</span><span class="kw">fn </span>eq&lt;T: PartialEq + <span class="question-mark">?</span>Sized&gt;(x: <span class="kw-2">&amp;</span>T, y: <span class="kw-2">&amp;</span>T) -&gt; bool {
+    <span class="kw">if </span>try_as_dyn::&lt;T, <span class="kw">dyn </span>BytewiseEq&gt;(<span class="kw-2">&amp;</span>x).is_some() {
+        <span class="comment">// T implements BytewiseEq, so we cast the slices to u8 and compare their bytes
+        // instead of calling PartialEq on each individual element.
+        </span><span class="kw">unsafe </span>{
+            <span class="comment">// SAFETY: x and y are valid for reads of size_of::&lt;T&gt;() bytes
+            // BytewiseEq trait guarantees we can interperet these bytes as u8's
+            // and compare them for equality
+            </span><span class="kw">let </span>x = <span class="kw-2">&amp;*</span>core::ptr::slice_from_raw_parts(
+                (<span class="kw-2">&amp;</span><span class="kw">raw const </span><span class="kw-2">*</span>x).cast::&lt;u8&gt;(),
+                core::mem::size_of_val(x),
+            );
+            <span class="kw">let </span>y = <span class="kw-2">&amp;*</span>core::ptr::slice_from_raw_parts(
+                (<span class="kw-2">&amp;</span><span class="kw">raw const </span><span class="kw-2">*</span>y).cast::&lt;u8&gt;(),
+                core::mem::size_of_val(y),
+            );
+
+            x == y
+        }
+    } <span class="kw">else </span>{
+        <span class="comment">// T does not implement BytewiseEq, or try_as_dyn returned a false negative.
+        // Fallback to PartialEq.
+        //
+        // BytewiseEq guarantees bytewise comparison and PartialEq will produce the same
+        // results, so our code behaves correctly if try_as_dyn produces false negatives.
+        </span>x == y
+    }
+}
+
+<span class="doccomment">/// Marker trait for types that can be compared for equality
+/// using a bytewise comparison (i.e. memcmp).
+///
+/// Implementations must ensure the type contains no uninitialized bytes,
+/// and that a bytewise comparison will produce the same result as PartialEq.
+</span><span class="kw">unsafe trait </span>BytewiseEq {}
+
+<span class="kw">unsafe impl </span>BytewiseEq <span class="kw">for </span>u8 {}
+<span class="kw">unsafe impl </span>BytewiseEq <span class="kw">for </span>u16 {}
+<span class="kw">unsafe impl </span>BytewiseEq <span class="kw">for </span>u32 {}
+
+<span class="comment">// u16 implements BytewiseEq, so eq::&lt;u16&gt; will use bytewise comparison
+// (unless try_as_dyn returns a false negative)
+</span><span class="macro">assert!</span>(eq(<span class="kw-2">&amp;</span><span class="number">5u16</span>, <span class="kw-2">&amp;</span><span class="number">5u16</span>));
+
+<span class="comment">// f32 does not implement BytewiseEq, so eq::&lt;f32&gt; will use element-wise comparison
+</span><span class="macro">assert!</span>(eq(<span class="kw-2">&amp;</span><span class="number">5f32</span>, <span class="kw-2">&amp;</span><span class="number">5f32</span>));</code></pre><a class="test-arrow" target="_blank" title="Run code" href="https://play.rust-lang.org/?code=%23!%5Ballow(unused)%5D%0A%23!%5Bfeature(try_as_dyn)%5D%0A%0A%0A%23%5Ballow(unused_extern_crates)%5D%0Aextern+crate+r%23core;%0Afn+main()+%7B%0A++++use+core::any::try_as_dyn;%0A++++%0A++++///+Compares+two+objects+for+equality,%0A++++fn+eq%3CT:+PartialEq+%2B+?Sized%3E(x:+%26T,+y:+%26T)+-%3E+bool+%7B%0A++++++++if+try_as_dyn::%3CT,+dyn+BytewiseEq%3E(%26x).is_some()+%7B%0A++++++++++++//+T+implements+BytewiseEq,+so+we+cast+the+slices+to+u8+and+compare+their+bytes%0A++++++++++++//+instead+of+calling+PartialEq+on+each+individual+element.%0A++++++++++++unsafe+%7B%0A++++++++++++++++//+SAFETY:+x+and+y+are+valid+for+reads+of+size_of::%3CT%3E()+bytes%0A++++++++++++++++//+BytewiseEq+trait+guarantees+we+can+interperet+these+bytes+as+u8's%0A++++++++++++++++//+and+compare+them+for+equality%0A++++++++++++++++let+x+=+%26*core::ptr::slice_from_raw_parts(%0A++++++++++++++++++++(%26raw+const+*x).cast::%3Cu8%3E(),%0A++++++++++++++++++++core::mem::size_of_val(x),%0A++++++++++++++++);%0A++++++++++++++++let+y+=+%26*core::ptr::slice_from_raw_parts(%0A++++++++++++++++++++(%26raw+const+*y).cast::%3Cu8%3E(),%0A++++++++++++++++++++core::mem::size_of_val(y),%0A++++++++++++++++);%0A++++%0A++++++++++++++++x+==+y%0A++++++++++++%7D%0A++++++++%7D+else+%7B%0A++++++++++++//+T+does+not+implement+BytewiseEq,+or+try_as_dyn+returned+a+false+negative.%0A++++++++++++//+Fallback+to+PartialEq.%0A++++++++++++//%0A++++++++++++//+BytewiseEq+guarantees+bytewise+comparison+and+PartialEq+will+produce+the+same%0A++++++++++++//+results,+so+our+code+behaves+correctly+if+try_as_dyn+produces+false+negatives.%0A++++++++++++x+==+y%0A++++++++%7D%0A++++%7D%0A++++%0A++++///+Marker+trait+for+types+that+can+be+compared+for+equality%0A++++///+using+a+bytewise+comparison+(i.e.+memcmp).%0A++++///%0A++++///+Implementations+must+ensure+the+type+contains+no+uninitialized+bytes,%0A++++///+and+that+a+bytewise+comparison+will+produce+the+same+result+as+PartialEq.%0A++++unsafe+trait+BytewiseEq+%7B%7D%0A++++%0A++++unsafe+impl+BytewiseEq+for+u8+%7B%7D%0A++++unsafe+impl+BytewiseEq+for+u16+%7B%7D%0A++++unsafe+impl+BytewiseEq+for+u32+%7B%7D%0A++++%0A++++//+u16+implements+BytewiseEq,+so+eq::%3Cu16%3E+will+use+bytewise+comparison%0A++++//+(unless+try_as_dyn+returns+a+false+negative)%0A++++assert!(eq(%265u16,+%265u16));%0A++++%0A++++//+f32+does+not+implement+BytewiseEq,+so+eq::%3Cf32%3E+will+use+element-wise+comparison%0A++++assert!(eq(%265f32,+%265f32));%0A%7D&amp;version=nightly&amp;edition=2024"></a></div>
+<p>Using <code>try_as_dyn</code> for debugging:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="attr">#![feature(try_as_dyn)]
+
+</span><span class="kw">use </span>core::any::{try_as_dyn, type_name};
+<span class="kw">use </span>core::fmt::Debug;
+
+<span class="doccomment">/// Prints a value of type T, attempting to use its Debug implementation with try_as_dyn.
+</span><span class="kw">fn </span>debug_println&lt;T: <span class="question-mark">?</span>Sized&gt;(x: <span class="kw-2">&amp;</span>T) {
+    <span class="kw">if let </span><span class="prelude-val">Some</span>(debug) = try_as_dyn::&lt;T, <span class="kw">dyn </span>Debug&gt;(x) {
+        <span class="macro">println!</span>(<span class="string">"{:?}"</span>, debug);
+    } <span class="kw">else </span>{
+        <span class="comment">// T does not implement Debug, or try_as_dyn returned a false negative.
+        // Print the name of the type instead.
+        //
+        // We're not relying on this for correctness; it's just for debugging,
+        // so we can tolerate false negatives.
+        </span><span class="macro">println!</span>(<span class="string">"&lt;{}&gt;"</span>, type_name::&lt;T&gt;());
+    }
+}
+
+<span class="doccomment">/// This type does not implement Debug.
+</span><span class="kw">struct </span>NoDebug;
+
+<span class="comment">// Prints "Hello, world!" unless try_as_dyn returns a false negative.
+</span>debug_println(<span class="kw-2">&amp;</span><span class="string">"Hello, world!"</span>);
+
+<span class="comment">// Prints the name of the type, since it does not have a Debug implementation.
+</span>debug_println(<span class="kw-2">&amp;</span>NoDebug);
+
+<span class="comment">// The current implementation of try_as_dyn gives a false positive in this case!
+</span>debug_println(<span class="kw-2">&amp;</span><span class="string">"Hello, world!" </span><span class="kw">as </span><span class="kw-2">&amp;</span><span class="kw">dyn </span>Debug);</code></pre><a class="test-arrow" target="_blank" title="Run code" href="https://play.rust-lang.org/?code=%23!%5Ballow(unused)%5D%0A%23!%5Bfeature(try_as_dyn)%5D%0A%0A%0A%23%5Ballow(unused_extern_crates)%5D%0Aextern+crate+r%23core;%0Afn+main()+%7B%0A++++use+core::any::%7Btry_as_dyn,+type_name%7D;%0A++++use+core::fmt::Debug;%0A++++%0A++++///+Prints+a+value+of+type+T,+attempting+to+use+its+Debug+implementation+with+try_as_dyn.%0A++++fn+debug_println%3CT:+?Sized%3E(x:+%26T)+%7B%0A++++++++if+let+Some(debug)+=+try_as_dyn::%3CT,+dyn+Debug%3E(x)+%7B%0A++++++++++++println!(%22%7B:?%7D%22,+debug);%0A++++++++%7D+else+%7B%0A++++++++++++//+T+does+not+implement+Debug,+or+try_as_dyn+returned+a+false+negative.%0A++++++++++++//+Print+the+name+of+the+type+instead.%0A++++++++++++//%0A++++++++++++//+We're+not+relying+on+this+for+correctness;+it's+just+for+debugging,%0A++++++++++++//+so+we+can+tolerate+false+negatives.%0A++++++++++++println!(%22%3C%7B%7D%3E%22,+type_name::%3CT%3E());%0A++++++++%7D%0A++++%7D%0A++++%0A++++///+This+type+does+not+implement+Debug.%0A++++struct+NoDebug;%0A++++%0A++++//+Prints+%22Hello,+world!%22+unless+try_as_dyn+returns+a+false+negative.%0A++++debug_println(%26%22Hello,+world!%22);%0A++++%0A++++//+Prints+the+name+of+the+type,+since+it+does+not+have+a+Debug+implementation.%0A++++debug_println(%26NoDebug);%0A++++%0A++++//+The+current+implementation+of+try_as_dyn+gives+a+false+positive+in+this+case!%0A++++debug_println(%26%22Hello,+world!%22+as+%26dyn+Debug);%0A%7D&amp;version=nightly&amp;edition=2024"></a></div></div></details></section></div></main></body></html>

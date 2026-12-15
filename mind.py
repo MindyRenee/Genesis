@@ -657,9 +657,6 @@ class Mind(
         # Wire the visual cortex to the learner so it can learn from
         # images encountered during Wikipedia article learning.
         self.learner.visual_cortex = self.visual_cortex
-        # Wire the autonomous learner to the cognition engine so
-        # _get_recent_learning() can access Wikipedia/GitHub topics.
-        self.brain.frontal.set_autonomous_learner(self.learner)
 
     def _init_self_awareness_modules(self) -> None:
         """Create code learner, explorer, system monitor, self-improvement."""
@@ -782,13 +779,6 @@ class Mind(
         # and the human.
         self.growth_ledger = GrowthLedger()
 
-        # Wire the self-report provider so the cognition engine can
-        # retrieve proposals, experiments, and growth summaries when
-        # the user asks about them in conversation. Mind itself is the
-        # provider — it already has proposals_status(),
-        # experiments_status(), and growth_narrative() methods.
-        self.brain.frontal.set_self_report_provider(self)
-
     def _wire_modules(self) -> None:
         """Wire self-awareness modules into cognition and inner life."""
         # Give the cognition engine access to the regulator
@@ -811,15 +801,6 @@ class Mind(
         # Wire gap-to-learning: when it says "I don't know what 'X' is",
         # queue X for the autonomous learner to look up and remember.
         self.brain.frontal.on_gap_detected = self.learner.add_urgent_topic
-
-        # Wire self-command: when the metacognitive router detects a
-        # natural-language command ("go to sleep", "wake up"), invoke
-        # the corresponding Mind-level action through self_invoke.
-        def _on_self_command(cmd: str) -> None:
-            """Forward a self-issued natural-language command to self_invoke."""
-            self.self_invoke(cmd)
-
-        self.brain.frontal.on_self_command = _on_self_command
 
         # Give the inner life access to the system monitor so it can
         # have spontaneous thoughts about its machine environment.

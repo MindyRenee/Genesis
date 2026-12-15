@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["FieldError"],"fn":["provenance_fingerprint"],"mod":["engine","motor","runtime"],"struct":["BraidTrajectory","GaugeTransport","GlobalField","PathDisagreement","StereographicSphere","SubsystemLayer","SystemFiber","TransportPath"],"type":["Matrix","Vector"]};

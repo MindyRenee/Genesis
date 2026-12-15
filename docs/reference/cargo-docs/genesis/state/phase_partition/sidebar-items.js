@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["MAX_PHASES"],"enum":["PartitionError"],"fn":["fit"],"struct":["PhaseModel"],"type":["Point"]};

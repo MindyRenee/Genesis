@@ -1,0 +1,44 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Bind a value to a variable."><title>let - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../" data-static-root-path="../static.files/" data-current-crate="core" data-themes="" data-resource-suffix="1.100.1" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items1.100.1.js"></script><script defer src="../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../static.files/favicon-044be391.svg"></head><body class="rustdoc keyword"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">let</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><a class="logo-container" href="../core/index.html"><img class="rust-logo" src="../static.files/rust-logo-9a9549ea.svg" alt="logo"></a><h2><a href="../core/index.html">core</a><span class="version">1.100.1</span></h2></div><div class="version">(20ddd0171	2026-11-25)</div><div class="sidebar-elems"><div id="rustdoc-modnav"></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1>Keyword <span class="keyword">let</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../src/core/keyword_docs.rs.html#902">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Bind a value to a variable.</p>
+<p>The primary use for the <code>let</code> keyword is in <code>let</code> statements, which are used to introduce a new
+set of variables into the current scope, as given by a pattern.</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">let </span>thing1: i32 = <span class="number">100</span>;
+<span class="kw">let </span>thing2 = <span class="number">200 </span>+ thing1;
+
+<span class="kw">let </span><span class="kw-2">mut </span>changing_thing = <span class="bool-val">true</span>;
+changing_thing = <span class="bool-val">false</span>;
+
+<span class="kw">let </span>(part1, part2) = (<span class="string">"first"</span>, <span class="string">"second"</span>);
+
+<span class="kw">struct </span>Example {
+    a: bool,
+    b: u64,
+}
+
+<span class="kw">let </span>Example { a, b: <span class="kw">_ </span>} = Example {
+    a: <span class="bool-val">true</span>,
+    b: <span class="number">10004</span>,
+};
+<span class="macro">assert!</span>(a);</code></pre><a class="test-arrow" target="_blank" title="Run code" href="https://play.rust-lang.org/?code=%23!%5Ballow(unused)%5D%0A%23!%5Ballow(unused_assignments)%5D%0A%0Afn+main()+%7B%0A++++let+thing1:+i32+=+100;%0A++++let+thing2+=+200+%2B+thing1;%0A++++%0A++++let+mut+changing_thing+=+true;%0A++++changing_thing+=+false;%0A++++%0A++++let+(part1,+part2)+=+(%22first%22,+%22second%22);%0A++++%0A++++struct+Example+%7B%0A++++++++a:+bool,%0A++++++++b:+u64,%0A++++%7D%0A++++%0A++++let+Example+%7B+a,+b:+_+%7D+=+Example+%7B%0A++++++++a:+true,%0A++++++++b:+10004,%0A++++%7D;%0A++++assert!(a);%0A%7D&amp;edition=2024"></a></div>
+<p>The pattern is most commonly a single variable, which means no pattern matching is done and
+the expression given is bound to the variable. Apart from that, patterns used in <code>let</code> bindings
+can be as complicated as needed, given that the pattern is exhaustive. See the <a href="../book/ch06-02-match.html">Rust
+book</a> for more information on pattern matching. The type of the pattern is optionally
+given afterwards, but if left blank is automatically inferred by the compiler if possible.</p>
+<p>Variables in Rust are immutable by default, and require the <code>mut</code> keyword to be made mutable.</p>
+<p>Multiple variables can be defined with the same name, known as shadowing. This doesn’t affect
+the original variable in any way beyond being unable to directly access it beyond the point of
+shadowing. It continues to remain in scope, getting dropped only when it falls out of scope.
+Shadowed variables don’t need to have the same type as the variables shadowing them.</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">let </span>shadowing_example = <span class="bool-val">true</span>;
+<span class="kw">let </span>shadowing_example = <span class="number">123.4</span>;
+<span class="kw">let </span>shadowing_example = shadowing_example <span class="kw">as </span>u32;
+<span class="kw">let </span><span class="kw-2">mut </span>shadowing_example = <span class="macro">format!</span>(<span class="string">"cool! {shadowing_example}"</span>);
+shadowing_example += <span class="string">" something else!"</span>; <span class="comment">// not shadowing</span></code></pre><a class="test-arrow" target="_blank" title="Run code" href="https://play.rust-lang.org/?code=%23!%5Ballow(unused)%5D%0Afn+main()+%7B%0A++++let+shadowing_example+=+true;%0A++++let+shadowing_example+=+123.4;%0A++++let+shadowing_example+=+shadowing_example+as+u32;%0A++++let+mut+shadowing_example+=+format!(%22cool!+%7Bshadowing_example%7D%22);%0A++++shadowing_example+%2B=+%22+something+else!%22;%0A%7D&amp;edition=2024"></a></div>
+<p>Other places the <code>let</code> keyword is used include along with <a href="keyword.if.html"><code>if</code></a>, in the form of <code>if let</code>
+expressions. They’re useful if the pattern being matched isn’t exhaustive, such as with
+enumerations. <code>while let</code> also exists, which runs a loop with a pattern matched value until
+that pattern can’t be matched.</p>
+<p>For more information on the <code>let</code> keyword, see the <a href="../book/ch18-01-all-the-places-for-patterns.html#let-statements">Rust book</a> or the <a href="../reference/statements.html#let-statements">Reference</a></p>
+</div></details></section></div></main></body></html>

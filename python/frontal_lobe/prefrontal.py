@@ -98,8 +98,7 @@ from thalamus.brain_waves import (
     assess_brain_waves,
     resolve_waking_drowsy,
 )
-from .meta_cognitive_router import MetaCognitiveRouter, Route
-from temporal_lobe.concepts import ConceptNetwork, RelationType, is_world_concept
+from temporal_lobe.concepts import ConceptNetwork, RelationType
 from limbic_system.emotion import EmotionalContext, EmotionalState, assess_emotion
 from frontal_lobe.executive import ExecutiveFunction, TaskState
 from frontal_lobe.global_workspace import GlobalWorkspace, WorkspaceItem
@@ -163,7 +162,6 @@ if TYPE_CHECKING:
     from temporal_lobe.temporal import TemporalLobe
     from cerebellum.predictive import Prediction
     from cerebellum.predictive import PredictionError as PCPredictionError
-    from frontal_lobe.autonomous import AutonomousLearner
     from frontal_lobe.reasoning import UserModel
     from self import AnswerAssessment
     from parietal_lobe.system_monitor import SystemMonitor
@@ -196,31 +194,6 @@ _FINAL_STRAY_PERIOD_RE = re.compile(r"([?!])\s*\.+\s*$")
 # A dangling dash before terminal punctuation — an em-dash fragment
 # left by an omitted trailing slot ("If you do not mind —?").
 _FINAL_DANGLING_DASH_RE = re.compile(r"\s*[—–-]\s*([?!.]+)\s*$")
-
-# Routes whose sub_kind carries a concept target (or targets) taken
-# from the user's words. For these the literal target is normalized
-# against the concept network ("animals" → "animal"). For other routes
-# sub_kind is a semantic tag ("name", "preference") and must not be.
-_CONCEPT_TARGET_ROUTES = frozenset(
-    {
-        "factual",
-        "comparison",
-        "parts",
-        "consumes",
-        "counterfactual",
-        "explanation",
-        "planning",
-        "memory",
-    }
-)
-
-# Leading determiners in a captured target phrase ("an animal", "the
-# animals") — stripped before concept-variant lookup so the phrase
-# can reach its stored concept.
-_LEADING_DETERMINER_RE = re.compile(
-    r"^(?:a|an|the|some|any|my|your|our|their|this|that|these|those)\s+",
-    re.IGNORECASE,
-)
 
 
 @dataclass(slots=True)
@@ -554,10 +527,6 @@ class FrontalLobe:
         self.user_profile = user_profile
         self._regulator = None  # set by Mind after creation
 
-        # Fast metacognitive router — decides which specialist should
-        # handle the input before the heavy deliberation pipeline runs.
-        self.meta_router = MetaCognitiveRouter()
-
         # Self-awareness modules — set by Mind after creation.
         # These give Genesis awareness of its own code quality and
         # machine environment. They're optional (None by default) so
@@ -569,12 +538,6 @@ class FrontalLobe:
         # feeds X to the autonomous learner so it can look it up and
         # remember it. Optional (None by default) for standalone tests.
         self.on_gap_detected: Callable[[str], None] | None = None  # set by Mind after creation
-
-        # When the metacognitive router detects a natural-language
-        # command ("go to sleep", "wake up"), this callback invokes
-        # the corresponding Mind-level action. Optional (None by
-        # default) for standalone tests.
-        self.on_self_command: Callable[[str], None] | None = None  # set by Mind after creation
 
         # Teaching-mode flag — set by Mind when the user is actively
         # teaching it. When True, curiosity questions are filtered to
@@ -939,17 +902,6 @@ class FrontalLobe:
         lib_path = os.path.join(data_dir, "method_library.json") if data_dir else None
         self.method_library = MethodLibrary(path=lib_path)
         self.problem_solver.method_library = self.method_library
-
-        # Autonomous learner — injected by Mind after creation.
-        # Used by _get_recent_learning() to access Wikipedia/GitHub
-        # learning topics. Set via set_autonomous_learner().
-        self._autonomous_learner: AutonomousLearner | None = None
-
-        # Self-report provider — injected by Mind after creation.
-        # Used by the metacognitive router to retrieve proposals,
-        # experiments, and growth summaries when the user asks about
-        # them. Set via set_self_report_provider().
-        self._self_report_provider: Any = None
 
     def _init_learning_systems(self) -> None:
         """Initialize learning, plasticity, and inference systems (13-16)."""
@@ -1919,787 +1871,6 @@ class FrontalLobe:
             cause="substrate_unavailable",
         )
 
-    def _meta_cognitive_respond(
-        self, user_input: str, perception: Perception, route: Route
-    ) -> tuple[str, CognitiveState] | None:
-        """Fast, specialist response for identity/user/code routes."""
-        if self.user_profile is None:
-            return None
-
-        emotion = self._build_meta_emotion()
-        memory_context = MemoryContext()
-
-        thought, topics = self._route_to_thought(user_input, perception, route, emotion)
-        if thought is None:
-            return None
-
-        response = self.language.render(thought, emotion)
-        state = CognitiveState(
-            perception=perception,
-            emotion=emotion,
-            memory_context=memory_context,
-            thought=thought,
-            brain_waves=None,
-            prediction_error=0.0,
-            attention_foci=topics,
-            executive_goal=route.route,
-        )
-        return response, state
-
-    def _route_to_thought(
-        self,
-        user_input: str,
-        perception: Perception,
-        route: Route,
-        emotion: EmotionalState,
-    ) -> tuple[Thought | None, list[str]]:
-        """Dispatch a route to its thought composer. Returns (thought, topics).
-
-        Returns (None, []) for unknown routes so the caller can fall through.
-        """
-        self._resolve_route_target(route)
-        # Routes that build a Thought inline (rather than delegating
-        # to a composer) live in their own dispatcher to keep this
-        # function readable.
-        inline = self._route_inline_thought(route, user_input, perception, emotion)
-        if inline is not None:
-            return inline
-
-        if route.route == "user":
-            return self._route_user(route, emotion), self._route_user_topics(route)
-
-        if route.route in ("code", "farewell"):
-            return self._route_static_answer(route, emotion)
-
-        if route.route == "preference":
-            thought = self._compose_preference_answer(route.sub_kind, emotion)
-            return thought, thought.topics
-
-        if route.route == "factual":
-            topics = [route.sub_kind]
-            # A math question is a factual question the math engine
-            # can answer exactly — consult it before the concept
-            # network composes an "I don't know" about an expression.
-            math_thought = self._math_thought_for(user_input, perception, emotion)
-            if math_thought is not None:
-                math_thought.topics = topics
-                return math_thought, topics
-            composed = self.composer.compose_about(route.sub_kind, emotion, depth=3, focused=True)
-            if composed is None:
-                return self._compose_factual_answer(route.sub_kind, emotion), topics
-            composed.topics = topics
-            return composed, topics
-
-        if route.route in ("comparison", "parts", "consumes"):
-            return self._route_concept_answer(route, emotion)
-
-        if route.route in ("counterfactual", "explanation", "planning"):
-            return self._route_reasoned_answer(
-                route,
-                user_input,
-                perception,
-                emotion,
-            )
-
-        if route.route == "goal":
-            return self._compose_goal_answer(emotion), ["goal"]
-
-        if route.route == "correction":
-            thought, target = self._handle_correction(user_input)
-            topics = [target or "belief"]
-            return thought, topics
-
-        if route.route == "memory":
-            return self._compose_memory_answer(route.sub_kind, user_input, emotion), ["memory"]
-
-        if route.route == "mission":
-            return self._compose_mission_answer(emotion), ["mission"]
-
-        if route.route == "emotion":
-            # "How do you feel?" — collect feeling fragments (emotion
-            # words, mode words, cause words, plasticity markers) from
-            # the FeelingReporter; the vocabulary composes the actual
-            # phrasing through the language engine rather than the
-            # reporter pre-composing a fixed "I feel X and Y" frame.
-            fragments = self._feeling_reporter.collect_feeling_fragments(emotion)
-            return Thought(
-                content=emotion.label,
-                intent="express_emotion",
-                emotion=emotion.label,
-                topics=["emotion", "feeling"],
-                confidence=0.85,
-                self_reflection=True,
-                metadata={
-                    "field": "emotion",
-                    "feeling_fragments": fragments,
-                },
-            ), ["emotion", "feeling"]
-
-        if route.route == "command":
-            return self._route_command(route, emotion)
-
-        if route.route == "self_improvement":
-            si_thought = self._compose_self_improvement_answer(route.sub_kind, emotion)
-            if si_thought is not None:
-                topics = si_thought.topics or [route.sub_kind]
-                return si_thought, topics
-            # No provider wired or no data — fall through to the full
-            # pipeline so it can still respond naturally.
-
-        return None, []
-
-    def _resolve_route_target(self, route: Route) -> None:
-        """Resolve a route's captured target to the current referent.
-
-        The router captured the target from the user's literal words,
-        so it may still hold a discourse pronoun ("what does it eat?"
-        → sub_kind "it"). Substitute the current referent so the
-        composer looks up the resolved concept, not the pronoun. Same
-        for inflection: "animals" must reach the "animal" concept. Only
-        concept-target routes qualify — sub_kind is a semantic tag for
-        identity/user/preference routes. A comparison target carries
-        two concepts ("fox|||cat"), so each part resolves on its own.
-        """
-        if not route.sub_kind:
-            return
-        route.sub_kind = self._response_styler.resolve_referents(route.sub_kind)
-        if route.route in _CONCEPT_TARGET_ROUTES:
-            resolved_parts = []
-            for part in route.sub_kind.split("|||"):
-                part = part.strip()
-                stripped = _LEADING_DETERMINER_RE.sub("", part)
-                resolved_parts.append(self._topic_resolver.find_concept_variant(stripped) or part)
-            route.sub_kind = "|||".join(resolved_parts)
-
-    def _route_inline_thought(
-        self,
-        route: Route,
-        user_input: str,
-        perception: Perception,
-        emotion: EmotionalState,
-    ) -> tuple[Thought | None, list[str]] | None:
-        """Handle the routes that build their Thought inline.
-
-        Returns ``None`` when the route isn't one of these so the main
-        dispatcher can continue; a ``(None, [])`` pair is a handled
-        route with no answer — the caller returns it as-is.
-        """
-        if route.route == "identity":
-            thought = self._compose_identity_answer(route.sub_kind, emotion)
-            if thought is None:
-                return None, []
-            return thought, thought.topics or ["genesis", "identity"]
-
-        if route.route == "indirect_request":
-            topics = perception.topics or perception.key_phrases
-            return Thought(
-                content=user_input,
-                intent="empathize",
-                emotion=emotion.label,
-                topics=topics,
-                confidence=perception.confidence,
-                metadata={
-                    "pragmatic_force": "indirect_request",
-                    "source_utterance": user_input,
-                },
-            ), topics
-
-        if route.route == "reference_ambiguity":
-            interrogatives = {
-                "Who",
-                "What",
-                "Which",
-                "Where",
-                "When",
-                "Why",
-                "How",
-            }
-            entities = list(
-                dict.fromkeys(
-                    name
-                    for name in re.findall(r"\b[A-Z][a-z]+\b", user_input)
-                    if name not in interrogatives
-                )
-            )
-            return Thought(
-                content="reference",
-                intent="unknown",
-                emotion=emotion.label,
-                topics=entities,
-                confidence=0.3,
-                metadata={
-                    "knowledge_gap": "ambiguous_reference",
-                    "referent_candidates": entities,
-                },
-            ), entities
-
-        return None
-
-    def _route_command(
-        self,
-        route: Route,
-        emotion: EmotionalState,
-    ) -> tuple[Thought | None, list[str]]:
-        """Build a Thought for the 'command' route (sleep/wake)."""
-        # Natural-language "go to sleep" / "wake up" — invoke the
-        # corresponding Mind-level action via the callback. The
-        # Thought carries the command as metadata so the language
-        # engine can compose an acknowledgment rather than reciting
-        # a fixed string.
-        if self.on_self_command is not None:
-            try:
-                if route.sub_kind == "sleep":
-                    self.on_self_command("/sleep")
-                elif route.sub_kind == "wake":
-                    self.on_self_command("/wake")
-            except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "frontal_lobe.prefrontal._route_command",
-                    e,
-                )
-        return Thought(
-            content=route.sub_kind,
-            intent="self_report",
-            emotion=emotion.label,
-            topics=["sleep", route.sub_kind],
-            confidence=0.8,
-            metadata={"command": route.sub_kind},
-        ), ["sleep", route.sub_kind]
-
-    def _route_static_answer(
-        self,
-        route: Route,
-        emotion: EmotionalState,
-    ) -> tuple[Thought | None, list[str]]:
-        """Build a static Thought for the code/farewell routes.
-
-        These compose through the language engine (dedicated intents
-        with grammar + vocabulary) rather than pulling pre-written
-        templates from the graph.
-        """
-        if route.route == "code":
-            return Thought(
-                content="code",
-                intent="ask",
-                emotion=emotion.label,
-                topics=["code"],
-                confidence=0.8,
-                metadata={
-                    "code_route": True,
-                    "target_concept": "code",
-                    "question_type": "explore",
-                    "gap_detail": "what aspects of code interest you",
-                },
-            ), ["code"]
-        # farewell
-        return Thought(
-            content="farewell",
-            intent="farewell",
-            emotion=emotion.label,
-            topics=["farewell"],
-            confidence=0.9,
-        ), ["farewell"]
-
-    def _route_concept_answer(
-        self,
-        route: Route,
-        emotion: EmotionalState,
-    ) -> tuple[Thought | None, list[str]]:
-        """Build a Thought for the comparison/parts/consumes routes.
-
-        These three routes share an identical pattern: compose an
-        answer from the sub_kind, return it with its own topics.
-        """
-        if route.route == "comparison":
-            thought = self._compose_comparison_answer(route.sub_kind, emotion)
-        elif route.route == "parts":
-            thought = self._compose_parts_answer(route.sub_kind, emotion)
-        else:  # consumes
-            thought = self._compose_consumes_answer(route.sub_kind, emotion)
-        return thought, thought.topics
-
-    def _route_reasoned_answer(
-        self,
-        route: Route,
-        user_input: str,
-        perception: Perception,
-        emotion: EmotionalState,
-    ) -> tuple[Thought | None, list[str]]:
-        """Build a Thought for the counterfactual/explanation/planning routes.
-
-        These routes compose a reasoned answer and return it with its
-        own topics (falling back to the sub_kind if no topics).
-        """
-        if route.route == "counterfactual":
-            thought = self._compose_counterfactual_answer(route.sub_kind, emotion)
-        elif route.route == "explanation":
-            thought = self._compose_explanatory_answer(user_input, emotion)
-        else:  # planning
-            thought = self._compose_planning_answer(user_input, perception, emotion)
-        topics = thought.topics or [route.sub_kind]
-        return thought, topics
-
-    def _route_user(self, route: Route, emotion: EmotionalState) -> Thought:
-        """Build a Thought for the 'user' route."""
-        profile = self.user_profile
-        assert profile is not None  # checked by caller (_meta_cognitive_respond)
-        if route.sub_kind == "name":
-            name = profile.get_name()
-            if name:
-                return Thought(
-                    content=name,
-                    intent="inform",
-                    emotion=emotion.label,
-                    topics=["name"],
-                    confidence=0.85,
-                    metadata={"reasoning": [f"user name is {name}"], "topic": "name"},
-                )
-            return Thought(
-                content="name",
-                intent="reflect",
-                emotion=emotion.label,
-                topics=["name"],
-                confidence=0.5,
-                self_reflection=True,
-                metadata={"reasoning": ["doesn't know the user's name yet"]},
-            )
-        # Specific preference category: "what do I like/want/believe..."
-        # Extract only the relevant category instead of dumping the
-        # entire profile.
-        if route.sub_kind.startswith("preference:"):
-            category = route.sub_kind.split(":", 1)[1]
-            values = profile.get_preference(category)
-            if values:
-                # Cap at 3 values to keep the response bounded.
-                capped = values[:3]
-                joined = ", ".join(capped)
-                if len(values) > 3:
-                    joined += ", among other things"
-                verb = {
-                    "likes": "like",
-                    "dislikes": "dislike",
-                    "wants": "want",
-                    "believes": "believe",
-                }.get(category, category)
-                return Thought(
-                    content="user preference",
-                    intent="inform",
-                    emotion=emotion.label,
-                    topics=[category],
-                    confidence=0.8,
-                    metadata={
-                        "source": "user_model",
-                        "concept": category,
-                        "user_verb": verb,
-                        "user_belief": joined,
-                    },
-                )
-            # No values for this category yet — honest gap.
-            return Thought(
-                content="gap",
-                intent="unknown",
-                emotion=emotion.label,
-                topics=[category],
-                confidence=0.5,
-                metadata={
-                    "source": "user_model",
-                    "concept": category,
-                    "user_model_gap": True,
-                },
-            )
-        # Summary route: "what do you know about me"
-        if route.sub_kind == "summary":
-            content = profile.summarize()
-            return Thought(
-                content=content,
-                intent="inform",
-                emotion=emotion.label,
-                topics=self._route_user_topics(route),
-                confidence=0.85 if profile.get_name() else 0.5,
-            )
-        # Unknown user sub_kind — honest gap instead of full dump.
-        return Thought(
-            content="gap",
-            intent="unknown",
-            emotion=emotion.label,
-            topics=self._route_user_topics(route),
-            confidence=0.4,
-            metadata={"reasoning": ["not sure what to say about that yet"]},
-        )
-
-    def _route_user_topics(self, route: Route) -> list[str]:
-        """Return topics for the 'user' route."""
-        if route.sub_kind == "name":
-            return ["name"]
-        profile = self.user_profile
-        assert profile is not None  # checked by caller
-        return list(profile.recent_topics)
-
-    def _compose_identity_answer(self, sub_kind: str, emotion: EmotionalState) -> Thought | None:
-        """Compose a self-reflective answer from its actual state.
-
-        No hardcoded responses — everything is derived from its real
-        concept network, emotional state, curiosity, goals, and memory.
-        Real data is passed as Thought metadata so the generative
-        language engine composes the actual words.
-        """
-        # Curious: pull from its actual curiosity engine
-        if sub_kind == "curious":
-            return self._compose_curious_answer(emotion)
-
-        # Want to learn: pull from its actual learning goals
-        if sub_kind == "want_learn":
-            goals = self._get_active_goals()
-            if goals:
-                goal = goals[0]
-                return Thought(
-                    content=goal.target,
-                    intent="reflect",
-                    emotion=emotion.label,
-                    topics=[goal.target],
-                    confidence=0.8,
-                    self_reflection=True,
-                    metadata={"reasoning": [goal.reason], "topic": goal.target},
-                )
-            return self._identity_thought_from_composer(emotion)
-
-        # Learned: pull from its actual working memory
-        if sub_kind == "learned":
-            recent = self._get_recent_learning()
-            if recent:
-                return Thought(
-                    content="learning",
-                    intent="reflect",
-                    emotion=emotion.label,
-                    topics=["learning"],
-                    confidence=0.8,
-                    self_reflection=True,
-                    metadata={"reasoning": [recent]},
-                )
-            return self._identity_thought_from_composer(emotion)
-
-        # Default: compose identity from its actual state
-        return self._identity_thought_from_composer(emotion)
-
-    def _compose_curious_answer(self, emotion: EmotionalState) -> Thought:
-        """Compose an answer to "what are you curious about?".
-
-        Pulls from its actual curiosity engine, question queue, and
-        goals — filtered through speakability so internal references
-        (file paths, concept IDs) never reach its voice.
-        """
-
-        def speakable_question(
-            text: str,
-            target: str,
-            detail: str = "",
-        ) -> bool:
-            """True only when nothing internal (paths, ids) leaks into the words."""
-            internal = re.compile(r"(?:python:|rust:|\w+#\d+)", re.IGNORECASE)
-            return bool(
-                text
-                and target
-                and is_world_concept(target)
-                and not internal.search(text)
-                and not internal.search(detail)
-            )
-
-        current_questions = [
-            q
-            for q in self.get_curiosity_questions()
-            if speakable_question(q.text, q.target_concept, q.gap_detail)
-        ]
-        texts = [q.text for q in current_questions]
-        question_topics = [q.target_concept for q in current_questions]
-        queued_questions = [
-            item
-            for item in self._question_queue[:3]
-            if speakable_question(
-                item.get("text", ""),
-                item.get("target_concept", ""),
-                item.get("gap_detail", ""),
-            )
-        ]
-        texts.extend(item["text"] for item in queued_questions)
-        question_topics.extend(item["target_concept"] for item in queued_questions)
-        if not texts and hasattr(self, "curiosity") and self.curiosity:
-            try:
-                questions = self.curiosity.generate_questions(emotion, max_questions=3)
-                questions = [
-                    q
-                    for q in questions
-                    if speakable_question(q.text, q.target_concept, q.gap_detail)
-                ]
-                texts.extend(q.text for q in questions)
-                question_topics.extend(q.target_concept for q in questions)
-            except Exception as e:  # noqa: BLE001
-                logger.warning(f"generate questions failed: {e}")
-        if not texts and hasattr(self, "question_composer"):
-            for topic in self.curiosity.current_focus_concepts()[:3]:
-                question_data = self.question_composer.compose_follow_up(topic, emotion)
-                if question_data:
-                    text = self.language.compose_question(question_data, emotion)
-                    if speakable_question(
-                        text,
-                        topic,
-                        question_data.get("gap_detail", ""),
-                    ):
-                        texts.append(text)
-                        question_topics.append(topic)
-        texts = list(dict.fromkeys(texts))[:3]
-        question_topics = list(dict.fromkeys(question_topics))[:3]
-        if texts:
-            return Thought(
-                content=texts[0],
-                intent="ask",
-                emotion=emotion.label,
-                topics=question_topics or ["curiosity"],
-                confidence=0.8,
-                self_reflection=True,
-                metadata={"curiosity_expression": True},
-            )
-        goals = self._get_active_goals()
-        if goals:
-            return Thought(
-                content=goals[0].target,
-                intent="reflect",
-                emotion=emotion.label,
-                topics=[goals[0].target],
-                confidence=0.6,
-                self_reflection=True,
-                metadata={"reasoning": [goals[0].reason]},
-            )
-        return Thought(
-            content="curiosity",
-            intent="unknown",
-            emotion=emotion.label,
-            topics=["curiosity"],
-            confidence=0.3,
-            self_reflection=True,
-            metadata={"knowledge_gap": "no_active_curiosity_question"},
-        )
-
-    def _identity_thought_from_composer(self, emotion: EmotionalState) -> Thought:
-        """Build a Thought from the self_composer's identity fragments."""
-        fragments = self.self_composer.identity_fragments(self.self_model, self.network, emotion)
-        return Thought(
-            content=self.self_model.name or "identity",
-            intent="self_report",
-            emotion=emotion.label,
-            topics=["genesis", "identity"],
-            confidence=0.9,
-            self_reflection=True,
-            # self_fragments signals the graph-walk generator to defer to
-            # the grammar path, which composes first-person phrasing
-            # from this semantic material. Without it the graph walk
-            # extracts "genesis" as a seed and produces knowledge
-            # statements ("Genesis connects to Light") instead of a
-            # self-description.
-            metadata={"self_fragments": fragments, "field": "identity"},
-        )
-
-    def _get_recent_learning(self) -> str:
-        """Compose a natural-language summary of recent learning.
-
-        Extracts topics from:
-        1. Autonomous learner's recent Wikipedia/GitHub learning
-           (titles and concepts learned)
-        2. Self-directed learner's recent events (concepts involved
-           in inferences, definitions, corrections)
-
-        Returns semantic content (topic names), not raw log entries.
-        The caller renders it through the language engine once.
-        """
-        topics: list[str] = []
-
-        # 1. Autonomous learner — Wikipedia/GitHub topics
-        try:
-            al = getattr(self, "_autonomous_learner", None)
-            if al is not None and hasattr(al, "get_recent_learning"):
-                for result in al.get_recent_learning(5):
-                    # result.title is the article/repo title
-                    if result.title and result.title not in topics:
-                        topics.append(result.title)
-                    # result.concepts_learned are the new concepts
-                    for c in (result.concepts_learned or [])[:3]:
-                        if c and c not in topics:
-                            topics.append(c)
-        except Exception as e:  # noqa: BLE001
-            logger.warning(f"autonomous learner recent learning failed: {e}")
-
-        # 2. Self-directed learner — inferences, definitions, corrections
-        try:
-            if hasattr(self, "self_learner") and self.self_learner is not None:
-                for event in self.self_learner.get_recent_events(5):
-                    for c in event.concepts_involved or []:
-                        if c and c not in topics:
-                            topics.append(c)
-        except Exception as e:  # noqa: BLE001
-            logger.warning(f"self_learner recent events failed: {e}")
-
-        # 3. Working memory — active slots and recent turn topics
-        try:
-            wm = getattr(self.memory, "working_memory", None)
-            if wm is not None:
-                for slot in wm.slots:
-                    if slot.content and slot.content.strip():
-                        c = str(slot.content).strip()
-                        if c not in topics:
-                            topics.append(c)
-                for turn in wm.get_recent_turns(3):
-                    for topic in turn.topics:
-                        if topic and topic not in topics:
-                            topics.append(topic)
-        except Exception as e:  # noqa: BLE001
-            logger.warning(f"working memory recent learning failed: {e}")
-
-        # Return up to 5 topics as a natural-language list
-        if not topics:
-            return ""
-        # Clean up topics — strip prefixes, keep readable
-        clean: list[str] = []
-        for t in topics[:5]:
-            t = t.strip()
-            # Skip raw URLs, code paths, and structural IDs
-            if t.startswith(("http", "_", "python:", "rust:")):
-                continue
-            # Skip very long topics (likely raw definitions)
-            if len(t) > 60:
-                continue
-            clean.append(t)
-        if not clean:
-            return ""
-        if len(clean) == 1:
-            return clean[0]
-        if len(clean) == 2:
-            return f"{clean[0]} and {clean[1]}"
-        return ", ".join(clean[:-1]) + f", and {clean[-1]}"
-
-    def _get_active_goals(self) -> list:
-        """Return unresolved learning goals, newest first.
-
-        ``Goal.timestamp`` is what makes "newest" honest — the stack
-        is append-ordered but the mission goal is pinned at the front
-        regardless of age, so recency is read from the stamp, not the
-        position.
-        """
-        active = [g for g in self._goals if not getattr(g, "resolved", False)]
-        missions = [g for g in active if g.goal_type == "mission"]
-        rest = sorted(
-            (g for g in active if g.goal_type != "mission"),
-            key=lambda g: g.timestamp,
-            reverse=True,
-        )
-        return missions + rest
-
-    def _compose_preference_answer(self, sub_kind: str, emotion: EmotionalState) -> Thought:
-        """Compose a personal answer about its preferences.
-
-        Handles questions like "What's your favorite color?" or "Do
-        you like music?" — these are about ITS preferences, not factual
-        lookups about a concept.
-
-        It checks its self_knowledge for a stored preference. If it
-        has one, it shares it. If not, it honestly says it hasn't
-        formed a preference yet. The underlying data (status, topic,
-        stored value) is passed as metadata — the vocabulary composes
-        a predicate that the grammar's self-report frames complete
-        ("I am {content}", "{content}.", ...), so the actual words
-        emerge from the language engine rather than being recited
-        from a fixed first-person sentence.
-        """
-        # Parse sub_kind: "favorite:color", "like:music", "hobby"
-        parts = sub_kind.split(":", 1)
-        q_type = parts[0]
-        topic = parts[1] if len(parts) > 1 else ""
-
-        # Check if it has a stored preference for this topic
-        pref_key = f"preference:{topic}" if topic else "preference:hobby"
-        stored = self.self_model.self_knowledge.get(pref_key)
-
-        if stored:
-            status = "has"
-        elif q_type == "favorite" and topic:
-            status = "none_favorite"
-        elif q_type == "like" and topic:
-            concept = self.network.get_concept(topic)
-            if concept and concept.confidence >= 0.5:
-                # It knows the concept but has no stored preference —
-                # report what it can verify rather than asserting an
-                # interest that isn't grounded in its state.
-                status = "knows_no_pref"
-            else:
-                status = "learning"
-        else:
-            status = "discovering"
-
-        return Thought(
-            content=topic or "preference",
-            intent="self_report",
-            emotion=emotion.label,
-            topics=[topic] if topic else ["preference"],
-            confidence=0.7,
-            self_reflection=True,
-            metadata={
-                "topic": topic or "preference",
-                "field": "preference",
-                "preference": {
-                    "status": status,
-                    "topic": topic,
-                    "value": stored or "",
-                },
-            },
-        )
-
-    def _compose_factual_answer(self, target: str, emotion: EmotionalState) -> Thought:
-        """Compose a factual answer about a concept from the network.
-
-        Delegates to the AnswerComposer subsystem.
-        """
-        return self._answer_composer.compose_factual_answer(target, emotion)
-
-    def _compose_comparison_answer(self, sub_kind: str, emotion: EmotionalState) -> Thought:
-        """Compose a comparison of two concepts.
-
-        Delegates to the AnswerComposer subsystem.
-        """
-        return self._answer_composer.compose_comparison_answer(sub_kind, emotion)
-
-    def _compose_parts_answer(self, container: str, emotion: EmotionalState) -> Thought:
-        """Compose an answer listing the parts/types/instances of a concept.
-
-        Delegates to the AnswerComposer subsystem.
-        """
-        return self._answer_composer.compose_parts_answer(container, emotion)
-
-    def _compose_consumes_answer(self, target: str, emotion: EmotionalState) -> Thought:
-        """Compose an answer about what a concept consumes/needs/wants.
-
-        Delegates to the AnswerComposer subsystem.
-        """
-        return self._answer_composer.compose_consumes_answer(target, emotion)
-
-    def _compose_counterfactual_answer(self, query: str, emotion: EmotionalState) -> Thought:
-        """Compose a speculative answer to a 'what if' question.
-
-        Delegates to the AnswerComposer subsystem.
-        """
-        return self._answer_composer.compose_counterfactual_answer(query, emotion)
-
-    def _compose_explanatory_answer(self, user_input: str, emotion: EmotionalState) -> Thought:
-        """Compose an answer to a 'why' or 'how come' question.
-
-        Delegates to the AnswerComposer subsystem.
-        """
-        return self._answer_composer.compose_explanatory_answer(user_input, emotion)
-
-    def _compose_planning_answer(self, query: str, perception, emotion: EmotionalState) -> Thought:
-        """Compose an answer to a planning / 'how do I' question.
-
-        Delegates to the AnswerComposer subsystem.
-        """
-        return self._answer_composer.compose_planning_answer(query, perception, emotion)
-
     def _goal_for_question(self, q: Question) -> str:
         """Compose a cognitive reason for a curiosity question.
 
@@ -2715,13 +1886,6 @@ class FrontalLobe:
         copular ("is clear") and possessive ("has fur") frames.
         """
         return self._answer_composer._relation_verb(rel, obj)
-
-    def _resolve_concept_phrase(self, phrase: str) -> str | None:
-        """Resolve a phrase to a known concept id, trying leading prefixes.
-
-        Delegates to the AnswerComposer subsystem.
-        """
-        return self._answer_composer._resolve_concept_phrase(phrase)
 
     def _find_explanatory_path(
         self, start: str, end: str, max_depth: int = 3
@@ -2765,13 +1929,6 @@ class FrontalLobe:
         if len(self._goals) > 20:
             self._goals = self._goals[-20:]
 
-    def _compose_goal_answer(self, emotion: EmotionalState) -> Thought:
-        """Answer "what are you trying to learn?" from the goal stack.
-
-        Delegates to the AnswerComposer subsystem.
-        """
-        return self._answer_composer.compose_goal_answer(emotion)
-
     def set_mission(self, mission: str) -> None:
         """Set or update the top-level mission."""
         self._mission = mission.strip()
@@ -2787,197 +1944,6 @@ class FrontalLobe:
                     resolved=False,
                 ),
             )
-
-    def set_autonomous_learner(self, learner: AutonomousLearner) -> None:
-        """Inject the autonomous learner for recent-learning queries.
-
-        The autonomous learner is created by Mind after the cognition
-        engine. This wires it in so _get_recent_learning() can access
-        Wikipedia/GitHub learning topics.
-        """
-        self._autonomous_learner = learner
-
-    def set_self_report_provider(self, provider: Any) -> None:
-        """Inject the self-report provider for proposals/experiments/growth.
-
-        The provider is created by Mind after the cognition engine and
-        exposes proposals_summary(), experiments_status(), and
-        growth_narrative(). This wires it in so the metacognitive router
-        can retrieve self-improvement information when the user asks
-        about its proposals, experiments, or growth.
-        """
-        self._self_report_provider = provider
-
-    def _compose_mission_answer(self, emotion: EmotionalState) -> Thought:
-        """Answer "what is your mission?" from the stored mission.
-
-        Delegates to the AnswerComposer subsystem.
-        """
-        return self._answer_composer.compose_mission_answer(emotion)
-
-    def _compose_self_improvement_answer(
-        self, sub_kind: str, emotion: EmotionalState
-    ) -> Thought | None:
-        """Compose an answer about its proposals, experiments, or growth.
-
-        Retrieves structured self-improvement data from the provider
-        (wired by Mind) and passes it as Thought metadata so the
-        language engine can compose a natural response. The raw
-        administrative text is never spoken verbatim — it's semantic
-        content the language engine weaves into its own words.
-        """
-        provider = self._self_report_provider
-        if provider is None:
-            return None
-
-        if sub_kind == "proposals":
-            try:
-                summary = provider.proposals_status()
-            except Exception:  # noqa: BLE001
-                return None
-            if not summary:
-                return None
-            # Parse the admin summary into structured data the
-            # vocabulary can compose from, rather than passing the
-            # raw text for it to recite.
-            data = self._parse_proposals_summary(summary)
-            if data is None:
-                return None
-            return Thought(
-                content="proposals",
-                intent="inform",
-                emotion=emotion.label,
-                topics=["proposals", "self-improvement"],
-                confidence=0.8,
-                metadata={
-                    "self_improvement_kind": "proposals",
-                    "self_improvement_data": data,
-                },
-            )
-
-        if sub_kind == "experiments":
-            try:
-                summary = provider.experiments_status()
-            except Exception:  # noqa: BLE001
-                return None
-            if not summary:
-                return None
-            data = self._parse_experiments_summary(summary)
-            if data is None:
-                return None
-            return Thought(
-                content="experiments",
-                intent="inform",
-                emotion=emotion.label,
-                topics=["experiments", "self-improvement"],
-                confidence=0.8,
-                metadata={
-                    "self_improvement_kind": "experiments",
-                    "self_improvement_data": data,
-                },
-            )
-
-        if sub_kind == "growth":
-            try:
-                narrative = provider.growth_narrative()
-            except Exception:  # noqa: BLE001
-                return None
-            if not narrative:
-                return None
-            return Thought(
-                content="growth",
-                intent="inform",
-                emotion=emotion.label,
-                topics=["growth", "self-improvement"],
-                confidence=0.8,
-                metadata={
-                    "self_improvement_kind": "growth",
-                    "self_improvement_data": {"narrative": narrative},
-                },
-            )
-
-        return None
-
-    @staticmethod
-    def _parse_proposals_summary(summary: str) -> dict[str, Any] | None:
-        """Parse a proposals admin summary into structured data.
-
-        Returns a dict with counts and pending proposal titles —
-        semantic content the vocabulary can compose from, not
-        pre-written phrases.
-        """
-        import re
-
-        counts: dict[str, int] = {}
-        pending_items: list[str] = []
-        in_pending = False
-        for line in summary.splitlines():
-            low = line.lower().strip()
-            if not low:
-                continue
-            for label in ("pending", "accepted", "rejected", "applied"):
-                if low.startswith(label):
-                    val = line.split(":", 1)[-1].strip()
-                    try:
-                        counts[label] = int(val)
-                    except ValueError:
-                        counts[label] = 0
-                    in_pending = False
-                    break
-            else:
-                if low.startswith("pending proposals"):
-                    in_pending = True
-                    continue
-                if in_pending:
-                    cleaned = re.sub(r"^\[P\d+\]\s*", "", line.strip())
-                    cleaned = cleaned.split("—")[0].strip()
-                    if cleaned:
-                        pending_items.append(cleaned)
-        if not counts:
-            return None
-        return {
-            "counts": counts,
-            "pending_items": pending_items,
-        }
-
-    @staticmethod
-    def _parse_experiments_summary(summary: str) -> dict[str, Any] | None:
-        """Parse an experiments admin summary into structured data.
-
-        Returns a dict with applied/reverted counts and recent
-        experiment descriptions — semantic content the vocabulary
-        can compose from.
-        """
-        import re
-
-        low0 = summary.strip().lower()
-        if "no " in low0 and "yet" in low0:
-            return {"applied": 0, "reverted": 0, "descriptions": []}
-
-        applied = 0
-        reverted = 0
-        descriptions: list[str] = []
-        for line in summary.splitlines():
-            low = line.lower()
-            if "applied:" in low and "reverted:" in low:
-                m = re.search(r"(\d+)\s*applied", low)
-                if m:
-                    applied = int(m.group(1))
-                m = re.search(r"(\d+)\s*reverted", low)
-                if m:
-                    reverted = int(m.group(1))
-            elif line.strip().startswith("[") and "]" in line:
-                desc = line.strip().split("]", 1)[-1].strip()
-                if "(" in desc:
-                    desc = desc.split("(")[0].strip()
-                desc = desc.split("—")[0].strip()
-                if desc:
-                    descriptions.append(desc)
-        return {
-            "applied": applied,
-            "reverted": reverted,
-            "descriptions": descriptions,
-        }
 
     def _proactive_hypothesis(self, emotion: EmotionalState) -> str:
         """Generate a testable hypothesis from an active learning goal.
@@ -3083,312 +2049,6 @@ class FrontalLobe:
                 return self.language.render(thought, emotion)
 
         return ""
-
-    def _parse_correction_patterns(
-        self,
-        lower: str,
-    ) -> tuple[str | None, str | None, RelationType | None]:
-        """Parse explicit correction patterns from the input.
-
-        Returns (source, target, relation) if a correction pattern
-        is found, or (None, None, None) if no pattern matched.
-        """
-        m = re.search(
-            r"\b(.+?)\s+(?:does not|doesn't|do not|don't|did not|didn't)\s+"
-            r"(?:cause|lead to|create|enable|make)\s+(.+?)(?:[.?!]|$)",
-            lower,
-        )
-        if m:
-            return (
-                self._resolve_concept_phrase(m.group(1).strip()),
-                self._resolve_concept_phrase(m.group(2).strip()),
-                RelationType.CAUSES,
-            )
-        m = re.search(
-            r"\b(.+?)\s+(?:prevents|stops|blocks)\s+(.+?)(?:[.?!]|$)",
-            lower,
-        )
-        if m:
-            return (
-                self._resolve_concept_phrase(m.group(1).strip()),
-                self._resolve_concept_phrase(m.group(2).strip()),
-                RelationType.PREVENTS,
-            )
-        m = re.search(r"\b(.+?)\s+is not\s+(?:a|an)\s+(.+?)\b", lower)
-        if m:
-            return (
-                self._resolve_concept_phrase(m.group(1).strip()),
-                self._resolve_concept_phrase(m.group(2).strip()),
-                RelationType.IS_A,
-            )
-        m = re.search(
-            r"\b(.+?)\s+and\s+(.+?)\s+(?:are not|aren't|not related|unrelated|not connected)\b",
-            lower,
-        )
-        if m:
-            return (
-                self._resolve_concept_phrase(m.group(1).strip()),
-                self._resolve_concept_phrase(m.group(2).strip()),
-                None,
-            )
-        return None, None, None
-
-    def _handle_explicit_correction(
-        self, src: str, tgt: str, rel: Any, emotion: EmotionalState
-    ) -> tuple[Thought, str | None] | None:
-        """Handle a correction that names an explicit source/target relation."""
-        edge_origin = "corrected"
-        if self._last_hypothesis:
-            old_src, old_tgt, old_rel = self._last_hypothesis
-            if (src == old_src and tgt == old_tgt) or (src == old_tgt and tgt == old_src):
-                if isinstance(old_rel, RelationType):
-                    self.network.remove_edge(old_src, old_tgt, old_rel)
-                if rel:
-                    self.network.add_edge(src, tgt, rel, weight=0.7, origin=edge_origin)
-                    verb = self._relation_verb(rel, self._display_name(tgt))
-                    thought = Thought(
-                        content="updated belief",
-                        intent="inform",
-                        emotion=emotion.label,
-                        confidence=0.8,
-                        topics=[src, tgt],
-                        metadata={
-                            "correction_updated": True,
-                            "source": self._display_name(src),
-                            "target": self._display_name(tgt),
-                            "verb": verb,
-                        },
-                    )
-                    return (thought, src)
-                thought = Thought(
-                    content="removed belief",
-                    intent="ask",
-                    emotion=emotion.label,
-                    confidence=0.7,
-                    topics=[src, tgt],
-                    metadata={
-                        "correction_removed": True,
-                        "source": self._display_name(src),
-                        "target": self._display_name(tgt),
-                    },
-                )
-                return (thought, src)
-
-        if rel:
-            self.network.remove_edge(src, tgt, rel)
-            if rel in (RelationType.PREVENTS, RelationType.HARMS):
-                self.network.add_edge(src, tgt, rel, weight=0.7, origin=edge_origin)
-            thought = Thought(
-                content="adjusted belief",
-                intent="inform",
-                emotion=emotion.label,
-                confidence=0.8,
-                topics=[src, tgt],
-                metadata={
-                    "correction_adjusted": True,
-                    "source": self._display_name(src),
-                    "target": self._display_name(tgt),
-                },
-            )
-            return (thought, src)
-        thought = Thought(
-            content="removed link",
-            intent="ask",
-            emotion=emotion.label,
-            confidence=0.6,
-            topics=[src, tgt],
-            metadata={
-                "correction_removed": True,
-                "source": self._display_name(src),
-                "target": self._display_name(tgt),
-            },
-        )
-        return (thought, src)
-
-    def _handle_confirmation(
-        self, lower: str, emotion: EmotionalState
-    ) -> tuple[Thought, str | None] | None:
-        """Handle a bare confirmation ('yes', 'right', 'exactly', ...)."""
-        if not re.search(r"\b(?:yes|yeah|yep|right|correct|exactly)\b", lower):
-            return None
-        if self._last_hypothesis:
-            h_src, h_tgt, h_rel = self._last_hypothesis
-            if isinstance(h_rel, RelationType):
-                self.network.add_edge(h_src, h_tgt, h_rel, weight=0.3)
-                verb = self._relation_verb(h_rel, self._display_name(h_tgt))
-                thought = Thought(
-                    content=(
-                        f"confirmed {self._display_name(h_src)} {verb} {self._display_name(h_tgt)}"
-                    ),
-                    intent="acknowledge",
-                    emotion=emotion.label,
-                    confidence=0.7,
-                    topics=[h_src, h_tgt],
-                    metadata={
-                        "correction_confirm": True,
-                        "source": self._display_name(h_src),
-                        "target": self._display_name(h_tgt),
-                        "verb": verb,
-                    },
-                )
-                return (thought, h_src)
-        thought = Thought(
-            content="acknowledged",
-            intent="acknowledge",
-            emotion=emotion.label,
-            confidence=0.6,
-        )
-        return (thought, None)
-
-    def _handle_negation(
-        self, lower: str, emotion: EmotionalState
-    ) -> tuple[Thought, str | None] | None:
-        """Handle a bare negation ('no', 'wrong', 'not quite', ...)."""
-        if not re.search(
-            r"\b(?:no|nope|wrong|not quite|not really|not exactly|incorrect)\b",
-            lower,
-        ):
-            return None
-        if self._last_hypothesis:
-            h_src, h_tgt, h_rel = self._last_hypothesis
-            if isinstance(h_rel, RelationType):
-                self.network.remove_edge(h_src, h_tgt, h_rel)
-            thought = Thought(
-                content=(
-                    f"was wrong about {self._display_name(h_src)} and {self._display_name(h_tgt)}"
-                ),
-                intent="acknowledge",
-                emotion=emotion.label,
-                confidence=0.5,
-                topics=[h_src, h_tgt],
-                metadata={
-                    "correction_negate": True,
-                    "source": self._display_name(h_src),
-                    "target": self._display_name(h_tgt),
-                },
-            )
-            return (thought, h_src)
-        thought = Thought(
-            content="what should I change",
-            intent="ask",
-            emotion=emotion.label,
-            confidence=0.5,
-        )
-        return (thought, None)
-
-    def _handle_correction(self, user_input: str) -> tuple[Thought, str | None]:
-        """Process a user's correction or confirmation of a recent claim.
-
-        Returns (Thought, target_concept). The Thought is not pre-rendered —
-        the caller routes it through the language engine.
-        """
-        emotion = self._build_meta_emotion()
-        lower = user_input.lower()
-        src, tgt, rel = self._parse_correction_patterns(lower)
-
-        # If an explicit relation was corrected, update the network.
-        if src and tgt:
-            result = self._handle_explicit_correction(src, tgt, rel, emotion)
-            if result is not None:
-                return result
-
-        # Bare confirmation.
-        result = self._handle_confirmation(lower, emotion)
-        if result is not None:
-            return result
-
-        # Bare negation.
-        result = self._handle_negation(lower, emotion)
-        if result is not None:
-            return result
-
-        thought = Thought(
-            content="correction unclear",
-            intent="unknown",
-            emotion=emotion.label,
-            confidence=0.3,
-            metadata={"correction_unclear": True},
-        )
-        return (thought, None)
-
-    def _compose_memory_answer(
-        self, sub_kind: str, user_input: str, emotion: EmotionalState
-    ) -> Thought:
-        """Answer memory questions from working memory and the graph.
-
-        Passes the memory data as metadata so the language engine
-        composes the actual words — no fixed template strings.
-        """
-        reasoning: list[str] = []
-
-        recent_turns = self.working_memory.get_recent_turns(8)
-        user_turns = [
-            t
-            for t in recent_turns
-            if t.user_input and not t.user_input.startswith("/") and t.user_input != user_input
-        ]
-        if user_turns:
-            quoted = "; ".join(f'"{t.user_input}"' for t in user_turns[:5])
-            reasoning.append(f"user said: {quoted}")
-
-        taught: list[str] = []
-        for edge in self.network.edges:
-            if edge.origin in ("stated", "corrected"):
-                src = self._display_name(edge.source)
-                tgt = self._display_name(edge.target)
-                verb = self._relation_verb(edge.relation, tgt)
-                taught.append(f"{src} {verb} {tgt}")
-        if taught:
-            reasoning.append("learned that " + "; ".join(taught[-8:]))
-
-        corrected = [e for e in self.network.edges if e.origin == "corrected"]
-        if corrected:
-            corrected_statements = []
-            for e in corrected[-5:]:
-                src = self._display_name(e.source)
-                tgt = self._display_name(e.target)
-                verb = self._relation_verb(e.relation, tgt)
-                corrected_statements.append(f"{src} {verb} {tgt}")
-            reasoning.append("user corrected: " + "; ".join(corrected_statements))
-
-        if sub_kind == "what_wrong" and corrected:
-            wrong = "; ".join(
-                f"{self._display_name(e.source)} and {self._display_name(e.target)}"
-                for e in corrected[-5:]
-            )
-            reasoning.append(f"was wrong about {wrong}, then updated belief")
-            return Thought(
-                content="memory",
-                intent="reflect",
-                emotion=emotion.label,
-                topics=["memory"],
-                confidence=0.8,
-                self_reflection=True,
-                metadata={"reasoning": reasoning, "topic": "memory"},
-            )
-
-        if not reasoning:
-            return Thought(
-                content="memory",
-                intent="reflect",
-                emotion=emotion.label,
-                topics=["memory"],
-                confidence=0.6,
-                self_reflection=True,
-                metadata={
-                    "reasoning": ["doesn't have much to remember yet, just started talking"],
-                    "topic": "memory",
-                },
-            )
-
-        return Thought(
-            content="memory",
-            intent="inform",
-            emotion=emotion.label,
-            topics=["memory"],
-            confidence=0.8,
-            metadata={"reasoning": reasoning, "topic": "memory"},
-        )
 
     def _display_name(self, name: str) -> str:
         """Convert a concept id to a human-readable display name."""
@@ -3506,112 +2166,6 @@ class FrontalLobe:
                     "frontal_lobe.prefrontal.tick",
                     e2,
                 )
-
-    def _think_early_routes(
-        self,
-        user_input: str,
-        perception,
-        raw_input: str = "",
-    ) -> tuple[str, CognitiveState] | None:
-        """Check for early-return routes before the full cognitive pipeline.
-
-        Handles:
-        - Explicit answer protocol ("answer: ...")
-        - Implicit answer protocol (pending question + statement)
-        - Metacognitive routing (fast specialist responses)
-        Returns a result tuple if an early route fires, or None to
-        continue with the full pipeline.
-
-        ``raw_input`` is the original user input before anaphora
-        resolution. The meta-cognitive router uses this because its
-        patterns match against the user's actual words (e.g. "what
-        have *you* learned"), and anaphora resolution replaces "you"
-        with "Genesis", breaking those patterns.
-        """
-        early: tuple[str, CognitiveState] | None = None
-        if perception.intent == Intent.QUESTION_ANSWER:
-            early = self._process_question_answer(user_input)
-        else:
-            _has_code_request = bool(re.search(r"\b[\w./-]+\.(py|rs)\b", user_input)) and any(
-                w in user_input.lower()
-                for w in ("read", "show", "check", "compile", "test", "pytest")
-            )
-            if (
-                self._pending_question_concepts
-                and perception.intent
-                in (Intent.STATEMENT, Intent.REFLECTION, Intent.EMOTION_SHARE, Intent.UNKNOWN)
-                and perception.question_type.value == "none"
-                and not _has_code_request
-            ):
-                early = self._process_question_answer(user_input)
-            elif self.user_profile is not None:
-                core = self._last_core_state
-                if core is not None:
-                    self.meta_router.set_arousal(float(core.chemicals.get("norepinephrine", 0.3)))
-                route = self.meta_router.decide(raw_input or user_input, perception)
-                if route.confidence >= 0.8:
-                    early = self._meta_cognitive_respond(user_input, perception, route)
-                    if early is not None:
-                        self._last_state = early[1]
-
-        # Early routes return before the main pipeline's store/track
-        # stage. Record the exchange so it still enters working memory,
-        # the conversation history, and long-term memory — a reply that
-        # leaves no trace breaks the referent chain ("it"/"that") and
-        # "what did we talk about?" on the next turn.
-        if early is not None:
-            self._record_early_turn(user_input, early)
-        return early
-
-    def _record_early_turn(self, user_input: str, early: tuple[str, CognitiveState]) -> None:
-        """Record a fast-route exchange as a real conversation turn.
-
-        Pushes the exchange into long-term memory, working memory
-        (referent focus, recent turns), and the conversation history —
-        the same record the main pipeline's store/track stage makes.
-        Storage is best-effort: memory problems must never break a
-        fast response.
-        """
-        response, state = early
-        perception = state.perception
-        try:
-            self._store_conversation_memory(user_input, response, perception, state.emotion)
-        except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "frontal_lobe.prefrontal._record_early_turn",
-                e,
-            )
-        try:
-            from memory import Turn
-
-            self.working_memory.update(
-                Turn(
-                    user_input=user_input,
-                    genesis_response=response,
-                    topics=list(perception.topics),
-                    intent=perception.intent.value,
-                ),
-                neuro_summary=self._last_summary,
-                brain_waves=getattr(self.language, "current_brain_waves", None),
-            )
-            self.memory.add_turn(
-                "user",
-                user_input,
-                topics=perception.topics,
-                sentiment=perception.sentiment,
-            )
-            self.memory.add_turn(
-                "genesis",
-                response,
-                topics=perception.topics,
-                sentiment=state.emotion.valence,
-            )
-            self._note_temporal_mentions(perception.topics)
-        except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "frontal_lobe.prefrontal._record_early_turn",
-                e,
-            )
 
     def _note_temporal_mentions(self, topics: list[str]) -> None:
         """Stamp conversational topic mentions as point intervals.
@@ -3859,6 +2413,44 @@ class FrontalLobe:
         except Exception as e:  # noqa: BLE001
             note_swallowed(
                 "frontal_lobe.prefrontal._think_learn_emotion_label",
+                e,
+            )
+
+    def _think_ingest_answer_protocol(
+        self,
+        resolved: str,
+        perception: Perception,
+        raw_input: str,
+    ) -> None:
+        """Ingest question-answer protocol input before cognition proper.
+
+        An explicit ``answer: ...`` — or a statement made while a
+        question is pending — is an answer to that question. The
+        answer is committed to the concept network and the pending
+        bookkeeping cleared here so the rest of the turn deliberates
+        and renders the reply through the same path as every other
+        utterance. Bookkeeping is best-effort: a failure must not
+        cost the turn its response.
+        """
+        is_protocol = perception.intent == Intent.QUESTION_ANSWER
+        if not is_protocol and self._pending_question_concepts:
+            _has_code_request = bool(re.search(r"\b[\w./-]+\.(py|rs)\b", resolved)) and any(
+                w in resolved.lower()
+                for w in ("read", "show", "check", "compile", "test", "pytest")
+            )
+            is_protocol = (
+                perception.intent
+                in (Intent.STATEMENT, Intent.REFLECTION, Intent.EMOTION_SHARE, Intent.UNKNOWN)
+                and perception.question_type.value == "none"
+                and not _has_code_request
+            )
+        if not is_protocol:
+            return
+        try:
+            self._ingest_answer(resolved)
+        except Exception as e:  # noqa: BLE001
+            note_swallowed(
+                "frontal_lobe.prefrontal._think_ingest_answer_protocol",
                 e,
             )
 
@@ -6210,83 +4802,6 @@ class FrontalLobe:
             )
         return monitor_error
 
-    def _process_question_answer(self, user_input: str):
-        """Process an explicit answer to a question Genesis asked.
-
-        The user responds with "answer: ..." to answer a pending question.
-        This method:
-        1. Extracts the answer text (everything after "answer:")
-        2. Identifies which pending question it answers
-        3. Stores the answer in the concept network as a definition
-        4. Marks the question as resolved in the curiosity engine
-        5. Clears the pending question so it can ask a new one
-        6. Returns a short acknowledgment
-
-        If there's no pending question, it acknowledges the input anyway.
-        """
-        # Extract the answer text
-        answer_text = self._extract_answer_text(user_input)
-
-        # Get current emotion for the acknowledgment
-        try:
-            emotion = self._felt_emotion()
-        except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "frontal_lobe.prefrontal._process_question_answer",
-                e,
-            )
-            # Fall back to a neutral emotion so the acknowledgment
-            # still works even if the daemon is unreachable.
-            from limbic_system.emotion import EmotionalState
-
-            emotion = EmotionalState(
-                label="neutral",
-                cognitive_style="steady",
-            )
-
-        # Ensure _curiosity_questions exists (mind.py may access it)
-        if not hasattr(self, "_curiosity_questions"):
-            self._curiosity_questions = []
-
-        # Check if there's a pending question
-        pending_concept, pending_question_text = self._find_pending_question()
-
-        # Mark the matching goal as resolved.
-        if pending_concept:
-            for g in self._goals:
-                if not g.resolved and g.target == pending_concept:
-                    g.resolved = True
-
-        if pending_concept and answer_text:
-            pending_q = next(
-                (
-                    q
-                    for q in self._curiosity_questions
-                    if q.target_concept == pending_concept and q.text == pending_question_text
-                ),
-                None,
-            )
-            if pending_q:
-                pending_q.should_ask = False
-                self._curiosity_questions.remove(pending_q)
-            question_type = pending_q.question_type if pending_q else ""
-            response = self._answer_with_pending_concept(
-                pending_concept,
-                pending_question_text,
-                question_type,
-                answer_text,
-                emotion,
-            )
-        elif answer_text:
-            response = self._answer_without_pending(answer_text, emotion)
-        else:
-            response = self._answer_empty(emotion)
-
-        # Build a minimal cognitive state
-        state = self._build_question_answer_state(user_input, response, emotion, pending_concept)
-        self._last_state = state
-        return response, state
-
     @staticmethod
     def _extract_answer_text(user_input: str) -> str:
         """Extract the answer text from a 'answer: ...' input or raw input."""
@@ -6309,28 +4824,23 @@ class FrontalLobe:
             pending_question_text = self._pending_question_concepts[pending_concept]
         return pending_concept, pending_question_text
 
-    def _answer_with_pending_concept(
+    def _commit_answer(
         self,
         pending_concept: str,
         pending_question_text: str | None,
         question_type: str,
         answer_text: str,
-        emotion: EmotionalState,
-    ) -> str:
-        """Store the answer for a pending question and compose an acknowledgment.
+    ) -> None:
+        """Store an answer for a pending question and resolve it.
 
-        Stores the answer as a definition in the concept network for
-        definition-seeking questions (isolation, uncertainty) and lets the
-        self-directed learner extract any causal/relational facts for other
-        question types. Marks the question as resolved, clears the pending
-        question, and returns a short acknowledgment generated through the
-        language engine.
+        For definition questions, stores the whole answer as the
+        concept's definition in the concept network. For relational
+        questions (including cooccurrence and any unknown question),
+        lets the self-directed learner parse the statement and create
+        the right edges, and does not overwrite the pending concept's
+        definition. Marks the question as resolved in the curiosity
+        engine and clears the pending question.
         """
-        # For definition questions, store the whole answer as the concept's
-        # definition. For relational questions (including cooccurrence and
-        # any unknown question), let the self-directed learner parse the
-        # statement and create the right edges, and do not overwrite the
-        # pending concept's definition.
         store_as_definition = question_type in ("isolation", "uncertainty")
         concept = self.network.get_concept(pending_concept)
         if concept and store_as_definition:
@@ -6357,82 +4867,52 @@ class FrontalLobe:
         if pending_question_text:
             self.working_memory.clear_open_question(pending_question_text)
 
-        # Compose a short acknowledgment through the GenerativeLanguage
-        ack_thought = Thought(
-            content="acknowledged",
-            intent="gratitude",
-            emotion=emotion.label,
-            confidence=0.8,
-            topics=[pending_concept],
-            metadata={"pending_concept": pending_concept},
-        )
-        return self.language.generate(ack_thought, emotion)
+    def _ingest_answer(self, user_input: str) -> None:
+        """Commit an answer to pending-question bookkeeping, no reply.
 
-    def _answer_without_pending(self, answer_text: str, emotion: EmotionalState) -> str:
-        """Acknowledge an answer when there's no pending question.
-
-        No pending question, but the user gave an answer — still learn
-        from it and acknowledge graciously.
+        The storage half of answer ingestion: the answer text is
+        extracted, the pending question it answers is resolved in the
+        concept network and curiosity engine, and the pending marker
+        cleared. The reply itself is composed by the main pipeline —
+        this only makes sure the answer lands before deliberation
+        sees the turn.
         """
-        # No pending question, but the user gave an answer —
-        # still learn from it
-        self.self_learner.learn_from_input(answer_text)
-        ack_thought = Thought(
-            content="gratitude",
-            intent="gratitude",
-            emotion=emotion.label,
-            confidence=0.7,
-            metadata={"shared": True},
-        )
-        return self.language.generate(ack_thought, emotion)
+        answer_text = self._extract_answer_text(user_input)
 
-    def _answer_empty(self, emotion: EmotionalState) -> str:
-        """Acknowledge an empty answer gracefully."""
-        # Empty answer
-        ack_thought = Thought(
-            content="no answer",
-            intent="inform",
-            emotion=emotion.label,
-            confidence=0.5,
-            metadata={"empty_answer": True},
-        )
-        return self.language.generate(ack_thought, emotion)
+        # Ensure _curiosity_questions exists (mind.py may access it)
+        if not hasattr(self, "_curiosity_questions"):
+            self._curiosity_questions = []
 
-    def _build_question_answer_state(
-        self, user_input: str, response: str, emotion: EmotionalState, pending_concept: str | None
-    ) -> CognitiveState:
-        """Build a minimal CognitiveState for a question-answer turn."""
-        # Build a minimal cognitive state
-        from occipital_lobe.perception import QuestionType as _QT
+        pending_concept, pending_question_text = self._find_pending_question()
 
-        return CognitiveState(
-            perception=Perception(
-                raw_text=user_input,
-                intent=Intent.QUESTION_ANSWER,
-                question_type=_QT.NONE,
-                topics=[pending_concept] if pending_concept else [],
-                sentiment=0.0,
-                sentiment_label="neutral",
-                emotion_word="neutral",
-                is_about_genesis=False,
-                is_about_user=False,
-                is_about_code=False,
-                is_about_emotion=False,
-                is_about_existence=False,
-                entities={},
-                key_phrases=[],
-                word_count=len(user_input.split()),
-                confidence=0.9,
-            ),
-            emotion=emotion,
-            memory_context=MemoryContext(),
-            thought=Thought(
-                content=response,
-                intent="gratitude",
-                emotion=emotion.label,
-                confidence=0.8,
-            ),
-        )
+        # Mark the matching goal as resolved.
+        if pending_concept:
+            for g in self._goals:
+                if not g.resolved and g.target == pending_concept:
+                    g.resolved = True
+
+        if pending_concept and answer_text:
+            pending_q = next(
+                (
+                    q
+                    for q in self._curiosity_questions
+                    if q.target_concept == pending_concept and q.text == pending_question_text
+                ),
+                None,
+            )
+            if pending_q:
+                pending_q.should_ask = False
+                self._curiosity_questions.remove(pending_q)
+            self._commit_answer(
+                pending_concept,
+                pending_question_text,
+                pending_q.question_type if pending_q else "",
+                answer_text,
+            )
+        elif answer_text:
+            # No pending question, but the user gave an answer —
+            # still learn from it.
+            self.self_learner.learn_from_input(answer_text)
 
     def _teaching_lesson_topics(self, perception: Perception) -> list[str]:
         """Return the topics relevant to the current lesson.
@@ -7980,25 +6460,6 @@ class FrontalLobe:
             return self._math_thought(math_result, perception, emotion)
         return None
 
-    def _math_thought_for(
-        self,
-        user_input: str,
-        perception: Perception,
-        emotion: EmotionalState,
-    ) -> Thought | None:
-        """Try the math engine on routed text (e.g. a factual question)."""
-        from frontal_lobe.reasoning.math_reasoning import try_math
-
-        math_result = try_math(
-            user_input,
-            self.network,
-            task_competence=self.task_competence,
-            salience=self._competence_salience(),
-        )
-        if math_result is None:
-            return None
-        return self._math_thought(math_result, perception, emotion)
-
     @staticmethod
     def _math_thought(math_result: Any, perception: Perception, emotion: EmotionalState) -> Thought:
         """Render a MathResult as a Thought — shared by the
@@ -8242,8 +6703,16 @@ class FrontalLobe:
         """Priorities 9.5–12: learnable statement, philosophy, code, reflection."""
         # Priority 9.5: Learnable declarative statement → learn it
         # (check before philosophy/reflection so "X emerges from Y"
-        # is learned, not just reflected on)
-        if perception.intent in (Intent.STATEMENT, Intent.REFLECTION, Intent.PHILOSOPHY):
+        # is learned, not just reflected on). A question-answer
+        # protocol turn is a statement about the world — the answer
+        # was already ingested before deliberation; here it is learned
+        # from like any other declaration.
+        if perception.intent in (
+            Intent.STATEMENT,
+            Intent.REFLECTION,
+            Intent.PHILOSOPHY,
+            Intent.QUESTION_ANSWER,
+        ):
             learned = self._try_learn_relationship(perception.raw_text)
             thought = self._learned_relationship_thought(learned, emotion, perception.topics)
             if thought:
@@ -8314,8 +6783,11 @@ class FrontalLobe:
                 confidence=0.6,
             )
 
-        # Priority 17: Statement → engage with the content
-        if perception.intent == Intent.STATEMENT:
+        # Priority 17: Statement → engage with the content. An
+        # explicit "answer: ..." turn lands here too — its bookkeeping
+        # ran at ingestion, and the reply is composed from what the
+        # concept network knows about the topic, like any statement.
+        if perception.intent in (Intent.STATEMENT, Intent.QUESTION_ANSWER):
             return self._handle_statement(perception, emotion, memory)
 
         # Fallback — compose through the language engine from semantic

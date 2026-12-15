@@ -586,13 +586,6 @@ level and are referenced by this subsystem.
         Frontoparietal — the intraparietal sulcus (IPS) handles
         numerical magnitude, the PFC handles symbolic manipulation.
 
-    meta_cognitive_router.py (in this package)
-        MetacognitiveRouter — decides which subsystem should handle
-        input before the full cognition pipeline runs. Quick
-        pre-routing. This is the PFC's executive control — deciding
-        how to allocate cognitive resources. Multi-subsystem (frontal +
-        parietal attention).
-
     (infrastructure/) narrative.py
         Narrator — Genesis's self-story over time. Gives
         identity continuity — knowing who it was, who it is, and
@@ -865,9 +858,6 @@ _EXPORTS: dict[str, str] = {
     # Mathematical reasoning (frontoparietal — IPS + PFC)
     "MathResult": "frontal_lobe.reasoning.math_reasoning",
     "try_math": "frontal_lobe.reasoning.math_reasoning",
-    # Metacognitive pre-routing (PFC resource allocation)
-    "MetaCognitiveRouter": "frontal_lobe.meta_cognitive_router",
-    "Route": "frontal_lobe.meta_cognitive_router",
     # Autobiographical self / narrative continuity (PFC + temporal)
     "LifeChapter": "infrastructure.narrative",
     "LifeEvent": "infrastructure.narrative",

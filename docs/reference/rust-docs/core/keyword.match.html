@@ -1,0 +1,38 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Control flow based on pattern matching."><title>match - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../" data-static-root-path="../static.files/" data-current-crate="core" data-themes="" data-resource-suffix="1.100.1" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items1.100.1.js"></script><script defer src="../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../static.files/favicon-044be391.svg"></head><body class="rustdoc keyword"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">match</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><a class="logo-container" href="../core/index.html"><img class="rust-logo" src="../static.files/rust-logo-9a9549ea.svg" alt="logo"></a><h2><a href="../core/index.html">core</a><span class="version">1.100.1</span></h2></div><div class="version">(20ddd0171	2026-11-25)</div><div class="sidebar-elems"><div id="rustdoc-modnav"></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1>Keyword <span class="keyword">match</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../src/core/keyword_docs.rs.html#1002">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Control flow based on pattern matching.</p>
+<p><code>match</code> can be used to run code conditionally. Every pattern must
+be handled exhaustively either explicitly or by using wildcards like
+<code>_</code> in the <code>match</code>. Since <code>match</code> is an expression, values can also be
+returned.</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">let </span>opt: <span class="prelude-ty">Option</span>&lt;usize&gt; = <span class="prelude-val">None</span>;
+<span class="kw">let </span>x = <span class="kw">match </span>opt {
+    <span class="prelude-val">Some</span>(int) =&gt; int,
+    <span class="prelude-val">None </span>=&gt; <span class="number">10</span>,
+};
+<span class="macro">assert_eq!</span>(x, <span class="number">10</span>);
+
+<span class="kw">let </span>a_number = <span class="prelude-val">Some</span>(<span class="number">10</span>);
+<span class="kw">match </span>a_number {
+    <span class="prelude-val">Some</span>(x) <span class="kw">if </span>x &lt;= <span class="number">5 </span>=&gt; <span class="macro">println!</span>(<span class="string">"0 to 5 num = {x}"</span>),
+    <span class="prelude-val">Some</span>(x @ <span class="number">6</span>..=<span class="number">10</span>) =&gt; <span class="macro">println!</span>(<span class="string">"6 to 10 num = {x}"</span>),
+    <span class="prelude-val">None </span>=&gt; <span class="macro">panic!</span>(),
+    <span class="comment">// all other numbers
+    </span><span class="kw">_ </span>=&gt; <span class="macro">panic!</span>(),
+}</code></pre><a class="test-arrow" target="_blank" title="Run code" href="https://play.rust-lang.org/?code=%23!%5Ballow(unused)%5D%0Afn+main()+%7B%0A++++let+opt:+Option%3Cusize%3E+=+None;%0A++++let+x+=+match+opt+%7B%0A++++++++Some(int)+=%3E+int,%0A++++++++None+=%3E+10,%0A++++%7D;%0A++++assert_eq!(x,+10);%0A++++%0A++++let+a_number+=+Some(10);%0A++++match+a_number+%7B%0A++++++++Some(x)+if+x+%3C=+5+=%3E+println!(%220+to+5+num+=+%7Bx%7D%22),%0A++++++++Some(x+%40+6..=10)+=%3E+println!(%226+to+10+num+=+%7Bx%7D%22),%0A++++++++None+=%3E+panic!(),%0A++++++++//+all+other+numbers%0A++++++++_+=%3E+panic!(),%0A++++%7D%0A%7D&amp;edition=2024"></a></div>
+<p><code>match</code> can be used to gain access to the inner members of an enum
+and use them directly.</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">enum </span>Outer {
+    Double(<span class="prelude-ty">Option</span>&lt;u8&gt;, <span class="prelude-ty">Option</span>&lt;String&gt;),
+    Single(<span class="prelude-ty">Option</span>&lt;u8&gt;),
+    Empty
+}
+
+<span class="kw">let </span>get_inner = Outer::Double(<span class="prelude-val">None</span>, <span class="prelude-val">Some</span>(String::new()));
+<span class="kw">match </span>get_inner {
+    Outer::Double(<span class="prelude-val">None</span>, <span class="prelude-val">Some</span>(st)) =&gt; <span class="macro">println!</span>(<span class="string">"{st}"</span>),
+    Outer::Single(opt) =&gt; <span class="macro">println!</span>(<span class="string">"{opt:?}"</span>),
+    <span class="kw">_ </span>=&gt; <span class="macro">panic!</span>(),
+}</code></pre><a class="test-arrow" target="_blank" title="Run code" href="https://play.rust-lang.org/?code=%23!%5Ballow(unused)%5D%0Afn+main()+%7B%0A++++enum+Outer+%7B%0A++++++++Double(Option%3Cu8%3E,+Option%3CString%3E),%0A++++++++Single(Option%3Cu8%3E),%0A++++++++Empty%0A++++%7D%0A++++%0A++++let+get_inner+=+Outer::Double(None,+Some(String::new()));%0A++++match+get_inner+%7B%0A++++++++Outer::Double(None,+Some(st))+=%3E+println!(%22%7Bst%7D%22),%0A++++++++Outer::Single(opt)+=%3E+println!(%22%7Bopt:?%7D%22),%0A++++++++_+=%3E+panic!(),%0A++++%7D%0A%7D&amp;edition=2024"></a></div>
+<p>For more information on <code>match</code> and matching in general, see the <a href="../reference/expressions/match-expr.html">Reference</a>.</p>
+</div></details></section></div></main></body></html>

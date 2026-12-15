@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["UnitKind"],"fn":["analysis_to_wire","analyze_file","analyze_file_path","find_refactoring_targets"],"struct":["DependencyGraph","FileAnalysis","GraphEdge","GraphNode","SemanticUnit"]};

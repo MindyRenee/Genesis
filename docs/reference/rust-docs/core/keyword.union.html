@@ -1,0 +1,54 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="The Rust equivalent of a C-style union."><title>union - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../" data-static-root-path="../static.files/" data-current-crate="core" data-themes="" data-resource-suffix="1.100.1" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items1.100.1.js"></script><script defer src="../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../static.files/favicon-044be391.svg"></head><body class="rustdoc keyword"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">union</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><a class="logo-container" href="../core/index.html"><img class="rust-logo" src="../static.files/rust-logo-9a9549ea.svg" alt="logo"></a><h2><a href="../core/index.html">core</a><span class="version">1.100.1</span></h2></div><div class="version">(20ddd0171	2026-11-25)</div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">union</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#matching-on-unions" title="Matching on unions">Matching on unions</a></li><li><a href="#references-to-union-fields" title="References to union fields">References to union fields</a></li></ul></section><div id="rustdoc-modnav"><h2 class="in-crate"><a href="index.html">In crate core</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1>Keyword <span class="keyword">union</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../src/core/keyword_docs.rs.html#2760">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>The <a href="../reference/items/unions.html">Rust equivalent of a C-style union</a>.</p>
+<p>A <code>union</code> looks like a <a href="keyword.struct.html"><code>struct</code></a> in terms of declaration, but all of its
+fields exist in the same memory, superimposed over one another. For instance,
+if we wanted some bits in memory that we sometimes interpret as a <code>u32</code> and
+sometimes as an <code>f32</code>, we could write:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">union </span>IntOrFloat {
+    i: u32,
+    f: f32,
+}
+
+<span class="kw">let </span><span class="kw-2">mut </span>u = IntOrFloat { f: <span class="number">1.0 </span>};
+<span class="comment">// Reading the fields of a union is always unsafe
+</span><span class="macro">assert_eq!</span>(<span class="kw">unsafe </span>{ u.i }, <span class="number">1065353216</span>);
+<span class="comment">// Updating through any of the field will modify all of them
+</span>u.i = <span class="number">1073741824</span>;
+<span class="macro">assert_eq!</span>(<span class="kw">unsafe </span>{ u.f }, <span class="number">2.0</span>);</code></pre><a class="test-arrow" target="_blank" title="Run code" href="https://play.rust-lang.org/?code=%23!%5Ballow(unused)%5D%0Afn+main()+%7B%0A++++union+IntOrFloat+%7B%0A++++++++i:+u32,%0A++++++++f:+f32,%0A++++%7D%0A++++%0A++++let+mut+u+=+IntOrFloat+%7B+f:+1.0+%7D;%0A++++//+Reading+the+fields+of+a+union+is+always+unsafe%0A++++assert_eq!(unsafe+%7B+u.i+%7D,+1065353216);%0A++++//+Updating+through+any+of+the+field+will+modify+all+of+them%0A++++u.i+=+1073741824;%0A++++assert_eq!(unsafe+%7B+u.f+%7D,+2.0);%0A%7D&amp;edition=2024"></a></div><h2 id="matching-on-unions"><a class="doc-anchor" href="#matching-on-unions">§</a>Matching on unions</h2>
+<p>It is possible to use pattern matching on <code>union</code>s. A single field name must
+be used and it must match the name of one of the <code>union</code>’s field.
+Like reading from a <code>union</code>, pattern matching on a <code>union</code> requires <code>unsafe</code>.</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">union </span>IntOrFloat {
+    i: u32,
+    f: f32,
+}
+
+<span class="kw">let </span>u = IntOrFloat { f: <span class="number">1.0 </span>};
+
+<span class="kw">unsafe </span>{
+    <span class="kw">match </span>u {
+        IntOrFloat { i: <span class="number">10 </span>} =&gt; <span class="macro">println!</span>(<span class="string">"Found exactly ten!"</span>),
+        <span class="comment">// Matching the field `f` provides an `f32`.
+        </span>IntOrFloat { f } =&gt; <span class="macro">println!</span>(<span class="string">"Found f = {f} !"</span>),
+    }
+}</code></pre><a class="test-arrow" target="_blank" title="Run code" href="https://play.rust-lang.org/?code=%23!%5Ballow(unused)%5D%0Afn+main()+%7B%0A++++union+IntOrFloat+%7B%0A++++++++i:+u32,%0A++++++++f:+f32,%0A++++%7D%0A++++%0A++++let+u+=+IntOrFloat+%7B+f:+1.0+%7D;%0A++++%0A++++unsafe+%7B%0A++++++++match+u+%7B%0A++++++++++++IntOrFloat+%7B+i:+10+%7D+=%3E+println!(%22Found+exactly+ten!%22),%0A++++++++++++//+Matching+the+field+%60f%60+provides+an+%60f32%60.%0A++++++++++++IntOrFloat+%7B+f+%7D+=%3E+println!(%22Found+f+=+%7Bf%7D+!%22),%0A++++++++%7D%0A++++%7D%0A%7D&amp;edition=2024"></a></div><h2 id="references-to-union-fields"><a class="doc-anchor" href="#references-to-union-fields">§</a>References to union fields</h2>
+<p>All fields in a <code>union</code> are all at the same place in memory which means
+borrowing one borrows the entire <code>union</code>, for the same lifetime:</p>
+
+<div class="example-wrap compile_fail"><a href="#" class="tooltip" title="This example deliberately fails to compile">ⓘ</a><pre class="rust rust-example-rendered"><code><span class="kw">union </span>IntOrFloat {
+    i: u32,
+    f: f32,
+}
+
+<span class="kw">let </span><span class="kw-2">mut </span>u = IntOrFloat { f: <span class="number">1.0 </span>};
+
+<span class="kw">let </span>f = <span class="kw">unsafe </span>{ <span class="kw-2">&amp;</span>u.f };
+<span class="comment">// This will not compile because the field has already been borrowed, even
+// if only immutably
+</span><span class="kw">let </span>i = <span class="kw">unsafe </span>{ <span class="kw-2">&amp;mut </span>u.i };
+
+<span class="kw-2">*</span>i = <span class="number">10</span>;
+<span class="macro">println!</span>(<span class="string">"f = {f} and i = {i}"</span>);</code></pre><a class="test-arrow" target="_blank" title="Run code" href="https://play.rust-lang.org/?code=%23!%5Ballow(unused)%5D%0Afn+main()+%7B%0A++++union+IntOrFloat+%7B%0A++++++++i:+u32,%0A++++++++f:+f32,%0A++++%7D%0A++++%0A++++let+mut+u+=+IntOrFloat+%7B+f:+1.0+%7D;%0A++++%0A++++let+f+=+unsafe+%7B+%26u.f+%7D;%0A++++//+This+will+not+compile+because+the+field+has+already+been+borrowed,+even%0A++++//+if+only+immutably%0A++++let+i+=+unsafe+%7B+%26mut+u.i+%7D;%0A++++%0A++++*i+=+10;%0A++++println!(%22f+=+%7Bf%7D+and+i+=+%7Bi%7D%22);%0A%7D&amp;edition=2024"></a></div>
+<p>See the <a href="../reference/items/unions.html">Reference</a> for more information on <code>union</code>s.</p>
+</div></details></section></div></main></body></html>

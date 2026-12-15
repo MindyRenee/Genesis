@@ -1,0 +1,249 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `library/std/src/thread/lifecycle.rs`."><title>lifecycle.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="std" data-themes="" data-resource-suffix="1.100.1" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../static.files/src-script-813739b1.js"></script><script defer src="../../../src-files1.100.1.js"></script><script defer src="../../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">std/thread/</div>lifecycle.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! The inner logic for thread spawning and joining.
+<a href=#2 id=2 data-nosnippet>2</a>
+<a href=#3 id=3 data-nosnippet>3</a></span><span class="kw">use </span><span class="kw">super</span>::current::set_current;
+<a href=#4 id=4 data-nosnippet>4</a><span class="kw">use </span><span class="kw">super</span>::id::ThreadId;
+<a href=#5 id=5 data-nosnippet>5</a><span class="kw">use </span><span class="kw">super</span>::scoped::ScopeData;
+<a href=#6 id=6 data-nosnippet>6</a><span class="kw">use </span><span class="kw">super</span>::thread::Thread;
+<a href=#7 id=7 data-nosnippet>7</a><span class="kw">use super</span>::{<span class="prelude-ty">Result</span>, spawnhook};
+<a href=#8 id=8 data-nosnippet>8</a><span class="kw">use </span><span class="kw">crate</span>::cell::UnsafeCell;
+<a href=#9 id=9 data-nosnippet>9</a><span class="kw">use </span><span class="kw">crate</span>::marker::PhantomData;
+<a href=#10 id=10 data-nosnippet>10</a><span class="kw">use </span><span class="kw">crate</span>::mem::MaybeDangling;
+<a href=#11 id=11 data-nosnippet>11</a><span class="kw">use </span><span class="kw">crate</span>::sync::Arc;
+<a href=#12 id=12 data-nosnippet>12</a><span class="kw">use </span><span class="kw">crate</span>::sync::atomic::{Atomic, AtomicUsize, Ordering};
+<a href=#13 id=13 data-nosnippet>13</a><span class="kw">use </span><span class="kw">crate</span>::sys::{AsInner, IntoInner, thread <span class="kw">as </span>imp};
+<a href=#14 id=14 data-nosnippet>14</a><span class="kw">use crate</span>::{env, io, panic};
+<a href=#15 id=15 data-nosnippet>15</a>
+<a href=#16 id=16 data-nosnippet>16</a><span class="attr">#[cfg_attr(miri, track_caller)] </span><span class="comment">// even without panics, this helps for Miri backtraces
+<a href=#17 id=17 data-nosnippet>17</a></span><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">unsafe fn </span>spawn_unchecked&lt;<span class="lifetime">'scope</span>, F, T&gt;(
+<a href=#18 id=18 data-nosnippet>18</a>    name: <span class="prelude-ty">Option</span>&lt;String&gt;,
+<a href=#19 id=19 data-nosnippet>19</a>    stack_size: <span class="prelude-ty">Option</span>&lt;usize&gt;,
+<a href=#20 id=20 data-nosnippet>20</a>    no_hooks: bool,
+<a href=#21 id=21 data-nosnippet>21</a>    scope_data: <span class="prelude-ty">Option</span>&lt;Arc&lt;ScopeData&gt;&gt;,
+<a href=#22 id=22 data-nosnippet>22</a>    f: F,
+<a href=#23 id=23 data-nosnippet>23</a>) -&gt; io::Result&lt;JoinInner&lt;<span class="lifetime">'scope</span>, T&gt;&gt;
+<a href=#24 id=24 data-nosnippet>24</a><span class="kw">where
+<a href=#25 id=25 data-nosnippet>25</a>    </span>F: FnOnce() -&gt; T,
+<a href=#26 id=26 data-nosnippet>26</a>    F: Send,
+<a href=#27 id=27 data-nosnippet>27</a>    T: Send,
+<a href=#28 id=28 data-nosnippet>28</a>{
+<a href=#29 id=29 data-nosnippet>29</a>    <span class="kw">let </span>stack_size = stack_size.unwrap_or_else(|| {
+<a href=#30 id=30 data-nosnippet>30</a>        <span class="kw">static </span>MIN: Atomic&lt;usize&gt; = AtomicUsize::new(<span class="number">0</span>);
+<a href=#31 id=31 data-nosnippet>31</a>
+<a href=#32 id=32 data-nosnippet>32</a>        <span class="kw">match </span>MIN.load(Ordering::Relaxed) {
+<a href=#33 id=33 data-nosnippet>33</a>            <span class="number">0 </span>=&gt; {}
+<a href=#34 id=34 data-nosnippet>34</a>            n =&gt; <span class="kw">return </span>n - <span class="number">1</span>,
+<a href=#35 id=35 data-nosnippet>35</a>        }
+<a href=#36 id=36 data-nosnippet>36</a>
+<a href=#37 id=37 data-nosnippet>37</a>        <span class="kw">let </span>amt = env::var_os(<span class="string">"RUST_MIN_STACK"</span>)
+<a href=#38 id=38 data-nosnippet>38</a>            .and_then(|s| s.to_str().and_then(|s| s.parse().ok()))
+<a href=#39 id=39 data-nosnippet>39</a>            .unwrap_or(imp::DEFAULT_MIN_STACK_SIZE);
+<a href=#40 id=40 data-nosnippet>40</a>
+<a href=#41 id=41 data-nosnippet>41</a>        <span class="comment">// 0 is our sentinel value, so ensure that we'll never see 0 after
+<a href=#42 id=42 data-nosnippet>42</a>        // initialization has run
+<a href=#43 id=43 data-nosnippet>43</a>        </span>MIN.store(amt + <span class="number">1</span>, Ordering::Relaxed);
+<a href=#44 id=44 data-nosnippet>44</a>        amt
+<a href=#45 id=45 data-nosnippet>45</a>    });
+<a href=#46 id=46 data-nosnippet>46</a>
+<a href=#47 id=47 data-nosnippet>47</a>    <span class="kw">let </span>id = ThreadId::new();
+<a href=#48 id=48 data-nosnippet>48</a>    <span class="kw">let </span>thread = Thread::new(id, name);
+<a href=#49 id=49 data-nosnippet>49</a>
+<a href=#50 id=50 data-nosnippet>50</a>    <span class="kw">let </span>hooks = <span class="kw">if </span>no_hooks {
+<a href=#51 id=51 data-nosnippet>51</a>        spawnhook::ChildSpawnHooks::default()
+<a href=#52 id=52 data-nosnippet>52</a>    } <span class="kw">else </span>{
+<a href=#53 id=53 data-nosnippet>53</a>        spawnhook::run_spawn_hooks(<span class="kw-2">&amp;</span>thread)
+<a href=#54 id=54 data-nosnippet>54</a>    };
+<a href=#55 id=55 data-nosnippet>55</a>
+<a href=#56 id=56 data-nosnippet>56</a>    <span class="kw">let </span>my_packet: Arc&lt;Packet&lt;<span class="lifetime">'scope</span>, T&gt;&gt; =
+<a href=#57 id=57 data-nosnippet>57</a>        Arc::new(Packet { scope: scope_data, result: UnsafeCell::new(<span class="prelude-val">None</span>), _marker: PhantomData });
+<a href=#58 id=58 data-nosnippet>58</a>    <span class="kw">let </span>their_packet = my_packet.clone();
+<a href=#59 id=59 data-nosnippet>59</a>
+<a href=#60 id=60 data-nosnippet>60</a>    <span class="comment">// Pass `f` in `MaybeDangling` because actually that closure might *run longer than the lifetime of `F`*.
+<a href=#61 id=61 data-nosnippet>61</a>    // See &lt;https://github.com/rust-lang/rust/issues/101983&gt; for more details.
+<a href=#62 id=62 data-nosnippet>62</a>    </span><span class="kw">let </span>f = MaybeDangling::new(f);
+<a href=#63 id=63 data-nosnippet>63</a>
+<a href=#64 id=64 data-nosnippet>64</a>    <span class="comment">// The entrypoint of the Rust thread, after platform-specific thread
+<a href=#65 id=65 data-nosnippet>65</a>    // initialization is done.
+<a href=#66 id=66 data-nosnippet>66</a>    </span><span class="kw">let </span>rust_start = <span class="kw">move </span>|| {
+<a href=#67 id=67 data-nosnippet>67</a>        <span class="kw">let </span>f = f.into_inner();
+<a href=#68 id=68 data-nosnippet>68</a>        <span class="kw">let </span>try_result = panic::catch_unwind(panic::AssertUnwindSafe(|| {
+<a href=#69 id=69 data-nosnippet>69</a>            <span class="kw">crate</span>::sys::backtrace::__rust_begin_short_backtrace(|| hooks.inherit_and_run());
+<a href=#70 id=70 data-nosnippet>70</a>            <span class="kw">crate</span>::sys::backtrace::__rust_begin_short_backtrace(f)
+<a href=#71 id=71 data-nosnippet>71</a>        }));
+<a href=#72 id=72 data-nosnippet>72</a>        <span class="comment">// SAFETY: `their_packet` as been built just above and moved by the
+<a href=#73 id=73 data-nosnippet>73</a>        // closure (it is an Arc&lt;...&gt;) and `my_packet` will be stored in the
+<a href=#74 id=74 data-nosnippet>74</a>        // same `JoinInner` as this closure meaning the mutation will be
+<a href=#75 id=75 data-nosnippet>75</a>        // safe (not modify it and affect a value far away).
+<a href=#76 id=76 data-nosnippet>76</a>        </span><span class="kw">unsafe </span>{ <span class="kw-2">*</span>their_packet.result.get() = <span class="prelude-val">Some</span>(try_result) };
+<a href=#77 id=77 data-nosnippet>77</a>        <span class="comment">// Here `their_packet` gets dropped, and if this is the last `Arc` for that packet that
+<a href=#78 id=78 data-nosnippet>78</a>        // will call `decrement_num_running_threads` and therefore signal that this thread is
+<a href=#79 id=79 data-nosnippet>79</a>        // done.
+<a href=#80 id=80 data-nosnippet>80</a>        </span>drop(their_packet);
+<a href=#81 id=81 data-nosnippet>81</a>        <span class="comment">// Here, the lifetime `'scope` can end. `main` keeps running for a bit
+<a href=#82 id=82 data-nosnippet>82</a>        // after that before returning itself.
+<a href=#83 id=83 data-nosnippet>83</a>    </span>};
+<a href=#84 id=84 data-nosnippet>84</a>
+<a href=#85 id=85 data-nosnippet>85</a>    <span class="kw">if let </span><span class="prelude-val">Some</span>(scope_data) = <span class="kw-2">&amp;</span>my_packet.scope {
+<a href=#86 id=86 data-nosnippet>86</a>        scope_data.increment_num_running_threads();
+<a href=#87 id=87 data-nosnippet>87</a>    }
+<a href=#88 id=88 data-nosnippet>88</a>
+<a href=#89 id=89 data-nosnippet>89</a>    <span class="comment">// SAFETY: dynamic size and alignment of the Box remain the same. See below for why the
+<a href=#90 id=90 data-nosnippet>90</a>    // lifetime change is justified.
+<a href=#91 id=91 data-nosnippet>91</a>    </span><span class="kw">let </span>rust_start = <span class="kw">unsafe </span>{
+<a href=#92 id=92 data-nosnippet>92</a>        <span class="kw">let </span>ptr = Box::into_raw(Box::new(rust_start));
+<a href=#93 id=93 data-nosnippet>93</a>        <span class="kw">let </span>ptr = <span class="kw">crate</span>::mem::transmute::&lt;
+<a href=#94 id=94 data-nosnippet>94</a>            <span class="kw-2">*mut </span>(<span class="kw">dyn </span>FnOnce() + Send + <span class="lifetime">'_</span>),
+<a href=#95 id=95 data-nosnippet>95</a>            <span class="kw-2">*mut </span>(<span class="kw">dyn </span>FnOnce() + Send + <span class="lifetime">'static</span>),
+<a href=#96 id=96 data-nosnippet>96</a>        &gt;(ptr);
+<a href=#97 id=97 data-nosnippet>97</a>        Box::from_raw(ptr)
+<a href=#98 id=98 data-nosnippet>98</a>    };
+<a href=#99 id=99 data-nosnippet>99</a>
+<a href=#100 id=100 data-nosnippet>100</a>    <span class="kw">let </span>init = Box::new(ThreadInit { handle: thread.clone(), rust_start });
+<a href=#101 id=101 data-nosnippet>101</a>
+<a href=#102 id=102 data-nosnippet>102</a>    <span class="prelude-val">Ok</span>(JoinInner {
+<a href=#103 id=103 data-nosnippet>103</a>        <span class="comment">// SAFETY:
+<a href=#104 id=104 data-nosnippet>104</a>        //
+<a href=#105 id=105 data-nosnippet>105</a>        // `imp::Thread::new` takes a closure with a `'static` lifetime, since it's passed
+<a href=#106 id=106 data-nosnippet>106</a>        // through FFI or otherwise used with low-level threading primitives that have no
+<a href=#107 id=107 data-nosnippet>107</a>        // notion of or way to enforce lifetimes.
+<a href=#108 id=108 data-nosnippet>108</a>        //
+<a href=#109 id=109 data-nosnippet>109</a>        // As mentioned in the `Safety` section of this function's documentation, the caller of
+<a href=#110 id=110 data-nosnippet>110</a>        // this function needs to guarantee that the passed-in lifetime is sufficiently long
+<a href=#111 id=111 data-nosnippet>111</a>        // for the lifetime of the thread.
+<a href=#112 id=112 data-nosnippet>112</a>        //
+<a href=#113 id=113 data-nosnippet>113</a>        // Similarly, the `sys` implementation must guarantee that no references to the closure
+<a href=#114 id=114 data-nosnippet>114</a>        // exist after the thread has terminated, which is signaled by `Thread::join`
+<a href=#115 id=115 data-nosnippet>115</a>        // returning.
+<a href=#116 id=116 data-nosnippet>116</a>        </span>native: <span class="kw">unsafe </span>{ imp::Thread::new(stack_size, init)<span class="question-mark">? </span>},
+<a href=#117 id=117 data-nosnippet>117</a>        thread,
+<a href=#118 id=118 data-nosnippet>118</a>        packet: my_packet,
+<a href=#119 id=119 data-nosnippet>119</a>    })
+<a href=#120 id=120 data-nosnippet>120</a>}
+<a href=#121 id=121 data-nosnippet>121</a>
+<a href=#122 id=122 data-nosnippet>122</a><span class="doccomment">/// The data passed to the spawned thread for thread initialization. Any thread
+<a href=#123 id=123 data-nosnippet>123</a>/// implementation should start a new thread by calling .init() on this before
+<a href=#124 id=124 data-nosnippet>124</a>/// doing anything else to ensure the current thread is properly initialized and
+<a href=#125 id=125 data-nosnippet>125</a>/// the global allocator works.
+<a href=#126 id=126 data-nosnippet>126</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">struct </span>ThreadInit {
+<a href=#127 id=127 data-nosnippet>127</a>    <span class="kw">pub </span>handle: Thread,
+<a href=#128 id=128 data-nosnippet>128</a>    <span class="kw">pub </span>rust_start: Box&lt;<span class="kw">dyn </span>FnOnce() + Send&gt;,
+<a href=#129 id=129 data-nosnippet>129</a>}
+<a href=#130 id=130 data-nosnippet>130</a>
+<a href=#131 id=131 data-nosnippet>131</a><span class="kw">impl </span>ThreadInit {
+<a href=#132 id=132 data-nosnippet>132</a>    <span class="doccomment">/// Initialize the 'current thread' mechanism on this thread, returning the
+<a href=#133 id=133 data-nosnippet>133</a>    /// Rust entry point.
+<a href=#134 id=134 data-nosnippet>134</a>    </span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>init(<span class="self">self</span>: Box&lt;<span class="self">Self</span>&gt;) -&gt; Box&lt;<span class="kw">dyn </span>FnOnce() + Send&gt; {
+<a href=#135 id=135 data-nosnippet>135</a>        <span class="comment">// Set the current thread before any (de)allocations on the global allocator occur,
+<a href=#136 id=136 data-nosnippet>136</a>        // so that it may call std::thread::current() in its implementation. This is also
+<a href=#137 id=137 data-nosnippet>137</a>        // why we take Box&lt;Self&gt;, to ensure the Box is not destroyed until after this point.
+<a href=#138 id=138 data-nosnippet>138</a>        // Cloning the handle does not invoke the global allocator, it is an Arc.
+<a href=#139 id=139 data-nosnippet>139</a>        </span><span class="kw">if let </span><span class="prelude-val">Err</span>(_thread) = set_current(<span class="self">self</span>.handle.clone()) {
+<a href=#140 id=140 data-nosnippet>140</a>            <span class="comment">// The current thread should not have set yet. Use an abort to save binary size (see #123356).
+<a href=#141 id=141 data-nosnippet>141</a>            </span><span class="macro">rtabort!</span>(<span class="string">"current thread handle already set during thread spawn"</span>);
+<a href=#142 id=142 data-nosnippet>142</a>        }
+<a href=#143 id=143 data-nosnippet>143</a>
+<a href=#144 id=144 data-nosnippet>144</a>        <span class="comment">// The handle was created by the spawning thread, so only now that we are
+<a href=#145 id=145 data-nosnippet>145</a>        // running can the OS id be filled in.
+<a href=#146 id=146 data-nosnippet>146</a>        </span><span class="self">self</span>.handle.set_os_id_to_current();
+<a href=#147 id=147 data-nosnippet>147</a>
+<a href=#148 id=148 data-nosnippet>148</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(name) = <span class="self">self</span>.handle.cname() {
+<a href=#149 id=149 data-nosnippet>149</a>            imp::set_name(name);
+<a href=#150 id=150 data-nosnippet>150</a>        }
+<a href=#151 id=151 data-nosnippet>151</a>
+<a href=#152 id=152 data-nosnippet>152</a>        <span class="self">self</span>.rust_start
+<a href=#153 id=153 data-nosnippet>153</a>    }
+<a href=#154 id=154 data-nosnippet>154</a>}
+<a href=#155 id=155 data-nosnippet>155</a>
+<a href=#156 id=156 data-nosnippet>156</a><span class="comment">// This packet is used to communicate the return value between the spawned
+<a href=#157 id=157 data-nosnippet>157</a>// thread and the rest of the program. It is shared through an `Arc` and
+<a href=#158 id=158 data-nosnippet>158</a>// there's no need for a mutex here because synchronization happens with `join()`
+<a href=#159 id=159 data-nosnippet>159</a>// (the caller will never read this packet until the thread has exited).
+<a href=#160 id=160 data-nosnippet>160</a>//
+<a href=#161 id=161 data-nosnippet>161</a>// An Arc to the packet is stored into a `JoinInner` which in turns is placed
+<a href=#162 id=162 data-nosnippet>162</a>// in `JoinHandle`.
+<a href=#163 id=163 data-nosnippet>163</a></span><span class="kw">struct </span>Packet&lt;<span class="lifetime">'scope</span>, T&gt; {
+<a href=#164 id=164 data-nosnippet>164</a>    scope: <span class="prelude-ty">Option</span>&lt;Arc&lt;ScopeData&gt;&gt;,
+<a href=#165 id=165 data-nosnippet>165</a>    result: UnsafeCell&lt;<span class="prelude-ty">Option</span>&lt;<span class="prelude-ty">Result</span>&lt;T&gt;&gt;&gt;,
+<a href=#166 id=166 data-nosnippet>166</a>    _marker: PhantomData&lt;<span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span><span class="lifetime">'scope </span>ScopeData&gt;&gt;,
+<a href=#167 id=167 data-nosnippet>167</a>}
+<a href=#168 id=168 data-nosnippet>168</a>
+<a href=#169 id=169 data-nosnippet>169</a><span class="comment">// Due to the usage of `UnsafeCell` we need to manually implement Sync.
+<a href=#170 id=170 data-nosnippet>170</a>// The type `T` should already always be Send (otherwise the thread could not
+<a href=#171 id=171 data-nosnippet>171</a>// have been created) and the Packet is Sync because all access to the
+<a href=#172 id=172 data-nosnippet>172</a>// `UnsafeCell` synchronized (by the `join()` boundary), and `ScopeData` is Sync.
+<a href=#173 id=173 data-nosnippet>173</a></span><span class="kw">unsafe impl</span>&lt;<span class="lifetime">'scope</span>, T: Send&gt; Sync <span class="kw">for </span>Packet&lt;<span class="lifetime">'scope</span>, T&gt; {}
+<a href=#174 id=174 data-nosnippet>174</a>
+<a href=#175 id=175 data-nosnippet>175</a><span class="kw">impl</span>&lt;<span class="lifetime">'scope</span>, T&gt; Drop <span class="kw">for </span>Packet&lt;<span class="lifetime">'scope</span>, T&gt; {
+<a href=#176 id=176 data-nosnippet>176</a>    <span class="kw">fn </span>drop(<span class="kw-2">&amp;mut </span><span class="self">self</span>) {
+<a href=#177 id=177 data-nosnippet>177</a>        <span class="comment">// If this packet was for a thread that ran in a scope, the thread
+<a href=#178 id=178 data-nosnippet>178</a>        // panicked, and nobody consumed the panic payload, we make sure
+<a href=#179 id=179 data-nosnippet>179</a>        // the scope function will panic.
+<a href=#180 id=180 data-nosnippet>180</a>        </span><span class="kw">let </span>unhandled_panic = <span class="macro">matches!</span>(<span class="self">self</span>.result.get_mut(), <span class="prelude-val">Some</span>(<span class="prelude-val">Err</span>(<span class="kw">_</span>)));
+<a href=#181 id=181 data-nosnippet>181</a>        <span class="comment">// Drop the result without causing unwinding.
+<a href=#182 id=182 data-nosnippet>182</a>        // This is only relevant for threads that aren't join()ed, as
+<a href=#183 id=183 data-nosnippet>183</a>        // join() will take the `result` and set it to None, such that
+<a href=#184 id=184 data-nosnippet>184</a>        // there is nothing left to drop here.
+<a href=#185 id=185 data-nosnippet>185</a>        // If this panics, we should handle that, because we're outside the
+<a href=#186 id=186 data-nosnippet>186</a>        // outermost `catch_unwind` of our thread.
+<a href=#187 id=187 data-nosnippet>187</a>        // We just abort in that case, since there's nothing else we can do.
+<a href=#188 id=188 data-nosnippet>188</a>        // (And even if we tried to handle it somehow, we'd also need to handle
+<a href=#189 id=189 data-nosnippet>189</a>        // the case where the panic payload we get out of it also panics on
+<a href=#190 id=190 data-nosnippet>190</a>        // drop, and so on. See issue #86027.)
+<a href=#191 id=191 data-nosnippet>191</a>        </span><span class="kw">if let </span><span class="prelude-val">Err</span>(<span class="kw">_</span>) = panic::catch_unwind(panic::AssertUnwindSafe(|| {
+<a href=#192 id=192 data-nosnippet>192</a>            <span class="kw-2">*</span><span class="self">self</span>.result.get_mut() = <span class="prelude-val">None</span>;
+<a href=#193 id=193 data-nosnippet>193</a>        })) {
+<a href=#194 id=194 data-nosnippet>194</a>            <span class="macro">rtabort!</span>(<span class="string">"thread result panicked on drop"</span>);
+<a href=#195 id=195 data-nosnippet>195</a>        }
+<a href=#196 id=196 data-nosnippet>196</a>        <span class="comment">// Book-keeping so the scope knows when it's done.
+<a href=#197 id=197 data-nosnippet>197</a>        </span><span class="kw">if let </span><span class="prelude-val">Some</span>(scope) = <span class="kw-2">&amp;</span><span class="self">self</span>.scope {
+<a href=#198 id=198 data-nosnippet>198</a>            <span class="comment">// Now that there will be no more user code running on this thread
+<a href=#199 id=199 data-nosnippet>199</a>            // that can use 'scope, mark the thread as 'finished'.
+<a href=#200 id=200 data-nosnippet>200</a>            // It's important we only do this after the `result` has been dropped,
+<a href=#201 id=201 data-nosnippet>201</a>            // since dropping it might still use things it borrowed from 'scope.
+<a href=#202 id=202 data-nosnippet>202</a>            </span>scope.decrement_num_running_threads(unhandled_panic);
+<a href=#203 id=203 data-nosnippet>203</a>        }
+<a href=#204 id=204 data-nosnippet>204</a>    }
+<a href=#205 id=205 data-nosnippet>205</a>}
+<a href=#206 id=206 data-nosnippet>206</a>
+<a href=#207 id=207 data-nosnippet>207</a><span class="doccomment">/// Inner representation for JoinHandle
+<a href=#208 id=208 data-nosnippet>208</a></span><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">struct </span>JoinInner&lt;<span class="lifetime">'scope</span>, T&gt; {
+<a href=#209 id=209 data-nosnippet>209</a>    native: imp::Thread,
+<a href=#210 id=210 data-nosnippet>210</a>    thread: Thread,
+<a href=#211 id=211 data-nosnippet>211</a>    packet: Arc&lt;Packet&lt;<span class="lifetime">'scope</span>, T&gt;&gt;,
+<a href=#212 id=212 data-nosnippet>212</a>}
+<a href=#213 id=213 data-nosnippet>213</a>
+<a href=#214 id=214 data-nosnippet>214</a><span class="kw">impl</span>&lt;<span class="lifetime">'scope</span>, T&gt; JoinInner&lt;<span class="lifetime">'scope</span>, T&gt; {
+<a href=#215 id=215 data-nosnippet>215</a>    <span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>is_finished(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; bool {
+<a href=#216 id=216 data-nosnippet>216</a>        Arc::strong_count(<span class="kw-2">&amp;</span><span class="self">self</span>.packet) == <span class="number">1
+<a href=#217 id=217 data-nosnippet>217</a>    </span>}
+<a href=#218 id=218 data-nosnippet>218</a>
+<a href=#219 id=219 data-nosnippet>219</a>    <span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>thread(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="kw-2">&amp;</span>Thread {
+<a href=#220 id=220 data-nosnippet>220</a>        <span class="kw-2">&amp;</span><span class="self">self</span>.thread
+<a href=#221 id=221 data-nosnippet>221</a>    }
+<a href=#222 id=222 data-nosnippet>222</a>
+<a href=#223 id=223 data-nosnippet>223</a>    <span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span>join(<span class="kw-2">mut </span><span class="self">self</span>) -&gt; <span class="prelude-ty">Result</span>&lt;T&gt; {
+<a href=#224 id=224 data-nosnippet>224</a>        <span class="self">self</span>.native.join();
+<a href=#225 id=225 data-nosnippet>225</a>        Arc::get_mut(<span class="kw-2">&amp;mut </span><span class="self">self</span>.packet)
+<a href=#226 id=226 data-nosnippet>226</a>            <span class="comment">// FIXME(fuzzypixelz): returning an error instead of panicking here
+<a href=#227 id=227 data-nosnippet>227</a>            // would require updating the documentation of
+<a href=#228 id=228 data-nosnippet>228</a>            // `std::thread::Result`; currently we can return `Err` if and only
+<a href=#229 id=229 data-nosnippet>229</a>            // if the thread had panicked.
+<a href=#230 id=230 data-nosnippet>230</a>            </span>.expect(<span class="string">"threads should not terminate unexpectedly"</span>)
+<a href=#231 id=231 data-nosnippet>231</a>            .result
+<a href=#232 id=232 data-nosnippet>232</a>            .get_mut()
+<a href=#233 id=233 data-nosnippet>233</a>            .take()
+<a href=#234 id=234 data-nosnippet>234</a>            .unwrap()
+<a href=#235 id=235 data-nosnippet>235</a>    }
+<a href=#236 id=236 data-nosnippet>236</a>}
+<a href=#237 id=237 data-nosnippet>237</a>
+<a href=#238 id=238 data-nosnippet>238</a><span class="kw">impl</span>&lt;T&gt; AsInner&lt;imp::Thread&gt; <span class="kw">for </span>JoinInner&lt;<span class="lifetime">'static</span>, T&gt; {
+<a href=#239 id=239 data-nosnippet>239</a>    <span class="kw">fn </span>as_inner(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="kw-2">&amp;</span>imp::Thread {
+<a href=#240 id=240 data-nosnippet>240</a>        <span class="kw-2">&amp;</span><span class="self">self</span>.native
+<a href=#241 id=241 data-nosnippet>241</a>    }
+<a href=#242 id=242 data-nosnippet>242</a>}
+<a href=#243 id=243 data-nosnippet>243</a>
+<a href=#244 id=244 data-nosnippet>244</a><span class="kw">impl</span>&lt;T&gt; IntoInner&lt;imp::Thread&gt; <span class="kw">for </span>JoinInner&lt;<span class="lifetime">'static</span>, T&gt; {
+<a href=#245 id=245 data-nosnippet>245</a>    <span class="kw">fn </span>into_inner(<span class="self">self</span>) -&gt; imp::Thread {
+<a href=#246 id=246 data-nosnippet>246</a>        <span class="self">self</span>.native
+<a href=#247 id=247 data-nosnippet>247</a>    }
+<a href=#248 id=248 data-nosnippet>248</a>}
+</code></pre></div></section></main></body></html>

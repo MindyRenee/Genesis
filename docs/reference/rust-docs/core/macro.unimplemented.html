@@ -1,0 +1,56 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Indicates unimplemented code by panicking with a message of “not implemented”."><title>unimplemented in core - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../" data-static-root-path="../static.files/" data-current-crate="core" data-themes="" data-resource-suffix="1.100.1" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items1.100.1.js"></script><script defer src="../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../static.files/favicon-044be391.svg"></head><body class="rustdoc macro"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">unimplemented</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><a class="logo-container" href="../core/index.html"><img class="rust-logo" src="../static.files/rust-logo-9a9549ea.svg" alt="logo"></a><h2><a href="../core/index.html">core</a><span class="version">1.100.1</span></h2></div><div class="version">(20ddd0171	2026-11-25)</div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">unimplemented</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#panics" title="Panics">Panics</a></li><li><a href="#examples" title="Examples">Examples</a></li></ul></section><div id="rustdoc-modnav"><h2 class="in-crate"><a href="index.html">In crate core</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="index.html">core</a></div><h1>Macro <span class="macro">unimplemented</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><span class="since" title="Stable since Rust version 1.6.0">1.6.0</span> · <a class="src" href="../src/core/macros/mod.rs.html#803-810">Source</a> </span></div><pre class="rust item-decl"><code>macro_rules! unimplemented {
+    () =&gt; { ... };
+    ($($arg:tt)+) =&gt; { ... };
+}</code></pre><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Indicates unimplemented code by panicking with a message of “not implemented”.</p>
+<p>This allows your code to type-check, which is useful if you are prototyping or
+implementing a trait that requires multiple methods which you don’t plan to use all of.</p>
+<p>The difference between <code>unimplemented!</code> and <a href="macro.todo.html" title="macro core::todo"><code>todo!</code></a> is that while <code>todo!</code>
+conveys an intent of implementing the functionality later and the message is “not yet
+implemented”, <code>unimplemented!</code> makes no such claims. Its message is “not implemented”.</p>
+<p>Also, some IDEs will mark <code>todo!</code>s.</p>
+<h2 id="panics"><a class="doc-anchor" href="#panics">§</a>Panics</h2>
+<p>This will always <a href="macro.panic.html" title="macro core::panic"><code>panic!</code></a> because <code>unimplemented!</code> is just a shorthand for <code>panic!</code> with a
+fixed, specific message.</p>
+<p>Like <code>panic!</code>, this macro has a second form for displaying custom values.</p>
+<h2 id="examples"><a class="doc-anchor" href="#examples">§</a>Examples</h2>
+<p>Say we have a trait <code>Foo</code>:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">trait </span>Foo {
+    <span class="kw">fn </span>bar(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; u8;
+    <span class="kw">fn </span>baz(<span class="kw-2">&amp;</span><span class="self">self</span>);
+    <span class="kw">fn </span>qux(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="prelude-ty">Result</span>&lt;u64, ()&gt;;
+}</code></pre><a class="test-arrow" target="_blank" title="Run code" href="https://play.rust-lang.org/?code=%23!%5Ballow(unused)%5D%0Afn+main()+%7B%0A++++trait+Foo+%7B%0A++++++++fn+bar(%26self)+-%3E+u8;%0A++++++++fn+baz(%26self);%0A++++++++fn+qux(%26self)+-%3E+Result%3Cu64,+()%3E;%0A++++%7D%0A%7D&amp;edition=2024"></a></div>
+<p>We want to implement <code>Foo</code> for ‘MyStruct’, but for some reason it only makes sense
+to implement the <code>bar()</code> function. <code>baz()</code> and <code>qux()</code> will still need to be defined
+in our implementation of <code>Foo</code>, but we can use <code>unimplemented!</code> in their definitions
+to allow our code to compile.</p>
+<p>We still want to have our program stop running if the unimplemented methods are
+reached.</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">struct </span>MyStruct;
+
+<span class="kw">impl </span>Foo <span class="kw">for </span>MyStruct {
+    <span class="kw">fn </span>bar(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; u8 {
+        <span class="number">1 </span>+ <span class="number">1
+    </span>}
+
+    <span class="kw">fn </span>baz(<span class="kw-2">&amp;</span><span class="self">self</span>) {
+        <span class="comment">// It makes no sense to `baz` a `MyStruct`, so we have no logic here
+        // at all.
+        // This will display "thread 'main' panicked at 'not implemented'".
+        </span><span class="macro">unimplemented!</span>();
+    }
+
+    <span class="kw">fn </span>qux(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="prelude-ty">Result</span>&lt;u64, ()&gt; {
+        <span class="comment">// We have some logic here,
+        // We can add a message to unimplemented! to display our omission.
+        // This will display:
+        // "thread 'main' panicked at 'not implemented: MyStruct isn't quxable'".
+        </span><span class="macro">unimplemented!</span>(<span class="string">"MyStruct isn't quxable"</span>);
+    }
+}
+
+<span class="kw">fn </span>main() {
+    <span class="kw">let </span>s = MyStruct;
+    s.bar();
+}</code></pre><a class="test-arrow" target="_blank" title="Run code" href="https://play.rust-lang.org/?code=%23!%5Ballow(unused)%5D%0Atrait+Foo+%7B%0A++++fn+bar(%26self)+-%3E+u8;%0A++++fn+baz(%26self);%0A++++fn+qux(%26self)+-%3E+Result%3Cu64,+()%3E;%0A%7D%0Astruct+MyStruct;%0A%0Aimpl+Foo+for+MyStruct+%7B%0A++++fn+bar(%26self)+-%3E+u8+%7B%0A++++++++1+%2B+1%0A++++%7D%0A%0A++++fn+baz(%26self)+%7B%0A++++++++//+It+makes+no+sense+to+%60baz%60+a+%60MyStruct%60,+so+we+have+no+logic+here%0A++++++++//+at+all.%0A++++++++//+This+will+display+%22thread+'main'+panicked+at+'not+implemented'%22.%0A++++++++unimplemented!();%0A++++%7D%0A%0A++++fn+qux(%26self)+-%3E+Result%3Cu64,+()%3E+%7B%0A++++++++//+We+have+some+logic+here,%0A++++++++//+We+can+add+a+message+to+unimplemented!+to+display+our+omission.%0A++++++++//+This+will+display:%0A++++++++//+%22thread+'main'+panicked+at+'not+implemented:+MyStruct+isn't+quxable'%22.%0A++++++++unimplemented!(%22MyStruct+isn't+quxable%22);%0A++++%7D%0A%7D%0A%0Afn+main()+%7B%0A++++let+s+=+MyStruct;%0A++++s.bar();%0A%7D&amp;edition=2024"></a></div></div></details></section></div></main></body></html>

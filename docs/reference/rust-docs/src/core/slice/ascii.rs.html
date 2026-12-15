@@ -1,0 +1,870 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `library/core/src/slice/ascii.rs`."><title>ascii.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="core" data-themes="" data-resource-suffix="1.100.1" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../static.files/src-script-813739b1.js"></script><script defer src="../../../src-files1.100.1.js"></script><script defer src="../../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">core/slice/</div>ascii.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! Operations on ASCII `[u8]`.
+<a href=#2 id=2 data-nosnippet>2</a>
+<a href=#3 id=3 data-nosnippet>3</a></span><span class="kw">use </span>core::ascii::EscapeDefault;
+<a href=#4 id=4 data-nosnippet>4</a>
+<a href=#5 id=5 data-nosnippet>5</a><span class="kw">use </span><span class="kw">crate</span>::fmt::{<span class="self">self</span>, Write};
+<a href=#6 id=6 data-nosnippet>6</a><span class="attr">#[cfg(not(all(target_arch = <span class="string">"loongarch64"</span>, target_feature = <span class="string">"lsx"</span>)))]
+<a href=#7 id=7 data-nosnippet>7</a></span><span class="kw">use </span><span class="kw">crate</span>::intrinsics::const_eval_select;
+<a href=#8 id=8 data-nosnippet>8</a><span class="kw">use crate</span>::{ascii, iter, ops};
+<a href=#9 id=9 data-nosnippet>9</a><span class="attr">#[unstable(feature = <span class="string">"u8_split_ascii_whitespace"</span>, issue = <span class="string">"147878"</span>)]
+<a href=#10 id=10 data-nosnippet>10</a></span><span class="kw">use crate</span>::{
+<a href=#11 id=11 data-nosnippet>11</a>    iter::{Filter, FusedIterator},
+<a href=#12 id=12 data-nosnippet>12</a>    slice::Split,
+<a href=#13 id=13 data-nosnippet>13</a>    str::{BytesIsNotEmpty, IsAsciiWhitespace},
+<a href=#14 id=14 data-nosnippet>14</a>};
+<a href=#15 id=15 data-nosnippet>15</a>
+<a href=#16 id=16 data-nosnippet>16</a><span class="kw">impl </span>[u8] {
+<a href=#17 id=17 data-nosnippet>17</a>    <span class="doccomment">/// Checks if all bytes in this slice are within the ASCII range.
+<a href=#18 id=18 data-nosnippet>18</a>    ///
+<a href=#19 id=19 data-nosnippet>19</a>    /// An empty slice returns `true`.
+<a href=#20 id=20 data-nosnippet>20</a>    </span><span class="attr">#[stable(feature = <span class="string">"ascii_methods_on_intrinsics"</span>, since = <span class="string">"1.23.0"</span>)]
+<a href=#21 id=21 data-nosnippet>21</a>    #[rustc_const_stable(feature = <span class="string">"const_slice_is_ascii"</span>, since = <span class="string">"1.74.0"</span>)]
+<a href=#22 id=22 data-nosnippet>22</a>    #[must_use]
+<a href=#23 id=23 data-nosnippet>23</a>    #[inline]
+<a href=#24 id=24 data-nosnippet>24</a>    </span><span class="kw">pub const fn </span>is_ascii(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; bool {
+<a href=#25 id=25 data-nosnippet>25</a>        is_ascii(<span class="self">self</span>)
+<a href=#26 id=26 data-nosnippet>26</a>    }
+<a href=#27 id=27 data-nosnippet>27</a>
+<a href=#28 id=28 data-nosnippet>28</a>    <span class="doccomment">/// If this slice [`is_ascii`](Self::is_ascii), returns it as a slice of
+<a href=#29 id=29 data-nosnippet>29</a>    /// [ASCII characters](`ascii::Char`), otherwise returns `None`.
+<a href=#30 id=30 data-nosnippet>30</a>    </span><span class="attr">#[unstable(feature = <span class="string">"ascii_char"</span>, issue = <span class="string">"110998"</span>)]
+<a href=#31 id=31 data-nosnippet>31</a>    #[must_use]
+<a href=#32 id=32 data-nosnippet>32</a>    #[inline]
+<a href=#33 id=33 data-nosnippet>33</a>    </span><span class="kw">pub const fn </span>as_ascii(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span>[ascii::Char]&gt; {
+<a href=#34 id=34 data-nosnippet>34</a>        <span class="kw">if </span><span class="self">self</span>.is_ascii() {
+<a href=#35 id=35 data-nosnippet>35</a>            <span class="comment">// SAFETY: Just checked that it's ASCII
+<a href=#36 id=36 data-nosnippet>36</a>            </span><span class="prelude-val">Some</span>(<span class="kw">unsafe </span>{ <span class="self">self</span>.as_ascii_unchecked() })
+<a href=#37 id=37 data-nosnippet>37</a>        } <span class="kw">else </span>{
+<a href=#38 id=38 data-nosnippet>38</a>            <span class="prelude-val">None
+<a href=#39 id=39 data-nosnippet>39</a>        </span>}
+<a href=#40 id=40 data-nosnippet>40</a>    }
+<a href=#41 id=41 data-nosnippet>41</a>
+<a href=#42 id=42 data-nosnippet>42</a>    <span class="doccomment">/// Converts this slice of bytes into a slice of ASCII characters,
+<a href=#43 id=43 data-nosnippet>43</a>    /// without checking whether they're valid.
+<a href=#44 id=44 data-nosnippet>44</a>    ///
+<a href=#45 id=45 data-nosnippet>45</a>    /// # Safety
+<a href=#46 id=46 data-nosnippet>46</a>    ///
+<a href=#47 id=47 data-nosnippet>47</a>    /// Every byte in the slice must be in `0..=127`, or else this is UB.
+<a href=#48 id=48 data-nosnippet>48</a>    </span><span class="attr">#[unstable(feature = <span class="string">"ascii_char"</span>, issue = <span class="string">"110998"</span>)]
+<a href=#49 id=49 data-nosnippet>49</a>    #[must_use]
+<a href=#50 id=50 data-nosnippet>50</a>    #[inline]
+<a href=#51 id=51 data-nosnippet>51</a>    </span><span class="kw">pub const unsafe fn </span>as_ascii_unchecked(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="kw-2">&amp;</span>[ascii::Char] {
+<a href=#52 id=52 data-nosnippet>52</a>        <span class="kw">let </span>byte_ptr: <span class="kw-2">*const </span>[u8] = <span class="self">self</span>;
+<a href=#53 id=53 data-nosnippet>53</a>        <span class="kw">let </span>ascii_ptr = byte_ptr <span class="kw">as </span><span class="kw-2">*const </span>[ascii::Char];
+<a href=#54 id=54 data-nosnippet>54</a>        <span class="comment">// SAFETY: The caller promised all the bytes are ASCII
+<a href=#55 id=55 data-nosnippet>55</a>        </span><span class="kw">unsafe </span>{ <span class="kw-2">&amp;*</span>ascii_ptr }
+<a href=#56 id=56 data-nosnippet>56</a>    }
+<a href=#57 id=57 data-nosnippet>57</a>
+<a href=#58 id=58 data-nosnippet>58</a>    <span class="doccomment">/// Checks that two slices are an ASCII case-insensitive match.
+<a href=#59 id=59 data-nosnippet>59</a>    ///
+<a href=#60 id=60 data-nosnippet>60</a>    /// Same as `to_ascii_lowercase(a) == to_ascii_lowercase(b)`,
+<a href=#61 id=61 data-nosnippet>61</a>    /// but without allocating and copying temporaries.
+<a href=#62 id=62 data-nosnippet>62</a>    </span><span class="attr">#[stable(feature = <span class="string">"ascii_methods_on_intrinsics"</span>, since = <span class="string">"1.23.0"</span>)]
+<a href=#63 id=63 data-nosnippet>63</a>    #[rustc_const_stable(feature = <span class="string">"const_eq_ignore_ascii_case"</span>, since = <span class="string">"1.89.0"</span>)]
+<a href=#64 id=64 data-nosnippet>64</a>    #[must_use]
+<a href=#65 id=65 data-nosnippet>65</a>    #[inline]
+<a href=#66 id=66 data-nosnippet>66</a>    </span><span class="kw">pub const fn </span>eq_ignore_ascii_case(<span class="kw-2">&amp;</span><span class="self">self</span>, other: <span class="kw-2">&amp;</span>[u8]) -&gt; bool {
+<a href=#67 id=67 data-nosnippet>67</a>        <span class="kw">if </span><span class="self">self</span>.len() != other.len() {
+<a href=#68 id=68 data-nosnippet>68</a>            <span class="kw">return </span><span class="bool-val">false</span>;
+<a href=#69 id=69 data-nosnippet>69</a>        }
+<a href=#70 id=70 data-nosnippet>70</a>
+<a href=#71 id=71 data-nosnippet>71</a>        <span class="attr">#[cfg(any(
+<a href=#72 id=72 data-nosnippet>72</a>            all(target_arch = <span class="string">"x86_64"</span>, target_feature = <span class="string">"sse2"</span>),
+<a href=#73 id=73 data-nosnippet>73</a>            all(target_arch = <span class="string">"aarch64"</span>, target_feature = <span class="string">"neon"</span>)
+<a href=#74 id=74 data-nosnippet>74</a>        ))]
+<a href=#75 id=75 data-nosnippet>75</a>        </span>{
+<a href=#76 id=76 data-nosnippet>76</a>            <span class="kw">const </span>CHUNK_SIZE: usize = <span class="number">16</span>;
+<a href=#77 id=77 data-nosnippet>77</a>            <span class="comment">// The following function has two invariants:
+<a href=#78 id=78 data-nosnippet>78</a>            // 1. The slice lengths must be equal, which we checked above.
+<a href=#79 id=79 data-nosnippet>79</a>            // 2. The slice lengths must greater than or equal to N, which this
+<a href=#80 id=80 data-nosnippet>80</a>            //    if-statement is checking.
+<a href=#81 id=81 data-nosnippet>81</a>            </span><span class="kw">if </span><span class="self">self</span>.len() &gt;= CHUNK_SIZE {
+<a href=#82 id=82 data-nosnippet>82</a>                <span class="kw">return </span><span class="self">self</span>.eq_ignore_ascii_case_chunks::&lt;CHUNK_SIZE&gt;(other);
+<a href=#83 id=83 data-nosnippet>83</a>            }
+<a href=#84 id=84 data-nosnippet>84</a>        }
+<a href=#85 id=85 data-nosnippet>85</a>
+<a href=#86 id=86 data-nosnippet>86</a>        <span class="self">self</span>.eq_ignore_ascii_case_simple(other)
+<a href=#87 id=87 data-nosnippet>87</a>    }
+<a href=#88 id=88 data-nosnippet>88</a>
+<a href=#89 id=89 data-nosnippet>89</a>    <span class="doccomment">/// ASCII case-insensitive equality check without chunk-at-a-time
+<a href=#90 id=90 data-nosnippet>90</a>    /// optimization.
+<a href=#91 id=91 data-nosnippet>91</a>    </span><span class="attr">#[inline]
+<a href=#92 id=92 data-nosnippet>92</a>    </span><span class="kw">const fn </span>eq_ignore_ascii_case_simple(<span class="kw-2">&amp;</span><span class="self">self</span>, other: <span class="kw-2">&amp;</span>[u8]) -&gt; bool {
+<a href=#93 id=93 data-nosnippet>93</a>        <span class="comment">// FIXME(const-hack): This implementation can be reverted when
+<a href=#94 id=94 data-nosnippet>94</a>        // `core::iter::zip` is allowed in const. The original implementation:
+<a href=#95 id=95 data-nosnippet>95</a>        //  self.len() == other.len() &amp;&amp; iter::zip(self, other).all(|(a, b)| a.eq_ignore_ascii_case(b))
+<a href=#96 id=96 data-nosnippet>96</a>        </span><span class="kw">let </span><span class="kw-2">mut </span>a = <span class="self">self</span>;
+<a href=#97 id=97 data-nosnippet>97</a>        <span class="kw">let </span><span class="kw-2">mut </span>b = other;
+<a href=#98 id=98 data-nosnippet>98</a>
+<a href=#99 id=99 data-nosnippet>99</a>        <span class="kw">while let </span>([first_a, rest_a @ ..], [first_b, rest_b @ ..]) = (a, b) {
+<a href=#100 id=100 data-nosnippet>100</a>            <span class="kw">if </span>first_a.eq_ignore_ascii_case(first_b) {
+<a href=#101 id=101 data-nosnippet>101</a>                a = rest_a;
+<a href=#102 id=102 data-nosnippet>102</a>                b = rest_b;
+<a href=#103 id=103 data-nosnippet>103</a>            } <span class="kw">else </span>{
+<a href=#104 id=104 data-nosnippet>104</a>                <span class="kw">return </span><span class="bool-val">false</span>;
+<a href=#105 id=105 data-nosnippet>105</a>            }
+<a href=#106 id=106 data-nosnippet>106</a>        }
+<a href=#107 id=107 data-nosnippet>107</a>
+<a href=#108 id=108 data-nosnippet>108</a>        <span class="bool-val">true
+<a href=#109 id=109 data-nosnippet>109</a>    </span>}
+<a href=#110 id=110 data-nosnippet>110</a>
+<a href=#111 id=111 data-nosnippet>111</a>    <span class="doccomment">/// Optimized version of `eq_ignore_ascii_case` to process chunks at a time.
+<a href=#112 id=112 data-nosnippet>112</a>    ///
+<a href=#113 id=113 data-nosnippet>113</a>    /// Platforms that have SIMD instructions may benefit from this
+<a href=#114 id=114 data-nosnippet>114</a>    /// implementation over `eq_ignore_ascii_case_simple`.
+<a href=#115 id=115 data-nosnippet>115</a>    ///
+<a href=#116 id=116 data-nosnippet>116</a>    /// # Invariants
+<a href=#117 id=117 data-nosnippet>117</a>    ///
+<a href=#118 id=118 data-nosnippet>118</a>    /// The caller must guarantee that the slices are equal in length, and the
+<a href=#119 id=119 data-nosnippet>119</a>    /// slice lengths are greater than or equal to `N` bytes.
+<a href=#120 id=120 data-nosnippet>120</a>    </span><span class="attr">#[cfg(any(
+<a href=#121 id=121 data-nosnippet>121</a>        all(target_arch = <span class="string">"x86_64"</span>, target_feature = <span class="string">"sse2"</span>),
+<a href=#122 id=122 data-nosnippet>122</a>        all(target_arch = <span class="string">"aarch64"</span>, target_feature = <span class="string">"neon"</span>)
+<a href=#123 id=123 data-nosnippet>123</a>    ))]
+<a href=#124 id=124 data-nosnippet>124</a>    #[inline]
+<a href=#125 id=125 data-nosnippet>125</a>    </span><span class="kw">const fn </span>eq_ignore_ascii_case_chunks&lt;<span class="kw">const </span>N: usize&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, other: <span class="kw-2">&amp;</span>[u8]) -&gt; bool {
+<a href=#126 id=126 data-nosnippet>126</a>        <span class="comment">// FIXME(const-hack): The while-loops that follow should be replaced by
+<a href=#127 id=127 data-nosnippet>127</a>        // for-loops when available in const.
+<a href=#128 id=128 data-nosnippet>128</a>
+<a href=#129 id=129 data-nosnippet>129</a>        </span><span class="kw">let </span>(self_chunks, self_rem) = <span class="self">self</span>.as_chunks::&lt;N&gt;();
+<a href=#130 id=130 data-nosnippet>130</a>        <span class="kw">let </span>(other_chunks, <span class="kw">_</span>) = other.as_chunks::&lt;N&gt;();
+<a href=#131 id=131 data-nosnippet>131</a>
+<a href=#132 id=132 data-nosnippet>132</a>        <span class="comment">// Branchless check to encourage auto-vectorization
+<a href=#133 id=133 data-nosnippet>133</a>        </span><span class="attr">#[inline(always)]
+<a href=#134 id=134 data-nosnippet>134</a>        </span><span class="kw">const fn </span>eq_ignore_ascii_inner&lt;<span class="kw">const </span>L: usize&gt;(lhs: <span class="kw-2">&amp;</span>[u8; L], rhs: <span class="kw-2">&amp;</span>[u8; L]) -&gt; bool {
+<a href=#135 id=135 data-nosnippet>135</a>            <span class="kw">let </span><span class="kw-2">mut </span>equal_ascii = <span class="bool-val">true</span>;
+<a href=#136 id=136 data-nosnippet>136</a>            <span class="kw">let </span><span class="kw-2">mut </span>j = <span class="number">0</span>;
+<a href=#137 id=137 data-nosnippet>137</a>            <span class="kw">while </span>j &lt; L {
+<a href=#138 id=138 data-nosnippet>138</a>                equal_ascii &amp;= lhs[j].eq_ignore_ascii_case(<span class="kw-2">&amp;</span>rhs[j]);
+<a href=#139 id=139 data-nosnippet>139</a>                j += <span class="number">1</span>;
+<a href=#140 id=140 data-nosnippet>140</a>            }
+<a href=#141 id=141 data-nosnippet>141</a>
+<a href=#142 id=142 data-nosnippet>142</a>            equal_ascii
+<a href=#143 id=143 data-nosnippet>143</a>        }
+<a href=#144 id=144 data-nosnippet>144</a>
+<a href=#145 id=145 data-nosnippet>145</a>        <span class="comment">// Process the chunks, returning early if an inequality is found
+<a href=#146 id=146 data-nosnippet>146</a>        </span><span class="kw">let </span><span class="kw-2">mut </span>i = <span class="number">0</span>;
+<a href=#147 id=147 data-nosnippet>147</a>        <span class="kw">while </span>i &lt; self_chunks.len() &amp;&amp; i &lt; other_chunks.len() {
+<a href=#148 id=148 data-nosnippet>148</a>            <span class="kw">if </span>!eq_ignore_ascii_inner(<span class="kw-2">&amp;</span>self_chunks[i], <span class="kw-2">&amp;</span>other_chunks[i]) {
+<a href=#149 id=149 data-nosnippet>149</a>                <span class="kw">return </span><span class="bool-val">false</span>;
+<a href=#150 id=150 data-nosnippet>150</a>            }
+<a href=#151 id=151 data-nosnippet>151</a>            i += <span class="number">1</span>;
+<a href=#152 id=152 data-nosnippet>152</a>        }
+<a href=#153 id=153 data-nosnippet>153</a>
+<a href=#154 id=154 data-nosnippet>154</a>        <span class="comment">// Check the length invariant which is necessary for the tail-handling
+<a href=#155 id=155 data-nosnippet>155</a>        // logic to be correct. This should have been upheld by the caller,
+<a href=#156 id=156 data-nosnippet>156</a>        // otherwise lengths less than N will compare as true without any
+<a href=#157 id=157 data-nosnippet>157</a>        // checking.
+<a href=#158 id=158 data-nosnippet>158</a>        </span><span class="macro">debug_assert!</span>(<span class="self">self</span>.len() &gt;= N);
+<a href=#159 id=159 data-nosnippet>159</a>
+<a href=#160 id=160 data-nosnippet>160</a>        <span class="comment">// If there are remaining tails, load the last N bytes in the slices to
+<a href=#161 id=161 data-nosnippet>161</a>        // avoid falling back to per-byte checking.
+<a href=#162 id=162 data-nosnippet>162</a>        </span><span class="kw">if </span>!self_rem.is_empty() {
+<a href=#163 id=163 data-nosnippet>163</a>            <span class="kw">if let </span>(<span class="prelude-val">Some</span>(a_rem), <span class="prelude-val">Some</span>(b_rem)) = (<span class="self">self</span>.last_chunk::&lt;N&gt;(), other.last_chunk::&lt;N&gt;()) {
+<a href=#164 id=164 data-nosnippet>164</a>                <span class="kw">if </span>!eq_ignore_ascii_inner(a_rem, b_rem) {
+<a href=#165 id=165 data-nosnippet>165</a>                    <span class="kw">return </span><span class="bool-val">false</span>;
+<a href=#166 id=166 data-nosnippet>166</a>                }
+<a href=#167 id=167 data-nosnippet>167</a>            }
+<a href=#168 id=168 data-nosnippet>168</a>        }
+<a href=#169 id=169 data-nosnippet>169</a>
+<a href=#170 id=170 data-nosnippet>170</a>        <span class="bool-val">true
+<a href=#171 id=171 data-nosnippet>171</a>    </span>}
+<a href=#172 id=172 data-nosnippet>172</a>
+<a href=#173 id=173 data-nosnippet>173</a>    <span class="doccomment">/// Converts this slice to its ASCII upper case equivalent in-place.
+<a href=#174 id=174 data-nosnippet>174</a>    ///
+<a href=#175 id=175 data-nosnippet>175</a>    /// ASCII letters 'a' to 'z' are mapped to 'A' to 'Z',
+<a href=#176 id=176 data-nosnippet>176</a>    /// but non-ASCII letters are unchanged.
+<a href=#177 id=177 data-nosnippet>177</a>    ///
+<a href=#178 id=178 data-nosnippet>178</a>    /// To return a new uppercased value without modifying the existing one, use
+<a href=#179 id=179 data-nosnippet>179</a>    /// [`to_ascii_uppercase`].
+<a href=#180 id=180 data-nosnippet>180</a>    ///
+<a href=#181 id=181 data-nosnippet>181</a>    /// [`to_ascii_uppercase`]: #method.to_ascii_uppercase
+<a href=#182 id=182 data-nosnippet>182</a>    </span><span class="attr">#[stable(feature = <span class="string">"ascii_methods_on_intrinsics"</span>, since = <span class="string">"1.23.0"</span>)]
+<a href=#183 id=183 data-nosnippet>183</a>    #[rustc_const_stable(feature = <span class="string">"const_make_ascii"</span>, since = <span class="string">"1.84.0"</span>)]
+<a href=#184 id=184 data-nosnippet>184</a>    #[inline]
+<a href=#185 id=185 data-nosnippet>185</a>    </span><span class="kw">pub const fn </span>make_ascii_uppercase(<span class="kw-2">&amp;mut </span><span class="self">self</span>) {
+<a href=#186 id=186 data-nosnippet>186</a>        <span class="comment">// FIXME(const-hack): We would like to simply iterate using `for` loops but this isn't currently allowed in constant expressions.
+<a href=#187 id=187 data-nosnippet>187</a>        </span><span class="kw">let </span><span class="kw-2">mut </span>i = <span class="number">0</span>;
+<a href=#188 id=188 data-nosnippet>188</a>        <span class="kw">while </span>i &lt; <span class="self">self</span>.len() {
+<a href=#189 id=189 data-nosnippet>189</a>            <span class="kw">let </span>byte = <span class="kw-2">&amp;mut </span><span class="self">self</span>[i];
+<a href=#190 id=190 data-nosnippet>190</a>            byte.make_ascii_uppercase();
+<a href=#191 id=191 data-nosnippet>191</a>            i += <span class="number">1</span>;
+<a href=#192 id=192 data-nosnippet>192</a>        }
+<a href=#193 id=193 data-nosnippet>193</a>    }
+<a href=#194 id=194 data-nosnippet>194</a>
+<a href=#195 id=195 data-nosnippet>195</a>    <span class="doccomment">/// Converts this slice to its ASCII lower case equivalent in-place.
+<a href=#196 id=196 data-nosnippet>196</a>    ///
+<a href=#197 id=197 data-nosnippet>197</a>    /// ASCII letters 'A' to 'Z' are mapped to 'a' to 'z',
+<a href=#198 id=198 data-nosnippet>198</a>    /// but non-ASCII letters are unchanged.
+<a href=#199 id=199 data-nosnippet>199</a>    ///
+<a href=#200 id=200 data-nosnippet>200</a>    /// To return a new lowercased value without modifying the existing one, use
+<a href=#201 id=201 data-nosnippet>201</a>    /// [`to_ascii_lowercase`].
+<a href=#202 id=202 data-nosnippet>202</a>    ///
+<a href=#203 id=203 data-nosnippet>203</a>    /// [`to_ascii_lowercase`]: #method.to_ascii_lowercase
+<a href=#204 id=204 data-nosnippet>204</a>    </span><span class="attr">#[stable(feature = <span class="string">"ascii_methods_on_intrinsics"</span>, since = <span class="string">"1.23.0"</span>)]
+<a href=#205 id=205 data-nosnippet>205</a>    #[rustc_const_stable(feature = <span class="string">"const_make_ascii"</span>, since = <span class="string">"1.84.0"</span>)]
+<a href=#206 id=206 data-nosnippet>206</a>    #[inline]
+<a href=#207 id=207 data-nosnippet>207</a>    </span><span class="kw">pub const fn </span>make_ascii_lowercase(<span class="kw-2">&amp;mut </span><span class="self">self</span>) {
+<a href=#208 id=208 data-nosnippet>208</a>        <span class="comment">// FIXME(const-hack): We would like to simply iterate using `for` loops but this isn't currently allowed in constant expressions.
+<a href=#209 id=209 data-nosnippet>209</a>        </span><span class="kw">let </span><span class="kw-2">mut </span>i = <span class="number">0</span>;
+<a href=#210 id=210 data-nosnippet>210</a>        <span class="kw">while </span>i &lt; <span class="self">self</span>.len() {
+<a href=#211 id=211 data-nosnippet>211</a>            <span class="kw">let </span>byte = <span class="kw-2">&amp;mut </span><span class="self">self</span>[i];
+<a href=#212 id=212 data-nosnippet>212</a>            byte.make_ascii_lowercase();
+<a href=#213 id=213 data-nosnippet>213</a>            i += <span class="number">1</span>;
+<a href=#214 id=214 data-nosnippet>214</a>        }
+<a href=#215 id=215 data-nosnippet>215</a>    }
+<a href=#216 id=216 data-nosnippet>216</a>
+<a href=#217 id=217 data-nosnippet>217</a>    <span class="doccomment">/// Returns an iterator that produces an escaped version of this slice,
+<a href=#218 id=218 data-nosnippet>218</a>    /// treating it as an ASCII string.
+<a href=#219 id=219 data-nosnippet>219</a>    ///
+<a href=#220 id=220 data-nosnippet>220</a>    /// # Examples
+<a href=#221 id=221 data-nosnippet>221</a>    ///
+<a href=#222 id=222 data-nosnippet>222</a>    /// ```
+<a href=#223 id=223 data-nosnippet>223</a>    /// let s = b"0\t\r\n'\"\\\x9d";
+<a href=#224 id=224 data-nosnippet>224</a>    /// let escaped = s.escape_ascii().to_string();
+<a href=#225 id=225 data-nosnippet>225</a>    /// assert_eq!(escaped, "0\\t\\r\\n\\'\\\"\\\\\\x9d");
+<a href=#226 id=226 data-nosnippet>226</a>    /// ```
+<a href=#227 id=227 data-nosnippet>227</a>    </span><span class="attr">#[must_use = <span class="string">"this returns the escaped bytes as an iterator, \
+<a href=#228 id=228 data-nosnippet>228</a>                  without modifying the original"</span>]
+<a href=#229 id=229 data-nosnippet>229</a>    #[stable(feature = <span class="string">"inherent_ascii_escape"</span>, since = <span class="string">"1.60.0"</span>)]
+<a href=#230 id=230 data-nosnippet>230</a>    </span><span class="kw">pub fn </span>escape_ascii(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; EscapeAscii&lt;<span class="lifetime">'_</span>&gt; {
+<a href=#231 id=231 data-nosnippet>231</a>        EscapeAscii { inner: <span class="self">self</span>.iter().flat_map(EscapeByte) }
+<a href=#232 id=232 data-nosnippet>232</a>    }
+<a href=#233 id=233 data-nosnippet>233</a>
+<a href=#234 id=234 data-nosnippet>234</a>    <span class="doccomment">/// Returns a byte slice with leading ASCII whitespace bytes removed.
+<a href=#235 id=235 data-nosnippet>235</a>    ///
+<a href=#236 id=236 data-nosnippet>236</a>    /// 'Whitespace' refers to the definition used by
+<a href=#237 id=237 data-nosnippet>237</a>    /// [`u8::is_ascii_whitespace`]. Importantly, this definition excludes
+<a href=#238 id=238 data-nosnippet>238</a>    /// the `\0x0B` byte even though it has the Unicode [`White_Space`] property
+<a href=#239 id=239 data-nosnippet>239</a>    /// and is removed by [`str::trim_start`].
+<a href=#240 id=240 data-nosnippet>240</a>    ///
+<a href=#241 id=241 data-nosnippet>241</a>    /// [`White_Space`]: https://www.unicode.org/reports/tr44/#White_Space
+<a href=#242 id=242 data-nosnippet>242</a>    ///
+<a href=#243 id=243 data-nosnippet>243</a>    /// # Examples
+<a href=#244 id=244 data-nosnippet>244</a>    ///
+<a href=#245 id=245 data-nosnippet>245</a>    /// ```
+<a href=#246 id=246 data-nosnippet>246</a>    /// assert_eq!(b" \t hello world\n".trim_ascii_start(), b"hello world\n");
+<a href=#247 id=247 data-nosnippet>247</a>    /// assert_eq!(b"  ".trim_ascii_start(), b"");
+<a href=#248 id=248 data-nosnippet>248</a>    /// assert_eq!(b"".trim_ascii_start(), b"");
+<a href=#249 id=249 data-nosnippet>249</a>    /// ```
+<a href=#250 id=250 data-nosnippet>250</a>    </span><span class="attr">#[stable(feature = <span class="string">"byte_slice_trim_ascii"</span>, since = <span class="string">"1.80.0"</span>)]
+<a href=#251 id=251 data-nosnippet>251</a>    #[rustc_const_stable(feature = <span class="string">"byte_slice_trim_ascii"</span>, since = <span class="string">"1.80.0"</span>)]
+<a href=#252 id=252 data-nosnippet>252</a>    #[inline]
+<a href=#253 id=253 data-nosnippet>253</a>    </span><span class="kw">pub const fn </span>trim_ascii_start(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="kw-2">&amp;</span>[u8] {
+<a href=#254 id=254 data-nosnippet>254</a>        <span class="kw">let </span><span class="kw-2">mut </span>bytes = <span class="self">self</span>;
+<a href=#255 id=255 data-nosnippet>255</a>        <span class="comment">// Note: A pattern matching based approach (instead of indexing) allows
+<a href=#256 id=256 data-nosnippet>256</a>        // making the function const.
+<a href=#257 id=257 data-nosnippet>257</a>        </span><span class="kw">while let </span>[first, rest @ ..] = bytes {
+<a href=#258 id=258 data-nosnippet>258</a>            <span class="kw">if </span>first.is_ascii_whitespace() {
+<a href=#259 id=259 data-nosnippet>259</a>                bytes = rest;
+<a href=#260 id=260 data-nosnippet>260</a>            } <span class="kw">else </span>{
+<a href=#261 id=261 data-nosnippet>261</a>                <span class="kw">break</span>;
+<a href=#262 id=262 data-nosnippet>262</a>            }
+<a href=#263 id=263 data-nosnippet>263</a>        }
+<a href=#264 id=264 data-nosnippet>264</a>        bytes
+<a href=#265 id=265 data-nosnippet>265</a>    }
+<a href=#266 id=266 data-nosnippet>266</a>
+<a href=#267 id=267 data-nosnippet>267</a>    <span class="doccomment">/// Returns a byte slice with trailing ASCII whitespace bytes removed.
+<a href=#268 id=268 data-nosnippet>268</a>    ///
+<a href=#269 id=269 data-nosnippet>269</a>    /// 'Whitespace' refers to the definition used by
+<a href=#270 id=270 data-nosnippet>270</a>    /// [`u8::is_ascii_whitespace`]. Importantly, this definition excludes
+<a href=#271 id=271 data-nosnippet>271</a>    /// the `\0x0B` byte even though it has the Unicode [`White_Space`] property
+<a href=#272 id=272 data-nosnippet>272</a>    /// and is removed by [`str::trim_end`].
+<a href=#273 id=273 data-nosnippet>273</a>    ///
+<a href=#274 id=274 data-nosnippet>274</a>    /// [`White_Space`]: https://www.unicode.org/reports/tr44/#White_Space
+<a href=#275 id=275 data-nosnippet>275</a>    ///
+<a href=#276 id=276 data-nosnippet>276</a>    /// # Examples
+<a href=#277 id=277 data-nosnippet>277</a>    ///
+<a href=#278 id=278 data-nosnippet>278</a>    /// ```
+<a href=#279 id=279 data-nosnippet>279</a>    /// assert_eq!(b"\r hello world\n ".trim_ascii_end(), b"\r hello world");
+<a href=#280 id=280 data-nosnippet>280</a>    /// assert_eq!(b"  ".trim_ascii_end(), b"");
+<a href=#281 id=281 data-nosnippet>281</a>    /// assert_eq!(b"".trim_ascii_end(), b"");
+<a href=#282 id=282 data-nosnippet>282</a>    /// ```
+<a href=#283 id=283 data-nosnippet>283</a>    </span><span class="attr">#[stable(feature = <span class="string">"byte_slice_trim_ascii"</span>, since = <span class="string">"1.80.0"</span>)]
+<a href=#284 id=284 data-nosnippet>284</a>    #[rustc_const_stable(feature = <span class="string">"byte_slice_trim_ascii"</span>, since = <span class="string">"1.80.0"</span>)]
+<a href=#285 id=285 data-nosnippet>285</a>    #[inline]
+<a href=#286 id=286 data-nosnippet>286</a>    </span><span class="kw">pub const fn </span>trim_ascii_end(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="kw-2">&amp;</span>[u8] {
+<a href=#287 id=287 data-nosnippet>287</a>        <span class="kw">let </span><span class="kw-2">mut </span>bytes = <span class="self">self</span>;
+<a href=#288 id=288 data-nosnippet>288</a>        <span class="comment">// Note: A pattern matching based approach (instead of indexing) allows
+<a href=#289 id=289 data-nosnippet>289</a>        // making the function const.
+<a href=#290 id=290 data-nosnippet>290</a>        </span><span class="kw">while let </span>[rest @ .., last] = bytes {
+<a href=#291 id=291 data-nosnippet>291</a>            <span class="kw">if </span>last.is_ascii_whitespace() {
+<a href=#292 id=292 data-nosnippet>292</a>                bytes = rest;
+<a href=#293 id=293 data-nosnippet>293</a>            } <span class="kw">else </span>{
+<a href=#294 id=294 data-nosnippet>294</a>                <span class="kw">break</span>;
+<a href=#295 id=295 data-nosnippet>295</a>            }
+<a href=#296 id=296 data-nosnippet>296</a>        }
+<a href=#297 id=297 data-nosnippet>297</a>        bytes
+<a href=#298 id=298 data-nosnippet>298</a>    }
+<a href=#299 id=299 data-nosnippet>299</a>
+<a href=#300 id=300 data-nosnippet>300</a>    <span class="doccomment">/// Returns a byte slice with leading and trailing ASCII whitespace bytes
+<a href=#301 id=301 data-nosnippet>301</a>    /// removed.
+<a href=#302 id=302 data-nosnippet>302</a>    ///
+<a href=#303 id=303 data-nosnippet>303</a>    /// 'Whitespace' refers to the definition used by
+<a href=#304 id=304 data-nosnippet>304</a>    /// [`u8::is_ascii_whitespace`]. Importantly, this definition excludes
+<a href=#305 id=305 data-nosnippet>305</a>    /// the `\0x0B` byte even though it has the Unicode [`White_Space`] property
+<a href=#306 id=306 data-nosnippet>306</a>    /// and is removed by [`str::trim`].
+<a href=#307 id=307 data-nosnippet>307</a>    ///
+<a href=#308 id=308 data-nosnippet>308</a>    /// [`White_Space`]: https://www.unicode.org/reports/tr44/#White_Space
+<a href=#309 id=309 data-nosnippet>309</a>    ///
+<a href=#310 id=310 data-nosnippet>310</a>    /// # Examples
+<a href=#311 id=311 data-nosnippet>311</a>    ///
+<a href=#312 id=312 data-nosnippet>312</a>    /// ```
+<a href=#313 id=313 data-nosnippet>313</a>    /// assert_eq!(b"\r hello world\n ".trim_ascii(), b"hello world");
+<a href=#314 id=314 data-nosnippet>314</a>    /// assert_eq!(b"  ".trim_ascii(), b"");
+<a href=#315 id=315 data-nosnippet>315</a>    /// assert_eq!(b"".trim_ascii(), b"");
+<a href=#316 id=316 data-nosnippet>316</a>    /// ```
+<a href=#317 id=317 data-nosnippet>317</a>    </span><span class="attr">#[stable(feature = <span class="string">"byte_slice_trim_ascii"</span>, since = <span class="string">"1.80.0"</span>)]
+<a href=#318 id=318 data-nosnippet>318</a>    #[rustc_const_stable(feature = <span class="string">"byte_slice_trim_ascii"</span>, since = <span class="string">"1.80.0"</span>)]
+<a href=#319 id=319 data-nosnippet>319</a>    #[inline]
+<a href=#320 id=320 data-nosnippet>320</a>    </span><span class="kw">pub const fn </span>trim_ascii(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="kw-2">&amp;</span>[u8] {
+<a href=#321 id=321 data-nosnippet>321</a>        <span class="self">self</span>.trim_ascii_start().trim_ascii_end()
+<a href=#322 id=322 data-nosnippet>322</a>    }
+<a href=#323 id=323 data-nosnippet>323</a>
+<a href=#324 id=324 data-nosnippet>324</a>    <span class="doccomment">/// Splits a byte slice by ASCII whitespace.
+<a href=#325 id=325 data-nosnippet>325</a>    ///
+<a href=#326 id=326 data-nosnippet>326</a>    /// The returned iterator yields byte slices that are subslices of the
+<a href=#327 id=327 data-nosnippet>327</a>    /// original byte slice, separated by any amount of ASCII whitespace.
+<a href=#328 id=328 data-nosnippet>328</a>    ///
+<a href=#329 id=329 data-nosnippet>329</a>    /// This uses the same definition as [`u8::is_ascii_whitespace`].
+<a href=#330 id=330 data-nosnippet>330</a>    ///
+<a href=#331 id=331 data-nosnippet>331</a>    /// # Examples
+<a href=#332 id=332 data-nosnippet>332</a>    ///
+<a href=#333 id=333 data-nosnippet>333</a>    /// Basic usage:
+<a href=#334 id=334 data-nosnippet>334</a>    ///
+<a href=#335 id=335 data-nosnippet>335</a>    /// ```
+<a href=#336 id=336 data-nosnippet>336</a>    /// #![feature(u8_split_ascii_whitespace)]
+<a href=#337 id=337 data-nosnippet>337</a>    ///
+<a href=#338 id=338 data-nosnippet>338</a>    /// let mut iter = b"A few words".split_ascii_whitespace();
+<a href=#339 id=339 data-nosnippet>339</a>    ///
+<a href=#340 id=340 data-nosnippet>340</a>    /// assert_eq!(Some(&amp;b"A"[..]), iter.next());
+<a href=#341 id=341 data-nosnippet>341</a>    /// assert_eq!(Some(&amp;b"few"[..]), iter.next());
+<a href=#342 id=342 data-nosnippet>342</a>    /// assert_eq!(Some(&amp;b"words"[..]), iter.next());
+<a href=#343 id=343 data-nosnippet>343</a>    ///
+<a href=#344 id=344 data-nosnippet>344</a>    /// assert_eq!(None, iter.next());
+<a href=#345 id=345 data-nosnippet>345</a>    /// ```
+<a href=#346 id=346 data-nosnippet>346</a>    ///
+<a href=#347 id=347 data-nosnippet>347</a>    /// Various kinds of ASCII whitespace are considered
+<a href=#348 id=348 data-nosnippet>348</a>    /// (see [`u8::is_ascii_whitespace`]):
+<a href=#349 id=349 data-nosnippet>349</a>    ///
+<a href=#350 id=350 data-nosnippet>350</a>    /// ```
+<a href=#351 id=351 data-nosnippet>351</a>    /// #![feature(u8_split_ascii_whitespace)]
+<a href=#352 id=352 data-nosnippet>352</a>    ///
+<a href=#353 id=353 data-nosnippet>353</a>    /// let mut iter = b" Mary   had\ta little  \n\t lamb".split_ascii_whitespace();
+<a href=#354 id=354 data-nosnippet>354</a>    ///
+<a href=#355 id=355 data-nosnippet>355</a>    /// assert_eq!(Some(&amp;b"Mary"[..]), iter.next());
+<a href=#356 id=356 data-nosnippet>356</a>    /// assert_eq!(Some(&amp;b"had"[..]), iter.next());
+<a href=#357 id=357 data-nosnippet>357</a>    /// assert_eq!(Some(&amp;b"a"[..]), iter.next());
+<a href=#358 id=358 data-nosnippet>358</a>    /// assert_eq!(Some(&amp;b"little"[..]), iter.next());
+<a href=#359 id=359 data-nosnippet>359</a>    /// assert_eq!(Some(&amp;b"lamb"[..]), iter.next());
+<a href=#360 id=360 data-nosnippet>360</a>    ///
+<a href=#361 id=361 data-nosnippet>361</a>    /// assert_eq!(None, iter.next());
+<a href=#362 id=362 data-nosnippet>362</a>    /// ```
+<a href=#363 id=363 data-nosnippet>363</a>    ///
+<a href=#364 id=364 data-nosnippet>364</a>    /// If the byte slice is empty or contains only ASCII whitespace, the iterator
+<a href=#365 id=365 data-nosnippet>365</a>    /// yields no byte slices:
+<a href=#366 id=366 data-nosnippet>366</a>    ///
+<a href=#367 id=367 data-nosnippet>367</a>    /// ```
+<a href=#368 id=368 data-nosnippet>368</a>    /// #![feature(u8_split_ascii_whitespace)]
+<a href=#369 id=369 data-nosnippet>369</a>    ///
+<a href=#370 id=370 data-nosnippet>370</a>    /// assert_eq!(b"".split_ascii_whitespace().next(), None);
+<a href=#371 id=371 data-nosnippet>371</a>    /// assert_eq!(b"   ".split_ascii_whitespace().next(), None);
+<a href=#372 id=372 data-nosnippet>372</a>    /// ```
+<a href=#373 id=373 data-nosnippet>373</a>    </span><span class="attr">#[must_use = <span class="string">"this returns the split byte slice as an iterator, without modifying the original"</span>]
+<a href=#374 id=374 data-nosnippet>374</a>    #[unstable(feature = <span class="string">"u8_split_ascii_whitespace"</span>, issue = <span class="string">"147878"</span>)]
+<a href=#375 id=375 data-nosnippet>375</a>    #[inline]
+<a href=#376 id=376 data-nosnippet>376</a>    </span><span class="kw">pub fn </span>split_ascii_whitespace(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; SplitAsciiWhitespace&lt;<span class="lifetime">'_</span>&gt; {
+<a href=#377 id=377 data-nosnippet>377</a>        <span class="kw">let </span>inner = <span class="self">self</span>.split(IsAsciiWhitespace).filter(BytesIsNotEmpty);
+<a href=#378 id=378 data-nosnippet>378</a>        SplitAsciiWhitespace { inner }
+<a href=#379 id=379 data-nosnippet>379</a>    }
+<a href=#380 id=380 data-nosnippet>380</a>}
+<a href=#381 id=381 data-nosnippet>381</a>
+<a href=#382 id=382 data-nosnippet>382</a><span class="doccomment">/// An iterator over the non-ASCII-whitespace subslices of a byte slice,
+<a href=#383 id=383 data-nosnippet>383</a>/// separated by any amount of ASCII whitespace.
+<a href=#384 id=384 data-nosnippet>384</a>///
+<a href=#385 id=385 data-nosnippet>385</a>/// This struct is created by the [`split_ascii_whitespace`] method on [`[u8]`][byteslice].
+<a href=#386 id=386 data-nosnippet>386</a>/// See its documentation for more.
+<a href=#387 id=387 data-nosnippet>387</a>///
+<a href=#388 id=388 data-nosnippet>388</a>/// [`split_ascii_whitespace`]: slice::split_ascii_whitespace
+<a href=#389 id=389 data-nosnippet>389</a>/// [byteslice]: prim@slice
+<a href=#390 id=390 data-nosnippet>390</a></span><span class="attr">#[unstable(feature = <span class="string">"u8_split_ascii_whitespace"</span>, issue = <span class="string">"147878"</span>)]
+<a href=#391 id=391 data-nosnippet>391</a>#[derive(Clone, Debug)]
+<a href=#392 id=392 data-nosnippet>392</a></span><span class="kw">pub struct </span>SplitAsciiWhitespace&lt;<span class="lifetime">'a</span>&gt; {
+<a href=#393 id=393 data-nosnippet>393</a>    <span class="kw">pub</span>(<span class="kw">crate</span>) inner: Filter&lt;Split&lt;<span class="lifetime">'a</span>, u8, IsAsciiWhitespace&gt;, BytesIsNotEmpty&gt;,
+<a href=#394 id=394 data-nosnippet>394</a>}
+<a href=#395 id=395 data-nosnippet>395</a>
+<a href=#396 id=396 data-nosnippet>396</a><span class="attr">#[unstable(feature = <span class="string">"u8_split_ascii_whitespace"</span>, issue = <span class="string">"147878"</span>)]
+<a href=#397 id=397 data-nosnippet>397</a></span><span class="kw">impl</span>&lt;<span class="lifetime">'a</span>&gt; Iterator <span class="kw">for </span>SplitAsciiWhitespace&lt;<span class="lifetime">'a</span>&gt; {
+<a href=#398 id=398 data-nosnippet>398</a>    <span class="kw">type </span>Item = <span class="kw-2">&amp;</span><span class="lifetime">'a </span>[u8];
+<a href=#399 id=399 data-nosnippet>399</a>
+<a href=#400 id=400 data-nosnippet>400</a>    <span class="attr">#[inline]
+<a href=#401 id=401 data-nosnippet>401</a>    </span><span class="kw">fn </span>next(<span class="kw-2">&amp;mut </span><span class="self">self</span>) -&gt; <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span><span class="lifetime">'a </span>[u8]&gt; {
+<a href=#402 id=402 data-nosnippet>402</a>        <span class="self">self</span>.inner.next()
+<a href=#403 id=403 data-nosnippet>403</a>    }
+<a href=#404 id=404 data-nosnippet>404</a>
+<a href=#405 id=405 data-nosnippet>405</a>    <span class="attr">#[inline]
+<a href=#406 id=406 data-nosnippet>406</a>    </span><span class="kw">fn </span>size_hint(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; (usize, <span class="prelude-ty">Option</span>&lt;usize&gt;) {
+<a href=#407 id=407 data-nosnippet>407</a>        <span class="self">self</span>.inner.size_hint()
+<a href=#408 id=408 data-nosnippet>408</a>    }
+<a href=#409 id=409 data-nosnippet>409</a>
+<a href=#410 id=410 data-nosnippet>410</a>    <span class="attr">#[inline]
+<a href=#411 id=411 data-nosnippet>411</a>    </span><span class="kw">fn </span>last(<span class="kw-2">mut </span><span class="self">self</span>) -&gt; <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span><span class="lifetime">'a </span>[u8]&gt; {
+<a href=#412 id=412 data-nosnippet>412</a>        <span class="self">self</span>.next_back()
+<a href=#413 id=413 data-nosnippet>413</a>    }
+<a href=#414 id=414 data-nosnippet>414</a>}
+<a href=#415 id=415 data-nosnippet>415</a>
+<a href=#416 id=416 data-nosnippet>416</a><span class="attr">#[unstable(feature = <span class="string">"u8_split_ascii_whitespace"</span>, issue = <span class="string">"147878"</span>)]
+<a href=#417 id=417 data-nosnippet>417</a></span><span class="kw">impl</span>&lt;<span class="lifetime">'a</span>&gt; DoubleEndedIterator <span class="kw">for </span>SplitAsciiWhitespace&lt;<span class="lifetime">'a</span>&gt; {
+<a href=#418 id=418 data-nosnippet>418</a>    <span class="attr">#[inline]
+<a href=#419 id=419 data-nosnippet>419</a>    </span><span class="kw">fn </span>next_back(<span class="kw-2">&amp;mut </span><span class="self">self</span>) -&gt; <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span><span class="lifetime">'a </span>[u8]&gt; {
+<a href=#420 id=420 data-nosnippet>420</a>        <span class="self">self</span>.inner.next_back()
+<a href=#421 id=421 data-nosnippet>421</a>    }
+<a href=#422 id=422 data-nosnippet>422</a>}
+<a href=#423 id=423 data-nosnippet>423</a>
+<a href=#424 id=424 data-nosnippet>424</a><span class="attr">#[unstable(feature = <span class="string">"u8_split_ascii_whitespace"</span>, issue = <span class="string">"147878"</span>)]
+<a href=#425 id=425 data-nosnippet>425</a></span><span class="kw">impl </span>FusedIterator <span class="kw">for </span>SplitAsciiWhitespace&lt;<span class="lifetime">'_</span>&gt; {}
+<a href=#426 id=426 data-nosnippet>426</a>
+<a href=#427 id=427 data-nosnippet>427</a><span class="kw">impl</span>&lt;<span class="lifetime">'a</span>&gt; SplitAsciiWhitespace&lt;<span class="lifetime">'a</span>&gt; {
+<a href=#428 id=428 data-nosnippet>428</a>    <span class="doccomment">/// Returns remainder of the split slice.
+<a href=#429 id=429 data-nosnippet>429</a>    ///
+<a href=#430 id=430 data-nosnippet>430</a>    /// If the iterator is empty, returns `None`.
+<a href=#431 id=431 data-nosnippet>431</a>    ///
+<a href=#432 id=432 data-nosnippet>432</a>    /// # Examples
+<a href=#433 id=433 data-nosnippet>433</a>    ///
+<a href=#434 id=434 data-nosnippet>434</a>    /// ```
+<a href=#435 id=435 data-nosnippet>435</a>    /// #![feature(u8_split_ascii_whitespace)]
+<a href=#436 id=436 data-nosnippet>436</a>    ///
+<a href=#437 id=437 data-nosnippet>437</a>    /// let mut split = b"Mary had a little lamb".split_ascii_whitespace();
+<a href=#438 id=438 data-nosnippet>438</a>    /// assert_eq!(split.remainder(), Some(b"Mary had a little lamb".as_slice()));
+<a href=#439 id=439 data-nosnippet>439</a>    ///
+<a href=#440 id=440 data-nosnippet>440</a>    /// split.next();
+<a href=#441 id=441 data-nosnippet>441</a>    /// assert_eq!(split.remainder(), Some(b"had a little lamb".as_slice()));
+<a href=#442 id=442 data-nosnippet>442</a>    ///
+<a href=#443 id=443 data-nosnippet>443</a>    /// split.by_ref().for_each(drop);
+<a href=#444 id=444 data-nosnippet>444</a>    /// assert_eq!(split.remainder(), None);
+<a href=#445 id=445 data-nosnippet>445</a>    /// ```
+<a href=#446 id=446 data-nosnippet>446</a>    </span><span class="attr">#[inline]
+<a href=#447 id=447 data-nosnippet>447</a>    #[must_use]
+<a href=#448 id=448 data-nosnippet>448</a>    </span><span class="comment">// This is also blocked on: https://github.com/rust-lang/rust/issues/77998
+<a href=#449 id=449 data-nosnippet>449</a>    </span><span class="attr">#[unstable(feature = <span class="string">"u8_split_ascii_whitespace"</span>, issue = <span class="string">"147878"</span>)]
+<a href=#450 id=450 data-nosnippet>450</a>    </span><span class="kw">pub fn </span>remainder(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span><span class="lifetime">'a </span>[u8]&gt; {
+<a href=#451 id=451 data-nosnippet>451</a>        <span class="kw">if </span><span class="self">self</span>.inner.iter.finished {
+<a href=#452 id=452 data-nosnippet>452</a>            <span class="kw">return </span><span class="prelude-val">None</span>;
+<a href=#453 id=453 data-nosnippet>453</a>        }
+<a href=#454 id=454 data-nosnippet>454</a>
+<a href=#455 id=455 data-nosnippet>455</a>        <span class="prelude-val">Some</span>(<span class="self">self</span>.inner.iter.v)
+<a href=#456 id=456 data-nosnippet>456</a>    }
+<a href=#457 id=457 data-nosnippet>457</a>}
+<a href=#458 id=458 data-nosnippet>458</a>
+<a href=#459 id=459 data-nosnippet>459</a><span class="macro">impl_fn_for_zst!</span> {
+<a href=#460 id=460 data-nosnippet>460</a>    <span class="attr">#[derive(Clone)]
+<a href=#461 id=461 data-nosnippet>461</a>    </span><span class="kw">struct </span>EscapeByte <span class="kw">impl </span>Fn = |byte: <span class="kw-2">&amp;</span>u8| -&gt; ascii::EscapeDefault {
+<a href=#462 id=462 data-nosnippet>462</a>        ascii::escape_default(<span class="kw-2">*</span>byte)
+<a href=#463 id=463 data-nosnippet>463</a>    };
+<a href=#464 id=464 data-nosnippet>464</a>}
+<a href=#465 id=465 data-nosnippet>465</a>
+<a href=#466 id=466 data-nosnippet>466</a><span class="doccomment">/// An iterator over the escaped version of a byte slice.
+<a href=#467 id=467 data-nosnippet>467</a>///
+<a href=#468 id=468 data-nosnippet>468</a>/// This `struct` is created by the [`slice::escape_ascii`] method. See its
+<a href=#469 id=469 data-nosnippet>469</a>/// documentation for more information.
+<a href=#470 id=470 data-nosnippet>470</a></span><span class="attr">#[stable(feature = <span class="string">"inherent_ascii_escape"</span>, since = <span class="string">"1.60.0"</span>)]
+<a href=#471 id=471 data-nosnippet>471</a>#[derive(Clone)]
+<a href=#472 id=472 data-nosnippet>472</a>#[must_use = <span class="string">"iterators are lazy and do nothing unless consumed"</span>]
+<a href=#473 id=473 data-nosnippet>473</a></span><span class="kw">pub struct </span>EscapeAscii&lt;<span class="lifetime">'a</span>&gt; {
+<a href=#474 id=474 data-nosnippet>474</a>    inner: iter::FlatMap&lt;<span class="kw">super</span>::Iter&lt;<span class="lifetime">'a</span>, u8&gt;, ascii::EscapeDefault, EscapeByte&gt;,
+<a href=#475 id=475 data-nosnippet>475</a>}
+<a href=#476 id=476 data-nosnippet>476</a>
+<a href=#477 id=477 data-nosnippet>477</a><span class="attr">#[stable(feature = <span class="string">"inherent_ascii_escape"</span>, since = <span class="string">"1.60.0"</span>)]
+<a href=#478 id=478 data-nosnippet>478</a></span><span class="kw">impl</span>&lt;<span class="lifetime">'a</span>&gt; iter::Iterator <span class="kw">for </span>EscapeAscii&lt;<span class="lifetime">'a</span>&gt; {
+<a href=#479 id=479 data-nosnippet>479</a>    <span class="kw">type </span>Item = u8;
+<a href=#480 id=480 data-nosnippet>480</a>    <span class="attr">#[inline]
+<a href=#481 id=481 data-nosnippet>481</a>    </span><span class="kw">fn </span>next(<span class="kw-2">&amp;mut </span><span class="self">self</span>) -&gt; <span class="prelude-ty">Option</span>&lt;u8&gt; {
+<a href=#482 id=482 data-nosnippet>482</a>        <span class="self">self</span>.inner.next()
+<a href=#483 id=483 data-nosnippet>483</a>    }
+<a href=#484 id=484 data-nosnippet>484</a>    <span class="attr">#[inline]
+<a href=#485 id=485 data-nosnippet>485</a>    </span><span class="kw">fn </span>size_hint(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; (usize, <span class="prelude-ty">Option</span>&lt;usize&gt;) {
+<a href=#486 id=486 data-nosnippet>486</a>        <span class="self">self</span>.inner.size_hint()
+<a href=#487 id=487 data-nosnippet>487</a>    }
+<a href=#488 id=488 data-nosnippet>488</a>    <span class="attr">#[inline]
+<a href=#489 id=489 data-nosnippet>489</a>    </span><span class="kw">fn </span>try_fold&lt;Acc, Fold, R&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, init: Acc, fold: Fold) -&gt; R
+<a href=#490 id=490 data-nosnippet>490</a>    <span class="kw">where
+<a href=#491 id=491 data-nosnippet>491</a>        </span>Fold: FnMut(Acc, <span class="self">Self</span>::Item) -&gt; R,
+<a href=#492 id=492 data-nosnippet>492</a>        R: ops::Try&lt;Output = Acc&gt;,
+<a href=#493 id=493 data-nosnippet>493</a>    {
+<a href=#494 id=494 data-nosnippet>494</a>        <span class="self">self</span>.inner.try_fold(init, fold)
+<a href=#495 id=495 data-nosnippet>495</a>    }
+<a href=#496 id=496 data-nosnippet>496</a>    <span class="attr">#[inline]
+<a href=#497 id=497 data-nosnippet>497</a>    </span><span class="kw">fn </span>fold&lt;Acc, Fold&gt;(<span class="self">self</span>, init: Acc, fold: Fold) -&gt; Acc
+<a href=#498 id=498 data-nosnippet>498</a>    <span class="kw">where
+<a href=#499 id=499 data-nosnippet>499</a>        </span>Fold: FnMut(Acc, <span class="self">Self</span>::Item) -&gt; Acc,
+<a href=#500 id=500 data-nosnippet>500</a>    {
+<a href=#501 id=501 data-nosnippet>501</a>        <span class="self">self</span>.inner.fold(init, fold)
+<a href=#502 id=502 data-nosnippet>502</a>    }
+<a href=#503 id=503 data-nosnippet>503</a>    <span class="attr">#[inline]
+<a href=#504 id=504 data-nosnippet>504</a>    </span><span class="kw">fn </span>last(<span class="kw-2">mut </span><span class="self">self</span>) -&gt; <span class="prelude-ty">Option</span>&lt;u8&gt; {
+<a href=#505 id=505 data-nosnippet>505</a>        <span class="self">self</span>.next_back()
+<a href=#506 id=506 data-nosnippet>506</a>    }
+<a href=#507 id=507 data-nosnippet>507</a>}
+<a href=#508 id=508 data-nosnippet>508</a>
+<a href=#509 id=509 data-nosnippet>509</a><span class="attr">#[stable(feature = <span class="string">"inherent_ascii_escape"</span>, since = <span class="string">"1.60.0"</span>)]
+<a href=#510 id=510 data-nosnippet>510</a></span><span class="kw">impl</span>&lt;<span class="lifetime">'a</span>&gt; iter::DoubleEndedIterator <span class="kw">for </span>EscapeAscii&lt;<span class="lifetime">'a</span>&gt; {
+<a href=#511 id=511 data-nosnippet>511</a>    <span class="kw">fn </span>next_back(<span class="kw-2">&amp;mut </span><span class="self">self</span>) -&gt; <span class="prelude-ty">Option</span>&lt;u8&gt; {
+<a href=#512 id=512 data-nosnippet>512</a>        <span class="self">self</span>.inner.next_back()
+<a href=#513 id=513 data-nosnippet>513</a>    }
+<a href=#514 id=514 data-nosnippet>514</a>}
+<a href=#515 id=515 data-nosnippet>515</a><span class="attr">#[stable(feature = <span class="string">"inherent_ascii_escape"</span>, since = <span class="string">"1.60.0"</span>)]
+<a href=#516 id=516 data-nosnippet>516</a></span><span class="kw">impl</span>&lt;<span class="lifetime">'a</span>&gt; iter::FusedIterator <span class="kw">for </span>EscapeAscii&lt;<span class="lifetime">'a</span>&gt; {}
+<a href=#517 id=517 data-nosnippet>517</a><span class="attr">#[stable(feature = <span class="string">"inherent_ascii_escape"</span>, since = <span class="string">"1.60.0"</span>)]
+<a href=#518 id=518 data-nosnippet>518</a></span><span class="kw">impl</span>&lt;<span class="lifetime">'a</span>&gt; fmt::Display <span class="kw">for </span>EscapeAscii&lt;<span class="lifetime">'a</span>&gt; {
+<a href=#519 id=519 data-nosnippet>519</a>    <span class="kw">fn </span>fmt(<span class="kw-2">&amp;</span><span class="self">self</span>, f: <span class="kw-2">&amp;mut </span>fmt::Formatter&lt;<span class="lifetime">'_</span>&gt;) -&gt; fmt::Result {
+<a href=#520 id=520 data-nosnippet>520</a>        <span class="comment">// disassemble iterator, including front/back parts of flatmap in case it has been partially consumed
+<a href=#521 id=521 data-nosnippet>521</a>        </span><span class="kw">let </span>(front, slice, back) = <span class="self">self</span>.clone().inner.into_parts();
+<a href=#522 id=522 data-nosnippet>522</a>        <span class="kw">let </span>front = front.unwrap_or(EscapeDefault::empty());
+<a href=#523 id=523 data-nosnippet>523</a>        <span class="kw">let </span><span class="kw-2">mut </span>bytes = slice.unwrap_or_default().as_slice();
+<a href=#524 id=524 data-nosnippet>524</a>        <span class="kw">let </span>back = back.unwrap_or(EscapeDefault::empty());
+<a href=#525 id=525 data-nosnippet>525</a>
+<a href=#526 id=526 data-nosnippet>526</a>        <span class="comment">// usually empty, so the formatter won't have to do any work
+<a href=#527 id=527 data-nosnippet>527</a>        </span><span class="kw">for </span>byte <span class="kw">in </span>front {
+<a href=#528 id=528 data-nosnippet>528</a>            f.write_char(byte <span class="kw">as </span>char)<span class="question-mark">?</span>;
+<a href=#529 id=529 data-nosnippet>529</a>        }
+<a href=#530 id=530 data-nosnippet>530</a>
+<a href=#531 id=531 data-nosnippet>531</a>        <span class="kw">fn </span>needs_escape(b: u8) -&gt; bool {
+<a href=#532 id=532 data-nosnippet>532</a>            b &gt; <span class="number">0x7E </span>|| b &lt; <span class="number">0x20 </span>|| b == <span class="string">b'\\' </span>|| b == <span class="string">b'\'' </span>|| b == <span class="string">b'"'
+<a href=#533 id=533 data-nosnippet>533</a>        </span>}
+<a href=#534 id=534 data-nosnippet>534</a>
+<a href=#535 id=535 data-nosnippet>535</a>        <span class="kw">while </span>!bytes.is_empty() {
+<a href=#536 id=536 data-nosnippet>536</a>            <span class="comment">// fast path for the printable, non-escaped subset of ascii
+<a href=#537 id=537 data-nosnippet>537</a>            </span><span class="kw">let </span>prefix = bytes.iter().take_while(|&amp;&amp;b| !needs_escape(b)).count();
+<a href=#538 id=538 data-nosnippet>538</a>            <span class="comment">// SAFETY: prefix length was derived by counting bytes in the same splice, so it's in-bounds
+<a href=#539 id=539 data-nosnippet>539</a>            </span><span class="kw">let </span>(prefix, remainder) = <span class="kw">unsafe </span>{ bytes.split_at_unchecked(prefix) };
+<a href=#540 id=540 data-nosnippet>540</a>            <span class="comment">// SAFETY: prefix is a valid utf8 sequence, as it's a subset of ASCII
+<a href=#541 id=541 data-nosnippet>541</a>            </span><span class="kw">let </span>prefix = <span class="kw">unsafe </span>{ <span class="kw">crate</span>::str::from_utf8_unchecked(prefix) };
+<a href=#542 id=542 data-nosnippet>542</a>
+<a href=#543 id=543 data-nosnippet>543</a>            f.write_str(prefix)<span class="question-mark">?</span>; <span class="comment">// the fast part
+<a href=#544 id=544 data-nosnippet>544</a>
+<a href=#545 id=545 data-nosnippet>545</a>            </span>bytes = remainder;
+<a href=#546 id=546 data-nosnippet>546</a>
+<a href=#547 id=547 data-nosnippet>547</a>            <span class="kw">if let </span><span class="prelude-val">Some</span>(<span class="kw-2">&amp;</span>b) = bytes.first() {
+<a href=#548 id=548 data-nosnippet>548</a>                <span class="comment">// guaranteed to be non-empty, better to write it as a str
+<a href=#549 id=549 data-nosnippet>549</a>                </span>fmt::Display::fmt(<span class="kw-2">&amp;</span>ascii::escape_default(b), f)<span class="question-mark">?</span>;
+<a href=#550 id=550 data-nosnippet>550</a>                bytes = <span class="kw-2">&amp;</span>bytes[<span class="number">1</span>..];
+<a href=#551 id=551 data-nosnippet>551</a>            }
+<a href=#552 id=552 data-nosnippet>552</a>        }
+<a href=#553 id=553 data-nosnippet>553</a>
+<a href=#554 id=554 data-nosnippet>554</a>        <span class="comment">// also usually empty
+<a href=#555 id=555 data-nosnippet>555</a>        </span><span class="kw">for </span>byte <span class="kw">in </span>back {
+<a href=#556 id=556 data-nosnippet>556</a>            f.write_char(byte <span class="kw">as </span>char)<span class="question-mark">?</span>;
+<a href=#557 id=557 data-nosnippet>557</a>        }
+<a href=#558 id=558 data-nosnippet>558</a>        <span class="prelude-val">Ok</span>(())
+<a href=#559 id=559 data-nosnippet>559</a>    }
+<a href=#560 id=560 data-nosnippet>560</a>}
+<a href=#561 id=561 data-nosnippet>561</a><span class="attr">#[stable(feature = <span class="string">"inherent_ascii_escape"</span>, since = <span class="string">"1.60.0"</span>)]
+<a href=#562 id=562 data-nosnippet>562</a></span><span class="kw">impl</span>&lt;<span class="lifetime">'a</span>&gt; fmt::Debug <span class="kw">for </span>EscapeAscii&lt;<span class="lifetime">'a</span>&gt; {
+<a href=#563 id=563 data-nosnippet>563</a>    <span class="kw">fn </span>fmt(<span class="kw-2">&amp;</span><span class="self">self</span>, f: <span class="kw-2">&amp;mut </span>fmt::Formatter&lt;<span class="lifetime">'_</span>&gt;) -&gt; fmt::Result {
+<a href=#564 id=564 data-nosnippet>564</a>        f.debug_struct(<span class="string">"EscapeAscii"</span>).finish_non_exhaustive()
+<a href=#565 id=565 data-nosnippet>565</a>    }
+<a href=#566 id=566 data-nosnippet>566</a>}
+<a href=#567 id=567 data-nosnippet>567</a>
+<a href=#568 id=568 data-nosnippet>568</a><span class="doccomment">/// ASCII test *without* the chunk-at-a-time optimizations.
+<a href=#569 id=569 data-nosnippet>569</a>///
+<a href=#570 id=570 data-nosnippet>570</a>/// This is carefully structured to produce nice small code -- it's smaller in
+<a href=#571 id=571 data-nosnippet>571</a>/// `-O` than what the "obvious" ways produces under `-C opt-level=s`.  If you
+<a href=#572 id=572 data-nosnippet>572</a>/// touch it, be sure to run (and update if needed) the assembly test.
+<a href=#573 id=573 data-nosnippet>573</a></span><span class="attr">#[unstable(feature = <span class="string">"str_internals"</span>, issue = <span class="string">"none"</span>)]
+<a href=#574 id=574 data-nosnippet>574</a>#[doc(hidden)]
+<a href=#575 id=575 data-nosnippet>575</a>#[inline]
+<a href=#576 id=576 data-nosnippet>576</a></span><span class="kw">pub const fn </span>is_ascii_simple(<span class="kw-2">mut </span>bytes: <span class="kw-2">&amp;</span>[u8]) -&gt; bool {
+<a href=#577 id=577 data-nosnippet>577</a>    <span class="kw">while let </span>[rest @ .., last] = bytes {
+<a href=#578 id=578 data-nosnippet>578</a>        <span class="kw">if </span>!last.is_ascii() {
+<a href=#579 id=579 data-nosnippet>579</a>            <span class="kw">break</span>;
+<a href=#580 id=580 data-nosnippet>580</a>        }
+<a href=#581 id=581 data-nosnippet>581</a>        bytes = rest;
+<a href=#582 id=582 data-nosnippet>582</a>    }
+<a href=#583 id=583 data-nosnippet>583</a>    bytes.is_empty()
+<a href=#584 id=584 data-nosnippet>584</a>}
+<a href=#585 id=585 data-nosnippet>585</a>
+<a href=#586 id=586 data-nosnippet>586</a><span class="doccomment">/// Optimized ASCII test that will use usize-at-a-time operations instead of
+<a href=#587 id=587 data-nosnippet>587</a>/// byte-at-a-time operations (when possible).
+<a href=#588 id=588 data-nosnippet>588</a>///
+<a href=#589 id=589 data-nosnippet>589</a>/// The algorithm we use here is pretty simple. If `s` is too short, we just
+<a href=#590 id=590 data-nosnippet>590</a>/// check each byte and be done with it. Otherwise:
+<a href=#591 id=591 data-nosnippet>591</a>///
+<a href=#592 id=592 data-nosnippet>592</a>/// - Read the first word with an unaligned load.
+<a href=#593 id=593 data-nosnippet>593</a>/// - Align the pointer, read subsequent words until end with aligned loads.
+<a href=#594 id=594 data-nosnippet>594</a>/// - Read the last `usize` from `s` with an unaligned load.
+<a href=#595 id=595 data-nosnippet>595</a>///
+<a href=#596 id=596 data-nosnippet>596</a>/// If any of these loads produces something for which `contains_nonascii`
+<a href=#597 id=597 data-nosnippet>597</a>/// (above) returns true, then we know the answer is false.
+<a href=#598 id=598 data-nosnippet>598</a></span><span class="attr">#[cfg(not(any(
+<a href=#599 id=599 data-nosnippet>599</a>    all(target_arch = <span class="string">"x86_64"</span>, target_feature = <span class="string">"sse2"</span>),
+<a href=#600 id=600 data-nosnippet>600</a>    all(target_arch = <span class="string">"loongarch64"</span>, target_feature = <span class="string">"lsx"</span>),
+<a href=#601 id=601 data-nosnippet>601</a>    all(target_arch = <span class="string">"aarch64"</span>, target_feature = <span class="string">"neon"</span>)
+<a href=#602 id=602 data-nosnippet>602</a>)))]
+<a href=#603 id=603 data-nosnippet>603</a>#[inline]
+<a href=#604 id=604 data-nosnippet>604</a>#[rustc_allow_const_fn_unstable(const_eval_select)] </span><span class="comment">// fallback impl has same behavior
+<a href=#605 id=605 data-nosnippet>605</a></span><span class="kw">const fn </span>is_ascii(s: <span class="kw-2">&amp;</span>[u8]) -&gt; bool {
+<a href=#606 id=606 data-nosnippet>606</a>    <span class="comment">// The runtime version behaves the same as the compiletime version, it's
+<a href=#607 id=607 data-nosnippet>607</a>    // just more optimized.
+<a href=#608 id=608 data-nosnippet>608</a>    </span><span class="macro">const_eval_select!</span>(
+<a href=#609 id=609 data-nosnippet>609</a>        @capture { s: <span class="kw-2">&amp;</span>[u8] } -&gt; bool:
+<a href=#610 id=610 data-nosnippet>610</a>        <span class="kw">if const </span>{
+<a href=#611 id=611 data-nosnippet>611</a>            is_ascii_simple(s)
+<a href=#612 id=612 data-nosnippet>612</a>        } <span class="kw">else </span>{
+<a href=#613 id=613 data-nosnippet>613</a>            <span class="doccomment">/// Returns `true` if any byte in the word `v` is nonascii (&gt;= 128). Snarfed
+<a href=#614 id=614 data-nosnippet>614</a>            /// from `../str/mod.rs`, which does something similar for utf8 validation.
+<a href=#615 id=615 data-nosnippet>615</a>            </span><span class="kw">const fn </span>contains_nonascii(v: usize) -&gt; bool {
+<a href=#616 id=616 data-nosnippet>616</a>                <span class="kw">const </span>NONASCII_MASK: usize = usize::repeat_u8(<span class="number">0x80</span>);
+<a href=#617 id=617 data-nosnippet>617</a>                (NONASCII_MASK &amp; v) != <span class="number">0
+<a href=#618 id=618 data-nosnippet>618</a>            </span>}
+<a href=#619 id=619 data-nosnippet>619</a>
+<a href=#620 id=620 data-nosnippet>620</a>            <span class="kw">const </span>USIZE_SIZE: usize = size_of::&lt;usize&gt;();
+<a href=#621 id=621 data-nosnippet>621</a>
+<a href=#622 id=622 data-nosnippet>622</a>            <span class="kw">let </span>len = s.len();
+<a href=#623 id=623 data-nosnippet>623</a>            <span class="kw">let </span>align_offset = s.as_ptr().align_offset(USIZE_SIZE);
+<a href=#624 id=624 data-nosnippet>624</a>
+<a href=#625 id=625 data-nosnippet>625</a>            <span class="comment">// If we wouldn't gain anything from the word-at-a-time implementation, fall
+<a href=#626 id=626 data-nosnippet>626</a>            // back to a scalar loop.
+<a href=#627 id=627 data-nosnippet>627</a>            //
+<a href=#628 id=628 data-nosnippet>628</a>            // We also do this for architectures where `size_of::&lt;usize&gt;()` isn't
+<a href=#629 id=629 data-nosnippet>629</a>            // sufficient alignment for `usize`, because it's a weird edge case.
+<a href=#630 id=630 data-nosnippet>630</a>            </span><span class="kw">if </span>len &lt; USIZE_SIZE || len &lt; align_offset || USIZE_SIZE &lt; align_of::&lt;usize&gt;() {
+<a href=#631 id=631 data-nosnippet>631</a>                <span class="kw">return </span>is_ascii_simple(s);
+<a href=#632 id=632 data-nosnippet>632</a>            }
+<a href=#633 id=633 data-nosnippet>633</a>
+<a href=#634 id=634 data-nosnippet>634</a>            <span class="comment">// We always read the first word unaligned, which means `align_offset` is
+<a href=#635 id=635 data-nosnippet>635</a>            // 0, we'd read the same value again for the aligned read.
+<a href=#636 id=636 data-nosnippet>636</a>            </span><span class="kw">let </span>offset_to_aligned = <span class="kw">if </span>align_offset == <span class="number">0 </span>{ USIZE_SIZE } <span class="kw">else </span>{ align_offset };
+<a href=#637 id=637 data-nosnippet>637</a>
+<a href=#638 id=638 data-nosnippet>638</a>            <span class="kw">let </span>start = s.as_ptr();
+<a href=#639 id=639 data-nosnippet>639</a>            <span class="comment">// SAFETY: We verify `len &lt; USIZE_SIZE` above.
+<a href=#640 id=640 data-nosnippet>640</a>            </span><span class="kw">let </span>first_word = <span class="kw">unsafe </span>{ (start <span class="kw">as </span><span class="kw-2">*const </span>usize).read_unaligned() };
+<a href=#641 id=641 data-nosnippet>641</a>
+<a href=#642 id=642 data-nosnippet>642</a>            <span class="kw">if </span>contains_nonascii(first_word) {
+<a href=#643 id=643 data-nosnippet>643</a>                <span class="kw">return </span><span class="bool-val">false</span>;
+<a href=#644 id=644 data-nosnippet>644</a>            }
+<a href=#645 id=645 data-nosnippet>645</a>            <span class="comment">// We checked this above, somewhat implicitly. Note that `offset_to_aligned`
+<a href=#646 id=646 data-nosnippet>646</a>            // is either `align_offset` or `USIZE_SIZE`, both of are explicitly checked
+<a href=#647 id=647 data-nosnippet>647</a>            // above.
+<a href=#648 id=648 data-nosnippet>648</a>            </span><span class="macro">debug_assert!</span>(offset_to_aligned &lt;= len);
+<a href=#649 id=649 data-nosnippet>649</a>
+<a href=#650 id=650 data-nosnippet>650</a>            <span class="comment">// SAFETY: word_ptr is the (properly aligned) usize ptr we use to read the
+<a href=#651 id=651 data-nosnippet>651</a>            // middle chunk of the slice.
+<a href=#652 id=652 data-nosnippet>652</a>            </span><span class="kw">let </span><span class="kw-2">mut </span>word_ptr = <span class="kw">unsafe </span>{ start.add(offset_to_aligned) <span class="kw">as </span><span class="kw-2">*const </span>usize };
+<a href=#653 id=653 data-nosnippet>653</a>
+<a href=#654 id=654 data-nosnippet>654</a>            <span class="comment">// `byte_pos` is the byte index of `word_ptr`, used for loop end checks.
+<a href=#655 id=655 data-nosnippet>655</a>            </span><span class="kw">let </span><span class="kw-2">mut </span>byte_pos = offset_to_aligned;
+<a href=#656 id=656 data-nosnippet>656</a>
+<a href=#657 id=657 data-nosnippet>657</a>            <span class="comment">// Paranoia check about alignment, since we're about to do a bunch of
+<a href=#658 id=658 data-nosnippet>658</a>            // unaligned loads. In practice this should be impossible barring a bug in
+<a href=#659 id=659 data-nosnippet>659</a>            // `align_offset` though.
+<a href=#660 id=660 data-nosnippet>660</a>            // While this method is allowed to spuriously fail in CTFE, if it doesn't
+<a href=#661 id=661 data-nosnippet>661</a>            // have alignment information it should have given a `usize::MAX` for
+<a href=#662 id=662 data-nosnippet>662</a>            // `align_offset` earlier, sending things through the scalar path instead of
+<a href=#663 id=663 data-nosnippet>663</a>            // this one, so this check should pass if it's reachable.
+<a href=#664 id=664 data-nosnippet>664</a>            </span><span class="macro">debug_assert!</span>(word_ptr.is_aligned_to(align_of::&lt;usize&gt;()));
+<a href=#665 id=665 data-nosnippet>665</a>
+<a href=#666 id=666 data-nosnippet>666</a>            <span class="comment">// Read subsequent words until the last aligned word, excluding the last
+<a href=#667 id=667 data-nosnippet>667</a>            // aligned word by itself to be done in tail check later, to ensure that
+<a href=#668 id=668 data-nosnippet>668</a>            // tail is always one `usize` at most to extra branch `byte_pos == len`.
+<a href=#669 id=669 data-nosnippet>669</a>            </span><span class="kw">while </span>byte_pos &lt; len - USIZE_SIZE {
+<a href=#670 id=670 data-nosnippet>670</a>                <span class="comment">// Sanity check that the read is in bounds
+<a href=#671 id=671 data-nosnippet>671</a>                </span><span class="macro">debug_assert!</span>(byte_pos + USIZE_SIZE &lt;= len);
+<a href=#672 id=672 data-nosnippet>672</a>                <span class="comment">// And that our assumptions about `byte_pos` hold.
+<a href=#673 id=673 data-nosnippet>673</a>                </span><span class="macro">debug_assert!</span>(word_ptr.cast::&lt;u8&gt;() == start.wrapping_add(byte_pos));
+<a href=#674 id=674 data-nosnippet>674</a>
+<a href=#675 id=675 data-nosnippet>675</a>                <span class="comment">// SAFETY: We know `word_ptr` is properly aligned (because of
+<a href=#676 id=676 data-nosnippet>676</a>                // `align_offset`), and we know that we have enough bytes between `word_ptr` and the end
+<a href=#677 id=677 data-nosnippet>677</a>                </span><span class="kw">let </span>word = <span class="kw">unsafe </span>{ word_ptr.read() };
+<a href=#678 id=678 data-nosnippet>678</a>                <span class="kw">if </span>contains_nonascii(word) {
+<a href=#679 id=679 data-nosnippet>679</a>                    <span class="kw">return </span><span class="bool-val">false</span>;
+<a href=#680 id=680 data-nosnippet>680</a>                }
+<a href=#681 id=681 data-nosnippet>681</a>
+<a href=#682 id=682 data-nosnippet>682</a>                byte_pos += USIZE_SIZE;
+<a href=#683 id=683 data-nosnippet>683</a>                <span class="comment">// SAFETY: We know that `byte_pos &lt;= len - USIZE_SIZE`, which means that
+<a href=#684 id=684 data-nosnippet>684</a>                // after this `add`, `word_ptr` will be at most one-past-the-end.
+<a href=#685 id=685 data-nosnippet>685</a>                </span>word_ptr = <span class="kw">unsafe </span>{ word_ptr.add(<span class="number">1</span>) };
+<a href=#686 id=686 data-nosnippet>686</a>            }
+<a href=#687 id=687 data-nosnippet>687</a>
+<a href=#688 id=688 data-nosnippet>688</a>            <span class="comment">// Sanity check to ensure there really is only one `usize` left. This should
+<a href=#689 id=689 data-nosnippet>689</a>            // be guaranteed by our loop condition.
+<a href=#690 id=690 data-nosnippet>690</a>            </span><span class="macro">debug_assert!</span>(byte_pos &lt;= len &amp;&amp; len - byte_pos &lt;= USIZE_SIZE);
+<a href=#691 id=691 data-nosnippet>691</a>
+<a href=#692 id=692 data-nosnippet>692</a>            <span class="comment">// SAFETY: This relies on `len &gt;= USIZE_SIZE`, which we check at the start.
+<a href=#693 id=693 data-nosnippet>693</a>            </span><span class="kw">let </span>last_word = <span class="kw">unsafe </span>{ (start.add(len - USIZE_SIZE) <span class="kw">as </span><span class="kw-2">*const </span>usize).read_unaligned() };
+<a href=#694 id=694 data-nosnippet>694</a>
+<a href=#695 id=695 data-nosnippet>695</a>            !contains_nonascii(last_word)
+<a href=#696 id=696 data-nosnippet>696</a>        }
+<a href=#697 id=697 data-nosnippet>697</a>    )
+<a href=#698 id=698 data-nosnippet>698</a>}
+<a href=#699 id=699 data-nosnippet>699</a>
+<a href=#700 id=700 data-nosnippet>700</a><span class="doccomment">/// Chunk size for SSE2 vectorized ASCII checking (4x 16-byte loads).
+<a href=#701 id=701 data-nosnippet>701</a></span><span class="attr">#[cfg(all(target_arch = <span class="string">"x86_64"</span>, target_feature = <span class="string">"sse2"</span>))]
+<a href=#702 id=702 data-nosnippet>702</a></span><span class="kw">const </span>SSE2_CHUNK_SIZE: usize = <span class="number">64</span>;
+<a href=#703 id=703 data-nosnippet>703</a>
+<a href=#704 id=704 data-nosnippet>704</a><span class="attr">#[cfg(all(target_arch = <span class="string">"x86_64"</span>, target_feature = <span class="string">"sse2"</span>))]
+<a href=#705 id=705 data-nosnippet>705</a>#[inline]
+<a href=#706 id=706 data-nosnippet>706</a></span><span class="kw">fn </span>is_ascii_sse2(bytes: <span class="kw-2">&amp;</span>[u8]) -&gt; bool {
+<a href=#707 id=707 data-nosnippet>707</a>    <span class="kw">use </span><span class="kw">crate</span>::arch::x86_64::{__m128i, _mm_loadu_si128, _mm_movemask_epi8, _mm_or_si128};
+<a href=#708 id=708 data-nosnippet>708</a>
+<a href=#709 id=709 data-nosnippet>709</a>    <span class="kw">let </span>(chunks, rest) = bytes.as_chunks::&lt;SSE2_CHUNK_SIZE&gt;();
+<a href=#710 id=710 data-nosnippet>710</a>
+<a href=#711 id=711 data-nosnippet>711</a>    <span class="kw">for </span>chunk <span class="kw">in </span>chunks {
+<a href=#712 id=712 data-nosnippet>712</a>        <span class="kw">let </span>ptr = chunk.as_ptr();
+<a href=#713 id=713 data-nosnippet>713</a>        <span class="comment">// SAFETY: chunk is 64 bytes. SSE2 is baseline on x86_64.
+<a href=#714 id=714 data-nosnippet>714</a>        </span><span class="kw">let </span>mask = <span class="kw">unsafe </span>{
+<a href=#715 id=715 data-nosnippet>715</a>            <span class="kw">let </span>a1 = _mm_loadu_si128(ptr <span class="kw">as </span><span class="kw-2">*const </span>__m128i);
+<a href=#716 id=716 data-nosnippet>716</a>            <span class="kw">let </span>a2 = _mm_loadu_si128(ptr.add(<span class="number">16</span>) <span class="kw">as </span><span class="kw-2">*const </span>__m128i);
+<a href=#717 id=717 data-nosnippet>717</a>            <span class="kw">let </span>b1 = _mm_loadu_si128(ptr.add(<span class="number">32</span>) <span class="kw">as </span><span class="kw-2">*const </span>__m128i);
+<a href=#718 id=718 data-nosnippet>718</a>            <span class="kw">let </span>b2 = _mm_loadu_si128(ptr.add(<span class="number">48</span>) <span class="kw">as </span><span class="kw-2">*const </span>__m128i);
+<a href=#719 id=719 data-nosnippet>719</a>            <span class="comment">// OR all chunks - if any byte has high bit set, combined will too.
+<a href=#720 id=720 data-nosnippet>720</a>            </span><span class="kw">let </span>combined = _mm_or_si128(_mm_or_si128(a1, a2), _mm_or_si128(b1, b2));
+<a href=#721 id=721 data-nosnippet>721</a>            <span class="comment">// Create a mask from the MSBs of each byte.
+<a href=#722 id=722 data-nosnippet>722</a>            // If any byte is &gt;= 128, its MSB is 1, so the mask will be non-zero.
+<a href=#723 id=723 data-nosnippet>723</a>            </span>_mm_movemask_epi8(combined)
+<a href=#724 id=724 data-nosnippet>724</a>        };
+<a href=#725 id=725 data-nosnippet>725</a>        <span class="kw">if </span>mask != <span class="number">0 </span>{
+<a href=#726 id=726 data-nosnippet>726</a>            <span class="kw">return </span><span class="bool-val">false</span>;
+<a href=#727 id=727 data-nosnippet>727</a>        }
+<a href=#728 id=728 data-nosnippet>728</a>    }
+<a href=#729 id=729 data-nosnippet>729</a>
+<a href=#730 id=730 data-nosnippet>730</a>    <span class="comment">// Handle remaining bytes
+<a href=#731 id=731 data-nosnippet>731</a>    </span>rest.iter().all(|b| b.is_ascii())
+<a href=#732 id=732 data-nosnippet>732</a>}
+<a href=#733 id=733 data-nosnippet>733</a>
+<a href=#734 id=734 data-nosnippet>734</a><span class="doccomment">/// Chunk size for NEON vectorized ASCII checking (4x 16-byte loads).
+<a href=#735 id=735 data-nosnippet>735</a></span><span class="attr">#[cfg(all(target_arch = <span class="string">"aarch64"</span>, target_feature = <span class="string">"neon"</span>))]
+<a href=#736 id=736 data-nosnippet>736</a></span><span class="kw">const </span>NEON_CHUNK_SIZE: usize = <span class="number">64</span>;
+<a href=#737 id=737 data-nosnippet>737</a>
+<a href=#738 id=738 data-nosnippet>738</a><span class="doccomment">/// Width of a single NEON vector, used to vectorize the tail left over by the
+<a href=#739 id=739 data-nosnippet>739</a>/// unrolled `NEON_CHUNK_SIZE` loop.
+<a href=#740 id=740 data-nosnippet>740</a></span><span class="attr">#[cfg(all(target_arch = <span class="string">"aarch64"</span>, target_feature = <span class="string">"neon"</span>))]
+<a href=#741 id=741 data-nosnippet>741</a></span><span class="kw">const </span>NEON_VECTOR_SIZE: usize = <span class="number">16</span>;
+<a href=#742 id=742 data-nosnippet>742</a>
+<a href=#743 id=743 data-nosnippet>743</a><span class="attr">#[cfg(all(target_arch = <span class="string">"aarch64"</span>, target_feature = <span class="string">"neon"</span>))]
+<a href=#744 id=744 data-nosnippet>744</a>#[inline]
+<a href=#745 id=745 data-nosnippet>745</a></span><span class="kw">fn </span>is_ascii_neon(bytes: <span class="kw-2">&amp;</span>[u8]) -&gt; bool {
+<a href=#746 id=746 data-nosnippet>746</a>    <span class="kw">use </span><span class="kw">crate</span>::arch::aarch64::{vld1q_u8, vmaxvq_u8, vorrq_u8};
+<a href=#747 id=747 data-nosnippet>747</a>
+<a href=#748 id=748 data-nosnippet>748</a>    <span class="kw">let </span>(chunks, rest) = bytes.as_chunks::&lt;NEON_CHUNK_SIZE&gt;();
+<a href=#749 id=749 data-nosnippet>749</a>
+<a href=#750 id=750 data-nosnippet>750</a>    <span class="kw">for </span>chunk <span class="kw">in </span>chunks {
+<a href=#751 id=751 data-nosnippet>751</a>        <span class="kw">let </span>ptr = chunk.as_ptr();
+<a href=#752 id=752 data-nosnippet>752</a>        <span class="comment">// SAFETY: chunk is 64 bytes, and `vld1q_u8` has no alignment requirement.
+<a href=#753 id=753 data-nosnippet>753</a>        </span><span class="kw">let </span>max = <span class="kw">unsafe </span>{
+<a href=#754 id=754 data-nosnippet>754</a>            <span class="kw">let </span>a1 = vld1q_u8(ptr);
+<a href=#755 id=755 data-nosnippet>755</a>            <span class="kw">let </span>a2 = vld1q_u8(ptr.add(<span class="number">16</span>));
+<a href=#756 id=756 data-nosnippet>756</a>            <span class="kw">let </span>b1 = vld1q_u8(ptr.add(<span class="number">32</span>));
+<a href=#757 id=757 data-nosnippet>757</a>            <span class="kw">let </span>b2 = vld1q_u8(ptr.add(<span class="number">48</span>));
+<a href=#758 id=758 data-nosnippet>758</a>            <span class="comment">// OR all chunks - if any byte has high bit set, combined will too.
+<a href=#759 id=759 data-nosnippet>759</a>            </span><span class="kw">let </span>combined = vorrq_u8(vorrq_u8(a1, a2), vorrq_u8(b1, b2));
+<a href=#760 id=760 data-nosnippet>760</a>            <span class="comment">// `vmaxvq_u8` is a horizontal reduction with a longer latency than
+<a href=#761 id=761 data-nosnippet>761</a>            // `vorrq_u8`, so it runs once per 64 bytes rather than once per load.
+<a href=#762 id=762 data-nosnippet>762</a>            </span>vmaxvq_u8(combined)
+<a href=#763 id=763 data-nosnippet>763</a>        };
+<a href=#764 id=764 data-nosnippet>764</a>        <span class="kw">if </span>max &gt;= <span class="number">128 </span>{
+<a href=#765 id=765 data-nosnippet>765</a>            <span class="kw">return </span><span class="bool-val">false</span>;
+<a href=#766 id=766 data-nosnippet>766</a>        }
+<a href=#767 id=767 data-nosnippet>767</a>    }
+<a href=#768 id=768 data-nosnippet>768</a>
+<a href=#769 id=769 data-nosnippet>769</a>    <span class="comment">// The unrolled loop above leaves up to 63 bytes, so sweep those a vector at
+<a href=#770 id=770 data-nosnippet>770</a>    // a time before falling back to a byte-at-a-time check.
+<a href=#771 id=771 data-nosnippet>771</a>    </span><span class="kw">let </span>(vectors, rest) = rest.as_chunks::&lt;NEON_VECTOR_SIZE&gt;();
+<a href=#772 id=772 data-nosnippet>772</a>
+<a href=#773 id=773 data-nosnippet>773</a>    <span class="kw">for </span>vector <span class="kw">in </span>vectors {
+<a href=#774 id=774 data-nosnippet>774</a>        <span class="comment">// SAFETY: vector is 16 bytes, and `vld1q_u8` has no alignment requirement.
+<a href=#775 id=775 data-nosnippet>775</a>        </span><span class="kw">let </span>max = <span class="kw">unsafe </span>{ vmaxvq_u8(vld1q_u8(vector.as_ptr())) };
+<a href=#776 id=776 data-nosnippet>776</a>        <span class="kw">if </span>max &gt;= <span class="number">128 </span>{
+<a href=#777 id=777 data-nosnippet>777</a>            <span class="kw">return </span><span class="bool-val">false</span>;
+<a href=#778 id=778 data-nosnippet>778</a>        }
+<a href=#779 id=779 data-nosnippet>779</a>    }
+<a href=#780 id=780 data-nosnippet>780</a>
+<a href=#781 id=781 data-nosnippet>781</a>    <span class="comment">// Handle remaining bytes
+<a href=#782 id=782 data-nosnippet>782</a>    </span>rest.iter().all(|b| b.is_ascii())
+<a href=#783 id=783 data-nosnippet>783</a>}
+<a href=#784 id=784 data-nosnippet>784</a>
+<a href=#785 id=785 data-nosnippet>785</a><span class="doccomment">/// Uses explicit SIMD intrinsics to prevent LLVM from auto-vectorizing with
+<a href=#786 id=786 data-nosnippet>786</a>/// broken code (e.g., AVX-512 on x86-64 that extracts mask bits one-by-one).
+<a href=#787 id=787 data-nosnippet>787</a></span><span class="attr">#[cfg(any(
+<a href=#788 id=788 data-nosnippet>788</a>    all(target_arch = <span class="string">"x86_64"</span>, target_feature = <span class="string">"sse2"</span>),
+<a href=#789 id=789 data-nosnippet>789</a>    all(target_arch = <span class="string">"aarch64"</span>, target_feature = <span class="string">"neon"</span>)
+<a href=#790 id=790 data-nosnippet>790</a>))]
+<a href=#791 id=791 data-nosnippet>791</a>#[inline]
+<a href=#792 id=792 data-nosnippet>792</a>#[rustc_allow_const_fn_unstable(const_eval_select)]
+<a href=#793 id=793 data-nosnippet>793</a></span><span class="kw">const fn </span>is_ascii(bytes: <span class="kw-2">&amp;</span>[u8]) -&gt; bool {
+<a href=#794 id=794 data-nosnippet>794</a>    <span class="kw">const </span>USIZE_SIZE: usize = size_of::&lt;usize&gt;();
+<a href=#795 id=795 data-nosnippet>795</a>    <span class="kw">const </span>NONASCII_MASK: usize = usize::MAX / <span class="number">255 </span>* <span class="number">0x80</span>;
+<a href=#796 id=796 data-nosnippet>796</a>
+<a href=#797 id=797 data-nosnippet>797</a>    <span class="attr">#[cfg(all(target_arch = <span class="string">"x86_64"</span>, target_feature = <span class="string">"sse2"</span>))]
+<a href=#798 id=798 data-nosnippet>798</a>    </span><span class="kw">const </span>SIMD_MIN_LEN: usize = SSE2_CHUNK_SIZE;
+<a href=#799 id=799 data-nosnippet>799</a>    <span class="attr">#[cfg(all(target_arch = <span class="string">"aarch64"</span>, target_feature = <span class="string">"neon"</span>))]
+<a href=#800 id=800 data-nosnippet>800</a>    </span><span class="kw">const </span>SIMD_MIN_LEN: usize = NEON_CHUNK_SIZE;
+<a href=#801 id=801 data-nosnippet>801</a>
+<a href=#802 id=802 data-nosnippet>802</a>    <span class="macro">const_eval_select!</span>(
+<a href=#803 id=803 data-nosnippet>803</a>        @capture { bytes: <span class="kw-2">&amp;</span>[u8] } -&gt; bool:
+<a href=#804 id=804 data-nosnippet>804</a>        <span class="kw">if const </span>{
+<a href=#805 id=805 data-nosnippet>805</a>            is_ascii_simple(bytes)
+<a href=#806 id=806 data-nosnippet>806</a>        } <span class="kw">else </span>{
+<a href=#807 id=807 data-nosnippet>807</a>            <span class="comment">// For small inputs, use usize-at-a-time processing to avoid SSE2 call overhead.
+<a href=#808 id=808 data-nosnippet>808</a>            </span><span class="kw">if </span>bytes.len() &lt; SIMD_MIN_LEN {
+<a href=#809 id=809 data-nosnippet>809</a>                <span class="kw">let </span>(chunks, remainder) = bytes.as_chunks::&lt;USIZE_SIZE&gt;();
+<a href=#810 id=810 data-nosnippet>810</a>                <span class="kw">for </span>chunk <span class="kw">in </span>chunks {
+<a href=#811 id=811 data-nosnippet>811</a>                    <span class="kw">let </span>word = usize::from_ne_bytes(<span class="kw-2">*</span>chunk);
+<a href=#812 id=812 data-nosnippet>812</a>                    <span class="kw">if </span>(word &amp; NONASCII_MASK) != <span class="number">0 </span>{
+<a href=#813 id=813 data-nosnippet>813</a>                        <span class="kw">return </span><span class="bool-val">false</span>;
+<a href=#814 id=814 data-nosnippet>814</a>                    }
+<a href=#815 id=815 data-nosnippet>815</a>                }
+<a href=#816 id=816 data-nosnippet>816</a>                <span class="kw">return </span>remainder.iter().all(|b| b.is_ascii());
+<a href=#817 id=817 data-nosnippet>817</a>            }
+<a href=#818 id=818 data-nosnippet>818</a>
+<a href=#819 id=819 data-nosnippet>819</a>            <span class="attr">#[cfg(all(target_arch = <span class="string">"x86_64"</span>, target_feature = <span class="string">"sse2"</span>))]
+<a href=#820 id=820 data-nosnippet>820</a>            </span>{ is_ascii_sse2(bytes) }
+<a href=#821 id=821 data-nosnippet>821</a>            <span class="attr">#[cfg(all(target_arch = <span class="string">"aarch64"</span>, target_feature = <span class="string">"neon"</span>))]
+<a href=#822 id=822 data-nosnippet>822</a>            </span>{ is_ascii_neon(bytes) }
+<a href=#823 id=823 data-nosnippet>823</a>        }
+<a href=#824 id=824 data-nosnippet>824</a>    )
+<a href=#825 id=825 data-nosnippet>825</a>}
+<a href=#826 id=826 data-nosnippet>826</a>
+<a href=#827 id=827 data-nosnippet>827</a><span class="doccomment">/// ASCII test optimized to use the `vmskltz.b` instruction on `loongarch64`.
+<a href=#828 id=828 data-nosnippet>828</a>///
+<a href=#829 id=829 data-nosnippet>829</a>/// Other platforms are not likely to benefit from this code structure, so they
+<a href=#830 id=830 data-nosnippet>830</a>/// use SWAR techniques to test for ASCII in `usize`-sized chunks.
+<a href=#831 id=831 data-nosnippet>831</a></span><span class="attr">#[cfg(all(target_arch = <span class="string">"loongarch64"</span>, target_feature = <span class="string">"lsx"</span>))]
+<a href=#832 id=832 data-nosnippet>832</a>#[inline]
+<a href=#833 id=833 data-nosnippet>833</a></span><span class="kw">const fn </span>is_ascii(bytes: <span class="kw-2">&amp;</span>[u8]) -&gt; bool {
+<a href=#834 id=834 data-nosnippet>834</a>    <span class="comment">// Process chunks of 32 bytes at a time in the fast path to enable
+<a href=#835 id=835 data-nosnippet>835</a>    // auto-vectorization and use of `vmskltz.b`. Two 128-bit vector registers
+<a href=#836 id=836 data-nosnippet>836</a>    // can be OR'd together and then the resulting vector can be tested for
+<a href=#837 id=837 data-nosnippet>837</a>    // non-ASCII bytes.
+<a href=#838 id=838 data-nosnippet>838</a>    </span><span class="kw">const </span>CHUNK_SIZE: usize = <span class="number">32</span>;
+<a href=#839 id=839 data-nosnippet>839</a>
+<a href=#840 id=840 data-nosnippet>840</a>    <span class="kw">let </span><span class="kw-2">mut </span>i = <span class="number">0</span>;
+<a href=#841 id=841 data-nosnippet>841</a>
+<a href=#842 id=842 data-nosnippet>842</a>    <span class="kw">while </span>i + CHUNK_SIZE &lt;= bytes.len() {
+<a href=#843 id=843 data-nosnippet>843</a>        <span class="kw">let </span>chunk_end = i + CHUNK_SIZE;
+<a href=#844 id=844 data-nosnippet>844</a>
+<a href=#845 id=845 data-nosnippet>845</a>        <span class="comment">// Get LLVM to produce a `vmskltz.b` instruction on loongarch64 which
+<a href=#846 id=846 data-nosnippet>846</a>        // creates a mask from the most significant bit of each byte.
+<a href=#847 id=847 data-nosnippet>847</a>        // ASCII bytes are less than 128 (0x80), so their most significant
+<a href=#848 id=848 data-nosnippet>848</a>        // bit is unset.
+<a href=#849 id=849 data-nosnippet>849</a>        </span><span class="kw">let </span><span class="kw-2">mut </span>count = <span class="number">0</span>;
+<a href=#850 id=850 data-nosnippet>850</a>        <span class="kw">while </span>i &lt; chunk_end {
+<a href=#851 id=851 data-nosnippet>851</a>            count += bytes[i].is_ascii() <span class="kw">as </span>u8;
+<a href=#852 id=852 data-nosnippet>852</a>            i += <span class="number">1</span>;
+<a href=#853 id=853 data-nosnippet>853</a>        }
+<a href=#854 id=854 data-nosnippet>854</a>
+<a href=#855 id=855 data-nosnippet>855</a>        <span class="comment">// All bytes should be &lt;= 127 so count is equal to chunk size.
+<a href=#856 id=856 data-nosnippet>856</a>        </span><span class="kw">if </span>count != CHUNK_SIZE <span class="kw">as </span>u8 {
+<a href=#857 id=857 data-nosnippet>857</a>            <span class="kw">return </span><span class="bool-val">false</span>;
+<a href=#858 id=858 data-nosnippet>858</a>        }
+<a href=#859 id=859 data-nosnippet>859</a>    }
+<a href=#860 id=860 data-nosnippet>860</a>
+<a href=#861 id=861 data-nosnippet>861</a>    <span class="comment">// Process the remaining `bytes.len() % N` bytes.
+<a href=#862 id=862 data-nosnippet>862</a>    </span><span class="kw">let </span><span class="kw-2">mut </span>is_ascii = <span class="bool-val">true</span>;
+<a href=#863 id=863 data-nosnippet>863</a>    <span class="kw">while </span>i &lt; bytes.len() {
+<a href=#864 id=864 data-nosnippet>864</a>        is_ascii &amp;= bytes[i].is_ascii();
+<a href=#865 id=865 data-nosnippet>865</a>        i += <span class="number">1</span>;
+<a href=#866 id=866 data-nosnippet>866</a>    }
+<a href=#867 id=867 data-nosnippet>867</a>
+<a href=#868 id=868 data-nosnippet>868</a>    is_ascii
+<a href=#869 id=869 data-nosnippet>869</a>}
+</code></pre></div></section></main></body></html>

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["ASSOCIATION_THRESHOLD","MIN_ASSOCIATION_DISTANCE"],"struct":["AssociationEngine","AssociationResult","DreamResult"]};

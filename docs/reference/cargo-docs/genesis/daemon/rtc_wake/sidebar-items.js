@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["read_wake_alarm","set_wake_alarm"]};
