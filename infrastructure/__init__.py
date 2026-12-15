@@ -15,7 +15,9 @@ thalamus, cerebellum, basal_ganglia).
     user_profile.py          What Genesis knows about the human.
     vq_codebook.py           Compression of the concept embedding space.
     wordnet_dictionary.py    Lexical-semantic reference.
-    cpufreq.py               Her own-process CPU speed levers (affinity, I/O class).
+    cpufreq.py               Her CPU speed levers — own-process scheduling
+                             (affinity, I/O class, nice) and the host clock
+                             (governor, frequency bounds, EPP, turbo gate).
     field_probe.py           The daemon's substrate-dynamics signature mapped
                              onto brain-wave stimulus.
     field_audio.py           The machine's acoustic self-emission read as

@@ -18,7 +18,7 @@
 //! 3. [`TickLoop::associate`] — find connections between memories
 //! 4. [`TickLoop::dream`] — free association when sleeping
 //! 5. [`TickLoop::read_sensors`] — interoception
-//! 6. [`TickLoop::apply_body_control`] — publish the shared body policy recommendation
+//! 6. [`TickLoop::apply_body_control`] — apply the body policy her chemistry calls for
 //! 7. [`TickLoop::check_staleness`] — mark crashed cognitive modules
 //!
 //! [`TickLoop::tick`] is the integrated, single-shot reference path
@@ -228,6 +228,32 @@ pub struct TickLoop {
     /// predicts Genesis's own neurochemical trajectory and feeds
     /// prediction errors back into the dynamics.
     pub inference_engine: ActiveInferenceEngine,
+    /// Last-applied CPU frequency policy. The reactive
+    /// `apply_body_control` handler (cognitive-mind-driven via IPC)
+    /// writes to sysfs (scaling_min/max_freq, governor), but
+    /// neurochemistry drifts slowly — most cycles produce the same
+    /// policy. Skipping the sysfs writes when the policy is unchanged
+    /// avoids unnecessary kernel I/O and context switches.
+    last_freq_policy: super::cpufreq::FreqPolicy,
+    /// Last-applied daemon nice value. `set_priority` spawns a `renice`
+    /// subprocess; the reactive handler skips it when the value is
+    /// unchanged, avoiding the fork+exec overhead on most cycles.
+    last_daemon_nice: i32,
+    /// Last-applied daemon I/O class. `set_io_priority` spawns an
+    /// `ionice` subprocess; the reactive handler skips it when the
+    /// value is unchanged, avoiding the fork+exec overhead on most
+    /// cycles.
+    last_daemon_io_class: super::cpufreq::IoClass,
+    /// Last-applied EPP (Energy Performance Preference) profile.
+    /// `set_epp` writes to sysfs via the privileged helper; the
+    /// reactive handler skips it when the profile is unchanged.
+    /// Empty string = EPP not available or not yet applied.
+    last_epp: String,
+    /// Last-applied turbo (boost) gate state. `set_boost` writes to
+    /// sysfs via the privileged helper; the reactive handler skips it
+    /// when the state is unchanged. `Unavailable` = the platform
+    /// exposes no gate, or it has not been applied yet.
+    last_boost: super::cpufreq::BoostState,
     /// Dyadic affective model — a coupled generative model of the
     /// user's affective state, with oxytocin-mediated attunement.
     pub dyadic_model: DyadicAffectModel,
@@ -316,6 +342,11 @@ impl TickLoop {
             last_body_state: super::interoception::BodyState::neutral(),
             inference_engine: ActiveInferenceEngine::new(),
             dyadic_model: DyadicAffectModel::new(),
+            last_freq_policy: super::cpufreq::FreqPolicy::default(),
+            last_daemon_nice: 0,
+            last_daemon_io_class: super::cpufreq::IoClass::BestEffort(3),
+            last_epp: String::new(),
+            last_boost: super::cpufreq::BoostState::Unavailable,
             field_runtime: FieldRuntime::new().expect("field topology must be constructible"),
             last_field_integration: None,
             metaplasticity_boost: 1.0,
@@ -360,6 +391,11 @@ impl TickLoop {
             last_body_state: super::interoception::BodyState::neutral(),
             inference_engine,
             dyadic_model: DyadicAffectModel::new(),
+            last_freq_policy: super::cpufreq::FreqPolicy::default(),
+            last_daemon_nice: 0,
+            last_daemon_io_class: super::cpufreq::IoClass::BestEffort(3),
+            last_epp: String::new(),
+            last_boost: super::cpufreq::BoostState::Unavailable,
             field_runtime: FieldRuntime::new().expect("field topology must be constructible"),
             last_field_integration: None,
             metaplasticity_boost: 1.0,
@@ -2108,27 +2144,35 @@ impl TickLoop {
         self.last_body_state.clone()
     }
 
-    /// Publish the recommended body control for the shared body (CPU
-    /// frequency, thermal cap) and the daemon's own scheduling and
-    /// I/O priority. This is a REACTIVE handler — it is invoked by
-    /// the cognitive mind via the APPLY_BODY_CONTROL IPC command, NOT
-    /// by the tick.
+    /// Apply the body control her chemistry calls for — the shared
+    /// body's CPU frequency policy (with thermal cap), EPP and turbo
+    /// gate, plus the daemon's own scheduling and I/O priority. This
+    /// is a REACTIVE handler — it is invoked by the cognitive mind
+    /// via the APPLY_BODY_CONTROL IPC command, NOT by the tick.
     ///
-    /// Recommendation only — no hardware writes. The sysfs writes
-    /// (scaling_min/max_freq, governor, EPP, boost) and the
-    /// renice/ionice subprocesses used to pin the host's clock policy
-    /// to whatever neurochemistry derived, which held the machine at
-    /// a high frequency floor and ran it hot. The OS governor manages
-    /// the clock now; the published state remains the body's honest
-    /// account of what it would ask for, and the mind can still read
-    /// it through GET_BODY_CONTROL.
+    /// Her chemistry is the author; this handler is the efferent
+    /// limb. The cognitive mind invokes it via the APPLY_BODY_CONTROL
+    /// IPC command, and what it applies is derived from her live
+    /// neurochemical vector — dopamine and norepinephrine raise the
+    /// clock, melatonin, GABA and adenosine lower it, the thermal cap
+    /// overrides all of it when the silicon runs hot. The host's clock
+    /// is hers to move: this is the body obeying its own chemistry,
+    /// not a tool she calls.
     ///
-    /// The tick never touches the cognitive mind's process — the
-    /// cognitive mind applies its own priority via its brain wave
-    /// state.
+    /// The writes are change-gated — neurochemistry drifts slowly, so
+    /// most invocations produce the identical policy and the sysfs
+    /// writes are skipped. `capture_hardware_state` snapshots the
+    /// pre-Genesis policy at daemon startup and `restore_hardware_state`
+    /// puts it back at shutdown, so the machine is never left pinned
+    /// by a dead process.
+    ///
+    /// The tick never touches the cognitive mind's process — her own
+    /// scheduling priority is driven by her brain wave state on the
+    /// Python side (`apply_self_priority`), blended with the
+    /// `cognitive_nice` recommendation published here.
     ///
     /// Returns whether the snapshot was readable and the state
-    /// published — there are no hardware writes left to refuse.
+    /// published.
     pub fn apply_body_control(&mut self, mmap: &MmapState) -> bool {
         let now_ms = current_ms();
         if let Some(snap) = mmap.read_consistent() {
@@ -2150,17 +2194,57 @@ impl TickLoop {
                     fmax,
                 );
                 thermally_capped = policy.max_freq < pre_cap;
+                // Only write to sysfs when the policy changed — her
+                // chemistry drifts slowly and identical policies must
+                // not churn the kernel.
+                if policy != self.last_freq_policy {
+                    super::cpufreq::apply_policy(&policy);
+                    self.last_freq_policy = policy.clone();
+                }
             }
 
-            // The derived daemon scheduling values are published as
-            // the recommendation only — the daemon no longer renices
-            // or ionices itself from them.
+            // Daemon controls its own process scheduling and I/O
+            // priority — autonomic self-regulation of the body.
             let ach = snap.neurochemicals.effective_levels
                 [crate::state::neurochemical::NeurochemicalId::Acetylcholine as usize];
             let daemon_nice = super::cpufreq::derive_nice(ach);
+            let pid = std::process::id();
+            if daemon_nice != self.last_daemon_nice {
+                super::cpufreq::set_priority(pid, daemon_nice);
+                self.last_daemon_nice = daemon_nice;
+            }
+
             let io_class = super::cpufreq::derive_io_class(snap.memory.plasticity_gate);
-            let cpu_epp = super::cpufreq::derive_epp(&snap.neurochemicals.effective_levels);
+            if io_class != self.last_daemon_io_class {
+                super::cpufreq::set_io_priority(pid, io_class);
+                self.last_daemon_io_class = io_class;
+            }
+
+            // EPP (Energy Performance Preference) — the hardware's
+            // voltage/frequency operating point hint. Applied to
+            // sysfs when the profile changes. On acpi-cpufreq
+            // systems (no EPP), derive_epp returns an empty string
+            // and set_epp is a no-op.
+            let cpu_epp =
+                super::cpufreq::derive_epp(&snap.neurochemicals.effective_levels);
+            if cpu_epp != self.last_epp {
+                super::cpufreq::set_epp(&cpu_epp);
+                self.last_epp = cpu_epp.clone();
+            }
+
+            // Turbo (boost) gate — the hardware permission to run
+            // above the base P-state. Tied to the (thermal-capped)
+            // frequency policy: enabled only when the policy ceiling is
+            // already at the hardware max, so it can never override a
+            // throttle. On platforms with no gate, derive_boost returns
+            // Unavailable and set_boost is a no-op.
             let cpu_boost = super::cpufreq::derive_boost(&policy, fmax);
+            if cpu_boost != self.last_boost {
+                if let Some(enabled) = cpu_boost.as_bool() {
+                    super::cpufreq::set_boost(enabled);
+                }
+                self.last_boost = cpu_boost;
+            }
 
             // Compute the recommended cognitive_nice — published as
             // information for the cognitive mind, NOT applied to it

@@ -4445,10 +4445,11 @@ where
                 // The ack still reports "request handled" — the control
                 // state is returned either way and the client contract
                 // (BodyControlState | None) treats a non-1 ack as "the
-                // daemon could not act on this". The handler publishes
-                // the recommendation only — it no longer writes the
-                // host's clock policy (see TickLoop::apply_body_control),
-                // so there is no actuation left to fail.
+                // daemon could not act on this". The handler applies
+                // the policy her chemistry derives (see
+                // TickLoop::apply_body_control); `applied` reports
+                // whether the snapshot was readable and the state
+                // published.
                 let applied = tl.apply_body_control(mmap);
                 super::cpufreq::report_body_control_outcome(applied);
                 let ctrl = super::cpufreq::read_shared_control_state();

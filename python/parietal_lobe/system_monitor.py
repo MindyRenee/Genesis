@@ -499,9 +499,9 @@ class SystemMonitor:
         else:
             baseline_path = self.project_root / "genesis_data" / "system_baseline.json"
         self.baseline = SystemBaseline(persist_path=baseline_path)
-        # Her own effort lever — how hard the body she rides on is
-        # allowed to work. Sensing only: monitor, never actuate (the
-        # lever itself lives on the tool surface).
+        # Her effort lever — how hard the body she rides on is
+        # allowed to work. Sensing here; the actuators live on the
+        # tool surface (infrastructure.cpufreq.CpuSpeed).
         self._cpu_speed = CpuSpeed()
 
     def snapshot(self) -> SystemSnapshot:

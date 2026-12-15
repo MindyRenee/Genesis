@@ -675,12 +675,14 @@ def web_fetch(url: str) -> ToolResult:
 
 
 def sense_cpu(**_kwargs: Any) -> ToolResult:
-    """Read her own CPU effort — proprioception of the machine body.
+    """Read her CPU effort — proprioception of the machine body.
 
-    Reports the frequency governor, current clock, and how many cores
-    her affinity mask allows. Read-only: sensing never changes
-    anything — and she no longer has a lever that would: the governor
-    is the host's now, not hers.
+    Reports the frequency governor, current clock, frequency bounds,
+    EPP, turbo gate, core mask, I/O class, and priority. Read-only:
+    sensing never changes anything. The host's clock is not a tool —
+    it moves with her chemistry through the daemon's body-control
+    loop (APPLY_BODY_CONTROL), which ``infrastructure.metronome``
+    drives every cycle.
     """
     from infrastructure.cpufreq import CpuSpeed
 
@@ -694,10 +696,12 @@ def sense_cpu(**_kwargs: Any) -> ToolResult:
             "min_mhz": state.min_mhz,
             "max_mhz": state.max_mhz,
             "boost": state.boost,
+            "epp": state.epp,
             "cores_total": state.cores_total,
             "cores_mine": state.cores_mine,
             "io_class": state.io_class,
-            "can_change_governor": state.can_change_governor,
+            "nice": state.nice,
+            "host_control": state.host_control,
         },
     )
 
@@ -707,9 +711,9 @@ def set_cpu_effort(effort: str = "auto", **_kwargs: Any) -> ToolResult:
 
     ``slow`` pins her to a single allowed core and puts her disk I/O in
     the idle class; ``fast`` restores every core and normal I/O;
-    ``auto`` touches nothing. Both directions are exactly undoable —
-    nothing here is a one-way door (``nice`` is deliberately absent:
-    unprivileged she could raise her niceness but never lower it again).
+    ``auto`` touches nothing. These act on her process only — the
+    host's clock follows her chemistry through the body-control loop,
+    not through a tool call.
     """
     from infrastructure.cpufreq import CpuSpeed
 

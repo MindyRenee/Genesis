@@ -366,14 +366,13 @@ class MetronomeMixin:
                     )
                     last_body_control_sig = sig
 
-                # ── Refresh the shared body control recommendation ──
-                # The cognitive mind asks the daemon to derive and
-                # publish its recommended CPU frequency and daemon
-                # scheduling policy. The handler no longer writes
-                # the host's clock policy (sysfs/renice/ionice) —
-                # pinning it from neurochemistry ran the machine
-                # hot — so this is a recommendation refresh, not an
-                # actuation request.
+                # ── Drive the body-control loop ──
+                # Her neurochemistry is the author; this request is
+                # the efferent limb — the daemon derives the host
+                # clock policy (governor, frequency bounds, EPP,
+                # turbo, thermal cap) from her live chemical vector
+                # and writes it. Not a tool call: the body obeys her
+                # chemistry every cycle.
                 self.client.apply_body_control()
 
                 last_self_priority = self._apply_self_priority(
@@ -389,11 +388,13 @@ class MetronomeMixin:
 
                 # The loop's closing leg — the body reports hot, she
                 # slows herself. Affinity and I/O class on her own
-                # process are the only levers she keeps, so "slow" is
-                # one core and idle disk on her own pid; when the cap
-                # clears she takes the cores back. Flip-detection
-                # keeps the taskset/ionice subprocesses off the steady
-                # path.
+                # process are the gentle levers, so "slow" is one core
+                # and idle disk on her own pid; when the cap clears
+                # she takes the cores back. The host clock itself is
+                # also hers (set_cpu_governor/freq/epp/boost) — this
+                # path stays on her own process because a thermal cap
+                # is about her, not the machine. Flip-detection keeps
+                # the taskset/ionice subprocesses off the steady path.
                 if control.thermally_capped != self._thermally_throttled:
                     self._thermally_throttled = control.thermally_capped
                     from infrastructure.cpufreq import CpuSpeed
