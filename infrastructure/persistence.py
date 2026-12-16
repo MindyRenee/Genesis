@@ -190,6 +190,12 @@ def save_state(
     executive: ExecutiveFunction | None = None,
     curiosity: Curiosity | None = None,
     cognitive_map: CognitiveMap | None = None,
+    analogy_engine: Any = None,
+    critical_thinking: Any = None,
+    belief_revision: Any = None,
+    decision_engine: Any = None,
+    planning_engine: Any = None,
+    problem_solver: Any = None,
 ) -> None:
     """Save Genesis's cognitive state to disk.
 
@@ -254,6 +260,12 @@ def save_state(
         executive=executive,
         curiosity=curiosity,
         cognitive_map=cognitive_map,
+        analogy_engine=analogy_engine,
+        critical_thinking=critical_thinking,
+        belief_revision=belief_revision,
+        decision_engine=decision_engine,
+        planning_engine=planning_engine,
+        problem_solver=problem_solver,
     )
 
     _atomic_write_state(data_dir, state)
@@ -412,6 +424,12 @@ def _add_optional_state(
     executive: ExecutiveFunction | None = None,
     curiosity: Curiosity | None = None,
     cognitive_map: CognitiveMap | None = None,
+    analogy_engine: Any = None,
+    critical_thinking: Any = None,
+    belief_revision: Any = None,
+    decision_engine: Any = None,
+    planning_engine: Any = None,
+    problem_solver: Any = None,
 ) -> None:
     """Add optional state fields to the state dict.
 
@@ -484,6 +502,18 @@ def _add_optional_state(
         state["curiosity"] = curiosity.to_dict()
     if cognitive_map is not None:
         state["cognitive_map"] = cognitive_map.save_state()
+    # Reasoning engines — learned mappings, revision records, plan and
+    # solution history survive restarts like every other subsystem.
+    for key, engine in (
+        ("analogy_engine", analogy_engine),
+        ("critical_thinking", critical_thinking),
+        ("belief_revision", belief_revision),
+        ("decision_engine", decision_engine),
+        ("planning_engine", planning_engine),
+        ("problem_solver", problem_solver),
+    ):
+        if engine is not None:
+            state[key] = engine.to_dict()
 
 
 def load_state(data_dir: str) -> dict[str, Any] | None:

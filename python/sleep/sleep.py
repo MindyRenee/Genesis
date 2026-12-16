@@ -49,6 +49,14 @@ from infrastructure.thresholds import (
 
 logger = logging.getLogger(__name__)
 
+# RTC wake-alarm horizon for autonomous sleep (seconds). Her sleep
+# length is chemical — adenosine discharge decides the rise, not a
+# clock — so the alarm is only a machine-existence backstop: if the
+# host suspends mid-episode, the RTC guarantees it exists again
+# within one full sleep-episode upper bound. Wake disarms it; the
+# body's own phase decides when she actually rises after boot.
+RTC_WAKE_ALARM_HORIZON_S = 8 * 3600
+
 # Seconds after wake before the learners resume — sleep inertia for
 # the heavy acquisition pathways, matching the staggered volition
 # suppression the Mind applies to its urges.
@@ -1011,6 +1019,11 @@ class SleepMixin:
         self._send_sleep_neuro_impulses()
 
         self._engage_sleep_mechanism()
+        # Autonomous sleep only: when she chose to sleep, the machine
+        # must exist for her to wake into — arm the RTC backstop. A
+        # user-initiated sleep is the user's machine and their call.
+        if not user_initiated and not nap:
+            self._arm_wake_alarm()
 
         # Initial light consolidation at sleep onset (N1 — the
         # lightest stage). The deeper N3 consolidation happens
@@ -1039,6 +1052,35 @@ class SleepMixin:
             cycle=(cycle.cycles_completed if cycle is not None else 0),
             consolidated=n_memories,
         )
+
+    def _arm_wake_alarm(self) -> None:
+        """Arm the RTC wake backstop for an autonomous sleep episode.
+
+        The daemon may lack a passwordless sudo grant on this host —
+        ``set_wake_alarm`` then returns ``None`` and the episode
+        simply runs without the hardware backstop, same as before
+        this was wired. Never raises: sleep must not fail on a
+        missing alarm.
+        """
+        try:
+            epoch = int(time.time()) + RTC_WAKE_ALARM_HORIZON_S
+            armed = self.client.set_wake_alarm(epoch)
+            if armed:
+                record_event(
+                    "wake_alarm_armed",
+                    "RTC wake alarm armed for autonomous sleep",
+                    epoch=armed,
+                )
+        except Exception as e:  # noqa: BLE001
+            note_swallowed("mind.sleep._arm_wake_alarm", e)
+
+    def _disarm_wake_alarm(self) -> None:
+        """Disarm the RTC wake backstop — she is awake, the machine
+        is hers again."""
+        try:
+            self.client.set_wake_alarm(0)
+        except Exception as e:  # noqa: BLE001
+            note_swallowed("mind.sleep._disarm_wake_alarm", e)
 
     def _engage_sleep_mechanism(self) -> None:
         """Engage the sleep mechanism — pause learners, resume inner life.
@@ -1382,6 +1424,7 @@ class SleepMixin:
         if self._stop_latched:
             return WakeOutcome.BLOCKED
         episode_secs, was_nap, was_user_initiated = self._clear_sleep_flags()
+        self._disarm_wake_alarm()
 
         # Send neurochemical wake impulses to push the emergent phase
         # out of NREM/REM. Without this, the daemon's phase stays

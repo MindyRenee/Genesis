@@ -189,8 +189,9 @@ class Plan:
             f"progress: {self.progress:.0%}, "
             f"step {self.current_step_index + 1}/{len(self.steps)}",
         ]
+        current = self.current_step
         for i, step in enumerate(self.steps):
-            marker = "→" if i == self.current_step_index else " "
+            marker = "→" if step is current else " "
             status = step.status.value
             lines.append(f"  {marker} {i + 1}. [{status}] {step.description}")
         if self.failure_reason:
@@ -1016,6 +1017,7 @@ class Planner:
             "blocked_count": self._blocked_count,
             "revised_count": self._revised_count,
             "steps_executed": self._steps_executed,
+            "active_goals": [p.goal for p in self.active_plans],
             "plans": [
                 {
                     "goal": p.goal,

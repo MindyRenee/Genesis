@@ -1325,3 +1325,129 @@ class AnswerComposer:
             confidence=0.9,
             metadata={"reasoning": [f"mission is {mission}"], "topic": "mission"},
         )
+
+    # ─── Specialized-question dispatch ───────────────────────────
+    #
+    # The compose_* methods above each answer one question form, but
+    # nothing classified the form — the fast router that used to do it
+    # was removed so every input runs the full pipeline. This dispatcher
+    # lives *inside* that pipeline instead: the question handler tries
+    # it only after the situation model and relation query have had
+    # their say, so these composers fill the forms the graph walk
+    # cannot express (comparison, counterfactual, planning, ...) rather
+    # than bypassing cognition.
+
+    _COMPARISON_RES: tuple[re.Pattern, ...] = (
+        re.compile(r"\bwhat(?:'s| is) (?:the )?difference between (.+?) and (.+?)(?:[.?!]|$)"),
+        re.compile(r"\bdifference between (.+?) and (.+?)(?:[.?!]|$)"),
+        re.compile(r"\bcompare (.+?) (?:with|and|to) (.+?)(?:[.?!]|$)"),
+        re.compile(r"^(.+?)\s+(?:vs\.?|versus)\s+(.+?)(?:[.?!]|$)"),
+    )
+    _PARTS_RES: tuple[tuple[re.Pattern, int], ...] = (
+        (
+            re.compile(
+                r"\bwhat are (?:the )?"
+                r"(?:parts|branches|types|kinds|members|components|sections|"
+                r"categories|divisions|elements|aspects|features|classes|"
+                r"subdivisions|departments|units|courts|levels|steps|stages)"
+                r" of (.+?)(?:[.?!]|$)"
+            ),
+            1,
+        ),
+        (re.compile(r"\bwhat (.+?) (?:are|is) in (.+?)(?:[.?!]|$)"), 2),
+        (re.compile(r"\bwhat (.+?) does (.+?) have(?:[.?!]|$)"), 2),
+        (re.compile(r"\bwhat (.+?) (?:does|do) (.+?) include(?:[.?!]|$)"), 2),
+    )
+    _CONSUMES_RE = re.compile(
+        r"\bwhat (?:do|does) (.+?) (?:eat|drink|consume|need|require)(?:[.?!]|$)"
+    )
+    _COUNTERFACTUAL_RES: tuple[re.Pattern, ...] = (
+        re.compile(r"\bwhat if (.+?)(?:[.?!]|$)"),
+        re.compile(r"\bwhat happens if (.+?)(?:[.?!]|$)"),
+        re.compile(r"\bwhat would happen if (.+?)(?:[.?!]|$)"),
+        re.compile(r"\bwhat happens when (.+?)(?:[.?!]|$)"),
+    )
+    _EXPLANATION_RES: tuple[re.Pattern, ...] = (
+        re.compile(r"\bwhy does (.+?) cause (.+?)(?:[.?!]|$)"),
+        re.compile(r"\bwhy(?: is| does)?\s+(.+?)(?:[.?!]|$)"),
+        re.compile(r"\bhow come (.+?)(?:[.?!]|$)"),
+        re.compile(r"\bwhy (?:is|are) (.+?)(?:[.?!]|$)"),
+    )
+    _PLANNING_RES: tuple[re.Pattern, ...] = (
+        re.compile(r"\bwhat should i do to (.+?)(?:[.?!]|$)"),
+        re.compile(r"\bhow (?:do|to) i (.+?)(?:[.?!]|$)"),
+        re.compile(r"\bhow to (.+?)(?:[.?!]|$)"),
+        re.compile(r"\bwhat would cause (.+?)(?:[.?!]|$)"),
+    )
+    _GOAL_RE = re.compile(
+        r"\b(?:what are you (?:trying to learn|thinking about|working on)"
+        r"|what is your (?:goal|current goal)"
+        r"|why (?:are you|do you) ask(?:ing)?)\b"
+    )
+    _MISSION_RE = re.compile(r"\bwhat is your (?:mission|purpose|main goal)\b")
+
+    @staticmethod
+    def _clean_capture(text: str) -> str:
+        return text.strip().strip("?").strip(".").strip("!").strip()
+
+    def compose_specialized(
+        self,
+        user_input: str,
+        perception: Perception | None,
+        emotion: EmotionalState,
+    ) -> Thought | None:
+        """Dispatch a question to the composer for its form.
+
+        Returns ``None`` when the input matches none of the specialized
+        forms, so the caller falls through to the generic composers.
+        Each matched form delegates to the dedicated ``compose_*``
+        method — this method only classifies, it never composes.
+        """
+        lower = user_input.lower().strip()
+        if not lower.endswith("?") and not lower.endswith((".", "!")):
+            # These forms are interrogative; statements fall through.
+            return None
+
+        # Mission and goal are self-referential — check them before the
+        # generic "why"/"what" patterns can claim the utterance.
+        if self._MISSION_RE.search(lower):
+            return self.compose_mission_answer(emotion)
+        if self._GOAL_RE.search(lower):
+            return self.compose_goal_answer(emotion)
+
+        for pattern in self._COMPARISON_RES:
+            match = pattern.search(lower)
+            if match and match.groups():
+                a = self._clean_capture(match.group(1))
+                b = self._clean_capture(match.group(2))
+                if a and b:
+                    return self.compose_comparison_answer(f"{a}|||{b}", emotion)
+
+        for pattern, group in self._PARTS_RES:
+            match = pattern.search(lower)
+            if match and match.group(group):
+                container = self._clean_capture(match.group(group))
+                if container:
+                    return self.compose_parts_answer(container, emotion)
+
+        match = self._CONSUMES_RE.search(lower)
+        if match and match.group(1):
+            target = self._clean_capture(match.group(1))
+            if target:
+                return self.compose_consumes_answer(target, emotion)
+
+        for pattern in self._COUNTERFACTUAL_RES:
+            match = pattern.search(lower)
+            if match and match.group(1):
+                return self.compose_counterfactual_answer(user_input, emotion)
+
+        for pattern in self._EXPLANATION_RES:
+            if pattern.search(lower):
+                return self.compose_explanatory_answer(user_input, emotion)
+
+        for pattern in self._PLANNING_RES:
+            match = pattern.search(lower)
+            if match and match.group(1):
+                return self.compose_planning_answer(user_input, perception, emotion)
+
+        return None

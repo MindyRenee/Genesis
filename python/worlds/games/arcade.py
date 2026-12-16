@@ -131,6 +131,7 @@ class Arcade:
         image_dir: str | Path | None = None,
         imagery: Any = None,
         frontal: Any = None,
+        glyph_probe: Callable[[Any], str | None] | None = None,
         rng: random.Random | None = None,
     ) -> None:
         """Attach to the world; nothing is fetched until she asks."""
@@ -158,6 +159,10 @@ class Arcade:
         # contradict each other. ``_reported_rules`` dedupes the
         # induction notes she sees.
         self._inductors: dict[str, Any] = {}
+        # Ventral-stream tile→concept lookup for the rule inductors —
+        # installed by the mind from her visual cortex. A recognition
+        # assist only: exact evidence still decides first.
+        self._glyph_probe = glyph_probe
         self._reported_rules: dict[str, str] = {}
         self.last_error = ""
         self.visits = 0
@@ -451,15 +456,24 @@ class Arcade:
             inductor = self._inductors.get(game_id)
             if inductor is None:
                 inductor = ExampleInductor()
+                inductor.set_glyph_probe(self._glyph_probe)
                 self._inductors[game_id] = inductor
             inductor.begin_frame()
             inductor.observe(ParietalGrid.from_lists(before), ParietalGrid.from_lists(after))
+            # A displaced dictionary entry re-opens the seen-gate: the
+            # session acknowledges the replacement so the antecedent
+            # can re-earn its place on the next demonstration.
+            displaced = inductor.last_replaced is not None
+            inductor.last_replaced = None
             if inductor.rule is not None and not inductor.needs_search:
                 return None
             rule = inductor.induce()
             if rule is None:
                 return None
+            self._learn_rule_glyphs(rule)
             desc = f"induced rule: {rule.describe()}"
+            if displaced:
+                desc = f"dictionary entry displaced; {desc}"
             if self._reported_rules.get(game_id) == desc:
                 return None
             self._reported_rules[game_id] = desc
@@ -467,6 +481,61 @@ class Arcade:
         except Exception as e:  # noqa: BLE001 — induction must never break play
             logger.debug(f"rule induction failed: {e}")
             return None
+
+    @staticmethod
+    def _tile_frame(tile: Any):
+        """Render one tile grid to an RGB frame — the same palette
+        ``sight.see_image`` and the mind's glyph probe use."""
+        import numpy as np
+
+        from .sight import PALETTE
+
+        palette = np.array(PALETTE, dtype=np.uint8)
+        cells = np.array(tile.to_lists(), dtype=np.int64) & 15
+        return palette[cells].repeat(8, axis=0).repeat(8, axis=1)
+
+    def _learn_rule_glyphs(self, rule: Any) -> None:
+        """Bind a new rule's exemplar tiles to visual concepts.
+
+        Each tile grid in the induced substitution is rendered and
+        bound to a stable ``arcade_glyph_*`` concept through the
+        ventral stream, so the glyph probe can later recognize the
+        same tile under a dihedral variant or noise. Runs only when
+        a rule is earned — salient, chemically gated play, never
+        per-move churn.
+        """
+        frontal = self._frontal
+        vc = getattr(frontal, "visual_cortex", None)
+        network = getattr(frontal, "network", None)
+        embeddings = getattr(frontal, "embeddings", None)
+        if vc is None or network is None or embeddings is None:
+            return
+        tiles: list[Any] = []
+        seen: set[int] = set()
+        for pair in getattr(rule, "pairs", None) or []:
+            for tile in (
+                getattr(pair, "antecedent", None),
+                getattr(pair, "consequent", None),
+            ):
+                if tile is None or hash(tile) in seen:
+                    continue
+                seen.add(hash(tile))
+                tiles.append(tile)
+        if not tiles:
+            return
+        names = [f"arcade_glyph_{hash(t) & 0xFFFFFFFF:x}" for t in tiles]
+        added = False
+        for name in names:
+            if not network.has_concept(name):
+                network.add_concept(name, confidence=0.6, origin="arcade")
+                added = True
+        if added:
+            embeddings.refresh()
+        for tile, name in zip(tiles, names, strict=True):
+            try:
+                vc.learn_from_image(self._tile_frame(tile), name)
+            except Exception as e:  # noqa: BLE001 — one glyph must not sink the rule
+                logger.debug(f"glyph learning failed for {name}: {e}")
 
     def take_turn(self) -> MoveReport | None:
         """One move in her game — a single act of play.

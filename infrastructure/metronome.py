@@ -1014,6 +1014,15 @@ class MetronomeMixin:
                 note_swallowed("mind.metronome.sensors.interoceptive_relay", e)
             try:
                 self.regulator.interoception.update_from_body_state(body_state, presence)
+                # The composed body+process stress is the third domain
+                # of whole-system allostatic load — without this feed
+                # ``body_stress`` stays 0 and the median burden is
+                # biased toward whichever of the other two is lower.
+                last = self.regulator.interoception.last_state
+                if last is not None:
+                    self.regulator.allostatic_load_tracker.set_body_stress(
+                        last.stress_level
+                    )
             except Exception as e:  # noqa: BLE001
                 note_swallowed("mind.metronome.sensors.body_state_update", e)
             try:

@@ -326,7 +326,9 @@ class SynapticDownscaler:
             with self._lock:
                 self.synaptic_load += amount
 
-    def downscale_during_n3(self, network: ConceptNetwork, dt: float) -> float:
+    def downscale_during_n3(
+        self, network: ConceptNetwork, dt: float, synapses: object = None
+    ) -> float:
         """Downscale synaptic strengths during N3 slow-wave sleep.
 
         Implements the SHY renormalisation: every connection weight in
@@ -343,6 +345,11 @@ class SynapticDownscaler:
             network: The concept network whose edge weights to
                 renormalise.
             dt: Elapsed subjective time in seconds.
+            synapses: Optional ``SynapticStore`` of expressed
+                connection efficacies — the same proportional
+                renormalisation applies to them via ``set_weight``,
+                so the store's propagation read path sees the
+                downscaled landscape too.
 
         Returns:
             The total weight reduction applied this call.
@@ -374,6 +381,19 @@ class SynapticDownscaler:
                 reduction = rate * dt * edge.weight
                 edge.weight = max(0.0, edge.weight - reduction)
                 total_removed += reduction
+
+            if synapses is not None:
+                # Expressed efficacies downscale under the same rule —
+                # SHY is not selective about which synapse population
+                # it renormalises.
+                for key, weight in synapses.save_state().items():
+                    pre, _sep, post = key.partition("\t")
+                    if not pre or not post or weight <= 0.0:
+                        continue
+                    reduction = rate * dt * weight
+                    if reduction > 0.0:
+                        synapses.set_weight(pre, post, weight - reduction)
+                        total_removed += reduction
 
             # Resolve synaptic load: downscaling consumes sleep pressure.
             # The load decreases by the same rate, completing the

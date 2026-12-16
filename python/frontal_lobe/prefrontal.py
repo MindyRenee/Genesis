@@ -419,6 +419,7 @@ class FrontalLobe:
             relation_verb=self._relation_verb,
             resolve_topics=self._resolve_topics,
             user_profile=self.user_profile,
+            answer_composer=self._answer_composer,
         )
         # Self-inquiry handler — extracted subsystem for self-questions.
         self._self_inquiry_handler = SelfInquiryHandler(
@@ -499,6 +500,11 @@ class FrontalLobe:
             self._think_mutex.release()
         if self._thalamus is not None:
             self._thalamus.post(MODULE_LANGUAGE, KIND_SPOKE, (turn_id, (response, state)))
+
+    @property
+    def last_hypothesis(self) -> tuple[str, str, str | RelationType] | None:
+        """The most recent proactive hypothesis: (target, detail, relation)."""
+        return self._last_hypothesis
 
     @property
     def regulator(self) -> EmotionalRegulator | None:

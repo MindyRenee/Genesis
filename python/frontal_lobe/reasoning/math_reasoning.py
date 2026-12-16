@@ -668,6 +668,10 @@ class MathRuleRegistry:
         """Return True if *name* is in the enabled rule set."""
         return name in self.enabled_rules
 
+    def simplify(self, node: Any) -> Any:
+        """Simplify an expression tree under this registry's rules."""
+        return simplify(node, {r for r in _ALL_RULES if self.has_rule(r)})
+
     @classmethod
     def from_concept_network(cls, network: Any) -> MathRuleRegistry:
         """Build a rule registry from concepts in the network.

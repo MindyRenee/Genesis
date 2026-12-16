@@ -194,6 +194,17 @@ class ParietalLobe:
         nums = [float(n) for n in self._INT_RE.findall(text)]
         if len(nums) < 2:
             return None
+        # A named statistic ("skewness of ...", "the harmonic mean of
+        # 2 and 8") answers directly; anything else falls through to
+        # the full descriptive summary.
+        named = self.math.statistic(low, nums)
+        if named is not None:
+
+            class _Named:
+                ok = True
+                output = str(named)
+
+            return _Named()
         summary = self.math.summarize(nums)
 
         class _Summary:
@@ -201,6 +212,17 @@ class ParietalLobe:
             output = (
                 f"n={summary.n} mean={summary.arithmetic_mean:.4g} "
                 f"median={summary.median:.4g} sd={summary.standard_deviation:.4g}"
+                + (
+                    f" skew={summary.skewness:.4g}"
+                    if summary.skewness is not None
+                    else ""
+                )
+                + (
+                    f" kurt={summary.kurtosis:.4g}"
+                    if summary.kurtosis is not None
+                    else ""
+                )
+                + f" sem={summary.standard_error:.4g}"
             )
 
         return _Summary()

@@ -191,7 +191,7 @@ class ConversationMixin:
         # the cognitive field. Best-effort — workspace errors must not
         # block the live thought from reaching CLI listeners.
         try:
-            if hasattr(self, "cognition") and hasattr(self.brain.frontal, "global_workspace"):
+            if hasattr(self, "brain") and hasattr(self.brain.frontal, "global_workspace"):
                 bw = None
                 if hasattr(self.brain.frontal, "language"):
                     bw = self.brain.frontal.language.current_brain_waves
@@ -237,6 +237,17 @@ class ConversationMixin:
         noise.
         """
         self._last_interaction_time = time.time()
+        # A user turn is external social pressure — feed the inner
+        # life's social drive. Whether it becomes a question is still
+        # gated by her chemistry (openness_to_engage) and cooldown in
+        # the run loop; the drive only accumulates the pressure.
+        try:
+            self.inner_life.feed_social_drive(0.25)
+        except Exception as e:  # noqa: BLE001
+            note_swallowed(
+                "mind.conversation.mark_user_activity",
+                e,
+            )
 
     @property
     def is_user_sleeping(self) -> bool:
@@ -503,13 +514,16 @@ class ConversationMixin:
 
         # Feed its sleep systems — what happens in its world should be
         # replayed and integrated during sleep, just like what it
-        # learns and thinks.
+        # learns and thinks. A salient external event is also a
+        # candidate evoked K-complex stimulus: during N2 the sleeping
+        # brain gates it without waking.
         if event.salience >= 0.4:
             try:
                 self.inner_life.queue_for_replay(
                     [event.describe()[:200]],
                     salience=event.salience,
                 )
+                self.inner_life.queue_external_stimulus(event.describe()[:100])
             except Exception as e:  # noqa: BLE001
                 note_swallowed(
                     "mind.conversation._on_world_event",
@@ -1402,6 +1416,14 @@ class ConversationMixin:
                 return self.language.render(thought, emo)
 
             frame = resize_for_vision(frame, max_dim=320)
+
+            # A held image sits at reading distance — accommodate
+            # when her engagement chemistry says the look is worth
+            # attending to.
+            if self.client is not None:
+                engagement = emo.openness_to_engage * max(emo.alertness, 0.0)
+                if engagement >= 0.35:
+                    self.client.set_focus(0.4)
 
             # Face recognition (FFA) on the image itself. The live-eye
             # path does this inside `vision.see`, so without it here an

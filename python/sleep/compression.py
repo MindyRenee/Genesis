@@ -926,7 +926,9 @@ class SleepCompressor:
 
         candidates = []
         for entry in entries:
-            if getattr(entry, "flags", 0) & _EPISODE_FLAG_META:
+            if getattr(entry, "is_meta", False) or (
+                getattr(entry, "flags", 0) & _EPISODE_FLAG_META
+            ):
                 stats["ltm_meta_skipped"] += 1
                 continue
             if getattr(entry, "source_module", None) == _DREAM_MODULE:

@@ -946,6 +946,8 @@ class Vision:
                 nerve,
             )
             scene.nerve = nerve
+            if scene.status == "ok":
+                self._accommodate(client, emotion, nerve)
             return scene
         except Exception as e:  # noqa: BLE001
             note_swallowed(
@@ -953,6 +955,31 @@ class Vision:
                 e,
             )
             return VisionScene(status="unprocessed")
+
+    # Working distance per nerve (m). The display sits at arm's
+    # length; the world eye has no metric depth yet — parallax is
+    # relative — so it rests rather than guess a focus distance.
+    _NERVE_FOCUS_M = {"screen": 0.6}
+
+    def _accommodate(self, client, emotion, nerve: str) -> None:
+        """Request lens power — an efferent gated by engagement.
+
+        Accommodation fires only when her chemistry says the look
+        was worth attending (openness to engage × alertness) and the
+        nerve has a known working distance. Games, puzzles, teaching
+        and conversation all reach her through the screen nerve at
+        that distance; the world eye stays relaxed until a metric
+        depth estimate exists.
+        """
+        if client is None or emotion is None:
+            return
+        dist = self._NERVE_FOCUS_M.get(nerve)
+        if dist is None:
+            return
+        engagement = emotion.openness_to_engage * max(emotion.alertness, 0.0)
+        if engagement < 0.35:
+            return
+        client.set_focus(dist)
 
     def _optic_gate(self, client) -> tuple[float | None, float, float | None, float] | VisionScene:
         """The thalamic gate — the body's own read of the optic nerve.
@@ -2020,13 +2047,10 @@ def _store_vision_event(
 ) -> None:
     """Persist the visual observation in short-term memory with an emotional tag."""
     try:
-        client.store_event(
-            timestamp=int(time.time() * 1000),
-            event_type=0,  # observation
-            source_module=6,  # sensory module
+        client.store_observation(
+            desc,
             salience=salience,
             emotional_tag=_emotional_tag(emotion),
-            text=desc,
         )
     except Exception as e:  # noqa: BLE001
         note_swallowed(

@@ -3643,7 +3643,7 @@ class AutonomousLearner:
         if not self._learning_log:
             return "no autonomous learning yet"
 
-        recent = list(self._learning_log)[-5:]
+        recent = self.get_recent_learning(5)
         parts = [
             f"{self._pages_fetched} pages, "
             f"{self._concepts_learned} concepts, "

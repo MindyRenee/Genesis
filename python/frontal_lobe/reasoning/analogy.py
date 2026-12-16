@@ -973,9 +973,9 @@ class Analogizer:
                 for i in self._insights
             ],
             "stats": {
-                "pairs_found": self._pairs_found,
-                "inferences_proposed": self._inferences_proposed,
-                "inferences_rejected": self._inferences_rejected,
+                "pairs_found": self.pairs_found,
+                "inferences_proposed": self.inferences_proposed,
+                "inferences_rejected": self.inferences_rejected,
             },
         }
 

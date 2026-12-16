@@ -251,6 +251,7 @@ class QuestionHandler:
         user_profile: UserProfile | None = None,
         situation_model: SituationModel | None = None,
         judge: Judge | None = None,
+        answer_composer: Any | None = None,
     ) -> None:
         """Wire the question handler to its concept network and language engine."""
         self._network = network
@@ -276,6 +277,10 @@ class QuestionHandler:
         self._relation_verb = relation_verb
         self._resolve_topics = resolve_topics
         self._user_profile = user_profile
+        # Specialized question-form composers (comparison, parts,
+        # counterfactual, planning, ...). Optional so the handler stays
+        # constructible in tests without one.
+        self._answer_composer = answer_composer
 
         # Build the verb → relation mapping now that we can import.
         self._question_verbs = _build_question_verbs()
@@ -1378,8 +1383,19 @@ class QuestionHandler:
         emotion: EmotionalState,
         reasoning_results: list[ReasoningResult] | None,
     ) -> Thought | None:
-        """Try the thought composer and reasoning results to answer the question."""
+        """Try the specialized answer composers and reasoning results."""
         from frontal_lobe.reasoning import ReasoningType
+
+        # 0. Specialized question forms — comparison, parts, consumes,
+        # counterfactual, explanation, planning, goal, mission. These
+        # compose structured answers the generic graph walk cannot
+        # express; the composer returns None when the form doesn't match.
+        if self._answer_composer is not None:
+            thought = self._answer_composer.compose_specialized(
+                perception.raw_text, perception, emotion
+            )
+            if thought is not None and thought.confidence > 0.3:
+                return thought
 
         # 1. Try the thought composer — compose from what it knows
         if perception.topics:

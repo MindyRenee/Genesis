@@ -514,6 +514,7 @@ class Mind(
             image_dir=os.path.join(self.data_dir, "arcade"),
             imagery=self.brain.parietal.imagery,
             frontal=self.brain.frontal,
+            glyph_probe=self._glyph_probe,
         )
         arcade.register_tools(get_tools())
 
@@ -656,8 +657,38 @@ class Mind(
             network=self.brain.frontal.network,
         )
         # Wire the visual cortex to the learner so it can learn from
-        # images encountered during Wikipedia article learning.
+        # images encountered during Wikipedia article learning, and to
+        # the frontal lobe — conversation's look_at_image percept and
+        # autonomous visual learning both read ``self.visual_cortex``.
         self.learner.visual_cortex = self.visual_cortex
+        self.brain.frontal.visual_cortex = self.visual_cortex
+
+    def _glyph_probe(self, grid) -> str | None:
+        """A tile grid → her learned visual concept, via VTC→MTL.
+
+        Installed on the arcade's rule inductors: when exact tile
+        matching misses, a glyph she has *learned to see* can still
+        bridge antecedent and query tiles. The grid is rendered with
+        the same palette ``sight.see_image`` uses and run through the
+        ventral stream read-only (``learn=False``). Returns None until
+        the visual cortex recognizes the glyph — a recognition
+        assist, never a replacement for evidence.
+        """
+        vc = getattr(self, "visual_cortex", None)
+        if vc is None:
+            return None
+        try:
+            import numpy as np
+
+            from worlds.games.sight import PALETTE
+
+            palette = np.array(PALETTE, dtype=np.uint8)
+            cells = np.array(grid.to_lists(), dtype=np.int64) & 15
+            frame = palette[cells].repeat(8, axis=0).repeat(8, axis=1)
+            return vc.see(frame, learn=False).concept
+        except Exception as e:  # noqa: BLE001 — a probe miss is not an error
+            note_swallowed("mind.glyph_probe", e)
+            return None
 
     def _init_self_awareness_modules(self) -> None:
         """Create code learner, explorer, system monitor, self-improvement."""
@@ -726,8 +757,6 @@ class Mind(
         # emotional causes from its own improvement proposals.
         self.regulator.set_proposal_provider(
             self.self_improvement.get_pending_proposals_count
-            if hasattr(self.self_improvement, "get_pending_proposals_count")
-            else lambda: len(self.self_improvement.get_pending_proposals())
         )
         # The discharge path: pending proposals she can relieve herself
         # of — stale, orphaned, or aimed at dead files get withdrawn

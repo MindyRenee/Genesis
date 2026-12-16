@@ -738,6 +738,7 @@ class LearnedSkill:
             "failures": self.failures,
             "verification_score": self.verification_score,
             "verification": self.verification,
+            "step_labels": list(self.step_labels()),
             "created_at": self.created_at,
             "updated_at": self.updated_at,
         }

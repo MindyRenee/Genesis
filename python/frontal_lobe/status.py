@@ -928,7 +928,17 @@ class StatusMixin:
             f"{result.total_classes} classes/structs across "
             f"{result.total_lines} lines of code. "
             f"Formed {bridges + assoc + hubs} new connections."
+            + self._investigation_reasons_note(result)
         )
+
+    @staticmethod
+    def _investigation_reasons_note(result) -> str:
+        """Surface why each file was picked, when reasons were recorded."""
+        reasons = getattr(result, "investigation_reasons", None) or {}
+        if not reasons:
+            return ""
+        noted = ", ".join(f"{path} ({why})" for path, why in list(reasons.items())[:3])
+        return f" Investigation picks: {noted}."
 
     def explore_files(self, path: str | None = None, max_files: int = 50) -> str:
         """Explore local files and learn from them — nothing is skipped.
@@ -1479,6 +1489,7 @@ class StatusMixin:
             # N1 is hypnagogia — the transitional state, not "nrem"
             # sleep; the displayed phase names the state she is in.
             "phase": "hypnagogic" if self.is_hypnagogic else summary.phase_name,
+            "user_initiated_sleep": self.is_user_sleeping,
             "emotion": emotion.label,
             "arousal": summary.arousal,
             "valence": summary.valence,
@@ -1588,9 +1599,34 @@ class StatusMixin:
             "learner_is_learning": self.learner.is_learning,
             "learner_log_size": len(self.learner.learning_log),
             "learner_pending_requests": len(self.learner.pending_requests),
+            "learner_has_pending_requests": self.learner.has_pending_requests,
+            # Most recent proactive hypothesis — what the goal-gap
+            # analyzer last proposed to test.
+            "last_hypothesis": (
+                None
+                if self.last_hypothesis is None
+                else {
+                    "target": str(self.last_hypothesis[0]),
+                    "detail": str(self.last_hypothesis[1]),
+                    "relation": str(self.last_hypothesis[2]),
+                }
+            ),
             "learner_web_visits": len(self.learner.web_history(0)),
             "learner_stats": self.learner.stats,
             "learner_sources": self.learner.describe_sources(),
+            # Language generator — last prosody pattern and the
+            # statistical learner's style profile, for introspection.
+            "last_prosody": (
+                getattr(self.language, "last_prosody", None)
+                and {
+                    "rhythm": self.language.last_prosody.rhythm,
+                    "pacing": self.language.last_prosody.pacing,
+                    "intonation": self.language.last_prosody.intonation,
+                }
+            ),
+            "language_style_profile": getattr(
+                self.language, "statistical_learner", None
+            ) and self.language.statistical_learner.user_style_profile(),
             # Spatial reasoner — the parietal grid-transform faculty.
             # Its learned-rule memory is introspectable even though no
             # example-pair channel feeds solve() yet.
@@ -1643,6 +1679,25 @@ class StatusMixin:
             # unreachable (offline mode is a supported state).
             "daemon_process_health": self._daemon_process_health(),
             "daemon_zone_transitions": self._daemon_zone_transitions(),
+            # Body state — the daemon's latest interoceptive read:
+            # how the machine feels right now, distinct from the
+            # regulator's learned baseline in environment_baseline.
+            "body_state": self._body_state_status(),
+        }
+
+    def _body_state_status(self) -> dict:
+        """Passive read of the body — no interoception impulses applied."""
+        try:
+            body = self.client.get_body_state()
+        except Exception:  # noqa: BLE001 — daemon may be absent
+            return {}
+        return {
+            "description": body.description,
+            "cpu_temp_c": body.cpu_temp_c,
+            "distressed": body.distressed,
+            "on_ac_power": body.on_ac_power,
+            "cognitive_load": body.cognitive_load,
+            "stress_load": body.stress_load,
         }
 
     def _daemon_process_health(self) -> dict:
@@ -1652,8 +1707,8 @@ class StatusMixin:
         except Exception:  # noqa: BLE001 — daemon may be absent
             return {}
         return {
-            "alive": sorted(health.alive()),
-            "missing": sorted(health.missing()),
+            "alive": sorted(health.alive),
+            "missing": sorted(health.missing),
             "deaths": health.deaths,
         }
 
@@ -1666,8 +1721,8 @@ class StatusMixin:
         busiest = zones.busiest_zone()
         settled = zones.most_settled_phase()
         return {
-            "zone_transitions": zones.total_zone_transitions(),
-            "phase_transitions": zones.total_phase_transitions(),
+            "zone_transitions": zones.total_zone_transitions,
+            "phase_transitions": zones.total_phase_transitions,
             "busiest_zone": busiest.zone_name if busiest is not None else None,
             "most_settled_phase": settled.phase_name if settled is not None else None,
         }

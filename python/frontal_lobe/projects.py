@@ -6,6 +6,7 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 from tools.project_creator import archive_project as _archive_project
+from tools.project_creator import delete_archived_project as _delete_archived_project
 from tools.project_creator import (
     clear_project_notes,
     create_project,
@@ -75,6 +76,15 @@ class ProjectsMixin:
     def restore_project(self, name: str) -> bool:
         """Restore an archived project from its ``.tar.zst`` archive."""
         return _restore_project(name, self.data_dir)
+
+    def delete_project(self, name: str) -> bool:
+        """Permanently delete an archived project's ``.tar.zst``.
+
+        Irreversible — for archives it has decided are no longer
+        worth keeping at all. Active projects must be archived
+        first.
+        """
+        return _delete_archived_project(name, self.data_dir)
 
     def manage_projects(self) -> list[str]:
         """Autonomously manage project storage to stay within bounds.
