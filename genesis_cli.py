@@ -1584,6 +1584,23 @@ def _cmd_restore_project(mind: Mind, rest: str) -> str:
     return f"\n  Couldn't restore '{name}' — no archive found, or it already exists.\n"
 
 
+def _cmd_delete_project(mind: Mind, rest: str) -> str:
+    """Permanently delete an archived project's .tar.zst archive."""
+    name = rest.strip()
+    if not name:
+        return (
+            "  Usage: /delete-project <name>\n"
+            "  Permanently deletes an ARCHIVED project's .tar.zst.\n"
+            "  Irreversible — active projects must be archived first."
+        )
+    if mind.delete_project(name):
+        return f"\n  Deleted archive for project '{name}'.\n"
+    return (
+        f"\n  Couldn't delete '{name}' — no archive found "
+        f"(archive it first with /archive-project).\n"
+    )
+
+
 def _cmd_manage_projects(mind: Mind, rest: str) -> str:
     """Autonomously manage project storage to stay within bounds."""
     archived = mind.manage_projects()
@@ -2455,6 +2472,7 @@ _COMMAND_HANDLERS: dict[str, Callable[[Mind, str], str]] = {
     "/projects": _cmd_projects,
     "/archive-project": _cmd_archive_project,
     "/restore-project": _cmd_restore_project,
+    "/delete-project": _cmd_delete_project,
     "/manage-projects": _cmd_manage_projects,
     "/note-project": _cmd_note_project,
     "/review-notes": _cmd_review_notes,

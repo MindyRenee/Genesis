@@ -779,6 +779,7 @@ def manage_project_lifecycle(
     data_dir: str,
     max_size_bytes: int = MAX_PROJECT_SIZE_BYTES,
     max_active: int = 20,
+    max_archived: int = 100,
 ) -> list[str]:
     """Autonomously manage project storage to stay within bounds.
 
@@ -791,6 +792,9 @@ def manage_project_lifecycle(
     - Archive any active project exceeding ``max_size_bytes``.
     - If there are more than ``max_active`` active projects, archive
       the oldest ones (by modification time) until under the limit.
+    - If more than ``max_archived`` archives accumulate, permanently
+      delete the oldest — archival is a reprieve, not immortality;
+      a bounded store cannot grow without limit even compressed.
 
     Returns a list of project names it archived.
     """
@@ -837,5 +841,24 @@ def manage_project_lifecycle(
         for name, _mtime in to_archive:
             if archive_project(name, data_dir):
                 archived.append(name)
+
+    # Bound the archive itself: past max_archived, the oldest
+    # .tar.zst files are deleted permanently, oldest first.
+    archive = _archive_dir(data_dir)
+    if archive.is_dir():
+        blobs = [
+            (f, f.stat().st_mtime)
+            for f in archive.iterdir()
+            if f.is_file() and f.name.endswith(".tar.zst")
+        ]
+        if len(blobs) > max_archived:
+            blobs.sort(key=lambda x: x[1])
+            for f, _mtime in blobs[: len(blobs) - max_archived]:
+                name = f.name[: -len(".tar.zst")]
+                if delete_archived_project(name, data_dir):
+                    logger.info(
+                        f"manage_project_lifecycle: pruned archived "
+                        f"project {name!r} (archive bound {max_archived})"
+                    )
 
     return archived

@@ -952,6 +952,38 @@ def web_search(query: str, limit: int = 5) -> ToolResult:
     )
 
 
+def web_lookup(query: str, limit: int = 3) -> ToolResult:
+    """Search the web and read the top usable result in one call.
+
+    Combines web_search + web_fetch: runs the query, then fetches
+    each result in order until one yields readable content (the
+    fetch path's safety filters and length floor apply to every
+    attempt). Read-only.
+
+    The returned ``data`` contains ``url``, ``title``, ``content``,
+    and ``related_links`` for the page that was actually read.
+    """
+    from .web_search import search_and_fetch as _search_and_fetch
+
+    page = _search_and_fetch(query, limit=limit)
+    if page is None:
+        return ToolResult(
+            success=False,
+            error="No readable result found (all fetches failed or were blocked).",
+        )
+    return ToolResult(
+        success=True,
+        output=f"Looked up '{query}': '{page.title}'.",
+        data={
+            "query": query,
+            "url": page.url,
+            "title": page.title,
+            "content": page.content,
+            "related_links": page.related_links,
+        },
+    )
+
+
 def web_fetch(url: str) -> ToolResult:
     """Fetch a web page and extract its readable text.
 
@@ -1282,6 +1314,13 @@ _BUILTIN_TOOLS: tuple[tuple[str, str, Callable[..., ToolResult]], ...] = (
         "Read-only GET. Adult/malware URLs are refused. "
         "Use after web_search to read a specific result page.",
         web_fetch,
+    ),
+    (
+        "web_lookup",
+        "Search the web and read the top usable result in one call. "
+        "Read-only. Use when it wants the content of the best answer "
+        "to a query, not just a list of links.",
+        web_lookup,
     ),
     (
         "sense_cpu",

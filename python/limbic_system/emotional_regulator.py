@@ -2677,20 +2677,52 @@ class EmotionalRegulator:
             signature=chem_name,
             parameters={"chem_id": chem, "amount": amount},
         )
+        # Learned expectations: once this action has a model, its
+        # numeric stats know what level/delta the impulse actually
+        # reaches (clamps, daemon lag, saturation) better than the
+        # naive before+amount extrapolation — physics proposes,
+        # experience disposes. The model's tracked success rate also
+        # calibrates how confident the prediction should be.
+        naive_level = max(0.0, before + amount)
+        learned_level = None
+        learned_delta = None
+        confidence = None
+        if self._action_feedback.model_count:
+            learned_level = self._action_feedback.expected_numeric(
+                action, "level"
+            )
+            learned_delta = self._action_feedback.expected_numeric(
+                action, "delta"
+            )
+            summary = self._action_feedback.model_for(action)
+            expected_success = summary.get("expected_success")
+            if expected_success is not None and summary.get("attempts", 0) >= 3:
+                confidence = min(0.95, max(0.05, float(expected_success)))
+        expected_level = (
+            0.5 * learned_level + 0.5 * naive_level
+            if learned_level is not None
+            else naive_level
+        )
+        expected_delta = (
+            0.5 * learned_delta + 0.5 * amount
+            if learned_delta is not None
+            else amount
+        )
         expected = OutcomeState(
             fields={
                 "ok": True,
                 "status": "completed",
                 # Concentrations are unclamped above — the prediction
                 # must match what the body can actually reach.
-                "level": max(0.0, before + amount),
-                "delta": amount,
+                "level": expected_level,
+                "delta": expected_delta,
             },
             observed=False,
         )
         return self._action_feedback.begin(
             action,
             expected=expected,
+            confidence=confidence,
             metadata={"chemical": chem_name, "raw": raw},
         )
 

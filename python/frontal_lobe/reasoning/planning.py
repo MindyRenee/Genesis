@@ -232,6 +232,7 @@ class Planner:
         self,
         network: ConceptNetwork,
         task_competence: TaskCompetence | None = None,
+        abstract_reasoner: Any | None = None,
     ) -> None:
         """Initialize the planning engine.
 
@@ -243,9 +244,17 @@ class Planner:
                 feed the shared affordance model, and verified-complete
                 plans consolidate as reusable procedures whose success
                 record biases feasibility on structurally similar goals.
+            abstract_reasoner: Optional parietal ``AbstractReasoner``.
+                Before frontal reasoning commits to holding a set of
+                entities jointly, the parietal cortex binds them into
+                one relational system; when that system exceeds
+                quaternary relational complexity (Halford's ceiling),
+                the plan must segment it into serially processed chunks
+                rather than attempt a single bound step.
         """
         self.network = network
         self.task_competence = task_competence or TaskCompetence()
+        self._abstract_reasoner = abstract_reasoner
         self._plans: list[Plan] = []
         self._plans_by_goal: dict[str, Plan] = {}
         self._completed_count: int = 0
@@ -310,6 +319,18 @@ class Planner:
             created_at=int(time.time() * 1000),
             updated_at=int(time.time() * 1000),
         )
+
+        # A goal whose own relational structure already saturates the
+        # bound-system ceiling needs deeper decomposition — more, smaller
+        # steps she can hold — before the plan is even attempted.
+        reasoner = self._abstract_reasoner
+        if reasoner is not None:
+            try:
+                _level, saturated = reasoner.relational_complexity(goal)
+            except Exception:  # noqa: BLE001
+                saturated = False
+            if saturated:
+                max_depth = min(max_depth + 2, 8)
 
         # Decompose the goal into steps.
         steps = self._decompose(goal, goal_type, max_depth)
@@ -457,6 +478,15 @@ class Planner:
             max_depth,
             depth=0,
         )
+        # Parietal binding: the terminal step must hold both sides'
+        # relational structure jointly. If the bound system exceeds
+        # working-memory capacity, segment it — one step per realized
+        # relation — then reintegrate, rather than failing the whole
+        # comparison at the capacity limit.
+        chunked = self._segment_pair_step(parts, goal_type)
+        if chunked is not None:
+            steps.extend(chunked)
+            return
         if goal_type == "resolve":
             description = f"resolve contradiction between {parts[0]} and {parts[1]}"
         else:
@@ -468,6 +498,47 @@ class Planner:
                 step_type=goal_type,
             )
         )
+
+    def _segment_pair_step(
+        self, parts: list[str], goal_type: str
+    ) -> list[PlanStep] | None:
+        """Chunk an over-capacity pair comparison into per-relation steps.
+
+        Returns None when the parietal bound system fits within
+        relational capacity (or no reasoner is available) — the caller
+        then emits the ordinary single terminal step.
+        """
+        reasoner = self._abstract_reasoner
+        if reasoner is None:
+            return None
+        try:
+            system = reasoner.bind(list(parts))
+        except Exception:  # noqa: BLE001 — unbindable goals keep the plain step
+            return None
+        if not system.saturated or not system.atoms:
+            return None
+        chunks = [
+            PlanStep(
+                description=(
+                    f"{goal_type} {a.source} and {a.target} "
+                    f"along {a.relation.value}"
+                ),
+                target_concept=a.source,
+                step_type=goal_type,
+            )
+            for a in system.atoms[:4]
+        ]
+        chunks.append(
+            PlanStep(
+                description=(
+                    f"integrate segmented relations into "
+                    f"{goal_type} of {parts[0]} and {parts[1]}"
+                ),
+                target_concept=" vs ".join(parts),
+                step_type=goal_type,
+            )
+        )
+        return chunks
 
     def _decompose_understand(
         self,

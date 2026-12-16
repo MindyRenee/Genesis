@@ -721,7 +721,14 @@ class SleepMixin:
         schema induction abstract over the result."""
         # Discover new relationships from embedding proximity.
         # This is hippocampal consolidation: patterns → explicit knowledge.
-        discovered = self.brain.frontal.edge_proposer.discover_and_accept()
+        # Strained electrochemistry favors protection over expansion —
+        # a body in physiological recovery consolidates what it has
+        # rather than discovering new structure this cycle.
+        ion_ctx = getattr(self.brain.frontal, "ion_context", None)
+        if getattr(ion_ctx, "needs_physiological_recovery", False):
+            discovered = 0
+        else:
+            discovered = self.brain.frontal.edge_proposer.discover_and_accept()
         if discovered > 0:
             self._emit_live_thought(
                 "learning",
@@ -751,6 +758,44 @@ class SleepMixin:
                 "learning",
                 f"Sleep schema induction: {schemas} reified schema edges",
             )
+
+        # Parietal anti-unification — for each freshly reified schema,
+        # extract the content-free relational core (?x R ?y) its
+        # members jointly instantiate, then search for isomorphs:
+        # concepts whose own skeletons satisfy the same pattern under
+        # different surface content. This is the structural-echo pass
+        # rostrolateral cortex runs during analogical transfer — sleep
+        # is where the day's instances condense into the abstract rule.
+        reasoner = getattr(
+            getattr(self.brain, "parietal", None), "abstract_reasoner", None
+        )
+        if reasoner is not None:
+            fresh = [
+                s
+                for s in self.brain.frontal.schema_inducer.schemas
+                if s.new
+            ][:5]
+            for reified in fresh:
+                try:
+                    core = reasoner.induce(reified.members)
+                except Exception as e:  # noqa: BLE001
+                    note_swallowed("mind.sleep._n3_discovery.induce", e)
+                    continue
+                if core is None or len(core.atoms) < 2:
+                    continue
+                try:
+                    isomorphs = reasoner.find_isomorphs(core, limit=5)
+                except Exception as e:  # noqa: BLE001
+                    note_swallowed("mind.sleep._n3_discovery.isomorphs", e)
+                    continue
+                if isomorphs:
+                    open_atoms = sum(1 for a in core.atoms if a.is_abstract)
+                    self._emit_live_thought(
+                        "learning",
+                        f"Sleep abstraction: {len(isomorphs)} structural "
+                        f"echoes of a {len(core.atoms)}-atom pattern "
+                        f"({open_atoms} open) from {reified.hub_id}",
+                    )
 
         # Rule induction — the DLPFC's posterior over the DNF rules
         # it has been shown during waking (plan-step outcomes). Sleep

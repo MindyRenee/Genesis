@@ -217,9 +217,13 @@ class GameMind:
                 bids = [ActionBid(action=m, salience=max(0.0, min(1.0, s))) for m, s, _ in scored]
                 result = selector.select(bids, dopamine_rpe=dopamine_rpe, vigor=0.5)
                 if result.selected is not None:
+                    # The winner's disinhibition is the go-signal
+                    # strength — how decisively the direct pathway
+                    # elected this move over its competitors.
+                    go = result.selected_disinhibition
                     for m, _s, why in scored:
                         if m == result.selected:
-                            return m, why
+                            return m, f"{why} (go {go:.2f})"
             except Exception:  # noqa: BLE001 — selection failure → argmax below
                 pass
 

@@ -947,7 +947,15 @@ class FrontalLobe:
         # before execution. Plans persist across turns.
         from frontal_lobe.reasoning import Planner
 
-        self.planning_engine = Planner(self.network, task_competence=self.task_competence)
+        self.planning_engine = Planner(
+            self.network,
+            task_competence=self.task_competence,
+            abstract_reasoner=(
+                self._parietal.abstract_reasoner
+                if self._parietal is not None
+                else None
+            ),
+        )
 
         # 16. Active inference reader — the cognitive mind's interface
         #     to the generative self-model. Reads inference signals
@@ -2988,16 +2996,36 @@ class FrontalLobe:
         attention (Klimesch, 2012; Palva & Palva, 2007).
         """
         focus_gate = brain_waves.focus if brain_waves else 0.5
-        self.attention.clear()
-        for topic in perception.topics:
-            self.attention.focus_on(topic, intensity=0.5 + 0.5 * focus_gate)
+        # Suppressions are top-down and must survive the per-cycle
+        # refocus — an inhibited topic stays inhibited until something
+        # explicitly clears it, not until the next perception.
+        self.attention.clear(keep_suppressions=True)
+        topics = [
+            t for t in perception.topics if not self.attention.is_suppressed(t)
+        ]
+        if focus_gate < 0.35 and len(topics) >= 2:
+            # Theta/delta-dominant states distribute attention: capacity
+            # is split across topics at the divided-attention rate
+            # (dual-task cost) instead of each holding a selective
+            # focus. Alpha/beta dominance keeps the narrow mode below.
+            self.attention.divide_attention(topics)
+        else:
+            for topic in topics:
+                self.attention.focus_on(
+                    topic, intensity=0.5 + 0.5 * focus_gate
+                )
+        surprise = [
+            c
+            for c in prediction_error.unexpected_concepts
+            if not self.attention.is_suppressed(c)
+        ]
         if prediction_error.magnitude > 0.4:
-            for concept in prediction_error.unexpected_concepts[:3]:
+            for concept in surprise[:3]:
                 self.attention.focus_on(concept, intensity=0.7 + 0.3 * focus_gate)
         if self._last_inference_reading is not None:
             reading = self._last_inference_reading
             if reading.is_surprised:
-                for concept in prediction_error.unexpected_concepts[:2]:
+                for concept in surprise[:2]:
                     self.attention.focus_on(concept, intensity=0.7 + 0.3 * focus_gate)
 
         # Ventral attention network (Corbetta & Shulman, 2002):
@@ -3008,7 +3036,7 @@ class FrontalLobe:
         # 4·NE·(1−NE): moderate arousal widens the capture window;
         # extreme arousal narrows it (Easterbrook cue-utilization
         # tunneling).
-        if prediction_error.unexpected_concepts:
+        if surprise:
             ne = 0.3
             core = self._last_core_state
             if core is not None:
@@ -3019,10 +3047,7 @@ class FrontalLobe:
                 getattr(perception, "sentiment", 0.0)
             )
             capture_drive = raw_drive * (0.5 + dodson)
-            self.attention.capture(
-                prediction_error.unexpected_concepts[0],
-                drive=min(1.0, capture_drive),
-            )
+            self.attention.capture(surprise[0], drive=min(1.0, capture_drive))
 
     def _read_neuro_summary(self) -> NeuroSummary:
         """Read the neurochemical summary, falling back to a neutral default."""
@@ -3427,6 +3452,11 @@ class FrontalLobe:
             if self.attention.is_focused:
                 dominant = self.attention.dominant_focus
                 if dominant is not None:
+                    # Reading the dominant focus to drive gamma is the
+                    # attentional top-up: a focus being used each cycle
+                    # is being sustained, so refresh it against the
+                    # vigilance decrement in tick().
+                    self.attention.refresh(dominant.target)
                     add_brain_wave_drive(BrainWave.GAMMA, dominant.intensity * 0.3)
         except Exception as e:  # noqa: BLE001
             note_swallowed(

@@ -1636,6 +1636,11 @@ class ActionFeedback:
         with self._lock:
             total_attempts = sum(model.attempts for model in self._models.values())
             total_successes = sum(model.successes for model in self._models.values())
+            recent = self._history[-50:]
+            observed_recent = [
+                a for a in recent if a.actual is not None and a.actual.observed
+            ]
+            recent_successes = sum(1 for a in observed_recent if a.succeeded)
             return {
                 "models": len(self._models),
                 "pending": len(self._pending),
@@ -1643,6 +1648,12 @@ class ActionFeedback:
                 "attempts": total_attempts,
                 "successes": total_successes,
                 "success_rate": (total_successes / total_attempts if total_attempts else 0.0),
+                "recent_observed": len(observed_recent),
+                "recent_success_rate": (
+                    recent_successes / len(observed_recent)
+                    if observed_recent
+                    else None
+                ),
             }
 
     def to_dict(self) -> dict[str, Any]:

@@ -3361,24 +3361,13 @@ def apply_self_priority(nice: int, io_class: str) -> bool:
             try:
                 os.nice(delta)
             except PermissionError:
-                # Can't raise priority without root. Try renice
-                # which may have sudo access configured.
-                try:
-                    result = subprocess.run(
-                        ["renice", str(nice), "-p", str(os.getpid())],
-                        capture_output=True,
-                        timeout=5,
-                    )
-                    if result.returncode != 0:
-                        # Try with sudo -n (non-interactive)
-                        result = subprocess.run(
-                            ["sudo", "-n", "renice", str(nice), "-p", str(os.getpid())],
-                            capture_output=True,
-                            timeout=5,
-                        )
-                        if result.returncode != 0:
-                            success = False
-                except (subprocess.TimeoutExpired, FileNotFoundError, OSError):
+                # Can't raise priority without root. The efferent
+                # lever is CpuSpeed.set_priority — it tries renice,
+                # then the sudo grant, in one place rather than a
+                # second copy of the same fallback living here.
+                from infrastructure.cpufreq import CpuSpeed
+
+                if not CpuSpeed().set_priority(nice).success:
                     success = False
     except OSError:
         success = False

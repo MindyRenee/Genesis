@@ -124,6 +124,10 @@ class Presence:
         ts = time.time() if now is None else now
         self.last_seen = ts
         self.present = True
+        # Being seen is weak evidence of life — it feeds the belief's
+        # rhythm and attention estimates at a fraction of an addressed
+        # exchange's weight.
+        self.belief.note_activity(ts, weight=0.2)
 
     def interacted(
         self,
@@ -140,6 +144,11 @@ class Presence:
         self.seen(ts)
         self.last_addressed = ts
         self.interactions += 1
+        # The belief's own posteriors learn from the same exchange the
+        # scalar fields record: full activity weight, and the observed
+        # valence folds into the mood Beta.
+        self.belief.note_activity(ts, weight=1.0)
+        self.belief.note_sentiment(sentiment)
         self.familiarity += (1.0 - self.familiarity) * _FAMILIARITY_RATE
         if sentiment > _BOND_POSITIVE:
             self.bond += (1.0 - self.bond) * _BOND_RATE

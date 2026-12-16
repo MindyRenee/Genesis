@@ -364,6 +364,10 @@ class AttentionSystem:
         if focus:
             focus.intensity = 1.0
             focus.last_refreshed = int(time.time() * 1000)
+            # A focus that needed top-up is, by definition, being
+            # sustained — mark it so decay and introspection can tell
+            # maintained attention from momentary capture.
+            focus.attention_type = AttentionType.SUSTAINED
             self._amplify_concept(target, focus.intensity)
 
     def tick(self, dt: float = 1.0) -> list[str]:
@@ -624,8 +628,17 @@ class AttentionSystem:
                 concept.activation = max(0.0, concept.activation - prev_boost)
         self._foci.pop(target, None)
 
-    def clear(self) -> None:
-        """Clear all attention foci and suppressions."""
+    def clear(self, *, keep_suppressions: bool = False) -> None:
+        """Clear all attention foci and suppressions.
+
+        Args:
+            keep_suppressions: When True, the suppressed-target set
+                survives the clear. Perceptual cycles call this before
+                re-focusing each turn; without preservation, an
+                explicit suppression (e.g. an inhibited train of
+                thought) would be wiped every cycle and never
+                accumulate.
+        """
         # Remove all attention boosts from concept activations
         if self.network:
             for target, prev_boost in self._attention_boosts.items():
@@ -634,7 +647,8 @@ class AttentionSystem:
                     concept.activation = max(0.0, concept.activation - prev_boost)
         self._attention_boosts.clear()
         self._foci.clear()
-        self._suppressed.clear()
+        if not keep_suppressions:
+            self._suppressed.clear()
         self._current_goal = ""
 
     # ─── Global workspace integration ──────────────────────────────

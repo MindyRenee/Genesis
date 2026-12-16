@@ -495,12 +495,7 @@ class HebbianPlasticity:
         # here to keep |similarity| ≤ 1.0 — matching _hebbian_repel and
         # stdp._depress. A raw dot product > 1 makes the Oja decay term
         # larger than the attraction term, pushing embeddings apart.
-        norm_a = float(np.linalg.norm(v_a))
-        norm_b = float(np.linalg.norm(v_b))
-        if norm_a > 1e-8 and norm_b > 1e-8:
-            similarity = float(np.dot(v_a, v_b)) / (norm_a * norm_b)
-        else:
-            similarity = 0.0
+        similarity = self.embeddings.cosine_similarity(v_a, v_b)
         v_a += lr * diff - lr * similarity * v_a
         v_b -= lr * diff + lr * similarity * v_b
 
@@ -553,12 +548,7 @@ class HebbianPlasticity:
         # |similarity| ≤ 1.0 — matching _hebbian_attract and stdp._depress.
         # A raw dot product > 1 makes scale negative, flipping repulsion
         # into attraction.
-        norm_a = float(np.linalg.norm(v_a))
-        norm_b = float(np.linalg.norm(v_b))
-        if norm_a > 1e-8 and norm_b > 1e-8:
-            similarity = abs(float(np.dot(v_a, v_b)) / (norm_a * norm_b))
-        else:
-            similarity = 0.0
+        similarity = abs(self.embeddings.cosine_similarity(v_a, v_b))
         similarity = min(1.0, similarity)
         scale = lr * (1.0 - similarity)
         v_a -= scale * diff

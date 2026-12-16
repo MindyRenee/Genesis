@@ -286,12 +286,18 @@ class STDP:
         potentiated = 0
         depressed = 0
         gated = 0
+        new_connections = 0
         for pre, post, _delta_t, rule_delta in pending:
             delta = self.learning_rate * rule_delta * modulator
             if abs(delta) < 1e-12:
                 gated += 1
                 continue
 
+            # First expression vs. renforcement of an existing
+            # synapse — structural vs. functional plasticity, counted
+            # separately because they consolidate differently.
+            if not self.synapses.has_connection(pre, post):
+                new_connections += 1
             old = self.synapses.get_weight(pre, post)
             new = self.synapses.apply_delta(pre, post, delta)
             if new > old + 1e-12:
@@ -303,4 +309,8 @@ class STDP:
         self.total_depressed += depressed
         with self._lock:
             self.total_gated += gated
-        return {"potentiated": potentiated, "depressed": depressed}
+        return {
+            "potentiated": potentiated,
+            "depressed": depressed,
+            "new_connections": new_connections,
+        }
