@@ -1614,6 +1614,11 @@ class StatusMixin:
             "learner_web_visits": len(self.learner.web_history(0)),
             "learner_stats": self.learner.stats,
             "learner_sources": self.learner.describe_sources(),
+            # The documentation shelf — what local sources her
+            # registry can reach without the network: installed man
+            # pages, info books, packaged docs, and topics already
+            # cached per source ("what do I already know about?").
+            "knowledge_shelf": self._knowledge_shelf(),
             # Language generator — last prosody pattern and the
             # statistical learner's style profile, for introspection.
             "last_prosody": (
@@ -1699,6 +1704,35 @@ class StatusMixin:
             "cognitive_load": body.cognitive_load,
             "stress_load": body.stress_load,
         }
+
+    def _knowledge_shelf(self) -> dict:
+        """Inventory of the local documentation her source registry
+        can reach — man pages, info books, packaged docs, and the
+        topics already cached per source. Offline introspection:
+        "what manuals does my machine have?" """
+        sources = getattr(self, "_sources", None)
+        if sources is None:
+            return {}
+        shelf: dict[str, Any] = {}
+        try:
+            shelf["man_pages"] = len(sources.list_names())
+            info_topics = sources.list_topics()
+            shelf["info_books"] = len(info_topics)
+            shelf["info_sample"] = info_topics[:10]
+            shelf["packages_with_docs"] = len(sources.list_packages())
+        except Exception as e:  # noqa: BLE001 — a missing shelf is not an error
+            note_swallowed("frontal_lobe.status._knowledge_shelf", e)
+        cache = getattr(sources, "_cache", None)
+        topics_for = getattr(cache, "topics_for_source", None)
+        if topics_for is not None:
+            try:
+                shelf["cached_topics"] = {
+                    src: len(topics_for(src))
+                    for src in ("wikipedia", "wordnet", "man_pages")
+                }
+            except Exception as e:  # noqa: BLE001
+                note_swallowed("frontal_lobe.status._knowledge_shelf.cache", e)
+        return shelf
 
     def _daemon_process_health(self) -> dict:
         """Alive/dead mask and death count for her own processes."""

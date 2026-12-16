@@ -1383,6 +1383,24 @@ class AutonomousLearner:
         if not source_results:
             return None
 
+        # A world concept deserves its canonical encyclopedia entry —
+        # query() mixes sources by priority; query_wikipedia asks the
+        # encyclopedia directly for the single best article.
+        if not self._sources.last_query_offline and not any(
+            r.source_name == "wikipedia" for r in source_results
+        ):
+            try:
+                wiki = self._sources.query_wikipedia(topic)
+            except Exception as e:  # noqa: BLE001
+                note_swallowed("frontal_lobe.autonomous.query_wikipedia", e)
+                wiki = None
+            if (
+                wiki is not None
+                and wiki.content
+                and not any(r.url == wiki.url for r in source_results)
+            ):
+                source_results.insert(0, wiki)
+
         is_offline = self._sources.last_query_offline
 
         for sr in source_results[:3]:
@@ -1799,6 +1817,23 @@ class AutonomousLearner:
         # Log each repo it reads
         for sr in results:
             self._log_web_access(sr.url, "github", topic, True)
+
+        # Read the top repo's own README — search snippets carry
+        # descriptions, not the project's words. One file fetch keeps
+        # the unauthenticated API inside its rate budget.
+        top = results[0]
+        repo_full = top.url.removeprefix("https://github.com/").strip("/")
+        if "/" in repo_full:
+            try:
+                readme = self._sources.fetch_file(repo_full, "README.md")
+                if readme is None:
+                    readme = self._sources.fetch_file(repo_full, "readme.md")
+            except Exception as e:  # noqa: BLE001 — a missing README is not a failed study
+                note_swallowed("frontal_lobe.autonomous.github_readme", e)
+                readme = None
+            if readme is not None and readme.content:
+                self._log_web_access(readme.url, "github", topic, True)
+                results.append(readme)
 
         # Learn from each result — but remember: these are human-written
         # projects, not facts. Concepts and relationships extracted here

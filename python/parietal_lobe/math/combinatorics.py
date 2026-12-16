@@ -94,7 +94,8 @@ _COUNT_WORD = re.compile(
     r"\b(?:how many ways|choose|chooses|choosing|pick|arrange|"
     r"arrangements|permutations?|combinations?|committee|"
     r"derangements?|factorial|binomial|counting|number of ways|"
-    r"how many different|partitions?)\b",
+    r"how many different|partitions?|stirling|multinomial|"
+    r"multiset|stars and bars|stars-bars)\b",
     re.IGNORECASE,
 )
 

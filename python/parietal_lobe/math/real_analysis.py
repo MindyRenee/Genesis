@@ -197,7 +197,8 @@ def simpson(f: Callable[[float], float], lo: float, hi: float, n: int = 1000) ->
 _ANAL_WORD = re.compile(
     r"\b(?:limit|limits|converges?|diverges?|continuous|continuity|"
     r"epsilon|delta|riemann|integral|area under|approach|"
-    r"uniform|supremum|infimum|cauchy|bounded)\b",
+    r"uniform|supremum|infimum|cauchy|bounded|bisection|"
+    r"sign change)\b",
     re.IGNORECASE,
 )
 

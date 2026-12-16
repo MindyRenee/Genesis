@@ -142,6 +142,17 @@ class ParietalLobe:
         # decline so its later route claims them.
         if "root" in low and re.search(r"\bi\b|\bunity\b", low):
             return None
+        # Named analysis methods belong to the analysis faculty —
+        # decline so its later route claims them (the same courtesy
+        # calculus pays "limit"). Without this the simplify fallback
+        # below reads the question's words as symbols.
+        if (
+            "riemann" in low
+            or "bisection" in low
+            or "limit" in low
+            or ("verify" in low and "limit" in low)
+        ):
+            return None
         if "simplify" in low:
             return m.simplify(text)
         if "expand" in low:
@@ -258,6 +269,29 @@ class ParietalLobe:
             return None
         if "order" in low:
             return m.permutation_order(text)
+        if "orbit" in low:
+            # "orbit of 2 under (0 1 2)" — the point's journey home.
+            at = re.search(r"orbit\s+of\s+(\d+)", low)
+            cyc = re.search(r"\([^()]*\d[^()]*\)", text)
+            if at and cyc:
+                from parietal_lobe.math.abstract_algebra import parse_perm
+
+                p = parse_perm(cyc.group(0))
+                if p is not None:
+                    orbit = m.permutation_orbit(p, int(at.group(1)))
+                    if orbit is not None:
+
+                        class _Orbit:
+                            ok = True
+                            output = (
+                                f"orbit of {at.group(1)} under "
+                                f"{cyc.group(0)}: "
+                                + " → ".join(map(str, orbit))
+                                + f" → back to {orbit[0]}"
+                            )
+
+                        return _Orbit()
+            return None
         return m.permutation_describe(text)
 
     def _route_axioms(self, text: str, low: str):
@@ -265,6 +299,15 @@ class ParietalLobe:
 
         if "truth table" in low or "input/output" in low:
             return None
+        if "klein" in low:
+            return self.math.classify_klein()
+        if "cyclic" in low or re.search(r"\bz_?\d+", low):
+            n = next(
+                (int(float(x)) for x in self._INT_RE.findall(low) if float(x) >= 1),
+                0,
+            )
+            if n:
+                return self.math.classify_cyclic(n)
         table = parse_table(text)
         if table is None:
             return None
@@ -280,6 +323,30 @@ class ParietalLobe:
         entailed = parse_entailment(text)
         if entailed is not None:
             premises, goal = entailed
+            # A named inference rule gets its name back — "by modus
+            # ponens, Q" teaches the step, not just the verdict.
+            if "modus ponens" in low or "affirming" in low:
+                if len(premises) >= 2:
+                    step = self.math.modus_ponens_step(premises[0], premises[1])
+                    if step is not None:
+                        from parietal_lobe.math.proof import render as _render_prop
+
+                        class _Step:
+                            ok = True
+                            output = f"by modus ponens: {_render_prop(step)}"
+
+                        return _Step()
+            if "modus tollens" in low or "denying" in low:
+                if len(premises) >= 2:
+                    step = self.math.modus_tollens_step(premises[0], premises[1])
+                    if step is not None:
+                        from parietal_lobe.math.proof import render as _render_prop
+
+                        class _Step:
+                            ok = True
+                            output = f"by modus tollens: {_render_prop(step)}"
+
+                        return _Step()
             return self.math.entails(premises, goal)
         if has_entailment_marker(text):
             return None
@@ -298,6 +365,29 @@ class ParietalLobe:
 
     def _route_analysis(self, text: str, low: str):
         m = self.math
+        # "verify the limit … is L within epsilon ε" is a challenge,
+        # not a limit evaluation — it must run before the bare
+        # "limit" branch, which would read ε as the approach point.
+        if "verify" in low and "limit" in low and ("epsilon" in low or "within" in low):
+            vm = re.search(
+                r"limit\s+(?:of\s+)?(.+?)\s+as\s+\w+\s*(?:to|→|->|approaches?)\s*(-?\d+\.?\d*)",
+                text,
+                re.IGNORECASE,
+            )
+            eps = re.search(r"epsilon\D*(-?\d+\.?\d*)", low) or re.search(
+                r"within\s+(-?\d+\.?\d*)", low
+            )
+            claimed = re.search(r"(?:is|=)\s*(-?\d+\.?\d*)", low)
+            if vm and eps and claimed:
+                from parietal_lobe.math.real_analysis import fn_of
+
+                return m.verify_limit_claim(
+                    fn_of(vm.group(1).strip()),
+                    float(vm.group(2)),
+                    float(claimed.group(1)),
+                    float(eps.group(1)),
+                )
+            return None
         if "limit" in low:
             at = re.search(r"(-?\d+\.?\d*)\s*$", text.strip())
             if not at:
@@ -312,6 +402,50 @@ class ParietalLobe:
             )
             expr = mexpr.group(1) if mexpr else self._strip_filler(text)
             return m.limit(expr, float(at.group(1)))
+        # Named numeric methods on an expression run before the
+        # generic "from…to" integral fallback — they own that phrasing
+        # too: "riemann sum of x^2 from 0 to 1", "root of x^2-4
+        # between 0 and 3", "verify the limit of x^2 as x→2 is 4
+        # within epsilon 0.01".
+        if "riemann" in low:
+            rm = re.search(
+                r"riemann(?:\s+sum)?\s+(?:of|for|under)\s+(.+?)\s+from\s+", text, re.IGNORECASE
+            )
+            fb = re.search(r"from\s+(-?\d+\.?\d*)\s+to\s+(-?\d+\.?\d*)", low)
+            if rm and fb:
+                from parietal_lobe.math.real_analysis import fn_of
+
+                area = m.riemann_area(
+                    fn_of(rm.group(1).strip()), float(fb.group(1)), float(fb.group(2))
+                )
+
+                class _Riemann:
+                    ok = True
+                    output = f"riemann sum ≈ {area:.6g}"
+
+                return _Riemann()
+            return None
+        if ("root" in low or "zero" in low or "bisection" in low) and "between" in low:
+            bt = re.search(r"between\s+(-?\d+\.?\d*)\s+and\s+(-?\d+\.?\d*)", low)
+            em = re.search(r"(?:of|for)\s+(.+?)\s+between\s+", text, re.IGNORECASE) or re.search(
+                r"(?:root|zero|bisection)\s+(?:of\s+|for\s+)?(.+?)\s+between\s+",
+                text,
+                re.IGNORECASE,
+            )
+            if bt and em:
+                from parietal_lobe.math.real_analysis import fn_of
+
+                root = m.find_root_bisection(
+                    fn_of(em.group(1).strip()), float(bt.group(1)), float(bt.group(2))
+                )
+                if root is not None:
+
+                    class _Root:
+                        ok = True
+                        output = f"root ≈ {root:.6g} (bisection on [{bt.group(1)}, {bt.group(2)}])"
+
+                    return _Root()
+            return None
         bounds = re.search(r"from\s+(-?\d+\.?\d*)\s+to\s+(-?\d+\.?\d*)", low)
         if bounds:
             return m.numeric_integral(text, float(bounds.group(1)), float(bounds.group(2)))
@@ -396,6 +530,8 @@ class ParietalLobe:
             return None
         if "factor" in low:
             return m.factor_number(nums[-1]) if nums else None
+        if "totient" in low or "euler" in low or re.search(r"\bphi\b", low):
+            return m.totient_count(nums[-1]) if nums else None
         return None
 
     def _route_topology(self, text: str, low: str):
@@ -446,6 +582,22 @@ class ParietalLobe:
             return None
         if "arrange" in low or "permutation" in low:
             return m.arrange(nums[-1], nums[-2] if len(nums) >= 2 else None) if nums else None
+        if "multinomial" in low:
+            counts = [int(float(x)) for x in self._INT_RE.findall(low) if float(x) > 0]
+            return m.multinomial_count(counts) if len(counts) >= 2 else None
+        if "stirling" in low or ("partition" in low and "into" in low):
+            if len(nums) >= 2:
+                return m.stirling_partitions(nums[-2], nums[-1])
+            return None
+        if (
+            "stars and bars" in low
+            or "stars-bars" in low
+            or ("identical" in low and "bin" in low)
+            or "ways to put" in low
+        ):
+            if len(nums) >= 2:
+                return m.stars_and_bars(nums[-2], nums[-1])
+            return None
         return None
 
     # -- result rendering and teaching ---------------------------------
