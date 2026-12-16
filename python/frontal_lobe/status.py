@@ -1633,6 +1633,24 @@ class StatusMixin:
             "avoided": {k: sorted(v)[:10] for k, v in avoided.items()},
         }
 
+    def _cognitive_map_status(self) -> dict[str, Any]:
+        """Her allocentric map — where she is in the state-space her
+        observations have been building, and what the map contains."""
+        frontal = getattr(getattr(self, "brain", None), "frontal", None)
+        temporal = getattr(frontal, "_temporal", None)
+        cmap = getattr(temporal, "cognitive_map", None)
+        if cmap is None:
+            return {}
+        try:
+            place = cmap.current_place
+            return {
+                "summary": cmap.summary(),
+                "current_place": place.id if place is not None else None,
+            }
+        except Exception as e:  # noqa: BLE001
+            note_swallowed("mind.status.cognitive_map", e)
+            return {}
+
     def _extended_status(self) -> dict[str, Any]:
         """Extended status fields for introspection.
 
@@ -1659,6 +1677,9 @@ class StatusMixin:
             "procedural_memory": self._procedural_status(),
             "curiosity_focus": self._curiosity_focus_status(),
             "vocabulary_preferences": self._vocabulary_status(),
+            # Cognitive map — the hippocampal formation: which affective
+            # place she currently occupies and what the map has learned.
+            "cognitive_map": self._cognitive_map_status(),
             # Holographic graph — fixed-size associative memory stats.
             # Exposes the stats() API for introspection so the holographic
             # graph's state (edge count, storage, concepts/relations) is
