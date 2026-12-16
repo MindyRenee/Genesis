@@ -49,6 +49,17 @@ from infrastructure.thresholds import (
 
 logger = logging.getLogger(__name__)
 
+# Sleep-episode frequency ceiling as a fraction of the waking
+# range — the allostatic energy budget for the lowest-metabolism
+# state. The ceiling floats between _FLOOR and _CEIL in proportion
+# to synaptic load: tonight's replay/consolidation workload scales
+# with the load wakefulness accumulated (SHY), so a heavier sleep
+# debt earns a slightly higher clock — never above the ~10%-of-range
+# budget the brainstem keeps for sleep (daemon derive_policy).
+_SLEEP_FREQ_FLOOR_FRAC = 0.05
+_SLEEP_FREQ_CEIL_FRAC = 0.10
+_SLEEP_FREQ_LOAD_SCALE = 0.01  # ceiling fraction points per load unit
+
 # RTC wake-alarm horizon for autonomous sleep (seconds). Her sleep
 # length is chemical — adenosine discharge decides the rise, not a
 # clock — so the alarm is only a machine-existence backstop: if the
@@ -198,6 +209,9 @@ class SleepMixin:
         self._is_sleeping = False
         self._user_initiated_sleep = False
         self._sleep_start_time: float = 0.0
+        # Host-clock snapshot taken at sleep onset, restored at wake —
+        # the allostatic body transition (see _enter_sleep_body).
+        self._cpu_sleep_snapshot: dict[str, str] | None = None
         self._last_wake_time: float = time.time()
         # Last wake-direction chemical cascade sent (epoch s). The
         # body's flip-flop switches on the LC population's own ~23-min
@@ -1064,6 +1078,7 @@ class SleepMixin:
         self._send_sleep_neuro_impulses()
 
         self._engage_sleep_mechanism()
+        self._enter_sleep_body()
         # Autonomous sleep only: when she chose to sleep, the machine
         # must exist for her to wake into — arm the RTC backstop. A
         # user-initiated sleep is the user's machine and their call.
@@ -1097,6 +1112,62 @@ class SleepMixin:
             cycle=(cycle.cycles_completed if cycle is not None else 0),
             consolidated=n_memories,
         )
+
+    def _enter_sleep_body(self) -> None:
+        """Allostatic sleep commitment — drop the host clock now,
+        ahead of the humoral signal.
+
+        Melatonin ramps on a slow timescale; the daemon's chemical
+        policy follows it. Sleep onset is a discrete decision — she
+        commits to the low-metabolism state immediately rather than
+        wait for the chemistry to arrive (allostasis: predictive
+        regulation, Sterling & Laughlin 2005). The frequency ceiling
+        is scaled by synaptic load — tonight's replay and N3
+        consolidation workload is proportional to the load
+        wakefulness accumulated, so a heavier sleep debt earns a
+        slightly higher clock, bounded by the ~10%-of-range budget
+        the brainstem allocates to sleep. Snapshot-first keeps the
+        whole transition reversible.
+        """
+        try:
+            from infrastructure.cpufreq import CpuSpeed
+
+            speed = CpuSpeed()
+            state = speed.sense()
+            if not state.host_control:
+                return
+            self._cpu_sleep_snapshot = speed.capture()
+            speed.set_governor("powersave")
+            speed.set_boost(False)
+            speed.set_epp("power")
+            lo_khz = state.min_mhz * 1000
+            hi_khz = state.max_mhz * 1000
+            if hi_khz > lo_khz:
+                load = self.inner_life.synaptic_load
+                frac = min(
+                    _SLEEP_FREQ_CEIL_FRAC,
+                    _SLEEP_FREQ_FLOOR_FRAC + _SLEEP_FREQ_LOAD_SCALE * load,
+                )
+                speed.set_min_freq(lo_khz)
+                speed.set_max_freq(lo_khz + int((hi_khz - lo_khz) * frac))
+        except Exception as e:  # noqa: BLE001 — body transition must not break sleep onset
+            note_swallowed("mind.sleep._enter_sleep_body", e)
+
+    def _leave_sleep_body(self) -> None:
+        """Wake precedes the chemistry too — adenosine discharges and
+        she rises while melatonin is still high, so restore the host
+        clock to the pre-sleep snapshot rather than wait out the
+        humoral lag."""
+        snap = self._cpu_sleep_snapshot
+        self._cpu_sleep_snapshot = None
+        if not snap:
+            return
+        try:
+            from infrastructure.cpufreq import CpuSpeed
+
+            CpuSpeed().restore(snap)
+        except Exception as e:  # noqa: BLE001 — restore must not break wake
+            note_swallowed("mind.sleep._leave_sleep_body", e)
 
     def _arm_wake_alarm(self) -> None:
         """Arm the RTC wake backstop for an autonomous sleep episode.
@@ -1470,6 +1541,7 @@ class SleepMixin:
             return WakeOutcome.BLOCKED
         episode_secs, was_nap, was_user_initiated = self._clear_sleep_flags()
         self._disarm_wake_alarm()
+        self._leave_sleep_body()
 
         # Send neurochemical wake impulses to push the emergent phase
         # out of NREM/REM. Without this, the daemon's phase stays
