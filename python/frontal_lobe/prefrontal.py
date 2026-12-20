@@ -3620,7 +3620,9 @@ class FrontalLobe:
 
         # 5. Reason about the topics (depth modulated by brain waves)
         _sub_t0 = _time.perf_counter()
-        reasoning_results = self._reason_about_topics(perception.topics, emotion, brain_waves)
+        reasoning_results = self._reason_about_topics(
+            perception.topics, emotion, brain_waves, memory_context
+        )
         _t_reason = _time.perf_counter() - _sub_t0
 
         # Top-down drive: active reasoning boosts gamma (integration)
@@ -5761,6 +5763,7 @@ class FrontalLobe:
         topics: list[str],
         emotion: EmotionalState,
         brain_waves: BrainWaveState | None = None,
+        memory_context: MemoryContext | None = None,
     ) -> list[ReasoningResult]:
         """Run reasoning about the current conversation topics.
 
@@ -5769,6 +5772,12 @@ class FrontalLobe:
         - Alpha → fewer topics but deeper on each (filtering)
         - Theta → more creative, analogical results kept
         - Delta → minimal reasoning (depth 1)
+
+        Episodic memory (``memory_context.retrieved``) corroborates:
+        a remembered episode that mentions a topic is a case the
+        conclusion can cite — semantic memory already extracted its
+        facts into the graph; what the episode uniquely contributes
+        is that this was encountered before, in context.
         """
         if not topics:
             return []
@@ -5787,6 +5796,10 @@ class FrontalLobe:
         elif emotion.valence > 0.3:
             max_topics = min(len(topics), max_topics + 1)
 
+        # Hydrate the retrieved episodes once — SimilarEpisode carries
+        # only ids and similarity scores; the text lives in LTM.
+        episode_texts = self._recall_episode_texts(memory_context)
+
         results: list[ReasoningResult] = []
         for topic in topics[:max_topics]:
             concept = self.network.get_concept(topic)
@@ -5798,12 +5811,15 @@ class FrontalLobe:
                     topic_results.sort(
                         key=lambda r: 0 if r.reasoning_type == ReasoningType.ANALOGICAL else 1
                     )
-                results.extend(topic_results[:keep_per_topic])
+                kept = topic_results[:keep_per_topic]
+                self._attach_episodic_evidence(kept, [topic], episode_texts)
+                results.extend(kept)
 
         # Try synthesis if appropriate
         if do_synthesis and len(topics) >= 2:
             synth = self.reasoning.synthesize(topics[:3])
             if synth:
+                self._attach_episodic_evidence([synth], topics[:3], episode_texts)
                 results.append(synth)
 
         # ── Problem-solving fallback ──
@@ -5843,8 +5859,7 @@ class FrontalLobe:
             results.sort(
                 key=lambda r: (
                     0
-                    if r.reasoning_type
-                    in (ReasoningType.ANALOGICAL, ReasoningType.SYNTHESIS)
+                    if r.reasoning_type in (ReasoningType.ANALOGICAL, ReasoningType.SYNTHESIS)
                     else 1
                 )
             )
@@ -5853,8 +5868,7 @@ class FrontalLobe:
             results = [
                 r
                 for r in results
-                if r.reasoning_type
-                not in (ReasoningType.HYPOTHESIS, ReasoningType.ABDUCTIVE)
+                if r.reasoning_type not in (ReasoningType.HYPOTHESIS, ReasoningType.ABDUCTIVE)
                 or r.confidence >= floor
             ]
 
@@ -5870,6 +5884,79 @@ class FrontalLobe:
         results = self._apply_critical_evaluation(results)
 
         return results
+
+    def _recall_episode_texts(self, memory_context: MemoryContext | None) -> list[str]:
+        """Hydrate the top retrieved episodes for use as reasoning evidence.
+
+        ``SimilarEpisode`` carries only ids and similarity scores; the
+        text lives in LTM. Fetch at most three — the retrieved list is
+        already relevance-ranked — and clean each for quoting. Episodes
+        below the relevance gate used for response enrichment are
+        skipped: evidence cited in reasoning should meet the same bar
+        as remembered speech. Retrieval goes through
+        ``memory.retrieve_episode`` so recall practice strengthens the
+        memory — reasoning *is* recall.
+        """
+        if memory_context is None or not memory_context.retrieved:
+            return []
+        texts: list[str] = []
+        for sim in memory_context.retrieved[:3]:
+            if sim.salience < 0.4 or sim.hamming_distance > 20:
+                continue
+            try:
+                ep = self.memory.retrieve_episode(sim.episode_id)
+            except Exception as e:  # noqa: BLE001
+                note_swallowed(
+                    "frontal_lobe.prefrontal._recall_episode_texts",
+                    e,
+                )
+                continue
+            if ep is None:
+                continue
+            cleaned = self._question_handler._clean_episode_text(ep, prefer_user=True)
+            if cleaned:
+                texts.append(cleaned)
+            if len(texts) >= 3:
+                break
+        return texts
+
+    @staticmethod
+    def _episode_mentions(episode_text: str, topic: str) -> bool:
+        """Whether an episode's cleaned text mentions a topic.
+
+        Word-boundary match on the lowercased text — works for both
+        single-word concepts and multi-word topic phrases, and won't
+        fire on substrings ("ai" inside "said").
+        """
+        return re.search(rf"\b{re.escape(topic.lower())}\b", episode_text.lower()) is not None
+
+    def _attach_episodic_evidence(
+        self,
+        results: list[ReasoningResult],
+        topics: list[str],
+        episode_texts: list[str],
+    ) -> None:
+        """Corroborate reasoning results with remembered episodes.
+
+        A retrieved episode that mentions one of the reasoning topics
+        is a case the conclusions can cite: the evidence chain gains a
+        ``remembered:`` entry and confidence rises modestly — bounded,
+        because a memory is evidence, not proof. Critical evaluation
+        still runs afterward, so an episodic boost can be revised away
+        if the claim doesn't survive scrutiny.
+        """
+        if not results or not episode_texts:
+            return
+        mentions = [
+            text for text in episode_texts if any(self._episode_mentions(text, t) for t in topics)
+        ]
+        if not mentions:
+            return
+        boost = min(0.15, 0.05 * len(mentions))
+        snippets = [m[:120] for m in mentions[:2]]
+        for r in results:
+            r.evidence.extend(f"remembered: {s}" for s in snippets)
+            r.confidence = min(1.0, r.confidence + boost)
 
     def _reasoning_depth_from_brain_waves(
         self,

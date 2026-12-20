@@ -59,7 +59,7 @@ import numbers
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 import numpy as np
 from occipital_lobe import V1Model, VisualField
@@ -959,7 +959,7 @@ class Vision:
     # Working distance per nerve (m). The display sits at arm's
     # length; the world eye has no metric depth yet — parallax is
     # relative — so it rests rather than guess a focus distance.
-    _NERVE_FOCUS_M = {"screen": 0.6}
+    _NERVE_FOCUS_M: ClassVar[dict[str, float]] = {"screen": 0.6}
 
     def _accommodate(self, client, emotion, nerve: str) -> None:
         """Request lens power — an efferent gated by engagement.
