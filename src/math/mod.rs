@@ -16,6 +16,7 @@ pub mod axioms;
 pub mod combinatorics;
 pub mod complex_analysis;
 pub mod discrete;
+pub mod eval;
 pub mod geometry;
 pub mod linear_algebra;
 pub mod number_theory;

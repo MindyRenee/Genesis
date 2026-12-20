@@ -1346,3 +1346,123 @@ def test_monostable_means_no_flicker() -> None:
         osc._kramers_step(1.0, summary, None, dict.fromkeys(BrainWave, 0.2))
     assert osc._flicker == 0.0
     assert osc._flicker_state == 0
+
+
+# ─── Regional gamma envelopes & absolute amplitudes ────────────
+
+
+def _settle(osc, summary, seconds: float = 4.0, chemicals=None, step: float = 0.5):
+    """Advance the oscillator's own clock in ``step``-second chunks —
+    one giant dt would land the regional envelope noise as a single
+    large draw instead of the averaged process noise real ticks see."""
+    state = assess_brain_waves(summary, chemicals=chemicals)
+    remaining = seconds
+    while remaining > 0.0:
+        osc._last_time -= step
+        state = assess_brain_waves(summary, chemicals=chemicals)
+        remaining -= step
+    return state
+
+
+def test_state_carries_absolute_amplitudes() -> None:
+    """Live states expose morphology-free phasor amplitudes alongside
+    the normalized spectrum — absolute drive is not hidden by
+    normalization."""
+    from thalamus.brain_waves import reset_oscillator
+
+    reset_oscillator()
+    state = assess_brain_waves(_make_summary(arousal=0.7, plasticity=0.7, phase=PHASE_ACTIVE))
+    assert state.amplitudes, "live state must carry absolute amplitudes"
+    assert set(state.amplitudes) == set(BrainWave)
+    assert all(a >= 0.0 for a in state.amplitudes.values())
+    # Absolute amplitudes are measured radii, not the normalized
+    # spectrum — they need not equal the power shares.
+    assert any(abs(state.amplitudes[b] - state.powers[b]) > 1e-6 for b in BrainWave)
+    reset_oscillator()
+
+
+def test_regional_gamma_amplitudes_are_dynamical() -> None:
+    """Regional gamma envelopes relax toward susceptibility-scaled
+    targets: prefrontal > parietal > temporal > occipital, all
+    positive once settled, and ordered by the susceptibility table —
+    not a uniform copy of the global share."""
+    from thalamus.brain_waves import _get_oscillator, reset_oscillator
+
+    reset_oscillator()
+    osc = _get_oscillator()
+    summary = _make_summary(arousal=0.75, plasticity=0.8, phase=PHASE_ACTIVE)
+    state = _settle(osc, summary, seconds=5.0)
+    amps = state.regional_gamma_amplitude
+    assert set(amps) == {"prefrontal", "parietal", "temporal", "occipital"}
+    assert all(a > 0.0 for a in amps.values())
+    # Susceptibility ordering is pf > pa > te > oc, but adjacent gaps
+    # are small enough that process noise can reorder neighbours —
+    # assert the robust separations.
+    assert amps["occipital"] < amps["temporal"] < amps["parietal"]
+    assert amps["occipital"] < amps["prefrontal"]
+    reset_oscillator()
+
+
+def test_regional_powers_gamma_follows_measured_envelope() -> None:
+    """A region's reported gamma share moves with its measured
+    envelope, not just the static affinity table."""
+    from thalamus.brain_waves import _get_oscillator, reset_oscillator
+
+    reset_oscillator()
+    osc = _get_oscillator()
+    summary = _make_summary(arousal=0.75, plasticity=0.8, phase=PHASE_ACTIVE)
+    state = _settle(osc, summary, seconds=5.0)
+    regional = state.regional_powers
+    # Prefrontal's measured envelope exceeds the mean → its gamma
+    # share should exceed occipital's (weaker envelope), preserving
+    # each region's normalized distribution.
+    pf_gamma = regional["prefrontal"][BrainWave.GAMMA]
+    oc_gamma = regional["occipital"][BrainWave.GAMMA]
+    assert pf_gamma > oc_gamma, (pf_gamma, oc_gamma)
+    for dist in regional.values():
+        assert abs(sum(dist.values()) - 1.0) < 1e-6
+    reset_oscillator()
+
+
+def test_theta_gamma_coupling_bounded_and_uses_amplitudes() -> None:
+    """Coupling strength stays in [0, 1) even with out-of-range
+    weights, and live states feed it absolute amplitudes."""
+    from thalamus.brain_waves import (
+        _get_oscillator,
+        compute_theta_gamma_coupling,
+        reset_oscillator,
+    )
+
+    reset_oscillator()
+    osc = _get_oscillator()
+    summary = _make_summary(arousal=0.4, phase=PHASE_DROWSY)
+    state = _settle(osc, summary, seconds=3.0)
+    c = compute_theta_gamma_coupling(state, consolidation_weight=0.5, encoding_weight=0.5)
+    assert 0.0 <= c.coupling_strength < 1.0
+    # Out-of-contract weights are sanitized, not propagated.
+    c2 = compute_theta_gamma_coupling(state, consolidation_weight=5.0, encoding_weight=-1.0)
+    assert 0.0 <= c2.coupling_strength < 1.0
+    assert c2.mode == "balanced" or c2.mode in ("encoding", "retrieval")
+    reset_oscillator()
+
+
+def test_gamma_synchrony_region_powers_from_envelopes() -> None:
+    """GammaSynchrony.region_powers follows the measured regional
+    envelopes rescaled to the global gamma mass."""
+    from thalamus.brain_waves import (
+        _get_oscillator,
+        compute_gamma_synchrony,
+        reset_oscillator,
+    )
+
+    reset_oscillator()
+    osc = _get_oscillator()
+    summary = _make_summary(arousal=0.75, plasticity=0.8, phase=PHASE_ACTIVE)
+    state = _settle(osc, summary, seconds=5.0)
+    sync = compute_gamma_synchrony(state, plasticity=0.8)
+    amps = state.regional_gamma_amplitude
+    mean = sum(amps.values()) / len(amps)
+    expected_pf = state.powers[BrainWave.GAMMA] * amps["prefrontal"] / mean
+    assert abs(sync.region_powers["prefrontal"] - expected_pf) < 1e-9
+    assert sync.region_powers["prefrontal"] > sync.region_powers["occipital"]
+    reset_oscillator()

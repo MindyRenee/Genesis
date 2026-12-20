@@ -266,8 +266,10 @@ def _neuromodulator_band_gains(
         # E/I product → PING capacity: both sides are required.
         ei = math.sqrt(max(glu, 0.0) * max(gaba, 0.0)) / _EI_GAMMA_REFERENCE
         gamma *= 1.0 + _EI_GAMMA_GAIN * (ei - 1.0)
-        # Noradrenergic facilitation above baseline only — below it,
-        # the arousal distribution already sets low gamma.
+        # Noradrenergic gain is signed: facilitation above baseline,
+        # suppression below — LC-NE modulates neural gain in both
+        # directions (Vijayan & Cheatle, 2011; Mather & Sarter, 2012),
+        # so low NE quiets gamma here as well as through arousal.
         gamma *= 1.0 + _NE_GAMMA_GAIN * (ne - _NE_GAMMA_BASELINE)
         # Serotonergic suppression: net downregulation centered on
         # baseline — low 5-HT partially releases the brake.
@@ -365,6 +367,23 @@ class BrainWaveState:
     regional_gamma_phases: dict[str, float] = field(default_factory=dict)
     gamma_plv: float | None = None
     gamma_plv_pairs: dict[str, float] = field(default_factory=dict)
+
+    # Absolute band amplitudes — the phasor radii |z| in target units,
+    # *before* the spectrum is normalized into ``powers``. These are
+    # morphology-free peak amplitudes (a sawtooth and a cosine of the
+    # same |z| read the same here, unlike the Goertzel meter which
+    # sees only each carrier's fundamental). Empty for states built
+    # without a live oscillator; consumers that need real power
+    # should prefer this over ``powers``.
+    amplitudes: dict[BrainWave, float] = field(default_factory=dict)
+
+    # Measured amplitude of each regional gamma oscillator — the
+    # dynamical counterpart of ``regional_gamma_phases``. Unlike
+    # ``regional_powers`` (a topographic redistribution of the global
+    # spectrum), these come from the regional oscillators' own
+    # envelopes, so regional gamma strength can differ from the
+    # global share when local susceptibility or plasticity differs.
+    regional_gamma_amplitude: dict[str, float] = field(default_factory=dict)
 
     # Bifurcation geometry of the body's LC–VLPO switch, when a live
     # daemon reports it — the body's own numbers, never the
@@ -588,6 +607,34 @@ def _band_power(samples: deque[float] | list[float], fs: float, freq: float) -> 
 # ─── Theta-gamma cross-frequency coupling ──────────────────────
 
 
+def _finite_nonneg(v: float) -> float:
+    """Finite non-negative read of a measured amplitude/power.
+
+    Non-finite or negative inputs read as 0 — an amplitude cannot be
+    negative, and a NaN must not propagate into a coupling index.
+    """
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return 0.0
+    return f if math.isfinite(f) and f > 0.0 else 0.0
+
+
+def _finite_unit(v: float, default: float = 0.5) -> float:
+    """Clamp a [0,1]-contract input (weights, gates) into range.
+
+    Non-finite input falls back to ``default`` — the neutral mid
+    value — rather than poisoning downstream arithmetic.
+    """
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return default
+    if not math.isfinite(f):
+        return default
+    return max(0.0, min(1.0, f))
+
+
 @dataclass(slots=True)
 class ThetaGammaCoupling:
     """Theta-gamma cross-frequency coupling (CFC) state.
@@ -688,26 +735,41 @@ def compute_theta_gamma_coupling(
         A ``ThetaGammaCoupling`` describing the phase-amplitude
         coupling.
     """
-    theta = state.powers[BrainWave.THETA]
-    gamma = state.powers[BrainWave.GAMMA]
+    # Band amplitudes for the coupling index. States built by the
+    # live oscillator carry absolute phasor amplitudes — morphology-
+    # free peak amplitudes that respond to the real drive, not just
+    # the normalized spectrum share. Foreign/constructed states fall
+    # back to the normalized powers. Inputs are sanitized so a
+    # non-finite value cannot poison the index.
+    amps = getattr(state, "amplitudes", None) or {}
+    if BrainWave.THETA in amps and BrainWave.GAMMA in amps:
+        theta = _finite_nonneg(amps[BrainWave.THETA])
+        gamma = _finite_nonneg(amps[BrainWave.GAMMA])
+    else:
+        theta = _finite_nonneg(state.powers.get(BrainWave.THETA, 0.0))
+        gamma = _finite_nonneg(state.powers.get(BrainWave.GAMMA, 0.0))
+    cons_w = _finite_unit(consolidation_weight, 0.5)
+    enc_w = _finite_unit(encoding_weight, 0.5)
 
-    # Coupling strength: geometric mean of theta and gamma power,
+    # Coupling strength: geometric mean of theta and gamma amplitude,
     # scaled by how balanced the neuromodulatory gating is. When
     # either band is absent, coupling collapses — matching the
-    # biology that PAC requires both a carrier and a signal.
+    # biology that PAC requires both a carrier and a signal. The
+    # result is squashed x/(1+x) into [0, 1): a modulation-index
+    # readout that saturates smoothly rather than clipping.
     raw = math.sqrt(theta * gamma)
     # Gate by the combined memory-processing weight
-    gate = 0.5 + 0.5 * (consolidation_weight + encoding_weight) / 2.0
-    coupling = raw * gate
+    gate = 0.5 + 0.5 * (cons_w + enc_w) / 2.0
+    coupling = (raw * gate) / (1.0 + raw * gate)
 
     # Preferred phase: encoding bias → theta peak (0, encoding);
     # consolidation bias → theta trough (π, retrieval/replay).
     # Interpolate by the encoding-vs-consolidation balance.
-    total = encoding_weight + consolidation_weight
+    total = enc_w + cons_w
     if total <= 0.0:
         balance = 0.5
     else:
-        balance = encoding_weight / total  # 0 = all consolidation, 1 = all encoding
+        balance = enc_w / total  # 0 = all consolidation, 1 = all encoding
     # balance 0 → phase π (trough, retrieval); balance 1 → phase 0 (peak, encoding)
     preferred_phase = (1.0 - balance) * math.pi
 
@@ -885,15 +947,27 @@ def compute_gamma_synchrony(
         A ``GammaSynchrony`` with per-region powers, the measured (or
         proxied) PLV, and a cognitive-access prediction.
     """
-    gamma = state.powers[BrainWave.GAMMA]
+    gamma = _finite_nonneg(state.powers.get(BrainWave.GAMMA, 0.0))
+    plasticity = _finite_unit(plasticity, 0.5)
 
-    # Per-region gamma power: global gamma with a small deterministic
-    # spread so regions aren't identical (fronto-parietal dominance
+    # Per-region gamma power. Live states carry each regional
+    # oscillator's measured envelope — regional gamma is generated by
+    # the local circuit, so its distribution follows the envelopes,
+    # rescaled to preserve the global gamma mass. Foreign states fall
+    # back to the deterministic hub spread (fronto-parietal dominance
     # during cognitive access — Dehaene, 2014).
     region_powers: dict[str, float] = {}
-    for region in _GAMMA_REGIONS:
-        hub_boost = 0.1 if region in ("prefrontal", "parietal") else -0.05
-        region_powers[region] = gamma + hub_boost * gamma
+    regional_amp = getattr(state, "regional_gamma_amplitude", None) or {}
+    if all(r in regional_amp for r in _GAMMA_REGIONS):
+        amps = [_finite_nonneg(regional_amp[r]) for r in _GAMMA_REGIONS]
+        mean_amp = sum(amps) / len(amps)
+        if mean_amp > 0.0:
+            for region, amp in zip(_GAMMA_REGIONS, amps, strict=True):
+                region_powers[region] = gamma * amp / mean_amp
+    if not region_powers:
+        for region in _GAMMA_REGIONS:
+            hub_boost = 0.1 if region in ("prefrontal", "parietal") else -0.05
+            region_powers[region] = gamma * (1.0 + hub_boost)
 
     if state.gamma_plv is not None:
         # The real measurement: windowed PLV over the regional
@@ -915,8 +989,9 @@ def compute_gamma_synchrony(
         # Legacy proxy for phase-less states: gamma power scaled by
         # plasticity. Not a synchrony measurement — kept only so
         # constructed states (tests, foreign producers) still get an
-        # answer.
-        plv = gamma * (1.2 + plasticity * 0.8)
+        # answer. Bounded to the PLV's mathematical range [0, 1] —
+        # the proxy can exceed it, a domain correction, not a tune.
+        plv = min(1.0, gamma * (1.2 + plasticity * 0.8))
 
     # Cognitive-access heuristic: synchrony > 0.5 predicts access.
     # Operational cutoff for this synthetic model only — not a
@@ -1093,6 +1168,36 @@ def _regional_powers(
         else:
             out[region] = dict.fromkeys(BrainWave, 0.0)
     return out
+
+
+def _regional_gamma_dynamics(
+    regional: dict[str, dict[BrainWave, float]],
+    amps: dict[str, float],
+) -> None:
+    """Re-weight each region's gamma share by its measured envelope.
+
+    ``_regional_powers`` distributes the *global* spectrum by static
+    band→region affinity — a topographic readout. The regional gamma
+    oscillators carry their own amplitudes, so a region whose local
+    circuit is more (or less) susceptible than average should report
+    a different gamma share. Each oscillator region's GAMMA entry is
+    scaled by ``amp / mean(amp)`` and the region renormalized; regions
+    without an oscillator keep their affinity-derived share.
+    """
+    if not amps:
+        return
+    mean = sum(amps.values()) / len(amps)
+    if mean <= 0.0:
+        return
+    for region, amp in amps.items():
+        dist = regional.get(region)
+        if dist is None:
+            continue
+        dist[BrainWave.GAMMA] *= amp / mean
+        total = sum(dist.values())
+        if total > 0.0:
+            for band in dist:
+                dist[band] /= total
 
 
 def _sawtooth(phase: float) -> float:
@@ -1433,6 +1538,22 @@ class BrainWaveOscillator:
         "temporal": 3.0,
         "occipital": 9.0,
     }
+    # Regional gamma susceptibility — how strongly each region's local
+    # circuit converts the global gamma drive into amplitude. Fronto-
+    # parietal cortex carries the binding assemblies (Dehaene, 2014);
+    # occipital gamma is weaker and more sensory-bound. These scale
+    # the amplitude target each regional envelope relaxes toward.
+    _REGIONAL_GAMMA_SUSCEPTIBILITY: ClassVar[dict[str, float]] = {
+        "prefrontal": 1.15,
+        "parietal": 1.10,
+        "temporal": 0.95,
+        "occipital": 0.80,
+    }
+    # Envelope time constant for regional gamma amplitude (s). Gamma
+    # bursts wax and wane on ~100-300 ms scales; 0.4 s lets regional
+    # power lag the global drive honestly rather than track it
+    # instantaneously.
+    _REGIONAL_GAMMA_TAU: ClassVar[float] = 0.4
     # Kuramoto pull strength (s^-1) at spectrum-dominant gamma and full
     # plasticity. A region locks to the carrier when the pull exceeds its
     # |detune|, so locking all four needs K > 9 rad/s; the driver is
@@ -1554,6 +1675,12 @@ class BrainWaveOscillator:
         )
         self._regional_gamma_hist: deque[tuple[float, tuple[float, float, float, float]]] = deque()
         self._regional_gamma_t: float = 0.0
+        # Per-region gamma envelopes — each regional oscillator keeps
+        # its own amplitude, relaxed toward the global gamma target
+        # scaled by regional susceptibility. This is what makes
+        # regional gamma *power* dynamical rather than a readout of
+        # the global share.
+        self._regional_gamma_amp: dict[str, float] = dict.fromkeys(_GAMMA_REGIONS, 0.0)
         # Bistable-switch readout: the alpha-dropout index series the
         # early-warning stats are computed on, the body's last
         # reported fold geometry, and the Kramers telegraph state —
@@ -1782,8 +1909,9 @@ class BrainWaveOscillator:
         # Regional gamma binding layer — pulled toward the
         # just-advanced carrier phase on the same dt, so the phase
         # history (and the PLV measured from it) shares the band's
-        # own clock.
-        self._advance_regional_gamma(dt, summary.plasticity_gate)
+        # own clock. The driven gamma radius is passed so each
+        # region's envelope relaxes toward its own share of it.
+        self._advance_regional_gamma(dt, summary.plasticity_gate, targets[BrainWave.GAMMA])
 
         # Build the state from current amplitudes
         return self._build_state(targets, label, description, summary)
@@ -2184,7 +2312,7 @@ class BrainWaveOscillator:
             ang = two_pi * frac
             self._z[band] *= complex(math.cos(ang), math.sin(ang))
 
-    def _advance_regional_gamma(self, dt: float, plasticity: float) -> None:
+    def _advance_regional_gamma(self, dt: float, plasticity: float, gamma_target: float) -> None:
         """Advance the four regional gamma oscillators and sample them.
 
         Each region precesses at the carrier's angular frequency plus a
@@ -2197,6 +2325,12 @@ class BrainWaveOscillator:
         by a rule that says so. Phases are integrated at 5 ms and kept
         in a rolling one-second window; ``compute_gamma_synchrony``
         reads the windowed pairwise PLV off the state.
+
+        Each region also keeps its own amplitude envelope, relaxed
+        toward ``gamma_target`` scaled by regional susceptibility and
+        the plasticity gate — local gamma power is generated by the
+        region's own circuit, not copied from the global share, so
+        measured regional gamma can differ across cortex.
         """
         if dt <= 0.0:
             return
@@ -2204,6 +2338,23 @@ class BrainWaveOscillator:
         total = sum(self._amplitude.values())
         gamma_amp = self._amplitude[BrainWave.GAMMA] / total if total > 0.0 else 0.0
         coupling = self._GAMMA_COUPLING_GAIN * gamma_amp * (0.15 + 0.85 * plasticity)
+
+        # Amplitude envelopes — first-order relaxation toward each
+        # region's driven share, plus a small stochastic kick so the
+        # envelopes carry process noise like the band oscillators do.
+        relax = 1.0 - math.exp(-dt / self._REGIONAL_GAMMA_TAU)
+        plasticity_scale = 0.4 + 0.6 * plasticity
+        noise_s = 0.02 * math.sqrt(dt) * max(gamma_target, 0.05)
+        for region in _GAMMA_REGIONS:
+            target_amp = (
+                max(0.0, gamma_target)
+                * self._REGIONAL_GAMMA_SUSCEPTIBILITY[region]
+                * plasticity_scale
+            )
+            amp = self._regional_gamma_amp[region]
+            amp += (target_amp - amp) * relax
+            amp += self._rng.gauss(0.0, noise_s)
+            self._regional_gamma_amp[region] = max(0.0, amp)
         # The carrier rotation is ω·dt per step (the noise kick adds
         # only sub-radian phase diffusion), so the phase inside the
         # interval interpolates backward from the measured end phase.
@@ -2454,6 +2605,8 @@ class BrainWaveOscillator:
         consolidation = _compute_consolidation(powers, consolidation_w, encoding_w)
 
         gamma_plv, gamma_plv_pairs = _windowed_gamma_plv(self._regional_gamma_hist)
+        regional = _regional_powers(powers, summary.phase_name)
+        _regional_gamma_dynamics(regional, self._regional_gamma_amp)
         state = BrainWaveState(
             dominant=dominant,
             secondary=secondary,
@@ -2464,7 +2617,9 @@ class BrainWaveOscillator:
             label=label,
             description=description,
             phases=dict(self._phase),
-            regional_powers=_regional_powers(powers, summary.phase_name),
+            regional_powers=regional,
+            amplitudes=dict(self._amplitude),
+            regional_gamma_amplitude=dict(self._regional_gamma_amp),
             regional_gamma_phases=dict(self._regional_gamma_phase),
             gamma_plv=gamma_plv,
             gamma_plv_pairs=gamma_plv_pairs,
