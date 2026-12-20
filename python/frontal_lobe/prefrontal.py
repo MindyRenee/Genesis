@@ -5778,6 +5778,15 @@ class FrontalLobe:
             brain_waves, topics
         )
 
+        # Valence biases breadth: negative affect narrows attention to
+        # the most salient topics (threat-focused selection), positive
+        # affect widens it. Depth is set by brain waves and dopamine;
+        # emotional valence sets how much of the field is surveyed.
+        if emotion.valence < -0.3:
+            max_topics = max(1, max_topics - 1)
+        elif emotion.valence > 0.3:
+            max_topics = min(len(topics), max_topics + 1)
+
         results: list[ReasoningResult] = []
         for topic in topics[:max_topics]:
             concept = self.network.get_concept(topic)
@@ -5821,6 +5830,33 @@ class FrontalLobe:
         if not results or not any(r.confidence > 0.4 for r in results):
             goal_results = self._pursue_unresolved_goals()
             results.extend(goal_results)
+
+        # ── Emotion: the stance of inference ──
+        # Brain waves and dopamine set reasoning *depth*; emotion sets
+        # its *stance*. High creativity admits analogical and synthetic
+        # exploration (generalizing the theta-state preference to the
+        # affective dimension); high caution demotes speculative
+        # inference — hypotheses and abductions must clear a
+        # confidence floor scaled by caution, so only well-supported
+        # speculation survives into expression.
+        if emotion.creativity > 0.6:
+            results.sort(
+                key=lambda r: (
+                    0
+                    if r.reasoning_type
+                    in (ReasoningType.ANALOGICAL, ReasoningType.SYNTHESIS)
+                    else 1
+                )
+            )
+        if emotion.caution > 0.6:
+            floor = 0.4 + 0.3 * emotion.caution
+            results = [
+                r
+                for r in results
+                if r.reasoning_type
+                not in (ReasoningType.HYPOTHESIS, ReasoningType.ABDUCTIVE)
+                or r.confidence >= floor
+            ]
 
         # ── Critical evaluation ──
         # Before reasoning results reach the answer composer, the
