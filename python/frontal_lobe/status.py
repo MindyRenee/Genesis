@@ -1597,8 +1597,7 @@ class StatusMixin:
             "skills": pm.skill_count,
             "habits": pm.habit_count,
             "habit_strengths": {
-                s.name: round(pm.get_habit_strength(s.name), 3)
-                for s in pm.get_habits()
+                s.name: round(pm.get_habit_strength(s.name), 3) for s in pm.get_habits()
             },
         }
 
@@ -1780,9 +1779,8 @@ class StatusMixin:
                     "intonation": self.language.last_prosody.intonation,
                 }
             ),
-            "language_style_profile": getattr(
-                self.language, "statistical_learner", None
-            ) and self.language.statistical_learner.user_style_profile(),
+            "language_style_profile": getattr(self.language, "statistical_learner", None)
+            and self.language.statistical_learner.user_style_profile(),
             # Spatial reasoner — the parietal grid-transform faculty.
             # Its learned-rule memory is introspectable even though no
             # example-pair channel feeds solve() yet.
@@ -1878,8 +1876,7 @@ class StatusMixin:
         if topics_for is not None:
             try:
                 shelf["cached_topics"] = {
-                    src: len(topics_for(src))
-                    for src in ("wikipedia", "wordnet", "man_pages")
+                    src: len(topics_for(src)) for src in ("wikipedia", "wordnet", "man_pages")
                 }
             except Exception as e:  # noqa: BLE001
                 note_swallowed("frontal_lobe.status._knowledge_shelf.cache", e)

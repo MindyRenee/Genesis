@@ -2688,26 +2688,16 @@ class EmotionalRegulator:
         learned_delta = None
         confidence = None
         if self._action_feedback.model_count:
-            learned_level = self._action_feedback.expected_numeric(
-                action, "level"
-            )
-            learned_delta = self._action_feedback.expected_numeric(
-                action, "delta"
-            )
+            learned_level = self._action_feedback.expected_numeric(action, "level")
+            learned_delta = self._action_feedback.expected_numeric(action, "delta")
             summary = self._action_feedback.model_for(action)
             expected_success = summary.get("expected_success")
             if expected_success is not None and summary.get("attempts", 0) >= 3:
                 confidence = min(0.95, max(0.05, float(expected_success)))
         expected_level = (
-            0.5 * learned_level + 0.5 * naive_level
-            if learned_level is not None
-            else naive_level
+            0.5 * learned_level + 0.5 * naive_level if learned_level is not None else naive_level
         )
-        expected_delta = (
-            0.5 * learned_delta + 0.5 * amount
-            if learned_delta is not None
-            else amount
-        )
+        expected_delta = 0.5 * learned_delta + 0.5 * amount if learned_delta is not None else amount
         expected = OutcomeState(
             fields={
                 "ok": True,

@@ -499,9 +499,7 @@ class Planner:
             )
         )
 
-    def _segment_pair_step(
-        self, parts: list[str], goal_type: str
-    ) -> list[PlanStep] | None:
+    def _segment_pair_step(self, parts: list[str], goal_type: str) -> list[PlanStep] | None:
         """Chunk an over-capacity pair comparison into per-relation steps.
 
         Returns None when the parietal bound system fits within
@@ -519,10 +517,7 @@ class Planner:
             return None
         chunks = [
             PlanStep(
-                description=(
-                    f"{goal_type} {a.source} and {a.target} "
-                    f"along {a.relation.value}"
-                ),
+                description=(f"{goal_type} {a.source} and {a.target} along {a.relation.value}"),
                 target_concept=a.source,
                 step_type=goal_type,
             )
@@ -531,8 +526,7 @@ class Planner:
         chunks.append(
             PlanStep(
                 description=(
-                    f"integrate segmented relations into "
-                    f"{goal_type} of {parts[0]} and {parts[1]}"
+                    f"integrate segmented relations into {goal_type} of {parts[0]} and {parts[1]}"
                 ),
                 target_concept=" vs ".join(parts),
                 step_type=goal_type,

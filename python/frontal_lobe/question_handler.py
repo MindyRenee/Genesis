@@ -32,10 +32,11 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
 from frontal_lobe.reasoning import Stance
-from genesis_client.swallow import note_swallowed
 from limbic_system.emotion import EmotionalState
 from occipital_lobe.perception import Perception, QuestionType
 from temporal_lobe.base import Language, Thought
+
+from genesis_client.swallow import note_swallowed
 
 if TYPE_CHECKING:
     from frontal_lobe.reasoning import Judge, ReasoningResult, TheoryOfMind
@@ -395,17 +396,13 @@ class QuestionHandler:
         words. A direct lookup, not a graph walk.
         """
         text = (resolved_text or perception.raw_text).lower()
-        match = re.search(
-            r"what does ['\"]?([^'\"]+?)['\"]?\s+mean\b", text
-        )
+        match = re.search(r"what does ['\"]?([^'\"]+?)['\"]?\s+mean\b", text)
         if not match:
             return None
         phrase = match.group(1).strip().strip("?.!")
         if not phrase:
             return None
-        figurative = getattr(
-            getattr(self, "comprehension", None), "figurative", None
-        )
+        figurative = getattr(getattr(self, "comprehension", None), "figurative", None)
         if figurative is None:
             return None
         try:

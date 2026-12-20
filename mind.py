@@ -679,7 +679,6 @@ class Mind(
             return None
         try:
             import numpy as np
-
             from worlds.games.sight import PALETTE
 
             palette = np.array(PALETTE, dtype=np.uint8)
@@ -755,9 +754,7 @@ class Mind(
 
         # Wire proposal awareness into the regulator so it can report
         # emotional causes from its own improvement proposals.
-        self.regulator.set_proposal_provider(
-            self.self_improvement.get_pending_proposals_count
-        )
+        self.regulator.set_proposal_provider(self.self_improvement.get_pending_proposals_count)
         # The discharge path: pending proposals she can relieve herself
         # of — stale, orphaned, or aimed at dead files get withdrawn
         # rather than standing as an obligation only a human can lift.

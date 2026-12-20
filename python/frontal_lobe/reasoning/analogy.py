@@ -66,9 +66,9 @@ from typing import TYPE_CHECKING, Any
 
 from temporal_lobe.concepts import ConceptNetwork, RelationType
 
-from .blending import Blend, Space, blend
-
 from genesis_client.swallow import note_swallowed
+
+from .blending import Space, blend
 
 if TYPE_CHECKING:
     from temporal_lobe.concepts import EmbeddingStore
@@ -502,9 +502,7 @@ class Analogizer:
                 relations.add((r, e.source, e.target))
                 props[e.source].add(r)
                 props[e.target].add(r)
-        elements = {
-            m: frozenset(p) if p else frozenset({m}) for m, p in props.items()
-        }
+        elements = {m: frozenset(p) if p else frozenset({m}) for m, p in props.items()}
         return Space(name=cid, elements=elements, relations=frozenset(relations))
 
     def _blend_pair(self, pair: AnalogyPair) -> None:

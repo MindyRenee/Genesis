@@ -6,7 +6,6 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 from tools.project_creator import archive_project as _archive_project
-from tools.project_creator import delete_archived_project as _delete_archived_project
 from tools.project_creator import (
     clear_project_notes,
     create_project,
@@ -16,6 +15,7 @@ from tools.project_creator import (
     projects_with_notes,
     read_project_notes,
 )
+from tools.project_creator import delete_archived_project as _delete_archived_project
 from tools.project_creator import restore_project as _restore_project
 
 from genesis_client.protocol import CHEM_NAMES, EMOTIONAL_TAG_SIZE

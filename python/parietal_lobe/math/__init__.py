@@ -82,9 +82,9 @@ from .algebra import (
 from .arithmetic import CalcResult, evaluate
 from .axioms import (
     AxiomResult,
+    classify_text,
     cyclic_table,
     klein_table,
-    classify_text,
     looks_like_axioms,
 )
 from .calculus import (
@@ -110,11 +110,11 @@ from .complex_analysis import (
     power_text,
     roots_text,
     roots_unity_text,
-    winding_number as complex_winding_number,
 )
 from .complex_analysis import (
     describe_text as complex_describe_text,
 )
+from .complex_analysis import winding_number as complex_winding_number
 from .discrete import (
     DiscreteResult,
     connected_text,
@@ -196,12 +196,12 @@ from .statistics import (
 )
 from .topology import (
     TopoResult,
-    closure as topo_closure,
     describe_space_text,
     euler_surface,
-    interior as topo_interior,
     looks_like_topology,
 )
+from .topology import closure as topo_closure
+from .topology import interior as topo_interior
 from .trig import (
     TrigResult,
     convert_text,
@@ -594,15 +594,11 @@ class ParietalMath:
         """The definite integral by Simpson's quadrature."""
         return numeric_integral_text(_extract(text), lo, hi)
 
-    def verify_limit_claim(
-        self, f, a: float, claimed: float, epsilon: float
-    ) -> AnalysisResult:
+    def verify_limit_claim(self, f, a: float, claimed: float, epsilon: float) -> AnalysisResult:
         """Challenge a claimed limit: find a δ answering this ε."""
         return verify_limit(f, a, claimed, epsilon)
 
-    def find_root_bisection(
-        self, f, lo: float, hi: float, tol: float = 1e-12
-    ) -> float | None:
+    def find_root_bisection(self, f, lo: float, hi: float, tol: float = 1e-12) -> float | None:
         """A root inside a sign change — the interval halved to tol."""
         return bisection(f, lo, hi, tol)
 
@@ -682,16 +678,12 @@ class ParietalMath:
         """Whether a collection of subsets is a topology on n points."""
         return describe_space_text(n, opens)
 
-    def closure_of(
-        self, n: int, opens: list[list[int]], s: list[int]
-    ) -> frozenset[int]:
+    def closure_of(self, n: int, opens: list[list[int]], s: list[int]) -> frozenset[int]:
         """The smallest closed set containing s."""
         space = frozenset(frozenset(o) for o in opens)
         return topo_closure(n, space, frozenset(s))
 
-    def interior_of(
-        self, n: int, opens: list[list[int]], s: list[int]
-    ) -> frozenset[int]:
+    def interior_of(self, n: int, opens: list[list[int]], s: list[int]) -> frozenset[int]:
         """The largest open set inside s."""
         space = frozenset(frozenset(o) for o in opens)
         return topo_interior(n, space, frozenset(s))
@@ -771,9 +763,7 @@ class ParietalMath:
             return CountResult(
                 "stars-bars", f"C({n + k - 1},{k - 1})", "", False, "need n ≥ 0, k ≥ 1"
             )
-        return CountResult(
-            "stars-bars", f"C({n + k - 1},{k - 1})", str(stars_bars(n, k)), True
-        )
+        return CountResult("stars-bars", f"C({n + k - 1},{k - 1})", str(stars_bars(n, k)), True)
 
     # ── Axioms — the ladder of laws ─────────────────────────────
 

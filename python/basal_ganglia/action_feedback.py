@@ -1637,9 +1637,7 @@ class ActionFeedback:
             total_attempts = sum(model.attempts for model in self._models.values())
             total_successes = sum(model.successes for model in self._models.values())
             recent = self._history[-50:]
-            observed_recent = [
-                a for a in recent if a.actual is not None and a.actual.observed
-            ]
+            observed_recent = [a for a in recent if a.actual is not None and a.actual.observed]
             recent_successes = sum(1 for a in observed_recent if a.succeeded)
             return {
                 "models": len(self._models),
@@ -1650,9 +1648,7 @@ class ActionFeedback:
                 "success_rate": (total_successes / total_attempts if total_attempts else 0.0),
                 "recent_observed": len(observed_recent),
                 "recent_success_rate": (
-                    recent_successes / len(observed_recent)
-                    if observed_recent
-                    else None
+                    recent_successes / len(observed_recent) if observed_recent else None
                 ),
             }
 

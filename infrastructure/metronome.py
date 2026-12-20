@@ -1020,9 +1020,7 @@ class MetronomeMixin:
                 # biased toward whichever of the other two is lower.
                 last = self.regulator.interoception.last_state
                 if last is not None:
-                    self.regulator.allostatic_load_tracker.set_body_stress(
-                        last.stress_level
-                    )
+                    self.regulator.allostatic_load_tracker.set_body_stress(last.stress_level)
             except Exception as e:  # noqa: BLE001
                 note_swallowed("mind.metronome.sensors.body_state_update", e)
             try:

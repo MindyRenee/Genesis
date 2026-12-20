@@ -2814,9 +2814,7 @@ def _chemical_phase_powers(
     # Delta — slow-wave activity ∝ adenosine sleep pressure, lifted
     # by monoamine withdrawal. Rising sleep debt lifts delta in
     # waking EEG too, matching the sleep-deprivation signature.
-    drives[BrainWave.DELTA] = (
-        0.06 + 0.85 * sleep_pressure * (0.35 + 0.65 * mono_open)
-    )
+    drives[BrainWave.DELTA] = 0.06 + 0.85 * sleep_pressure * (0.35 + 0.65 * mono_open)
 
     # Theta — cholinergic type-I theta + memory load, desynchronized
     # by NE/5-HT/eCB.
@@ -2833,25 +2831,17 @@ def _chemical_phase_powers(
 
     # Alpha — relaxed-wake idling: inhibitory tone with low
     # cholinergic engagement.
-    drives[BrainWave.ALPHA] = (
-        0.10 + 0.35 * gaba + 0.25 * (1.0 - ach) + 0.15 * srt
-    )
+    drives[BrainWave.ALPHA] = 0.10 + 0.35 * gaba + 0.25 * (1.0 - ach) + 0.15 * srt
 
     # Sigma — TRN GABA bursts need GABA tone and monoamine silence;
     # the chemistry alone decides whether the milieu exists.
-    drives[BrainWave.SIGMA] = (
-        0.55 * gaba * (1.0 - ne) * (1.0 - srt)
-    )
+    drives[BrainWave.SIGMA] = 0.55 * gaba * (1.0 - ne) * (1.0 - srt)
 
     # Beta1 — sensorimotor rhythm: calm, still, low-arousal focus.
-    drives[BrainWave.BETA1] = (
-        0.05 + 0.40 * gaba * (1.0 - 0.6 * ne) + 0.10 * ach
-    )
+    drives[BrainWave.BETA1] = 0.05 + 0.40 * gaba * (1.0 - 0.6 * ne) + 0.10 * ach
 
     # Beta2 — active task engagement: ACh + DA + moderate NE.
-    drives[BrainWave.BETA2] = (
-        0.08 + 0.28 * ach + 0.25 * da + 0.20 * ne + 0.15 * encoding_w
-    )
+    drives[BrainWave.BETA2] = 0.08 + 0.28 * ach + 0.25 * da + 0.20 * ne + 0.15 * encoding_w
 
     # Beta3 — hypervigilance: the NE/cortisol/CRH/epinephrine stress
     # arm, held in check by GABA.

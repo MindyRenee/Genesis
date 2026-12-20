@@ -780,15 +780,9 @@ class SleepMixin:
         # different surface content. This is the structural-echo pass
         # rostrolateral cortex runs during analogical transfer — sleep
         # is where the day's instances condense into the abstract rule.
-        reasoner = getattr(
-            getattr(self.brain, "parietal", None), "abstract_reasoner", None
-        )
+        reasoner = getattr(getattr(self.brain, "parietal", None), "abstract_reasoner", None)
         if reasoner is not None:
-            fresh = [
-                s
-                for s in self.brain.frontal.schema_inducer.schemas
-                if s.new
-            ][:5]
+            fresh = [s for s in self.brain.frontal.schema_inducer.schemas if s.new][:5]
             for reified in fresh:
                 try:
                     core = reasoner.induce(reified.members)

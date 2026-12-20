@@ -223,16 +223,8 @@ class ParietalLobe:
             output = (
                 f"n={summary.n} mean={summary.arithmetic_mean:.4g} "
                 f"median={summary.median:.4g} sd={summary.standard_deviation:.4g}"
-                + (
-                    f" skew={summary.skewness:.4g}"
-                    if summary.skewness is not None
-                    else ""
-                )
-                + (
-                    f" kurt={summary.kurtosis:.4g}"
-                    if summary.kurtosis is not None
-                    else ""
-                )
+                + (f" skew={summary.skewness:.4g}" if summary.skewness is not None else "")
+                + (f" kurt={summary.kurtosis:.4g}" if summary.kurtosis is not None else "")
                 + f" sem={summary.standard_error:.4g}"
             )
 

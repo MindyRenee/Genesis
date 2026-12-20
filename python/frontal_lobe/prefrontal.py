@@ -951,9 +951,7 @@ class FrontalLobe:
             self.network,
             task_competence=self.task_competence,
             abstract_reasoner=(
-                self._parietal.abstract_reasoner
-                if self._parietal is not None
-                else None
+                self._parietal.abstract_reasoner if self._parietal is not None else None
             ),
         )
 
@@ -3000,9 +2998,7 @@ class FrontalLobe:
         # refocus — an inhibited topic stays inhibited until something
         # explicitly clears it, not until the next perception.
         self.attention.clear(keep_suppressions=True)
-        topics = [
-            t for t in perception.topics if not self.attention.is_suppressed(t)
-        ]
+        topics = [t for t in perception.topics if not self.attention.is_suppressed(t)]
         if focus_gate < 0.35 and len(topics) >= 2:
             # Theta/delta-dominant states distribute attention: capacity
             # is split across topics at the divided-attention rate
@@ -3011,13 +3007,9 @@ class FrontalLobe:
             self.attention.divide_attention(topics)
         else:
             for topic in topics:
-                self.attention.focus_on(
-                    topic, intensity=0.5 + 0.5 * focus_gate
-                )
+                self.attention.focus_on(topic, intensity=0.5 + 0.5 * focus_gate)
         surprise = [
-            c
-            for c in prediction_error.unexpected_concepts
-            if not self.attention.is_suppressed(c)
+            c for c in prediction_error.unexpected_concepts if not self.attention.is_suppressed(c)
         ]
         if prediction_error.magnitude > 0.4:
             for concept in surprise[:3]:

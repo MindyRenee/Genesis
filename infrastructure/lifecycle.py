@@ -1610,7 +1610,11 @@ class LifecycleMixin:
             ("executive", self.brain.frontal.executive, lambda t, p: t.restore_from_dict(p)),
             ("curiosity", self.brain.frontal.curiosity, lambda t, p: t.restore_from_dict(p)),
             ("cognitive_map", self.brain.temporal.cognitive_map, lambda t, p: t.load_state(p)),
-            ("analogy_engine", self.brain.frontal.analogy_engine, lambda t, p: t.restore_from_dict(p)),
+            (
+                "analogy_engine",
+                self.brain.frontal.analogy_engine,
+                lambda t, p: t.restore_from_dict(p),
+            ),
             (
                 "critical_thinking",
                 self.brain.frontal.critical_thinking,
