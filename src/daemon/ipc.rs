@@ -593,6 +593,17 @@ pub mod cmd {
     /// Reply: [u8 ack]. Additive: PROTOCOL_VERSION unaffected.
     pub const SET_FIELD_PULSE: u8 = 63;
 
+    /// Evaluate one operation of the body's mathematics
+    /// (`crate::math::eval`) — the machine half of the parietal
+    /// faculty. Request: `[u16 op_len][op utf8 "module.function"]`
+    /// `[u8 nargs][nargs × tagged MValue]` (codec in
+    /// `math::eval`). Response: `[u8 status]` — 1 followed by the
+    /// tagged result value, or an error byte (`UNKNOWN_FUNCTION`
+    /// for an unregistered op, `INVALID_VALUE` for arguments that
+    /// do not fit, `PAYLOAD_TOO_SHORT` for a truncated request).
+    /// Additive: PROTOCOL_VERSION unaffected.
+    pub const MATH_EVAL: u8 = 64;
+
     // ─── Tensor slab ──────────────────────────────────────────
     // Named multidimensional tensors shared between the daemon and
     // the cognitive mind — world frames, salience fields, embeddings,
@@ -677,6 +688,10 @@ pub mod error {
     /// or corrupt state). Returned instead of zero-filled data so
     /// callers can distinguish failure from a valid zero state.
     pub const READ_FAILED: u8 = 0x86;
+    /// A MATH_EVAL request named an operation the registry does not
+    /// know — distinct from INVALID_VALUE, which means the op exists
+    /// but the arguments did not fit it.
+    pub const UNKNOWN_FUNCTION: u8 = 0x87;
 }
 
 // ─────────────────────────────────────────────────────────────────
@@ -4170,6 +4185,29 @@ pub fn default_handler<L: LtmAccess>(
                     resp
                 }
                 Err(_) => vec![error::INVALID_VALUE],
+            }
+        }
+
+        cmd::MATH_EVAL => {
+            // The body's arithmetic — `crate::math::eval` decodes the
+            // request, dispatches to the registered op, and encodes
+            // the typed result. Stateless: no TickLoop, no mmap.
+            match crate::math::eval::decode_request(payload) {
+                Err(crate::math::eval::DecodeError::Truncated) => {
+                    vec![error::PAYLOAD_TOO_SHORT]
+                }
+                Err(crate::math::eval::DecodeError::Invalid) => {
+                    vec![error::INVALID_VALUE]
+                }
+                Ok((op, args)) => match crate::math::eval::eval(&op, &args) {
+                    Ok(value) => crate::math::eval::encode_response(&value),
+                    Err(crate::math::eval::EvalError::UnknownOp) => {
+                        vec![error::UNKNOWN_FUNCTION]
+                    }
+                    Err(crate::math::eval::EvalError::BadArgs(_)) => {
+                        vec![error::INVALID_VALUE]
+                    }
+                },
             }
         }
 

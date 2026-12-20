@@ -811,3 +811,25 @@ class ParietalMath:
     def modus_tollens_step(self, imp: tuple, negated: tuple) -> tuple | None:
         """From P→Q and ¬Q, conclude ¬P — the backward step."""
         return modus_tollens(imp, negated)
+
+    # ── Machine engine — src/math over IPC ──────────────────────
+
+    def machine(self, op: str, *args):
+        """Evaluate ``op`` on the body's Rust mathematics.
+
+        ``op`` is ``"module.function"`` — the registry in
+        ``src/math/eval.rs``. Returns ``(status, value)``:
+        ``"ok"`` with the computed value (``None`` for an empty
+        result), ``"unknown_op"``, ``"bad_args"``, or
+        ``"unavailable"`` when the daemon is absent or predates the
+        command — in which case the caller's own computation stands.
+        """
+        from .engine import machine_eval
+
+        return machine_eval(op, *args)
+
+    def machine_available(self) -> bool:
+        """Whether the body's machine engine is answering."""
+        from .engine import machine_available
+
+        return machine_available()

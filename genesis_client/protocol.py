@@ -88,6 +88,7 @@ __all__ = [
     "GET_ZONE_TRANSITIONS",
     "HANDSHAKE",
     "LIST_TENSORS",
+    "MATH_EVAL",
     "MAX_MESSAGE_LEN",
     "MODULE_ATTENTION",
     "MODULE_DREAMING",
@@ -460,6 +461,19 @@ GET_FOLD_MARGINS = 62
 # body's time whether or not the mind ticks.
 # Reply: [u8 ack]. Additive: PROTOCOL_VERSION stays 3.
 SET_FIELD_PULSE = 63
+
+# The body's mathematics — `crate::math::eval` in Rust, the machine
+# half of the parietal faculty. One op per request:
+#   Request:  [u16 op_len][op utf8 "module.function"][u8 nargs]
+#             then nargs × [u8 tag][tag payload]  (MValue codec,
+#             mirrored in `math::eval` and `client.math_eval`).
+#   Response: [u8 status] — 1 followed by the tagged result value,
+#             or an error byte (0x87 UNKNOWN_FUNCTION, 0x85
+#             INVALID_VALUE, 0x80 PAYLOAD_TOO_SHORT).
+# Additive: PROTOCOL_VERSION stays 3. A daemon that predates this
+# rejects it as an unknown command — the client reports the channel
+# absent rather than guessing.
+MATH_EVAL = 64
 
 # Which optional hardware sensors this machine actually has.
 # Response: [u16 mask] — a bitmask of SENSOR_* below. A set bit means

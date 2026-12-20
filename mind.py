@@ -189,6 +189,11 @@ class Mind(
         # gate shuts with sleep onset instead of holding N1 open.
         self._headless = headless
         self.client = GenesisClient(socket_path)
+        # The parietal machine engine shares this connection's socket —
+        # `MATH_EVAL` reaches `crate::math` in the body.
+        from parietal_lobe.math.engine import bind_client
+
+        bind_client(self.client)
         # Her page — the public channel that lives in her outer world.
         # Adopt the channel the caller (the CLI) already opened for
         # mirroring, or open our own: one page per session, so

@@ -92,7 +92,10 @@ fn u16_at(buf: &[u8]) -> Result<(usize, &[u8]), DecodeError> {
 
 fn u32_at(buf: &[u8]) -> Result<(usize, &[u8]), DecodeError> {
     let (h, rest) = take(buf, 4)?;
-    Ok((u32::from_le_bytes(h.try_into().unwrap_or_default()) as usize, rest))
+    Ok((
+        u32::from_le_bytes(h.try_into().unwrap_or_default()) as usize,
+        rest,
+    ))
 }
 
 fn u64_at(buf: &[u8]) -> Result<(u64, &[u8]), DecodeError> {
@@ -331,7 +334,8 @@ impl EvalError {
 }
 
 fn arg<'a>(args: &'a [MValue], i: usize) -> Result<&'a MValue, EvalError> {
-    args.get(i).ok_or_else(|| EvalError::bad(format!("missing argument {i}")))
+    args.get(i)
+        .ok_or_else(|| EvalError::bad(format!("missing argument {i}")))
 }
 
 fn as_f64(v: &MValue) -> Result<f64, EvalError> {
@@ -358,13 +362,6 @@ fn as_i64(v: &MValue) -> Result<i64, EvalError> {
         MValue::UInt(u) => i64::try_from(*u).map_err(|_| EvalError::bad("integer too large")),
         MValue::Float(f) if f.fract() == 0.0 => Ok(*f as i64),
         _ => Err(EvalError::bad("expected an integer")),
-    }
-}
-
-fn as_bool(v: &MValue) -> Result<bool, EvalError> {
-    match v {
-        MValue::Bool(b) => Ok(*b),
-        _ => Err(EvalError::bad("expected a boolean")),
     }
 }
 
@@ -398,23 +395,6 @@ fn as_u64s(v: &MValue) -> Result<Vec<u64>, EvalError> {
     }
 }
 
-fn as_i64s(v: &MValue) -> Result<Vec<i64>, EvalError> {
-    match v {
-        MValue::I64s(v) => Ok(v.clone()),
-        MValue::F64s(v) => v
-            .iter()
-            .map(|&x| {
-                if x.fract() == 0.0 && x >= i64::MIN as f64 && x <= i64::MAX as f64 {
-                    Ok(x as i64)
-                } else {
-                    Err(EvalError::bad("expected integers"))
-                }
-            })
-            .collect(),
-        _ => Err(EvalError::bad("expected a list of integers")),
-    }
-}
-
 fn as_points(v: &MValue) -> Result<Vec<Point>, EvalError> {
     match v {
         MValue::Points(v) => Ok(v.clone()),
@@ -424,8 +404,9 @@ fn as_points(v: &MValue) -> Result<Vec<Point>, EvalError> {
 
 fn as_matrix(v: &MValue) -> Result<Matrix, EvalError> {
     match v {
-        MValue::Matrix(rows) => Matrix::new(rows.clone())
-            .ok_or_else(|| EvalError::bad("empty or ragged matrix")),
+        MValue::Matrix(rows) => {
+            Matrix::new(rows.clone()).ok_or_else(|| EvalError::bad("empty or ragged matrix"))
+        }
         _ => Err(EvalError::bad("expected a matrix")),
     }
 }
@@ -433,10 +414,9 @@ fn as_matrix(v: &MValue) -> Result<Matrix, EvalError> {
 fn as_complexes(v: &MValue) -> Result<Vec<Complex>, EvalError> {
     match v {
         MValue::Complexes(v) => Ok(v.iter().map(|&(re, im)| Complex::new(re, im)).collect()),
-        MValue::F64s(v) if v.len() % 2 == 0 => Ok(v
-            .chunks(2)
-            .map(|c| Complex::new(c[0], c[1]))
-            .collect()),
+        MValue::F64s(v) if v.len() % 2 == 0 => {
+            Ok(v.chunks(2).map(|c| Complex::new(c[0], c[1])).collect())
+        }
         _ => Err(EvalError::bad("expected complex numbers")),
     }
 }
@@ -499,7 +479,9 @@ fn point_opt(v: Option<Point>) -> MValue {
 /// structured faculties (proof formulas, topologies, relations,
 /// groups) keep their own encodings for a later pass.
 pub fn eval(op: &str, args: &[MValue]) -> Result<MValue, EvalError> {
-    use EvalError::bad;
+    fn bad(msg: impl Into<String>) -> EvalError {
+        EvalError::bad(msg)
+    }
     Ok(match op {
         // ── number_theory ────────────────────────────────────
         "number_theory.gcd" => {
@@ -529,9 +511,7 @@ pub fn eval(op: &str, args: &[MValue]) -> Result<MValue, EvalError> {
             }
         }
         "number_theory.totient" => MValue::UInt(nt::totient(as_u64(arg(args, 0)?)?)),
-        "number_theory.divisors" => {
-            u64s(nt::divisors(as_u64(arg(args, 0)?)?))
-        }
+        "number_theory.divisors" => u64s(nt::divisors(as_u64(arg(args, 0)?)?)),
         "number_theory.mod_pow" => MValue::UInt(nt::mod_pow(
             as_u64(arg(args, 0)?)?,
             as_u64(arg(args, 1)?)?,
@@ -552,23 +532,19 @@ pub fn eval(op: &str, args: &[MValue]) -> Result<MValue, EvalError> {
                 .collect();
             nt::crt(&pairs).map_or(MValue::Null, |(r, m)| f64s([r as f64, m as f64]))
         }
-        "number_theory.continued_fraction" => opt_i64s_vec(
-            nt::continued_fraction(as_i64(arg(args, 0)?)?, as_i64(arg(args, 1)?)?),
-        ),
-        "number_theory.legendre" => MValue::Int(nt::legendre(
-            as_u64(arg(args, 0)?)?,
-            as_u64(arg(args, 1)?)?,
+        "number_theory.continued_fraction" => opt_i64s_vec(nt::continued_fraction(
+            as_i64(arg(args, 0)?)?,
+            as_i64(arg(args, 1)?)?,
         )),
-        "number_theory.solve_diophantine" => {
-            nt::solve_diophantine(
-                as_i64(arg(args, 0)?)?,
-                as_i64(arg(args, 1)?)?,
-                as_i64(arg(args, 2)?)?,
-            )
-            .map_or(MValue::Null, |((x0, y0), (dx, dy))| {
-                i64s([x0, y0, dx, dy])
-            })
+        "number_theory.legendre" => {
+            MValue::Int(nt::legendre(as_u64(arg(args, 0)?)?, as_u64(arg(args, 1)?)?))
         }
+        "number_theory.solve_diophantine" => nt::solve_diophantine(
+            as_i64(arg(args, 0)?)?,
+            as_i64(arg(args, 1)?)?,
+            as_i64(arg(args, 2)?)?,
+        )
+        .map_or(MValue::Null, |((x0, y0), (dx, dy))| i64s([x0, y0, dx, dy])),
 
         // ── combinatorics ────────────────────────────────────
         "combinatorics.factorial" => u128_str(comb::factorial(as_u64(arg(args, 0)?)?)),
@@ -603,9 +579,10 @@ pub fn eval(op: &str, args: &[MValue]) -> Result<MValue, EvalError> {
             as_u64(arg(args, 1)?)?,
             as_u64(arg(args, 2)?)?,
         )),
-        "combinatorics.pigeonhole_min" => {
-            MValue::UInt(comb::pigeonhole_min(as_u64(arg(args, 0)?)?, as_u64(arg(args, 1)?)?))
-        }
+        "combinatorics.pigeonhole_min" => MValue::UInt(comb::pigeonhole_min(
+            as_u64(arg(args, 0)?)?,
+            as_u64(arg(args, 1)?)?,
+        )),
         "combinatorics.power_set_size" => u128_str(comb::power_set_size(as_u64(arg(args, 0)?)?)),
         "combinatorics.degree_sequence_possible" => {
             MValue::Bool(comb::degree_sequence_possible(&as_u64s(arg(args, 0)?)?))
@@ -623,10 +600,7 @@ pub fn eval(op: &str, args: &[MValue]) -> Result<MValue, EvalError> {
             if a.len() != 3 || b.len() != 3 {
                 return Err(bad("cross3 expects two 3-vectors"));
             }
-            let c = linear_algebra::cross3(
-                [a[0], a[1], a[2]],
-                [b[0], b[1], b[2]],
-            );
+            let c = linear_algebra::cross3([a[0], a[1], a[2]], [b[0], b[1], b[2]]);
             f64s(c)
         }
         "linear_algebra.vector_angle" => opt_f64(linear_algebra::vector_angle(
@@ -637,12 +611,12 @@ pub fn eval(op: &str, args: &[MValue]) -> Result<MValue, EvalError> {
             &as_f64s(arg(args, 0)?)?,
             &as_f64s(arg(args, 1)?)?,
         )),
-        "linear_algebra.eigenvalues_2x2" => linear_algebra::eigenvalues_2x2(&as_matrix(arg(args, 0)?)?)
-            .map_or(MValue::Null, |(l1, l2)| f64s([l1, l2])),
-        "linear_algebra.matrix_det" => opt_f64(as_matrix(arg(args, 0)?)?.det()),
-        "linear_algebra.matrix_rank" => {
-            MValue::UInt(as_matrix(arg(args, 0)?)?.rank() as u64)
+        "linear_algebra.eigenvalues_2x2" => {
+            linear_algebra::eigenvalues_2x2(&as_matrix(arg(args, 0)?)?)
+                .map_or(MValue::Null, |(l1, l2)| f64s([l1, l2]))
         }
+        "linear_algebra.matrix_det" => opt_f64(as_matrix(arg(args, 0)?)?.det()),
+        "linear_algebra.matrix_rank" => MValue::UInt(as_matrix(arg(args, 0)?)?.rank() as u64),
         "linear_algebra.matrix_transpose" => matrix_value(&as_matrix(arg(args, 0)?)?.transpose()),
         "linear_algebra.matrix_mul" => as_matrix(arg(args, 0)?)?
             .mul(&as_matrix(arg(args, 1)?)?)
@@ -655,20 +629,14 @@ pub fn eval(op: &str, args: &[MValue]) -> Result<MValue, EvalError> {
             .map_or(MValue::Null, |v| f64s(v)),
 
         // ── geometry ─────────────────────────────────────────
-        "geometry.dist" => MValue::Float(geometry::dist(
-            one_point(arg(args, 0)?)?,
-            {
-                let ps = as_points(arg(args, 1)?)?;
-                *ps.first().ok_or_else(|| bad("expected a point"))?
-            },
-        )),
-        "geometry.dist2" => MValue::Float(geometry::dist2(
-            one_point(arg(args, 0)?)?,
-            {
-                let ps = as_points(arg(args, 1)?)?;
-                *ps.first().ok_or_else(|| bad("expected a point"))?
-            },
-        )),
+        "geometry.dist" => MValue::Float(geometry::dist(one_point(arg(args, 0)?)?, {
+            let ps = as_points(arg(args, 1)?)?;
+            *ps.first().ok_or_else(|| bad("expected a point"))?
+        })),
+        "geometry.dist2" => MValue::Float(geometry::dist2(one_point(arg(args, 0)?)?, {
+            let ps = as_points(arg(args, 1)?)?;
+            *ps.first().ok_or_else(|| bad("expected a point"))?
+        })),
         "geometry.orient" => {
             let ps = as_points(arg(args, 0)?)?;
             if ps.len() != 3 {
@@ -701,9 +669,7 @@ pub fn eval(op: &str, args: &[MValue]) -> Result<MValue, EvalError> {
             point_opt(geometry::circumcenter(ps[0], ps[1], ps[2]))
         }
         "geometry.closest_pair" => geometry::closest_pair(&as_points(arg(args, 0)?)?)
-            .map_or(MValue::Null, |(a, b, d)| {
-                f64s([a.0, a.1, b.0, b.1, d])
-            }),
+            .map_or(MValue::Null, |(a, b, d)| f64s([a.0, a.1, b.0, b.1, d])),
 
         // ── trig ─────────────────────────────────────────────
         "trig.deg" => MValue::Float(trig::deg(as_f64(arg(args, 0)?)?)),
@@ -749,9 +715,15 @@ pub fn eval(op: &str, args: &[MValue]) -> Result<MValue, EvalError> {
             as_f64(arg(args, 2)?)?,
         )),
         "trig.ratios" => {
-            let (s, c, t, cs, sec, cot) =
-                trig::ratios(as_f64(arg(args, 0)?)?);
-            f64s([s, c, t.unwrap_or(f64::NAN), cs.unwrap_or(f64::NAN), sec.unwrap_or(f64::NAN), cot.unwrap_or(f64::NAN)])
+            let (s, c, t, cs, sec, cot) = trig::ratios(as_f64(arg(args, 0)?)?);
+            f64s([
+                s,
+                c,
+                t.unwrap_or(f64::NAN),
+                cs.unwrap_or(f64::NAN),
+                sec.unwrap_or(f64::NAN),
+                cot.unwrap_or(f64::NAN),
+            ])
         }
         "trig.pythagorean_holds" => MValue::Bool(trig::pythagorean_holds(
             as_f64(arg(args, 0)?)?,
@@ -829,14 +801,116 @@ fn opt_int(v: Option<i64>) -> MValue {
 
 /// A `Matrix`'s flat row-major store back into nested rows.
 fn matrix_value(m: &Matrix) -> MValue {
-    MValue::Matrix(
-        m.data
-            .chunks(m.cols.max(1))
-            .map(|ch| ch.to_vec())
-            .collect(),
-    )
+    MValue::Matrix(m.data.chunks(m.cols.max(1)).map(|ch| ch.to_vec()).collect())
 }
 
 fn opt_i64s_vec(v: Option<Vec<i64>>) -> MValue {
     v.map_or(MValue::Null, |xs| MValue::I64s(xs))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn request(op: &str, args: Vec<MValue>) -> Vec<u8> {
+        let mut out = Vec::new();
+        out.extend_from_slice(&(op.len() as u16).to_le_bytes());
+        out.extend_from_slice(op.as_bytes());
+        out.push(args.len() as u8);
+        for a in &args {
+            encode_value(&mut out, a);
+        }
+        out
+    }
+
+    fn roundtrip(op: &str, args: Vec<MValue>) -> MValue {
+        let (decoded_op, decoded_args) = decode_request(&request(op, args)).unwrap();
+        assert_eq!(decoded_op, op);
+        let value = eval(&decoded_op, &decoded_args).unwrap();
+        let resp = encode_response(&value);
+        assert_eq!(resp[0], 1);
+        let (v, rest) = decode_value(&resp[1..]).unwrap();
+        assert!(rest.is_empty());
+        v
+    }
+
+    #[test]
+    fn gcd_roundtrip() {
+        assert_eq!(
+            roundtrip(
+                "number_theory.gcd",
+                vec![MValue::UInt(48), MValue::UInt(18)]
+            ),
+            MValue::UInt(6)
+        );
+    }
+
+    #[test]
+    fn is_prime_and_factorize() {
+        assert_eq!(
+            roundtrip("number_theory.is_prime", vec![MValue::UInt(97)]),
+            MValue::Bool(true)
+        );
+        assert_eq!(
+            roundtrip("number_theory.factorize", vec![MValue::UInt(360)]),
+            MValue::Str("2^3*3^2*5^1".to_string())
+        );
+    }
+
+    #[test]
+    fn combinatorics_exact_u128() {
+        // 30! exceeds u64 — the Str channel keeps it exact.
+        assert_eq!(
+            roundtrip("combinatorics.factorial", vec![MValue::UInt(30)]),
+            MValue::Str("265252859812191058636308480000000".to_string())
+        );
+    }
+
+    #[test]
+    fn geometry_area() {
+        let poly = MValue::Points(vec![(0.0, 0.0), (4.0, 0.0), (4.0, 3.0), (0.0, 3.0)]);
+        assert_eq!(roundtrip("geometry.area", vec![poly]), MValue::Float(12.0));
+    }
+
+    #[test]
+    fn linear_algebra_solve() {
+        let m = MValue::Matrix(vec![vec![2.0, 1.0], vec![1.0, 3.0]]);
+        let b = MValue::F64s(vec![1.0, 2.0]);
+        assert_eq!(
+            roundtrip("linear_algebra.matrix_solve", vec![m, b]),
+            MValue::F64s(vec![0.2, 0.6])
+        );
+    }
+
+    #[test]
+    fn trig_and_complex() {
+        assert_eq!(
+            roundtrip("trig.deg", vec![MValue::Float(180.0)]),
+            MValue::Float(std::f64::consts::PI)
+        );
+        let z = MValue::Complexes(vec![(0.0, 1.0)]);
+        let n = MValue::UInt(4);
+        match roundtrip("complex_analysis.roots_of_unity", vec![n]) {
+            MValue::Complexes(v) => assert_eq!(v.len(), 4),
+            other => panic!("unexpected {other:?}"),
+        }
+        let _ = z;
+    }
+
+    #[test]
+    fn unknown_op_and_bad_args() {
+        let (op, args) = decode_request(&request("nope.nothing", vec![])).unwrap();
+        assert!(matches!(eval(&op, &args), Err(EvalError::UnknownOp)));
+        let (op, args) =
+            decode_request(&request("number_theory.gcd", vec![MValue::Bool(true)])).unwrap();
+        assert!(matches!(eval(&op, &args), Err(EvalError::BadArgs(_))));
+    }
+
+    #[test]
+    fn truncated_request_rejected() {
+        assert!(matches!(
+            decode_request(&[0x05, 0x00]),
+            Err(DecodeError::Truncated)
+        ));
+    }
 }

@@ -118,6 +118,7 @@ from .protocol import (
     GET_ZONE_TRANSITIONS,
     HANDSHAKE,
     LIST_TENSORS,
+    MATH_EVAL,
     # Module IDs (for validation and store_observation)
     MODULE_GUARDRAILS,
     MODULE_SENSORY,
@@ -1126,6 +1127,50 @@ class GenesisClient:
         """
         resp = self._request(GET_MOTOR_TARGET, timeout=timeout)
         return unpack_motor_target(resp)
+
+    def math_eval(self, op: str, *args: Any, timeout: float | None = None) -> tuple[str, Any]:
+        """Evaluate one operation of the body's mathematics.
+
+        ``op`` is ``"module.function"`` — e.g. ``"number_theory.gcd"``,
+        ``"geometry.area"``, ``"linear_algebra.matrix_solve"``. The
+        registry lives in ``src/math/eval.rs``; args are plain Python
+        values (``int``/``float``/``bool``/``str``/``None``, lists of
+        numbers, lists of ``(x, y)`` point tuples, nested lists for
+        matrices, ``complex`` for complex_analysis).
+
+        Returns ``("ok", value)`` on success — ``value`` is ``None``
+        for a mathematically empty result — ``("unknown_op", None)``
+        when the daemon does not know the op, ``("bad_args", None)``
+        when the arguments do not fit, and ``("unavailable", None)``
+        on transport failure or a daemon that predates the command.
+        """
+        op_b = op.encode("utf-8", "replace")
+        if len(op_b) > 0xFFFF or len(args) > 0xFF:
+            return ("bad_args", None)
+        payload = _U16.pack(len(op_b)) + op_b + bytes([len(args)])
+        try:
+            for a in args:
+                payload += _pack_mvalue(a)
+        except (TypeError, ValueError, OverflowError):
+            return ("bad_args", None)
+        try:
+            resp = self._request(MATH_EVAL, payload, timeout=timeout)
+        except (ConnectionError, OSError, ProtocolError):
+            return ("unavailable", None)
+        if not resp:
+            return ("unavailable", None)
+        status = resp[0]
+        if status == 1:
+            try:
+                value, _ = _unpack_mvalue(resp, 1)
+            except (IndexError, struct.error, ValueError):
+                return ("unavailable", None)
+            return ("ok", value)
+        if status == 0x87:
+            return ("unknown_op", None)
+        if status == 0x85:
+            return ("bad_args", None)
+        return ("unavailable", None)
 
     def get_neuro_summary(self, *, timeout: float | None = None) -> NeuroSummary:
         """Get the compact neurochemical summary (32 bytes).
@@ -2209,3 +2254,152 @@ def _decode_code_analysis(text: str) -> dict[str, Any]:
         "impls": impls,
         "edges": edges,
     }
+
+
+# ─── MATH_EVAL codec ─────────────────────────────────────────
+# Mirrors `src/math/eval.rs`: tagged MValue payloads. Keep the tag
+# numbers and layouts in lockstep with the Rust side.
+
+_MV_NULL = 0
+_MV_BOOL = 1
+_MV_INT = 2  # i64
+_MV_UINT = 3  # u64
+_MV_FLOAT = 4  # f64
+_MV_STR = 5  # u32 len + utf8
+_MV_F64S = 6  # u32 n + f64 × n
+_MV_POINTS = 7  # u32 n + (f64, f64) × n
+_MV_MATRIX = 8  # u32 r + u32 c + f64 × r·c
+_MV_COMPLEXES = 9  # u32 n + (f64, f64) × n
+_MV_U64S = 10  # u32 n + u64 × n
+_MV_I64S = 11  # u32 n + i64 × n
+
+_I64_MIN, _I64_MAX = -(1 << 63), (1 << 63) - 1
+_U64_MAX = (1 << 64) - 1
+
+
+def _is_number(x: Any) -> bool:
+    return isinstance(x, (int, float)) and not isinstance(x, bool)
+
+
+def _pack_mvalue(v: Any) -> bytes:
+    """Encode a Python value as a tagged MValue payload."""
+    if v is None:
+        return bytes([_MV_NULL])
+    if isinstance(v, bool):
+        return bytes([_MV_BOOL, 1 if v else 0])
+    if isinstance(v, int):
+        if 0 <= v <= _U64_MAX:
+            return bytes([_MV_UINT]) + _U64.pack(v)
+        if _I64_MIN <= v <= _I64_MAX:
+            return bytes([_MV_INT]) + struct.pack("<q", v)
+        raise ValueError(f"integer out of wire range: {v}")
+    if isinstance(v, float):
+        return bytes([_MV_FLOAT]) + struct.pack("<d", v)
+    if isinstance(v, str):
+        b = v.encode("utf-8", "replace")
+        return bytes([_MV_STR]) + _U32.pack(len(b)) + b
+    if isinstance(v, complex):
+        return bytes([_MV_COMPLEXES]) + _U32.pack(1) + struct.pack("<dd", v.real, v.imag)
+    if isinstance(v, (list, tuple)):
+        if not v:
+            return bytes([_MV_F64S]) + _U32.pack(0)
+        if all(isinstance(x, complex) for x in v):
+            out = bytearray([_MV_COMPLEXES]) + _U32.pack(len(v))
+            for z in v:
+                out += struct.pack("<dd", z.real, z.imag)
+            return bytes(out)
+        # Points are (x, y) *tuples*; matrix rows are *lists* — the
+        # container type is the type tag, so [[1,2],[3,4]] is a
+        # matrix and [(0,0),(1,1)] is a point set.
+        if all(isinstance(x, tuple) and len(x) == 2 and all(_is_number(y) for y in x) for x in v):
+            out = bytearray([_MV_POINTS]) + _U32.pack(len(v))
+            for p in v:
+                out += struct.pack("<dd", float(p[0]), float(p[1]))
+            return bytes(out)
+        if all(isinstance(x, list) for x in v) and all(_is_number(y) for row in v for y in row):
+            rows = [list(row) for row in v]
+            cols = len(rows[0])
+            if any(len(r) != cols for r in rows):
+                raise ValueError("ragged matrix")
+            out = bytearray([_MV_MATRIX]) + _U32.pack(len(rows)) + _U32.pack(cols)
+            for row in rows:
+                for x in row:
+                    out += struct.pack("<d", float(x))
+            return bytes(out)
+        if all(_is_number(x) for x in v):
+            if all(isinstance(x, int) and not isinstance(x, bool) for x in v):
+                if all(x >= 0 for x in v):
+                    out = bytearray([_MV_U64S]) + _U32.pack(len(v))
+                    for x in v:
+                        if x > _U64_MAX:
+                            raise ValueError("integer list element out of range")
+                        out += _U64.pack(x)
+                    return bytes(out)
+                if all(_I64_MIN <= x <= _I64_MAX for x in v):
+                    out = bytearray([_MV_I64S]) + _U32.pack(len(v))
+                    for x in v:
+                        out += struct.pack("<q", x)
+                    return bytes(out)
+                raise ValueError("integer list element out of range")
+            out = bytearray([_MV_F64S]) + _U32.pack(len(v))
+            for x in v:
+                out += struct.pack("<d", float(x))
+            return bytes(out)
+        raise TypeError(f"cannot encode {type(v).__name__} as MValue")
+    raise TypeError(f"cannot encode {type(v).__name__} as MValue")
+
+
+def _unpack_mvalue(buf: bytes | bytearray, pos: int = 0) -> tuple[Any, int]:
+    """Decode one tagged MValue from ``buf`` at ``pos``."""
+    if pos >= len(buf):
+        raise ValueError("truncated MValue")
+    tag = buf[pos]
+    pos += 1
+    if tag == _MV_NULL:
+        return None, pos
+    if tag == _MV_BOOL:
+        if pos >= len(buf):
+            raise ValueError("truncated MValue")
+        v = buf[pos] != 0
+        return v, pos + 1
+    if tag == _MV_INT:
+        return struct.unpack_from("<q", buf, pos)[0], pos + 8
+    if tag == _MV_UINT:
+        return struct.unpack_from("<Q", buf, pos)[0], pos + 8
+    if tag == _MV_FLOAT:
+        return struct.unpack_from("<d", buf, pos)[0], pos + 8
+    if tag == _MV_STR:
+        (n,) = struct.unpack_from("<I", buf, pos)
+        pos += 4
+        return bytes(buf[pos : pos + n]).decode("utf-8", "replace"), pos + n
+    if tag in (_MV_F64S, _MV_U64S, _MV_I64S):
+        (n,) = struct.unpack_from("<I", buf, pos)
+        pos += 4
+        fmt, size = ("<d", 8) if tag == _MV_F64S else (("<Q", 8) if tag == _MV_U64S else ("<q", 8))
+        count = n
+        vals = []
+        for _ in range(count):
+            vals.append(struct.unpack_from(fmt, buf, pos)[0])
+            pos += size
+        return vals, pos
+    if tag in (_MV_POINTS, _MV_COMPLEXES):
+        (n,) = struct.unpack_from("<I", buf, pos)
+        pos += 4
+        vals = []
+        for _ in range(n):
+            a, b = struct.unpack_from("<dd", buf, pos)
+            pos += 16
+            vals.append((a, b) if tag == _MV_POINTS else complex(a, b))
+        return vals, pos
+    if tag == _MV_MATRIX:
+        (r, c) = struct.unpack_from("<II", buf, pos)
+        pos += 8
+        rows = []
+        for _ in range(r):
+            row = []
+            for _ in range(c):
+                row.append(struct.unpack_from("<d", buf, pos)[0])
+                pos += 8
+            rows.append(row)
+        return rows, pos
+    raise ValueError(f"unknown MValue tag {tag}")
