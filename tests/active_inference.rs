@@ -1965,6 +1965,56 @@ fn test_preference_is_persisted_across_restart() {
 }
 
 #[test]
+fn test_rest_baseline_is_persisted_across_restart() {
+    // The rest baseline is the reference the allostatic-load
+    // integrator measures burden against. It converges over ~hours of
+    // model time, so a restart that resets it leaves the integrator
+    // working against the wrong reference for most of the next
+    // session — exactly the kind of state that has to survive a
+    // restart to mean anything.
+    let dir = std::env::temp_dir().join(format!(
+        "genesis_restbase_{}_{:?}",
+        std::process::id(),
+        std::thread::current().id()
+    ));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("model.bin");
+
+    let before;
+    {
+        let mut engine = ActiveInferenceEngine::new();
+        // Drive the tracker somewhere other than its initial value:
+        // burden is built from the stress-axis mediators, so hold
+        // norepinephrine, cortisol, and epinephrine elevated.
+        let mut settled = genetic_resting_state();
+        settled[2] = 0.9; // norepinephrine
+        settled[6] = 0.9; // cortisol
+        settled[16] = 0.9; // epinephrine
+        for _ in 0..2000 {
+            engine.cycle(&settled, &settled, 0.2, &settled);
+        }
+        before = engine.rest_baseline_level();
+        assert!(
+            before > 0.041,
+            "test setup failed: rest baseline did not move off its \
+             initial 0.04 under sustained stress-axis elevation ({})",
+            before
+        );
+        engine.save(&path).unwrap();
+    }
+
+    let after = ActiveInferenceEngine::load(&path);
+    assert!(
+        (after.rest_baseline_level() - before).abs() < 1e-6,
+        "rest baseline lost across restart: {} -> {}",
+        before,
+        after.rest_baseline_level()
+    );
+
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
 fn test_preference_adapts_toward_states_it_copes_well_in() {
     // The whole point of the mechanism: a state she is coping well in
     // is evidence about what suits her, and her preference moves
@@ -2092,9 +2142,12 @@ fn test_dyadic_zero_confidence_presence_ping_no_crh() {
     assert!(model.attunement() > 0.3);
 
     // Let the estimate decay below 0.3, then ping presence with a
-    // zero-confidence observation each tick.
-    for _ in 0..50 {
-        model.update(None, 0.0, 0.8);
+    // zero-confidence observation each tick. The decay rates are
+    // per-second of model time, so advance the model clock directly —
+    // 10 s per call × 12 = two minutes without an observation, which
+    // is roughly the designed engagement decay timescale.
+    for _ in 0..12 {
+        model.update_with_dt(None, 0.0, 0.8, 10.0);
     }
     assert!(model.user_engagement() < 0.3);
     let ping = UserAffectObservation {

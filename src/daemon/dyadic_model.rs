@@ -37,10 +37,11 @@
 //! - Question density (questions = seeking, high engagement)
 //!
 //! The model also predicts the user's **next** affective state from
-//! the current state plus Genesis's own valence (the coupling):
+//! the current state plus Genesis's own valence (the coupling), on
+//! per-second rates so the timescales hold at any call rate:
 //!
 //! ```text
-//! predicted_user_valence = momentum * user_valence + coupling * (genesis_valence - user_valence)
+//! user_valence += (genesis_valence - user_valence) * (1 - exp(-k·dt))
 //! ```
 //!
 //! This captures the dyadic loop: Genesis's emotional state
@@ -97,55 +98,67 @@ pub fn take_user_affect() -> Option<UserAffectObservation> {
     }
 }
 
-/// The size of the rolling window for dyadic synchrony computation.
-/// At 5 Hz (200ms/tick), 150 ticks = 30 seconds.
-const SYNCHRONY_WINDOW: usize = 150;
+/// The synchrony window in seconds of model time. The rolling
+/// correlation covers paired valence samples from the last 30 s,
+/// however often `update` runs — time-based rather than tick-count-
+/// based so the window means the same thing on the 5 Hz body tick
+/// and on the variable-rate reactive path.
+const SYNCHRONY_WINDOW_S: f32 = 30.0;
 
-/// The EMA decay rate for user affect state. Lower = slower
-/// adaptation (more stable estimate); higher = faster (more
-/// reactive to recent observations).
+/// Minimum paired samples before a synchrony correlation is reported.
+const SYNCHRONY_MIN_SAMPLES: usize = 10;
+
+/// The EMA weight applied to each user-affect *observation*. This is
+/// event-driven — it applies once per message, not per unit of model
+/// time — so it stays a plain fraction of `confidence`.
 const AFFECT_EMA_DECAY: f32 = 0.2;
 
-/// The per-tick momentum coefficient for user affect prediction. How
-/// much the user's current state predicts their next state when no new
-/// observation arrives.
+/// No-observation rates, per second of model time.
 ///
-/// This is applied every tick (5 Hz), so it must be close to 1.0:
-/// 0.93^5 ≈ 0.70 per second, i.e. a ~3-second decay toward neutral.
-/// A per-tick value of 0.7 (the previous setting) drove engagement to
-/// zero within ~2 seconds of the last message — long before a human
-/// has finished reading the reply — so the model spent almost all of
-/// its time signalling "disengaged user".
-const AFFECT_MOMENTUM: f32 = 0.93;
+/// These replaced per-tick momentum coefficients that were tuned for
+/// the 5 Hz body tick: engagement decayed with a ~2 s half-life, so
+/// the model reported "disengaged user" for almost the entire gap
+/// between messages — a person reading a reply takes tens of seconds.
+/// Per-second rates make the timescales identical at any call rate.
+///
+/// - `DYADIC_COUPLING_RATE`: how quickly the inferred user valence is
+///   drawn toward Genesis's own valence when no observation arrives
+///   (τ ≈ 50 s). This is the dyadic loop — her state shapes the user's
+///   trajectory — kept slow so the "user" estimate is not simply a
+///   lagged copy of herself between messages.
+/// - `AFFECT_DECAY_RATE`: decay of arousal toward 0.5 and engagement
+///   toward 0 when observations stop (halflife ≈ 115 s). Long enough
+///   to span a normal conversational pause; short enough that a user
+///   who actually left still decays out within minutes.
+const DYADIC_COUPLING_RATE: f32 = 0.02;
+const AFFECT_DECAY_RATE: f32 = 0.006;
 
-/// Number of ticks without a user observation after which the user is
-/// considered absent. At 5 Hz, 300 ticks = 60 seconds. When absent, the
-/// model stops generating coupling impulses (a silent room is not a
-/// rejecting user) and stops accumulating synchrony history (Genesis's
-/// valence would otherwise correlate with a lagged copy of itself).
-const PRESENCE_TIMEOUT_TICKS: u32 = 300;
+/// Attunement adaptation rate per second (τ ≈ 20 s). Attunement
+/// follows oxytocin promptly but not instantaneously.
+const ATTUNEMENT_RATE: f32 = 0.05;
 
-/// The coupling coefficient — how much Genesis's valence influences
-/// the predicted user valence. This models the dyadic loop: Genesis's
-/// emotional state (expressed through her responses) shapes the
-/// user's emotional trajectory.
-const DYADIC_COUPLING: f32 = 0.15;
+/// Seconds without a user observation after which the user is
+/// considered absent. Was 300 ticks — 60 s at the 5 Hz body tick —
+/// now explicit so the timeout means the same on every caller. When
+/// absent, the model stops generating coupling impulses (a silent
+/// room is not a rejecting user) and stops accumulating synchrony
+/// history (Genesis's valence would otherwise correlate with a
+/// lagged copy of itself).
+const PRESENCE_TIMEOUT_S: f32 = 60.0;
 
-/// The rate at which oxytocin rises when the user is positive and
-/// engaged (social bonding signal).
-const OXYTOCIN_BONDING_RATE: f32 = 0.001;
+/// The rate at which oxytocin rises per second when the user is
+/// positive and engaged (social bonding signal). Per-second so the
+/// impulse is identical per simulated second at any call rate —
+/// 0.005/s reproduces the historical 0.001-per-tick at 5 Hz.
+const OXYTOCIN_BONDING_RATE: f32 = 0.005;
 
-/// The rate at which oxytocin rises when dyadic synchrony is high
-/// (interpersonal synchrony → bonding).
-const OXYTOCIN_SYNCHRONY_RATE: f32 = 0.0008;
+/// The rate at which oxytocin rises per second when dyadic synchrony
+/// is high (interpersonal synchrony → bonding).
+const OXYTOCIN_SYNCHRONY_RATE: f32 = 0.004;
 
-/// The rate at which cortisol rises when the user is distressed
+/// The rate at which CRH rises per second when the user is distressed
 /// (empathic stress response).
-const EMPATHIC_STRESS_RATE: f32 = 0.0008;
-
-/// The rate at which attunement adapts toward the oxytocin-driven
-/// target. Attunement follows oxytocin with some inertia.
-const ATTUNEMENT_ADAPTATION_RATE: f32 = 0.01;
+const EMPATHIC_STRESS_RATE: f32 = 0.004;
 
 /// An observation of the user's affective state from conversation
 /// features. Sent by the Python conscious mind via IPC.
@@ -189,17 +202,25 @@ pub struct DyadicAffectModel {
     /// inertia. Determines how strongly the user model influences
     /// Genesis's neurochemistry.
     attunement: f32,
-    /// Rolling window of Genesis's valence for synchrony computation.
-    genesis_valence_history: VecDeque<f32>,
-    /// Rolling window of user's valence for synchrony computation.
-    user_valence_history: VecDeque<f32>,
+    /// Rolling window of (model-time, valence) pairs for synchrony
+    /// computation — time-stamped so the window is 30 s of model
+    /// time regardless of call rate.
+    genesis_valence_history: VecDeque<(f64, f32)>,
+    /// Rolling window of (model-time, valence) pairs for the user's
+    /// inferred valence.
+    user_valence_history: VecDeque<(f64, f32)>,
     /// Current dyadic synchrony [-1, 1]. Rolling correlation of
     /// the two valence histories.
     synchrony: f32,
     /// Whether the model has received any observations yet.
     initialized: bool,
-    /// Ticks since the last user observation. Saturates at u32::MAX.
-    ticks_since_observation: u32,
+    /// Seconds since the last user observation. Saturates well past
+    /// `PRESENCE_TIMEOUT_S`; only the threshold comparison matters.
+    seconds_since_observation: f32,
+    /// Accumulated model time in seconds — the timestamp basis for
+    /// the synchrony window. f64 so a long-running daemon does not
+    /// lose sub-second resolution to float drift.
+    clock_s: f64,
 }
 
 /// The result of one dyadic model update cycle.
@@ -227,18 +248,37 @@ impl DyadicAffectModel {
             user_arousal: 0.5,
             user_engagement: 0.0,
             attunement: 0.0,
-            genesis_valence_history: VecDeque::with_capacity(SYNCHRONY_WINDOW + 1),
-            user_valence_history: VecDeque::with_capacity(SYNCHRONY_WINDOW + 1),
+            genesis_valence_history: VecDeque::with_capacity(SYNCHRONY_MIN_SAMPLES + 1),
+            user_valence_history: VecDeque::with_capacity(SYNCHRONY_MIN_SAMPLES + 1),
             synchrony: 0.0,
             initialized: false,
-            ticks_since_observation: u32::MAX,
+            seconds_since_observation: f32::MAX,
+            clock_s: 0.0,
         }
     }
 
     /// Whether the user is considered present (an observation arrived
-    /// within `PRESENCE_TIMEOUT_TICKS`).
+    /// within `PRESENCE_TIMEOUT_S` seconds of model time).
     pub fn user_present(&self) -> bool {
-        self.initialized && self.ticks_since_observation <= PRESENCE_TIMEOUT_TICKS
+        self.initialized && self.seconds_since_observation <= PRESENCE_TIMEOUT_S
+    }
+
+    /// Update the model with a new observation and Genesis's current
+    /// state, at the nominal 200 ms body-tick interval.
+    ///
+    /// Convenience wrapper for callers that always run at the 5 Hz
+    /// reference rate (and for tests). Production paths should call
+    /// [`Self::update_with_dt`] with the real elapsed time — the
+    /// reactive `advance_neuro` path runs at whatever interval the
+    /// mind's heartbeat produces, and per-tick rates would silently
+    /// run at the wrong speed there.
+    pub fn update(
+        &mut self,
+        observation: Option<&UserAffectObservation>,
+        genesis_valence: f32,
+        genesis_oxytocin: f32,
+    ) -> DyadicResult {
+        self.update_with_dt(observation, genesis_valence, genesis_oxytocin, 0.2)
     }
 
     /// Update the model with a new observation and Genesis's current
@@ -253,12 +293,21 @@ impl DyadicAffectModel {
     ///   If `None`, the model just decays/predicts forward.
     /// - `genesis_valence`: Genesis's current valence [-1, 1].
     /// - `genesis_oxytocin`: Genesis's current effective oxytocin [0, 1].
-    pub fn update(
+    /// - `dt`: Elapsed model time in seconds. All decay/coupling rates
+    ///   are per-second, so the dynamics are identical per simulated
+    ///   second at any call rate.
+    pub fn update_with_dt(
         &mut self,
         observation: Option<&UserAffectObservation>,
         genesis_valence: f32,
         genesis_oxytocin: f32,
+        dt: f32,
     ) -> DyadicResult {
+        // Elapsed time drives every rate below. Clamp like the
+        // inference engine does: a corrupt or stalled caller must not
+        // inject a NaN or an unbounded step into the model.
+        let dt = crate::state::sanitize::finite_clamp(dt, 0.001, 10.0);
+
         // Sanitize genesis_valence at the top, before any use. The
         // momentum/coupling path below uses this value, and if it's
         // NaN (from a corrupted neurochemical state), the momentum
@@ -301,22 +350,25 @@ impl DyadicAffectModel {
             self.user_arousal = self.user_arousal * (1.0 - weight) + obs_arousal * weight;
             self.user_engagement = self.user_engagement * (1.0 - weight) + obs_engagement * weight;
             self.initialized = true;
-            self.ticks_since_observation = 0;
+            self.seconds_since_observation = 0.0;
         } else if self.initialized {
-            self.ticks_since_observation = self.ticks_since_observation.saturating_add(1);
-            // No new observation — predict forward with momentum
-            // plus dyadic coupling. The user's state tends to persist
-            // (momentum), and Genesis's valence influences the user's
-            // predicted valence (the coupling — Genesis's emotional
-            // state, expressed through her responses, shapes the
-            // user's trajectory).
+            self.seconds_since_observation += dt;
+            // No new observation — predict forward on the
+            // conversation's own clock. The user's state persists
+            // (slow decay), arousal drifts back toward neutral, and
+            // Genesis's valence couples into the user's predicted
+            // valence — her emotional state, expressed through her
+            // responses, shapes the user's trajectory. All rates are
+            // per second, so the timescales are the same whether this
+            // runs at 5 Hz or once per heartbeat.
             //
             // Uses the sanitized genesis_valence (computed above) to
             // prevent NaN from corrupting the user affect estimate.
-            self.user_valence = self.user_valence * AFFECT_MOMENTUM
-                + (sanitized_genesis_valence - self.user_valence) * DYADIC_COUPLING;
-            self.user_arousal = 0.5 + (self.user_arousal - 0.5) * AFFECT_MOMENTUM;
-            self.user_engagement *= AFFECT_MOMENTUM;
+            let k_couple = 1.0 - (-DYADIC_COUPLING_RATE * dt).exp();
+            self.user_valence += (sanitized_genesis_valence - self.user_valence) * k_couple;
+            let decay = (-AFFECT_DECAY_RATE * dt).exp();
+            self.user_arousal = 0.5 + (self.user_arousal - 0.5) * decay;
+            self.user_engagement *= decay;
         }
 
         // Defense-in-depth: clamp internal affect estimates to their
@@ -340,7 +392,8 @@ impl DyadicAffectModel {
         // fallback that prevents the dyadic model from amplifying
         // corruption.
         let target_attunement = crate::state::sanitize::finite_clamp(genesis_oxytocin, 0.0, 1.0);
-        self.attunement += (target_attunement - self.attunement) * ATTUNEMENT_ADAPTATION_RATE;
+        let k_att = 1.0 - (-ATTUNEMENT_RATE * dt).exp();
+        self.attunement += (target_attunement - self.attunement) * k_att;
         self.attunement = crate::state::sanitize::finite_clamp(self.attunement, 0.0, 1.0);
 
         // ── Update valence histories for synchrony ──
@@ -353,11 +406,18 @@ impl DyadicAffectModel {
         // history when her state is corrupted — a neutral fallback is
         // a more honest "we don't know" signal.
         let present = self.user_present();
+        self.clock_s += f64::from(dt);
         if present {
             self.genesis_valence_history
-                .push_back(sanitized_genesis_valence);
-            self.user_valence_history.push_back(self.user_valence);
-            if self.genesis_valence_history.len() > SYNCHRONY_WINDOW {
+                .push_back((self.clock_s, sanitized_genesis_valence));
+            self.user_valence_history
+                .push_back((self.clock_s, self.user_valence));
+            let cutoff = self.clock_s - f64::from(SYNCHRONY_WINDOW_S);
+            while self
+                .genesis_valence_history
+                .front()
+                .is_some_and(|(t, _)| *t < cutoff)
+            {
                 self.genesis_valence_history.pop_front();
                 self.user_valence_history.pop_front();
             }
@@ -398,9 +458,14 @@ impl DyadicAffectModel {
         // conscious mind reported UNCOUPLED — an inconsistency between
         // the daemon's behavior and the signals it exposes.
         if coupling_strength > 0.3 && present {
+            // The impulse rates are per second of model time, so the
+            // impulse is identical per simulated second at any call
+            // rate — at the nominal 200 ms tick this reproduces the
+            // historical per-tick magnitudes exactly.
             // User positive + engaged → oxytocin boost (social bonding)
             if self.user_valence > 0.2 && self.user_engagement > 0.3 {
                 let bonding = OXYTOCIN_BONDING_RATE
+                    * dt
                     * coupling_strength
                     * self.user_valence
                     * self.user_engagement;
@@ -422,7 +487,7 @@ impl DyadicAffectModel {
             // inference systems, which also send CRH impulses for
             // stress rather than direct cortisol.
             if self.user_valence < -0.2 {
-                let stress = EMPATHIC_STRESS_RATE * coupling_strength * (-self.user_valence);
+                let stress = EMPATHIC_STRESS_RATE * dt * coupling_strength * (-self.user_valence);
                 impulses.push((crate::state::NeurochemicalId::CRH as u8, stress));
             }
 
@@ -432,7 +497,8 @@ impl DyadicAffectModel {
             // High synchrony → oxytocin boost (interpersonal synchrony
             // → bonding, Palumbo et al., 2017)
             if self.synchrony > 0.3 {
-                let sync_bonding = OXYTOCIN_SYNCHRONY_RATE * coupling_strength * self.synchrony;
+                let sync_bonding =
+                    OXYTOCIN_SYNCHRONY_RATE * dt * coupling_strength * self.synchrony;
                 impulses.push((crate::state::NeurochemicalId::Oxytocin as u8, sync_bonding));
             }
         }
@@ -451,25 +517,35 @@ impl DyadicAffectModel {
     /// the user's valence histories.
     fn _compute_synchrony(&self) -> f32 {
         let n = self.genesis_valence_history.len();
-        if n < 10 {
+        if n < SYNCHRONY_MIN_SAMPLES {
             // Not enough data for a meaningful correlation
             return 0.0;
         }
 
-        let mean_g: f32 = self.genesis_valence_history.iter().sum::<f32>() / n as f32;
-        let mean_u: f32 = self.user_valence_history.iter().sum::<f32>() / n as f32;
+        let mean_g: f32 = self
+            .genesis_valence_history
+            .iter()
+            .map(|(_, v)| *v)
+            .sum::<f32>()
+            / n as f32;
+        let mean_u: f32 = self
+            .user_valence_history
+            .iter()
+            .map(|(_, v)| *v)
+            .sum::<f32>()
+            / n as f32;
 
         let mut cov = 0.0f32;
         let mut var_g = 0.0f32;
         let mut var_u = 0.0f32;
 
-        for (&g, &u) in self
+        for ((_, g), (_, u)) in self
             .genesis_valence_history
             .iter()
             .zip(self.user_valence_history.iter())
         {
-            let dg = g - mean_g;
-            let du = u - mean_u;
+            let dg = *g - mean_g;
+            let du = *u - mean_u;
             cov += dg * du;
             var_g += dg * dg;
             var_u += du * du;

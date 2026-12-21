@@ -58,7 +58,7 @@
 //! ------  -----                        ----    -----
 //!   0     surprise_ema                 f32     running surprise [0,1]
 //!   4     free_energy                  f32     surprise + uncertainty
-//!   8     expected_free_energy         f32     predicted future surprise
+//!   8     expected_free_energy         f32     EMA of bounded free energy [0,1]
 //!  12     allostasis_load              f32     anticipatory stress [0,1]
 //!  16     precision                    f32     model confidence [0,1]
 //!  20     attunement                   f32     oxytocin coupling [0,1]
@@ -108,9 +108,8 @@ pub struct InferenceSignals {
     /// This is the quantity the system minimizes through active
     /// inference. Range [0, 1].
     pub free_energy: f32,
-    /// Expected future free energy — predicted future disruption.
-    /// This is the anticipatory regulatory-demand signal, not
-    /// cumulative allostatic load. Range [0, 1].
+    /// EMA of recent bounded free energy — a smoothed regulatory-
+    /// demand signal, not a forecast of future surprise. Range [0, 1].
     pub expected_free_energy: f32,
     /// Accumulated allostatic load — persistent multisignal
     /// regulatory burden integrated over time. It is distinct from

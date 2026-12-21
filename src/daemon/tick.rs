@@ -787,9 +787,12 @@ impl TickLoop {
             })
             .unwrap_or(0.0);
         let user_obs = take_user_affect();
-        let dyadic_result =
-            self.dyadic_model
-                .update(user_obs.as_ref(), genesis_valence, genesis_oxytocin);
+        let dyadic_result = self.dyadic_model.update_with_dt(
+            user_obs.as_ref(),
+            genesis_valence,
+            genesis_oxytocin,
+            neuro_params.dt,
+        );
 
         // Apply inference feedback + dyadic impulses + write inference
         // signals to the core state in a single write transaction.
@@ -1550,9 +1553,12 @@ impl TickLoop {
             })
             .unwrap_or(0.0);
         let user_obs = take_user_affect();
-        let dyadic_result =
-            self.dyadic_model
-                .update(user_obs.as_ref(), genesis_valence, genesis_oxytocin);
+        let dyadic_result = self.dyadic_model.update_with_dt(
+            user_obs.as_ref(),
+            genesis_valence,
+            genesis_oxytocin,
+            dt,
+        );
 
         // Apply inference feedback + dyadic impulses.
         let da_pe = inference_result.da_prediction_error;

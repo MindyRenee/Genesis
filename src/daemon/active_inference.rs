@@ -1394,6 +1394,12 @@ impl ActiveInferenceEngine {
     /// # Parameters
     /// - `pre_tick`: effective levels before the neurochemical tick.
     /// - `post_tick`: effective levels after the neurochemical tick.
+    /// - `baselines`: the genetic resting levels. Currently unused —
+    ///   the free-energy target is her *learned* preference
+    ///   (`preferred`), not the fixed seed; using baselines as the
+    ///   target is the circularity this engine was rebuilt to remove.
+    ///   The parameter stays so call sites keep passing the resting
+    ///   state they already have.
     ///
     /// # Returns
     /// The inference result with errors, surprise, free energy, and
@@ -1432,7 +1438,7 @@ impl ActiveInferenceEngine {
             // canonical example of one, so the seed is the genetic
             // defaults — but it is a seed, not a fixed goal, and
             // `adapt_preference` moves it as she learns.
-            let _ = &baselines;
+            let _ = baselines;
             target[i] = crate::state::sanitize::finite_or(self.preferred[i], 0.0);
         }
         // Validate dt at the dynamics boundary. The IPC handler clamps
@@ -2486,6 +2492,41 @@ impl ActiveInferenceEngine {
         // Evaluate each policy
         let mut evaluations: [(f32, &Policy); NUM_POLICIES] = [(0.0, &POLICIES[0]); NUM_POLICIES];
 
+        // Terms of the EFE evaluation that do not depend on the
+        // policy, computed once instead of nine times. For this
+        // model class — linear-Gaussian with additive controls —
+        // the expected information gain does not depend on the
+        // policy (Koudahl, Kouw & de Vries, 2021: the posterior
+        // covariance update is observation-independent, so every
+        // policy yields the same expected covariance reduction).
+        // `predicted_variances` likewise depends only on the
+        // transition model and dt, not on the action.
+        //
+        // The previous code substituted an uncertainty-weighted
+        // novelty heuristic in epistemic value's place. That
+        // heuristic is not just differently scaled — it is inverted
+        // relative to true information gain (motion along pinned-down
+        // axes scores full value; standing still where uncertain
+        // scores none), and being policy-dependent it outweighed the
+        // pragmatic term 10–100×, reducing selection to
+        // ranking-by-novelty. Removing it makes the ranking purely
+        // pragmatic: distance of the predicted outcome from the
+        // homeostatic target. At rest that is noop; under deviation
+        // it is whichever policy the learned action model predicts
+        // will correct fastest.
+        //
+        // Exploration is not lost with the heuristic — it was never
+        // really there (a novelty bonus is not curiosity). The live
+        // exploration mechanism is the precision-weighted softmax
+        // temperature below: low precision samples, high precision
+        // exploits.
+        let epistemic_value = self.expected_information_gain(dt_scale);
+        let preference_precision = self.preference_precision.max(1e-3);
+        let observation_variance = (MIN_OBS_NOISE
+            + (1.0 - self.precision) * (MAX_OBS_NOISE - MIN_OBS_NOISE))
+            / self.ach_sensory_gain;
+        let future_variances = self.predicted_variances(dt_scale);
+
         for (idx, policy) in POLICIES.iter().enumerate() {
             // Build the action vector from the policy's impulses.
             // The impulses are the "action" — the model predicts the
@@ -2527,11 +2568,11 @@ impl ActiveInferenceEngine {
             // expected information-gain term is policy-invariant
             // (Koudahl et al., 2021). Exploration is therefore handled
             // separately by the policy sampler.
-            let preference_precision = self.preference_precision.max(1e-3);
-            let observation_variance = (MIN_OBS_NOISE
-                + (1.0 - self.precision) * (MAX_OBS_NOISE - MIN_OBS_NOISE))
-                / self.ach_sensory_gain;
-            let future_variances = self.predicted_variances(dt_scale);
+            //
+            // `epistemic_value` is subtracted because information gain
+            // reduces EFE. Being constant across policies it cannot
+            // change the ranking — it is kept in the decomposition
+            // because it is the honest statement of what EFE is.
             let mut preference_cost = 0.0f32;
             for i in 0..DIM {
                 let diff = predicted_after[i] - target[i];
@@ -2541,40 +2582,8 @@ impl ActiveInferenceEngine {
                             * (diff * diff + future_variances[i] + observation_variance));
             }
             let expected_surprise = preference_cost / DIM as f32;
-            // Epistemic value: expected information gain, computed
-            // properly as the entropy reduction of the variational
-            // posterior (see `expected_information_gain`). For this
-            // model class — linear-Gaussian with additive controls —
-            // that quantity does not depend on the policy (Koudahl,
-            // Kouw & de Vries, 2021: the posterior covariance update
-            // is observation-independent, so every policy yields the
-            // same expected covariance reduction). It is therefore a
-            // constant across all nine evaluations: it shifts every
-            // EFE by the same amount and cannot change the ranking.
-            //
-            // The previous code substituted an uncertainty-weighted
-            // novelty heuristic in its place. That heuristic is not
-            // just differently scaled — it is inverted relative to
-            // true information gain (motion along pinned-down axes
-            // scores full value; standing still where uncertain scores
-            // none), and being policy-dependent it outweighed the
-            // pragmatic term 10–100×, reducing selection to
-            // ranking-by-novelty. Removing it makes the ranking purely
-            // pragmatic: distance of the predicted outcome from the
-            // homeostatic target. At rest that is noop; under
-            // deviation it is whichever policy the learned action
-            // model predicts will correct fastest.
-            //
-            // Exploration is not lost with the heuristic — it was
-            // never really there (a novelty bonus is not curiosity).
-            // The live exploration mechanism is the precision-weighted
-            // softmax temperature below: low precision samples,
-            // high precision exploits.
-            let epistemic_value = self.expected_information_gain(dt_scale);
-
             // EFE = expected negative log preference - expected information gain.
-            // Lower EFE is better; epistemic value is subtracted
-            // because information gain reduces EFE.
+            // Lower EFE is better.
             //
             // The bound here is a **finiteness guard, not a range
             // constraint**, and must not be narrowed to a
@@ -2897,50 +2906,6 @@ impl ActiveInferenceEngine {
         (x >> 8) as f32 / (1u32 << 24) as f32
     }
 
-    /// Persist the generative model to disk.
-    ///
-    /// The model file format (version 5):
-    /// - 4 bytes: magic "AIFE"
-    /// - 4 bytes: version (u32) = 5
-    /// - 18×18×4 bytes: transition matrix A (row-major f32)
-    /// - 18×4 bytes: bias vector (f32)
-    /// - 4 bytes: precision (f32)
-    /// - 4 bytes: surprise_ema (f32)
-    /// - 4 bytes: expected_fe_ema (f32)
-    /// - 4 bytes: allostasis_load (f32)
-    /// - 4 bytes: model_maturity (f32)
-    /// - 4 bytes: tick_count (u32)
-    /// - 18×4 bytes: belief_mean (f32) \[v2\]
-    /// - 18×4 bytes: belief_var (f32) \[v2\]
-    /// - 18×4 bytes: prior_var (f32) \[v2\]
-    /// - 4 bytes: last_free_energy (f32) \[v2\]
-    /// - 18×18×4 bytes: action matrix B (row-major f32) \[v3\]
-    /// - 18×4 bytes: last_action vector (f32) \[v3\]
-    /// - 4 bytes: surprise_var_ema (f32) \[v4\]
-    /// - 4 bytes: maturity_error_ema (f32) \[v4\]
-    ///
-    /// Total: 3068 bytes (v5, including the 18-element preference vector)
-    /// Move her preference toward states she actually fares well in.
-    ///
-    /// The seed is the genetic defaults, but those are what her
-    /// physiology was *built* around, not a statement of what suits
-    /// her. This is where she learns the difference: states in which
-    /// her load stays low and she keeps converging are evidence of
-    /// wellbeing, and her preference drifts toward them.
-    ///
-    /// Two properties keep this from collapsing back into the
-    /// circularity it replaces. It is slow relative to the tick rate,
-    /// so it cannot chase moment-to-moment state — a preference that
-    /// tracked the present would be the old target again. And it pulls
-    /// toward genetics, so a preference that drifted on the strength
-    /// of one bad episode walks back rather than becoming a new
-    /// normal.
-    ///
-    /// Adenosine is excluded for the same reason its baseline is: it
-    /// is driven by a dedicated sleep-pressure mechanism, so a
-    /// preference built from its level would encode "prefer being
-    /// exhausted". Cortisol and CRH are excluded because they have no
-    /// homeostatic set point to prefer.
     /// Adopt the authority her cognition has granted.
     ///
     /// Called each cycle from the state, because the grant is hers to
@@ -2976,6 +2941,38 @@ impl ActiveInferenceEngine {
         self.preference_precision
     }
 
+    /// The resting allostatic-burden reference the load integrator
+    /// measures against.
+    ///
+    /// Exposed so persistence can be asserted: this tracker converges
+    /// over ~hours of model time, so a restart that resets it leaves
+    /// the load integrator comparing against the wrong reference for
+    /// most of a session.
+    pub fn rest_baseline_level(&self) -> f32 {
+        self.rest_baseline.level()
+    }
+
+    /// Move her preference toward states she actually fares well in.
+    ///
+    /// The seed is the genetic defaults, but those are what her
+    /// physiology was *built* around, not a statement of what suits
+    /// her. This is where she learns the difference: states in which
+    /// her load stays low and she keeps converging are evidence of
+    /// wellbeing, and her preference drifts toward them.
+    ///
+    /// Two properties keep this from collapsing back into the
+    /// circularity it replaces. It is slow relative to the tick rate,
+    /// so it cannot chase moment-to-moment state — a preference that
+    /// tracked the present would be the old target again. And it pulls
+    /// toward genetics, so a preference that drifted on the strength
+    /// of one bad episode walks back rather than becoming a new
+    /// normal.
+    ///
+    /// Adenosine is excluded for the same reason its baseline is: it
+    /// is driven by a dedicated sleep-pressure mechanism, so a
+    /// preference built from its level would encode "prefer being
+    /// exhausted". Cortisol and CRH are excluded because they have no
+    /// homeostatic set point to prefer.
     fn adapt_preference(&mut self, levels: &[f32; DIM], dt_scale: f32) {
         let adapt = PREFERENCE_ADAPT_RATE * dt_scale;
         let restore = PREFERENCE_RESTORE_RATE * dt_scale;
@@ -3000,6 +2997,32 @@ impl ActiveInferenceEngine {
         }
     }
 
+    /// Persist the generative model to disk.
+    ///
+    /// The model file format (version 6):
+    /// - 4 bytes: magic "AIFE"
+    /// - 4 bytes: version (u32) = 6
+    /// - 18×18×4 bytes: transition matrix A (row-major f32)
+    /// - 18×4 bytes: bias vector (f32)
+    /// - 4 bytes: precision (f32)
+    /// - 4 bytes: surprise_ema (f32)
+    /// - 4 bytes: expected_fe_ema (f32)
+    /// - 4 bytes: allostasis_load (f32)
+    /// - 4 bytes: model_maturity (f32)
+    /// - 4 bytes: tick_count (u32)
+    /// - 18×4 bytes: belief_mean (f32) \[v2\]
+    /// - 18×4 bytes: belief_var (f32) \[v2\]
+    /// - 18×4 bytes: prior_var (f32) \[v2\]
+    /// - 4 bytes: last_free_energy (f32) \[v2\]
+    /// - 18×18×4 bytes: action matrix B (row-major f32) \[v3\]
+    /// - 18×4 bytes: last_action vector (f32) \[v3\]
+    /// - 4 bytes: surprise_var_ema (f32) \[v4\]
+    /// - 4 bytes: maturity_error_ema (f32) \[v4\]
+    /// - 18×4 bytes: preference vector (f32) \[v5\]
+    /// - 4 bytes: preference_precision (f32) \[v5\]
+    /// - 4 bytes: rest_baseline level (f32) \[v6\]
+    ///
+    /// Total: 3072 bytes (v6)
     pub fn save(&self, path: &Path) -> std::io::Result<()> {
         use std::io::Write;
 
@@ -3013,7 +3036,7 @@ impl ActiveInferenceEngine {
 
         // Magic + version
         file.write_all(b"AIFE")?;
-        file.write_all(&5u32.to_le_bytes())?;
+        file.write_all(&6u32.to_le_bytes())?;
 
         // Transition matrix (row-major)
         for i in 0..DIM {
@@ -3075,6 +3098,12 @@ impl ActiveInferenceEngine {
         }
         file.write_all(&self.preference_precision.to_le_bytes())?;
 
+        // Resting-burden tracker (v6). Without it every restart reset
+        // the allostasis reference to REST_BURDEN_INITIAL, and the
+        // tracker's ~50k-tick time constant meant hours of load
+        // integration against the wrong baseline after each boot.
+        file.write_all(&self.rest_baseline.level().to_le_bytes())?;
+
         file.sync_all()?;
 
         // Drop the file handle before rename (Windows requires this,
@@ -3113,11 +3142,12 @@ impl ActiveInferenceEngine {
             return Self::new();
         }
         let version = u32::from_le_bytes(version_bytes);
-        // Every version the writer can emit, including 5 (which added
-        // the preference vector). A whitelist that omits a version the
-        // writer produces does not fail loudly — `load` silently returns
-        // a fresh engine, so the model looks like it was never saved.
-        if !(1..=5).contains(&version) {
+        // Every version the writer can emit, including 6 (which added
+        // the rest-baseline tracker). A whitelist that omits a version
+        // the writer produces does not fail loudly — `load` silently
+        // returns a fresh engine, so the model looks like it was never
+        // saved.
+        if !(1..=6).contains(&version) {
             return Self::new();
         }
 
@@ -3356,6 +3386,19 @@ impl ActiveInferenceEngine {
             }
             engine.preference_precision =
                 crate::state::sanitize::finite_clamp(f32::from_le_bytes(bytes), 0.0, 1.0);
+        }
+
+        // ─── Resting-burden tracker (v6+) ────────────────────────
+        // For v5 and earlier files the tracker keeps its `new()`
+        // default and re-converges from live burden readings — the
+        // ~50k-tick time constant makes that slow, which is exactly
+        // why v6 persists it.
+        if version >= 6 {
+            let mut bytes = [0u8; 4];
+            if file.read_exact(&mut bytes).is_err() {
+                return Self::new();
+            }
+            engine.rest_baseline = RestBaseline::new(f32::from_le_bytes(bytes));
         }
 
         engine

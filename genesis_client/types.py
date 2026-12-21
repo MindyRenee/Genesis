@@ -426,8 +426,8 @@ class InferenceSummary:
       generative model is failing to predict the system's own state.
     - **free_energy**: surprise + model uncertainty. The quantity the
       system minimizes through active inference.
-    - **expected_free_energy**: predicted future surprise and
-      anticipatory regulatory demand.
+    - **expected_free_energy**: EMA of recent bounded free energy —
+      a smoothed regulatory-demand signal, not a forecast.
     - **allostasis_load**: accumulated persistent multisignal
       regulatory burden. It is distinct from anticipatory demand.
     - **precision**: model confidence. Adapts: low surprise → high
