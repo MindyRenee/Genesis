@@ -787,24 +787,18 @@ pub fn apply_policy(policy: &FreqPolicy) -> bool {
 pub fn set_priority(pid: u32, nice: i32) -> bool {
     let nice_s = nice.to_string();
     let pid_s = pid.to_string();
-    // Try without sudo first (works for lowering own priority)
-    match Command::new("renice")
+    // Try without sudo first (works for lowering own priority).
+    // A failure here is not final: raising priority needs root, so
+    // fall through to the sudo attempt rather than returning. The
+    // previous version returned false on any unprivileged failure,
+    // which made the sudo path below unreachable — a negative nice
+    // value could never be applied even with the NOPASSWD grant.
+    if let Ok(out) = Command::new("renice")
         .args([&nice_s, "-p", &pid_s])
         .output()
     {
-        Ok(out) if out.status.success() => {
+        if out.status.success() {
             return true;
-        }
-        Ok(out) => {
-            let stderr = String::from_utf8_lossy(&out.stderr);
-            if !stderr.trim().is_empty() {
-                report_failure("renice", stderr.trim());
-                return false;
-            }
-        }
-        Err(e) => {
-            report_failure("renice", &format!("could not spawn renice: {e}"));
-            return false;
         }
     }
     // Try with sudo (needed for raising priority or other users' processes)

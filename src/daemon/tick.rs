@@ -235,15 +235,20 @@ pub struct TickLoop {
     /// policy. Skipping the sysfs writes when the policy is unchanged
     /// avoids unnecessary kernel I/O and context switches.
     last_freq_policy: super::cpufreq::FreqPolicy,
-    /// Last-applied daemon nice value. `set_priority` spawns a `renice`
+    /// Last-applied daemon nice value, `None` until the first
+    /// successful `set_priority`. `set_priority` spawns a `renice`
     /// subprocess; the reactive handler skips it when the value is
     /// unchanged, avoiding the fork+exec overhead on most cycles.
-    last_daemon_nice: i32,
-    /// Last-applied daemon I/O class. `set_io_priority` spawns an
-    /// `ionice` subprocess; the reactive handler skips it when the
-    /// value is unchanged, avoiding the fork+exec overhead on most
-    /// cycles.
-    last_daemon_io_class: super::cpufreq::IoClass,
+    /// `Option` because "never applied" is not the same as "applied
+    /// 0" — the process may have been launched under a different
+    /// nice (e.g. a supervisor's Nice= directive), and gating on a
+    /// guessed initial value would leave it wrong forever.
+    last_daemon_nice: Option<i32>,
+    /// Last-applied daemon I/O class, `None` until the first
+    /// successful `set_io_priority`. Same reasoning as
+    /// `last_daemon_nice`: the launch-time I/O class is whatever the
+    /// supervisor left, not a value this loop chose.
+    last_daemon_io_class: Option<super::cpufreq::IoClass>,
     /// Last-applied EPP (Energy Performance Preference) profile.
     /// `set_epp` writes to sysfs via the privileged helper; the
     /// reactive handler skips it when the profile is unchanged.
@@ -343,8 +348,8 @@ impl TickLoop {
             inference_engine: ActiveInferenceEngine::new(),
             dyadic_model: DyadicAffectModel::new(),
             last_freq_policy: super::cpufreq::FreqPolicy::default(),
-            last_daemon_nice: 0,
-            last_daemon_io_class: super::cpufreq::IoClass::BestEffort(3),
+            last_daemon_nice: None,
+            last_daemon_io_class: None,
             last_epp: String::new(),
             last_boost: super::cpufreq::BoostState::Unavailable,
             field_runtime: FieldRuntime::new().expect("field topology must be constructible"),
@@ -392,8 +397,8 @@ impl TickLoop {
             inference_engine,
             dyadic_model: DyadicAffectModel::new(),
             last_freq_policy: super::cpufreq::FreqPolicy::default(),
-            last_daemon_nice: 0,
-            last_daemon_io_class: super::cpufreq::IoClass::BestEffort(3),
+            last_daemon_nice: None,
+            last_daemon_io_class: None,
             last_epp: String::new(),
             last_boost: super::cpufreq::BoostState::Unavailable,
             field_runtime: FieldRuntime::new().expect("field topology must be constructible"),
@@ -2202,9 +2207,11 @@ impl TickLoop {
                 thermally_capped = policy.max_freq < pre_cap;
                 // Only write to sysfs when the policy changed — her
                 // chemistry drifts slowly and identical policies must
-                // not churn the kernel.
-                if policy != self.last_freq_policy {
-                    super::cpufreq::apply_policy(&policy);
+                // not churn the kernel. The gate records the last
+                // *applied* policy, not the last requested one: a
+                // failed write must be retried on the next invocation,
+                // not masked until the chemistry happens to change.
+                if policy != self.last_freq_policy && super::cpufreq::apply_policy(&policy) {
                     self.last_freq_policy = policy.clone();
                 }
             }
@@ -2215,15 +2222,17 @@ impl TickLoop {
                 [crate::state::neurochemical::NeurochemicalId::Acetylcholine as usize];
             let daemon_nice = super::cpufreq::derive_nice(ach);
             let pid = std::process::id();
-            if daemon_nice != self.last_daemon_nice {
-                super::cpufreq::set_priority(pid, daemon_nice);
-                self.last_daemon_nice = daemon_nice;
+            if self.last_daemon_nice != Some(daemon_nice)
+                && super::cpufreq::set_priority(pid, daemon_nice)
+            {
+                self.last_daemon_nice = Some(daemon_nice);
             }
 
             let io_class = super::cpufreq::derive_io_class(snap.memory.plasticity_gate);
-            if io_class != self.last_daemon_io_class {
-                super::cpufreq::set_io_priority(pid, io_class);
-                self.last_daemon_io_class = io_class;
+            if self.last_daemon_io_class != Some(io_class)
+                && super::cpufreq::set_io_priority(pid, io_class)
+            {
+                self.last_daemon_io_class = Some(io_class);
             }
 
             // EPP (Energy Performance Preference) — the hardware's
@@ -2232,8 +2241,7 @@ impl TickLoop {
             // systems (no EPP), derive_epp returns an empty string
             // and set_epp is a no-op.
             let cpu_epp = super::cpufreq::derive_epp(&snap.neurochemicals.effective_levels);
-            if cpu_epp != self.last_epp {
-                super::cpufreq::set_epp(&cpu_epp);
+            if cpu_epp != self.last_epp && super::cpufreq::set_epp(&cpu_epp) {
                 self.last_epp = cpu_epp.clone();
             }
 
@@ -2245,10 +2253,17 @@ impl TickLoop {
             // Unavailable and set_boost is a no-op.
             let cpu_boost = super::cpufreq::derive_boost(&policy, fmax);
             if cpu_boost != self.last_boost {
-                if let Some(enabled) = cpu_boost.as_bool() {
-                    super::cpufreq::set_boost(enabled);
+                // `Unavailable` means the platform exposes no gate —
+                // there is nothing to apply, so the gate closes on
+                // the state itself. A real transition only counts as
+                // applied when the write landed.
+                let landed = match cpu_boost.as_bool() {
+                    Some(enabled) => super::cpufreq::set_boost(enabled),
+                    None => true,
+                };
+                if landed {
+                    self.last_boost = cpu_boost;
                 }
-                self.last_boost = cpu_boost;
             }
 
             // Compute the recommended cognitive_nice — published as
