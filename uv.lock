@@ -635,15 +635,6 @@ dependencies = [
 arcade = [
     { name = "arc-agi" },
 ]
-dev = [
-    { name = "mpmath" },
-    { name = "mypy" },
-    { name = "pyflakes" },
-    { name = "pytest" },
-    { name = "ruff" },
-    { name = "sympy" },
-    { name = "vulture" },
-]
 math = [
     { name = "mpmath" },
     { name = "sympy" },
@@ -655,12 +646,21 @@ voice = [
     { name = "vosk" },
 ]
 
+[package.dev-dependencies]
+dev = [
+    { name = "mpmath" },
+    { name = "mypy" },
+    { name = "pyflakes" },
+    { name = "pytest" },
+    { name = "ruff" },
+    { name = "sympy" },
+    { name = "vulture" },
+]
+
 [package.metadata]
 requires-dist = [
     { name = "arc-agi", marker = "extra == 'arcade'", specifier = "==0.9.10" },
-    { name = "mpmath", marker = "extra == 'dev'", specifier = "<1.4" },
     { name = "mpmath", marker = "extra == 'math'", specifier = "<1.4" },
-    { name = "mypy", marker = "extra == 'dev'", specifier = "==2.3.1" },
     { name = "nltk", specifier = "==3.10.4" },
     { name = "numpy", specifier = "==2.5.3" },
     { name = "opencv-python-headless", specifier = "==5.0.0.93" },
@@ -668,20 +668,26 @@ requires-dist = [
     { name = "piper-tts", marker = "extra == 'voice'", specifier = "==1.9.1" },
     { name = "psutil", specifier = "==7.2.2" },
     { name = "pycairo", specifier = "==1.29.1" },
-    { name = "pyflakes", marker = "extra == 'dev'", specifier = "==4.0.0" },
-    { name = "pytest", marker = "extra == 'dev'", specifier = "==9.1.1" },
     { name = "regex", specifier = "==2026.9.29" },
-    { name = "ruff", marker = "extra == 'dev'", specifier = "==0.16.9" },
     { name = "scipy", specifier = "==1.16.3" },
     { name = "sounddevice", marker = "extra == 'voice'", specifier = "==0.5.6" },
     { name = "speechrecognition", marker = "extra == 'voice'", specifier = "==3.18.0" },
-    { name = "sympy", marker = "extra == 'dev'", specifier = "==1.12" },
     { name = "sympy", marker = "extra == 'math'", specifier = "==1.12" },
     { name = "vosk", marker = "extra == 'voice'", specifier = "==0.3.45" },
-    { name = "vulture", marker = "extra == 'dev'", specifier = "==2.14" },
     { name = "websockets", specifier = "==15.0.1" },
 ]
-provides-extras = ["voice", "math", "arcade", "dev"]
+provides-extras = ["voice", "math", "arcade"]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "mpmath", specifier = "<1.4" },
+    { name = "mypy", specifier = "==2.3.1" },
+    { name = "pyflakes", specifier = "==4.0.0" },
+    { name = "pytest", specifier = "==9.1.1" },
+    { name = "ruff", specifier = "==0.16.9" },
+    { name = "sympy", specifier = "==1.12" },
+    { name = "vulture", specifier = "==2.14" },
+]
 
 [[package]]
 name = "idna"
