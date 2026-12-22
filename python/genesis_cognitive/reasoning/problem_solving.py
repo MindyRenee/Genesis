@@ -543,7 +543,9 @@ class ProblemSolver:
                     Problem(
                         goal=problem.goal,
                         goal_type=GoalType.UNDERSTAND,
-                        reason=f"understand both sides of contradiction with {problem.secondary_goal}",
+                        reason=(
+                            f"understand both sides of contradiction with {problem.secondary_goal}"
+                        ),
                         secondary_goal="",
                     )
                 )
