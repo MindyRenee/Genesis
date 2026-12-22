@@ -2,8 +2,7 @@
 
 Every capture runs against a throwaway daemon in a temporary data
 directory — never the production instance — so settling, impulses,
-and washouts cannot corrupt real developmental state. Mirrors the
-spawn/wait/teardown pattern of ``scripts/test_integration.py``.
+and washouts cannot corrupt real developmental state.
 """
 
 from __future__ import annotations
