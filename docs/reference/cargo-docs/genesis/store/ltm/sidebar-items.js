@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"constant":["DEFAULT_INDEX_CAPACITY","EMOTIONAL_TAG_SIZE","INDEX_ENTRY_SIZE","LTM_DATA_MAGIC","LTM_META_MAGIC","LTM_SCHEMA_VERSION","MAX_COMPRESSED_SIZE","MAX_PAYLOAD_SIZE","RECONSOLIDATION_SALIENCE_FLOOR"],"enum":["LtmError"],"fn":["hamming_distance","simhash"],"struct":["DataHeader","Episode","IndexEntry","IndexHeader","LtmStore"]};

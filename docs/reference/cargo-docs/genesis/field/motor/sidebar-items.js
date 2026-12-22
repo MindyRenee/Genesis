@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"constant":["MOTOR_ACTIONS","MOTOR_ACTION_IDS","MOTOR_FIELD_CELLS","MOTOR_FIELD_HEIGHT","MOTOR_FIELD_WIDTH","MOTOR_SPATIAL"],"fn":["action_winner","cell_coord","cell_index","current_motor_target","spatial_readout","spatial_trough","spatial_winner"],"struct":["MotorTarget","SpatialDistribution"]};

@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"constant":["PREFERENCE_PRECISION_INIT"],"fn":["apply_inference_feedback","genetic_preference_seed","impulse_offset_to_rate"],"struct":["ActiveInferenceEngine","DyadicSignals","InferenceResult"]};

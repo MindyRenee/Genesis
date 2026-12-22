@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"fn":["publish_user_affect","take_user_affect"],"struct":["DyadicAffectModel","DyadicResult","UserAffectObservation"]};

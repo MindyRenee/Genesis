@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"fn":["abort_on_unwind"],"struct":["AssertUnwindSafe","Location","PanicInfo","PanicMessage"],"trait":["RefUnwindSafe","UnwindSafe"]};

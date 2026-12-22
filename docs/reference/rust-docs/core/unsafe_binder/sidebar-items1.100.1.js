@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"macro":[["unwrap_binder",1],["wrap_binder",1]]};

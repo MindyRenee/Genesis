@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"mod":["abstract_algebra","axioms","combinatorics","complex_analysis","discrete","geometry","linear_algebra","number_theory","proof","real_analysis","topology","trig"]};

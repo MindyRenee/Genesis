@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"constant":["MAX","REPLACEMENT_CHARACTER","UNICODE_VERSION"],"enum":["CharCase"],"fn":["decode_utf16","from_digit","from_u32","from_u32_unchecked"],"struct":["CharTryFromError","DecodeUtf16","DecodeUtf16Error","EscapeDebug","EscapeDefault","EscapeUnicode","ParseCharError","ToCasefold","ToLowercase","ToTitlecase","ToUppercase","TryFromCharError"]};

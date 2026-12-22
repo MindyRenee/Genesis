@@ -1,7 +1,7 @@
 #!/bin/bash
 # Install and VERIFY Genesis's optional native capabilities.
 #
-# These are deliberately not in requirements.txt: the Python wheels are
+# These are deliberately not in the default dependencies: the Python wheels are
 # ordinary, but the things they bind to (PortAudio for the microphone,
 # cairo for drawing, a TTS engine for the voice) are system libraries
 # that may or may not be present. Installing the wheels alone produces

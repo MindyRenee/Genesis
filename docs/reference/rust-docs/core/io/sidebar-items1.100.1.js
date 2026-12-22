@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"enum":["ErrorKind","SeekFrom"],"fn":["empty","repeat","sink"],"macro":[["const_error",1]],"mod":["prelude"],"struct":["BorrowedBuf","BorrowedCursor","Chain","Cursor","Empty","Error","IoSlice","IoSliceMut","Repeat","Sink","Take"],"trait":["Seek","Write"],"type":["RawOsError","Result"]};
