@@ -52,7 +52,7 @@ if command -v ruff >/dev/null 2>&1; then
         exit 1
     fi
 else
-    echo "❌ ruff not found — lint check cannot be verified. Install: pip install -e ".[dev]""
+    echo "❌ ruff not found — lint check cannot be verified. Install: uv sync"
     SKIPPED=1
 fi
 
@@ -63,7 +63,7 @@ if python3 -m pyflakes --version >/dev/null 2>&1; then
         exit 1
     fi
 else
-    echo "❌ pyflakes not found — check cannot be verified. Install: pip install -e ".[dev]""
+    echo "❌ pyflakes not found — check cannot be verified. Install: uv sync"
     SKIPPED=1
 fi
 
@@ -74,7 +74,7 @@ if python3 -m mypy --version >/dev/null 2>&1; then
         exit 1
     fi
 else
-    echo "❌ mypy not found — check cannot be verified. Install: pip install -e ".[dev]""
+    echo "❌ mypy not found — check cannot be verified. Install: uv sync"
     SKIPPED=1
 fi
 

@@ -70,11 +70,15 @@ math = [
 arcade = [
     "arc-agi==0.9.10",
 ]
+
 # Lint/typecheck/test toolchain (formerly requirements-dev.txt).
-# sympy/mpmath ride along so the math code paths and tests still run —
-# symbolic.py degrades gracefully without them, but dev should exercise
-# them. mpmath>=1.4 deprecated names sympy 1.12 still calls
-# (ctx_mp.bitcount, mpnumeric) — keep it below the break.
+# uv installs the `dev` group by default on `uv sync`, so these stay
+# present without an extra flag. sympy/mpmath ride along so the math
+# code paths and tests still run — symbolic.py degrades gracefully
+# without them, but dev should exercise them. mpmath>=1.4 deprecated
+# names sympy 1.12 still calls (ctx_mp.bitcount, mpnumeric) — keep it
+# below the break.
+[dependency-groups]
 dev = [
     "ruff==0.16.9",
     "pyflakes==4.0.0",
