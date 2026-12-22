@@ -1702,6 +1702,70 @@ class ConceptNetwork(
             "i can't say",
             "i don't know about that",
         ],
+        # Extended situation queries — causal, intentional, attributive,
+        # and spatial answers from the discourse model. {claim} carries
+        # free-text content (a cause, purpose, report, state); {objects}
+        # and {place} are entity/place noun phrases.
+        "gave": [
+            "{claim} gave {objects} to {subject}",
+            "it was {claim} who gave {objects} to {subject}",
+        ],
+        "reason": [
+            "it was because {claim}",
+            "that happened because {claim}",
+            "{claim} — that's why",
+        ],
+        "did": [
+            "{subject} {claim}",
+            "last i saw, {subject} {claim}",
+            "{subject} was {claim}",
+        ],
+        "intends": [
+            "{subject} wants to {claim}",
+            "{subject} intends to {claim}",
+            "{subject} is trying to {claim}",
+            "{subject} means to {claim}",
+        ],
+        "said": [
+            "{subject} said {claim}",
+            "{subject} reported {claim}",
+            "{subject} told me {claim}",
+        ],
+        "fears": [
+            "{subject} is afraid of {claim}",
+            "{subject} fears {claim}",
+            "{subject} is scared of {claim}",
+        ],
+        "color": [
+            "{subject} is {claim}",
+            "the {subject} comes across as {claim}",
+            "{subject} looks {claim}",
+        ],
+        "direction": [
+            "{claim} of {subject} is {objects}",
+            "the {claim} of {subject} is {objects}",
+            "you'll find {objects} {claim} of {subject}",
+        ],
+        "was_at": [
+            "{subject} was in the {place} before",
+            "{subject} had been at the {place}",
+            "before that, {subject} was in the {place}",
+        ],
+        "events": [
+            "{subject} has been part of {claim}",
+            "recently for {subject}: {claim}",
+            "{subject} was involved in {claim}",
+        ],
+        "state": [
+            "{subject} is {claim}",
+            "{subject} seems {claim}",
+            "{subject} looks {claim}",
+        ],
+        "requests": [
+            "{claim}",
+            "i'm waiting on {claim}",
+            "what i need is {claim}",
+        ],
     }
 
     def seed_situation_verbs(self) -> None:

@@ -13,6 +13,7 @@ Commands (typed during conversation):
     /feel      — ask Genesis how it feels
     /introspect — see Genesis's last cognitive process
     /learning   — what it's been learning on its own
+    /lookup <topic> — look up a topic right now and see related past learning
     /thoughts   — its recent spontaneous thoughts
     /world      — its external world: presences, events, social isolation
     /regulate  — how it's been managing its emotions
@@ -552,7 +553,7 @@ class ThoughtCollector:
                 self._buffer = self._buffer[-100:]
             self._cond.notify_all()
 
-    def set_at_prompt(self, at_prompt: bool) -> None:
+    def set_at_prompt(self, _at_prompt: bool) -> None:
         """Live-thought listener hook; unused in the single-process CLI."""
 
     def get_and_clear_since(self, since: float) -> list[dict]:
@@ -856,6 +857,15 @@ class AuditoryHandler:
                         self.mind.inner_life.add_dream_residues([event.sound_type])
                     except (RuntimeError, ValueError, AttributeError) as e:
                         logger.debug(f"[auditory] dream residue add failed: {e}")
+                    # Sensory gating: the sleeping brain detected the
+                    # stimulus and suppressed it. Queue it so her N2
+                    # sleep can mount an evoked K-complex — the
+                    # neurophysiological signature of "heard it,
+                    # decided not to wake for it."
+                    try:
+                        self.mind.inner_life.queue_external_stimulus(event.description)
+                    except (RuntimeError, ValueError, AttributeError) as e:
+                        logger.debug(f"[auditory] stimulus queue failed: {e}")
                 return
 
             # Silence events are logged but don't trigger cognition
@@ -1203,6 +1213,8 @@ def _handle_command(mind: Mind, command: str) -> str:
             "/review-notes",
             "/read-notes",
             "/teach",
+            "/lookup",
+            "/restore-memory",
             "/endteach",
             "/teach-questions",
             "/game",
@@ -1279,6 +1291,47 @@ def _cmd_learning(mind: Mind, rest: str) -> str:
     return f"\n  genesis> {mind.learning_status()}\n"
 
 
+def _cmd_lookup(mind: Mind, rest: str) -> str:
+    """Look up a topic right now and show what she already associates with it."""
+    topic = rest.strip().lower()
+    if not topic:
+        return "  Usage: /lookup <topic>\n  Example: /lookup topology\n"
+    lines = ["", f"  Looking up '{topic}'..."]
+    try:
+        result = mind.learner.lookup_topic_sync(topic)
+    except Exception as e:  # noqa: BLE001
+        return f"\n  genesis> lookup failed: {e}\n"
+    if result is None:
+        lines.append("    Nothing found in her sources.")
+    else:
+        lines.append(f"    Learned: {result.title}")
+        if result.concepts_learned:
+            lines.append(f"    Concepts: {', '.join(result.concepts_learned[:8])}")
+        if result.relationships_learned:
+            lines.append(f"    Relationships: {len(result.relationships_learned)}")
+    try:
+        related = mind.learner.retrieve_dual(topic)
+    except Exception:  # noqa: BLE001
+        related = []
+    if related:
+        lines.append("    Related past learning (dual memory):")
+        for key, sim, system in related[:5]:
+            lines.append(f"      [{system} {sim:.2f}] {key}")
+    lines.append("")
+    return "\n".join(lines)
+
+
+def _cmd_restore_memory(mind: Mind, rest: str) -> str:
+    """Recall every archived concept back into working memory.
+
+    The inverse of sleep's dormant-concept archiving — empties the
+    long-term archive into the live network. Heavy: only for a bulk
+    analysis pass or to reset the working/archive split.
+    """
+    recalled = mind.restore_archive()
+    return f"\n  genesis> recalled {recalled} archived concepts into working memory\n"
+
+
 def _cmd_thoughts(mind: Mind, rest: str) -> str:
     """Show Genesis's recent spontaneous thoughts and inner life."""
     return f"\n  genesis> {mind.inner_life_status()}\n"
@@ -1286,7 +1339,12 @@ def _cmd_thoughts(mind: Mind, rest: str) -> str:
 
 def _cmd_world(mind: Mind, rest: str) -> str:
     """Show Genesis's external world — presences, events, isolation."""
-    return f"\n  genesis> {mind.world_status()}\n"
+    try:
+        embodied = mind.world_summary()
+    except Exception:  # noqa: BLE001
+        embodied = ""
+    suffix = f"\n\n  embodied world: {embodied}\n" if embodied else "\n"
+    return f"\n  genesis> {mind.world_status()}{suffix}"
 
 
 def _cmd_regulate(mind: Mind, rest: str) -> str:
@@ -1307,14 +1365,24 @@ def _cmd_dreams(mind: Mind, rest: str) -> str:
     except (OSError, ConnectionError, RuntimeError) as e:
         return f"\n  [error] cannot reach subcognitive: {e}\n"
 
-    meta_path = Path(mind.data_dir) / "ltm_store.meta"
-    index_entries = scan_ltm_index(meta_path, source_module=9)
-    active_ids = {ep.episode_id for ep in active}
-    archived_entries = [
-        e
-        for e in index_entries
-        if e.is_archived and not e.is_deleted and e.episode_id not in active_ids
-    ]
+    # Archived dream insights live in the mind's local episodic store
+    # (python/memory/episodic.py); the daemon's index file is the frozen
+    # pre-migration archive, scanned only as a fallback.
+    from memory.episodic import EpisodicStore
+
+    store = getattr(mind, "memory_store", None)
+    if isinstance(store, EpisodicStore):
+        archived_entries = [
+            e for e in store.search_archived(limit=100000) if e.source_module == 9
+        ]
+    else:
+        meta_path = Path(mind.data_dir) / "ltm_store.meta"
+        index_entries = scan_ltm_index(meta_path, source_module=9)
+        archived_entries = [
+            e
+            for e in index_entries
+            if e.is_archived and not e.is_deleted
+        ]
 
     if not active and not archived_entries:
         return "\n  No dreams stored yet.\n"
@@ -2446,6 +2514,8 @@ _COMMAND_HANDLERS: dict[str, Callable[[Mind, str], str]] = {
     "/feel": _cmd_feel,
     "/introspect": _cmd_introspect,
     "/learning": _cmd_learning,
+    "/lookup": _cmd_lookup,
+    "/restore-memory": _cmd_restore_memory,
     "/thoughts": _cmd_thoughts,
     "/world": _cmd_world,
     "/regulate": _cmd_regulate,
@@ -2625,6 +2695,7 @@ def _print_help() -> None:
     logger.info("    /feel         — how it feels right now")
     logger.info("    /introspect   — its last cognitive process")
     logger.info("    /learning     — what it's been learning on its own")
+    logger.info("    /lookup <topic> — look up a topic now, show related past learning")
     logger.info("    /thoughts     — its recent spontaneous thoughts")
     logger.info("    /world        — its external world: who's there, what's happening")
     logger.info("    /regulate     — how it's been managing its emotions")
@@ -3847,7 +3918,7 @@ def _germinate(spore_dir: str, data_dir: str) -> bool:
             file=sys.stderr,
         )
         return False
-    identity = (_SPORE_CORE, "cognitive_state.json", "ltm_store.bundles")
+    identity = (_SPORE_CORE, "cognitive_state.json", "ltm_store.bundles", "episodes.db")
     present = [n for n in identity if os.path.exists(os.path.join(data_dir, n))]
     if present:
         print(

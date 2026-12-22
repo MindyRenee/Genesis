@@ -500,7 +500,7 @@ class AuditoryCortex:
         # normal jitter.
         audio_queue: queue.Queue[np.ndarray] = queue.Queue(maxsize=50)
 
-        def audio_callback(indata: bytes, frames: int, time_info: object, status: object) -> None:
+        def audio_callback(indata: bytes, frames: int, _time_info: object, status: object) -> None:
             """Capture audio block and queue it for processing."""
             if status:
                 logger.debug(f"[auditory] PortAudio status: {status}")

@@ -153,6 +153,10 @@ class TestEnsureArcDisplay:
         monkeypatch.setattr(arc_cabinet, "_arc_display", None)
         monkeypatch.setattr(arc_cabinet, "_arc_display_proc", None)
         monkeypatch.delenv("GENESIS_ARC_DISPLAY", raising=False)
+        # These tests exercise the display lifecycle, not the host's
+        # installed stack — pretend tkinter/xdo resolve so the dep
+        # gate doesn't mask the logic under test.
+        monkeypatch.setattr(arc_cabinet, "find_spec", lambda name: object())
 
     def test_explicit_display_spec_wins(self, monkeypatch):
         """GENESIS_ARC_DISPLAY=:N is used verbatim — no spawn, no probe."""

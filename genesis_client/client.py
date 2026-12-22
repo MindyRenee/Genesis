@@ -83,6 +83,7 @@ from .protocol import (
     CHEM_DOPAMINE,
     CHEM_GABA,
     CHEM_OXYTOCIN,
+    COMMIT_CONSOLIDATION,
     CONSOLIDATE,
     DELETE_EPISODE,
     DREAM,
@@ -130,6 +131,7 @@ from .protocol import (
     READ_SENSORS,
     RETRIEVE_EPISODE,
     SAVE_INFERENCE,
+    SCAN_STM,
     SEARCH_ARCHIVED,
     SEARCH_EPISODES,
     SET_COGNITIVE_PID,
@@ -229,6 +231,53 @@ class GenesisClient:
         # for the IPC lock.
         self._cache: dict[int, tuple[float, bytes]] = {}
         self._cache_ttl = 0.150  # 150ms
+        # When set (mind-side), episodic memory ops route to this local
+        # store instead of the daemon's LTM — the mind's memory lives
+        # in her own process. See python/memory/episodic.py.
+        self._memory: Any = None
+        self._affect_provider: Any = None
+
+    def attach_memory_store(self, store: Any, *, affect: Any = None) -> None:
+        """Route episodic memory operations to a local EpisodicStore.
+
+        After this call, store_episode / retrieve_episode / find_similar
+        / search_* / archive / unarchive / delete / get_memory_stats /
+        consolidate / associate / dream operate on ``store`` in-process
+        — no IPC, no daemon locks. Non-memory commands are unaffected.
+
+        ``affect`` is an optional zero-arg callable returning
+        ``(chemical_vector, wave_gain)`` — the mind's current
+        neurochemistry and oscillatory state — which biases
+        ``find_similar`` toward mood-congruent memories. Any failure
+        inside the provider degrades to unbiased recall.
+        """
+        self._memory = store
+        self._affect_provider = affect
+
+    def _recall_bias(self) -> Any:
+        """Resolve the affect provider into ``(vector, weight)`` or None."""
+        provider = self._affect_provider
+        if provider is None:
+            return None
+        try:
+            out = provider()
+        except Exception:  # noqa: BLE001 — recall must never break on affect
+            return None
+        if not out:
+            return None
+        try:
+            vector, gain = out
+        except (TypeError, ValueError):
+            return None
+        try:
+            from memory.episodic import AFFECT_RECALL_WEIGHT
+
+            weight = AFFECT_RECALL_WEIGHT * max(0.0, min(1.0, float(gain)))
+        except Exception:  # noqa: BLE001 — store absent → no bias needed anyway
+            return None
+        if weight <= 0.0:
+            return None
+        return (list(vector), weight)
 
     def connect(self) -> None:
         """Connect to the daemon with protocol version handshake.
@@ -1279,6 +1328,12 @@ class GenesisClient:
 
     def get_memory_stats(self, *, timeout: float | None = None) -> MemoryStats:
         """Get memory store statistics (STM count, LTM count, capacity)."""
+        if self._memory is not None:
+            # STM count still lives in the daemon; LTM is local —
+            # the store composes the MemoryStats itself.
+            resp = self._request(GET_MEMORY_STATS, timeout=timeout)
+            stats = MemoryStats.unpack(resp)
+            return self._memory.memory_stats(stats.stm_count)
         resp = self._request(GET_MEMORY_STATS, timeout=timeout)
         return MemoryStats.unpack(resp)
 
@@ -1378,6 +1433,11 @@ class GenesisClient:
         if not (0 <= source_module <= 255):
             raise ValueError(f"source_module must be 0-255, got {source_module}")
 
+        if self._memory is not None:
+            return self._memory.store_episode(
+                timestamp, event_type, source_module, salience, emotional_tag, text
+            )
+
         # Truncate to the u16 wire-protocol limit (65535 bytes) on a
         # UTF-8 character boundary. Unlike store_event (STM), whose
         # fixed ring-buffer slot caps text at 188 bytes, the LTM path
@@ -1414,6 +1474,8 @@ class GenesisClient:
         Raises:
             EpisodeNotFound: If the episode doesn't exist.
         """
+        if self._memory is not None:
+            return self._memory.retrieve_episode(episode_id)
         payload = _U64.pack(episode_id)
         resp = self._request(RETRIEVE_EPISODE, payload, timeout=timeout)
         ep = Episode.unpack(resp)
@@ -1437,6 +1499,8 @@ class GenesisClient:
             List of SimilarEpisode, sorted by Hamming distance
             (most similar first).
         """
+        if self._memory is not None:
+            return self._memory.find_similar(query, limit, affect=self._recall_bias())
         query_bytes = query.encode("utf-8")
         if not (0 <= limit <= 255):
             raise ValueError(f"limit must be 0-255, got {limit}")
@@ -1468,6 +1532,8 @@ class GenesisClient:
             List of SimilarEpisode, sorted by Hamming distance
             (most similar first).
         """
+        if self._memory is not None:
+            return self._memory.find_similar_archived(query, limit, affect=self._recall_bias())
         query_bytes = query.encode("utf-8")
         if not (0 <= limit <= 255):
             raise ValueError(f"limit must be 0-255, got {limit}")
@@ -1497,6 +1563,8 @@ class GenesisClient:
         Returns:
             List of RecentEpisode, most recent first.
         """
+        if self._memory is not None:
+            return self._memory.get_recent_episodes(limit, source_module)
         limit_byte = max(1, min(limit, 255)) & 0xFF
         if source_module is None:
             filter_byte = 255
@@ -1530,6 +1598,8 @@ class GenesisClient:
         Returns:
             True if the episode was archived, False if not found.
         """
+        if self._memory is not None:
+            return self._memory.archive_episode(episode_id)
         payload = _U64.pack(episode_id)
         resp = self._request(ARCHIVE_EPISODE, payload, timeout=timeout)
         return bool(resp and resp[0] == 1)
@@ -1550,6 +1620,8 @@ class GenesisClient:
         Returns:
             True if the episode was un-archived, False if not found.
         """
+        if self._memory is not None:
+            return self._memory.unarchive_episode(episode_id)
         payload = _U64.pack(episode_id)
         resp = self._request(UNARCHIVE_EPISODE, payload, timeout=timeout)
         return bool(resp and resp[0] == 1)
@@ -1571,6 +1643,8 @@ class GenesisClient:
             True if the episode was deleted, False if not found or
             already deleted.
         """
+        if self._memory is not None:
+            return self._memory.delete_episode(episode_id)
         payload = _U64.pack(episode_id)
         resp = self._request(DELETE_EPISODE, payload, timeout=timeout)
         return bool(resp and resp[0] == 1)
@@ -1600,6 +1674,8 @@ class GenesisClient:
         Returns:
             List of ArchivedEpisode, ordered by episode ID ascending.
         """
+        if self._memory is not None:
+            return self._memory.search_archived(limit, offset)
         if not (0 <= limit <= 0xFFFFFFFF):
             raise ValueError(f"limit must be 0-4294967295, got {limit}")
         if not (0 <= offset <= 0xFFFFFFFF):
@@ -1642,6 +1718,8 @@ class GenesisClient:
         Returns:
             List of RecentEpisode, ordered by episode ID ascending.
         """
+        if self._memory is not None:
+            return self._memory.search_episodes(limit, offset)
         if not (0 <= limit <= 0xFFFFFFFF):
             raise ValueError(f"limit must be 0-4294967295, got {limit}")
         if not (0 <= offset <= 0xFFFFFFFF):
@@ -1840,6 +1918,10 @@ class GenesisClient:
 
     def consolidate(self, *, timeout: float | None = None) -> int:
         """Consolidate STM → LTM. Returns episodes promoted."""
+        if self._memory is not None:
+            from memory.consolidation import consolidate as _consolidate
+
+            return _consolidate(self, self._memory)
         resp = self._request(CONSOLIDATE, timeout=timeout)
         if not resp or resp[0] != 1 or len(resp) < 5:
             return 0
@@ -1847,6 +1929,15 @@ class GenesisClient:
 
     def associate(self, *, timeout: float | None = None) -> int:
         """Find associations for recent episodes. Returns count."""
+        if self._memory is not None:
+            from memory.association import associate as _associate, now_ms
+
+            state = self.get_state(timeout=timeout)
+            if getattr(state, "emergent_phase", -1) == 7:  # MentalPhase::Overwhelmed
+                return 0
+            recent_ids = self._memory.recent_episode_ids(5)
+            result = _associate(self._memory, recent_ids, now_ms())
+            return result.new_associations
         resp = self._request(ASSOCIATE, timeout=timeout)
         if not resp or resp[0] != 1 or len(resp) < 5:
             return 0
@@ -1854,10 +1945,39 @@ class GenesisClient:
 
     def dream(self, *, timeout: float | None = None) -> int:
         """Run one dream cycle. Returns insights found."""
+        if self._memory is not None:
+            from memory.association import dream as _dream, now_ms
+
+            return _dream(self._memory, now_ms()).insights
         resp = self._request(DREAM, timeout=timeout)
         if not resp or resp[0] != 1 or len(resp) < 5:
             return 0
         return _U32.unpack(resp[1:5])[0]
+
+    def scan_stm(self, *, timeout: float | None = None) -> bytes:
+        """Fetch unconsolidated STM entries for the mind's consolidation.
+
+        Returns the raw SCAN_STM payload (count-prefixed entries);
+        decode with ``memory.consolidation.scan_stm_entries``.
+        """
+        return self._request(SCAN_STM, timeout=timeout)
+
+    def commit_consolidation(
+        self,
+        promoted: list[tuple[int, int]],
+        new_ltm_count: int,
+        *,
+        timeout: float | None = None,
+    ) -> int:
+        """Mark promoted STM slots; returns count actually marked."""
+        payload = bytearray(struct.pack("<I", len(promoted)))
+        for slot, ts in promoted:
+            payload += struct.pack("<QQ", slot, ts)
+        payload += struct.pack("<Q", new_ltm_count)
+        resp = self._request(COMMIT_CONSOLIDATION, bytes(payload), timeout=timeout)
+        if not resp or len(resp) < 4:
+            return 0
+        return _U32.unpack(resp[:4])[0]
 
     def read_sensors(self, *, timeout: float | None = None) -> BodyState | None:
         """Read hardware sensors and apply interoception impulses."""

@@ -695,7 +695,7 @@ class VoiceInput:
         speech_started = False
         import time as _time
 
-        def callback(indata: Any, frames: int, time_info: object, status: object) -> None:
+        def callback(indata: Any, frames: int, _time_info: object, status: object) -> None:
             """Append incoming audio bytes to the chunk list for later recognition."""
             chunks.append(indata.tobytes())
 
@@ -782,7 +782,7 @@ class VoiceInput:
         max_silence = int(1.5 / chunk_duration)
         import time as _time
 
-        def callback(indata: Any, frames: int, time_info: object, status: object) -> None:
+        def callback(indata: Any, frames: int, _time_info: object, status: object) -> None:
             """Capture audio chunks and track speech/silence via RMS energy."""
             nonlocal silence_frames, speech_started
             audio_chunks.append(indata.copy())

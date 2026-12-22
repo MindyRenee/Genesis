@@ -596,6 +596,19 @@ class SleepMixin:
         )
         self._n3_processes["discovery"] = _once(self._n3_discovery_stats)
 
+        def _replay() -> dict:
+            # Systems-level replay: refresh which concepts count as
+            # important (well-connected + confident), then re-activate
+            # them so the night's learning doesn't wash them out.
+            learner = getattr(self, "learner", None)
+            if learner is None:
+                return {}
+            protected = learner.protect_important_concepts()
+            replayed = learner.replay_consolidation()
+            return {"protected": protected, "replayed": replayed}
+
+        self._n3_processes["replay"] = _once(_replay)
+
         def _plasticity() -> dict:
             # Embedding-level Hebbian consolidation + edge-weight
             # Hebbian plasticity — the day's co-occurrences move
@@ -1099,14 +1112,11 @@ class SleepMixin:
         plain "no dreams" line rather than erroring the status.
         """
         try:
-            from genesis_client.ltm_index import scan_ltm_index
-        except ImportError:
+            from memory.episodic import get_store
+
+            return get_store(self.data_dir).count_archived(source_module=9)
+        except Exception:  # noqa: BLE001
             return 0
-        try:
-            entries = scan_ltm_index(Path(self.data_dir) / "ltm_store.meta", source_module=9)
-        except OSError:
-            return 0
-        return sum(1 for e in entries if e.is_archived and not e.is_deleted)
 
     def wake_readiness(self) -> tuple[bool, str]:
         """Check whether it is ready to wake up naturally.

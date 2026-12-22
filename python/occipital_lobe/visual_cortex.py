@@ -66,6 +66,11 @@ class VisualPercept:
     # Whether this was a novel experience (high surprise, no recognition)
     is_novel: bool = False
 
+    # V1's grouped contours with their attributed hues — the
+    # per-region color content behind ``dominant_color``. Empty when
+    # the frame was achromatic or too small to resolve.
+    contours: list[Any] = field(default_factory=list)
+
     def describe(self) -> str:
         """Topic marker for the language engine.
 
@@ -223,6 +228,7 @@ class VisualCortex:
             vtc_prediction_error=vtc_error,
             surprise=surprise,
             is_novel=is_novel,
+            contours=v1_field.contours,
         )
 
     def learn_from_image(

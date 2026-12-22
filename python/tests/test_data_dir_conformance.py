@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import os
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -87,7 +88,7 @@ def resolve_config_py(env: dict[str, str]) -> str:
     """infrastructure/config.py — the in-process default."""
     out = _run(
         [
-            "python3",
+            sys.executable,
             "-c",
             "import sys; sys.path[:0] = ['python', '.'];"
             "from infrastructure.config import default_data_dir;"
@@ -102,7 +103,7 @@ def resolve_setup_embeddings(env: dict[str, str]) -> str:
     """setup_embeddings.py — builds an index over the concept set."""
     out = _run(
         [
-            "python3",
+            sys.executable,
             "-c",
             "import importlib.util, sys;"
             "sys.path[:0] = ['python', '.'];"

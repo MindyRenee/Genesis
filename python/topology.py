@@ -198,7 +198,16 @@ def connect(root: Path | None = None) -> tuple[RegionWiring, ...]:
     wiring = []
     for r in REGIONS:
         package_live = importlib.util.find_spec(r.package) is not None if r.package else True
-        missing = tuple(m for m in r.modules if not _module_path(m, src).is_file())
+        # ``foo`` resolves as ``src/foo.rs`` or ``src/foo/mod.rs`` —
+        # Rust accepts both shapes, so the check must too.
+        missing = tuple(
+            m
+            for m in r.modules
+            if not (
+                _module_path(m, src).is_file()
+                or src.joinpath(*m.split("::")).joinpath("mod.rs").is_file()
+            )
+        )
         wiring.append(RegionWiring(r, package_live, missing))
     return tuple(wiring)
 

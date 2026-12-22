@@ -304,21 +304,33 @@ def test_cmd_dreams_daemon_unreachable(tmp_path):
 def test_sleep_status_reports_archived_dreams(tmp_path):
     """sleep_status must not claim 'no dreams' while archived dreams exist.
 
-    The daemon's get_recent_episodes only scans the active list —
-    historically every dream was archived out of it by sleep
-    compression. An empty active list must fall back to the index
-    count, the same way /dreams does.
+    Dream insights live in the mind's local episodic store now —
+    archived rows still count toward the reported history. An empty
+    active list must fall back to the archived count, the same way
+    /dreams does.
     """
-    _write_meta(
-        tmp_path / "ltm_store.meta",
-        [(42, 1000, 0.7, 0x06, 9), (43, 2000, 0.7, 0x06, 9)],
-    )
-
     mind = Mind(str(tmp_path / "genesis.sock"))
     mind.client = Mock()
     mind.client.get_state.side_effect = ConnectionError("down")
     mind.client.get_recent_episodes.return_value = []
     mind.client.get_plasticity_profile.side_effect = ConnectionError("down")
+
+    for eid, ts in ((42, 1000), (43, 2000)):
+        mind.memory_store.import_row(
+            {
+                "id": eid,
+                "ts": ts,
+                "salience": 0.7,
+                "assoc_hash": 0,
+                "compact": [0.5, 0.0, 0.2, 0.5],
+                "full": [0.5] * 12,
+                "event_type": 2,
+                "source_module": 9,
+                "text": f"[dream-insight] raw {eid}",
+                "flags": 6,  # META | ARCHIVED
+                "active_seq": -1,
+            }
+        )
 
     out = mind.sleep_status()
     assert "2 archived by sleep compression" in out

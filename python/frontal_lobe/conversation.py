@@ -1426,14 +1426,34 @@ class ConversationMixin:
             if topic:
                 self._teaching_topic: str = topic
                 self.brain.frontal.teaching_topic = topic
+                self._register_taught_topic(topic)
             return
         self._is_teaching: bool = True
         self._teaching_topic = topic
         self.brain.frontal.teaching_mode = True
         self.brain.frontal.teaching_topic = topic
+        self._register_taught_topic(topic)
 
         self.learner.pause()
         self.inner_life.pause()
+
+    def _register_taught_topic(self, topic: str) -> None:
+        """Mark a declared teaching topic in the concept network.
+
+        ``/teach <topic>`` is the user saying "this is what I'm
+        teaching you" — the topic enters the network at taught
+        confidence with ``origin="taught"`` provenance, distinct from
+        conversation-derived (0.4) or web-learned concepts.
+        """
+        topic = topic.strip()
+        if not topic:
+            return
+        try:
+            network = getattr(self.brain.frontal, "network", None)
+            if network is not None and network.get_concept(topic) is None:
+                network.teach_concept(topic)
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"taught-topic registration failed: {e}")
 
     def exit_teaching_mode(self) -> None:
         """Exit teaching/training mode and resume normal operation."""

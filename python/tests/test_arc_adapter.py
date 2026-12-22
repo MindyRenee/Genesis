@@ -1195,7 +1195,14 @@ def test_arc_command_passes_fresh_scope():
     assert seen == [
         (
             ["g"],
-            {"max_steps": 200, "fresh": True, "step_delay_s": 0.0, "recovery_wait_s": 120.0},
+            {
+                "max_steps": 200,
+                "web": False,
+                "watch": False,
+                "fresh": True,
+                "step_delay_s": 0.0,
+                "recovery_wait_s": 120.0,
+            },
         )
     ]
 
@@ -1421,6 +1428,9 @@ def test_official_shelf_shows_one_standing_challenge(monkeypatch, tmp_path):
 
     monkeypatch.setenv("ARC_API_KEY", "test-only")
     shelf = GamePlay(tmp_path)
+    # The challenge stands on the shelf only after she's earned it —
+    # one mastered ARC-family game is the credential (_arc_unlocked).
+    shelf.mastery["arc_g1"] = 1.0
     env_dir = tmp_path / "arc" / "environment_files"
     for g in ("m0r0", "lp85"):
         (env_dir / g / "guid-1").mkdir(parents=True)
@@ -1472,6 +1482,7 @@ def test_challenge_brief_announced_once_per_window(monkeypatch, tmp_path):
 
     monkeypatch.setenv("ARC_API_KEY", "test-only")
     shelf = GamePlay(tmp_path)
+    shelf.mastery["arc_g1"] = 1.0  # earned the challenge (_arc_unlocked)
     env_dir = tmp_path / "arc" / "environment_files"
     (env_dir / "m0r0" / "guid-1").mkdir(parents=True)
     (env_dir / "m0r0" / "guid-1" / "metadata.json").write_text("{}")

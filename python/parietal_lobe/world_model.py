@@ -321,7 +321,50 @@ class WorldModel:
     ``WorldPolicy``.
     """
 
-    def __init__(self) -> None:
+    def _color_thing(self, color: int) -> str:
+        """The perceptual name for a palette index, or ``color-N``.
+
+        Text and concept ids speak this label, so "the red thing"
+        and "color-8" name the same entity — the namer is the
+        vision stack's own naming, not a parallel vocabulary.
+        """
+        if self._color_namer is not None:
+            try:
+                name = self._color_namer(int(color))
+                if name:
+                    return str(name)
+            except Exception:  # noqa: BLE001 — naming is advisory
+                pass
+        return f"color-{color}"
+
+    def _color_code(self, color: int) -> str:
+        """The world's exact code for a palette index, or ``color-N``.
+
+        The code is the spec's own identifier — unique per index,
+        unlike perceptual names which honestly collide.
+        """
+        if self._color_coder is not None:
+            try:
+                code = self._color_coder(int(color))
+                if code:
+                    return str(code)
+            except Exception:  # noqa: BLE001 — coding is advisory
+                pass
+        return f"color-{color}"
+
+    def __init__(
+        self,
+        color_namer: Any = None,
+        color_coder: Any = None,
+    ) -> None:
+        # ``color_namer`` resolves a palette index to the perceptual
+        # name her vision gives those pixels ("red", "pink") — the
+        # world keeps thinking in indices, but what it *says* uses
+        # the names she actually sees. ``color_coder`` resolves the
+        # same index to the world's own exact code (its hex value) —
+        # perceptual names collide, codes never do. None → "color-N".
+        self._color_namer = color_namer
+        self._color_coder = color_coder
         self.tick = 0
         self.entities: dict[int, WorldEntity] = {}
         self._next_id = 1
@@ -693,7 +736,7 @@ class WorldModel:
             events.append(
                 WorldEvent(
                     "collected",
-                    f"I touched the color-{pend.color} thing and it vanished",
+                    f"I touched the {self._color_thing(pend.color)} thing and it vanished",
                     salience=0.7,
                     entity_id=me.id if me is not None else -1,
                 )
@@ -995,7 +1038,7 @@ class WorldModel:
                 events.append(
                     WorldEvent(
                         "pushed",
-                        f"action {pending} moved the color-{entity.color} thing {delta}",
+                        f"action {pending} moved the {self._color_thing(entity.color)} thing {delta}",
                         salience=0.55,
                         entity_id=entity.id,
                     )
@@ -1055,7 +1098,7 @@ class WorldModel:
             events.append(
                 WorldEvent(
                     "wrote",
-                    f"action {pending} rewrote the color-{entity.color} register",
+                    f"action {pending} rewrote the {self._color_thing(entity.color)} register",
                     salience=0.45,
                     entity_id=entity.id,
                 )
@@ -1209,7 +1252,7 @@ class WorldModel:
                 events.append(
                     WorldEvent(
                         "reappeared",
-                        f"a color-{obj.color} thing returned at {obj.centroid}",
+                        f"a {self._color_thing(obj.color)} thing returned at {obj.centroid}",
                         salience=0.4,
                         entity_id=revived.id,
                     )
@@ -1234,7 +1277,7 @@ class WorldModel:
             events.append(
                 WorldEvent(
                     "appeared",
-                    f"a color-{obj.color} thing appeared at {obj.centroid}",
+                    f"a {self._color_thing(obj.color)} thing appeared at {obj.centroid}",
                     salience=0.4,
                     entity_id=entity.id,
                 )
@@ -1718,7 +1761,7 @@ class WorldModel:
         events.append(
             WorldEvent(
                 "self_found",
-                f"I am the color-{best.color} thing",
+                f"I am the {self._color_thing(best.color)} thing",
                 salience=0.8,
                 entity_id=best.id,
             )
@@ -1760,7 +1803,7 @@ class WorldModel:
                     events.append(
                         WorldEvent(
                             "part_lost",
-                            f"the color-{entity.color} thing is no longer part of me",
+                            f"the {self._color_thing(entity.color)} thing is no longer part of me",
                             salience=0.5,
                             entity_id=entity.id,
                         )
@@ -1779,7 +1822,7 @@ class WorldModel:
                     events.append(
                         WorldEvent(
                             "part_lost",
-                            f"the color-{entity.color} thing is no longer part of me",
+                            f"the {self._color_thing(entity.color)} thing is no longer part of me",
                             salience=0.5,
                             entity_id=entity.id,
                         )
@@ -1798,7 +1841,7 @@ class WorldModel:
                     events.append(
                         WorldEvent(
                             "part",
-                            f"the color-{entity.color} thing is part of me",
+                            f"the {self._color_thing(entity.color)} thing is part of me",
                             salience=0.6,
                             entity_id=entity.id,
                         )
@@ -2001,9 +2044,9 @@ class WorldModel:
             return [
                 WorldEvent(
                     outcome,
-                    f"acting on the color-{color} thing ended the world"
+                    f"acting on the {self._color_thing(color)} thing ended the world"
                     if outcome == OUT_HAZARD
-                    else f"acting on the color-{color} thing is the goal",
+                    else f"acting on the {self._color_thing(color)} thing is the goal",
                     salience=0.9,
                 )
             ]
@@ -2026,9 +2069,9 @@ class WorldModel:
             events.append(
                 WorldEvent(
                     outcome,
-                    f"the color-{contact.color} thing killed me"
+                    f"the {self._color_thing(contact.color)} thing killed me"
                     if outcome == OUT_HAZARD
-                    else f"the color-{contact.color} thing is the goal",
+                    else f"the {self._color_thing(contact.color)} thing is the goal",
                     salience=0.9,
                     entity_id=me.id,
                     other_id=contact.id,
@@ -2063,9 +2106,9 @@ class WorldModel:
                     events.append(
                         WorldEvent(
                             outcome,
-                            f"the color-{entity.color} thing killed me"
+                            f"the {self._color_thing(entity.color)} thing killed me"
                             if outcome == OUT_HAZARD
-                            else f"the color-{entity.color} thing is the goal",
+                            else f"the {self._color_thing(entity.color)} thing is the goal",
                             salience=0.9,
                             entity_id=me.id,
                             other_id=entity.id,
@@ -2101,7 +2144,7 @@ class WorldModel:
             return [
                 WorldEvent(
                     "depleted",
-                    f"the color-{min(depleted)} reserve was empty when the world ended",
+                    f"the {self._color_thing(min(depleted))} reserve was empty when the world ended",
                     salience=0.6,
                     entity_id=me.id,
                 )
@@ -2130,7 +2173,7 @@ class WorldModel:
             events.append(
                 WorldEvent(
                     "suspect",
-                    f"the color-{contact.color} thing was touching me when the world ended",
+                    f"the {self._color_thing(contact.color)} thing was touching me when the world ended",
                     salience=0.5,
                     entity_id=me.id,
                     other_id=contact.id,
@@ -2174,7 +2217,7 @@ class WorldModel:
                     events.append(
                         WorldEvent(
                             "suspect",
-                            f"the color-{entity.color} thing was in my path when the world ended",
+                            f"the {self._color_thing(entity.color)} thing was in my path when the world ended",
                             salience=0.5,
                             entity_id=me.id,
                             other_id=entity.id,
@@ -2427,7 +2470,7 @@ class WorldModel:
                 events.append(
                     WorldEvent(
                         "blocked",
-                        f"the color-{entity.color} thing blocked me",
+                        f"the {self._color_thing(entity.color)} thing blocked me",
                         salience=0.5,
                         entity_id=me.id,
                         other_id=entity.id,
@@ -2520,7 +2563,7 @@ class WorldModel:
             events.append(
                 WorldEvent(
                     "transformed",
-                    f"the color-{contact.color} thing changed me",
+                    f"the {self._color_thing(contact.color)} thing changed me",
                     salience=0.7,
                     entity_id=me.id,
                     other_id=contact.id,
@@ -4018,7 +4061,7 @@ class WorldModel:
         parts = []
         me = self.self_entity
         if me is not None:
-            parts.append(f"I am the color-{me.color} thing")
+            parts.append(f"I am the {self._color_thing(me.color)} thing")
         n = self.count_others()
         if n:
             # The number sense only perceives small counts exactly —
@@ -4033,9 +4076,9 @@ class WorldModel:
                 continue
             out = aff.most_common(1)[0][0]
             parts.append(
-                f"color-{color} things {out} me"
+                f"{self._color_thing(color)} things {out} me"
                 if out != OUT_COLLECT
-                else f"color-{color} things can be collected"
+                else f"{self._color_thing(color)} things can be collected"
             )
         # Distal levers are knowledge too: "this press moves that
         # kind" is what a pointer/pusher world is made of.
@@ -4044,7 +4087,7 @@ class WorldModel:
             if sum(counter.values()) >= 2:
                 pushed.setdefault(color, action)
         for color, action in sorted(pushed.items()):
-            parts.append(f"{action} moves the color-{color} things")
+            parts.append(f"{action} moves the {self._color_thing(color)} things")
         # Writable kinds are knowledge of the same rank: "this press
         # turns that dial" is what a symbol world is made of.
         written: dict[int, str] = {}
@@ -4052,5 +4095,5 @@ class WorldModel:
             if sum(n for counter in by_from.values() for n in counter.values()) >= 2:
                 written.setdefault(color, action)
         for color, action in sorted(written.items()):
-            parts.append(f"{action} writes the color-{color} cells")
+            parts.append(f"{action} writes the {self._color_thing(color)} cells")
         return "; ".join(parts) if parts else "an unfamiliar place"

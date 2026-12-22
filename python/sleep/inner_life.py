@@ -3421,6 +3421,19 @@ class InnerLife:
             for q in questions:
                 self._surface_curiosity_question(q, emotion)
 
+        # Social curiosity — theory-of-mind questions about the user.
+        # These are for the user (should_ask), never learning topics,
+        # so they only ever surface through the question queue.
+        try:
+            social = self.curiosity.generate_social_questions(
+                self._build_user_model_for_curiosity(), emotion, max_questions=2
+            )
+            if self._on_thought and not has_pending:
+                for q in social:
+                    self._surface_curiosity_question(q, emotion)
+        except Exception as e:  # noqa: BLE001
+            note_swallowed("sleep.inner_life._curiosity_social", e)
+
         try:
             queued = self._learner.learn_from_curiosity(questions)
         except (OSError, ConnectionError, RuntimeError) as e:
@@ -3437,6 +3450,29 @@ class InnerLife:
                 f"Curiosity→learning cycle: queued {queued} topic(s) "
                 f"from {len(questions)} question(s)",
             )
+
+    def _build_user_model_for_curiosity(self) -> dict:
+        """Assemble what she knows about the user for social curiosity.
+
+        Sources: the persisted user profile (name, topics, emotional
+        history) and the self-model's world knowledge. Only keys the
+        curiosity engine reads are populated; absent data simply means
+        the corresponding question isn't generated.
+        """
+        model: dict = {}
+        profile = getattr(self, "user_profile", None)
+        if profile is not None:
+            name = profile.get_name()
+            if name:
+                model["name"] = name
+            topics = list(getattr(profile, "recent_topics", None) or [])
+            if topics:
+                model["interests"] = topics[-5:]
+        world = getattr(getattr(self, "_self_model", None), "world_knowledge", None) or {}
+        beliefs = [v for v in world.values() if isinstance(v, str)]
+        if beliefs:
+            model["beliefs"] = beliefs[:3]
+        return model
 
     def _surface_curiosity_question(self, q: Any, emotion: EmotionalState) -> None:
         """Surface a single curiosity question by queueing it.

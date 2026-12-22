@@ -203,7 +203,10 @@ class EmbodimentMixin:
         """Create the world model and the policy that acts on it."""
         from thalamus.bridge import WorldBridge, WorldBroadcastSink
 
-        self.world_model = WorldModel()
+        self.world_model = WorldModel(
+            color_namer=self._palette_color_name,
+            color_coder=self._palette_color_code,
+        )
         self._world_policy = WorldPolicy(self.world_model, seed=seed)
         # Hippocampal-entorhinal allocentric map — the world-centered
         # layer that persists where the egocentric model resets. The
@@ -861,13 +864,18 @@ class EmbodimentMixin:
             through=through,
         )
         change = self._frame_change(prev_grid)
-        vision_novel = (
+        vision_percept = (
             self._see_game_frame(frame)
             if (
                 self.world_model.tick <= 1
                 or advanced
                 or self.world_model.tick % _WORLD_VISION_PERIOD == 0
             )
+            else None
+        )
+        vision_novel = (
+            bool(getattr(vision_percept, "is_novel", False))
+            if vision_percept is not None
             else None
         )
         # The quantity channel rides the observation: how many
@@ -888,6 +896,21 @@ class EmbodimentMixin:
                 "game": game,
                 "level": level,
                 **({"vision_novel": vision_novel} if vision_novel is not None else {}),
+                **(
+                    {
+                        "vision_color": vision_percept.dominant_color,
+                        "vision_concept": vision_percept.concept,
+                        "vision_candidates": [
+                            {"name": n.replace("_", " "), "similarity": round(s, 3)}
+                            for n, s in vision_percept.candidates[:3]
+                            if s > 0.1
+                        ],
+                        "vision_surprise": round(vision_percept.surprise, 3),
+                        "vision_regions": self._vision_regions(vision_percept),
+                    }
+                    if vision_percept is not None
+                    else {}
+                ),
             },
         )
 
@@ -970,12 +993,53 @@ class EmbodimentMixin:
             except Exception as e:  # noqa: BLE001
                 logger.debug(f"workspace world tick failed: {e}")
 
-    def _see_game_frame(self, frame: Any) -> bool | None:
+    def _palette_color_name(self, index: int) -> str | None:
+        """The name her vision gives palette ``index``, or None.
+
+        Derived, never tabulated: the palette RGB goes through the
+        same ``_dominant_region_color`` the V1 contours use, so the
+        world model's "red" is exactly the red her eyes report.
+        """
+        names = getattr(self, "_palette_names", None)
+        if names is None:
+            names = self._palette_names = {}
+        if index in names:
+            return names[index]
+        if not (0 <= index < len(_GAME_PALETTE)):
+            return None
+        try:
+            import numpy as np
+            from occipital_lobe.v1 import _dominant_region_color
+
+            rgb = (
+                np.asarray([_GAME_PALETTE[index]], dtype=np.float64) / 255.0
+            ).reshape(1, 1, 3)
+            names[index] = _dominant_region_color(rgb)
+            return names[index]
+        except Exception:  # noqa: BLE001 — naming is advisory
+            return None
+
+    def _palette_color_code(self, index: int) -> str | None:
+        """The palette index's exact RGB code — the world's own id.
+
+        Read straight from ``_GAME_PALETTE``: ``#e53aa3`` names index
+        6 and only index 6, where the perceptual "magenta" also
+        covers 7. This is the spec's identifier, not a label she
+        invented.
+        """
+        if not (0 <= index < len(_GAME_PALETTE)):
+            return None
+        r, g, b = _GAME_PALETTE[index]
+        return f"#{r:02x}{g:02x}{b:02x}"
+
+    def _see_game_frame(self, frame: Any) -> Any | None:
         """Run a game grid through the visual cortex as an image.
 
         The palette-index grid becomes the RGB frame the occipital
-        hierarchy expects, at native resolution. Returns the
-        percept's novelty flag, or None when vision isn't online.
+        hierarchy expects, at native resolution. Returns the full
+        ``VisualPercept`` — color, recognition, surprise are her
+        perceptual content, not just a novelty bit — or None when
+        vision isn't online.
         """
         cortex = getattr(self, "visual_cortex", None)
         if cortex is None:
@@ -990,11 +1054,45 @@ class EmbodimentMixin:
             )
             grid = np.asarray(rows, dtype=np.int64) & 0xF
             rgb = np.asarray(_GAME_PALETTE, dtype=np.uint8)[grid]
-            percept = cortex.see(rgb, learn=True)
-            return bool(getattr(percept, "is_novel", False))
+            return cortex.see(rgb, learn=True)
         except Exception as e:  # noqa: BLE001
             note_swallowed("mind.world_step.see_frame", e)
             return None
+
+    @staticmethod
+    def _vision_regions(percept: Any, limit: int = 8) -> list[dict[str, Any]]:
+        """Per-region color content of a visual percept.
+
+        The scene-level ``dominant_color`` says what most of the
+        frame is; on a multi-hue board (ARC grids) the interesting
+        content is *where* each hue sits. V1's contours already
+        carry attributed hues — this surfaces the salient ones with
+        their centroid in frame pixels (one pixel per grid cell on
+        game frames), most salient first.
+        """
+        regions: list[dict[str, Any]] = []
+        try:
+            contours = sorted(
+                (c for c in getattr(percept, "contours", []) or [] if getattr(c, "color", "")),
+                key=lambda c: -float(getattr(c, "salience", 0.0)),
+            )
+            for contour in contours[:limit]:
+                feats = getattr(contour, "features", None) or []
+                pts = [f.position() for f in feats[:60] if hasattr(f, "position")]
+                if not pts:
+                    continue
+                cy = sum(p[0] for p in pts) / len(pts)
+                cx = sum(p[1] for p in pts) / len(pts)
+                regions.append(
+                    {
+                        "color": contour.color,
+                        "at": [round(cy, 1), round(cx, 1)],
+                        "salience": round(float(getattr(contour, "salience", 0.0)), 3),
+                    }
+                )
+        except Exception:  # noqa: BLE001 — region summary is advisory
+            return []
+        return regions
 
     def _world_say(self, moment: dict) -> None:
         """Her inner voice on a play moment — composed by her own
@@ -1623,7 +1721,13 @@ class EmbodimentMixin:
             aff = self.world_model.affordance_of(e.color)
             for outcome in (OUT_WIN, OUT_COLLECT, OUT_HAZARD):
                 if aff.get(outcome, 0) > 0:
-                    relations.append((f"entity:{e.color}", "affords", outcome))
+                    relations.append(
+                        (
+                            f"entity:{self.world_model._color_code(e.color)}",
+                            "affords",
+                            outcome,
+                        )
+                    )
                     break
             if len(relations) >= 4:
                 break
@@ -1669,13 +1773,23 @@ class EmbodimentMixin:
                 entity = self.world_model.entities.get(event.other_id)
                 if entity is None:
                     continue
-                network.add_edge(
+                label = self.world_model._color_thing(entity.color)
+                # Three identities, three jobs: the perceptual name
+                # is what she says, the hex code is the world's own
+                # exact id (names collide, codes don't), and the
+                # bare index remains the fallback.
+                for subject in {
+                    label,
+                    self.world_model._color_code(entity.color),
                     f"color-{entity.color}",
-                    target,
-                    RelationType.RELATED_TO,
-                    0.6,
-                    origin="perception",
-                )
+                }:
+                    network.add_edge(
+                        subject,
+                        target,
+                        RelationType.RELATED_TO,
+                        0.6,
+                        origin="perception",
+                    )
         except Exception as e:  # noqa: BLE001 — grounding is advisory
             logger.debug(f"world-verdict grounding failed: {e}")
 

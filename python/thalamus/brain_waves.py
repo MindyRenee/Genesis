@@ -1062,6 +1062,31 @@ def meditative_coherence(state: BrainWaveState) -> float:
     return max(0.0, min(1.0, calm / total))
 
 
+def recall_affect_gain(state: BrainWaveState | None) -> float:
+    """How strongly her chemistry should bias episodic recall [0, 1].
+
+    Mood-congruent recall is an associative act — it rides the same
+    regime that binds distant concepts, so the gain rises with the
+    state's measured ``integration`` and theta power (the band the
+    module documents as memory + emotional processing) and falls with
+    ``focus``: a narrow, task-locked state recalls literally, a
+    broadly-integrating one recalls *mood-congruently*. The caller
+    multiplies this by the store's base affect weight; the result is
+    clamped again at the store so waves can damp the bias but never
+    let it dominate content similarity.
+    """
+    if state is None:
+        return 0.5
+    try:
+        integration = max(0.0, min(1.0, float(state.integration)))
+        focus = max(0.0, min(1.0, float(state.focus)))
+        theta = max(0.0, float(state.powers.get(BrainWave.THETA, 0.0)))
+    except (AttributeError, TypeError, ValueError):
+        return 0.5
+    gain = 0.5 + 0.5 * integration + 0.3 * theta - 0.5 * focus
+    return max(0.1, min(1.0, gain))
+
+
 # ─── Coupled Stuart–Landau oscillator bank ──────────────────────
 #
 # The oscillator bank is the dynamical core. Each band is one

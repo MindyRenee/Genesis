@@ -487,6 +487,14 @@ DROP_TENSOR = 44
 # daemon reports field shape — see `tensor.unpack_motor_target`.
 GET_MOTOR_TARGET = 45
 
+# STM drain for the mind's own consolidation pass. SCAN_STM (110)
+# returns the unconsolidated ring-buffer entries; COMMIT_CONSOLIDATION
+# (111) marks promoted slots and records the new LTM count. The daemon
+# keeps STM as body working memory but owns no long-term store — the
+# mind's episodic memory is in-process (python/memory/episodic.py).
+SCAN_STM = 110
+COMMIT_CONSOLIDATION = 111
+
 SUBSYSTEM_DAEMON = 0
 SUBSYSTEM_COGNITIVE = 1
 # Retired wire tag — the eye was once a standalone retina process;

@@ -348,7 +348,7 @@ class ConceptArchive:
     def __enter__(self) -> ConceptArchive:
         return self
 
-    def __exit__(self, exc_type: object, exc_val: object, exc_tb: object) -> None:
+    def __exit__(self, exc_type: object, _exc_val: object, _exc_tb: object) -> None:
         self.close()
 
 

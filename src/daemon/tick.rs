@@ -866,54 +866,15 @@ impl TickLoop {
         let is_sleeping = phase == MentalPhase::NREM || phase == MentalPhase::REM;
         let is_overwhelmed = phase == MentalPhase::Overwhelmed;
 
-        // 4. Consolidation (skip if overwhelmed or plasticity gate closed).
-        //    Sleep is the brain's primary consolidation window, so it is
-        //    NOT skipped during NREM/REM. Plasticity gate (BDNF) is
-        //    restored during sleep by the boosted bdnf_recovery_rate.
-        //    LTM lock held only for this phase.
-        let mut did_consolidate = false;
-        if !is_overwhelmed && can_consolidate && !stm.is_empty() {
-            let mut ltm_guard = ltm.access();
-            let consolidation_result = consolidate_with_state(mmap, stm, &mut ltm_guard, now_ms);
-            result.consolidated = consolidation_result.promoted;
-            did_consolidate = true;
-        }
-
-        // 4. Association (adaptive, skip if overwhelmed)
-        //    New consolidations or formed links are demand — snap
-        //    fast; a quiescent LTM relaxes toward the ceiling.
-        //    LTM lock held only for this phase.
-        if !is_overwhelmed && self.assoc_gate.due(now_ms) {
-            let mut ltm_guard = ltm.access();
-            // Find associations for the most recently stored episodes.
-            // We scan the index for the highest episode IDs (most recent)
-            // rather than assuming sequential IDs, which breaks on deletion.
-            let recent_ids = ltm_guard.recent_episode_ids(5);
-            let assoc_result = AssociationEngine::associate(&mut ltm_guard, &recent_ids, now_ms);
-            result.associations = assoc_result.new_associations;
-            if assoc_result.new_associations > 0 || did_consolidate {
-                self.assoc_gate.demand();
-            } else {
-                self.assoc_gate.relax();
-            }
-        }
-
-        // 5. Dreaming (only when sleeping, adaptive by stage)
-        //    REM snaps the gate toward 2 s — the vivid phase wants
-        //    density. NREM drifts toward 30 s — sparse replay.
-        //    LTM lock held only for this phase.
-        let mut did_dream = false;
-        if is_sleeping && self.dream_gate.due(now_ms) {
-            let mut ltm_guard = ltm.access();
-            let dream_result = AssociationEngine::dream(&mut ltm_guard, now_ms, MAX_DREAM_HOPS);
-            result.dream_insights = dream_result.insights;
-            did_dream = true;
-            if phase == MentalPhase::REM {
-                self.dream_gate.demand();
-            } else {
-                self.dream_gate.relax();
-            }
-        }
+        // Episodic memory lives in the mind now (python/memory/
+        // episodic.py). The daemon's LtmStore is a frozen archive —
+        // consolidation, association, and dreaming are the mind's own
+        // passes over her local store, driven through client.consolidate
+        // / .associate / .dream. Writing here would fill an orphaned
+        // store nothing reads, and the LTM scans were the IPC
+        // head-of-line stalls. STM stays: it is body working memory.
+        let did_consolidate = false;
+        let did_dream = false;
 
         // 6. Housekeeping — sync to disk, period driven by the
         //    plasticity gate: active learning syncs near the floor,

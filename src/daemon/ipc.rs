@@ -571,6 +571,28 @@ pub mod cmd {
     /// [f32 cell_strength]`; flags bit0 = action present, bit1 = cell
     /// present.
     pub const GET_MOTOR_TARGET: u8 = 45;
+
+    /// List unconsolidated STM entries so the mind can run its own
+    /// consolidation pass against its own episodic store. The daemon
+    /// keeps the ring buffer (body working memory) but no longer owns
+    /// long-term memory — promotion decisions and storage happen in
+    /// the mind process.
+    ///
+    /// Request: empty.
+    /// Response: `[u32 count]` then per entry:
+    /// `[u64 slot][u64 timestamp][u8 event_type][u8 source_module]
+    /// [f32 salience][f32×12 emotional_tag][u16 text_len][text bytes]`
+    pub const SCAN_STM: u8 = 110;
+
+    /// Commit a mind-run consolidation pass: mark the promoted STM
+    /// slots consolidated (timestamp-verified, same race guard as the
+    /// daemon's own path) and record the new LTM episode count in the
+    /// core state's memory pointers.
+    ///
+    /// Request: `[u32 n]` then n × `[u64 slot][u64 timestamp]`,
+    /// then `[u64 new_ltm_count]`.
+    /// Response: `[u32 marked]` — how many slots were actually marked.
+    pub const COMMIT_CONSOLIDATION: u8 = 111;
 }
 
 /// Notification opcodes for daemon→cognitive push messages.
@@ -2879,6 +2901,73 @@ pub fn default_handler<L: LtmAccess>(
             vec![1] // ack
         }
 
+        cmd::SCAN_STM => {
+            // The mind's own consolidation pass reads the ring buffer
+            // through here. Only unconsolidated entries are returned;
+            // `slot` is the ring index COMMIT_CONSOLIDATION marks.
+            //
+            // Response: [u32 count] then per entry:
+            // [u64 slot][u64 timestamp][u8 event_type][u8 source_module]
+            // [f32 salience][f32×12 emotional_tag][u16 text_len][text]
+            let entries = stm.iter_with_slots();
+            let pending: Vec<_> = entries
+                .into_iter()
+                .filter(|(_, e)| !e.is_consolidated())
+                .collect();
+            let mut resp = Vec::new();
+            resp.extend_from_slice(&(pending.len() as u32).to_le_bytes());
+            for (slot, entry) in pending {
+                let text = entry.text();
+                let text_bytes = text.as_bytes();
+                let text_len = text_bytes.len().min(u16::MAX as usize) as u16;
+                resp.extend_from_slice(&slot.to_le_bytes());
+                resp.extend_from_slice(&entry.timestamp.to_le_bytes());
+                resp.push(entry.event_type);
+                resp.push(entry.source_module);
+                resp.extend_from_slice(&entry.salience.to_le_bytes());
+                for &v in &entry.emotional_tag {
+                    resp.extend_from_slice(&v.to_le_bytes());
+                }
+                resp.extend_from_slice(&text_len.to_le_bytes());
+                resp.extend_from_slice(&text_bytes[..text_len as usize]);
+            }
+            resp
+        }
+
+        cmd::COMMIT_CONSOLIDATION => {
+            // Request: [u32 n] then n × [u64 slot][u64 timestamp],
+            // then [u64 new_ltm_count].
+            if payload.len() < 12 {
+                return vec![error::PAYLOAD_TOO_SHORT];
+            }
+            let n = u32::from_le_bytes(payload[0..4].try_into().unwrap_or_default()) as usize;
+            let mut off = 4usize;
+            let mut marked = 0u32;
+            for _ in 0..n {
+                if off + 16 > payload.len() {
+                    break;
+                }
+                let slot = u64::from_le_bytes(payload[off..off + 8].try_into().unwrap_or_default());
+                let ts = u64::from_le_bytes(payload[off + 8..off + 16].try_into().unwrap_or_default());
+                off += 16;
+                if stm.mark_consolidated_if_match(slot, ts) {
+                    marked += 1;
+                }
+            }
+            if off + 8 <= payload.len() {
+                let new_count =
+                    u64::from_le_bytes(payload[off..off + 8].try_into().unwrap_or_default());
+                let now_ms = crate::daemon::current_ms();
+                if let Err(e) = mmap.modify(now_ms, |state| {
+                    state.memory.ltm_last_consolidated = now_ms;
+                    state.memory.ltm_episode_count = new_count;
+                }) {
+                    eprintln!("[ipc] COMMIT_CONSOLIDATION state write failed: {e}");
+                }
+            }
+            marked.to_le_bytes().to_vec()
+        }
+
         cmd::RETRIEVE_EPISODE => {
             // Request: [u64 episode_id]
             // Response: [u8 found] [episode data...]
@@ -4170,49 +4259,12 @@ where
                 resp
             }
 
-            cmd::CONSOLIDATE => {
-                let mut tl = match tick_loop.lock() {
-                    Ok(tl) => tl,
-                    Err(e) => {
-                        eprintln!("[ipc] CONSOLIDATE: tick_loop poisoned: {e}");
-                        return vec![error::INTERNAL_ERROR, 0, 0, 0, 0];
-                    }
-                };
-                tl.note_mind_drive();
-                let count = tl.consolidate(mmap, stm, &mut ltm.access());
-                let mut resp = vec![1u8];
-                resp.extend_from_slice(&count.to_le_bytes());
-                resp
-            }
-
-            cmd::ASSOCIATE => {
-                let mut tl = match tick_loop.lock() {
-                    Ok(tl) => tl,
-                    Err(e) => {
-                        eprintln!("[ipc] ASSOCIATE: tick_loop poisoned: {e}");
-                        return vec![error::INTERNAL_ERROR, 0, 0, 0, 0];
-                    }
-                };
-                tl.note_mind_drive();
-                let count = tl.associate(mmap, &mut ltm.access());
-                let mut resp = vec![1u8];
-                resp.extend_from_slice(&count.to_le_bytes());
-                resp
-            }
-
-            cmd::DREAM => {
-                let mut tl = match tick_loop.lock() {
-                    Ok(tl) => tl,
-                    Err(e) => {
-                        eprintln!("[ipc] DREAM: tick_loop poisoned: {e}");
-                        return vec![error::INTERNAL_ERROR, 0, 0, 0, 0];
-                    }
-                };
-                tl.note_mind_drive();
-                let insights = tl.dream(mmap, &mut ltm.access());
-                let mut resp = vec![1u8];
-                resp.extend_from_slice(&insights.to_le_bytes());
-                resp
+            // Episodic memory is the mind's own store now — these
+            // commands are retired on the wire. A client without an
+            // attached local store gets an honest zero rather than a
+            // write into the daemon's frozen LTM archive.
+            cmd::CONSOLIDATE | cmd::ASSOCIATE | cmd::DREAM => {
+                vec![1u8, 0, 0, 0, 0]
             }
 
             cmd::READ_SENSORS => {

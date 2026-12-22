@@ -853,6 +853,10 @@ class CoreState:
     encoding_weight: float
     consolidation_weight: float
     retrieval_weight: float
+    # MemoryPointers.plasticity_gate (offset 2644) — the gate the
+    # daemon's consolidation checks before promoting STM→LTM. The mind's
+    # own consolidation pass reads it through get_state().
+    memory_plasticity_gate: float
 
     # Zones
     cognitive_zone: int
@@ -937,6 +941,7 @@ class CoreState:
             encoding_weight=encoding_weight,
             consolidation_weight=consolidation_weight,
             retrieval_weight=retrieval_weight,
+            memory_plasticity_gate=_F32.unpack(data[2644:2648])[0],
             cognitive_zone=cognitive_zone,
             emergent_phase=emergent_phase,
             stm_count=stm_count,

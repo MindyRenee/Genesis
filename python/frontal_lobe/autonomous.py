@@ -1227,6 +1227,13 @@ class AutonomousLearner:
         # busy-spin: the learner wakes, checks _paused, and blocks on
         # _pause_event.wait() which was just cleared.
         self._state_event.set()
+        # Spike-timing eligibility traces are millisecond-scale —
+        # carrying them across a pause (conversation or sleep) would
+        # potentiate stale sequences, so the transient history clears.
+        try:
+            self._stdp.clear_history()
+        except Exception as e:  # noqa: BLE001
+            note_swallowed("frontal_lobe.autonomous.pause.clear_history", e)
 
     def resume(self) -> None:
         """Resume learning — conversation is over."""
@@ -3288,21 +3295,8 @@ class AutonomousLearner:
 
         Returns a set of concept names it expects to see.
         """
-        expected = set()
-        # Add the topic itself
+        expected = {e.expected_concept for e in self.generate_deep_expectations(topic)}
         expected.add(topic.lower())
-
-        # Add concepts it already knows are connected to the topic
-        neighbors = self.network.get_neighbors(topic)
-        for target, _relation, _weight in neighbors:
-            expected.add(target.lower())
-
-        # Add concepts that share neighbors (second-order expectations)
-        for target, _, _ in neighbors[:3]:
-            second_neighbors = self.network.get_neighbors(target)
-            for second, _, _ in second_neighbors[:2]:
-                expected.add(second.lower())
-
         return expected
 
     def _evaluate_surprise(self, topic: str, expected: set[str], new_concepts: list[str]) -> float:

@@ -81,7 +81,7 @@ class _FieldAudio:
             s1 = s0
         return (s1 * s1 + s2 * s2 - coeff * s1 * s2) / (n * n)
 
-    def _on_block(self, indata: Any, frames: int, time_info: Any, status: Any) -> None:
+    def _on_block(self, indata: Any, frames: int, _time_info: Any, status: Any) -> None:
         mono = indata[:, 0]
         rms = float(math.sqrt(float((mono * mono).mean()) + 1e-18))
         powers = [self._goertzel(mono, c) for c in self._coeffs]

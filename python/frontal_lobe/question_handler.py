@@ -475,6 +475,10 @@ class QuestionHandler:
                     confidence=0.75,
                 )
 
+        extra = self._situation_extra_answer(text, emotion)
+        if extra is not None:
+            return extra
+
         # The general form: "Where is X?" / "Who is in the kitchen?"
         m = self._SITUATION_WH_RE.match(text)
         if not m:
@@ -518,6 +522,320 @@ class QuestionHandler:
                     objects=sorted(candidates),
                     confidence=0.5,
                 )
+
+        return None
+
+    def _situation_extra_answer(self, text: str, emotion: EmotionalState) -> Thought | None:
+        """Extended situation queries the wh-regex can't express.
+
+        Covers the model's causal, intentional, attributive, and
+        spatial accessors: "who gave the milk to Mary?", "why did John
+        leave?", "what does Mary want?", "is the ball bigger than the
+        box?". Each branch asks the model a typed question and reports
+        the answer as ``situation_answer`` data; ``None`` means the
+        discourse didn't establish it and the question falls through.
+        """
+        model = self._situation
+        assert model is not None  # guarded by question_situation
+
+        def _entity(raw: str) -> str:
+            return raw.strip().strip("?").strip()
+
+        # "Who gave the milk to Mary?"
+        m = re.match(
+            r"\bwho\s+(?:gave|gives|handed|hands)\s+(.+?)\s+to\s+(.+?)\s*$", text, re.I
+        )
+        if m:
+            giver = model.who_gave(_entity(m.group(1)), _entity(m.group(2)))
+            if giver:
+                giver = giver.strip()
+                giver = giver[:1].upper() + giver[1:]
+                return self._situation_thought(
+                    emotion,
+                    kind="gave",
+                    subject=_entity(m.group(2)),
+                    objects=[_entity(m.group(1))],
+                    confidence=0.75,
+                    extra={"claim": giver},
+                )
+            return None
+
+        # "Why did John leave?" — the stated cause of his last event.
+        m = re.match(r"\bwhy\s+did\s+(.+?)\s+(.+?)\s*$", text, re.I)
+        if m:
+            cause = model.why_did(_entity(m.group(1)), _entity(m.group(2)))
+            if cause:
+                return self._situation_thought(
+                    emotion,
+                    kind="reason",
+                    subject=_entity(m.group(1)),
+                    objects=[_entity(m.group(1))],
+                    confidence=0.7,
+                    extra={"claim": cause},
+                )
+            return None
+
+        # "What did John do?" / "What is John doing?" — last action.
+        m = re.match(
+            r"\bwhat\s+(?:did|does|is|was|were)\s+(.+?)\s+"
+            r"(?:do|doing|last do|end up doing|up to)\s*$",
+            text,
+            re.I,
+        )
+        if m:
+            entity = _entity(m.group(1))
+            last = model.last_action_object(entity)
+            if last:
+                predicate, obj = last
+                phrase = f"{predicate} {obj}".strip() if obj else predicate
+                return self._situation_thought(
+                    emotion,
+                    kind="did",
+                    subject=entity,
+                    objects=[entity],
+                    confidence=0.7,
+                    extra={"claim": phrase},
+                )
+            return None
+
+        # "What does John want/intend/plan?" — stated purposes.
+        m = re.match(
+            r"\bwhat\s+(?:does|is|was|were)\s+(.+?)\s+"
+            r"(?:want|wants|intend|intends|plan|plans|hope|hopes)(?:\s+to\s+do)?\s*$",
+            text,
+            re.I,
+        )
+        if m:
+            entity = _entity(m.group(1))
+            intentions = model.intentions_of(entity)
+            if intentions:
+                return self._situation_thought(
+                    emotion,
+                    kind="intends",
+                    subject=entity,
+                    objects=[entity],
+                    confidence=0.7,
+                    extra={"claim": ", ".join(intentions)},
+                )
+            return None
+
+        # "What did John say/report?" — public speech acts.
+        m = re.match(
+            r"\bwhat\s+did\s+(.+?)\s+(?:say|report|tell|announce|claim)\s*$", text, re.I
+        )
+        if m:
+            entity = _entity(m.group(1))
+            reports = model.reports_of(entity)
+            if reports:
+                return self._situation_thought(
+                    emotion,
+                    kind="said",
+                    subject=entity,
+                    objects=[entity],
+                    confidence=0.7,
+                    extra={"claim": ", ".join(reports[-3:])},
+                )
+            return None
+
+        # "What is John afraid of?"
+        m = re.match(r"\bwhat\s+(?:is|are)\s+(.+?)\s+afraid\s+of\s*$", text, re.I)
+        if m:
+            entity = _entity(m.group(1))
+            fears = model.fears_of(entity)
+            if fears:
+                return self._situation_thought(
+                    emotion,
+                    kind="fears",
+                    subject=entity,
+                    objects=[entity],
+                    confidence=0.7,
+                    extra={"claim": ", ".join(fears)},
+                )
+            return None
+
+        # "What color is the ball?"
+        m = re.match(r"\bwhat\s+colou?r\s+is\s+(.+?)\s*$", text, re.I)
+        if m:
+            entity = _entity(m.group(1))
+            color = model.color_of(entity)
+            if color:
+                return self._situation_thought(
+                    emotion,
+                    kind="color",
+                    subject=entity,
+                    objects=[entity],
+                    confidence=0.75,
+                    extra={"claim": color},
+                )
+            return None
+
+        # "Is the ball bigger than the box?" / "Does the ball fit in
+        # the box?" / "Is the cup left of the box?" — spatial/size
+        # verdicts reuse the polar-answer kinds.
+        m = re.match(r"\bis\s+(.+?)\s+bigger\s+than\s+(.+?)\s*$", text, re.I)
+        if m:
+            a, b = _entity(m.group(1)), _entity(m.group(2))
+            verdict = model.is_bigger(a, b)
+            if verdict:
+                kind = "verdict_assert" if verdict == "yes" else "verdict_deny"
+                return self._situation_thought(
+                    emotion,
+                    kind=kind,
+                    subject=a,
+                    objects=[a, b],
+                    confidence=0.75,
+                    extra={"claim": f"{a} is bigger than {b}"},
+                )
+            return None
+        m = re.match(r"\bdoes\s+(.+?)\s+fit\s+(?:in|inside|into)\s+(.+?)\s*$", text, re.I)
+        if m:
+            a, b = _entity(m.group(1)), _entity(m.group(2))
+            verdict = model.fits_in(a, b)
+            if verdict:
+                kind = "verdict_assert" if verdict == "yes" else "verdict_deny"
+                return self._situation_thought(
+                    emotion,
+                    kind=kind,
+                    subject=a,
+                    objects=[a, b],
+                    confidence=0.75,
+                    extra={"claim": f"{a} fits in {b}"},
+                )
+            return None
+        m = re.match(
+            r"\bis\s+(.+?)\s+(left|right|above|below)\s+of\s+(.+?)\s*$", text, re.I
+        )
+        if m:
+            a, rel, b = _entity(m.group(1)), m.group(2).lower(), _entity(m.group(3))
+            verdict = model.place_relation(a, rel, b)
+            if verdict:
+                kind = "verdict_assert" if verdict == "yes" else "verdict_deny"
+                return self._situation_thought(
+                    emotion,
+                    kind=kind,
+                    subject=a,
+                    objects=[a, b],
+                    confidence=0.7,
+                    extra={"claim": f"{a} is {rel} of {b}"},
+                )
+            return None
+
+        # "What is north of the hallway?" — directional lookup.
+        m = re.match(
+            r"\bwhat\s+is\s+(north|south|east|west|left|right|above|below)\s+of\s+"
+            r"(?:the\s+)?(.+?)\s*$",
+            text,
+            re.I,
+        )
+        if m:
+            rel, place = m.group(1).lower(), _entity(m.group(2))
+            answer = model.direction_of(place, rel)
+            if answer:
+                return self._situation_thought(
+                    emotion,
+                    kind="direction",
+                    subject=place,
+                    objects=[answer],
+                    confidence=0.7,
+                    extra={"claim": rel},
+                )
+            return None
+
+        # "Where was the cup before it reached the kitchen?" — the
+        # location the entity occupied before arriving at a place.
+        m = re.match(
+            r"\bwhere\s+was\s+(.+?)\s+before\s+(?:it\s+)?"
+            r"(?:got|gotten|reached|arrived|came|was|is)\s+"
+            r"(?:to\s+|at\s+|in\s+)?(.+?)\s*$",
+            text,
+            re.I,
+        )
+        if m:
+            entity, place = _entity(m.group(1)), _entity(m.group(2))
+            prev = model.where_was_before(entity, place)
+            if prev:
+                return self._situation_thought(
+                    emotion,
+                    kind="was_at",
+                    subject=entity,
+                    objects=[prev],
+                    confidence=0.7,
+                )
+            return None
+
+        # "What happened to John?" / "What has Mary been up to?" —
+        # the events the entity participated in.
+        m = re.match(
+            r"\bwhat\s+(?:has\s+)?(?:happened\s+to|been\s+up\s+to|been\s+doing)\s+"
+            r"(.+?)\s*$",
+            text,
+            re.I,
+        )
+        if m:
+            entity = _entity(m.group(1))
+            events = model.events_involving(entity, limit=3)
+            if events:
+                phrases = [
+                    " ".join(
+                        p
+                        for p in (ev.subject, ev.predicate, ev.object)
+                        if p
+                    ).strip()
+                    for ev in events
+                ]
+                phrases = [p for p in phrases if p]
+                if phrases:
+                    return self._situation_thought(
+                        emotion,
+                        kind="events",
+                        subject=entity,
+                        objects=[entity],
+                        confidence=0.65,
+                        extra={"claim": "; ".join(phrases)},
+                    )
+            return None
+
+        # "How is John?" / "What is wrong with John?" — most recent
+        # state attribute (hungry, tired, ...).
+        m = re.match(
+            r"\b(?:how\s+is|what(?:'s| is)\s+wrong\s+with)\s+(.+?)\s*$", text, re.I
+        )
+        if m:
+            entity = _entity(m.group(1))
+            state = model.state_of(entity)
+            if state:
+                return self._situation_thought(
+                    emotion,
+                    kind="state",
+                    subject=entity,
+                    objects=[entity],
+                    confidence=0.65,
+                    extra={"claim": state},
+                )
+            return None
+
+        # "What are you waiting for?" / "What do you need?" — pending
+        # dialogue acts (questions/commands still awaiting response).
+        if re.match(r"\bwhat\s+(?:are\s+you|do\s+you)\s+(?:waiting\s+for|need)\s*$", text, re.I):
+            acts = model.open_requests()
+            if acts:
+                phrases = [
+                    " ".join(
+                        p
+                        for p in (a.kind, a.subject, a.predicate, a.object)
+                        if p
+                    ).strip()
+                    for a in acts[:3]
+                ]
+                return self._situation_thought(
+                    emotion,
+                    kind="requests",
+                    subject="you",
+                    objects=["you"],
+                    confidence=0.6,
+                    extra={"claim": "; ".join(p for p in phrases if p)},
+                )
+            return None
 
         return None
 

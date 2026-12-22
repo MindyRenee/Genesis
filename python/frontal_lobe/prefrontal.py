@@ -3917,6 +3917,7 @@ class FrontalLobe:
         td_rpe = self._think_stdp_spaced_td(perception, emotion, thought, prediction_error)
         state.td_rpe = td_rpe
         self._think_self_directed_learning(learning_events, perception, comprehension_result)
+        self._think_observe_user(comprehension_result)
 
         # Proactive hypothesis: occasionally surface a testable thought
         # generated from an active learning goal. Skip for social
@@ -5665,6 +5666,11 @@ class FrontalLobe:
             # New knowledge is worth remembering. Cap at a few facts per
             # turn so a fact-heavy input doesn't flood memory.
             for fact in semantic_facts[:3]:
+                # Attribute-style facts also feed the self-monitor's
+                # factual-accuracy check — "the brain is an organ" is
+                # a known truth her own statements get verified against.
+                if fact.relation in ("is_a", "has_property", "part_of") and fact.object:
+                    self.self_monitor.add_known_fact(fact.subject, fact.object)
                 self._store_cognitive_memory(
                     text=f"Learned fact: {fact}",
                     event_type=0,  # observation
@@ -6528,6 +6534,26 @@ class FrontalLobe:
             self.client.neuro_impulse(0, dopamine_signal)  # dopamine
         return td_rpe
 
+    def _think_observe_user(self, comprehension_result: ComprehensionResult) -> None:
+        """Social learning: observe what the user said and learn from it.
+
+        Feeds the turn's raw text to the autonomous learner's
+        observational learning (the mirror-neuron equivalent — concepts
+        the user demonstrates enter at elevated confidence) and its
+        perceptual category adaptation. Runs after the response is
+        composed so it never delays the turn; failures are swallowed
+        like every other post-response hook.
+        """
+        learner = getattr(self, "_autonomous_learner", None)
+        text = getattr(comprehension_result, "raw_text", "") or ""
+        if learner is None or not text.strip():
+            return
+        try:
+            learner.learn_from_observation(text)
+            learner.perceptual_learning(text)
+        except Exception as e:  # noqa: BLE001
+            note_swallowed("frontal_lobe.prefrontal._think_observe_user", e)
+
     def _think_self_directed_learning(
         self,
         learning_events: list,
@@ -6601,6 +6627,17 @@ class FrontalLobe:
         # mid-story question answering rather than breaking anything.
         try:
             self.situation_model.update(comprehension_result)
+            if self.situation_model.consume_episode_shift():
+                # The discourse moved to a new scene — no shared
+                # participants or location with recent events. Worth
+                # an episodic marker: "what were we talking about"
+                # queries need scene boundaries to scope recall.
+                self._store_cognitive_memory(
+                    text="scene shifted in the ongoing conversation",
+                    event_type=0,  # observation
+                    source_module=6,  # sensory / situation model
+                    salience=0.3,
+                )
         except Exception as e:  # noqa: BLE001
             note_swallowed(
                 "frontal_lobe.prefrontal._think_comprehend_and_predict",

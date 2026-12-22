@@ -68,7 +68,7 @@ from tools.explorer import Explorer, default_allowed_roots
 
 from discord_feed import DiscordFeed
 from genesis_client import GenesisClient
-from genesis_client.protocol import CHEM_ACETYLCHOLINE
+from genesis_client.protocol import CHEM_ACETYLCHOLINE, CHEM_NAMES, EMOTIONAL_TAG_SIZE
 from genesis_client.swallow import note_swallowed, set_swallow_sink
 from infrastructure.config import MindConfig
 from infrastructure.growth_ledger import GrowthLedger
@@ -187,6 +187,15 @@ class Mind(
         # gate shuts with sleep onset instead of holding N1 open.
         self._headless = headless
         self.client = GenesisClient(socket_path)
+        # Her episodic memory lives in her own process — the daemon
+        # keeps only STM (body working memory) and the neurochemistry.
+        # Attaching the local store reroutes every memory call on this
+        # client in-process: no IPC, no daemon locks, no head-of-line
+        # stalls. See python/memory/episodic.py.
+        from memory.episodic import get_store
+
+        self.memory_store = get_store(self.data_dir)
+        self.client.attach_memory_store(self.memory_store, affect=self._recall_affect)
         # Her page — the public channel that lives in her outer world.
         # Adopt the channel the caller (the CLI) already opened for
         # mirroring, or open our own: one page per session, so
@@ -269,6 +278,43 @@ class Mind(
         handle for instrumentation (the channel board's growth row);
         it does not own a second copy."""
         return self.brain.frontal.network
+
+    def _recall_affect(self):
+        """(chemical vector, wave gain) for mood-congruent recall.
+
+        The episodic store's affect provider: her current
+        neurochemistry in the same 12-dim space episodes were tagged
+        with at encoding, plus the oscillatory state's gain on how
+        strongly that chemistry biases recall. Returns None when her
+        body state is unreadable — recall degrades to content-only,
+        never breaks.
+        """
+        try:
+            state = self.client.get_state()
+            chem = getattr(state, "chemicals", None)
+            if not chem:
+                return None
+            vector = [
+                float(chem.get(CHEM_NAMES[i], 0.5))
+                for i in range(EMOTIONAL_TAG_SIZE)
+            ]
+        except Exception:  # noqa: BLE001 — no body state, no bias
+            return None
+        gain = 0.5
+        try:
+            from thalamus.brain_waves import recall_affect_gain
+
+            waves = getattr(
+                getattr(getattr(self, "brain", None), "frontal", None),
+                "language",
+                None,
+            )
+            bw = getattr(waves, "current_brain_waves", None)
+            if bw is not None:
+                gain = recall_affect_gain(bw)
+        except Exception:  # noqa: BLE001 — waves are advisory here
+            pass
+        return (vector, gain)
 
     def _init_brain(self, language, seed: int | None) -> None:
         """Create the shared concept network, memory engine, and regions."""

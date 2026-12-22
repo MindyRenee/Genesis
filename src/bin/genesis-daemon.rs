@@ -551,8 +551,8 @@ fn main() {
     // range the signal may move within.
     use genesis::daemon::AdaptiveGate;
     let mut staleness_gate = AdaptiveGate::new(60_000, 10_000, 300_000);
-    let mut assoc_gate = AdaptiveGate::new(10_000, 3_000, 60_000);
-    let mut dream_gate = AdaptiveGate::new(4_000, 2_000, 30_000);
+    let assoc_gate = AdaptiveGate::new(10_000, 3_000, 60_000);
+    let dream_gate = AdaptiveGate::new(4_000, 2_000, 30_000);
     let mut sensor_gate = AdaptiveGate::new(5_000, 2_000, 15_000);
     let mut sync_gate = AdaptiveGate::new(20_000, 5_000, 100_000);
     let mut body_gate = AdaptiveGate::new(10_000, 3_000, 30_000);
@@ -712,33 +712,13 @@ fn main() {
         // LTMStore derefs through the MutexGuard; the granular
         // TickLoop methods take `&mut LtmStore`.
         let ltm_store: &mut LtmStore = &mut ltm_guard;
-        // Consolidation is self-gating (plasticity, overwhelm, empty
-        // STM) — call whenever autonomous and let it decide.
-        tl.consolidate(&mmap, &stm, ltm_store);
-        if assoc_gate.due(now_ms) {
-            if tl.associate(&mmap, ltm_store) > 0 {
-                assoc_gate.demand();
-            } else {
-                assoc_gate.relax();
-            }
-        }
-        // Dream only when sleeping — the body's own phase is the gate,
-        // so waking autonomous never dreams. REM snaps the gate fast;
-        // NREM drifts it sparse; waking relaxes it toward its ceiling.
-        if dream_gate.due(now_ms) {
-            use genesis::state::MentalPhase;
-            let sleeping = phase.is_some_and(|p| p == MentalPhase::NREM || p == MentalPhase::REM);
-            if sleeping {
-                tl.dream(&mmap, ltm_store);
-                if phase == Some(MentalPhase::REM) {
-                    dream_gate.demand();
-                } else {
-                    dream_gate.relax();
-                }
-            } else {
-                dream_gate.relax();
-            }
-        }
+        // Episodic memory lives in the mind now — the daemon's LTM is
+        // a frozen archive. Autonomous consolidation/association/
+        // dreaming would write into a store nothing reads, so the
+        // fallback drives physiology and zone arbitration only; the
+        // mind's own consolidation pass drains STM over SCAN_STM /
+        // COMMIT_CONSOLIDATION when she is alive.
+        let _ = ltm_store;
         if sensor_gate.due(now_ms) {
             let body = tl.read_sensors(&mmap);
             // The brainstem-level interoceptive reflex. With the

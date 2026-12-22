@@ -262,7 +262,17 @@ class ArcPractice:
             "false",
             "no",
         )
+        # Her eyes on the cabinet — GENESIS_ARC_EYE=off keeps only
+        # the engine's own frames; with no display she degrades the
+        # same way she does without hands.
+        self._x11_eye = os.getenv("GENESIS_ARC_EYE", "on").strip().lower() not in (
+            "0",
+            "off",
+            "false",
+            "no",
+        )
         self._cabinet: Any = None
+        self._eye: Any = None
 
     # ── Action translation ────────────────────────────────────
 
@@ -367,8 +377,10 @@ class ArcPractice:
         result.scorecard_id = scorecard
         try:
             self._cabinet = self._open_cabinet(game_id)
+            self._eye = self._open_eye()
             return self._play(result, max_steps)
         finally:
+            self._close_eye()
             self._close_cabinet()
             try:
                 closed = self._arcade.close_scorecard(scorecard)
@@ -413,6 +425,7 @@ class ArcPractice:
             # mean she teleports between machines; the suite is one
             # body at one cabinet, only the loaded game changing.
             self._cabinet = self._open_cabinet(evaluation.games[0].game_id)
+            self._eye = self._open_eye()
             for result in evaluation.games:
                 result.scorecard_id = scorecard
                 if (reasons := self._wait_for_readiness(result)) is not None:
@@ -425,6 +438,7 @@ class ArcPractice:
                 if result.state == "UNWELL":
                     break
         finally:
+            self._close_eye()
             self._close_cabinet()
             closed = self._arcade.close_scorecard(scorecard)
             scores = {
@@ -604,6 +618,7 @@ class ArcPractice:
             # pair; the loop exits as NO_OBSERVATION.
             return None, None
         self._cabinet_render(frame)
+        self._eye_see()
         if reasoning is not None:
             coord = f" ({data['x']},{data['y']})" if isinstance(data, dict) and "x" in data else ""
             note = reasoning.get("note")
@@ -764,6 +779,67 @@ class ArcPractice:
         except Exception as e:  # noqa: BLE001
             logger.info("[arc] cabinet unavailable — playing without hands: %s", e)
             return None
+
+    def _open_eye(self) -> Any:
+        """Her camera's relay, pointed at the cabinet's display.
+
+        The eye watches the same nested screen the hands play on —
+        ``board_capture`` gives the window-id grab, ``display`` tells
+        the relay which X server to read. No cabinet, no eyes; a
+        failed open degrades to engine frames rather than ending
+        the run.
+        """
+        if not getattr(self, "_x11_eye", False):
+            return None
+        cabinet = self._cabinet
+        if cabinet is None:
+            return None
+        try:
+            from worlds.arc_eye import ArcEye
+
+            eye = ArcEye(cabinet.board_capture(), display=cabinet.display)
+            # A fresh relay restarts its sequence at 0 — the seen
+            # mark must not carry over from a previous eye.
+            self._eye_seen = 0
+            logger.info("[arc] eye open on %s — watching the board", cabinet.display)
+            return eye
+        except Exception as e:  # noqa: BLE001
+            logger.info("[arc] eye unavailable — engine frames serve: %s", e)
+            return None
+
+    def _eye_see(self) -> None:
+        """Let her eyes read the cabinet's real pixels.
+
+        The engine frame is ground truth; the eye is what she
+        actually *saw* — the rendered board with its antialiasing,
+        motion between steps, and any glass the display added. Each
+        new grab goes through the same visual cortex the engine
+        frame does, so screen reality and engine state both shape
+        her V4 dictionary.
+        """
+        eye = getattr(self, "_eye", None)
+        if eye is None:
+            return
+        try:
+            seen = getattr(self, "_eye_seen", 0)
+            img = eye.grab(after=seen)
+            if img is None:
+                return
+            self._eye_seen = eye.seq()
+            cortex = getattr(self._mind, "visual_cortex", None)
+            if cortex is None:
+                return
+            import numpy as np
+
+            cortex.see(np.asarray(img), learn=True)
+        except Exception as e:  # noqa: BLE001 — eyes are advisory, never fatal
+            logger.debug("[arc] eye frame failed: %s", e)
+
+    def _close_eye(self) -> None:
+        """Shut the camera relay and drop the reference."""
+        eye, self._eye = self._eye, None
+        if eye is not None:
+            eye.close()
 
     def _close_cabinet(self) -> None:
         """Shut the window and drop the reference.

@@ -78,8 +78,11 @@ def test_system_gap_gates_windowed_picks(tmp_path, monkeypatch):
     spec = {"name": "windowed_thing", "family": "system", "command": "/x"}
     monkeypatch.setattr(gp, "_system_games", lambda: [spec])
     # Every internal game already mastered — a fresh system game
-    # would dominate picks if the gate weren't there.
+    # would dominate picks if the gate weren't there. One game stays
+    # unfinished so the shelf isn't empty: mastered games no longer
+    # draw picks at all, so with none eligible pick() is None.
     gp.mastery = {str(t["name"]): 1.0 for t in play_mod.COLLECTION}
+    gp.mastery[str(play_mod.COLLECTION[0]["name"])] = 0.0
     assert gp.system_ready()
     gp._system_last_end = time.monotonic()
     assert not gp.system_ready()

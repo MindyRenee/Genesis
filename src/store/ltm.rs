@@ -2210,6 +2210,14 @@ impl LtmStore {
         Some(self.entries[idx].association_hash)
     }
 
+    /// Get the flag byte of an episode's index entry (deleted /
+    /// meta-memory / archived bits). Used by the migration exporter;
+    /// `None` when the ID is unknown or fully deleted.
+    pub fn flags_of(&self, episode_id: u64) -> Option<u8> {
+        let idx = *self.id_to_idx.get(&episode_id)?;
+        Some(self.entries[idx].flags)
+    }
+
     /// Iterate over all active entries.
     pub fn active_entries(&self) -> impl Iterator<Item = (u64, &IndexEntry)> {
         self.active_ids.iter().filter_map(move |&id| {
