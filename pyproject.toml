@@ -30,7 +30,7 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
 dependencies = [
-    # Pinned mirrors of requirements.txt — update both together.
+    # Pinned for reproducibility — keep in sync with uv.lock.
     "numpy==2.5.3",
     "nltk==3.10.4",
     # \p{L} Unicode classes in semantic.py / concepts/classify.py —
@@ -69,6 +69,25 @@ math = [
 # arc-agi's dependency.
 arcade = [
     "arc-agi==0.9.10",
+]
+# Lint/typecheck/test toolchain (formerly requirements-dev.txt).
+# sympy/mpmath ride along so the math code paths and tests still run —
+# symbolic.py degrades gracefully without them, but dev should exercise
+# them. mpmath>=1.4 deprecated names sympy 1.12 still calls
+# (ctx_mp.bitcount, mpnumeric) — keep it below the break.
+dev = [
+    "ruff==0.16.9",
+    "pyflakes==4.0.0",
+    "mypy==2.3.1",
+    # Unused-function detection. ruff's F rules and pyflakes only cover
+    # unused *imports* (F401), so neither can see an unreferenced
+    # function or method — the repo accumulated ~120 of them before this
+    # was added. Not wired into CI as a blocking gate: there is a known
+    # backlog to clear first.
+    "vulture==2.14",
+    "pytest==9.1.1",
+    "sympy==1.12",
+    "mpmath<1.4",
 ]
 
 [project.scripts]
