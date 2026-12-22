@@ -8,6 +8,7 @@ run on her machine. Invoke explicitly:
 
 Run: pytest scripts/test_chemical_assay_live.py -o addopts=''
 """
+# ruff: noqa: E402 — sys.path shim must precede the genesis_* imports.
 
 from __future__ import annotations
 
@@ -22,7 +23,6 @@ if _PYTHON_DIR not in sys.path:
     sys.path.insert(0, _PYTHON_DIR)
 
 import pytest
-
 from genesis_client.protocol import CHEM_NAMES, PHASE_NAMES
 from genesis_cognitive.eval import (
     check_snapshot_vs_defaults,

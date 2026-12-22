@@ -23,12 +23,13 @@ sys.path.insert(
 
 import logging
 
-from genesis_client import GenesisClient
 from genesis_client.protocol import (
     CHEM_DOPAMINE,
     ZONE_CODING,
 )
 from genesis_client.types import MemoryStats, NeuroSummary, PhaseInfo
+
+from genesis_client import GenesisClient
 
 logger = logging.getLogger(__name__)
 
