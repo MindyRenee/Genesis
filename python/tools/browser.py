@@ -245,9 +245,7 @@ class _Browser:
                 if m:
                     return int(m.group(1))
             if self._proc.poll() is not None:
-                raise RuntimeError(
-                    f"browser exited {self._proc.returncode}: {self._stderr_tail()}"
-                )
+                raise RuntimeError(f"browser exited {self._proc.returncode}: {self._stderr_tail()}")
             time.sleep(0.2)
         raise RuntimeError(f"browser never opened a BiDi port: {self._stderr_tail()}")
 
@@ -282,7 +280,7 @@ class _Browser:
     async def _pick_context(self) -> None:
         """Choose the page browsing context, creating one if needed."""
         tree = await self._cmd("browsingContext.getTree")
-        contexts = (tree.get("contexts") or [])
+        contexts = tree.get("contexts") or []
         if contexts:
             self._context = contexts[0]["context"]
             return

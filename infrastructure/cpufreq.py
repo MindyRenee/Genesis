@@ -243,9 +243,7 @@ class CpuSpeed:
         boost = _read(f"{_CPUFS}/boost") or _read(f"{_CPUFS}/cpb") or "unknown"
         epp = _read(f"{_CPUFS}/energy_performance_preference") or "unsupported"
         cores_total = os.cpu_count() or 1
-        cores_mine = (
-            len(os.sched_getaffinity(self.pid)) if _affinity_supported() else cores_total
-        )
+        cores_mine = len(os.sched_getaffinity(self.pid)) if _affinity_supported() else cores_total
         io_class = "unknown"
         ok, out = _run(["ionice", "-p", str(self.pid)])
         if ok and out:
@@ -347,9 +345,7 @@ class CpuSpeed:
         """
         requested = governor.strip().lower()
         if requested not in _VALID_GOVERNORS:
-            return SpeedResult(
-                False, "set the governor", f"'{governor}' is not a known governor"
-            )
+            return SpeedResult(False, "set the governor", f"'{governor}' is not a known governor")
         if not _sudo_available():
             return SpeedResult(False, "set the governor", "sudo -n unavailable")
 
@@ -364,9 +360,7 @@ class CpuSpeed:
                 f"echo {resolved} > {policy}/scaling_governor 2>/dev/null && ok=1; "
             )
         if not script_parts:
-            return SpeedResult(
-                False, "set the governor", "no CPUFreq policy accepted the request"
-            )
+            return SpeedResult(False, "set the governor", "no CPUFreq policy accepted the request")
         ok, detail = _sudo_sh("ok=0; " + "".join(script_parts) + "[ $ok -eq 1 ]")
         if ok:
             self._applied.append(f"governor {requested}")
@@ -419,11 +413,11 @@ class CpuSpeed:
         else:
             cond = f'[ "$c" -gt 0 ] && [ {freq} -lt "$c" ]'
         script = (
-            f'for f in /sys/devices/system/cpu/cpu[0-9]*/cpufreq/{target}; do '
+            f"for f in /sys/devices/system/cpu/cpu[0-9]*/cpufreq/{target}; do "
             f'[ -f "$f" ] || continue; '
             f'm="${{f%{target}}}{other}"; '
             f'c=$(cat "$m" 2>/dev/null || echo 0); '
-            f"if {cond}; then echo \"$c\" > \"$f\"; else echo {freq} > \"$f\"; fi; "
+            f'if {cond}; then echo "$c" > "$f"; else echo {freq} > "$f"; fi; '
             f"done"
         )
         ok, detail = _sudo_sh(script)
@@ -448,9 +442,7 @@ class CpuSpeed:
         if not _read(f"{_CPUFS}/energy_performance_preference"):
             return SpeedResult(False, "set the EPP", "this platform exposes no EPP knob")
         if requested not in _VALID_EPP:
-            return SpeedResult(
-                False, "set the EPP", f"'{profile}' is not a known EPP profile"
-            )
+            return SpeedResult(False, "set the EPP", f"'{profile}' is not a known EPP profile")
         if not _sudo_available():
             return SpeedResult(False, "set the EPP", "sudo -n unavailable")
         available = (_read(f"{_CPUFS}/energy_performance_available_preferences") or "").split()
