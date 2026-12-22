@@ -349,9 +349,7 @@ def test_stale_singletons_cleared_but_live_lock_kept(tmp_path):
     assert not (profile / "SingletonCookie").exists()
 
     # A live owner keeps every marker — the launch adopts it.
-    os.symlink(
-        f"{os.getpid()}-{socket.gethostname()}", profile / "SingletonLock"
-    )
+    os.symlink(f"{os.getpid()}-{socket.gethostname()}", profile / "SingletonLock")
     (profile / "DevToolsActivePort").write_text("12345\n")
     _clear_stale_singletons(profile)
     # lexists: the lock is a symlink whose target is a pid string,

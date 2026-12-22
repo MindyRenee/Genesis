@@ -501,8 +501,7 @@ class Mind(
             # sleep in either mode, plus the hypnagogic drift when
             # resident — a headless mind's relay quiets at onset like
             # a brain's, not at N2 like a session's.
-            is_sleeping=lambda: self._is_sleeping
-            or (self._headless and self.is_hypnagogic),
+            is_sleeping=lambda: self._is_sleeping or (self._headless and self.is_hypnagogic),
             get_user_name=self.user_profile.get_name,
             channel=channel,
             on_channel_speech=self._hear_channel,

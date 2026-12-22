@@ -1754,9 +1754,7 @@ class InnerLife:
         relationship and be spoken as if it were one.
         """
         usable = [
-            n
-            for n in neighbors
-            if n.concept and float(n.weight or 0.0) >= _MIN_SPOKEN_EDGE_WEIGHT
+            n for n in neighbors if n.concept and float(n.weight or 0.0) >= _MIN_SPOKEN_EDGE_WEIGHT
         ]
         weights = [max(0.0, float(n.weight or 0.0)) for n in usable]
         if not usable or sum(weights) <= 0.0:
@@ -4892,7 +4890,6 @@ class InnerLife:
             return None
         return getattr(self._frontal, "_last_inference_reading", None)
 
-
     def _environment_thought(
         self, candidate: dict[str, Any], emotion: EmotionalState
     ) -> SpontaneousThought | None:
@@ -4926,7 +4923,6 @@ class InnerLife:
                 "reasoning": [detail] if detail else [],
             },
         )
-
 
     def _compose_existential_from_network(
         self, emotion: EmotionalState
