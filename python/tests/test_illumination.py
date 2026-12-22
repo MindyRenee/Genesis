@@ -169,7 +169,7 @@ class TestSeeIntegration:
         from occipital_lobe.perception.vision import Vision
 
         monkeypatch.setattr(Vision, "_run_v1_sparse_coding", lambda self, rgb, lgn_out=None: None)
-        monkeypatch.setattr(Vision, "_two_view_geometry", lambda self, rgb, nerve="optic": None)
+        monkeypatch.setattr(Vision, "_two_view_geometry", lambda self, rgb: None)
         monkeypatch.setattr(Vision, "_get_object_recognizer", lambda self: None)
         monkeypatch.setattr(Vision, "_get_face_recognizer", lambda self: None)
         monkeypatch.setattr(

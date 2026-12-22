@@ -25,12 +25,6 @@ from multiprocessing import resource_tracker, shared_memory
 import numpy as np
 
 NAME = "genesis_optic_nerve"
-# The screen-capture nerve — a second afferent segment fed by
-# ``scripts/optic_relay.py`` (an x11grab of the display, or any relayed
-# source), carrying the same 28-byte header + seqlock protocol. The
-# body's subcortical channels stay on the primary nerve; this one is
-# cortical only — it is how cortex sees what the world shows her.
-SCREEN_NAME = "genesis_screen_nerve"
 HEADER = 28
 
 # Layout, same as src/daemon/optic_nerve.rs:
@@ -110,6 +104,11 @@ class OpticNerve:
         for _ in range(_MAX_RETRIES):
             # Seqlock read: read counter, check even, read frame, re-read counter.
             c1 = self._read_counter()
+            if c1 == 0:
+                # The segment exists but no frame has ever been
+                # committed — the pixel payload is still zeros, and
+                # a black frame is not a scene.
+                return None
             if c1 & 1:
                 # Write in progress — retry.
                 continue
@@ -178,8 +177,7 @@ def latest_frame(copy: bool = True, name: str = NAME) -> np.ndarray | None:
     lifetime of the view.
 
     ``name`` selects the nerve segment — the default is the body's own
-    eye; ``SCREEN_NAME`` reads the screen-capture nerve when a relay
-    feeds it.
+    eye.
 
     Returns ``None`` if no consistent frame could be read (e.g. the
     writer is producing frames faster than we can read them).

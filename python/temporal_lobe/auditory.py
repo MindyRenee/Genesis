@@ -67,7 +67,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from genesis_client.threads import call_on_named_thread, named_thread
+from genesis_client.threads import named_thread
 
 __all__ = ["AuditoryCortex", "SoundEvent"]
 
@@ -434,19 +434,16 @@ class AuditoryCortex:
         """Start the auditory cortex. Returns True on success."""
         if self._running:
             return True
-        try:
-            import sounddevice
+        # The ear is the shared auditory frontend — probing it is the
+        # device check: absent frontend (no sounddevice, no PortAudio,
+        # disabled, or a failed open) means no microphone, and the
+        # cortex degrades exactly as it did when it opened its own
+        # stream.
+        from temporal_lobe.auditory_frontend import get_audio_frontend
 
-            _ = sounddevice.__name__  # verify import
-            # A present-but-unusable sounddevice raises OSError, not
-            # ImportError: the wheel ships without the PortAudio shared
-            # library, and importing it then fails at dlopen. That is
-            # the same situation as having no sounddevice at all — no
-            # microphone — so it must degrade the same way instead of
-            # propagating out of the audio thread.
-            sounddevice.query_devices()
-        except (ImportError, OSError) as e:
-            logger.warning(f"Auditory cortex: sounddevice unavailable ({e})")
+        fe = get_audio_frontend()
+        if fe is None or not fe.running:
+            logger.warning("Auditory cortex: auditory frontend unavailable")
             return False
         with self._lifecycle_lock:
             if self._running:
@@ -487,113 +484,108 @@ class AuditoryCortex:
         Captures audio blocks, computes features, segments events
         (grouping consecutive non-silence blocks), classifies each
         event, and emits it via the callback.
+
+        Capture comes from the shared auditory frontend — one
+        microphone stream, one cochlea, one efferent suppression for
+        every listener. This cortex subscribes to the bus and
+        re-blocks the suppressed hops into its own ``block_size``
+        windows; the feature pipeline below is unchanged.
         """
         import queue
 
-        import sounddevice as sd
+        from temporal_lobe.auditory_frontend import get_audio_frontend
+
+        fe = get_audio_frontend()
+        if fe is None or not fe.running:
+            logger.warning("Auditory cortex: auditory frontend absent")
+            self._running = False
+            return
+        ear_q = fe.subscribe(maxsize=200)
 
         # Bound the queue so a starved consumer can't accumulate unbounded
-        # audio buffers (~625 KB/s at 16 kHz / 1024-sample blocks). The
-        # PortAudio callback must never block — a dropped block is better
-        # than a delayed callback (which causes audio dropouts and breaks
-        # real-time segmentation). ~50 blocks ≈ 3.2 s of headroom for
-        # normal jitter.
+        # audio buffers (~625 KB/s at 16 kHz / 1024-sample blocks). ~50
+        # blocks ≈ 3.2 s of headroom for normal jitter; a dropped block
+        # is better than a delayed consumer.
         audio_queue: queue.Queue[np.ndarray] = queue.Queue(maxsize=50)
-
-        def audio_callback(indata: bytes, frames: int, time_info: object, status: object) -> None:
-            """Capture audio block and queue it for processing."""
-            if frames <= 0:
-                return
-            # CallbackTime latency: input_buffer_adc_time is when the
-            # first buffered frame hit the ADC, current_time is now.
-            _adc = getattr(time_info, "input_buffer_adc_time", None)
-            _now = getattr(time_info, "current_time", None)
-            if _adc is not None and _now is not None and _now - _adc > 0.25:
-                logger.debug("capture latency %.0f ms", (_now - _adc) * 1000.0)
-            if status:
-                logger.debug(f"[auditory] PortAudio status: {status}")
-            if self._is_speaking is not None and self._is_speaking():
-                return
-            # Convert raw buffer to numpy float32 array
-            samples = np.frombuffer(indata, dtype=np.float32)
-            try:
-                audio_queue.put_nowait(samples.copy())
-            except queue.Full:
-                # Consumer is starved — drop this block rather than
-                # blocking the real-time audio thread.
-                logger.debug("[auditory] audio queue full — dropping block")
+        acc = np.zeros(0, dtype=np.float32)
 
         prev_features: dict[str, float] | None = None
 
         try:
-            # Open the capture stream on an io-named thread: the
-            # PortAudio callback worker is born inside the open call
-            # and keeps the creating thread's comm name for life —
-            # opening it here labeled it a second g-auditory worker.
-            stream = call_on_named_thread(
-                "auditory-io",
-                lambda: sd.RawInputStream(
-                    samplerate=self.sample_rate,
-                    blocksize=self.block_size,
-                    dtype="float32",
-                    channels=1,
-                    callback=audio_callback,
-                ),
-                comm="g-auditory-io",
-            )
-            with stream:
-                while self._running:
-                    try:
-                        samples = audio_queue.get(timeout=0.2)
-                    except queue.Empty:
-                        # No audio queued. If Genesis is speaking, the
-                        # capture callback is paused — but an in-progress
-                        # sound event would otherwise stay open across the
-                        # entire speaking period, inflating its duration
-                        # and aggregating features across a discontinuous
-                        # gap. Close it out now so it's classified on its
-                        # own merits, not contaminated by its speech.
-                        if self._in_event and self._is_speaking is not None and self._is_speaking():
-                            self._finalize_event()
-                        continue
+            while self._running:
+                # Refill audio_queue from the bus: pull one hop per
+                # pass, accumulate into block_size windows. Muted hops
+                # (she is speaking) are skipped here — which starves
+                # audio_queue exactly the way the old paused callback
+                # did, preserving the finalize-on-speaking semantics.
+                try:
+                    frame = ear_q.get(timeout=0.05)
+                except queue.Empty:
+                    frame = None
+                if (
+                    frame is not None
+                    and not frame.muted
+                    and not (self._is_speaking is not None and self._is_speaking())
+                ):
+                    acc = np.concatenate([acc, frame.pcm])
+                    while acc.size >= self.block_size:
+                        try:
+                            audio_queue.put_nowait(acc[: self.block_size].copy())
+                        except queue.Full:
+                            logger.debug("[auditory] audio queue full — dropping block")
+                        acc = acc[self.block_size :]
+                try:
+                    samples = audio_queue.get(timeout=0.15)
+                except queue.Empty:
+                    # No audio queued. If Genesis is speaking, the
+                    # capture callback is paused — but an in-progress
+                    # sound event would otherwise stay open across the
+                    # entire speaking period, inflating its duration
+                    # and aggregating features across a discontinuous
+                    # gap. Close it out now so it's classified on its
+                    # own merits, not contaminated by its speech.
+                    if self._in_event and self._is_speaking is not None and self._is_speaking():
+                        self._finalize_event()
+                    continue
 
-                    if len(samples) == 0:
-                        continue
+                if len(samples) == 0:
+                    continue
 
-                    now = time.time()
-                    features = _compute_features(samples, self.sample_rate)
-                    is_silent = features["rms"] < _SILENCE_RMS
+                now = time.time()
+                features = _compute_features(samples, self.sample_rate)
+                is_silent = features["rms"] < _SILENCE_RMS
 
-                    if is_silent:
-                        # End of a sound event
-                        if self._in_event:
-                            self._finalize_event()
-                        # Emit silence once per quiet period
-                        if not self._silence_emitted:
-                            self._emit_silence(now)
-                            self._silence_emitted = True
-                    else:
-                        # Start or continue a sound event
-                        if not self._in_event:
-                            self._in_event = True
-                            self._event_start = now
-                            self._event_count = 0
-                            self._event_sums = {}
-                            self._event_peak_rms = 0.0
-                            self._event_flux_sum = 0.0
-                            self._event_flux_pairs = 0
-                            self._event_last_features = None
-                            # Capture the block immediately before the
-                            # event so the classifier can measure onset
-                            # flux (the silence→loud jump that marks an
-                            # impact). prev_features at this point is the
-                            # last block before the event started.
-                            self._event_prev_features = prev_features
-                        self._accumulate_event_features(features)
-                        self._silence_emitted = False
+                if is_silent:
+                    # End of a sound event
+                    if self._in_event:
+                        self._finalize_event()
+                    # Emit silence once per quiet period
+                    if not self._silence_emitted:
+                        self._emit_silence(now)
+                        self._silence_emitted = True
+                else:
+                    # Start or continue a sound event
+                    if not self._in_event:
+                        self._in_event = True
+                        self._event_start = now
+                        self._event_count = 0
+                        self._event_sums = {}
+                        self._event_peak_rms = 0.0
+                        self._event_flux_sum = 0.0
+                        self._event_flux_pairs = 0
+                        self._event_last_features = None
+                        # Capture the block immediately before the
+                        # event so the classifier can measure onset
+                        # flux (the silence→loud jump that marks an
+                        # impact). prev_features at this point is the
+                        # last block before the event started.
+                        self._event_prev_features = prev_features
+                    self._accumulate_event_features(features)
+                    self._silence_emitted = False
 
-                    prev_features = features
+                prev_features = features
 
+            fe.unsubscribe(ear_q)
         except Exception as e:
             logger.exception(f"Auditory cortex crashed: {e}")
             self._running = False

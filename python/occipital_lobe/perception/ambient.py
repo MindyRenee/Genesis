@@ -18,8 +18,9 @@ and common Vosk mis-transcriptions.
 
 # Resource use
 
-Vosk small model: ~50 MB RAM, low CPU. The audio capture uses
-sounddevice's callback API (no busy-waiting). On the A8-6410 this
+Vosk small model: ~50 MB RAM, low CPU. Audio arrives over the shared
+auditory frontend's subscriber bus (one capture stream for every
+listener — no per-listener PortAudio callback). On the A8-6410 this
 adds negligible load to the conscious mind's 1 GB / 2-core budget.
 
 # Privacy
@@ -40,7 +41,7 @@ from collections import deque
 from collections.abc import Callable
 from typing import Any
 
-from genesis_client.threads import call_on_named_thread, named_thread
+from genesis_client.threads import named_thread
 
 __all__ = ["AmbientListener", "contains_wake_word", "strip_wake_word"]
 
@@ -48,12 +49,13 @@ logger = logging.getLogger(__name__)
 
 # ─── Energy gate ──────────────────────────────────────────────────────
 #
-# RMS threshold below which an audio block is considered silence.
-# int16 samples range from -32768 to 32768; typical ambient noise
-# from a laptop mic sits around 100-300 RMS. Speech is typically
-# 1000+. We set the threshold at 500 to be conservative — we'd
-# rather feed a few noise blocks to Vosk than miss quiet speech.
-_SILENCE_RMS_THRESHOLD: float = 500.0
+# RMS threshold below which an int16 chunk is considered silence.
+# int16 samples range from -32768 to 32768. This gate now sits on the
+# efferent-suppressed waveform — steady room noise is pulled down by
+# ~15–20 dB before it reaches Vosk — so the threshold can be lower
+# than the raw-mic 500 without inviting phantom speech. Speech is
+# typically 1000+; suppressed noise floor sits near ~150.
+_SILENCE_RMS_THRESHOLD: float = 300.0
 
 # Minimum average word confidence for a Vosk transcription to be
 # emitted. Vosk's small model can hallucinate transcriptions from
@@ -250,66 +252,52 @@ class AmbientListener:
         (Vosk's VAD is conservative; our counter catches longer pauses
         that Vosk hasn't finalized yet).
         """
-        # Same dlopen caveat as the speech path: sounddevice without
-        # PortAudio raises OSError, and a listener that cannot open an
-        # input device must stop cleanly rather than take the thread
-        # down with it.
-        try:
-            import sounddevice as sd
-        except (ImportError, OSError) as e:
-            logger.warning(f"ambient listener unavailable: {e}")
+        # The ear is shared: ``temporal_lobe.auditory_frontend`` owns
+        # the single capture stream, the cochlea, and the efferent
+        # suppression. This listener subscribes to the bus and feeds
+        # Vosk the suppressed waveform — one microphone, one DSP
+        # chain, many listeners, and none of them may block the
+        # real-time thread.
+        from temporal_lobe.auditory_frontend import get_audio_frontend
+
+        fe = get_audio_frontend()
+        if fe is None or not fe.running:
+            logger.warning("ambient listener unavailable: auditory frontend absent")
             self._running = False
             return
-        from vosk import KaldiRecognizer
+        ear_q = fe.subscribe(maxsize=240)
 
-        recognizer = KaldiRecognizer(self._vosk_model, self.sample_rate)
-        recognizer.SetWords(True)
+        import numpy as _np
 
-        # Thread-safe queue for final results from the audio callback
-        final_queue: queue.Queue[str] = queue.Queue()
-
-        # Speech activity tracking (shared between callback and main loop);
-        # silence_blocks is the energy-gate counter (see _audio_callback).
-        speech_state = {"active": False, "last_partial": "", "silence_blocks": 0}
-
-        audio_callback = self._make_audio_callback(recognizer, final_queue, speech_state)
+        feed = self._make_chunk_feeder(recognizer, final_queue, speech_state)
+        acc = bytearray()  # int16 bytes, fed to Vosk in 1024-sample chunks
 
         try:
-            # Open AND start the capture stream on an io-named thread:
-            # the PortAudio callback worker is born in whichever of
-            # OpenStream/StartStream runs first for the backend, and it
-            # keeps that thread's comm name for life — doing both here
-            # labels it g-ambient-io instead of a second g-ambient.
-            def _open_capture() -> sd.RawInputStream:
-                s = sd.RawInputStream(
-                    samplerate=self.sample_rate,
-                    blocksize=1024,
-                    dtype="int16",
-                    channels=1,
-                    callback=audio_callback,
-                )
-                s.start()
-                return s
-
-            stream = call_on_named_thread("ambient-io", _open_capture, comm="g-ambient-io")
-            try:
-                while self._running:
-                    # Check for final results from Vosk's VAD
-                    try:
-                        text = final_queue.get(timeout=0.1)
-                        self._emit(text)
-                        speech_state["active"] = False
-                    except queue.Empty:
-                        continue
-            finally:
-                stream.close()
-
+            while self._running:
+                # Final results first — Vosk's own VAD boundary.
+                try:
+                    text = final_queue.get_nowait()
+                    self._emit(text)
+                    speech_state["active"] = False
+                except queue.Empty:
+                    pass
+                try:
+                    frame = ear_q.get(timeout=0.1)
+                except queue.Empty:
+                    continue
+                if frame.muted or (self._is_speaking is not None and self._is_speaking()):
+                    continue
+                acc += (_np.clip(frame.pcm, -1.0, 1.0) * 32767.0).astype(_np.int16).tobytes()
+                while len(acc) >= 2048:
+                    feed(bytes(acc[:2048]))
+                    del acc[:2048]
+            fe.unsubscribe(ear_q)
         except Exception as e:
             logger.exception(f"Ambient listener crashed: {e}")
             self._running = False
 
-    def _make_audio_callback(self, recognizer, final_queue: queue.Queue[str], speech_state: dict):
-        """Build the sounddevice callback bound to this recognizer.
+    def _make_chunk_feeder(self, recognizer, final_queue: queue.Queue[str], speech_state: dict):
+        """Build the per-chunk Vosk feeder bound to this recognizer.
 
         Process incoming audio: feed to Vosk and queue final results.
 
@@ -323,27 +311,14 @@ class AmbientListener:
         """
         import numpy as _np
 
-        def audio_callback(indata: bytes, frames: int, time_info: object, status: object) -> None:
-            if frames <= 0:
-                return
-            # CallbackTime: input_buffer_adc_time is when the first
-            # buffered frame hit the ADC, current_time is now —
-            # sustained latency means the stream is falling behind.
-            _adc = getattr(time_info, "input_buffer_adc_time", None)
-            _now = getattr(time_info, "current_time", None)
-            if _adc is not None and _now is not None and _now - _adc > 0.25:
-                logger.debug("mic capture latency %.0f ms", (_now - _adc) * 1000.0)
-            data = indata.tobytes() if hasattr(indata, "tobytes") else bytes(indata)
-
-            # Mute the mic while she is speaking to prevent her from
-            # hearing her own TTS output and looping back.
-            if self._is_speaking is not None and self._is_speaking():
-                return
-
+        def feed(data: bytes) -> None:
             # Energy gate: compute RMS on the int16 samples and skip
             # Vosk processing for silence. This avoids running the
-            # neural network on ~99% of blocks (silence), cutting
-            # the ambient listener's CPU usage dramatically.
+            # neural network on ~99% of chunks (silence), cutting
+            # the ambient listener's CPU usage dramatically. The
+            # threshold sits on the *suppressed* waveform — the
+            # efferent stage has already pulled the room's steady
+            # noise down, so a lower gate catches quieter speech.
             samples = _np.frombuffer(data, dtype=_np.int16).astype(_np.float32)
             rms = _np.sqrt(_np.mean(samples**2)) if len(samples) > 0 else 0.0
             if rms < _SILENCE_RMS_THRESHOLD:
@@ -364,7 +339,7 @@ class AmbientListener:
             # Track partial results for speech activity
             self._track_partial(recognizer, speech_state)
 
-        return audio_callback
+        return feed
 
     def _handle_final_result(self, recognizer: Any, final_queue: Any) -> None:
         """Parse a final Vosk result and queue accepted text.

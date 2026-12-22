@@ -59,7 +59,7 @@ import numbers
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING
 
 import numpy as np
 from occipital_lobe import V1Model, VisualField
@@ -69,16 +69,7 @@ from parietal_lobe.saliency import SaliencyMap
 from temporal_lobe import DetectedObject, ObjectRecognizer
 from temporal_lobe.concepts import RelationType
 
-from genesis_client.optic_nerve import (
-    NAME as _OPTIC_NERVE_NAME,
-)
-from genesis_client.optic_nerve import (
-    SCREEN_NAME as _SCREEN_NERVE_NAME,
-)
-from genesis_client.optic_nerve import (
-    OpticNerve,
-    latest_frame,
-)
+from genesis_client.optic_nerve import latest_frame
 from genesis_client.protocol import (
     CHEM_ACETYLCHOLINE,
     CHEM_DOPAMINE,
@@ -105,12 +96,6 @@ logger = logging.getLogger(__name__)
 # so the gate is effectively the sleep boundary, not an arousal ramp.
 _THALAMIC_BLOCK = 0.15
 
-# The afferent nerves cortex can look through: the body's own eye and
-# the screen-capture nerve a relay feeds (``genesis_optic_nerve`` and
-# ``genesis_screen_nerve`` segments). A bare segment name also works —
-# the map is a vocabulary, not a gate.
-NERVE_SEGMENTS = {"optic": _OPTIC_NERVE_NAME, "screen": _SCREEN_NERVE_NAME}
-
 # Corticothalamic feedback decays with a 20 s half-life after the last
 # look — attention gain onto the dLGN persists only while cortex keeps
 # attending vision, it is not a standing bias.
@@ -122,6 +107,14 @@ _OPTIC_ENGAGEMENT_HALF_LIFE_S = 20.0
 # the hippocampus stores what is new or what is attended; a static
 # mundane view is neither.
 _REENCODE_SALIENCE = 0.7
+
+# When the eye probe reports absent, re-probe on this interval. The
+# camera and the daemon's capture limb both come and go — boot order,
+# re-open backoff, restarts — so a single dark probe must not blind
+# her for the whole session. A reported-present eye stays trusted:
+# ``see`` reads the live segment every look and a dead feed already
+# degrades to "mid_update" there.
+_REPROBE_S = 15.0
 
 
 @dataclass
@@ -136,10 +129,6 @@ class VisionScene:
 
     # "ok" | "unavailable" | "mid_update" | "unprocessed" | "gated"
     status: str = "ok"
-    # Which afferent nerve this look came through — "optic" (the
-    # body's camera eye) or "screen" (the display-capture nerve).
-    # Provenance, not prose: the report can say where it looked.
-    nerve: str = "optic"
     # The thalamic relay gain the body reported for this look — None
     # when no optic reading was taken (older daemon, no client).
     relay_gate: float | None = None
@@ -241,7 +230,6 @@ class VisionScene:
     def as_metadata(self) -> dict:
         """The scene as language-engine metadata (the ``vision_scene`` slot)."""
         meta = {
-            "nerve": self.nerve,
             "light": self.light_level,
             "warmth": self.warmth,
             "color": self.dominant_color,
@@ -372,6 +360,9 @@ class Vision:
     def __init__(self, occipital: V1Model | None = None) -> None:
         """Initialize the vision system."""
         self._available: bool | None = None
+        # Monotonic time of the last availability probe — the re-probe
+        # clock for a dark eye.
+        self._available_at = 0.0
         self._last_color: str | None = None
         self._last_light: str | None = None
         # The occipital subsystem -- its primary visual cortex (V1).
@@ -412,17 +403,10 @@ class Vision:
         # successive looks — self-motion and parallax depth. Lazily
         # created on first use, like the other sublayers.
         self._epipolar: EpipolarProcessor | None = None
-        # The same stage per named nerve — two-view geometry relates
-        # successive looks through ONE afferent, so the screen nerve
-        # keeps its own pair history instead of contaminating the room
-        # eye's motion parallax with desktop frames.
-        self._epipolars: dict[str, EpipolarProcessor] = {}
         # The dLGN relay — the thalamic stage the optic signal crosses
-        # before V1. Statefull per afferent for the same reason as the
-        # epipolar stage: the M pathway's motion enhancement diffs
-        # against the previous frame *through the same nerve*.
+        # before V1. Stateful: the M pathway's motion enhancement diffs
+        # against the previous frame.
         self._lgn: LGNRelay | None = None
-        self._lgns: dict[str, LGNRelay] = {}
         # Corticothalamic engagement — how strongly recent seeing has
         # been attending vision, decayed toward the next look. The
         # heartbeat pushes it to the body as SET_OPTIC_GAIN — V1's
@@ -482,37 +466,42 @@ class Vision:
             logger.debug("carrier read failed", exc_info=True)
             return 0.0
 
-    def is_available(self, nerve: str = "optic") -> bool:
+    def is_available(self) -> bool:
         """Return whether a live optic-nerve feed can be read.
 
-        ``nerve`` selects the afferent: ``"optic"`` is the body's own
-        eye (its availability is probed once and cached); any other
-        entry in ``NERVE_SEGMENTS`` — or a bare segment name — is
-        probed live by attach, since a relay comes and goes.
+        Present is cached; absent re-probes every ``_REPROBE_S`` so a
+        dark-at-boot eye can come back.
         """
-        if nerve != "optic":
-            try:
-                OpticNerve(NERVE_SEGMENTS.get(nerve, nerve)).close()
-            except OSError:
-                return False
-            return True
-        if self._available is None:
-            try:
-                img = latest_frame(copy=True)
-                self._available = img is not None and img.size > 0
-            except (OSError, FileNotFoundError) as e:
-                # No frame on disk — no camera, or the body's eye is
-                # dark. That is the documented text-only degradation,
-                # so it must not be tallied beside genuine faults.
-                logger.debug("no vision frame available: %s", e)
-                self._available = False
-            except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "occipital_lobe.perception.vision.is_available",
-                    e,
-                )
-                self._available = False
+        now = time.monotonic()
+        if self._available is None or (
+            self._available is False and now - self._available_at >= _REPROBE_S
+        ):
+            self._probe_optic()
         return self._available
+
+    def _probe_optic(self) -> None:
+        """One availability probe of the body's eye — attach and read.
+
+        A missing segment or frame is the documented text-only
+        degradation, cached as absent until the re-probe interval
+        elapses; genuine faults are tallied through the swallow path.
+        """
+        self._available_at = time.monotonic()
+        try:
+            img = latest_frame(copy=True)
+            self._available = img is not None and img.size > 0
+        except (OSError, FileNotFoundError) as e:
+            # No frame on disk — no camera, or the body's eye is
+            # dark. That is the documented text-only degradation,
+            # so it must not be tallied beside genuine faults.
+            logger.debug("no vision frame available: %s", e)
+            self._available = False
+        except Exception as e:  # noqa: BLE001
+            note_swallowed(
+                "occipital_lobe.perception.vision.is_available",
+                e,
+            )
+            self._available = False
 
     def v1_stats(self) -> dict:
         """V1 diagnostic counters — frames/patches processed, dictionary sizes."""
@@ -572,32 +561,19 @@ class Vision:
             return None
         return self._object_recognizer
 
-    def _get_epipolar(self, nerve: str = "optic") -> EpipolarProcessor:
-        """Get or lazily create the dorsal-stream two-view stage (MSTd).
+    def _get_epipolar(self) -> EpipolarProcessor:
+        """Get or lazily create the dorsal-stream two-view stage (MSTd)."""
+        if self._epipolar is None:
+            self._epipolar = EpipolarProcessor()
+        return self._epipolar
 
-        The processor is keyed by afferent: successive looks through
-        different nerves are different scenes, so each nerve keeps its
-        own previous-frame history.
-        """
-        if nerve == "optic":
-            if self._epipolar is None:
-                self._epipolar = EpipolarProcessor()
-            return self._epipolar
-        if nerve not in self._epipolars:
-            self._epipolars[nerve] = EpipolarProcessor()
-        return self._epipolars[nerve]
+    def _get_lgn(self) -> LGNRelay:
+        """Get or lazily create the dLGN relay."""
+        if self._lgn is None:
+            self._lgn = LGNRelay()
+        return self._lgn
 
-    def _get_lgn(self, nerve: str = "optic") -> LGNRelay:
-        """Get or lazily create the dLGN relay for an afferent nerve."""
-        if nerve == "optic":
-            if self._lgn is None:
-                self._lgn = LGNRelay()
-            return self._lgn
-        if nerve not in self._lgns:
-            self._lgns[nerve] = LGNRelay()
-        return self._lgns[nerve]
-
-    def _relay_frame(self, rgb: np.ndarray, nerve: str = "optic") -> LGNOutput | None:
+    def _relay_frame(self, rgb: np.ndarray) -> LGNOutput | None:
         """Run this look through the dLGN relay — the thalamic stage.
 
         The relay's M/P/K streams are V1's actual input: the
@@ -611,7 +587,7 @@ class Vision:
         if rgb.dtype != np.uint8:
             return None
         try:
-            return self._get_lgn(nerve).process(rgb)
+            return self._get_lgn().process(rgb)
         except Exception as e:  # noqa: BLE001
             note_swallowed("occipital_lobe.perception.vision._relay_frame", e)
             return None
@@ -642,13 +618,13 @@ class Vision:
             cascade.step(brightness)
         return cascade.state
 
-    def _two_view_geometry(self, rgb, nerve: str = "optic") -> TwoViewReport | None:
+    def _two_view_geometry(self, rgb) -> TwoViewReport | None:
         """Relate this look to the last one — self-motion and depth.
 
         A geometry failure degrades the percept; it doesn't blind it.
         """
         try:
-            return self._get_epipolar(nerve).process(rgb)
+            return self._get_epipolar().process(rgb)
         except Exception as e:  # noqa: BLE001
             note_swallowed(
                 "occipital_lobe.perception.vision._two_view_geometry",
@@ -882,9 +858,8 @@ class Vision:
         emotion: EmotionalState | None = None,
         network=None,
         mirror: bool | None = None,
-        nerve: str = "optic",
     ) -> VisionScene:
-        """Look through an afferent nerve and return the structured scene.
+        """Look through the optic nerve and return the structured scene.
 
         This runs the full visual pipeline:
         1. Capture a frame from the nerve (shared memory)
@@ -900,11 +875,8 @@ class Vision:
         ``None`` (default) follows ``self.mirror``; ``False`` looks
         out at the world, ``True`` takes the facing (mirror) view.
 
-        ``nerve`` selects the afferent — ``"optic"`` is the body's
-        camera eye, ``"screen"`` the screen-capture nerve a relay
-        feeds (see ``NERVE_SEGMENTS``); a bare segment name is also
-        accepted. The thalamic gate applies to every nerve — cortex
-        cannot see around a closed thalamus on any channel.
+        The thalamic gate applies — cortex cannot see around a closed
+        thalamus.
 
         The return value is structured percept data, not a sentence —
         the caller hands ``scene.as_metadata()`` to the language engine,
@@ -912,15 +884,14 @@ class Vision:
         """
         gate = self._optic_gate(client)
         if isinstance(gate, VisionScene):
-            gate.nerve = nerve
             return gate
         relay_gate, pupil_mm, focus_m, lid = gate
-        if not self.is_available(nerve):
-            return VisionScene(status="unavailable", relay_gate=relay_gate, nerve=nerve)
+        if not self.is_available():
+            return VisionScene(status="unavailable", relay_gate=relay_gate)
         try:
-            frame = latest_frame(copy=True, name=NERVE_SEGMENTS.get(nerve, nerve))
+            frame = latest_frame(copy=True)
             if frame is None:
-                return VisionScene(status="mid_update", nerve=nerve)
+                return VisionScene(status="mid_update")
 
             # Convert to RGB. The nerve reader returns (H, W, 3) for
             # RGB3/BGR3, (H, W, 2) packed YUYV pairs for YUYV, and the
@@ -931,7 +902,7 @@ class Vision:
             elif frame.ndim == 3 and frame.shape[2] == 2:
                 rgb = _yuyv_to_rgb(frame)
             else:
-                return VisionScene(status="unprocessed", relay_gate=relay_gate, nerve=nerve)
+                return VisionScene(status="unprocessed", relay_gate=relay_gate)
 
             scene = self._analyze_frame(
                 rgb,
@@ -943,11 +914,7 @@ class Vision:
                 emotion,
                 network,
                 self.mirror if mirror is None else mirror,
-                nerve,
             )
-            scene.nerve = nerve
-            if scene.status == "ok":
-                self._accommodate(client, emotion, nerve)
             return scene
         except Exception as e:  # noqa: BLE001
             note_swallowed(
@@ -955,31 +922,6 @@ class Vision:
                 e,
             )
             return VisionScene(status="unprocessed")
-
-    # Working distance per nerve (m). The display sits at arm's
-    # length; the world eye has no metric depth yet — parallax is
-    # relative — so it rests rather than guess a focus distance.
-    _NERVE_FOCUS_M: ClassVar[dict[str, float]] = {"screen": 0.6}
-
-    def _accommodate(self, client, emotion, nerve: str) -> None:
-        """Request lens power — an efferent gated by engagement.
-
-        Accommodation fires only when her chemistry says the look
-        was worth attending (openness to engage × alertness) and the
-        nerve has a known working distance. Games, puzzles, teaching
-        and conversation all reach her through the screen nerve at
-        that distance; the world eye stays relaxed until a metric
-        depth estimate exists.
-        """
-        if client is None or emotion is None:
-            return
-        dist = self._NERVE_FOCUS_M.get(nerve)
-        if dist is None:
-            return
-        engagement = emotion.openness_to_engage * max(emotion.alertness, 0.0)
-        if engagement < 0.35:
-            return
-        client.set_focus(dist)
 
     def _optic_gate(self, client) -> tuple[float | None, float, float | None, float] | VisionScene:
         """The thalamic gate — the body's own read of the optic nerve.
@@ -1026,7 +968,6 @@ class Vision:
         emotion: EmotionalState | None,
         network,
         mirror: bool,
-        nerve: str = "optic",
     ) -> VisionScene:
         """The cortical pipeline on one captured frame: optics,
         illumination, recognition, packaging, integration."""
@@ -1094,7 +1035,7 @@ class Vision:
 
         # ── dLGN (thalamic relay): M/P/K split of this look — V1's
         # actual input streams, plus the relay timing the scene keeps ──
-        lgn_out = self._relay_frame(rgb, nerve)
+        lgn_out = self._relay_frame(rgb)
 
         # ── V1 sparse coding (sublayer: edges, gamma) ──────────
         field = self._run_v1_sparse_coding(rgb, lgn_out)
@@ -1111,7 +1052,7 @@ class Vision:
 
         # ── MSTd (dorsal stream): two-view geometry of this look
         # against the last — self-motion, heading, parallax depth
-        two_view = self._two_view_geometry(rgb, nerve)
+        two_view = self._two_view_geometry(rgb)
 
         # ── Package the structured scene percept ────────────────
         scene = _build_scene(

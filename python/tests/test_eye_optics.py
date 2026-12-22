@@ -217,7 +217,7 @@ class TestMirrorView:
 
         monkeypatch.setattr(optics, "apply", _spy_apply)
         monkeypatch.setattr(Vision, "_run_v1_sparse_coding", _spy_v1)
-        monkeypatch.setattr(Vision, "_two_view_geometry", lambda self, rgb, nerve="optic": None)
+        monkeypatch.setattr(Vision, "_two_view_geometry", lambda self, rgb: None)
         monkeypatch.setattr(Vision, "_get_object_recognizer", lambda self: None)
         monkeypatch.setattr(Vision, "_get_face_recognizer", lambda self: None)
 
@@ -252,7 +252,7 @@ class TestMirrorView:
 
         monkeypatch.setattr(Vision, "_recognize_faces", _spy_faces)
         monkeypatch.setattr(Vision, "_run_v1_sparse_coding", lambda self, rgb, lgn_out=None: None)
-        monkeypatch.setattr(Vision, "_two_view_geometry", lambda self, rgb, nerve="optic": None)
+        monkeypatch.setattr(Vision, "_two_view_geometry", lambda self, rgb: None)
         monkeypatch.setattr(Vision, "_get_object_recognizer", lambda self: None)
 
         frame = np.zeros((48, 64, 3), dtype=np.uint8)
@@ -278,7 +278,7 @@ class TestSeeIntegration:
 
         monkeypatch.setattr(vision_mod, "latest_frame", lambda copy=True, name=None: None)
         monkeypatch.setattr(Vision, "_run_v1_sparse_coding", lambda self, rgb, lgn_out=None: None)
-        monkeypatch.setattr(Vision, "_two_view_geometry", lambda self, rgb, nerve="optic": None)
+        monkeypatch.setattr(Vision, "_two_view_geometry", lambda self, rgb: None)
         monkeypatch.setattr(Vision, "_get_object_recognizer", lambda self: None)
         monkeypatch.setattr(Vision, "_get_face_recognizer", lambda self: None)
         vis = Vision()
@@ -386,7 +386,7 @@ class TestVisualEncoding:
         queue = list(frames)
         monkeypatch.setattr(vision_mod, "latest_frame", lambda copy=True, name=None: queue.pop(0))
         monkeypatch.setattr(Vision, "_run_v1_sparse_coding", lambda self, rgb, lgn_out=None: None)
-        monkeypatch.setattr(Vision, "_two_view_geometry", lambda self, rgb, nerve="optic": None)
+        monkeypatch.setattr(Vision, "_two_view_geometry", lambda self, rgb: None)
         monkeypatch.setattr(Vision, "_get_object_recognizer", lambda self: None)
         monkeypatch.setattr(Vision, "_get_face_recognizer", lambda self: None)
         vis = Vision()

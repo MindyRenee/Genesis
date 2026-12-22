@@ -277,7 +277,6 @@ _find_pids() {
     case "$1" in
         *cli.pid) echo 100 ;;
         *daemon.pid) echo 200 ;;
-        *screen_nerve.pid) echo 300 ;;
     esac
 }
 _matches_pid() { return 1; }
@@ -287,49 +286,7 @@ _stop_all
         tmp_path,
     )
     assert result.returncode == 0
-    assert result.stdout.splitlines() == ["-INT 100", "-TERM 200", "-TERM 300"]
-
-
-@pytest.mark.parametrize(
-    "argv",
-    [
-        "python3 scripts/optic_relay.py x11 genesis_screen_nerve",
-        "/usr/bin/python3 /opt/genesis/scripts/optic_relay.py x11 shm",
-    ],
-)
-def test_screen_nerve_identity_matches_relay_argv(tmp_path, argv):
-    """The relay binds its data dir through GENESIS_DATA_DIR in its
-    environment — the harness exports it, so $$'s environ is the proof."""
-    result = _run_shell_helpers(
-        f"""
-mapfile() {{ args=({argv}); }}
-_matches_pid "$$" "$DATA_DIR/genesis_screen_nerve.pid"
-""",
-        tmp_path,
-    )
-    assert result.returncode == 0
-
-
-@pytest.mark.parametrize(
-    "argv",
-    [
-        # Right script name, wrong interpreter.
-        "optic_relay.py x11 genesis_screen_nerve",
-        # Interpreter but not the relay.
-        "python3 scripts/other_tool.py x11 genesis_screen_nerve",
-        # The daemon must not be claimable as the nerve.
-        "genesis-daemon --data-dir /tmp/x",
-    ],
-)
-def test_screen_nerve_identity_rejects_lookalikes(tmp_path, argv):
-    result = _run_shell_helpers(
-        f"""
-mapfile() {{ args=({argv}); }}
-_matches_pid "$$" "$DATA_DIR/genesis_screen_nerve.pid"
-""",
-        tmp_path,
-    )
-    assert result.returncode != 0
+    assert result.stdout.splitlines() == ["-INT 100", "-TERM 200"]
 
 
 def test_stop_sweeps_stale_pidfiles_and_socket_but_keeps_locks(tmp_path):
@@ -341,7 +298,6 @@ def test_stop_sweeps_stale_pidfiles_and_socket_but_keeps_locks(tmp_path):
     for name in (
         "genesis_cli.pid",
         "genesis_daemon.pid",
-        "genesis_screen_nerve.pid",
         "genesis_retina.pid",
         "genesis.sock",
     ):
@@ -358,29 +314,11 @@ _stop_all
     for name in (
         "genesis_cli.pid",
         "genesis_daemon.pid",
-        "genesis_screen_nerve.pid",
         "genesis_retina.pid",
         "genesis.sock",
     ):
         assert not (data_dir / name).exists()
     assert (data_dir / "genesis_cli.lock").read_text() == "held"
-
-
-def test_is_running_sees_orphaned_screen_nerve(tmp_path):
-    """A relay outliving a dead CLI must keep --stop from reporting
-    'not running' while her second eye is still publishing."""
-    result = _run_shell_helpers(
-        """
-_find_pids() {
-    case "$1" in
-        *screen_nerve.pid) echo 300 ;;
-    esac
-}
-_is_running
-""",
-        tmp_path,
-    )
-    assert result.returncode == 0
 
 
 @pytest.mark.parametrize("raw", [b"{", b'{"version":2,"reflection":null}'])

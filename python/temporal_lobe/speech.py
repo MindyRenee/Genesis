@@ -716,16 +716,13 @@ class VoiceInput:
         return None
 
     def _listen_vosk(self, timeout: float | None, phrase_limit: float) -> str | None:
-        """Listen using Vosk (offline)."""
-        # sounddevice can be installed without its PortAudio shared
-        # library, in which case the import raises OSError rather than
-        # ImportError. A missing backend must return no transcript, not
-        # propagate out of the conversation loop.
-        try:
-            import sounddevice as sd
-        except (ImportError, OSError) as e:
-            logger.debug(f"audio input unavailable: {e}")
-            return None
+        """Listen using Vosk (offline).
+
+        Capture comes from the shared auditory frontend — the single
+        microphone stream, cochlea, and efferent suppression that all
+        listeners share. Vosk receives the suppressed waveform, not
+        the raw room.
+        """
         from vosk import KaldiRecognizer
 
         recognizer = KaldiRecognizer(self._vosk_model, self.sample_rate)
@@ -736,37 +733,40 @@ class VoiceInput:
         speech_started = False
         import time as _time
 
-        def callback(indata: Any, frames: int, time_info: object, status: object) -> None:
-            """Append incoming audio bytes to the chunk list for later recognition."""
-            if frames <= 0:
-                return
-            _adc = getattr(time_info, "input_buffer_adc_time", None)
-            _now = getattr(time_info, "current_time", None)
-            if _adc is not None and _now is not None and _now - _adc > 0.25:
-                logger.debug("mic capture latency %.0f ms", (_now - _adc) * 1000.0)
-            chunks.append(indata.tobytes())
+        from temporal_lobe.auditory_frontend import get_audio_frontend
 
-        # Open AND start inside the named helper — the PortAudio
-        # callback worker inherits the comm of whichever thread runs
-        # OpenStream/StartStream first for the backend.
-        def _open_vosk_stream() -> Any:
-            s = sd.RawInputStream(
-                samplerate=self.sample_rate,
-                blocksize=1024,
-                dtype="int16",
-                channels=1,
-                callback=callback,
-            )
-            s.start()
-            return s
+        fe = get_audio_frontend()
+        if fe is None or not fe.running:
+            logger.debug("voice input unavailable: auditory frontend absent")
+            return None
+        ear_q = fe.subscribe(maxsize=240)
 
-        stream = call_on_named_thread("mic-io", _open_vosk_stream, comm="g-mic-io")
         consumed = 0
+        acc = bytearray()  # int16 bytes, chunked to 1024 samples for Vosk
         try:
             start = _time.time()
             while True:
-                _time.sleep(0.05)
+                _time.sleep(0.02)
                 elapsed = _time.time() - start
+
+                # Drain whatever hops the bus has delivered.
+                import queue as _queue
+
+                while True:
+                    try:
+                        frame = ear_q.get_nowait()
+                    except _queue.Empty:
+                        break
+                    if frame.muted:
+                        continue
+                    acc += (
+                        (frame.pcm.clip(-1.0, 1.0) * 32767.0)
+                        .astype("int16")
+                        .tobytes()
+                    )
+                    while len(acc) >= 2048:
+                        chunks.append(bytes(acc[:2048]))
+                        del acc[:2048]
 
                 # Feed newly captured chunks to the recognizer so
                 # PartialResult reflects what has actually been heard —
@@ -800,7 +800,7 @@ class VoiceInput:
                 if speech_started and silence_count > 30:
                     break
         finally:
-            stream.close()
+            fe.unsubscribe(ear_q)
 
         # Get final result — reprocess all chunks in a fresh recognizer
         final_recognizer = KaldiRecognizer(self._vosk_model, self.sample_rate)
