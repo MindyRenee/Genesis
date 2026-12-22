@@ -2,14 +2,24 @@
 
 These spawn an isolated throwaway daemon (temporary data directory,
 never the production instance), settle it, and measure real dynamics
-over IPC. Skipped when the daemon binary is not built.
+over IPC. They live outside ``python/tests/`` deliberately: they run
+a real daemon process and must never fire during a normal ``pytest``
+run on her machine. Invoke explicitly:
 
-Run: pytest python/tests/test_chemical_assay_live.py -o addopts=''
+Run: pytest scripts/test_chemical_assay_live.py -o addopts=''
 """
 
 from __future__ import annotations
 
 import math
+import os
+import sys
+
+# This file lives in scripts/, outside the pytest testpaths — add the
+# python/ source dir so genesis_client / genesis_cognitive import.
+_PYTHON_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "python")
+if _PYTHON_DIR not in sys.path:
+    sys.path.insert(0, _PYTHON_DIR)
 
 import pytest
 
