@@ -4,25 +4,33 @@ These spawn an isolated throwaway daemon (temporary data directory,
 never the production instance), settle it, and measure real dynamics
 over IPC. Skipped when the daemon binary is not built.
 
-Run: pytest python/tests/test_chemical_assay_live.py -o addopts=''
+Run: pytest scripts/test_chemical_assay_live.py -o addopts=''
 """
 
 from __future__ import annotations
 
 import math
+import os
+import sys
 
-import pytest
+_PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_PYTHON_DIR = os.path.join(_PROJECT_ROOT, "python")
+for _p in (_PYTHON_DIR, _PROJECT_ROOT):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 
-from eval import (
+import pytest  # noqa: E402
+
+from eval import (  # noqa: E402
     check_snapshot_vs_defaults,
     compare_snapshots,
     isolated_daemon,
     run_chemical_assay,
 )
-from eval.assay import ASSAY_DT
-from eval.baseline import Snapshot, capture_snapshot
-from eval.harness import find_daemon_binary, settle
-from genesis_client.protocol import CHEM_NAMES, PHASE_NAMES
+from eval.assay import ASSAY_DT  # noqa: E402
+from eval.baseline import Snapshot, capture_snapshot  # noqa: E402
+from eval.harness import find_daemon_binary, settle  # noqa: E402
+from genesis_client.protocol import CHEM_NAMES, PHASE_NAMES  # noqa: E402
 
 pytestmark = pytest.mark.slow
 
