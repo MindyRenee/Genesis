@@ -53,6 +53,10 @@ class _OpticClient:
         self.stored.append(kwargs)
         return True
 
+    def store_observation(self, text, salience=0.5, emotional_tag=None, **_kw) -> bool:
+        self.stored.append({"text": text, "salience": salience, "emotional_tag": emotional_tag})
+        return True
+
     def neuro_impulse(self, chem: int, amount: float) -> bool:
         self.impulses.append((chem, amount))
         return True

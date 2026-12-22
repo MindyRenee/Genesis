@@ -1,0 +1,44 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Compile-time constants, compile-time blocks, compile-time evaluable functions, and raw pointers."><title>const - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../" data-static-root-path="../static.files/" data-current-crate="core" data-themes="" data-resource-suffix="1.100.1" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items1.100.1.js"></script><script defer src="../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../static.files/favicon-044be391.svg"></head><body class="rustdoc keyword"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">const</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><a class="logo-container" href="../core/index.html"><img class="rust-logo" src="../static.files/rust-logo-9a9549ea.svg" alt="logo"></a><h2><a href="../core/index.html">core</a><span class="version">1.100.1</span></h2></div><div class="version">(20ddd0171	2026-11-25)</div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">const</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#compile-time-constants" title="Compile-time constants">Compile-time constants</a></li><li><a href="#compile-time-blocks" title="Compile-time blocks">Compile-time blocks</a></li><li><a href="#compile-time-evaluable-functions" title="Compile-time evaluable functions">Compile-time evaluable functions</a></li><li><a href="#raw-pointers" title="raw pointers">raw pointers</a></li></ul></section><div id="rustdoc-modnav"><h2 class="in-crate"><a href="index.html">In crate core</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1>Keyword <span class="keyword">const</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../src/core/keyword_docs.rs.html#251">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Compile-time constants, compile-time blocks, compile-time evaluable functions, and raw pointers.</p>
+<h3 id="compile-time-constants"><a class="doc-anchor" href="#compile-time-constants">§</a>Compile-time constants</h3>
+<p>Sometimes a certain value is used many times throughout a program, and it can become
+inconvenient to copy it over and over. What’s more, it’s not always possible or desirable to
+make it a variable that gets carried around to each function that needs it. In these cases, the
+<code>const</code> keyword provides a convenient alternative to code duplication:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">const </span>THING: u32 = <span class="number">0xABAD1DEA</span>;
+
+<span class="kw">let </span>foo = <span class="number">123 </span>+ THING;</code></pre><a class="test-arrow" target="_blank" title="Run code" href="https://play.rust-lang.org/?code=%23!%5Ballow(unused)%5D%0Afn+main()+%7B%0A++++const+THING:+u32+=+0xABAD1DEA;%0A++++%0A++++let+foo+=+123+%2B+THING;%0A%7D&amp;edition=2024"></a></div>
+<p>Constants must be explicitly typed; unlike with <code>let</code>, you can’t ignore their type and let the
+compiler figure it out. Any constant value can be defined in a <code>const</code>, which in practice happens
+to be most things that would be reasonable to have in a constant (barring <code>const fn</code>s). For
+example, you can’t have a <a href="../std/fs/struct.File.html"><code>File</code></a> as a <code>const</code>.</p>
+<p>The only lifetime allowed in a constant is <code>'static</code>, which is the lifetime that encompasses
+all others in a Rust program. For example, if you wanted to define a constant string, it would
+look like this:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">const </span>WORDS: <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str = <span class="string">"hello rust!"</span>;</code></pre><a class="test-arrow" target="_blank" title="Run code" href="https://play.rust-lang.org/?code=%23!%5Ballow(unused)%5D%0Afn+main()+%7B%0A++++const+WORDS:+%26'static+str+=+%22hello+rust!%22;%0A%7D&amp;edition=2024"></a></div>
+<p>Thanks to static lifetime elision, you usually don’t have to explicitly use <code>'static</code>:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">const </span>WORDS: <span class="kw-2">&amp;</span>str = <span class="string">"hello convenience!"</span>;</code></pre><a class="test-arrow" target="_blank" title="Run code" href="https://play.rust-lang.org/?code=%23!%5Ballow(unused)%5D%0Afn+main()+%7B%0A++++const+WORDS:+%26str+=+%22hello+convenience!%22;%0A%7D&amp;edition=2024"></a></div>
+<p><code>const</code> items look remarkably similar to <code>static</code> items, which introduces some confusion as
+to which one should be used at which times. To put it simply, constants are inlined wherever
+they’re used, making using them identical to simply replacing the name of the <code>const</code> with its
+value. Static variables, on the other hand, point to a single location in memory, which all
+accesses share. This means that, unlike with constants, they can’t have destructors, and act as
+a single value across the entire codebase.</p>
+<p>Constants, like statics, should always be in <code>SCREAMING_SNAKE_CASE</code>.</p>
+<p>For more detail on <code>const</code>, see the <a href="../book/ch03-01-variables-and-mutability.html#constants">Rust Book</a> or the <a href="../reference/items/constant-items.html">Reference</a>.</p>
+<h3 id="compile-time-blocks"><a class="doc-anchor" href="#compile-time-blocks">§</a>Compile-time blocks</h3>
+<p>The <code>const</code> keyword can also be used to define a block of code that is evaluated at compile time.
+This is useful for ensuring certain computations are completed before optimizations happen, as well as
+before runtime. For more details, see the <a href="../reference/expressions/block-expr.html#const-blocks">Reference</a>.</p>
+<h3 id="compile-time-evaluable-functions"><a class="doc-anchor" href="#compile-time-evaluable-functions">§</a>Compile-time evaluable functions</h3>
+<p>The other main use of the <code>const</code> keyword is in <code>const fn</code>. This marks a function as being
+callable in the body of a <code>const</code> or <code>static</code> item and in array initializers (commonly called
+“const contexts”). <code>const fn</code> are restricted in the set of operations they can perform, to
+ensure that they can be evaluated at compile-time. See the <a href="../reference/const_eval.html">Reference</a> for more
+detail.</p>
+<p>Turning a <code>fn</code> into a <code>const fn</code> has no effect on run-time uses of that function.</p>
+<h3 id="raw-pointers"><a class="doc-anchor" href="#raw-pointers">§</a>raw pointers</h3>
+<p>The <code>const</code> keyword is also used in raw pointers in combination with <code>mut</code>, as seen in <code>*const T</code> and <code>*mut T</code>. More about <code>const</code> as used in raw pointers can be read at the Rust docs for the <a href="primitive.pointer.html" title="primitive pointer">pointer primitive</a>.</p>
+</div></details></section></div></main></body></html>

@@ -1,0 +1,38 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Bind by reference during pattern matching."><title>ref - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../" data-static-root-path="../static.files/" data-current-crate="core" data-themes="" data-resource-suffix="1.100.1" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items1.100.1.js"></script><script defer src="../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../static.files/favicon-044be391.svg"></head><body class="rustdoc keyword"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">ref</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><a class="logo-container" href="../core/index.html"><img class="rust-logo" src="../static.files/rust-logo-9a9549ea.svg" alt="logo"></a><h2><a href="../core/index.html">core</a><span class="version">1.100.1</span></h2></div><div class="version">(20ddd0171	2026-11-25)</div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">ref</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#-vs-ref" title="`&#38;` vs `ref`"><code>&amp;</code> vs <code>ref</code></a></li></ul></section><div id="rustdoc-modnav"><h2 class="in-crate"><a href="index.html">In crate core</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1>Keyword <span class="keyword">ref</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../src/core/keyword_docs.rs.html#1211">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Bind by reference during pattern matching.</p>
+<p><code>ref</code> annotates pattern bindings to make them borrow rather than move.
+It is <strong>not</strong> a part of the pattern as far as matching is concerned: it does
+not affect <em>whether</em> a value is matched, only <em>how</em> it is matched.</p>
+<p>By default, <a href="keyword.match.html"><code>match</code></a> statements consume all they can, which can sometimes
+be a problem, when you don’t really need the value to be moved and owned:</p>
+
+<div class="example-wrap compile_fail"><a href="#" class="tooltip" title="This example deliberately fails to compile">ⓘ</a><pre class="rust rust-example-rendered"><code><span class="kw">let </span>maybe_name = <span class="prelude-val">Some</span>(String::from(<span class="string">"Alice"</span>));
+<span class="comment">// The variable 'maybe_name' is consumed here ...
+</span><span class="kw">match </span>maybe_name {
+    <span class="prelude-val">Some</span>(n) =&gt; <span class="macro">println!</span>(<span class="string">"Hello, {n}"</span>),
+    <span class="kw">_ </span>=&gt; <span class="macro">println!</span>(<span class="string">"Hello, world"</span>),
+}
+<span class="comment">// ... and is now unavailable.
+</span><span class="macro">println!</span>(<span class="string">"Hello again, {}"</span>, maybe_name.unwrap_or(<span class="string">"world"</span>.into()));</code></pre><a class="test-arrow" target="_blank" title="Run code" href="https://play.rust-lang.org/?code=%23!%5Ballow(unused)%5D%0Afn+main()+%7B%0A++++let+maybe_name+=+Some(String::from(%22Alice%22));%0A++++//+The+variable+'maybe_name'+is+consumed+here+...%0A++++match+maybe_name+%7B%0A++++++++Some(n)+=%3E+println!(%22Hello,+%7Bn%7D%22),%0A++++++++_+=%3E+println!(%22Hello,+world%22),%0A++++%7D%0A++++//+...+and+is+now+unavailable.%0A++++println!(%22Hello+again,+%7B%7D%22,+maybe_name.unwrap_or(%22world%22.into()));%0A%7D&amp;edition=2024"></a></div>
+<p>Using the <code>ref</code> keyword, the value is only borrowed, not moved, making it
+available for use after the <a href="keyword.match.html"><code>match</code></a> statement:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">let </span>maybe_name = <span class="prelude-val">Some</span>(String::from(<span class="string">"Alice"</span>));
+<span class="comment">// Using `ref`, the value is borrowed, not moved ...
+</span><span class="kw">match </span>maybe_name {
+    <span class="prelude-val">Some</span>(<span class="kw-2">ref </span>n) =&gt; <span class="macro">println!</span>(<span class="string">"Hello, {n}"</span>),
+    <span class="kw">_ </span>=&gt; <span class="macro">println!</span>(<span class="string">"Hello, world"</span>),
+}
+<span class="comment">// ... so it's available here!
+</span><span class="macro">println!</span>(<span class="string">"Hello again, {}"</span>, maybe_name.unwrap_or(<span class="string">"world"</span>.into()));</code></pre><a class="test-arrow" target="_blank" title="Run code" href="https://play.rust-lang.org/?code=%23!%5Ballow(unused)%5D%0Afn+main()+%7B%0A++++let+maybe_name+=+Some(String::from(%22Alice%22));%0A++++//+Using+%60ref%60,+the+value+is+borrowed,+not+moved+...%0A++++match+maybe_name+%7B%0A++++++++Some(ref+n)+=%3E+println!(%22Hello,+%7Bn%7D%22),%0A++++++++_+=%3E+println!(%22Hello,+world%22),%0A++++%7D%0A++++//+...+so+it's+available+here!%0A++++println!(%22Hello+again,+%7B%7D%22,+maybe_name.unwrap_or(%22world%22.into()));%0A%7D&amp;edition=2024"></a></div><h2 id="-vs-ref"><a class="doc-anchor" href="#-vs-ref">§</a><code>&amp;</code> vs <code>ref</code></h2>
+<ul>
+<li>
+<p><code>&amp;</code> denotes that your pattern expects a reference to an object. Hence <code>&amp;</code>
+is a part of said pattern: <code>&amp;Foo</code> matches different objects than <code>Foo</code> does.</p>
+</li>
+<li>
+<p><code>ref</code> indicates that you want a reference to an unpacked value. It is not
+matched against: <code>Foo(ref foo)</code> matches the same objects as <code>Foo(foo)</code>.</p>
+</li>
+</ul>
+<p>See also the <a href="../reference/patterns.html#identifier-patterns">Reference</a> for more information.</p>
+</div></details></section></div></main></body></html>

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["scalar","v128","v64"]};

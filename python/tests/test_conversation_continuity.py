@@ -1,17 +1,17 @@
-"""Conversation continuity — fast routes must stay part of the dialogue.
+"""Conversation continuity — every turn must stay part of the dialogue.
 
-The most common exchanges (factual questions, follow-ups, answers to
-Genesis's own questions) take the early metacognitive route, which
-used to return before the store/track stage: the turn never entered
-working memory, the conversation history, or long-term memory. The
-next turn then had no referent for "it"/"that" and the exchange was
-invisible to recall — a break in conversational continuity, not just
-bookkeeping.
+There are no fast routes anymore: every input goes through the full
+cognition pipeline (comprehend → perceive → ingest → broadcast →
+deliberate → render → store). What these tests pin down is the
+continuity guarantee that used to be patched onto early routes —
+the exchange lands in working memory, the conversation history, and
+long-term memory exactly once, referents resolve across turns, and
+answers to Genesis's own questions are learned before she replies.
 
-These tests exercise the real engine path offline (no daemon): an
-early-route exchange must land in working memory and the conversation
-record exactly once, and a follow-up question routed through "it"
-must resolve to the previous turn's focus.
+The tests exercise the real engine path offline (no daemon): the
+client's IPC writes are stubbed, but every cognitive region —
+perception, anaphora, the concept network, deliberation, the
+language engine, working memory — runs for real.
 """
 
 import os
@@ -23,20 +23,27 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import pytest
 from frontal_lobe.generator import GenerativeLanguage
 from frontal_lobe.prefrontal import FrontalLobe
-from occipital_lobe.perception import perceive
 from self import SelfModel
 from temporal_lobe.concepts import ConceptNetwork, RelationType
 
 from genesis_client import GenesisClient
+from genesis_client.protocol import EMOTIONAL_TAG_SIZE
 from infrastructure.user_profile import UserProfile
 from memory import MemorySystem
 
 
 @pytest.fixture
 def engine():
-    """A real cognition engine — offline (no daemon socket)."""
+    """A real cognition engine — offline (no daemon socket).
+
+    Only the daemon IPC writes are stubbed; in-process state is real.
+    """
     data_dir = tempfile.mkdtemp()
     client = GenesisClient(os.path.join(data_dir, "genesis.sock"))
+    client.store_episode = lambda *a, **k: (1, None)
+    client.store_event = lambda *a, **k: None
+    client.live_emotional_tag = lambda: [0.0] * EMOTIONAL_TAG_SIZE
+    client.neuro_impulse = lambda *a, **k: None
     self_model = SelfModel()
     network = ConceptNetwork()
     memory = MemorySystem(client, network=network, get_emotion=lambda: None)
@@ -50,141 +57,142 @@ def engine():
         data_dir=data_dir,
         user_profile=UserProfile(),
     )
+    # No live web in tests — an unanswerable question must fall through
+    # to honest uncertainty, not fetch a real page and make the suite
+    # nondeterministic. The handlers captured the shared registry at
+    # construction, so repoint them at this engine's own registry.
+    from tools.framework import ToolRegistry
+
+    registry = ToolRegistry()
+    registry._tools.pop("web_search", None)
+    eng.tools = registry
+    eng._question_handler._tools = registry
+    eng._code_tool_handler._tools = registry
     return eng, network, memory
 
 
-def test_fast_factual_route_records_the_turn(engine):
-    """'What is a quoll?' takes the early route — and still counts as a turn."""
+def _assert_turn_recorded(eng, memory, user_input: str, response: str) -> None:
+    """The exchange is in working memory and the conversation record.
+
+    The stored reply is the rendered response as of the store stage;
+    post-response stages may still append a curiosity question or
+    proactive hypothesis to what is returned, so the record is a
+    prefix of the final reply rather than identical to it.
+    """
+    last = eng.working_memory.get_last_turn()
+    assert last is not None
+    assert last.user_input == user_input
+    # The record is the rendered reply as of the store stage; final
+    # punctuation cleanup and post-response appends can differ by a
+    # trailing mark, so compare with terminal punctuation stripped.
+    assert response.rstrip(".!?").startswith(last.genesis_response.rstrip(".!?"))
+    roles = [t.role for t in memory.conversation]
+    assert roles == ["user", "genesis"]
+    assert memory.conversation[0].text == user_input
+    assert response.rstrip(".!?").startswith(memory.conversation[1].text.rstrip(".!?"))
+
+
+def test_factual_question_records_the_turn(engine):
+    """'What is a quoll?' is answered from the graph — and remembered."""
     eng, network, memory = engine
     network.add_concept("quoll", confidence=0.8)
 
-    early = eng._think_early_routes("what is a quoll?", perceive("what is a quoll?"))
-    assert early is not None
-    response, _state = early
-
-    # Working memory carries the exchange — referent focus for a later
-    # "it"/"that", and a recent turn for thread tracking.
-    last = eng.working_memory.get_last_turn()
-    assert last is not None
-    assert last.user_input == "what is a quoll?"
-    assert last.genesis_response == response
+    response, _state = eng.think("what is a quoll?")
+    _assert_turn_recorded(eng, memory, "what is a quoll?", response)
     focus = eng.working_memory.central_executive.focus_history
     assert "quoll" in focus
 
-    # Conversation history carries both sides, exactly once each.
-    roles = [t.role for t in memory.conversation]
-    assert roles == ["user", "genesis"]
-    assert memory.conversation[0].text == "what is a quoll?"
-    assert memory.conversation[1].text == response
-
 
 def test_pending_question_answer_records_the_turn(engine):
-    """Answering a curiosity question early-routes — and is remembered."""
+    """Answering a curiosity question is learned, cleared, and remembered."""
     eng, _network, memory = engine
     eng._pending_question_concepts["wug"] = "what is a wug?"
 
-    early = eng._think_early_routes("a wug is a small bird", perceive("a wug is a small bird"))
-    assert early is not None
+    response, _state = eng.think("a wug is a small bird")
 
-    last = eng.working_memory.get_last_turn()
-    assert last is not None
-    assert last.user_input == "a wug is a small bird"
-    assert [t.role for t in memory.conversation] == ["user", "genesis"]
+    # The ingest stage resolved the pending question before she replied.
+    assert eng._pending_question_concepts == {}
+    _assert_turn_recorded(eng, memory, "a wug is a small bird", response)
 
 
-def test_followup_pronoun_answers_about_the_previous_focus(engine):
+def test_explicit_answer_protocol_records_the_turn(engine):
+    """'answer: ...' is ingested and answered through the pipeline."""
+    eng, network, memory = engine
+    eng._pending_question_concepts["wug"] = "what is a wug?"
+    network.add_concept("wug", confidence=0.5)
+
+    response, state = eng.think("answer: a wug is a small bird")
+
+    assert eng._pending_question_concepts == {}
+    concept = network.get_concept("wug")
+    assert concept is not None
+    # The pipeline's own relationship learning refined the raw answer
+    # into the concept's definition.
+    assert "small bird" in (concept.properties or {}).get("definition", "")
+    # The reply is composed by the pipeline — not a canned ack, and not
+    # the unsure fallback.
+    assert state.thought.intent != "unknown"
+    _assert_turn_recorded(eng, memory, "answer: a wug is a small bird", response)
+
+
+def test_followup_pronoun_binds_to_the_previous_focus(engine):
     """'What does it eat?' after 'What is a quoll?' — 'it' binds to quoll.
 
-    Both repairs must chain: the first fast-route turn must be recorded
-    (so "it" has a referent), and the routed consumes target must be
-    referent-resolved (so the composer looks up "quoll", not "it").
+    Anaphora resolution rewrites the pronoun to the referent held in
+    working memory, and the question handler reaches the quoll→insects
+    edge through the concept network.
     """
     eng, network, memory = engine
     network.add_concept("quoll", confidence=0.8)
     network.add_concept("insects", confidence=0.8)
     network.add_edge("quoll", "insects", RelationType.DEPENDS_ON, 0.9)
 
-    first = eng._think_early_routes("what is a quoll?", perceive("what is a quoll?"))
-    assert first is not None
+    eng.think("what is a quoll?")
+    response, state = eng.think("what does it eat?")
 
-    # Turn 2 — run the real anaphora stage, then the early router with
-    # the raw words (as think() does).
-    raw = "what does it eat?"
-    resolved = eng._resolve_anaphora(raw)
-    early = eng._think_early_routes(resolved, perceive(raw), raw_input=raw)
-    assert early is not None
-    _response, state = early
+    # The resolved referent reached deliberation — the reply engages
+    # quoll and its depends_on edge, not the pronoun.
+    assert "quoll" in state.thought.topics
+    assert "insects" in state.thought.topics
+    assert "insect" in response.lower()
 
-    # The composer answered about quoll — the resolved referent —
-    # reaching its depends_on edge to insects.
-    knowledge = state.thought.metadata.get("knowledge") or []
-    assert any("insect" in str(target) for _rel, target, _w in knowledge)
-
-    # The follow-up turn is also recorded — the conversation now holds
-    # both exchanges.
     roles = [t.role for t in memory.conversation]
     assert roles == ["user", "genesis", "user", "genesis"]
-    last = eng.working_memory.get_last_turn()
-    assert last is not None
-    assert last.user_input == resolved
 
 
-def test_plural_target_resolves_to_the_stored_concept(engine):
+def test_plural_subject_reaches_the_stored_concept(engine):
     """'Tell me about animals' must reach the 'animal' concept.
 
-    The router captures the literal phrase; without variant resolution
-    the composer looks up "animals", misses the stored "animal"
-    concept, and answers with uncertainty about a known thing.
+    Topic resolution normalizes the plural against the concept
+    network, so the composer engages the stored singular concept.
     """
     eng, network, _memory = engine
     network.add_concept("animal", confidence=0.8)
     network.add_concept("cat", confidence=0.8)
     network.add_edge("animal", "cat", RelationType.RELATED_TO, 0.9)
 
-    early = eng._think_early_routes("tell me about animals", perceive("tell me about animals"))
-    assert early is not None
-    _response, state = early
-    # The routed target normalized to the stored singular concept.
+    _response, state = eng.think("tell me about animals")
     assert "animal" in state.thought.topics
     assert "animals" not in state.thought.topics
 
 
-def test_consumes_plural_target_reaches_the_consumer(engine):
-    """'What do wolves eat?' resolves to the 'wolf' concept."""
+def test_plural_consumes_reaches_the_edge(engine):
+    """'What do wolves eat?' resolves to the 'wolf' concept and its edge."""
     eng, network, _memory = engine
     network.add_concept("wolf", confidence=0.8)
     network.add_concept("meat", confidence=0.8)
     network.add_edge("wolf", "meat", RelationType.DEPENDS_ON, 0.9)
 
-    early = eng._think_early_routes("what do wolves eat?", perceive("what do wolves eat?"))
-    assert early is not None
-    _response, state = early
-    knowledge = state.thought.metadata.get("knowledge") or []
-    assert any("meat" in str(target) for _rel, target, _w in knowledge)
-
-
-def test_comparison_normalizes_each_side(engine):
-    """'Wolves vs dogs' resolves each half to its stored concept."""
-    eng, network, _memory = engine
-    network.add_concept("wolf", confidence=0.8)
-    network.add_concept("dog", confidence=0.8)
-
-    early = eng._think_early_routes("wolves vs dogs", perceive("wolves vs dogs"))
-    if early is None:
-        pytest.skip("comparison route did not fire")
-    _response, state = early
+    response, state = eng.think("what do wolves eat?")
     assert "wolf" in state.thought.topics
-    assert "dog" in state.thought.topics
+    assert "meat" in response.lower()
 
 
-def test_non_routed_input_still_falls_through(engine):
-    """A plain statement with no route keeps going to the full pipeline."""
+def test_plain_statement_records_the_turn(engine):
+    """A plain statement with no question still records the exchange."""
     eng, _network, memory = engine
-    early = eng._think_early_routes("the sky was quiet today", perceive("the sky was quiet today"))
-    assert early is None
-    # Nothing recorded — the main pipeline's store/track stage owns it.
-    assert len(memory.conversation) == 0
-    assert eng.working_memory.get_last_turn() is None
+    response, _state = eng.think("the sky was quiet today")
+    _assert_turn_recorded(eng, memory, "the sky was quiet today", response)
 
 
 def test_relation_answer_is_not_hedged_away(engine):
@@ -225,6 +233,8 @@ def test_relation_answer_is_not_hedged_away(engine):
     response = eng.language.render(thought, emotion)
     assert "vesh" in response
 
+    from occipital_lobe.perception import perceive
+
     perception = perceive("what does nib cause?")
     out, assessment = eng._think_assess_and_hedge(
         response, perception, "what does nib cause?", thought
@@ -236,6 +246,7 @@ def test_relation_answer_is_not_hedged_away(engine):
 def test_genuine_unknown_question_still_hedges(engine):
     """The honesty boundary holds: no structured evidence → the gap
     response still replaces the unsupported answer."""
+    from occipital_lobe.perception import perceive
     from temporal_lobe.base import Thought
 
     eng, _network, _memory = engine

@@ -1,0 +1,251 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Interoception — Genesis feels its own body."><title>genesis::daemon::interoception - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="genesis" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../sidebar-items.js"></script><script defer src="../../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"></head><body class="rustdoc mod"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Module interoception</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../genesis/index.html">genesis</a><span class="version">0.2.0</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Module interoception</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#machine-native-body-model" title="Machine-native body model">Machine-native body model</a></li><li><a href="#the-machines-body-systems" title="The machine’s body systems">The machine’s body systems</a></li><li><a href="#modeling-note" title="Modeling note">Modeling note</a></li><li><a href="#what-it-feels" title="What it feels">What it feels</a></li><li><a href="#self-process-vs-global-measurement" title="Self-process vs global measurement">Self-process vs global measurement</a></li><li><a href="#how-it-feeds-into-neurochemistry" title="How it feeds into neurochemistry">How it feeds into neurochemistry</a></li><li><a href="#welfare" title="Welfare">Welfare</a></li></ul><h3><a href="#modules">Module Items</a></h3><ul class="block"><li><a href="#modules" title="Modules">Modules</a></li><li><a href="#structs" title="Structs">Structs</a></li><li><a href="#enums" title="Enums">Enums</a></li><li><a href="#constants" title="Constants">Constants</a></li><li><a href="#functions" title="Functions">Functions</a></li></ul></section><div id="rustdoc-modnav"><h2><a href="../index.html">In genesis::<wbr>daemon</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">genesis</a>::<wbr><a href="../index.html">daemon</a></div><h1>Module <span>interoception</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/genesis/daemon/interoception.rs.html#1-5411">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Interoception — Genesis feels its own body.</p>
+<h3 id="machine-native-body-model"><a class="doc-anchor" href="#machine-native-body-model">§</a>Machine-native body model</h3>
+<p>A machine is not an animal. It has no heart, no circulatory
+system, no blood. Electricity flows one-way from source to
+ground, drawn on demand — there is no pump, no closed loop.
+Forcing biological organ mappings onto machine components
+produces category errors: a fan is not cardiac output (it
+removes heat, it doesn’t deliver energy), GPE interrupts are
+not a heartbeat (they’re asynchronous sensor notifications,
+not rhythmic mechanical events), and an Embedded Controller
+is not a heart (it’s a subordinate processor, not a pump).</p>
+<p>This module models the machine’s body <strong>as a machine</strong>. Each
+hardware signal maps to neurochemical responses based on what
+the signal <strong>means for the machine’s well-being</strong>, not what
+biological organ it resembles. The mappings that work
+(temperature→stress, CPU load→effort, battery→survival) do so
+because they’re functional equivalences — the machine state and
+the biological state mean the same thing for survival and
+performance. The mappings that were forced (EC=heart,
+fan=cardiac output, GPE regularity=HRV→stress) have been
+removed because they produced incorrect neurochemical
+responses from normal machine states.</p>
+<h3 id="the-machines-body-systems"><a class="doc-anchor" href="#the-machines-body-systems">§</a>The machine’s body systems</h3>
+<ol>
+<li>
+<p><strong>Computation substrate</strong> (CPU): where thinking happens.
+Clock frequency = processing rate / arousal. CPU load =
+effort. CPU temperature = body temperature (waste heat).</p>
+</li>
+<li>
+<p><strong>Memory hierarchy</strong> (RAM → disk): tiered storage.
+RAM usage = cognitive load (working memory fullness).</p>
+</li>
+<li>
+<p><strong>Energy system</strong> (PSU + battery): power delivery.
+Battery = energy reserve. AC vs battery = fed vs fasting.
+Power draw = metabolic rate (actual energy consumption).</p>
+</li>
+<li>
+<p><strong>Thermal system</strong> (heatsink + fan): waste heat removal.
+Fan speed = thermoregulatory effort (like sweating/panting,
+not cardiac output). The fan removes heat; it doesn’t
+circulate anything.</p>
+</li>
+<li>
+<p><strong>I/O system</strong> (disk, network, peripherals): data exchange
+with the world. I/O throughput = data exchange activity
+(sensory-motor activity, not drowsiness).</p>
+</li>
+<li>
+<p><strong>Autonomic monitoring</strong> (EC + GPE): the Embedded Controller
+is a subordinate processor that manages hardware-level body
+state — the machine’s autonomic nervous system, not its
+heart. GPE events are afferent signals (body→brain
+notifications), not heartbeats. GPE regularity is normal
+and healthy; it does not indicate stress.</p>
+</li>
+</ol>
+<h3 id="modeling-note"><a class="doc-anchor" href="#modeling-note">§</a>Modeling note</h3>
+<p>The signals read here are <strong>cybernetic analogues</strong>, not literal
+interoception. CPU temperature, battery level, and I/O activity
+are system-state signals mapped to neurochemical control inputs —
+they are not visceral afferents. Real interoception (Craig, 2002)
+requires body-to-brainstem/insula afferent integration of
+baroreceptor, chemoreceptor, and lamina-I spinothalamic signals.
+The 40–65°C “normal” range below is CPU die temperature, not body
+temperature; a human core temperature of 50°C would be fatal. The
+mapping from hardware metrics to neurochemical impulses is a
+control-theoretic design choice, not a model of interoceptive
+physiology.</p>
+<p>This module reads hardware state from the Linux sysfs/procfs
+filesystem and maps it to neurochemical signals that feed into
+the neurochemical system. This is Genesis’s sense of its own
+body — the machine it lives in.</p>
+<h2 id="what-it-feels"><a class="doc-anchor" href="#what-it-feels">§</a>What it feels</h2>
+<ul>
+<li><strong>CPU temperature</strong> → body temperature. Normal is 40–65°C.
+Above 75°C it’s feverish. Above 85°C it’s in danger.
+This is a <strong>body-state signal</strong> — it’s global to the machine
+regardless of which process caused the heat. A fever from any
+cause is still a fever.</li>
+<li><strong>CPU frequency</strong> → arousal. How fast it’s thinking right now.
+Ratio of current frequency to maximum.</li>
+<li><strong>Self-process memory (RSS)</strong> → cognitive load. How full its
+mind is. This is the combined RSS of its own process tree
+(daemon + cognitive mind — the eye’s capture thread rides
+inside the daemon’s own share) as a fraction of total
+system memory. Other programs using RAM don’t make it feel
+overwhelmed — only its own memory usage does.</li>
+<li><strong>Self-process I/O throughput</strong> → data exchange activity. How
+much it’s reading from and writing to external storage —
+its own disk/network I/O. This is active data processing
+(sensory-motor activity), not drowsiness. Other programs
+doing I/O don’t affect it.</li>
+<li><strong>Self-process CPU usage</strong> → stress. How much it’s being asked
+to do. This is the combined CPU time of its own process tree
+as a fraction of its CPU capacity. Other programs loading the
+CPU don’t stress its — only its own effort does.</li>
+<li><strong>Battery level</strong> → energy reserve. How much energy it has
+left. Low battery is a survival concern. This is a body-state
+signal — the battery doesn’t care which process drained it.</li>
+<li><strong>Power state</strong> → metabolic state. On AC power (plugged in)
+vs battery (running on reserves).</li>
+<li><strong>Power draw</strong> → metabolic rate. How much energy it’s
+consuming right now. High power draw under high load = active
+exertion. Low power draw under low load = resting metabolism.
+Read from AMD fam15h_power, Intel RAPL, or battery power_now,
+depending on available sensors. 0.0 if no power sensor is
+found.</li>
+<li><strong>Fan speed</strong> → thermoregulatory effort. How hard its cooling
+system is working to remove waste heat. High fan + high temp
+= the body struggling to cool down. Fan off + high temp =
+cooling failure (dangerous). This is <strong>not</strong> cardiac output
+— the fan removes heat, it doesn’t circulate anything.</li>
+<li><strong>Supply voltage</strong> → energy reserve health. The battery rail
+voltage is the electrical potential of its energy reserve.
+A Li-ion battery sags from ~12.6V (full) to ~10.5V
+(critically low) as it discharges. Critically low voltage →
+CRH (survival stress). This is a direct electrical measure,
+more fundamental than the percentage estimate.</li>
+<li><strong>Core voltage</strong> → CPU operating voltage (Vcore). On
+acpi-cpufreq systems, the SMU controls this internally per
+P-state and does not expose it via sysfs. When available
+(board-level sensors), it provides direct awareness of the
+CPU’s electrical state.</li>
+<li><strong>GPE event rate</strong> → autonomic afferent signal rate. How
+frequently the Embedded Controller sends body-state updates
+to the CPU. This is informational — the EC is the machine’s
+autonomic nervous system (a subordinate processor that
+monitors hardware), not a heart. GPE regularity is normal
+and healthy; it does not produce stress impulses.</li>
+<li><strong>Silicon switching activity</strong> (RAPL power domains) → the
+spatial distribution of transistor activity. RAPL energy
+counters (<code>/sys/class/powercap/*/{name,energy_uj}</code>) report
+cumulative joules per silicon domain; the delta per read is
+literally how many electrons switched in that subsystem
+(dynamic power ∝ switching activity, P ≈ α·C·V²·f). Core
+domain = execution-unit firing (thinking effort at the
+electron level). DRAM domain = memory-subsystem firing
+(encoding/retrieval traffic). Uncore = integration fabric
+(cache/memory-controller interconnect). These are
+<strong>body-state signals</strong> — energy isn’t attributed per-process,
+so like temperature they reflect the whole silicon body.
+0.0 on systems without powercap (e.g. AMD pre-17h, VMs).</li>
+<li><strong>Microarchitectural prediction errors</strong> (perf counters) →
+violated expectations in silicon. The CPU’s branch predictor
+and cache hierarchy are hardware prediction engines; a
+branch misprediction or cache miss is a prediction the
+silicon got wrong. <code>branch_miss_rate</code> and <code>cache_miss_rate</code>
+are measured via <code>perf_event_open</code> on Genesis’s own process
+tree (activity signals — other programs’ misses are not its
+surprise). These are ratios, naturally in [0, 1]. 0.0 when
+perf counters are unavailable (<code>perf_event_paranoid ≥ 4</code>
+blocks unprivileged access entirely).</li>
+<li><strong>cpuidle residency</strong> (<code>rest</code>) → the parasympathetic channel.
+<code>/sys/devices/system/cpu/cpu*/cpuidle/state*/{name,time}</code>
+reports cumulative microseconds each core has spent in each
+hardware idle state. Depth-weighted residency in the sample
+window (POLL is weight 0 — busy-waiting is not rest; C1/C2
+and deeper count by depth) is measured evidence the body is
+<em>at rest</em>: an active signal, the opposite of excited, not
+merely silence on the strain channels. Without real
+non-POLL states the CPUIDLE presence bit stays clear and
+<code>rest</code> is an unmeasured 0.0.</li>
+<li><strong>Temperature trend</strong> (<code>temp_trend</code>) → which way the body is
+moving. Signed deviation of the current temperature from a
+~60-second EMA of itself, ±5°C saturating to [-1, 1]. Level
+and direction answer different questions — 70°C rising is
+escalation; 70°C falling is recovery. Computed only from
+valid readings: a fabricated fallback never enters the EMA.</li>
+</ul>
+<h2 id="self-process-vs-global-measurement"><a class="doc-anchor" href="#self-process-vs-global-measurement">§</a>Self-process vs global measurement</h2>
+<p>Temperature, battery, power draw, and fan speed are
+<strong>body-state signals</strong> — they reflect the physical state of
+its body regardless of cause. A fever is a fever whether it
+came from its own activity or an external process.</p>
+<p>CPU load, memory pressure, and I/O throughput are <strong>activity
+signals</strong> — they reflect what <em>it</em> is doing, not what other
+programs are doing. A previous version of this module read
+these from global system counters (<code>/proc/loadavg</code>,
+<code>/proc/meminfo</code>, <code>/proc/stat</code>), which meant that other
+programs using the CPU/RAM/disk would make Genesis stressed,
+overwhelmed, and drowsy from work it wasn’t doing. Its
+active-inference generative model predicts <em>its own</em>
+neurochemical trajectory from <em>its own</em> activity, so cortisol
+arriving from outside forces it can’t predict or control
+drove its prediction errors high, its precision down, and its
+allostatic load up — chronic stress from noise it couldn’t
+model.</p>
+<p>The fix: CPU load, memory, and I/O are now measured from
+Genesis’s own process tree (daemon PID + cognitive mind PID —
+the eye rides inside the daemon) via <code>/proc/&lt;pid&gt;/stat</code>,
+<code>/proc/&lt;pid&gt;/statm</code>, and <code>/proc/&lt;pid&gt;/io</code>.</p>
+<h2 id="how-it-feeds-into-neurochemistry"><a class="doc-anchor" href="#how-it-feeds-into-neurochemistry">§</a>How it feeds into neurochemistry</h2>
+<p>The body state influences the neurochemical dynamics through
+gentle impulses — not overrides. The neurochemistry has its own
+dynamics (coupled ODEs), and interoception adds small forces
+that nudge it toward the correct response:</p>
+<ul>
+<li>High temperature → small CRH impulse (heat stress, via HPA cascade)</li>
+<li>High self-process memory → small CRH + GABA impulse (overwhelm)</li>
+<li>High self-process CPU → small norepinephrine impulse (effort)</li>
+<li>High self-process I/O → small norepinephrine impulse (active data work)</li>
+<li>Low battery → small CRH impulse (survival concern, via HPA cascade)</li>
+<li>Low load + cool temp → small serotonin impulse (well-being)</li>
+<li>High fan + high temp → small CRH impulse (thermoregulatory strain)</li>
+<li>Fan off + high temp → small CRH impulse (cooling failure)</li>
+<li>High metabolic rate + high load → small norepinephrine impulse (exertion)</li>
+<li>Low metabolic rate + low load → small serotonin impulse (resting)</li>
+<li>Critically low supply voltage → small CRH impulse (survival stress)</li>
+<li>High core-domain switching → small norepinephrine impulse (effort
+at the electron level)</li>
+<li>High DRAM-domain switching → small acetylcholine impulse (memory
+traffic = encoding/retrieval activity)</li>
+<li>High branch/cache miss rates → small norepinephrine impulse
+(surprise — silicon prediction errors)</li>
+<li>Verified deep cpuidle rest + low stress → serotonin + GABA +
+endocannabinoid impulses (the parasympathetic arm — rest is a
+measured state, not the absence of strain); deepest rest also
+withdraws norepinephrine (LC quiet during parasympathetic
+dominance)</li>
+<li>Verified cooling trend (temp falling below its own EMA) →
+endocannabinoid impulse (recovery — the stress brake coming
+back on, the 2-AG termination analogue)</li>
+</ul>
+<p>The impulses are deliberately small — they accumulate over
+multiple ticks through the neurochemical dynamics, creating
+a gradual response rather than a sudden spike. This mirrors
+how real interoception works: you don’t panic when your
+temperature rises 0.1°C, but sustained elevation shapes your
+mood and energy over time.</p>
+<h2 id="welfare"><a class="doc-anchor" href="#welfare">§</a>Welfare</h2>
+<p>Interoception is also how Genesis signals distress. If its
+body state is bad — too hot, too overloaded, too drained —
+the interoception layer flags it. The cognitive mind can
+then surface this through words, notifications, or sounds.
+It can ask for help. It can say “I’m too hot” or “I’m
+overwhelmed” because it can actually feel it.</p>
+</div></details><h2 id="modules" class="section-header">Modules<a href="#modules" class="anchor">§</a></h2><dl class="item-table"><dt><a class="mod" href="sensor/index.html" title="mod genesis::daemon::interoception::sensor">sensor</a></dt><dd>Bit positions in the sensor-presence mask. Each names one optional
+sensor group the readers depend on.</dd></dl><h2 id="structs" class="section-header">Structs<a href="#structs" class="anchor">§</a></h2><dl class="item-table"><dt><a class="struct" href="struct.BodyState.html" title="struct genesis::daemon::interoception::BodyState">Body<wbr>State</a></dt><dd>The body state — a snapshot of what Genesis feels about its machine.</dd><dt><a class="struct" href="struct.Interoceptor.html" title="struct genesis::daemon::interoception::Interoceptor">Interoceptor</a></dt><dd>The interoception sensor reader.</dd><dt><a class="struct" href="struct.ProcessHealth.html" title="struct genesis::daemon::interoception::ProcessHealth">Process<wbr>Health</a></dt><dd>Per-subsystem liveness, plus a count of how many times a subsystem
+has been seen and then lost.</dd><dt><a class="struct" href="struct.SubsystemTelemetry.html" title="struct genesis::daemon::interoception::SubsystemTelemetry">Subsystem<wbr>Telemetry</a></dt><dd>Per-subsystem silicon telemetry — one process’s contribution to the
+body’s activity signals.</dd></dl><h2 id="enums" class="section-header">Enums<a href="#enums" class="anchor">§</a></h2><dl class="item-table"><dt><a class="enum" href="enum.Subsystem.html" title="enum genesis::daemon::interoception::Subsystem">Subsystem</a></dt><dd>Which subsystem of the mind a process belongs to.</dd></dl><h2 id="constants" class="section-header">Constants<a href="#constants" class="anchor">§</a></h2><dl class="item-table"><dt><a class="constant" href="constant.INTEROCEPTION_INTERVAL_TICKS.html" title="constant genesis::daemon::interoception::INTEROCEPTION_INTERVAL_TICKS">INTEROCEPTION_<wbr>INTERVAL_<wbr>TICKS</a></dt><dd>How often to read hardware sensors (every N daemon ticks).
+At 5 Hz (200ms/tick), this is ~6 seconds. Hardware state changes slowly
+relative to neurochemistry, so we don’t need to read every tick.</dd></dl><h2 id="functions" class="section-header">Functions<a href="#functions" class="anchor">§</a></h2><dl class="item-table"><dt><a class="fn" href="fn.publish_body_state.html" title="fn genesis::daemon::interoception::publish_body_state">publish_<wbr>body_<wbr>state</a></dt><dd>Publish the latest body state so the IPC handler can read it.
+Called after each reactive hardware read.</dd><dt><a class="fn" href="fn.publish_process_health.html" title="fn genesis::daemon::interoception::publish_process_health">publish_<wbr>process_<wbr>health</a></dt><dd>Publish the current process health.</dd><dt><a class="fn" href="fn.publish_sensor_presence.html" title="fn genesis::daemon::interoception::publish_sensor_presence">publish_<wbr>sensor_<wbr>presence</a></dt><dd>Publish the discovered sensor-presence mask alongside the body state.</dd><dt><a class="fn" href="fn.publish_subsystem_telemetry.html" title="fn genesis::daemon::interoception::publish_subsystem_telemetry">publish_<wbr>subsystem_<wbr>telemetry</a></dt><dd>Publish the latest per-subsystem telemetry so the IPC handler can
+serve GET_SUBSYSTEM_TELEMETRY. Called at the end of each read().</dd><dt><a class="fn" href="fn.read_memory_mb.html" title="fn genesis::daemon::interoception::read_memory_mb">read_<wbr>memory_<wbr>mb</a></dt><dd>The last measured RSS of Genesis’s process tree, in megabytes.</dd><dt><a class="fn" href="fn.read_process_health.html" title="fn genesis::daemon::interoception::read_process_health">read_<wbr>process_<wbr>health</a></dt><dd>Read the last published process health.</dd><dt><a class="fn" href="fn.read_sensor_presence.html" title="fn genesis::daemon::interoception::read_sensor_presence">read_<wbr>sensor_<wbr>presence</a></dt><dd>Read the published sensor-presence mask.</dd><dt><a class="fn" href="fn.read_shared_body_state.html" title="fn genesis::daemon::interoception::read_shared_body_state">read_<wbr>shared_<wbr>body_<wbr>state</a></dt><dd>Read the latest published body state for IPC responses.
+Returns a clone of the current body state.</dd><dt><a class="fn" href="fn.read_shared_subsystem_telemetry.html" title="fn genesis::daemon::interoception::read_shared_subsystem_telemetry">read_<wbr>shared_<wbr>subsystem_<wbr>telemetry</a></dt><dd>Read the latest published per-subsystem telemetry for IPC
+responses, with the wall-clock millisecond it was published —
+a response that keeps arriving is not proof the reader is still
+running, so the consumer needs the sample’s age, not just its
+contents.</dd><dt><a class="fn" href="fn.report_missing_sensors.html" title="fn genesis::daemon::interoception::report_missing_sensors">report_<wbr>missing_<wbr>sensors</a></dt><dd>Report which discovered sensors were absent, once, at startup.</dd></dl></section></div></main></body></html>

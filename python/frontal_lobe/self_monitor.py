@@ -1228,7 +1228,24 @@ class SelfMonitor:
             "check_count": self._check_count,
             "repair_count": self._repair_count,
             "repair_rate": self.repair_rate,
+            "recent_repairs": [
+                {
+                    "check_type": r.check_type,
+                    "issue": r.issue,
+                    "repair": r.repair,
+                }
+                for r in self.recent_repairs
+            ],
         }
+        analysis = self.last_pragmatic_analysis
+        if analysis is not None:
+            result["last_pragmatic_analysis"] = {
+                "implied_meaning": analysis.implied_meaning,
+                "speech_act": analysis.speech_act,
+                "context_sensitivity": analysis.context_sensitivity,
+                "confidence": analysis.confidence,
+                "maxims_assessed": analysis.maxims_assessed,
+            }
         if self._repair_history:
             last = self._repair_history[-1]
             result["last_repair"] = {

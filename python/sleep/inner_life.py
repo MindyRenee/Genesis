@@ -1552,7 +1552,9 @@ class InnerLife:
             # strengths proportional to accumulated load.
             if stage is SleepStage.N3:
                 self._synaptic_downscaler.downscale_during_n3(
-                    self.network, dt if self._sleep_cycle else 1.0
+                    self.network,
+                    dt if self._sleep_cycle else 1.0,
+                    synapses=getattr(self._frontal, "synapses", None),
                 )
             # Sleep spindles and K-complexes are the defining
             # graphoelements of N2 — generate them there.

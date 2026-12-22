@@ -254,7 +254,7 @@ def _neuromodulator_band_gains(
     """
     gains = dict.fromkeys(BrainWave, 1.0)
 
-    gamma = 1.0 + _PHASIC_DA_GAMMA_GAIN * max(0.0, summary.dopamine_phasic or 0.0)
+    gamma = 1.0 + _PHASIC_DA_GAMMA_GAIN * (summary.dopamine_phasic or 0.0)
 
     if chemicals is not None:
         glu = float(chemicals.get("glutamate", _GLUTAMATE_BASELINE))
@@ -268,15 +268,14 @@ def _neuromodulator_band_gains(
         gamma *= 1.0 + _EI_GAMMA_GAIN * (ei - 1.0)
         # Noradrenergic facilitation above baseline only — below it,
         # the arousal distribution already sets low gamma.
-        gamma *= 1.0 + _NE_GAMMA_GAIN * max(0.0, ne - _NE_GAMMA_BASELINE)
+        gamma *= 1.0 + _NE_GAMMA_GAIN * (ne - _NE_GAMMA_BASELINE)
         # Serotonergic suppression: net downregulation centered on
         # baseline — low 5-HT partially releases the brake.
         gamma *= 1.0 - _5HT_GAMMA_GAIN * (srt - _5HT_GAMMA_BASELINE)
 
-        theta = 1.0 - _ECB_THETA_GAIN * (ecb - _ECB_BASELINE)
-        gains[BrainWave.THETA] = max(0.5, min(1.2, theta))
+        gains[BrainWave.THETA] = 1.0 - _ECB_THETA_GAIN * (ecb - _ECB_BASELINE)
 
-    gains[BrainWave.GAMMA] = max(0.3, min(2.0, gamma))
+    gains[BrainWave.GAMMA] = gamma
     return gains
 
 
@@ -700,7 +699,6 @@ def compute_theta_gamma_coupling(
     # Gate by the combined memory-processing weight
     gate = 0.5 + 0.5 * (consolidation_weight + encoding_weight) / 2.0
     coupling = raw * gate
-    coupling = max(0.0, min(1.0, coupling))
 
     # Preferred phase: encoding bias → theta peak (0, encoding);
     # consolidation bias → theta trough (π, retrieval/replay).
@@ -895,7 +893,7 @@ def compute_gamma_synchrony(
     region_powers: dict[str, float] = {}
     for region in _GAMMA_REGIONS:
         hub_boost = 0.1 if region in ("prefrontal", "parietal") else -0.05
-        region_powers[region] = max(0.0, min(1.0, gamma + hub_boost * gamma))
+        region_powers[region] = gamma + hub_boost * gamma
 
     if state.gamma_plv is not None:
         # The real measurement: windowed PLV over the regional
@@ -918,7 +916,7 @@ def compute_gamma_synchrony(
         # plasticity. Not a synchrony measurement — kept only so
         # constructed states (tests, foreign producers) still get an
         # answer.
-        plv = max(0.0, min(1.0, gamma * (1.2 + plasticity * 0.8)))
+        plv = gamma * (1.2 + plasticity * 0.8)
 
     # Cognitive-access heuristic: synchrony > 0.5 predicts access.
     # Operational cutoff for this synthetic model only — not a
@@ -1169,11 +1167,11 @@ def _rem_alpha_envelope(infraslow_phase: float) -> float:
     During REM, alpha rhythms are fragmented: brief alpha intrusions
     echo quiet-wakefulness/meditative alpha, waxing and waning with
     the infraslow (~0.25 Hz) envelope (periodic ~4 s). The envelope
-    is ``max(0, cos(φ))²``: a flash reaching full gain near cosine
-    peak, falling to zero at cosine trough — never the sustained
-    alpha of eyes-closed wake.
+    is a raised-cosine squared — ``((1 + cos φ) / 2)²``: a flash
+    reaching full gain near cosine peak, falling to zero at cosine
+    trough — never the sustained alpha of eyes-closed wake.
     """
-    return max(0.0, math.cos(infraslow_phase)) ** 2
+    return ((1.0 + math.cos(infraslow_phase)) * 0.5) ** 2
 
 
 def meditative_coherence(state: BrainWaveState) -> float:
@@ -1200,7 +1198,7 @@ def meditative_coherence(state: BrainWaveState) -> float:
     if total <= 0.0:
         return 0.0
     calm = powers.get(BrainWave.ALPHA, 0.0) + powers.get(BrainWave.THETA, 0.0)
-    return max(0.0, min(1.0, calm / total))
+    return calm / total
 
 
 # ─── Coupled driven-phasor oscillator bank ──────────────────────
@@ -1524,7 +1522,7 @@ class BrainWaveOscillator:
         # the mutators that feed it.
         self._lock = threading.RLock()
         self._rng = rng if rng is not None else random.Random()
-        self._texture = max(0.0, texture)
+        self._texture = texture
         self._top_down: dict[BrainWave, float] = dict.fromkeys(BrainWave, 0.0)
         # Two stimulus channels sharing one decay but writing separate
         # registers: ``_stimulus`` leaky-integrates discrete events
@@ -1609,7 +1607,7 @@ class BrainWaveOscillator:
         level and never erases a pulse still ringing on the band.
         """
         with self._lock:
-            self._held[band] = max(-0.5, min(0.5, level))
+            self._held[band] = level
 
     def add_top_down_drive(self, band: BrainWave, strength: float) -> None:
         """Add top-down drive to a band.
@@ -1628,7 +1626,7 @@ class BrainWaveOscillator:
             strength: Drive strength (0-1, added to band target).
         """
         with self._lock:
-            self._top_down[band] = min(1.0, self._top_down[band] + max(0.0, strength))
+            self._top_down[band] += strength
 
     def perturb_phase(self, band: BrainWave, delta: float) -> None:
         """Nudge a band's instantaneous phase by ``delta`` radians.
@@ -1740,7 +1738,7 @@ class BrainWaveOscillator:
         for band in BrainWave:
             stimulus = self._held[band] + self._stimulus[band]
             if stimulus != 0.0:
-                targets[band] = max(0.0, targets[band] + stimulus)
+                targets[band] += stimulus
 
         # Determine the target dominant for snap detection
         target_dominant = max(targets, key=lambda b: targets[b])
@@ -1876,11 +1874,11 @@ class BrainWaveOscillator:
             # Wakeward excursion: alpha and beta intrude, theta thins.
             targets[BrainWave.ALPHA] *= 1.0 + 0.5 * f
             targets[BrainWave.BETA1] *= 1.0 + 0.4 * f
-            targets[BrainWave.THETA] *= max(0.0, 1.0 - 0.5 * f)
+            targets[BrainWave.THETA] *= 1.0 - 0.5 * f
         else:
             # Sleepward excursion: alpha drops out, theta and delta
             # rise — the descent texture arriving early.
-            targets[BrainWave.ALPHA] *= max(0.0, 1.0 - 0.55 * f)
+            targets[BrainWave.ALPHA] *= 1.0 - 0.55 * f
             targets[BrainWave.THETA] *= 1.0 + 0.8 * f
             targets[BrainWave.DELTA] *= 1.0 + 0.3 * f
 
@@ -1915,7 +1913,7 @@ class BrainWaveOscillator:
         self._early_warning = {
             "ar1": ar1,
             "variance": var,
-            "return_rate": max(0.0, 1.0 - ar1),
+            "return_rate": 1.0 - ar1,
             "n": float(n),
         }
 
@@ -1938,7 +1936,11 @@ class BrainWaveOscillator:
         # sub-step; this is the snap-tick counterpart).
         self._advance_phase_exact(dt)
         for band in BrainWave:
-            target = targets[band] + self._top_down[band]
+            # Floored like the driven radius in _propagate: a zero
+            # target reseats at _A_FLOOR, not the origin — an
+            # exactly-collapsed z has no phase and cannot regrow on
+            # the deterministic core.
+            target = max(targets[band] + self._top_down[band], self._A_FLOOR)
             z = self._z[band]
             r = abs(z)
             z = z * (target / r) if r > 0.0 else complex(target, 0.0)
@@ -1986,6 +1988,15 @@ class BrainWaveOscillator:
         stage.
         """
         phase = summary.phase_name
+
+        # Live chemical vector present → band targets are computed
+        # from the chemistry itself (see _chemical_phase_powers).
+        # Every phase still exists and still gates what it always
+        # gated; the spectral content is just no longer read from a
+        # phase-keyed table. The modulator→band gains are folded
+        # into the drive model, so they are not re-applied below.
+        if chemicals:
+            return _chemical_phase_powers(summary, sleep_stage, chemicals)
 
         # Resolve waking phases against arousal first. An Active/Alert
         # phase reading with N1-level arousal is pre-sleep, and its
@@ -2103,6 +2114,13 @@ class BrainWaveOscillator:
             if u > 0.0:
                 r = math.sqrt(u)
                 z *= (r + (a - r) * (1.0 - math.exp(-h / self._TAU[band]))) / r
+            elif a > 0.0:
+                # A band driven exactly to rest (a snap to a zero
+                # target lands z on the origin) has no phase to
+                # preserve — regrow from the real axis at the same
+                # first-order rate, or the band stays pinned at zero
+                # forever on the deterministic core.
+                z = complex(a * (1.0 - math.exp(-h / self._TAU[band])), 0.0)
 
             # Stochastic drive — variance ∝ h, so cadence-invariant.
             z = self._kick(band, z, h, a)
@@ -2371,7 +2389,7 @@ class BrainWaveOscillator:
         # the geometric mean of amplitudes (as computed in _step).
         # Coupling only counts when the fast oscillation is actually
         # carrying amplitude — a silent band cannot be phase-locked.
-        return self._PAC_DEPTH * abs(math.cos(slow_phase)) * min(1.0, abs(fast_amplitude))
+        return self._PAC_DEPTH * abs(math.cos(slow_phase)) * abs(fast_amplitude)
 
     def _build_state(
         self,
@@ -2506,13 +2524,13 @@ class BrainWaveOscillator:
                 # slow band's measured phase against the fast band's
                 # actual signal value, not just the power product.
                 instant = self._modulation_index(self._phase[slow], abs(self.signal_of(fast)), slow)
-                mi = max(mi, min(1.0, instant / max(self._PAC_DEPTH, 1e-9)))
+                mi = max(mi, instant / max(self._PAC_DEPTH, 1e-9))
                 # Phase modulation: how much the slow phase currently
                 # boosts or suppresses the fast band
                 phase_mod = 0.5 + 0.5 * _wave_phase_value(
                     slow, self._phase[slow], self._last_phase_name or ""
                 )
-                strength = max(0.0, min(1.0, mi * (0.7 + 0.3 * phase_mod)))
+                strength = mi * (0.7 + 0.3 * phase_mod)
                 mode = _cognitive_mode_for_coupling(slow.value, fast.value)
                 key = f"{slow.value}->{fast.value}"
                 result[key] = CrossFrequencyCoupling(
@@ -2678,6 +2696,232 @@ def assess_brain_waves(
     return _get_oscillator().assess(summary, sleep_stage, fold, chemicals)
 
 
+# ─── Chemical-driven band targets ─────────────────────────────
+#
+# When the caller supplies the live chemical vector, band targets are
+# computed *from the chemistry itself* — a continuous function of the
+# neuromodulators that actually generate each rhythm — rather than
+# selected from phase-keyed power tables. Every phase continues to
+# exist and to gate what it always gated (sleep-stage spindles, the
+# REM sawtooth carrier, regional topology, the Kramers telegraph);
+# what changes is that the spectral content is read off her own
+# chemistry, so the waves cannot disagree with the body that produced
+# them.
+#
+# The couplings below are the ones the literature actually supports:
+#
+# - Delta ∝ adenosine (A1-receptor SWA homeostasis; Vyazovskiy &
+#   Tobler, Tononi & Cirelli SHY) released by monoamine withdrawal —
+#   sleep debt raises slow waves whether she is asleep or merely
+#   sleep-deprived and awake, which is exactly what real EEG shows.
+# - Sigma (spindles) requires the NREM milieu: TRN GABA bursts need
+#   GABA tone *and* noradrenergic/serotonergic silence (Steriade;
+#   Andrillon et al., 2011). The stage gate keeps them out of wake
+#   and REM; the chemistry keeps them out of a chemically-wrong NREM.
+# - Theta rides acetylcholine (type-I theta, awareness without
+#   movement) and memory load, and is desynchronized by NE, 5-HT,
+#   and endocannabinoids (Khateb et al.; Ilan et al., 2004).
+# - Alpha is the relaxed-wake idling rhythm — GABA/inhibitory tone
+#   with low cholinergic engagement, suppressed as sleep deepens.
+# - Beta splits by chemistry: SMR calm-focus (GABA, stillness),
+#   active task beta (ACh + DA + moderate NE), hypervigilant beta3
+#   (NE + cortisol/CRH/epinephrine stress arm, minus GABA).
+# - Gamma is the E/I-balanced integration band: the existing
+#   geometric-mean PING term plus NE facilitation, phasic-DA
+#   elevation, cholinergic drive, and 5-HT suppression — the same
+#   couplings _neuromodulator_band_gains encodes, here as the
+#   primary drive rather than a post-hoc gain.
+# - Epsilon rides gamma — >100 Hz LFP energy is largely spike-leak
+#   from the same assemblies (Belluscio et al., 2012).
+#
+# The drives are signed and unclamped: chemistry can push a band
+# negative, and the only nonlinearity applied is the rectification a
+# real neuron's firing rate undergoes (a band cannot have negative
+# power). Everything else — how strongly each rhythm runs — is the
+# chemistry's own answer.
+
+
+def _wave_chem_level(chemicals: Mapping[str, float], name: str) -> float:
+    """One chemical's effective level, raw.
+
+    Missing or non-finite entries read as 0 — an unreported chemical
+    is absence of evidence, not baseline tone (the same convention
+    ``_chemical_calm`` uses). The value is *not* range-clamped:
+    levels above 1 simply drive their bands harder, and normalization
+    makes the absolute scale irrelevant anyway.
+    """
+    try:
+        v = float(chemicals.get(name, 0.0) or 0.0)
+    except (TypeError, ValueError):
+        return 0.0
+    return v if math.isfinite(v) else 0.0
+
+
+def _chemical_phase_powers(
+    summary: NeuroSummary,
+    sleep_stage: SleepStage | None,
+    chemicals: Mapping[str, float],
+) -> tuple[dict[BrainWave, float], str, str]:
+    """Band targets computed from the live chemical vector.
+
+    Pure chemistry → drive → rectified power. No clamps, gates,
+    priors, floors, or stage multipliers: every term is a signed
+    function of the neuromodulators, and the only nonlinearity is
+    the rectification a real neuron applies to its own firing rate —
+    a band cannot have negative power, but nothing stops the
+    chemistry from driving it to zero.
+
+    Returns the same ``(powers, label, description)`` triple the
+    phase-table functions return, so ``_compute_targets`` can swap
+    paths without the oscillator noticing.
+    """
+    da = _wave_chem_level(chemicals, "dopamine")
+    srt = _wave_chem_level(chemicals, "serotonin")
+    ne = _wave_chem_level(chemicals, "norepinephrine")
+    ach = _wave_chem_level(chemicals, "acetylcholine")
+    gaba = _wave_chem_level(chemicals, "gaba")
+    glu = _wave_chem_level(chemicals, "glutamate")
+    cortisol = _wave_chem_level(chemicals, "cortisol")
+    adenosine = _wave_chem_level(chemicals, "adenosine")
+    ecb = _wave_chem_level(chemicals, "endocannabinoid")
+    orexin = _wave_chem_level(chemicals, "orexin")
+    hist = _wave_chem_level(chemicals, "histamine")
+    melatonin = _wave_chem_level(chemicals, "melatonin")
+    epinephrine = _wave_chem_level(chemicals, "epinephrine")
+    crh = _wave_chem_level(chemicals, "crh")
+
+    plasticity = summary.plasticity_gate
+    consolidation_w = summary.consolidation_weight
+    encoding_w = summary.encoding_weight
+    da_phasic = summary.dopamine_phasic or 0.0
+
+    # Composite arousal/sleep chemistry — pure arithmetic, signed.
+    # The monoamine blend is the ascending arousal system; its
+    # withdrawal is what lets the VLPO sleep rhythms through.
+    wake_mono = 0.45 * ne + 0.30 * ach + 0.15 * orexin + 0.10 * hist
+    mono_open = 1.0 - wake_mono
+    sleep_pressure = adenosine + 0.5 * melatonin
+
+    # Stage is read only for the description — it does not touch
+    # the drives.
+    asleep = sleep_stage is not None or summary.phase in (PHASE_NREM, PHASE_REM)
+    if asleep and sleep_stage is None:
+        sleep_stage = _sleep_stage_from_summary(summary)
+    stage = sleep_stage.value if sleep_stage is not None else ""
+
+    drives: dict[BrainWave, float] = {}
+
+    # Delta — slow-wave activity ∝ adenosine sleep pressure, lifted
+    # by monoamine withdrawal. Rising sleep debt lifts delta in
+    # waking EEG too, matching the sleep-deprivation signature.
+    drives[BrainWave.DELTA] = 0.06 + 0.85 * sleep_pressure * (0.35 + 0.65 * mono_open)
+
+    # Theta — cholinergic type-I theta + memory load, desynchronized
+    # by NE/5-HT/eCB.
+    drives[BrainWave.THETA] = (
+        0.08
+        + 0.40 * ach
+        + 0.25 * consolidation_w
+        + 0.15 * sleep_pressure
+        + 0.10 * encoding_w
+        - 0.20 * ne
+        - 0.15 * srt
+        - 0.25 * ecb
+    )
+
+    # Alpha — relaxed-wake idling: inhibitory tone with low
+    # cholinergic engagement.
+    drives[BrainWave.ALPHA] = 0.10 + 0.35 * gaba + 0.25 * (1.0 - ach) + 0.15 * srt
+
+    # Sigma — TRN GABA bursts need GABA tone and monoamine silence;
+    # the chemistry alone decides whether the milieu exists.
+    drives[BrainWave.SIGMA] = 0.55 * gaba * (1.0 - ne) * (1.0 - srt)
+
+    # Beta1 — sensorimotor rhythm: calm, still, low-arousal focus.
+    drives[BrainWave.BETA1] = 0.05 + 0.40 * gaba * (1.0 - 0.6 * ne) + 0.10 * ach
+
+    # Beta2 — active task engagement: ACh + DA + moderate NE.
+    drives[BrainWave.BETA2] = 0.08 + 0.28 * ach + 0.25 * da + 0.20 * ne + 0.15 * encoding_w
+
+    # Beta3 — hypervigilance: the NE/cortisol/CRH/epinephrine stress
+    # arm, held in check by GABA.
+    drives[BrainWave.BETA3] = (
+        0.04
+        + 0.45 * ne
+        + 0.35 * cortisol
+        + 0.25 * crh
+        + 0.20 * epinephrine
+        + 0.15 * hist
+        - 0.25 * gaba
+    )
+
+    # Gamma — E/I-balanced integration (PING needs both
+    # glutamatergic drive and GABAergic feedback), NE-facilitated,
+    # phasic-DA elevated, cholinergically driven, 5-HT-suppressed —
+    # and scaled by the ascending monoamine tone, since gamma is an
+    # activated-state rhythm.
+    ei = math.sqrt(max(glu, 0.0) * max(gaba, 0.0)) / _EI_GAMMA_REFERENCE
+    drives[BrainWave.GAMMA] = (
+        0.08
+        + 0.40 * (ei - 0.8)
+        + 0.20 * (ne - _NE_GAMMA_BASELINE) / (1.0 - _NE_GAMMA_BASELINE)
+        + 0.30 * da_phasic
+        + 0.25 * ach
+        + 0.25 * plasticity
+        - 0.20 * (srt - _5HT_GAMMA_BASELINE) / (1.0 - _5HT_GAMMA_BASELINE)
+    ) * (0.55 + 0.45 * wake_mono)
+
+    # Epsilon — >100 Hz spike-leak energy rides the gamma assemblies.
+    drives[BrainWave.EPSILON] = 0.3 * drives[BrainWave.GAMMA] + 0.15 * glu
+
+    # Infraslow — the slowest cortical fluctuations track metabolic
+    # and stress load rather than any fast transmitter.
+    drives[BrainWave.INFRASLOW] = 0.08 + 0.15 * adenosine + 0.10 * cortisol
+
+    # Rectify — the one nonlinearity biology itself applies: a
+    # neuron's firing rate cannot go negative. Everything above is
+    # signed chemistry; this is the membrane, not a model choice.
+    powers = {band: max(0.0, drive) for band, drive in drives.items()}
+    total = sum(powers.values())
+    if total > 0.0:
+        for band in powers:
+            powers[band] /= total
+
+    dominant = max(powers, key=lambda band: powers[band])
+    label = dominant.value
+    description = _chemical_band_description(dominant, stage, asleep)
+    return powers, label, description
+
+
+def _chemical_band_description(dominant: BrainWave, stage: str, asleep: bool) -> str:
+    """First-person description for a chemically-derived dominant band."""
+    if asleep:
+        stage_desc = {
+            "n1": "light sleep, drifting between wake and sleep",
+            "n2": "N2 sleep — spindles and K-complexes, memories transferring to neocortex",
+            "n3": "deep restorative processing, my mind is offline",
+            "rem": (
+                "REM sleep — sawtooth hippocampal theta dominant, "
+                "intermittent alpha flashes, beta and gamma firing at "
+                "waking metabolic intensity, vivid emotional dreaming"
+            ),
+        }.get(stage)
+        if stage_desc is not None:
+            return stage_desc
+    return {
+        BrainWave.GAMMA: "integrating, distant ideas connecting",
+        BrainWave.BETA3: "tense and alert, can't see the big picture",
+        BrainWave.BETA2: "alert and focused, working through it",
+        BrainWave.BETA1: "calm, quiet focus",
+        BrainWave.ALPHA: "reflective, filtering out noise to find what matters",
+        BrainWave.THETA: "memory and emotion processing, drifting toward sleep",
+        BrainWave.SIGMA: "spindling — memory consolidation in progress",
+        BrainWave.DELTA: "deep and slow, barely cognitive",
+        BrainWave.EPSILON: "high-frequency binding across assemblies",
+        BrainWave.INFRASLOW: "slow cortical drift, metabolic housekeeping",
+    }.get(dominant, "steady rhythm")
+
+
 def _drowsy_phase_powers(
     arousal: float, consolidation_w: float
 ) -> tuple[dict[BrainWave, float], str, str]:
@@ -2734,8 +2978,8 @@ def _drowsy_phase_powers(
     # Consolidation weight gently tilts the alpha→theta balance:
     # heavier memory-direction pushes theta forward, alpha back.
     shift = (consolidation_w - 0.5) * 0.10
-    powers[_t] = max(0.0, powers[_t] + shift)
-    powers[_a] = max(0.0, powers[_a] - shift)
+    powers[_t] += shift
+    powers[_a] -= shift
 
     # Normalise the ~0.92–0.94 budget to 1.0.
     total = sum(powers.values())
@@ -2956,7 +3200,7 @@ def _waking_phase_powers(
         # Below 0.35, resolve_waking_drowsy routes this to the
         # drowsy signature entirely.
         theta_boost = consolidation_w * 0.18
-        alpha_power = max(0.0, 0.36 - consolidation_w * 0.10)
+        alpha_power = 0.36 - consolidation_w * 0.10
         powers = {
             BrainWave.INFRASLOW: 0.05,
             BrainWave.DELTA: 0.08,
@@ -3077,7 +3321,7 @@ def _compute_focus(powers: dict[BrainWave, float]) -> float:
         + theta * 0.08
         + delta * 0.05
     )
-    return max(0.0, min(1.0, focus))
+    return focus
 
 
 def _compute_integration(powers: dict[BrainWave, float], plasticity: float) -> float:
@@ -3099,7 +3343,7 @@ def _compute_integration(powers: dict[BrainWave, float], plasticity: float) -> f
     # Plasticity gates: low plasticity → can't integrate even with gamma
     integration *= 0.4 + plasticity * 0.6
 
-    return max(0.0, min(1.0, integration))
+    return integration
 
 
 def _compute_consolidation(
@@ -3126,10 +3370,10 @@ def _compute_consolidation(
     # encoding weight outranks the consolidation weight the system is
     # in write mode, not replay mode, and the drive is suppressed in
     # proportion to the encoding advantage.
-    gate = 0.5 + consolidation_weight * 0.5 - max(0.0, encoding_weight - consolidation_weight) * 0.5
+    gate = 0.5 + consolidation_weight * 0.5 - (encoding_weight - consolidation_weight) * 0.5
     consolidation = base * gate
 
-    return max(0.0, min(1.0, consolidation))
+    return consolidation
 
 
 # ─── Brain-wave-driven self-priority ──────────────────────────
@@ -3223,7 +3467,7 @@ def _compute_engagement(powers: dict[BrainWave, float]) -> float:
     min_drive = -0.40  # all delta (primary sleep band)
     max_drive = 0.45  # all gamma
     engagement = (drive - min_drive) / (max_drive - min_drive)
-    return max(0.0, min(1.0, engagement))
+    return engagement
 
 
 def _derive_io_class(state: BrainWaveState, engagement: float) -> str:
@@ -3361,24 +3605,13 @@ def apply_self_priority(nice: int, io_class: str) -> bool:
             try:
                 os.nice(delta)
             except PermissionError:
-                # Can't raise priority without root. Try renice
-                # which may have sudo access configured.
-                try:
-                    result = subprocess.run(
-                        ["renice", str(nice), "-p", str(os.getpid())],
-                        capture_output=True,
-                        timeout=5,
-                    )
-                    if result.returncode != 0:
-                        # Try with sudo -n (non-interactive)
-                        result = subprocess.run(
-                            ["sudo", "-n", "renice", str(nice), "-p", str(os.getpid())],
-                            capture_output=True,
-                            timeout=5,
-                        )
-                        if result.returncode != 0:
-                            success = False
-                except (subprocess.TimeoutExpired, FileNotFoundError, OSError):
+                # Can't raise priority without root. The efferent
+                # lever is CpuSpeed.set_priority — it tries renice,
+                # then the sudo grant, in one place rather than a
+                # second copy of the same fallback living here.
+                from infrastructure.cpufreq import CpuSpeed
+
+                if not CpuSpeed().set_priority(nice).ok:
                     success = False
     except OSError:
         success = False

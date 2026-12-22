@@ -219,7 +219,11 @@ class MemoryStore:
             return None
         tag = [0.5] * EMOTIONAL_TAG_SIZE
         for idx, name in CHEM_NAMES.items():
-            if name in chemicals:
+            # The wire tag is EMOTIONAL_TAG_SIZE wide; CHEM_NAMES covers
+            # the full chemical set including the v3 additions that are
+            # not on the wire. Only the first EMOTIONAL_TAG_SIZE indices
+            # have a slot.
+            if idx < EMOTIONAL_TAG_SIZE and name in chemicals:
                 tag[idx] = chemicals[name]
         return tag
 

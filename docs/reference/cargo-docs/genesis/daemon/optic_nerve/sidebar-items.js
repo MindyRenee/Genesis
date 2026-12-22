@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["SHM_NAME"],"struct":["OpticCapture","OpticNerve","OpticState"]};

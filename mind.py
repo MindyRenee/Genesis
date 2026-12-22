@@ -513,6 +513,8 @@ class Mind(
             voice=lambda text: self._emit_live_thought("play", text),
             image_dir=os.path.join(self.data_dir, "arcade"),
             imagery=self.brain.parietal.imagery,
+            frontal=self.brain.frontal,
+            glyph_probe=self._glyph_probe,
         )
         arcade.register_tools(get_tools())
 
@@ -655,11 +657,37 @@ class Mind(
             network=self.brain.frontal.network,
         )
         # Wire the visual cortex to the learner so it can learn from
-        # images encountered during Wikipedia article learning.
+        # images encountered during Wikipedia article learning, and to
+        # the frontal lobe — conversation's look_at_image percept and
+        # autonomous visual learning both read ``self.visual_cortex``.
         self.learner.visual_cortex = self.visual_cortex
-        # Wire the autonomous learner to the cognition engine so
-        # _get_recent_learning() can access Wikipedia/GitHub topics.
-        self.brain.frontal.set_autonomous_learner(self.learner)
+        self.brain.frontal.visual_cortex = self.visual_cortex
+
+    def _glyph_probe(self, grid) -> str | None:
+        """A tile grid → her learned visual concept, via VTC→MTL.
+
+        Installed on the arcade's rule inductors: when exact tile
+        matching misses, a glyph she has *learned to see* can still
+        bridge antecedent and query tiles. The grid is rendered with
+        the same palette ``sight.see_image`` uses and run through the
+        ventral stream read-only (``learn=False``). Returns None until
+        the visual cortex recognizes the glyph — a recognition
+        assist, never a replacement for evidence.
+        """
+        vc = getattr(self, "visual_cortex", None)
+        if vc is None:
+            return None
+        try:
+            import numpy as np
+            from worlds.games.sight import PALETTE
+
+            palette = np.array(PALETTE, dtype=np.uint8)
+            cells = np.array(grid.to_lists(), dtype=np.int64) & 15
+            frame = palette[cells].repeat(8, axis=0).repeat(8, axis=1)
+            return vc.see(frame, learn=False).concept
+        except Exception as e:  # noqa: BLE001 — a probe miss is not an error
+            note_swallowed("mind.glyph_probe", e)
+            return None
 
     def _init_self_awareness_modules(self) -> None:
         """Create code learner, explorer, system monitor, self-improvement."""
@@ -726,11 +754,7 @@ class Mind(
 
         # Wire proposal awareness into the regulator so it can report
         # emotional causes from its own improvement proposals.
-        self.regulator.set_proposal_provider(
-            self.self_improvement.get_pending_proposals_count
-            if hasattr(self.self_improvement, "get_pending_proposals_count")
-            else lambda: len(self.self_improvement.get_pending_proposals())
-        )
+        self.regulator.set_proposal_provider(self.self_improvement.get_pending_proposals_count)
         # The discharge path: pending proposals she can relieve herself
         # of — stale, orphaned, or aimed at dead files get withdrawn
         # rather than standing as an obligation only a human can lift.
@@ -782,13 +806,6 @@ class Mind(
         # and the human.
         self.growth_ledger = GrowthLedger()
 
-        # Wire the self-report provider so the cognition engine can
-        # retrieve proposals, experiments, and growth summaries when
-        # the user asks about them in conversation. Mind itself is the
-        # provider — it already has proposals_status(),
-        # experiments_status(), and growth_narrative() methods.
-        self.brain.frontal.set_self_report_provider(self)
-
     def _wire_modules(self) -> None:
         """Wire self-awareness modules into cognition and inner life."""
         # Give the cognition engine access to the regulator
@@ -811,15 +828,6 @@ class Mind(
         # Wire gap-to-learning: when it says "I don't know what 'X' is",
         # queue X for the autonomous learner to look up and remember.
         self.brain.frontal.on_gap_detected = self.learner.add_urgent_topic
-
-        # Wire self-command: when the metacognitive router detects a
-        # natural-language command ("go to sleep", "wake up"), invoke
-        # the corresponding Mind-level action through self_invoke.
-        def _on_self_command(cmd: str) -> None:
-            """Forward a self-issued natural-language command to self_invoke."""
-            self.self_invoke(cmd)
-
-        self.brain.frontal.on_self_command = _on_self_command
 
         # Give the inner life access to the system monitor so it can
         # have spontaneous thoughts about its machine environment.

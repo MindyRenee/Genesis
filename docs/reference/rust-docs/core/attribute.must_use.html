@@ -1,0 +1,52 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Warn when a value is ignored."><title>must_use - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../" data-static-root-path="../static.files/" data-current-crate="core" data-themes="" data-resource-suffix="1.100.1" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items1.100.1.js"></script><script defer src="../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../static.files/favicon-044be391.svg"></head><body class="rustdoc attribute"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">must_use</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><a class="logo-container" href="../core/index.html"><img class="rust-logo" src="../static.files/rust-logo-9a9549ea.svg" alt="logo"></a><h2><a href="../core/index.html">core</a><span class="version">1.100.1</span></h2></div><div class="version">(20ddd0171	2026-11-25)</div><div class="sidebar-elems"><div id="rustdoc-modnav"></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1>Attribute <span class="attribute">must_<wbr>use</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../src/core/attribute_docs.rs.html#85">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Warn when a value is ignored.</p>
+<p>The <code>must_use</code> attribute applies to values where simply creating or returning them is
+often not enough. If a value marked with <code>#[must_use]</code> is produced and then ignored, the
+compiler warns through the <a href="../rustc/lints/listing/warn-by-default.html#unused-must-use"><code>unused_must_use</code></a> lint.</p>
+<p>This is most common on types that represent an important state or outcome. For example,
+<a href="result/enum.Result.html" title="enum core::result::Result"><code>Result</code></a> is marked <code>#[must_use]</code> because ignoring an error value can hide a failed operation.
+In the following example, the returned <a href="result/enum.Result.html" title="enum core::result::Result"><code>Result</code></a> is the only sign that writing the message
+might have failed:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">fn </span>write_message() -&gt; std::io::Result&lt;()&gt; {
+    <span class="comment">// Write the message...
+    </span><span class="prelude-val">Ok</span>(())
+}
+
+write_message();</code></pre><a class="test-arrow" target="_blank" title="Run code" href="https://play.rust-lang.org/?code=%23!%5Ballow(unused)%5D%0A%23!%5Ballow(unused_must_use)%5D%0A%0Afn+main()+%7B%0A++++fn+write_message()+-%3E+std::io::Result%3C()%3E+%7B%0A++++++++//+Write+the+message...%0A++++++++Ok(())%0A++++%7D%0A++++%0A++++write_message();%0A%7D&amp;edition=2024"></a></div>
+<p>Ignoring that <a href="result/enum.Result.html" title="enum core::result::Result"><code>Result</code></a> triggers this warning:</p>
+<div class="example-wrap"><pre class="language-text"><code>warning: unused `Result` that must be used
+  = note: this `Result` may be an `Err` variant, which should be handled
+  = note: `#[warn(unused_must_use)]` (part of `#[warn(unused)]`) on by default
+help: use `let _ = ...` to ignore the resulting value</code></pre></div>
+<p>Future values are also <code>#[must_use]</code>: creating a future does not run it, so ignoring one often
+means the intended asynchronous work never happens.</p>
+<p>You can also place <code>#[must_use]</code> on a function, method, or trait declaration. On a function or
+method, the warning is tied to ignoring that call’s return value:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="attr">#[must_use]
+</span><span class="kw">fn </span>make_token() -&gt; String {
+    String::from(<span class="string">"token"</span>)
+}
+
+<span class="comment">// Ignoring this call's return value triggers `unused_must_use`.
+</span>make_token();</code></pre><a class="test-arrow" target="_blank" title="Run code" href="https://play.rust-lang.org/?code=%23!%5Ballow(unused)%5D%0A%23!%5Ballow(unused_must_use)%5D%0A%0Afn+main()+%7B%0A++++%23%5Bmust_use%5D%0A++++fn+make_token()+-%3E+String+%7B%0A++++++++String::from(%22token%22)%0A++++%7D%0A++++%0A++++//+Ignoring+this+call's+return+value+triggers+%60unused_must_use%60.%0A++++make_token();%0A%7D&amp;edition=2024"></a></div>
+<p>On a trait, the warning applies when a function returns an opaque type (<code>impl Trait</code>) or trait
+object (<code>dyn Trait</code>) whose bounds include that trait. This is how futures warn if you create one
+but never poll or await it, since an <code>async fn</code> returns an opaque type implementing <a href="future/trait.Future.html" title="trait core::future::Future"><code>Future</code></a>.</p>
+<p>The attribute can include a message explaining what the caller should do with the value:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="attr">#[must_use = <span class="string">"call `.finish()` to complete the operation"</span>]
+</span><span class="kw">fn </span>start_operation() -&gt; Operation {
+    Operation
+}
+
+<span class="kw">struct </span>Operation;</code></pre><a class="test-arrow" target="_blank" title="Run code" href="https://play.rust-lang.org/?code=%23!%5Ballow(unused)%5D%0A%23!%5Ballow(dead_code)%5D%0A%0Afn+main()+%7B%0A++++%23%5Bmust_use+=+%22call+%60.finish()%60+to+complete+the+operation%22%5D%0A++++fn+start_operation()+-%3E+Operation+%7B%0A++++++++Operation%0A++++%7D%0A++++%0A++++struct+Operation;%0A%7D&amp;edition=2024"></a></div>
+<p>If intentionally ignoring the value is correct, bind it to <code>_</code> or call <a href="mem/fn.drop.html" title="fn core::mem::drop"><code>drop</code></a>:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">let _ </span>= make_token();
+drop(make_token());</code></pre><a class="test-arrow" target="_blank" title="Run code" href="https://play.rust-lang.org/?code=%23!%5Ballow(unused)%5D%0Afn+main()+%7B%0A++++%23%5Bmust_use%5D%0A++++fn+make_token()+-%3E+String+%7B%0A++++++++String::from(%22token%22)%0A++++%7D%0A++++let+_+=+make_token();%0A++++drop(make_token());%0A%7D&amp;edition=2024"></a></div>
+<p>The attribute is a warning tool, not a type-system rule. Code can still explicitly discard a
+<code>#[must_use]</code> value, and the compiler does not require callers to inspect or otherwise act on
+the value.</p>
+<p>For more information, see the Reference on <a href="../reference/attributes/diagnostics.html#the-must_use-attribute">the <code>must_use</code> attribute</a>.</p>
+</div></details></section></div></main></body></html>

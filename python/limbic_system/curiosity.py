@@ -837,7 +837,7 @@ class Curiosity:
                 )
 
         # Get current exposure count
-        exposure = self._exposure_counts.get(gap_id, 0)
+        exposure = self.get_exposure_count(gap_id)
 
         # Apply habituation: curiosity decreases with 1/(1+exposure)
         if exposure > 0:

@@ -1,0 +1,127 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="A common interface for a group of types."><title>trait - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../" data-static-root-path="../static.files/" data-current-crate="core" data-themes="" data-resource-suffix="1.100.1" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items1.100.1.js"></script><script defer src="../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../static.files/favicon-044be391.svg"></head><body class="rustdoc keyword"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">trait</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><a class="logo-container" href="../core/index.html"><img class="rust-logo" src="../static.files/rust-logo-9a9549ea.svg" alt="logo"></a><h2><a href="../core/index.html">core</a><span class="version">1.100.1</span></h2></div><div class="version">(20ddd0171	2026-11-25)</div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">trait</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#examples" title="Examples">Examples</a></li><li><a href="#trait-objects" title="Trait objects">Trait objects</a></li><li><a href="#unsafe-traits" title="Unsafe traits">Unsafe traits</a></li><li><a href="#differences-between-the-2015-and-2018-editions" title="Differences between the 2015 and 2018 editions">Differences between the 2015 and 2018 editions</a></li></ul></section><div id="rustdoc-modnav"><h2 class="in-crate"><a href="index.html">In crate core</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1>Keyword <span class="keyword">trait</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../src/core/keyword_docs.rs.html#1948">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>A common interface for a group of types.</p>
+<p>A <code>trait</code> is like an interface that data types can implement. When a type
+implements a trait it can be treated abstractly as that trait using generics
+or trait objects.</p>
+<p>Traits can be made up of three varieties of associated items:</p>
+<ul>
+<li>functions and methods</li>
+<li>types</li>
+<li>constants</li>
+</ul>
+<p>Traits may also contain additional type parameters. Those type parameters
+or the trait itself can be constrained by other traits.</p>
+<p>Traits can serve as markers or carry other logical semantics that
+aren’t expressed through their items. When a type implements that
+trait it is promising to uphold its contract. <a href="marker/trait.Send.html" title="trait core::marker::Send"><code>Send</code></a> and <a href="marker/trait.Sync.html" title="trait core::marker::Sync"><code>Sync</code></a> are two
+such marker traits present in the standard library.</p>
+<p>See the <a href="../reference/items/traits.html">Reference</a> for a lot more information on traits.</p>
+<h2 id="examples"><a class="doc-anchor" href="#examples">§</a>Examples</h2>
+<p>Traits are declared using the <code>trait</code> keyword. Types can implement them
+using <a href="keyword.impl.html"><code>impl</code></a> <code>Trait</code> <a href="keyword.for.html"><code>for</code></a> <code>Type</code>:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">trait </span>Zero {
+    <span class="kw">const </span>ZERO: <span class="self">Self</span>;
+    <span class="kw">fn </span>is_zero(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; bool;
+}
+
+<span class="kw">impl </span>Zero <span class="kw">for </span>i32 {
+    <span class="kw">const </span>ZERO: <span class="self">Self </span>= <span class="number">0</span>;
+
+    <span class="kw">fn </span>is_zero(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; bool {
+        <span class="kw-2">*</span><span class="self">self </span>== <span class="self">Self</span>::ZERO
+    }
+}
+
+<span class="macro">assert_eq!</span>(i32::ZERO, <span class="number">0</span>);
+<span class="macro">assert!</span>(i32::ZERO.is_zero());
+<span class="macro">assert!</span>(!<span class="number">4</span>.is_zero());</code></pre><a class="test-arrow" target="_blank" title="Run code" href="https://play.rust-lang.org/?code=%23!%5Ballow(unused)%5D%0Afn+main()+%7B%0A++++trait+Zero+%7B%0A++++++++const+ZERO:+Self;%0A++++++++fn+is_zero(%26self)+-%3E+bool;%0A++++%7D%0A++++%0A++++impl+Zero+for+i32+%7B%0A++++++++const+ZERO:+Self+=+0;%0A++++%0A++++++++fn+is_zero(%26self)+-%3E+bool+%7B%0A++++++++++++*self+==+Self::ZERO%0A++++++++%7D%0A++++%7D%0A++++%0A++++assert_eq!(i32::ZERO,+0);%0A++++assert!(i32::ZERO.is_zero());%0A++++assert!(!4.is_zero());%0A%7D&amp;edition=2024"></a></div>
+<p>With an associated type:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">trait </span>Builder {
+    <span class="kw">type </span>Built;
+
+    <span class="kw">fn </span>build(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="self">Self</span>::Built;
+}</code></pre><a class="test-arrow" target="_blank" title="Run code" href="https://play.rust-lang.org/?code=%23!%5Ballow(unused)%5D%0Afn+main()+%7B%0A++++trait+Builder+%7B%0A++++++++type+Built;%0A++++%0A++++++++fn+build(%26self)+-%3E+Self::Built;%0A++++%7D%0A%7D&amp;edition=2024"></a></div>
+<p>Traits can be generic, with constraints or without:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">trait </span>MaybeFrom&lt;T&gt; {
+    <span class="kw">fn </span>maybe_from(value: T) -&gt; <span class="prelude-ty">Option</span>&lt;<span class="self">Self</span>&gt;
+    <span class="kw">where
+        </span><span class="self">Self</span>: Sized;
+}</code></pre><a class="test-arrow" target="_blank" title="Run code" href="https://play.rust-lang.org/?code=%23!%5Ballow(unused)%5D%0Afn+main()+%7B%0A++++trait+MaybeFrom%3CT%3E+%7B%0A++++++++fn+maybe_from(value:+T)+-%3E+Option%3CSelf%3E%0A++++++++where%0A++++++++++++Self:+Sized;%0A++++%7D%0A%7D&amp;edition=2024"></a></div>
+<p>Traits can build upon the requirements of other traits. In the example
+below <code>Iterator</code> is a <strong>supertrait</strong> and <code>ThreeIterator</code> is a <strong>subtrait</strong>:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">trait </span>ThreeIterator: Iterator {
+    <span class="kw">fn </span>next_three(<span class="kw-2">&amp;mut </span><span class="self">self</span>) -&gt; <span class="prelude-ty">Option</span>&lt;[<span class="self">Self</span>::Item; <span class="number">3</span>]&gt;;
+}</code></pre><a class="test-arrow" target="_blank" title="Run code" href="https://play.rust-lang.org/?code=%23!%5Ballow(unused)%5D%0Afn+main()+%7B%0A++++trait+ThreeIterator:+Iterator+%7B%0A++++++++fn+next_three(%26mut+self)+-%3E+Option%3C%5BSelf::Item;+3%5D%3E;%0A++++%7D%0A%7D&amp;edition=2024"></a></div>
+<p>Traits can be used in functions, as parameters:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">fn </span>debug_iter&lt;I: Iterator&gt;(it: I) <span class="kw">where </span>I::Item: std::fmt::Debug {
+    <span class="kw">for </span>elem <span class="kw">in </span>it {
+        <span class="macro">println!</span>(<span class="string">"{elem:#?}"</span>);
+    }
+}
+
+<span class="comment">// u8_len_1, u8_len_2 and u8_len_3 are equivalent
+
+</span><span class="kw">fn </span>u8_len_1(val: <span class="kw">impl </span>Into&lt;Vec&lt;u8&gt;&gt;) -&gt; usize {
+    val.into().len()
+}
+
+<span class="kw">fn </span>u8_len_2&lt;T: Into&lt;Vec&lt;u8&gt;&gt;&gt;(val: T) -&gt; usize {
+    val.into().len()
+}
+
+<span class="kw">fn </span>u8_len_3&lt;T&gt;(val: T) -&gt; usize
+<span class="kw">where
+    </span>T: Into&lt;Vec&lt;u8&gt;&gt;,
+{
+    val.into().len()
+}</code></pre><a class="test-arrow" target="_blank" title="Run code" href="https://play.rust-lang.org/?code=%23!%5Ballow(unused)%5D%0A%23!%5Ballow(dead_code)%5D%0A%0Afn+main()+%7B%0A++++fn+debug_iter%3CI:+Iterator%3E(it:+I)+where+I::Item:+std::fmt::Debug+%7B%0A++++++++for+elem+in+it+%7B%0A++++++++++++println!(%22%7Belem:%23?%7D%22);%0A++++++++%7D%0A++++%7D%0A++++%0A++++//+u8_len_1,+u8_len_2+and+u8_len_3+are+equivalent%0A++++%0A++++fn+u8_len_1(val:+impl+Into%3CVec%3Cu8%3E%3E)+-%3E+usize+%7B%0A++++++++val.into().len()%0A++++%7D%0A++++%0A++++fn+u8_len_2%3CT:+Into%3CVec%3Cu8%3E%3E%3E(val:+T)+-%3E+usize+%7B%0A++++++++val.into().len()%0A++++%7D%0A++++%0A++++fn+u8_len_3%3CT%3E(val:+T)+-%3E+usize%0A++++where%0A++++++++T:+Into%3CVec%3Cu8%3E%3E,%0A++++%7B%0A++++++++val.into().len()%0A++++%7D%0A%7D&amp;edition=2024"></a></div>
+<p>Or as return types:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">fn </span>from_zero_to(v: u8) -&gt; <span class="kw">impl </span>Iterator&lt;Item = u8&gt; {
+    (<span class="number">0</span>..v).into_iter()
+}</code></pre><a class="test-arrow" target="_blank" title="Run code" href="https://play.rust-lang.org/?code=%23!%5Ballow(unused)%5D%0A%23!%5Ballow(dead_code)%5D%0A%0Afn+main()+%7B%0A++++fn+from_zero_to(v:+u8)+-%3E+impl+Iterator%3CItem+=+u8%3E+%7B%0A++++++++(0..v).into_iter()%0A++++%7D%0A%7D&amp;edition=2024"></a></div>
+<p>The use of the <a href="keyword.impl.html"><code>impl</code></a> keyword in this position allows the function writer
+to hide the concrete type as an implementation detail which can change
+without breaking user’s code.</p>
+<h2 id="trait-objects"><a class="doc-anchor" href="#trait-objects">§</a>Trait objects</h2>
+<p>A <em>trait object</em> is an opaque value of another type that implements a set of
+traits. A trait object implements all specified traits as well as their
+supertraits (if any).</p>
+<p>The syntax is the following: <code>dyn BaseTrait + AutoTrait1 + ... AutoTraitN</code>.
+Only one <code>BaseTrait</code> can be used so this will not compile:</p>
+
+<div class="example-wrap compile_fail"><a href="#" class="tooltip" title="This example deliberately fails to compile">ⓘ</a><pre class="rust rust-example-rendered"><code><span class="kw">trait </span>A {}
+<span class="kw">trait </span>B {}
+
+<span class="kw">let _</span>: Box&lt;<span class="kw">dyn </span>A + B&gt;;</code></pre><a class="test-arrow" target="_blank" title="Run code" href="https://play.rust-lang.org/?code=%23!%5Ballow(unused)%5D%0Afn+main()+%7B%0A++++trait+A+%7B%7D%0A++++trait+B+%7B%7D%0A++++%0A++++let+_:+Box%3Cdyn+A+%2B+B%3E;%0A%7D&amp;edition=2024"></a></div>
+<p>Neither will this, which is a syntax error:</p>
+
+<div class="example-wrap compile_fail"><a href="#" class="tooltip" title="This example deliberately fails to compile">ⓘ</a><pre class="rust rust-example-rendered"><code><span class="kw">trait </span>A {}
+<span class="kw">trait </span>B {}
+
+<span class="kw">let _</span>: Box&lt;<span class="kw">dyn </span>A + <span class="kw">dyn </span>B&gt;;</code></pre><a class="test-arrow" target="_blank" title="Run code" href="https://play.rust-lang.org/?code=%23!%5Ballow(unused)%5D%0Afn+main()+%7B%0A++++trait+A+%7B%7D%0A++++trait+B+%7B%7D%0A++++%0A++++let+_:+Box%3Cdyn+A+%2B+dyn+B%3E;%0A%7D&amp;edition=2024"></a></div>
+<p>On the other hand, this is correct:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">trait </span>A {}
+
+<span class="kw">let _</span>: Box&lt;<span class="kw">dyn </span>A + Send + Sync&gt;;</code></pre><a class="test-arrow" target="_blank" title="Run code" href="https://play.rust-lang.org/?code=%23!%5Ballow(unused)%5D%0Afn+main()+%7B%0A++++trait+A+%7B%7D%0A++++%0A++++let+_:+Box%3Cdyn+A+%2B+Send+%2B+Sync%3E;%0A%7D&amp;edition=2024"></a></div>
+<p>The <a href="../reference/types/trait-object.html">Reference</a> has more information about trait objects,
+their limitations and the differences between editions.</p>
+<h2 id="unsafe-traits"><a class="doc-anchor" href="#unsafe-traits">§</a>Unsafe traits</h2>
+<p>Some traits may be unsafe to implement. Using the <a href="keyword.unsafe.html"><code>unsafe</code></a> keyword in
+front of the trait’s declaration is used to mark this:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">unsafe trait </span>UnsafeTrait {}
+
+<span class="kw">unsafe impl </span>UnsafeTrait <span class="kw">for </span>i32 {}</code></pre><a class="test-arrow" target="_blank" title="Run code" href="https://play.rust-lang.org/?code=%23!%5Ballow(unused)%5D%0Afn+main()+%7B%0A++++unsafe+trait+UnsafeTrait+%7B%7D%0A++++%0A++++unsafe+impl+UnsafeTrait+for+i32+%7B%7D%0A%7D&amp;edition=2024"></a></div><h2 id="differences-between-the-2015-and-2018-editions"><a class="doc-anchor" href="#differences-between-the-2015-and-2018-editions">§</a>Differences between the 2015 and 2018 editions</h2>
+<p>In the 2015 edition the parameters pattern was not needed for traits:</p>
+
+<div class="example-wrap edition"><a href="#" class="tooltip" title="This example runs with edition 2015">ⓘ</a><pre class="rust rust-example-rendered"><code><span class="kw">trait </span>Tr {
+    <span class="kw">fn </span>f(i32);
+}</code></pre><a class="test-arrow" target="_blank" title="Run code" href="https://play.rust-lang.org/?code=%23!%5Ballow(unused)%5D%0A%23!%5Ballow(anonymous_parameters)%5D%0A%0Afn+main()+%7B%0A++++trait+Tr+%7B%0A++++++++fn+f(i32);%0A++++%7D%0A%7D&amp;edition=2015"></a></div>
+<p>This behavior is no longer valid in edition 2018.</p>
+</div></details></section></div></main></body></html>

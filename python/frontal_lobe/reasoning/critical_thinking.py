@@ -212,8 +212,11 @@ class CriticalAssessment:
     def describe(self) -> str:
         """Human-readable summary of the assessment."""
         rec = self.recommendation.value
+        verdict = (
+            "upgraded" if self.is_upgraded else "downgraded" if self.is_downgraded else "unchanged"
+        )
         lines = [
-            f"Critical assessment: {rec}",
+            f"Critical assessment: {rec} ({verdict})",
             f"  confidence: {self.original_confidence:.2f} → "
             f"{self.revised_confidence:.2f} "
             f"({self.confidence_delta:+.2f})",

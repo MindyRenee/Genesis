@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["Poll"],"macro":[["ready",1]],"struct":["Context","ContextBuilder","LocalWaker","RawWaker","RawWakerVTable","Waker"]};

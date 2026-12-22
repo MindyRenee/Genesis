@@ -15,6 +15,7 @@ from tools.project_creator import (
     projects_with_notes,
     read_project_notes,
 )
+from tools.project_creator import delete_archived_project as _delete_archived_project
 from tools.project_creator import restore_project as _restore_project
 
 from genesis_client.protocol import CHEM_NAMES, EMOTIONAL_TAG_SIZE
@@ -75,6 +76,15 @@ class ProjectsMixin:
     def restore_project(self, name: str) -> bool:
         """Restore an archived project from its ``.tar.zst`` archive."""
         return _restore_project(name, self.data_dir)
+
+    def delete_project(self, name: str) -> bool:
+        """Permanently delete an archived project's ``.tar.zst``.
+
+        Irreversible — for archives it has decided are no longer
+        worth keeping at all. Active projects must be archived
+        first.
+        """
+        return _delete_archived_project(name, self.data_dir)
 
     def manage_projects(self) -> list[str]:
         """Autonomously manage project storage to stay within bounds.

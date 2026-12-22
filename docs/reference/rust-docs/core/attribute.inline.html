@@ -1,0 +1,27 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Suggest that the compiler inline a function at its call sites."><title>inline - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../" data-static-root-path="../static.files/" data-current-crate="core" data-themes="" data-resource-suffix="1.100.1" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items1.100.1.js"></script><script defer src="../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../static.files/favicon-044be391.svg"></head><body class="rustdoc attribute"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">inline</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><a class="logo-container" href="../core/index.html"><img class="rust-logo" src="../static.files/rust-logo-9a9549ea.svg" alt="logo"></a><h2><a href="../core/index.html">core</a><span class="version">1.100.1</span></h2></div><div class="version">(20ddd0171	2026-11-25)</div><div class="sidebar-elems"><div id="rustdoc-modnav"></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1>Attribute <span class="attribute">inline</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../src/core/attribute_docs.rs.html#447">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Suggest that the compiler inline a function at its call sites.</p>
+<p>Inlining replaces a call with a copy of the called function’s body, which can remove the
+overhead of the call. The <code>inline</code> attribute is only a hint: the compiler may ignore it, and
+it already inlines functions on its own when that looks worthwhile. Poor choices about what to
+inline can make a program larger or slower.</p>
+<p>Where it does matter is inlining across crate boundaries. A non-generic function is not
+normally inlined into another crate, since the calling crate compiles against only its
+signature. Marking it <code>#[inline]</code> makes the body available to other crates so they can inline
+it too:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="attr">#[inline]
+</span><span class="kw">pub fn </span>square(x: i32) -&gt; i32 {
+    x * x
+}</code></pre><a class="test-arrow" target="_blank" title="Run code" href="https://play.rust-lang.org/?code=%23!%5Ballow(unused)%5D%0A%23!%5Ballow(dead_code)%5D%0A%0Afn+main()+%7B%0A++++%23%5Binline%5D%0A++++pub+fn+square(x:+i32)+-%3E+i32+%7B%0A++++++++x+*+x%0A++++%7D%0A%7D&amp;edition=2024"></a></div>
+<p>Generic functions do not need this. They are instantiated in each crate that uses them, so
+their bodies are already available to inline.</p>
+<p>The attribute applies to functions and has three forms:</p>
+<ul>
+<li><code>#[inline]</code> suggests inlining the function.</li>
+<li><code>#[inline(always)]</code> suggests inlining it at every call site.</li>
+<li><code>#[inline(never)]</code> suggests never inlining it.</li>
+</ul>
+<p>You should almost never need <code>#[inline(always)]</code>: prefer to let the compiler decide unless
+profiling shows a small, hot function that benefits from it. <code>#[inline(never)]</code> is useful to
+keep a rarely used path, such as a function that only reports an error, out of its caller.</p>
+<p>For more information, see the Reference on <a href="../reference/attributes/codegen.html#the-inline-attribute">the <code>inline</code> attribute</a>.</p>
+</div></details></section></div></main></body></html>

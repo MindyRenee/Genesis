@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["MAGIC","SCHEMA_VERSION"],"struct":["CoreStateHeader"]};

@@ -820,6 +820,21 @@ class ArchivedEpisode:
     source_module: int
     emotional_tag: tuple[float, float, float, float]
 
+    @property
+    def is_deleted(self) -> bool:
+        """Bit 0 — tombstoned; the daemon normally filters these out."""
+        return bool(self.flags & EPISODE_FLAG_DELETED)
+
+    @property
+    def is_meta(self) -> bool:
+        """Bit 1 — a memory about memory, not a real episode."""
+        return bool(self.flags & EPISODE_FLAG_META)
+
+    @property
+    def is_archived(self) -> bool:
+        """Bit 2 — moved to cold storage by consolidation."""
+        return bool(self.flags & EPISODE_FLAG_ARCHIVED)
+
 
 def unpack_archived_episodes(data: bytes) -> list[ArchivedEpisode]:
     """Unpack a SEARCH_ARCHIVED response into a list of entries."""

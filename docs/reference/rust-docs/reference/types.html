@@ -1,0 +1,1024 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Types - The Rust Reference</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="theme/reference-0ae80b2d.css">
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-2c57a8b3.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-824727da.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">The Rust Reference</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/rust-lang/reference/" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/rust-lang/reference/edit/master/src/types.md" title="Suggest an edit" aria-label="Suggest an edit" rel="edit">
+                            <span class=fa-svg id="git-edit-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M421.7 220.3l-11.3 11.3-22.6 22.6-205 205c-6.6 6.6-14.8 11.5-23.8 14.1L30.8 511c-8.4 2.5-17.5 .2-23.7-6.1S-1.5 489.7 1 481.2L38.7 353.1c2.6-9 7.5-17.2 14.1-23.8l205-205 22.6-22.6 11.3-11.3 33.9 33.9 62.1 62.1 33.9 33.9zM96 353.9l-9.3 9.3c-.9 .9-1.6 2.1-2 3.4l-25.3 86 86-25.3c1.3-.4 2.5-1.1 3.4-2l9.3-9.3H112c-8.8 0-16-7.2-16-16V353.9zM453.3 19.3l39.4 39.4c25 25 25 65.5 0 90.5l-14.5 14.5-22.6 22.6-11.3 11.3-33.9-33.9-62.1-62.1L314.3 67.7l11.3-11.3 22.6-22.6 14.5-14.5c25-25 65.5-25 90.5 0z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <style type="text/css">
+/* mdBook light theme. */
+.light svg.railroad {
+background-color: hsl(30, 20%, 95%);
+background-size: 15px 15px;
+background-image: linear-gradient(to right, rgba(30, 30, 30, .05) 1px, transparent 1px),
+		  linear-gradient(to bottom, rgba(30, 30, 30, .05) 1px, transparent 1px);
+}
+
+.light svg.railroad rect.railroad_canvas {
+stroke-width: 0px;
+fill: none;
+}
+
+.light svg.railroad path {
+stroke-width: 3px;
+stroke: black;
+fill: none;
+}
+
+.light svg.railroad .debug {
+stroke-width: 1px;
+stroke: red;
+}
+
+.light svg.railroad text {
+font: 14px monospace;
+text-anchor: middle;
+}
+
+.light svg.railroad .nonterminal text {
+font-weight: bold;
+}
+
+.light svg.railroad text.comment {
+font: italic 12px monospace;
+}
+
+.light svg.railroad rect {
+stroke-width: 3px;
+stroke: black;
+fill:hsl(-290, 70%, 90%);
+}
+
+.light svg.railroad g.labeledbox > rect {
+stroke-width: 1px;
+stroke: grey;
+stroke-dasharray: 5px;
+fill: rgb(90, 90, 150);
+fill-opacity: .1;
+}
+
+/* mdBook rust theme. */
+/*
+Railroad styling derived from mdBook's Rust theme palette.
+Palette source (MPL-2.0):
+https://github.com/rust-lang/mdBook/blob/b90df240a318da0c59ec3efe6b75a58f63c6c459/crates/mdbook-html/front-end/css/variables.css
+*/
+.rust svg.railroad {
+background-color: hsl(60, 9%, 87%);
+background-size: 15px 15px;
+background-image: linear-gradient(to right, rgba(38, 38, 37, .05) 1px, transparent 1px),
+		  linear-gradient(to bottom, rgba(38, 38, 37, .05) 1px, transparent 1px);
+}
+
+.rust svg.railroad rect.railroad_canvas {
+stroke-width: 0px;
+fill: none;
+}
+
+.rust svg.railroad path {
+stroke-width: 3px;
+stroke: #262625;
+fill: none;
+}
+
+.rust svg.railroad .debug {
+stroke-width: 1px;
+stroke: red;
+}
+
+.rust svg.railroad text {
+font: 14px monospace;
+text-anchor: middle;
+fill: #262625;
+}
+
+.rust svg.railroad .nonterminal text {
+font-weight: bold;
+}
+
+.rust svg.railroad text.comment {
+font: italic 12px monospace;
+}
+
+.rust svg.railroad rect {
+stroke-width: 3px;
+stroke: #b38f6b;
+fill: #b3a497;
+}
+
+.rust svg.railroad g.labeledbox > rect {
+stroke-width: 1px;
+stroke: #b38f6b;
+stroke-dasharray: 5px;
+fill: rgb(230, 159, 103);
+fill-opacity: .1;
+}
+
+/* mdBook coal theme. */
+/*
+Railroad styling derived from mdBook's Coal theme palette.
+Palette source (MPL-2.0):
+https://github.com/rust-lang/mdBook/blob/b90df240a318da0c59ec3efe6b75a58f63c6c459/crates/mdbook-html/front-end/css/variables.css
+*/
+.coal svg.railroad {
+background-color: hsl(200, 7%, 8%);
+background-size: 15px 15px;
+background-image: linear-gradient(to right, rgba(152, 163, 173, .05) 1px, transparent 1px),
+		  linear-gradient(to bottom, rgba(152, 163, 173, .05) 1px, transparent 1px);
+}
+
+.coal svg.railroad rect.railroad_canvas {
+stroke-width: 0px;
+fill: none;
+}
+
+.coal svg.railroad path {
+stroke-width: 3px;
+stroke: #98a3ad;
+fill: none;
+}
+
+.coal svg.railroad .debug {
+stroke-width: 1px;
+stroke: red;
+}
+
+.coal svg.railroad text {
+font: 14px monospace;
+text-anchor: middle;
+fill: #98a3ad;
+}
+
+.coal svg.railroad .nonterminal text {
+font-weight: bold;
+}
+
+.coal svg.railroad text.comment {
+font: italic 12px monospace;
+}
+
+.coal svg.railroad rect {
+stroke-width: 3px;
+stroke: #43484d;
+fill: #1f2124;
+}
+
+.coal svg.railroad g.labeledbox > rect {
+stroke-width: 1px;
+stroke: #43484d;
+stroke-dasharray: 5px;
+fill: rgb(52, 115, 173);
+fill-opacity: .1;
+}
+
+/* mdBook navy theme. */
+/*
+Railroad styling derived from mdBook's Navy theme palette.
+Palette source (MPL-2.0):
+https://github.com/rust-lang/mdBook/blob/b90df240a318da0c59ec3efe6b75a58f63c6c459/crates/mdbook-html/front-end/css/variables.css
+*/
+.navy svg.railroad {
+background-color: hsl(226, 23%, 11%);
+background-size: 15px 15px;
+background-image: linear-gradient(to right, rgba(188, 189, 208, .05) 1px, transparent 1px),
+		  linear-gradient(to bottom, rgba(188, 189, 208, .05) 1px, transparent 1px);
+}
+
+.navy svg.railroad rect.railroad_canvas {
+stroke-width: 0px;
+fill: none;
+}
+
+.navy svg.railroad path {
+stroke-width: 3px;
+stroke: #bcbdd0;
+fill: none;
+}
+
+.navy svg.railroad .debug {
+stroke-width: 1px;
+stroke: red;
+}
+
+.navy svg.railroad text {
+font: 14px monospace;
+text-anchor: middle;
+fill: #bcbdd0;
+}
+
+.navy svg.railroad .nonterminal text {
+font-weight: bold;
+}
+
+.navy svg.railroad text.comment {
+font: italic 12px monospace;
+}
+
+.navy svg.railroad rect {
+stroke-width: 3px;
+stroke: #737480;
+fill: #282e40;
+}
+
+.navy svg.railroad g.labeledbox > rect {
+stroke-width: 1px;
+stroke: #737480;
+stroke-dasharray: 5px;
+fill: rgb(43, 121, 162);
+fill-opacity: .1;
+}
+
+/* mdBook ayu theme. */
+/*
+Railroad styling derived from mdBook's Ayu theme palette.
+Palette source (MPL-2.0):
+https://github.com/rust-lang/mdBook/blob/b90df240a318da0c59ec3efe6b75a58f63c6c459/crates/mdbook-html/front-end/css/variables.css
+*/
+.ayu svg.railroad {
+background-color: hsl(210, 25%, 8%);
+background-size: 15px 15px;
+background-image: linear-gradient(to right, rgba(197, 197, 197, .05) 1px, transparent 1px),
+		  linear-gradient(to bottom, rgba(197, 197, 197, .05) 1px, transparent 1px);
+}
+
+.ayu svg.railroad rect.railroad_canvas {
+stroke-width: 0px;
+fill: none;
+}
+
+.ayu svg.railroad path {
+stroke-width: 3px;
+stroke: #c5c5c5;
+fill: none;
+}
+
+.ayu svg.railroad .debug {
+stroke-width: 1px;
+stroke: red;
+}
+
+.ayu svg.railroad text {
+font: 14px monospace;
+text-anchor: middle;
+fill: #c5c5c5;
+}
+
+.ayu svg.railroad .nonterminal text {
+font-weight: bold;
+}
+
+.ayu svg.railroad text.comment {
+font: italic 12px monospace;
+}
+
+.ayu svg.railroad rect {
+stroke-width: 3px;
+stroke: #5c6773;
+fill: #191f26;
+}
+
+.ayu svg.railroad g.labeledbox > rect {
+stroke-width: 1px;
+stroke: #5c6773;
+stroke-dasharray: 5px;
+fill: rgb(255, 180, 84);
+fill-opacity: .1;
+}
+
+
+</style>
+<div class="rule" id="r-type"><a class="rule-link" href="#r-type" title="type"><span>[type]</span></a>
+</div>
+
+<h1 id="types"><a class="header" href="#types">Types</a></h1>
+<div class="rule" id="r-type.intro"><a class="rule-link" href="#r-type.intro" title="type.intro"><span>[type<wbr>.intro]</span></a>
+</div>
+
+<p>Every variable, item, and value in a Rust program has a type. The <em>type</em> of a <em>value</em> defines the interpretation of the memory holding it and the operations that may be performed on the value.</p>
+<div class="rule" id="r-type.builtin"><a class="rule-link" href="#r-type.builtin" title="type.builtin"><span>[type<wbr>.builtin]</span></a>
+</div>
+
+<p>Built-in types are tightly integrated into the language, in nontrivial ways that are not possible to emulate in user-defined types.</p>
+<div class="rule" id="r-type.user-defined"><a class="rule-link" href="#r-type.user-defined" title="type.user-defined"><span>[type<wbr>.user-defined]</span></a>
+</div>
+
+<p>User-defined types have limited capabilities.</p>
+<div class="rule" id="r-type.kinds"><a class="rule-link" href="#r-type.kinds" title="type.kinds"><span>[type<wbr>.kinds]</span></a>
+</div>
+
+<p>The list of types is:</p>
+<ul>
+<li>Primitive types:
+<ul>
+<li><a href="types/boolean.html">Boolean</a> — <code>bool</code></li>
+<li><a href="types/numeric.html">Numeric</a> — integer and float</li>
+<li><a href="types/char.html"><code>char</code></a></li>
+<li><a href="types/str.html"><code>str</code></a></li>
+<li><a href="types/never.html">Never</a> — <code>!</code> — a type with no values</li>
+</ul>
+</li>
+<li>Sequence types:
+<ul>
+<li><a href="types/tuple.html">Tuple</a></li>
+<li><a href="types/array.html">Array</a></li>
+<li><a href="types/slice.html">Slice</a></li>
+</ul>
+</li>
+<li>User-defined types:
+<ul>
+<li><a href="types/struct.html">Struct</a></li>
+<li><a href="types/enum.html">Enum</a></li>
+<li><a href="types/union.html">Union</a></li>
+</ul>
+</li>
+<li>Function types:
+<ul>
+<li><a href="types/function-item.html">Functions</a></li>
+<li><a href="types/closure.html">Closures</a></li>
+</ul>
+</li>
+<li>Pointer types:
+<ul>
+<li><a href="types/pointer.html#shared-references-">References</a></li>
+<li><a href="types/pointer.html#raw-pointers-const-and-mut">Raw pointers</a></li>
+<li><a href="types/function-pointer.html">Function pointers</a></li>
+</ul>
+</li>
+<li>Trait types:
+<ul>
+<li><a href="types/trait-object.html">Trait objects</a></li>
+<li><a href="types/impl-trait.html">Impl trait</a></li>
+</ul>
+</li>
+</ul>
+<div class="rule" id="r-type.name"><a class="rule-link" href="#r-type.name" title="type.name"><span>[type<wbr>.name]</span></a>
+</div>
+
+<h2 id="type-expressions"><a class="header" href="#type-expressions">Type expressions</a></h2>
+<div class="rule" id="r-type.name.syntax"><a class="rule-link" href="#r-type.name.syntax" title="type.name.syntax"><span>[type<wbr>.name<wbr>.syntax]</span></a>
+</div>
+
+<div class="grammar-container">
+<p><strong><sup>Syntax</sup></strong>
+<br>
+<span class="grammar-text grammar-production" id="grammar-Type" onclick="show_railroad()"><a href="types.html#railroad-Type">Type</a></span> → <br>      <span class="grammar-text"><a href="types.html#grammar-TypeNoBounds">TypeNoBounds</a></span> <br>    | <span class="grammar-text"><a href="types/impl-trait.html#grammar-ImplTraitType">ImplTraitType</a></span> <br>    | <span class="grammar-text"><a href="types/trait-object.html#grammar-TraitObjectType">TraitObjectType</a></span></p>
+<p><span class="grammar-text grammar-production" id="grammar-TypeNoBounds" onclick="show_railroad()"><a href="types.html#railroad-TypeNoBounds">TypeNoBounds</a></span> → <br>      <span class="grammar-text"><a href="types.html#grammar-ParenthesizedType">ParenthesizedType</a></span> <br>    | <span class="grammar-text"><a href="types/impl-trait.html#grammar-ImplTraitTypeOneBound">ImplTraitTypeOneBound</a></span> <br>    | <span class="grammar-text"><a href="types/trait-object.html#grammar-TraitObjectTypeOneBound">TraitObjectTypeOneBound</a></span> <br>    | <span class="grammar-text"><a href="paths.html#grammar-TypePath">TypePath</a></span> <br>    | <span class="grammar-text"><a href="types/tuple.html#grammar-TupleType">TupleType</a></span> <br>    | <span class="grammar-text"><a href="types/never.html#grammar-NeverType">NeverType</a></span> <br>    | <span class="grammar-text"><a href="types/pointer.html#grammar-RawPointerType">RawPointerType</a></span> <br>    | <span class="grammar-text"><a href="types/pointer.html#grammar-ReferenceType">ReferenceType</a></span> <br>    | <span class="grammar-text"><a href="types/array.html#grammar-ArrayType">ArrayType</a></span> <br>    | <span class="grammar-text"><a href="types/slice.html#grammar-SliceType">SliceType</a></span> <br>    | <span class="grammar-text"><a href="types/inferred.html#grammar-InferredType">InferredType</a></span> <br>    | <span class="grammar-text"><a href="paths.html#grammar-QualifiedPathInType">QualifiedPathInType</a></span> <br>    | <span class="grammar-text"><a href="types/function-pointer.html#grammar-BareFunctionType">BareFunctionType</a></span> <br>    | <span class="grammar-text"><a href="macros.html#grammar-MacroInvocation">MacroInvocation</a></span></p>
+<p><button class="grammar-toggle-railroad" type="button" title="Toggle railroad display" onclick="toggle_railroad()">Show Railroad</button></p>
+</div>
+
+<div class="grammar-railroad grammar-hidden">
+<div style="width: 258px; height: auto; max-width: 100%; max-height: 100%" class="railroad-production" id="railroad-Type"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" class="railroad" viewbox="0 0 258 140">
+<rect width="100%" height="100%" class="railroad_canvas" />
+<g class="verticalgrid">
+<a xlink:href="types.html#grammar-Type" class="link">
+<text class="comment" x="29" y="25">
+Type</text>
+</a>
+<g class="sequence">
+<path d=" M 10 53 a 5 5 0 0 1 5 -5 a 5 5 0 0 1 5 5 a 5 5 0 0 1 -5 5 a 5 5 0 0 1 -5 -5 m 10 0 h 5" />
+<g class="multichoice">
+<path d=" M 35 53 h 24" />
+<path d=" M 35 53 a 12 12 0 0 1 12 12" />
+<path d=" M 47 65 v 9" />
+<path d=" M 47 74 v 33" />
+<g class="sequence">
+<a xlink:href="types.html#railroad-TypeNoBounds" class="link">
+<g class="nonterminal">
+<rect x="59" y="42" height="22" width="116" />
+<text x="117" y="58">
+TypeNoBounds</text>
+</g>
+</a>
+</g>
+<path d=" M 175 53 h 48" />
+<path d=" M 47 74 a 12 12 0 0 0 12 12 h 0" />
+<g class="sequence">
+<a xlink:href="types/impl-trait.html#railroad-ImplTraitType" class="link">
+<g class="nonterminal">
+<rect x="59" y="75" height="22" width="124" />
+<text x="121" y="91">
+ImplTraitType</text>
+</g>
+</a>
+</g>
+<path d=" M 183 86 h 16 a 12 12 0 0 0 12 -12" />
+<path d=" M 47 107 a 12 12 0 0 0 12 12 h 0" />
+<a xlink:href="types/trait-object.html#railroad-TraitObjectType" class="link">
+<g class="nonterminal">
+<rect x="59" y="108" height="22" width="140" />
+<text x="129" y="124">
+TraitObjectType</text>
+</g>
+</a>
+<path d=" M 199 119 h 0 a 12 12 0 0 0 12 -12" />
+<path d=" M 211 107 v -33" />
+<path d=" M 211 74 v -9 a 12 12 0 0 1 12 -12" />
+</g>
+<path d=" M 233 53 h 5 a 5 5 0 0 1 5 -5 a 5 5 0 0 1 5 5 a 5 5 0 0 1 -5 5 a 5 5 0 0 1 -5 -5" />
+<path d=" M 25 53 h 10" />
+<path d=" M 223 53 h 10" />
+</g>
+</g>
+</svg>
+</div>
+
+<div style="width: 730px; height: auto; max-width: 100%; max-height: 100%" class="railroad-production" id="railroad-TypeNoBounds"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" class="railroad" viewbox="0 0 730 255">
+<rect width="100%" height="100%" class="railroad_canvas" />
+<g class="verticalgrid">
+<a xlink:href="types.html#grammar-TypeNoBounds" class="link">
+<text class="comment" x="57" y="25">
+TypeNoBounds</text>
+</a>
+<g class="sequence">
+<path d=" M 10 78 a 5 5 0 0 1 5 -5 a 5 5 0 0 1 5 5 a 5 5 0 0 1 -5 5 a 5 5 0 0 1 -5 -5 m 10 0 h 5" />
+<g class="multichoice">
+<path d=" M 35 78 a 12 12 0 0 0 12 -12 v 0 a 12 12 0 0 1 12 -12" />
+<path d=" M 59 54 h 236 m -115 0 l -5 -5 m 0 10 l 5 -5 m 115 0" />
+<path d=" M 295 54 h 180 m -87 0 l -5 -5 m 0 10 l 5 -5 m 87 0" />
+<path d=" M 35 78 h 24" />
+<path d=" M 35 78 a 12 12 0 0 1 12 12" />
+<path d=" M 47 90 v 9" />
+<path d=" M 47 99 v 33" />
+<path d=" M 47 132 v 33" />
+<path d=" M 47 165 v 33" />
+<g class="sequence">
+<a xlink:href="types.html#railroad-ParenthesizedType" class="link">
+<g class="nonterminal">
+<rect x="59" y="67" height="22" width="156" />
+<text x="137" y="83">
+ParenthesizedType</text>
+</g>
+</a>
+</g>
+<path d=" M 215 78 h 56 m -25 0 l -5 -5 m 0 10 l 5 -5 m 25 0 a 12 12 0 0 1 12 12" />
+<path d=" M 47 99 a 12 12 0 0 0 12 12 h 0" />
+<g class="sequence">
+<a xlink:href="types/impl-trait.html#railroad-ImplTraitTypeOneBound" class="link">
+<g class="nonterminal">
+<rect x="59" y="100" height="22" width="196" />
+<text x="157" y="116">
+ImplTraitTypeOneBound</text>
+</g>
+</a>
+</g>
+<path d=" M 255 111 h 16 a 12 12 0 0 1 12 12" />
+<path d=" M 47 132 a 12 12 0 0 0 12 12 h 0" />
+<g class="sequence">
+<a xlink:href="types/trait-object.html#railroad-TraitObjectTypeOneBound" class="link">
+<g class="nonterminal">
+<rect x="59" y="133" height="22" width="212" />
+<text x="165" y="149">
+TraitObjectTypeOneBound</text>
+</g>
+</a>
+</g>
+<path d=" M 271 144 h 0 a 12 12 0 0 1 12 12" />
+<path d=" M 47 165 a 12 12 0 0 0 12 12 h 0" />
+<g class="sequence">
+<a xlink:href="paths.html#railroad-TypePath" class="link">
+<g class="nonterminal">
+<rect x="59" y="166" height="22" width="84" />
+<text x="101" y="182">
+TypePath</text>
+</g>
+</a>
+</g>
+<path d=" M 143 177 h 128 m -61 0 l -5 -5 m 0 10 l 5 -5 m 61 0 a 12 12 0 0 1 12 12" />
+<path d=" M 47 198 a 12 12 0 0 0 12 12 h 0" />
+<g class="sequence">
+<a xlink:href="types/tuple.html#railroad-TupleType" class="link">
+<g class="nonterminal">
+<rect x="59" y="199" height="22" width="92" />
+<text x="105" y="215">
+TupleType</text>
+</g>
+</a>
+</g>
+<path d=" M 151 210 h 120 m -57 0 l -5 -5 m 0 10 l 5 -5 m 57 0 a 12 12 0 0 1 12 12" />
+<path d=" M 283 90 v 33" />
+<path d=" M 283 123 v 33" />
+<path d=" M 283 156 v 33" />
+<path d=" M 283 189 v 33" />
+<path d=" M 283 222 v -1 a 12 12 0 0 0 12 12" />
+<path d=" M 295 54 a 12 12 0 0 1 12 12 v 0 a 12 12 0 0 0 12 12" />
+<path d=" M 307 66 v 33" />
+<path d=" M 307 99 v 33" />
+<path d=" M 307 132 v 33" />
+<path d=" M 307 165 v 33" />
+<g class="sequence">
+<a xlink:href="types/never.html#railroad-NeverType" class="link">
+<g class="nonterminal">
+<rect x="319" y="67" height="22" width="92" />
+<text x="365" y="83">
+NeverType</text>
+</g>
+</a>
+</g>
+<path d=" M 411 78 h 40 a 12 12 0 0 1 12 12" />
+<path d=" M 307 99 a 12 12 0 0 0 12 12 h 0" />
+<g class="sequence">
+<a xlink:href="types/pointer.html#railroad-RawPointerType" class="link">
+<g class="nonterminal">
+<rect x="319" y="100" height="22" width="132" />
+<text x="385" y="116">
+RawPointerType</text>
+</g>
+</a>
+</g>
+<path d=" M 451 111 h 0 a 12 12 0 0 1 12 12" />
+<path d=" M 307 132 a 12 12 0 0 0 12 12 h 0" />
+<g class="sequence">
+<a xlink:href="types/pointer.html#railroad-ReferenceType" class="link">
+<g class="nonterminal">
+<rect x="319" y="133" height="22" width="124" />
+<text x="381" y="149">
+ReferenceType</text>
+</g>
+</a>
+</g>
+<path d=" M 443 144 h 8 a 12 12 0 0 1 12 12" />
+<path d=" M 307 165 a 12 12 0 0 0 12 12 h 0" />
+<g class="sequence">
+<a xlink:href="types/array.html#railroad-ArrayType" class="link">
+<g class="nonterminal">
+<rect x="319" y="166" height="22" width="92" />
+<text x="365" y="182">
+ArrayType</text>
+</g>
+</a>
+</g>
+<path d=" M 411 177 h 40 a 12 12 0 0 1 12 12" />
+<path d=" M 307 198 a 12 12 0 0 0 12 12 h 0" />
+<g class="sequence">
+<a xlink:href="types/slice.html#railroad-SliceType" class="link">
+<g class="nonterminal">
+<rect x="319" y="199" height="22" width="92" />
+<text x="365" y="215">
+SliceType</text>
+</g>
+</a>
+</g>
+<path d=" M 411 210 h 40 a 12 12 0 0 1 12 12" />
+<path d=" M 463 90 v 33" />
+<path d=" M 463 123 v 33" />
+<path d=" M 463 156 v 33" />
+<path d=" M 463 189 v 33" />
+<path d=" M 463 222 v -1 a 12 12 0 0 0 12 12" />
+<path d=" M 475 54 a 12 12 0 0 1 12 12 v 0 a 12 12 0 0 0 12 12" />
+<path d=" M 487 66 v 33" />
+<path d=" M 487 99 v 33" />
+<path d=" M 487 132 v 33" />
+<g class="sequence">
+<a xlink:href="types/inferred.html#railroad-InferredType" class="link">
+<g class="nonterminal">
+<rect x="499" y="67" height="22" width="116" />
+<text x="557" y="83">
+InferredType</text>
+</g>
+</a>
+</g>
+<path d=" M 615 78 h 56 m -25 0 l -5 -5 m 0 10 l 5 -5 m 25 0 h 24" />
+<path d=" M 487 99 a 12 12 0 0 0 12 12 h 0" />
+<g class="sequence">
+<a xlink:href="paths.html#railroad-QualifiedPathInType" class="link">
+<g class="nonterminal">
+<rect x="499" y="100" height="22" width="172" />
+<text x="585" y="116">
+QualifiedPathInType</text>
+</g>
+</a>
+</g>
+<path d=" M 671 111 h 0 a 12 12 0 0 0 12 -12" />
+<path d=" M 487 132 a 12 12 0 0 0 12 12 h 0" />
+<g class="sequence">
+<a xlink:href="types/function-pointer.html#railroad-BareFunctionType" class="link">
+<g class="nonterminal">
+<rect x="499" y="133" height="22" width="148" />
+<text x="573" y="149">
+BareFunctionType</text>
+</g>
+</a>
+</g>
+<path d=" M 647 144 h 24 a 12 12 0 0 0 12 -12" />
+<path d=" M 487 165 a 12 12 0 0 0 12 12 h 0" />
+<a xlink:href="macros.html#railroad-MacroInvocation" class="link">
+<g class="nonterminal">
+<rect x="499" y="166" height="22" width="140" />
+<text x="569" y="182">
+MacroInvocation</text>
+</g>
+</a>
+<path d=" M 639 177 h 32 a 12 12 0 0 0 12 -12" />
+<path d=" M 295 233 h 180 m -87 0 l -5 -5 m 0 10 l 5 -5 m 87 0" />
+<path d=" M 475 233 h 196 m -95 0 l -5 -5 m 0 10 l 5 -5 m 95 0 a 12 12 0 0 0 12 -12" />
+<path d=" M 683 221 v -56 m 0 31 l -5 5 m 10 0 l -5 -5 m 0 -31" />
+<path d=" M 683 165 v -33" />
+<path d=" M 683 132 v -33" />
+<path d=" M 683 99 v -9 a 12 12 0 0 1 12 -12" />
+</g>
+<path d=" M 705 78 h 5 a 5 5 0 0 1 5 -5 a 5 5 0 0 1 5 5 a 5 5 0 0 1 -5 5 a 5 5 0 0 1 -5 -5" />
+<path d=" M 25 78 h 10" />
+<path d=" M 695 78 h 10" />
+</g>
+</g>
+</svg>
+</div>
+
+</div>
+
+<div class="rule" id="r-type.name.intro"><a class="rule-link" href="#r-type.name.intro" title="type.name.intro"><span>[type<wbr>.name<wbr>.intro]</span></a>
+</div>
+
+<p>A <em>type expression</em> as defined in the <a href="types.html#r-type">Type</a> grammar rule above is the syntax for referring to a type. It may refer to:</p>
+<div class="rule" id="r-type.name.sequence"><a class="rule-link" href="#r-type.name.sequence" title="type.name.sequence"><span>[type<wbr>.name<wbr>.sequence]</span></a>
+</div>
+
+<ul>
+<li>Sequence types (<a href="types/tuple.html">tuple</a>, <a href="types/array.html">array</a>, <a href="types/slice.html">slice</a>).</li>
+</ul>
+<div class="rule" id="r-type.name.path"><a class="rule-link" href="#r-type.name.path" title="type.name.path"><span>[type<wbr>.name<wbr>.path]</span></a>
+</div>
+
+<ul>
+<li><a href="paths.html#paths-in-types">Type paths</a> which can reference:
+<ul>
+<li>Primitive types (<a href="types/boolean.html">boolean</a>, <a href="types/numeric.html">numeric</a>, <a href="types/char.html"><code>char</code></a>, <a href="types/str.html"><code>str</code></a>).</li>
+<li>Paths to an <a href="items.html">item</a> (<a href="types/struct.html">struct</a>, <a href="types/enum.html">enum</a>, <a href="types/union.html">union</a>, <a href="items/type-aliases.html">type alias</a>, <a href="types/trait-object.html">trait</a>).</li>
+<li><a href="paths.html#self-1"><code>Self</code> path</a> where <code>Self</code> is the implementing type.</li>
+<li>Generic <a href="types/parameters.html">type parameters</a>.</li>
+</ul>
+</li>
+</ul>
+<div class="rule" id="r-type.name.pointer"><a class="rule-link" href="#r-type.name.pointer" title="type.name.pointer"><span>[type<wbr>.name<wbr>.pointer]</span></a>
+</div>
+
+<ul>
+<li>Pointer types (<a href="types/pointer.html#shared-references-">reference</a>, <a href="types/pointer.html#raw-pointers-const-and-mut">raw pointer</a>, <a href="types/function-pointer.html">function pointer</a>).</li>
+</ul>
+<div class="rule" id="r-type.name.inference"><a class="rule-link" href="#r-type.name.inference" title="type.name.inference"><span>[type<wbr>.name<wbr>.inference]</span></a>
+</div>
+
+<ul>
+<li>The <a href="types/inferred.html">inferred type</a> which asks the compiler to determine the type.</li>
+</ul>
+<div class="rule" id="r-type.name.grouped"><a class="rule-link" href="#r-type.name.grouped" title="type.name.grouped"><span>[type<wbr>.name<wbr>.grouped]</span></a>
+</div>
+
+<ul>
+<li><a href="#parenthesized-types">Parentheses</a> which are used for disambiguation.</li>
+</ul>
+<div class="rule" id="r-type.name.trait"><a class="rule-link" href="#r-type.name.trait" title="type.name.trait"><span>[type<wbr>.name<wbr>.trait]</span></a>
+</div>
+
+<ul>
+<li>Trait types: <a href="types/trait-object.html">Trait objects</a> and <a href="types/impl-trait.html">impl trait</a>.</li>
+</ul>
+<div class="rule" id="r-type.name.never"><a class="rule-link" href="#r-type.name.never" title="type.name.never"><span>[type<wbr>.name<wbr>.never]</span></a>
+</div>
+
+<ul>
+<li>The <a href="types/never.html">never</a> type.</li>
+</ul>
+<div class="rule" id="r-type.name.macro-expansion"><a class="rule-link" href="#r-type.name.macro-expansion" title="type.name.macro-expansion"><span>[type<wbr>.name<wbr>.macro-expansion]</span></a>
+</div>
+
+<ul>
+<li><a href="macros.html">Macros</a> which expand to a type expression.</li>
+</ul>
+<div class="rule" id="r-type.name.parenthesized"><a class="rule-link" href="#r-type.name.parenthesized" title="type.name.parenthesized"><span>[type<wbr>.name<wbr>.parenthesized]</span></a>
+</div>
+
+<h3 id="parenthesized-types"><a class="header" href="#parenthesized-types">Parenthesized types</a></h3>
+<div class="rule" id="r-type.name.parenthesized.syntax"><a class="rule-link" href="#r-type.name.parenthesized.syntax" title="type.name.parenthesized.syntax"><span>[type<wbr>.name<wbr>.parenthesized<wbr>.syntax]</span></a>
+</div>
+
+<div class="grammar-container">
+<p><strong><sup>Syntax</sup></strong>
+<br>
+<span class="grammar-text grammar-production" id="grammar-ParenthesizedType" onclick="show_railroad()"><a href="types.html#railroad-ParenthesizedType">ParenthesizedType</a></span> → <span class="grammar-literal">(</span> <span class="grammar-text"><a href="types.html#grammar-Type">Type</a></span> <span class="grammar-literal">)</span></p>
+<p><button class="grammar-toggle-railroad" type="button" title="Toggle railroad display" onclick="toggle_railroad()">Show Railroad</button></p>
+</div>
+
+<div class="grammar-railroad grammar-hidden">
+<div style="width: 198px; height: auto; max-width: 100%; max-height: 100%" class="railroad-production" id="railroad-ParenthesizedType"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" class="railroad" viewbox="0 0 198 74">
+<rect width="100%" height="100%" class="railroad_canvas" />
+<g class="verticalgrid">
+<a xlink:href="types.html#grammar-ParenthesizedType" class="link">
+<text class="comment" x="74" y="25">
+ParenthesizedType</text>
+</a>
+<g class="sequence">
+<path d=" M 10 53 a 5 5 0 0 1 5 -5 a 5 5 0 0 1 5 5 a 5 5 0 0 1 -5 5 a 5 5 0 0 1 -5 -5 m 10 0 h 5" />
+<g class="sequence">
+<g class="terminal">
+<rect x="35" y="42" height="22" width="28" rx="10" ry="10" />
+<text x="49" y="58">
+(</text>
+</g>
+<a xlink:href="types.html#railroad-Type" class="link">
+<g class="nonterminal">
+<rect x="73" y="42" height="22" width="52" />
+<text x="99" y="58">
+Type</text>
+</g>
+</a>
+<g class="terminal">
+<rect x="135" y="42" height="22" width="28" rx="10" ry="10" />
+<text x="149" y="58">
+)</text>
+</g>
+<path d=" M 63 53 h 10" />
+<path d=" M 125 53 h 10" />
+</g>
+<path d=" M 173 53 h 5 a 5 5 0 0 1 5 -5 a 5 5 0 0 1 5 5 a 5 5 0 0 1 -5 5 a 5 5 0 0 1 -5 -5" />
+<path d=" M 25 53 h 10" />
+<path d=" M 163 53 h 10" />
+</g>
+</g>
+</svg>
+</div>
+
+</div>
+
+<div class="rule" id="r-type.name.parenthesized.intro"><a class="rule-link" href="#r-type.name.parenthesized.intro" title="type.name.parenthesized.intro"><span>[type<wbr>.name<wbr>.parenthesized<wbr>.intro]</span></a>
+</div>
+
+<p>In some situations the combination of types may be ambiguous. Use parentheses around a type to avoid ambiguity. For example, the <code>+</code> operator for <a href="trait-bounds.html">type boundaries</a> within a <a href="types/pointer.html#shared-references-">reference type</a> is unclear where the boundary applies, so the use of parentheses is required. Grammar rules that require this disambiguation use the <a href="types.html#grammar-TypeNoBounds">TypeNoBounds</a> rule instead of <a href="types.html#grammar-Type">Type</a>.</p>
+<pre class="playground"><code class="language-rust edition2024"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span><span class="boring">use std::any::Any;
+</span>type T&lt;'a&gt; = &amp;'a (dyn Any + Send);
+<span class="boring">}</span></code></pre>
+<div class="rule" id="r-type.recursive"><a class="rule-link" href="#r-type.recursive" title="type.recursive"><span>[type<wbr>.recursive]</span></a>
+</div>
+
+<h2 id="recursive-types"><a class="header" href="#recursive-types">Recursive types</a></h2>
+<div class="rule" id="r-type.recursive.intro"><a class="rule-link" href="#r-type.recursive.intro" title="type.recursive.intro"><span>[type<wbr>.recursive<wbr>.intro]</span></a>
+</div>
+
+<p>Nominal types — <a href="types/struct.html">structs</a>, <a href="types/enum.html">enumerations</a>, and <a href="types/union.html">unions</a> — may be recursive. That is, each <code>enum</code> variant or <code>struct</code> or <code>union</code> field may refer, directly or indirectly, to the enclosing <code>enum</code> or <code>struct</code> type itself.</p>
+<div class="rule" id="r-type.recursive.constraint"><a class="rule-link" href="#r-type.recursive.constraint" title="type.recursive.constraint"><span>[type<wbr>.recursive<wbr>.constraint]</span></a>
+</div>
+
+<p>Such recursion has restrictions:</p>
+<ul>
+<li>Recursive types must include a nominal type in the recursion (not mere <a href="items/type-aliases.html">type aliases</a>, or other structural types such as <a href="types/array.html">arrays</a> or <a href="types/tuple.html">tuples</a>). So <code>type Rec = &amp;'static [Rec]</code> is not allowed.</li>
+<li>The size of a recursive type must be finite; in other words the recursive fields of the type must be <a href="types/pointer.html">pointer types</a>.</li>
+</ul>
+<p>An example of a <em>recursive</em> type and its use:</p>
+<pre class="playground"><code class="language-rust edition2024"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>enum List&lt;T&gt; {
+    Nil,
+    Cons(T, Box&lt;List&lt;T&gt;&gt;)
+}
+
+let a: List&lt;i32&gt; = List::Cons(7, Box::new(List::Cons(13, Box::new(List::Nil))));
+<span class="boring">}</span></code></pre>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="type-system.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="types/boolean.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="type-system.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="types/boolean.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="theme/reference-da60281b.js"></script>
+
+
+        <script>
+            document.addEventListener('DOMContentLoaded', function() {
+                const fragmentMap =
+                    {"#abstract-return-types":"types/impl-trait.html#abstract-return-types","#anonymous-type-parameters":"types/impl-trait.html#anonymous-type-parameters","#array-and-slice-types":"types/array.html","#boolean-type":"types/boolean.html","#call-traits-and-coercions":"types/closure.html#call-traits-and-coercions","#capture-modes":"types/closure.html#capture-modes","#closure-types":"types/closure.html","#enumerated-types":"types/enum.html","#function-item-types":"types/function-item.html","#function-pointer-types":"types/function-pointer.html","#impl-trait":"types/impl-trait.html","#inferred-type":"types/inferred.html","#machine-dependent-integer-types":"types/numeric.html#machine-dependent-integer-types","#machine-types":"types/numeric.html","#mutable-references-":"types/pointer.html#mutable-references-mut","#never-type":"types/never.html","#numeric-types":"types/numeric.html","#other-traits":"types/closure.html#other-traits","#pointer-types":"types/pointer.html","#raw-pointers-const-and-mut":"types/pointer.html#raw-pointers-const-and-mut","#self-types":"paths.html#self-1","#shared-references-":"types/pointer.html#shared-references-","#smart-pointers":"types/pointer.html#smart-pointers","#struct-types":"types/struct.html","#textual-types":"types/char.html","#trait-object-lifetime-bounds":"types/trait-object.html#trait-object-lifetime-bounds","#trait-objects":"types/trait-object.html","#tuple-types":"types/tuple.html","#type-parameters":"types/parameters.html","#union-types":"types/union.html","#unique-immutable-borrows-in-captures":"types/closure.html#unique-immutable-borrows-in-captures"}
+                ;
+                const target = fragmentMap[window.location.hash];
+                if (target) {
+                    let url = new URL(target, window.location.href);
+                    window.location.replace(url.href);
+                }
+            });
+        </script>
+
+    </div>
+    </body>
+</html>

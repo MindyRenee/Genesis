@@ -1,0 +1,75 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="A type that is composed of other types."><title>struct - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../" data-static-root-path="../static.files/" data-current-crate="core" data-themes="" data-resource-suffix="1.100.1" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items1.100.1.js"></script><script defer src="../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../static.files/favicon-044be391.svg"></head><body class="rustdoc keyword"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">struct</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><a class="logo-container" href="../core/index.html"><img class="rust-logo" src="../static.files/rust-logo-9a9549ea.svg" alt="logo"></a><h2><a href="../core/index.html">core</a><span class="version">1.100.1</span></h2></div><div class="version">(20ddd0171	2026-11-25)</div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">struct</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#instantiation" title="Instantiation">Instantiation</a></li><li><a href="#style-conventions" title="Style conventions">Style conventions</a></li></ul></section><div id="rustdoc-modnav"><h2 class="in-crate"><a href="index.html">In crate core</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1>Keyword <span class="keyword">struct</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../src/core/keyword_docs.rs.html#1737">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>A type that is composed of other types.</p>
+<p>Structs in Rust come in three flavors: Structs with named fields, tuple structs, and unit
+structs.</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">struct </span>Regular {
+    field1: f32,
+    field2: String,
+    <span class="kw">pub </span>field3: bool
+}
+
+<span class="kw">struct </span>Tuple(u32, String);
+
+<span class="kw">struct </span>Unit;</code></pre><a class="test-arrow" target="_blank" title="Run code" href="https://play.rust-lang.org/?code=%23!%5Ballow(unused)%5D%0Afn+main()+%7B%0A++++struct+Regular+%7B%0A++++++++field1:+f32,%0A++++++++field2:+String,%0A++++++++pub+field3:+bool%0A++++%7D%0A++++%0A++++struct+Tuple(u32,+String);%0A++++%0A++++struct+Unit;%0A%7D&amp;edition=2024"></a></div>
+<p>Regular structs are the most commonly used. Each field defined within them has a name and a
+type, and once defined can be accessed using <code>example_struct.field</code> syntax. The fields of a
+struct share its mutability, so <code>foo.bar = 2;</code> would only be valid if <code>foo</code> was mutable. Adding
+<code>pub</code> to a field makes it visible to code in other modules, as well as allowing it to be
+directly accessed and modified.</p>
+<p>Tuple structs are similar to regular structs, but its fields have no names. They are used like
+tuples, with deconstruction possible via <code>let TupleStruct(x, y) = foo;</code> syntax. For accessing
+individual variables, the same syntax is used as with regular tuples, namely <code>foo.0</code>, <code>foo.1</code>,
+etc, starting at zero.</p>
+<p>Unit structs are most commonly used as marker. They have a size of zero bytes, but unlike empty
+enums they can be instantiated, making them isomorphic to the unit type <code>()</code>. Unit structs are
+useful when you need to implement a trait on something, but don’t need to store any data inside
+it.</p>
+<h2 id="instantiation"><a class="doc-anchor" href="#instantiation">§</a>Instantiation</h2>
+<p>Structs can be instantiated in different ways, all of which can be mixed and
+matched as needed. The most common way to make a new struct is via a constructor method such as
+<code>new()</code>, but when that isn’t available (or you’re writing the constructor itself), struct
+literal syntax is used:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">let </span>example = Foo {
+    field1: <span class="number">42.0</span>,
+    field2: <span class="string">"blah"</span>.to_string(),
+    etc: <span class="bool-val">true</span>,
+};</code></pre><a class="test-arrow" target="_blank" title="Run code" href="https://play.rust-lang.org/?code=%23!%5Ballow(unused)%5D%0Afn+main()+%7B%0A++++struct+Foo+%7B+field1:+f32,+field2:+String,+etc:+bool+%7D%0A++++let+example+=+Foo+%7B%0A++++++++field1:+42.0,%0A++++++++field2:+%22blah%22.to_string(),%0A++++++++etc:+true,%0A++++%7D;%0A%7D&amp;edition=2024"></a></div>
+<p>It’s only possible to directly instantiate a struct using struct literal syntax when all of its
+fields are visible to you.</p>
+<p>There are a handful of shortcuts provided to make writing constructors more convenient, most
+common of which is the Field Init shorthand. When there is a variable and a field of the same
+name, the assignment can be simplified from <code>field: field</code> into simply <code>field</code>. The following
+example of a hypothetical constructor demonstrates this:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">struct </span>User {
+    name: String,
+    admin: bool,
+}
+
+<span class="kw">impl </span>User {
+    <span class="kw">pub fn </span>new(name: String) -&gt; <span class="self">Self </span>{
+        <span class="self">Self </span>{
+            name,
+            admin: <span class="bool-val">false</span>,
+        }
+    }
+}</code></pre><a class="test-arrow" target="_blank" title="Run code" href="https://play.rust-lang.org/?code=%23!%5Ballow(unused)%5D%0Afn+main()+%7B%0A++++struct+User+%7B%0A++++++++name:+String,%0A++++++++admin:+bool,%0A++++%7D%0A++++%0A++++impl+User+%7B%0A++++++++pub+fn+new(name:+String)+-%3E+Self+%7B%0A++++++++++++Self+%7B%0A++++++++++++++++name,%0A++++++++++++++++admin:+false,%0A++++++++++++%7D%0A++++++++%7D%0A++++%7D%0A%7D&amp;edition=2024"></a></div>
+<p>Another shortcut for struct instantiation is available, used when you need to make a new
+struct that has the same values as most of a previous struct of the same type, called struct
+update syntax:</p>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">let </span>updated_thing = Foo {
+    field1: <span class="string">"a new value"</span>.to_string(),
+    ..thing
+};</code></pre><a class="test-arrow" target="_blank" title="Run code" href="https://play.rust-lang.org/?code=%23!%5Ballow(unused)%5D%0Afn+main()+%7B%0A++++struct+Foo+%7B+field1:+String,+field2:+()+%7D%0A++++let+thing+=+Foo+%7B+field1:+%22%22.to_string(),+field2:+()+%7D;%0A++++let+updated_thing+=+Foo+%7B%0A++++++++field1:+%22a+new+value%22.to_string(),%0A++++++++..thing%0A++++%7D;%0A%7D&amp;edition=2024"></a></div>
+<p>Tuple structs are instantiated in the same way as tuples themselves, except with the struct’s
+name as a prefix: <code>Foo(123, false, 0.1)</code>.</p>
+<p>Empty structs are instantiated with just their name, and don’t need anything else. <code>let thing = EmptyStruct;</code></p>
+<h2 id="style-conventions"><a class="doc-anchor" href="#style-conventions">§</a>Style conventions</h2>
+<p>Structs are always written in UpperCamelCase, with few exceptions. While the trailing comma on a
+struct’s list of fields can be omitted, it’s usually kept for convenience in adding and
+removing fields down the line.</p>
+<p>For more information on structs, take a look at the <a href="../book/ch05-01-defining-structs.html">Rust Book</a> or the
+<a href="../reference/items/structs.html">Reference</a>.</p>
+</div></details></section></div></main></body></html>

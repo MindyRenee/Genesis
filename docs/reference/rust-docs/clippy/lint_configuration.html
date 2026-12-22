@@ -1,0 +1,1315 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Lint Configuration - Clippy Documentation</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+        <!-- MathJax -->
+        <script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.1/MathJax.js?config=TeX-AMS-MML_HTMLorMML"></script>
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-af7fe600.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-9aedef79.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Clippy Documentation</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/rust-lang/rust-clippy/tree/master/book" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/rust-lang/rust-clippy/edit/master/book/src/lint_configuration.md" title="Suggest an edit" aria-label="Suggest an edit" rel="edit">
+                            <span class=fa-svg id="git-edit-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M421.7 220.3l-11.3 11.3-22.6 22.6-205 205c-6.6 6.6-14.8 11.5-23.8 14.1L30.8 511c-8.4 2.5-17.5 .2-23.7-6.1S-1.5 489.7 1 481.2L38.7 353.1c2.6-9 7.5-17.2 14.1-23.8l205-205 22.6-22.6 11.3-11.3 33.9 33.9 62.1 62.1 33.9 33.9zM96 353.9l-9.3 9.3c-.9 .9-1.6 2.1-2 3.4l-25.3 86 86-25.3c1.3-.4 2.5-1.1 3.4-2l9.3-9.3H112c-8.8 0-16-7.2-16-16V353.9zM453.3 19.3l39.4 39.4c25 25 25 65.5 0 90.5l-14.5 14.5-22.6 22.6-11.3 11.3-33.9-33.9-62.1-62.1L314.3 67.7l11.3-11.3 22.6-22.6 14.5-14.5c25-25 65.5-25 90.5 0z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <!--
+This file is generated by `cargo bless --test config-metadata`.
+Please use that command to update the file and do not edit it by hand.
+-->
+<h1 id="lint-configuration-options"><a class="header" href="#lint-configuration-options">Lint Configuration Options</a></h1>
+<p>The following list shows each configuration option, along with a description, its default value, an example
+and lints affected.</p>
+<hr>
+<h2 id="absolute-paths-allowed-crates"><a class="header" href="#absolute-paths-allowed-crates"><code>absolute-paths-allowed-crates</code></a></h2>
+<p>Which crates to allow absolute paths from</p>
+<p><strong>Default Value:</strong> <code>[]</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#absolute_paths"><code>absolute_paths</code></a></li>
+</ul>
+<h2 id="absolute-paths-max-segments"><a class="header" href="#absolute-paths-max-segments"><code>absolute-paths-max-segments</code></a></h2>
+<p>The maximum number of segments a path can have before being linted, anything above this will
+be linted.</p>
+<p><strong>Default Value:</strong> <code>2</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#absolute_paths"><code>absolute_paths</code></a></li>
+</ul>
+<h2 id="accept-comment-above-attributes"><a class="header" href="#accept-comment-above-attributes"><code>accept-comment-above-attributes</code></a></h2>
+<p>Whether to accept a safety comment to be placed above the attributes for the <code>unsafe</code> block</p>
+<p><strong>Default Value:</strong> <code>true</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#undocumented_unsafe_blocks"><code>undocumented_unsafe_blocks</code></a></li>
+</ul>
+<h2 id="accept-comment-above-statement"><a class="header" href="#accept-comment-above-statement"><code>accept-comment-above-statement</code></a></h2>
+<p>Whether to accept a safety comment to be placed above the statement containing the <code>unsafe</code> block</p>
+<p><strong>Default Value:</strong> <code>true</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#undocumented_unsafe_blocks"><code>undocumented_unsafe_blocks</code></a></li>
+</ul>
+<h2 id="allow-comparison-to-zero"><a class="header" href="#allow-comparison-to-zero"><code>allow-comparison-to-zero</code></a></h2>
+<p>Don’t lint when comparing the result of a modulo operation to zero.</p>
+<p><strong>Default Value:</strong> <code>true</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#modulo_arithmetic"><code>modulo_arithmetic</code></a></li>
+</ul>
+<h2 id="allow-dbg-in-tests"><a class="header" href="#allow-dbg-in-tests"><code>allow-dbg-in-tests</code></a></h2>
+<p>Whether <code>dbg!</code> should be allowed in test functions or <code>#[cfg(test)]</code></p>
+<p><strong>Default Value:</strong> <code>false</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#dbg_macro"><code>dbg_macro</code></a></li>
+</ul>
+<h2 id="allow-exact-repetitions"><a class="header" href="#allow-exact-repetitions"><code>allow-exact-repetitions</code></a></h2>
+<p>Whether an item should be allowed to have the same name as its containing module</p>
+<p><strong>Default Value:</strong> <code>true</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#module_name_repetitions"><code>module_name_repetitions</code></a></li>
+</ul>
+<h2 id="allow-expect-in-consts"><a class="header" href="#allow-expect-in-consts"><code>allow-expect-in-consts</code></a></h2>
+<p>Whether <code>expect</code> should be allowed in code always evaluated at compile time</p>
+<p><strong>Default Value:</strong> <code>true</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#expect_used"><code>expect_used</code></a></li>
+</ul>
+<h2 id="allow-expect-in-tests"><a class="header" href="#allow-expect-in-tests"><code>allow-expect-in-tests</code></a></h2>
+<p>Whether <code>expect</code> should be allowed in test functions or <code>#[cfg(test)]</code></p>
+<p><strong>Default Value:</strong> <code>false</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#expect_used"><code>expect_used</code></a></li>
+</ul>
+<h2 id="allow-indexing-slicing-in-tests"><a class="header" href="#allow-indexing-slicing-in-tests"><code>allow-indexing-slicing-in-tests</code></a></h2>
+<p>Whether <code>indexing_slicing</code> should be allowed in test functions or <code>#[cfg(test)]</code></p>
+<p><strong>Default Value:</strong> <code>false</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#indexing_slicing"><code>indexing_slicing</code></a></li>
+</ul>
+<h2 id="allow-large-stack-frames-in-tests"><a class="header" href="#allow-large-stack-frames-in-tests"><code>allow-large-stack-frames-in-tests</code></a></h2>
+<p>Whether functions inside <code>#[cfg(test)]</code> modules or test functions should be checked.</p>
+<p><strong>Default Value:</strong> <code>true</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#large_stack_frames"><code>large_stack_frames</code></a></li>
+</ul>
+<h2 id="allow-mixed-uninlined-format-args"><a class="header" href="#allow-mixed-uninlined-format-args"><code>allow-mixed-uninlined-format-args</code></a></h2>
+<p>Whether to allow mixed uninlined format args, e.g. <code>format!("{} {}", a, foo.bar)</code></p>
+<p><strong>Default Value:</strong> <code>true</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#uninlined_format_args"><code>uninlined_format_args</code></a></li>
+</ul>
+<h2 id="allow-one-hash-in-raw-strings"><a class="header" href="#allow-one-hash-in-raw-strings"><code>allow-one-hash-in-raw-strings</code></a></h2>
+<p>Whether to allow <code>r#""#</code> when <code>r""</code> can be used</p>
+<p><strong>Default Value:</strong> <code>false</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#needless_raw_string_hashes"><code>needless_raw_string_hashes</code></a></li>
+</ul>
+<h2 id="allow-panic-in-tests"><a class="header" href="#allow-panic-in-tests"><code>allow-panic-in-tests</code></a></h2>
+<p>Whether <code>panic</code> should be allowed in test functions or <code>#[cfg(test)]</code></p>
+<p><strong>Default Value:</strong> <code>false</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#panic"><code>panic</code></a></li>
+</ul>
+<h2 id="allow-print-in-tests"><a class="header" href="#allow-print-in-tests"><code>allow-print-in-tests</code></a></h2>
+<p>Whether print macros (ex. <code>println!</code>) should be allowed in test functions or <code>#[cfg(test)]</code></p>
+<p><strong>Default Value:</strong> <code>false</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#print_stderr"><code>print_stderr</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#print_stdout"><code>print_stdout</code></a></li>
+</ul>
+<h2 id="allow-private-module-inception"><a class="header" href="#allow-private-module-inception"><code>allow-private-module-inception</code></a></h2>
+<p>Whether to allow module inception if it’s not public.</p>
+<p><strong>Default Value:</strong> <code>false</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#module_inception"><code>module_inception</code></a></li>
+</ul>
+<h2 id="allow-renamed-params-for"><a class="header" href="#allow-renamed-params-for"><code>allow-renamed-params-for</code></a></h2>
+<p>List of trait paths to ignore when checking renamed function parameters.</p>
+<h4 id="example"><a class="header" href="#example">Example</a></h4>
+<pre><code class="language-toml">allow-renamed-params-for = [ "std::convert::From" ]
+</code></pre>
+<h4 id="noteworthy"><a class="header" href="#noteworthy">Noteworthy</a></h4>
+<ul>
+<li>By default, the following traits are ignored: <code>From</code>, <code>TryFrom</code>, <code>FromStr</code></li>
+<li><code>".."</code> can be used as part of the list to indicate that the configured values should be appended to the
+default configuration of Clippy. By default, any configuration will replace the default value.</li>
+</ul>
+<p><strong>Default Value:</strong> <code>["core::convert::From", "core::convert::TryFrom", "core::str::FromStr"]</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#renamed_function_params"><code>renamed_function_params</code></a></li>
+</ul>
+<h2 id="allow-unwrap-in-consts"><a class="header" href="#allow-unwrap-in-consts"><code>allow-unwrap-in-consts</code></a></h2>
+<p>Whether <code>unwrap</code> should be allowed in code always evaluated at compile time</p>
+<p><strong>Default Value:</strong> <code>true</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#unwrap_used"><code>unwrap_used</code></a></li>
+</ul>
+<h2 id="allow-unwrap-in-tests"><a class="header" href="#allow-unwrap-in-tests"><code>allow-unwrap-in-tests</code></a></h2>
+<p>Whether <code>unwrap</code> should be allowed in test functions or <code>#[cfg(test)]</code></p>
+<p><strong>Default Value:</strong> <code>false</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#unwrap_used"><code>unwrap_used</code></a></li>
+</ul>
+<h2 id="allow-unwrap-types"><a class="header" href="#allow-unwrap-types"><code>allow-unwrap-types</code></a></h2>
+<p>List of types to allow <code>unwrap()</code> and <code>expect()</code> on.</p>
+<h4 id="example-1"><a class="header" href="#example-1">Example</a></h4>
+<pre><code class="language-toml">allow-unwrap-types = [ "std::sync::LockResult" ]
+</code></pre>
+<p><strong>Default Value:</strong> <code>[]</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#expect_used"><code>expect_used</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#unwrap_used"><code>unwrap_used</code></a></li>
+</ul>
+<h2 id="allow-useless-vec-in-tests"><a class="header" href="#allow-useless-vec-in-tests"><code>allow-useless-vec-in-tests</code></a></h2>
+<p>Whether <code>useless_vec</code> should ignore test functions or <code>#[cfg(test)]</code></p>
+<p><strong>Default Value:</strong> <code>false</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#useless_vec"><code>useless_vec</code></a></li>
+</ul>
+<h2 id="allowed-dotfiles"><a class="header" href="#allowed-dotfiles"><code>allowed-dotfiles</code></a></h2>
+<p>Additional dotfiles (files or directories starting with a dot) to allow</p>
+<p><strong>Default Value:</strong> <code>[]</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#path_ends_with_ext"><code>path_ends_with_ext</code></a></li>
+</ul>
+<h2 id="allowed-duplicate-crates"><a class="header" href="#allowed-duplicate-crates"><code>allowed-duplicate-crates</code></a></h2>
+<p>A list of crate names to allow duplicates of</p>
+<p><strong>Default Value:</strong> <code>[]</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#multiple_crate_versions"><code>multiple_crate_versions</code></a></li>
+</ul>
+<h2 id="allowed-idents-below-min-chars"><a class="header" href="#allowed-idents-below-min-chars"><code>allowed-idents-below-min-chars</code></a></h2>
+<p>Allowed names below the minimum allowed characters. The value <code>".."</code> can be used as part of
+the list to indicate that the configured values should be appended to the default
+configuration of Clippy. By default, any configuration will replace the default value.</p>
+<p><strong>Default Value:</strong> <code>["i", "j", "x", "y", "z", "w", "n"]</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#min_ident_chars"><code>min_ident_chars</code></a></li>
+</ul>
+<h2 id="allowed-prefixes"><a class="header" href="#allowed-prefixes"><code>allowed-prefixes</code></a></h2>
+<p>List of prefixes to allow when determining whether an item’s name ends with the module’s name.
+If the rest of an item’s name is an allowed prefix (e.g. item <code>ToFoo</code> or <code>to_foo</code> in module <code>foo</code>),
+then don’t emit a warning.</p>
+<h4 id="example-2"><a class="header" href="#example-2">Example</a></h4>
+<pre><code class="language-toml">allowed-prefixes = [ "to", "from" ]
+</code></pre>
+<h4 id="noteworthy-1"><a class="header" href="#noteworthy-1">Noteworthy</a></h4>
+<ul>
+<li>By default, the following prefixes are allowed: <code>to</code>, <code>as</code>, <code>into</code>, <code>from</code>, <code>try_into</code> and <code>try_from</code></li>
+<li>PascalCase variant is included automatically for each snake_case variant (e.g. if <code>try_into</code> is included,
+<code>TryInto</code> will also be included)</li>
+<li>Use <code>".."</code> as part of the list to indicate that the configured values should be appended to the
+default configuration of Clippy. By default, any configuration will replace the default value</li>
+</ul>
+<p><strong>Default Value:</strong> <code>["to", "as", "into", "from", "try_into", "try_from"]</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#module_name_repetitions"><code>module_name_repetitions</code></a></li>
+</ul>
+<h2 id="allowed-scripts"><a class="header" href="#allowed-scripts"><code>allowed-scripts</code></a></h2>
+<p>The list of unicode scripts allowed to be used in the scope.</p>
+<p><strong>Default Value:</strong> <code>["Latin"]</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#disallowed_script_idents"><code>disallowed_script_idents</code></a></li>
+</ul>
+<h2 id="allowed-wildcard-imports"><a class="header" href="#allowed-wildcard-imports"><code>allowed-wildcard-imports</code></a></h2>
+<p>List of path segments allowed to have wildcard imports.</p>
+<h4 id="example-3"><a class="header" href="#example-3">Example</a></h4>
+<pre><code class="language-toml">allowed-wildcard-imports = [ "utils", "common" ]
+</code></pre>
+<h4 id="noteworthy-2"><a class="header" href="#noteworthy-2">Noteworthy</a></h4>
+<ol>
+<li>This configuration has no effects if used with <code>warn_on_all_wildcard_imports = true</code>.</li>
+<li>Paths with any segment that containing the word ‘prelude’
+are already allowed by default.</li>
+</ol>
+<p><strong>Default Value:</strong> <code>[]</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#wildcard_imports"><code>wildcard_imports</code></a></li>
+</ul>
+<h2 id="arithmetic-side-effects-allowed"><a class="header" href="#arithmetic-side-effects-allowed"><code>arithmetic-side-effects-allowed</code></a></h2>
+<p>Suppress checking of the passed type names in all types of operations.</p>
+<p>If a specific operation is desired, consider using <code>arithmetic_side_effects_allowed_binary</code> or <code>arithmetic_side_effects_allowed_unary</code> instead.</p>
+<h4 id="example-4"><a class="header" href="#example-4">Example</a></h4>
+<pre><code class="language-toml">arithmetic-side-effects-allowed = ["SomeType", "AnotherType"]
+</code></pre>
+<h4 id="noteworthy-3"><a class="header" href="#noteworthy-3">Noteworthy</a></h4>
+<p>A type, say <code>SomeType</code>, listed in this configuration has the same behavior of
+<code>["SomeType" , "*"], ["*", "SomeType"]</code> in <code>arithmetic_side_effects_allowed_binary</code>.</p>
+<p><strong>Default Value:</strong> <code>[]</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#arithmetic_side_effects"><code>arithmetic_side_effects</code></a></li>
+</ul>
+<h2 id="arithmetic-side-effects-allowed-binary"><a class="header" href="#arithmetic-side-effects-allowed-binary"><code>arithmetic-side-effects-allowed-binary</code></a></h2>
+<p>Suppress checking of the passed type pair names in binary operations like addition or
+multiplication.</p>
+<p>Supports the “*” wildcard to indicate that a certain type won’t trigger the lint regardless
+of the involved counterpart. For example, <code>["SomeType", "*"]</code> or <code>["*", "AnotherType"]</code>.</p>
+<p>Pairs are asymmetric, which means that <code>["SomeType", "AnotherType"]</code> is not the same as
+<code>["AnotherType", "SomeType"]</code>.</p>
+<h4 id="example-5"><a class="header" href="#example-5">Example</a></h4>
+<pre><code class="language-toml">arithmetic-side-effects-allowed-binary = [["SomeType" , "f32"], ["AnotherType", "*"]]
+</code></pre>
+<p><strong>Default Value:</strong> <code>[]</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#arithmetic_side_effects"><code>arithmetic_side_effects</code></a></li>
+</ul>
+<h2 id="arithmetic-side-effects-allowed-unary"><a class="header" href="#arithmetic-side-effects-allowed-unary"><code>arithmetic-side-effects-allowed-unary</code></a></h2>
+<p>Suppress checking of the passed type names in unary operations like “negation” (<code>-</code>).</p>
+<h4 id="example-6"><a class="header" href="#example-6">Example</a></h4>
+<pre><code class="language-toml">arithmetic-side-effects-allowed-unary = ["SomeType", "AnotherType"]
+</code></pre>
+<p><strong>Default Value:</strong> <code>[]</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#arithmetic_side_effects"><code>arithmetic_side_effects</code></a></li>
+</ul>
+<h2 id="array-size-threshold"><a class="header" href="#array-size-threshold"><code>array-size-threshold</code></a></h2>
+<p>The maximum allowed size for arrays on the stack</p>
+<p><strong>Default Value:</strong> <code>16384</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#large_const_arrays"><code>large_const_arrays</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#large_stack_arrays"><code>large_stack_arrays</code></a></li>
+</ul>
+<h2 id="avoid-breaking-exported-api"><a class="header" href="#avoid-breaking-exported-api"><code>avoid-breaking-exported-api</code></a></h2>
+<p>Suppress lints whenever the suggested change would cause breakage for other crates.</p>
+<p><strong>Default Value:</strong> <code>true</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#box_collection"><code>box_collection</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#enum_variant_names"><code>enum_variant_names</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#large_types_passed_by_value"><code>large_types_passed_by_value</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#linkedlist"><code>linkedlist</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#needless_pass_by_ref_mut"><code>needless_pass_by_ref_mut</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#option_option"><code>option_option</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#owned_cow"><code>owned_cow</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#rc_buffer"><code>rc_buffer</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#rc_mutex"><code>rc_mutex</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#redundant_allocation"><code>redundant_allocation</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#ref_option"><code>ref_option</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#single_call_fn"><code>single_call_fn</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#trivially_copy_pass_by_ref"><code>trivially_copy_pass_by_ref</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#unnecessary_box_returns"><code>unnecessary_box_returns</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#unnecessary_wraps"><code>unnecessary_wraps</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#unused_self"><code>unused_self</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#upper_case_acronyms"><code>upper_case_acronyms</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#vec_box"><code>vec_box</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#wrong_self_convention"><code>wrong_self_convention</code></a></li>
+</ul>
+<h2 id="await-holding-invalid-types"><a class="header" href="#await-holding-invalid-types"><code>await-holding-invalid-types</code></a></h2>
+<p>The list of types which may not be held across an await point.</p>
+<p><strong>Default Value:</strong> <code>[]</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#await_holding_invalid_type"><code>await_holding_invalid_type</code></a></li>
+</ul>
+<h2 id="cargo-ignore-publish"><a class="header" href="#cargo-ignore-publish"><code>cargo-ignore-publish</code></a></h2>
+<p>For internal testing only, ignores the current <code>publish</code> settings in the Cargo manifest.</p>
+<p><strong>Default Value:</strong> <code>false</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#cargo_common_metadata"><code>cargo_common_metadata</code></a></li>
+</ul>
+<h2 id="check-grouped-late-init"><a class="header" href="#check-grouped-late-init"><code>check-grouped-late-init</code></a></h2>
+<p>Whether to check for grouped late initializations from multiple <code>let</code> statements.</p>
+<h4 id="example-7"><a class="header" href="#example-7">Example</a></h4>
+<pre class="playground"><code class="language-rust edition2024"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>let a;
+let b;
+if true {
+    a = 1;
+    b = 2;
+} else {
+    a = 3;
+    b = 4;
+}
+<span class="boring">}</span></code></pre>
+<p>Use instead:</p>
+<pre class="playground"><code class="language-rust edition2024"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>let (a, b) = if true {
+    (1, 2)
+} else {
+    (3, 4)
+};
+<span class="boring">}</span></code></pre>
+<p><strong>Default Value:</strong> <code>true</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#needless_late_init"><code>needless_late_init</code></a></li>
+</ul>
+<h2 id="check-incompatible-msrv-in-tests"><a class="header" href="#check-incompatible-msrv-in-tests"><code>check-incompatible-msrv-in-tests</code></a></h2>
+<p>Whether to check MSRV compatibility in <code>#[test]</code> and <code>#[cfg(test)]</code> code.</p>
+<p><strong>Default Value:</strong> <code>false</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#incompatible_msrv"><code>incompatible_msrv</code></a></li>
+</ul>
+<h2 id="check-inconsistent-struct-field-initializers"><a class="header" href="#check-inconsistent-struct-field-initializers"><code>check-inconsistent-struct-field-initializers</code></a></h2>
+<p>Whether to suggest reordering constructor fields when initializers are present.</p>
+<p>Warnings produced by this configuration aren’t necessarily fixed by just reordering the fields. Even if the
+suggested code would compile, it can change semantics if the initializer expressions have side effects. The
+following example <a href="https://github.com/rust-lang/rust-clippy/issues/11846#issuecomment-1820747924">from rust-clippy#11846</a> shows how the suggestion can run into borrow check errors:</p>
+<pre class="playground"><code class="language-rust edition2024">struct MyStruct {
+    vector: Vec&lt;u32&gt;,
+    length: usize
+}
+fn main() {
+    let vector = vec![1,2,3];
+    MyStruct { length: vector.len(), vector};
+}</code></pre>
+<p><strong>Default Value:</strong> <code>false</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#inconsistent_struct_constructor"><code>inconsistent_struct_constructor</code></a></li>
+</ul>
+<h2 id="check-private-items"><a class="header" href="#check-private-items"><code>check-private-items</code></a></h2>
+<p>Whether to also run the listed lints on private items.</p>
+<p><strong>Default Value:</strong> <code>false</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#missing_errors_doc"><code>missing_errors_doc</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#missing_panics_doc"><code>missing_panics_doc</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#missing_safety_doc"><code>missing_safety_doc</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#unnecessary_safety_doc"><code>unnecessary_safety_doc</code></a></li>
+</ul>
+<h2 id="cognitive-complexity-threshold"><a class="header" href="#cognitive-complexity-threshold"><code>cognitive-complexity-threshold</code></a></h2>
+<p>The maximum cognitive complexity a function can have</p>
+<p><strong>Default Value:</strong> <code>25</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#cognitive_complexity"><code>cognitive_complexity</code></a></li>
+</ul>
+<h2 id="const-literal-digits-threshold"><a class="header" href="#const-literal-digits-threshold"><code>const-literal-digits-threshold</code></a></h2>
+<p>The minimum digits a const float literal must have to supress the <code>excessive_precicion</code> lint</p>
+<p><strong>Default Value:</strong> <code>30</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#excessive_precision"><code>excessive_precision</code></a></li>
+</ul>
+<h2 id="disallowed-fields"><a class="header" href="#disallowed-fields"><code>disallowed-fields</code></a></h2>
+<p>The list of disallowed fields, written as fully qualified paths.</p>
+<p><strong>Fields:</strong></p>
+<ul>
+<li><code>path</code> (required): the fully qualified path to the field that should be disallowed</li>
+<li><code>reason</code> (optional): explanation why this field is disallowed</li>
+<li><code>replacement</code> (optional): suggested alternative method</li>
+<li><code>allow-invalid</code> (optional, <code>false</code> by default): when set to <code>true</code>, it will ignore this entry
+if the path doesn’t exist, instead of emitting an error</li>
+</ul>
+<p><strong>Default Value:</strong> <code>[]</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#disallowed_fields"><code>disallowed_fields</code></a></li>
+</ul>
+<h2 id="disallowed-macros"><a class="header" href="#disallowed-macros"><code>disallowed-macros</code></a></h2>
+<p>The list of disallowed macros, written as fully qualified paths.</p>
+<p><strong>Fields:</strong></p>
+<ul>
+<li><code>path</code> (required): the fully qualified path to the macro that should be disallowed</li>
+<li><code>reason</code> (optional): explanation why this macro is disallowed</li>
+<li><code>replacement</code> (optional): suggested alternative macro</li>
+<li><code>allow-invalid</code> (optional, <code>false</code> by default): when set to <code>true</code>, it will ignore this entry
+if the path doesn’t exist, instead of emitting an error</li>
+</ul>
+<p><strong>Default Value:</strong> <code>[]</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#disallowed_macros"><code>disallowed_macros</code></a></li>
+</ul>
+<h2 id="disallowed-methods"><a class="header" href="#disallowed-methods"><code>disallowed-methods</code></a></h2>
+<p>The list of disallowed methods, written as fully qualified paths.</p>
+<p><strong>Fields:</strong></p>
+<ul>
+<li><code>path</code> (required): the fully qualified path to the method that should be disallowed</li>
+<li><code>reason</code> (optional): explanation why this method is disallowed</li>
+<li><code>replacement</code> (optional): suggested alternative method</li>
+<li><code>allow-invalid</code> (optional, <code>false</code> by default): when set to <code>true</code>, it will ignore this entry
+if the path doesn’t exist, instead of emitting an error</li>
+</ul>
+<p><strong>Default Value:</strong> <code>[]</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#disallowed_methods"><code>disallowed_methods</code></a></li>
+</ul>
+<h2 id="disallowed-names"><a class="header" href="#disallowed-names"><code>disallowed-names</code></a></h2>
+<p>The list of disallowed names to lint about. NB: <code>bar</code> is not here since it has legitimate uses. The value
+<code>".."</code> can be used as part of the list to indicate that the configured values should be appended to the
+default configuration of Clippy. By default, any configuration will replace the default value.</p>
+<p><strong>Default Value:</strong> <code>["foo", "baz", "quux"]</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#disallowed_names"><code>disallowed_names</code></a></li>
+</ul>
+<h2 id="disallowed-types"><a class="header" href="#disallowed-types"><code>disallowed-types</code></a></h2>
+<p>The list of disallowed types, written as fully qualified paths.</p>
+<p><strong>Fields:</strong></p>
+<ul>
+<li><code>path</code> (required): the fully qualified path to the type that should be disallowed</li>
+<li><code>reason</code> (optional): explanation why this type is disallowed</li>
+<li><code>replacement</code> (optional): suggested alternative type</li>
+<li><code>allow-invalid</code> (optional, <code>false</code> by default): when set to <code>true</code>, it will ignore this entry
+if the path doesn’t exist, instead of emitting an error</li>
+</ul>
+<p><strong>Default Value:</strong> <code>[]</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#disallowed_types"><code>disallowed_types</code></a></li>
+</ul>
+<h2 id="doc-valid-idents"><a class="header" href="#doc-valid-idents"><code>doc-valid-idents</code></a></h2>
+<p>The list of words this lint should not consider as identifiers needing ticks. The value
+<code>".."</code> can be used as part of the list to indicate that the configured values should be appended to the
+default configuration of Clippy. By default, any configuration will replace the default value. For example:</p>
+<ul>
+<li><code>doc-valid-idents = ["ClipPy"]</code> would replace the default list with <code>["ClipPy"]</code>.</li>
+<li><code>doc-valid-idents = ["ClipPy", ".."]</code> would append <code>ClipPy</code> to the default list.</li>
+</ul>
+<p><strong>Default Value:</strong> <code>["KiB", "MiB", "GiB", "TiB", "PiB", "EiB", "MHz", "GHz", "THz", "AccessKit", "CoAP", "CoreFoundation", "CoreGraphics", "CoreText", "DevOps", "Direct2D", "Direct3D", "DirectWrite", "DirectX", "ECMAScript", "GPLv2", "GPLv3", "GitHub", "GitLab", "IPv4", "IPv6", "InfiniBand", "RoCE", "ClojureScript", "CoffeeScript", "JavaScript", "PostScript", "PureScript", "TypeScript", "PowerPC", "PowerShell", "WebAssembly", "NaN", "NaNs", "OAuth", "GraphQL", "SQLite", "MySQL", "PostgreSQL", "MariaDB", "MongoDB", "OCaml", "OpenAL", "OpenDNS", "OpenGL", "OpenMP", "OpenSSH", "OpenSSL", "OpenStreetMap", "OpenTelemetry", "OpenType", "WebAuthn", "WebGL", "WebGL2", "WebGPU", "WebRTC", "WebSocket", "WebTransport", "WebP", "OpenExr", "YCbCr", "sRGB", "TensorFlow", "TrueType", "iOS", "macOS", "FreeBSD", "NetBSD", "OpenBSD", "NixOS", "TeX", "LaTeX", "BibTeX", "BibLaTeX", "MinGW", "CamelCase"]</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#doc_markdown"><code>doc_markdown</code></a></li>
+</ul>
+<h2 id="enable-raw-pointer-heuristic-for-send"><a class="header" href="#enable-raw-pointer-heuristic-for-send"><code>enable-raw-pointer-heuristic-for-send</code></a></h2>
+<p>Whether to apply the raw pointer heuristic to determine if a type is <code>Send</code>.</p>
+<p><strong>Default Value:</strong> <code>true</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#non_send_fields_in_send_ty"><code>non_send_fields_in_send_ty</code></a></li>
+</ul>
+<h2 id="enforce-iter-loop-reborrow"><a class="header" href="#enforce-iter-loop-reborrow"><code>enforce-iter-loop-reborrow</code></a></h2>
+<p>Whether to recommend using implicit into iter for reborrowed values.</p>
+<h4 id="example-8"><a class="header" href="#example-8">Example</a></h4>
+<pre><code class="language-no_run">let mut vec = vec![1, 2, 3];
+let rmvec = &amp;mut vec;
+for _ in rmvec.iter() {}
+for _ in rmvec.iter_mut() {}
+</code></pre>
+<p>Use instead:</p>
+<pre><code class="language-no_run">let mut vec = vec![1, 2, 3];
+let rmvec = &amp;mut vec;
+for _ in &amp;*rmvec {}
+for _ in &amp;mut *rmvec {}
+</code></pre>
+<p><strong>Default Value:</strong> <code>false</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#explicit_iter_loop"><code>explicit_iter_loop</code></a></li>
+</ul>
+<h2 id="enforced-import-renames"><a class="header" href="#enforced-import-renames"><code>enforced-import-renames</code></a></h2>
+<p>The list of imports to always rename, a fully qualified path followed by the rename.</p>
+<p><strong>Default Value:</strong> <code>[]</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#missing_enforced_import_renames"><code>missing_enforced_import_renames</code></a></li>
+</ul>
+<h2 id="enum-variant-name-threshold"><a class="header" href="#enum-variant-name-threshold"><code>enum-variant-name-threshold</code></a></h2>
+<p>The minimum number of enum variants for the lints about variant names to trigger</p>
+<p><strong>Default Value:</strong> <code>3</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#enum_variant_names"><code>enum_variant_names</code></a></li>
+</ul>
+<h2 id="enum-variant-size-threshold"><a class="header" href="#enum-variant-size-threshold"><code>enum-variant-size-threshold</code></a></h2>
+<p>The maximum size of an enum’s variant to avoid box suggestion</p>
+<p><strong>Default Value:</strong> <code>200</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#large_enum_variant"><code>large_enum_variant</code></a></li>
+</ul>
+<h2 id="excessive-nesting-threshold"><a class="header" href="#excessive-nesting-threshold"><code>excessive-nesting-threshold</code></a></h2>
+<p>The maximum amount of nesting a block can reside in</p>
+<p><strong>Default Value:</strong> <code>0</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#excessive_nesting"><code>excessive_nesting</code></a></li>
+</ul>
+<h2 id="future-size-threshold"><a class="header" href="#future-size-threshold"><code>future-size-threshold</code></a></h2>
+<p>The maximum byte size a <code>Future</code> can have, before it triggers the <code>clippy::large_futures</code> lint</p>
+<p><strong>Default Value:</strong> <code>16384</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#large_futures"><code>large_futures</code></a></li>
+</ul>
+<h2 id="ignore-interior-mutability"><a class="header" href="#ignore-interior-mutability"><code>ignore-interior-mutability</code></a></h2>
+<p>A list of paths to types that should be treated as if they do not contain interior mutability</p>
+<p><strong>Default Value:</strong> <code>["bytes::Bytes"]</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#borrow_interior_mutable_const"><code>borrow_interior_mutable_const</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#declare_interior_mutable_const"><code>declare_interior_mutable_const</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#ifs_same_cond"><code>ifs_same_cond</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#mutable_key_type"><code>mutable_key_type</code></a></li>
+</ul>
+<h2 id="inherent-impl-lint-scope"><a class="header" href="#inherent-impl-lint-scope"><code>inherent-impl-lint-scope</code></a></h2>
+<p>Sets the scope (“crate”, “file”, or “module”) in which duplicate inherent <code>impl</code> blocks for the same type are linted.</p>
+<p><strong>Default Value:</strong> <code>"crate"</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#multiple_inherent_impl"><code>multiple_inherent_impl</code></a></li>
+</ul>
+<h2 id="large-error-ignored"><a class="header" href="#large-error-ignored"><code>large-error-ignored</code></a></h2>
+<p>A list of paths to types that should be ignored as overly large <code>Err</code>-variants in a
+<code>Result</code> returned from a function</p>
+<p><strong>Default Value:</strong> <code>[]</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#result_large_err"><code>result_large_err</code></a></li>
+</ul>
+<h2 id="large-error-threshold"><a class="header" href="#large-error-threshold"><code>large-error-threshold</code></a></h2>
+<p>The maximum size of the <code>Err</code>-variant in a <code>Result</code> returned from a function</p>
+<p><strong>Default Value:</strong> <code>128</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#result_large_err"><code>result_large_err</code></a></li>
+</ul>
+<h2 id="lint-commented-code"><a class="header" href="#lint-commented-code"><code>lint-commented-code</code></a></h2>
+<p>Whether collapsible <code>if</code> and <code>else if</code> chains are linted if they contain comments inside the parts
+that would be collapsed.</p>
+<p><strong>Default Value:</strong> <code>false</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#collapsible_else_if"><code>collapsible_else_if</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#collapsible_if"><code>collapsible_if</code></a></li>
+</ul>
+<h2 id="literal-representation-threshold"><a class="header" href="#literal-representation-threshold"><code>literal-representation-threshold</code></a></h2>
+<p>The lower bound for linting decimal literals</p>
+<p><strong>Default Value:</strong> <code>16384</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#decimal_literal_representation"><code>decimal_literal_representation</code></a></li>
+</ul>
+<h2 id="matches-for-let-else"><a class="header" href="#matches-for-let-else"><code>matches-for-let-else</code></a></h2>
+<p>Whether the matches should be considered by the lint, and whether there should
+be filtering for common types.</p>
+<p><strong>Default Value:</strong> <code>"WellKnownTypes"</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#manual_let_else"><code>manual_let_else</code></a></li>
+</ul>
+<h2 id="max-fn-params-bools"><a class="header" href="#max-fn-params-bools"><code>max-fn-params-bools</code></a></h2>
+<p>The maximum number of bool parameters a function can have.
+Use <code>0</code> to lint on any function with a bool parameter.</p>
+<p><strong>Default Value:</strong> <code>3</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#fn_params_excessive_bools"><code>fn_params_excessive_bools</code></a></li>
+</ul>
+<h2 id="max-include-file-size"><a class="header" href="#max-include-file-size"><code>max-include-file-size</code></a></h2>
+<p>The maximum size of a file included via <code>include_bytes!()</code> or <code>include_str!()</code>, in bytes</p>
+<p><strong>Default Value:</strong> <code>1000000</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#large_include_file"><code>large_include_file</code></a></li>
+</ul>
+<h2 id="max-struct-bools"><a class="header" href="#max-struct-bools"><code>max-struct-bools</code></a></h2>
+<p>The maximum number of bool fields a struct can have</p>
+<p><strong>Default Value:</strong> <code>3</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#struct_excessive_bools"><code>struct_excessive_bools</code></a></li>
+</ul>
+<h2 id="max-suggested-slice-pattern-length"><a class="header" href="#max-suggested-slice-pattern-length"><code>max-suggested-slice-pattern-length</code></a></h2>
+<p>When Clippy suggests using a slice pattern, this is the maximum number of elements allowed in
+the slice pattern that is suggested. If more elements are necessary, the lint is suppressed.
+For example, <code>[_, _, _, e, ..]</code> is a slice pattern with 4 elements.</p>
+<p><strong>Default Value:</strong> <code>3</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#index_refutable_slice"><code>index_refutable_slice</code></a></li>
+</ul>
+<h2 id="max-trait-bounds"><a class="header" href="#max-trait-bounds"><code>max-trait-bounds</code></a></h2>
+<p>The maximum number of bounds a trait can have to be linted</p>
+<p><strong>Default Value:</strong> <code>3</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#type_repetition_in_bounds"><code>type_repetition_in_bounds</code></a></li>
+</ul>
+<h2 id="min-ident-chars-lint-trait-impl"><a class="header" href="#min-ident-chars-lint-trait-impl"><code>min-ident-chars-lint-trait-impl</code></a></h2>
+<p>Whether to lint idents that have too few chars even when following trait declaration.</p>
+<p><strong>Default Value:</strong> <code>false</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#min_ident_chars"><code>min_ident_chars</code></a></li>
+</ul>
+<h2 id="min-ident-chars-threshold"><a class="header" href="#min-ident-chars-threshold"><code>min-ident-chars-threshold</code></a></h2>
+<p>Minimum chars an ident can have, anything below or equal to this will be linted.</p>
+<p><strong>Default Value:</strong> <code>1</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#min_ident_chars"><code>min_ident_chars</code></a></li>
+</ul>
+<h2 id="missing-docs-allow-unused"><a class="header" href="#missing-docs-allow-unused"><code>missing-docs-allow-unused</code></a></h2>
+<p>Whether to allow fields starting with an underscore to skip documentation requirements</p>
+<p><strong>Default Value:</strong> <code>false</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#missing_docs_in_private_items"><code>missing_docs_in_private_items</code></a></li>
+</ul>
+<h2 id="missing-docs-in-crate-items"><a class="header" href="#missing-docs-in-crate-items"><code>missing-docs-in-crate-items</code></a></h2>
+<p>Whether to <strong>only</strong> check for missing documentation in items visible within the current
+crate. For example, <code>pub(crate)</code> items.</p>
+<p><strong>Default Value:</strong> <code>false</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#missing_docs_in_private_items"><code>missing_docs_in_private_items</code></a></li>
+</ul>
+<h2 id="module-item-order-groupings"><a class="header" href="#module-item-order-groupings"><code>module-item-order-groupings</code></a></h2>
+<p>The named groupings of different source item kinds within modules.</p>
+<p><strong>Default Value:</strong> <code>[["modules", ["extern_crate", "mod", "foreign_mod"]], ["use", ["use"]], ["macros", ["macro"]], ["global_asm", ["global_asm"]], ["UPPER_SNAKE_CASE", ["static", "const"]], ["PascalCase", ["ty_alias", "enum", "struct", "union", "trait", "trait_alias", "impl", "test_binder_constraints"]], ["lower_snake_case", ["fn"]]]</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#arbitrary_source_item_ordering"><code>arbitrary_source_item_ordering</code></a></li>
+</ul>
+<h2 id="module-items-ordered-within-groupings"><a class="header" href="#module-items-ordered-within-groupings"><code>module-items-ordered-within-groupings</code></a></h2>
+<p>Whether the items within module groups should be ordered alphabetically or not.</p>
+<p>This option can be configured to “all”, “none”, or a list of specific grouping names that should be checked
+(e.g. only “enums”).</p>
+<p><strong>Default Value:</strong> <code>"none"</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#arbitrary_source_item_ordering"><code>arbitrary_source_item_ordering</code></a></li>
+</ul>
+<h2 id="msrv"><a class="header" href="#msrv"><code>msrv</code></a></h2>
+<p>The minimum rust version that the project supports. Defaults to the <code>rust-version</code> field in <code>Cargo.toml</code></p>
+<p><strong>Default Value:</strong> <code>current version</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#allow_attributes"><code>allow_attributes</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#allow_attributes_without_reason"><code>allow_attributes_without_reason</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#almost_complete_range"><code>almost_complete_range</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#approx_constant"><code>approx_constant</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#assigning_clones"><code>assigning_clones</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#borrow_as_ptr"><code>borrow_as_ptr</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#cast_abs_to_unsigned"><code>cast_abs_to_unsigned</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#checked_conversions"><code>checked_conversions</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#cloned_instead_of_copied"><code>cloned_instead_of_copied</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#collapsible_match"><code>collapsible_match</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#collapsible_str_replace"><code>collapsible_str_replace</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#deprecated_cfg_attr"><code>deprecated_cfg_attr</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#derivable_impls"><code>derivable_impls</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#err_expect"><code>err_expect</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#filter_map_next"><code>filter_map_next</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#from_over_into"><code>from_over_into</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#if_then_some_else_none"><code>if_then_some_else_none</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#implicit_saturating_sub"><code>implicit_saturating_sub</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#index_refutable_slice"><code>index_refutable_slice</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#inefficient_to_string"><code>inefficient_to_string</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#io_other_error"><code>io_other_error</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#iter_kv_map"><code>iter_kv_map</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#legacy_numeric_constants"><code>legacy_numeric_constants</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#len_zero"><code>len_zero</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#lines_filter_map_ok"><code>lines_filter_map_ok</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#manual_abs_diff"><code>manual_abs_diff</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#manual_bits"><code>manual_bits</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#manual_c_str_literals"><code>manual_c_str_literals</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#manual_clamp"><code>manual_clamp</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#manual_div_ceil"><code>manual_div_ceil</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#manual_flatten"><code>manual_flatten</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#manual_hash_one"><code>manual_hash_one</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#manual_is_ascii_check"><code>manual_is_ascii_check</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#manual_is_power_of_two"><code>manual_is_power_of_two</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#manual_is_variant_and"><code>manual_is_variant_and</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#manual_isolate_lowest_one"><code>manual_isolate_lowest_one</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#manual_let_else"><code>manual_let_else</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#manual_midpoint"><code>manual_midpoint</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#manual_non_exhaustive"><code>manual_non_exhaustive</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#manual_noop_waker"><code>manual_noop_waker</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#manual_option_as_slice"><code>manual_option_as_slice</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#manual_pattern_char_comparison"><code>manual_pattern_char_comparison</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#manual_range_contains"><code>manual_range_contains</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#manual_rem_euclid"><code>manual_rem_euclid</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#manual_repeat_n"><code>manual_repeat_n</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#manual_retain"><code>manual_retain</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#manual_slice_fill"><code>manual_slice_fill</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#manual_slice_size_calculation"><code>manual_slice_size_calculation</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#manual_split_once"><code>manual_split_once</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#manual_str_repeat"><code>manual_str_repeat</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#manual_strip"><code>manual_strip</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#manual_take"><code>manual_take</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#manual_try_fold"><code>manual_try_fold</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#map_clone"><code>map_clone</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#map_unwrap_or"><code>map_unwrap_or</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#map_with_unused_argument_over_ranges"><code>map_with_unused_argument_over_ranges</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#match_like_matches_macro"><code>match_like_matches_macro</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#mem_replace_option_with_some"><code>mem_replace_option_with_some</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#mem_replace_with_default"><code>mem_replace_with_default</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#missing_const_for_fn"><code>missing_const_for_fn</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#needless_borrow"><code>needless_borrow</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#non_std_lazy_statics"><code>non_std_lazy_statics</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#nonnull_unchecked_on_box_ptr"><code>nonnull_unchecked_on_box_ptr</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#option_as_ref_deref"><code>option_as_ref_deref</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#or_fun_call"><code>or_fun_call</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#ptr_as_ptr"><code>ptr_as_ptr</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#question_mark"><code>question_mark</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#redundant_field_names"><code>redundant_field_names</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#redundant_static_lifetimes"><code>redundant_static_lifetimes</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#repeat_vec_with_capacity"><code>repeat_vec_with_capacity</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#same_item_push"><code>same_item_push</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#seek_from_current"><code>seek_from_current</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#to_digit_is_some"><code>to_digit_is_some</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#transmute_ptr_to_ref"><code>transmute_ptr_to_ref</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#tuple_array_conversions"><code>tuple_array_conversions</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#type_repetition_in_bounds"><code>type_repetition_in_bounds</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#unchecked_time_subtraction"><code>unchecked_time_subtraction</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#uninlined_format_args"><code>uninlined_format_args</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#unnecessary_lazy_evaluations"><code>unnecessary_lazy_evaluations</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#unnecessary_unwrap"><code>unnecessary_unwrap</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#unnested_or_patterns"><code>unnested_or_patterns</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#unused_trait_names"><code>unused_trait_names</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#use_self"><code>use_self</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#zero_ptr"><code>zero_ptr</code></a></li>
+</ul>
+<h2 id="pass-by-value-size-limit"><a class="header" href="#pass-by-value-size-limit"><code>pass-by-value-size-limit</code></a></h2>
+<p>The minimum size (in bytes) to consider a type for passing by reference instead of by value.</p>
+<p><strong>Default Value:</strong> <code>256</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#large_types_passed_by_value"><code>large_types_passed_by_value</code></a></li>
+</ul>
+<h2 id="pub-underscore-fields-behavior"><a class="header" href="#pub-underscore-fields-behavior"><code>pub-underscore-fields-behavior</code></a></h2>
+<p>Lint “public” fields in a struct that are prefixed with an underscore based on their
+exported visibility, or whether they are marked as “pub”.</p>
+<p><strong>Default Value:</strong> <code>"PubliclyExported"</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#pub_underscore_fields"><code>pub_underscore_fields</code></a></li>
+</ul>
+<h2 id="recursive-self-in-type-definitions"><a class="header" href="#recursive-self-in-type-definitions"><code>recursive-self-in-type-definitions</code></a></h2>
+<p>Whether the type itself in a struct or enum should be replaced with <code>Self</code> when encountering recursive types.</p>
+<p><strong>Default Value:</strong> <code>true</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#use_self"><code>use_self</code></a></li>
+</ul>
+<h2 id="semicolon-inside-block-ignore-singleline"><a class="header" href="#semicolon-inside-block-ignore-singleline"><code>semicolon-inside-block-ignore-singleline</code></a></h2>
+<p>Whether to lint only if it’s multiline.</p>
+<p><strong>Default Value:</strong> <code>false</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#semicolon_inside_block"><code>semicolon_inside_block</code></a></li>
+</ul>
+<h2 id="semicolon-outside-block-ignore-multiline"><a class="header" href="#semicolon-outside-block-ignore-multiline"><code>semicolon-outside-block-ignore-multiline</code></a></h2>
+<p>Whether to lint only if it’s singleline.</p>
+<p><strong>Default Value:</strong> <code>false</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#semicolon_outside_block"><code>semicolon_outside_block</code></a></li>
+</ul>
+<h2 id="single-char-binding-names-threshold"><a class="header" href="#single-char-binding-names-threshold"><code>single-char-binding-names-threshold</code></a></h2>
+<p>The maximum number of single char bindings a scope may have</p>
+<p><strong>Default Value:</strong> <code>4</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#many_single_char_names"><code>many_single_char_names</code></a></li>
+</ul>
+<h2 id="source-item-ordering"><a class="header" href="#source-item-ordering"><code>source-item-ordering</code></a></h2>
+<p>Which kind of elements should be ordered internally, possible values being <code>enum</code>, <code>impl</code>, <code>module</code>, <code>struct</code>, <code>trait</code>.</p>
+<p><strong>Default Value:</strong> <code>["enum", "impl", "module", "struct", "trait"]</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#arbitrary_source_item_ordering"><code>arbitrary_source_item_ordering</code></a></li>
+</ul>
+<h2 id="stack-size-threshold"><a class="header" href="#stack-size-threshold"><code>stack-size-threshold</code></a></h2>
+<p>The maximum allowed stack size for functions in bytes</p>
+<p><strong>Default Value:</strong> <code>512000</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#large_stack_frames"><code>large_stack_frames</code></a></li>
+</ul>
+<h2 id="standard-macro-braces"><a class="header" href="#standard-macro-braces"><code>standard-macro-braces</code></a></h2>
+<p>Enforce the named macros always use the braces specified.</p>
+<p>A <code>MacroMatcher</code> can be added like so <code>{ name = "macro_name", brace = "(" }</code>. If the macro
+could be used with a full path two <code>MacroMatcher</code>s have to be added one with the full path
+<code>crate_name::macro_name</code> and one with just the macro name.</p>
+<p><strong>Default Value:</strong> <code>[]</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#nonstandard_macro_braces"><code>nonstandard_macro_braces</code></a></li>
+</ul>
+<h2 id="struct-field-name-threshold"><a class="header" href="#struct-field-name-threshold"><code>struct-field-name-threshold</code></a></h2>
+<p>The minimum number of struct fields for the lints about field names to trigger</p>
+<p><strong>Default Value:</strong> <code>3</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#struct_field_names"><code>struct_field_names</code></a></li>
+</ul>
+<h2 id="suppress-restriction-lint-in-const"><a class="header" href="#suppress-restriction-lint-in-const"><code>suppress-restriction-lint-in-const</code></a></h2>
+<p>Whether to suppress a restriction lint in constant code. In same
+cases the restructured operation might not be unavoidable, as the
+suggested counterparts are unavailable in constant code. This
+configuration will cause restriction lints to trigger even
+if no suggestion can be made.</p>
+<p><strong>Default Value:</strong> <code>false</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#indexing_slicing"><code>indexing_slicing</code></a></li>
+</ul>
+<h2 id="too-large-for-stack"><a class="header" href="#too-large-for-stack"><code>too-large-for-stack</code></a></h2>
+<p>The maximum size of objects (in bytes) that will be linted. Larger objects are ok on the heap</p>
+<p><strong>Default Value:</strong> <code>200</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#boxed_local"><code>boxed_local</code></a></li>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#useless_vec"><code>useless_vec</code></a></li>
+</ul>
+<h2 id="too-many-arguments-threshold"><a class="header" href="#too-many-arguments-threshold"><code>too-many-arguments-threshold</code></a></h2>
+<p>The maximum number of argument a function or method can have</p>
+<p><strong>Default Value:</strong> <code>7</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#too_many_arguments"><code>too_many_arguments</code></a></li>
+</ul>
+<h2 id="too-many-lines-threshold"><a class="header" href="#too-many-lines-threshold"><code>too-many-lines-threshold</code></a></h2>
+<p>The maximum number of lines a function or method can have</p>
+<p><strong>Default Value:</strong> <code>100</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#too_many_lines"><code>too_many_lines</code></a></li>
+</ul>
+<h2 id="trait-assoc-item-kinds-order"><a class="header" href="#trait-assoc-item-kinds-order"><code>trait-assoc-item-kinds-order</code></a></h2>
+<p>The order of associated items in traits.</p>
+<p><strong>Default Value:</strong> <code>["const", "type", "fn"]</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#arbitrary_source_item_ordering"><code>arbitrary_source_item_ordering</code></a></li>
+</ul>
+<h2 id="trait-impl-item-order"><a class="header" href="#trait-impl-item-order"><code>trait-impl-item-order</code></a></h2>
+<p>The required ordering of associated items in trait impls: purely alphabetical,
+following the trait definition order, or accepting either.</p>
+<p>Note that the trait definition order may change between versions of the
+crate defining the trait without being considered a breaking change.</p>
+<p>Examples:
+When using trait definition item ordering:</p>
+<pre><code class="language-toml">trait-impl-item-order = "trait_item_ordering"
+</code></pre>
+<p>When using trait definition item ordering and alphabetical for fallbacks:</p>
+<pre><code class="language-toml">trait-impl-item-order = "alphabetical_or_trait_item_ordering"
+</code></pre>
+<p><strong>Default Value:</strong> <code>"alphabetical"</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#arbitrary_source_item_ordering"><code>arbitrary_source_item_ordering</code></a></li>
+</ul>
+<h2 id="trivial-copy-size-limit"><a class="header" href="#trivial-copy-size-limit"><code>trivial-copy-size-limit</code></a></h2>
+<p>The maximum size (in bytes) to consider a <code>Copy</code> type for passing by value instead of by
+reference.</p>
+<p><strong>Default Value:</strong> <code>target_pointer_width</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#trivially_copy_pass_by_ref"><code>trivially_copy_pass_by_ref</code></a></li>
+</ul>
+<h2 id="type-complexity-threshold"><a class="header" href="#type-complexity-threshold"><code>type-complexity-threshold</code></a></h2>
+<p>The maximum complexity a type can have</p>
+<p><strong>Default Value:</strong> <code>250</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#type_complexity"><code>type_complexity</code></a></li>
+</ul>
+<h2 id="unnecessary-box-size"><a class="header" href="#unnecessary-box-size"><code>unnecessary-box-size</code></a></h2>
+<p>The byte size a <code>T</code> in <code>Box&lt;T&gt;</code> can have, below which it triggers the <code>clippy::unnecessary_box</code> lint</p>
+<p><strong>Default Value:</strong> <code>128</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#unnecessary_box_returns"><code>unnecessary_box_returns</code></a></li>
+</ul>
+<h2 id="unreadable-literal-lint-fractions"><a class="header" href="#unreadable-literal-lint-fractions"><code>unreadable-literal-lint-fractions</code></a></h2>
+<p>Should the fraction of a decimal be linted to include separators.</p>
+<p><strong>Default Value:</strong> <code>true</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#unreadable_literal"><code>unreadable_literal</code></a></li>
+</ul>
+<h2 id="upper-case-acronyms-aggressive"><a class="header" href="#upper-case-acronyms-aggressive"><code>upper-case-acronyms-aggressive</code></a></h2>
+<p>Enables verbose mode. Triggers if there is more than one uppercase char next to each other</p>
+<p><strong>Default Value:</strong> <code>false</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#upper_case_acronyms"><code>upper_case_acronyms</code></a></li>
+</ul>
+<h2 id="vec-box-size-threshold"><a class="header" href="#vec-box-size-threshold"><code>vec-box-size-threshold</code></a></h2>
+<p>The size of the boxed type in bytes, where boxing in a <code>Vec</code> is allowed</p>
+<p><strong>Default Value:</strong> <code>4096</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#vec_box"><code>vec_box</code></a></li>
+</ul>
+<h2 id="verbose-bit-mask-threshold"><a class="header" href="#verbose-bit-mask-threshold"><code>verbose-bit-mask-threshold</code></a></h2>
+<p>The maximum allowed size of a bit mask before suggesting to use ‘trailing_zeros’</p>
+<p><strong>Default Value:</strong> <code>1</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#verbose_bit_mask"><code>verbose_bit_mask</code></a></li>
+</ul>
+<h2 id="warn-on-all-wildcard-imports"><a class="header" href="#warn-on-all-wildcard-imports"><code>warn-on-all-wildcard-imports</code></a></h2>
+<p>Whether to emit warnings on all wildcard imports, including those from <code>prelude</code>, from <code>super</code> in tests,
+or for <code>pub use</code> reexports.</p>
+<p><strong>Default Value:</strong> <code>false</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#wildcard_imports"><code>wildcard_imports</code></a></li>
+</ul>
+<h2 id="warn-unsafe-macro-metavars-in-private-macros"><a class="header" href="#warn-unsafe-macro-metavars-in-private-macros"><code>warn-unsafe-macro-metavars-in-private-macros</code></a></h2>
+<p>Whether to also emit warnings for unsafe blocks with metavariable expansions in <strong>private</strong> macros.</p>
+<p><strong>Default Value:</strong> <code>false</code></p>
+<hr>
+<p><strong>Affected lints:</strong></p>
+<ul>
+<li><a href="https://rust-lang.github.io/rust-clippy/main/index.html#macro_metavars_in_unsafe"><code>macro_metavars_in_unsafe</code></a></li>
+</ul>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="configuration.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="lints.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="configuration.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="lints.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+        <script>
+            window.playground_line_numbers = true;
+        </script>
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+        <script src="ace-2a3cd908.js"></script>
+        <script src="mode-rust-2c9d5c9a.js"></script>
+        <script src="editor-16ca416c.js"></script>
+        <script src="theme-dawn-4493f9c8.js"></script>
+        <script src="theme-tomorrow_night-9dbe62a9.js"></script>
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

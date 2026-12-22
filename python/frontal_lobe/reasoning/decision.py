@@ -224,7 +224,8 @@ class DecisionOutcome:
             lines.append(
                 f"  {c.action_type.value}: "
                 f"score={c.composite_score:.3f}, "
-                f"conf={c.confidence:.2f}{marker}"
+                f"conf={c.confidence:.2f}, "
+                f"disinhibition={c.bg_disinhibition:.2f}{marker}"
             )
         if self.notes:
             lines.append(f"  notes: {'; '.join(self.notes)}")
@@ -984,9 +985,9 @@ class DecisionMaker:
     def to_dict(self) -> dict[str, object]:
         """Serialize state for persistence."""
         return {
-            "override_count": self._overrides,
-            "inhibition_count": self._inhibitions,
-            "uncertainty_switch_count": self._uncertainty_switches,
+            "override_count": self.override_count,
+            "inhibition_count": self.inhibition_count,
+            "uncertainty_switch_count": self.uncertainty_switch_count,
             "value_weights": dict(self.value_weights),
             "recent_decisions": [
                 {

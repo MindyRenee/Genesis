@@ -36,6 +36,8 @@ from limbic_system.emotion import EmotionalState
 from occipital_lobe.perception import Perception, QuestionType
 from temporal_lobe.base import Language, Thought
 
+from genesis_client.swallow import note_swallowed
+
 if TYPE_CHECKING:
     from frontal_lobe.reasoning import Judge, ReasoningResult, TheoryOfMind
     from parietal_lobe.situation_model import SituationModel
@@ -251,6 +253,7 @@ class QuestionHandler:
         user_profile: UserProfile | None = None,
         situation_model: SituationModel | None = None,
         judge: Judge | None = None,
+        answer_composer: Any | None = None,
     ) -> None:
         """Wire the question handler to its concept network and language engine."""
         self._network = network
@@ -276,6 +279,10 @@ class QuestionHandler:
         self._relation_verb = relation_verb
         self._resolve_topics = resolve_topics
         self._user_profile = user_profile
+        # Specialized question-form composers (comparison, parts,
+        # counterfactual, planning, ...). Optional so the handler stays
+        # constructible in tests without one.
+        self._answer_composer = answer_composer
 
         # Build the verb → relation mapping now that we can import.
         self._question_verbs = _build_question_verbs()
@@ -332,6 +339,13 @@ class QuestionHandler:
         if result is not None:
             return result
 
+        # Idiom meaning — "what does 'raining cats and dogs' mean" is
+        # a direct lookup in the figurative store, more specific than
+        # any graph traversal.
+        result = self.question_idiom_meaning(perception, emotion, resolved_text)
+        if result is not None:
+            return result
+
         # Then relation-based wh-question answering over the graph.
         result = self.question_relation_query(perception, emotion, resolved_text=resolved_text)
         if result is not None:
@@ -366,6 +380,49 @@ class QuestionHandler:
             return self._enrich_with_memory(result, perception, memory, retrieve_episode)
         result = self.question_reflection_fallback(perception, emotion)
         return self._enrich_with_memory(result, perception, memory, retrieve_episode)
+
+    # ─── Idiom meaning ───────────────────────────────────────────
+
+    def question_idiom_meaning(
+        self,
+        perception: Perception,
+        emotion: EmotionalState,
+        resolved_text: str | None = None,
+    ) -> Thought | None:
+        """Answer "what does '<expression>' mean" for known idioms.
+
+        The figurative processor's idiom store holds non-compositional
+        meanings — phrases whose sense can't be derived from their
+        words. A direct lookup, not a graph walk.
+        """
+        text = (resolved_text or perception.raw_text).lower()
+        match = re.search(r"what does ['\"]?([^'\"]+?)['\"]?\s+mean\b", text)
+        if not match:
+            return None
+        phrase = match.group(1).strip().strip("?.!")
+        if not phrase:
+            return None
+        figurative = getattr(getattr(self, "comprehension", None), "figurative", None)
+        if figurative is None:
+            return None
+        try:
+            meaning = figurative.get_idiom_meaning(phrase)
+        except Exception as e:  # noqa: BLE001
+            note_swallowed("mind.question_handler.idiom_meaning", e)
+            return None
+        if meaning is None:
+            return None
+        return Thought(
+            content=phrase,
+            intent="inform",
+            emotion=emotion.label,
+            topics=perception.topics,
+            confidence=0.7,
+            metadata={
+                "idiom": phrase,
+                "idiom_meaning": meaning,
+            },
+        )
 
     # ─── Discourse situation (state under discussion) ───────────
 
@@ -1378,8 +1435,19 @@ class QuestionHandler:
         emotion: EmotionalState,
         reasoning_results: list[ReasoningResult] | None,
     ) -> Thought | None:
-        """Try the thought composer and reasoning results to answer the question."""
+        """Try the specialized answer composers and reasoning results."""
         from frontal_lobe.reasoning import ReasoningType
+
+        # 0. Specialized question forms — comparison, parts, consumes,
+        # counterfactual, explanation, planning, goal, mission. These
+        # compose structured answers the generic graph walk cannot
+        # express; the composer returns None when the form doesn't match.
+        if self._answer_composer is not None:
+            thought = self._answer_composer.compose_specialized(
+                perception.raw_text, perception, emotion
+            )
+            if thought is not None and thought.confidence > 0.3:
+                return thought
 
         # 1. Try the thought composer — compose from what it knows
         if perception.topics:

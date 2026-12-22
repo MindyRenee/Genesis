@@ -542,6 +542,10 @@ class SelfImprovement:
         """Get all proposals queued for a verification experiment."""
         return [p for p in self._proposals if p.status == ProposalStatus.PENDING]
 
+    def get_pending_proposals_count(self) -> int:
+        """How many proposals are queued for a verification experiment."""
+        return sum(1 for p in self._proposals if p.status == ProposalStatus.PENDING)
+
     #: A pending proposal unrun this long is dead weight, not
     #: pending work — self-triage withdraws it rather than letting
     #: the queue stand as a permanent, undrainable obligation.

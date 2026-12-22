@@ -1,0 +1,1106 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>sanitizer - The Rust Unstable Book</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="../favicon-8114d1fc.png">
+        <link rel="stylesheet" href="../css/variables-8adf115d.css">
+        <link rel="stylesheet" href="../css/general-e96d0476.css">
+        <link rel="stylesheet" href="../css/chrome-d279d366.css">
+        <link rel="stylesheet" href="../css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="../highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../searchindex-be841915.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../toc-b87101b8.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">The Rust Unstable Book</h1>
+
+                    <div class="right-buttons">
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/rust-lang/rust/tree/HEAD/src/doc/unstable-book" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/rust-lang/rust/edit/main/src/doc/unstable-book/src/compiler-flags/sanitizer.md" title="Suggest an edit" aria-label="Suggest an edit" rel="edit">
+                            <span class=fa-svg id="git-edit-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M421.7 220.3l-11.3 11.3-22.6 22.6-205 205c-6.6 6.6-14.8 11.5-23.8 14.1L30.8 511c-8.4 2.5-17.5 .2-23.7-6.1S-1.5 489.7 1 481.2L38.7 353.1c2.6-9 7.5-17.2 14.1-23.8l205-205 22.6-22.6 11.3-11.3 33.9 33.9 62.1 62.1 33.9 33.9zM96 353.9l-9.3 9.3c-.9 .9-1.6 2.1-2 3.4l-25.3 86 86-25.3c1.3-.4 2.5-1.1 3.4-2l9.3-9.3H112c-8.8 0-16-7.2-16-16V353.9zM453.3 19.3l39.4 39.4c25 25 25 65.5 0 90.5l-14.5 14.5-22.6 22.6-11.3 11.3-33.9-33.9-62.1-62.1L314.3 67.7l11.3-11.3 22.6-22.6 14.5-14.5c25-25 65.5-25 90.5 0z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="sanitizer"><a class="header" href="#sanitizer"><code>sanitizer</code></a></h1>
+<p>Sanitizers are tools that help detect and prevent various types of bugs and
+vulnerabilities in software. They are available in compilers and work by
+instrumenting the code to add additional runtime checks. While they provide
+powerful tools for identifying bugs or security issues, it’s important to note
+that using sanitizers can introduce runtime overhead and might not catch all
+possible issues. Therefore, they are typically used alongside other best
+practices in software development, such as testing and fuzzing, to ensure the
+highest level of software quality and security.</p>
+<p>The tracking issues for this feature are:</p>
+<ul>
+<li><a href="https://github.com/rust-lang/rust/issues/39699">#39699</a>.</li>
+<li><a href="https://github.com/rust-lang/rust/issues/89653">#89653</a>.</li>
+</ul>
+<hr>
+<p>This feature allows for use of one of following sanitizers:</p>
+<ul>
+<li>
+<p>Those intended for testing or fuzzing (but not production use):</p>
+<ul>
+<li><a href="#addresssanitizer">AddressSanitizer</a> a fast memory error detector.</li>
+<li><a href="#hwaddresssanitizer">HWAddressSanitizer</a> a memory error detector similar to
+AddressSanitizer, but based on partial hardware assistance.</li>
+<li><a href="#kernelhwaddresssanitizer">KernelHWAddressSanitizer</a> variant of
+HWAddressSanitizer that is designed for bare metal environments.</li>
+<li><a href="#leaksanitizer">LeakSanitizer</a> a run-time memory leak detector.</li>
+<li><a href="#memorysanitizer">MemorySanitizer</a> a detector of uninitialized reads.</li>
+<li><a href="#realtimesanitizer">RealtimeSanitizer</a> a detector of calls to function with
+non-deterministic execution time in realtime contexts.</li>
+<li><a href="#threadsanitizer">ThreadSanitizer</a> a fast data race detector.</li>
+</ul>
+</li>
+<li>
+<p>Those that apart from testing, may be used in production:</p>
+<ul>
+<li><a href="#controlflowintegrity">ControlFlowIntegrity</a> LLVM Control Flow Integrity
+(CFI) provides forward-edge control flow protection.</li>
+<li><a href="#dataflowsanitizer">DataFlowSanitizer</a> a generic dynamic data flow analysis
+framework.</li>
+<li><a href="#kernelcontrolflowintegrity">KernelControlFlowIntegrity</a> LLVM Kernel
+Control Flow Integrity (KCFI) provides forward-edge control flow protection
+for operating systems kernels.</li>
+<li><a href="#memtagsanitizer">MemTagSanitizer</a> fast memory error detector based on
+Armv8.5-A Memory Tagging Extension.</li>
+<li><a href="#safestack">SafeStack</a> provides backward-edge control flow protection by
+separating the stack into safe and unsafe regions.</li>
+<li><a href="#shadowcallstack">ShadowCallStack</a> provides backward-edge control flow
+protection (aarch64 only).</li>
+</ul>
+</li>
+</ul>
+<p>To enable a sanitizer compile with <code>-Zsanitizer=address</code>, <code>-Zsanitizer=cfi</code>,
+<code>-Zsanitizer=dataflow</code>,<code>-Zsanitizer=hwaddress</code>, <code>-Zsanitizer=leak</code>,
+<code>-Zsanitizer=memory</code>, <code>-Zsanitizer=memtag</code>, <code>-Zsanitizer=realtime</code>,
+<code>-Zsanitizer=shadow-call-stack</code> or <code>-Zsanitizer=thread</code>. You might also need the
+<code>--target</code> and <code>build-std</code> flags. If you’re working with other languages that are also
+instrumented with sanitizers, you might need the <code>external-clangrt</code> flag. See
+the section on <a href="#working-with-other-languages">working with other languages</a>.</p>
+<p>Example:</p>
+<pre><code class="language-shell">$ RUSTFLAGS=-Zsanitizer=address cargo build -Zbuild-std --target x86_64-unknown-linux-gnu
+</code></pre>
+<p>Additional options for sanitizers can be passed to LLVM command line argument
+processor via LLVM arguments using <code>llvm-args</code> codegen option (e.g.,
+<code>-Cllvm-args=-dfsan-combine-pointer-labels-on-load=false</code>). See the sanitizer
+documentation for more information about additional options.</p>
+<h1 id="addresssanitizer"><a class="header" href="#addresssanitizer">AddressSanitizer</a></h1>
+<p>AddressSanitizer is a memory error detector. It can detect the following types
+of bugs:</p>
+<ul>
+<li>Out of bound accesses to heap, stack and globals</li>
+<li>Use after free</li>
+<li>Use after return (runtime flag <code>ASAN_OPTIONS=detect_stack_use_after_return=1</code>)</li>
+<li>Use after scope</li>
+<li>Double-free, invalid free</li>
+<li>Memory leaks</li>
+</ul>
+<p>The memory leak detection is enabled by default on Linux, and can be enabled
+with runtime flag <code>ASAN_OPTIONS=detect_leaks=1</code> on macOS.</p>
+<p>AddressSanitizer is supported on the following targets:</p>
+<ul>
+<li><code>aarch64-apple-darwin</code></li>
+<li><code>aarch64-unknown-fuchsia</code></li>
+<li><code>aarch64-unknown-linux-gnu</code></li>
+<li><code>x86_64-apple-darwin</code></li>
+<li><code>x86_64-unknown-fuchsia</code></li>
+<li><code>x86_64-unknown-freebsd</code></li>
+<li><code>x86_64-unknown-linux-gnu</code></li>
+</ul>
+<p>AddressSanitizer works with non-instrumented code although it will impede its
+ability to detect some bugs.  It is not expected to produce false positive
+reports.</p>
+<p>See the <a href="https://clang.llvm.org/docs/AddressSanitizer.html">Clang AddressSanitizer documentation</a> for more details.</p>
+<h2 id="examples"><a class="header" href="#examples">Examples</a></h2>
+<p>Stack buffer overflow:</p>
+<pre class="playground"><code class="language-rust">fn main() {
+    let xs = [0, 1, 2, 3];
+    let _y = unsafe { *xs.as_ptr().offset(4) };
+}</code></pre>
+<pre><code class="language-shell">$ export RUSTFLAGS=-Zsanitizer=address RUSTDOCFLAGS=-Zsanitizer=address
+$ cargo run -Zbuild-std --target x86_64-unknown-linux-gnu
+==37882==ERROR: AddressSanitizer: stack-buffer-overflow on address 0x7ffe400e6250 at pc 0x5609a841fb20 bp 0x7ffe400e6210 sp 0x7ffe400e6208
+READ of size 4 at 0x7ffe400e6250 thread T0
+    #0 0x5609a841fb1f in example::main::h628ffc6626ed85b2 /.../src/main.rs:3:23
+    ...
+
+Address 0x7ffe400e6250 is located in stack of thread T0 at offset 48 in frame
+    #0 0x5609a841f8af in example::main::h628ffc6626ed85b2 /.../src/main.rs:1
+
+  This frame has 1 object(s):
+    [32, 48) 'xs' (line 2) &lt;== Memory access at offset 48 overflows this variable
+HINT: this may be a false positive if your program uses some custom stack unwind mechanism, swapcontext or vfork
+      (longjmp and C++ exceptions *are* supported)
+SUMMARY: AddressSanitizer: stack-buffer-overflow /.../src/main.rs:3:23 in example::main::h628ffc6626ed85b2
+Shadow bytes around the buggy address:
+  0x100048014bf0: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x100048014c00: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x100048014c10: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x100048014c20: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x100048014c30: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+=&gt;0x100048014c40: 00 00 00 00 f1 f1 f1 f1 00 00[f3]f3 00 00 00 00
+  0x100048014c50: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x100048014c60: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x100048014c70: f1 f1 f1 f1 00 00 f3 f3 00 00 00 00 00 00 00 00
+  0x100048014c80: 00 00 00 00 00 00 00 00 00 00 00 00 f1 f1 f1 f1
+  0x100048014c90: 00 00 f3 f3 00 00 00 00 00 00 00 00 00 00 00 00
+Shadow byte legend (one shadow byte represents 8 application bytes):
+  Addressable:           00
+  Partially addressable: 01 02 03 04 05 06 07
+  Heap left redzone:       fa
+  Freed heap region:       fd
+  Stack left redzone:      f1
+  Stack mid redzone:       f2
+  Stack right redzone:     f3
+  Stack after return:      f5
+  Stack use after scope:   f8
+  Global redzone:          f9
+  Global init order:       f6
+  Poisoned by user:        f7
+  Container overflow:      fc
+  Array cookie:            ac
+  Intra object redzone:    bb
+  ASan internal:           fe
+  Left alloca redzone:     ca
+  Right alloca redzone:    cb
+  Shadow gap:              cc
+==37882==ABORTING
+</code></pre>
+<p>Use of a stack object after its scope has already ended:</p>
+<pre class="playground"><code class="language-rust">static mut P: *mut usize = std::ptr::null_mut();
+
+fn main() {
+    unsafe {
+        {
+            let mut x = 0;
+            P = &amp;mut x;
+        }
+        std::ptr::write_volatile(P, 123);
+    }
+}</code></pre>
+<pre><code class="language-shell">$ export RUSTFLAGS=-Zsanitizer=address RUSTDOCFLAGS=-Zsanitizer=address
+$ cargo run -Zbuild-std --target x86_64-unknown-linux-gnu
+=================================================================
+==39249==ERROR: AddressSanitizer: stack-use-after-scope on address 0x7ffc7ed3e1a0 at pc 0x55c98b262a8e bp 0x7ffc7ed3e050 sp 0x7ffc7ed3e048
+WRITE of size 8 at 0x7ffc7ed3e1a0 thread T0
+    #0 0x55c98b262a8d in core::ptr::write_volatile::he21f1df5a82f329a /.../src/rust/src/libcore/ptr/mod.rs:1048:5
+    #1 0x55c98b262cd2 in example::main::h628ffc6626ed85b2 /.../src/main.rs:9:9
+    ...
+
+Address 0x7ffc7ed3e1a0 is located in stack of thread T0 at offset 32 in frame
+    #0 0x55c98b262bdf in example::main::h628ffc6626ed85b2 /.../src/main.rs:3
+
+  This frame has 1 object(s):
+    [32, 40) 'x' (line 6) &lt;== Memory access at offset 32 is inside this variable
+HINT: this may be a false positive if your program uses some custom stack unwind mechanism, swapcontext or vfork
+      (longjmp and C++ exceptions *are* supported)
+SUMMARY: AddressSanitizer: stack-use-after-scope /.../src/rust/src/libcore/ptr/mod.rs:1048:5 in core::ptr::write_volatile::he21f1df5a82f329a
+Shadow bytes around the buggy address:
+  0x10000fd9fbe0: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x10000fd9fbf0: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x10000fd9fc00: 00 00 00 00 00 00 00 00 00 00 00 00 f1 f1 f1 f1
+  0x10000fd9fc10: f8 f8 f3 f3 00 00 00 00 00 00 00 00 00 00 00 00
+  0x10000fd9fc20: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+=&gt;0x10000fd9fc30: f1 f1 f1 f1[f8]f3 f3 f3 00 00 00 00 00 00 00 00
+  0x10000fd9fc40: 00 00 00 00 00 00 00 00 00 00 00 00 f1 f1 f1 f1
+  0x10000fd9fc50: 00 00 f3 f3 00 00 00 00 00 00 00 00 00 00 00 00
+  0x10000fd9fc60: 00 00 00 00 00 00 00 00 f1 f1 f1 f1 00 00 f3 f3
+  0x10000fd9fc70: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x10000fd9fc80: 00 00 00 00 f1 f1 f1 f1 00 00 f3 f3 00 00 00 00
+Shadow byte legend (one shadow byte represents 8 application bytes):
+  Addressable:           00
+  Partially addressable: 01 02 03 04 05 06 07
+  Heap left redzone:       fa
+  Freed heap region:       fd
+  Stack left redzone:      f1
+  Stack mid redzone:       f2
+  Stack right redzone:     f3
+  Stack after return:      f5
+  Stack use after scope:   f8
+  Global redzone:          f9
+  Global init order:       f6
+  Poisoned by user:        f7
+  Container overflow:      fc
+  Array cookie:            ac
+  Intra object redzone:    bb
+  ASan internal:           fe
+  Left alloca redzone:     ca
+  Right alloca redzone:    cb
+  Shadow gap:              cc
+==39249==ABORTING
+</code></pre>
+<h1 id="controlflowintegrity"><a class="header" href="#controlflowintegrity">ControlFlowIntegrity</a></h1>
+<p>The LLVM CFI support in the Rust compiler provides forward-edge control flow
+protection for both Rust-compiled code only and for C or C++ and Rust -compiled
+code mixed-language binaries, also known as “mixed binaries” (i.e., for when C
+or C++ and Rust -compiled code share the same virtual address space), by
+aggregating function pointers in groups identified by their return and parameter
+types.</p>
+<p>LLVM CFI can be enabled with <code>-Zsanitizer=cfi</code> and requires LTO (i.e.,
+<code>-Clinker-plugin-lto</code> or <code>-Clto</code>). Cross-language LLVM CFI can be enabled with
+<code>-Zsanitizer=cfi</code>, and requires the <code>-Zsanitizer-cfi-normalize-integers</code> option
+to be used with Clang <code>-fsanitize-cfi-icall-experimental-normalize-integers</code>
+option for cross-language LLVM CFI support, and proper (i.e., non-rustc) LTO
+(i.e., <code>-Clinker-plugin-lto</code>).</p>
+<p>It is recommended to rebuild the standard library with CFI enabled by using the
+Cargo build-std feature (i.e., <code>-Zbuild-std</code>) when enabling CFI.</p>
+<p>See the <a href="https://clang.llvm.org/docs/ControlFlowIntegrity.html">Clang ControlFlowIntegrity documentation</a> for more details.</p>
+<h2 id="divergence-from-the-rust-abi"><a class="header" href="#divergence-from-the-rust-abi">Divergence from the Rust ABI</a></h2>
+<p>There are some caveats to <a href="https://doc.rust-lang.org/stable/std/primitive.fn.html#abi-compatibility">the ABI-compatibility rules for Rust-to-Rust
+calls</a> due to how the CFI sanitizer is implemented. CFI is a tool
+that can be used to validate that dynamic function calls respect the ABI, but
+due to its C/C++ origins, it disagrees with the above documented guarantees in
+a few ways, see below. As CFI is unstable, the details may change in the
+future.</p>
+<p>When running the CFI sanitizer, pointer types are only ABI-compatible if the
+target type and mutability is the same. This means that <code>*mut String</code> and <code>*mut i32</code> are incompatible when using CFI. It also means that <code>*mut i32</code> is
+incompatible with <code>*const i32</code>. The <code>NonNull&lt;_&gt;</code> and <code>Box&lt;_&gt;</code> pointer types are
+currently considered immutable under CFI. For non-primitive target types, CFI
+uses the name of the type for its compatibility check.</p>
+<p>When not using the <code>-Zsanitizer-cfi-normalize-integers</code> flag, the CFI sanitizer
+further restricts the rules by considering <code>usize</code>/<code>isize</code> incompatible with
+the <code>uN</code>/<code>iN</code> integer type of the same size.</p>
+<p>Unlike other cases where the function ABI is violated, function calls that
+violate the CFI-specific ABI-compatibility rules are not undefined behavior.
+They are guaranteed to either function correctly, or to crash the program.</p>
+<p>This section only covers cases where CFI disagrees with the ABI-compatibility
+rules for Rust-to-Rust calls. It is not meant to be a complete explanation of
+how CFI works, and details important for C-to-Rust or Rust-to-C calls are
+omitted.</p>
+<h2 id="example-1-redirecting-control-flow-using-an-indirect-branchcall-to-an-invalid-destination"><a class="header" href="#example-1-redirecting-control-flow-using-an-indirect-branchcall-to-an-invalid-destination">Example 1: Redirecting control flow using an indirect branch/call to an invalid destination</a></h2>
+<pre class="playground"><code class="language-rust">fn add_one(x: i32) -&gt; i32 {
+    x + 1
+}
+
+#[unsafe(naked)]
+<span class="boring">#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+</span>pub extern "sysv64" fn add_two(x: i32) {
+    // x + 2 preceded by a landing pad/nop block
+    std::arch::naked_asm!(
+        "
+         nop
+         nop
+         nop
+         nop
+         nop
+         nop
+         nop
+         nop
+         nop
+         lea eax, [rdi+2]
+         ret
+        "
+    );
+}
+
+fn do_twice(f: fn(i32) -&gt; i32, arg: i32) -&gt; i32 {
+    f(arg) + f(arg)
+}
+
+fn main() {
+    let answer = do_twice(add_one, 5);
+
+    println!("The answer is: {}", answer);
+
+<span class="boring">  #[cfg(all(target_os = "linux", target_arch = "x86_64"))] {
+</span>        println!("With CFI enabled, you should not see the next answer");
+        let f: fn(i32) -&gt; i32 = unsafe {
+            // Offset 0 is a valid branch/call destination (i.e., the function entry
+            // point), but offsets 1-8 within the landing pad/nop block are invalid
+            // branch/call destinations (i.e., within the body of the function).
+            std::mem::transmute::&lt;*const u8, fn(i32) -&gt; i32&gt;((add_two as *const u8).offset(5))
+        };
+        let next_answer = do_twice(f, 5);
+
+        println!("The next answer is: {}", next_answer);
+<span class="boring">  }
+</span>}</code></pre>
+<p>Fig. 1. Redirecting control flow using an indirect branch/call to an invalid
+destination (i.e., within the body of the function).</p>
+<pre><code class="language-shell">$ cargo run --release
+   Compiling rust-cfi-1 v0.1.0 (/home/rcvalle/rust-cfi-1)
+    Finished release [optimized] target(s) in 0.42s
+     Running `target/release/rust-cfi-1`
+The answer is: 12
+With CFI enabled, you should not see the next answer
+The next answer is: 14
+$
+</code></pre>
+<p>Fig. 2. Build and execution of Fig. 1 with LLVM CFI disabled.</p>
+<pre><code class="language-shell">$ RUSTFLAGS="-Clinker-plugin-lto -Clinker=clang -Clink-arg=-fuse-ld=lld -Zsanitizer=cfi" cargo run -Zbuild-std -Zbuild-std-features --release --target x86_64-unknown-linux-gnu
+   ...
+   Compiling rust-cfi-1 v0.1.0 (/home/rcvalle/rust-cfi-1)
+    Finished release [optimized] target(s) in 1m 08s
+     Running `target/x86_64-unknown-linux-gnu/release/rust-cfi-1`
+The answer is: 12
+With CFI enabled, you should not see the next answer
+Illegal instruction
+$
+</code></pre>
+<p>Fig. 3. Build and execution of Fig. 1 with LLVM CFI enabled.</p>
+<p>When LLVM CFI is enabled, if there are any attempts to change/hijack control
+flow using an indirect branch/call to an invalid destination, the execution is
+terminated (see Fig. 3).</p>
+<h2 id="example-2-redirecting-control-flow-using-an-indirect-branchcall-to-a-function-with-a-different-number-of-parameters"><a class="header" href="#example-2-redirecting-control-flow-using-an-indirect-branchcall-to-a-function-with-a-different-number-of-parameters">Example 2: Redirecting control flow using an indirect branch/call to a function with a different number of parameters</a></h2>
+<pre class="playground"><code class="language-rust">use std::mem;
+
+fn add_one(x: i32) -&gt; i32 {
+    x + 1
+}
+
+fn add_two(x: i32, _y: i32) -&gt; i32 {
+    x + 2
+}
+
+fn do_twice(f: fn(i32) -&gt; i32, arg: i32) -&gt; i32 {
+    f(arg) + f(arg)
+}
+
+fn main() {
+    let answer = do_twice(add_one, 5);
+
+    println!("The answer is: {}", answer);
+
+    println!("With CFI enabled, you should not see the next answer");
+    let f: fn(i32) -&gt; i32 =
+        unsafe { mem::transmute::&lt;*const u8, fn(i32) -&gt; i32&gt;(add_two as *const u8) };
+    let next_answer = do_twice(f, 5);
+
+    println!("The next answer is: {}", next_answer);
+}</code></pre>
+<p>Fig. 4. Redirecting control flow using an indirect branch/call to a function
+with a different number of parameters than arguments intended/passed in the
+call/branch site.</p>
+<pre><code class="language-shell">$ cargo run --release
+   Compiling rust-cfi-2 v0.1.0 (/home/rcvalle/rust-cfi-2)
+    Finished release [optimized] target(s) in 0.43s
+     Running `target/release/rust-cfi-2`
+The answer is: 12
+With CFI enabled, you should not see the next answer
+The next answer is: 14
+$
+</code></pre>
+<p>Fig. 5. Build and execution of Fig. 4 with LLVM CFI disabled.</p>
+<pre><code class="language-shell">$ RUSTFLAGS="-Clinker-plugin-lto -Clinker=clang -Clink-arg=-fuse-ld=lld -Zsanitizer=cfi" cargo run -Zbuild-std -Zbuild-std-features --release --target x86_64-unknown-linux-gnu
+   ...
+   Compiling rust-cfi-2 v0.1.0 (/home/rcvalle/rust-cfi-2)
+    Finished release [optimized] target(s) in 1m 08s
+     Running `target/x86_64-unknown-linux-gnu/release/rust-cfi-2`
+The answer is: 12
+With CFI enabled, you should not see the next answer
+Illegal instruction
+$
+</code></pre>
+<p>Fig. 6. Build and execution of Fig. 4 with LLVM CFI enabled.</p>
+<p>When LLVM CFI is enabled, if there are any attempts to change/hijack control
+flow using an indirect branch/call to a function with different number of
+parameters than arguments intended/passed in the call/branch site, the
+execution is also terminated (see Fig. 6).</p>
+<h2 id="example-3-redirecting-control-flow-using-an-indirect-branchcall-to-a-function-with-different-return-and-parameter-types"><a class="header" href="#example-3-redirecting-control-flow-using-an-indirect-branchcall-to-a-function-with-different-return-and-parameter-types">Example 3: Redirecting control flow using an indirect branch/call to a function with different return and parameter types</a></h2>
+<pre class="playground"><code class="language-rust">use std::mem;
+
+fn add_one(x: i32) -&gt; i32 {
+    x + 1
+}
+
+fn add_two(x: i64) -&gt; i64 {
+    x + 2
+}
+
+fn do_twice(f: fn(i32) -&gt; i32, arg: i32) -&gt; i32 {
+    f(arg) + f(arg)
+}
+
+fn main() {
+    let answer = do_twice(add_one, 5);
+
+    println!("The answer is: {}", answer);
+
+    println!("With CFI enabled, you should not see the next answer");
+    let f: fn(i32) -&gt; i32 =
+        unsafe { mem::transmute::&lt;*const u8, fn(i32) -&gt; i32&gt;(add_two as *const u8) };
+    let next_answer = do_twice(f, 5);
+
+    println!("The next answer is: {}", next_answer);
+}</code></pre>
+<p>Fig. 7. Redirecting control flow using an indirect branch/call to a function
+with different return and parameter types than the return type expected and
+arguments intended/passed at the call/branch site.</p>
+<pre><code class="language-shell">$ cargo run --release
+   Compiling rust-cfi-3 v0.1.0 (/home/rcvalle/rust-cfi-3)
+    Finished release [optimized] target(s) in 0.44s
+     Running `target/release/rust-cfi-3`
+The answer is: 12
+With CFI enabled, you should not see the next answer
+The next answer is: 14
+$
+</code></pre>
+<p>Fig. 8. Build and execution of Fig. 7 with LLVM CFI disabled.</p>
+<pre><code class="language-shell">$ RUSTFLAGS="-Clinker-plugin-lto -Clinker=clang -Clink-arg=-fuse-ld=lld -Zsanitizer=cfi" cargo run -Zbuild-std -Zbuild-std-features --release --target x86_64-unknown-linux-gnu
+   ...
+   Compiling rust-cfi-3 v0.1.0 (/home/rcvalle/rust-cfi-3)
+    Finished release [optimized] target(s) in 1m 07s
+     Running `target/x86_64-unknown-linux-gnu/release/rust-cfi-3`
+The answer is: 12
+With CFI enabled, you should not see the next answer
+Illegal instruction
+$
+</code></pre>
+<p>Fig. 9. Build and execution of Fig. 7 with LLVM CFI enabled.</p>
+<p>When LLVM CFI is enabled, if there are any attempts to change/hijack control
+flow using an indirect branch/call to a function with different return and
+parameter types than the return type expected and arguments intended/passed in
+the call/branch site, the execution is also terminated (see Fig. 9).</p>
+<h2 id="example-4-redirecting-control-flow-using-an-indirect-branchcall-to-a-function-with-different-return-and-parameter-types-across-the-ffi-boundary"><a class="header" href="#example-4-redirecting-control-flow-using-an-indirect-branchcall-to-a-function-with-different-return-and-parameter-types-across-the-ffi-boundary">Example 4: Redirecting control flow using an indirect branch/call to a function with different return and parameter types across the FFI boundary</a></h2>
+<pre><code class="language-ignore (cannot-test-this-because-uses-custom-build)">int
+do_twice(int (*fn)(int), int arg)
+{
+    return fn(arg) + fn(arg);
+}
+</code></pre>
+<p>Fig. 10. Example C library.</p>
+<pre><code class="language-ignore (cannot-test-this-because-uses-custom-build)">use std::mem;
+
+#[link(name = "foo")]
+extern "C" {
+    fn do_twice(f: unsafe extern "C" fn(i32) -&gt; i32, arg: i32) -&gt; i32;
+}
+
+unsafe extern "C" fn add_one(x: i32) -&gt; i32 {
+    x + 1
+}
+
+unsafe extern "C" fn add_two(x: i64) -&gt; i64 {
+    x + 2
+}
+
+fn main() {
+    let answer = unsafe { do_twice(add_one, 5) };
+
+    println!("The answer is: {}", answer);
+
+    println!("With CFI enabled, you should not see the next answer");
+    let f: unsafe extern "C" fn(i32) -&gt; i32 = unsafe {
+        mem::transmute::&lt;*const u8, unsafe extern "C" fn(i32) -&gt; i32&gt;(add_two as *const u8)
+    };
+    let next_answer = unsafe { do_twice(f, 5) };
+
+    println!("The next answer is: {}", next_answer);
+}
+</code></pre>
+<p>Fig. 11. Redirecting control flow using an indirect branch/call to a function
+with different return and parameter types than the return type expected and
+arguments intended/passed in the call/branch site, across the FFI boundary.</p>
+<pre><code class="language-shell">$ make
+mkdir -p target/release
+clang -I. -Isrc -Wall -c src/foo.c -o target/release/libfoo.o
+llvm-ar rcs target/release/libfoo.a target/release/libfoo.o
+RUSTFLAGS="-L./target/release -Clinker=clang -Clink-arg=-fuse-ld=lld" cargo build --release
+   Compiling rust-cfi-4 v0.1.0 (/home/rcvalle/rust-cfi-4)
+    Finished release [optimized] target(s) in 0.49s
+$ ./target/release/rust-cfi-4
+The answer is: 12
+With CFI enabled, you should not see the next answer
+The next answer is: 14
+$
+</code></pre>
+<p>Fig. 12. Build and execution of Figs. 10–11 with LLVM CFI disabled.</p>
+<pre><code class="language-shell">$ make
+mkdir -p target/release
+clang -I. -Isrc -Wall -flto -fsanitize=cfi -fsanitize-cfi-icall-experimental-normalize-integers -fvisibility=hidden -c -emit-llvm src/foo.c -o target/release/libfoo.bc
+llvm-ar rcs target/release/libfoo.a target/release/libfoo.bc
+RUSTFLAGS="-L./target/release -Clinker-plugin-lto -Clinker=clang -Clink-arg=-fuse-ld=lld -Zsanitizer=cfi -Zsanitizer-cfi-normalize-integers" cargo build -Zbuild-std -Zbuild-std-features --release --target x86_64-unknown-linux-gnu
+   ...
+   Compiling rust-cfi-4 v0.1.0 (/home/rcvalle/rust-cfi-4)
+    Finished release [optimized] target(s) in 1m 06s
+$ ./target/x86_64-unknown-linux-gnu/release/rust-cfi-4
+The answer is: 12
+With CFI enabled, you should not see the next answer
+Illegal instruction
+$
+</code></pre>
+<p>Fig. 13. Build and execution of FIgs. 10–11 with LLVM CFI enabled.</p>
+<p>When LLVM CFI is enabled, if there are any attempts to redirect control flow
+using an indirect branch/call to a function with different return and parameter
+types than the return type expected and arguments intended/passed in the
+call/branch site, even across the FFI boundary and for extern “C” function types
+indirectly called (i.e., callbacks/function pointers) across the FFI boundary,
+the execution is also terminated (see Fig. 13).</p>
+<h1 id="hwaddresssanitizer"><a class="header" href="#hwaddresssanitizer">HWAddressSanitizer</a></h1>
+<p>HWAddressSanitizer is a newer variant of AddressSanitizer that consumes much
+less memory.</p>
+<p>HWAddressSanitizer is supported on the following targets:</p>
+<ul>
+<li><code>aarch64-linux-android</code></li>
+<li><code>aarch64-unknown-linux-gnu</code></li>
+</ul>
+<p>See the <a href="https://clang.llvm.org/docs/HardwareAssistedAddressSanitizerDesign.html">Clang HWAddressSanitizer documentation</a> for more details.</p>
+<h2 id="example"><a class="header" href="#example">Example</a></h2>
+<p>Heap buffer overflow:</p>
+<pre class="playground"><code class="language-rust">fn main() {
+    let xs = vec![0, 1, 2, 3];
+    let _y = unsafe { *xs.as_ptr().offset(4) };
+}</code></pre>
+<pre><code class="language-shell">$ rustc main.rs -Zsanitizer=hwaddress -Clinker=aarch64-linux-gnu-gcc
+-Clink-arg=-fuse-ld=lld --target aarch64-unknown-linux-gnu
+</code></pre>
+<pre><code class="language-shell">$ ./main
+==241==ERROR: HWAddressSanitizer: tag-mismatch on address 0xefdeffff0050 at pc 0xaaaae0ae4a98
+READ of size 4 at 0xefdeffff0050 tags: 2c/00 (ptr/mem) in thread T0
+    #0 0xaaaae0ae4a94  (/.../main+0x54a94)
+    ...
+
+[0xefdeffff0040,0xefdeffff0060) is a small allocated heap chunk; size: 32 offset: 16
+0xefdeffff0050 is located 0 bytes to the right of 16-byte region [0xefdeffff0040,0xefdeffff0050)
+allocated here:
+    #0 0xaaaae0acb80c  (/.../main+0x3b80c)
+    ...
+
+Thread: T0 0xeffe00002000 stack: [0xffffc28ad000,0xffffc30ad000) sz: 8388608 tls: [0xffffaa10a020,0xffffaa10a7d0)
+Memory tags around the buggy address (one tag corresponds to 16 bytes):
+  0xfefcefffef80: 00  00  00  00  00  00  00  00  00  00  00  00  00  00  00  00
+  0xfefcefffef90: 00  00  00  00  00  00  00  00  00  00  00  00  00  00  00  00
+  0xfefcefffefa0: 00  00  00  00  00  00  00  00  00  00  00  00  00  00  00  00
+  0xfefcefffefb0: 00  00  00  00  00  00  00  00  00  00  00  00  00  00  00  00
+  0xfefcefffefc0: 00  00  00  00  00  00  00  00  00  00  00  00  00  00  00  00
+  0xfefcefffefd0: 00  00  00  00  00  00  00  00  00  00  00  00  00  00  00  00
+  0xfefcefffefe0: 00  00  00  00  00  00  00  00  00  00  00  00  00  00  00  00
+  0xfefcefffeff0: 00  00  00  00  00  00  00  00  00  00  00  00  00  00  00  00
+=&gt;0xfefceffff000: d7  d7  05  00  2c [00] 00  00  00  00  00  00  00  00  00  00
+  0xfefceffff010: 00  00  00  00  00  00  00  00  00  00  00  00  00  00  00  00
+  0xfefceffff020: 00  00  00  00  00  00  00  00  00  00  00  00  00  00  00  00
+  0xfefceffff030: 00  00  00  00  00  00  00  00  00  00  00  00  00  00  00  00
+  0xfefceffff040: 00  00  00  00  00  00  00  00  00  00  00  00  00  00  00  00
+  0xfefceffff050: 00  00  00  00  00  00  00  00  00  00  00  00  00  00  00  00
+  0xfefceffff060: 00  00  00  00  00  00  00  00  00  00  00  00  00  00  00  00
+  0xfefceffff070: 00  00  00  00  00  00  00  00  00  00  00  00  00  00  00  00
+  0xfefceffff080: 00  00  00  00  00  00  00  00  00  00  00  00  00  00  00  00
+Tags for short granules around the buggy address (one tag corresponds to 16 bytes):
+  0xfefcefffeff0: ..  ..  ..  ..  ..  ..  ..  ..  ..  ..  ..  ..  ..  ..  ..  ..
+=&gt;0xfefceffff000: ..  ..  8c  ..  .. [..] ..  ..  ..  ..  ..  ..  ..  ..  ..  ..
+  0xfefceffff010: ..  ..  ..  ..  ..  ..  ..  ..  ..  ..  ..  ..  ..  ..  ..  ..
+See https://clang.llvm.org/docs/HardwareAssistedAddressSanitizerDesign.html#short-granules for a description of short granule tags
+Registers where the failure occurred (pc 0xaaaae0ae4a98):
+    x0  2c00efdeffff0050  x1  0000000000000004  x2  0000000000000004  x3  0000000000000000
+    x4  0000fffefc30ac37  x5  000000000000005d  x6  00000ffffc30ac37  x7  0000efff00000000
+    x8  2c00efdeffff0050  x9  0200efff00000000  x10 0000000000000000  x11 0200efff00000000
+    x12 0200effe00000310  x13 0200effe00000310  x14 0000000000000008  x15 5d00ffffc30ac360
+    x16 0000aaaae0ad062c  x17 0000000000000003  x18 0000000000000001  x19 0000ffffc30ac658
+    x20 4e00ffffc30ac6e0  x21 0000aaaae0ac5e10  x22 0000000000000000  x23 0000000000000000
+    x24 0000000000000000  x25 0000000000000000  x26 0000000000000000  x27 0000000000000000
+    x28 0000000000000000  x29 0000ffffc30ac5a0  x30 0000aaaae0ae4a98
+SUMMARY: HWAddressSanitizer: tag-mismatch (/.../main+0x54a94)
+</code></pre>
+<h1 id="kernelhwaddresssanitizer"><a class="header" href="#kernelhwaddresssanitizer">KernelHWAddressSanitizer</a></h1>
+<p>KernelHWAddressSanitizer is the kernel version of <a href="#hwaddresssanitizer">HWAddressSanitizer</a>,
+which achieves the same purpose but is designed for bare-metal environments.</p>
+<p>HWAddressSanitizer is supported on the <code>aarch64*-unknown-none</code> and
+<code>aarch64*-unknown-none-softfloat</code> targets.</p>
+<p>See the <a href="https://clang.llvm.org/docs/HardwareAssistedAddressSanitizerDesign.html">Clang HWAddressSanitizer documentation</a> for more details.</p>
+<h1 id="kernelcontrolflowintegrity"><a class="header" href="#kernelcontrolflowintegrity">KernelControlFlowIntegrity</a></h1>
+<p>The LLVM Kernel Control Flow Integrity (CFI) support to the Rust compiler
+initially provides forward-edge control flow protection for operating systems
+kernels for Rust-compiled code only by aggregating function pointers in groups
+identified by their return and parameter types. (See <a href="https://github.com/llvm/llvm-project/commit/cff5bef948c91e4919de8a5fb9765e0edc13f3de">LLVM commit cff5bef “KCFI
+sanitizer”</a>.)</p>
+<p>Forward-edge control flow protection for C or C++ and Rust -compiled code “mixed
+binaries” (i.e., for when C or C++ and Rust -compiled code share the same
+virtual address space) will be provided in later work by defining and using
+compatible type identifiers (see Type metadata in the design document in the
+tracking issue <a href="https://github.com/rust-lang/rust/issues/89653">#89653</a>).</p>
+<p>LLVM KCFI can be enabled with <code>-Zsanitizer=kcfi</code>.</p>
+<p>LLVM KCFI is supported on the following targets:</p>
+<ul>
+<li><code>aarch64-linux-android</code></li>
+<li><code>aarch64-unknown-linux-gnu</code></li>
+<li><code>x86_64-linux-android</code></li>
+<li><code>x86_64-unknown-linux-gnu</code></li>
+</ul>
+<p>See the <a href="https://clang.llvm.org/docs/ControlFlowIntegrity.html#fsanitize-kcfi">Clang KernelControlFlowIntegrity documentation</a> for more
+details.</p>
+<h1 id="dataflowsanitizer"><a class="header" href="#dataflowsanitizer">DataFlowSanitizer</a></h1>
+<p>DataFlowSanitizer is a generalised dynamic data flow analysis.</p>
+<p>Unlike other Sanitizer tools, this tool is not designed to detect a specific
+class of bugs on its own. Instead, it provides a generic dynamic data flow
+analysis framework to be used by clients to help detect application-specific
+issues within their own code.</p>
+<p>DataFlowSanitizer is supported on the following targets:</p>
+<ul>
+<li><code>x86_64-unknown-linux-gnu</code></li>
+</ul>
+<p>See the <a href="https://clang.llvm.org/docs/DataFlowSanitizer.html">Clang DataFlowSanitizer documentation</a> for more details.</p>
+<h1 id="kerneladdresssanitizer"><a class="header" href="#kerneladdresssanitizer">KernelAddressSanitizer</a></h1>
+<p>KernelAddressSanitizer (KASAN) is a freestanding version of AddressSanitizer
+which is suitable for detecting memory errors in programs which do not have a
+runtime environment, such as operating system kernels. KernelAddressSanitizer
+requires manual implementation of the underlying functions used for tracking
+KernelAddressSanitizer state.</p>
+<p>KernelAddressSanitizer is supported on the following targets:</p>
+<ul>
+<li><code>aarch64-unknown-none</code></li>
+<li><code>riscv64gc-unknown-none-elf</code></li>
+<li><code>riscv64imac-unknown-none-elf</code></li>
+<li><code>x86_64-unknown-none</code></li>
+</ul>
+<p>See the <a href="https://www.kernel.org/doc/html/latest/dev-tools/kasan.html">Linux Kernel’s KernelAddressSanitizer documentation</a> for
+more details.</p>
+<h1 id="leaksanitizer"><a class="header" href="#leaksanitizer">LeakSanitizer</a></h1>
+<p>LeakSanitizer is run-time memory leak detector.</p>
+<p>LeakSanitizer is supported on the following targets:</p>
+<ul>
+<li><code>aarch64-unknown-linux-gnu</code></li>
+<li><code>x86_64-apple-darwin</code></li>
+<li><code>x86_64-unknown-linux-gnu</code></li>
+</ul>
+<p>See the <a href="https://clang.llvm.org/docs/LeakSanitizer.html">Clang LeakSanitizer documentation</a> for more details.</p>
+<h1 id="memorysanitizer"><a class="header" href="#memorysanitizer">MemorySanitizer</a></h1>
+<p>MemorySanitizer is detector of uninitialized reads.</p>
+<p>MemorySanitizer is supported on the following targets:</p>
+<ul>
+<li><code>aarch64-unknown-linux-gnu</code></li>
+<li><code>x86_64-unknown-freebsd</code></li>
+<li><code>x86_64-unknown-linux-gnu</code></li>
+</ul>
+<p>MemorySanitizer requires all program code to be instrumented. C/C++ dependencies
+need to be recompiled using Clang with <code>-fsanitize=memory</code> option. Failing to
+achieve that will result in false positive reports.</p>
+<p>See the <a href="https://clang.llvm.org/docs/MemorySanitizer.html">Clang MemorySanitizer documentation</a> for more details.</p>
+<h2 id="example-1"><a class="header" href="#example-1">Example</a></h2>
+<p>Detecting the use of uninitialized memory. The <code>-Zbuild-std</code> flag rebuilds and
+instruments the standard library, and is strictly necessary for the correct
+operation of the tool. The <code>-Zsanitizer-memory-track-origins</code> enables tracking
+of the origins of uninitialized memory:</p>
+<pre class="playground"><code class="language-rust">use std::mem::MaybeUninit;
+
+fn main() {
+    unsafe {
+        let a = MaybeUninit::&lt;[usize; 4]&gt;::uninit();
+        let a = a.assume_init();
+        println!("{}", a[2]);
+    }
+}</code></pre>
+<pre><code class="language-shell">$ export \
+  RUSTFLAGS='-Zsanitizer=memory -Zsanitizer-memory-track-origins' \
+  RUSTDOCFLAGS='-Zsanitizer=memory -Zsanitizer-memory-track-origins'
+$ cargo clean
+$ cargo run -Zbuild-std --target x86_64-unknown-linux-gnu
+==9416==WARNING: MemorySanitizer: use-of-uninitialized-value
+    #0 0x560c04f7488a in core::fmt::num::imp::fmt_u64::haa293b0b098501ca $RUST/build/x86_64-unknown-linux-gnu/stage1/lib/rustlib/src/rust/src/libcore/fmt/num.rs:202:16
+...
+  Uninitialized value was stored to memory at
+    #0 0x560c04ae898a in __msan_memcpy.part.0 $RUST/src/llvm-project/compiler-rt/lib/msan/msan_interceptors.cc:1558:3
+    #1 0x560c04b2bf88 in memory::main::hd2333c1899d997f5 $CWD/src/main.rs:6:16
+
+  Uninitialized value was created by an allocation of 'a' in the stack frame of function '_ZN6memory4main17hd2333c1899d997f5E'
+    #0 0x560c04b2bc50 in memory::main::hd2333c1899d997f5 $CWD/src/main.rs:3
+</code></pre>
+<h1 id="memtagsanitizer"><a class="header" href="#memtagsanitizer">MemTagSanitizer</a></h1>
+<p>MemTagSanitizer detects a similar class of errors as AddressSanitizer and HardwareAddressSanitizer, but with lower overhead suitable for use as hardening for production binaries.</p>
+<p>MemTagSanitizer is supported on the following targets:</p>
+<ul>
+<li><code>aarch64-linux-android</code></li>
+<li><code>aarch64-unknown-linux-gnu</code></li>
+</ul>
+<p>MemTagSanitizer requires hardware support and the <code>mte</code> target feature.
+To enable this target feature compile with <code>-C target-feature="+mte"</code>.</p>
+<p>See the <a href="https://llvm.org/docs/MemTagSanitizer.html">LLVM MemTagSanitizer documentation</a> for more details.</p>
+<h1 id="safestack"><a class="header" href="#safestack">SafeStack</a></h1>
+<p>SafeStack provides backward edge control flow protection by separating the stack into data which is only accessed safely (the safe stack) and all other data (the unsafe stack).</p>
+<p>SafeStack can be enabled with the <code>-Zsanitizer=safestack</code> option and is supported on the following targets:</p>
+<ul>
+<li><code>x86_64-unknown-linux-gnu</code></li>
+</ul>
+<p>See the <a href="https://clang.llvm.org/docs/SafeStack.html">Clang SafeStack documentation</a> for more details.</p>
+<h1 id="shadowcallstack"><a class="header" href="#shadowcallstack">ShadowCallStack</a></h1>
+<p>ShadowCallStack provides backward edge control flow protection by storing a function’s return address in a separately allocated ‘shadow call stack’
+and loading the return address from that shadow call stack.
+AArch64 and RISC-V both have a platform register defined in their ABIs, which is <code>x18</code> and <code>x3</code>/<code>gp</code> respectively, that can optionally be reserved for this purpose.
+Software support from the operating system and runtime may be required depending on the target platform which is detailed in the remaining section.
+See the <a href="https://clang.llvm.org/docs/ShadowCallStack.html">Clang ShadowCallStack documentation</a> for more details.</p>
+<p>ShadowCallStack can be enabled with <code>-Zsanitizer=shadow-call-stack</code> option and is supported on the following targets:</p>
+<h2 id="aarch64-family"><a class="header" href="#aarch64-family">AArch64 family</a></h2>
+<p>ShadowCallStack requires the use of the ABI defined platform register, <code>x18</code>, which is required for code generation purposes.
+When <code>x18</code> is not reserved, and is instead used as a scratch register subsequently, enabling ShadowCallStack would lead to undefined behaviour
+due to corruption of return address or invalid memory access when the instrumentation restores return register to the link register <code>lr</code> from the
+already clobbered <code>x18</code> register.
+In other words, code that is calling into or called by functions instrumented with ShadowCallStack must reserve the <code>x18</code> register or preserve its value.</p>
+<h3 id="aarch64-linux-android-and-aarch64-unknown-fuchsiaaarch64-fuchsia"><a class="header" href="#aarch64-linux-android-and-aarch64-unknown-fuchsiaaarch64-fuchsia"><code>aarch64-linux-android</code> and <code>aarch64-unknown-fuchsia</code>/<code>aarch64-fuchsia</code></a></h3>
+<p>This target already reserves the <code>x18</code> register.
+A runtime must be provided by the application or operating system.
+If <code>bionic</code> is used on this target, the software support is provided.
+Otherwise, a runtime needs to prepare a memory region and points <code>x18</code> to the region which serves as the shadow call stack.</p>
+<h3 id="aarch64-unknown-none"><a class="header" href="#aarch64-unknown-none"><code>aarch64-unknown-none</code></a></h3>
+<p>In addition to support from a runtime by the application or operating system, the <code>-Zfixed-x18</code> flag is also mandatory.</p>
+<h2 id="risc-v-64-family"><a class="header" href="#risc-v-64-family">RISC-V 64 family</a></h2>
+<p>ShadowCallStack uses either the <code>gp</code> register for software shadow stack, also known as <code>x3</code>, or the <code>ssp</code> register if <a href="https://github.com/riscv/riscv-cfi/blob/3f8e450c481ac303bd5643444f7a89672f24476e/src/cfi_backward.adoc"><code>Zicfiss</code></a> extension is available.
+<code>gp</code>/<code>x3</code> is currently always reserved and available for ShadowCallStack instrumentation, and <code>ssp</code> in case of <code>Zicfiss</code> is only accessible through its dedicated shadow stack instructions.</p>
+<p>Support from the runtime and operating system is required when <code>gp</code>/<code>x3</code> is used for software shadow stack.
+A runtime must prepare a memory region and point <code>gp</code>/<code>x3</code> to the region before executing the code.</p>
+<p>The following targets support ShadowCallStack.</p>
+<ul>
+<li><code>riscv64imac-unknown-none-elf</code></li>
+<li><code>riscv64gc-unknown-none-elf</code></li>
+<li><code>riscv64gc-unknown-fuchsia</code></li>
+</ul>
+<h1 id="threadsanitizer"><a class="header" href="#threadsanitizer">ThreadSanitizer</a></h1>
+<p>ThreadSanitizer is a data race detection tool. It is supported on the following
+targets:</p>
+<ul>
+<li><code>aarch64-apple-darwin</code></li>
+<li><code>aarch64-unknown-linux-gnu</code></li>
+<li><code>x86_64-apple-darwin</code></li>
+<li><code>x86_64-unknown-freebsd</code></li>
+<li><code>x86_64-unknown-linux-gnu</code></li>
+</ul>
+<p>To work correctly ThreadSanitizer needs to be “aware” of all synchronization
+operations in a program. It generally achieves that through combination of
+library interception (for example synchronization performed through
+<code>pthread_mutex_lock</code> / <code>pthread_mutex_unlock</code>) and compile time instrumentation
+(e.g. atomic operations). Using it without instrumenting all the program code
+can lead to false positive reports.</p>
+<p>ThreadSanitizer does not support atomic fences <code>std::sync::atomic::fence</code>,
+nor synchronization performed using inline assembly code.</p>
+<p>See the <a href="https://clang.llvm.org/docs/ThreadSanitizer.html">Clang ThreadSanitizer documentation</a> for more details.</p>
+<h2 id="example-2"><a class="header" href="#example-2">Example</a></h2>
+<pre class="playground"><code class="language-rust">static mut A: usize = 0;
+
+fn main() {
+    let t = std::thread::spawn(|| {
+        unsafe { A += 1 };
+    });
+    unsafe { A += 1 };
+
+    t.join().unwrap();
+}</code></pre>
+<pre><code class="language-shell">$ export RUSTFLAGS=-Zsanitizer=thread RUSTDOCFLAGS=-Zsanitizer=thread
+$ cargo run -Zbuild-std --target x86_64-unknown-linux-gnu
+==================
+WARNING: ThreadSanitizer: data race (pid=10574)
+  Read of size 8 at 0x5632dfe3d030 by thread T1:
+    #0 example::main::_$u7b$$u7b$closure$u7d$$u7d$::h23f64b0b2f8c9484 ../src/main.rs:5:18 (example+0x86cec)
+    ...
+
+  Previous write of size 8 at 0x5632dfe3d030 by main thread:
+    #0 example::main::h628ffc6626ed85b2 /.../src/main.rs:7:14 (example+0x868c8)
+    ...
+    #11 main &lt;null&gt; (example+0x86a1a)
+
+  Location is global 'example::A::h43ac149ddf992709' of size 8 at 0x5632dfe3d030 (example+0x000000bd9030)
+</code></pre>
+<h1 id="realtimesanitizer"><a class="header" href="#realtimesanitizer">RealtimeSanitizer</a></h1>
+<p>RealtimeSanitizer detects non-deterministic execution time calls in real-time contexts.
+Functions marked with the <code>#[sanitize(realtime = "nonblocking")]</code> attribute are considered real-time functions.
+When RTSan detects a call to a function with a non-deterministic execution time, like <code>malloc</code> or <code>free</code>
+while in a real-time context, it reports an error.</p>
+<p>Besides “nonblocking” the attribute can also be used with “blocking” and “caller”.</p>
+<ul>
+<li>“blocking” allows the programmer to mark their own functions as having a non-deterministic execution time.
+When reaching such a function while in a real-time context a violation will be reported. A typical use
+case is a userland spinlock.</li>
+<li>functions marked with “caller” will be sanitized if they were called from a real-time context.
+If no attribute is set, this is the default. Between entering a “nonblocking” function and exiting that
+function again the program will get sanitized.</li>
+</ul>
+<p>The santizer checks can be disabled using the external functions <code>__rtsan_disable()</code> and <code>__rtsan_enable()</code>.
+Each call to <code>__rtsan_disable()</code> must be paired with one following call to <code>__rtsan_enable()</code>, otherwise the behaviour is undefined.</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>unsafe extern "C" {
+  fn __rtsan_disable();
+  fn __rtsan_enable();
+}
+<span class="boring">}</span></code></pre>
+<pre><code class="language-rust ignore (log is just a example and doesn&#39;t exist)">// in a real-time context
+#[cfg(debug_assertions)]
+{
+    unsafe { __rtsan_disable() };
+    log!("logging xyz");
+    unsafe { __rtsan_enable() };
+}</code></pre>
+<p>See the <a href="https://clang.llvm.org/docs/RealtimeSanitizer.html">Clang RealtimeSanitizer documentation</a> for more details.</p>
+<h2 id="example-3"><a class="header" href="#example-3">Example</a></h2>
+<pre class="playground"><code class="language-rust no_run"><span class="boring">#![allow(unused)]
+</span>#![feature(sanitize)]
+<span class="boring">fn main() {
+</span>#[sanitize(realtime = "nonblocking")]
+fn real_time() {
+  let vec = vec![0, 1, 2]; // call to malloc is detected and reported as an error
+}
+<span class="boring">}</span></code></pre>
+<pre><code class="language-shell">==8670==ERROR: RealtimeSanitizer: unsafe-library-call
+Intercepted call to real-time unsafe function `malloc` in real-time context!
+    #0 0x00010107b0d8 in malloc rtsan_interceptors_posix.cpp:792
+    #1 0x000100d94e70 in alloc::alloc::Global::alloc_impl::h9e1fc3206c868eea+0xa0 (realtime_vec:arm64+0x100000e70)
+    #2 0x000100d94d90 in alloc::alloc::exchange_malloc::hd45b5788339eb5c8+0x48 (realtime_vec:arm64+0x100000d90)
+    #3 0x000100d95020 in realtime_vec::main::hea6bd69b03eb9ca1+0x24 (realtime_vec:arm64+0x100001020)
+    #4 0x000100d94a28 in core::ops::function::FnOnce::call_once::h493b6cb9dd87d87c+0xc (realtime_vec:arm64+0x100000a28)
+    #5 0x000100d949b8 in std::sys::backtrace::__rust_begin_short_backtrace::hfcddb06c73c19eea+0x8 (realtime_vec:arm64+0x1000009b8)
+    #6 0x000100d9499c in std::rt::lang_start::_$u7b$$u7b$closure$u7d$$u7d$::h202288c05a2064f0+0xc (realtime_vec:arm64+0x10000099c)
+    #7 0x000100d9fa34 in std::rt::lang_start_internal::h6c763158a05ac05f+0x6c (realtime_vec:arm64+0x10000ba34)
+    #8 0x000100d94980 in std::rt::lang_start::h1c29cc56df0598b4+0x38 (realtime_vec:arm64+0x100000980)
+    #9 0x000100d95118 in main+0x20 (realtime_vec:arm64+0x100001118)
+    #10 0x000183a46b94 in start+0x17b8 (dyld:arm64+0xfffffffffff3ab94)
+
+SUMMARY: RealtimeSanitizer: unsafe-library-call rtsan_interceptors_posix.cpp:792 in malloc
+</code></pre>
+<h1 id="instrumentation-of-external-dependencies-and-std"><a class="header" href="#instrumentation-of-external-dependencies-and-std">Instrumentation of external dependencies and std</a></h1>
+<p>The sanitizers to varying degrees work correctly with partially instrumented
+code. On the one extreme is LeakSanitizer that doesn’t use any compile time
+instrumentation, on the other is MemorySanitizer that requires that all program
+code to be instrumented (failing to achieve that will inevitably result in
+false positives).</p>
+<p>It is strongly recommended to combine sanitizers with recompiled and
+instrumented standard library, for example using <a href="../../cargo/reference/unstable.html#build-std">cargo <code>-Zbuild-std</code>
+functionality</a>.</p>
+<h1 id="working-with-other-languages"><a class="header" href="#working-with-other-languages">Working with other languages</a></h1>
+<p>Sanitizers rely on compiler runtime libraries to function properly. Rust links
+in its own compiler runtime which might conflict with runtimes required by
+languages such as C++. Since Rust’s runtime doesn’t always contain the symbols
+required by C++ instrumented code, you might need to skip linking it so another
+runtime can be linked instead.</p>
+<p>A separate unstable option <code>-Zexternal-clangrt</code> can be used to make rustc skip
+linking the compiler runtime for the sanitizer. This will require you to link
+in an external runtime, such as from clang instead.</p>
+<h1 id="build-scripts-and-procedural-macros"><a class="header" href="#build-scripts-and-procedural-macros">Build scripts and procedural macros</a></h1>
+<p>Use of sanitizers together with build scripts and procedural macros is
+technically possible, but in almost all cases it would be best avoided.  This
+is especially true for procedural macros which would require an instrumented
+version of rustc.</p>
+<p>In more practical terms when using cargo always remember to pass <code>--target</code>
+flag, so that rustflags will not be applied to build scripts and procedural
+macros.</p>
+<h1 id="symbolizing-the-reports"><a class="header" href="#symbolizing-the-reports">Symbolizing the Reports</a></h1>
+<p>Sanitizers produce symbolized stacktraces when llvm-symbolizer binary is in <code>PATH</code>.</p>
+<h1 id="additional-information"><a class="header" href="#additional-information">Additional Information</a></h1>
+<ul>
+<li><a href="https://github.com/google/sanitizers/wiki/">Sanitizers project page</a></li>
+<li><a href="https://clang.llvm.org/docs/AddressSanitizer.html">AddressSanitizer in Clang</a></li>
+<li><a href="https://clang.llvm.org/docs/ControlFlowIntegrity.html">ControlFlowIntegrity in Clang</a></li>
+<li><a href="https://clang.llvm.org/docs/DataFlowSanitizer.html">DataFlowSanitizer in Clang</a></li>
+<li><a href="https://clang.llvm.org/docs/HardwareAssistedAddressSanitizerDesign.html">HWAddressSanitizer in Clang</a></li>
+<li><a href="https://www.kernel.org/doc/html/latest/dev-tools/kasan.html">Linux Kernel’s KernelAddressSanitizer documentation</a></li>
+<li><a href="https://clang.llvm.org/docs/LeakSanitizer.html">LeakSanitizer in Clang</a></li>
+<li><a href="https://clang.llvm.org/docs/MemorySanitizer.html">MemorySanitizer in Clang</a></li>
+<li><a href="https://llvm.org/docs/MemTagSanitizer.html">MemTagSanitizer in LLVM</a></li>
+<li><a href="https://clang.llvm.org/docs/ThreadSanitizer.html">ThreadSanitizer in Clang</a></li>
+<li><a href="https://clang.llvm.org/docs/RealtimeSanitizer.html">RealtimeSanitizer in Clang</a></li>
+</ul>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../compiler-flags/retpoline-external-thunk.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="../compiler-flags/sanitizer-cfi-canonical-jump-tables.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../compiler-flags/retpoline-external-thunk.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="../compiler-flags/sanitizer-cfi-canonical-jump-tables.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr-ef4e11c1.min.js"></script>
+        <script src="../mark-09e88c2c.min.js"></script>
+        <script src="../searcher-09f2665d.js"></script>
+
+        <script src="../clipboard-1626706a.min.js"></script>
+        <script src="../highlight-abc7f01d.js"></script>
+        <script src="../book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

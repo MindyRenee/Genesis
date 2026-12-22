@@ -46,6 +46,7 @@ from pathlib import Path
 from typing import Any
 
 from worlds.games import sight
+from worlds.games.cognition import GameMind
 from worlds.games.directions import RULES, directions
 from worlds.games.memory import (
     REWARD_GAME_OVER,
@@ -56,7 +57,6 @@ from worlds.games.memory import (
     GameMemory,
 )
 from worlds.games.official import (
-    ACTION_NAMES,
     POINTING_ACTION,
     Board,
     GameOffer,
@@ -130,6 +130,8 @@ class Arcade:
         voice: Callable[[str], None] | None = None,
         image_dir: str | Path | None = None,
         imagery: Any = None,
+        frontal: Any = None,
+        glyph_probe: Callable[[Any], str | None] | None = None,
         rng: random.Random | None = None,
     ) -> None:
         """Attach to the world; nothing is fetched until she asks."""
@@ -147,11 +149,20 @@ class Arcade:
         self._offered_at = 0.0
         self.session: GameSession | None = None
         self.memories: dict[str, GameMemory] = {}
+        # Her cognitive players — one per game: habit, forward model,
+        # cognitive map. ``frontal`` reaches her frontal lobe so move
+        # selection runs the basal-ganglia circuit and her TD dopamine.
+        self.minds: dict[str, GameMind] = {}
+        self._frontal = frontal
         # Per-game rule inductors — each game's mechanics are their own
         # transformation domain, so pairs from different games would
         # contradict each other. ``_reported_rules`` dedupes the
         # induction notes she sees.
         self._inductors: dict[str, Any] = {}
+        # Ventral-stream tile→concept lookup for the rule inductors —
+        # installed by the mind from her visual cortex. A recognition
+        # assist only: exact evidence still decides first.
+        self._glyph_probe = glyph_probe
         self._reported_rules: dict[str, str] = {}
         self.last_error = ""
         self.visits = 0
@@ -257,6 +268,10 @@ class Arcade:
 
     def moves(self, board: Board) -> list[str]:
         """The moves this board allows: plain actions, and pointing at shapes."""
+        if board.over:
+            # The official rules: once a game is over, only RESET is
+            # legal — every other action is a 400. Offer nothing.
+            return []
         options = [a for a in board.actions if a not in ("RESET", POINTING_ACTION)]
         if POINTING_ACTION in board.actions:
             # The scene parser emits only the colored blobs — the
@@ -266,7 +281,49 @@ class Arcade:
             shapes = sight.see_objects(board.grid, limit=POINT_TARGETS)
             for row, col in sight.click_points(shapes, len(board.grid)):
                 options.append(f"{POINTING_ACTION}@{row},{col}")
-        return options or list(ACTION_NAMES[1:])
+        return options
+
+    # ── her game mind ──────────────────────────────────────────
+
+    def _mind(self, game_id: str) -> GameMind:
+        """Her cognitive player for ``game_id``, created on first visit."""
+        mind = self.minds.get(game_id)
+        if mind is None:
+            mind = self.minds[game_id] = GameMind(game_id)
+        return mind
+
+    def _selector(self) -> Any:
+        """Her basal-ganglia action selector, when reachable."""
+        engine = getattr(self._frontal, "decision_engine", None)
+        return getattr(engine, "action_selector", None)
+
+    def _dopamine_rpe(self) -> float:
+        """Her current reward-prediction error, for the selection circuit."""
+        learner = getattr(self._frontal, "td_learner", None)
+        getter = getattr(learner, "get_dopamine_signal", None)
+        if getter is None:
+            return 0.0
+        try:
+            return float(getter())
+        except Exception:  # noqa: BLE001 — no signal → neutral
+            return 0.0
+
+    def choose_move(self, board: Board) -> tuple[str, str]:
+        """Her pick for this board: candidates scored by her game mind,
+        selected through her basal ganglia — the same circuit that picks
+        every other action she takes."""
+        moves = self.moves(board)
+        if not moves:
+            return "", "no moves allowed"
+        mind = self._mind(board.game_id or (self.session.game_id if self.session else ""))
+        return mind.choose(
+            board.grid,
+            moves,
+            board.levels_completed,
+            self._rng,
+            selector=self._selector(),
+            dopamine_rpe=self._dopamine_rpe(),
+        )
 
     def move(self, move: str, why: str = "her choice") -> MoveReport | None:
         """Make one move on the open game and feel what it did."""
@@ -309,6 +366,24 @@ class Arcade:
                 bool(change.count),
                 self.moves(after),
             )
+            # Her game mind learns the same transition at the object
+            # level — habit, forward model, and cognitive map. The
+            # scene parse is shared so each move costs one perception.
+            before_shapes = sight.see_objects(before.grid, limit=POINT_TARGETS * 2)
+            after_shapes = sight.see_objects(after.grid, limit=POINT_TARGETS * 2)
+            mind_rpe = self._mind(session.game_id).learn(
+                before.grid,
+                move,
+                reward,
+                after.grid,
+                bool(change.count),
+                levelled,
+                after.won,
+                before.levels_completed,
+                before_shapes=before_shapes,
+                after_shapes=after_shapes,
+            )
+            rpe += mind_rpe
             skills = self._recognized_transforms(before.grid, after.grid)
             rule_note = self._induce_game_rule(session.game_id, before.grid, after.grid)
             if rule_note is not None:
@@ -381,15 +456,24 @@ class Arcade:
             inductor = self._inductors.get(game_id)
             if inductor is None:
                 inductor = ExampleInductor()
+                inductor.set_glyph_probe(self._glyph_probe)
                 self._inductors[game_id] = inductor
             inductor.begin_frame()
             inductor.observe(ParietalGrid.from_lists(before), ParietalGrid.from_lists(after))
+            # A displaced dictionary entry re-opens the seen-gate: the
+            # session acknowledges the replacement so the antecedent
+            # can re-earn its place on the next demonstration.
+            displaced = inductor.last_replaced is not None
+            inductor.last_replaced = None
             if inductor.rule is not None and not inductor.needs_search:
                 return None
             rule = inductor.induce()
             if rule is None:
                 return None
+            self._learn_rule_glyphs(rule)
             desc = f"induced rule: {rule.describe()}"
+            if displaced:
+                desc = f"dictionary entry displaced; {desc}"
             if self._reported_rules.get(game_id) == desc:
                 return None
             self._reported_rules[game_id] = desc
@@ -398,8 +482,115 @@ class Arcade:
             logger.debug(f"rule induction failed: {e}")
             return None
 
+    @staticmethod
+    def _tile_frame(tile: Any):
+        """Render one tile grid to an RGB frame — the same palette
+        ``sight.see_image`` and the mind's glyph probe use."""
+        import numpy as np
+
+        from .sight import PALETTE
+
+        palette = np.array(PALETTE, dtype=np.uint8)
+        cells = np.array(tile.to_lists(), dtype=np.int64) & 15
+        return palette[cells].repeat(8, axis=0).repeat(8, axis=1)
+
+    def _learn_rule_glyphs(self, rule: Any) -> None:
+        """Bind a new rule's exemplar tiles to visual concepts.
+
+        Each tile grid in the induced substitution is rendered and
+        bound to a stable ``arcade_glyph_*`` concept through the
+        ventral stream, so the glyph probe can later recognize the
+        same tile under a dihedral variant or noise. Runs only when
+        a rule is earned — salient, chemically gated play, never
+        per-move churn.
+        """
+        frontal = self._frontal
+        vc = getattr(frontal, "visual_cortex", None)
+        network = getattr(frontal, "network", None)
+        embeddings = getattr(frontal, "embeddings", None)
+        if vc is None or network is None or embeddings is None:
+            return
+        tiles: list[Any] = []
+        seen: set[int] = set()
+        for pair in getattr(rule, "pairs", None) or []:
+            for tile in (
+                getattr(pair, "antecedent", None),
+                getattr(pair, "consequent", None),
+            ):
+                if tile is None or hash(tile) in seen:
+                    continue
+                seen.add(hash(tile))
+                tiles.append(tile)
+        if not tiles:
+            return
+        names = [f"arcade_glyph_{hash(t) & 0xFFFFFFFF:x}" for t in tiles]
+        added = False
+        for name in names:
+            if not network.has_concept(name):
+                network.add_concept(name, confidence=0.6, origin="arcade")
+                added = True
+        if added:
+            embeddings.refresh()
+        for tile, name in zip(tiles, names, strict=True):
+            try:
+                vc.learn_from_image(self._tile_frame(tile), name)
+            except Exception as e:  # noqa: BLE001 — one glyph must not sink the rule
+                logger.debug(f"glyph learning failed for {name}: {e}")
+
+    def take_turn(self) -> MoveReport | None:
+        """One move in her game — a single act of play.
+
+        This is what the ``play`` urge performs: one crossing, one
+        thought. Sit down if she isn't seated, press RESET on a dead
+        board (the "try again" decision), or make one move chosen by
+        her game mind through the basal ganglia. Everything a move
+        does — perception, selection, learning, feeling — already
+        lives in ``choose_move``/``move``; this is only the pacing:
+        the volition metronome decides when she thinks about the
+        next move, exactly as it does for looking, speaking, or
+        reaching for a tool.
+        """
+        game_id = self.pick()
+        if game_id is None:
+            self.last_error = "no games offered"
+            return None
+        if self.session is None or self.session.game_id != game_id:
+            if self.enter(game_id) is None:
+                return None
+        session = self.session
+        if session is None or session.board is None:
+            return None
+        board = session.board
+        if board.over:
+            # The rules allow only RESET now — a fresh run, the way
+            # a person hits "try again" and keeps playing.
+            try:
+                session.reset()
+            except Exception:  # noqa: BLE001 — a dead session can't act
+                return None
+            return MoveReport(
+                "RESET",
+                "fresh board after game over",
+                "game over — reset to a new board",
+                0,
+                "RESET",
+                board.levels_completed,
+                0.0,
+            )
+        choice, why = self.choose_move(board)
+        if not choice:
+            self.last_error = "no moves allowed"
+            return None
+        return self.move(choice, why)
+
     def play(self, max_moves: int = BOUT_MOVES) -> str:
-        """One bout of play she chose: explore, remember, try to win."""
+        """A bout of play she chose outright (the ``arcade_play`` tool).
+
+        Explicit tool use asks for a sustained session, so it loops
+        ``take_turn`` — the same single-move cognition the play urge
+        fires, just without waiting on the volition metronome between
+        moves. The urge-driven path never calls this.
+        """
         game_id = self.pick()
         if game_id is None:
             return f"the arcade is closed right now ({self.last_error or 'no games offered'})"
@@ -414,10 +605,15 @@ class Arcade:
             board = session.board
             if board is None or board.won:
                 break
-            choice, why = memory.choose(
-                sight.signature(board.grid), self.moves(board), board.levels_completed, self._rng
-            )
-            if self.move(choice, why) is None:
+            if board.over:
+                # The rules allow only RESET now — a fresh run, the
+                # way a person hits "try again" and keeps playing.
+                try:
+                    session.reset()
+                except Exception:  # noqa: BLE001 — a dead session ends the bout
+                    break
+                continue
+            if self.take_turn() is None:
                 break
             made += 1
         level = session.board.levels_completed if session.board else start_level
@@ -493,10 +689,16 @@ class Arcade:
         """A readable report for ``/arcade``."""
         lines = ["The arcade (official ARC-AGI-3 games)", self.summary_line().strip()]
         for game_id, memory in sorted(self.memories.items()):
+            mind = self.minds.get(game_id)
+            mind_note = (
+                f", {len(mind.values)} habits, {len(mind.visits)} states mapped"
+                if mind is not None
+                else ""
+            )
             lines.append(
                 f"  {game_id}: best level {memory.best_level}, {memory.moves} moves, "
                 f"{memory.wins} wins, {memory.game_overs} game overs, "
-                f"{len(memory.visits)} boards remembered"
+                f"{len(memory.visits)} boards remembered{mind_note}"
             )
         if self.last_error:
             lines.append(f"  last problem: {self.last_error}")
@@ -508,6 +710,7 @@ class Arcade:
         return {
             "visits": self.visits,
             "memories": {k: m.to_dict() for k, m in self.memories.items()},
+            "minds": {k: m.to_dict() for k, m in self.minds.items()},
         }
 
     def restore(self, data: dict[str, Any] | None) -> None:
@@ -518,6 +721,7 @@ class Arcade:
         self.memories = {
             k: GameMemory.from_dict(v) for k, v in (data.get("memories") or {}).items()
         }
+        self.minds = {k: GameMind.from_dict(k, v) for k, v in (data.get("minds") or {}).items()}
 
     # ── tools ──────────────────────────────────────────────────
 
@@ -543,7 +747,18 @@ class Arcade:
             )
 
         def act(move: str = "") -> str:
-            report = self.move(move)
+            # No move named → she chooses one herself, through her
+            # game mind and basal ganglia like every other action.
+            why = "her choice"
+            if not move.strip():
+                session = self.session
+                if session is None or session.board is None:
+                    return "no game is open"
+                choice, why = self.choose_move(session.board)
+                if not choice:
+                    return self.last_error or "no moves allowed"
+                move = choice
+            report = self.move(move, why)
             return (
                 f"{report.change}; state {report.state}, level {report.level}"
                 if report

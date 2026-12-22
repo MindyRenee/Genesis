@@ -68,6 +68,8 @@ from temporal_lobe.concepts import ConceptNetwork, RelationType
 
 from genesis_client.swallow import note_swallowed
 
+from .blending import Space, blend
+
 if TYPE_CHECKING:
     from temporal_lobe.concepts import EmbeddingStore
 
@@ -125,6 +127,11 @@ _ORIGIN_ANALOGY = "analogy"
 _DEFAULT_MAX_PAIRS = 20
 _DEFAULT_MAX_INFERENCES_PER_PAIR = 3
 _DEFAULT_MAX_TARGET_CANDIDATES = 30
+
+# Conceptual blending caps — blends are richer than edge transfer,
+# so fewer pairs get the full integration pass.
+_BLEND_PAIR_CAP = 5
+_BLEND_NEIGHBOR_CAP = 12
 
 
 @dataclass(slots=True)
@@ -219,6 +226,8 @@ class Analogizer:
         self._pairs_found = 0
         self._inferences_proposed = 0
         self._inferences_rejected = 0
+        self._blends_total = 0
+        self._blends_novel = 0
 
     @property
     def insights(self) -> list[AnalogyInsight]:
@@ -244,6 +253,16 @@ class Analogizer:
     def inferences_rejected(self) -> int:
         """Total candidate inferences rejected by validation."""
         return self._inferences_rejected
+
+    @property
+    def blends_total(self) -> int:
+        """Blended spaces produced from analogous pairs."""
+        return self._blends_total
+
+    @property
+    def blends_novel(self) -> int:
+        """Blends holding emergent structure neither input had."""
+        return self._blends_novel
 
     # ─── Public API ───────────────────────────────────────────────
 
@@ -293,6 +312,14 @@ class Analogizer:
 
         if not pairs:
             return []
+
+        # Conceptual blending — analogy finds the shared structure;
+        # the blend *creates* structure neither input had. Each pair's
+        # two domains are integrated into a blended space; novel
+        # blends (emergent relations or properties) are recorded for
+        # introspection and counted separately from projected edges.
+        for pair in pairs[:_BLEND_PAIR_CAP]:
+            self._blend_pair(pair)
 
         # Generate and validate candidate inferences for each pair.
         all_insights: list[AnalogyInsight] = []
@@ -449,6 +476,61 @@ class Analogizer:
             if rel in _STRUCTURAL_RELATIONS:
                 shared.add(rel)
         return frozenset(shared)
+
+    # ─── Conceptual blending ─────────────────────────────────────
+
+    def _space_for(self, cid: str) -> Space:
+        """Build a mental space around a concept: it and its nearest
+        neighbors as elements (properties = incident relation types),
+        typed edges among them as relations."""
+        edges = [e for e in self.network.get_edges(cid, "both") if e.weight > 0]
+        members = [cid]
+        seen = {cid}
+        for e in edges:
+            other = e.target if e.source == cid else e.source
+            if other not in seen:
+                seen.add(other)
+                members.append(other)
+            if len(members) >= _BLEND_NEIGHBOR_CAP:
+                break
+        member_set = set(members)
+        props: dict[str, set[str]] = {m: set() for m in members}
+        relations: set[tuple[str, str, str]] = set()
+        for e in edges:
+            if e.source in member_set and e.target in member_set:
+                r = e.relation.value
+                relations.add((r, e.source, e.target))
+                props[e.source].add(r)
+                props[e.target].add(r)
+        elements = {m: frozenset(p) if p else frozenset({m}) for m, p in props.items()}
+        return Space(name=cid, elements=elements, relations=frozenset(relations))
+
+    def _blend_pair(self, pair: AnalogyPair) -> None:
+        """Integrate an analogous pair's mental spaces.
+
+        The pair's shared relations must be present in the source
+        space — blending domains that share nothing produces a fused
+        element list with no cross-space mapping, which is noise, not
+        emergence. Novel blends (``Blend.novel``) are kept; the count
+        is exposed for status introspection."""
+        space_a = self._space_for(pair.source)
+        space_b = self._space_for(pair.target)
+        shared = [
+            rel.value
+            for rel in pair.shared_relations
+            if space_a.elements_relating(rel.value, pair.source)
+        ]
+        if not shared:
+            return
+        b = blend(space_a, space_b)
+        self._blends_total += 1
+        if b.novel:
+            self._blends_novel += 1
+            logger.debug(
+                f"Blend {pair.source} × {pair.target}: "
+                f"{len(b.emergent_relations)} emergent relations, "
+                f"{len(b.emergent_properties)} fused elements with new properties"
+            )
 
     # ─── Pair finding ────────────────────────────────────────────
 
@@ -973,9 +1055,9 @@ class Analogizer:
                 for i in self._insights
             ],
             "stats": {
-                "pairs_found": self._pairs_found,
-                "inferences_proposed": self._inferences_proposed,
-                "inferences_rejected": self._inferences_rejected,
+                "pairs_found": self.pairs_found,
+                "inferences_proposed": self.inferences_proposed,
+                "inferences_rejected": self.inferences_rejected,
             },
         }
 

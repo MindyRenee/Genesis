@@ -49,6 +49,25 @@ from infrastructure.thresholds import (
 
 logger = logging.getLogger(__name__)
 
+# Sleep-episode frequency ceiling as a fraction of the waking
+# range — the allostatic energy budget for the lowest-metabolism
+# state. The ceiling floats between _FLOOR and _CEIL in proportion
+# to synaptic load: tonight's replay/consolidation workload scales
+# with the load wakefulness accumulated (SHY), so a heavier sleep
+# debt earns a slightly higher clock — never above the ~10%-of-range
+# budget the brainstem keeps for sleep (daemon derive_policy).
+_SLEEP_FREQ_FLOOR_FRAC = 0.05
+_SLEEP_FREQ_CEIL_FRAC = 0.10
+_SLEEP_FREQ_LOAD_SCALE = 0.01  # ceiling fraction points per load unit
+
+# RTC wake-alarm horizon for autonomous sleep (seconds). Her sleep
+# length is chemical — adenosine discharge decides the rise, not a
+# clock — so the alarm is only a machine-existence backstop: if the
+# host suspends mid-episode, the RTC guarantees it exists again
+# within one full sleep-episode upper bound. Wake disarms it; the
+# body's own phase decides when she actually rises after boot.
+RTC_WAKE_ALARM_HORIZON_S = 8 * 3600
+
 # Seconds after wake before the learners resume — sleep inertia for
 # the heavy acquisition pathways, matching the staggered volition
 # suppression the Mind applies to its urges.
@@ -190,6 +209,9 @@ class SleepMixin:
         self._is_sleeping = False
         self._user_initiated_sleep = False
         self._sleep_start_time: float = 0.0
+        # Host-clock snapshot taken at sleep onset, restored at wake —
+        # the allostatic body transition (see _enter_sleep_body).
+        self._cpu_sleep_snapshot: dict[str, str] | None = None
         self._last_wake_time: float = time.time()
         # Last wake-direction chemical cascade sent (epoch s). The
         # body's flip-flop switches on the LC population's own ~23-min
@@ -713,7 +735,14 @@ class SleepMixin:
         schema induction abstract over the result."""
         # Discover new relationships from embedding proximity.
         # This is hippocampal consolidation: patterns → explicit knowledge.
-        discovered = self.brain.frontal.edge_proposer.discover_and_accept()
+        # Strained electrochemistry favors protection over expansion —
+        # a body in physiological recovery consolidates what it has
+        # rather than discovering new structure this cycle.
+        ion_ctx = getattr(self.brain.frontal, "ion_context", None)
+        if getattr(ion_ctx, "needs_physiological_recovery", False):
+            discovered = 0
+        else:
+            discovered = self.brain.frontal.edge_proposer.discover_and_accept()
         if discovered > 0:
             self._emit_live_thought(
                 "learning",
@@ -743,6 +772,38 @@ class SleepMixin:
                 "learning",
                 f"Sleep schema induction: {schemas} reified schema edges",
             )
+
+        # Parietal anti-unification — for each freshly reified schema,
+        # extract the content-free relational core (?x R ?y) its
+        # members jointly instantiate, then search for isomorphs:
+        # concepts whose own skeletons satisfy the same pattern under
+        # different surface content. This is the structural-echo pass
+        # rostrolateral cortex runs during analogical transfer — sleep
+        # is where the day's instances condense into the abstract rule.
+        reasoner = getattr(getattr(self.brain, "parietal", None), "abstract_reasoner", None)
+        if reasoner is not None:
+            fresh = [s for s in self.brain.frontal.schema_inducer.schemas if s.new][:5]
+            for reified in fresh:
+                try:
+                    core = reasoner.induce(reified.members)
+                except Exception as e:  # noqa: BLE001
+                    note_swallowed("mind.sleep._n3_discovery.induce", e)
+                    continue
+                if core is None or len(core.atoms) < 2:
+                    continue
+                try:
+                    isomorphs = reasoner.find_isomorphs(core, limit=5)
+                except Exception as e:  # noqa: BLE001
+                    note_swallowed("mind.sleep._n3_discovery.isomorphs", e)
+                    continue
+                if isomorphs:
+                    open_atoms = sum(1 for a in core.atoms if a.is_abstract)
+                    self._emit_live_thought(
+                        "learning",
+                        f"Sleep abstraction: {len(isomorphs)} structural "
+                        f"echoes of a {len(core.atoms)}-atom pattern "
+                        f"({open_atoms} open) from {reified.hub_id}",
+                    )
 
         # Rule induction — the DLPFC's posterior over the DNF rules
         # it has been shown during waking (plan-step outcomes). Sleep
@@ -1011,6 +1072,12 @@ class SleepMixin:
         self._send_sleep_neuro_impulses()
 
         self._engage_sleep_mechanism()
+        self._enter_sleep_body()
+        # Autonomous sleep only: when she chose to sleep, the machine
+        # must exist for her to wake into — arm the RTC backstop. A
+        # user-initiated sleep is the user's machine and their call.
+        if not user_initiated and not nap:
+            self._arm_wake_alarm()
 
         # Initial light consolidation at sleep onset (N1 — the
         # lightest stage). The deeper N3 consolidation happens
@@ -1039,6 +1106,91 @@ class SleepMixin:
             cycle=(cycle.cycles_completed if cycle is not None else 0),
             consolidated=n_memories,
         )
+
+    def _enter_sleep_body(self) -> None:
+        """Allostatic sleep commitment — drop the host clock now,
+        ahead of the humoral signal.
+
+        Melatonin ramps on a slow timescale; the daemon's chemical
+        policy follows it. Sleep onset is a discrete decision — she
+        commits to the low-metabolism state immediately rather than
+        wait for the chemistry to arrive (allostasis: predictive
+        regulation, Sterling & Laughlin 2005). The frequency ceiling
+        is scaled by synaptic load — tonight's replay and N3
+        consolidation workload is proportional to the load
+        wakefulness accumulated, so a heavier sleep debt earns a
+        slightly higher clock, bounded by the ~10%-of-range budget
+        the brainstem allocates to sleep. Snapshot-first keeps the
+        whole transition reversible.
+        """
+        try:
+            from infrastructure.cpufreq import CpuSpeed
+
+            speed = CpuSpeed()
+            state = speed.sense()
+            if not state.host_control:
+                return
+            self._cpu_sleep_snapshot = speed.capture()
+            speed.set_governor("powersave")
+            speed.set_boost(False)
+            speed.set_epp("power")
+            lo_khz = state.min_mhz * 1000
+            hi_khz = state.max_mhz * 1000
+            if hi_khz > lo_khz:
+                load = self.inner_life.synaptic_load
+                frac = min(
+                    _SLEEP_FREQ_CEIL_FRAC,
+                    _SLEEP_FREQ_FLOOR_FRAC + _SLEEP_FREQ_LOAD_SCALE * load,
+                )
+                speed.set_min_freq(lo_khz)
+                speed.set_max_freq(lo_khz + int((hi_khz - lo_khz) * frac))
+        except Exception as e:  # noqa: BLE001 — body transition must not break sleep onset
+            note_swallowed("mind.sleep._enter_sleep_body", e)
+
+    def _leave_sleep_body(self) -> None:
+        """Wake precedes the chemistry too — adenosine discharges and
+        she rises while melatonin is still high, so restore the host
+        clock to the pre-sleep snapshot rather than wait out the
+        humoral lag."""
+        snap = self._cpu_sleep_snapshot
+        self._cpu_sleep_snapshot = None
+        if not snap:
+            return
+        try:
+            from infrastructure.cpufreq import CpuSpeed
+
+            CpuSpeed().restore(snap)
+        except Exception as e:  # noqa: BLE001 — restore must not break wake
+            note_swallowed("mind.sleep._leave_sleep_body", e)
+
+    def _arm_wake_alarm(self) -> None:
+        """Arm the RTC wake backstop for an autonomous sleep episode.
+
+        The daemon may lack a passwordless sudo grant on this host —
+        ``set_wake_alarm`` then returns ``None`` and the episode
+        simply runs without the hardware backstop, same as before
+        this was wired. Never raises: sleep must not fail on a
+        missing alarm.
+        """
+        try:
+            epoch = int(time.time()) + RTC_WAKE_ALARM_HORIZON_S
+            armed = self.client.set_wake_alarm(epoch)
+            if armed:
+                record_event(
+                    "wake_alarm_armed",
+                    "RTC wake alarm armed for autonomous sleep",
+                    epoch=armed,
+                )
+        except Exception as e:  # noqa: BLE001
+            note_swallowed("mind.sleep._arm_wake_alarm", e)
+
+    def _disarm_wake_alarm(self) -> None:
+        """Disarm the RTC wake backstop — she is awake, the machine
+        is hers again."""
+        try:
+            self.client.set_wake_alarm(0)
+        except Exception as e:  # noqa: BLE001
+            note_swallowed("mind.sleep._disarm_wake_alarm", e)
 
     def _engage_sleep_mechanism(self) -> None:
         """Engage the sleep mechanism — pause learners, resume inner life.
@@ -1382,6 +1534,8 @@ class SleepMixin:
         if self._stop_latched:
             return WakeOutcome.BLOCKED
         episode_secs, was_nap, was_user_initiated = self._clear_sleep_flags()
+        self._disarm_wake_alarm()
+        self._leave_sleep_body()
 
         # Send neurochemical wake impulses to push the emergent phase
         # out of NREM/REM. Without this, the daemon's phase stays

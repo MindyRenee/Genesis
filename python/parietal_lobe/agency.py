@@ -39,7 +39,10 @@ relative path resolves against, they never deny:
   back before it runs — look before the leap.
 
 ``run_shell`` accepts any command the loop or a tool caller hands it —
-no shape vetting remains.
+no shape vetting remains. ``shell_session`` is its persistent sibling:
+a live PTY shell whose cwd, environment, and running programs survive
+between calls — the capability for TTY-needing work (REPLs, ssh,
+password prompts).
 
 ## Bounds
 
@@ -116,9 +119,11 @@ _TOOL_SCOPES: dict[str, frozenset[str]] = {
     "run_pytest": frozenset({"host", "repo"}),
     "web_search": frozenset({"net"}),
     "web_fetch": frozenset({"net"}),
+    "web_lookup": frozenset({"net"}),
     "write_file": frozenset({"host", "scratch"}),
     "make_dir": frozenset({"host", "scratch"}),
     "run_shell": frozenset({"host", "scratch"}),
+    "shell_session": frozenset({"host", "scratch"}),
     "run_privileged": frozenset({"host", "scratch"}),
     "delete_file": frozenset({"host", "scratch"}),
     "move_file": frozenset({"host", "scratch"}),
@@ -566,24 +571,11 @@ class ActingLoop:
             result.success = bool(result.discoveries)
             return
 
-        search = self._use(result, "web_search", query=topic, limit=3)
-        if search is None or not search.success:
-            result.success = bool(result.discoveries)
-            return
-        pages = search.data.get("results", [])
-        if not pages:
-            result.success = bool(result.discoveries)
-            return
-        # Try each result until one fetches — a dead first hit (blocked
-        # domain, redirect, non-html body) used to sink the whole
-        # episode even when the next result was readable.
-        page = None
-        for hit in pages:
-            page = self._use(result, "web_fetch", url=hit["url"])
-            if page is not None and page.success:
-                break
-            page = None
-        if page is None:
+        # One lookup call: search, then fetch each result in order
+        # until one yields readable content — a dead first hit used
+        # to sink the episode even when the next result was readable.
+        page = self._use(result, "web_lookup", query=topic, limit=3)
+        if page is None or not page.success:
             result.success = bool(result.discoveries)
             return
         content = str(page.data.get("content", ""))[: self._LEARN_MAX_CHARS]

@@ -64,6 +64,7 @@ from .abstract_algebra import (
     GroupResult,
     compose_text,
     looks_like_group,
+    orbit_of,
     order_text,
 )
 from .abstract_algebra import (
@@ -79,7 +80,13 @@ from .algebra import (
     solve,
 )
 from .arithmetic import CalcResult, evaluate
-from .axioms import AxiomResult, classify_text, looks_like_axioms
+from .axioms import (
+    AxiomResult,
+    classify_text,
+    cyclic_table,
+    klein_table,
+    looks_like_axioms,
+)
 from .calculus import (
     derivative_at_text,
     derivative_text,
@@ -93,6 +100,9 @@ from .combinatorics import (
     choose_text,
     derange_text,
     looks_like_counting,
+    multinomial,
+    stars_bars,
+    stirling2,
 )
 from .complex_analysis import (
     ComplexResult,
@@ -104,6 +114,7 @@ from .complex_analysis import (
 from .complex_analysis import (
     describe_text as complex_describe_text,
 )
+from .complex_analysis import winding_number as complex_winding_number
 from .discrete import (
     DiscreteResult,
     connected_text,
@@ -136,6 +147,7 @@ from .number_theory import (
     looks_like_number_theory,
     prime_text,
     solve_congruence_text,
+    totient,
 )
 from .number_theory import (
     factor_text as factor_number_text,
@@ -144,25 +156,52 @@ from .proof import (
     ProofResult,
     entail_text,
     looks_like_proof,
+    modus_ponens,
+    modus_tollens,
     satisfiable_text,
     tautology_text,
 )
 from .real_analysis import (
     AnalysisResult,
+    bisection,
     limit_text,
     looks_like_analysis,
     plot_text,
+    riemann_sum,
+    verify_limit,
 )
 from .real_analysis import (
     integral_text as numeric_integral_text,
 )
-from .statistics import MEAN_KINDS, StatSummary, mean, summarize
+from .statistics import (
+    MEAN_KINDS,
+    StatSummary,
+    coefficient_of_variation,
+    data_range,
+    geometric_mean,
+    harmonic_mean,
+    heinz_mean,
+    heronian_mean,
+    kurtosis,
+    lehmer_mean,
+    mean,
+    median_absolute_deviation,
+    quadratic_mean,
+    raw_moment,
+    sampling_means,
+    skewness,
+    standard_error,
+    summarize,
+    trimmed_mean,
+)
 from .topology import (
     TopoResult,
     describe_space_text,
     euler_surface,
     looks_like_topology,
 )
+from .topology import closure as topo_closure
+from .topology import interior as topo_interior
 from .trig import (
     TrigResult,
     convert_text,
@@ -240,7 +279,7 @@ _STATS_EXPR = re.compile(
     r"\b(?:mean|average|median|mode|midrange|variance|deviation|"
     r"percentile|quartile|kurtosis|skewness|moment|dispersion|"
     r"coefficient of variation|standard error|standard score|"
-    r"z-?score)\b",
+    r"z-?score|range|sampling)\b",
     re.IGNORECASE,
 )
 
@@ -362,6 +401,65 @@ class ParietalMath:
         """The full descriptive profile of a collection."""
         return summarize(values)
 
+    def statistic(self, query: str, values: list[float]) -> float | str | None:
+        """Answer a named-statistic question over ``values``.
+
+        ``query`` is the lowercased question text; ``values`` the
+        extracted numbers. Returns the statistic's value, a short
+        descriptive string for distribution-level queries
+        (sampling means), or None when no named statistic matches —
+        the caller falls back to the full summary.
+        """
+        vals = list(values)
+        if not vals:
+            return None
+        # Two-value means need exactly a pair.
+        pair = len(vals) == 2
+        a, b = (vals[0], vals[1]) if pair else (0.0, 0.0)
+        named: dict[str, object] = {
+            "skewness": lambda: skewness(vals),
+            "kurtosis": lambda: kurtosis(vals, excess="excess" in query),
+            "trimmed": lambda: trimmed_mean(vals),
+            "median absolute deviation": lambda: median_absolute_deviation(vals),
+            "coefficient of variation": lambda: coefficient_of_variation(vals),
+            "standard error": lambda: standard_error(vals),
+            "data range": lambda: data_range(vals),
+            "range of": lambda: data_range(vals),
+            "geometric mean": lambda: geometric_mean(vals),
+            "harmonic mean": lambda: harmonic_mean(vals),
+            "quadratic mean": lambda: quadratic_mean(vals),
+            "root mean square": lambda: quadratic_mean(vals),
+            "rms": lambda: quadratic_mean(vals),
+            "heronian": lambda: heronian_mean(a, b) if pair else None,
+            "heinz": lambda: heinz_mean(a, b) if pair else None,
+            "lehmer": lambda: lehmer_mean(a, b, p=2.0) if pair else None,
+        }
+        for needle, fn in named.items():
+            if needle in query:
+                out = fn()  # type: ignore[operator]
+                return None if out is None else float(out)
+        if "moment" in query:
+            # "Nth raw moment" / "moment of order k" — the first
+            # standalone digit after the word is the order.
+            import re as _re
+
+            m = _re.search(r"(?:order|moment of|st|nd|rd|th)?\s*(\d+)", query)
+            k = int(m.group(1)) if m else 2
+            if 1 <= k <= 8:
+                return float(raw_moment(vals, k))
+        if "sampling" in query and ("mean" in query or "distribution" in query):
+            import random as _random
+
+            n = min(30, max(1, len(vals) // 2))
+            draws = 200
+            means = sampling_means(vals, n, draws, _random.Random(0))
+            spread = standard_error(vals)
+            return (
+                f"sampling distribution of the mean (n={n}, {draws} draws): "
+                f"means cluster near {mean(means):.4g} ± {spread:.4g} (SEM)"
+            )
+        return None
+
     # ── Algebra — the unknown kept symbolic ──────────────────────
 
     def looks_like_algebra(self, text: str) -> bool:
@@ -474,6 +572,10 @@ class ParietalMath:
         """Cycles, order, parity — the move's portrait."""
         return group_describe_text(text)
 
+    def permutation_orbit(self, p: list[int], x: int) -> list[int] | None:
+        """p^k(x) until it returns — one point's journey home."""
+        return orbit_of(p, x)
+
     # ── Real analysis — limits made honest ──────────────────────
 
     def looks_like_analysis(self, text: str) -> bool:
@@ -491,6 +593,18 @@ class ParietalMath:
     def numeric_integral(self, text: str, lo: float, hi: float) -> AnalysisResult:
         """The definite integral by Simpson's quadrature."""
         return numeric_integral_text(_extract(text), lo, hi)
+
+    def verify_limit_claim(self, f, a: float, claimed: float, epsilon: float) -> AnalysisResult:
+        """Challenge a claimed limit: find a δ answering this ε."""
+        return verify_limit(f, a, claimed, epsilon)
+
+    def find_root_bisection(self, f, lo: float, hi: float, tol: float = 1e-12) -> float | None:
+        """A root inside a sign change — the interval halved to tol."""
+        return bisection(f, lo, hi, tol)
+
+    def riemann_area(self, f, lo: float, hi: float, n: int = 1000) -> float:
+        """Area under f by left-endpoint Riemann sum."""
+        return riemann_sum(f, lo, hi, n)
 
     # ── Complex analysis — the plane of numbers ─────────────────
 
@@ -513,6 +627,10 @@ class ParietalMath:
     def complex_roots(self, text: str, n: int) -> ComplexResult:
         """All n nth roots of a complex number."""
         return roots_text(text, n)
+
+    def winding_number(self, path: list[complex], center: complex = 0j) -> int:
+        """How many times a closed path wraps a point."""
+        return complex_winding_number(path, center)
 
     # ── Number theory — the integers' inner life ────────────────
 
@@ -540,6 +658,12 @@ class ParietalMath:
         """CRT over (residue, modulus) pairs."""
         return crt_text(pairs)
 
+    def totient_count(self, n: int) -> NumberResult:
+        """Euler's phi — integers below n sharing no factor with it."""
+        if n < 1:
+            return NumberResult("totient", str(n), "0", True)
+        return NumberResult("totient", str(n), str(totient(n)), True)
+
     # ── Topology — shape without distance ───────────────────────
 
     def looks_like_topology(self, text: str) -> bool:
@@ -553,6 +677,16 @@ class ParietalMath:
     def is_topology(self, n: int, opens: list[list[int]]) -> TopoResult:
         """Whether a collection of subsets is a topology on n points."""
         return describe_space_text(n, opens)
+
+    def closure_of(self, n: int, opens: list[list[int]], s: list[int]) -> frozenset[int]:
+        """The smallest closed set containing s."""
+        space = frozenset(frozenset(o) for o in opens)
+        return topo_closure(n, space, frozenset(s))
+
+    def interior_of(self, n: int, opens: list[list[int]], s: list[int]) -> frozenset[int]:
+        """The largest open set inside s."""
+        space = frozenset(frozenset(o) for o in opens)
+        return topo_interior(n, space, frozenset(s))
 
     # ── Geometry — shape with distance ──────────────────────────
 
@@ -609,6 +743,28 @@ class ParietalMath:
         """!n — permutations leaving nothing home."""
         return derange_text(n)
 
+    def multinomial_count(self, counts: list[int]) -> CountResult:
+        """n! / ∏ k_i! — arrangements of a multiset."""
+        try:
+            value = multinomial(counts)
+        except (ValueError, ZeroDivisionError) as e:
+            return CountResult("multinomial", str(counts), "", False, str(e))
+        return CountResult("multinomial", str(counts), str(value), True)
+
+    def stirling_partitions(self, n: int, k: int) -> CountResult:
+        """S(n,k) — partitions of n labeled things into k blocks."""
+        if n < 0 or k < 0:
+            return CountResult("stirling", f"S({n},{k})", "", False, "n and k must be ≥ 0")
+        return CountResult("stirling", f"S({n},{k})", str(stirling2(n, k)), True)
+
+    def stars_and_bars(self, n: int, k: int) -> CountResult:
+        """Ways to put n identical things into k bins."""
+        if n < 0 or k < 1:
+            return CountResult(
+                "stars-bars", f"C({n + k - 1},{k - 1})", "", False, "need n ≥ 0, k ≥ 1"
+            )
+        return CountResult("stars-bars", f"C({n + k - 1},{k - 1})", str(stars_bars(n, k)), True)
+
     # ── Axioms — the ladder of laws ─────────────────────────────
 
     def looks_like_axioms(self, text: str) -> bool:
@@ -619,6 +775,16 @@ class ParietalMath:
         """Which rung a Cayley table reaches, with the axiom it
         fails and the witness."""
         return classify_text(table)
+
+    def classify_cyclic(self, n: int) -> AxiomResult:
+        """Z_n's addition table through the structure classifier."""
+        if n < 1:
+            return AxiomResult("axioms", f"Z_{n}", "", False, error="n must be ≥ 1")
+        return classify_text(cyclic_table(n))
+
+    def classify_klein(self) -> AxiomResult:
+        """Klein's four-group table through the classifier."""
+        return classify_text(klein_table())
 
     # ── Proof — valid inference ─────────────────────────────────
 
@@ -637,3 +803,11 @@ class ParietalMath:
     def entails(self, premises: list[tuple], goal: tuple) -> ProofResult:
         """Whether premises force a goal — or the countermodel."""
         return entail_text(premises, goal)
+
+    def modus_ponens_step(self, imp: tuple, ante: tuple) -> tuple | None:
+        """From P→Q and P, conclude Q — the forward inference step."""
+        return modus_ponens(imp, ante)
+
+    def modus_tollens_step(self, imp: tuple, negated: tuple) -> tuple | None:
+        """From P→Q and ¬Q, conclude ¬P — the backward step."""
+        return modus_tollens(imp, negated)

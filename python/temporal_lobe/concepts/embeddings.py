@@ -2022,7 +2022,14 @@ class EmbeddingStore:
         return matrix
 
     def _compute_glove_vector(self, concept_name: str) -> np.ndarray | None:
-        """Compute GloVe vector for a concept by averaging word vectors."""
+        """Compute GloVe vector for a concept.
+
+        Single-token concepts use the word vector directly. Multi-token
+        concepts ("red car", "new york") are bound compositionally —
+        HRR circular convolution folds the tokens left-to-right with
+        each subsequent token as modifier of the accumulated head —
+        rather than averaged, which is order-blind and washes out the
+        head/modifier structure."""
         if self._word_vectors is None:
             return None
 
@@ -2030,7 +2037,10 @@ class EmbeddingStore:
         vecs = [self._word_vectors[self._word_to_idx[t]] for t in tokens if t in self._word_to_idx]
         if not vecs:
             return None
-        return np.mean(vecs, axis=0).astype(np.float32)
+        if len(vecs) == 1:
+            return vecs[0].astype(np.float32)
+        composed = self.compose_recursive(vecs, relation="modifier")
+        return composed if composed is not None else np.mean(vecs, axis=0).astype(np.float32)
 
     # ─── Combined vector computation ────────────────────────────
 

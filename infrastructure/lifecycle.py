@@ -590,6 +590,10 @@ class LifecycleMixin:
         if not self._is_sleeping:
             return
         self._engage_sleep_mechanism()
+        # A restart mid-episode loses the RTC arming — restore it for
+        # autonomous sleep the same way sleep() does on onset.
+        if not self._user_initiated_sleep and not getattr(self, "_nap_mode", False):
+            self._arm_wake_alarm()
         logger.info(
             "Engaged sleep mechanism on restore — learners paused, "
             "inner life in sleep mode (stage %s, cycle %d)",
@@ -1606,6 +1610,36 @@ class LifecycleMixin:
             ("executive", self.brain.frontal.executive, lambda t, p: t.restore_from_dict(p)),
             ("curiosity", self.brain.frontal.curiosity, lambda t, p: t.restore_from_dict(p)),
             ("cognitive_map", self.brain.temporal.cognitive_map, lambda t, p: t.load_state(p)),
+            (
+                "analogy_engine",
+                self.brain.frontal.analogy_engine,
+                lambda t, p: t.restore_from_dict(p),
+            ),
+            (
+                "critical_thinking",
+                self.brain.frontal.critical_thinking,
+                lambda t, p: t.restore_from_dict(p),
+            ),
+            (
+                "belief_revision",
+                self.brain.frontal.belief_revision,
+                lambda t, p: t.restore_from_dict(p),
+            ),
+            (
+                "decision_engine",
+                self.brain.frontal.decision_engine,
+                lambda t, p: t.restore_from_dict(p),
+            ),
+            (
+                "planning_engine",
+                self.brain.frontal.planning_engine,
+                lambda t, p: t.restore_from_dict(p),
+            ),
+            (
+                "problem_solver",
+                self.brain.frontal.problem_solver,
+                lambda t, p: t.restore_from_dict(p),
+            ),
         )
 
     def _stage_inner_life(
@@ -1771,6 +1805,12 @@ class LifecycleMixin:
                 executive=self.brain.frontal.executive,
                 curiosity=self.brain.frontal.curiosity,
                 cognitive_map=self.brain.temporal.cognitive_map,
+                analogy_engine=self.brain.frontal.analogy_engine,
+                critical_thinking=self.brain.frontal.critical_thinking,
+                belief_revision=self.brain.frontal.belief_revision,
+                decision_engine=self.brain.frontal.decision_engine,
+                planning_engine=self.brain.frontal.planning_engine,
+                problem_solver=self.brain.frontal.problem_solver,
             )
             if not self.user_profile.save():
                 return False

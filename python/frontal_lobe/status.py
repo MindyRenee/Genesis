@@ -917,6 +917,13 @@ class StatusMixin:
         bridges = self.brain.frontal.network._create_semantic_bridges()
         assoc = self.brain.frontal.network._create_associative_bridges(max_new=500)
         hubs = self.brain.frontal.network._attach_orphans_to_hubs(max_new=2000)
+        # The bounded pass may still leave stragglers past its cap —
+        # the unbounded sweep is the "all learning done" guarantee:
+        # every concept within a few hops of the core. Under the
+        # canonical edge log it is a no-op (reachability is served
+        # by the similarity provider); it exists for edge-log-free
+        # networks.
+        swept = self.brain.frontal.network.connect_all_orphans()
         # Refresh topology — the network changed
         self.brain.frontal.topology = NetworkTopology(self.brain.frontal.network)
         recalled_note = f" Recalled {recalled} archived concepts." if recalled else ""
@@ -927,8 +934,18 @@ class StatusMixin:
             f"Found {result.total_functions} functions and "
             f"{result.total_classes} classes/structs across "
             f"{result.total_lines} lines of code. "
-            f"Formed {bridges + assoc + hubs} new connections."
+            f"Formed {bridges + assoc + hubs + swept} new connections."
+            + self._investigation_reasons_note(result)
         )
+
+    @staticmethod
+    def _investigation_reasons_note(result) -> str:
+        """Surface why each file was picked, when reasons were recorded."""
+        reasons = getattr(result, "investigation_reasons", None) or {}
+        if not reasons:
+            return ""
+        noted = ", ".join(f"{path} ({why})" for path, why in list(reasons.items())[:3])
+        return f" Investigation picks: {noted}."
 
     def explore_files(self, path: str | None = None, max_files: int = 50) -> str:
         """Explore local files and learn from them — nothing is skipped.
@@ -956,7 +973,16 @@ class StatusMixin:
 
     def code_summary(self) -> dict:
         """Return a summary of code self-knowledge."""
-        return self.code_learner.get_code_summary()
+        summary = self.code_learner.get_code_summary()
+        # Which files she's actually read, and which file her
+        # information-value selector would investigate next — the
+        # curiosity-driven exploration surface made visible.
+        summary["explored_files"] = sorted(self.code_learner.explored_files)
+        try:
+            summary["next_investigation"] = self.code_learner.select_next_file()
+        except Exception as e:  # noqa: BLE001
+            note_swallowed("mind.status.code_summary.next_file", e)
+        return summary
 
     def _topology_status_summary(self) -> dict[str, Any]:
         """Return a compact summary of its knowledge network topology.
@@ -1209,6 +1235,13 @@ class StatusMixin:
             "pairs_found",
             analogy_engine.pairs_found,
             f"Analogous pairs found: {analogy_engine.pairs_found}",
+        )
+        self.growth_ledger.record(
+            "analogy",
+            "blends_total",
+            analogy_engine.blends_total,
+            f"Conceptual blends: {analogy_engine.blends_total} "
+            f"({analogy_engine.blends_novel} with emergent structure)",
         )
 
     def _record_inner_life_growth(self) -> None:
@@ -1479,6 +1512,7 @@ class StatusMixin:
             # N1 is hypnagogia — the transitional state, not "nrem"
             # sleep; the displayed phase names the state she is in.
             "phase": "hypnagogic" if self.is_hypnagogic else summary.phase_name,
+            "user_initiated_sleep": self.is_user_sleeping,
             "emotion": emotion.label,
             "arousal": summary.arousal,
             "valence": summary.valence,
@@ -1501,6 +1535,121 @@ class StatusMixin:
         status.update(self._extended_status())
         return status
 
+    def _attention_status(self) -> dict[str, Any]:
+        """Snapshot of the parietal attentional state.
+
+        Exposes the AttentionSystem's query API — current goal,
+        per-focus intensity/type/age, and the suppressed set — so the
+        shape of her spotlight is visible alongside the rest of her
+        introspection surface.
+        """
+        frontal = getattr(self, "brain", None)
+        frontal = getattr(frontal, "frontal", None)
+        attention = getattr(frontal, "attention", None)
+        if attention is None:
+            return {}
+        goal = attention.current_goal
+        goal_focus = attention.get_focus(goal) if goal else None
+        return {
+            "goal": goal or None,
+            "goal_attended": attention.is_attended(goal) if goal else False,
+            "goal_focus": (
+                {
+                    "intensity": round(goal_focus.intensity, 3),
+                    "type": goal_focus.attention_type.value,
+                }
+                if goal_focus is not None
+                else None
+            ),
+            "foci": [
+                {
+                    "target": f.target,
+                    "intensity": round(f.intensity, 3),
+                    "type": f.attention_type.value,
+                    "age_ms": f.age_ms,
+                    "since_refresh_ms": f.time_since_refresh_ms,
+                }
+                for f in attention.foci
+            ],
+            "suppressed": sorted(attention.suppressed_targets),
+        }
+
+    def _working_memory_status(self) -> dict[str, Any]:
+        """Working-memory window stats — threads retained vs. lifetime."""
+        frontal = getattr(getattr(self, "brain", None), "frontal", None)
+        wm = getattr(frontal, "working_memory", None)
+        if wm is None:
+            return {}
+        return {
+            "retained_threads": wm.retained_thread_count,
+            "thread_count": wm.thread_count,
+            "turn_count": wm.turn_count,
+            "total_turns": wm.total_turns,
+        }
+
+    def _procedural_status(self) -> dict[str, Any]:
+        """Procedural memory — skill count and which have become habits."""
+        frontal = getattr(getattr(self, "brain", None), "frontal", None)
+        pm = getattr(frontal, "procedural_memory", None)
+        if pm is None:
+            return {}
+        return {
+            "skills": pm.skill_count,
+            "habits": pm.habit_count,
+            "habit_strengths": {
+                s.name: round(pm.get_habit_strength(s.name), 3) for s in pm.get_habits()
+            },
+        }
+
+    def _curiosity_focus_status(self) -> list[str]:
+        """The concepts the broadcast spotlight is feeding curiosity."""
+        frontal = getattr(getattr(self, "brain", None), "frontal", None)
+        curiosity = getattr(frontal, "curiosity", None)
+        if curiosity is None:
+            return []
+        try:
+            return curiosity.current_focus_concepts()[:10]
+        except Exception as e:  # noqa: BLE001
+            note_swallowed("mind.status.curiosity_focus", e)
+            return []
+
+    def _vocabulary_status(self) -> dict[str, Any]:
+        """Word-level preferences she has learned — preferred and
+        avoided fragments per language slot, from user feedback."""
+        frontal = getattr(getattr(self, "brain", None), "frontal", None)
+        language = getattr(frontal, "language", None)
+        vocab = getattr(language, "vocabulary", None)
+        if vocab is None:
+            return {}
+        try:
+            preferred = vocab.get_preferred()
+            avoided = vocab.get_avoided()
+        except Exception as e:  # noqa: BLE001
+            note_swallowed("mind.status.vocabulary", e)
+            return {}
+        return {
+            "preferred": {k: list(v)[-10:] for k, v in preferred.items()},
+            "avoided": {k: sorted(v)[:10] for k, v in avoided.items()},
+        }
+
+    def _cognitive_map_status(self) -> dict[str, Any]:
+        """Her allocentric map — where she is in the state-space her
+        observations have been building, and what the map contains."""
+        frontal = getattr(getattr(self, "brain", None), "frontal", None)
+        temporal = getattr(frontal, "_temporal", None)
+        cmap = getattr(temporal, "cognitive_map", None)
+        if cmap is None:
+            return {}
+        try:
+            place = cmap.current_place
+            return {
+                "summary": cmap.summary(),
+                "current_place": place.id if place is not None else None,
+            }
+        except Exception as e:  # noqa: BLE001
+            note_swallowed("mind.status.cognitive_map", e)
+            return {}
+
     def _extended_status(self) -> dict[str, Any]:
         """Extended status fields for introspection.
 
@@ -1518,6 +1667,18 @@ class StatusMixin:
             # number rather than as nothing at all. Read this before
             # concluding that a quiet subsystem is a healthy one.
             "swallowed_errors": swallow_report(),
+            # Attention — the parietal spotlight: goal, foci with
+            # intensity/type/age, and what is currently suppressed.
+            "attention": self._attention_status(),
+            # Cognitive surface — working-memory window, procedural
+            # habits, and the broadcast-driven curiosity focus pool.
+            "working_memory": self._working_memory_status(),
+            "procedural_memory": self._procedural_status(),
+            "curiosity_focus": self._curiosity_focus_status(),
+            "vocabulary_preferences": self._vocabulary_status(),
+            # Cognitive map — the hippocampal formation: which affective
+            # place she currently occupies and what the map has learned.
+            "cognitive_map": self._cognitive_map_status(),
             # Holographic graph — fixed-size associative memory stats.
             # Exposes the stats() API for introspection so the holographic
             # graph's state (edge count, storage, concepts/relations) is
@@ -1588,9 +1749,38 @@ class StatusMixin:
             "learner_is_learning": self.learner.is_learning,
             "learner_log_size": len(self.learner.learning_log),
             "learner_pending_requests": len(self.learner.pending_requests),
+            "learner_has_pending_requests": self.learner.has_pending_requests,
+            # Most recent proactive hypothesis — what the goal-gap
+            # analyzer last proposed to test.
+            "last_hypothesis": (
+                None
+                if self.last_hypothesis is None
+                else {
+                    "target": str(self.last_hypothesis[0]),
+                    "detail": str(self.last_hypothesis[1]),
+                    "relation": str(self.last_hypothesis[2]),
+                }
+            ),
             "learner_web_visits": len(self.learner.web_history(0)),
             "learner_stats": self.learner.stats,
             "learner_sources": self.learner.describe_sources(),
+            # The documentation shelf — what local sources her
+            # registry can reach without the network: installed man
+            # pages, info books, packaged docs, and topics already
+            # cached per source ("what do I already know about?").
+            "knowledge_shelf": self._knowledge_shelf(),
+            # Language generator — last prosody pattern and the
+            # statistical learner's style profile, for introspection.
+            "last_prosody": (
+                getattr(self.language, "last_prosody", None)
+                and {
+                    "rhythm": self.language.last_prosody.rhythm,
+                    "pacing": self.language.last_prosody.pacing,
+                    "intonation": self.language.last_prosody.intonation,
+                }
+            ),
+            "language_style_profile": getattr(self.language, "statistical_learner", None)
+            and self.language.statistical_learner.user_style_profile(),
             # Spatial reasoner — the parietal grid-transform faculty.
             # Its learned-rule memory is introspectable even though no
             # example-pair channel feeds solve() yet.
@@ -1643,7 +1833,54 @@ class StatusMixin:
             # unreachable (offline mode is a supported state).
             "daemon_process_health": self._daemon_process_health(),
             "daemon_zone_transitions": self._daemon_zone_transitions(),
+            # Body state — the daemon's latest interoceptive read:
+            # how the machine feels right now, distinct from the
+            # regulator's learned baseline in environment_baseline.
+            "body_state": self._body_state_status(),
         }
+
+    def _body_state_status(self) -> dict:
+        """Passive read of the body — no interoception impulses applied."""
+        try:
+            body = self.client.get_body_state()
+        except Exception:  # noqa: BLE001 — daemon may be absent
+            return {}
+        return {
+            "description": body.description,
+            "cpu_temp_c": body.cpu_temp_c,
+            "distressed": body.distressed,
+            "on_ac_power": body.on_ac_power,
+            "cognitive_load": body.cognitive_load,
+            "stress_load": body.stress_load,
+        }
+
+    def _knowledge_shelf(self) -> dict:
+        """Inventory of the local documentation her source registry
+        can reach — man pages, info books, packaged docs, and the
+        topics already cached per source. Offline introspection:
+        "what manuals does my machine have?" """
+        sources = getattr(self, "_sources", None)
+        if sources is None:
+            return {}
+        shelf: dict[str, Any] = {}
+        try:
+            shelf["man_pages"] = len(sources.list_names())
+            info_topics = sources.list_topics()
+            shelf["info_books"] = len(info_topics)
+            shelf["info_sample"] = info_topics[:10]
+            shelf["packages_with_docs"] = len(sources.list_packages())
+        except Exception as e:  # noqa: BLE001 — a missing shelf is not an error
+            note_swallowed("frontal_lobe.status._knowledge_shelf", e)
+        cache = getattr(sources, "_cache", None)
+        topics_for = getattr(cache, "topics_for_source", None)
+        if topics_for is not None:
+            try:
+                shelf["cached_topics"] = {
+                    src: len(topics_for(src)) for src in ("wikipedia", "wordnet", "man_pages")
+                }
+            except Exception as e:  # noqa: BLE001
+                note_swallowed("frontal_lobe.status._knowledge_shelf.cache", e)
+        return shelf
 
     def _daemon_process_health(self) -> dict:
         """Alive/dead mask and death count for her own processes."""
@@ -1652,8 +1889,8 @@ class StatusMixin:
         except Exception:  # noqa: BLE001 — daemon may be absent
             return {}
         return {
-            "alive": sorted(health.alive()),
-            "missing": sorted(health.missing()),
+            "alive": sorted(health.alive),
+            "missing": sorted(health.missing),
             "deaths": health.deaths,
         }
 
@@ -1666,8 +1903,8 @@ class StatusMixin:
         busiest = zones.busiest_zone()
         settled = zones.most_settled_phase()
         return {
-            "zone_transitions": zones.total_zone_transitions(),
-            "phase_transitions": zones.total_phase_transitions(),
+            "zone_transitions": zones.total_zone_transitions,
+            "phase_transitions": zones.total_phase_transitions,
             "busiest_zone": busiest.zone_name if busiest is not None else None,
             "most_settled_phase": settled.phase_name if settled is not None else None,
         }

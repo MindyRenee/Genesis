@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["INITIAL","REM_THRESHOLD","SLEEP_THRESHOLD"],"fn":["advance","advance_with_afference","clock_minutes","deriv","deriv_with_afference","fold_margins","h_from_adenosine","levels","levels_asleep","rk4","rk4_with_afference","stage"],"struct":["FoldMargins","VisualAfference"],"type":["State"]};
