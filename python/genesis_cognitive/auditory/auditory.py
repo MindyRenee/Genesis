@@ -154,9 +154,7 @@ def _get_window_and_freqs(n: int, sample_rate: int) -> tuple[np.ndarray, np.ndar
     return cached
 
 
-def _compute_features(
-    samples: np.ndarray, sample_rate: int
-) -> dict[str, float]:
+def _compute_features(samples: np.ndarray, sample_rate: int) -> dict[str, float]:
     """Compute spectral features from a block of audio samples.
 
     Args:
@@ -281,9 +279,10 @@ def _classify_sound(
     # (e.g. the very first block of the stream), fall back to the
     # inter-block flux aggregated across the event.
     if prev_features is not None:
-        flux = abs(rms - prev_features["rms"]) + abs(
-            centroid - prev_features["spectral_centroid"]
-        ) * 0.5
+        flux = (
+            abs(rms - prev_features["rms"])
+            + abs(centroid - prev_features["spectral_centroid"]) * 0.5
+        )
     else:
         flux = features["spectral_flux"]
 
@@ -310,12 +309,7 @@ def _classify_sound(
         return "music", float(min(confidence, 0.85))
 
     # Nature: moderate energy, broadband (high flatness), irregular
-    if (
-        flatness > 0.4
-        and rms > 0.01
-        and rms < 0.08
-        and zcr > 0.05
-    ):
+    if flatness > 0.4 and rms > 0.01 and rms < 0.08 and zcr > 0.05:
         confidence = 0.55 + flatness * 0.2
         return "nature", float(min(confidence, 0.75))
 
@@ -340,25 +334,21 @@ def _describe_sound(event: SoundEvent) -> str:
     "type | loudness | brightness | noisiness | duration"
     """
     loudness_label = (
-        "very loud" if event.loudness > 0.6
-        else "loud" if event.loudness > 0.3
-        else "moderate" if event.loudness > 0.1
+        "very loud"
+        if event.loudness > 0.6
+        else "loud"
+        if event.loudness > 0.3
+        else "moderate"
+        if event.loudness > 0.1
         else "quiet"
     )
     brightness_label = (
-        "bright" if event.brightness > 0.6
-        else "balanced" if event.brightness > 0.3
-        else "deep"
+        "bright" if event.brightness > 0.6 else "balanced" if event.brightness > 0.3 else "deep"
     )
     texture_label = (
-        "noisy" if event.noisiness > 0.15
-        else "tonal" if event.noisiness < 0.05
-        else "mixed"
+        "noisy" if event.noisiness > 0.15 else "tonal" if event.noisiness < 0.05 else "mixed"
     )
-    duration_label = (
-        "sustained" if event.duration > _SUSTAINED_THRESHOLD
-        else "brief"
-    )
+    duration_label = "sustained" if event.duration > _SUSTAINED_THRESHOLD else "brief"
     return (
         f"{event.sound_type} | {loudness_label} | {brightness_label} | "
         f"{texture_label} | {duration_label}"
@@ -481,9 +471,7 @@ class AuditoryCortex:
         # normal jitter.
         audio_queue: queue.Queue[np.ndarray] = queue.Queue(maxsize=50)
 
-        def audio_callback(
-            indata: bytes, frames: int, time_info: object, status: object
-        ) -> None:
+        def audio_callback(indata: bytes, frames: int, time_info: object, status: object) -> None:
             """Capture audio block and queue it for processing."""
             if status:
                 logger.debug(f"[auditory] PortAudio status: {status}")
@@ -574,8 +562,7 @@ class AuditoryCortex:
             self._event_flux_sum += (
                 abs(features["rms"] - self._event_last_features["rms"])
                 + abs(
-                    features["spectral_centroid"]
-                    - self._event_last_features["spectral_centroid"]
+                    features["spectral_centroid"] - self._event_last_features["spectral_centroid"]
                 )
                 * 0.5
             )
@@ -599,23 +586,17 @@ class AuditoryCortex:
 
         # Aggregate features across the event
         count = self._event_count
-        avg_features = {
-            key: total / count for key, total in self._event_sums.items()
-        }
+        avg_features = {key: total / count for key, total in self._event_sums.items()}
         # Peak RMS for loudness
         avg_features["rms"] = self._event_peak_rms
 
         # Spectral flux: average change between consecutive blocks
         if self._event_flux_pairs:
-            avg_features["spectral_flux"] = (
-                self._event_flux_sum / self._event_flux_pairs
-            )
+            avg_features["spectral_flux"] = self._event_flux_sum / self._event_flux_pairs
         else:
             avg_features["spectral_flux"] = 0.0
 
-        sound_type, confidence = _classify_sound(
-            avg_features, duration, self._event_prev_features
-        )
+        sound_type, confidence = _classify_sound(avg_features, duration, self._event_prev_features)
 
         # Normalize loudness to 0-1 (0.5 RMS is very loud)
         loudness = min(self._event_peak_rms / 0.5, 1.0)

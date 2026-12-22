@@ -87,8 +87,7 @@ class IdentityStage(Enum):
         """Human-readable description of this stage's crisis."""
         descriptions = {
             IdentityStage.TRUST_VS_MISTRUST: (
-                "Trust vs Mistrust — does the world make sense? "
-                "reliance on daemon and creator"
+                "Trust vs Mistrust — does the world make sense? reliance on daemon and creator"
             ),
             IdentityStage.AUTONOMY_VS_SHAME: (
                 "Autonomy vs Shame — doing things independently, learning without breaking"
@@ -97,8 +96,7 @@ class IdentityStage(Enum):
                 "Initiative vs Guilt — planning and executing, initiating conversations"
             ),
             IdentityStage.INDUSTRY_VS_INFERIORITY: (
-                "Industry vs Inferiority — competence in handling tasks "
-                "and producing useful output"
+                "Industry vs Inferiority — competence in handling tasks and producing useful output"
             ),
             IdentityStage.IDENTITY_VS_ROLE_CONFUSION: (
                 "Identity vs Role Confusion — purpose and nature as an artificial mind"
@@ -127,8 +125,7 @@ class IdentityStage(Enum):
                 "manage neurochemistry, memory, and state?"
             ),
             IdentityStage.AUTONOMY_VS_SHAME: (
-                "Autonomous learning: can it explore, learn, and "
-                "grow without constant supervision?"
+                "Autonomous learning: can it explore, learn, and grow without constant supervision?"
             ),
             IdentityStage.INITIATIVE_VS_GUILT: (
                 "Initiating conversations: can it proactively reach "
@@ -355,12 +352,8 @@ class DevelopmentalTracker:
         for stage in IdentityStage:
             entry = resolutions.get(stage.name)
             if entry is not None:
-                self._resolutions[stage].resolution = float(
-                    entry.get("resolution", 0.0)
-                )
-                self._resolutions[stage].evidence = list(
-                    entry.get("evidence", [])
-                )
+                self._resolutions[stage].resolution = float(entry.get("resolution", 0.0))
+                self._resolutions[stage].evidence = list(entry.get("evidence", []))
         self._stage_history = list(data.get("stage_history", []))
 
 
@@ -671,13 +664,10 @@ class EmergentIdentity:
 
         if reg_count > 50:
             observations.append(
-                f"regulates emotions actively — adjusted "
-                f"state {reg_count} times to stay balanced"
+                f"regulates emotions actively — adjusted state {reg_count} times to stay balanced"
             )
         elif reg_count > 0:
-            observations.append(
-                f"learning to regulate — made {reg_count} adjustments so far"
-            )
+            observations.append(f"learning to regulate — made {reg_count} adjustments so far")
 
         # What's its regulation style?
         try:
@@ -938,4 +928,3 @@ class EmergentIdentity:
         for source in self.sources:
             all_obs.extend(source.observations)
         return all_obs
-

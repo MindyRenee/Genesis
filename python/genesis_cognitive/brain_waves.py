@@ -632,11 +632,11 @@ class BrainWaveOscillator:
 
     # Characteristic frequencies (Hz) — center of each band
     _FREQS: ClassVar[dict[BrainWave, float]] = {
-        BrainWave.DELTA: 2.0,    # 0.5-4 Hz
-        BrainWave.THETA: 6.0,    # 4-8 Hz
-        BrainWave.ALPHA: 10.0,   # 8-13 Hz
-        BrainWave.BETA: 20.0,    # 13-30 Hz
-        BrainWave.GAMMA: 40.0,   # 30-100 Hz
+        BrainWave.DELTA: 2.0,  # 0.5-4 Hz
+        BrainWave.THETA: 6.0,  # 4-8 Hz
+        BrainWave.ALPHA: 10.0,  # 8-13 Hz
+        BrainWave.BETA: 20.0,  # 13-30 Hz
+        BrainWave.GAMMA: 40.0,  # 30-100 Hz
     }
 
     # Amplitude relaxation time constants (seconds).
@@ -666,9 +666,7 @@ class BrainWaveOscillator:
         self._last_time: float | None = None
         self._tick_count: int = 0
 
-    def add_top_down_drive(
-        self, band: BrainWave, strength: float
-    ) -> None:
+    def add_top_down_drive(self, band: BrainWave, strength: float) -> None:
         """Add top-down drive to a band.
 
         Cognition, action, and perception can boost specific bands
@@ -684,9 +682,7 @@ class BrainWaveOscillator:
             band: The band to drive.
             strength: Drive strength (0-1, added to band target).
         """
-        self._top_down[band] = min(
-            1.0, self._top_down[band] + max(0.0, strength)
-        )
+        self._top_down[band] = min(1.0, self._top_down[band] + max(0.0, strength))
 
     def assess(self, summary: NeuroSummary) -> BrainWaveState:
         """Advance the oscillator and return the current state.
@@ -752,13 +748,9 @@ class BrainWaveOscillator:
         self._tick_count += 1
 
         # Build the state from current amplitudes
-        return self._build_state(
-            targets, label, description, summary
-        )
+        return self._build_state(targets, label, description, summary)
 
-    def _compute_targets(
-        self, summary: NeuroSummary
-    ) -> tuple[dict[BrainWave, float], str, str]:
+    def _compute_targets(self, summary: NeuroSummary) -> tuple[dict[BrainWave, float], str, str]:
         """Compute neurochemically-driven target amplitudes.
 
         Delegates to the existing phase-based classification functions
@@ -790,9 +782,7 @@ class BrainWaveOscillator:
         """
         for band in BrainWave:
             freq = self._FREQS[band]
-            self._phase[band] = (
-                self._phase[band] + 2.0 * math.pi * freq * dt
-            ) % (2.0 * math.pi)
+            self._phase[band] = (self._phase[band] + 2.0 * math.pi * freq * dt) % (2.0 * math.pi)
 
     def _step(
         self,
@@ -820,15 +810,12 @@ class BrainWaveOscillator:
                 if slow == fast:
                     continue
                 # PAC strength: geometric mean of amplitudes
-                pac = math.sqrt(
-                    self._amplitude[slow] * self._amplitude[fast]
-                )
+                pac = math.sqrt(self._amplitude[slow] * self._amplitude[fast])
                 # Phase modulation: cos(slow_phase) ∈ [-1, 1]
                 # Positive → boost fast target, negative → suppress
                 phase_mod = math.cos(self._phase[slow])
                 modulated_targets[fast] += (
-                    pac * phase_mod * self._PAC_DEPTH
-                    * modulated_targets[fast]
+                    pac * phase_mod * self._PAC_DEPTH * modulated_targets[fast]
                 )
 
         # 3. Relax amplitude toward modulated targets
@@ -839,9 +826,7 @@ class BrainWaveOscillator:
             target += self._top_down[band]
             # First-order relaxation
             alpha = 1.0 - math.exp(-dt / tau)
-            self._amplitude[band] += (
-                target - self._amplitude[band]
-            ) * alpha
+            self._amplitude[band] += (target - self._amplitude[band]) * alpha
 
         # 4-5. Decay top-down drive
         decay = math.exp(-dt / self._DRIVE_TAU)
@@ -864,9 +849,7 @@ class BrainWaveOscillator:
                 powers[band] /= total
 
         # Find dominant and secondary
-        sorted_waves = sorted(
-            powers.items(), key=lambda x: x[1], reverse=True
-        )
+        sorted_waves = sorted(powers.items(), key=lambda x: x[1], reverse=True)
         dominant = sorted_waves[0][0]
         secondary = sorted_waves[1][0]
 
@@ -876,9 +859,7 @@ class BrainWaveOscillator:
         encoding_w = summary.encoding_weight
         focus = _compute_focus(powers)
         integration = _compute_integration(powers, plasticity)
-        consolidation = _compute_consolidation(
-            powers, consolidation_w, encoding_w
-        )
+        consolidation = _compute_consolidation(powers, consolidation_w, encoding_w)
 
         state = BrainWaveState(
             dominant=dominant,
@@ -892,9 +873,7 @@ class BrainWaveOscillator:
             phases=dict(self._phase),
         )
         # Cross-frequency coupling from actual phase state
-        state.cross_frequency = self._compute_cross_frequency(
-            powers, consolidation_w, encoding_w
-        )
+        state.cross_frequency = self._compute_cross_frequency(powers, consolidation_w, encoding_w)
         return state
 
     def _compute_cross_frequency(
@@ -930,9 +909,7 @@ class BrainWaveOscillator:
                 # boosts or suppresses the fast band
                 phase_mod = 0.5 + 0.5 * math.cos(self._phase[slow])
                 strength = max(0.0, min(1.0, base * (0.7 + 0.3 * phase_mod)))
-                mode = _cognitive_mode_for_coupling(
-                    slow.value, fast.value
-                )
+                mode = _cognitive_mode_for_coupling(slow.value, fast.value)
                 key = f"{slow.value}->{fast.value}"
                 result[key] = CrossFrequencyCoupling(
                     slow_band=slow.value,
@@ -1083,8 +1060,7 @@ def _sleep_phase_powers(
         }
         label = "theta"
         description = (
-            "REM sleep — theta-dominant, vivid emotional dreaming, "
-            "prefrontal cortex is quiet"
+            "REM sleep — theta-dominant, vivid emotional dreaming, prefrontal cortex is quiet"
         )
     elif stage is SleepStage.N1:
         # N1: the lightest NREM stage — mixed theta/alpha,
@@ -1361,14 +1337,12 @@ def _compute_engagement(powers: dict[BrainWave, float]) -> float:
     negative = theta * 0.30 + delta * 0.40
     drive = positive - negative
     min_drive = -0.40  # all delta
-    max_drive = 0.45   # all gamma
+    max_drive = 0.45  # all gamma
     engagement = (drive - min_drive) / (max_drive - min_drive)
     return max(0.0, min(1.0, engagement))
 
 
-def _derive_io_class(
-    state: BrainWaveState, engagement: float
-) -> str:
+def _derive_io_class(state: BrainWaveState, engagement: float) -> str:
     """Derive I/O scheduling class from brain wave state and engagement.
 
     Theta and delta drive memory-write I/O priority (consolidation).

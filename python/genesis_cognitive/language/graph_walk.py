@@ -104,45 +104,142 @@ _RELATION_VERB_SEEDS: dict[str, list[str]] = {
 
 # Relations that produce causal/facilitative sentences (preferred by
 # high alertness and positive valence).
-_CAUSAL_RELATIONS = frozenset({
-    "causes", "enables", "leads_to", "creates",
-})
+_CAUSAL_RELATIONS = frozenset(
+    {
+        "causes",
+        "enables",
+        "leads_to",
+        "creates",
+    }
+)
 
 # Relations that produce inhibitory/negative sentences (preferred by
 # negative valence).
-_INHIBITORY_RELATIONS = frozenset({
-    "harms", "prevents", "contradicts", "opposite_of",
-})
+_INHIBITORY_RELATIONS = frozenset(
+    {
+        "harms",
+        "prevents",
+        "contradicts",
+        "opposite_of",
+    }
+)
 
 # Relations that are too generic to produce interesting sentences on
 # their own (low priority for walking, but not excluded).
-_GENERIC_RELATIONS = frozenset({
-    "related_to", "bridges",
-})
+_GENERIC_RELATIONS = frozenset(
+    {
+        "related_to",
+        "bridges",
+    }
+)
 
 # Code-structure relations — not used for language generation.
-_CODE_RELATIONS = frozenset({
-    "calls", "defines",
-})
+_CODE_RELATIONS = frozenset(
+    {
+        "calls",
+        "defines",
+    }
+)
 
 # Function words and relation-verb words that should never be used as
 # seed concepts for graph walks. Using these as seeds produces malformed
 # output like "If I look at myself and and" when "and" is picked as the
 # seed concept from a content string.
-_FUNCTION_WORDS = frozenset({
-    "a", "an", "the", "and", "or", "but", "if", "of", "to", "in",
-    "on", "at", "by", "for", "with", "as", "is", "are", "was",
-    "were", "be", "been", "being", "have", "has", "had", "do",
-    "does", "did", "will", "would", "could", "should", "may",
-    "might", "must", "can", "that", "this", "these", "those",
-    "it", "its", "i", "me", "my", "we", "us", "our", "you",
-    "your", "he", "she", "they", "them", "not", "no", "so",
-    "than", "then", "there", "here", "what", "which", "who",
-    "how", "why", "when", "where", "all", "any", "some", "more",
-    "most", "such", "very", "just", "also", "only", "even",
-    "about", "into", "from", "up", "down", "out", "over",
-    "under", "again", "further", "once",
-})
+_FUNCTION_WORDS = frozenset(
+    {
+        "a",
+        "an",
+        "the",
+        "and",
+        "or",
+        "but",
+        "if",
+        "of",
+        "to",
+        "in",
+        "on",
+        "at",
+        "by",
+        "for",
+        "with",
+        "as",
+        "is",
+        "are",
+        "was",
+        "were",
+        "be",
+        "been",
+        "being",
+        "have",
+        "has",
+        "had",
+        "do",
+        "does",
+        "did",
+        "will",
+        "would",
+        "could",
+        "should",
+        "may",
+        "might",
+        "must",
+        "can",
+        "that",
+        "this",
+        "these",
+        "those",
+        "it",
+        "its",
+        "i",
+        "me",
+        "my",
+        "we",
+        "us",
+        "our",
+        "you",
+        "your",
+        "he",
+        "she",
+        "they",
+        "them",
+        "not",
+        "no",
+        "so",
+        "than",
+        "then",
+        "there",
+        "here",
+        "what",
+        "which",
+        "who",
+        "how",
+        "why",
+        "when",
+        "where",
+        "all",
+        "any",
+        "some",
+        "more",
+        "most",
+        "such",
+        "very",
+        "just",
+        "also",
+        "only",
+        "even",
+        "about",
+        "into",
+        "from",
+        "up",
+        "down",
+        "out",
+        "over",
+        "under",
+        "again",
+        "further",
+        "once",
+    }
+)
 
 # Maximum number of clauses per sentence before splitting into a new
 # sentence. Prevents run-on sentences from high-branching concepts.
@@ -159,11 +256,29 @@ _MAX_TOTAL_CLAUSES = 6
 # "possible", "about"), the pronoun goes *before* it: "makes it
 # possible", "brings it about". These are grammatical building blocks,
 # not response content.
-_PREPOSITIONS = frozenset({
-    "to", "from", "of", "on", "in", "with", "by", "for", "at",
-    "toward", "towards", "into", "onto", "upon", "against",
-    "as", "like", "before", "after",
-})
+_PREPOSITIONS = frozenset(
+    {
+        "to",
+        "from",
+        "of",
+        "on",
+        "in",
+        "with",
+        "by",
+        "for",
+        "at",
+        "toward",
+        "towards",
+        "into",
+        "onto",
+        "upon",
+        "against",
+        "as",
+        "like",
+        "before",
+        "after",
+    }
+)
 
 
 class GraphWalkGenerator:
@@ -199,6 +314,7 @@ class GraphWalkGenerator:
         self._embeddings = embeddings
         # Hamiltonian flow generator — primary composition path
         from .flow import FlowGenerator
+
         self._flow = FlowGenerator(network, seed=seed or 42)
         self._flow_built = False
 
@@ -264,12 +380,8 @@ class GraphWalkGenerator:
             return True
         if thought.metadata.get("pragmatic_force"):
             return True
-        if (
-            thought.intent == "self_report"
-            and (
-                thought.metadata.get("self_fragments")
-                or thought.metadata.get("field")
-            )
+        if thought.intent == "self_report" and (
+            thought.metadata.get("self_fragments") or thought.metadata.get("field")
         ):
             return True
         return False
@@ -351,7 +463,7 @@ class GraphWalkGenerator:
         max_branch = self._branch_factor(emotion)
 
         topic_set: set[str] = set()
-        for t in (thought.topics or []):
+        for t in thought.topics or []:
             topic_set.add(t.lower().strip())
         topic_set.add(seed_concept.lower())
 
@@ -556,7 +668,11 @@ class GraphWalkGenerator:
         # graph edges it was explicitly taught.
         if len(results) < _MAX_TOTAL_CLAUSES:
             self._add_latent_discoveries(
-                seed, results, visited, emotion, topic_set,
+                seed,
+                results,
+                visited,
+                emotion,
+                topic_set,
             )
 
         return results
@@ -603,7 +719,9 @@ class GraphWalkGenerator:
 
         try:
             similar = self._embeddings.find_similar_concepts(
-                seed, k=3, threshold=0.55,
+                seed,
+                k=3,
+                threshold=0.55,
             )
         except Exception:  # noqa: BLE001
             return
@@ -750,8 +868,12 @@ class GraphWalkGenerator:
         opening = self._compose_opening(emotion, seed_display, thought)
         is_hedge = self._is_hedge_opening(opening)
         opening_sentence, edges = self._opening_sentence(
-            opening, is_hedge, definition,
-            seed_concept, seed_display, edges,
+            opening,
+            is_hedge,
+            definition,
+            seed_concept,
+            seed_display,
+            edges,
         )
         if opening_sentence is None:
             # No definition and no edges — can't compose
@@ -765,9 +887,7 @@ class GraphWalkGenerator:
         # Other subjects use _display_name which already returns
         # correct casing (lowercase for common nouns, capitalized for
         # proper nouns).
-        seed_pron, seed_plural = person_pronoun(
-            seed_concept, self._network, seed_display
-        )
+        seed_pron, seed_plural = person_pronoun(seed_concept, self._network, seed_display)
         clauses: list[str] = []
         for subject_id, verb, object_id, _weight in edges:
             if subject_id == seed_concept:
@@ -777,9 +897,7 @@ class GraphWalkGenerator:
                 subject = self._display_name(subject_id)
                 subj_plural = is_plural_np(subject)
             obj = self._object_phrase(object_id, seed_concept)
-            verb_obj = agree_verb_phrase(
-                self._verb_object(verb, obj), subj_plural
-            )
+            verb_obj = agree_verb_phrase(self._verb_object(verb, obj), subj_plural)
             clause = f"{subject} {verb_obj}"
             clauses.append(clause)
 
@@ -824,10 +942,7 @@ class GraphWalkGenerator:
             clean_def = self._clean_definition(definition)
             if clean_def:
                 if is_hedge:
-                    return (
-                        f"{opening} {seed_display} "
-                        f"{copula(seed_display)} {clean_def}."
-                    ), edges
+                    return (f"{opening} {seed_display} {copula(seed_display)} {clean_def}."), edges
                 if has_opening:
                     # Prepositional opening → join with main clause via comma.
                     # "When I think about python, python is a programming language."
@@ -841,9 +956,7 @@ class GraphWalkGenerator:
                 # No opening — start directly with the definition.
                 # Capitalize the seed display for sentence start.
                 first = seed_display[0].upper() + seed_display[1:]
-                return (
-                    f"{first} {copula(seed_display)} {clean_def}."
-                ), edges
+                return (f"{first} {copula(seed_display)} {clean_def}."), edges
 
         if edges:
             # No usable definition — start with the first edge
@@ -878,9 +991,7 @@ class GraphWalkGenerator:
         else:
             subject = self._display_name(first_src)
         obj = self._object_phrase(first_obj, seed_concept)
-        verb_obj = agree_verb_phrase(
-            self._verb_object(first_verb, obj), is_plural_np(subject)
-        )
+        verb_obj = agree_verb_phrase(self._verb_object(first_verb, obj), is_plural_np(subject))
         if is_hedge:
             return f"{opening} {subject} {verb_obj}."
         if opening:
@@ -894,14 +1005,14 @@ class GraphWalkGenerator:
         first = subject[0].upper() + subject[1:] if subject else subject
         # Use a varied framing seed. The pronoun makes the clause
         # flow naturally after the framing.
-        seed_pron, _ = person_pronoun(
-            seed_concept, self._network, seed_display
+        seed_pron, _ = person_pronoun(seed_concept, self._network, seed_display)
+        frame = self._rng.choice(
+            [
+                f"what I know about {seed_display} is that {seed_pron} {verb_obj}",
+                f"as far as I understand, {first.lower()} {verb_obj}",
+                f"one thing I can say about {seed_display} is that {seed_pron} {verb_obj}",
+            ]
         )
-        frame = self._rng.choice([
-            f"what I know about {seed_display} is that {seed_pron} {verb_obj}",
-            f"as far as I understand, {first.lower()} {verb_obj}",
-            f"one thing I can say about {seed_display} is that {seed_pron} {verb_obj}",
-        ])
         # Capitalize the first word of the frame for sentence start
         return frame[0].upper() + frame[1:] + "."
 
@@ -927,9 +1038,7 @@ class GraphWalkGenerator:
 
     # Accusative pronouns that trigger pre-particle placement
     # ("makes it possible", "brings it about")
-    _OBJECT_PRONOUN_SET = frozenset(
-        {"it", "her", "him", "them", "me", "us", "you"}
-    )
+    _OBJECT_PRONOUN_SET = frozenset({"it", "her", "him", "them", "me", "us", "you"})
 
     def _verb_object(self, verb: str, obj: str) -> str:
         """Combine a verb with its object, applying pronoun-placement.
@@ -1167,24 +1276,23 @@ class GraphWalkGenerator:
         if not definition:
             return ""
         defn = definition.strip().strip(" .;:!?")
-        segments = [
-            segment.strip()
-            for segment in defn.split(".")
-            if segment.strip()
-        ]
+        segments = [segment.strip() for segment in defn.split(".") if segment.strip()]
         if len(segments) > 1:
-            complete = [
-                segment for segment in segments
-                if len(segment.split()) >= 3
-            ]
+            complete = [segment for segment in segments if len(segment.split()) >= 3]
             if complete:
                 defn = complete[0]
         # Skip if it looks like a relationship fact
         lower = defn.lower()
-        if any(lower.startswith(p) for p in (
-            "related to", "connects to", "part of",
-            "is a kind of", "is a type of",
-        )):
+        if any(
+            lower.startswith(p)
+            for p in (
+                "related to",
+                "connects to",
+                "part of",
+                "is a kind of",
+                "is a type of",
+            )
+        ):
             return ""
         # Skip if it's too long (likely a paragraph, not a definition)
         if len(defn) > 200:

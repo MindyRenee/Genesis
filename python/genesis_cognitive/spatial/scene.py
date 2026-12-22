@@ -105,9 +105,14 @@ def _connected_components(
     """Extract uniform-color connected components (4- or 8-connectivity)."""
     if diagonal:
         neighbors = [
-            (-1, -1), (-1, 0), (-1, 1),
-            (0, -1), (0, 1),
-            (1, -1), (1, 0), (1, 1),
+            (-1, -1),
+            (-1, 0),
+            (-1, 1),
+            (0, -1),
+            (0, 1),
+            (1, -1),
+            (1, 0),
+            (1, 1),
         ]
     else:
         neighbors = [(-1, 0), (1, 0), (0, -1), (0, 1)]
@@ -133,15 +138,11 @@ def _connected_components(
                 ):
                     visited.add((nr, nc))
                     queue.append((nr, nc))
-        objects.append(
-            PerceivedObject(index=len(objects), color=color, cells=frozenset(cells))
-        )
+        objects.append(PerceivedObject(index=len(objects), color=color, cells=frozenset(cells)))
     return objects
 
 
-def _bboxes_touch(
-    a: PerceivedObject, b: PerceivedObject, diagonal: bool = True
-) -> bool:
+def _bboxes_touch(a: PerceivedObject, b: PerceivedObject, diagonal: bool = True) -> bool:
     """True if any cell of a is (8-)adjacent to any cell of b."""
     deltas = [(-1, 0), (1, 0), (0, -1), (0, 1)]
     if diagonal:

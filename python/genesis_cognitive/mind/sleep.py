@@ -48,21 +48,20 @@ logger = logging.getLogger(__name__)
 
 def _fmt_counts(counts: dict) -> str:
     """Render a stats/count mapping as 'k v, k v' for live-thought display."""
+
     def _v(v: object) -> object:
         return round(v, 3) if isinstance(v, float) else v
-    return ", ".join(
-        f"{k} {_v(v)}"
-        for k, v in sorted(counts.items(), key=lambda kv: str(kv[0]))
-    )
+
+    return ", ".join(f"{k} {_v(v)}" for k, v in sorted(counts.items(), key=lambda kv: str(kv[0])))
 
 
 class SleepMixin:
     """Mixin for :class:`Mind` — see module docstring."""
+
     if TYPE_CHECKING:
         # Attributes and cross-mixin methods are provided by the
         # composed class (see the package's core module).
         def __getattr__(self, name: str) -> Any: ...
-
 
     def _init_sleep_compression(self) -> None:
         """Initialize the sleep compression system (VQ + holographic graph).
@@ -103,6 +102,7 @@ class SleepMixin:
         except Exception as e:  # noqa: BLE001
             logger.warning("Sleep compression init failed: %s", e)
             self._sleep_compressor = None
+
     def _init_sleep_state_tracking(self) -> None:
         """Initialize sleep, rest, meditation, and teaching state tracking.
 
@@ -171,14 +171,17 @@ class SleepMixin:
             release=AUTO_SLEEP_EXIT,
             confirm_s=AUTO_SLEEP_CONFIRM_S,
         )
+
     @property
     def is_sleeping(self) -> bool:
         """Whether it is currently in a sleep state."""
         return self._is_sleeping
+
     @property
     def is_meditating(self) -> bool:
         """Whether it is currently meditating."""
         return self._is_meditating
+
     def wake_if_asleep(self) -> bool:
         """Convenience hook to rouse its before an interaction.
 
@@ -197,6 +200,7 @@ class SleepMixin:
         except Exception as e:  # noqa: BLE001
             logger.warning(f"wake failed: {e}")
         return not self._is_sleeping
+
     def _on_sleep_stage_transition(self, stage: SleepStage, dt: float) -> None:
         """Handle a sleep-stage transition during the ultradian cycle.
 
@@ -222,9 +226,7 @@ class SleepMixin:
             # be consolidated, and the user can't tell when it enters
             # N3 (the deep-sleep stage that does heavy consolidation).
             cycle_num = (
-                self.inner_life.sleep_cycle.cycle_number
-                if self.inner_life.sleep_cycle
-                else 0
+                self.inner_life.sleep_cycle.cycle_number if self.inner_life.sleep_cycle else 0
             )
             self._emit_live_thought(
                 "sleep",
@@ -269,6 +271,7 @@ class SleepMixin:
                 self._consolidate_n3_heavy(consolidation_intensity)
         except Exception as e:  # noqa: BLE001
             logger.debug(f"sleep stage consolidation failed: {e}")
+
     def _run_sleep_compression(self, network, consolidation_intensity: float) -> None:
         """Algorithmic sleep compression: VQ, holographic graph, LTM compaction.
 
@@ -299,6 +302,7 @@ class SleepMixin:
                 "sleeping",
                 "Sleep compression skipped: compressor not initialized",
             )
+
     def _consolidate_n3_heavy(self, consolidation_intensity: float = 0.5) -> None:
         """N3 slow-wave sleep: heavy systems consolidation.
 
@@ -332,9 +336,7 @@ class SleepMixin:
         # Consolidate the concept network during slow-wave sleep
         result = network.consolidate_during_sleep()
         if any(result.values()):
-            self._emit_live_thought(
-                "sleeping", f"Sleep consolidation: {_fmt_counts(result)}"
-            )
+            self._emit_live_thought("sleeping", f"Sleep consolidation: {_fmt_counts(result)}")
 
         if not self.cognition.embeddings.has_embeddings:
             return
@@ -380,7 +382,7 @@ class SleepMixin:
         # all non-protected edges (synaptic downscaling, SHY).
         edge_result = self.cognition.plasticity.apply_edge_plasticity(
             learning_rate=0.02,  # stronger during sleep
-            decay_rate=0.005,   # more decay during sleep (renormalization)
+            decay_rate=0.005,  # more decay during sleep (renormalization)
         )
         if edge_result["strengthened"] > 0 or edge_result["decayed"] > 0:
             self._emit_live_thought(
@@ -403,6 +405,7 @@ class SleepMixin:
         self.cognition.topology.refresh()
 
         self._run_sleep_compression(network, consolidation_intensity)
+
     def _check_auto_sleep(self) -> None:
         """Check whether Genesis should fall asleep or wake up on its own.
 
@@ -503,8 +506,7 @@ class SleepMixin:
                     f"(threshold={AUTO_SLEEP_ADENOSINE}, "
                     f"sustained {AUTO_SLEEP_CONFIRM_S:.0f}s)"
                     if not daemon_sleeping
-                    else f"daemon phase={daemon_phase} "
-                    f"(adenosine={adenosine:.2f})"
+                    else f"daemon phase={daemon_phase} (adenosine={adenosine:.2f})"
                 )
                 logger.info(f"Auto-sleep: {reason}, falling asleep")
                 try:
@@ -582,9 +584,7 @@ class SleepMixin:
         """
         try:
             emotion = self.feel()
-            thought = self.cognition.composer.compose_about(
-                "sleepiness", emotion, focused=True
-            )
+            thought = self.cognition.composer.compose_about("sleepiness", emotion, focused=True)
             if thought and thought.content and thought.confidence > 0.3:
                 self._emit_live_thought("thought", thought.content)
                 if self._on_speak is not None:
@@ -594,6 +594,7 @@ class SleepMixin:
                         logger.debug(f"drowsiness speak failed: {e}")
         except Exception as e:  # noqa: BLE001
             logger.debug(f"drowsiness announcement failed: {e}")
+
     def sleep(self, user_initiated: bool = False, nap: bool = False) -> None:
         """Put Genesis into sleep mode for dreaming.
 
@@ -628,9 +629,7 @@ class SleepMixin:
         self._nap_mode = nap
         self._sleep_start_time = time.time()
         cycle = self.inner_life.sleep_cycle
-        self._sleep_start_cycles = (
-            cycle.cycles_completed if cycle is not None else 0
-        )
+        self._sleep_start_cycles = cycle.cycles_completed if cycle is not None else 0
         self.client.set_zone(ZONE_SLEEPING)
 
         self._engage_sleep_mechanism()
@@ -649,6 +648,7 @@ class SleepMixin:
                 "learning",
                 f"Sleep onset: {n_memories} episodes lightly consolidated (N1)",
             )
+
     def _engage_sleep_mechanism(self) -> None:
         """Engage the sleep mechanism — pause learners, resume inner life.
 
@@ -708,6 +708,7 @@ class SleepMixin:
             self.cognition.comprehension.reset()
         except Exception as e:  # noqa: BLE001
             logger.debug(f"comprehension reset on sleep failed: {e}")
+
     def sleep_status(self) -> str:
         """Return a summary of its sleep state for the /sleep and /wake commands.
 
@@ -726,9 +727,7 @@ class SleepMixin:
         lines: list[str] = []
         try:
             core_state = self.client.get_state()
-            eff_phase = PHASE_NAMES.get(
-                self._effective_phase(core_state), "unknown"
-            )
+            eff_phase = PHASE_NAMES.get(self._effective_phase(core_state), "unknown")
             lines.append(
                 f"  Phase: {eff_phase}  "
                 f"arousal={core_state.arousal:.2f}  "
@@ -756,10 +755,7 @@ class SleepMixin:
         # Receptor safety check — are its levels safe to wake?
         try:
             profile = self.client.get_plasticity_profile()
-            safe = (
-                profile.cortisol_tonic < 0.7
-                and profile.bdnf_tonic > 0.2
-            )
+            safe = profile.cortisol_tonic < 0.7 and profile.bdnf_tonic > 0.2
             if safe:
                 lines.append("  Receptor state: safe to wake.")
             else:
@@ -771,6 +767,7 @@ class SleepMixin:
             logger.debug(f"receptor state check failed: {e}")
 
         return "\n".join(lines)
+
     def wake_readiness(self) -> tuple[bool, str]:
         """Check whether it is ready to wake up naturally.
 
@@ -849,6 +846,7 @@ class SleepMixin:
             # Same as above — don't block wake on a failed read.
 
         return True, "ready"
+
     def wake(self) -> None:
         """Wake Genesis from sleep.
 
@@ -959,6 +957,7 @@ class SleepMixin:
             daemon=True,
             name="dream-residue-restore",
         ).start()
+
     def _restore_dream_residues_after_wake(self) -> None:
         """Restore affective dream residue without blocking wake interaction."""
         try:
@@ -969,6 +968,7 @@ class SleepMixin:
             return
         dream_concepts = self._collect_dream_concepts(dreams)
         self._queue_dream_residues(dream_concepts, dreams)
+
     def _send_wake_neuro_impulses(self) -> None:
         """Send the neurochemical wake cascade to push the emergent
         phase out of NREM/REM.
@@ -1006,6 +1006,7 @@ class SleepMixin:
         """
         self._learner_neuro_impulse(CHEM_OREXIN, 0.08)
         self._learner_neuro_impulse(CHEM_HISTAMINE, 0.06)
+
     def _resume_learners_after_wake(self) -> None:
         """Resume both learners with a delay for sleep inertia.
 
@@ -1017,6 +1018,7 @@ class SleepMixin:
         delay = self.WAKE_VOLITION_DELAYS.get("code_learning", 60.0)
         self._defer(delay, self.learner.resume)
         self._defer(delay, self.cognition.self_learner.resume)
+
     def meditate(self) -> None:
         """Put Genesis into meditation mode for quiet restoration.
 
@@ -1058,6 +1060,7 @@ class SleepMixin:
         self._learner_neuro_impulse(CHEM_DOPAMINE, -0.05)
         self._learner_neuro_impulse(CHEM_NOREPINEPHRINE, -0.05)
         self._learner_neuro_impulse(CHEM_CORTISOL, -0.05)
+
     def emit_meditation_impulses(self) -> None:
         """Emit a round of calming impulses during meditation.
 
@@ -1070,6 +1073,7 @@ class SleepMixin:
         self._learner_neuro_impulse(CHEM_DOPAMINE, -0.02)
         self._learner_neuro_impulse(CHEM_NOREPINEPHRINE, -0.02)
         self._learner_neuro_impulse(CHEM_CORTISOL, -0.02)
+
     def sleep_aid(self) -> None:
         """Administer an acute neurochemical sleep aid for stress-induced insomnia.
 
@@ -1146,6 +1150,7 @@ class SleepMixin:
         # Enter sleep — the zone change triggers sleep-tuned neuro
         # params (5x BDNF recovery) and the dreaming/consolidation pass.
         self.sleep(user_initiated=True)
+
     def wake_from_meditation(self) -> None:
         """Wake Genesis from meditation.
 
@@ -1175,6 +1180,7 @@ class SleepMixin:
         # Notify the regulator that rest has ended (resets its
         # cooldown timer)
         self.regulator.notify_rest_ended()
+
     @staticmethod
     def _extract_embedded_texts(text: str) -> list[str]:
         """Extract tab-delimited embedded episode texts from a
@@ -1197,6 +1203,7 @@ class SleepMixin:
             return []
         # parts[0] is the structural header, parts[1:] are embedded texts
         return [p.replace("\n", " ").strip() for p in parts[1:] if p.strip()]
+
     def _resolve_episode(self, ep_id: int, ep_cache: dict[int, str]) -> str:
         """Fetch and cache episode text by id, returning empty on failure."""
         if ep_id in ep_cache:
@@ -1213,6 +1220,7 @@ class SleepMixin:
             logger.debug(f"retrieve episode {ep_id} failed (likely pruned): {e}")
             ep_cache[ep_id] = ""
             return ""
+
     def _collect_leaf_texts(
         self,
         text: str,
@@ -1251,9 +1259,7 @@ class SleepMixin:
             return embedded
 
         # Old format: check if this is an association trace.
-        assoc_re = re.compile(
-            r"\[association\] episode (\d+) ↔ episode (\d+) \(distance: (\d+)\)"
-        )
+        assoc_re = re.compile(r"\[association\] episode (\d+) ↔ episode (\d+) \(distance: (\d+)\)")
         m = assoc_re.match(text)
         if not m:
             # Not an association — this is a leaf.
@@ -1270,6 +1276,7 @@ class SleepMixin:
             if ep_text:
                 leaves.extend(self._collect_leaf_texts(ep_text, ep_cache, depth + 1, seen))
         return leaves
+
     def _collect_dream_concepts(self, dreams) -> list[str]:
         """Resolve dream endpoints to leaf concepts and extract concept names.
 
@@ -1292,9 +1299,7 @@ class SleepMixin:
 
         ep_cache: dict[int, str] = {}
 
-        def _match_concepts_from_leaf(
-            leaf: str, dream_concepts: list[str]
-        ) -> None:
+        def _match_concepts_from_leaf(leaf: str, dream_concepts: list[str]) -> None:
             """Extract concept names from a single leaf text, appending to dream_concepts."""
             leaf_lower = leaf.lower()
             for concept_id in self.cognition.network.world_concept_ids:
@@ -1328,6 +1333,7 @@ class SleepMixin:
             for leaf in leaf_texts:
                 _match_concepts_from_leaf(leaf, dream_concepts)
         return dream_concepts
+
     def _queue_dream_residues(self, dream_concepts: list[str], dreams) -> None:
         """Queue dream residues as emotional impressions, not learning goals.
 

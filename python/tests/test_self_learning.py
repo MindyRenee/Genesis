@@ -47,10 +47,10 @@ from genesis_cognitive.tools.framework import ToolResult
 logger = logging.getLogger(__name__)
 
 
-
 # ======================================================================
 # From tests/test_self_improvement.py
 # ======================================================================
+
 
 def _make_test_file(content: str) -> tuple[str, str]:
     """Create a temporary Python file with the given content.
@@ -329,7 +329,7 @@ def bar(y):
         assert stats["bugfix"]["accepted"] == 2
         assert stats["bugfix"]["rejected"] == 1
         assert stats["bugfix"]["total"] == 3
-        assert abs(stats["bugfix"]["rate"] - 2/3) < 0.01
+        assert abs(stats["bugfix"]["rate"] - 2 / 3) < 0.01
 
     def test_category_confidence_adjusts_with_feedback(self):
         """Test category confidence adjusts with feedback."""
@@ -461,25 +461,44 @@ def bar(y):
 
         # Pending proposal targeting a real file — should survive.
         live = Proposal(
-            id=1, title="live", category=ProposalCategory.BUGFIX,
-            file_path=existing_file, description="d", rationale="r",
-            expected_benefit="b", original_code="old", proposed_code="new",
+            id=1,
+            title="live",
+            category=ProposalCategory.BUGFIX,
+            file_path=existing_file,
+            description="d",
+            rationale="r",
+            expected_benefit="b",
+            original_code="old",
+            proposed_code="new",
             confidence=0.5,
         )
         # Pending proposal targeting a deleted file — should be dropped.
         stale = Proposal(
-            id=2, title="stale", category=ProposalCategory.BUGFIX,
-            file_path="genesis_live/app.py", description="d", rationale="r",
-            expected_benefit="b", original_code="old", proposed_code="new",
+            id=2,
+            title="stale",
+            category=ProposalCategory.BUGFIX,
+            file_path="genesis_live/app.py",
+            description="d",
+            rationale="r",
+            expected_benefit="b",
+            original_code="old",
+            proposed_code="new",
             confidence=0.5,
         )
         # Accepted proposal targeting a deleted file — should survive
         # (audit trail is preserved regardless of file existence).
         accepted_gone = Proposal(
-            id=3, title="accepted-gone", category=ProposalCategory.BUGFIX,
-            file_path="genesis_live/app.py", description="d", rationale="r",
-            expected_benefit="b", original_code="old", proposed_code="new",
-            confidence=0.5, status=ProposalStatus.ACCEPTED,
+            id=3,
+            title="accepted-gone",
+            category=ProposalCategory.BUGFIX,
+            file_path="genesis_live/app.py",
+            description="d",
+            rationale="r",
+            expected_benefit="b",
+            original_code="old",
+            proposed_code="new",
+            confidence=0.5,
+            status=ProposalStatus.ACCEPTED,
         )
         engine._proposals.extend([live, stale, accepted_gone])
 
@@ -569,10 +588,10 @@ except:
         accept file=. Without this, the rewrite produces TypeError
         at runtime and the fix gets reverted, creating an infinite
         scan→fix→fail→revert loop."""
-        content = '''def foo():
+        content = """def foo():
     print("[genesis] error", file=sys.stderr)
     return 1
-'''
+"""
         root, _rel = _make_test_file(content)
         engine = SelfImprovementEngine(project_root=root)
 
@@ -863,45 +882,31 @@ class TestAutonomousAllowlist:
 
     def test_client_submodule_allowed(self):
         """Test client submodule allowed."""
-        assert SelfImprovementEngine._is_autonomous_allowed(
-            "python/genesis_client/client.py"
-        )
+        assert SelfImprovementEngine._is_autonomous_allowed("python/genesis_client/client.py")
 
     def test_cli_allowed(self):
         """Test cli allowed."""
-        assert SelfImprovementEngine._is_autonomous_allowed(
-            "python/genesis_cli.py"
-        )
+        assert SelfImprovementEngine._is_autonomous_allowed("python/genesis_cli.py")
 
     def test_script_rejected(self):
         """Test script rejected."""
-        assert not SelfImprovementEngine._is_autonomous_allowed(
-            "scripts/verify_change.sh"
-        )
+        assert not SelfImprovementEngine._is_autonomous_allowed("scripts/verify_change.sh")
 
     def test_rust_substrate_rejected(self):
         """Test rust substrate rejected."""
-        assert not SelfImprovementEngine._is_autonomous_allowed(
-            "src/store/mmap_state.rs"
-        )
+        assert not SelfImprovementEngine._is_autonomous_allowed("src/store/mmap_state.rs")
 
     def test_test_file_rejected(self):
         """Test test file rejected."""
-        assert not SelfImprovementEngine._is_autonomous_allowed(
-            "python/tests/test_perception.py"
-        )
+        assert not SelfImprovementEngine._is_autonomous_allowed("python/tests/test_perception.py")
 
     def test_arbitrary_project_file_rejected(self):
         """Test arbitrary project file rejected."""
-        assert not SelfImprovementEngine._is_autonomous_allowed(
-            "tools/some_script.py"
-        )
+        assert not SelfImprovementEngine._is_autonomous_allowed("tools/some_script.py")
 
     def test_root_level_file_rejected(self):
         """Test root level file rejected."""
-        assert not SelfImprovementEngine._is_autonomous_allowed(
-            "setup.py"
-        )
+        assert not SelfImprovementEngine._is_autonomous_allowed("setup.py")
 
 
 class TestProtectedCore:
@@ -940,15 +945,11 @@ class TestProtectedCore:
 
     def test_mind_protected(self):
         """Mind is protected from autonomous fixes."""
-        assert not SelfImprovementEngine._is_autonomous_allowed(
-            "python/genesis_cognitive/mind.py"
-        )
+        assert not SelfImprovementEngine._is_autonomous_allowed("python/genesis_cognitive/mind.py")
 
     def test_cognition_engine_still_own_source(self):
         """Protected core files are still own-source (can have proposals)."""
-        assert SelfImprovementEngine._is_own_source(
-            "python/genesis_cognitive/cognition/engine.py"
-        )
+        assert SelfImprovementEngine._is_own_source("python/genesis_cognitive/cognition/engine.py")
 
     def test_language_still_own_source(self):
         """Language files are still own-source (can have proposals)."""
@@ -965,6 +966,7 @@ class TestProtectedCore:
     def test_protected_core_experiment_blocked(self):
         """Experiments cannot touch protected core files."""
         from genesis_cognitive.self.improvement import HeuristicExperiment
+
         assert not HeuristicExperiment._is_allowlisted(
             "python/genesis_cognitive/cognition/engine.py"
         )
@@ -972,6 +974,7 @@ class TestProtectedCore:
     def test_protected_core_still_experimentable(self):
         """Protected core files are still experimentable (proposals OK)."""
         from genesis_cognitive.self.improvement import HeuristicExperiment
+
         assert HeuristicExperiment._is_experimentable(
             "python/genesis_cognitive/cognition/engine.py"
         )
@@ -983,45 +986,30 @@ class TestModuleNameFor:
     def test_cognitive_submodule(self):
         """Test cognitive submodule."""
         assert (
-            SelfImprovementEngine._module_name_for(
-                "python/genesis_cognitive/perception.py"
-            )
+            SelfImprovementEngine._module_name_for("python/genesis_cognitive/perception.py")
             == "genesis_cognitive.perception"
         )
 
     def test_client_submodule(self):
         """Test client submodule."""
         assert (
-            SelfImprovementEngine._module_name_for(
-                "python/genesis_client/client.py"
-            )
+            SelfImprovementEngine._module_name_for("python/genesis_client/client.py")
             == "genesis_client.client"
         )
 
     def test_top_level_script(self):
         """Test top level script."""
-        assert (
-            SelfImprovementEngine._module_name_for("python/genesis_cli.py")
-            == "genesis_cli"
-        )
+        assert SelfImprovementEngine._module_name_for("python/genesis_cli.py") == "genesis_cli"
 
     def test_test_file_returns_none(self):
         # Test files are not importable production modules — the
         # import gate must be skipped for them.
         """Test test file returns none."""
-        assert (
-            SelfImprovementEngine._module_name_for(
-                "python/tests/test_perception.py"
-            )
-            is None
-        )
+        assert SelfImprovementEngine._module_name_for("python/tests/test_perception.py") is None
 
     def test_non_python_returns_none(self):
         """Test non python returns none."""
-        assert (
-            SelfImprovementEngine._module_name_for("scripts/verify_change.sh")
-            is None
-        )
+        assert SelfImprovementEngine._module_name_for("scripts/verify_change.sh") is None
 
     def test_pycache_returns_none(self):
         """Test pycache returns none."""
@@ -1036,10 +1024,7 @@ class TestModuleNameFor:
         # A .py inside python/ but in an unknown subdirectory is not
         # importable as a module — skip the gate.
         """Test non package submodule returns none."""
-        assert (
-            SelfImprovementEngine._module_name_for("python/random_dir/foo.py")
-            is None
-        )
+        assert SelfImprovementEngine._module_name_for("python/random_dir/foo.py") is None
 
 
 class TestImportGate:
@@ -1055,9 +1040,7 @@ class TestImportGate:
         """A module that compiles but fails at import must be reverted."""
         tmpdir = tempfile.mkdtemp()
         _make_importable_pkg(tmpdir)
-        mod_path = os.path.join(
-            tmpdir, "python", "genesis_cognitive", "broken_mod.py"
-        )
+        mod_path = os.path.join(tmpdir, "python", "genesis_cognitive", "broken_mod.py")
         original = '"""Valid module."""\nx = 1\n'
         # Valid Python syntax (py_compile passes) but re.compile
         # raises re.error at module scope on import.
@@ -1081,9 +1064,7 @@ class TestImportGate:
         """A module that imports cleanly must reach the pytest gate."""
         tmpdir = tempfile.mkdtemp()
         _make_importable_pkg(tmpdir)
-        mod_path = os.path.join(
-            tmpdir, "python", "genesis_cognitive", "good_mod.py"
-        )
+        mod_path = os.path.join(tmpdir, "python", "genesis_cognitive", "good_mod.py")
         original = '"""Old."""\nx = 1\n'
         fixed = '"""New."""\nx = 2\n'
         with open(mod_path, "w") as f:
@@ -1091,9 +1072,11 @@ class TestImportGate:
 
         engine = SelfImprovementEngine(project_root=tmpdir)
         # Mock the test gate so we don't run the real ~5-minute suite.
-        mock_tools = type("MockTools", (), {"run": staticmethod(
-            lambda name, **kw: ToolResult(success=True, output="mocked")
-        )})()
+        mock_tools = type(
+            "MockTools",
+            (),
+            {"run": staticmethod(lambda name, **kw: ToolResult(success=True, output="mocked"))},
+        )()
         with patch(
             "genesis_cognitive.self.improvement.get_tools",
             return_value=mock_tools,
@@ -1113,18 +1096,22 @@ class TestImportGate:
         """If the import passes but tests fail, the file is still reverted."""
         tmpdir = tempfile.mkdtemp()
         _make_importable_pkg(tmpdir)
-        mod_path = os.path.join(
-            tmpdir, "python", "genesis_cognitive", "good_mod.py"
-        )
+        mod_path = os.path.join(tmpdir, "python", "genesis_cognitive", "good_mod.py")
         original = '"""Old."""\nx = 1\n'
         fixed = '"""New."""\nx = 2\n'
         with open(mod_path, "w") as f:
             f.write(original)
 
         engine = SelfImprovementEngine(project_root=tmpdir)
-        mock_tools = type("MockTools", (), {"run": staticmethod(
-            lambda name, **kw: ToolResult(success=False, error="tests failed")
-        )})()
+        mock_tools = type(
+            "MockTools",
+            (),
+            {
+                "run": staticmethod(
+                    lambda name, **kw: ToolResult(success=False, error="tests failed")
+                )
+            },
+        )()
         with patch(
             "genesis_cognitive.self.improvement.get_tools",
             return_value=mock_tools,
@@ -1144,6 +1131,7 @@ class TestImportGate:
 # ======================================================================
 # From tests/test_self_directed_learning.py
 # ======================================================================
+
 
 def _make_learner() -> SelfDirectedLearner:
     """Create a SelfDirectedLearner with a fresh network."""
@@ -1466,15 +1454,13 @@ def test_extract_genus_from_definitions_skips_existing() -> None:
     learner.network.add_concept("dog")
     learner.network.add_concept("animal")
     learner.network.add_edge("dog", "animal", RelationType.IS_A)
-    learner.network._concepts["dog"].properties = {
-        "definition": "a animal that barks"
-    }
+    learner.network._concepts["dog"].properties = {"definition": "a animal that barks"}
     learner.extract_genus_from_definitions()
     # Should not create a duplicate IS_A edge
     is_a_edges = [
-        e for e in learner.network.edges
-        if e.relation == RelationType.IS_A
-        and e.source == "dog" and e.target == "animal"
+        e
+        for e in learner.network.edges
+        if e.relation == RelationType.IS_A and e.source == "dog" and e.target == "animal"
     ]
     assert len(is_a_edges) == 1
 
@@ -1486,9 +1472,7 @@ def test_extract_genus_from_definitions_transitive_closure() -> None:
     learner.network.add_concept("beagle")
     learner.network.add_concept("dog")
     learner.network.add_concept("mammal")
-    learner.network._concepts["beagle"].properties = {
-        "definition": "a dog that hunts rabbits"
-    }
+    learner.network._concepts["beagle"].properties = {"definition": "a dog that hunts rabbits"}
     learner.network.add_edge("dog", "mammal", RelationType.IS_A)
     learner.extract_genus_from_definitions()
     # Should infer: beagle is_a dog (genus), then beagle is_a mammal (transitive)
@@ -1628,6 +1612,7 @@ def test_would_create_cycle_non_hierarchical() -> None:
 # From tests/test_heuristic_experiment.py
 # ======================================================================
 
+
 @pytest.fixture
 def temp_project(tmp_path: Path) -> Path:
     """Create a temporary project with an allowlisted file and verify script."""
@@ -1642,17 +1627,14 @@ def temp_project(tmp_path: Path) -> Path:
         '_CONCEPT_RE = re.compile(r"\\b([a-z]+)\\b")\n\n'
         "def extract_concepts(text):\n"
         '    """Extract concepts from text."""\n'
-    "    return _CONCEPT_RE.findall(text)\n"
+        "    return _CONCEPT_RE.findall(text)\n"
     )
 
     # Create the verify script (always passes)
     scripts_dir = tmp_path / "scripts"
     scripts_dir.mkdir()
     verify_script = scripts_dir / "verify_change.sh"
-    verify_script.write_text(
-        "#!/usr/bin/env bash\n"
-        "exit 0\n"
-    )
+    verify_script.write_text("#!/usr/bin/env bash\nexit 0\n")
     verify_script.chmod(0o755)
 
     return tmp_path
@@ -1813,10 +1795,7 @@ class TestHeuristicExperimentExecution:
         """A change that fails the verify script should be reverted."""
         # Make the verify script fail
         verify_script = temp_project / "scripts" / "verify_change.sh"
-        verify_script.write_text(
-            "#!/usr/bin/env bash\n"
-            "exit 1\n"
-        )
+        verify_script.write_text("#!/usr/bin/env bash\nexit 1\n")
         verify_script.chmod(0o755)
 
         experiment = HeuristicExperiment(engine, project_root=str(temp_project))
@@ -1930,6 +1909,7 @@ class TestHeuristicExperimentPersistence:
 # ======================================================================
 # From tests/test_learning_patterns.py
 # ======================================================================
+
 
 def test_is_a_basic():
     """X is a Y → IS_A edge."""
@@ -2257,26 +2237,29 @@ def test_normalize_plural_es():
     assert _normalize_concept("brushes") == "brush"
 
 
-@pytest.mark.parametrize("plural, singular", [
-    ("men", "man"),
-    ("women", "woman"),
-    ("children", "child"),
-    ("feet", "foot"),
-    ("teeth", "tooth"),
-    ("mice", "mouse"),
-    ("people", "person"),
-    ("cacti", "cactus"),
-    ("fungi", "fungus"),
-    ("nuclei", "nucleus"),
-    ("phenomena", "phenomenon"),
-    ("criteria", "criterion"),
-    ("analyses", "analysis"),
-    ("theses", "thesis"),
-    ("hypotheses", "hypothesis"),
-    ("matrices", "matrix"),
-    ("vertices", "vertex"),
-    ("indices", "index"),
-])
+@pytest.mark.parametrize(
+    "plural, singular",
+    [
+        ("men", "man"),
+        ("women", "woman"),
+        ("children", "child"),
+        ("feet", "foot"),
+        ("teeth", "tooth"),
+        ("mice", "mouse"),
+        ("people", "person"),
+        ("cacti", "cactus"),
+        ("fungi", "fungus"),
+        ("nuclei", "nucleus"),
+        ("phenomena", "phenomenon"),
+        ("criteria", "criterion"),
+        ("analyses", "analysis"),
+        ("theses", "thesis"),
+        ("hypotheses", "hypothesis"),
+        ("matrices", "matrix"),
+        ("vertices", "vertex"),
+        ("indices", "index"),
+    ],
+)
 def test_normalize_irregular_plurals(plural: str, singular: str):
     """Irregular plurals are singularized."""
     assert _normalize_concept(plural) == singular
@@ -2304,13 +2287,16 @@ def test_normalize_multi_word_plural():
 # ─── Extended normalization tests ─────────────────────────────
 
 
-@pytest.mark.parametrize("plural, singular", [
-    ("wolves", "wolf"),
-    ("knives", "knife"),
-    ("leaves", "leaf"),
-    ("halves", "half"),
-    ("shelves", "shelf"),
-])
+@pytest.mark.parametrize(
+    "plural, singular",
+    [
+        ("wolves", "wolf"),
+        ("knives", "knife"),
+        ("leaves", "leaf"),
+        ("halves", "half"),
+        ("shelves", "shelf"),
+    ],
+)
 def test_normalize_ves_plurals(plural: str, singular: str):
     """-ves plurals become -f or -fe."""
     assert _normalize_concept(plural) == singular
@@ -2328,9 +2314,19 @@ def test_normalize_is_words_not_stripped(word: str):
     assert _normalize_concept(word) == word
 
 
-@pytest.mark.parametrize("word", [
-    "chaos", "lens", "bias", "atlas", "process", "boss", "class", "chess",
-])
+@pytest.mark.parametrize(
+    "word",
+    [
+        "chaos",
+        "lens",
+        "bias",
+        "atlas",
+        "process",
+        "boss",
+        "class",
+        "chess",
+    ],
+)
 def test_normalize_extended_not_plural(word: str):
     """Additional non-plural words ending in 's' are left alone."""
     assert _normalize_concept(word) == word
@@ -2412,9 +2408,7 @@ def test_integration_unparseable_name_no_function_word_edge():
     """
     net = ConceptNetwork()
     learner = SelfDirectedLearner(net)
-    events = learner.learn_from_input(
-        "The node_0_1_abcdefgh is part of the node_0_2_wxyzabcd."
-    )
+    events = learner.learn_from_input("The node_0_1_abcdefgh is part of the node_0_2_wxyzabcd.")
     assert events == []
     assert net.get_concept("is") is None
     assert net.get_concept("the") is None
@@ -2519,6 +2513,7 @@ if __name__ == "__main__":
 # ======================================================================
 # From tests/test_inference_thresholds.py
 # ======================================================================
+
 
 def _build_taxonomy_network() -> tuple[ConceptNetwork, SelfDirectedLearner]:
     """Build a realistic taxonomy network for testing."""

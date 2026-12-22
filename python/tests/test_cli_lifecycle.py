@@ -153,7 +153,9 @@ def _run_shell_helpers(code, data_dir):
     return subprocess.run(
         ["bash", "-c", helpers + "\n" + code],
         env={**os.environ, "XDG_DATA_HOME": str(data_dir)},
-        capture_output=True, text=True, timeout=5,
+        capture_output=True,
+        text=True,
+        timeout=5,
     )
 
 
@@ -163,7 +165,8 @@ def test_stop_rejects_invalid_pid_files(tmp_path, pid):
     data_dir.mkdir()
     (data_dir / "genesis_cli.pid").write_text(pid)
     result = _run_shell_helpers(
-        'kill() { return 0; }; _read_pid "$DATA_DIR/genesis_cli.pid"', tmp_path,
+        'kill() { return 0; }; _read_pid "$DATA_DIR/genesis_cli.pid"',
+        tmp_path,
     )
     assert result.returncode != 0
     assert not result.stdout.strip()
@@ -177,14 +180,15 @@ def test_stop_timeout_preserves_locks_and_never_sigkills(tmp_path):
     with lock.open() as fd:
         fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
         result = _run_shell_helpers(
-            '''
+            """
 _read_pid() { echo 4242; }
 _matches_pid() { return 0; }
 kill() { echo "signal $*"; return 0; }
 pgrep() { return 1; }
 sleep() { SECONDS=$((SECONDS + 200)); }
 _stop_all
-''', tmp_path,
+""",
+            tmp_path,
         )
     assert result.returncode != 0
     assert "KILL" not in result.stdout
@@ -204,16 +208,19 @@ def test_stop_rejects_reused_pid_from_unrelated_process(tmp_path):
 def test_process_identity_requires_exact_data_directory(tmp_path, name, suffix):
     result = _run_shell_helpers(
         '''
-mapfile() { args=(python3 python/genesis_cli.py --data-dir "$DATA_DIR"''' + suffix + '''); }
+mapfile() { args=(python3 python/genesis_cli.py --data-dir "$DATA_DIR"'''
+        + suffix
+        + """); }
 _matches_pid "$$" "$DATA_DIR/genesis_cli.pid"
-''', tmp_path / name,
+""",
+        tmp_path / name,
     )
     assert (result.returncode == 0) == (suffix == "")
 
 
 def test_shell_shutdown_orders_cli_before_children(tmp_path):
     result = _run_shell_helpers(
-        '''
+        """
 _find_pid() {
     case "$1" in
         *cli.pid) echo 100 ;;
@@ -224,7 +231,8 @@ _find_pid() {
 _matches_pid() { return 1; }
 kill() { echo "$*"; }
 _stop_all
-''', tmp_path,
+""",
+        tmp_path,
     )
     assert result.returncode == 0
     assert result.stdout.splitlines() == ["-INT 100", "-TERM 200", "-TERM 300"]
@@ -270,9 +278,14 @@ def test_interactive_failure_still_shuts_down(tmp_path):
         patch.dict(os.environ, {"GENESIS_RUN": "1"}),
         patch.multiple(
             genesis_cli,
-            _parse_cli_args=Mock(return_value=Mock(
-                data_dir=str(tmp_path), tail=False, daemon_socket=None, offline=True,
-            )),
+            _parse_cli_args=Mock(
+                return_value=Mock(
+                    data_dir=str(tmp_path),
+                    tail=False,
+                    daemon_socket=None,
+                    offline=True,
+                )
+            ),
             _acquire_cli_lock=Mock(return_value=1),
             _start_daemon_process=Mock(),
             _start_retina_process=Mock(),
@@ -292,13 +305,16 @@ def test_interactive_failure_still_shuts_down(tmp_path):
     cleanup.assert_called_once()
 
 
-@pytest.mark.parametrize("failing_step", [
-    "_wire_voice",
-    "_setup_ambient_listener",
-    "_setup_auditory_cortex",
-    "_print_welcome",
-    "_start_sleep_watcher",
-])
+@pytest.mark.parametrize(
+    "failing_step",
+    [
+        "_wire_voice",
+        "_setup_ambient_listener",
+        "_setup_auditory_cortex",
+        "_print_welcome",
+        "_start_sleep_watcher",
+    ],
+)
 def test_startup_failure_still_shuts_down(tmp_path, failing_step):
     cleanup = Mock(return_value=True)
     mind = Mock()
@@ -316,10 +332,14 @@ def test_startup_failure_still_shuts_down(tmp_path, failing_step):
         patch.dict(os.environ, {"GENESIS_RUN": "1"}),
         patch.multiple(
             genesis_cli,
-            _parse_cli_args=Mock(return_value=Mock(
-                data_dir=str(tmp_path), tail=False, daemon_socket=None,
-                offline=True,
-            )),
+            _parse_cli_args=Mock(
+                return_value=Mock(
+                    data_dir=str(tmp_path),
+                    tail=False,
+                    daemon_socket=None,
+                    offline=True,
+                )
+            ),
             _acquire_cli_lock=Mock(return_value=1),
             _start_daemon_process=Mock(),
             _start_retina_process=Mock(),

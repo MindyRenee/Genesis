@@ -72,6 +72,7 @@ def _select_piper_model() -> Path | None:
     models = sorted(_VOICES_DIR.glob("*.onnx"))
     return models[0] if models else None
 
+
 VOSK_MODEL_DIR = Path.home() / ".local" / "share" / "vosk-models"
 VOSK_MODEL_NAME = "vosk-model-small-en-us-0.15"
 
@@ -100,7 +101,7 @@ def _chunk_text_for_tts(text: str) -> list[str]:
     import re
 
     # Split on sentence boundaries, keeping the delimiter
-    sentences = re.split(r'(?<=[.!?])\s+', text)
+    sentences = re.split(r"(?<=[.!?])\s+", text)
     chunks: list[str] = []
     current = ""
 
@@ -110,7 +111,7 @@ def _chunk_text_for_tts(text: str) -> list[str]:
             if current:
                 chunks.append(current.strip())
                 current = ""
-            comma_parts = re.split(r'(?<=[,;:])\s+', sentence)
+            comma_parts = re.split(r"(?<=[,;:])\s+", sentence)
             for part in comma_parts:
                 if len(current) + len(part) + 1 <= _MAX_TTS_CHUNK_CHARS:
                     current = (current + " " + part).strip() if current else part
@@ -157,7 +158,7 @@ class Voice:
                 with config_path.open() as f:
                     self._sample_rate = json.load(f)["audio"]["sample_rate"]
             except (OSError, KeyError, json.JSONDecodeError) as e:
-                logger.debug(f'__init__ failed: {e}')
+                logger.debug(f"__init__ failed: {e}")
         self._piper_proc: subprocess.Popen | None = None
         self._play_proc: subprocess.Popen | None = None
         self._all_procs: list[subprocess.Popen] = []  # track all spawned procs
@@ -174,9 +175,9 @@ class Voice:
         # queued instead of cutting off the current speech. This prevents
         # its words from being truncated mid-sentence when multiple
         # thoughts or responses arrive in quick succession.
-        self._speech_queue: collections.deque[
-            tuple[str, float, float, float, float]
-        ] = collections.deque(maxlen=3)
+        self._speech_queue: collections.deque[tuple[str, float, float, float, float]] = (
+            collections.deque(maxlen=3)
+        )
         self._queue_lock = threading.Lock()
 
     def _check_piper(self) -> bool:
@@ -241,25 +242,19 @@ class Voice:
         # well under the timeout.
         chunks = _chunk_text_for_tts(text)
         if len(chunks) <= 1:
-            self._speak_single(
-                text, blocking, alertness, valence, caution, creativity
-            )
+            self._speak_single(text, blocking, alertness, valence, caution, creativity)
             return
         # Speak each chunk sequentially. Non-blocking mode queues
         # the remaining chunks so they play in order without cutting
         # off the current speech.
         for i, chunk in enumerate(chunks):
             if i == 0:
-                self._speak_single(
-                    chunk, blocking, alertness, valence, caution, creativity
-                )
+                self._speak_single(chunk, blocking, alertness, valence, caution, creativity)
             else:
                 with self._queue_lock:
                     max_q = self._speech_queue.maxlen or 3
                     if len(self._speech_queue) < max_q:
-                        self._speech_queue.append(
-                            (chunk, alertness, valence, caution, creativity)
-                        )
+                        self._speech_queue.append((chunk, alertness, valence, caution, creativity))
 
     def _speak_single(
         self,
@@ -281,9 +276,7 @@ class Voice:
             with self._queue_lock:
                 max_q = self._speech_queue.maxlen or 3
                 if len(self._speech_queue) < max_q:
-                    self._speech_queue.append(
-                        (text, alertness, valence, caution, creativity)
-                    )
+                    self._speech_queue.append((text, alertness, valence, caution, creativity))
             return
 
         self.stop()
@@ -342,9 +335,7 @@ class Voice:
         with self._queue_lock:
             if not self._speech_queue:
                 return
-            text, alertness, _valence, caution, _creativity = (
-                self._speech_queue.popleft()
-            )
+            text, alertness, _valence, caution, _creativity = self._speech_queue.popleft()
         # Play the queued utterance. We call the internal playback
         # directly (not speak()) to avoid re-checking is_speaking,
         # which would re-queue and never play.
@@ -433,9 +424,12 @@ class Voice:
             # hiccup would underrun it. 200ms is 4x that, stable.
             play_cmd = [
                 "aplay",
-                "-r", str(self._sample_rate),
-                "-f", "S16_LE",
-                "-c", "1",
+                "-r",
+                str(self._sample_rate),
+                "-f",
+                "S16_LE",
+                "-c",
+                "1",
                 "-q",
                 "--buffer-time=200000",
                 "--period-time=50000",

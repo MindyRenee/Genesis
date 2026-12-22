@@ -47,75 +47,130 @@ CURRICULUM: list[dict] = [
         "name": "gravity_intro",
         "hint": "Make each object fall straight down until it reaches the bottom.",
         "train": [
-            (_g([[0, 1, 0], [0, 0, 0], [0, 0, 0]]),
-             _g([[0, 0, 0], [0, 0, 0], [0, 1, 0]])),
-            (_g([[2, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]),
-             _g([[0, 0, 0], [0, 0, 0], [0, 0, 0], [2, 0, 0]])),
+            (_g([[0, 1, 0], [0, 0, 0], [0, 0, 0]]), _g([[0, 0, 0], [0, 0, 0], [0, 1, 0]])),
+            (
+                _g([[2, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]),
+                _g([[0, 0, 0], [0, 0, 0], [0, 0, 0], [2, 0, 0]]),
+            ),
         ],
-        "test": [(_g([[0, 0, 3], [0, 0, 0], [0, 0, 0]]),
-                  _g([[0, 0, 0], [0, 0, 0], [0, 0, 3]]))],
+        "test": [(_g([[0, 0, 3], [0, 0, 0], [0, 0, 0]]), _g([[0, 0, 0], [0, 0, 0], [0, 0, 3]]))],
     },
     {
         "name": "fill_intro",
         "hint": "Fill the empty space completely enclosed by the ring.",
         "train": [
-            (_g([[2, 2, 2], [2, 0, 2], [2, 2, 2]]),
-             _g([[2, 2, 2], [2, 4, 2], [2, 2, 2]])),
+            (_g([[2, 2, 2], [2, 0, 2], [2, 2, 2]]), _g([[2, 2, 2], [2, 4, 2], [2, 2, 2]])),
         ],
-        "test": [(_g([[5, 5, 5], [5, 0, 5], [5, 5, 5]]),
-                  _g([[5, 5, 5], [5, 4, 5], [5, 5, 5]]))],
+        "test": [(_g([[5, 5, 5], [5, 0, 5], [5, 5, 5]]), _g([[5, 5, 5], [5, 4, 5], [5, 5, 5]]))],
     },
     {
         "name": "gravity_variation",
         "hint": "Each object falls to the bottom, keeping its own color.",
         "train": [
-            (_g([[0, 0, 0], [0, 6, 0], [0, 0, 0], [0, 0, 0]]),
-             _g([[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 6, 0]])),
+            (
+                _g([[0, 0, 0], [0, 6, 0], [0, 0, 0], [0, 0, 0]]),
+                _g([[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 6, 0]]),
+            ),
         ],
-        "test": [(_g([[7, 0], [0, 0], [0, 0]]),
-                  _g([[0, 0], [0, 0], [7, 0]]))],
+        "test": [(_g([[7, 0], [0, 0], [0, 0]]), _g([[0, 0], [0, 0], [7, 0]]))],
     },
     {
         "name": "fill_margin",
         "hint": "Fill only the hole fully enclosed by the shape; change nothing else.",
         "train": [
-            (_g([[0, 0, 0, 0, 0], [0, 3, 3, 3, 0], [0, 3, 0, 3, 0],
-                 [0, 3, 3, 3, 0], [0, 0, 0, 0, 0]]),
-             _g([[0, 0, 0, 0, 0], [0, 3, 3, 3, 0], [0, 3, 8, 3, 0],
-                 [0, 3, 3, 3, 0], [0, 0, 0, 0, 0]])),
+            (
+                _g(
+                    [
+                        [0, 0, 0, 0, 0],
+                        [0, 3, 3, 3, 0],
+                        [0, 3, 0, 3, 0],
+                        [0, 3, 3, 3, 0],
+                        [0, 0, 0, 0, 0],
+                    ]
+                ),
+                _g(
+                    [
+                        [0, 0, 0, 0, 0],
+                        [0, 3, 3, 3, 0],
+                        [0, 3, 8, 3, 0],
+                        [0, 3, 3, 3, 0],
+                        [0, 0, 0, 0, 0],
+                    ]
+                ),
+            ),
         ],
-        "test": [(_g([[0, 0, 0, 0], [0, 1, 1, 0], [0, 1, 1, 0],
-                      [0, 0, 0, 0]]),
-                  _g([[0, 0, 0, 0], [0, 1, 1, 0], [0, 1, 1, 0],
-                      [0, 0, 0, 0]]))],
+        "test": [
+            (
+                _g([[0, 0, 0, 0], [0, 1, 1, 0], [0, 1, 1, 0], [0, 0, 0, 0]]),
+                _g([[0, 0, 0, 0], [0, 1, 1, 0], [0, 1, 1, 0], [0, 0, 0, 0]]),
+            )
+        ],
     },
     {
         "name": "silhouette_stretch",
         "hint": "Repair the damaged region so the shape becomes whole again.",
         "train": [
-            (_g([[0, 0, 0, 0, 0, 0], [0, 6, 6, 6, 6, 0],
-                 [0, 6, 0, 1, 1, 0], [0, 6, 6, 1, 1, 0],
-                 [0, 6, 6, 6, 6, 0], [0, 0, 0, 0, 0, 0]]),
-             _g([[0, 0, 0, 0, 0, 0], [0, 6, 6, 6, 6, 0],
-                 [0, 6, 0, 6, 6, 0], [0, 6, 6, 6, 6, 0],
-                 [0, 6, 6, 6, 6, 0], [0, 0, 0, 0, 0, 0]])),
+            (
+                _g(
+                    [
+                        [0, 0, 0, 0, 0, 0],
+                        [0, 6, 6, 6, 6, 0],
+                        [0, 6, 0, 1, 1, 0],
+                        [0, 6, 6, 1, 1, 0],
+                        [0, 6, 6, 6, 6, 0],
+                        [0, 0, 0, 0, 0, 0],
+                    ]
+                ),
+                _g(
+                    [
+                        [0, 0, 0, 0, 0, 0],
+                        [0, 6, 6, 6, 6, 0],
+                        [0, 6, 0, 6, 6, 0],
+                        [0, 6, 6, 6, 6, 0],
+                        [0, 6, 6, 6, 6, 0],
+                        [0, 0, 0, 0, 0, 0],
+                    ]
+                ),
+            ),
         ],
-        "test": [(_g([[0, 0, 0, 0, 0, 0], [0, 4, 4, 4, 4, 0],
-                      [0, 4, 2, 2, 4, 0], [0, 4, 4, 4, 4, 0],
-                      [0, 0, 0, 0, 0, 0]]),
-                  _g([[0, 0, 0, 0, 0, 0], [0, 4, 4, 4, 4, 0],
-                      [0, 4, 4, 4, 4, 0], [0, 4, 4, 4, 4, 0],
-                      [0, 0, 0, 0, 0, 0]]))],
+        "test": [
+            (
+                _g(
+                    [
+                        [0, 0, 0, 0, 0, 0],
+                        [0, 4, 4, 4, 4, 0],
+                        [0, 4, 2, 2, 4, 0],
+                        [0, 4, 4, 4, 4, 0],
+                        [0, 0, 0, 0, 0, 0],
+                    ]
+                ),
+                _g(
+                    [
+                        [0, 0, 0, 0, 0, 0],
+                        [0, 4, 4, 4, 4, 0],
+                        [0, 4, 4, 4, 4, 0],
+                        [0, 4, 4, 4, 4, 0],
+                        [0, 0, 0, 0, 0, 0],
+                    ]
+                ),
+            )
+        ],
     },
     {
         "name": "gravity_recall",
         "hint": "Each object falls straight down until it lands.",
         "train": [
-            (_g([[0, 0, 0], [0, 0, 0], [0, 0, 8], [0, 0, 0]]),
-             _g([[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 8]])),
+            (
+                _g([[0, 0, 0], [0, 0, 0], [0, 0, 8], [0, 0, 0]]),
+                _g([[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 8]]),
+            ),
         ],
-        "test": [(_g([[0, 5, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]),
-                  _g([[0, 0, 0, 0], [0, 0, 0, 0], [0, 5, 0, 0]]))],
+        "test": [
+            (
+                _g([[0, 5, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]),
+                _g([[0, 0, 0, 0], [0, 0, 0, 0], [0, 5, 0, 0]]),
+            )
+        ],
     },
 ]
 
@@ -147,14 +202,14 @@ class PracticeAttempt:
 
     task: str
     hint: str
-    score: float          # this attempt's cell accuracy
-    best: float           # running mastery after this attempt
-    solved: bool          # exact match this attempt
-    mastered: bool        # reached 1.0 — next puzzle unlocked
-    rule: str             # its hypothesis description (or "none")
-    nodes: int            # search effort this attempt
-    total_attempts: int   # lifetime attempts on this puzzle
-    failure: str          # why it failed ("" when solved or unknown)
+    score: float  # this attempt's cell accuracy
+    best: float  # running mastery after this attempt
+    solved: bool  # exact match this attempt
+    mastered: bool  # reached 1.0 — next puzzle unlocked
+    rule: str  # its hypothesis description (or "none")
+    nodes: int  # search effort this attempt
+    total_attempts: int  # lifetime attempts on this puzzle
+    failure: str  # why it failed ("" when solved or unknown)
     family: str = "grid"  # which task family the puzzle belongs to
     # Family-specific result payload — what the attempt actually
     # produced (a classification's labels, a quantities basket...).
@@ -183,10 +238,7 @@ def _rectangular(rows: Any) -> bool:
         isinstance(rows, list)
         and bool(rows)
         and all(
-            isinstance(r, list)
-            and bool(r)
-            and all(isinstance(c, int) for c in r)
-            for r in rows
+            isinstance(r, list) and bool(r) and all(isinstance(c, int) for c in r) for r in rows
         )
         and len({len(r) for r in rows}) == 1
     )
@@ -273,9 +325,7 @@ def _sorter_spec(raw: dict) -> dict[str, Any] | None:
         attrs = b.get("attrs", b) if isinstance(b, dict) else None
         if not isinstance(attrs, dict) or not attrs:
             return None
-        blocks.append(
-            {str(k): str(v) for k, v in attrs.items() if k != "attrs"}
-        )
+        blocks.append({str(k): str(v) for k, v in attrs.items() if k != "attrs"})
     if not _sorter_solvable(slots, blocks):
         return None
     return {
@@ -294,11 +344,7 @@ def _sequence_spec(raw: dict) -> dict[str, Any] | None:
             period = int(gen.get("period", 2))
             length = int(gen.get("length", 6))
             decoys = int(gen.get("decoys", 0))
-            scaffold = (
-                int(gen["scaffold"])
-                if gen.get("scaffold") is not None
-                else None
-            )
+            scaffold = int(gen["scaffold"]) if gen.get("scaffold") is not None else None
         except (TypeError, ValueError):
             return None
         if not (1 <= period <= 6 and period < length <= 24):
@@ -325,9 +371,7 @@ def _sequence_spec(raw: dict) -> dict[str, Any] | None:
     try:
         length = int(raw.get("length", len(pattern) * 2))
         decoys = int(raw.get("decoys", 0))
-        scaffold = (
-            int(raw["scaffold"]) if raw.get("scaffold") is not None else None
-        )
+        scaffold = int(raw["scaffold"]) if raw.get("scaffold") is not None else None
     except (TypeError, ValueError):
         return None
     if not len(pattern) < length <= 24 or not 0 <= decoys <= 24:
@@ -367,10 +411,7 @@ def _relations_spec(raw: dict) -> dict[str, Any] | None:
             }
         }
     objects_raw = raw.get("objects")
-    if (
-        not isinstance(objects_raw, list)
-        or not 2 <= len(objects_raw) <= 7
-    ):
+    if not isinstance(objects_raw, list) or not 2 <= len(objects_raw) <= 7:
         return None
     things: list[Thing] = []
     names: set[str] = set()
@@ -387,9 +428,7 @@ def _relations_spec(raw: dict) -> dict[str, Any] | None:
         if not isinstance(attrs_raw, dict):
             return None
         try:
-            attrs = tuple(
-                (str(k), int(v)) for k, v in attrs_raw.items()
-            )
+            attrs = tuple((str(k), int(v)) for k, v in attrs_raw.items())
         except (TypeError, ValueError):
             return None
         things.append(Thing(i, name, attrs))
@@ -419,19 +458,12 @@ def _relations_spec(raw: dict) -> dict[str, Any] | None:
                     goals.append(Goal("ordered", a, b, attr))
             continue
         a, b = str(g.get("a", "")), str(g.get("b", ""))
-        if (
-            rel not in _RELATION_RELS
-            or a not in names
-            or b not in names
-            or a == b
-        ):
+        if rel not in _RELATION_RELS or a not in names or b not in names or a == b:
             return None
         attr = g.get("attr")
         if rel == "ordered" and not isinstance(attr, str):
             return None
-        goals.append(
-            Goal(rel, a, b, str(attr) if attr is not None else None)
-        )
+        goals.append(Goal(rel, a, b, str(attr) if attr is not None else None))
     if not goals:
         return None
     if not Arrangement(positions, things, goals).solvable():
@@ -439,10 +471,7 @@ def _relations_spec(raw: dict) -> dict[str, Any] | None:
     return {
         "positions": positions,
         "objects": objects_raw,
-        "goals": [
-            {"rel": g.rel, "a": g.a, "b": g.b, "attr": g.attr}
-            for g in goals
-        ],
+        "goals": [{"rel": g.rel, "a": g.a, "b": g.b, "attr": g.attr} for g in goals],
     }
 
 
@@ -468,22 +497,15 @@ def _quantities_spec(raw: dict) -> dict[str, Any] | None:
         }
     groups_raw = raw.get("groups")
     if isinstance(groups_raw, dict):
-        groups_raw = [
-            {"name": k, "count": v} for k, v in groups_raw.items()
-        ]
-    if (
-        not isinstance(groups_raw, list)
-        or not 2 <= len(groups_raw) <= 12
-    ):
+        groups_raw = [{"name": k, "count": v} for k, v in groups_raw.items()]
+    if not isinstance(groups_raw, list) or not 2 <= len(groups_raw) <= 12:
         return None
     groups: list[Group] = []
     names: set[str] = set()
     try:
         target = int(raw["target"])
         for i, g in enumerate(groups_raw):
-            name = str(g.get("name", f"group_{i}")) if isinstance(
-                g, dict
-            ) else f"group_{i}"
+            name = str(g.get("name", f"group_{i}")) if isinstance(g, dict) else f"group_{i}"
             count = int(g["count"]) if isinstance(g, dict) else int(g)
             if name in names or count < 1:
                 return None
@@ -533,9 +555,7 @@ def _classification_spec(raw: dict) -> dict[str, Any] | None:
                 if (
                     not isinstance(attrs, list)
                     or len(attrs) > 12
-                    or not all(
-                        isinstance(a, str) and a.strip() for a in attrs
-                    )
+                    or not all(isinstance(a, str) and a.strip() for a in attrs)
                 ):
                     return None
                 label = it.get("label")
@@ -564,11 +584,7 @@ def _classification_spec(raw: dict) -> dict[str, Any] | None:
     if items is None:
         return None
     examples_raw = raw.get("examples")
-    examples = (
-        []
-        if examples_raw is None
-        else _items(examples_raw, require_label=True)
-    )
+    examples = [] if examples_raw is None else _items(examples_raw, require_label=True)
     if examples is None:
         return None
     # Consistency: asserted labels (examples and any labeled items)
@@ -579,9 +595,7 @@ def _classification_spec(raw: dict) -> dict[str, Any] | None:
         for entry in [*examples, *items]:
             if "label" not in entry:
                 continue
-            if eval_predicate(pred, frozenset(entry["has"])) != bool(
-                entry["label"]
-            ):
+            if eval_predicate(pred, frozenset(entry["has"])) != bool(entry["label"]):
                 return None
     # Omit empty/None fields so the normalized dict re-validates
     # identically — ``offer()`` writes this back into the drop-box
@@ -710,9 +724,7 @@ class SpatialPractice:
     # tasks (a sorter you must look at) need it; symbolic ones don't.
     cortex: Any = None
     # Offered-puzzle file cache: filename -> (mtime, task|None).
-    _offered_cache: dict[str, tuple[float, dict | None]] = field(
-        default_factory=dict
-    )
+    _offered_cache: dict[str, tuple[float, dict | None]] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         self._progress_path = Path(self.data_dir) / _PROGRESS_FILE
@@ -721,21 +733,11 @@ class SpatialPractice:
     def _load(self) -> None:
         try:
             data = json.loads(self._progress_path.read_text())
-            self.mastery = {
-                str(k): float(v)
-                for k, v in data.get("mastery", {}).items()
-            }
-            self.attempts = {
-                str(k): int(v)
-                for k, v in data.get("attempts", {}).items()
-            }
-            self.failed = {
-                str(k): [str(r) for r in v]
-                for k, v in data.get("failed", {}).items()
-            }
+            self.mastery = {str(k): float(v) for k, v in data.get("mastery", {}).items()}
+            self.attempts = {str(k): int(v) for k, v in data.get("attempts", {}).items()}
+            self.failed = {str(k): [str(r) for r in v] for k, v in data.get("failed", {}).items()}
             self.failed_predictions = {
-                str(k): [str(r) for r in v]
-                for k, v in data.get("failed_predictions", {}).items()
+                str(k): [str(r) for r in v] for k, v in data.get("failed_predictions", {}).items()
             }
         except (OSError, json.JSONDecodeError, ValueError):
             self.mastery = {}
@@ -745,15 +747,17 @@ class SpatialPractice:
     def _save(self) -> None:
         tmp = self._progress_path.with_suffix(".tmp")
         try:
-            tmp.write_text(json.dumps(
-                {
-                    "mastery": self.mastery,
-                    "attempts": self.attempts,
-                    "failed": self.failed,
-                    "failed_predictions": self.failed_predictions,
-                },
-                indent=2,
-            ))
+            tmp.write_text(
+                json.dumps(
+                    {
+                        "mastery": self.mastery,
+                        "attempts": self.attempts,
+                        "failed": self.failed,
+                        "failed_predictions": self.failed_predictions,
+                    },
+                    indent=2,
+                )
+            )
             tmp.replace(self._progress_path)
         except OSError as e:
             # Progress silently vanishing is the worst outcome — record
@@ -765,10 +769,7 @@ class SpatialPractice:
         """A task unlocks when every earlier task is mastered or parked."""
         for t in CURRICULUM[:index]:
             n = t["name"]
-            if (
-                self.mastery.get(n, 0.0) < 1.0
-                and self.attempts.get(n, 0) < _PARK_AFTER
-            ):
+            if self.mastery.get(n, 0.0) < 1.0 and self.attempts.get(n, 0) < _PARK_AFTER:
                 return False
         return True
 
@@ -789,9 +790,7 @@ class SpatialPractice:
         name = str(task.get("name", "")).strip()
         if not name or task.get("family") not in _FAMILIES:
             return None
-        safe = "".join(
-            c if (c.isalnum() or c in "-_") else "_" for c in name
-        )
+        safe = "".join(c if (c.isalnum() or c in "-_") else "_" for c in name)
         directory = self.offered_dir()
         try:
             text = json.dumps(task, indent=2) + "\n"
@@ -889,11 +888,7 @@ class SpatialPractice:
         if cur["name"] not in names:
             # An offered task is current — every unmastered
             # curriculum puzzle still waits behind it.
-            return sum(
-                1
-                for t in CURRICULUM
-                if self.mastery.get(t["name"], 0.0) < 1.0
-            )
+            return sum(1 for t in CURRICULUM if self.mastery.get(t["name"], 0.0) < 1.0)
         return len(CURRICULUM) - names.index(cur["name"]) - 1
 
     def attempt(
@@ -940,23 +935,16 @@ class SpatialPractice:
             exclude_predictions=set(self.failed_predictions.get(name, [])),
         )
 
-        guess_sets = (
-            sol.guesses or ([sol.predictions] if sol.predictions else [])
-        )
+        guess_sets = sol.guesses or ([sol.predictions] if sol.predictions else [])
         score = 0.0
         solved = False
         for guesses in guess_sets:
             acc = min(
-                (
-                    _cell_match(p, e)
-                    for p, e in zip(guesses, expected, strict=True)
-                ),
+                (_cell_match(p, e) for p, e in zip(guesses, expected, strict=True)),
                 default=0.0,
             )
             score = max(score, acc)
-            if all(
-                p == e for p, e in zip(guesses, expected, strict=True)
-            ):
+            if all(p == e for p, e in zip(guesses, expected, strict=True)):
                 solved = True
                 score = 1.0
 
@@ -989,10 +977,7 @@ class SpatialPractice:
                     bad_predictions.append(key)
             del bad_predictions[32:]
             if sol.verified_rules:
-                failure = (
-                    f"overfit: {sol.verified_rules[0]} verified on "
-                    f"train but missed test"
-                )
+                failure = f"overfit: {sol.verified_rules[0]} verified on train but missed test"
             elif sol.failure is not None:
                 failure = sol.failure.describe()
         self._save()
@@ -1001,7 +986,9 @@ class SpatialPractice:
             # outcome decides whether a train-verified rule becomes a
             # reusable skill.
             reasoner.record_task_outcome(
-                sol, success=solved, score=score,
+                sol,
+                success=solved,
+                score=score,
                 examples=list(task["train"]),
             )
         except Exception as e:  # noqa: BLE001
@@ -1020,9 +1007,7 @@ class SpatialPractice:
             failure=failure,
         )
 
-    def _attempt_sorter(
-        self, task: dict, reasoner: SpatialReasoner
-    ) -> PracticeAttempt:
+    def _attempt_sorter(self, task: dict, reasoner: SpatialReasoner) -> PracticeAttempt:
         """One sorter episode through the competence substrate."""
         from ..sorter import (
             Block,
@@ -1040,16 +1025,12 @@ class SpatialPractice:
         # on candidates, and the agent learns seen-similarity→cost
         # instead of stated-attrs→cost. Falls back to symbolic when
         # no cortex is wired in.
-        perceptual = (
-            bool(task.get("perceptual")) and self.cortex is not None
-        )
+        perceptual = bool(task.get("perceptual")) and self.cortex is not None
         if gen:
             seed = gen.get("seed")
             base = ShapeSorter.generate(
                 int(gen["slots"]),
-                random.Random(
-                    seed if seed is not None else random.randrange(2**30)
-                ),
+                random.Random(seed if seed is not None else random.randrange(2**30)),
                 difficulty=int(gen["difficulty"]),
                 decoys=int(gen["decoys"]),
                 has_lid=bool(gen.get("lid", True)),
@@ -1065,14 +1046,8 @@ class SpatialPractice:
                 )
         else:
             sorter = ShapeSorter(
-                [
-                    Slot(i, tuple(sorted(s.items())))
-                    for i, s in enumerate(task["slots"])
-                ],
-                [
-                    Block(i, tuple(sorted(b.items())))
-                    for i, b in enumerate(task["blocks"])
-                ],
+                [Slot(i, tuple(sorted(s.items()))) for i, s in enumerate(task["slots"])],
+                [Block(i, tuple(sorted(b.items()))) for i, b in enumerate(task["blocks"])],
                 has_lid=bool(task.get("lid", True)),
             )
             if perceptual:
@@ -1131,27 +1106,20 @@ class SpatialPractice:
             failure=(
                 ""
                 if solved
-                else (
-                    f"{res.state.lower()}: "
-                    f"{res.placed}/{len(sorter.slots)} slots filled"
-                )
+                else (f"{res.state.lower()}: {res.placed}/{len(sorter.slots)} slots filled")
             ),
             family="sorter",
             details={"placements": placements} if placements else {},
         )
 
-    def _attempt_sequence(
-        self, task: dict, reasoner: SpatialReasoner
-    ) -> PracticeAttempt:
+    def _attempt_sequence(self, task: dict, reasoner: SpatialReasoner) -> PracticeAttempt:
         """One pattern-line episode through the competence substrate."""
         from ..sequence import PatternAgent, PatternLine
 
         name = str(task["name"])
         gen = task.get("generate")
         seed = (gen or task).get("seed")
-        rng = random.Random(
-            seed if seed is not None else random.randrange(2**30)
-        )
+        rng = random.Random(seed if seed is not None else random.randrange(2**30))
         if gen:
             line = PatternLine.generate(
                 int(gen["period"]),
@@ -1192,10 +1160,7 @@ class SpatialPractice:
             failure=(
                 ""
                 if solved
-                else (
-                    f"{res.state.lower()}: "
-                    f"{res.placed}/{len(line.cells)} cells filled"
-                )
+                else (f"{res.state.lower()}: {res.placed}/{len(line.cells)} cells filled")
             ),
             family="sequence",
             details={
@@ -1203,18 +1168,14 @@ class SpatialPractice:
             },
         )
 
-    def _attempt_assembly(
-        self, task: dict, reasoner: SpatialReasoner
-    ) -> PracticeAttempt:
+    def _attempt_assembly(self, task: dict, reasoner: SpatialReasoner) -> PracticeAttempt:
         """One assembly episode through the competence substrate."""
         from ..assembly import AssemblyAgent, PiecePuzzle
 
         name = str(task["name"])
         gen = task["generate"]
         seed = gen.get("seed")
-        rng = random.Random(
-            seed if seed is not None else random.randrange(2**30)
-        )
+        rng = random.Random(seed if seed is not None else random.randrange(2**30))
         rows, cols = int(gen["rows"]), int(gen["cols"])
         puzzle = PiecePuzzle.generate(rows, cols, rng)
         agent = AssemblyAgent(
@@ -1234,35 +1195,23 @@ class SpatialPractice:
             best=self.mastery[name],
             solved=solved,
             mastered=solved,
-            rule=(
-                f"placed {res.placements}, lifted {res.removals} "
-                f"in {res.steps} steps"
-            ),
+            rule=(f"placed {res.placements}, lifted {res.removals} in {res.steps} steps"),
             nodes=res.steps,
             total_attempts=self.attempts[name],
             failure=(
-                ""
-                if solved
-                else (
-                    f"{res.state.lower()}: "
-                    f"{res.placements}/{rows * cols} placed"
-                )
+                "" if solved else (f"{res.state.lower()}: {res.placements}/{rows * cols} placed")
             ),
             family="assembly",
         )
 
-    def _attempt_relations(
-        self, task: dict, reasoner: SpatialReasoner
-    ) -> PracticeAttempt:
+    def _attempt_relations(self, task: dict, reasoner: SpatialReasoner) -> PracticeAttempt:
         """One arrangement episode through the competence substrate."""
         from ..relations import Arrangement, Goal, RelationsAgent, Thing
 
         name = str(task["name"])
         gen = task.get("generate")
         seed = (gen or task).get("seed")
-        rng = random.Random(
-            seed if seed is not None else random.randrange(2**30)
-        )
+        rng = random.Random(seed if seed is not None else random.randrange(2**30))
         if gen:
             attr = gen.get("attr")
             world = Arrangement.generate(
@@ -1276,10 +1225,7 @@ class SpatialPractice:
             for i, o in enumerate(task["objects"]):
                 if isinstance(o, str):
                     o = {"name": o}
-                attrs = tuple(
-                    (str(k), int(v))
-                    for k, v in (o.get("attrs") or {}).items()
-                )
+                attrs = tuple((str(k), int(v)) for k, v in (o.get("attrs") or {}).items())
                 things.append(Thing(i, str(o["name"]), attrs))
             goals = [
                 Goal(
@@ -1298,8 +1244,8 @@ class SpatialPractice:
         res = agent.solve(world, max_steps=int(task.get("max_steps", 500)))
         solved = res.solved
         n_goals = max(1, len(world.goals))
-        score = 1.0 if solved else max(
-            0.0, 1.0 - world.mismatches() / (n_goals + len(world.things))
+        score = (
+            1.0 if solved else max(0.0, 1.0 - world.mismatches() / (n_goals + len(world.things)))
         )
         self.attempts[name] = self.attempts.get(name, 0) + 1
         self.mastery[name] = max(self.mastery.get(name, 0.0), score)
@@ -1320,43 +1266,28 @@ class SpatialPractice:
             failure=(
                 ""
                 if solved
-                else (
-                    f"{res.state.lower()}: "
-                    f"{world.mismatches()} goals/things unresolved"
-                )
+                else (f"{res.state.lower()}: {world.mismatches()} goals/things unresolved")
             ),
             family="relations",
             details={
-                "order": [
-                    world.board[p].name
-                    for p in sorted(world.board)
-                ],
+                "order": [world.board[p].name for p in sorted(world.board)],
             },
         )
 
-    def _attempt_quantities(
-        self, task: dict, reasoner: SpatialReasoner
-    ) -> PracticeAttempt:
+    def _attempt_quantities(self, task: dict, reasoner: SpatialReasoner) -> PracticeAttempt:
         """One make-N episode through the competence substrate."""
         from ..quantities import Basket, Group, QuantitiesAgent
 
         name = str(task["name"])
         gen = task.get("generate")
         seed = (gen or task).get("seed")
-        rng = random.Random(
-            seed if seed is not None else random.randrange(2**30)
-        )
+        rng = random.Random(seed if seed is not None else random.randrange(2**30))
         if gen:
-            world = Basket.generate(
-                int(gen["groups"]), int(gen["target"]), rng
-            )
+            world = Basket.generate(int(gen["groups"]), int(gen["target"]), rng)
         else:
             world = Basket(
                 int(task["target"]),
-                [
-                    Group(i, str(g["name"]), int(g["count"]))
-                    for i, g in enumerate(task["groups"])
-                ],
+                [Group(i, str(g["name"]), int(g["count"])) for i, g in enumerate(task["groups"])],
             )
         agent = QuantitiesAgent(
             task_competence=reasoner.task_competence,
@@ -1382,32 +1313,22 @@ class SpatialPractice:
             best=self.mastery[name],
             solved=solved,
             mastered=solved,
-            rule=(
-                f"added {res.adds}, lifted {res.lifts} "
-                f"in {res.steps} steps"
-            ),
+            rule=(f"added {res.adds}, lifted {res.lifts} in {res.steps} steps"),
             nodes=res.steps,
             total_attempts=self.attempts[name],
             failure=(
                 ""
                 if solved
-                else (
-                    f"{res.state.lower()}: "
-                    f"{world.basket_sum()}/{world.target} in basket"
-                )
+                else (f"{res.state.lower()}: {world.basket_sum()}/{world.target} in basket")
             ),
             family="quantities",
             details={
-                "counts": sorted(
-                    g.count for g in world.basket.values()
-                ),
+                "counts": sorted(g.count for g in world.basket.values()),
                 "target": world.target,
             },
         )
 
-    def _attempt_classification(
-        self, task: dict, reasoner: SpatialReasoner
-    ) -> PracticeAttempt:
+    def _attempt_classification(self, task: dict, reasoner: SpatialReasoner) -> PracticeAttempt:
         """One rule-membership episode through the competence substrate."""
         from ..classification import Item, RuleAgent, RuleGame
 
@@ -1437,11 +1358,7 @@ class SpatialPractice:
         )
         res = agent.solve(world, max_steps=int(task.get("max_steps", 300)))
         solved = res.solved
-        score = (
-            1.0
-            if solved
-            else len(world.labels()) / max(1, len(world.items))
-        )
+        score = 1.0 if solved else len(world.labels()) / max(1, len(world.items))
         self.attempts[name] = self.attempts.get(name, 0) + 1
         self.mastery[name] = max(self.mastery.get(name, 0.0), score)
         self._save()
@@ -1452,19 +1369,11 @@ class SpatialPractice:
             best=self.mastery[name],
             solved=solved,
             mastered=solved,
-            rule=(
-                f"{res.guesses} guesses, {res.wrong} wrong "
-                f"in {res.steps} steps"
-            ),
+            rule=(f"{res.guesses} guesses, {res.wrong} wrong in {res.steps} steps"),
             nodes=res.steps,
             total_attempts=self.attempts[name],
             failure=(
-                ""
-                if solved
-                else (
-                    f"{res.state.lower()}: "
-                    f"{world.mismatches()} items unlabeled"
-                )
+                "" if solved else (f"{res.state.lower()}: {world.mismatches()} items unlabeled")
             ),
             family="classification",
             # The answer itself — which items belong — so a caller
@@ -1477,8 +1386,7 @@ class SpatialPractice:
 
     def status(self) -> dict[str, float]:
         """Mastery per puzzle — the same 0→1 progression as its art."""
-        out = {t["name"]: self.mastery.get(t["name"], 0.0)
-               for t in CURRICULUM}
+        out = {t["name"]: self.mastery.get(t["name"], 0.0) for t in CURRICULUM}
         for t in self.offered_tasks():
             out[t["name"]] = self.mastery.get(t["name"], 0.0)
         return out

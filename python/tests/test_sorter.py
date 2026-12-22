@@ -58,8 +58,7 @@ class TestShapeSorter:
             # Every slot must be fillable by some pool block.
             for slot in sorter.slots:
                 assert any(
-                    sorter.matched_attrs(b, slot) == slot.needed
-                    for b in sorter.pool.values()
+                    sorter.matched_attrs(b, slot) == slot.needed for b in sorter.pool.values()
                 )
 
     def test_arbitrary_attributes(self):
@@ -93,10 +92,7 @@ class TestSorterCompetenceAdapter:
         # a recorded answer key — no block ids or slots in params.
         selection = [s for s in skill.steps if s.family == "selection"]
         assert selection
-        assert all(
-            set(s.parameters) == {"matched", "support", "mean_cost"}
-            for s in selection
-        )
+        assert all(set(s.parameters) == {"matched", "support", "mean_cost"} for s in selection)
 
     def test_learned_affordance_is_the_full_match(self):
         """The discovered rule: satisfy *every* constraint → free."""
@@ -141,9 +137,7 @@ class TestSorterCompetenceAdapter:
         assert warm.lid_uses <= 1
 
         cold_agent = SorterAgent(seed=1, task_competence=TaskCompetence())
-        cold = cold_agent.solve(
-            _sorter(4, 20, difficulty=2, decoys=3), 500
-        )
+        cold = cold_agent.solve(_sorter(4, 20, difficulty=2, decoys=3), 500)
         assert cold.solved
         assert warm.wasted <= cold.wasted
 
@@ -320,9 +314,7 @@ class TestPerceptualSorter:
             seed=3,
         )
         tc = TaskCompetence()
-        res = PerceptualSorterAgent(task_competence=tc, seed=1).solve(
-            ps, max_steps=300
-        )
+        res = PerceptualSorterAgent(task_competence=tc, seed=1).solve(ps, max_steps=300)
         assert res.solved
         # The compiled skill publishes the same normalized axis —
         # perceived evidence, not oracle vocabulary.

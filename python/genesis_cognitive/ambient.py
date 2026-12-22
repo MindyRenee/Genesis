@@ -273,7 +273,7 @@ class AmbientListener:
             # neural network on ~99% of blocks (silence), cutting
             # the ambient listener's CPU usage dramatically.
             samples = _np.frombuffer(data, dtype=_np.int16).astype(_np.float32)
-            rms = _np.sqrt(_np.mean(samples ** 2)) if len(samples) > 0 else 0.0
+            rms = _np.sqrt(_np.mean(samples**2)) if len(samples) > 0 else 0.0
             if rms < _SILENCE_RMS_THRESHOLD:
                 # Even in silence, we must call AcceptWaveform
                 # periodically so Vosk's internal VAD can finalize
@@ -329,16 +329,11 @@ class AmbientListener:
             word_results = final.get("result", [])
             accept = True
             if word_results:
-                confs = [
-                    w.get("conf", 1.0)
-                    for w in word_results
-                    if isinstance(w, dict)
-                ]
+                confs = [w.get("conf", 1.0) for w in word_results if isinstance(w, dict)]
                 avg_conf = sum(confs) / len(confs) if confs else 0.0
                 if avg_conf < _MIN_TRANSCRIPTION_CONFIDENCE:
                     logger.debug(
-                        f"Ambient: low-confidence ({avg_conf:.2f}) "
-                        f"transcription filtered: '{text}'"
+                        f"Ambient: low-confidence ({avg_conf:.2f}) transcription filtered: '{text}'"
                     )
                     accept = False
             if accept:
@@ -366,7 +361,7 @@ class AmbientListener:
             return
 
         # Log it
-        logger.info(f"Ambient heard: \"{text}\"")
+        logger.info(f'Ambient heard: "{text}"')
         with self._recent_lock:
             self._recent.append(text)
 

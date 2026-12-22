@@ -411,9 +411,7 @@ def pack_message(cmd_id: int, payload: bytes = b"") -> bytes:
         raise ValueError(f"cmd_id must be 0-255, got {cmd_id}")
     total_len = 1 + len(payload)
     if total_len > MAX_MESSAGE_LEN:
-        raise ValueError(
-            f"message length {total_len} exceeds maximum {MAX_MESSAGE_LEN}"
-        )
+        raise ValueError(f"message length {total_len} exceeds maximum {MAX_MESSAGE_LEN}")
     return _U32.pack(total_len) + bytes([cmd_id]) + payload
 
 
@@ -437,9 +435,7 @@ def unpack_message(data: bytes) -> tuple[int, bytes]:
     if total_len == 0:
         raise ValueError("message length is zero (must include at least the command_id byte)")
     if total_len > MAX_MESSAGE_LEN:
-        raise ValueError(
-            f"message length {total_len} exceeds maximum {MAX_MESSAGE_LEN}"
-        )
+        raise ValueError(f"message length {total_len} exceeds maximum {MAX_MESSAGE_LEN}")
     if len(data) < 4 + total_len:
         raise ValueError("message shorter than declared length")
     cmd_id = data[4]
@@ -482,13 +478,9 @@ def read_message(sock: socket.socket) -> tuple[int, bytes]:
     len_buf = read_exact(sock, 4)
     total_len = _U32.unpack(len_buf)[0]
     if total_len == 0:
-        raise ConnectionError(
-            "message length is zero (must include at least the command_id byte)"
-        )
+        raise ConnectionError("message length is zero (must include at least the command_id byte)")
     if total_len > MAX_MESSAGE_LEN:
-        raise ConnectionError(
-            f"message length {total_len} exceeds maximum {MAX_MESSAGE_LEN}"
-        )
+        raise ConnectionError(f"message length {total_len} exceeds maximum {MAX_MESSAGE_LEN}")
     payload_buf = read_exact(sock, total_len)
     cmd_id = payload_buf[0]
     payload = payload_buf[1:]

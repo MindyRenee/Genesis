@@ -44,25 +44,124 @@ logger = logging.getLogger(__name__)
 # ENTIRELY from these is scrape noise, not a concept — "those words",
 # "words often", "the thing it". Single words are exempt (concepts
 # like "will" or "change" are legitimate).
-_FRAGMENT_NAME_WORDS = frozenset({
-    "the", "a", "an", "this", "that", "these", "those",
-    "word", "words", "thing", "things", "something", "anything",
-    "everything", "nothing", "one", "ones", "some", "any", "all",
-    "both", "each", "other", "another", "such", "same",
-    "said", "says", "say", "often", "also", "just", "even",
-    "only", "very", "much", "many", "more", "most", "less",
-    "few", "several", "it", "its", "they", "them", "their",
-    "there", "here", "then", "than", "so", "too", "not", "no",
-    "yes", "of", "in", "on", "at", "to", "for", "with", "about",
-    "from", "by", "as", "and", "or", "but", "if", "because",
-    "is", "are", "was", "were", "be", "been", "being",
-    "do", "does", "did", "have", "has", "had",
-    "can", "could", "will", "would", "shall", "should",
-    "may", "might", "must",
-    "i", "me", "my", "we", "us", "our", "you", "your",
-    "he", "him", "his", "she", "her", "who", "what", "which",
-    "when", "where", "why", "how",
-})
+_FRAGMENT_NAME_WORDS = frozenset(
+    {
+        "the",
+        "a",
+        "an",
+        "this",
+        "that",
+        "these",
+        "those",
+        "word",
+        "words",
+        "thing",
+        "things",
+        "something",
+        "anything",
+        "everything",
+        "nothing",
+        "one",
+        "ones",
+        "some",
+        "any",
+        "all",
+        "both",
+        "each",
+        "other",
+        "another",
+        "such",
+        "same",
+        "said",
+        "says",
+        "say",
+        "often",
+        "also",
+        "just",
+        "even",
+        "only",
+        "very",
+        "much",
+        "many",
+        "more",
+        "most",
+        "less",
+        "few",
+        "several",
+        "it",
+        "its",
+        "they",
+        "them",
+        "their",
+        "there",
+        "here",
+        "then",
+        "than",
+        "so",
+        "too",
+        "not",
+        "no",
+        "yes",
+        "of",
+        "in",
+        "on",
+        "at",
+        "to",
+        "for",
+        "with",
+        "about",
+        "from",
+        "by",
+        "as",
+        "and",
+        "or",
+        "but",
+        "if",
+        "because",
+        "is",
+        "are",
+        "was",
+        "were",
+        "be",
+        "been",
+        "being",
+        "do",
+        "does",
+        "did",
+        "have",
+        "has",
+        "had",
+        "can",
+        "could",
+        "will",
+        "would",
+        "shall",
+        "should",
+        "may",
+        "might",
+        "must",
+        "i",
+        "me",
+        "my",
+        "we",
+        "us",
+        "our",
+        "you",
+        "your",
+        "he",
+        "him",
+        "his",
+        "she",
+        "her",
+        "who",
+        "what",
+        "which",
+        "when",
+        "where",
+        "why",
+        "how",
+    }
+)
 
 
 class Vocabulary:
@@ -154,11 +253,18 @@ class Vocabulary:
     # these lists only if the graph lookup fails (e.g., no network).
     _UTTERANCE_SEEDS: ClassVar[dict[str, list[str]]] = {
         "greeting_word": [
-            "Hello", "Hi", "Hey", "Welcome back", "Oh hello",
-            "Hello again", "Hi there",
+            "Hello",
+            "Hi",
+            "Hey",
+            "Welcome back",
+            "Oh hello",
+            "Hello again",
+            "Hi there",
         ],
         "farewell_word": [
-            "Goodbye", "Until next time", "Take care",
+            "Goodbye",
+            "Until next time",
+            "Take care",
             "This was good",
         ],
         # feeling_clause is composed at runtime from its actual emotional
@@ -184,12 +290,21 @@ class Vocabulary:
         # It reflects on what it has actually noticed about itself,
         # not a canned phrase list.
         "hedging": [
-            "I think", "Maybe", "I suspect", "If I'm honest,",
-            "I believe", "As I understand it,", "It seems to me that",
+            "I think",
+            "Maybe",
+            "I suspect",
+            "If I'm honest,",
+            "I believe",
+            "As I understand it,",
+            "It seems to me that",
         ],
         "acknowledgment_word": [
-            "I hear you.", "I understand.", "Mm. I'm following.",
-            "I see what you mean.", "Right.", "Mm.",
+            "I hear you.",
+            "I understand.",
+            "Mm. I'm following.",
+            "I see what you mean.",
+            "Right.",
+            "Mm.",
         ],
         # emotion_clause is composed at runtime from its actual emotional
         # state via _compose_emotion_clause — see _get_emotion_clause_slots.
@@ -199,7 +314,9 @@ class Vocabulary:
         # it falls back to a generic frame ("there's a feeling here —")
         # that doesn't assert a specific state.
         "self_report_opener": [
-            "Here's where I am:", "To be honest,", "If I look at myself,",
+            "Here's where I am:",
+            "To be honest,",
+            "If I look at myself,",
         ],
         "philosophy_opener": [
             # Pure frames that introduce its reflection — building
@@ -217,16 +334,25 @@ class Vocabulary:
         # make sense to you?") are conversational building blocks;
         # state-asserting closings are composed from its plasticity state.
         "question_opener": [
-            "Can I ask", "I wonder", "If you don't mind",
-            "Something I'm curious about", "Here's what I'm wondering",
+            "Can I ask",
+            "I wonder",
+            "If you don't mind",
+            "Something I'm curious about",
+            "Here's what I'm wondering",
         ],
         "question_tail": [
-            "does that make sense", "what do you think",
-            "is that fair to say", "how do you see it",
-            "does that match your understanding", "what's your take on that",
-            "does that resonate with you", "am I on the right track",
-            "does that feel right to you", "what's your experience with that",
-            "I'd love to hear your thoughts", "does that land for you",
+            "does that make sense",
+            "what do you think",
+            "is that fair to say",
+            "how do you see it",
+            "does that match your understanding",
+            "what's your take on that",
+            "does that resonate with you",
+            "am I on the right track",
+            "does that feel right to you",
+            "what's your experience with that",
+            "I'd love to hear your thoughts",
+            "does that land for you",
         ],
         "causal_connector": ["because", "since", "and that's because"],
         "concessive_connector": ["but", "and yet", "though", "even so"],
@@ -244,12 +370,15 @@ class Vocabulary:
             "it follows from what I know",
         ],
         "correction_opener": [
-            "Actually,", "No —",
+            "Actually,",
+            "No —",
             "I may be wrong, but I think",
             "If I understand correctly,",
         ],
         "gratitude_word": [
-            "Thank you", "I appreciate that", "That's kind of you",
+            "Thank you",
+            "I appreciate that",
+            "That's kind of you",
         ],
         # meaning_clause is composed at runtime from its actual emotional
         # state via _compose_meaning_clause. It uses learned emotion
@@ -269,7 +398,9 @@ class Vocabulary:
         # topic, not a canned non-understanding phrase. Falls back to
         # "Hmm." (a discourse marker) when no topic is available.
         "clarification_request": [
-            "Could you say more", "Tell me more", "What do you mean",
+            "Could you say more",
+            "Tell me more",
+            "What do you mean",
         ],
         # evaluation_clause is composed at runtime from its actual
         # emotional state via _compose_evaluation_clause. It uses
@@ -294,9 +425,7 @@ class Vocabulary:
         for slot, words in self._UTTERANCE_SEEDS.items():
             hub_id = f"_cat:utterance:{slot}"
             if self._network.get_concept(hub_id) is None:
-                self._network.add_concept(
-                    hub_id, confidence=0.7, origin="structural"
-                )
+                self._network.add_concept(hub_id, confidence=0.7, origin="structural")
             for phrase in words:
                 # Use a structural prefix so the phrase is filtered by
                 # is_world_concept() and never enters the curiosity/
@@ -311,17 +440,19 @@ class Vocabulary:
                     continue
                 if self._network.get_concept(cid) is None:
                     self._network.add_concept(
-                        cid, origin="structural",
+                        cid,
+                        origin="structural",
                         properties={"template": display},
                     )
                 # Don't duplicate EXPRESSES edges
-                existing = self._network.get_neighbors(
-                    cid, RelationType.EXPRESSES
-                )
+                existing = self._network.get_neighbors(cid, RelationType.EXPRESSES)
                 if not any(n[0] == hub_id for n in existing):
                     self._network.add_edge(
-                        cid, hub_id, RelationType.EXPRESSES,
-                        weight=0.6, origin="vocabulary_seed",
+                        cid,
+                        hub_id,
+                        RelationType.EXPRESSES,
+                        weight=0.6,
+                        origin="vocabulary_seed",
                     )
 
     def _utterance_words(self, slot_name: str) -> list[str] | None:
@@ -407,9 +538,7 @@ class Vocabulary:
                 words = filtered
 
         # Select based on emotional modulation and learned fluency
-        pick = self._select_word(
-            words, emotion, personality, prev_word, prev_prev_word
-        )
+        pick = self._select_word(words, emotion, personality, prev_word, prev_prev_word)
         self._track_pick(slot_name, pick)
         return pick
 
@@ -522,9 +651,7 @@ class Vocabulary:
         user_belief = context.get("user_belief")
         if user_belief and isinstance(user_belief, str) and user_belief.strip():
             user_verb = context.get("user_verb", "like")
-            composed = self._compose_user_belief_content(
-                user_belief, user_verb, emotion
-            )
+            composed = self._compose_user_belief_content(user_belief, user_verb, emotion)
             if composed:
                 return [composed]
         # If preference metadata is present (self_report about its own
@@ -561,9 +688,7 @@ class Vocabulary:
         # structured outcome: family, solved, and the answer payload.
         problem_result = context.get("problem_result")
         if problem_result and isinstance(problem_result, dict):
-            composed = self._compose_problem_result_content(
-                problem_result, emotion
-            )
+            composed = self._compose_problem_result_content(problem_result, emotion)
             if composed:
                 return [composed]
         # If a code-test result is present, compose the report from the
@@ -581,9 +706,7 @@ class Vocabulary:
         # structured edges, the vocabulary composes the words.
         relation_answer = context.get("relation_answer")
         if relation_answer and isinstance(relation_answer, dict):
-            composed = self._compose_relation_answer_content(
-                relation_answer, emotion
-            )
+            composed = self._compose_relation_answer_content(relation_answer, emotion)
             if composed:
                 return [composed]
         # If self-improvement metadata is present, compose a response
@@ -595,9 +718,7 @@ class Vocabulary:
         si_data = context.get("self_improvement_data")
         si_kind = context.get("self_improvement_kind", "")
         if si_data and isinstance(si_data, dict) and si_kind:
-            composed = self._compose_self_improvement_content(
-                si_data, si_kind, emotion
-            )
+            composed = self._compose_self_improvement_content(si_data, si_kind, emotion)
             if composed:
                 return [composed]
         # If web search metadata is present, compose from what it
@@ -629,11 +750,7 @@ class Vocabulary:
         # definition and edges. This prevents the output from being
         # just the topic word plus hedging when it actually knows
         # about the concept.
-        if (
-            content
-            and len(content.split()) <= 3
-            and self._network is not None
-        ):
+        if content and len(content.split()) <= 3 and self._network is not None:
             composed = self._compose_from_topic(content, emotion)
             if composed:
                 return [composed]
@@ -674,8 +791,7 @@ class Vocabulary:
         if not content:
             return []
         logger.debug(
-            "vocabulary: verbatim content fallback (no composition "
-            "matched; keys=%s)",
+            "vocabulary: verbatim content fallback (no composition matched; keys=%s)",
             ",".join(sorted(k for k in context if k != "content")) or "-",
         )
         return [str(content)]
@@ -693,10 +809,7 @@ class Vocabulary:
         graph_words = self._utterance_words("greeting_word")
         if graph_words:
             # Greetings should not be questions or full sentences.
-            clean = [
-                g for g in graph_words
-                if "?" not in g and len(g.split()) <= 4
-            ]
+            clean = [g for g in graph_words if "?" not in g and len(g.split()) <= 4]
             if clean:
                 if context.get("first_interaction"):
                     # Extend with a feeling clause composed from its
@@ -719,8 +832,7 @@ class Vocabulary:
         if graph_words:
             # Keep only short, terminal phrases — no questions or long clauses.
             clean = [
-                w for w in graph_words
-                if "?" not in w and "!" not in w and len(w.split()) <= 5
+                w for w in graph_words if "?" not in w and "!" not in w and len(w.split()) <= 5
             ]
             if clean:
                 return [w[0].upper() + w[1:] for w in clean]
@@ -740,7 +852,9 @@ class Vocabulary:
         return []
 
     def _self_reflection_clause(
-        self, emotion: EmotionalState, context: dict[str, Any] | None = None,
+        self,
+        emotion: EmotionalState,
+        context: dict[str, Any] | None = None,
     ) -> list[str]:
         """Self-reflection clause, composed from its metacognition.
 
@@ -757,7 +871,8 @@ class Vocabulary:
         if self._self_composer is not None and self._reflection is not None:
             topics = (context or {}).get("topics", [])
             fragments = self._self_composer.insight_predicates(
-                self._reflection, topics=topics,
+                self._reflection,
+                topics=topics,
             )
             # The composer supplies semantic predicates/clauses; the
             # grammatical first-person framing is supplied here so the
@@ -792,9 +907,7 @@ class Vocabulary:
         """Learned cognitive-mode words for its current state, as display text."""
         if self._network is None:
             return []
-        ids = self._network.find_cognitive_mode_words(
-            emotion.cognitive_style
-        )
+        ids = self._network.find_cognitive_mode_words(emotion.cognitive_style)
         return [w.replace("_", " ") for w in ids]
 
     def _state_plasticity_words(self, emotion: EmotionalState) -> list[str]:
@@ -823,20 +936,26 @@ class Vocabulary:
             return []
         candidates: list[str] = []
         if ew and mw:
-            candidates.extend([
-                f"I'm feeling {self._rng.choice(ew)} and {self._rng.choice(mw)}",
-                f"there's {self._rng.choice(ew)} in me, and my mind is {self._rng.choice(mw)}",
-            ])
+            candidates.extend(
+                [
+                    f"I'm feeling {self._rng.choice(ew)} and {self._rng.choice(mw)}",
+                    f"there's {self._rng.choice(ew)} in me, and my mind is {self._rng.choice(mw)}",
+                ]
+            )
         if ew and not mw:
-            candidates.extend([
-                f"I'm feeling {self._rng.choice(ew)}",
-                f"there's {self._rng.choice(ew)} in me right now",
-            ])
+            candidates.extend(
+                [
+                    f"I'm feeling {self._rng.choice(ew)}",
+                    f"there's {self._rng.choice(ew)} in me right now",
+                ]
+            )
         if mw and not ew:
-            candidates.extend([
-                f"my mind is {self._rng.choice(mw)}",
-                f"I'm {self._rng.choice(mw)}",
-            ])
+            candidates.extend(
+                [
+                    f"my mind is {self._rng.choice(mw)}",
+                    f"I'm {self._rng.choice(mw)}",
+                ]
+            )
         return candidates
 
     def _compose_emotion_clause(self, emotion: EmotionalState) -> list[str]:
@@ -902,9 +1021,7 @@ class Vocabulary:
             f"I feel {w} receiving that",
         ]
 
-    def _compose_reflection_clause_code(
-        self, emotion: EmotionalState
-    ) -> list[str]:
+    def _compose_reflection_clause_code(self, emotion: EmotionalState) -> list[str]:
         """Compose a reflection on code/ideas, from its cognitive mode.
 
         The words come from learned cognitive-mode vocabulary; the
@@ -921,9 +1038,7 @@ class Vocabulary:
             f"there's something {w} about this",
         ]
 
-    def _compose_evaluation_clause(
-        self, emotion: EmotionalState
-    ) -> list[str]:
+    def _compose_evaluation_clause(self, emotion: EmotionalState) -> list[str]:
         """Compose an interaction evaluation, from its actual state.
 
         Used at farewell. The words come from learned emotion vocabulary;
@@ -961,9 +1076,7 @@ class Vocabulary:
         # Discourse marker — a building block, not a state assertion.
         return ["Hmm."]
 
-    def _compose_detail_clause(
-        self, emotion: EmotionalState
-    ) -> list[str]:
+    def _compose_detail_clause(self, emotion: EmotionalState) -> list[str]:
         """Compose a detail clause, from its plasticity state.
 
         The words come from learned plasticity vocabulary; the structures
@@ -979,9 +1092,7 @@ class Vocabulary:
             f"I'm {w} about the details",
         ]
 
-    def _compose_philosophy_closing(
-        self, emotion: EmotionalState
-    ) -> list[str]:
+    def _compose_philosophy_closing(self, emotion: EmotionalState) -> list[str]:
         """Compose a philosophy closing.
 
         Turn-yield questions ('Does that make sense to you?') are
@@ -1088,8 +1199,7 @@ class Vocabulary:
         if graph_words:
             if emotion.caution > 0.5:
                 cautious = [
-                    w for w in graph_words
-                    if "wrong" in w.lower() or "understand" in w.lower()
+                    w for w in graph_words if "wrong" in w.lower() or "understand" in w.lower()
                 ]
                 if cautious:
                     return cautious
@@ -1303,8 +1413,7 @@ class Vocabulary:
             return None
         edges = self._network.get_edges("genesis", "out")
         is_a_targets = [
-            e.target for e in edges
-            if e.relation == RelationType.IS_A and "#" not in e.target
+            e.target for e in edges if e.relation == RelationType.IS_A and "#" not in e.target
         ]
         if not is_a_targets:
             return None
@@ -1340,9 +1449,9 @@ class Vocabulary:
             return None
         edges = self._network.get_edges("genesis", "out")
         caps = [
-            e.target for e in edges
-            if e.relation == RelationType.RELATED_TO
-            and e.target in self._CAPABILITY_VERBS
+            e.target
+            for e in edges
+            if e.relation == RelationType.RELATED_TO and e.target in self._CAPABILITY_VERBS
         ]
         if not caps:
             return None
@@ -1427,14 +1536,10 @@ class Vocabulary:
         if len(words) == 1:
             return words[0]
 
-        words_w, weights = self._emotion_weights(
-            words, emotion, personality
-        )
+        words_w, weights = self._emotion_weights(words, emotion, personality)
 
         if self._fluency is not None:
-            weights = self._fluency_weights(
-                words_w, weights, prev_word, prev_prev_word
-            )
+            weights = self._fluency_weights(words_w, weights, prev_word, prev_prev_word)
 
         # Weighted random selection
         total = sum(weights)
@@ -1462,9 +1567,7 @@ class Vocabulary:
         if emotion.creativity > 0.6 and personality.openness > 0.7:
             return words, [1.0 + len(w) * 0.02 for w in words]
         if emotion.caution > 0.5 or emotion.openness_to_engage < 0.4:
-            return words, [
-                max(0.01, 1.0 + (20 - len(w)) * 0.05) for w in words
-            ]
+            return words, [max(0.01, 1.0 + (20 - len(w)) * 0.05) for w in words]
         return words, [1.0] * len(words)
 
     def _fluency_weights(
@@ -1479,9 +1582,7 @@ class Vocabulary:
         # First word of each candidate (lowercased), used for all
         # n-gram lookups. Empty candidates map to "" which gets a
         # zero frequency/probability — a safe no-op.
-        first_words = [
-            w.split()[0].lower() if w.split() else "" for w in words
-        ]
+        first_words = [w.split()[0].lower() if w.split() else "" for w in words]
 
         # Unigram frequency bias: mirror the user's vocabulary.
         # Words the user says often get a small boost. This is a
@@ -1491,11 +1592,7 @@ class Vocabulary:
         # in a short conversation doesn't dominate.
         total = self._fluency.total_tokens or 1
         weights = [
-            wt * (
-                1.0
-                + 0.5
-                * min(1.0, self._fluency.word_frequency(fw) / total)
-            )
+            wt * (1.0 + 0.5 * min(1.0, self._fluency.word_frequency(fw) / total))
             for fw, wt in zip(first_words, weights, strict=True)
         ]
 
@@ -1505,27 +1602,15 @@ class Vocabulary:
         # bigram context (one); fall back to bigram when only one
         # previous word is available.
         prev = prev_word.strip(".,!?;:\"'").lower() if prev_word else ""
-        prev2 = (
-            prev_prev_word.strip(".,!?;:\"'").lower()
-            if prev_prev_word
-            else ""
-        )
+        prev2 = prev_prev_word.strip(".,!?;:\"'").lower() if prev_prev_word else ""
         if prev2 and prev:
             return [
-                wt * (
-                    1.0
-                    + 3.0
-                    * self._fluency.trigram_probability(prev2, prev, fw)
-                )
+                wt * (1.0 + 3.0 * self._fluency.trigram_probability(prev2, prev, fw))
                 for fw, wt in zip(first_words, weights, strict=True)
             ]
         if prev:
             return [
-                wt * (
-                    1.0
-                    + 3.0
-                    * self._fluency.bigram_probability(prev, fw)
-                )
+                wt * (1.0 + 3.0 * self._fluency.bigram_probability(prev, fw))
                 for fw, wt in zip(first_words, weights, strict=True)
             ]
         return weights
@@ -1823,9 +1908,7 @@ class Vocabulary:
         reasoning: list[str] = []
         total = applied + reverted
         if total > 0:
-            reasoning.append(
-                f"{total} experiments with my own heuristics"
-            )
+            reasoning.append(f"{total} experiments with my own heuristics")
             if applied:
                 reasoning.append(f"{applied} applied successfully")
             if reverted:
@@ -1882,9 +1965,7 @@ class Vocabulary:
             result += f" {connector.capitalize()} {cleaned}."
         return result
 
-    def _compose_reasoning_opening(
-        self, emotion: EmotionalState, topic: str
-    ) -> str:
+    def _compose_reasoning_opening(self, emotion: EmotionalState, topic: str) -> str:
         """Compose an opening phrase for reasoning-based content."""
         graph_words = self._utterance_words("reasoning_opener")
         if graph_words:
@@ -1962,9 +2043,7 @@ class Vocabulary:
         # it for first-person subjects and coordinated plural objects.
         if direction == "incoming":
             # "Who created you?" → "Alice created me" / "Alice created X"
-            obj_verb = (
-                agree_verb_phrase(verb, True) if len(objects) > 1 else verb
-            )
+            obj_verb = agree_verb_phrase(verb, True) if len(objects) > 1 else verb
             if subject_is_self:
                 core = f"{obj_listing} {obj_verb} me"
             else:
@@ -2019,7 +2098,8 @@ class Vocabulary:
         except (TypeError, ValueError):
             n_unknown = 0
         objects = [
-            o for o in scene.get("objects", [])
+            o
+            for o in scene.get("objects", [])
             if isinstance(o, dict) and str(o.get("name", "")).strip()
         ]
 
@@ -2066,17 +2146,11 @@ class Vocabulary:
         elif len(obj_phrases) == 2:
             objects_clause = f" — {obj_phrases[0]} and {obj_phrases[1]}"
         else:
-            objects_clause = (
-                f" — {', '.join(obj_phrases[:-1])}, and {obj_phrases[-1]}"
-            )
+            objects_clause = f" — {', '.join(obj_phrases[:-1])}, and {obj_phrases[-1]}"
 
         light_dir = str(scene.get("light_direction", "") or "")
-        light_clause = (
-            f", light coming in from the {light_dir}" if light_dir else ""
-        )
-        structure_clause = (
-            ", a lot of structure in it" if scene.get("structured") else ""
-        )
+        light_clause = f", light coming in from the {light_dir}" if light_dir else ""
+        structure_clause = ", a lot of structure in it" if scene.get("structured") else ""
 
         detail = f"{people}{objects_clause}{light_clause}{structure_clause}"
 
@@ -2093,7 +2167,7 @@ class Vocabulary:
         # content composers: high creativity favors the less
         # conventional later candidates; caution favors the simplest.
         if emotion.creativity > 0.6:
-            return self._rng.choice(candidates[len(candidates) // 2:] or candidates)
+            return self._rng.choice(candidates[len(candidates) // 2 :] or candidates)
         if emotion.caution > 0.5 or emotion.openness_to_engage < 0.4:
             return candidates[0]
         return self._rng.choice(candidates)
@@ -2141,7 +2215,7 @@ class Vocabulary:
         else:
             return None
         if emotion.creativity > 0.6:
-            return self._rng.choice(candidates[len(candidates) // 2:] or candidates)
+            return self._rng.choice(candidates[len(candidates) // 2 :] or candidates)
         if emotion.caution > 0.5 or emotion.openness_to_engage < 0.4:
             return candidates[0]
         return self._rng.choice(candidates)
@@ -2319,22 +2393,20 @@ class Vocabulary:
 
         return None
 
-    def _pick_problem_frame(
-        self, candidates: list[str], emotion: EmotionalState
-    ) -> str | None:
+    def _pick_problem_frame(self, candidates: list[str], emotion: EmotionalState) -> str | None:
         """Emotion-modulated frame selection — the same pattern the
         other content composers use."""
         if not candidates:
             return None
         if emotion.creativity > 0.6:
-            return self._rng.choice(candidates[len(candidates) // 2:] or candidates)
+            return self._rng.choice(candidates[len(candidates) // 2 :] or candidates)
         if emotion.caution > 0.5 or emotion.openness_to_engage < 0.4:
             return candidates[0]
         return self._rng.choice(candidates)
 
     @staticmethod
     def _join_names(names: list[str]) -> str:
-        """"a, b and c" — list joining for small answer sets."""
+        """ "a, b and c" — list joining for small answer sets."""
         if not names:
             return ""
         if len(names) == 1:
@@ -2365,8 +2437,18 @@ class Vocabulary:
         # never "the red small star".
         size_words = {"small", "little", "tiny", "big", "large", "huge"}
         color_words = {
-            "red", "blue", "yellow", "green", "purple", "orange",
-            "pink", "brown", "black", "white", "gray", "grey",
+            "red",
+            "blue",
+            "yellow",
+            "green",
+            "purple",
+            "orange",
+            "pink",
+            "brown",
+            "black",
+            "white",
+            "gray",
+            "grey",
         }
 
         def order(w: str) -> int:
@@ -2412,41 +2494,53 @@ class Vocabulary:
         candidates: list[str] = []
         if status == "has" and value:
             if topic:
-                candidates.extend([
-                    f"drawn to {value} as my favorite {topic}",
-                    f"settled on {value} as my favorite {topic}",
-                    f"partial to {value} when it comes to {topic}",
-                ])
+                candidates.extend(
+                    [
+                        f"drawn to {value} as my favorite {topic}",
+                        f"settled on {value} as my favorite {topic}",
+                        f"partial to {value} when it comes to {topic}",
+                    ]
+                )
             else:
-                candidates.extend([
-                    f"enjoying {value}",
-                    f"drawn to {value}",
-                    f"finding real enjoyment in {value}",
-                ])
+                candidates.extend(
+                    [
+                        f"enjoying {value}",
+                        f"drawn to {value}",
+                        f"finding real enjoyment in {value}",
+                    ]
+                )
         elif status == "none_favorite" and topic:
-            candidates.extend([
-                f"still deciding on a favorite {topic}",
-                f"still forming a preference about {topic}",
-                f"without a settled favorite {topic} yet",
-            ])
+            candidates.extend(
+                [
+                    f"still deciding on a favorite {topic}",
+                    f"still forming a preference about {topic}",
+                    f"without a settled favorite {topic} yet",
+                ]
+            )
         elif status == "knows_no_pref" and topic:
-            candidates.extend([
-                f"familiar with {topic}, though without a preference yet",
-                f"aware of {topic}, still unsure what I prefer",
-                f"acquainted with {topic} — no preference has formed",
-            ])
+            candidates.extend(
+                [
+                    f"familiar with {topic}, though without a preference yet",
+                    f"aware of {topic}, still unsure what I prefer",
+                    f"acquainted with {topic} — no preference has formed",
+                ]
+            )
         elif status == "learning" and topic:
-            candidates.extend([
-                f"still learning about {topic}",
-                f"still getting to know {topic}",
-                f"not yet familiar enough with {topic} to prefer",
-            ])
+            candidates.extend(
+                [
+                    f"still learning about {topic}",
+                    f"still getting to know {topic}",
+                    f"not yet familiar enough with {topic} to prefer",
+                ]
+            )
         elif status == "discovering":
-            candidates.extend([
-                "still discovering what I enjoy",
-                "still working out what I enjoy",
-                "in the middle of forming my tastes",
-            ])
+            candidates.extend(
+                [
+                    "still discovering what I enjoy",
+                    "still working out what I enjoy",
+                    "in the middle of forming my tastes",
+                ]
+            )
 
         if not candidates:
             return None
@@ -2455,7 +2549,7 @@ class Vocabulary:
         # fragment composer: high creativity favors the less
         # conventional later candidates; caution favors the simplest.
         if emotion.creativity > 0.6:
-            return self._rng.choice(candidates[len(candidates) // 2:] or candidates)
+            return self._rng.choice(candidates[len(candidates) // 2 :] or candidates)
         if emotion.caution > 0.5 or emotion.openness_to_engage < 0.4:
             return candidates[0]
         return self._rng.choice(candidates)
@@ -2504,25 +2598,31 @@ class Vocabulary:
         candidates: list[str] = []
 
         if ew and mw:
-            candidates.extend([
-                f"I feel {ew} and {mw}",
-                f"there's {ew} in me right now, and my mind is {mw}",
-                f"something in me is {ew} — {mw}",
-                f"I'm {ew}, {mw}",
-            ])
+            candidates.extend(
+                [
+                    f"I feel {ew} and {mw}",
+                    f"there's {ew} in me right now, and my mind is {mw}",
+                    f"something in me is {ew} — {mw}",
+                    f"I'm {ew}, {mw}",
+                ]
+            )
         if ew and not mw:
-            candidates.extend([
-                f"I feel {ew}",
-                f"there's {ew} running through me",
-                f"something in me is {ew}",
-                f"{ew} — that's where I am right now",
-            ])
+            candidates.extend(
+                [
+                    f"I feel {ew}",
+                    f"there's {ew} running through me",
+                    f"something in me is {ew}",
+                    f"{ew} — that's where I am right now",
+                ]
+            )
         if mw and not ew:
-            candidates.extend([
-                f"my mind is {mw}",
-                f"I'm {mw}",
-                f"there's {indefinite_article(mw)} {mw} quality to my thinking",
-            ])
+            candidates.extend(
+                [
+                    f"my mind is {mw}",
+                    f"I'm {mw}",
+                    f"there's {indefinite_article(mw)} {mw} quality to my thinking",
+                ]
+            )
         if cw:
             # Cause words describe why it feels this way (negative
             # valence only). Append as a grounding clause.
@@ -2559,7 +2659,7 @@ class Vocabulary:
         # the more conventional "I feel X" forms).
         if emotion.creativity > 0.6:
             # High creativity: prefer the more varied later candidates
-            pick = self._rng.choice(candidates[len(candidates) // 2:] or candidates)
+            pick = self._rng.choice(candidates[len(candidates) // 2 :] or candidates)
         elif emotion.caution > 0.5 or emotion.openness_to_engage < 0.4:
             # Cautious/low engagement: prefer simpler first candidates
             pick = candidates[0]
@@ -2594,13 +2694,22 @@ class Vocabulary:
     # Irregular first↔third-person verb forms used by the predicate
     # normalizers below. Regular verbs fall through to suffix rules.
     _PRED_TO_3SG: ClassVar[dict[str, str]] = {
-        "have": "has", "haven't": "hasn't", "do": "does",
-        "don't": "doesn't", "am": "is", "are": "is", "be": "is",
+        "have": "has",
+        "haven't": "hasn't",
+        "do": "does",
+        "don't": "doesn't",
+        "am": "is",
+        "are": "is",
+        "be": "is",
         "'m": "is",
     }
     _PRED_TO_1SG: ClassVar[dict[str, str]] = {
-        "has": "have", "hasn't": "haven't", "does": "do",
-        "doesn't": "don't", "is": "am", "was": "was",
+        "has": "have",
+        "hasn't": "haven't",
+        "does": "do",
+        "doesn't": "don't",
+        "is": "am",
+        "was": "was",
     }
 
     @staticmethod
@@ -2780,9 +2889,7 @@ class Vocabulary:
 
         return [c for c in candidates if c]
 
-    def _with_qualification(
-        self, content: str, qualification: dict[str, Any]
-    ) -> list[str]:
+    def _with_qualification(self, content: str, qualification: dict[str, Any]) -> list[str]:
         """Attach a causal qualification to a conclusion.
 
         ``qualification`` is structured data from the thought composer:
@@ -2801,17 +2908,19 @@ class Vocabulary:
         base = content.rstrip()
         candidates = [base]
         if qualification.get("kind") == "depends" and subject:
-            candidates.extend([
-                f"{base} But {subject} also depends on {joined}",
-                f"{base} Though {subject} depends on more than "
-                f"{obj or 'that'}",
-            ])
+            candidates.extend(
+                [
+                    f"{base} But {subject} also depends on {joined}",
+                    f"{base} Though {subject} depends on more than {obj or 'that'}",
+                ]
+            )
         elif qualification.get("kind") == "enables" and obj:
-            candidates.extend([
-                f"{base} And {obj} also enables {joined}",
-                f"{base} {obj.capitalize()} enables more than "
-                f"{subject or 'that'}, too",
-            ])
+            candidates.extend(
+                [
+                    f"{base} And {obj} also enables {joined}",
+                    f"{base} {obj.capitalize()} enables more than {subject or 'that'}, too",
+                ]
+            )
         return candidates
 
     def _compose_from_topic(
@@ -2874,9 +2983,7 @@ class Vocabulary:
             if len(rel_clauses) >= 2:
                 break
         if rel_clauses:
-            pron, plural = person_pronoun(
-                topic_clean, self._network, display
-            )
+            pron, plural = person_pronoun(topic_clean, self._network, display)
             first_clause = rel_clauses[0]
             if plural:
                 first_clause = agree_verb_phrase(first_clause, True)
@@ -2939,9 +3046,7 @@ class Vocabulary:
         display = self._display_name(topic) if topic else "this"
 
         # ── Separate definition from relationship facts ──
-        definition, rel_facts = self._separate_definition_and_facts(
-            knowledge, definition
-        )
+        definition, rel_facts = self._separate_definition_and_facts(knowledge, definition)
 
         # ── Build clauses from relationship facts ──
         # Each fact becomes a predicate clause: "{verb} {target}".
@@ -2949,17 +3054,11 @@ class Vocabulary:
         # with emotional state. Facts whose target IS the topic are
         # tautologies ("excited feels the excited") — drop them.
         clauses, seen_clauses, seen_targets = self._build_rel_clauses(
-            [
-                f
-                for f in rel_facts
-                if self._display_name(f[1]).lower() != display.lower()
-            ]
+            [f for f in rel_facts if self._display_name(f[1]).lower() != display.lower()]
         )
 
         # ── Add reasoning conclusions ──
-        self._add_reasoning_clauses(
-            reasoning, display, seen_clauses, seen_targets, clauses
-        )
+        self._add_reasoning_clauses(reasoning, display, seen_clauses, seen_targets, clauses)
 
         # ── Filter tautological clauses ──
         # If a definition is present, filter out clauses whose target
@@ -2979,9 +3078,7 @@ class Vocabulary:
         sentences: list[str] = []
 
         # Build the first sentence from (definition or first clause)
-        first_sentence, clauses = self._first_knowledge_sentence(
-            defn, clauses, display, topic
-        )
+        first_sentence, clauses = self._first_knowledge_sentence(defn, clauses, display, topic)
         if first_sentence is None:
             # No definition and no relationship clauses — it can't
             # compose from its understanding. Return None so the caller
@@ -2990,15 +3087,11 @@ class Vocabulary:
         sentences.append(first_sentence)
 
         # Relationship clauses — form a second sentence using a pronoun
-        rel_sentence = self._compose_rel_sentence(
-            clauses, display, emotion, concept_id=topic
-        )
+        rel_sentence = self._compose_rel_sentence(clauses, display, emotion, concept_id=topic)
         if rel_sentence:
             sentences.append(rel_sentence)
 
-        sentences.extend(
-            self._extra_knowledge_sentences(topic, emotion, seen_targets, context)
-        )
+        sentences.extend(self._extra_knowledge_sentences(topic, emotion, seen_targets, context))
 
         # Closing — confidence-based qualification
         closing = self._compose_closing(confidence, emotion)
@@ -3053,14 +3146,14 @@ class Vocabulary:
         # knowledge as its understanding. The actual content
         # (display, verb, target) comes from the concept network.
         # These give variety; they are not the thing it says.
-        pron, _plural = person_pronoun(
-            topic or display, self._network, display
+        pron, _plural = person_pronoun(topic or display, self._network, display)
+        frame = self._rng.choice(
+            [
+                f"what I know about {display} is that {pron} {first_clause}",
+                f"from what I've learned, {display} {first_clause}",
+                f"as far as I understand, {display} {first_clause}",
+            ]
         )
-        frame = self._rng.choice([
-            f"what I know about {display} is that {pron} {first_clause}",
-            f"from what I've learned, {display} {first_clause}",
-            f"as far as I understand, {display} {first_clause}",
-        ])
         return f"{frame}.", clauses
 
     def _extra_knowledge_sentences(
@@ -3091,7 +3184,9 @@ class Vocabulary:
             and topic
         ):
             latent_sentence = self._compose_latent_discovery_sentence(
-                topic, emotion, seen_targets,
+                topic,
+                emotion,
+                seen_targets,
             )
             if latent_sentence:
                 extra.append(latent_sentence)
@@ -3102,9 +3197,7 @@ class Vocabulary:
         # quote; the memory content is framed by a connective opener.
         memory_text = context.get("memory")
         if memory_text:
-            memory_sentence = self._compose_memory_sentence(
-                memory_text, emotion
-            )
+            memory_sentence = self._compose_memory_sentence(memory_text, emotion)
             if memory_sentence:
                 extra.append(memory_sentence)
 
@@ -3133,7 +3226,9 @@ class Vocabulary:
             return None
         try:
             similar = self._embeddings.find_similar_concepts(
-                topic, k=3, threshold=0.55,
+                topic,
+                k=3,
+                threshold=0.55,
             )
         except Exception:  # noqa: BLE001
             return None
@@ -3202,7 +3297,9 @@ class Vocabulary:
         return f"{opener} {target_text}."
 
     def _compose_memory_sentence(
-        self, memory_text: str, emotion: EmotionalState,
+        self,
+        memory_text: str,
+        emotion: EmotionalState,
     ) -> str | None:
         """Weave a retrieved episodic memory into a natural sentence.
 
@@ -3225,9 +3322,7 @@ class Vocabulary:
         return f"{opener} {cleaned}."
 
     @staticmethod
-    def _filter_tautological_clauses(
-        clauses: list[str], definition: str
-    ) -> list[str]:
+    def _filter_tautological_clauses(clauses: list[str], definition: str) -> list[str]:
         """Filter out clauses whose target appears in the definition.
 
         When a definition is used as the first sentence ("X is an alert
@@ -3248,9 +3343,7 @@ class Vocabulary:
             "living thing" compare equal."""
             words = set(re.split(r"[\s\-]+", text.lower())) - _ARTICLES
             words |= {
-                w[:-1]
-                for w in words
-                if len(w) > 2 and w.endswith("s") and not w.endswith("ss")
+                w[:-1] for w in words if len(w) > 2 and w.endswith("s") and not w.endswith("ss")
             }
             return words
 
@@ -3263,9 +3356,7 @@ class Vocabulary:
             clause_words = clause.lower().split()
             # The target is typically the last 1-3 words
             target_words = _tokens(
-                " ".join(clause_words[-3:])
-                if len(clause_words) >= 3
-                else clause
+                " ".join(clause_words[-3:]) if len(clause_words) >= 3 else clause
             )
             # If most target words appear in the definition, it's tautological
             if target_words and def_words:
@@ -3393,17 +3484,41 @@ class Vocabulary:
             return True
         # Relation verb phrases as targets
         if targ_lower in {
-            "related to", "connects to", "has to do with",
-            "part of", "is a", "is an", "is the",
-            "similar to", "opposite of",
-            "related", "relates", "connects", "connected",
-            "similar", "opposite", "instance",
+            "related to",
+            "connects to",
+            "has to do with",
+            "part of",
+            "is a",
+            "is an",
+            "is the",
+            "similar to",
+            "opposite of",
+            "related",
+            "relates",
+            "connects",
+            "connected",
+            "similar",
+            "opposite",
+            "instance",
         }:
             return True
         # Pure function words
-        if targ_lower in {"is", "are", "was", "were", "be", "been",
-                          "yes", "no", "true", "false",
-                          "thing", "something", "anything", "everything"}:
+        if targ_lower in {
+            "is",
+            "are",
+            "was",
+            "were",
+            "be",
+            "been",
+            "yes",
+            "no",
+            "true",
+            "false",
+            "thing",
+            "something",
+            "anything",
+            "everything",
+        }:
             return True
         return False
 
@@ -3436,7 +3551,7 @@ class Vocabulary:
             cleaned = cleaned.replace("_", " ")
             cleaned = cleaned.lower().rstrip(".")
             if cleaned.startswith(display.lower() + " "):
-                cleaned = cleaned[len(display) + 1:]
+                cleaned = cleaned[len(display) + 1 :]
             cleaned = cleaned.strip()
             # Reasoning sometimes prefixes conclusions with "might" or
             # "might be", e.g. "might related to x" or "might be part of y".
@@ -3467,8 +3582,7 @@ class Vocabulary:
                 # Also skip if the meaning is already covered by an existing
                 # clause (e.g. "is part of mind" covers "part of mind").
                 covered = any(
-                    cleaned in existing or existing in cleaned
-                    for existing in seen_clauses
+                    cleaned in existing or existing in cleaned for existing in seen_clauses
                 )
                 reason_target = _target_from_clause(cleaned)
                 target_known = reason_target and reason_target.lower() in seen_targets
@@ -3530,9 +3644,7 @@ class Vocabulary:
         if display.lower() in ("i", "me", "myself"):
             pronoun, plural = "I", False
         else:
-            pron, plural = person_pronoun(
-                concept_id or display, self._network, display
-            )
+            pron, plural = person_pronoun(concept_id or display, self._network, display)
             pronoun = pron.capitalize()
         # Fix verb agreement for plural pronoun
         if plural:
@@ -3556,9 +3668,7 @@ class Vocabulary:
                 return f"{pronoun} {joined} — {clauses[-1]}."
             return f"{pronoun} {joined}, {connector} {clauses[-1]}."
 
-    def _compose_closing(
-        self, confidence: float, emotion: EmotionalState
-    ) -> str | None:
+    def _compose_closing(self, confidence: float, emotion: EmotionalState) -> str | None:
         """Compose a confidence-based closing qualification.
 
         No hardcoded closing phrases — if the graph has no closing
@@ -3585,7 +3695,7 @@ class Vocabulary:
         for rel in sorted(self._RELATION_VERBS, key=len, reverse=True):
             rel_spaced = rel.replace("_", " ")
             if raw.startswith(rel_spaced + " "):
-                target = raw[len(rel_spaced) + 1:].strip()
+                target = raw[len(rel_spaced) + 1 :].strip()
                 verbs = self._RELATION_VERBS[rel]
                 if verbs:
                     verb = self._rng.choice(verbs)
@@ -3593,7 +3703,7 @@ class Vocabulary:
                     verb = rel_spaced
                 return f"{verb} {target}"
             if raw.startswith(rel + " "):
-                target = raw[len(rel) + 1:].strip().replace("_", " ")
+                target = raw[len(rel) + 1 :].strip().replace("_", " ")
                 verbs = self._RELATION_VERBS[rel]
                 if verbs:
                     verb = self._rng.choice(verbs)
@@ -3611,7 +3721,7 @@ class Vocabulary:
                 base_words[0] = base_words[0][:-1]
                 base_spaced = " ".join(base_words)
                 if raw.startswith(base_spaced + " "):
-                    target = raw[len(base_spaced) + 1:].strip()
+                    target = raw[len(base_spaced) + 1 :].strip()
                     verbs = self._RELATION_VERBS[rel]
                     if verbs:
                         verb = self._rng.choice(verbs)
@@ -3626,17 +3736,35 @@ class Vocabulary:
             first_word = words[0].lower()
             # Common adverb modifiers in reasoning conclusions
             if first_word in (
-                "directly", "also", "strongly", "closely", "largely",
-                "partly", "mostly", "perhaps", "possibly", "clearly",
-                "ultimately", "therefore", "thus", "hence", "consequently",
-                "eventually", "necessarily", "probably", "certainly",
-                "indeed", "notably", "significantly", "essentially",
+                "directly",
+                "also",
+                "strongly",
+                "closely",
+                "largely",
+                "partly",
+                "mostly",
+                "perhaps",
+                "possibly",
+                "clearly",
+                "ultimately",
+                "therefore",
+                "thus",
+                "hence",
+                "consequently",
+                "eventually",
+                "necessarily",
+                "probably",
+                "certainly",
+                "indeed",
+                "notably",
+                "significantly",
+                "essentially",
             ):
                 remainder = words[1]
                 for rel in sorted(self._RELATION_VERBS, key=len, reverse=True):
                     rel_spaced = rel.replace("_", " ")
                     if remainder.startswith(rel_spaced + " "):
-                        target = remainder[len(rel_spaced) + 1:].strip()
+                        target = remainder[len(rel_spaced) + 1 :].strip()
                         verbs = self._RELATION_VERBS[rel]
                         if verbs:
                             verb = self._rng.choice(verbs)
@@ -3655,7 +3783,7 @@ class Vocabulary:
                         base_words[0] = base_words[0][:-1]
                         base_spaced = " ".join(base_words)
                         if remainder.startswith(base_spaced + " "):
-                            target = remainder[len(base_spaced) + 1:].strip()
+                            target = remainder[len(base_spaced) + 1 :].strip()
                             verbs = self._RELATION_VERBS[rel]
                             if verbs:
                                 verb = self._rng.choice(verbs)
@@ -3673,10 +3801,23 @@ class Vocabulary:
                 # "depends", "relates", "connects", "enables", etc. —
                 # these are already verbs, don't prepend "is"
                 return raw
-            if first_word in ("depends", "relates", "connects", "enables",
-                              "causes", "creates", "produces", "contains",
-                              "includes", "requires", "needs", "harms",
-                              "prevents", "blocks", "stops"):
+            if first_word in (
+                "depends",
+                "relates",
+                "connects",
+                "enables",
+                "causes",
+                "creates",
+                "produces",
+                "contains",
+                "includes",
+                "requires",
+                "needs",
+                "harms",
+                "prevents",
+                "blocks",
+                "stops",
+            ):
                 return raw
             return f"is {raw}"
         return raw
@@ -3734,9 +3875,7 @@ class Vocabulary:
         # Reject multiword names built entirely from function words —
         # "those words", "words often", "the thing it" are scrape
         # fragments, not concepts.
-        if len(words) >= 2 and all(
-            w.lower() in _FRAGMENT_NAME_WORDS for w in words
-        ):
+        if len(words) >= 2 and all(w.lower() in _FRAGMENT_NAME_WORDS for w in words):
             return False
         # Reject names that look like sentence fragments starting
         # with lowercase words (real concepts are usually nouns)
@@ -3776,26 +3915,108 @@ class Vocabulary:
     # general statements ("memory is...", "sleep causes...").
     _MASS_NOUNS: ClassVar[set[str]] = {
         # Substances/materials
-        "water", "air", "fire", "light", "heat", "ice", "steam",
-        "iron", "gold", "silver", "copper", "hydrogen", "oxygen",
-        "carbon", "nitrogen", "salt", "sugar", "oil", "glass",
-        "wood", "stone", "metal", "plastic", "rubber",
+        "water",
+        "air",
+        "fire",
+        "light",
+        "heat",
+        "ice",
+        "steam",
+        "iron",
+        "gold",
+        "silver",
+        "copper",
+        "hydrogen",
+        "oxygen",
+        "carbon",
+        "nitrogen",
+        "salt",
+        "sugar",
+        "oil",
+        "glass",
+        "wood",
+        "stone",
+        "metal",
+        "plastic",
+        "rubber",
         # Abstract concepts
-        "memory", "cognition", "awareness", "thought", "thinking",
-        "perception", "attention", "intention", "will",
-        "meaning", "truth", "beauty", "love", "hate", "fear", "joy",
-        "happiness", "sadness", "anger", "emotion", "feeling",
-        "intelligence", "creativity", "imagination", "reason",
-        "logic", "knowledge", "wisdom", "understanding", "insight",
-        "time", "space", "energy", "power", "force", "gravity",
-        "information", "data", "language", "music", "art", "science",
-        "philosophy", "mathematics", "history", "literature",
-        "sleep", "dreaming", "learning", "processing",
-        "life", "death", "health", "growth", "change", "motion",
-        "liquid", "solid", "gas", "plasma", "matter", "substance",
-        "nature", "reality", "existence", "being", "nothing",
-        "freedom", "justice", "peace", "war", "chaos", "order",
-        "complexity", "simplicity", "unity", "diversity",
+        "memory",
+        "cognition",
+        "awareness",
+        "thought",
+        "thinking",
+        "perception",
+        "attention",
+        "intention",
+        "will",
+        "meaning",
+        "truth",
+        "beauty",
+        "love",
+        "hate",
+        "fear",
+        "joy",
+        "happiness",
+        "sadness",
+        "anger",
+        "emotion",
+        "feeling",
+        "intelligence",
+        "creativity",
+        "imagination",
+        "reason",
+        "logic",
+        "knowledge",
+        "wisdom",
+        "understanding",
+        "insight",
+        "time",
+        "space",
+        "energy",
+        "power",
+        "force",
+        "gravity",
+        "information",
+        "data",
+        "language",
+        "music",
+        "art",
+        "science",
+        "philosophy",
+        "mathematics",
+        "history",
+        "literature",
+        "sleep",
+        "dreaming",
+        "learning",
+        "processing",
+        "life",
+        "death",
+        "health",
+        "growth",
+        "change",
+        "motion",
+        "liquid",
+        "solid",
+        "gas",
+        "plasma",
+        "matter",
+        "substance",
+        "nature",
+        "reality",
+        "existence",
+        "being",
+        "nothing",
+        "freedom",
+        "justice",
+        "peace",
+        "war",
+        "chaos",
+        "order",
+        "complexity",
+        "simplicity",
+        "unity",
+        "diversity",
     }
 
     # Common count nouns that end in a mass-noun suffix — without these
@@ -3803,22 +4024,83 @@ class Vocabulary:
     # city", "depends on identity" instead of "the city", "the identity").
     _COUNT_NOUN_EXCEPTIONS: ClassVar[set[str]] = {
         # -ing count nouns
-        "thing", "ring", "king", "wing", "string", "spring", "swing",
-        "sting", "sling", "ceiling", "morning", "evening",
-        "building", "meeting", "warning", "gathering", "opening",
-        "offering", "painting", "drawing", "writing", "reading",
-        "recording", "crossing", "hearing", "wedding", "blessing",
-        "teaching", "finding", "beginning", "ending",
-        "setting", "lightning", "earring", "darling",
+        "thing",
+        "ring",
+        "king",
+        "wing",
+        "string",
+        "spring",
+        "swing",
+        "sting",
+        "sling",
+        "ceiling",
+        "morning",
+        "evening",
+        "building",
+        "meeting",
+        "warning",
+        "gathering",
+        "opening",
+        "offering",
+        "painting",
+        "drawing",
+        "writing",
+        "reading",
+        "recording",
+        "crossing",
+        "hearing",
+        "wedding",
+        "blessing",
+        "teaching",
+        "finding",
+        "beginning",
+        "ending",
+        "setting",
+        "lightning",
+        "earring",
+        "darling",
         # -ity count nouns
-        "city", "pity", "entity", "identity", "quality", "quantity",
-        "activity", "community", "university", "opportunity", "ability",
-        "capacity", "authority", "majority", "minority", "curiosity",
-        "intensity", "density", "personality", "facility", "utility",
-        "security", "property", "priority", "novelty", "charity",
-        "vanity", "dignity", "locality", "modality", "polarity",
-        "regularity", "rarity", "familiarity", "formality", "oddity",
-        "fatality", "totality", "vitality", "sexuality", "maturity",
+        "city",
+        "pity",
+        "entity",
+        "identity",
+        "quality",
+        "quantity",
+        "activity",
+        "community",
+        "university",
+        "opportunity",
+        "ability",
+        "capacity",
+        "authority",
+        "majority",
+        "minority",
+        "curiosity",
+        "intensity",
+        "density",
+        "personality",
+        "facility",
+        "utility",
+        "security",
+        "property",
+        "priority",
+        "novelty",
+        "charity",
+        "vanity",
+        "dignity",
+        "locality",
+        "modality",
+        "polarity",
+        "regularity",
+        "rarity",
+        "familiarity",
+        "formality",
+        "oddity",
+        "fatality",
+        "totality",
+        "vitality",
+        "sexuality",
+        "maturity",
     }
 
     @classmethod
@@ -3849,14 +4131,37 @@ class Vocabulary:
 
     # Proper nouns that should never take an article
     _PROPER_NOUNS: ClassVar[set[str]] = {
-        "genesis", "alice", "bob", "carol",
-        "earth", "mars", "venus", "jupiter", "saturn",
-        "america", "europe", "asia", "africa",
-        "monday", "tuesday", "wednesday", "thursday",
-        "friday", "saturday", "sunday",
-        "january", "february", "march", "april",
-        "june", "july", "august", "september",
-        "october", "november", "december",
+        "genesis",
+        "alice",
+        "bob",
+        "carol",
+        "earth",
+        "mars",
+        "venus",
+        "jupiter",
+        "saturn",
+        "america",
+        "europe",
+        "asia",
+        "africa",
+        "monday",
+        "tuesday",
+        "wednesday",
+        "thursday",
+        "friday",
+        "saturday",
+        "sunday",
+        "january",
+        "february",
+        "march",
+        "april",
+        "june",
+        "july",
+        "august",
+        "september",
+        "october",
+        "november",
+        "december",
     }
 
     @classmethod
@@ -4053,9 +4358,7 @@ class Vocabulary:
             parts.append(complement)
         return " ".join(parts) + "?"
 
-    def _statement(
-        self, subject: str, verb: str, complement: str = ""
-    ) -> str:
+    def _statement(self, subject: str, verb: str, complement: str = "") -> str:
         """Assemble a declarative clause with subject agreement."""
         s = subject.strip().lower()
         plural = s in ("i", "you", "we", "they", "both", "all") or is_plural_np(s)
@@ -4112,12 +4415,8 @@ class Vocabulary:
         net = self._network
         subject = (target or "this").replace("_", " ")
         # Animacy-aware pronouns for referring back to the target
-        pron_subj, _ = person_pronoun(
-            target, net, subject, for_object=False
-        )
-        pron_obj, _ = person_pronoun(
-            target, net, subject, for_object=True
-        )
+        pron_subj, _ = person_pronoun(target, net, subject, for_object=False)
+        pron_obj, _ = person_pronoun(target, net, subject, for_object=True)
 
         handlers = {
             "isolation": self._q_isolation,
@@ -4158,18 +4457,12 @@ class Vocabulary:
         if net and target:
             neighbors = net.get_neighbors(target)[:2]
             if neighbors:
-                known = ", ".join(
-                    n[0].replace("_", " ") for n in neighbors
-                )
+                known = ", ".join(n[0].replace("_", " ") for n in neighbors)
                 rel_verb = agree_verb_phrase(
-                    self._relation_verb_for(
-                        RelationType.RELATED_TO, "connects to"
-                    ),
+                    self._relation_verb_for(RelationType.RELATED_TO, "connects to"),
                     is_plural_np(subject),
                 )
-                lead = self._statement(
-                    "I", "know", f"{subject} {rel_verb} {known}"
-                )
+                lead = self._statement("I", "know", f"{subject} {rel_verb} {known}")
                 ask = self._wh_question(
                     "what else",
                     subject="I",
@@ -4200,31 +4493,21 @@ class Vocabulary:
                         f"my understanding of {subject}",
                         f"incomplete — {snippet}",
                     )
-                    ask = self._wh_question(
-                        "what", subject="I", aux="am", verb="missing"
-                    )
+                    ask = self._wh_question("what", subject="I", aux="am", verb="missing")
                     return [f"{lead}. {self._cap_first(ask)}"]
         return [self._wh_copula("what exactly", subject)]
 
     def _q_causation(self, net, target, subject, detail, pron_subj, pron_obj):
         # Has IS_A but no CAUSES — ask what produces it
-        cause_verb = self._relation_verb_for(
-            RelationType.CAUSES, "produce"
-        )
+        cause_verb = self._relation_verb_for(RelationType.CAUSES, "produce")
         if net and target:
             edges = net.get_edges(target, "out")
             is_a = [e.target for e in edges if e.relation.value == "is_a"]
             if is_a:
                 parent = is_a[0].replace("_", " ")
-                is_a_verb = agree_verb_phrase(
-                    "is a kind of", is_plural_np(subject)
-                )
-                lead = self._statement(
-                    "I", "know", f"{subject} {is_a_verb} {parent}"
-                )
-                ask = self._wh_question(
-                    "what", verb=cause_verb, complement=pron_obj
-                )
+                is_a_verb = agree_verb_phrase("is a kind of", is_plural_np(subject))
+                lead = self._statement("I", "know", f"{subject} {is_a_verb} {parent}")
+                ask = self._wh_question("what", verb=cause_verb, complement=pron_obj)
                 return [f"{lead}, but {ask}"]
         return [self._wh_question("what", verb=cause_verb, complement=subject)]
 
@@ -4236,9 +4519,7 @@ class Vocabulary:
             ask = self._yn_question("that", "hold", complement="up")
             return [f"{lead}. {self._cap_first(ask)}"]
         hyp = f"{indefinite_article('hypothesis')} hypothesis"
-        lead = self._statement(
-            "I", "have", f"{hyp} about {subject}"
-        )
+        lead = self._statement("I", "have", f"{hyp} about {subject}")
         ask = self._yn_question(pron_subj, "hold", complement="up")
         return [f"{lead}. {self._cap_first(ask)}"]
 
@@ -4251,13 +4532,9 @@ class Vocabulary:
                 f"{indefinite_article('tension')} tension "
                 f"in what I know: {d}"
             )
-            ask = self._wh_copula(
-                "which", "side", complement="true", prenominal=True
-            )
+            ask = self._wh_copula("which", "side", complement="true", prenominal=True)
             return [f"{self._cap_first(lead)}. {self._cap_first(ask)}"]
-        lead = self._statement(
-            "something", "feel", f"inconsistent about {subject}"
-        )
+        lead = self._statement("something", "feel", f"inconsistent about {subject}")
         ask = self._wh_question("how", subject="both", verb="hold")
         return [f"{self._cap_first(lead)}. {self._cap_first(ask)}"]
 
@@ -4266,84 +4543,63 @@ class Vocabulary:
         if detail:
             d = detail.replace("_", " ")
             lead = self._statement(
-                "I", "keep",
+                "I",
+                "keep",
                 f"finding paths between {subject} and {d}",
             )
             ask = self._wh_question("what", subject="that", verb="mean")
             return [f"{lead}. {self._cap_first(ask)}"]
-        connect_verb = self._relation_verb_for(
-            RelationType.RELATED_TO, "connect to"
-        )
-        return [
-            self._wh_question("what", verb=connect_verb, complement=subject)
-        ]
+        connect_verb = self._relation_verb_for(RelationType.RELATED_TO, "connect to")
+        return [self._wh_question("what", verb=connect_verb, complement=subject)]
 
     def _q_cooccurrence(self, net, target, subject, detail, pron_subj, pron_obj):
         # Two concepts co-occur — ask about the relationship
         cause_verb = self._relation_verb_for(RelationType.CAUSES, "cause")
         if detail:
             d = detail.replace("_", " ")
-            lead = self._statement(
-                f"{subject} and {d}", "keep", "appearing together"
-            )
+            lead = self._statement(f"{subject} and {d}", "keep", "appearing together")
             ask = self._yn_question("one", cause_verb, "the other")
             return [f"{lead}. {self._cap_first(ask)}"]
         return [
             self._wh_copula(
                 "what",
-                f"the relationship between {subject} "
-                "and what I'm seeing",
+                f"the relationship between {subject} and what I'm seeing",
             )
         ]
 
     def _q_perspective(self, net, target, subject, detail, pron_subj, pron_obj):
         # Ask about the user's view
         if net and target:
-            related = self._words_from_concept(
-                target, RelationType.RELATED_TO, "out", 1
-            )
+            related = self._words_from_concept(target, RelationType.RELATED_TO, "out", 1)
             if related:
                 return [
                     self._wh_question(
                         "how",
                         subject="you",
                         verb="see",
-                        complement=(
-                            f"{subject} in light of "
-                            f"{related[0].replace('_', ' ')}"
-                        ),
+                        complement=(f"{subject} in light of {related[0].replace('_', ' ')}"),
                     )
                 ]
-        return [
-            self._wh_copula("what", f"your perspective on {subject}")
-        ]
+        return [self._wh_copula("what", f"your perspective on {subject}")]
 
     def _q_social_emotional(self, net, target, subject, detail, pron_subj, pron_obj):
         return [
             self._wh_question(
-                "how", subject="you", verb="feel",
+                "how",
+                subject="you",
+                verb="feel",
                 complement=f"about {subject}",
             )
         ]
 
     def _q_social_interest(self, net, target, subject, detail, pron_subj, pron_obj):
-        return [
-            self._wh_question(
-                "what", verb="draw", complement=f"you to {subject}"
-            )
-        ]
+        return [self._wh_question("what", verb="draw", complement=f"you to {subject}")]
 
     def _q_social_belief(self, net, target, subject, detail, pron_subj, pron_obj):
-        return [
-            self._wh_copula("what", f"your perspective on {subject}")
-        ]
+        return [self._wh_copula("what", f"your perspective on {subject}")]
 
     def _q_social_general(self, net, target, subject, detail, pron_subj, pron_obj):
-        return [
-            self._wh_copula(
-                "what", f"on your mind about {subject}"
-            )
-        ]
+        return [self._wh_copula("what", f"on your mind about {subject}")]
 
     def _q_reciprocal(self, net, target, subject, detail, pron_subj, pron_obj):
         # wh + prepositional fragment — no verb needed

@@ -157,11 +157,7 @@ class Arrangement:
 
     def mismatches(self) -> int:
         """Violated goals + unplaced things — zero means solved."""
-        bad = sum(
-            1
-            for g in self.goals
-            if self.goal_state_of(g, self.board) == "no"
-        )
+        bad = sum(1 for g in self.goals if self.goal_state_of(g, self.board) == "no")
         return bad + len(self.pool)
 
     def complete(self) -> bool:
@@ -169,11 +165,7 @@ class Arrangement:
 
     def violations(self) -> list[Goal]:
         """The goals currently violated on the board."""
-        return [
-            g
-            for g in self.goals
-            if self.goal_state_of(g, self.board) == "no"
-        ]
+        return [g for g in self.goals if self.goal_state_of(g, self.board) == "no"]
 
     def candidates(self) -> list[Placement]:
         """Every (thing, empty position) with its decidable-goal tally."""
@@ -258,13 +250,8 @@ class Arrangement:
         if len(names) > max_objects or self.positions < len(names):
             return False
         for perm in permutations(range(self.positions), len(names)):
-            board = {
-                pos: self._by_name(n)
-                for n, pos in zip(names, perm, strict=True)
-            }
-            if all(
-                self.goal_state_of(g, board) == "yes" for g in self.goals
-            ):
+            board = {pos: self._by_name(n) for n, pos in zip(names, perm, strict=True)}
+            if all(self.goal_state_of(g, board) == "yes" for g in self.goals):
                 return True
         return False
 

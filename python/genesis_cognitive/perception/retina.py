@@ -115,9 +115,9 @@ class Retina:
                 bpp = 3
                 row_bytes = width * bpp
                 if stride == row_bytes:
-                    frame = frame[:row_bytes * height].reshape((height, width, bpp))
+                    frame = frame[: row_bytes * height].reshape((height, width, bpp))
                 else:
-                    frame = frame[:stride * height].reshape((height, stride))
+                    frame = frame[: stride * height].reshape((height, stride))
                     frame = frame[:, :row_bytes].reshape((height, width, bpp))
                 if fourcc == b"BGR3":
                     # Convert BGR → RGB in place for downstream color logic.
@@ -127,9 +127,9 @@ class Retina:
                 bpp = 2
                 row_bytes = width * bpp
                 if stride == row_bytes:
-                    frame = frame[:row_bytes * height].reshape((height, width, bpp))
+                    frame = frame[: row_bytes * height].reshape((height, width, bpp))
                 else:
-                    frame = frame[:stride * height].reshape((height, stride))
+                    frame = frame[: stride * height].reshape((height, stride))
                     frame = frame[:, :row_bytes].reshape((height, width, bpp))
             else:
                 # For other uncompressed formats, return the raw 1D buffer as-is.

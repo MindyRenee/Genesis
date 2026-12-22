@@ -99,15 +99,16 @@ class SpontaneousThought:
         to `content`.
         """
         meta = self.metadata
-        if meta is not None and (
-            meta.get("knowledge") is not None or meta.get("self_fragments")
-        ):
+        if meta is not None and (meta.get("knowledge") is not None or meta.get("self_fragments")):
             from ..language import Thought as _Thought
+
             thought = _Thought(
                 content=self.content,
                 intent=(
-                    "reflect" if self.is_dream
-                    else "self_report" if meta.get("self_fragments")
+                    "reflect"
+                    if self.is_dream
+                    else "self_report"
+                    if meta.get("self_fragments")
                     else "inform"
                 ),
                 emotion=getattr(emotion, "label", "neutral"),
@@ -140,6 +141,7 @@ def _same_utterance(left: str, right: str) -> bool:
     thought asked to be said and what the engine produced. Anything
     more than that is a real difference in words.
     """
+
     def norm(text: str) -> str:
         return _TERMINAL_PUNCT_RE.sub("", text.strip()).lower()
 

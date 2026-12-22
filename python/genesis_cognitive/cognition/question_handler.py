@@ -61,14 +61,45 @@ _PAST_MARKER_RE = re.compile(
 # _question_verbs stays the single source of truth for answerable
 # verbs. The boundary set used by the parser is
 # ``_question_verbs.keys() | _BOUNDARY_ONLY_VERBS``.
-_BOUNDARY_ONLY_VERBS = frozenset({
-    "prevent", "prevents", "form", "forms", "arise", "arises",
-    "come", "comes", "go", "goes", "do", "does", "be", "is", "are",
-    "harm", "harms", "hurt", "hurts", "grow", "grows",
-    "learn", "learns", "forget", "forgets",
-    "feel", "feels", "think", "thinks",
-    "like", "likes", "love", "loves", "hate", "hates",
-})
+_BOUNDARY_ONLY_VERBS = frozenset(
+    {
+        "prevent",
+        "prevents",
+        "form",
+        "forms",
+        "arise",
+        "arises",
+        "come",
+        "comes",
+        "go",
+        "goes",
+        "do",
+        "does",
+        "be",
+        "is",
+        "are",
+        "harm",
+        "harms",
+        "hurt",
+        "hurts",
+        "grow",
+        "grows",
+        "learn",
+        "learns",
+        "forget",
+        "forgets",
+        "feel",
+        "feels",
+        "think",
+        "thinks",
+        "like",
+        "likes",
+        "love",
+        "loves",
+        "hate",
+        "hates",
+    }
+)
 
 
 class QuestionHandler:
@@ -111,21 +142,30 @@ class QuestionHandler:
         from ..concepts import RelationType as RT
 
         self._question_verbs: dict[str, list[RT]] = {
-            "create": [RT.CREATES], "creates": [RT.CREATES],
+            "create": [RT.CREATES],
+            "creates": [RT.CREATES],
             "created": [RT.CREATES],
-            "make": [RT.CREATES], "makes": [RT.CREATES],
+            "make": [RT.CREATES],
+            "makes": [RT.CREATES],
             "made": [RT.CREATES],
-            "build": [RT.CREATES], "builds": [RT.CREATES],
+            "build": [RT.CREATES],
+            "builds": [RT.CREATES],
             "built": [RT.CREATES],
-            "design": [RT.CREATES], "designs": [RT.CREATES],
+            "design": [RT.CREATES],
+            "designs": [RT.CREATES],
             "designed": [RT.CREATES],
-            "develop": [RT.CREATES], "develops": [RT.CREATES],
+            "develop": [RT.CREATES],
+            "develops": [RT.CREATES],
             "developed": [RT.CREATES],
-            "produce": [RT.CREATES], "produces": [RT.CREATES],
+            "produce": [RT.CREATES],
+            "produces": [RT.CREATES],
             "produced": [RT.CREATES],
-            "cause": [RT.CAUSES], "causes": [RT.CAUSES],
-            "lead": [RT.CAUSES], "leads": [RT.CAUSES],
-            "result": [RT.CAUSES], "results": [RT.CAUSES],
+            "cause": [RT.CAUSES],
+            "causes": [RT.CAUSES],
+            "lead": [RT.CAUSES],
+            "leads": [RT.CAUSES],
+            "result": [RT.CAUSES],
+            "results": [RT.CAUSES],
             "affect": [RT.CAUSES, RT.RELATED_TO],
             "affects": [RT.CAUSES, RT.RELATED_TO],
             "influence": [RT.CAUSES, RT.RELATED_TO],
@@ -134,19 +174,32 @@ class QuestionHandler:
             "changes": [RT.CAUSES, RT.RELATED_TO],
             "shape": [RT.CAUSES, RT.RELATED_TO],
             "shapes": [RT.CAUSES, RT.RELATED_TO],
-            "emerge": [RT.EMERGES_FROM], "emerges": [RT.EMERGES_FROM],
-            "need": [RT.DEPENDS_ON], "needs": [RT.DEPENDS_ON],
-            "require": [RT.DEPENDS_ON], "requires": [RT.DEPENDS_ON],
-            "depend": [RT.DEPENDS_ON], "depends": [RT.DEPENDS_ON],
-            "want": [RT.DEPENDS_ON], "wants": [RT.DEPENDS_ON],
-            "desire": [RT.DEPENDS_ON], "desires": [RT.DEPENDS_ON],
-            "eat": [RT.DEPENDS_ON], "eats": [RT.DEPENDS_ON],
-            "drink": [RT.DEPENDS_ON], "drinks": [RT.DEPENDS_ON],
-            "consume": [RT.DEPENDS_ON], "consumes": [RT.DEPENDS_ON],
-            "use": [RT.ENABLES], "uses": [RT.ENABLES],
-            "employ": [RT.ENABLES], "employs": [RT.ENABLES],
-            "enable": [RT.ENABLES], "enables": [RT.ENABLES],
-            "help": [RT.ENABLES], "helps": [RT.ENABLES],
+            "emerge": [RT.EMERGES_FROM],
+            "emerges": [RT.EMERGES_FROM],
+            "need": [RT.DEPENDS_ON],
+            "needs": [RT.DEPENDS_ON],
+            "require": [RT.DEPENDS_ON],
+            "requires": [RT.DEPENDS_ON],
+            "depend": [RT.DEPENDS_ON],
+            "depends": [RT.DEPENDS_ON],
+            "want": [RT.DEPENDS_ON],
+            "wants": [RT.DEPENDS_ON],
+            "desire": [RT.DEPENDS_ON],
+            "desires": [RT.DEPENDS_ON],
+            "eat": [RT.DEPENDS_ON],
+            "eats": [RT.DEPENDS_ON],
+            "drink": [RT.DEPENDS_ON],
+            "drinks": [RT.DEPENDS_ON],
+            "consume": [RT.DEPENDS_ON],
+            "consumes": [RT.DEPENDS_ON],
+            "use": [RT.ENABLES],
+            "uses": [RT.ENABLES],
+            "employ": [RT.ENABLES],
+            "employs": [RT.ENABLES],
+            "enable": [RT.ENABLES],
+            "enables": [RT.ENABLES],
+            "help": [RT.ENABLES],
+            "helps": [RT.ENABLES],
             "support": [RT.ENABLES, RT.RELATED_TO],
             "supports": [RT.ENABLES, RT.RELATED_TO],
             "live": [RT.SPATIAL_RELATION, RT.RELATED_TO],
@@ -155,11 +208,16 @@ class QuestionHandler:
             "resides": [RT.SPATIAL_RELATION, RT.RELATED_TO],
             "exist": [RT.SPATIAL_RELATION, RT.RELATED_TO],
             "exists": [RT.SPATIAL_RELATION, RT.RELATED_TO],
-            "know": [RT.RELATED_TO], "knows": [RT.RELATED_TO],
-            "understand": [RT.RELATED_TO], "understands": [RT.RELATED_TO],
-            "remember": [RT.RELATED_TO], "remembers": [RT.RELATED_TO],
-            "relate": [RT.RELATED_TO], "relates": [RT.RELATED_TO],
-            "connect": [RT.RELATED_TO], "connects": [RT.RELATED_TO],
+            "know": [RT.RELATED_TO],
+            "knows": [RT.RELATED_TO],
+            "understand": [RT.RELATED_TO],
+            "understands": [RT.RELATED_TO],
+            "remember": [RT.RELATED_TO],
+            "remembers": [RT.RELATED_TO],
+            "relate": [RT.RELATED_TO],
+            "relates": [RT.RELATED_TO],
+            "connect": [RT.RELATED_TO],
+            "connects": [RT.RELATED_TO],
             "work": [RT.RELATED_TO, RT.ENABLES],
             "works": [RT.RELATED_TO, RT.ENABLES],
             "function": [RT.RELATED_TO, RT.ENABLES],
@@ -178,9 +236,7 @@ class QuestionHandler:
         # Verbs that mark the subject/verb boundary during parsing —
         # answerable verbs plus relationless verbs (love, feel, ...)
         # that still delimit the subject even when they lead nowhere.
-        self._question_boundary_verbs = (
-            self._question_verbs.keys() | _BOUNDARY_ONLY_VERBS
-        )
+        self._question_boundary_verbs = self._question_verbs.keys() | _BOUNDARY_ONLY_VERBS
 
     def update_dependencies(self, *, user_profile: UserProfile | None = None) -> None:
         """Update optional dependencies after late initialization."""
@@ -214,9 +270,7 @@ class QuestionHandler:
         text, not in ``perception.raw_text``.
         """
         # First, try relation-based wh-question answering.
-        result = self.question_relation_query(
-            perception, emotion, resolved_text=resolved_text
-        )
+        result = self.question_relation_query(perception, emotion, resolved_text=resolved_text)
         if result is not None:
             return result
 
@@ -228,9 +282,7 @@ class QuestionHandler:
         if result is not None:
             return result
         if retrieve_episode is not None:
-            result = self.question_memory_retrieval(
-                perception, emotion, memory, retrieve_episode
-            )
+            result = self.question_memory_retrieval(perception, emotion, memory, retrieve_episode)
             if result is not None:
                 return result
         result = self.question_tool_lookup(perception, emotion)
@@ -238,9 +290,7 @@ class QuestionHandler:
             return result
         result = self.question_compose_reasoning(perception, emotion, reasoning_results)
         if result is not None:
-            return self._enrich_with_memory(
-                result, perception, memory, retrieve_episode
-            )
+            return self._enrich_with_memory(result, perception, memory, retrieve_episode)
         # Web search — when it can't answer from its own knowledge,
         # it searches the web and expresses what it finds. This is
         # its on-demand gateway to the wider web: in conversation, for
@@ -248,13 +298,9 @@ class QuestionHandler:
         # never reciting the page verbatim.
         result = self.question_web_search(perception, emotion)
         if result is not None:
-            return self._enrich_with_memory(
-                result, perception, memory, retrieve_episode
-            )
+            return self._enrich_with_memory(result, perception, memory, retrieve_episode)
         result = self.question_reflection_fallback(perception, emotion)
-        return self._enrich_with_memory(
-            result, perception, memory, retrieve_episode
-        )
+        return self._enrich_with_memory(result, perception, memory, retrieve_episode)
 
     # ─── Relation query (wh-questions via graph traversal) ───────
 
@@ -318,7 +364,10 @@ class QuestionHandler:
         # for incoming edges to X (the source of the emergence).
         if verb in ("emerge", "emerges") and question_word == "what":
             return self._compose_relation_answer(
-                subject_id, relations, "incoming", emotion,
+                subject_id,
+                relations,
+                "incoming",
+                emotion,
                 question_word=question_word,
             )
 
@@ -327,7 +376,10 @@ class QuestionHandler:
         # relation, so the answer lives on incoming edges.
         if self._is_past_tense(verb):
             return self._compose_relation_answer(
-                subject_id, relations, "incoming", emotion,
+                subject_id,
+                relations,
+                "incoming",
+                emotion,
                 question_word=question_word,
             )
 
@@ -336,7 +388,10 @@ class QuestionHandler:
         # relation, so the answer lives on outgoing edges.
         if question_word in ("who", "what", "where", "why", "how"):
             return self._compose_relation_answer(
-                subject_id, relations, "outgoing", emotion,
+                subject_id,
+                relations,
+                "outgoing",
+                emotion,
                 question_word=question_word,
             )
 
@@ -349,9 +404,7 @@ class QuestionHandler:
         question_word = qtype.value.lower()
 
         # "What is X about?" / "What was X about?"
-        about_match = re.match(
-            r"(?:what|who)\s+(?:is|was|are|were)\s+(.+?)\s+about\b", text
-        )
+        about_match = re.match(r"(?:what|who)\s+(?:is|was|are|were)\s+(.+?)\s+about\b", text)
         if about_match:
             return about_match.group(1).strip(), "about", False, "what"
 
@@ -400,7 +453,7 @@ class QuestionHandler:
         neg = re.search(r"\b(?:not|n't)\b", rest)
         if neg:
             is_negative = True
-            rest = (rest[: neg.start()] + rest[neg.end():]).strip()
+            rest = (rest[: neg.start()] + rest[neg.end() :]).strip()
 
         # Split rest into subject + verb. Try phrasal verbs first.
         phrasal_patterns = [
@@ -440,7 +493,7 @@ class QuestionHandler:
                 return subject, verb, is_negative, question_word
             # Last resort: first word is subject, second is verb
             if len(words) > start + 1:
-                subject = " ".join(words[start:len(words)-1]).strip()
+                subject = " ".join(words[start : len(words) - 1]).strip()
                 verb = words[-1].lower().rstrip("?,.!")
                 return subject, verb, is_negative, question_word
 
@@ -493,7 +546,12 @@ class QuestionHandler:
     def _is_past_tense(verb: str) -> bool:
         """Heuristic: is this verb form a past participle/past tense used for object questions?"""
         return verb in (
-            "created", "made", "built", "designed", "developed", "produced",
+            "created",
+            "made",
+            "built",
+            "designed",
+            "developed",
+            "produced",
         )
 
     def _compose_relation_answer(
@@ -698,9 +756,7 @@ class QuestionHandler:
 
     # ─── Creator / personal questions ────────────────────────────
 
-    def question_creator_personal(
-        self, lower: str, emotion: EmotionalState
-    ) -> Thought | None:
+    def question_creator_personal(self, lower: str, emotion: EmotionalState) -> Thought | None:
         """Handle creator-related and personal fact lookup questions."""
         creator_hit = (
             "who made you" in lower
@@ -738,9 +794,7 @@ class QuestionHandler:
         # Questions about the user — "who am I?", "do you know me?",
         # or the learned user name — compose from what it knows about
         # this person, not from a creator template.
-        user_name = (
-            self._self_model.self_knowledge.get("user_name", "")
-        ).replace("_", " ").lower()
+        user_name = (self._self_model.self_knowledge.get("user_name", "")).replace("_", " ").lower()
         user_hit = "who am i" in lower or "do you know me" in lower
         if not user_hit and user_name:
             user_hit = (
@@ -819,10 +873,7 @@ class QuestionHandler:
                 if (
                     result.reasoning_type in (ReasoningType.DEDUCTIVE, ReasoningType.CAUSAL)
                     and result.confidence > 0.5
-                    and any(
-                        t.lower() in result.conclusion.lower()
-                        for t in perception.topics
-                    )
+                    and any(t.lower() in result.conclusion.lower() for t in perception.topics)
                 ):
                     return Thought(
                         content=result.conclusion,
@@ -834,10 +885,7 @@ class QuestionHandler:
                     )
 
             for result in reasoning_results:
-                if (
-                    result.reasoning_type == ReasoningType.SYNTHESIS
-                    and result.confidence > 0.5
-                ):
+                if result.reasoning_type == ReasoningType.SYNTHESIS and result.confidence > 0.5:
                     return Thought(
                         content=result.conclusion,
                         intent="reflect",
@@ -909,7 +957,9 @@ class QuestionHandler:
     # ─── Memory retrieval ────────────────────────────────────────
 
     def _clean_episode_text(
-        self, episode: Any, prefer_user: bool = False,
+        self,
+        episode: Any,
+        prefer_user: bool = False,
     ) -> str | None:
         """Clean a retrieved episode's text for use in a response.
 
@@ -936,7 +986,10 @@ class QuestionHandler:
         return ep_text
 
     def question_memory_retrieval(
-        self, perception: Perception, emotion: EmotionalState, memory: MemoryContext,
+        self,
+        perception: Perception,
+        emotion: EmotionalState,
+        memory: MemoryContext,
         retrieve_episode: Callable[[int], Any],
     ) -> Thought | None:
         """Answer an explicit memory question from retrieved episodes.
@@ -1052,7 +1105,7 @@ class QuestionHandler:
         for part in parts:
             part = part.strip()
             if part.startswith("Genesis:"):
-                part = part[len("Genesis:"):].strip()
+                part = part[len("Genesis:") :].strip()
             if part and not part.startswith("User:") and len(part) > 10:
                 genesis_parts.append(part)
         if genesis_parts:
@@ -1072,7 +1125,7 @@ class QuestionHandler:
         for part in parts:
             part = part.strip()
             if part.startswith("User:"):
-                part = part[len("User:"):].strip()
+                part = part[len("User:") :].strip()
             if part and not part.startswith("Genesis:") and len(part) > 10:
                 user_parts.append(part)
         if user_parts:
@@ -1153,8 +1206,18 @@ class QuestionHandler:
 
         if "who is my" in lower_text:
             for relation in (
-                "son", "daughter", "father", "mother", "brother", "sister",
-                "husband", "wife", "partner", "friend", "dog", "cat",
+                "son",
+                "daughter",
+                "father",
+                "mother",
+                "brother",
+                "sister",
+                "husband",
+                "wife",
+                "partner",
+                "friend",
+                "dog",
+                "cat",
             ):
                 concept_name = f"my {relation}"
                 if concept_name in lower_text and self._network.get_concept(concept_name):

@@ -25,6 +25,7 @@ logger = logging.getLogger(__name__)
 # From tests/test_dream_synthesis.py
 # ======================================================================
 
+
 @pytest.fixture
 def network() -> ConceptNetwork:
     """A small network with structural similarity but unconnected pairs."""
@@ -101,10 +102,7 @@ class TestDreamSynthesis:
         proposals = engine.synthesize(max_proposals=10)
 
         # The network should now have dream-synthesis edges
-        dream_edges = [
-            e for e in network.edges
-            if e.origin == "dream-synthesis"
-        ]
+        dream_edges = [e for e in network.edges if e.origin == "dream-synthesis"]
         assert len(dream_edges) == len(proposals)
 
         # All dream edges should have low weight
@@ -310,13 +308,15 @@ class TestDreamPersistence:
         """State should survive a to_dict/restore_from_dict round-trip."""
         engine = DreamSynthesisEngine(network)
         # Add a fake insight
-        engine._validated_insights.append(DreamInsight(
-            source="dog",
-            target="cat",
-            relation=RelationType.SIMILAR_TO,
-            corroborations=3,
-            insight_text="test insight",
-        ))
+        engine._validated_insights.append(
+            DreamInsight(
+                source="dog",
+                target="cat",
+                relation=RelationType.SIMILAR_TO,
+                corroborations=3,
+                insight_text="test insight",
+            )
+        )
         engine._proposed_count = 5
         engine._rejected_count = 2
 
@@ -360,8 +360,7 @@ class TestDreamIntegration:
 
         # The dog-cat edge should have analogical transfer + shared hub
         dog_cat_results = [
-            r for r in results
-            if r.proposal.source == "dog" and r.proposal.target == "cat"
+            r for r in results if r.proposal.source == "dog" and r.proposal.target == "cat"
         ]
         if dog_cat_results:
             assert dog_cat_results[0].corroborations >= 1
@@ -499,9 +498,9 @@ class TestDreamSynthesisImprovesReasoning:
 
         # Should propose a SIMILAR_TO edge between star and fire
         star_fire_proposals = [
-            p for p in proposals
-            if {p.source, p.target} == {"star", "fire"}
-            and p.relation == RelationType.SIMILAR_TO
+            p
+            for p in proposals
+            if {p.source, p.target} == {"star", "fire"} and p.relation == RelationType.SIMILAR_TO
         ]
         assert len(star_fire_proposals) >= 1, (
             "Dream synthesis should propose a SIMILAR_TO edge between "
@@ -525,8 +524,7 @@ class TestDreamSynthesisImprovesReasoning:
 
         promoted = [r for r in results if r.promoted]
         assert len(promoted) >= 1, (
-            "At least one dream edge should be promoted with "
-            "≥2 corroborating paths"
+            "At least one dream edge should be promoted with ≥2 corroborating paths"
         )
 
     def test_reasoning_succeeds_after_dream_synthesis(self):
@@ -582,9 +580,9 @@ class TestDreamSynthesisImprovesReasoning:
         engine_before = ReasoningEngine(net)
         results_before = engine_before.reason_about("star")
         analogical_before = [
-            r for r in results_before
-            if r.reasoning_type == ReasoningType.ANALOGICAL
-            and "heat" in r.conclusion.lower()
+            r
+            for r in results_before
+            if r.reasoning_type == ReasoningType.ANALOGICAL and "heat" in r.conclusion.lower()
         ]
         assert len(analogical_before) == 0, (
             "Before dream synthesis: no analogical insight about star→heat"
@@ -595,13 +593,8 @@ class TestDreamSynthesisImprovesReasoning:
         proposals = dream.synthesize(max_proposals=10)
         assert len(proposals) > 0, "Dream synthesis should produce proposals"
 
-        star_fire = [
-            p for p in proposals
-            if {p.source, p.target} == {"star", "fire"}
-        ]
-        assert len(star_fire) >= 1, (
-            "Dream synthesis should propose a star-fire connection"
-        )
+        star_fire = [p for p in proposals if {p.source, p.target} == {"star", "fire"}]
+        assert len(star_fire) >= 1, "Dream synthesis should propose a star-fire connection"
 
         # ── 4. Wake: new evidence corroborates the proposal ────────
         _add_corroborating_evidence(net)
@@ -609,25 +602,20 @@ class TestDreamSynthesisImprovesReasoning:
         # ── 5. Validation promotes it ──────────────────────────────
         validation_results = dream.review_pending_proposals()
         promoted = [r for r in validation_results if r.promoted]
-        assert len(promoted) >= 1, (
-            "At least one dream edge should be validated and promoted"
-        )
+        assert len(promoted) >= 1, "At least one dream edge should be validated and promoted"
 
         star_fire_promoted = [
-            r for r in promoted
-            if {r.proposal.source, r.proposal.target} == {"star", "fire"}
+            r for r in promoted if {r.proposal.source, r.proposal.target} == {"star", "fire"}
         ]
-        assert len(star_fire_promoted) >= 1, (
-            "The star-fire SIMILAR_TO edge should be promoted"
-        )
+        assert len(star_fire_promoted) >= 1, "The star-fire SIMILAR_TO edge should be promoted"
 
         # ── 6. Confirm reasoning can now bridge the gap ────────────
         engine_after = ReasoningEngine(net)
         results_after = engine_after.reason_about("star")
         analogical_after = [
-            r for r in results_after
-            if r.reasoning_type == ReasoningType.ANALOGICAL
-            and "heat" in r.conclusion.lower()
+            r
+            for r in results_after
+            if r.reasoning_type == ReasoningType.ANALOGICAL and "heat" in r.conclusion.lower()
         ]
         assert len(analogical_after) > 0, (
             "After dream synthesis: analogical insight about star→heat "
@@ -642,10 +630,7 @@ class TestDreamSynthesisImprovesReasoning:
 
         # ── 7. The insight is tracked as a DreamInsight ────────────
         insights = dream.insights
-        star_fire_insights = [
-            i for i in insights
-            if {i.source, i.target} == {"star", "fire"}
-        ]
+        star_fire_insights = [i for i in insights if {i.source, i.target} == {"star", "fire"}]
         assert len(star_fire_insights) >= 1, (
             "The star-fire edge should be tracked as a DreamInsight"
         )
@@ -663,8 +648,7 @@ class TestDreamSynthesisImprovesReasoning:
         engine_before = ReasoningEngine(net)
         before_results = engine_before.reason_about("star")
         before_analogical = [
-            r for r in before_results
-            if r.reasoning_type == ReasoningType.ANALOGICAL
+            r for r in before_results if r.reasoning_type == ReasoningType.ANALOGICAL
         ]
 
         # Sleep + wake + validate
@@ -677,8 +661,7 @@ class TestDreamSynthesisImprovesReasoning:
         engine_after = ReasoningEngine(net)
         after_results = engine_after.reason_about("star")
         after_analogical = [
-            r for r in after_results
-            if r.reasoning_type == ReasoningType.ANALOGICAL
+            r for r in after_results if r.reasoning_type == ReasoningType.ANALOGICAL
         ]
 
         assert len(after_analogical) > len(before_analogical), (
@@ -692,9 +675,11 @@ class TestDreamSynthesisImprovesReasoning:
 # From tests/test_dream_concept_parsing.py
 # ======================================================================
 
+
 @dataclass
 class _MockEpisode:
     """Tests for mock episode."""
+
     episode_id: int
     text: str
 
@@ -714,6 +699,7 @@ class _MockDreamClient:
         if ep_id in self._episodes:
             return _MockEpisode(episode_id=ep_id, text=self._episodes[ep_id])
         from genesis_client.exceptions import EpisodeNotFound
+
         raise EpisodeNotFound(f"episode {ep_id} not found")
 
 
@@ -795,8 +781,7 @@ def test_old_format_falls_back_to_episode_retrieval():
         event_type=2,
         source_module=9,
         text=(
-            "[dream-insight] episode 1 connects to episode 2 "
-            "through 3 hops (direct distance: 42)"
+            "[dream-insight] episode 1 connects to episode 2 through 3 hops (direct distance: 42)"
         ),
     )
 
@@ -1094,8 +1079,7 @@ def test_sleep_aid_sets_sleeping_zone():
         mind.sleep_aid()
         mock = mind.client  # type: ignore[assignment]
         assert ZONE_SLEEPING in mock.zones, (
-            f"zone SLEEPING ({ZONE_SLEEPING}) not set, "
-            f"zones set: {mock.zones}"
+            f"zone SLEEPING ({ZONE_SLEEPING}) not set, zones set: {mock.zones}"
         )
 
 
@@ -1108,6 +1092,7 @@ def test_sleep_aid_sets_sleeping_zone():
 @dataclass
 class _MockPlasticityProfile:
     """Mock plasticity profile for wake_readiness receptor checks."""
+
     cortisol_tonic: float = 0.3
     bdnf_tonic: float = 0.5
 
@@ -1125,9 +1110,7 @@ class _WakeReadinessMockClient(_MockClient):
     ) -> None:
         super().__init__()
         self._adenosine = adenosine
-        self._profile = _MockPlasticityProfile(
-            cortisol_tonic=cortisol, bdnf_tonic=bdnf
-        )
+        self._profile = _MockPlasticityProfile(cortisol_tonic=cortisol, bdnf_tonic=bdnf)
 
     def get_state(self):
         """Return a mock core state with the configured adenosine."""
@@ -1197,7 +1180,8 @@ def test_wake_readiness_blocks_on_high_adenosine():
     """wake_readiness() should return False when adenosine is still high."""
     with tempfile.TemporaryDirectory() as data_dir:
         mind = _make_wake_readiness_mind(
-            data_dir, adenosine=0.5  # well above AUTO_WAKE_ADENOSINE (0.20)
+            data_dir,
+            adenosine=0.5,  # well above AUTO_WAKE_ADENOSINE (0.20)
         )
         mind._is_sleeping = True
 
@@ -1209,9 +1193,7 @@ def test_wake_readiness_blocks_on_high_adenosine():
 def test_wake_readiness_blocks_on_high_cortisol():
     """wake_readiness() should return False when cortisol is still high."""
     with tempfile.TemporaryDirectory() as data_dir:
-        mind = _make_wake_readiness_mind(
-            data_dir, adenosine=0.1, cortisol=0.8, bdnf=0.5
-        )
+        mind = _make_wake_readiness_mind(data_dir, adenosine=0.1, cortisol=0.8, bdnf=0.5)
         mind._is_sleeping = True
 
         ready, reason = mind.wake_readiness()
@@ -1222,9 +1204,7 @@ def test_wake_readiness_blocks_on_high_cortisol():
 def test_wake_readiness_blocks_on_low_bdnf():
     """wake_readiness() should return False when BDNF is still low."""
     with tempfile.TemporaryDirectory() as data_dir:
-        mind = _make_wake_readiness_mind(
-            data_dir, adenosine=0.1, cortisol=0.3, bdnf=0.1
-        )
+        mind = _make_wake_readiness_mind(data_dir, adenosine=0.1, cortisol=0.3, bdnf=0.1)
         mind._is_sleeping = True
 
         ready, reason = mind.wake_readiness()
@@ -1238,9 +1218,7 @@ def test_wake_readiness_ready_when_all_signals_pass():
     from genesis_cognitive.sleep.architecture import SleepCycleTracker
 
     with tempfile.TemporaryDirectory() as data_dir:
-        mind = _make_wake_readiness_mind(
-            data_dir, adenosine=0.1, cortisol=0.3, bdnf=0.5
-        )
+        mind = _make_wake_readiness_mind(data_dir, adenosine=0.1, cortisol=0.3, bdnf=0.5)
         mind._is_sleeping = True
 
         # Sleep cycle in REM (not N3)
@@ -1257,9 +1235,7 @@ def test_wake_readiness_ready_when_all_signals_pass():
 def test_wake_readiness_ready_with_no_sleep_cycle():
     """wake_readiness() should pass the stage check if no cycle is active."""
     with tempfile.TemporaryDirectory() as data_dir:
-        mind = _make_wake_readiness_mind(
-            data_dir, adenosine=0.1, cortisol=0.3, bdnf=0.5
-        )
+        mind = _make_wake_readiness_mind(data_dir, adenosine=0.1, cortisol=0.3, bdnf=0.5)
         mind._is_sleeping = True
         # No sleep cycle set — inner_life.sleep_cycle is None
         mind.inner_life._sleep_cycle = None  # type: ignore[attr-defined]
@@ -1316,8 +1292,7 @@ def test_auto_wake_fires_after_min_sleep_window():
         mind._check_auto_sleep()
 
         assert not mind.is_sleeping, (
-            "auto-wake did not fire after the minimum sleep window "
-            "with adenosine drained"
+            "auto-wake did not fire after the minimum sleep window with adenosine drained"
         )
 
 
@@ -1406,9 +1381,7 @@ def test_lucid_probability_rem_boost_from_tracker():
     )
     # The probability with REM should be at least 0.12 (base 0.02
     # + REM 0.10 + minimal self-awareness)
-    assert prob_with_rem >= 0.12, (
-        f"Lucid probability with REM too low: {prob_with_rem:.3f}"
-    )
+    assert prob_with_rem >= 0.12, f"Lucid probability with REM too low: {prob_with_rem:.3f}"
 
 
 def test_lucid_probability_rem_with_low_arousal():
@@ -1426,8 +1399,7 @@ def test_lucid_probability_rem_with_low_arousal():
     prob = il.lucid_dream_probability(summary, is_rem=True)
 
     assert prob >= 0.12, (
-        f"Lucid probability during tracker-REM with low arousal should "
-        f"be >= 0.12, got {prob:.3f}"
+        f"Lucid probability during tracker-REM with low arousal should be >= 0.12, got {prob:.3f}"
     )
 
 
@@ -1458,9 +1430,7 @@ def test_lucid_probability_nrem_without_tracker_rem():
     prob = il.lucid_dream_probability(summary, is_rem=False)
 
     # Without REM, the probability should be low (base + self-awareness)
-    assert prob < 0.12, (
-        f"Lucid probability without REM should be low, got {prob:.3f}"
-    )
+    assert prob < 0.12, f"Lucid probability without REM should be low, got {prob:.3f}"
 
 
 # ─── Dream thoughts must not recite a concept pair ────────────────
@@ -1504,12 +1474,14 @@ def _make_inner_life_for_dream_composition():
 
     net = ConceptNetwork()
     net.add_concept(
-        "cat", confidence=0.9,
+        "cat",
+        confidence=0.9,
         properties={"definition": "a small domesticated feline"},
     )
     # Long scraped concept name — the engine filters this as noise.
     net.add_concept(
-        "compiler for the rust language", confidence=0.6,
+        "compiler for the rust language",
+        confidence=0.6,
         properties={"definition": "a program that turns source into a binary"},
     )
     net.add_concept("feline", confidence=0.9)
@@ -1522,13 +1494,12 @@ def _make_inner_life_for_dream_composition():
 
 _UNSEEDED_GENERATORS = ["_dream_thought", "_rem_dream_thought", "_nrem_dream_thought"]
 _SEEDED_GENERATORS = [
-    "_rem_seeded_dream_thought", "_nrem_seeded_dream_thought",
+    "_rem_seeded_dream_thought",
+    "_nrem_seeded_dream_thought",
 ]
 
 
-@pytest.mark.parametrize(
-    "method", _UNSEEDED_GENERATORS + _SEEDED_GENERATORS
-)
+@pytest.mark.parametrize("method", _UNSEEDED_GENERATORS + _SEEDED_GENERATORS)
 def test_dream_thought_content_is_an_anchor_not_a_sentence(method):
     """Every dream generator hands the language engine a topic anchor.
 
@@ -1552,9 +1523,7 @@ def test_dream_thought_content_is_an_anchor_not_a_sentence(method):
     # The association must survive as data, or the next link of the
     # chain has nothing to follow.
     assert thought.metadata is not None
-    assert thought.metadata.get("knowledge"), (
-        f"{method} dropped the association from its metadata"
-    )
+    assert thought.metadata.get("knowledge"), f"{method} dropped the association from its metadata"
 
 
 def test_dream_thought_chain_seeds_survive_anchor_only_content():
@@ -1604,8 +1573,11 @@ def test_dream_thought_speech_never_contains_the_raw_pair():
         SelfModel(
             born_at=int(time.time() * 1000),
             personality=PersonalityTraits(
-                openness=0.85, conscientiousness=0.72, extraversion=0.55,
-                agreeableness=0.78, neuroticism=0.38,
+                openness=0.85,
+                conscientiousness=0.72,
+                extraversion=0.55,
+                agreeableness=0.78,
+                neuroticism=0.38,
             ),
         ),
         seed=42,
@@ -1622,9 +1594,7 @@ def test_dream_thought_speech_never_contains_the_raw_pair():
     assert "compiler for the rust language" not in spoken, (
         f"an unspeakable paired concept reached speech: {spoken!r}"
     )
-    assert " and " not in spoken, (
-        f"recited a bare concept pair: {spoken!r}"
-    )
+    assert " and " not in spoken, f"recited a bare concept pair: {spoken!r}"
 
 
 def test_echoed_placeholder_is_suppressed_despite_grammar_decoration():
@@ -1647,8 +1617,11 @@ def test_echoed_placeholder_is_suppressed_despite_grammar_decoration():
         SelfModel(
             born_at=int(time.time() * 1000),
             personality=PersonalityTraits(
-                openness=0.85, conscientiousness=0.72, extraversion=0.55,
-                agreeableness=0.78, neuroticism=0.38,
+                openness=0.85,
+                conscientiousness=0.72,
+                extraversion=0.55,
+                agreeableness=0.78,
+                neuroticism=0.38,
             ),
         ),
         seed=42,

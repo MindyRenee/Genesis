@@ -70,11 +70,11 @@ __all__ = ["ActingLoop", "ActingResult", "Intention", "StepOutcome"]
 logger = logging.getLogger(__name__)
 
 # Intention kinds.
-_LEARN = "learn"          # fill a knowledge gap via lookup + web tools
-_INSPECT = "inspect"      # structurally probe its own code
-_EXPLORE = "explore"      # look at a directory it hasn't looked at
-_OBSERVE = "observe"      # read its own persisted state (proprioception)
-_MEASURE = "measure"      # run a sandboxed measurement command
+_LEARN = "learn"  # fill a knowledge gap via lookup + web tools
+_INSPECT = "inspect"  # structurally probe its own code
+_EXPLORE = "explore"  # look at a directory it hasn't looked at
+_OBSERVE = "observe"  # read its own persisted state (proprioception)
+_MEASURE = "measure"  # run a sandboxed measurement command
 
 # Which scopes each tool may be used in autonomously.
 # "any" = no filesystem scope (concept_lookup takes a network, not a root).
@@ -124,9 +124,9 @@ _PROBE_RE = re.compile(
 class Intention:
     """Something it wants to do, formed from its own state."""
 
-    kind: str            # learn | inspect | explore | observe | measure
-    target: str          # concept, path, or directory
-    origin: str          # curiosity | agency | wander
+    kind: str  # learn | inspect | explore | observe | measure
+    target: str  # concept, path, or directory
+    origin: str  # curiosity | agency | wander
     question_type: str = ""  # curiosity gap type, when origin=curiosity
 
 
@@ -238,9 +238,7 @@ class ActingLoop:
         self.tools = tools if tools is not None else get_tools()
         self.data_dir = data_dir
         # Default matches CodeLearner: the python/ tree.
-        self.project_root = project_root or str(
-            Path(__file__).resolve().parents[2]
-        )
+        self.project_root = project_root or str(Path(__file__).resolve().parents[2])
         self.offline = offline
         self.get_emotion = get_emotion
         self.get_agency_topic = get_agency_topic
@@ -307,15 +305,23 @@ class ActingLoop:
             target = question.target_concept
             if _CODEISH_RE.search(target):
                 if self._resolve_code_path(target) is not None:
-                    return self._register_intention(Intention(
-                        _INSPECT, target, "curiosity",
-                        question_type=question.question_type,
-                    ))
+                    return self._register_intention(
+                        Intention(
+                            _INSPECT,
+                            target,
+                            "curiosity",
+                            question_type=question.question_type,
+                        )
+                    )
             elif question.question_type in ("isolation", "uncertainty", "causation"):
-                return self._register_intention(Intention(
-                    _LEARN, target, "curiosity",
-                    question_type=question.question_type,
-                ))
+                return self._register_intention(
+                    Intention(
+                        _LEARN,
+                        target,
+                        "curiosity",
+                        question_type=question.question_type,
+                    )
+                )
 
         # Nothing pressing — wander. Rotate probes so it varies.
         for kind in (_OBSERVE, _EXPLORE, _MEASURE):
@@ -395,7 +401,8 @@ class ActingLoop:
             if emotion is None:
                 return None
             questions = self.curiosity.generate_questions(
-                emotion, max_questions=3,
+                emotion,
+                max_questions=3,
             )
         except Exception as e:  # noqa: BLE001
             logger.debug(f"curiosity question generation failed: {e}")
@@ -423,15 +430,15 @@ class ActingLoop:
             if listing is None or not listing.success:
                 return None
             for line in listing.output.splitlines():
-                if line.startswith("d ") and not self._recently_acted(
-                    _EXPLORE, line[2:]
-                ):
+                if line.startswith("d ") and not self._recently_acted(_EXPLORE, line[2:]):
                     return line[2:]
             return None
         if kind == _MEASURE:
-            return "genesis_cognitive" if not self._recently_acted(
-                _MEASURE, "genesis_cognitive"
-            ) else None
+            return (
+                "genesis_cognitive"
+                if not self._recently_acted(_MEASURE, "genesis_cognitive")
+                else None
+            )
         return None
 
     # ─── Intention handlers ──────────────────────────────────────────
@@ -442,16 +449,16 @@ class ActingLoop:
         if not topic:
             return
         lookup = self._use(
-            result, "concept_lookup", concept=intention.target,
+            result,
+            "concept_lookup",
+            concept=intention.target,
             network=self.network,
         )
         edges = 0
         if lookup is not None and lookup.success:
             edges = int(lookup.data.get("edges", 0))
             if edges:
-                result.discoveries.append(
-                    f"knew '{topic}' with {edges} relationships"
-                )
+                result.discoveries.append(f"knew '{topic}' with {edges} relationships")
 
         # Queue the topic onto the autonomous learner either way — its
         # deep pipeline (source registry, spaced review) can take it
@@ -502,7 +509,10 @@ class ActingLoop:
             return
         if rel.endswith(".py"):
             analysis = self._use(
-                result, "analyze_python", path=rel, _scope="repo",
+                result,
+                "analyze_python",
+                path=rel,
+                _scope="repo",
             )
             if analysis is not None and analysis.success:
                 summary = analysis.data.get("analysis", {})
@@ -515,7 +525,11 @@ class ActingLoop:
                 )
         else:
             content = self._use(
-                result, "read_file", path=rel, limit=800, _scope="repo",
+                result,
+                "read_file",
+                path=rel,
+                limit=800,
+                _scope="repo",
             )
             if content is not None and content.success:
                 first = content.output.splitlines()[0] if content.output else ""
@@ -525,24 +539,29 @@ class ActingLoop:
     def _execute_explore(self, intention: Intention, result: ActingResult) -> None:
         """Look at a directory and read a couple of its text files."""
         listing = self._use(
-            result, "list_dir", path=intention.target, _scope="repo",
+            result,
+            "list_dir",
+            path=intention.target,
+            _scope="repo",
         )
         if listing is None or not listing.success:
             return
         entries = listing.output.splitlines()
-        result.discoveries.append(
-            f"explored {intention.target}: {len(entries)} entries"
-        )
+        result.discoveries.append(f"explored {intention.target}: {len(entries)} entries")
         readable = [
-            e[2:] for e in entries
+            e[2:]
+            for e in entries
             if e.startswith("f ")
             and Path(e[2:]).suffix.lower() in _TEXTISH
             and not self._recently_acted(_EXPLORE, f"{intention.target}/{e[2:]}")
         ]
         for name in readable[:2]:
             page = self._use(
-                result, "read_file", path=f"{intention.target}/{name}",
-                limit=self._EXPLORE_READ_CHARS, _scope="repo",
+                result,
+                "read_file",
+                path=f"{intention.target}/{name}",
+                limit=self._EXPLORE_READ_CHARS,
+                _scope="repo",
             )
             if page is None or not page.success:
                 continue
@@ -551,9 +570,7 @@ class ActingLoop:
             except Exception as e:  # noqa: BLE001
                 logger.debug(f"explore learn_from_text failed: {e}")
                 learned = []
-            result.discoveries.append(
-                f"read {name} ({len(learned)} relationships learned)"
-            )
+            result.discoveries.append(f"read {name} ({len(learned)} relationships learned)")
             self._mark_acted(_EXPLORE, f"{intention.target}/{name}")
         result.success = True
 
@@ -565,7 +582,11 @@ class ActingLoop:
             count = listing.data.get("count", 0)
             result.discoveries.append(f"state dir holds {count} entries")
         page = self._use(
-            result, "read_file", path=name, limit=600, _scope="data",
+            result,
+            "read_file",
+            path=name,
+            limit=600,
+            _scope="data",
         )
         if page is not None and page.success:
             chars = page.data.get("total_chars", 0)
@@ -584,8 +605,11 @@ class ActingLoop:
             if not _PROBE_RE.match(command):
                 continue  # never send an unvetted shape to the shell
             r = self._use(
-                result, "run_shell", command=command,
-                _scope="scratch", timeout=15,
+                result,
+                "run_shell",
+                command=command,
+                _scope="scratch",
+                timeout=15,
             )
             if r is not None and r.success:
                 out = r.output.strip().splitlines()
@@ -595,7 +619,10 @@ class ActingLoop:
     # ─── Tool dispatch under policy ──────────────────────────────────
 
     def _use(
-        self, result: ActingResult, tool: str, **kwargs: Any,
+        self,
+        result: ActingResult,
+        tool: str,
+        **kwargs: Any,
     ) -> ToolResult | None:
         """Invoke a tool under the capability policy and record it."""
         if len(result.steps) >= self.MAX_STEPS:
@@ -625,9 +652,7 @@ class ActingLoop:
                 except OSError:
                     return None
             kwargs.setdefault("project_root", root)
-        if tool == "run_shell" and not _PROBE_RE.match(
-            str(kwargs.get("command", ""))
-        ):
+        if tool == "run_shell" and not _PROBE_RE.match(str(kwargs.get("command", ""))):
             result.steps.append(StepOutcome(tool, False, "unvetted command"))
             return None
         try:
@@ -636,7 +661,8 @@ class ActingLoop:
             res = ToolResult(success=False, error=str(e))
         result.steps.append(
             StepOutcome(
-                tool, res.success,
+                tool,
+                res.success,
                 (res.error or res.output)[:100].replace("\n", " "),
             )
         )
@@ -672,8 +698,9 @@ class ActingLoop:
             candidates.append(root / name)
         dotted = name.split(".")
         if len(dotted) > 1:
-            candidates.append(root / "genesis_cognitive" / "/".join(dotted[:-1])
-                              / f"{dotted[-1]}.py")
+            candidates.append(
+                root / "genesis_cognitive" / "/".join(dotted[:-1]) / f"{dotted[-1]}.py"
+            )
             candidates.append(root / "genesis_cognitive" / ("/".join(dotted) + ".py"))
         candidates.append(root / "genesis_cognitive" / f"{name}.py")
         candidates.append(root / f"{name}.py")
@@ -693,8 +720,15 @@ class ActingLoop:
 
     def _find_named(self, root: Path, filename: str) -> str | None:
         """Bounded walk for a filename, skipping heavy/junk dirs."""
-        skip = {"__pycache__", ".git", "target", "node_modules",
-                ".mypy_cache", ".ruff_cache", ".pytest_cache"}
+        skip = {
+            "__pycache__",
+            ".git",
+            "target",
+            "node_modules",
+            ".mypy_cache",
+            ".ruff_cache",
+            ".pytest_cache",
+        }
         seen = 0
         try:
             for dirpath, dirnames, filenames in root.walk():
@@ -804,11 +838,13 @@ class ActingLoop:
         )
         content = prior + line if prior else f"# Field notes\n\n{line}"
         if len(content) > self._NOTES_CAP:
-            content = content[-self._NOTES_CAP:]
-            content = "# Field notes\n\n..." + content[content.index("\n"):]
+            content = content[-self._NOTES_CAP :]
+            content = "# Field notes\n\n..." + content[content.index("\n") :]
         try:
             self.tools.run(
-                "write_file", path=self._NOTES_FILE, content=content,
+                "write_file",
+                path=self._NOTES_FILE,
+                content=content,
                 project_root=self._scratch,
             )
         except Exception as e:  # noqa: BLE001
@@ -818,7 +854,9 @@ class ActingLoop:
         """Read the current notes file (helper for _write_field_note)."""
         try:
             res = self.tools.run(
-                tool, path=self._NOTES_FILE, limit=self._NOTES_CAP,
+                tool,
+                path=self._NOTES_FILE,
+                limit=self._NOTES_CAP,
                 project_root=self._scratch,
             )
         except Exception:  # noqa: BLE001

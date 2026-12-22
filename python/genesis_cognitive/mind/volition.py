@@ -25,6 +25,7 @@ logger = logging.getLogger(__name__)
 
 class VolitionMixin:
     """Mixin for :class:`Mind` — see module docstring."""
+
     if TYPE_CHECKING:
         from ..world import Presence
 
@@ -33,8 +34,8 @@ class VolitionMixin:
         _daemon_lost_since: float | None
         _autosave_failures: int
         _offline: bool
-        def __getattr__(self, name: str) -> Any: ...
 
+        def __getattr__(self, name: str) -> Any: ...
 
     def _init_volition(self) -> VolitionEngine:
         """Set up internal urges that drive self-maintenance actions."""
@@ -52,6 +53,7 @@ class VolitionMixin:
             )
 
         return engine
+
     def self_invoke(self, command: str, args: str = "") -> str | None:
         """Invoke a slash command from its own cognitive process.
 
@@ -95,9 +97,11 @@ class VolitionMixin:
         except Exception as e:  # noqa: BLE001
             logger.debug(f"self_invoke {command} failed: {e}")
             return None
+
     def self_invokeable_commands(self) -> list[str]:
         """Return the list of commands Genesis can self-invoke."""
         return sorted(self._SELF_COMMANDS.keys())
+
     def _emit_proposal_thoughts(self, proposals) -> None:
         """Emit live thoughts for new self-improvement proposals."""
         for p in proposals:
@@ -105,6 +109,7 @@ class VolitionMixin:
                 "code",
                 f"Self-improvement proposal #{p.id}: {p.title}",
             )
+
     def _volition_context(self) -> dict[str, object]:
         """Build the stimulus context for the volition engine.
 
@@ -208,10 +213,7 @@ class VolitionMixin:
             social_isolation = self.world.social_isolation() * (
                 1.0 - 0.2 * min(3, self.world.unanswered_bids)
             )
-            target = (
-                self.world.engaged_presence()
-                or self.world.last_seen_presence()
-            )
+            target = self.world.engaged_presence() or self.world.last_seen_presence()
             if target is not None:
                 r = target.belief.responsiveness
                 trust = min(1.0, r.evidence / 8.0)
@@ -229,8 +231,7 @@ class VolitionMixin:
             ),
             "speech_queue_size": min(
                 1.0,
-                len(self._speech_queue)
-                / self.config.volition.speech_queue_size_normalization,
+                len(self._speech_queue) / self.config.volition.speech_queue_size_normalization,
             ),
             **interoceptive,
             "emotional_intensity": emotional_intensity,
@@ -241,6 +242,7 @@ class VolitionMixin:
             "concept_growth": concept_growth,
             "social_isolation": social_isolation,
         }
+
     def _act_on_volition(self, ready: list[str]) -> None:
         """Run each ready urge action in its own background thread.
 
@@ -255,8 +257,13 @@ class VolitionMixin:
         # Gate heavy CPU activities on learning posture
         posture = self._get_current_posture()
         from genesis_client.types import LEARNING_POSTURE_PROTECTIVE
+
         heavy_cpu = {
-            "bug_scan", "code_learning", "improve", "create", "puzzle",
+            "bug_scan",
+            "code_learning",
+            "improve",
+            "create",
+            "puzzle",
         }
         if posture == LEARNING_POSTURE_PROTECTIVE:
             ready = [r for r in ready if r not in heavy_cpu]
@@ -271,11 +278,12 @@ class VolitionMixin:
         if creative & set(ready):
             try:
                 from ..brain_waves import BrainWave
+
                 bw = self.brain_waves()
                 if bw.dominant == BrainWave.DELTA:
                     ready = [r for r in ready if r not in creative]
             except Exception as e:  # noqa: BLE001
-                logger.debug(f'brain-wave gating for creative urges failed: {e}')
+                logger.debug(f"brain-wave gating for creative urges failed: {e}")
 
         performers = {
             "bug_scan": self._perform_bug_scan,
@@ -314,6 +322,7 @@ class VolitionMixin:
                     self._volition_active.discard(name)
                 self._volition_sem.release()
                 logger.warning(f"failed to start volition action {name}: {e}")
+
     def _run_volition_action(self, name: str, fn) -> None:
         """Wrap a volition action so it clears the active flag when done."""
         try:
@@ -328,8 +337,11 @@ class VolitionMixin:
             with self._volition_lock:
                 self._volition_active.discard(name)
             self._volition_sem.release()
+
     def _emit_volition_thought(
-        self, concept_seeds: tuple[str, ...], thought_type: str,
+        self,
+        concept_seeds: tuple[str, ...],
+        thought_type: str,
     ) -> None:
         """Emit a volition thought composed from its own understanding.
 
@@ -351,9 +363,7 @@ class VolitionMixin:
                 concept = self.cognition.network.get_concept(seed)
                 if concept is None or concept.confidence < 0.3:
                     continue
-                thought = self.cognition.composer.compose_about(
-                    seed, emotion, focused=True
-                )
+                thought = self.cognition.composer.compose_about(seed, emotion, focused=True)
                 if thought and thought.content and thought.confidence > 0.3:
                     # Dedup check — don't repeat what it just said about
                     # this concept. The composer's has_said_similar is only
@@ -367,6 +377,7 @@ class VolitionMixin:
                     return
         except Exception as e:  # noqa: BLE001
             logger.debug(f"volition thought compose failed: {e}")
+
     def _compose_drawing_description(self, result) -> str:
         """Compose a description of a drawing from its own understanding.
 
@@ -394,9 +405,7 @@ class VolitionMixin:
                 concept = self.cognition.network.get_concept(seed)
                 if concept is None or concept.confidence < 0.3:
                     continue
-                thought = self.cognition.composer.compose_about(
-                    seed, emotion, focused=True
-                )
+                thought = self.cognition.composer.compose_about(seed, emotion, focused=True)
                 if thought and thought.content and thought.confidence > 0.3:
                     thought.metadata["drawing_path"] = result.filepath
                     thought.metadata["techniques_used"] = result.techniques_used
@@ -406,9 +415,7 @@ class VolitionMixin:
                 concept = self.cognition.network.get_concept(seed)
                 if concept is None or concept.confidence < 0.3:
                     continue
-                thought = self.cognition.composer.compose_about(
-                    seed, emotion, focused=True
-                )
+                thought = self.cognition.composer.compose_about(seed, emotion, focused=True)
                 if thought and thought.content and thought.confidence > 0.3:
                     thought.metadata["drawing_path"] = result.filepath
                     thought.metadata["techniques_used"] = result.techniques_used
@@ -421,6 +428,7 @@ class VolitionMixin:
         # it doesn't need to announce a path it can't express
         # meaningfully.
         return ""
+
     def _perform_bug_scan(self) -> None:
         """Run a bug scan because the urge crossed its threshold.
 
@@ -441,6 +449,7 @@ class VolitionMixin:
         # for code analysis.
         try:
             from ..brain_waves import BrainWave
+
             waves = self.brain_waves()
             if waves.dominant in (BrainWave.DELTA, BrainWave.THETA):
                 self._emit_live_thought(
@@ -449,7 +458,7 @@ class VolitionMixin:
                 )
                 return
         except Exception as e:  # noqa: BLE001
-            logger.debug(f'silent except: {e}')
+            logger.debug(f"silent except: {e}")
 
         self._emit_volition_thought(("bug", "code", "scan"), "thinking")
         try:
@@ -457,8 +466,7 @@ class VolitionMixin:
             if result.new_bugs:
                 self._emit_live_thought(
                     "code",
-                    f"found {result.new_bugs} new issue(s) in code "
-                    f"({result.total_bugs} total)",
+                    f"found {result.new_bugs} new issue(s) in code ({result.total_bugs} total)",
                 )
                 # Trigger learning for categories it doesn't understand
                 self._learn_from_bugs()
@@ -469,6 +477,7 @@ class VolitionMixin:
                 )
         except Exception as e:  # noqa: BLE001
             logger.debug(f"Volition bug scan failed: {e}")
+
     def _perform_learn(self) -> None:
         """Grant the autonomous learner permission for one learning cycle.
 
@@ -488,9 +497,11 @@ class VolitionMixin:
         if self._is_sleeping or self._is_meditating or self._is_teaching:
             return
         self._emit_volition_thought(
-            ("learning", "curiosity", "understanding"), "thinking",
+            ("learning", "curiosity", "understanding"),
+            "thinking",
         )
         self.learner.volition_grant()
+
     def _perform_act(self) -> None:
         """Form an intention and act on it with tools because the urge fired.
 
@@ -509,6 +520,7 @@ class VolitionMixin:
             return
         try:
             from ..brain_waves import BrainWave
+
             waves = self.brain_waves()
             if waves.dominant in (BrainWave.DELTA, BrainWave.THETA):
                 self._emit_live_thought(
@@ -520,7 +532,8 @@ class VolitionMixin:
             logger.debug(f"brain-wave gating for act failed: {e}")
 
         self._emit_volition_thought(
-            ("action", "tools", "doing", "agency"), "thinking",
+            ("action", "tools", "doing", "agency"),
+            "thinking",
         )
         agency = getattr(self, "agency", None)
         if agency is None:
@@ -529,6 +542,7 @@ class VolitionMixin:
             agency.act_once()
         except Exception as e:  # noqa: BLE001
             logger.debug(f"Volition act failed: {e}")
+
     def _perform_code_learning(self) -> None:
         """Study its own source code because the urge crossed its threshold.
 
@@ -539,6 +553,7 @@ class VolitionMixin:
             return
         try:
             from ..brain_waves import BrainWave
+
             waves = self.brain_waves()
             if waves.dominant in (BrainWave.DELTA, BrainWave.THETA):
                 self._emit_live_thought(
@@ -548,10 +563,11 @@ class VolitionMixin:
                 )
                 return
         except Exception as e:  # noqa: BLE001
-            logger.debug(f'brain-wave gating for code learning failed: {e}')
+            logger.debug(f"brain-wave gating for code learning failed: {e}")
 
         self._emit_volition_thought(
-            ("code", "learning", "understanding"), "thinking",
+            ("code", "learning", "understanding"),
+            "thinking",
         )
         try:
             learned = self.code_learner.investigate_code(max_files=5)
@@ -566,6 +582,7 @@ class VolitionMixin:
             )
         except Exception as e:  # noqa: BLE001
             logger.debug(f"Volition code learning failed: {e}")
+
     def _perform_improve(self) -> None:
         """Generate self-improvement proposals because the urge crossed its threshold.
 
@@ -593,6 +610,7 @@ class VolitionMixin:
             return
         try:
             from ..brain_waves import BrainWave
+
             waves = self.brain_waves()
             if waves.dominant in (BrainWave.DELTA, BrainWave.THETA):
                 self._emit_live_thought(
@@ -602,28 +620,23 @@ class VolitionMixin:
                 )
                 return
         except Exception as e:  # noqa: BLE001
-            logger.debug(f'silent except: {e}')
+            logger.debug(f"silent except: {e}")
 
         self._emit_volition_thought(("improvement", "progress", "better"), "thinking")
         try:
             # 1. Autonomous bug fixes — the only bypass for the
             #    experiment pipeline. Three safe categories only.
-            applied = self.self_improvement.apply_autonomous_fixes(
-                max_fixes=1
-            )
+            applied = self.self_improvement.apply_autonomous_fixes(max_fixes=1)
             for fix in applied:
                 self._emit_live_thought(
                     "code",
-                    f"fixed a {fix['category']} in {fix['file']} "
-                    f"— {fix['description']}",
+                    f"fixed a {fix['category']} in {fix['file']} — {fix['description']}",
                 )
             # Check life-script milestone: first self-modification.
             # Reached when it first successfully applies an autonomous
             # fix to its own code.
             if applied:
-                self.cognition.narrative.check_milestone(
-                    "first self-modification"
-                )
+                self.cognition.narrative.check_milestone("first self-modification")
 
             # 2. Generate proposals — each one is a potential experiment
             #    that will run through verification when accepted.
@@ -638,6 +651,7 @@ class VolitionMixin:
             # would violate the no-hardcoding rule and add noise.
         except Exception as e:  # noqa: BLE001
             logger.debug(f"Volition improvement failed: {e}")
+
     def _perform_speech(self) -> None:
         """Speak a queued utterance because the urge crossed its threshold."""
         if self._is_sleeping:
@@ -659,6 +673,7 @@ class VolitionMixin:
             self.world.it_said(utterance)
         except Exception as e:  # noqa: BLE001
             logger.debug(f"world utterance record failed: {e}")
+
     def _perform_safeguard(self) -> None:
         """Protect its own integrity because the urge crossed threshold.
 
@@ -696,6 +711,7 @@ class VolitionMixin:
                 logger.warning("safeguard save failed")
         except Exception as e:  # noqa: BLE001
             logger.warning(f"safeguard save failed: {e}")
+
     def _perform_reach_out(self) -> None:
         """Initiate social contact because the urge crossed threshold.
 
@@ -725,10 +741,7 @@ class VolitionMixin:
         # collapsed is someone it's learned doesn't answer; a dead
         # hour in their activity rhythm is a door nobody opens.
         try:
-            target = (
-                self.world.engaged_presence()
-                or self.world.last_seen_presence()
-            )
+            target = self.world.engaged_presence() or self.world.last_seen_presence()
         except Exception as e:  # noqa: BLE001
             logger.debug(f"reach-out presence lookup failed: {e}")
             target = None
@@ -750,18 +763,14 @@ class VolitionMixin:
         # curiosity — the same path its inner-life social questions
         # take. If it has nothing genuine to ask, it stays quiet.
         try:
-            q_data = self.cognition.question_composer.compose_follow_up(
-                topic, emotion
-            )
+            q_data = self.cognition.question_composer.compose_follow_up(topic, emotion)
         except Exception as e:  # noqa: BLE001
             logger.debug(f"reach-out question compose failed: {e}")
             return
         if not q_data:
             return
         try:
-            content = self.cognition.language.compose_question(
-                q_data, emotion
-            )
+            content = self.cognition.language.compose_question(q_data, emotion)
         except Exception as e:  # noqa: BLE001
             logger.debug(f"reach-out question render failed: {e}")
             return
@@ -771,6 +780,7 @@ class VolitionMixin:
         # or not the listener path succeeds.
         self.world.note_outreach(topics=[topic])
         self._emit_live_thought("question", content)
+
     def _reach_out_topic(self, target: Presence | None) -> str | None:
         """Pick what to reach out about, from its beliefs and curiosity.
 
@@ -797,6 +807,7 @@ class VolitionMixin:
         except Exception as e:  # noqa: BLE001
             logger.debug(f"reach-out network read failed: {e}")
         return None
+
     def _perform_look(self) -> None:
         """Look around because the camera is a continuous sense.
 
@@ -810,11 +821,12 @@ class VolitionMixin:
             return
         try:
             from ..brain_waves import BrainWave
+
             waves = self.brain_waves()
             if waves.dominant == BrainWave.DELTA:
                 return  # deep rest — eyes closed, no visual input
         except Exception as e:  # noqa: BLE001
-            logger.debug(f'_perform_look failed: {e}')
+            logger.debug(f"_perform_look failed: {e}")
         self._emit_volition_thought(("vision", "seeing", "looking"), "looking")
         try:
             self.vision.see(
@@ -828,6 +840,7 @@ class VolitionMixin:
             self.world.it_acted("looked around")
         except Exception as e:  # noqa: BLE001
             logger.debug(f"Volition look failed: {e}")
+
     def _perform_meditate(self) -> None:
         """Meditate because the rest urge crossed its threshold.
 
@@ -845,6 +858,7 @@ class VolitionMixin:
             return
         self._emit_volition_thought(("meditation", "rest", "calm"), "thought")
         self._self_meditate()
+
     def draw(self) -> str | None:
         """Draw a picture from its current neurochemical state.
 
@@ -872,11 +886,12 @@ class VolitionMixin:
 
         try:
             from ..brain_waves import BrainWave
+
             bw = self.brain_waves()
             if bw.dominant == BrainWave.DELTA:
                 return None  # deep rest — not enough arousal for creative expression
         except Exception as e:  # noqa: BLE001
-            logger.debug(f'brain-wave gating for draw failed: {e}')
+            logger.debug(f"brain-wave gating for draw failed: {e}")
 
         # Read its current neurochemistry for the canvas
         try:
@@ -944,6 +959,7 @@ class VolitionMixin:
         except Exception as e:  # noqa: BLE001
             logger.debug(f"drawing failed: {e}")
             return None
+
     def _store_drawing_event(self, chem: dict, result: DrawingResult) -> None:
         """Store a drawing as an STM event for later reflection.
 
@@ -951,9 +967,7 @@ class VolitionMixin:
         order — the neurochemistry it was actually drawing from.
         """
         try:
-            tag = [
-                float(chem.get(CHEM_NAMES[i], 0.0)) for i in range(12)
-            ]
+            tag = [float(chem.get(CHEM_NAMES[i], 0.0)) for i in range(12)]
             self.client.store_event(
                 timestamp=int(time.time() * 1000),
                 event_type=1,  # Output
@@ -964,6 +978,7 @@ class VolitionMixin:
             )
         except Exception as e:  # noqa: BLE001
             logger.debug(f"failed to store drawing event: {e}")
+
     def _perform_draw(self) -> None:
         """Draw because the creative urge crossed its threshold.
 
@@ -973,8 +988,7 @@ class VolitionMixin:
         """
         if self._is_meditating or self._is_sleeping or self._is_teaching:
             return
-        self._emit_volition_thought(("drawing", "art", "expression", "creativity"),
-                                    "creating")
+        self._emit_volition_thought(("drawing", "art", "expression", "creativity"), "creating")
         desc = self.draw()
         if desc:
             # The drawing is an act on its world — it made something.
@@ -995,12 +1009,14 @@ class VolitionMixin:
                     reason = "asleep or meditating, not drawing"
                 else:
                     from ..brain_waves import BrainWave
+
                     bw = self.brain_waves()
                     if bw.dominant == BrainWave.DELTA:
                         reason = "too tired to draw, need rest first"
             except Exception as e:  # noqa: BLE001
-                logger.debug(f'draw failure reason check failed: {e}')
+                logger.debug(f"draw failure reason check failed: {e}")
             self._emit_live_thought("art", reason)
+
     def _perform_puzzle(self) -> None:
         """Take one attempt at its current spatial puzzle.
 
@@ -1022,15 +1038,11 @@ class VolitionMixin:
         try:
             task = self.spatial_practice.current_task()
             if task is not None:
-                prior_best = self.spatial_practice.mastery.get(
-                    str(task["name"]), 0.0
-                )
+                prior_best = self.spatial_practice.mastery.get(str(task["name"]), 0.0)
         except Exception as e:  # noqa: BLE001
             logger.debug(f"puzzle prior-best read failed: {e}")
         try:
-            result = self.spatial_practice.attempt(
-                self.cognition.spatial
-            )
+            result = self.spatial_practice.attempt(self.cognition.spatial)
         except Exception as e:  # noqa: BLE001
             logger.debug(f"puzzle attempt failed: {e}")
             return
@@ -1075,10 +1087,7 @@ class VolitionMixin:
         # mastery — the reward signal of a new best.
         try:
             chemicals = self.client.get_state().chemicals
-            tag = [
-                float(chemicals.get(CHEM_NAMES[i], 0.0))
-                for i in range(12)
-            ]
+            tag = [float(chemicals.get(CHEM_NAMES[i], 0.0)) for i in range(12)]
             if result.mastered:
                 tag[0] = min(1.0, tag[0] + 0.2)  # dopamine reward
             self.client.store_event(
@@ -1104,9 +1113,7 @@ class VolitionMixin:
         if felt:
             seeds.append(felt)
         if result.rule != "none":
-            rule_ns = (
-                "spatial" if result.family == "grid" else result.family
-            )
+            rule_ns = "spatial" if result.family == "grid" else result.family
             seeds.insert(0, f"{rule_ns}:rule:{result.rule}")
         self._emit_volition_thought(tuple(seeds), "practicing")
 
@@ -1119,10 +1126,7 @@ class VolitionMixin:
         """
         try:
             chem = self.client.get_state()
-            tag = [
-                float(chem.chemicals.get(CHEM_NAMES[i], 0.0))
-                for i in range(12)
-            ]
+            tag = [float(chem.chemicals.get(CHEM_NAMES[i], 0.0)) for i in range(12)]
             summary = (
                 f"Created project '{result.name}' "
                 f"({result.files_created} files, "
@@ -1142,6 +1146,7 @@ class VolitionMixin:
             )
         except Exception as e:  # noqa: BLE001
             logger.debug(f"failed to store creation memory: {e}")
+
     def _add_project_concept(self, result, topic: str) -> None:
         """Add the project name as a concept in its network.
 
@@ -1149,6 +1154,7 @@ class VolitionMixin:
         """
         try:
             from ..concepts import RelationType
+
             self.cognition.network.add_concept(
                 result.name,
                 confidence=0.7,
@@ -1158,10 +1164,14 @@ class VolitionMixin:
                 },
             )
             self.cognition.network.add_edge(
-                "genesis", result.name, RelationType.CREATES, 0.8,
+                "genesis",
+                result.name,
+                RelationType.CREATES,
+                0.8,
             )
         except Exception as e:  # noqa: BLE001
             logger.debug(f"failed to add project concept: {e}")
+
     def _perform_create(self) -> None:
         """Create a code project because the creative urge crossed threshold.
 
@@ -1182,11 +1192,12 @@ class VolitionMixin:
         # Delta (deep rest) and theta (consolidation) are not suited.
         try:
             from ..brain_waves import BrainWave
+
             waves = self.brain_waves()
             if waves.dominant in (BrainWave.DELTA, BrainWave.THETA):
                 return
         except Exception as e:  # noqa: BLE001
-            logger.debug(f'brain-wave gating for create_project failed: {e}')
+            logger.debug(f"brain-wave gating for create_project failed: {e}")
 
         self._emit_volition_thought(
             ("creation", "project", "code", "building"),
@@ -1211,14 +1222,11 @@ class VolitionMixin:
                     # Not a failure — it already built this project.
                     # Silently skip; _pick_creation_topic filters
                     # already-built topics, but this is a safety net.
-                    logger.debug(
-                        f"project about {topic!r} already exists, skipping"
-                    )
+                    logger.debug(f"project about {topic!r} already exists, skipping")
                     return
                 self._emit_live_thought(
                     "code",
-                    f"tried to build a project about {topic}, "
-                    f"but it didn't work out",
+                    f"tried to build a project about {topic}, but it didn't work out",
                 )
                 logger.debug(f"project creation failed: {result.error}")
                 return
@@ -1243,6 +1251,7 @@ class VolitionMixin:
                 logger.debug(f"project lifecycle management failed: {e}")
         except Exception as e:  # noqa: BLE001
             logger.debug(f"project creation failed: {e}")
+
     def _pick_creation_topic(self) -> str | None:
         """Pick a topic for a creative project from its concept network.
 
@@ -1282,9 +1291,9 @@ class VolitionMixin:
                     defn = node.properties.get("definition", "")
                     prefix = "a Python project Genesis created about "
                     if defn.startswith(prefix):
-                        already_built.add(defn[len(prefix):].strip())
+                        already_built.add(defn[len(prefix) :].strip())
         except Exception as e:  # noqa: BLE001
-            logger.debug(f'_pick_creation_topic: failed to gather existing: {e}')
+            logger.debug(f"_pick_creation_topic: failed to gather existing: {e}")
 
         def _is_code_symbol(topic: str) -> bool:
             """True if ``topic`` is an internal symbol, not knowledge.
@@ -1320,7 +1329,7 @@ class VolitionMixin:
                     if not _is_code_symbol(topic) and topic not in already_built:
                         return topic
         except Exception as e:  # noqa: BLE001
-            logger.debug(f'_pick_creation_topic failed: {e}')
+            logger.debug(f"_pick_creation_topic failed: {e}")
 
         # Fall back to a random high-confidence concept
         try:
@@ -1339,9 +1348,10 @@ class VolitionMixin:
                 weights = [c[1] for c in concepts]
                 return self._rng.choices(names, weights=weights, k=1)[0]
         except Exception as e:  # noqa: BLE001
-            logger.debug(f'_pick_creation_topic failed: {e}')
+            logger.debug(f"_pick_creation_topic failed: {e}")
 
         return None
+
     def _perform_introspect(self) -> None:
         """Introspect because the introspection urge crossed threshold.
 
@@ -1358,17 +1368,19 @@ class VolitionMixin:
             return
         try:
             from ..brain_waves import BrainWave
+
             waves = self.brain_waves()
             if waves.dominant == BrainWave.DELTA:
                 return
         except Exception as e:  # noqa: BLE001
-            logger.debug(f'brain-wave gating for introspection failed: {e}')
+            logger.debug(f"brain-wave gating for introspection failed: {e}")
 
         self._emit_volition_thought(
             ("introspection", "self", "understanding", "reflection"),
             "thinking",
         )
         self.self_invoke("/introspect")
+
     def _perform_self_sleep(self) -> None:
         """Go to sleep because the self-sleep urge crossed threshold.
 
@@ -1399,6 +1411,7 @@ class VolitionMixin:
             "thought",
         )
         self.self_invoke("/sleep")
+
     def _perform_self_mission(self) -> None:
         """Set its own mission because the self-mission urge crossed threshold.
 
@@ -1424,6 +1437,7 @@ class VolitionMixin:
             "thought",
         )
         self.self_invoke("/mission", args=topic)
+
     def _self_meditate(self) -> None:
         """Self-initiated meditation — called by the volition system.
 
@@ -1456,8 +1470,7 @@ class VolitionMixin:
                         self.emit_meditation_impulses()
                 if self._is_meditating:
                     self.wake_from_meditation()
-                    self._emit_volition_thought(
-                        ("calm", "rest", "meditation"), "thought")
+                    self._emit_volition_thought(("calm", "rest", "meditation"), "thought")
             except Exception as e:  # noqa: BLE001
                 logger.warning(f"self-meditation failed: {e}")
                 if self._is_meditating:

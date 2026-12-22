@@ -229,9 +229,7 @@ class ReflectionEngine:
         # Theta: consolidation-focused (mood + learning + gaps).
         # Alpha/Beta: standard (all checks).
         wave = state.brain_waves
-        skip_deep = (
-            wave is not None and wave.dominant == BrainWave.DELTA
-        )
+        skip_deep = wave is not None and wave.dominant == BrainWave.DELTA
 
         # ── Metacognitive surprise → deeper reflection ──
         # If the previous cycle's metacognitive surprise was high,
@@ -418,8 +416,7 @@ class ReflectionEngine:
         if new_concepts > 0:
             return Insight(
                 type="growth",
-                content=f"{new_concepts} new concepts: "
-                f"{', '.join(state.perception.topics[:3])}",
+                content=f"{new_concepts} new concepts: {', '.join(state.perception.topics[:3])}",
                 confidence=0.8,
             )
 
@@ -585,9 +582,7 @@ class ReflectionEngine:
         if not self.insights:
             return "hasn't reflected on anything yet"
 
-        parts = [
-            f"{len(self.insights)} insights across {self._interaction_count} interactions"
-        ]
+        parts = [f"{len(self.insights)} insights across {self._interaction_count} interactions"]
 
         from collections import Counter
 
@@ -767,13 +762,9 @@ class ErrorMonitor:
         # not lifetime totals. A lifetime counter only goes up and
         # doesn't represent its current condition. Only count errors
         # that exceeded the threshold (matching the caution logic).
-        self.error_count = sum(
-            1 for e in self._errors if e.error_magnitude >= self.error_threshold
-        )
+        self.error_count = sum(1 for e in self._errors if e.error_magnitude >= self.error_threshold)
         self.cumulative_error_signal = sum(
-            e.error_magnitude
-            for e in self._errors
-            if e.error_magnitude >= self.error_threshold
+            e.error_magnitude for e in self._errors if e.error_magnitude >= self.error_threshold
         )
 
         return error

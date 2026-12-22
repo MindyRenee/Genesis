@@ -201,7 +201,7 @@ class GenesisClient:
             try:
                 self._sock.close()
             except OSError as e:
-                logger.debug(f'_close_socket failed: {e}')
+                logger.debug(f"_close_socket failed: {e}")
             self._sock = None
 
     def _connect(self) -> None:
@@ -231,9 +231,7 @@ class GenesisClient:
 
         if resp_cmd != HANDSHAKE or not resp_data:
             self._close_socket()
-            raise ProtocolError(
-                f"handshake failed: unexpected response (cmd={resp_cmd})"
-            )
+            raise ProtocolError(f"handshake failed: unexpected response (cmd={resp_cmd})")
         if is_error_byte(resp_data[0]):
             # The daemon signalled a version mismatch: the first byte
             # is ERROR_VERSION_MISMATCH and the second (if present) is
@@ -248,8 +246,7 @@ class GenesisClient:
         if daemon_version != PROTOCOL_VERSION:
             self._close_socket()
             raise ProtocolError(
-                f"protocol version mismatch: client={PROTOCOL_VERSION}, "
-                f"daemon={daemon_version}"
+                f"protocol version mismatch: client={PROTOCOL_VERSION}, daemon={daemon_version}"
             )
 
     def disconnect(self) -> None:
@@ -290,41 +287,83 @@ class GenesisClient:
     # assessment in background threads. Write commands (STORE_EVENT,
     # NEURO_IMPULSE, SET_ZONE, SYNC, SHUTDOWN, UPDATE_*) are never
     # cached.
-    _CACHEABLE_CMDS = frozenset({
-        GET_STATE, GET_NEURO_SUMMARY, GET_PHASE, GET_MEMORY_STATS,
-        GET_INFERENCE_SUMMARY, GET_BODY_STATE, GET_BODY_CONTROL,
-        GET_PLASTICITY_PROFILE,
-    })
+    _CACHEABLE_CMDS = frozenset(
+        {
+            GET_STATE,
+            GET_NEURO_SUMMARY,
+            GET_PHASE,
+            GET_MEMORY_STATS,
+            GET_INFERENCE_SUMMARY,
+            GET_BODY_STATE,
+            GET_BODY_CONTROL,
+            GET_PLASTICITY_PROFILE,
+        }
+    )
 
     # Write commands that invalidate the cache. When these are sent,
     # all cached read-only responses are cleared so the next read
     # sees the updated state. Without this, a neuro_impulse followed
     # immediately by feel() would return the pre-impulse state for
     # up to 150ms.
-    _CACHE_INVALIDATING_CMDS = frozenset({
-        STORE_EVENT, NEURO_IMPULSE, NEURO_ADJUST_BASELINE, SET_ZONE, SYNC,
-        SHUTDOWN, UPDATE_MODULE_STATUS, UPDATE_USER_AFFECT, ARCHIVE_EPISODE,
-        STORE_EPISODE,
-        ADVANCE_NEURO, CONSOLIDATE, ASSOCIATE, DREAM, READ_SENSORS,
-        APPLY_BODY_CONTROL, SAVE_INFERENCE,
-    })
+    _CACHE_INVALIDATING_CMDS = frozenset(
+        {
+            STORE_EVENT,
+            NEURO_IMPULSE,
+            NEURO_ADJUST_BASELINE,
+            SET_ZONE,
+            SYNC,
+            SHUTDOWN,
+            UPDATE_MODULE_STATUS,
+            UPDATE_USER_AFFECT,
+            ARCHIVE_EPISODE,
+            STORE_EPISODE,
+            ADVANCE_NEURO,
+            CONSOLIDATE,
+            ASSOCIATE,
+            DREAM,
+            READ_SENSORS,
+            APPLY_BODY_CONTROL,
+            SAVE_INFERENCE,
+        }
+    )
 
-    _RETRYABLE_CMDS = _CACHEABLE_CMDS | frozenset({
-        PING, RETRIEVE_EPISODE, FIND_SIMILAR, GET_RECENT_EPISODES, SEARCH_EPISODES,
-    })
+    _RETRYABLE_CMDS = _CACHEABLE_CMDS | frozenset(
+        {
+            PING,
+            RETRIEVE_EPISODE,
+            FIND_SIMILAR,
+            GET_RECENT_EPISODES,
+            SEARCH_EPISODES,
+        }
+    )
 
     # Commands whose response first byte is an ack/status byte (1 =
     # success, 0 = not-found/invalid, 0x80+ = error). For these, the
     # error check examines the first byte regardless of response length
     # — the daemon pads error responses to the expected size (e.g.
     # STORE_EVENT returns 8 bytes, ADVANCE_NEURO returns 21 bytes).
-    _ACK_CMDS = frozenset({
-        PING, STORE_EVENT, STORE_EPISODE, SET_ZONE, NEURO_IMPULSE, SYNC,
-        SHUTDOWN, UPDATE_MODULE_STATUS, UPDATE_USER_AFFECT,
-        ARCHIVE_EPISODE,
-        NEURO_ADJUST_BASELINE, ADVANCE_NEURO, CONSOLIDATE, ASSOCIATE,
-        DREAM, READ_SENSORS, APPLY_BODY_CONTROL, SAVE_INFERENCE,
-    })
+    _ACK_CMDS = frozenset(
+        {
+            PING,
+            STORE_EVENT,
+            STORE_EPISODE,
+            SET_ZONE,
+            NEURO_IMPULSE,
+            SYNC,
+            SHUTDOWN,
+            UPDATE_MODULE_STATUS,
+            UPDATE_USER_AFFECT,
+            ARCHIVE_EPISODE,
+            NEURO_ADJUST_BASELINE,
+            ADVANCE_NEURO,
+            CONSOLIDATE,
+            ASSOCIATE,
+            DREAM,
+            READ_SENSORS,
+            APPLY_BODY_CONTROL,
+            SAVE_INFERENCE,
+        }
+    )
 
     def _request(
         self,
@@ -386,9 +425,7 @@ class GenesisClient:
                         try:
                             self.connect()
                         except Exception as re:
-                            raise GenesisConnectionError(
-                                f"reconnect failed: {re}"
-                            ) from re
+                            raise GenesisConnectionError(f"reconnect failed: {re}") from re
                         if cmd_id not in self._RETRYABLE_CMDS:
                             raise GenesisConnectionError(
                                 f"connection lost after command {cmd_id}: outcome unknown; "
@@ -404,9 +441,7 @@ class GenesisClient:
 
                 if resp_cmd != cmd_id:
                     self.disconnect()
-                    raise ProtocolError(
-                        f"response command {resp_cmd} != request command {cmd_id}"
-                    )
+                    raise ProtocolError(f"response command {resp_cmd} != request command {cmd_id}")
                 # Check for error responses: the daemon returns a
                 # response whose first byte has the high bit set
                 # (0x80+) when a command fails (e.g. read_consistent
@@ -452,9 +487,7 @@ class GenesisClient:
         resp = self._request(GET_NEURO_SUMMARY, timeout=timeout)
         return NeuroSummary.unpack(resp)
 
-    def get_plasticity_profile(
-        self, *, timeout: float | None = None
-    ) -> PlasticityProfile:
+    def get_plasticity_profile(self, *, timeout: float | None = None) -> PlasticityProfile:
         """Get the plasticity profile — metaplastic state summary (40 bytes).
 
         Exposes the substrate's "learning-to-learn" state: coupling-
@@ -495,9 +528,7 @@ class GenesisClient:
         resp = self._request(GET_SUBSYSTEM_TELEMETRY, timeout=timeout)
         return SubsystemReport.unpack(resp)
 
-    def set_wake_alarm(
-        self, epoch_secs: int, *, timeout: float | None = None
-    ) -> int | None:
+    def set_wake_alarm(self, epoch_secs: int, *, timeout: float | None = None) -> int | None:
         """Arm or disarm the RTC wake alarm — when the machine exists next.
 
         ``epoch_secs`` is a Unix timestamp; 0 disarms. Returns the
@@ -523,9 +554,7 @@ class GenesisClient:
         resp = self._request(GET_BODY_CONTROL, timeout=timeout)
         return BodyControlState.unpack(resp)
 
-    def get_inference_summary(
-        self, *, timeout: float | None = None
-    ) -> InferenceSummary:
+    def get_inference_summary(self, *, timeout: float | None = None) -> InferenceSummary:
         """Get the active inference summary — the generative self-model's
         projection (60 bytes).
 
@@ -701,9 +730,7 @@ class GenesisClient:
             return _U64.unpack(resp[1:9])[0]
         return None
 
-    def retrieve_episode(
-        self, episode_id: int, *, timeout: float | None = None
-    ) -> Episode:
+    def retrieve_episode(self, episode_id: int, *, timeout: float | None = None) -> Episode:
         """Retrieve a full episode from long-term memory by ID.
 
         Args:
@@ -773,8 +800,7 @@ class GenesisClient:
         else:
             if not (0 <= source_module <= 254):
                 raise ValueError(
-                    f"source_module must be 0-254 (255 is reserved for 'all'), "
-                    f"got {source_module}"
+                    f"source_module must be 0-254 (255 is reserved for 'all'), got {source_module}"
                 )
             filter_byte = source_module & 0xFF
         resp = self._request(
@@ -784,9 +810,7 @@ class GenesisClient:
         )
         return unpack_recent_episodes(resp)
 
-    def archive_episode(
-        self, episode_id: int, *, timeout: float | None = None
-    ) -> bool:
+    def archive_episode(self, episode_id: int, *, timeout: float | None = None) -> bool:
         """Archive an episode in long-term memory.
 
         Used by sleep compression to compact low-salience episodes
@@ -846,15 +870,11 @@ class GenesisClient:
             True if the zone was set successfully.
         """
         if not (0 <= zone <= ZONE_SLEEPING):
-            raise ValueError(
-                f"zone must be 0-{ZONE_SLEEPING}, got {zone}"
-            )
+            raise ValueError(f"zone must be 0-{ZONE_SLEEPING}, got {zone}")
         resp = self._request(SET_ZONE, bytes([zone & 0xFF]), timeout=timeout)
         return bool(resp) and resp[0] == 1
 
-    def neuro_impulse(
-        self, chem: int, magnitude: float, *, timeout: float | None = None
-    ) -> bool:
+    def neuro_impulse(self, chem: int, magnitude: float, *, timeout: float | None = None) -> bool:
         """Apply a neurochemical impulse (external event affecting mood).
 
         Args:
@@ -873,9 +893,7 @@ class GenesisClient:
         resp = self._request(NEURO_IMPULSE, bytes(payload), timeout=timeout)
         return bool(resp) and resp[0] == 1
 
-    def set_policy_authority(
-        self, authority: float, *, timeout: float | None = None
-    ) -> bool:
+    def set_policy_authority(self, authority: float, *, timeout: float | None = None) -> bool:
         """Delegate policy choice to the inference engine, in part.
 
         Choosing a stance — calm, focus, bond, rest, mobilise — is a
@@ -1067,18 +1085,12 @@ class GenesisClient:
             True if the status was updated successfully.
         """
         if not (0 <= module_id <= MODULE_GUARDRAILS):
-            raise ValueError(
-                f"module_id must be 0-{MODULE_GUARDRAILS}, got {module_id}"
-            )
+            raise ValueError(f"module_id must be 0-{MODULE_GUARDRAILS}, got {module_id}")
         if not (0 <= status <= MODULE_STATUS_ERROR):
-            raise ValueError(
-                f"status must be 0-{MODULE_STATUS_ERROR}, got {status}"
-            )
+            raise ValueError(f"status must be 0-{MODULE_STATUS_ERROR}, got {status}")
         payload = bytearray([module_id & 0xFF, status & 0xFF])
         if cpu_share is not None:
-            payload += struct.pack(
-                "<f", max(0.0, min(1.0, float(cpu_share)))
-            )
+            payload += struct.pack("<f", max(0.0, min(1.0, float(cpu_share))))
         resp = self._request(
             UPDATE_MODULE_STATUS,
             bytes(payload),

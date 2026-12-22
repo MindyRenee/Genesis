@@ -361,8 +361,7 @@ class IntrospectionEngine:
         # 2. State-specific intervention (stronger responses for extreme states)
         discoveries["regulation_strategies"] = [
             "homeostatic maintenance — preventing neurochemical drift between interactions",
-            "state-specific intervention — stronger responses for stress, "
-            "overwhelm, drowsiness",
+            "state-specific intervention — stronger responses for stress, overwhelm, drowsiness",
             "cognitive emotional response — choosing how strongly to "
             "feel things during conversation",
         ]
@@ -525,8 +524,7 @@ class IntrospectionEngine:
             "likely to be used in reasoning",
             "confirmation bias — it may seek evidence that confirms "
             "existing relationships rather than challenging them",
-            "overconfidence — high-confidence conclusions may not always "
-            "be correct",
+            "overconfidence — high-confidence conclusions may not always be correct",
             "limited perspective — it reasons from its own concept "
             "network, which may not capture all viewpoints",
         ]
@@ -601,9 +599,7 @@ class IntrospectionEngine:
 
         return discoveries
 
-    def _write_genesis_definition(
-        self, genesis: Any, discoveries: dict[str, Any]
-    ) -> None:
+    def _write_genesis_definition(self, genesis: Any, discoveries: dict[str, Any]) -> None:
         """Mark the genesis concept as a proper noun.
 
         The identity itself emerges from the concept network edges
@@ -880,8 +876,7 @@ class IntrospectionEngine:
             (
                 edge.source
                 for edge in self.network.get_edges("genesis", "in")
-                if edge.relation == RelationType.CREATES
-                and edge.source != "creator"
+                if edge.relation == RelationType.CREATES and edge.source != "creator"
             ),
             "",
         )
@@ -1087,7 +1082,7 @@ class IntrospectionEngine:
                     if importlib.util.find_spec(candidate) is not None:
                         return True
                 except (ModuleNotFoundError, ValueError) as e:
-                    logger.debug(f'_module_exists failed: {e}')
+                    logger.debug(f"_module_exists failed: {e}")
             return False
         try:
             return importlib.util.find_spec(mod_path) is not None

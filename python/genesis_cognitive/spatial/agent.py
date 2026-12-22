@@ -114,9 +114,7 @@ def frame_to_grid(frame: Any) -> Grid:
     if isinstance(frame, (list, tuple)) and frame:
         first = frame[0]
         is_layered = hasattr(first, "shape") or (
-            isinstance(first, (list, tuple))
-            and first
-            and isinstance(first[0], (list, tuple))
+            isinstance(first, (list, tuple)) and first and isinstance(first[0], (list, tuple))
         )
         if is_layered:
             frame = frame[-1]
@@ -217,9 +215,7 @@ class SpatialAgent:
         # Gate affordance memory: object pattern -> avatar signature
         # that opened it (or signatures that failed). Learned from
         # touch outcomes; persists across episodes.
-        self._gate_openers: dict[
-            tuple[tuple[int, ...], ...], tuple[tuple[int, ...], ...]
-        ] = {}
+        self._gate_openers: dict[tuple[tuple[int, ...], ...], tuple[tuple[int, ...], ...]] = {}
         self._gate_blocked: dict[
             tuple[tuple[int, ...], ...],
             set[tuple[tuple[int, ...], ...]],
@@ -306,7 +302,8 @@ class SpatialAgent:
         bindings that vary across episodes of the same task.
         """
         scene = perceive(
-            grid, background=self._background(grid),
+            grid,
+            background=self._background(grid),
             compute_relations=False,
         )
         return {
@@ -349,13 +346,9 @@ class SpatialAgent:
                 if step.family == "control":
                     dr = step.parameters.get("dr")
                     dc = step.parameters.get("dc")
-                    if isinstance(dr, int | float) and isinstance(
-                        dc, int | float
-                    ):
+                    if isinstance(dr, int | float) and isinstance(dc, int | float):
                         adopted = True
-                        self._skill_priors.setdefault(
-                            step.action, (float(dr), float(dc))
-                        )
+                        self._skill_priors.setdefault(step.action, (float(dr), float(dc)))
                 elif step.family == "role":
                     # Object roles transfer as priors, not facts:
                     # the color is an instance binding, but "envs of
@@ -376,9 +369,7 @@ class SpatialAgent:
             if adopted:
                 self._episode_skill_ids.add(match.skill.skill_id)
 
-    def _model_displacement(
-        self, action: Any, grid: Grid
-    ) -> tuple[float, float] | None:
+    def _model_displacement(self, action: Any, grid: Grid) -> tuple[float, float] | None:
         """Predicted avatar displacement from the shared schema model.
 
         The schema's operator models accumulate every observed
@@ -412,9 +403,7 @@ class SpatialAgent:
             "avatar.r": pos[0] if pos is not None else None,
             "avatar.c": pos[1] if pos is not None else None,
             "objects.count": len(scene.objects),
-            "cells.nonempty": sum(
-                1 for _, _, v in grid.iter_cells() if v != bg
-            ),
+            "cells.nonempty": sum(1 for _, _, v in grid.iter_cells() if v != bg),
         }
 
     def _skill_steps(self) -> list[ProcedureStep]:
@@ -438,9 +427,7 @@ class SpatialAgent:
                     action=str(action),
                     family="control",
                     parameters={"dr": round(dr, 3), "dc": round(dc, 3)},
-                    description=(
-                        f"{action} displaces avatar ({dr:+.2f},{dc:+.2f})"
-                    ),
+                    description=(f"{action} displaces avatar ({dr:+.2f},{dc:+.2f})"),
                 )
             )
         for role, colors in (
@@ -466,9 +453,7 @@ class SpatialAgent:
                 )
         return steps
 
-    def _track_objects(
-        self, prev: Grid, cur: Grid
-    ) -> dict[int, tuple[float, float]]:
+    def _track_objects(self, prev: Grid, cur: Grid) -> dict[int, tuple[float, float]]:
         """Bind this frame's objects to persistent tracks.
 
         Returns ``{track_id: (dr, dc)}`` for tracks that genuinely
@@ -489,17 +474,14 @@ class SpatialAgent:
                 )
                 self._next_track_id += 1
 
-        cur_objs = perceive(
-            cur, background=self._background(cur), compute_relations=False
-        ).objects
+        cur_objs = perceive(cur, background=self._background(cur), compute_relations=False).objects
         pairs: list[tuple[float, int, int]] = []
         for obj in cur_objs:
             for tid, track in self._tracks.items():
                 if track.color != obj.color:
                     continue
-                d = (
-                    abs(track.centroid[0] - obj.centroid[0])
-                    + abs(track.centroid[1] - obj.centroid[1])
+                d = abs(track.centroid[0] - obj.centroid[0]) + abs(
+                    track.centroid[1] - obj.centroid[1]
                 )
                 if d <= _TRACK_MAX_SHIFT:
                     pairs.append((d, tid, obj.index))
@@ -533,20 +515,14 @@ class SpatialAgent:
                 continue
             tid = self._next_track_id
             self._next_track_id += 1
-            self._tracks[tid] = _ObjectTrack(
-                tid, obj.color, obj.centroid, obj.cells
-            )
+            self._tracks[tid] = _ObjectTrack(tid, obj.color, obj.centroid, obj.cells)
             used_tracks.add(tid)
         # An unmatched track is gone — destroyed or consumed. Identity
         # does not outlive the object's absence from the scene.
-        self._tracks = {
-            tid: t for tid, t in self._tracks.items() if tid in used_tracks
-        }
+        self._tracks = {tid: t for tid, t in self._tracks.items() if tid in used_tracks}
         return moved
 
-    def _learn_from_step(
-        self, prev: Grid, cur: Grid, action: Any
-    ) -> float:
+    def _learn_from_step(self, prev: Grid, cur: Grid, action: Any) -> float:
         """Update the affordance/self model from one transition."""
         st = self._stat(action)
         st.attempts += 1
@@ -596,9 +572,7 @@ class SpatialAgent:
             st.dr += best_dr
             st.dc += best_dc
             best_color = self._tracks[best_tid].color
-            self._avatar_votes[best_color] = (
-                self._avatar_votes.get(best_color, 0) + 1
-            )
+            self._avatar_votes[best_color] = self._avatar_votes.get(best_color, 0) + 1
             self.avatar_color = max(
                 self._avatar_votes,
                 key=lambda c: self._avatar_votes[c],
@@ -611,9 +585,7 @@ class SpatialAgent:
         change = 0.0
         if self._last_frame is not None and self._last_action is not None:
             prev = self._last_frame
-            change = self._learn_from_step(
-                prev, grid, self._last_action
-            )
+            change = self._learn_from_step(prev, grid, self._last_action)
             if self._task_context is not None:
                 # The shared substrate learns the same affordance data
                 # in a domain-general, persistable form. Its check is
@@ -635,9 +607,7 @@ class SpatialAgent:
             # ends, colors introduced along the way get outcome records
             # and consistent doom-markers blame their introducer.
             source: Any = (
-                self._pending_click
-                if self._pending_click is not None
-                else self._last_action
+                self._pending_click if self._pending_click is not None else self._last_action
             )
             prev_colors = {v for _r, _c, v in prev.iter_cells()}
             for _r, _c, v in grid.iter_cells():
@@ -671,7 +641,8 @@ class SpatialAgent:
             return
         bg = self._background(cur)
         scene = perceive(
-            prev, background=self._background(prev),
+            prev,
+            background=self._background(prev),
             compute_relations=False,
         )
         for obj in scene.objects:
@@ -679,16 +650,12 @@ class SpatialAgent:
                 continue
             if obj.color in self._lethal_colors:
                 continue
-            near = min(
-                abs(pos[0] - r) + abs(pos[1] - c) for r, c in obj.cells
-            )
+            near = min(abs(pos[0] - r) + abs(pos[1] - c) for r, c in obj.cells)
             if near > 2:
                 continue
             if near <= 1:
                 self._touched_colors.add(obj.color)
-            remaining = sum(
-                1 for r, c in obj.cells if cur.at(r, c) == obj.color
-            )
+            remaining = sum(1 for r, c in obj.cells if cur.at(r, c) == obj.color)
             if remaining <= len(obj.cells) // 2:
                 self._valuable_colors.add(obj.color)
                 self._hazard_colors.discard(obj.color)
@@ -700,13 +667,9 @@ class SpatialAgent:
                 # avatar signature that opened it.
                 sig = self._avatar_signature(cur)
                 if sig is not None:
-                    self._gate_openers[
-                        self._obj_signature(obj, prev)
-                    ] = sig
+                    self._gate_openers[self._obj_signature(obj, prev)] = sig
 
-    def _avatar_signature(
-        self, grid: Grid
-    ) -> tuple[tuple[int, ...], ...] | None:
+    def _avatar_signature(self, grid: Grid) -> tuple[tuple[int, ...], ...] | None:
         """The avatar's key state: its bounding-box pixel pattern.
 
         Captures color, shape, and rotation — a station that cycles
@@ -721,10 +684,7 @@ class SpatialAgent:
         r1 = max(r for r, _ in cells)
         c0 = min(c for _, c in cells)
         c1 = max(c for _, c in cells)
-        return tuple(
-            tuple(grid.at(r, c) for c in range(c0, c1 + 1))
-            for r in range(r0, r1 + 1)
-        )
+        return tuple(tuple(grid.at(r, c) for c in range(c0, c1 + 1)) for r in range(r0, r1 + 1))
 
     def _detect_gates_and_stations(self, prev: Grid, cur: Grid) -> None:
         """Learn gate and station semantics from touch consequences.
@@ -747,10 +707,7 @@ class SpatialAgent:
         if self._missing_avatar_at is not None:
             died_at = self._missing_avatar_at
             self._missing_avatar_at = None
-            if (
-                abs(cur_pos[0] - died_at[0]) + abs(cur_pos[1] - died_at[1])
-                > 4
-            ):
+            if abs(cur_pos[0] - died_at[0]) + abs(cur_pos[1] - died_at[1]) > 4:
                 self._mark_lethal(died_at, prev)
         pos = cur_pos or prev_pos
         if pos is None:
@@ -763,7 +720,8 @@ class SpatialAgent:
                 self._mark_lethal(prev_pos, prev)
         sig = self._avatar_signature(cur)
         scene = perceive(
-            prev, background=self._background(prev),
+            prev,
+            background=self._background(prev),
             compute_relations=False,
         )
         for obj in scene.objects:
@@ -772,38 +730,26 @@ class SpatialAgent:
                 continue
             if obj.color in self._lethal_colors:
                 continue
-            near = min(
-                abs(pos[0] - r) + abs(pos[1] - c) for r, c in obj.cells
-            )
+            near = min(abs(pos[0] - r) + abs(pos[1] - c) for r, c in obj.cells)
             if near > 1:
                 continue
             self._touched_colors.add(obj.color)
-            remaining = sum(
-                1 for r, c in obj.cells if cur.at(r, c) == obj.color
-            )
+            remaining = sum(1 for r, c in obj.cells if cur.at(r, c) == obj.color)
             if remaining > len(obj.cells) // 2:
                 # Touched but persisted — a gate if it stays that way.
                 for cell in obj.cells:
-                    self._touch_fail[cell] = (
-                        self._touch_fail.get(cell, 0) + 1
-                    )
+                    self._touch_fail[cell] = self._touch_fail.get(cell, 0) + 1
                     if self._touch_fail[cell] >= 2:
                         self._gated_cells.add(cell)
                 # Record which avatar signature this gate rejected.
                 if self._avatar_sig is not None:
-                    self._gate_blocked.setdefault(
-                        self._obj_signature(obj, prev), set()
-                    ).add(self._avatar_sig)
+                    self._gate_blocked.setdefault(self._obj_signature(obj, prev), set()).add(
+                        self._avatar_sig
+                    )
             # Station: avatar's own signature changed while adjacent.
-            if (
-                self._avatar_sig is not None
-                and sig is not None
-                and sig != self._avatar_sig
-            ):
+            if self._avatar_sig is not None and sig is not None and sig != self._avatar_sig:
                 self._station_colors.add(obj.color)
-                self._station_effects[obj.color] = self._classify_change(
-                    self._avatar_sig, sig
-                )
+                self._station_effects[obj.color] = self._classify_change(self._avatar_sig, sig)
         if (
             self._avatar_sig is not None
             and sig is not None
@@ -817,18 +763,13 @@ class SpatialAgent:
         self._avatar_sig = sig
 
     @staticmethod
-    def _obj_signature(
-        obj: Any, grid: Grid
-    ) -> tuple[tuple[int, ...], ...]:
+    def _obj_signature(obj: Any, grid: Grid) -> tuple[tuple[int, ...], ...]:
         """An object's bounding-box pixel pattern — its appearance."""
         r0 = min(r for r, _ in obj.cells)
         r1 = max(r for r, _ in obj.cells)
         c0 = min(c for _, c in obj.cells)
         c1 = max(c for _, c in obj.cells)
-        return tuple(
-            tuple(grid.at(r, c) for c in range(c0, c1 + 1))
-            for r in range(r0, r1 + 1)
-        )
+        return tuple(tuple(grid.at(r, c) for c in range(c0, c1 + 1)) for r in range(r0, r1 + 1))
 
     @staticmethod
     def _classify_change(
@@ -849,14 +790,13 @@ class SpatialAgent:
     def _mark_lethal(self, at: tuple[float, float], grid: Grid) -> None:
         """Blame whatever was adjacent to a death spot."""
         for obj in perceive(
-            grid, background=self._background(grid),
+            grid,
+            background=self._background(grid),
             compute_relations=False,
         ).objects:
             if obj.color == self.avatar_color:
                 continue
-            if min(
-                abs(at[0] - r) + abs(at[1] - c) for r, c in obj.cells
-            ) <= 1:
+            if min(abs(at[0] - r) + abs(at[1] - c) for r, c in obj.cells) <= 1:
                 self._hazard_colors.add(obj.color)
                 self._lethal_colors.add(obj.color)
                 self._valuable_colors.discard(obj.color)
@@ -888,7 +828,8 @@ class SpatialAgent:
     def _pick_goal(self, grid: Grid) -> tuple[float, float] | None:
         """Nearest non-avatar object the agent hasn't reached yet."""
         scene = perceive(
-            grid, background=self._background(grid),
+            grid,
+            background=self._background(grid),
             compute_relations=False,
         )
         pos = self._avatar_pos(grid)
@@ -898,20 +839,14 @@ class SpatialAgent:
             """This gate's recorded opener matches my current key."""
             if cur_sig is None:
                 return False
-            return (
-                self._gate_openers.get(self._obj_signature(obj, grid))
-                == cur_sig
-            )
+            return self._gate_openers.get(self._obj_signature(obj, grid)) == cur_sig
 
         goals = [
             obj
             for obj in scene.objects
             if obj.color != self.avatar_color
             and obj.color not in self._hazard_colors
-            and (
-                not any(cell in self._gated_cells for cell in obj.cells)
-                or openable_now(obj)
-            )
+            and (not any(cell in self._gated_cells for cell in obj.cells) or openable_now(obj))
         ]
         if not goals:
             return None
@@ -927,34 +862,26 @@ class SpatialAgent:
         # When gated goals exist, stations that change its key state
         # are the way forward — visit them before re-trying gates.
         stations = (
-            [g for g in goals if g.color in self._station_colors]
-            if self._gated_cells
-            else []
+            [g for g in goals if g.color in self._station_colors] if self._gated_cells else []
         )
         # The hint: object colors never touched can't teach it
         # anything until contact — prefer them when nothing is
         # proven-openable or known-valuable.
-        untouched = [
-            g for g in goals if g.color not in self._touched_colors
-        ]
+        untouched = [g for g in goals if g.color not in self._touched_colors]
         pool = openable or valuable or stations or untouched or goals
         # Prefer unvisited goals; fall back to nearest of any.
         unvisited = [
             g
             for g in pool
-            if (round(g.centroid[0]), round(g.centroid[1]))
-            not in self._visited_goals
+            if (round(g.centroid[0]), round(g.centroid[1])) not in self._visited_goals
         ]
         pool = unvisited or pool
         return min(
             pool,
-            key=lambda g: abs(g.centroid[0] - pos[0])
-            + abs(g.centroid[1] - pos[1]),
+            key=lambda g: abs(g.centroid[0] - pos[0]) + abs(g.centroid[1] - pos[1]),
         ).centroid
 
-    def _navigate(
-        self, grid: Grid, action_space: list[Any]
-    ) -> Any | None:
+    def _navigate(self, grid: Grid, action_space: list[Any]) -> Any | None:
         """Choose the action whose learned effect closes distance to goal.
 
         Costs add a hazard penalty: landing within ~2 cells of a known
@@ -968,7 +895,8 @@ class SpatialAgent:
         danger: list[tuple[float, float]] = []
         if self._hazard_colors:
             scene = perceive(
-                grid, background=self._background(grid),
+                grid,
+                background=self._background(grid),
                 compute_relations=False,
             )
             for obj in scene.objects:
@@ -978,9 +906,7 @@ class SpatialAgent:
                     if v is not None:
                         # Predict where the hazard will be next step —
                         # danger is its future footprint, not just now.
-                        danger.extend(
-                            (r + v[0], c + v[1]) for r, c in obj.cells
-                        )
+                        danger.extend((r + v[0], c + v[1]) for r, c in obj.cells)
                     # Hazards can also spread (flood/tide mechanics):
                     # cells adjacent to a hazard cell are unsafe too.
                     danger.extend(
@@ -1011,9 +937,7 @@ class SpatialAgent:
             new_r, new_c = pos[0] + step_dr, pos[1] + step_dc
             remaining = abs(goal[0] - new_r) + abs(goal[1] - new_c)
             if danger:
-                nearest = min(
-                    abs(new_r - dr) + abs(new_c - dc) for dr, dc in danger
-                )
+                nearest = min(abs(new_r - dr) + abs(new_c - dc) for dr, dc in danger)
                 if nearest <= 2:
                     remaining += (3 - nearest) * 4.0
             if remaining < best_cost:
@@ -1076,9 +1000,7 @@ class SpatialAgent:
         if used < 2:
             return False
         p_used = (died + 1) / (used + 2)
-        p_other = (self._episodes_died - died + 1) / (
-            self._episodes_total - used + 2
-        )
+        p_other = (self._episodes_died - died + 1) / (self._episodes_total - used + 2)
         return p_used - p_other > 0.4 or self._doom_blame.get(action, 0) >= 2
 
     def _is_lethal_cell(self, cell: tuple[int, int]) -> bool:
@@ -1086,9 +1008,7 @@ class SpatialAgent:
         used, died = self._cell_outcomes.get(cell, (0, 0))
         if used >= 2:
             p_used = (died + 1) / (used + 2)
-            p_other = (self._episodes_died - died + 1) / (
-                self._episodes_total - used + 2
-            )
+            p_other = (self._episodes_died - died + 1) / (self._episodes_total - used + 2)
             if p_used - p_other > 0.4:
                 return True
         return self._doom_blame.get(cell, 0) >= 2
@@ -1099,9 +1019,7 @@ class SpatialAgent:
         if used < 2:
             return False
         p_used = (died + 1) / (used + 2)
-        p_other = (self._episodes_died - died + 1) / (
-            self._episodes_total - used + 2
-        )
+        p_other = (self._episodes_died - died + 1) / (self._episodes_total - used + 2)
         return p_used - p_other > 0.4
 
     def _close_segment(self, died: bool) -> None:
@@ -1137,9 +1055,7 @@ class SpatialAgent:
             # that first made a doomed color appear.
             for color, source in self._seg_introduced.items():
                 if self._is_doom_color(color):
-                    self._doom_blame[source] = (
-                        self._doom_blame.get(source, 0) + 1
-                    )
+                    self._doom_blame[source] = self._doom_blame.get(source, 0) + 1
         self._cur_episode_colors.clear()
         self._seg_introduced.clear()
 
@@ -1152,7 +1068,8 @@ class SpatialAgent:
         click per object is tried before exhaustive coverage.
         """
         scene = perceive(
-            grid, background=self._background(grid),
+            grid,
+            background=self._background(grid),
             compute_relations=False,
         )
         targets: list[tuple[int, int]] = []
@@ -1160,9 +1077,7 @@ class SpatialAgent:
         for obj in scene.objects:
             if obj.color == self.avatar_color:
                 continue
-            targets.append(
-                (round(obj.centroid[0]), round(obj.centroid[1]))
-            )
+            targets.append((round(obj.centroid[0]), round(obj.centroid[1])))
             rest.extend(sorted(obj.cells))
         return targets + rest
 
@@ -1177,10 +1092,7 @@ class SpatialAgent:
         grid = self._last_frame
         h, w = frame_shape
         if grid is not None:
-            candidates = [
-                t for t in self._click_targets(grid)
-                if not self._is_lethal_cell(t)
-            ]
+            candidates = [t for t in self._click_targets(grid) if not self._is_lethal_cell(t)]
             if not candidates:
                 candidates = [
                     (r, c)
@@ -1193,24 +1105,18 @@ class SpatialAgent:
             # A control that stops responding falls out of this set on
             # its next click (its recorded outcome updates to ~0).
             responsive = [
-                t for t in self._click_outcomes
-                if self._click_outcomes[t] > 0
-                and not self._is_lethal_cell(t)
+                t
+                for t in self._click_outcomes
+                if self._click_outcomes[t] > 0 and not self._is_lethal_cell(t)
             ]
-            fresh = [
-                t for t in candidates if t not in self._click_outcomes
-            ]
+            fresh = [t for t in candidates if t not in self._click_outcomes]
             if responsive:
-                r, c = max(
-                    responsive, key=lambda t: self._click_outcomes[t]
-                )
+                r, c = max(responsive, key=lambda t: self._click_outcomes[t])
             elif fresh:
                 r, c = fresh[0]
             elif self._click_outcomes:
                 # Everything tried — return to whatever did the most.
-                r, c = max(
-                    self._click_outcomes, key=lambda k: self._click_outcomes[k]
-                )
+                r, c = max(self._click_outcomes, key=lambda k: self._click_outcomes[k])
             elif candidates:
                 r, c = candidates[0]
             else:
@@ -1239,12 +1145,8 @@ class SpatialAgent:
             goal = self._pick_goal(self._last_frame)
             pos = self._avatar_pos(self._last_frame)
             if goal is not None and pos is not None:
-                if (
-                    abs(goal[0] - pos[0]) + abs(goal[1] - pos[1]) <= 2
-                ):
-                    self._visited_goals.add(
-                        (round(goal[0]), round(goal[1]))
-                    )
+                if abs(goal[0] - pos[0]) + abs(goal[1] - pos[1]) <= 2:
+                    self._visited_goals.add((round(goal[0]), round(goal[1])))
 
     def on_episode_end(self, state: str) -> None:
         """Called on WIN / GAME_OVER / budget exhaustion.
@@ -1271,9 +1173,7 @@ class SpatialAgent:
                 steps=self._skill_steps(),
                 success=state == "WIN",
                 verification_score=1.0 if state == "WIN" else 0.0,
-                goal_conditions=[
-                    GoalCondition("episode.state", "eq", "WIN")
-                ],
+                goal_conditions=[GoalCondition("episode.state", "eq", "WIN")],
                 # The environment's terminal condition is the world
                 # reporting the outcome.
                 verification="external",

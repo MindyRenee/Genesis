@@ -19,10 +19,10 @@
 #   this tired but not yet asleep.
 # WARN_VALENCE: valence level that indicates feeling bad. More
 #   negative than NEGATIVE_VALENCE (-0.2) — this is the severe level.
-WARN_CORTISOL = 0.6     # below Rust Stress phase entry (0.65)
-WARN_AROUSAL = 0.8      # above HIGH_AROUSAL (0.7) — overstimulated
-WARN_ADENOSINE = 0.7    # corresponds to Rust sleep threshold
-WARN_VALENCE = -0.4     # severe negative valence
+WARN_CORTISOL = 0.6  # below Rust Stress phase entry (0.65)
+WARN_AROUSAL = 0.8  # above HIGH_AROUSAL (0.7) — overstimulated
+WARN_ADENOSINE = 0.7  # corresponds to Rust sleep threshold
+WARN_VALENCE = -0.4  # severe negative valence
 
 # ─── Auto-sleep thresholds ─────────────────────────────────────────
 #
@@ -125,5 +125,3 @@ DROWSINESS_CONFIRM_S = 30.0
 DROWSINESS_EXIT = 0.45  # re-arm only when pressure clearly clears
 AUTO_SLEEP_CONFIRM_S = 60.0
 AUTO_SLEEP_EXIT = 0.65  # ~2× the daemon's hysteresis margin
-
-

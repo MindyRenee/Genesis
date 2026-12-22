@@ -158,13 +158,16 @@ def test_sanitize_name_defaults_to_project() -> None:
 def _seeded_network() -> ConceptNetwork:
     """Build a small concept network with real typed edges for tests."""
     from genesis_cognitive.concepts import RelationType
+
     net = ConceptNetwork()
     net.add_concept(
-        "memory", confidence=0.9,
+        "memory",
+        confidence=0.9,
         properties={"definition": "storing and retrieving information"},
     )
     net.add_concept(
-        "learning", confidence=0.9,
+        "learning",
+        confidence=0.9,
         properties={"definition": "acquiring skill or knowledge"},
     )
     net.add_concept("stress", confidence=0.6, properties={"definition": "strain or pressure"})
@@ -197,6 +200,7 @@ def test_compose_main_module_compiles() -> None:
     """The composed main.py must be syntactically valid Python."""
     import py_compile
     import tempfile
+
     net = _seeded_network()
     k = gather_knowledge("memory", net)
     assert k is not None
@@ -231,6 +235,7 @@ def test_compose_test_module_compiles() -> None:
     """The composed test module must be syntactically valid Python."""
     import py_compile
     import tempfile
+
     net = _seeded_network()
     k = gather_knowledge("memory", net)
     assert k is not None
@@ -247,6 +252,7 @@ def test_compose_test_module_compiles() -> None:
 def test_compose_main_module_adaptive_structure() -> None:
     """Different domains produce different relation functions."""
     from genesis_cognitive.concepts import RelationType
+
     net = ConceptNetwork()
     net.add_concept("fire", confidence=0.8, properties={"definition": "combustion"})
     net.add_concept("smoke", confidence=0.7, properties={"definition": "visible particles"})
@@ -456,6 +462,7 @@ def test_manage_project_lifecycle_archives_oversized() -> None:
 def test_manage_project_lifecycle_archives_oldest_over_limit() -> None:
     """manage_project_lifecycle archives oldest projects past max_active."""
     import time
+
     with tempfile.TemporaryDirectory() as data_dir:
         create_project(description="first", data_dir=data_dir)
         time.sleep(0.05)

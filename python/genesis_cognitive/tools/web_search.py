@@ -60,78 +60,175 @@ _URL_RE = re.compile(r'https?://[^\s<>"\']+')
 # below catches adult-themed searches regardless of domain.
 
 # Adult/pornographic domains — the most common ones.
-_BLOCKED_DOMAINS: frozenset[str] = frozenset({
-    # Pornographic tube/aggregate sites
-    "pornhub.com", "www.pornhub.com",
-    "xvideos.com", "www.xvideos.com",
-    "xnxx.com", "www.xnxx.com",
-    "xhamster.com", "www.xhamster.com",
-    "redtube.com", "www.redtube.com",
-    "youporn.com", "www.youporn.com",
-    "tube8.com", "www.tube8.com",
-    "spankbang.com", "www.spankbang.com",
-    "txxx.com", "www.txxx.com",
-    "porn300.com", "www.porn300.com",
-    "eporner.com", "www.eporner.com",
-    "beeg.com", "www.beeg.com",
-    "drtuber.com", "www.drtuber.com",
-    "nuvid.com", "www.nuvid.com",
-    "pornone.com", "www.pornone.com",
-    "hclips.com", "www.hclips.com",
-    "upornia.com", "www.upornia.com",
-    "tubepornstars.com", "www.tubepornstars.com",
-    "porntrex.com", "www.porntrex.com",
-    "camwhores.tv", "www.camwhores.tv",
-    "chaturbate.com", "www.chaturbate.com",
-    "bongacams.com", "www.bongacams.com",
-    "livejasmin.com", "www.livejasmin.com",
-    "cam4.com", "www.cam4.com",
-    "stripchat.com", "www.stripchat.com",
-    # Adult image boards / aggregators
-    "imagefap.com", "www.imagefap.com",
-    "motherless.com", "www.motherless.com",
-    "efukt.com", "www.efukt.com",
-    # Adult content networks
-    "onlyfans.com", "www.onlyfans.com",
-    "fansly.com", "www.fansly.com",
-    # Pornographic search/aggregators
-    "porndig.com", "www.porndig.com",
-    "pornmd.com", "www.pornmd.com",
-    "findtubes.com", "www.findtubes.com",
-    "porntube.com", "www.porntube.com",
-    "keezmovies.com", "www.keezmovies.com",
-    "extremetube.com", "www.extremetube.com",
-    # Malware / phishing / scam domains
-    "doubleclick.net", "www.doubleclick.net",
-    "googletagmanager.com", "www.googletagmanager.com",
-    "googletagservices.com", "www.googletagservices.com",
-    "google-analytics.com", "www.google-analytics.com",
-    "scorecardresearch.com", "www.scorecardresearch.com",
-    "quantserve.com", "www.quantserve.com",
-    "adnxs.com", "www.adnxs.com",
-    "criteo.com", "www.criteo.com",
-    "taboola.com", "www.taboola.com",
-    "outbrain.com", "www.outbrain.com",
-})
+_BLOCKED_DOMAINS: frozenset[str] = frozenset(
+    {
+        # Pornographic tube/aggregate sites
+        "pornhub.com",
+        "www.pornhub.com",
+        "xvideos.com",
+        "www.xvideos.com",
+        "xnxx.com",
+        "www.xnxx.com",
+        "xhamster.com",
+        "www.xhamster.com",
+        "redtube.com",
+        "www.redtube.com",
+        "youporn.com",
+        "www.youporn.com",
+        "tube8.com",
+        "www.tube8.com",
+        "spankbang.com",
+        "www.spankbang.com",
+        "txxx.com",
+        "www.txxx.com",
+        "porn300.com",
+        "www.porn300.com",
+        "eporner.com",
+        "www.eporner.com",
+        "beeg.com",
+        "www.beeg.com",
+        "drtuber.com",
+        "www.drtuber.com",
+        "nuvid.com",
+        "www.nuvid.com",
+        "pornone.com",
+        "www.pornone.com",
+        "hclips.com",
+        "www.hclips.com",
+        "upornia.com",
+        "www.upornia.com",
+        "tubepornstars.com",
+        "www.tubepornstars.com",
+        "porntrex.com",
+        "www.porntrex.com",
+        "camwhores.tv",
+        "www.camwhores.tv",
+        "chaturbate.com",
+        "www.chaturbate.com",
+        "bongacams.com",
+        "www.bongacams.com",
+        "livejasmin.com",
+        "www.livejasmin.com",
+        "cam4.com",
+        "www.cam4.com",
+        "stripchat.com",
+        "www.stripchat.com",
+        # Adult image boards / aggregators
+        "imagefap.com",
+        "www.imagefap.com",
+        "motherless.com",
+        "www.motherless.com",
+        "efukt.com",
+        "www.efukt.com",
+        # Adult content networks
+        "onlyfans.com",
+        "www.onlyfans.com",
+        "fansly.com",
+        "www.fansly.com",
+        # Pornographic search/aggregators
+        "porndig.com",
+        "www.porndig.com",
+        "pornmd.com",
+        "www.pornmd.com",
+        "findtubes.com",
+        "www.findtubes.com",
+        "porntube.com",
+        "www.porntube.com",
+        "keezmovies.com",
+        "www.keezmovies.com",
+        "extremetube.com",
+        "www.extremetube.com",
+        # Malware / phishing / scam domains
+        "doubleclick.net",
+        "www.doubleclick.net",
+        "googletagmanager.com",
+        "www.googletagmanager.com",
+        "googletagservices.com",
+        "www.googletagservices.com",
+        "google-analytics.com",
+        "www.google-analytics.com",
+        "scorecardresearch.com",
+        "www.scorecardresearch.com",
+        "quantserve.com",
+        "www.quantserve.com",
+        "adnxs.com",
+        "www.adnxs.com",
+        "criteo.com",
+        "www.criteo.com",
+        "taboola.com",
+        "www.taboola.com",
+        "outbrain.com",
+        "www.outbrain.com",
+    }
+)
 
 # Search query terms that indicate an adult search. If any of these
 # appear in the query, the search is refused. This catches adult
 # content regardless of which domain it lives on.
-_ADULT_QUERY_TERMS: frozenset[str] = frozenset({
-    "porn", "pornography", "xxx", "hentai", "rule34", "rule 34",
-    "nsfw", "camgirl", "cam girl", "strip cam", "sex cam",
-    "escort", "hookup", "fuck", "dick", "cock", "pussy",
-    "boob", "tits", "milf", "anal sex", "blowjob", "handjob",
-    "creampie", "gangbang", "bondage", "bdsm",
-    "onlyfans leak", "nude", "nudes", "naked",
-})
+_ADULT_QUERY_TERMS: frozenset[str] = frozenset(
+    {
+        "porn",
+        "pornography",
+        "xxx",
+        "hentai",
+        "rule34",
+        "rule 34",
+        "nsfw",
+        "camgirl",
+        "cam girl",
+        "strip cam",
+        "sex cam",
+        "escort",
+        "hookup",
+        "fuck",
+        "dick",
+        "cock",
+        "pussy",
+        "boob",
+        "tits",
+        "milf",
+        "anal sex",
+        "blowjob",
+        "handjob",
+        "creampie",
+        "gangbang",
+        "bondage",
+        "bdsm",
+        "onlyfans leak",
+        "nude",
+        "nudes",
+        "naked",
+    }
+)
 
 # File extensions that are never useful content for learning.
 _SKIP_EXTENSIONS = (
-    ".pdf", ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".svg",
-    ".css", ".js", ".mp3", ".mp4", ".avi", ".mov", ".wav",
-    ".zip", ".tar", ".gz", ".rar", ".7z", ".exe", ".dmg",
-    ".iso", ".bin", ".dat", ".db", ".sqlite",
+    ".pdf",
+    ".jpg",
+    ".jpeg",
+    ".png",
+    ".gif",
+    ".bmp",
+    ".svg",
+    ".css",
+    ".js",
+    ".mp3",
+    ".mp4",
+    ".avi",
+    ".mov",
+    ".wav",
+    ".zip",
+    ".tar",
+    ".gz",
+    ".rar",
+    ".7z",
+    ".exe",
+    ".dmg",
+    ".iso",
+    ".bin",
+    ".dat",
+    ".db",
+    ".sqlite",
 )
 
 
@@ -160,13 +257,23 @@ def _domain_of(url: str) -> str:
 # GCP/AWS-style endpoints) or LAN admin pages straight into its
 # concept network, where they could surface in conversation later.
 
-_LOCAL_HOSTNAMES: frozenset[str] = frozenset({
-    "localhost", "localhost.localdomain", "ip6-localhost",
-    "ip6-loopback", "broadcasthost",
-})
+_LOCAL_HOSTNAMES: frozenset[str] = frozenset(
+    {
+        "localhost",
+        "localhost.localdomain",
+        "ip6-localhost",
+        "ip6-loopback",
+        "broadcasthost",
+    }
+)
 
 _LOCAL_HOST_SUFFIXES = (
-    ".localhost", ".local", ".lan", ".home", ".internal", ".corp",
+    ".localhost",
+    ".local",
+    ".lan",
+    ".home",
+    ".internal",
+    ".corp",
 )
 
 
@@ -262,20 +369,52 @@ def is_query_safe(query: str) -> bool:
 class _TextExtractor(html.parser.HTMLParser):
     """Extract readable text from HTML, skipping non-content elements."""
 
-    _SKIP_TAGS = frozenset({
-        "script", "style", "nav", "footer", "header", "form",
-        "input", "select", "option", "button", "textarea",
-        "label", "fieldset", "legend", "svg", "math", "canvas",
-        "iframe", "noscript", "aside",
-    })
+    _SKIP_TAGS = frozenset(
+        {
+            "script",
+            "style",
+            "nav",
+            "footer",
+            "header",
+            "form",
+            "input",
+            "select",
+            "option",
+            "button",
+            "textarea",
+            "label",
+            "fieldset",
+            "legend",
+            "svg",
+            "math",
+            "canvas",
+            "iframe",
+            "noscript",
+            "aside",
+        }
+    )
 
     # HTML void elements — these never have closing tags, so they
     # must not increment the skip depth (otherwise the depth grows
     # unbounded and swallows all subsequent content).
-    _VOID_TAGS = frozenset({
-        "area", "base", "br", "col", "embed", "hr", "img",
-        "input", "link", "meta", "param", "source", "track", "wbr",
-    })
+    _VOID_TAGS = frozenset(
+        {
+            "area",
+            "base",
+            "br",
+            "col",
+            "embed",
+            "hr",
+            "img",
+            "input",
+            "link",
+            "meta",
+            "param",
+            "source",
+            "track",
+            "wbr",
+        }
+    )
 
     def __init__(self) -> None:
         super().__init__()
@@ -300,8 +439,23 @@ class _TextExtractor(html.parser.HTMLParser):
             self._skip_depth -= 1
         if tag == "title":
             self._in_title = False
-        if tag in ("p", "h1", "h2", "h3", "h4", "h5", "h6", "li",
-                    "dd", "dt", "blockquote", "div", "br", "tr", "td"):
+        if tag in (
+            "p",
+            "h1",
+            "h2",
+            "h3",
+            "h4",
+            "h5",
+            "h6",
+            "li",
+            "dd",
+            "dt",
+            "blockquote",
+            "div",
+            "br",
+            "tr",
+            "td",
+        ):
             self._text_parts.append(" ")
 
     def handle_data(self, data: str) -> None:
@@ -404,9 +558,7 @@ def search(query: str, limit: int = 5) -> list[WebSearchResult]:
         with urllib.request.urlopen(req, timeout=REQUEST_TIMEOUT) as resp:
             # Bounded read — a hostile endpoint could otherwise stream
             # a huge body inside the timeout window.
-            html_text = resp.read(2 * 1024 * 1024 + 1).decode(
-                "utf-8", errors="ignore"
-            )
+            html_text = resp.read(2 * 1024 * 1024 + 1).decode("utf-8", errors="ignore")
     except (OSError, ValueError, RuntimeError) as e:
         logger.debug(f"web search failed for {query!r}: {e}")
         return []
@@ -480,9 +632,7 @@ def fetch(url: str) -> WebFetchResult | None:
             content_type = resp.headers.get("Content-Type", "")
             if "text/html" not in content_type and "text/plain" not in content_type:
                 return None
-            raw = resp.read(MAX_TEXT_LENGTH * 10 + 1).decode(
-                "utf-8", errors="ignore"
-            )
+            raw = resp.read(MAX_TEXT_LENGTH * 10 + 1).decode("utf-8", errors="ignore")
     except (urllib.error.URLError, urllib.error.HTTPError, OSError, ValueError) as e:
         logger.debug(f"web fetch failed for {url}: {e}")
         return None
@@ -520,9 +670,7 @@ def fetch(url: str) -> WebFetchResult | None:
     )
 
 
-def search_and_fetch(
-    query: str, limit: int = 3
-) -> WebFetchResult | None:
+def search_and_fetch(query: str, limit: int = 3) -> WebFetchResult | None:
     """Search the web and fetch the top safe result.
 
     Convenience function: searches for the query, then fetches the

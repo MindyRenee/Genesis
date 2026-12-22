@@ -965,10 +965,7 @@ def test_gw_recurrent_ignition_tagged() -> None:
     gw = GlobalWorkspace(ignition_threshold=0.7)
     gw.broadcast("x", "s1", 0.6, metadata={"topics": ["alpha"]})
     gw.broadcast("y", "s2", 0.8, metadata={"topics": ["alpha"]})
-    tagged = [
-        i for i in gw.items
-        if i.metadata.get("ignition") == "recurrent"
-    ]
+    tagged = [i for i in gw.items if i.metadata.get("ignition") == "recurrent"]
     assert len(tagged) == 1
     assert tagged[0].content == "x"
 
@@ -1026,9 +1023,7 @@ def test_gw_on_ignition_fires() -> None:
     """on_ignition fires once per fresh ignition, not on refresh."""
     gw = GlobalWorkspace(ignition_threshold=0.7)
     events: list[tuple[str, bool]] = []
-    gw.on_ignition = lambda item, recurrent: events.append(
-        (item.content, recurrent)
-    )
+    gw.on_ignition = lambda item, recurrent: events.append((item.content, recurrent))
     gw.broadcast("a", "s1", 0.9)
     assert events == [("a", False)]
     gw.broadcast("a", "s1", 0.9)  # refresh — sustained attention
@@ -1040,9 +1035,7 @@ def test_gw_on_ignition_coalition_flag() -> None:
     gw = GlobalWorkspace(ignition_threshold=0.7)
     gw.broadcast("x", "s1", 0.6, metadata={"topics": ["alpha"]})
     events: list[tuple[str, bool]] = []
-    gw.on_ignition = lambda item, recurrent: events.append(
-        (item.content, recurrent)
-    )
+    gw.on_ignition = lambda item, recurrent: events.append((item.content, recurrent))
     gw.broadcast("y", "s2", 0.8, metadata={"topics": ["alpha"]})
     assert ("y", False) in events
     assert ("x", True) in events
@@ -1419,9 +1412,7 @@ def test_plan_expected_value_is_depth_normalized() -> None:
     assert plan.expected_value == pytest.approx((1.0 + 0.7 + 0.49) / 3)
 
     # Without a grounded model the planner invents nothing.
-    ungrounded = ExecutiveFunction().plan(
-        "answer the question", ["answer the question", "ignore"]
-    )
+    ungrounded = ExecutiveFunction().plan("answer the question", ["answer the question", "ignore"])
     assert ungrounded.confidence == 0.0
     assert ungrounded.expected_value == 0.0
     assert ungrounded.predicted_outcomes == []
@@ -1451,6 +1442,7 @@ def test_plan_stores_only_grounded_plans() -> None:
     grounded-planning change removed. So the ungrounded path returns
     without claiming the slot.
     """
+
     def predictor(action: str) -> tuple[str, float]:
         return f"result of {action}", 0.5
 
@@ -2672,9 +2664,7 @@ class TestHabitBias:
         bias_from_skill = skill.compute_bias()
         bias_from_pm = pm.get_habit_bias("question")
         if bias_from_skill is not None and bias_from_pm is not None:
-            assert bias_from_skill.confidence_boost == pytest.approx(
-                bias_from_pm.confidence_boost
-            )
+            assert bias_from_skill.confidence_boost == pytest.approx(bias_from_pm.confidence_boost)
 
     def test_execute_skill_does_not_claim_success(self, pm: ProceduralMemory) -> None:
         """execute_skill must not record an outcome it never observed.
@@ -2856,6 +2846,7 @@ class TestNoCannedResponses:
 # ======================================================================
 # From tests/test_columnar_math.py
 # ======================================================================
+
 
 def _make_network_with_columns() -> ConceptNetwork:
     """Create a test network with concepts in different columns.

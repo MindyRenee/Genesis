@@ -89,7 +89,10 @@ class TestTaskCompetence:
         steps = [ProcedureStep("move", {"to": "target"})]
 
         skill = competence.record_episode(
-            context, steps=steps, success=True, verification_score=1.0,
+            context,
+            steps=steps,
+            success=True,
+            verification_score=1.0,
             verification="solver",
         )
         assert skill is not None
@@ -97,7 +100,10 @@ class TestTaskCompetence:
 
         # A weaker re-verification must not downgrade the record.
         same = competence.record_episode(
-            context, steps=steps, success=True, verification_score=1.0,
+            context,
+            steps=steps,
+            success=True,
+            verification_score=1.0,
             verification="reported",
         )
         assert same is skill
@@ -105,7 +111,10 @@ class TestTaskCompetence:
 
         # Stronger evidence upgrades it.
         competence.record_episode(
-            context, steps=steps, success=True, verification_score=1.0,
+            context,
+            steps=steps,
+            success=True,
+            verification_score=1.0,
             verification="external",
         )
         assert skill.verification == "external"
@@ -144,8 +153,10 @@ class TestTaskCompetence:
         ctx_a = competence.recognize(
             domain="arcade.navigation",
             state={
-                "self.r": 5, "self.c": 5,
-                "target.distance": 8, "objects.count": 3,
+                "self.r": 5,
+                "self.c": 5,
+                "target.distance": 8,
+                "objects.count": 3,
             },
             actions=("up", "down", "left", "right"),
             goal_conditions=[GoalCondition("target.distance", "eq", 0)],
@@ -166,8 +177,10 @@ class TestTaskCompetence:
         ctx_b = competence.recognize(
             domain="tiles.maze",
             state={
-                "self.r": 1, "self.c": 1,
-                "target.distance": 5, "objects.count": 4,
+                "self.r": 1,
+                "self.c": 1,
+                "target.distance": 5,
+                "objects.count": 4,
             },
             actions=("up", "down", "left", "right"),
             goal_conditions=[GoalCondition("target.distance", "eq", 0)],
@@ -212,12 +225,18 @@ class TestTaskCompetence:
         competence = TaskCompetence()
         context = _context(competence)
         epistemic = competence.record_episode(
-            context, steps=[ProcedureStep("move", {"how": "thought"})],
-            success=True, verification_score=1.0, verification="solver",
+            context,
+            steps=[ProcedureStep("move", {"how": "thought"})],
+            success=True,
+            verification_score=1.0,
+            verification="solver",
         )
         worldly = competence.record_episode(
-            context, steps=[ProcedureStep("move", {"how": "acted"})],
-            success=True, verification_score=1.0, verification="external",
+            context,
+            steps=[ProcedureStep("move", {"how": "acted"})],
+            success=True,
+            verification_score=1.0,
+            verification="external",
         )
         assert epistemic is not None and worldly is not None
 
@@ -256,12 +275,8 @@ class TestTaskCompetence:
             GoalCondition("target.distance", "eq", 0),
             GoalCondition("agent.alive", "truthy"),
         ]
-        assert competence.verify(
-            goals, {"target.distance": 0, "agent.alive": True}
-        ) == 1.0
-        assert competence.verify(
-            goals, {"target.distance": 2, "agent.alive": True}
-        ) < 1.0
+        assert competence.verify(goals, {"target.distance": 0, "agent.alive": True}) == 1.0
+        assert competence.verify(goals, {"target.distance": 2, "agent.alive": True}) < 1.0
 
     def test_failed_episode_does_not_become_skill(self):
         competence = TaskCompetence()
@@ -347,7 +362,6 @@ class TestTaskCompetence:
         restore_task_competence(restored, data["task_competence"])
         assert restored.skill_count == 1
 
-
     def test_verified_skill_is_grounded_in_concept_network(self):
         from genesis_cognitive.concepts import ConceptNetwork, RelationType
 
@@ -383,9 +397,7 @@ class TestTaskCompetence:
         assert RelationType.PART_OF in rels
         assert RelationType.GOAL_DIRECTED in rels
         assert net.get_concept("domain:navigation") is not None
-        assert (
-            net.get_concept("goal:target.distance|eq|0") is not None
-        )
+        assert net.get_concept("goal:target.distance|eq|0") is not None
 
 
 class TestSpatialCompetenceAdapter:
@@ -398,9 +410,7 @@ class TestSpatialCompetenceAdapter:
 
         sol = reasoner.solve([(inp, out)], [test], max_depth=1)
         assert sol.solved
-        reasoner.record_task_outcome(
-            sol, success=True, score=1.0, examples=[(inp, out)]
-        )
+        reasoner.record_task_outcome(sol, success=True, score=1.0, examples=[(inp, out)])
 
         assert competence.skill_count == 1
         assert sol.task_context is not None
@@ -417,9 +427,7 @@ class TestSpatialCompetenceAdapter:
             [_grid([[0, 0, 0], [0, 0, 0], [0, 0, 0]])],
         )
         assert sol.solved
-        first.record_task_outcome(
-            sol, success=True, score=1.0, examples=[(inp, out)]
-        )
+        first.record_task_outcome(sol, success=True, score=1.0, examples=[(inp, out)])
         skill_id = next(iter(competence.skills))
 
         second = SpatialReasoner(task_competence=competence)
@@ -435,9 +443,7 @@ class TestSpatialCompetenceAdapter:
         assert sol2.solved
         assert sol2.hypothesis is not None
         assert sol2.hypothesis.transforms[0].params["skill"] == skill_id
-        assert sol2.predictions[0] == _grid(
-            [[0, 0, 0], [0, 0, 0], [0, 4, 0]]
-        )
+        assert sol2.predictions[0] == _grid([[0, 0, 0], [0, 0, 0], [0, 4, 0]])
 
     def test_retrieved_skills_compose_into_new_procedures(self):
         """Two verified skills chained solve a task neither solves alone."""
@@ -449,9 +455,7 @@ class TestSpatialCompetenceAdapter:
         a_out = _grid([[0, 0, 0], [0, 0, 0], [0, 7, 2]])
         sol_a = first.solve([(a_in, a_out)], [_grid([[0] * 3] * 3)])
         assert sol_a.solved
-        first.record_task_outcome(
-            sol_a, success=True, score=1.0, examples=[(a_in, a_out)]
-        )
+        first.record_task_outcome(sol_a, success=True, score=1.0, examples=[(a_in, a_out)])
 
         # Skill 2: fill an enclosed hole (background stays untouched,
         # so a plain recolor can't explain it).
@@ -476,9 +480,7 @@ class TestSpatialCompetenceAdapter:
         )
         sol_b = second.solve([(b_in, b_out)], [_grid([[0] * 5] * 5)])
         assert sol_b.solved
-        second.record_task_outcome(
-            sol_b, success=True, score=1.0, examples=[(b_in, b_out)]
-        )
+        second.record_task_outcome(sol_b, success=True, score=1.0, examples=[(b_in, b_out)])
         assert competence.skill_count == 2
 
         # Composite task: drop the loose 7 AND fill the ring's hole.
@@ -515,9 +517,7 @@ class TestSpatialCompetenceAdapter:
         assert set(used) == set(sol.retrieved_skills)
 
         # A failed outcome marks every skill in the composed sequence.
-        third.record_task_outcome(
-            sol, success=False, score=0.0, examples=[(c_in, c_out)]
-        )
+        third.record_task_outcome(sol, success=False, score=0.0, examples=[(c_in, c_out)])
         for skill_id in sol.retrieved_skills:
             assert competence.skills[skill_id].failures == 1
 
@@ -545,9 +545,7 @@ class TestSpatialCompetenceAdapter:
         )
         sol_b = first.solve([(b_in, b_out)], [_grid([[0] * 5] * 5)])
         assert sol_b.solved
-        first.record_task_outcome(
-            sol_b, success=True, score=1.0, examples=[(b_in, b_out)]
-        )
+        first.record_task_outcome(sol_b, success=True, score=1.0, examples=[(b_in, b_out)])
         skill_id = next(iter(competence.skills))
 
         # Same ring-with-hole plus a stray 7 the skill can't remove:
@@ -609,9 +607,7 @@ class TestSpatialCompetenceAdapter:
         )
         sol1 = first.solve([(f_in, f_out)], [_grid([[0] * 5] * 5)])
         assert sol1.solved
-        first.record_task_outcome(
-            sol1, success=True, score=1.0, examples=[(f_in, f_out)]
-        )
+        first.record_task_outcome(sol1, success=True, score=1.0, examples=[(f_in, f_out)])
         schema = sol1.task_context.schema
         assert schema.family_priors.get("fill", 0) > 0
 
@@ -672,9 +668,7 @@ class TestSpatialCompetenceAdapter:
         )
         sol1 = first.solve([(f_in, f_out)], [_grid([[0] * 5] * 5)])
         assert sol1.solved
-        first.record_task_outcome(
-            sol1, success=True, score=1.0, examples=[(f_in, f_out)]
-        )
+        first.record_task_outcome(sol1, success=True, score=1.0, examples=[(f_in, f_out)])
 
         # New instance needs a different fill color — the stored
         # binding (4) is a binding, not the procedure.
@@ -743,32 +737,21 @@ class TestSpatialCompetenceAdapter:
         compute_skills = [
             s
             for s in competence.skills.values()
-            if s.verification == "solver"
-            and any(st.family == "computation" for st in s.steps)
+            if s.verification == "solver" and any(st.family == "computation" for st in s.steps)
         ]
         assert compute_skills
         # The solve path recorded its stepwise procedure.
-        assert any(
-            st.family == "solution"
-            for s in competence.skills.values()
-            for st in s.steps
-        )
+        assert any(st.family == "solution" for s in competence.skills.values() for st in s.steps)
 
     def test_math_failure_marks_schema_not_skill(self):
         from genesis_cognitive.reasoning.math_reasoning import try_math
 
         competence = TaskCompetence()
-        result = try_math(
-            "prove that 2 + 2 = 5", task_competence=competence
-        )
+        result = try_math("prove that 2 + 2 = 5", task_competence=competence)
         assert result is not None and not result.success
         assert sum(s.failures for s in competence.schemas.values()) == 1
         # A disproven proof consolidates nothing.
-        assert not any(
-            st.family == "proof"
-            for s in competence.skills.values()
-            for st in s.steps
-        )
+        assert not any(st.family == "proof" for s in competence.skills.values() for st in s.steps)
 
     def test_non_math_question_records_no_episode(self):
         from genesis_cognitive.reasoning.math_reasoning import try_math
@@ -815,9 +798,7 @@ class TestSpatialCompetenceAdapter:
         """A salience_getter on the substrate modulates every
         consolidation without the caller threading it through."""
         gain = {"level": 0.0}
-        competence = TaskCompetence(
-            salience_getter=lambda: gain["level"]
-        )
+        competence = TaskCompetence(salience_getter=lambda: gain["level"])
         context = _context(competence)
         steps = [ProcedureStep("move")]
 
@@ -857,9 +838,7 @@ class TestSpatialCompetenceAdapter:
         a_out = _grid([[0, 0, 0], [0, 0, 0], [0, 7, 2]])
         sol_a = first.solve([(a_in, a_out)], [_grid([[0] * 3] * 3)])
         assert sol_a.solved
-        first.record_task_outcome(
-            sol_a, success=True, score=1.0, examples=[(a_in, a_out)]
-        )
+        first.record_task_outcome(sol_a, success=True, score=1.0, examples=[(a_in, a_out)])
 
         second = SpatialReasoner(task_competence=competence)
         b_in = _grid([[0, 3, 0], [0, 0, 0], [0, 0, 5]])
@@ -880,10 +859,7 @@ class TestSpatialCompetenceAdapter:
             float("inf"),
             10_000,
         )
-        assert any(
-            len(h.transforms) == 2 and "skill" in h.transforms[1].params
-            for h in candidates
-        )
+        assert any(len(h.transforms) == 2 and "skill" in h.transforms[1].params for h in candidates)
 
 
 class _NavEnv:
@@ -965,8 +941,10 @@ class TestAgentCompetenceAdapter:
         agent.observe(env.frame())
         # Control model learned this episode (as navigation would).
         for a, (dr, dc) in {
-            "up": (-1, 0), "down": (1, 0),
-            "left": (0, -1), "right": (0, 1),
+            "up": (-1, 0),
+            "down": (1, 0),
+            "left": (0, -1),
+            "right": (0, 1),
         }.items():
             st = agent._stat(a)
             st.attempts, st.dr, st.dc = 1, dr, dc
@@ -988,15 +966,11 @@ class TestAgentCompetenceAdapter:
         control = {s.action for s in skill.steps if s.family == "control"}
         assert control == {"up", "down", "left", "right"}
         # Reaching the goal consumed it — the pickup role was learned.
-        assert any(
-            s.parameters.get("role") == "pickup" for s in skill.steps
-        )
+        assert any(s.parameters.get("role") == "pickup" for s in skill.steps)
 
         # A fresh agent on a similar world inherits the control map.
         env2 = _NavEnv(goal_color=5, goal=(1, 9))
-        agent2 = SpatialAgent(
-            seed=1, epsilon=0.0, task_competence=competence
-        )
+        agent2 = SpatialAgent(seed=1, epsilon=0.0, task_competence=competence)
         agent2.observe(env2.frame())
         agent2.avatar_color = 3
         action = agent2.choose_action(env2.actions)
@@ -1016,8 +990,10 @@ class TestAgentCompetenceAdapter:
         agent = SpatialAgent(seed=0, epsilon=0.0, task_competence=competence)
         agent.observe(env.frame())
         for a, (dr, dc) in {
-            "up": (-1, 0), "down": (1, 0),
-            "left": (0, -1), "right": (0, 1),
+            "up": (-1, 0),
+            "down": (1, 0),
+            "left": (0, -1),
+            "right": (0, 1),
         }.items():
             st = agent._stat(a)
             st.attempts, st.dr, st.dc = 1, dr, dc
@@ -1028,9 +1004,7 @@ class TestAgentCompetenceAdapter:
         wins = skill.successes
 
         env2 = _NavEnv(goal_color=5, goal=(1, 9))
-        agent2 = SpatialAgent(
-            seed=1, epsilon=0.0, task_competence=competence
-        )
+        agent2 = SpatialAgent(seed=1, epsilon=0.0, task_competence=competence)
         agent2.observe(env2.frame())
         agent2.avatar_color = 3
         agent2.choose_action(env2.actions)
@@ -1073,8 +1047,10 @@ class TestAgentCompetenceAdapter:
         agent = SpatialAgent(seed=0, epsilon=0.0, task_competence=competence)
         agent.observe(env.frame())
         for a, (dr, dc) in {
-            "up": (-1, 0), "down": (1, 0),
-            "left": (0, -1), "right": (0, 1),
+            "up": (-1, 0),
+            "down": (1, 0),
+            "left": (0, -1),
+            "right": (0, 1),
         }.items():
             st = agent._stat(a)
             st.attempts, st.dr, st.dc = 1, dr, dc
@@ -1086,9 +1062,7 @@ class TestAgentCompetenceAdapter:
         agent.on_episode_end("WIN")
 
         env2 = _NavEnv(goal_color=5, goal=(1, 9))
-        agent2 = SpatialAgent(
-            seed=1, epsilon=0.0, task_competence=competence
-        )
+        agent2 = SpatialAgent(seed=1, epsilon=0.0, task_competence=competence)
         agent2.observe(env2.frame())
         agent2.avatar_color = 3
         agent2.choose_action(env2.actions)
@@ -1096,8 +1070,8 @@ class TestAgentCompetenceAdapter:
 
         def mover_frame(apos, mpos):
             g = [[0] * 11 for _ in range(11)]
-            g[apos[0]][apos[1]] = 3   # avatar
-            g[mpos[0]][mpos[1]] = 9   # self-moving object
+            g[apos[0]][apos[1]] = 3  # avatar
+            g[mpos[0]][mpos[1]] = 9  # self-moving object
             return g
 
         # Avatar shifts 2 cells, mover shifts 1 — the mover can't be
@@ -1123,8 +1097,8 @@ class TestAgentCompetenceAdapter:
 
         def frame(apos, mpos):
             g = [[0] * 11 for _ in range(11)]
-            g[apos[0]][apos[1]] = 3   # avatar
-            g[mpos[0]][mpos[1]] = 9   # object that keeps teleporting
+            g[apos[0]][apos[1]] = 3  # avatar
+            g[mpos[0]][mpos[1]] = 9  # object that keeps teleporting
             return g
 
         agent = SpatialAgent(seed=0, epsilon=0.0)
@@ -1142,9 +1116,7 @@ class TestAgentCompetenceAdapter:
             agent.observe(frame(apos, mpos))
 
         assert 9 not in agent._hazard_colors
-        assert all(
-            t.moved_frames == 0 for t in agent._tracks.values()
-        )
+        assert all(t.moved_frames == 0 for t in agent._tracks.values())
         # The avatar was still found by its continuous displacement.
         assert agent._avatar_votes.get(3, 0) >= 3
 
@@ -1158,8 +1130,10 @@ class TestAgentCompetenceAdapter:
         agent = SpatialAgent(seed=0, epsilon=0.0, task_competence=competence)
         agent.observe(env.frame())
         for a, (dr, dc) in {
-            "up": (-1, 0), "down": (1, 0),
-            "left": (0, -1), "right": (0, 1),
+            "up": (-1, 0),
+            "down": (1, 0),
+            "left": (0, -1),
+            "right": (0, 1),
         }.items():
             st = agent._stat(a)
             st.attempts, st.dr, st.dc = 1, dr, dc
@@ -1171,16 +1145,11 @@ class TestAgentCompetenceAdapter:
         agent.on_episode_end("WIN")
 
         skill = next(iter(competence.skills.values()))
-        hazard = next(
-            s for s in skill.steps
-            if s.parameters.get("role") == "hazard"
-        )
+        hazard = next(s for s in skill.steps if s.parameters.get("role") == "hazard")
         assert hazard.parameters["speed"] == 1.0
 
         env2 = _NavEnv(goal_color=5, goal=(1, 9))
-        agent2 = SpatialAgent(
-            seed=1, epsilon=0.0, task_competence=competence
-        )
+        agent2 = SpatialAgent(seed=1, epsilon=0.0, task_competence=competence)
         agent2.observe(env2.frame())
         agent2.avatar_color = 3
         agent2.choose_action(env2.actions)
@@ -1188,9 +1157,9 @@ class TestAgentCompetenceAdapter:
 
         def frame(apos, mpos):
             g = [[0] * 11 for _ in range(11)]
-            g[1][9] = 5               # goal persists
-            g[apos[0]][apos[1]] = 3   # avatar
-            g[mpos[0]][mpos[1]] = 9   # mover, speed 1
+            g[1][9] = 5  # goal persists
+            g[apos[0]][apos[1]] = 3  # avatar
+            g[mpos[0]][mpos[1]] = 9  # mover, speed 1
             return g
 
         # One sighting of motion matching the family speed marks it.
@@ -1220,9 +1189,7 @@ class TestAgentCompetenceAdapter:
         assert competence.transition_count == 6
 
         env2 = _NavEnv(goal_color=5, goal=(1, 9))
-        agent2 = SpatialAgent(
-            seed=1, epsilon=0.0, task_competence=competence
-        )
+        agent2 = SpatialAgent(seed=1, epsilon=0.0, task_competence=competence)
         agent2.observe(env2.frame())
         agent2.avatar_color = 3
         action = agent2.choose_action(env2.actions)
@@ -1263,9 +1230,7 @@ class TestPlanningCompetenceAdapter:
         from genesis_cognitive.reasoning import PlanningEngine
 
         competence = TaskCompetence()
-        planner = PlanningEngine(
-            _planning_network(), task_competence=competence
-        )
+        planner = PlanningEngine(_planning_network(), task_competence=competence)
         plan = planner.create_plan("fire", "understand")
         step = planner.advance(plan)
         assert step is not None
@@ -1280,9 +1245,7 @@ class TestPlanningCompetenceAdapter:
         from genesis_cognitive.reasoning import PlanningEngine, PlanStatus
 
         competence = TaskCompetence()
-        planner = PlanningEngine(
-            _planning_network(), task_competence=competence
-        )
+        planner = PlanningEngine(_planning_network(), task_competence=competence)
         plan = planner.create_plan("fire", "understand")
         _run_plan(planner, plan)
 
@@ -1297,9 +1260,7 @@ class TestPlanningCompetenceAdapter:
         from genesis_cognitive.reasoning import PlanningEngine
 
         competence = TaskCompetence()
-        planner = PlanningEngine(
-            _planning_network(), task_competence=competence
-        )
+        planner = PlanningEngine(_planning_network(), task_competence=competence)
         plan = planner.create_plan("fire", "understand")
         _run_plan(planner, plan)
         skill = next(iter(competence.skills.values()))
@@ -1317,16 +1278,17 @@ class TestPlanningCompetenceAdapter:
 
         # Steps marked by an epistemic verifier → "solver" skill.
         competence = TaskCompetence()
-        planner = PlanningEngine(
-            _planning_network(), task_competence=competence
-        )
+        planner = PlanningEngine(_planning_network(), task_competence=competence)
         plan = planner.create_plan("fire", "understand")
         while True:
             step = planner.advance(plan)
             if step is None:
                 break
             planner.mark_step(
-                plan, step, success=True, confidence=0.8,
+                plan,
+                step,
+                success=True,
+                confidence=0.8,
                 verification="solver",
             )
         skill = next(iter(competence.skills.values()))
@@ -1334,9 +1296,7 @@ class TestPlanningCompetenceAdapter:
 
         # Steps marked by bare assertion → "reported" skill.
         competence2 = TaskCompetence()
-        planner2 = PlanningEngine(
-            _planning_network(), task_competence=competence2
-        )
+        planner2 = PlanningEngine(_planning_network(), task_competence=competence2)
         plan2 = planner2.create_plan("fire", "understand")
         _run_plan(planner2, plan2)
         skill2 = next(iter(competence2.skills.values()))
@@ -1346,12 +1306,8 @@ class TestPlanningCompetenceAdapter:
         # solver-verified one on the same cold goal.
         cold = planner.create_plan("dragon", "understand")
         cold2 = planner2.create_plan("dragon", "understand")
-        solver_lift = (
-            cold.feasibility_score - planner._evaluate_feasibility(cold)
-        )
-        reported_lift = (
-            cold2.feasibility_score - planner2._evaluate_feasibility(cold2)
-        )
+        solver_lift = cold.feasibility_score - planner._evaluate_feasibility(cold)
+        reported_lift = cold2.feasibility_score - planner2._evaluate_feasibility(cold2)
         assert solver_lift > reported_lift > 0.0
 
     def test_step_verification_survives_plan_persistence(self):
@@ -1361,9 +1317,7 @@ class TestPlanningCompetenceAdapter:
         plan = planner.create_plan("fire", "understand")
         step = planner.advance(plan)
         assert step is not None
-        planner.mark_step(
-            plan, step, success=True, verification="solver"
-        )
+        planner.mark_step(plan, step, success=True, verification="solver")
 
         restored = PlanningEngine(_planning_network())
         restored.restore_from_dict(planner.to_dict())
@@ -1416,14 +1370,9 @@ class TestAssemblyCompetenceAdapter:
         assert skill.verification == "external"
         # The learned procedure is the fit→cost affordance map, not a
         # recorded answer key — no piece ids or slots in the params.
-        placement = [
-            s for s in skill.steps if s.family == "placement"
-        ]
+        placement = [s for s in skill.steps if s.family == "placement"]
         assert placement
-        assert all(
-            set(s.parameters) == {"fits", "support", "mean_cost"}
-            for s in placement
-        )
+        assert all(set(s.parameters) == {"fits", "support", "mean_cost"} for s in placement)
 
     def test_learned_affordance_orders_constraint_satisfaction(self):
         """The discovered rule: more satisfied edges → lower cost."""

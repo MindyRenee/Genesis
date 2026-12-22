@@ -145,10 +145,7 @@ class TestRelationsAgent:
         assert placement
         # The procedure is the agree→cost shape — no thing names or
         # positions in the parameters (those are bindings).
-        assert all(
-            set(s.parameters) == {"agrees", "support", "mean_cost"}
-            for s in placement
-        )
+        assert all(set(s.parameters) == {"agrees", "support", "mean_cost"} for s in placement)
 
     def test_priors_transfer_between_arrangements(self):
         competence = TaskCompetence()
@@ -171,19 +168,13 @@ class TestRelationsAgent:
 
         competence = TaskCompetence()
         warm = SorterAgent(seed=1, task_competence=competence)
-        assert warm.solve(
-            ShapeSorter.generate(3, random.Random(10)), max_steps=500
-        ).solved
+        assert warm.solve(ShapeSorter.generate(3, random.Random(10)), max_steps=500).solved
         skill = next(iter(competence.skills.values()))
         assert skill.signature.domain == "sorter.fit"
 
         agent = RelationsAgent(seed=9, task_competence=competence)
         context = agent._recognize(_directions())
-        foreign = [
-            m
-            for m in context.skills
-            if m.skill.signature.domain != "relations.arrange"
-        ]
+        foreign = [m for m in context.skills if m.skill.signature.domain != "relations.arrange"]
         assert any(m.skill is skill for m in foreign)
         # The foreign affordance lands on the shared evidence axis —
         # the native agree→cost map stays for same-domain skills.
@@ -275,12 +266,7 @@ class TestRelationsOffered:
         )
 
     def test_malformed_rejected(self):
-        assert (
-            normalize_offered(
-                {"family": "relations", "objects": ["a"]}, "x"
-            )
-            is None
-        )
+        assert normalize_offered({"family": "relations", "objects": ["a"]}, "x") is None
         assert (
             normalize_offered(
                 {

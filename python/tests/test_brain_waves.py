@@ -310,9 +310,15 @@ def test_curiosity_gamma_more_questions():
     from genesis_cognitive.reasoning import ReasoningEngine
 
     emo = EmotionalState(
-        label="curious", nuance="default", cognitive_style="steady",
-        valence=0.3, alertness=0.7, plasticity=0.6, creativity=0.5,
-        caution=0.2, openness_to_engage=0.7,
+        label="curious",
+        nuance="default",
+        cognitive_style="steady",
+        valence=0.3,
+        alertness=0.7,
+        plasticity=0.6,
+        creativity=0.5,
+        caution=0.2,
+        openness_to_engage=0.7,
     )
     net = ConceptNetwork()
     reasoning = ReasoningEngine(net)
@@ -413,9 +419,15 @@ def test_narrative_delta_suppresses_recording():
     engine = NarrativeEngine(model, net)
 
     emo = EmotionalState(
-        label="neutral", nuance="default", cognitive_style="steady",
-        valence=0.0, alertness=0.5, plasticity=0.5, creativity=0.5,
-        caution=0.3, openness_to_engage=0.7,
+        label="neutral",
+        nuance="default",
+        cognitive_style="steady",
+        valence=0.0,
+        alertness=0.5,
+        plasticity=0.5,
+        creativity=0.5,
+        caution=0.3,
+        openness_to_engage=0.7,
     )
 
     delta = _make_wave_state(BrainWave.DELTA)
@@ -495,9 +507,15 @@ def test_voice_brain_waves_modulate_rhythm():
     voice = Voice(personality, seed=42)
 
     emo = EmotionalState(
-        label="neutral", nuance="default", cognitive_style="steady",
-        valence=0.0, alertness=0.7, plasticity=0.5, creativity=0.5,
-        caution=0.3, openness_to_engage=0.7,
+        label="neutral",
+        nuance="default",
+        cognitive_style="steady",
+        valence=0.0,
+        alertness=0.7,
+        plasticity=0.5,
+        creativity=0.5,
+        caution=0.3,
+        openness_to_engage=0.7,
     )
 
     # Long sentence that could be split
@@ -610,9 +628,7 @@ def test_derive_self_priority_brain_waves_override_body():
     nice, _ = derive_self_priority(state, body_recommended_nice=10)
     # Brain waves should override: gamma-dominant should still get
     # negative or near-zero nice despite the body saying 10
-    assert nice < 5, (
-        f"brain waves should override body deprioritization: nice={nice}"
-    )
+    assert nice < 5, f"brain waves should override body deprioritization: nice={nice}"
 
 
 def test_derive_self_priority_clamps():
@@ -638,10 +654,13 @@ def test_derive_self_priority_clamps():
     )
     nice, io_class = derive_self_priority(state)
     assert -5 <= nice <= 10, f"nice out of range: {nice}"
-    assert io_class in ("idle", "best-effort-0", "best-effort-1",
-                        "best-effort-3", "best-effort-6"), (
-        f"invalid io_class: {io_class}"
-    )
+    assert io_class in (
+        "idle",
+        "best-effort-0",
+        "best-effort-1",
+        "best-effort-3",
+        "best-effort-6",
+    ), f"invalid io_class: {io_class}"
 
 
 # ─── Test runner ──────────────────────────────────────────────

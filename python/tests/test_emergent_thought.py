@@ -85,9 +85,7 @@ class TestSalienceCandidateCollection:
         emotion = _neutral_emotion()
         candidates = il._collect_mental_candidates(emotion)
         topics = [c["topic"] for c in candidates]
-        assert "alpha" in topics, (
-            "Active concept 'alpha' should appear in the candidate pool"
-        )
+        assert "alpha" in topics, "Active concept 'alpha' should appear in the candidate pool"
 
     def test_no_candidates_from_empty_network(self):
         """An empty network should produce no activation candidates."""
@@ -97,12 +95,8 @@ class TestSalienceCandidateCollection:
         candidates = il._collect_mental_candidates(emotion)
         # No concepts → no activation candidates. Other sources (curiosity,
         # review) may still produce candidates, but activation should not.
-        activation_candidates = [
-            c for c in candidates if c["source"] == "activation"
-        ]
-        assert activation_candidates == [], (
-            "Empty network should produce no activation candidates"
-        )
+        activation_candidates = [c for c in candidates if c["source"] == "activation"]
+        assert activation_candidates == [], "Empty network should produce no activation candidates"
 
     def test_low_confidence_concepts_excluded_from_activation(self):
         """Concepts below confidence 0.3 should not be activation candidates."""
@@ -113,9 +107,7 @@ class TestSalienceCandidateCollection:
             concept.confidence = 0.2  # below threshold
         emotion = _neutral_emotion()
         candidates = il._collect_mental_candidates(emotion)
-        activation_topics = [
-            c["topic"] for c in candidates if c["source"] == "activation"
-        ]
+        activation_topics = [c["topic"] for c in candidates if c["source"] == "activation"]
         assert "alpha" not in activation_topics, (
             "Low-confidence concept should not be an activation candidate"
         )
@@ -125,8 +117,11 @@ class TestSalienceCandidateCollection:
         il = _make_inner_life()
         # Positive emotion — no distress candidate.
         positive = EmotionalState(
-            label="joy", cognitive_style="playful",
-            alertness=0.6, valence=0.5, plasticity=0.5,
+            label="joy",
+            cognitive_style="playful",
+            alertness=0.6,
+            valence=0.5,
+            plasticity=0.5,
         )
         candidates = il._collect_mental_candidates(positive)
         distress = [c for c in candidates if c["mode"] == "distress"]
@@ -134,22 +129,26 @@ class TestSalienceCandidateCollection:
 
         # Negative emotion — distress candidate present.
         negative = EmotionalState(
-            label="stressed", cognitive_style="alert",
-            alertness=0.7, valence=-0.5, plasticity=0.3,
+            label="stressed",
+            cognitive_style="alert",
+            alertness=0.7,
+            valence=-0.5,
+            plasticity=0.3,
         )
         candidates = il._collect_mental_candidates(negative)
         distress = [c for c in candidates if c["mode"] == "distress"]
         assert len(distress) == 1, "Negative emotion should produce distress candidate"
-        assert distress[0]["salience"] > 0.3, (
-            "Distress salience should scale with negative valence"
-        )
+        assert distress[0]["salience"] > 0.3, "Distress salience should scale with negative valence"
 
     def test_social_candidate_only_when_open_to_engage(self):
         """Social candidates should only appear when openness_to_engage > 0.3."""
         il = _make_inner_life()
         closed = EmotionalState(
-            label="neutral", cognitive_style="balanced",
-            alertness=0.5, valence=0.0, plasticity=0.5,
+            label="neutral",
+            cognitive_style="balanced",
+            alertness=0.5,
+            valence=0.0,
+            plasticity=0.5,
             openness_to_engage=0.2,  # closed
         )
         candidates = il._collect_mental_candidates(closed)
@@ -157,8 +156,11 @@ class TestSalienceCandidateCollection:
         assert social == [], "Closed state should not produce social candidate"
 
         open_state = EmotionalState(
-            label="neutral", cognitive_style="balanced",
-            alertness=0.5, valence=0.0, plasticity=0.5,
+            label="neutral",
+            cognitive_style="balanced",
+            alertness=0.5,
+            valence=0.0,
+            plasticity=0.5,
             openness_to_engage=0.8,  # open
         )
         candidates = il._collect_mental_candidates(open_state)
@@ -193,12 +195,14 @@ class TestSalienceInhibition:
         il._recent_thought_topics.append("alpha")
         il._recent_thought_topics.append("alpha")
         # Build a candidate for alpha with high salience.
-        candidates = [{
-            "topic": "alpha",
-            "mode": "reflect",
-            "salience": 0.8,
-            "source": "activation",
-        }]
+        candidates = [
+            {
+                "topic": "alpha",
+                "mode": "reflect",
+                "salience": 0.8,
+                "source": "activation",
+            }
+        ]
         inhibited = il._apply_salience_inhibition(candidates, emotion)
         # Should be suppressed (2 occurrences → 1 - 0.3*2 = 0.4 multiplier).
         assert inhibited[0]["salience"] < 0.8 * 0.5, (
@@ -209,36 +213,46 @@ class TestSalienceInhibition:
         """Low arousal should reduce salience (drowsy minds can't sustain)."""
         il = _make_inner_life()
         drowsy = EmotionalState(
-            label="drowsy", cognitive_style="balanced",
-            alertness=0.1, valence=0.0, plasticity=0.5,
+            label="drowsy",
+            cognitive_style="balanced",
+            alertness=0.1,
+            valence=0.0,
+            plasticity=0.5,
         )
-        candidates = [{
-            "topic": "alpha",
-            "mode": "reflect",
-            "salience": 0.8,
-            "source": "activation",
-        }]
+        candidates = [
+            {
+                "topic": "alpha",
+                "mode": "reflect",
+                "salience": 0.8,
+                "source": "activation",
+            }
+        ]
         inhibited = il._apply_salience_inhibition(candidates, drowsy)
-        assert inhibited[0]["salience"] < 0.8, (
-            "Low arousal should suppress salience"
-        )
+        assert inhibited[0]["salience"] < 0.8, "Low arousal should suppress salience"
 
     def test_caution_suppresses_expression(self):
         """High caution should suppress expression and social modes."""
         il = _make_inner_life()
         cautious = EmotionalState(
-            label="neutral", cognitive_style="balanced",
-            alertness=0.5, valence=0.0, plasticity=0.5,
+            label="neutral",
+            cognitive_style="balanced",
+            alertness=0.5,
+            valence=0.0,
+            plasticity=0.5,
             caution=0.9,
         )
         candidates = [
             {
-                "topic": "alpha", "mode": "reflect",
-                "salience": 0.5, "source": "activation",
+                "topic": "alpha",
+                "mode": "reflect",
+                "salience": 0.5,
+                "source": "activation",
             },
             {
-                "topic": "expression", "mode": "expression",
-                "salience": 0.5, "source": "expression_drive",
+                "topic": "expression",
+                "mode": "expression",
+                "salience": 0.5,
+                "source": "expression_drive",
             },
         ]
         inhibited = il._apply_salience_inhibition(candidates, cautious)
@@ -253,14 +267,16 @@ class TestSalienceInhibition:
         """Candidates with salience below 0.05 after inhibition should be dropped."""
         il = _make_inner_life()
         emotion = _neutral_emotion()
-        candidates = [{
-            "topic": "alpha", "mode": "reflect",
-            "salience": 0.01, "source": "activation",
-        }]
+        candidates = [
+            {
+                "topic": "alpha",
+                "mode": "reflect",
+                "salience": 0.01,
+                "source": "activation",
+            }
+        ]
         inhibited = il._apply_salience_inhibition(candidates, emotion)
-        assert inhibited == [], (
-            "Below-threshold candidate should be dropped"
-        )
+        assert inhibited == [], "Below-threshold candidate should be dropped"
 
 
 class TestSalienceSelection:
@@ -297,15 +313,23 @@ class TestSalienceSelection:
         # 10 candidates, top 5 are high, bottom 5 are low.
         candidates = []
         for i in range(5):
-            candidates.append({
-                "topic": f"top{i}", "mode": "reflect",
-                "salience": 0.9, "source": "x",
-            })
+            candidates.append(
+                {
+                    "topic": f"top{i}",
+                    "mode": "reflect",
+                    "salience": 0.9,
+                    "source": "x",
+                }
+            )
         for i in range(5):
-            candidates.append({
-                "topic": f"bot{i}", "mode": "reflect",
-                "salience": 0.1, "source": "x",
-            })
+            candidates.append(
+                {
+                    "topic": f"bot{i}",
+                    "mode": "reflect",
+                    "salience": 0.1,
+                    "source": "x",
+                }
+            )
         wins: dict[str, int] = {}
         for _ in range(200):
             selected = il._select_salient_candidate(list(candidates))
@@ -432,9 +456,7 @@ class TestSalienceAffectsSelection:
             alpha.activation = 0.9
             alpha.confidence = 0.6
         candidates_a = il._collect_mental_candidates(emotion)
-        alpha_sal_a = [
-            c["salience"] for c in candidates_a if c["topic"] == "alpha"
-        ]
+        alpha_sal_a = [c["salience"] for c in candidates_a if c["topic"] == "alpha"]
 
         # Now boost beta instead, lower alpha.
         if alpha:
@@ -444,33 +466,31 @@ class TestSalienceAffectsSelection:
             beta.activation = 0.9
             beta.confidence = 0.6
         candidates_b = il._collect_mental_candidates(emotion)
-        alpha_sal_b = [
-            c["salience"] for c in candidates_b if c["topic"] == "alpha"
-        ]
-        beta_sal_b = [
-            c["salience"] for c in candidates_b if c["topic"] == "beta"
-        ]
+        alpha_sal_b = [c["salience"] for c in candidates_b if c["topic"] == "alpha"]
+        beta_sal_b = [c["salience"] for c in candidates_b if c["topic"] == "beta"]
 
         # Alpha should be less salient after deactivation.
         if alpha_sal_a and alpha_sal_b:
-            assert alpha_sal_b[0] < alpha_sal_a[0], (
-                "Deactivating alpha should reduce its salience"
-            )
+            assert alpha_sal_b[0] < alpha_sal_a[0], "Deactivating alpha should reduce its salience"
         # Beta should now be salient.
-        assert len(beta_sal_b) > 0, (
-            "Activating beta should make it a candidate"
-        )
+        assert len(beta_sal_b) > 0, "Activating beta should make it a candidate"
 
     def test_emotion_changes_distress_salience(self):
         """Moving from positive to negative emotion should add distress salience."""
         il = _make_inner_life(seed=42)
         positive = EmotionalState(
-            label="joy", cognitive_style="playful",
-            alertness=0.6, valence=0.5, plasticity=0.5,
+            label="joy",
+            cognitive_style="playful",
+            alertness=0.6,
+            valence=0.5,
+            plasticity=0.5,
         )
         negative = EmotionalState(
-            label="stressed", cognitive_style="alert",
-            alertness=0.7, valence=-0.6, plasticity=0.3,
+            label="stressed",
+            cognitive_style="alert",
+            alertness=0.7,
+            valence=-0.6,
+            plasticity=0.3,
         )
         pos_candidates = il._collect_mental_candidates(positive)
         neg_candidates = il._collect_mental_candidates(negative)
@@ -488,6 +508,7 @@ class TestRecentTopicTracking:
     def test_recent_thought_topics_initialized(self):
         """_recent_thought_topics should be initialized as a bounded deque."""
         from collections import deque
+
         il = _make_inner_life()
         assert hasattr(il, "_recent_thought_topics")
         assert isinstance(il._recent_thought_topics, deque)
@@ -496,11 +517,14 @@ class TestRecentTopicTracking:
     def test_record_thought_appends_topic(self):
         """_record_thought should append the topic to recent_thought_topics."""
         from genesis_cognitive.sleep.inner_life import SpontaneousThought
+
         il = _make_inner_life()
         emotion = _neutral_emotion()
         thought = SpontaneousThought(
-            content="test", trigger="reflection",
-            timestamp=0, metadata={"topic": "alpha"},
+            content="test",
+            trigger="reflection",
+            timestamp=0,
+            metadata={"topic": "alpha"},
         )
         il._record_thought(thought, emotion)
         assert "alpha" in il._recent_thought_topics, (
@@ -510,10 +534,13 @@ class TestRecentTopicTracking:
     def test_record_thought_uses_trigger_when_no_topic(self):
         """When metadata has no topic, the trigger should be used."""
         from genesis_cognitive.sleep.inner_life import SpontaneousThought
+
         il = _make_inner_life()
         emotion = _neutral_emotion()
         thought = SpontaneousThought(
-            content="test", trigger="curiosity", timestamp=0,
+            content="test",
+            trigger="curiosity",
+            timestamp=0,
         )
         il._record_thought(thought, emotion)
         assert "curiosity" in il._recent_thought_topics

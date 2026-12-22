@@ -138,10 +138,13 @@ def test_intent_philosophy() -> None:
     assert _classify_intent("why do we exist?") == Intent.PHILOSOPHY
 
 
-@pytest.mark.parametrize("text", [
-    "i was thinking about existence",
-    "the nature of cognition is fascinating",
-])
+@pytest.mark.parametrize(
+    "text",
+    [
+        "i was thinking about existence",
+        "the nature of cognition is fascinating",
+    ],
+)
 def test_intent_reflection(text: str) -> None:
     """Philosophy statements (no ?) are classified as REFLECTION."""
     assert _classify_intent(text) == Intent.REFLECTION
@@ -241,11 +244,14 @@ def test_question_type_what_if() -> None:
     assert result in (QuestionType.WHAT_IF, QuestionType.WHAT)
 
 
-@pytest.mark.parametrize("text", [
-    "tell me about cognition",
-    "describe the brain",
-    "explain quantum mechanics",
-])
+@pytest.mark.parametrize(
+    "text",
+    [
+        "tell me about cognition",
+        "describe the brain",
+        "explain quantum mechanics",
+    ],
+)
 def test_question_type_imperative(text: str) -> None:
     """Imperative questions are classified as WHAT."""
     assert _detect_question_type(text) == QuestionType.WHAT
@@ -546,6 +552,7 @@ def test_multisensory_integrator_inactive_modality() -> None:
 # From tests/test_vision.py
 # ======================================================================
 
+
 class TestDetectedObject:
     """Test the DetectedObject dataclass."""
 
@@ -662,8 +669,13 @@ class TestBuildScene:
             "brightness": 0.7,
             "mean_saturation": 0.2,
             "warmth": "neutral",
-            "regions": {"left": "gray", "center": "gray", "right": "gray",
-                        "top": "gray", "bottom": "gray"},
+            "regions": {
+                "left": "gray",
+                "center": "gray",
+                "right": "gray",
+                "top": "gray",
+                "bottom": "gray",
+            },
         }
         defaults.update(kwargs)
         return ColorInfo(**defaults)  # type: ignore[arg-type]
@@ -671,7 +683,12 @@ class TestBuildScene:
     def test_empty_scene(self) -> None:
         """No objects or faces should produce a minimal scene."""
         scene = _build_scene(
-            self._make_color_info(), [], {}, [], 0, None,
+            self._make_color_info(),
+            [],
+            {},
+            [],
+            0,
+            None,
         )
         assert scene.status == "ok"
         assert scene.objects == []
@@ -693,7 +710,12 @@ class TestBuildScene:
             ),
         ]
         scene = _build_scene(
-            self._make_color_info(), objects, {"chair": "brown"}, [], 0, None,
+            self._make_color_info(),
+            objects,
+            {"chair": "brown"},
+            [],
+            0,
+            None,
         )
         assert len(scene.objects) == 1
         assert scene.objects[0]["name"] == "chair"
@@ -712,7 +734,12 @@ class TestBuildScene:
             ),
         ]
         scene = _build_scene(
-            self._make_color_info(), objects, {"oven": "gray"}, [], 0, None,
+            self._make_color_info(),
+            objects,
+            {"oven": "gray"},
+            [],
+            0,
+            None,
         )
         assert scene.objects[0]["name"] == "oven"
         assert scene.objects[0]["color"] == ""
@@ -729,8 +756,12 @@ class TestBuildScene:
             ),
         ]
         scene = _build_scene(
-            self._make_color_info(), objects, {"person": "gray"},
-            ["alice"], 0, None,
+            self._make_color_info(),
+            objects,
+            {"person": "gray"},
+            ["alice"],
+            0,
+            None,
         )
         assert scene.faces == ["alice"]
         assert scene.objects == []
@@ -754,7 +785,12 @@ class TestBuildScene:
             ),
         ]
         scene = _build_scene(
-            self._make_color_info(), objects, {"chair": "brown"}, [], 0, None,
+            self._make_color_info(),
+            objects,
+            {"chair": "brown"},
+            [],
+            0,
+            None,
         )
         assert len(scene.objects) == 1
 
@@ -777,8 +813,12 @@ class TestBuildScene:
             ),
         ]
         scene = _build_scene(
-            self._make_color_info(), objects,
-            {"laptop": "gray", "cup": "blue"}, [], 0, None,
+            self._make_color_info(),
+            objects,
+            {"laptop": "gray", "cup": "blue"},
+            [],
+            0,
+            None,
         )
         names = [o["name"] for o in scene.objects]
         assert names == ["laptop", "cup"]
@@ -789,12 +829,26 @@ class TestBuildScene:
         by measured luminance, not by the region's color name."""
         scene = _build_scene(
             self._make_color_info(
-                regions={"left": "gray", "center": "gray",
-                         "right": "gray", "top": "gray", "bottom": "gray"},
-                region_brightness={"left": 0.8, "center": 0.4,
-                                   "right": 0.4, "top": 0.5, "bottom": 0.4},
+                regions={
+                    "left": "gray",
+                    "center": "gray",
+                    "right": "gray",
+                    "top": "gray",
+                    "bottom": "gray",
+                },
+                region_brightness={
+                    "left": 0.8,
+                    "center": 0.4,
+                    "right": 0.4,
+                    "top": 0.5,
+                    "bottom": 0.4,
+                },
             ),
-            [], {}, [], 0, None,
+            [],
+            {},
+            [],
+            0,
+            None,
         )
         assert scene.light_direction == "left"
 
@@ -802,10 +856,19 @@ class TestBuildScene:
         """Similar luminance on both sides → no light direction."""
         scene = _build_scene(
             self._make_color_info(
-                region_brightness={"left": 0.5, "center": 0.5,
-                                   "right": 0.48, "top": 0.5, "bottom": 0.5},
+                region_brightness={
+                    "left": 0.5,
+                    "center": 0.5,
+                    "right": 0.48,
+                    "top": 0.5,
+                    "bottom": 0.5,
+                },
             ),
-            [], {}, [], 0, None,
+            [],
+            {},
+            [],
+            0,
+            None,
         )
         assert scene.light_direction == ""
 
@@ -814,12 +877,26 @@ class TestBuildScene:
         sunlight — the name heuristic this replaced got that wrong."""
         scene = _build_scene(
             self._make_color_info(
-                regions={"left": "yellow", "center": "gray",
-                         "right": "gray", "top": "gray", "bottom": "gray"},
-                region_brightness={"left": 0.3, "center": 0.5,
-                                   "right": 0.7, "top": 0.5, "bottom": 0.5},
+                regions={
+                    "left": "yellow",
+                    "center": "gray",
+                    "right": "gray",
+                    "top": "gray",
+                    "bottom": "gray",
+                },
+                region_brightness={
+                    "left": 0.3,
+                    "center": 0.5,
+                    "right": 0.7,
+                    "top": 0.5,
+                    "bottom": 0.5,
+                },
             ),
-            [], {}, [], 0, None,
+            [],
+            {},
+            [],
+            0,
+            None,
         )
         assert scene.light_direction == "right"
 
@@ -827,7 +904,11 @@ class TestBuildScene:
         """Warm scenes should carry the warmth field."""
         scene = _build_scene(
             self._make_color_info(warmth="warm", dominant_color="orange"),
-            [], {}, [], 0, None,
+            [],
+            {},
+            [],
+            0,
+            None,
         )
         assert scene.warmth == "warm"
         assert scene.dominant_color == "orange"
@@ -844,8 +925,12 @@ class TestBuildScene:
             ),
         ]
         scene = _build_scene(
-            self._make_color_info(), objects,
-            {"cup": "blue"}, ["alice"], 0, None,
+            self._make_color_info(),
+            objects,
+            {"cup": "blue"},
+            ["alice"],
+            0,
+            None,
         )
         text = scene.memory_text()
         assert "cup" in text
@@ -856,13 +941,22 @@ class TestBuildScene:
     def _language_fixture() -> tuple[Vocabulary, EmotionalState, PersonalityTraits]:
         vocab = Vocabulary(seed=42)
         emotion = EmotionalState(
-            label="calm", nuance="baseline", cognitive_style="steady",
-            valence=0.0, alertness=0.5, plasticity=0.5,
-            creativity=0.5, caution=0.3, openness_to_engage=0.7,
+            label="calm",
+            nuance="baseline",
+            cognitive_style="steady",
+            valence=0.0,
+            alertness=0.5,
+            plasticity=0.5,
+            creativity=0.5,
+            caution=0.3,
+            openness_to_engage=0.7,
         )
         personality = PersonalityTraits(
-            openness=0.8, conscientiousness=0.7, extraversion=0.5,
-            agreeableness=0.7, neuroticism=0.3,
+            openness=0.8,
+            conscientiousness=0.7,
+            extraversion=0.5,
+            agreeableness=0.7,
+            neuroticism=0.3,
         )
         return vocab, emotion, personality
 
@@ -880,12 +974,18 @@ class TestBuildScene:
             ),
         ]
         scene = _build_scene(
-            self._make_color_info(), objects, {}, [], 0, None,
+            self._make_color_info(),
+            objects,
+            {},
+            [],
+            0,
+            None,
         )
         content = vocab.fill_slot(
             "content",
             {"vision_scene": scene.as_metadata()},
-            emotion, personality,
+            emotion,
+            personality,
         )
         assert content, "vocabulary should compose content from scene data"
         assert "an oven" in content, content
@@ -894,12 +994,18 @@ class TestBuildScene:
         """Recognized faces should surface in the composed predicate."""
         vocab, emotion, personality = self._language_fixture()
         scene = _build_scene(
-            self._make_color_info(), [], {}, ["alice"], 1, None,
+            self._make_color_info(),
+            [],
+            {},
+            ["alice"],
+            1,
+            None,
         )
         content = vocab.fill_slot(
             "content",
             {"vision_scene": scene.as_metadata()},
-            emotion, personality,
+            emotion,
+            personality,
         )
         assert "Alice" in content, content
         assert "someone" in content or "unfamiliar" in content, content
@@ -911,7 +1017,8 @@ class TestBuildScene:
         content = vocab.fill_slot(
             "content",
             {"vision_status": "unavailable"},
-            emotion, personality,
+            emotion,
+            personality,
         )
         assert content, "vocabulary should compose a status predicate"
         assert "vision" not in content, content
@@ -1008,18 +1115,35 @@ class TestBuildSummary:
         """Summary with features should include spatial layout."""
         features = [
             VisualFeature(
-                y=10.0, x=10.0, row=0, col=0,
-                orientation=0.0, scale=4.0, phase=0.0,
-                strength=0.5, feature_index=0,
+                y=10.0,
+                x=10.0,
+                row=0,
+                col=0,
+                orientation=0.0,
+                scale=4.0,
+                phase=0.0,
+                strength=0.5,
+                feature_index=0,
             ),
             VisualFeature(
-                y=10.0, x=20.0, row=0, col=1,
-                orientation=0.1, scale=4.0, phase=0.0,
-                strength=0.4, feature_index=1,
+                y=10.0,
+                x=20.0,
+                row=0,
+                col=1,
+                orientation=0.1,
+                scale=4.0,
+                phase=0.0,
+                strength=0.4,
+                feature_index=1,
             ),
         ]
         summary = _build_summary(
-            2, 0, "gray", 0.5, 0.3, features=features,
+            2,
+            0,
+            "gray",
+            0.5,
+            0.3,
+            features=features,
         )
         # Should mention spatial layout
         assert "concentrated" in summary or "structure" in summary
@@ -1030,9 +1154,15 @@ class TestBuildSummary:
         """Summary should always include gamma value."""
         features = [
             VisualFeature(
-                y=10.0, x=10.0, row=0, col=0,
-                orientation=0.0, scale=4.0, phase=0.0,
-                strength=0.5, feature_index=0,
+                y=10.0,
+                x=10.0,
+                row=0,
+                col=0,
+                orientation=0.0,
+                scale=4.0,
+                phase=0.0,
+                strength=0.5,
+                feature_index=0,
             ),
         ]
         summary = _build_summary(1, 0, "gray", 0.5, 0.42, features=features)
@@ -1048,25 +1178,49 @@ class TestBuildSummary:
         """Features concentrated on the left should be described as such."""
         features = [
             VisualFeature(
-                y=100.0, x=10.0, row=5, col=0,
-                orientation=1.5, scale=4.0, phase=0.0,
-                strength=0.5, feature_index=0,
+                y=100.0,
+                x=10.0,
+                row=5,
+                col=0,
+                orientation=1.5,
+                scale=4.0,
+                phase=0.0,
+                strength=0.5,
+                feature_index=0,
             ),
             VisualFeature(
-                y=100.0, x=20.0, row=5, col=1,
-                orientation=1.6, scale=4.0, phase=0.0,
-                strength=0.4, feature_index=1,
+                y=100.0,
+                x=20.0,
+                row=5,
+                col=1,
+                orientation=1.6,
+                scale=4.0,
+                phase=0.0,
+                strength=0.4,
+                feature_index=1,
             ),
             VisualFeature(
-                y=100.0, x=30.0, row=5, col=2,
-                orientation=1.5, scale=4.0, phase=0.0,
-                strength=0.3, feature_index=2,
+                y=100.0,
+                x=30.0,
+                row=5,
+                col=2,
+                orientation=1.5,
+                scale=4.0,
+                phase=0.0,
+                strength=0.3,
+                feature_index=2,
             ),
             # A far-right feature to establish the frame width
             VisualFeature(
-                y=100.0, x=300.0, row=5, col=30,
-                orientation=1.5, scale=4.0, phase=0.0,
-                strength=0.1, feature_index=3,
+                y=100.0,
+                x=300.0,
+                row=5,
+                col=30,
+                orientation=1.5,
+                scale=4.0,
+                phase=0.0,
+                strength=0.1,
+                feature_index=3,
             ),
         ]
         summary = _build_summary(4, 0, "gray", 0.5, 0.3, features=features)
@@ -1093,7 +1247,9 @@ class TestV1ModelSummary:
         rng = np.random.default_rng(42)
         noise = rng.integers(-20, 20, frame.shape)
         frame = np.clip(
-            frame.astype(np.int16) + noise, 0, 255,
+            frame.astype(np.int16) + noise,
+            0,
+            255,
         ).astype(np.uint8)
         field = lobe.process(frame, learn=False)
         # The summary should include spatial or orientation info
@@ -1114,6 +1270,7 @@ class TestV1ModelSummary:
 # ======================================================================
 # From tests/test_visual_cortex.py
 # ======================================================================
+
 
 @pytest.fixture
 def occipital():
@@ -1163,6 +1320,7 @@ def blue_image():
 
 class TestV4Model:
     """Tests for v 4 lobe."""
+
     def test_initialization(self):
         """V4 should initialize with correct dimensions."""
         v4 = V4Model(n_v1_features=16, n_features=32, color_dims=12, seed=42)
@@ -1263,6 +1421,7 @@ class TestV4Model:
 
 class TestVTCFeatureSpace:
     """Tests for v t c feature space."""
+
     def test_initialization(self):
         """Test initialization."""
         vtc = VTCFeatureSpace(input_dim=32, n_components=16)
@@ -1322,6 +1481,7 @@ class TestVTCFeatureSpace:
 
 class TestMemoryBridge:
     """Tests for m t l bridge."""
+
     def test_initialization(self):
         """Test initialization."""
         mtl = MemoryBridge(vtc_dim=32, embedding_dim=64)
@@ -1392,6 +1552,7 @@ class TestMemoryBridge:
 
 class TestVisualCortex:
     """Tests for visual cortex."""
+
     def test_see_returns_percept(self, occipital, sample_image):
         """VisualCortex.see should return a VisualPercept."""
         cortex = VisualCortex(occipital, embeddings=None, network=None)
@@ -1436,6 +1597,7 @@ class TestVisualCortex:
 
 class TestImageUtils:
     """Tests for image utils."""
+
     def test_load_image(self, tmp_path):
         """load_image should load a valid image file."""
         from PIL import Image

@@ -60,15 +60,16 @@ if TYPE_CHECKING:
 cairo: Any
 try:
     import cairo as _cairo  # type: ignore[import-not-found]
+
     cairo = _cairo
 except ImportError:  # headless installs without pycairo can still import the package
+
     class _MissingCairo:
         """Placeholder that fails with a helpful error only when drawing."""
 
         def __getattr__(self, name: str) -> Any:
             raise ImportError(
-                "pycairo is required for canvas rendering; "
-                "install pycairo or skip drawing"
+                "pycairo is required for canvas rendering; install pycairo or skip drawing"
             )
 
     cairo = _MissingCairo()
@@ -84,6 +85,7 @@ def _cv2():  # type: ignore[no-untyped-def]
             "install opencv-python-headless or skip drawing"
         ) from e
     return _cv2_mod
+
 
 __all__ = [
     "Canvas",
@@ -110,25 +112,59 @@ _MAX_DRAWINGS = 200
 # renders, but never gates whether it can use it.
 
 _ALL_TECHNIQUES = [
-    "gradient_fill", "bezier_curves", "flow_field", "layered_depth",
-    "focal_point", "texture_overlay", "bilateral_filter",
-    "fractal_branches", "light_glow", "color_blending",
-    "stippling", "hatching", "impressionist_strokes",
-    "ink_bleed", "watercolor_bleed",
-    "silhouette", "chiaroscuro", "sfumato",
-    "mandala", "spiral_forms", "wave_interference",
-    "voronoi_cells", "contour_lines", "geometric_tessellation",
-    "cubist_facets", "sacred_geometry",
+    "gradient_fill",
+    "bezier_curves",
+    "flow_field",
+    "layered_depth",
+    "focal_point",
+    "texture_overlay",
+    "bilateral_filter",
+    "fractal_branches",
+    "light_glow",
+    "color_blending",
+    "stippling",
+    "hatching",
+    "impressionist_strokes",
+    "ink_bleed",
+    "watercolor_bleed",
+    "silhouette",
+    "chiaroscuro",
+    "sfumato",
+    "mandala",
+    "spiral_forms",
+    "wave_interference",
+    "voronoi_cells",
+    "contour_lines",
+    "geometric_tessellation",
+    "cubist_facets",
+    "sacred_geometry",
     "three_dimensional",
-    "l_systems", "particle_burst", "cellular_automata",
-    "coral_forms", "crystal_growth",
-    "caustics", "nebula", "aurora", "lightning",
-    "smoke_trails", "ripples", "dappled_light",
-    "starfield", "bioluminescence",
-    "iridescence", "gold_leaf", "holographic",
-    "marbling", "bokeh", "vignette", "film_grain",
-    "chromatic_aberration", "halftone", "scanlines",
-    "glitch", "moire_patterns",
+    "l_systems",
+    "particle_burst",
+    "cellular_automata",
+    "coral_forms",
+    "crystal_growth",
+    "caustics",
+    "nebula",
+    "aurora",
+    "lightning",
+    "smoke_trails",
+    "ripples",
+    "dappled_light",
+    "starfield",
+    "bioluminescence",
+    "iridescence",
+    "gold_leaf",
+    "holographic",
+    "marbling",
+    "bokeh",
+    "vignette",
+    "film_grain",
+    "chromatic_aberration",
+    "halftone",
+    "scanlines",
+    "glitch",
+    "moire_patterns",
     "emergent_form",
 ]
 
@@ -265,7 +301,10 @@ class Canvas:
         self._rng = np.random.default_rng(seed=int(time.time()))
 
     def _select_techniques(
-        self, n: NeurochemistryInput, energy: float, complexity: float,
+        self,
+        n: NeurochemistryInput,
+        energy: float,
+        complexity: float,
         active_concepts: list[str] | None = None,
     ) -> set[str]:
         """Choose which techniques to use for this drawing.
@@ -299,59 +338,63 @@ class Canvas:
         if concept_techniques and len(concept_techniques) < n_techniques:
             # Start with concept-matched techniques, fill the rest randomly
             remaining = n_techniques - len(concept_techniques)
-            available = [
-                t for t in _ALL_TECHNIQUES if t not in concept_techniques
-            ]
+            available = [t for t in _ALL_TECHNIQUES if t not in concept_techniques]
             if remaining > 0 and available:
                 random_pick = self._rng.choice(
-                    available, size=min(remaining, len(available)),
+                    available,
+                    size=min(remaining, len(available)),
                     replace=False,
                 )
                 return concept_techniques | set(random_pick)
             return concept_techniques
 
         # No concept match (or too many matches) — fall back to random
-        chosen = self._rng.choice(
-            _ALL_TECHNIQUES, size=n_techniques, replace=False
-        )
+        chosen = self._rng.choice(_ALL_TECHNIQUES, size=n_techniques, replace=False)
         return set(chosen)
 
     def _render_layers(
-        self, ctx, neurochemistry, palette, energy, complexity, focal,
+        self,
+        ctx,
+        neurochemistry,
+        palette,
+        energy,
+        complexity,
+        focal,
         selected,
     ) -> None:
         """Render depth layers or flat forms."""
         if "layered_depth" in selected:
-            self._render_background_layer(
-                ctx, neurochemistry, palette, energy, focal
-            )
-            self._render_midground_layer(
-                ctx, neurochemistry, palette, energy, complexity, focal
-            )
-            self._render_foreground_layer(
-                ctx, neurochemistry, palette, energy, focal
-            )
+            self._render_background_layer(ctx, neurochemistry, palette, energy, focal)
+            self._render_midground_layer(ctx, neurochemistry, palette, energy, complexity, focal)
+            self._render_foreground_layer(ctx, neurochemistry, palette, energy, focal)
         else:
-            self._render_flat_forms(
-                ctx, neurochemistry, palette, energy, complexity
-            )
+            self._render_flat_forms(ctx, neurochemistry, palette, energy, complexity)
 
     def _render_organic_forms(
-        self, ctx, neurochemistry, palette, energy, complexity,
+        self,
+        ctx,
+        neurochemistry,
+        palette,
+        energy,
+        complexity,
         selected,
     ) -> None:
         """Render flow field, fractal branches, and light glow."""
         if "flow_field" in selected:
             self._render_flow_field(ctx, neurochemistry, palette, energy)
         if "fractal_branches" in selected:
-            self._render_fractals(
-                ctx, neurochemistry, palette, energy, complexity
-            )
+            self._render_fractals(ctx, neurochemistry, palette, energy, complexity)
         if "light_glow" in selected:
             self._render_light_glow(ctx, neurochemistry, palette)
 
     def _render_all_techniques(
-        self, ctx, neurochemistry, palette, energy, complexity, focal,
+        self,
+        ctx,
+        neurochemistry,
+        palette,
+        energy,
+        complexity,
+        focal,
         selected,
     ) -> None:
         """Dispatch rendering techniques to the Cairo context."""
@@ -400,7 +443,11 @@ class Canvas:
                 method(*args)
 
     def _apply_post_processing(
-        self, arr_bgr, neurochemistry, palette, selected,
+        self,
+        arr_bgr,
+        neurochemistry,
+        palette,
+        selected,
     ) -> np.ndarray:
         """Apply OpenCV post-processing filters."""
         if "bilateral_filter" in selected:
@@ -468,27 +515,30 @@ class Canvas:
         # Select which techniques to use based on its state — all
         # techniques are always available, it chooses based on how
         # it feels and what's on its mind.
-        selected = self._select_techniques(
-            neurochemistry, energy, complexity, active_concepts
-        )
+        selected = self._select_techniques(neurochemistry, energy, complexity, active_concepts)
 
         # Render with Cairo
         surface = self._render_canvas(
-            neurochemistry, palette, energy, complexity, selected,
+            neurochemistry,
+            palette,
+            energy,
+            complexity,
+            selected,
         )
 
         # Convert to numpy for OpenCV post-processing
         buf = surface.get_data()
         arr_flat = np.frombuffer(buf, dtype=np.uint8)
-        arr: np.ndarray = arr_flat.reshape(
-            _CANVAS_HEIGHT, _CANVAS_WIDTH, 4
-        )
+        arr: np.ndarray = arr_flat.reshape(_CANVAS_HEIGHT, _CANVAS_WIDTH, 4)
         # Cairo is BGRA (premultiplied); convert to BGR for OpenCV
         arr_bgr: np.ndarray = arr[:, :, [2, 1, 0]].copy()  # RGBA -> BGR
 
         # OpenCV post-processing
         arr_bgr = self._apply_post_processing(
-            arr_bgr, neurochemistry, palette, selected,
+            arr_bgr,
+            neurochemistry,
+            palette,
+            selected,
         )
 
         # Convert to PIL for saving
@@ -508,9 +558,7 @@ class Canvas:
 
         # Build description
         mood = self._describe_mood(neurochemistry, emotion)
-        description = self._describe_drawing(
-            neurochemistry, palette, composition, mood
-        )
+        description = self._describe_drawing(neurochemistry, palette, composition, mood)
 
         return DrawingResult(
             filepath=str(filepath),
@@ -551,21 +599,36 @@ class Canvas:
         Creates the Cairo surface, paints the background, renders
         layers, organic forms, techniques, and accents, then flushes.
         """
-        surface = cairo.ImageSurface(
-            cairo.FORMAT_ARGB32, _CANVAS_WIDTH, _CANVAS_HEIGHT
-        )
+        surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, _CANVAS_WIDTH, _CANVAS_HEIGHT)
         ctx = cairo.Context(surface)
 
         self._paint_background(ctx, neurochemistry)
         focal = self._focal_point(neurochemistry)
         self._render_layers(
-            ctx, neurochemistry, palette, energy, complexity, focal, selected,
+            ctx,
+            neurochemistry,
+            palette,
+            energy,
+            complexity,
+            focal,
+            selected,
         )
         self._render_organic_forms(
-            ctx, neurochemistry, palette, energy, complexity, selected,
+            ctx,
+            neurochemistry,
+            palette,
+            energy,
+            complexity,
+            selected,
         )
         self._render_all_techniques(
-            ctx, neurochemistry, palette, energy, complexity, focal, selected,
+            ctx,
+            neurochemistry,
+            palette,
+            energy,
+            complexity,
+            focal,
+            selected,
         )
         self._render_accents(ctx, neurochemistry, palette, energy)
         surface.flush()
@@ -573,9 +636,7 @@ class Canvas:
 
     # ── Color and property derivation ─────────────────────────────
 
-    def _derive_palette(
-        self, n: NeurochemistryInput
-    ) -> list[PaletteColor]:
+    def _derive_palette(self, n: NeurochemistryInput) -> list[PaletteColor]:
         """Derive a color palette from neurochemistry.
 
         Each neurochemical contributes colors grounded in affective
@@ -612,7 +673,10 @@ class Canvas:
         return colors
 
     def _derive_primary_colors(
-        self, n: NeurochemistryInput, clamp, colors: list[PaletteColor],
+        self,
+        n: NeurochemistryInput,
+        clamp,
+        colors: list[PaletteColor],
     ) -> None:
         """Derive primary palette colors from individual neurochemicals."""
         self._derive_dopamine_colors(n, clamp, colors)
@@ -624,321 +688,469 @@ class Canvas:
         self._derive_neuro_modulator_colors(n, clamp, colors)
 
     def _derive_dopamine_colors(
-        self, n: NeurochemistryInput, clamp, colors: list[PaletteColor],
+        self,
+        n: NeurochemistryInput,
+        clamp,
+        colors: list[PaletteColor],
     ) -> None:
         """Dopamine → warm spectrum (orange, saffron, vermilion)."""
         if n.dopamine > 0.5:
             intensity = (n.dopamine - 0.5) * 2
-            colors.append(PaletteColor(
-                "warm orange",
-                (clamp(int(255 * min(1.0, 0.8 + intensity * 0.2))),
-                 clamp(int(180 * intensity)),
-                 clamp(int(40 * intensity))),
-            ))
+            colors.append(
+                PaletteColor(
+                    "warm orange",
+                    (
+                        clamp(int(255 * min(1.0, 0.8 + intensity * 0.2))),
+                        clamp(int(180 * intensity)),
+                        clamp(int(40 * intensity)),
+                    ),
+                )
+            )
         if n.dopamine > 0.65:
             intensity = (n.dopamine - 0.65) * 3
-            colors.append(PaletteColor(
-                "saffron",
-                (clamp(int(255 * intensity)),
-                 clamp(int(180 * intensity)),
-                 clamp(int(50 * intensity))),
-            ))
+            colors.append(
+                PaletteColor(
+                    "saffron",
+                    (
+                        clamp(int(255 * intensity)),
+                        clamp(int(180 * intensity)),
+                        clamp(int(50 * intensity)),
+                    ),
+                )
+            )
         if n.dopamine > 0.8:
             intensity = (n.dopamine - 0.8) * 5
-            colors.append(PaletteColor(
-                "vermilion",
-                (clamp(int(220 * intensity + 35)),
-                 clamp(int(40 * intensity)),
-                 clamp(int(20 * intensity))),
-            ))
+            colors.append(
+                PaletteColor(
+                    "vermilion",
+                    (
+                        clamp(int(220 * intensity + 35)),
+                        clamp(int(40 * intensity)),
+                        clamp(int(20 * intensity)),
+                    ),
+                )
+            )
 
     def _derive_serotonin_colors(
-        self, n: NeurochemistryInput, clamp, colors: list[PaletteColor],
+        self,
+        n: NeurochemistryInput,
+        clamp,
+        colors: list[PaletteColor],
     ) -> None:
         """Serotonin → cool spectrum (blue, cerulean, teal)."""
         if n.serotonin > 0.4:
             intensity = min(1.0, n.serotonin)
-            colors.append(PaletteColor(
-                "calm blue",
-                (clamp(int(60 * intensity)),
-                 clamp(int(140 * intensity)),
-                 clamp(int(200 * intensity))),
-            ))
+            colors.append(
+                PaletteColor(
+                    "calm blue",
+                    (
+                        clamp(int(60 * intensity)),
+                        clamp(int(140 * intensity)),
+                        clamp(int(200 * intensity)),
+                    ),
+                )
+            )
         if n.serotonin > 0.6:
             intensity = (n.serotonin - 0.6) * 2.5
-            colors.append(PaletteColor(
-                "cerulean",
-                (clamp(int(40 * intensity)),
-                 clamp(int(130 * intensity + 20)),
-                 clamp(int(210 * intensity + 30))),
-            ))
+            colors.append(
+                PaletteColor(
+                    "cerulean",
+                    (
+                        clamp(int(40 * intensity)),
+                        clamp(int(130 * intensity + 20)),
+                        clamp(int(210 * intensity + 30)),
+                    ),
+                )
+            )
         if n.serotonin > 0.7:
             intensity = (n.serotonin - 0.7) * 3.3
-            colors.append(PaletteColor(
-                "teal",
-                (clamp(int(20 * intensity)),
-                 clamp(int(160 * intensity + 30)),
-                 clamp(int(150 * intensity + 20))),
-            ))
+            colors.append(
+                PaletteColor(
+                    "teal",
+                    (
+                        clamp(int(20 * intensity)),
+                        clamp(int(160 * intensity + 30)),
+                        clamp(int(150 * intensity + 20)),
+                    ),
+                )
+            )
 
     def _derive_oxytocin_colors(
-        self, n: NeurochemistryInput, clamp, colors: list[PaletteColor],
+        self,
+        n: NeurochemistryInput,
+        clamp,
+        colors: list[PaletteColor],
     ) -> None:
         """Oxytocin → warm pastels (pink, rose, lavender, peach)."""
         if n.oxytocin > 0.15:
             intensity = min(1.0, n.oxytocin * 3)
-            colors.append(PaletteColor(
-                "soft pink",
-                (clamp(int(255 * (0.7 + 0.3 * intensity))),
-                 clamp(int(180 * intensity)),
-                 clamp(int(200 * intensity))),
-            ))
+            colors.append(
+                PaletteColor(
+                    "soft pink",
+                    (
+                        clamp(int(255 * (0.7 + 0.3 * intensity))),
+                        clamp(int(180 * intensity)),
+                        clamp(int(200 * intensity)),
+                    ),
+                )
+            )
         if n.oxytocin > 0.3:
             intensity = (n.oxytocin - 0.3) * 2
-            colors.append(PaletteColor(
-                "rose",
-                (clamp(int(220 * intensity + 30)),
-                 clamp(int(100 * intensity + 20)),
-                 clamp(int(120 * intensity + 30))),
-            ))
+            colors.append(
+                PaletteColor(
+                    "rose",
+                    (
+                        clamp(int(220 * intensity + 30)),
+                        clamp(int(100 * intensity + 20)),
+                        clamp(int(120 * intensity + 30)),
+                    ),
+                )
+            )
         if n.oxytocin > 0.4:
             intensity = (n.oxytocin - 0.4) * 2
-            colors.append(PaletteColor(
-                "lavender",
-                (clamp(int(180 * intensity + 40)),
-                 clamp(int(150 * intensity + 30)),
-                 clamp(int(220 * intensity + 30))),
-            ))
+            colors.append(
+                PaletteColor(
+                    "lavender",
+                    (
+                        clamp(int(180 * intensity + 40)),
+                        clamp(int(150 * intensity + 30)),
+                        clamp(int(220 * intensity + 30)),
+                    ),
+                )
+            )
         if n.oxytocin > 0.5:
             intensity = (n.oxytocin - 0.5) * 2
-            colors.append(PaletteColor(
-                "peach",
-                (clamp(int(255 * intensity)),
-                 clamp(int(200 * intensity + 30)),
-                 clamp(int(170 * intensity + 20))),
-            ))
+            colors.append(
+                PaletteColor(
+                    "peach",
+                    (
+                        clamp(int(255 * intensity)),
+                        clamp(int(200 * intensity + 30)),
+                        clamp(int(170 * intensity + 20)),
+                    ),
+                )
+            )
 
     def _derive_cortisol_colors(
-        self, n: NeurochemistryInput, clamp, colors: list[PaletteColor],
+        self,
+        n: NeurochemistryInput,
+        clamp,
+        colors: list[PaletteColor],
     ) -> None:
         """Cortisol → dark muted tones (maroon, burgundy, obsidian)."""
         if n.cortisol > 0.2:
             intensity = min(1.0, n.cortisol)
-            colors.append(PaletteColor(
-                "dark maroon",
-                (clamp(int(80 * intensity)),
-                 clamp(int(20 * intensity)),
-                 clamp(int(20 * intensity))),
-            ))
+            colors.append(
+                PaletteColor(
+                    "dark maroon",
+                    (
+                        clamp(int(80 * intensity)),
+                        clamp(int(20 * intensity)),
+                        clamp(int(20 * intensity)),
+                    ),
+                )
+            )
         if n.cortisol > 0.4:
             intensity = (n.cortisol - 0.4) * 2
-            colors.append(PaletteColor(
-                "burgundy",
-                (clamp(int(100 * intensity + 20)),
-                 clamp(int(15 * intensity)),
-                 clamp(int(30 * intensity + 10))),
-            ))
+            colors.append(
+                PaletteColor(
+                    "burgundy",
+                    (
+                        clamp(int(100 * intensity + 20)),
+                        clamp(int(15 * intensity)),
+                        clamp(int(30 * intensity + 10)),
+                    ),
+                )
+            )
         if n.cortisol > 0.6:
             intensity = (n.cortisol - 0.6) * 2.5
-            colors.append(PaletteColor(
-                "obsidian",
-                (clamp(int(30 * intensity + 5)),
-                 clamp(int(25 * intensity + 5)),
-                 clamp(int(35 * intensity + 5))),
-            ))
+            colors.append(
+                PaletteColor(
+                    "obsidian",
+                    (
+                        clamp(int(30 * intensity + 5)),
+                        clamp(int(25 * intensity + 5)),
+                        clamp(int(35 * intensity + 5)),
+                    ),
+                )
+            )
 
     def _derive_endorphin_colors(
-        self, n: NeurochemistryInput, clamp, colors: list[PaletteColor],
+        self,
+        n: NeurochemistryInput,
+        clamp,
+        colors: list[PaletteColor],
     ) -> None:
         """Endorphin → luminous brights (gold, amber, ivory)."""
         if n.endorphin > 0.15:
             intensity = min(1.0, n.endorphin * 3)
-            colors.append(PaletteColor(
-                "golden light",
-                (clamp(int(255 * intensity)),
-                 clamp(int(220 * intensity)),
-                 clamp(int(150 * intensity))),
-            ))
+            colors.append(
+                PaletteColor(
+                    "golden light",
+                    (
+                        clamp(int(255 * intensity)),
+                        clamp(int(220 * intensity)),
+                        clamp(int(150 * intensity)),
+                    ),
+                )
+            )
         if n.endorphin > 0.3:
             intensity = (n.endorphin - 0.3) * 2
-            colors.append(PaletteColor(
-                "amber",
-                (clamp(int(255 * intensity)),
-                 clamp(int(180 * intensity + 20)),
-                 clamp(int(60 * intensity + 10))),
-            ))
+            colors.append(
+                PaletteColor(
+                    "amber",
+                    (
+                        clamp(int(255 * intensity)),
+                        clamp(int(180 * intensity + 20)),
+                        clamp(int(60 * intensity + 10)),
+                    ),
+                )
+            )
         if n.endorphin > 0.4:
             intensity = (n.endorphin - 0.4) * 2
-            colors.append(PaletteColor(
-                "ivory",
-                (clamp(int(250 * intensity + 200)),
-                 clamp(int(245 * intensity + 200)),
-                 clamp(int(230 * intensity + 200))),
-            ))
+            colors.append(
+                PaletteColor(
+                    "ivory",
+                    (
+                        clamp(int(250 * intensity + 200)),
+                        clamp(int(245 * intensity + 200)),
+                        clamp(int(230 * intensity + 200)),
+                    ),
+                )
+            )
 
     def _derive_gaba_colors(
-        self, n: NeurochemistryInput, clamp, colors: list[PaletteColor],
+        self,
+        n: NeurochemistryInput,
+        clamp,
+        colors: list[PaletteColor],
     ) -> None:
         """GABA → spacious neutrals (silver, pearl)."""
         if n.gaba > 0.5:
             intensity = (n.gaba - 0.5) * 2
-            colors.append(PaletteColor(
-                "silver",
-                (clamp(int(180 * intensity + 60)),
-                 clamp(int(180 * intensity + 60)),
-                 clamp(int(190 * intensity + 60))),
-            ))
+            colors.append(
+                PaletteColor(
+                    "silver",
+                    (
+                        clamp(int(180 * intensity + 60)),
+                        clamp(int(180 * intensity + 60)),
+                        clamp(int(190 * intensity + 60)),
+                    ),
+                )
+            )
         if n.gaba > 0.7:
             intensity = (n.gaba - 0.7) * 3.3
-            colors.append(PaletteColor(
-                "pearl",
-                (clamp(int(220 * intensity + 30)),
-                 clamp(int(215 * intensity + 30)),
-                 clamp(int(210 * intensity + 30))),
-            ))
+            colors.append(
+                PaletteColor(
+                    "pearl",
+                    (
+                        clamp(int(220 * intensity + 30)),
+                        clamp(int(215 * intensity + 30)),
+                        clamp(int(210 * intensity + 30)),
+                    ),
+                )
+            )
 
     def _derive_neuro_modulator_colors(
-        self, n: NeurochemistryInput, clamp, colors: list[PaletteColor],
+        self,
+        n: NeurochemistryInput,
+        clamp,
+        colors: list[PaletteColor],
     ) -> None:
         """NE, adenosine, BDNF → electric, deep, and growth colors."""
         if n.norepinephrine > 0.5:
             intensity = (n.norepinephrine - 0.5) * 2
-            colors.append(PaletteColor(
-                "electric blue",
-                (clamp(int(30 * intensity)),
-                 clamp(int(100 * intensity + 30)),
-                 clamp(int(255 * intensity))),
-            ))
+            colors.append(
+                PaletteColor(
+                    "electric blue",
+                    (
+                        clamp(int(30 * intensity)),
+                        clamp(int(100 * intensity + 30)),
+                        clamp(int(255 * intensity)),
+                    ),
+                )
+            )
         if n.adenosine > 0.3:
             intensity = (n.adenosine - 0.3) * 1.5
-            colors.append(PaletteColor(
-                "midnight blue",
-                (clamp(int(15 * intensity + 5)),
-                 clamp(int(20 * intensity + 5)),
-                 clamp(int(50 * intensity + 10))),
-            ))
+            colors.append(
+                PaletteColor(
+                    "midnight blue",
+                    (
+                        clamp(int(15 * intensity + 5)),
+                        clamp(int(20 * intensity + 5)),
+                        clamp(int(50 * intensity + 10)),
+                    ),
+                )
+            )
         if n.adenosine > 0.5:
             intensity = (n.adenosine - 0.5) * 2
-            colors.append(PaletteColor(
-                "deep indigo",
-                (clamp(int(30 * intensity + 10)),
-                 clamp(int(20 * intensity + 5)),
-                 clamp(int(80 * intensity + 20))),
-            ))
+            colors.append(
+                PaletteColor(
+                    "deep indigo",
+                    (
+                        clamp(int(30 * intensity + 10)),
+                        clamp(int(20 * intensity + 5)),
+                        clamp(int(80 * intensity + 20)),
+                    ),
+                )
+            )
         if n.bdnf > 0.6:
             intensity = (n.bdnf - 0.6) * 2.5
-            colors.append(PaletteColor(
-                "emerald",
-                (clamp(int(20 * intensity + 10)),
-                 clamp(int(160 * intensity + 40)),
-                 clamp(int(90 * intensity + 20))),
-            ))
+            colors.append(
+                PaletteColor(
+                    "emerald",
+                    (
+                        clamp(int(20 * intensity + 10)),
+                        clamp(int(160 * intensity + 40)),
+                        clamp(int(90 * intensity + 20)),
+                    ),
+                )
+            )
         if n.bdnf > 0.75:
             intensity = (n.bdnf - 0.75) * 4
-            colors.append(PaletteColor(
-                "jade",
-                (clamp(int(30 * intensity + 20)),
-                 clamp(int(180 * intensity + 50)),
-                 clamp(int(120 * intensity + 30))),
-            ))
+            colors.append(
+                PaletteColor(
+                    "jade",
+                    (
+                        clamp(int(30 * intensity + 20)),
+                        clamp(int(180 * intensity + 50)),
+                        clamp(int(120 * intensity + 30)),
+                    ),
+                )
+            )
 
     def _derive_cross_chemical_colors(
-        self, n: NeurochemistryInput, clamp, colors: list[PaletteColor],
+        self,
+        n: NeurochemistryInput,
+        clamp,
+        colors: list[PaletteColor],
     ) -> None:
         """Derive secondary colors from cross-chemical combinations."""
         # Dopamine + Serotonin → chartreuse (warm-cool bridge)
         if n.dopamine > 0.5 and n.serotonin > 0.5:
             intensity = min(n.dopamine, n.serotonin) - 0.5
-            colors.append(PaletteColor(
-                "chartreuse",
-                (clamp(int(180 * intensity * 2 + 60)),
-                 clamp(int(220 * intensity * 2 + 80)),
-                 clamp(int(40 * intensity * 2 + 10))),
-            ))
+            colors.append(
+                PaletteColor(
+                    "chartreuse",
+                    (
+                        clamp(int(180 * intensity * 2 + 60)),
+                        clamp(int(220 * intensity * 2 + 80)),
+                        clamp(int(40 * intensity * 2 + 10)),
+                    ),
+                )
+            )
         # Serotonin + Adenosine → plum
         if n.serotonin > 0.4 and n.adenosine > 0.4:
             intensity = min(n.serotonin, n.adenosine) - 0.3
-            colors.append(PaletteColor(
-                "plum",
-                (clamp(int(100 * intensity * 2 + 30)),
-                 clamp(int(40 * intensity * 2 + 10)),
-                 clamp(int(80 * intensity * 2 + 20))),
-            ))
+            colors.append(
+                PaletteColor(
+                    "plum",
+                    (
+                        clamp(int(100 * intensity * 2 + 30)),
+                        clamp(int(40 * intensity * 2 + 10)),
+                        clamp(int(80 * intensity * 2 + 20)),
+                    ),
+                )
+            )
         # Oxytocin + Endorphin → orchid
         if n.oxytocin > 0.2 and n.endorphin > 0.2:
             intensity = min(n.oxytocin, n.endorphin) - 0.1
-            colors.append(PaletteColor(
-                "orchid",
-                (clamp(int(200 * intensity * 2 + 50)),
-                 clamp(int(100 * intensity * 2 + 20)),
-                 clamp(int(180 * intensity * 2 + 40))),
-            ))
+            colors.append(
+                PaletteColor(
+                    "orchid",
+                    (
+                        clamp(int(200 * intensity * 2 + 50)),
+                        clamp(int(100 * intensity * 2 + 20)),
+                        clamp(int(180 * intensity * 2 + 40)),
+                    ),
+                )
+            )
         # Cortisol + Oxytocin → coral
         if n.cortisol > 0.2 and n.oxytocin > 0.2:
             intensity = min(n.cortisol, n.oxytocin) - 0.1
-            colors.append(PaletteColor(
-                "coral",
-                (clamp(int(240 * intensity * 2 + 30)),
-                 clamp(int(120 * intensity * 2 + 20)),
-                 clamp(int(100 * intensity * 2 + 10))),
-            ))
+            colors.append(
+                PaletteColor(
+                    "coral",
+                    (
+                        clamp(int(240 * intensity * 2 + 30)),
+                        clamp(int(120 * intensity * 2 + 20)),
+                        clamp(int(100 * intensity * 2 + 10)),
+                    ),
+                )
+            )
         # Serotonin + GABA → turquoise
         if n.serotonin > 0.4 and n.gaba > 0.5:
             intensity = min(n.serotonin - 0.3, n.gaba - 0.4)
-            colors.append(PaletteColor(
-                "turquoise",
-                (clamp(int(40 * intensity * 3 + 20)),
-                 clamp(int(200 * intensity * 3 + 40)),
-                 clamp(int(180 * intensity * 3 + 30))),
-            ))
+            colors.append(
+                PaletteColor(
+                    "turquoise",
+                    (
+                        clamp(int(40 * intensity * 3 + 20)),
+                        clamp(int(200 * intensity * 3 + 40)),
+                        clamp(int(180 * intensity * 3 + 30)),
+                    ),
+                )
+            )
         # Dopamine + Cortisol → copper
         if n.dopamine > 0.5 and n.cortisol > 0.3:
             intensity = min(n.dopamine - 0.4, n.cortisol - 0.2)
-            colors.append(PaletteColor(
-                "copper",
-                (clamp(int(180 * intensity * 3 + 40)),
-                 clamp(int(90 * intensity * 3 + 20)),
-                 clamp(int(50 * intensity * 3 + 10))),
-            ))
+            colors.append(
+                PaletteColor(
+                    "copper",
+                    (
+                        clamp(int(180 * intensity * 3 + 40)),
+                        clamp(int(90 * intensity * 3 + 20)),
+                        clamp(int(50 * intensity * 3 + 10)),
+                    ),
+                )
+            )
         # Serotonin + Oxytocin → periwinkle
         if n.serotonin > 0.4 and n.oxytocin > 0.2:
             intensity = min(n.serotonin - 0.3, n.oxytocin - 0.1)
-            colors.append(PaletteColor(
-                "periwinkle",
-                (clamp(int(130 * intensity * 2 + 60)),
-                 clamp(int(140 * intensity * 2 + 50)),
-                 clamp(int(210 * intensity * 2 + 40))),
-            ))
+            colors.append(
+                PaletteColor(
+                    "periwinkle",
+                    (
+                        clamp(int(130 * intensity * 2 + 60)),
+                        clamp(int(140 * intensity * 2 + 50)),
+                        clamp(int(210 * intensity * 2 + 40)),
+                    ),
+                )
+            )
         # Endorphin + GABA → seafoam
         if n.endorphin > 0.2 and n.gaba > 0.5:
             intensity = min(n.endorphin - 0.1, n.gaba - 0.4)
-            colors.append(PaletteColor(
-                "seafoam",
-                (clamp(int(120 * intensity * 3 + 40)),
-                 clamp(int(210 * intensity * 3 + 50)),
-                 clamp(int(180 * intensity * 3 + 40))),
-            ))
+            colors.append(
+                PaletteColor(
+                    "seafoam",
+                    (
+                        clamp(int(120 * intensity * 3 + 40)),
+                        clamp(int(210 * intensity * 3 + 50)),
+                        clamp(int(180 * intensity * 3 + 40)),
+                    ),
+                )
+            )
         # Dopamine + Oxytocin → magenta
         if n.dopamine > 0.5 and n.oxytocin > 0.3:
             intensity = min(n.dopamine - 0.4, n.oxytocin - 0.2)
-            colors.append(PaletteColor(
-                "magenta",
-                (clamp(int(220 * intensity * 2 + 30)),
-                 clamp(int(40 * intensity * 2 + 10)),
-                 clamp(int(160 * intensity * 2 + 30))),
-            ))
+            colors.append(
+                PaletteColor(
+                    "magenta",
+                    (
+                        clamp(int(220 * intensity * 2 + 30)),
+                        clamp(int(40 * intensity * 2 + 10)),
+                        clamp(int(160 * intensity * 2 + 30)),
+                    ),
+                )
+            )
 
     def _derive_energy(self, n: NeurochemistryInput) -> float:
         """Movement energy — how dynamic the composition is."""
-        return min(
-            1.0, n.norepinephrine * 0.4 + n.dopamine * 0.3 + n.arousal * 0.3
-        )
+        return min(1.0, n.norepinephrine * 0.4 + n.dopamine * 0.3 + n.arousal * 0.3)
 
     def _derive_complexity(self, n: NeurochemistryInput) -> float:
         """Detail complexity — how intricate the forms are."""
-        return min(
-            1.0, n.bdnf * 0.6 + n.dopamine * 0.2 + n.norepinephrine * 0.2
-        )
+        return min(1.0, n.bdnf * 0.6 + n.dopamine * 0.2 + n.norepinephrine * 0.2)
 
     def _derive_composition(self, n: NeurochemistryInput) -> str:
         """Composition style based on dominant neurochemical state."""
@@ -968,9 +1180,7 @@ class Canvas:
         # Positive valence → upward gradient (lighter at top)
         # Negative valence → downward gradient (darker at top)
         if n.valence >= 0:
-            pat = cairo.LinearGradient(
-                0, _CANVAS_HEIGHT, 0, 0
-            )  # bottom to top
+            pat = cairo.LinearGradient(0, _CANVAS_HEIGHT, 0, 0)  # bottom to top
         else:
             pat = cairo.LinearGradient(0, 0, 0, _CANVAS_HEIGHT)
 
@@ -989,9 +1199,7 @@ class Canvas:
         bot_b = max(10, int(top_b * 0.5))
 
         pat.add_color_stop_rgba(0, bot_r / 255, bot_g / 255, bot_b / 255, 1.0)
-        pat.add_color_stop_rgba(
-            0.5, top_r / 255 * 0.8, top_g / 255 * 0.8, top_b / 255 * 0.8, 1.0
-        )
+        pat.add_color_stop_rgba(0.5, top_r / 255 * 0.8, top_g / 255 * 0.8, top_b / 255 * 0.8, 1.0)
         pat.add_color_stop_rgba(1, top_r / 255, top_g / 255, top_b / 255, 1.0)
         ctx.set_source(pat)
         ctx.paint()
@@ -1013,10 +1221,10 @@ class Canvas:
         x_third = _CANVAS_WIDTH / 3
         y_third = _CANVAS_HEIGHT / 3
         points = [
-            (x_third, y_third),               # top-left
-            (2 * x_third, y_third),           # top-right
-            (x_third, 2 * y_third),           # bottom-left
-            (2 * x_third, 2 * y_third),       # bottom-right
+            (x_third, y_third),  # top-left
+            (2 * x_third, y_third),  # top-right
+            (x_third, 2 * y_third),  # bottom-left
+            (2 * x_third, 2 * y_third),  # bottom-right
         ]
 
         # Valence → vertical position (positive = up)
@@ -1056,9 +1264,7 @@ class Canvas:
 
             # Radial gradient for soft organic forms
             pat = cairo.RadialGradient(x, y, 0, x, y, radius)
-            pat.add_color_stop_rgba(
-                0, color[0] / 255, color[1] / 255, color[2] / 255, alpha
-            )
+            pat.add_color_stop_rgba(0, color[0] / 255, color[1] / 255, color[2] / 255, alpha)
             pat.add_color_stop_rgba(
                 0.7,
                 color[0] / 255,
@@ -1096,15 +1302,11 @@ class Canvas:
             y = max(0, min(_CANVAS_HEIGHT, y))
 
             if n.cortisol > 0.4:
-                self._draw_jagged_form(
-                    ctx, x, y, color, alpha, complexity
-                )
+                self._draw_jagged_form(ctx, x, y, color, alpha, complexity)
             elif n.gaba > 0.6:
                 self._draw_soft_circle(ctx, x, y, color, alpha)
             else:
-                self._draw_bezier_form(
-                    ctx, x, y, color, alpha, energy
-                )
+                self._draw_bezier_form(ctx, x, y, color, alpha, energy)
 
     def _render_foreground_layer(
         self,
@@ -1130,9 +1332,7 @@ class Canvas:
 
             size = float(self._rng.integers(10, 40))
 
-            self._draw_bezier_stroke(
-                ctx, x, y, size, color, alpha, energy
-            )
+            self._draw_bezier_stroke(ctx, x, y, size, color, alpha, energy)
 
     def _render_flat_forms(
         self,
@@ -1152,9 +1352,7 @@ class Canvas:
             y = float(self._rng.integers(0, _CANVAS_HEIGHT))
 
             if n.cortisol > 0.4:
-                self._draw_jagged_form(
-                    ctx, x, y, color, alpha, complexity
-                )
+                self._draw_jagged_form(ctx, x, y, color, alpha, complexity)
             elif n.gaba > 0.6:
                 self._draw_soft_circle(ctx, x, y, color, alpha)
             else:
@@ -1173,9 +1371,7 @@ class Canvas:
         """Draw a soft circle with a radial gradient edge."""
         radius = float(self._rng.integers(30, 100))
         pat = cairo.RadialGradient(x, y, 0, x, y, radius)
-        pat.add_color_stop_rgba(
-            0, color[0] / 255, color[1] / 255, color[2] / 255, alpha
-        )
+        pat.add_color_stop_rgba(0, color[0] / 255, color[1] / 255, color[2] / 255, alpha)
         pat.add_color_stop_rgba(
             0.8,
             color[0] / 255,
@@ -1202,9 +1398,7 @@ class Canvas:
         angle = float(self._rng.uniform(0, math.pi * 2))
         n_points = 3 + int(complexity * 4)
 
-        ctx.set_source_rgba(
-            color[0] / 255, color[1] / 255, color[2] / 255, alpha
-        )
+        ctx.set_source_rgba(color[0] / 255, color[1] / 255, color[2] / 255, alpha)
         ctx.move_to(
             x + size * math.cos(angle),
             y + size * math.sin(angle),
@@ -1229,9 +1423,7 @@ class Canvas:
         size = float(self._rng.integers(20, 80))
         n_views = 3 + int(energy * 4)
 
-        ctx.set_source_rgba(
-            color[0] / 255, color[1] / 255, color[2] / 255, alpha
-        )
+        ctx.set_source_rgba(color[0] / 255, color[1] / 255, color[2] / 255, alpha)
 
         # Build a closed organic shape with cubic beziers
         points = []
@@ -1280,9 +1472,7 @@ class Canvas:
         cx = mx - dy / dist * perp_len
         cy = my + dx / dist * perp_len
 
-        ctx.set_source_rgba(
-            color[0] / 255, color[1] / 255, color[2] / 255, alpha
-        )
+        ctx.set_source_rgba(color[0] / 255, color[1] / 255, color[2] / 255, alpha)
         ctx.set_line_width(max(1.0, size * 0.15))
         ctx.set_line_cap(cairo.LINE_CAP_ROUND)
         ctx.move_to(x, y)
@@ -1312,8 +1502,7 @@ class Canvas:
         rows, cols = np.indices((grid_size, grid_size))
         center_r, center_c = grid_size // 2, grid_size // 2
         mask = np.exp(
-            -((rows - center_r) ** 2 + (cols - center_c) ** 2)
-            / (2 * (grid_size * 0.15) ** 2)
+            -((rows - center_r) ** 2 + (cols - center_c) ** 2) / (2 * (grid_size * 0.15) ** 2)
         )
         fft_shifted = np.fft.fftshift(fft)
         fft_shifted *= mask
@@ -1332,9 +1521,7 @@ class Canvas:
             color = palette[self._rng.integers(0, len(palette))].rgb
             alpha = 0.1 + float(self._rng.uniform(0, 0.2))
 
-            ctx.set_source_rgba(
-                color[0] / 255, color[1] / 255, color[2] / 255, alpha
-            )
+            ctx.set_source_rgba(color[0] / 255, color[1] / 255, color[2] / 255, alpha)
             ctx.set_line_width(1.0 + energy * 2)
             ctx.set_line_cap(cairo.LINE_CAP_ROUND)
             ctx.move_to(x, y)
@@ -1375,18 +1562,12 @@ class Canvas:
 
         for _ in range(n_trees):
             x = float(self._rng.integers(50, _CANVAS_WIDTH - 50))
-            y = float(
-                self._rng.integers(_CANVAS_HEIGHT // 2, _CANVAS_HEIGHT - 20)
-            )
-            angle = -math.pi / 2 + float(
-                self._rng.uniform(-0.3, 0.3)
-            )  # upward
+            y = float(self._rng.integers(_CANVAS_HEIGHT // 2, _CANVAS_HEIGHT - 20))
+            angle = -math.pi / 2 + float(self._rng.uniform(-0.3, 0.3))  # upward
             length = float(self._rng.integers(40, 80))
             color = palette[self._rng.integers(0, len(palette))].rgb
 
-            self._draw_branch(
-                ctx, x, y, angle, length, max_depth, color, energy
-            )
+            self._draw_branch(ctx, x, y, angle, length, max_depth, color, energy)
 
     def _draw_branch(
         self,
@@ -1407,9 +1588,7 @@ class Canvas:
         y2 = y + length * math.sin(angle)
 
         alpha = 0.2 + depth * 0.08
-        ctx.set_source_rgba(
-            color[0] / 255, color[1] / 255, color[2] / 255, alpha
-        )
+        ctx.set_source_rgba(color[0] / 255, color[1] / 255, color[2] / 255, alpha)
         ctx.set_line_width(max(0.5, depth * 0.8))
         ctx.set_line_cap(cairo.LINE_CAP_ROUND)
         ctx.move_to(x, y)
@@ -1419,9 +1598,7 @@ class Canvas:
         # Recursive branches
         n_children = 2 + (1 if energy > 0.5 else 0)
         for _ in range(n_children):
-            child_angle = angle + float(
-                self._rng.uniform(-0.6, 0.6)
-            )
+            child_angle = angle + float(self._rng.uniform(-0.6, 0.6))
             child_length = length * (0.6 + float(self._rng.uniform(0, 0.15)))
             self._draw_branch(
                 ctx,
@@ -1496,9 +1673,7 @@ class Canvas:
                 x2 = x1 + length * math.cos(angle)
                 y2 = y1 + length * math.sin(angle)
                 color = palette[0].rgb
-                ctx.set_source_rgba(
-                    color[0] / 255, color[1] / 255, color[2] / 255, 0.6
-                )
+                ctx.set_source_rgba(color[0] / 255, color[1] / 255, color[2] / 255, 0.6)
                 ctx.set_line_width(2)
                 ctx.set_line_cap(cairo.LINE_CAP_ROUND)
                 ctx.move_to(x1, y1)
@@ -1537,9 +1712,7 @@ class Canvas:
             r = float(self._rng.uniform(0.5, 2.5))
             alpha = 0.3 + float(self._rng.uniform(0, 0.4))
 
-            ctx.set_source_rgba(
-                color[0] / 255, color[1] / 255, color[2] / 255, alpha
-            )
+            ctx.set_source_rgba(color[0] / 255, color[1] / 255, color[2] / 255, alpha)
             ctx.arc(x, y, r, 0, math.pi * 2)
             ctx.fill()
 
@@ -1568,9 +1741,7 @@ class Canvas:
             color = palette[layer % len(palette)].rgb
             alpha = 0.1 + float(self._rng.uniform(0, 0.15))
 
-            ctx.set_source_rgba(
-                color[0] / 255, color[1] / 255, color[2] / 255, alpha
-            )
+            ctx.set_source_rgba(color[0] / 255, color[1] / 255, color[2] / 255, alpha)
             ctx.set_line_width(0.5 + energy)
             ctx.set_line_cap(cairo.LINE_CAP_ROUND)
 
@@ -1617,9 +1788,7 @@ class Canvas:
             length = 4 + energy * 12
             alpha = 0.4 + float(self._rng.uniform(0, 0.3))
 
-            ctx.set_source_rgba(
-                color[0] / 255, color[1] / 255, color[2] / 255, alpha
-            )
+            ctx.set_source_rgba(color[0] / 255, color[1] / 255, color[2] / 255, alpha)
             ctx.set_line_width(2 + energy * 3)
             ctx.set_line_cap(cairo.LINE_CAP_ROUND)
             ctx.move_to(x, y)
@@ -1820,9 +1989,7 @@ class Canvas:
             alpha = 0.06 + n.gaba * 0.04
 
             pat = cairo.RadialGradient(x, y, 0, x, y, radius)
-            pat.add_color_stop_rgba(
-                0, color[0] / 255, color[1] / 255, color[2] / 255, alpha
-            )
+            pat.add_color_stop_rgba(0, color[0] / 255, color[1] / 255, color[2] / 255, alpha)
             pat.add_color_stop_rgba(
                 0.5,
                 color[0] / 255,
@@ -1881,19 +2048,13 @@ class Canvas:
                 ctx.fill()
 
             # Connect ring points with faint lines
-            ctx.set_source_rgba(
-                color[0] / 255, color[1] / 255, color[2] / 255, alpha * 0.5
-            )
+            ctx.set_source_rgba(color[0] / 255, color[1] / 255, color[2] / 255, alpha * 0.5)
             ctx.set_line_width(0.5)
             for axis in range(n_axes):
                 a1 = axis * (math.pi * 2 / n_axes)
                 a2 = (axis + 1) * (math.pi * 2 / n_axes)
-                ctx.move_to(
-                    cx + r * math.cos(a1), cy + r * math.sin(a1)
-                )
-                ctx.line_to(
-                    cx + r * math.cos(a2), cy + r * math.sin(a2)
-                )
+                ctx.move_to(cx + r * math.cos(a1), cy + r * math.sin(a1))
+                ctx.line_to(cx + r * math.cos(a2), cy + r * math.sin(a2))
                 ctx.stroke()
 
     def _render_spirals(
@@ -1921,9 +2082,7 @@ class Canvas:
             alpha = 0.2 + float(self._rng.uniform(0, 0.2))
             n_steps = 80 + int(complexity * 80)
 
-            ctx.set_source_rgba(
-                color[0] / 255, color[1] / 255, color[2] / 255, alpha
-            )
+            ctx.set_source_rgba(color[0] / 255, color[1] / 255, color[2] / 255, alpha)
             ctx.set_line_width(1 + energy * 2)
             ctx.set_line_cap(cairo.LINE_CAP_ROUND)
 
@@ -1968,9 +2127,7 @@ class Canvas:
             color = palette[line_idx % len(palette)].rgb
             alpha = 0.1 + float(self._rng.uniform(0, 0.1))
 
-            ctx.set_source_rgba(
-                color[0] / 255, color[1] / 255, color[2] / 255, alpha
-            )
+            ctx.set_source_rgba(color[0] / 255, color[1] / 255, color[2] / 255, alpha)
             ctx.set_line_width(1.0)
             ctx.move_to(0, y)
 
@@ -2076,9 +2233,7 @@ class Canvas:
             -((rows - cr) ** 2 + (cols - cc) ** 2)
             / (2 * (grid_size * (0.2 - complexity * 0.05)) ** 2)
         )
-        field = np.real(
-            np.fft.ifft2(np.fft.ifftshift(np.fft.fftshift(fft) * mask))
-        )
+        field = np.real(np.fft.ifft2(np.fft.ifftshift(np.fft.fftshift(fft) * mask)))
         field = (field - field.min()) / (field.max() - field.min() + 1e-9)
 
         n_levels = 5 + int(complexity * 10)
@@ -2087,9 +2242,7 @@ class Canvas:
         for li, level in enumerate(levels):
             color = palette[li % len(palette)].rgb
             alpha = 0.15 + float(self._rng.uniform(0, 0.1))
-            ctx.set_source_rgba(
-                color[0] / 255, color[1] / 255, color[2] / 255, alpha
-            )
+            ctx.set_source_rgba(color[0] / 255, color[1] / 255, color[2] / 255, alpha)
             ctx.set_line_width(0.8)
 
             # Simple marching: find cells where field crosses level
@@ -2135,14 +2288,10 @@ class Canvas:
                 ox = tile_size // 2 if (gy // tile_size) % 2 else 0
                 cx = gx + ox
                 cy = gy
-                color = palette[
-                    (gx // tile_size + gy // tile_size) % len(palette)
-                ].rgb
+                color = palette[(gx // tile_size + gy // tile_size) % len(palette)].rgb
                 alpha = 0.1 + float(self._rng.uniform(0, 0.1))
 
-                ctx.set_source_rgba(
-                    color[0] / 255, color[1] / 255, color[2] / 255, alpha
-                )
+                ctx.set_source_rgba(color[0] / 255, color[1] / 255, color[2] / 255, alpha)
                 ctx.set_line_width(1.0)
 
                 r = tile_size * 0.4
@@ -2209,14 +2358,10 @@ class Canvas:
             if len(dists) >= 2:
                 j1 = dists[0][1]
                 j2 = dists[1][1]
-                color = palette[
-                    (i + j1 + j2) % len(palette)
-                ].rgb
+                color = palette[(i + j1 + j2) % len(palette)].rgb
                 alpha = 0.1 + float(self._rng.uniform(0, 0.15))
 
-                ctx.set_source_rgba(
-                    color[0] / 255, color[1] / 255, color[2] / 255, alpha
-                )
+                ctx.set_source_rgba(color[0] / 255, color[1] / 255, color[2] / 255, alpha)
                 ctx.move_to(px, py)
                 ctx.line_to(points[j1][0], points[j1][1])
                 ctx.line_to(points[j2][0], points[j2][1])
@@ -2257,17 +2402,14 @@ class Canvas:
         for i in range(6):
             a = i * math.pi / 3 + math.pi / 6
             centers.append(
-                (cx + r * math.sqrt(3) * math.cos(a),
-                 cy + r * math.sqrt(3) * math.sin(a))
+                (cx + r * math.sqrt(3) * math.cos(a), cy + r * math.sqrt(3) * math.sin(a))
             )
         for i in range(6):
             a = i * math.pi / 3
             centers.append((cx + 2 * r * math.cos(a), cy + 2 * r * math.sin(a)))
 
         # Draw the circles
-        ctx.set_source_rgba(
-            color[0] / 255, color[1] / 255, color[2] / 255, alpha
-        )
+        ctx.set_source_rgba(color[0] / 255, color[1] / 255, color[2] / 255, alpha)
         ctx.set_line_width(1.0)
         for px, py in centers:
             ctx.arc(px, py, r, 0, math.pi * 2)
@@ -2285,7 +2427,9 @@ class Canvas:
                 x1, y1 = metatron[i]
                 x2, y2 = metatron[j]
                 ctx.set_source_rgba(
-                    color[0] / 255, color[1] / 255, color[2] / 255,
+                    color[0] / 255,
+                    color[1] / 255,
+                    color[2] / 255,
                     alpha * 0.6,
                 )
                 ctx.move_to(x1, y1)
@@ -2313,26 +2457,60 @@ class Canvas:
         # Polyhedron vertex sets (unit shapes centered at origin)
         shapes: dict[str, list[tuple[float, float, float]]] = {
             "cube": [
-                (-1, -1, -1), (1, -1, -1), (1, 1, -1), (-1, 1, -1),
-                (-1, -1, 1), (1, -1, 1), (1, 1, 1), (-1, 1, 1),
+                (-1, -1, -1),
+                (1, -1, -1),
+                (1, 1, -1),
+                (-1, 1, -1),
+                (-1, -1, 1),
+                (1, -1, 1),
+                (1, 1, 1),
+                (-1, 1, 1),
             ],
             "tetra": [
-                (0, 1, 0), (-0.94, -0.5, -0.54),
-                (0.94, -0.5, -0.54), (0, -0.5, 0.85),
+                (0, 1, 0),
+                (-0.94, -0.5, -0.54),
+                (0.94, -0.5, -0.54),
+                (0, -0.5, 0.85),
             ],
             "octa": [
-                (1, 0, 0), (-1, 0, 0), (0, 1, 0),
-                (0, -1, 0), (0, 0, 1), (0, 0, -1),
+                (1, 0, 0),
+                (-1, 0, 0),
+                (0, 1, 0),
+                (0, -1, 0),
+                (0, 0, 1),
+                (0, 0, -1),
             ],
         }
         shape_edges: dict[str, list[tuple[int, int]]] = {
-            "cube": [(0, 1), (1, 2), (2, 3), (3, 0),
-                      (4, 5), (5, 6), (6, 7), (7, 4),
-                      (0, 4), (1, 5), (2, 6), (3, 7)],
+            "cube": [
+                (0, 1),
+                (1, 2),
+                (2, 3),
+                (3, 0),
+                (4, 5),
+                (5, 6),
+                (6, 7),
+                (7, 4),
+                (0, 4),
+                (1, 5),
+                (2, 6),
+                (3, 7),
+            ],
             "tetra": [(0, 1), (0, 2), (0, 3), (1, 2), (2, 3), (3, 1)],
-            "octa": [(0, 2), (0, 3), (0, 4), (0, 5),
-                      (1, 2), (1, 3), (1, 4), (1, 5),
-                      (2, 4), (2, 5), (3, 4), (3, 5)],
+            "octa": [
+                (0, 2),
+                (0, 3),
+                (0, 4),
+                (0, 5),
+                (1, 2),
+                (1, 3),
+                (1, 4),
+                (1, 5),
+                (2, 4),
+                (2, 5),
+                (3, 4),
+                (3, 5),
+            ],
         }
         shape_names = list(shapes.keys())
         n_forms = 2 + int(energy * 4)
@@ -2344,16 +2522,10 @@ class Canvas:
             edges = shape_edges[name]
             size = 40 + float(self._rng.uniform(0, 30))
             # Random position and rotation
-            ox = float(self._rng.uniform(
-                _CANVAS_WIDTH * 0.2, _CANVAS_WIDTH * 0.8
-            ))
-            oy = float(self._rng.uniform(
-                _CANVAS_HEIGHT * 0.2, _CANVAS_HEIGHT * 0.8
-            ))
+            ox = float(self._rng.uniform(_CANVAS_WIDTH * 0.2, _CANVAS_WIDTH * 0.8))
+            oy = float(self._rng.uniform(_CANVAS_HEIGHT * 0.2, _CANVAS_HEIGHT * 0.8))
             rot_y = energy * math.pi * float(self._rng.uniform(0, 1))
-            rot_x = n.norepinephrine * math.pi * float(
-                self._rng.uniform(0, 0.5)
-            )
+            rot_x = n.norepinephrine * math.pi * float(self._rng.uniform(0, 0.5))
             color = palette[f % len(palette)].rgb
             alpha = 0.2 + float(self._rng.uniform(0, 0.15))
 
@@ -2374,9 +2546,7 @@ class Canvas:
                 projected.append((px, py))
 
             # Draw edges
-            ctx.set_source_rgba(
-                color[0] / 255, color[1] / 255, color[2] / 255, alpha
-            )
+            ctx.set_source_rgba(color[0] / 255, color[1] / 255, color[2] / 255, alpha)
             ctx.set_line_width(1.5)
             for i, j in edges:
                 ctx.move_to(projected[i][0], projected[i][1])
@@ -2407,8 +2577,8 @@ class Canvas:
         # A few L-system rule sets
         rulesets = [
             {"F": "FF+[+F-F-F]-[-F+F+F]"},  # plant-like
-            {"F": "F[+F]F[-F]F"},            # bush
-            {"F": "FF-[-F+F+F]+[+F-F-F]"},   # seaweed
+            {"F": "F[+F]F[-F]F"},  # bush
+            {"F": "FF-[-F+F+F]+[+F-F-F]"},  # seaweed
         ]
         rules = rulesets[int(self._rng.integers(0, len(rulesets)))]
         axiom = "F"
@@ -2434,9 +2604,7 @@ class Canvas:
             if c == "F":
                 x2 = x + length * math.cos(angle)
                 y2 = y + length * math.sin(angle)
-                ctx.set_source_rgba(
-                    color[0] / 255, color[1] / 255, color[2] / 255, 0.3
-                )
+                ctx.set_source_rgba(color[0] / 255, color[1] / 255, color[2] / 255, 0.3)
                 ctx.move_to(x, y)
                 ctx.line_to(x2, y2)
                 ctx.stroke()
@@ -2483,9 +2651,7 @@ class Canvas:
                 px, py = bx, by
                 alpha = 0.3 + float(self._rng.uniform(0, 0.3))
 
-                ctx.set_source_rgba(
-                    color[0] / 255, color[1] / 255, color[2] / 255, alpha
-                )
+                ctx.set_source_rgba(color[0] / 255, color[1] / 255, color[2] / 255, alpha)
                 ctx.set_line_width(1 + energy)
                 ctx.set_line_cap(cairo.LINE_CAP_ROUND)
                 ctx.move_to(px, py)
@@ -2521,9 +2687,7 @@ class Canvas:
         grid_h = 45
         cell = np.zeros((grid_h, grid_w), dtype=np.int8)
         # Random seed
-        cell[:, :] = (
-            self._rng.random((grid_h, grid_w)) < 0.3 + complexity * 0.1
-        ).astype(np.int8)
+        cell[:, :] = (self._rng.random((grid_h, grid_w)) < 0.3 + complexity * 0.1).astype(np.int8)
 
         generations = 5 + int(complexity * 15)
         cell_size = _CANVAS_WIDTH // grid_w
@@ -2589,9 +2753,7 @@ class Canvas:
             cx = float(self._rng.uniform(100, _CANVAS_WIDTH - 100))
             cy = float(self._rng.uniform(100, _CANVAS_HEIGHT - 100))
             color = palette[self._rng.integers(0, len(palette))].rgb
-            self._draw_coral_branch(
-                ctx, cx, cy, 0, 20 + complexity * 15, max_depth, color
-            )
+            self._draw_coral_branch(ctx, cx, cy, 0, 20 + complexity * 15, max_depth, color)
 
     def _draw_coral_branch(
         self,
@@ -2609,9 +2771,7 @@ class Canvas:
         x2 = x + length * math.cos(angle)
         y2 = y + length * math.sin(angle)
         alpha = 0.15 + depth * 0.05
-        ctx.set_source_rgba(
-            color[0] / 255, color[1] / 255, color[2] / 255, alpha
-        )
+        ctx.set_source_rgba(color[0] / 255, color[1] / 255, color[2] / 255, alpha)
         ctx.set_line_width(max(0.5, depth * 0.6))
         ctx.set_line_cap(cairo.LINE_CAP_ROUND)
         ctx.move_to(x, y)
@@ -2622,9 +2782,7 @@ class Canvas:
         for _ in range(n_children):
             child_angle = angle + float(self._rng.uniform(-1.0, 1.0))
             child_length = length * (0.6 + float(self._rng.uniform(0, 0.2)))
-            self._draw_coral_branch(
-                ctx, x2, y2, child_angle, child_length, depth - 1, color
-            )
+            self._draw_coral_branch(ctx, x2, y2, child_angle, child_length, depth - 1, color)
 
     def _render_crystal_growth(
         self,
@@ -2648,9 +2806,7 @@ class Canvas:
             color = palette[self._rng.integers(0, len(palette))].rgb
             crystal_points: list[tuple[float, float]] = [(cx, cy)]
 
-            ctx.set_source_rgba(
-                color[0] / 255, color[1] / 255, color[2] / 255, 0.25
-            )
+            ctx.set_source_rgba(color[0] / 255, color[1] / 255, color[2] / 255, 0.25)
             ctx.set_line_width(1.0)
             ctx.set_line_cap(cairo.LINE_CAP_ROUND)
 
@@ -2695,9 +2851,7 @@ class Canvas:
             y0 = line_idx * (_CANVAS_HEIGHT / n_lines)
             alpha = 0.08 + float(self._rng.uniform(0, 0.06))
 
-            ctx.set_source_rgba(
-                color[0] / 255, color[1] / 255, color[2] / 255, alpha
-            )
+            ctx.set_source_rgba(color[0] / 255, color[1] / 255, color[2] / 255, alpha)
             ctx.set_line_width(1.0 + energy)
             ctx.move_to(0, y0)
 
@@ -2772,9 +2926,7 @@ class Canvas:
             base_x = (band + 1) * _CANVAS_WIDTH / (n_bands + 1)
             alpha = 0.1 + float(self._rng.uniform(0, 0.08))
 
-            ctx.set_source_rgba(
-                color[0] / 255, color[1] / 255, color[2] / 255, alpha
-            )
+            ctx.set_source_rgba(color[0] / 255, color[1] / 255, color[2] / 255, alpha)
             ctx.set_line_width(30 + energy * 40)
             ctx.set_line_cap(cairo.LINE_CAP_ROUND)
 
@@ -2805,15 +2957,11 @@ class Canvas:
             y = 0.0
             end_y = float(_CANVAS_HEIGHT * (0.6 + self._rng.uniform(0, 0.3)))
 
-            ctx.set_source_rgba(
-                color[0] / 255, color[1] / 255, color[2] / 255, 0.6
-            )
+            ctx.set_source_rgba(color[0] / 255, color[1] / 255, color[2] / 255, 0.6)
             ctx.set_line_width(1.5 + energy)
             ctx.set_line_cap(cairo.LINE_CAP_ROUND)
 
-            self._draw_lightning_bolt(
-                ctx, x, y, end_y, energy, color, depth=0
-            )
+            self._draw_lightning_bolt(ctx, x, y, end_y, energy, color, depth=0)
 
     def _draw_lightning_bolt(
         self,
@@ -2833,7 +2981,9 @@ class Canvas:
         y2 = y + segment_h
 
         ctx.set_source_rgba(
-            color[0] / 255, color[1] / 255, color[2] / 255,
+            color[0] / 255,
+            color[1] / 255,
+            color[2] / 255,
             0.5 - depth * 0.1,
         )
         ctx.set_line_width(max(0.5, 2.0 - depth * 0.5))
@@ -2842,15 +2992,18 @@ class Canvas:
         ctx.stroke()
 
         if y2 < end_y:
-            self._draw_lightning_bolt(
-                ctx, x2, y2, end_y, energy, color, depth
-            )
+            self._draw_lightning_bolt(ctx, x2, y2, end_y, energy, color, depth)
             # Random branches
             if depth < 2 and self._rng.random() < 0.3 + energy * 0.2:
                 branch_end = y2 + float(self._rng.uniform(30, 80))
                 self._draw_lightning_bolt(
-                    ctx, x2, y2, min(branch_end, _CANVAS_HEIGHT),
-                    energy * 0.7, color, depth + 1,
+                    ctx,
+                    x2,
+                    y2,
+                    min(branch_end, _CANVAS_HEIGHT),
+                    energy * 0.7,
+                    color,
+                    depth + 1,
                 )
 
     def _render_smoke_trails(
@@ -2928,9 +3081,7 @@ class Canvas:
             for ring in range(n_rings):
                 r = ring * 15 + 10
                 alpha = max(0, 0.3 - ring * 0.03)
-                ctx.set_source_rgba(
-                    color[0] / 255, color[1] / 255, color[2] / 255, alpha
-                )
+                ctx.set_source_rgba(color[0] / 255, color[1] / 255, color[2] / 255, alpha)
                 ctx.set_line_width(1.5)
                 ctx.arc(sx, sy, r, 0, math.pi * 2)
                 ctx.stroke()
@@ -2990,9 +3141,7 @@ class Canvas:
             brightness = float(self._rng.uniform(0.3, 1.0))
             r = float(self._rng.uniform(0.5, 2.5))
 
-            ctx.set_source_rgba(
-                brightness, brightness, min(1.0, brightness * 1.1), 0.8
-            )
+            ctx.set_source_rgba(brightness, brightness, min(1.0, brightness * 1.1), 0.8)
             ctx.arc(x, y, r, 0, math.pi * 2)
             ctx.fill()
 
@@ -3030,7 +3179,7 @@ class Canvas:
 
         # Connect nearby nodes with luminous threads
         for i, (x1, y1) in enumerate(nodes):
-            for x2, y2 in nodes[i + 1:]:
+            for x2, y2 in nodes[i + 1 :]:
                 dist = math.hypot(x2 - x1, y2 - y1)
                 if dist < 150:
                     alpha = max(0, 0.2 - dist / 750)
@@ -3141,9 +3290,7 @@ class Canvas:
             size = float(self._rng.uniform(15, 40))
 
             # Gold gradient — slight directional sheen
-            pat = cairo.RadialGradient(
-                x - size * 0.3, y - size * 0.3, 0, x, y, size
-            )
+            pat = cairo.RadialGradient(x - size * 0.3, y - size * 0.3, 0, x, y, size)
             pat.add_color_stop_rgba(1.0, 0.83, 0.55, 0.2, 0.7)
             pat.add_color_stop_rgba(0.6, 0.9, 0.7, 0.3, 0.5)
             pat.add_color_stop_rgba(0, 1.0, 0.85, 0.4, 0.3)
@@ -3180,9 +3327,7 @@ class Canvas:
 
         for fringe in range(n_fringes):
             y0 = (fringe + 0.5) * _CANVAS_HEIGHT / n_fringes
-            amplitude = (5 + energy * 20) * float(
-                self._rng.uniform(0.6, 1.0)
-            )
+            amplitude = (5 + energy * 20) * float(self._rng.uniform(0.6, 1.0))
             freq = 0.02 + energy * 0.03
             phase = float(self._rng.uniform(0, math.pi * 2))
             n_segs = 80
@@ -3216,9 +3361,7 @@ class Canvas:
                 x1 = t * _CANVAS_WIDTH
                 x2 = t_next * _CANVAS_WIDTH
                 wave1 = math.sin(t * math.pi * 2 / freq + phase) * amplitude
-                wave2 = math.sin(
-                    t_next * math.pi * 2 / freq + phase
-                ) * amplitude
+                wave2 = math.sin(t_next * math.pi * 2 / freq + phase) * amplitude
                 ctx.set_source_rgba(r / 255, g / 255, b / 255, base_alpha)
                 ctx.move_to(x1, y0 + wave1)
                 ctx.line_to(x2, y0 + wave2)
@@ -3253,15 +3396,9 @@ class Canvas:
             y = float(self._rng.uniform(-0.5, 0.5))
             n_iter = 200 + int(complexity * 800)
             scale = min(_CANVAS_WIDTH, _CANVAS_HEIGHT) * 0.35
-            cx = _CANVAS_WIDTH / 2 + float(
-                self._rng.uniform(-50, 50)
-            )
-            cy = _CANVAS_HEIGHT / 2 + float(
-                self._rng.uniform(-50, 50)
-            )
-            color = palette[
-                (f + int(self._rng.integers(0, len(palette)))) % len(palette)
-            ].rgb
+            cx = _CANVAS_WIDTH / 2 + float(self._rng.uniform(-50, 50))
+            cy = _CANVAS_HEIGHT / 2 + float(self._rng.uniform(-50, 50))
+            color = palette[(f + int(self._rng.integers(0, len(palette)))) % len(palette)].rgb
 
             points = []
             for _ in range(n_iter):
@@ -3282,18 +3419,14 @@ class Canvas:
             step = max(1, len(points) // 300)
             for i in range(0, len(points) - step, step):
                 alpha = 0.03 + float(self._rng.uniform(0, 0.06))
-                ctx.set_source_rgba(
-                    color[0] / 255, color[1] / 255, color[2] / 255, alpha
-                )
+                ctx.set_source_rgba(color[0] / 255, color[1] / 255, color[2] / 255, alpha)
                 ctx.move_to(points[i][0], points[i][1])
                 ctx.line_to(points[i + step][0], points[i + step][1])
                 ctx.stroke()
 
     # ── OpenCV post-processing ────────────────────────────────────
 
-    def _apply_bilateral(
-        self, arr: np.ndarray, n: NeurochemistryInput
-    ) -> np.ndarray:
+    def _apply_bilateral(self, arr: np.ndarray, n: NeurochemistryInput) -> np.ndarray:
         """Apply bilateral filter — painterly effect.
 
         Bilateral filtering smooths flat areas while preserving edges,
@@ -3311,18 +3444,12 @@ class Canvas:
 
     def _apply_sharpen(self, arr: np.ndarray) -> np.ndarray:
         """Apply sharpening — high contrast for high norepinephrine."""
-        kernel = np.array(
-            [[0, -1, 0], [-1, 5, -1], [0, -1, 0]], dtype=np.float32
-        )
+        kernel = np.array([[0, -1, 0], [-1, 5, -1], [0, -1, 0]], dtype=np.float32)
         return _cv2().filter2D(arr, -1, kernel)
 
-    def _apply_texture(
-        self, arr: np.ndarray, n: NeurochemistryInput
-    ) -> np.ndarray:
+    def _apply_texture(self, arr: np.ndarray, n: NeurochemistryInput) -> np.ndarray:
         """Apply a noise texture overlay — adds surface richness."""
-        noise = np.random.default_rng(
-            int(time.time())
-        ).standard_normal(arr.shape[:2])
+        noise = np.random.default_rng(int(time.time())).standard_normal(arr.shape[:2])
         # Scale noise by BDNF (more complexity → more texture)
         strength = n.bdnf * 15
         noise_int = (noise * strength).astype(np.int16)
@@ -3351,9 +3478,7 @@ class Canvas:
         # else 255 - (255 - base) * (255 - overlay) / 255 * 2
         base = arr.astype(np.float32) / 255
         ov = overlay.astype(np.float32) / 255
-        result = np.where(
-            base < 0.5, 2 * base * ov, 1 - 2 * (1 - base) * (1 - ov)
-        )
+        result = np.where(base < 0.5, 2 * base * ov, 1 - 2 * (1 - base) * (1 - ov))
         # Blend with original based on oxytocin (warmth)
         blend_amount = 0.15 + n.oxytocin * 0.2
         final = arr.astype(np.float32) * (1 - blend_amount) + result * 255 * blend_amount
@@ -3380,15 +3505,13 @@ class Canvas:
         map_x = xs + amp * np.sin(ys / h * math.pi * freq + phase)
         map_y = ys + amp * np.cos(xs / w * math.pi * freq - phase)
         cv2 = _cv2()
-        warped = cv2.remap(
-            arr, map_x, map_y, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT
-        )
+        warped = cv2.remap(arr, map_x, map_y, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
         if len(palette) > 1:
             color = palette[1].rgb
             vein = np.full_like(warped, [color[2], color[1], color[0]])
             mask = (0.5 + 0.5 * np.sin(map_x / w * math.pi * freq * 2)).astype(np.float32)
-            mask = (mask[..., None] * 0.12)
-            warped = (warped.astype(np.float32) * (1 - mask) + vein.astype(np.float32) * mask)
+            mask = mask[..., None] * 0.12
+            warped = warped.astype(np.float32) * (1 - mask) + vein.astype(np.float32) * mask
         return np.clip(warped, 0, 255).astype(np.uint8)
 
     def _apply_bokeh(self, arr: np.ndarray, n: NeurochemistryInput) -> np.ndarray:
@@ -3438,13 +3561,11 @@ class Canvas:
         strength = 6.0 + n.norepinephrine * 18.0 - n.adenosine * 4.0
         grain = self._rng.standard_normal((h, w)).astype(np.float32) * max(strength, 1.0)
         luma = _cv2().cvtColor(arr, _cv2().COLOR_BGR2GRAY).astype(np.float32) / 255.0
-        grain *= (1.2 - luma)  # shadows are grainier than highlights
+        grain *= 1.2 - luma  # shadows are grainier than highlights
         out = arr.astype(np.float32) + grain[..., None]
         return np.clip(out, 0, 255).astype(np.uint8)
 
-    def _apply_chromatic_aberration(
-        self, arr: np.ndarray, n: NeurochemistryInput
-    ) -> np.ndarray:
+    def _apply_chromatic_aberration(self, arr: np.ndarray, n: NeurochemistryInput) -> np.ndarray:
         """Chromatic aberration — shift the red and blue channels apart.
 
         Arousal drives the shift: a calm image stays registered, an
@@ -3470,7 +3591,7 @@ class Canvas:
         for cy in range(pitch // 2, h, pitch):
             for cx in range(pitch // 2, w, pitch):
                 half = pitch // 2
-                cell = gray[max(0, cy - half):cy + half, max(0, cx - half):cx + half]
+                cell = gray[max(0, cy - half) : cy + half, max(0, cx - half) : cx + half]
                 darkness = 1.0 - float(cell.mean()) if cell.size else 0.0
                 radius = int(darkness * pitch * 0.55)
                 if radius > 0:

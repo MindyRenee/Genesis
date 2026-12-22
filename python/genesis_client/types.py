@@ -1121,9 +1121,7 @@ class SubsystemTelemetry:
         count = data[0]
         rec = 21
         if len(data) < 1 + count * rec:
-            raise ValueError(
-                f"SubsystemTelemetry needs {1 + count * rec} bytes, got {len(data)}"
-            )
+            raise ValueError(f"SubsystemTelemetry needs {1 + count * rec} bytes, got {len(data)}")
         out = []
         for i in range(count):
             base = 1 + i * rec
@@ -1210,16 +1208,13 @@ class SubsystemReport:
             mcount = data[tail]
             if len(data) < tail + 1 + mcount * 6:
                 raise ValueError(
-                    f"ModuleTelemetry needs {tail + 1 + mcount * 6} "
-                    f"bytes, got {len(data)}"
+                    f"ModuleTelemetry needs {tail + 1 + mcount * 6} bytes, got {len(data)}"
                 )
             modules = tuple(
                 ModuleTelemetry(
                     module_id=data[tail + 1 + i * 6],
                     status=data[tail + 1 + i * 6 + 1],
-                    cpu_share=_F32.unpack(
-                        data[tail + 1 + i * 6 + 2 : tail + 1 + i * 6 + 6]
-                    )[0],
+                    cpu_share=_F32.unpack(data[tail + 1 + i * 6 + 2 : tail + 1 + i * 6 + 6])[0],
                 )
                 for i in range(mcount)
             )

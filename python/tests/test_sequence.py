@@ -84,10 +84,7 @@ class TestPatternCompetenceAdapter:
         assert skill.verification == "external"
         steps = [s for s in skill.steps if s.family == "continuation"]
         assert steps
-        assert all(
-            set(s.parameters) == {"lookback", "mean_cost"}
-            for s in steps
-        )
+        assert all(set(s.parameters) == {"lookback", "mean_cost"} for s in steps)
 
     def test_discovers_the_period(self):
         """On an ABAB line, back-2 placements are the free ones."""

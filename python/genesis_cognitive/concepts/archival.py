@@ -15,11 +15,11 @@ logger = logging.getLogger(__name__)
 
 class ArchivalMixin:
     """Mixin for :class:`ConceptNetwork` — see module docstring."""
+
     if TYPE_CHECKING:
         # Attributes and cross-mixin methods are provided by the
         # composed class (see the package's core module).
         def __getattr__(self, name: str) -> Any: ...
-
 
     def attach_archive(self, archive: Any) -> None:
         """Attach a long-term memory archive to this network.
@@ -32,6 +32,7 @@ class ArchivalMixin:
             archive: A ``ConceptArchive`` instance.
         """
         self._archive = archive
+
     def has_concept_anywhere(self, cid: str) -> bool:
         """Check if a concept ID exists in working memory OR the archive.
 
@@ -50,6 +51,7 @@ class ArchivalMixin:
         except (sqlite3.Error, RuntimeError) as e:
             logger.debug(f"archive has_concept failed for {cid!r}: {e}")
             return False
+
     @property
     def all_concept_ids(self) -> list[str]:
         """All concept IDs across working memory AND the archive.
@@ -66,6 +68,7 @@ class ArchivalMixin:
             except (sqlite3.Error, RuntimeError) as e:
                 logger.debug(f"archive get_all_ids failed: {e}")
         return list(ids)
+
     def restore_archive_to_working_memory(self) -> int:
         """Recall ALL archived concepts back into working memory.
 
@@ -101,7 +104,7 @@ class ArchivalMixin:
             self._add_alias(concept.id, concept.id)
             for alias in concept.aliases:
                 self._add_alias(alias, concept.id)
-            for col in (concept.columns or {_column_of(concept.origin, concept.id)}):
+            for col in concept.columns or {_column_of(concept.origin, concept.id)}:
                 self._column_index.setdefault(col, set()).add(concept.id)
             # Recall archived edges for this concept.
             try:
@@ -119,9 +122,7 @@ class ArchivalMixin:
                     continue
                 # A live edge log never materializes derivable edges —
                 # they are recomputed by the similarity provider.
-                if self._edge_log is not None and is_derivable_edge(
-                    relation, e_data["origin"]
-                ):
+                if self._edge_log is not None and is_derivable_edge(relation, e_data["origin"]):
                     continue
                 edge = Edge(
                     source=e_data["source"],
@@ -137,8 +138,12 @@ class ArchivalMixin:
                 self._edge_key_index[key] = edge
                 if self._edge_log is not None:
                     self._edge_log.assert_edge(
-                        edge.source, edge.target, edge.relation,
-                        edge.weight, edge.origin, edge.created_at,
+                        edge.source,
+                        edge.target,
+                        edge.relation,
+                        edge.weight,
+                        edge.origin,
+                        edge.created_at,
                     )
             # Remove from the archive (concept + aliases).
             try:
@@ -153,11 +158,13 @@ class ArchivalMixin:
         self._search_index: dict[str, set[str]] | None = None
         if recalled > 0:
             logger.info(
-                "Restored %d concepts from archive to working memory "
-                "(working: %d, archive: %d)",
-                recalled, len(self._concepts), self.archive_size,
+                "Restored %d concepts from archive to working memory (working: %d, archive: %d)",
+                recalled,
+                len(self._concepts),
+                self.archive_size,
             )
         return recalled
+
     def dedupe_archive(self) -> int:
         """Drop archive rows for concepts present in working memory.
 
@@ -186,9 +193,9 @@ class ArchivalMixin:
             return 0
         if removed > 0:
             logger.info(
-                "Deduped %d stale archive rows duplicated in working "
-                "memory (archive: %d)",
-                removed, self.archive_size,
+                "Deduped %d stale archive rows duplicated in working memory (archive: %d)",
+                removed,
+                self.archive_size,
             )
         return removed
 
@@ -203,19 +210,19 @@ class ArchivalMixin:
             # A live edge log never stores derivable edges anywhere —
             # not in the archive either; the similarity provider
             # recomputes them on demand.
-            if self._edge_log is not None and is_derivable_edge(
-                edge.relation, edge.origin
-            ):
+            if self._edge_log is not None and is_derivable_edge(edge.relation, edge.origin):
                 continue
             if edge.source in to_spill or edge.target in to_spill:
-                edge_dicts.append({
-                    "source": edge.source,
-                    "target": edge.target,
-                    "relation": edge.relation.value,
-                    "weight": edge.weight,
-                    "created_at": edge.created_at,
-                    "origin": edge.origin,
-                })
+                edge_dicts.append(
+                    {
+                        "source": edge.source,
+                        "target": edge.target,
+                        "relation": edge.relation.value,
+                        "weight": edge.weight,
+                        "created_at": edge.created_at,
+                        "origin": edge.origin,
+                    }
+                )
         if edge_dicts:
             try:
                 self._archive.archive_edges_batch(edge_dicts)
@@ -268,6 +275,7 @@ class ArchivalMixin:
         self._world_concept_ids_cache = None
         self._quality_concept_ids_cache = None
         self._search_index = None
+
     def spill_dormant(
         self,
         activation_threshold: float = 0.01,
@@ -304,10 +312,15 @@ class ArchivalMixin:
         # autonomous learner output) SHOULD be spilled, not kept in
         # working memory forever.
         if protected_origins is None:
-            protected_origins = frozenset({
-                "identity", "introspection", "foundational",
-                "seeded", "structural",
-            })
+            protected_origins = frozenset(
+                {
+                    "identity",
+                    "introspection",
+                    "foundational",
+                    "seeded",
+                    "structural",
+                }
+            )
 
         # If we're under the limit, nothing to spill
         if len(self._concepts) <= max_in_memory:
@@ -367,14 +380,14 @@ class ArchivalMixin:
             except (sqlite3.Error, RuntimeError):
                 archive_count = -1
             logger.info(
-                "Spilled %d dormant concepts to archive "
-                "(working: %d, archive: %d)",
+                "Spilled %d dormant concepts to archive (working: %d, archive: %d)",
                 spilled,
                 len(self._concepts),
                 archive_count,
             )
 
         return spilled
+
     def _concept_to_dict(self, concept: Concept) -> dict[str, Any]:
         """Serialize a Concept to a dict for archiving."""
         return {
@@ -393,6 +406,7 @@ class ArchivalMixin:
             "modality": concept.modality.value,
             "is_semantic_hub": concept.is_semantic_hub,
         }
+
     def _dict_to_concept(self, data: dict[str, Any]) -> Concept:
         """Deserialize a dict back into a Concept."""
         try:
@@ -419,6 +433,7 @@ class ArchivalMixin:
             modality=modality,
             is_semantic_hub=bool(data.get("is_semantic_hub", False)),
         )
+
     def _recall_from_archive_by_id(self, concept_id: str) -> Concept | None:
         """Recall a concept from the archive by canonical ID.
 
@@ -448,7 +463,7 @@ class ArchivalMixin:
         for alias in concept.aliases:
             self._add_alias(alias, concept.id)
         # Restore column index
-        for col in (concept.columns or {_column_of(concept.origin, concept.id)}):
+        for col in concept.columns or {_column_of(concept.origin, concept.id)}:
             self._column_index.setdefault(col, set()).add(concept.id)
 
         # Restore archived edges that are no longer in working memory.
@@ -467,9 +482,7 @@ class ArchivalMixin:
             if key in self._edge_key_index:
                 continue  # live edge exists — skip
             # A live edge log never materializes derivable edges.
-            if self._edge_log is not None and is_derivable_edge(
-                relation, e_data["origin"]
-            ):
+            if self._edge_log is not None and is_derivable_edge(relation, e_data["origin"]):
                 continue
             edge = Edge(
                 source=e_data["source"],
@@ -485,8 +498,12 @@ class ArchivalMixin:
             self._edge_key_index[key] = edge
             if self._edge_log is not None:
                 self._edge_log.assert_edge(
-                    edge.source, edge.target, edge.relation,
-                    edge.weight, edge.origin, edge.created_at,
+                    edge.source,
+                    edge.target,
+                    edge.relation,
+                    edge.weight,
+                    edge.origin,
+                    edge.created_at,
                 )
 
         # Invalidate caches
@@ -495,6 +512,7 @@ class ArchivalMixin:
         self._quality_concept_ids_cache = None
         self._search_index = None
         return concept
+
     def _recall_from_archive_by_alias(self, alias: str) -> str | None:
         """Recall a concept from the archive by alias.
 

@@ -91,15 +91,18 @@ def test_curiosity_code_concept_produces_inspect() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         repo = Path(tmp) / "repo"
         (repo / "genesis_cognitive").mkdir(parents=True)
-        (repo / "genesis_cognitive" / "thing.py").write_text(
-            "def f():\n    return 1\n"
-        )
+        (repo / "genesis_cognitive" / "thing.py").write_text("def f():\n    return 1\n")
         q = Question(
-            text="", target_concept="python:thing", gap_type="missing_edge",
-            curiosity_score=0.8, question_type="isolation",
+            text="",
+            target_concept="python:thing",
+            gap_type="missing_edge",
+            curiosity_score=0.8,
+            question_type="isolation",
         )
         loop = _make_loop(
-            tmp, curiosity=_FakeCuriosity([q]), get_emotion=lambda: object(),
+            tmp,
+            curiosity=_FakeCuriosity([q]),
+            get_emotion=lambda: object(),
         )
         intention = loop.propose()
         assert intention is not None
@@ -147,7 +150,10 @@ def test_shell_commands_are_shape_vetted() -> None:
         loop = _make_loop(tmp)
         result = ActingResult(intention=Intention("measure", "x", "wander"))
         refused = loop._use(
-            result, "run_shell", command="cat /etc/passwd", _scope="scratch",
+            result,
+            "run_shell",
+            command="cat /etc/passwd",
+            _scope="scratch",
         )
         assert refused is None
         assert result.steps[-1].detail == "unvetted command"
@@ -159,7 +165,11 @@ def test_bad_scope_refused() -> None:
         loop = _make_loop(tmp)
         result = ActingResult(intention=Intention("explore", ".", "wander"))
         refused = loop._use(
-            result, "write_file", path="x.txt", content="x", _scope="repo",
+            result,
+            "write_file",
+            path="x.txt",
+            content="x",
+            _scope="repo",
         )
         assert refused is None
         assert "bad scope" in result.steps[-1].detail
@@ -201,9 +211,7 @@ def test_observe_reads_own_state() -> None:
         loop = _make_loop(tmp)
         data_dir = Path(tmp) / "data"
         (data_dir / "growth_ledger.jsonl").write_text('{"a": 1}\n')
-        result = ActingResult(
-            intention=Intention("observe", "growth_ledger.jsonl", "wander")
-        )
+        result = ActingResult(intention=Intention("observe", "growth_ledger.jsonl", "wander"))
         loop._execute_observe(result.intention, result)
         assert result.success
         assert any("growth_ledger" in d for d in result.discoveries)
@@ -218,9 +226,7 @@ def test_measure_counts_files() -> None:
         (target / "a.py").write_text("x = 1\n")
         (target / "b.py").write_text("y = 2\n")
         loop = _make_loop(tmp)
-        result = ActingResult(
-            intention=Intention("measure", "genesis_cognitive", "wander")
-        )
+        result = ActingResult(intention=Intention("measure", "genesis_cognitive", "wander"))
         loop._execute_measure(result.intention, result)
         assert result.success
         assert any("find" in d or "du" in d for d in result.discoveries)
@@ -232,13 +238,9 @@ def test_inspect_analyzes_python() -> None:
         repo = Path(tmp) / "repo"
         pkg = repo / "genesis_cognitive"
         pkg.mkdir(parents=True)
-        (pkg / "widget.py").write_text(
-            "class Widget:\n    def spin(self):\n        return 1\n"
-        )
+        (pkg / "widget.py").write_text("class Widget:\n    def spin(self):\n        return 1\n")
         loop = _make_loop(tmp)
-        result = ActingResult(
-            intention=Intention("inspect", "python:widget", "curiosity")
-        )
+        result = ActingResult(intention=Intention("inspect", "python:widget", "curiosity"))
         loop._execute_inspect(result.intention, result)
         assert result.success
         assert any("widget.py" in d and "functions" in d for d in result.discoveries)
@@ -286,7 +288,4 @@ def test_same_intention_not_repeated() -> None:
         # Second identical topic → skipped → falls back to wandering.
         second = loop.act_once()
         assert second is not None
-        assert not (
-            second.intention.kind == "learn"
-            and second.intention.target == "calculus"
-        )
+        assert not (second.intention.kind == "learn" and second.intention.target == "calculus")

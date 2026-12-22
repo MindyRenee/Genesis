@@ -89,9 +89,7 @@ def _run_mind_tests(mind) -> None:
     # new words for how she feels.
     lower_resp = response.lower()
     gap_response = "unable to respond" in lower_resp
-    self_referential = any(
-        w in lower_resp for w in (" i ", "i'm", "i am", " me", " my", "myself")
-    )
+    self_referential = any(w in lower_resp for w in (" i ", "i'm", "i am", " me", " my", "myself"))
     assert len(response.strip()) > 0, "self-inquiry response empty"
     assert gap_response or self_referential, (
         f"self-inquiry response is neither an honest gap response nor "

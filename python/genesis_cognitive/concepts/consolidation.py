@@ -16,11 +16,11 @@ logger = logging.getLogger(__name__)
 
 class ConsolidationMixin:
     """Mixin for :class:`ConceptNetwork` — see module docstring."""
+
     if TYPE_CHECKING:
         # Attributes and cross-mixin methods are provided by the
         # composed class (see the package's core module).
         def __getattr__(self, name: str) -> Any: ...
-
 
     def create_bridge(self, concept_a: str, concept_b: str, weight: float = 0.3) -> Edge | None:
         """Create a pioneer bridge between two concepts in different columns.
@@ -42,6 +42,7 @@ class ConsolidationMixin:
         return self.add_edge(
             concept_a, concept_b, RelationType.BRIDGES, weight=weight, origin="bridge"
         )
+
     def get_bridges(self, concept_id: str) -> list[Edge]:
         """Get all bridge edges connected to a concept (deduplicated)."""
         edges = self.get_edges(concept_id, direction="both")
@@ -55,6 +56,7 @@ class ConsolidationMixin:
                 seen.add(id(e))
                 unique.append(e)
         return unique
+
     def backfill_columns(self) -> dict[str, int]:
         """Backfill column membership for all existing concepts.
 
@@ -93,6 +95,7 @@ class ConsolidationMixin:
             "concepts_backfilled": len(backfilled_ids),
             "bridges_created": bridges_created,
         }
+
     def _backfill_column_membership_tracked(self) -> set[str]:
         """Populate and remap column sets, returning the set of backfilled concept IDs."""
         backfilled_ids: set[str] = set()
@@ -108,14 +111,14 @@ class ConsolidationMixin:
             else:
                 # Remap existing columns using current _column_of logic
                 new_cols = {
-                    "identity" if col == "introspection" else col
-                    for col in concept.columns
+                    "identity" if col == "introspection" else col for col in concept.columns
                 }
                 if new_cols != concept.columns:
                     concept.columns = new_cols
                     backfilled_ids.add(cid)
 
         return backfilled_ids
+
     def _create_pioneer_bridges(self, backfilled_ids: set[str] | None = None) -> int:
         """Create pioneer bridges between same-base-name concepts across columns.
 
@@ -162,9 +165,8 @@ class ConsolidationMixin:
                     )
 
         return bridges_created
-    def _add_bridge_if_new(
-        self, a: str, b: str, weight: float, origin: str
-    ) -> int:
+
+    def _add_bridge_if_new(self, a: str, b: str, weight: float, origin: str) -> int:
         """Add a bridge edge between two concepts if it doesn't already exist.
 
         Returns 1 if a new bridge was created, 0 otherwise.
@@ -173,14 +175,11 @@ class ConsolidationMixin:
         if existing is None:
             existing = self._edge_key_index.get((b, a, RelationType.BRIDGES))
         if existing is None:
-            self.add_edge(
-                a, b, RelationType.BRIDGES, weight=weight, origin=origin
-            )
+            self.add_edge(a, b, RelationType.BRIDGES, weight=weight, origin=origin)
             return 1
         return 0
-    def _try_create_bridge(
-        self, a: str, b: str, backfilled_ids: set[str] | None
-    ) -> int:
+
+    def _try_create_bridge(self, a: str, b: str, backfilled_ids: set[str] | None) -> int:
         """Try to create a pioneer bridge between two concepts.
 
         Returns 1 if a new bridge was created, 0 otherwise.
@@ -190,13 +189,10 @@ class ConsolidationMixin:
         """
         # If filtering by backfilled IDs, skip pairs where
         # neither concept was just backfilled
-        if (
-            backfilled_ids is not None
-            and a not in backfilled_ids
-            and b not in backfilled_ids
-        ):
+        if backfilled_ids is not None and a not in backfilled_ids and b not in backfilled_ids:
             return 0
         return self._add_bridge_if_new(a, b, 0.3, "bridge")
+
     def _create_semantic_bridges(self, backfilled_ids: set[str] | None = None) -> int:
         """Create semantic bridges between related concepts across columns.
 
@@ -239,6 +235,7 @@ class ConsolidationMixin:
         bridges_created += self._create_code_to_code_bridges(code_concepts, backfilled_ids)
 
         return bridges_created
+
     def _create_manual_semantic_bridges(self, backfilled_ids: set[str] | None = None) -> int:
         """Create bridges via manual semantic mapping for key concepts."""
         bridges_created = 0
@@ -282,6 +279,7 @@ class ConsolidationMixin:
                 )
 
         return bridges_created
+
     def _build_code_concept_index(
         self,
     ) -> tuple[list[tuple[str, str]], dict[str, list[str]]]:
@@ -314,6 +312,7 @@ class ConsolidationMixin:
                 code_word_index.setdefault(w, []).append(code_cid)
 
         return code_concepts, code_word_index
+
     def _create_substring_and_word_bridges(
         self,
         code_concepts: list[tuple[str, str]],
@@ -348,11 +347,10 @@ class ConsolidationMixin:
             for code_cid in code_word_index.get(cid_lower, []):
                 if code_cid == cid:
                     continue
-                bridges_created += self._add_bridge_if_new(
-                    cid, code_cid, 0.3, "semantic_bridge"
-                )
+                bridges_created += self._add_bridge_if_new(cid, code_cid, 0.3, "semantic_bridge")
 
         return bridges_created
+
     def _create_code_to_code_bridges(
         self,
         code_concepts: list[tuple[str, str]],
@@ -385,14 +383,11 @@ class ConsolidationMixin:
 
             pairs = list(itertools.combinations(cids, 2))[:20]  # cap at 20 per word
             for a, b in pairs:
-                bridges_created += self._add_bridge_if_new(
-                    a, b, 0.15, "semantic_bridge"
-                )
+                bridges_created += self._add_bridge_if_new(a, b, 0.15, "semantic_bridge")
 
         return bridges_created
-    def _compute_sleep_bridge_limits(
-        self, n: int, edge_count: int
-    ) -> tuple[int, int]:
+
+    def _compute_sleep_bridge_limits(self, n: int, edge_count: int) -> tuple[int, int]:
         """Compute max bridges and hub attachments for sleep consolidation.
 
         Bridge creation scales DOWN as the network grows — a large
@@ -414,6 +409,7 @@ class ConsolidationMixin:
             return 100, 200
         else:
             return 50, 200
+
     def _run_sleep_associative_processing(self) -> int:
         """Run REM-sleep associative bridging and hub attachment.
 
@@ -445,6 +441,7 @@ class ConsolidationMixin:
         hub_bridges = self._attach_orphans_to_hubs(max_new=hub_max)
 
         return bridges_created + hub_bridges
+
     def _pre_spill_archive_edges(self) -> None:
         """Archive edges for dormant concepts before edge pruning.
 
@@ -471,10 +468,15 @@ class ConsolidationMixin:
             return
 
         # Mirror the spill criteria from spill_dormant
-        protected = frozenset({
-            "identity", "introspection", "foundational",
-            "seeded", "structural",
-        })
+        protected = frozenset(
+            {
+                "identity",
+                "introspection",
+                "foundational",
+                "seeded",
+                "structural",
+            }
+        )
         activation_threshold = 0.01
 
         # Find dormant concepts (same criteria as spill_dormant)
@@ -499,25 +501,26 @@ class ConsolidationMixin:
             # one is noise; without this filter the pre-spill pass wrote
             # rows the spill pass would have skipped, and the two passes
             # disagreed about what "the edges of a dormant concept" are.
-            if self._edge_log is not None and is_derivable_edge(
-                edge.relation, edge.origin
-            ):
+            if self._edge_log is not None and is_derivable_edge(edge.relation, edge.origin):
                 continue
             if edge.source in dormant_ids or edge.target in dormant_ids:
-                edge_dicts.append({
-                    "source": edge.source,
-                    "target": edge.target,
-                    "relation": edge.relation.value,
-                    "weight": edge.weight,
-                    "created_at": edge.created_at,
-                    "origin": edge.origin,
-                })
+                edge_dicts.append(
+                    {
+                        "source": edge.source,
+                        "target": edge.target,
+                        "relation": edge.relation.value,
+                        "weight": edge.weight,
+                        "created_at": edge.created_at,
+                        "origin": edge.origin,
+                    }
+                )
 
         if edge_dicts:
             try:
                 self._archive.archive_edges_batch(edge_dicts)
             except (sqlite3.Error, RuntimeError) as e:
                 logger.debug(f"pre-spill edge archive failed: {e}")
+
     def consolidate_during_sleep(self, max_in_memory: int = 15000) -> dict[str, int]:
         """Consolidate the concept network during sleep.
 
@@ -614,6 +617,7 @@ class ConsolidationMixin:
             "bridges_created": bridges_created,
             "spilled": spilled,
         }
+
     def _strengthen_and_prune_edges(self) -> tuple[int, int]:
         """Strengthen active edges and prune weak ones."""
         strengthened = 0
@@ -653,6 +657,7 @@ class ConsolidationMixin:
 
         self._edges: list[Edge] = edges_to_keep
         return strengthened, pruned
+
     def _rebuild_edge_indices(self) -> None:
         """Rebuild edge indices after edge modification."""
         # Rebuild edge indices
@@ -663,6 +668,7 @@ class ConsolidationMixin:
             self._edge_index.setdefault(edge.source, []).append(edge)
             self._reverse_index.setdefault(edge.target, []).append(edge)
             self._edge_key_index[(edge.source, edge.target, edge.relation)] = edge
+
     def _boost_concept_confidence(self) -> int:
         """Boost confidence of well-connected concepts."""
         boosted = 0
@@ -675,6 +681,7 @@ class ConsolidationMixin:
                 boosted += 1
 
         return boosted
+
     def _decay_concept_activations(self) -> int:
         """Decay activation of all concepts during sleep."""
         decay_cleared = 0
@@ -687,6 +694,7 @@ class ConsolidationMixin:
                 decay_cleared += 1
 
         return decay_cleared
+
     def _create_associative_bridges(self, max_new: int = 50) -> int:
         """Create bridges between concepts that share common neighbors.
 
@@ -733,11 +741,10 @@ class ConsolidationMixin:
             for j in range(i + 1, len(cids)):
                 if created >= max_new:
                     break
-                created += self._try_associative_bridge(
-                    a, cids[j], a_neigh, candidates, a_cols
-                )
+                created += self._try_associative_bridge(a, cids[j], a_neigh, candidates, a_cols)
 
         return created
+
     def _try_associative_bridge(
         self,
         a: str,
@@ -774,6 +781,7 @@ class ConsolidationMixin:
             origin="associative_bridge",
         )
         return 1
+
     def _attach_orphans_to_hubs(self, max_new: int = 200) -> int:
         """Connect orphaned concepts (≤2 edges) to relevant hubs.
 
@@ -827,10 +835,7 @@ class ConsolidationMixin:
         # This was the root cause of 7,961 disconnected "learned" concepts
         # that Genesis "knew" but could never use in reasoning.
         orphans = [cid for cid, deg in degree.items() if deg <= 2]
-        zero_edge_concepts = [
-            cid for cid in self._concepts
-            if cid not in degree
-        ]
+        zero_edge_concepts = [cid for cid in self._concepts if cid not in degree]
         orphans.extend(zero_edge_concepts)
 
         # Don't try to attach concepts that are below the clean_noise
@@ -839,8 +844,7 @@ class ConsolidationMixin:
         # hubs (which would give them edges and let them survive).
         MIN_ATTACHMENT_CONFIDENCE = 0.4
         orphans = [
-            cid for cid in orphans
-            if self._concepts[cid].confidence >= MIN_ATTACHMENT_CONFIDENCE
+            cid for cid in orphans if self._concepts[cid].confidence >= MIN_ATTACHMENT_CONFIDENCE
         ]
 
         if not orphans:
@@ -855,9 +859,11 @@ class ConsolidationMixin:
             if created >= max_new:
                 break
             created = self._connect_orphan(
-                orphan, hub_words, super_hub_cids, created, max_new, _re, _rng)
+                orphan, hub_words, super_hub_cids, created, max_new, _re, _rng
+            )
 
         return created
+
     def _connect_orphan(
         self,
         orphan: str,
@@ -944,6 +950,7 @@ class ConsolidationMixin:
                 created += 1
 
         return created
+
     def connect_all_orphans(self) -> int:
         """One-shot: connect EVERY weakly-connected concept to super hubs.
 
@@ -995,6 +1002,7 @@ class ConsolidationMixin:
                 created += 1
 
         return created
+
     def get_review_queue(self, now_ms: int | None = None, max_items: int = 10) -> list[str]:
         """Get concepts due for review (spaced repetition).
 
@@ -1023,6 +1031,7 @@ class ConsolidationMixin:
         # Sort by urgency (most overdue first)
         due.sort(key=lambda x: -x[0])
         return [cid for _, cid in due[:max_items]]
+
     def _compute_review_overdue(self, concept: Concept, now_ms: int) -> int | None:
         """Compute how overdue a concept is for review, or None if not due.
 
@@ -1051,6 +1060,7 @@ class ConsolidationMixin:
         if time_since >= interval:
             return time_since - interval
         return None
+
     def review_concept(
         self, concept_id: str, success: bool = True, now_ms: int | None = None
     ) -> None:

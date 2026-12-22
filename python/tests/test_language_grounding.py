@@ -59,9 +59,7 @@ def test_grounder_uses_the_same_polysemy_resolution_as_network() -> None:
         properties={"definition": "the edge of a river"},
     )
 
-    grounded = SemanticGrounder(network).ground(
-        Proposition(subject="bank", predicate="exists")
-    )
+    grounded = SemanticGrounder(network).ground(Proposition(subject="bank", predicate="exists"))
 
     assert grounded.subject.concept_id == "bank"
     assert grounded.subject.confidence == 0.9

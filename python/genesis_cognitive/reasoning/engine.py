@@ -228,10 +228,7 @@ class ReasoningEngine:
         # Without this filter, reasoning conclusions like "_utt:I've
         # been_thinking expresses _cat:utterance:reflection_opener"
         # leak into speech as raw concept IDs.
-        results = [
-            r for r in results
-            if not self._references_internal_concept(r)
-        ]
+        results = [r for r in results if not self._references_internal_concept(r)]
         return results
 
     @staticmethod
@@ -292,7 +289,9 @@ class ReasoningEngine:
 
         for rel_type, base_conf in self._TRANSITIVE.items():
             for result in self._best_first_chains(
-                concept_id, depth, budget,
+                concept_id,
+                depth,
+                budget,
                 relations={rel_type},
                 step_conf=base_conf,
                 reasoning_type=ReasoningType.DEDUCTIVE,
@@ -316,15 +315,16 @@ class ReasoningEngine:
         if budget is None:
             budget = _InferenceBudget(_expansions_for_depth(depth))
         return self._best_first_chains(
-            concept_id, depth, budget,
+            concept_id,
+            depth,
+            budget,
             relations={RelationType.CAUSES, RelationType.LEADS_TO},
             step_conf=0.7,
             reasoning_type=ReasoningType.CAUSAL,
             min_emit_depth=2,
             emit_conf=lambda hops, conf: conf,
             conclusion=lambda target, _via: (
-                f"{concept_id} ultimately leads to "
-                f"{target} through a causal chain"
+                f"{concept_id} ultimately leads to {target} through a causal chain"
             ),
         )
 
@@ -393,10 +393,7 @@ class ReasoningEngine:
                         ReasoningResult(
                             conclusion=conclusion(edge.target, via),
                             reasoning_type=reasoning_type,
-                            evidence=[
-                                f"{src} {rel} {tgt}"
-                                for src, rel, tgt, _w in new_path
-                            ],
+                            evidence=[f"{src} {rel} {tgt}" for src, rel, tgt, _w in new_path],
                             confidence=min(1.0, emit_conf(len(new_path), hop_conf)),
                             knowledge=[(edge.relation.value, edge.target, hop_conf)],
                             path=list(new_path),
@@ -404,7 +401,8 @@ class ReasoningEngine:
                         )
                     )
                 heapq.heappush(
-                    frontier, (-hop_conf, counter, edge.target, new_path),
+                    frontier,
+                    (-hop_conf, counter, edge.target, new_path),
                 )
                 counter += 1
 
@@ -480,9 +478,7 @@ class ReasoningEngine:
                 # probability that at least one independent cause is
                 # active. A raw sum would exceed 1 and double-count
                 # redundant evidence.
-                conf = 1.0 - (1.0 - enables_targets[target]) * (
-                    1.0 - prevents_targets[target]
-                )
+                conf = 1.0 - (1.0 - enables_targets[target]) * (1.0 - prevents_targets[target])
                 results.append(
                     ReasoningResult(
                         conclusion=conclusion,
@@ -515,9 +511,7 @@ class ReasoningEngine:
         # just their count.
         one_hop: dict[str, list[tuple[RelationType, float]]] = {}
         for edge in self.network.get_edges(concept_id, "out"):
-            one_hop.setdefault(edge.target, []).append(
-                (edge.relation, edge.weight)
-            )
+            one_hop.setdefault(edge.target, []).append((edge.relation, edge.weight))
 
         # candidate → list of (intermediary, relation_to_candidate, weight)
         two_hop: dict[str, list[tuple[str, RelationType, float]]] = {}
@@ -553,9 +547,7 @@ class ReasoningEngine:
             suggested_relation = self._predict_hypothesis_relation(path_relations)
             # Confidence: structural consistency (same relation both
             # hops), path strength, and independent support.
-            consistent_paths = sum(
-                1 for r1, r2 in path_relations if r1 == r2
-            )
+            consistent_paths = sum(1 for r1, r2 in path_relations if r1 == r2)
             base_conf = 0.2 + 0.4 * score
             if consistent_paths > 0:
                 base_conf += 0.15 * min(consistent_paths, 2)
@@ -566,8 +558,12 @@ class ReasoningEngine:
             # Use "might be <relation>" for prepositional/copular
             # types, and "might <verb>" for verbal types.
             _COPULAR_RELATIONS = {
-                "is_a", "part_of", "similar_to", "opposite_of",
-                "related_to", "has_property",
+                "is_a",
+                "part_of",
+                "similar_to",
+                "opposite_of",
+                "related_to",
+                "has_property",
             }
             rel_val = suggested_relation.value
             if rel_val in _COPULAR_RELATIONS:
@@ -596,16 +592,15 @@ class ReasoningEngine:
                 # First hop: strongest edge to this intermediary, with
                 # its real relation type (not a pseudo-marker).
                 first = max(
-                    one_hop.get(inter, []), key=lambda rw: rw[1],
+                    one_hop.get(inter, []),
+                    key=lambda rw: rw[1],
                     default=(RelationType.RELATED_TO, 0.5),
                 )
                 evidence.append(f"{concept_id} → {inter}")
                 evidence.append(f"{inter} {rel.value} {candidate}")
                 if inter not in seen_first_hops:
                     seen_first_hops.add(inter)
-                    structured_path.append(
-                        (concept_id, first[0].value, inter, first[1])
-                    )
+                    structured_path.append((concept_id, first[0].value, inter, first[1]))
                 structured_path.append((inter, rel.value, candidate, w2))
             results.append(
                 ReasoningResult(
@@ -646,6 +641,7 @@ class ReasoningEngine:
 
         # Count how often each relation appears as the first or second edge
         from collections import Counter
+
         first_rels = Counter(r1 for r1, _ in path_relations)
         second_rels = Counter(r2 for _, r2 in path_relations)
 
@@ -730,8 +726,10 @@ class ReasoningEngine:
                             path=[
                                 (concept_id, "similar_to", similar_concept, edge_weight),
                                 (
-                                    similar_concept, s_edge.relation.value,
-                                    s_edge.target, s_edge.weight,
+                                    similar_concept,
+                                    s_edge.relation.value,
+                                    s_edge.target,
+                                    s_edge.weight,
                                 ),
                             ],
                         )
@@ -788,8 +786,7 @@ class ReasoningEngine:
             for deeper_edge in self.network.get_edges(cause, "in"):
                 if deeper_edge.relation in (RelationType.CAUSES, RelationType.LEADS_TO):
                     evidence.append(
-                        f"{deeper_edge.source} {deeper_edge.relation.value} {cause} "
-                        f"(deeper cause)"
+                        f"{deeper_edge.source} {deeper_edge.relation.value} {cause} (deeper cause)"
                     )
                     break
 
@@ -1048,10 +1045,7 @@ class ReasoningEngine:
             for edge in self.network.get_edges(subject, "in"):
                 if edge.relation == RelationType.RELATED_TO:
                     for role_edge in self.network.get_edges(edge.source, "out"):
-                        if (
-                            role_edge.relation == RelationType.IS_A
-                            and role_edge.target != subject
-                        ):
+                        if role_edge.relation == RelationType.IS_A and role_edge.target != subject:
                             agents.append(
                                 (edge.source, f"the {role_edge.target}", role_edge.weight)
                             )
@@ -1155,8 +1149,7 @@ class ReasoningEngine:
                 else:
                     targets = [w[0] for w in wholes]
                     conclusion = (
-                        f"{subject} is part of "
-                        f"{', '.join(targets[:-1])}, and {targets[-1]}"
+                        f"{subject} is part of {', '.join(targets[:-1])}, and {targets[-1]}"
                     )
                     evidence = [f"{subject} part_of {t}" for t in targets]
                     avg_conf = sum(w[1] for w in wholes) / len(wholes)
@@ -1681,9 +1674,7 @@ class ReasoningEngine:
                 return True
         return False
 
-    def _find_connecting_concepts(
-        self, enabled: list[str], subj_types: list[str]
-    ) -> list[str]:
+    def _find_connecting_concepts(self, enabled: list[str], subj_types: list[str]) -> list[str]:
         """Find concepts connecting enabled features to subject types."""
         connecting_concepts: list[str] = []
         connection_rels = (
@@ -1837,8 +1828,14 @@ class ReasoningEngine:
 
         # Build the explanation
         return self._build_why_explanation(
-            subject, object_, subj_id, obj_id, obj_concept,
-            enabled, connecting_concepts, subj_types,
+            subject,
+            object_,
+            subj_id,
+            obj_id,
+            obj_concept,
+            enabled,
+            connecting_concepts,
+            subj_types,
         )
 
 
@@ -2594,9 +2591,7 @@ class MetaReasoning:
         )
         # Per-strategy usage counts — needed for the exploration bonus
         # so a strategy that won once early doesn't starve the rest.
-        self._strategy_uses: dict[ReasoningStrategy, int] = dict.fromkeys(
-            ReasoningStrategy, 0
-        )
+        self._strategy_uses: dict[ReasoningStrategy, int] = dict.fromkeys(ReasoningStrategy, 0)
         # Problem type → strategy preferences
         self._problem_preferences: dict[str, dict[ReasoningStrategy, float]] = {}
 
@@ -2645,9 +2640,7 @@ class MetaReasoning:
             # a diminishing boost so the selector keeps probing instead
             # of locking onto whichever strategy won first.
             uses = self._strategy_uses.get(strategy, 0)
-            explore_bonus = 0.12 * math.sqrt(
-                math.log1p(total_uses) / (1 + uses)
-            )
+            explore_bonus = 0.12 * math.sqrt(math.log1p(total_uses) / (1 + uses))
 
             # Confidence adjustment: high confidence favors simpler
             # strategies (deductive, analogical), low confidence favors

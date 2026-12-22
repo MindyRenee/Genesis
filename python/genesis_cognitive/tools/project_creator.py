@@ -236,10 +236,7 @@ def create_project(
     # (``_cat:cause:guarded_cortisol`` → ``catcauseguarded_cortisol``)
     # and leaks internals into user-facing projects.
     if ":" in description.strip():
-        logger.debug(
-            f"create_project: refusing internal symbol topic "
-            f"{description!r}"
-        )
+        logger.debug(f"create_project: refusing internal symbol topic {description!r}")
         return ProjectResult(
             name="",
             path="",
@@ -257,10 +254,7 @@ def create_project(
     # The caller (_pick_creation_topic) is responsible for filtering
     # already-built topics, but this is a safety net.
     if Path(projects_root, name).exists():
-        logger.debug(
-            f"create_project: '{name}' already exists, skipping "
-            f"(topic: {description!r})"
-        )
+        logger.debug(f"create_project: '{name}' already exists, skipping (topic: {description!r})")
         return ProjectResult(
             name=name,
             path=str(Path(projects_root, name)),
@@ -303,7 +297,11 @@ def create_project(
     ]
 
     return _write_and_verify(
-        result, tools, name, projects_root, files_to_write,
+        result,
+        tools,
+        name,
+        projects_root,
+        files_to_write,
     )
 
 
@@ -435,7 +433,7 @@ def _dir_size(path: Path) -> int:
             try:
                 total += f.stat().st_size
             except OSError as e:
-                logger.debug(f'_dir_size failed: {e}')
+                logger.debug(f"_dir_size failed: {e}")
     return total
 
 
@@ -473,7 +471,9 @@ def archive_project(name: str, data_dir: str) -> bool:
         # tar --zstd -cf <archive> -C <projects> <name>
         result = subprocess.run(
             ["tar", "--zstd", "-cf", str(archive_path), "-C", str(projects_dir), name],
-            capture_output=True, text=True, timeout=120,
+            capture_output=True,
+            text=True,
+            timeout=120,
         )
         if result.returncode != 0:
             logger.debug(f"archive_project: tar failed: {result.stderr}")
@@ -526,7 +526,9 @@ def restore_project(name: str, data_dir: str) -> bool:
     try:
         result = subprocess.run(
             ["tar", "--zstd", "-xf", str(archive_path), "-C", str(projects_dir)],
-            capture_output=True, text=True, timeout=120,
+            capture_output=True,
+            text=True,
+            timeout=120,
         )
         if result.returncode != 0:
             logger.debug(f"restore_project: tar failed: {result.stderr}")
@@ -704,13 +706,15 @@ def list_projects(data_dir: str) -> list[dict[str, Any]]:
             if not child.is_dir() or child.name == _ARCHIVE_DIR:
                 continue
             file_count = sum(1 for f in child.rglob("*") if f.is_file())
-            projects.append({
-                "name": child.name,
-                "path": str(child),
-                "files": file_count,
-                "size_bytes": _dir_size(child),
-                "status": "active",
-            })
+            projects.append(
+                {
+                    "name": child.name,
+                    "path": str(child),
+                    "files": file_count,
+                    "size_bytes": _dir_size(child),
+                    "status": "active",
+                }
+            )
 
     # Archived projects
     archive = projects_dir / _ARCHIVE_DIR
@@ -719,13 +723,15 @@ def list_projects(data_dir: str) -> list[dict[str, Any]]:
             if not f.is_file() or not f.name.endswith(".tar.zst"):
                 continue
             name = f.name[: -len(".tar.zst")]
-            projects.append({
-                "name": name,
-                "path": str(f),
-                "files": 0,
-                "size_bytes": f.stat().st_size,
-                "status": "archived",
-            })
+            projects.append(
+                {
+                    "name": name,
+                    "path": str(f),
+                    "files": 0,
+                    "size_bytes": f.stat().st_size,
+                    "status": "archived",
+                }
+            )
 
     return projects
 

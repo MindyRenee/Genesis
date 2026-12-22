@@ -27,11 +27,11 @@ logger = logging.getLogger(__name__)
 
 class StatusMixin:
     """Mixin for :class:`Mind` — see module docstring."""
+
     if TYPE_CHECKING:
         # Attributes and cross-mixin methods are provided by the
         # composed class (see the package's core module).
         def __getattr__(self, name: str) -> Any: ...
-
 
     def _notification_loop(self) -> None:
         """Background thread that polls the subcognitive for notifications.
@@ -61,6 +61,7 @@ class StatusMixin:
                 self._poll_and_process_notifications()
             except Exception as e:  # noqa: BLE001
                 logger.debug(f"notification loop error: {e}")
+
     def _poll_and_process_notifications(self) -> None:
         """Poll for notifications and process any that are found."""
         enqueued = self.poll_notifications()
@@ -69,12 +70,15 @@ class StatusMixin:
             processed = self.process_notifications()
             if processed > 0:
                 logger.debug(f"Processed {processed} subcognitive notifications")
+
     def set_mission(self, mission: str) -> None:
         """Set or update Genesis's top-level mission."""
         self.cognition.set_mission(mission)
+
     def get_mission(self) -> str:
         """Return the current mission text."""
         return self.cognition._mission
+
     def _record_developmental_evidence(
         self,
         user_input: str,
@@ -164,9 +168,11 @@ class StatusMixin:
                 note="Daemon disconnected during interaction",
                 weight=0.05,
             )
+
     def get_state(self) -> CognitiveState | None:
         """Return the last cognitive state (for introspection)."""
         return self.cognition._last_state
+
     def learning_status(self) -> str | None:
         """Get a description of what it's been learning autonomously.
 
@@ -175,9 +181,11 @@ class StatusMixin:
         than a placeholder sentence.
         """
         return self.learner.describe_recent_learning()
+
     def inner_life_status(self) -> str:
         """Get a description of its recent spontaneous thoughts."""
         return self.inner_life.describe_recent_thoughts()
+
     def world_status(self) -> str:
         """Get a description of its external world.
 
@@ -186,9 +194,11 @@ class StatusMixin:
         event stream — its side of the world included.
         """
         return self.world.summarize()
+
     def regulation_status(self) -> str:
         """Get a description of its emotional self-regulation."""
         return self.regulator.describe_regulation()
+
     def report_discomfort(self) -> str:
         """Let its say, in its own generated words, how it feels.
 
@@ -209,6 +219,7 @@ class StatusMixin:
             confidence=0.7,
         )
         return self.language.render(thought, emotion)
+
     def allostatic_load(self) -> float:
         """Return the current cumulative allostatic load (0–1).
 
@@ -220,6 +231,7 @@ class StatusMixin:
         Values above 0.7 indicate severe allostatic overload.
         """
         return self.regulator.allostatic_load()
+
     def hpa_axis_status(self) -> dict[str, Any]:
         """Return the HPA axis state for display.
 
@@ -227,6 +239,7 @@ class StatusMixin:
         active, peak cortisol, and time to peak.
         """
         return self.regulator.hpa_axis_status()
+
     def emergent_identity(self) -> EmergentIdentity:
         """Synthesize and return the current emergent identity.
 
@@ -258,10 +271,7 @@ class StatusMixin:
         # Record significant identity shifts in the narrative engine
         # so they become part of its life story. Only record when the
         # identity is confident enough to be meaningful.
-        if (
-            self._emergent_identity.confidence > 0.4
-            and self._emergent_identity.self_description
-        ):
+        if self._emergent_identity.confidence > 0.4 and self._emergent_identity.self_description:
             try:
                 emotion = self.feel()
                 self.cognition.narrative.record_event(
@@ -274,15 +284,19 @@ class StatusMixin:
                 logger.debug(f"narrative identity recording failed: {e}")
 
         return self._emergent_identity
+
     def site_requests_status(self) -> str:
         """Get a description of pending site access requests."""
         return self.learner.describe_requests()
+
     def approve_site(self, url: str) -> bool:
         """Approve a site request from Genesis."""
         return self.learner.approve_site(url)
+
     def deny_site(self, url: str) -> bool:
         """Deny a site request from Genesis."""
         return self.learner.deny_site(url)
+
     def _effective_phase(self, core_state: CoreState) -> int:
         """Return the effective mental phase, resolving zone/phase desync.
 
@@ -303,6 +317,7 @@ class StatusMixin:
                 return PHASE_REM
             return PHASE_NREM
         return core_state.emergent_phase
+
     def feel(self, core_state: CoreState | None = None) -> EmotionalState:
         """Read current emotional state from neurochemistry.
 
@@ -329,11 +344,10 @@ class StatusMixin:
         )
         emotion = assess_emotion(summary, core_state.chemicals)
         emotion.chemicals = core_state.chemicals
-        emotion.tonic_phasic = self.regulator.assess_tonic_phasic(
-            core_state.chemicals
-        )
+        emotion.tonic_phasic = self.regulator.assess_tonic_phasic(core_state.chemicals)
         emotion.cause = self.regulator.last_cause or ""
         return emotion
+
     def warn(self, speak: bool = True) -> str | None:
         """Detect anomalies and speak up if something is wrong.
 
@@ -407,11 +421,7 @@ class StatusMixin:
         # merely produced different wording for the same conditions.
         # This prevents it from repeating the same warning every
         # heartbeat cycle (~1 s).
-        if (
-            speak
-            and self._on_speak is not None
-            and current_keys != self._last_warning_keys
-        ):
+        if speak and self._on_speak is not None and current_keys != self._last_warning_keys:
             try:
                 self._on_speak(warning_text)
             except Exception as e:  # noqa: BLE001
@@ -419,6 +429,7 @@ class StatusMixin:
 
         self._last_warning_keys = current_keys
         return warning_text
+
     def _warn_phrase(
         self,
         key: str,
@@ -442,9 +453,7 @@ class StatusMixin:
             emotion = self.feel(core_state=core_state)
             concept = self.cognition.network.get_concept(concept_seed)
             if concept and concept.confidence >= 0.3:
-                thought = self.cognition.composer.compose_about(
-                    concept_seed, emotion, focused=True
-                )
+                thought = self.cognition.composer.compose_about(concept_seed, emotion, focused=True)
                 if thought and thought.content and thought.confidence > 0.3:
                     return key, thought.content
         except Exception as e:  # noqa: BLE001
@@ -453,6 +462,7 @@ class StatusMixin:
         # The state is still tracked internally for /status and
         # /feel commands; it just doesn't speak it aloud.
         return key, ""
+
     def poll_notifications(self) -> int:
         """Poll the subcognitive for new notifications.
 
@@ -468,6 +478,7 @@ class StatusMixin:
         except Exception as e:  # noqa: BLE001
             logger.debug(f"notification poll error: {e}")
             return 0
+
     def drain_notifications(self) -> list:
         """Drain and return all pending subcognitive notifications.
 
@@ -479,6 +490,7 @@ class StatusMixin:
             A list of Notification objects, oldest first.
         """
         return self.notifications.drain()
+
     def process_notifications(self) -> int:
         """Drain notifications and surface them as live thoughts.
 
@@ -500,6 +512,7 @@ class StatusMixin:
             # thought generator → _on_spontaneous_thought → language
             # engine.
         return len(notifications)
+
     def brain_waves(self, core_state: CoreState | None = None) -> BrainWaveState:
         """Read current brain wave state from neurochemistry.
 
@@ -523,15 +536,19 @@ class StatusMixin:
             phase=self._effective_phase(core_state),
         )
         return assess_brain_waves(summary)
+
     def introspect(self) -> str:
         """Generate an introspective report."""
         return self.cognition.introspect()
+
     def tell_story(self) -> str:
         """Return Genesis's self-narrative — its story."""
         return self.cognition.tell_story()
+
     def get_curiosity_questions(self) -> list[Question]:
         """Return what Genesis is currently curious about."""
         return self.cognition.get_curiosity_questions()
+
     def developmental_summary(self) -> dict:
         """Return Genesis's developmental stage progress.
 
@@ -539,28 +556,35 @@ class StatusMixin:
         and which it's currently working through.
         """
         return self._developmental_tracker.developmental_summary()
+
     def bug_report(self) -> str:
         """Return a description of bugs Genesis has noticed in its code."""
         return self.bug_reporter.describe_concerns()
+
     def recent_bugs(self, n: int = 10) -> list:
         """Return recent bug reports from the log."""
         return self.bug_reporter.recent_bugs(n)
+
     def scan_for_bugs(self) -> str:
         """Run a bug scan now and return the results."""
         result = self.bug_reporter.scan(max_files=50)
         return result.summary()
+
     def environment_status(self) -> str:
         """Return a description of Genesis's machine environment."""
         self.system_monitor.snapshot()
         return self.system_monitor.describe_environment()
+
     def environment_concerns(self) -> str:
         """Return environmental concerns Genesis has noticed."""
         if self.system_monitor.last_snapshot is None:
             self.system_monitor.snapshot()
         return self.system_monitor.describe_concerns()
+
     def system_snapshot(self) -> dict:
         """Return a raw system snapshot as a dict."""
         return self.system_monitor.snapshot().to_dict()
+
     def fetch_docs(self, query: str, language: str = "python") -> str:
         """Fetch documentation for a specific API or concept.
 
@@ -571,14 +595,14 @@ class StatusMixin:
         result = self.learner.fetch_docs(query, language)
         emo = self.feel()
         from ..language import Thought as _Thought
+
         if result is None:
             thought = _Thought(
                 content=f"couldn't fetch {language} docs for '{query}'",
                 intent="self_report",
                 emotion=emo.label,
                 confidence=0.3,
-                metadata={"docs_fetch_failed": True,
-                          "language": language, "query": query},
+                metadata={"docs_fetch_failed": True, "language": language, "query": query},
             )
             return self.language.render(thought, emo)
         thought = _Thought(
@@ -586,13 +610,16 @@ class StatusMixin:
             intent="inform",
             emotion=emo.label,
             confidence=0.7,
-            metadata={"docs_studied": True,
-                      "language": language,
-                      "query": query,
-                      "concepts_learned": len(result.concepts_learned),
-                      "relationships_learned": len(result.relationships_learned)},
+            metadata={
+                "docs_studied": True,
+                "language": language,
+                "query": query,
+                "concepts_learned": len(result.concepts_learned),
+                "relationships_learned": len(result.relationships_learned),
+            },
         )
         return self.language.render(thought, emo)
+
     def learn_code(self, max_files: int = 100) -> str:
         """Learn from its own source code.
 
@@ -620,6 +647,7 @@ class StatusMixin:
             f"{result.total_lines} lines of code. "
             f"Formed {bridges + assoc + hubs} new connections."
         )
+
     def explore_files(self, path: str | None = None, max_files: int = 50) -> str:
         """Explore local files (docs, config, text) and learn from them.
 
@@ -639,9 +667,11 @@ class StatusMixin:
         # Refresh topology — the network changed
         self.cognition.topology = NetworkTopology(self.cognition.network)
         return f"Explored {exploration.files_explored} files. {summary}"
+
     def code_summary(self) -> dict:
         """Return a summary of code self-knowledge."""
         return self.code_learner.get_code_summary()
+
     def _topology_status_summary(self) -> dict[str, Any]:
         """Return a compact summary of its knowledge network topology.
 
@@ -683,6 +713,7 @@ class StatusMixin:
                 "hub_concepts": [],
                 "bridge_concepts": [],
             }
+
     def record_growth_snapshot(self) -> None:
         """Record a snapshot of current growth metrics to the ledger.
 
@@ -694,28 +725,33 @@ class StatusMixin:
         """
         # Knowledge dimension
         self.growth_ledger.record(
-            "knowledge", "concept_count",
+            "knowledge",
+            "concept_count",
             self.cognition.network.total_concept_count,
             f"Concept network: {self.cognition.network.total_concept_count} concepts",
         )
         self.growth_ledger.record(
-            "knowledge", "edge_count",
+            "knowledge",
+            "edge_count",
             self.cognition.network.edge_count,
             f"Relationships: {self.cognition.network.edge_count} edges",
         )
         # Quality metrics: non-monotonic, can go up or down.
         self.growth_ledger.record(
-            "knowledge", "mean_edge_weight",
+            "knowledge",
+            "mean_edge_weight",
             round(self.cognition.network.mean_edge_weight, 4),
             f"Mean edge weight: {self.cognition.network.mean_edge_weight:.3f}",
         )
         self.growth_ledger.record(
-            "knowledge", "mean_concept_confidence",
+            "knowledge",
+            "mean_concept_confidence",
             round(self.cognition.network.mean_concept_confidence, 4),
             f"Mean concept confidence: {self.cognition.network.mean_concept_confidence:.3f}",
         )
         self.growth_ledger.record(
-            "knowledge", "network_density",
+            "knowledge",
+            "network_density",
             round(self.cognition.network.network_density, 4),
             f"Network density: {self.cognition.network.network_density:.4f}",
         )
@@ -724,37 +760,42 @@ class StatusMixin:
         # the procedural counterpart to the knowledge metrics.
         competence = self.cognition.task_competence
         self.growth_ledger.record(
-            "competence", "skill_count",
+            "competence",
+            "skill_count",
             len(competence.skills),
             f"Verified skills: {len(competence.skills)}",
         )
         self.growth_ledger.record(
-            "competence", "schema_count",
+            "competence",
+            "schema_count",
             len(competence.schemas),
             f"Task schemas recognized: {len(competence.schemas)}",
         )
         self.growth_ledger.record(
-            "competence", "episode_count",
+            "competence",
+            "episode_count",
             sum(s.episodes for s in competence.schemas.values()),
-            f"Task episodes: "
-            f"{sum(s.episodes for s in competence.schemas.values())}",
+            f"Task episodes: {sum(s.episodes for s in competence.schemas.values())}",
         )
 
         # Self-improvement dimension
         proposals = self.self_improvement.get_all_proposals()
         accepted = sum(1 for p in proposals if p.status.value == "accepted")
         self.growth_ledger.record(
-            "self_improvement", "proposals_total",
+            "self_improvement",
+            "proposals_total",
             len(proposals),
             f"Total proposals: {len(proposals)}",
         )
         self.growth_ledger.record(
-            "self_improvement", "proposals_accepted",
+            "self_improvement",
+            "proposals_accepted",
             accepted,
             f"Accepted proposals: {accepted}",
         )
         self.growth_ledger.record(
-            "self_improvement", "experiments_applied",
+            "self_improvement",
+            "experiments_applied",
             self.heuristic_experiment.applied_count,
             f"Applied experiments: {self.heuristic_experiment.applied_count}",
         )
@@ -762,12 +803,14 @@ class StatusMixin:
         # Dream synthesis dimension
         dream_stats = self.inner_life.dream_synthesis_stats
         self.growth_ledger.record(
-            "dreams", "insights_validated",
+            "dreams",
+            "insights_validated",
             dream_stats.get("validated", 0),
             f"Validated dream insights: {dream_stats.get('validated', 0)}",
         )
         self.growth_ledger.record(
-            "dreams", "synthesis_proposed",
+            "dreams",
+            "synthesis_proposed",
             dream_stats.get("proposed", 0),
             f"Dream synthesis proposals: {dream_stats.get('proposed', 0)}",
         )
@@ -775,38 +818,46 @@ class StatusMixin:
         # Analogy dimension — cross-domain structure-mapping insights
         analogy_engine = self.cognition.analogy_engine
         self.growth_ledger.record(
-            "analogy", "insights_validated",
+            "analogy",
+            "insights_validated",
             analogy_engine.insight_count,
             f"Analogy insights: {analogy_engine.insight_count}",
         )
         self.growth_ledger.record(
-            "analogy", "pairs_found",
+            "analogy",
+            "pairs_found",
             analogy_engine.pairs_found,
             f"Analogous pairs found: {analogy_engine.pairs_found}",
         )
 
         # Inner life dimension
         self.growth_ledger.record(
-            "inner_life", "thought_count",
+            "inner_life",
+            "thought_count",
             self.inner_life.thought_count,
             f"Spontaneous thoughts: {self.inner_life.thought_count}",
         )
         self.growth_ledger.record(
-            "inner_life", "dream_count",
+            "inner_life",
+            "dream_count",
             self.inner_life.dream_count,
             f"Dream sequences: {self.inner_life.dream_count}",
         )
+
     def growth_narrative(self) -> str:
         """Return a first-person narrative of Genesis's growth."""
         self.record_growth_snapshot()
         return self.growth_ledger.generate_narrative()
+
     def growth_report(self) -> str:
         """Return a markdown-formatted growth report."""
         self.record_growth_snapshot()
         return self.growth_ledger.generate_markdown_report()
+
     def growth_summary(self) -> str:
         """Return a brief summary of the growth ledger."""
         return self.growth_ledger.summary()
+
     def growth_snapshot(self) -> dict[str, Any]:
         """Return a snapshot of growth across all dimensions.
 
@@ -826,6 +877,7 @@ class StatusMixin:
                 for m in self.growth_ledger.get_milestones()
             ],
         }
+
     def _growth_latest_values(self) -> dict[str, float]:
         """Return the latest recorded value for each (dimension, metric) pair.
 
@@ -840,12 +892,15 @@ class StatusMixin:
             # wins (most recent).
             latest[key] = m.value
         return latest
+
     def get_concept_summary(self) -> str:
         """Return a summary of Genesis's concept network."""
         return self.cognition.get_concept_summary()
+
     def get_reflection_summary(self) -> str:
         """Return a summary of Genesis's recent self-reflections."""
         return self.cognition.get_reflection_summary()
+
     def status(self) -> dict[str, Any]:
         """Return a status summary for display."""
         core_state = self.client.get_state()
@@ -882,6 +937,7 @@ class StatusMixin:
         }
         status.update(self._extended_status())
         return status
+
     def _extended_status(self) -> dict[str, Any]:
         """Extended status fields for introspection.
 
@@ -943,12 +999,8 @@ class StatusMixin:
             # and life-script deviations for introspection.
             "narrative_events": self.cognition.narrative.event_count,
             "narrative_chapters": self.cognition.narrative.chapter_count,
-            "narrative_temporal_links": (
-                self.cognition.narrative.temporal_link_count
-            ),
-            "narrative_life_script_deviations": (
-                self.cognition.narrative.deviation_from_script()
-            ),
+            "narrative_temporal_links": (self.cognition.narrative.temporal_link_count),
+            "narrative_life_script_deviations": (self.cognition.narrative.deviation_from_script()),
             # Subcognitive notifications — pending count from the
             # pull-based notification queue. Exposes peek() so the
             # queue depth is visible for introspection (e.g., checking

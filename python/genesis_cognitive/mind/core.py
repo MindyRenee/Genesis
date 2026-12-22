@@ -88,38 +88,38 @@ class Mind(
 ):
     """Genesis's cognitive mind.
 
-        This is the top-level object that ties together all cognitive
-        subsystems. It connects to the subcognitive daemon, reads the
-        neurochemical state, and produces cognitive responses.
+    This is the top-level object that ties together all cognitive
+    subsystems. It connects to the subcognitive daemon, reads the
+    neurochemical state, and produces cognitive responses.
 
-        Args:
-            socket_path: Path to the subcognitive daemon's Unix socket.
-            language_engine: Language engine to use. Can be the string
-                            "generative" or an explicit LanguageEngine
-                            instance. Defaults to GenerativeEngine
-                            (compositional, no LLM required). Passing
-                            None is equivalent to "generative".
-            seed: Random seed for reproducible responses (testing).
-        """
+    Args:
+        socket_path: Path to the subcognitive daemon's Unix socket.
+        language_engine: Language engine to use. Can be the string
+                        "generative" or an explicit LanguageEngine
+                        instance. Defaults to GenerativeEngine
+                        (compositional, no LLM required). Passing
+                        None is equivalent to "generative".
+        seed: Random seed for reproducible responses (testing).
+    """
 
     inner_life: InnerLife
     learner: AutonomousLearner
     WAKE_VOLITION_DELAYS: ClassVar[dict[str, float]] = {
-        "speech": 0.0,       # talking — immediate
-        "meditate": 0.0,     # self-regulation — immediate
-        "look": 20.0,        # vision — light creative
-        "draw": 30.0,        # art — moderate creative
-        "bug_scan": 60.0,    # bug scanning — heavy CPU
+        "speech": 0.0,  # talking — immediate
+        "meditate": 0.0,  # self-regulation — immediate
+        "look": 20.0,  # vision — light creative
+        "draw": 30.0,  # art — moderate creative
+        "bug_scan": 60.0,  # bug scanning — heavy CPU
         "code_learning": 60.0,  # code study — heavy CPU
-        "improve": 90.0,     # self-improvement — heaviest CPU
-        "create": 60.0,      # project creation — heavy CPU (compile + test)
+        "improve": 90.0,  # self-improvement — heaviest CPU
+        "create": 60.0,  # project creation — heavy CPU (compile + test)
         "introspect": 30.0,  # introspection — light CPU, reflective
-        "self_sleep": 120.0, # self-sleep — don't auto-sleep right after waking
+        "self_sleep": 120.0,  # self-sleep — don't auto-sleep right after waking
         "self_mission": 60.0,  # self-mission — moderate, needs engagement
-        "learn": 30.0,       # learning — light CPU, core activity
-        "act": 45.0,         # acting — light tools, needs wake settling
-        "reach_out": 20.0,   # reaching out — speech-like, light
-        "safeguard": 10.0,   # self-protection — fast, but not at wake
+        "learn": 30.0,  # learning — light CPU, core activity
+        "act": 45.0,  # acting — light tools, needs wake settling
+        "reach_out": 20.0,  # reaching out — speech-like, light
+        "safeguard": 10.0,  # self-protection — fast, but not at wake
     }
     CONVERSATION_FOCUS_SECONDS: float = 60.0
     # Maximum social bids it makes into silence. After this many
@@ -174,6 +174,7 @@ class Mind(
         self._init_sleep_compression()
         self._wire_modules()
         self._init_runtime_state()
+
     def _init_core_engines(self, language_engine, seed: int | None) -> None:
         """Create the shared concept network, memory, language, and cognition engines."""
         # Concept network — created early so the language engine, memory
@@ -249,9 +250,8 @@ class Mind(
         # is composed from its actual metacognition (recent reflection
         # insights) instead of reciting a canned phrase. Both live on
         # the cognition engine, which was just created above.
-        self.language.set_self_composer(
-            self.cognition.self_composer, self.cognition.reflection
-        )
+        self.language.set_self_composer(self.cognition.self_composer, self.cognition.reflection)
+
     def _init_learner_and_inner_life(self) -> None:
         """Create the autonomous learner, inner life, and emotional regulator."""
         # Autonomous learner — learns from ..edu sites when idle.
@@ -311,6 +311,7 @@ class Mind(
         # events, and neurochemistry. world/self callbacks are lazy —
         # self.world doesn't exist until _init_identity.
         from ..tools.agency import ActingLoop
+
         self.agency = ActingLoop(
             network=self.cognition.network,
             curiosity=self.cognition.curiosity,
@@ -343,6 +344,7 @@ class Mind(
         # surfaces them to the cognitive layer. This thickens the
         # bridge between the Rust subcognitive and Python cognitive.
         from ..notifications import NotificationQueue
+
         self.notifications = NotificationQueue(
             get_neuro_summary=self.client.get_neuro_summary,
             get_recent_episodes=self.client.get_recent_episodes,
@@ -361,6 +363,7 @@ class Mind(
             is_sleeping=lambda: self._is_sleeping,
             get_user_name=self.user_profile.get_name,
         )
+
     def _init_identity(self) -> None:
         """Create emergent identity and developmental tracker."""
         # Emergent identity — synthesizes who it is from experience
@@ -395,6 +398,7 @@ class Mind(
                 solved=solved,
             ),
         )
+
     def _init_vision_systems(self) -> None:
         """Initialize vision, visual cortex, and wire them to the learner.
 
@@ -435,6 +439,7 @@ class Mind(
         # Wire the autonomous learner to the cognition engine so
         # _get_recent_learning() can access Wikipedia/GitHub topics.
         self.cognition.set_autonomous_learner(self.learner)
+
     def _init_self_awareness_modules(self) -> None:
         """Create code learner, explorer, bug reporter, system monitor, self-improvement."""
         # Code learner — reads and learns from its own source code
@@ -539,6 +544,7 @@ class Mind(
         # provider — it already has proposals_status(),
         # experiments_status(), and growth_narrative() methods.
         self.cognition.set_self_report_provider(self)
+
     def _wire_modules(self) -> None:
         """Wire self-awareness modules into cognition and inner life."""
         # Give the cognition engine access to the regulator
@@ -570,6 +576,7 @@ class Mind(
         def _on_self_command(cmd: str) -> None:
             """Forward a self-issued natural-language command to self_invoke."""
             self.self_invoke(cmd)
+
         self.cognition.on_self_command = _on_self_command
 
         # Give the inner life access to self-awareness modules so it
@@ -586,9 +593,8 @@ class Mind(
         # Wire the sleep-stage transition callback so Mind does
         # stage-appropriate memory consolidation as the ultradian
         # cycle progresses through N1→N2→N3→N2→REM.
-        self.inner_life.set_sleep_stage_transition_callback(
-            self._on_sleep_stage_transition
-        )
+        self.inner_life.set_sleep_stage_transition_callback(self._on_sleep_stage_transition)
+
     def _init_runtime_state(self) -> None:
         """Initialize runtime flags, thread handles, and live-thought listeners."""
         self._running = False
@@ -642,9 +648,7 @@ class Mind(
         # sleep(nap=True), cleared on wake.
         self._nap_mode: bool = False
         self._volition_active: set[str] = set()
-        self._volition_sem = threading.Semaphore(
-            self.config.volition.max_concurrent_volitions
-        )
+        self._volition_sem = threading.Semaphore(self.config.volition.max_concurrent_volitions)
         # Protects _volition_active — the check-then-add in
         # _act_on_volition (heartbeat thread) and the discard in
         # _run_volition_action (volition worker threads) must be

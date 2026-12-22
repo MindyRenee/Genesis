@@ -144,9 +144,7 @@ class VisualField:
                 f"{self.contour_count()} shape-like arrangement"
                 f"{'s' if self.contour_count() != 1 else ''}"
             )
-        parts.append(
-            f"The view sets my visual gamma at {self.gamma_power:.2f}."
-        )
+        parts.append(f"The view sets my visual gamma at {self.gamma_power:.2f}.")
         return " ".join(parts)
 
 
@@ -753,7 +751,5 @@ def _build_summary(
     else:
         parts.append("with scattered edges but no clear shapes")
 
-    parts.append(
-        f"({n_features} oriented V1 features; gamma {gamma:.2f})."
-    )
+    parts.append(f"({n_features} oriented V1 features; gamma {gamma:.2f}).")
     return " ".join(parts)

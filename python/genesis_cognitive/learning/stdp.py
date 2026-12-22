@@ -134,9 +134,9 @@ class STDP:
                     if abs(rev_change) > 1e-12:
                         pairs.append((concept, other, -delta_t, rev_change))
 
-            self._spike_history.setdefault(
-                concept, deque(maxlen=self._max_history)
-            ).append(float(time_ms))
+            self._spike_history.setdefault(concept, deque(maxlen=self._max_history)).append(
+                float(time_ms)
+            )
             self._pending.extend(pairs)
 
         if pairs:

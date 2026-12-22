@@ -65,29 +65,22 @@ class FailureInfo:
     confused (predicted → expected over the differing cells).
     """
 
-    rule: str                 # describe() of the best hypothesis
+    rule: str  # describe() of the best hypothesis
     pair_scores: list[float]  # per-training-pair accuracy of that rule
-    worst_pair: int           # index of the pair it fit worst
-    shape_mismatch: bool      # predicted grid had the wrong shape
-    mismatched: int           # differing cells on the worst pair
+    worst_pair: int  # index of the pair it fit worst
+    shape_mismatch: bool  # predicted grid had the wrong shape
+    mismatched: int  # differing cells on the worst pair
     confusion: dict[str, int] = field(default_factory=dict)
     # confusion keys are "predicted->expected" over differing cells
 
     def describe(self) -> str:
         """Compact one-line failure summary for memory and logs."""
         if self.shape_mismatch:
-            return (
-                f"{self.rule} broke on pair {self.worst_pair}: "
-                f"wrong shape"
-            )
-        top = sorted(
-            self.confusion.items(), key=lambda kv: -kv[1]
-        )[:3]
+            return f"{self.rule} broke on pair {self.worst_pair}: wrong shape"
+        top = sorted(self.confusion.items(), key=lambda kv: -kv[1])[:3]
         conf = ", ".join(f"{k}×{v}" for k, v in top)
-        return (
-            f"{self.rule} broke on pair {self.worst_pair}: "
-            f"{self.mismatched} diffs"
-            + (f" ({conf})" if conf else "")
+        return f"{self.rule} broke on pair {self.worst_pair}: {self.mismatched} diffs" + (
+            f" ({conf})" if conf else ""
         )
 
 
@@ -127,11 +120,7 @@ def _cell_accuracy(candidate: Grid, target: Grid) -> float:
     if candidate.shape != target.shape:
         return 0.0
     total = candidate.width * candidate.height
-    same = sum(
-        1
-        for r, c, v in candidate.iter_cells()
-        if v == target.at(r, c)
-    )
+    same = sum(1 for r, c, v in candidate.iter_cells() if v == target.at(r, c))
     return same / total
 
 
@@ -175,9 +164,7 @@ class SpatialReasoner:
         'recolor_largest' → 'recolor'."""
         return transform.name.split("_")[0]
 
-    def learn(
-        self, transforms: list[Transform], *, taught: bool = False
-    ) -> None:
+    def learn(self, transforms: list[Transform], *, taught: bool = False) -> None:
         """Remember a rule for future tasks.
 
         Called automatically on successful solves, or externally to
@@ -233,9 +220,7 @@ class SpatialReasoner:
         return str(value)
 
     @staticmethod
-    def _task_state_features(
-        examples: list[Example], tests: list[Grid]
-    ) -> dict[str, Any]:
+    def _task_state_features(examples: list[Example], tests: list[Grid]) -> dict[str, Any]:
         """Describe the task's structure without binding its answer."""
         features: dict[str, Any] = {
             "grid.task": True,
@@ -247,13 +232,11 @@ class SpatialReasoner:
 
         same_shape = all(inp.shape == out.shape for inp, out in examples)
         shrinks = all(
-            out.width <= inp.width and out.height <= inp.height
-            and out.shape != inp.shape
+            out.width <= inp.width and out.height <= inp.height and out.shape != inp.shape
             for inp, out in examples
         )
         grows = all(
-            out.width >= inp.width and out.height >= inp.height
-            and out.shape != inp.shape
+            out.width >= inp.width and out.height >= inp.height and out.shape != inp.shape
             for inp, out in examples
         )
         features["shape.same"] = same_shape
@@ -271,11 +254,7 @@ class SpatialReasoner:
             added |= bool(out_colors - in_colors)
             removed |= bool(in_colors - out_colors)
             if inp.shape == out.shape:
-                changed = sum(
-                    1
-                    for r, c, v in inp.iter_cells()
-                    if out.at(r, c) != v
-                )
+                changed = sum(1 for r, c, v in inp.iter_cells() if out.at(r, c) != v)
                 fractions.append(changed / max(1, inp.width * inp.height))
                 for r, c, v in inp.iter_cells():
                     target = out.at(r, c)
@@ -305,14 +284,14 @@ class SpatialReasoner:
         features["objects.count.delta"] = (
             "increase"
             if output_objects > input_objects
-            else "decrease" if output_objects < input_objects else "same"
+            else "decrease"
+            if output_objects < input_objects
+            else "same"
         )
         return features
 
     @staticmethod
-    def _operator_affordances(
-        examples: list[Example], state: Mapping[str, Any]
-    ) -> set[str]:
+    def _operator_affordances(examples: list[Example], state: Mapping[str, Any]) -> set[str]:
         """Infer broad operator affordances from example structure."""
         affordances = {"compose", "verify_exact"}
         if state.get("shape.same"):
@@ -339,9 +318,7 @@ class SpatialReasoner:
             affordances.add("translate")
         return affordances
 
-    def _recognize_task(
-        self, examples: list[Example], tests: list[Grid]
-    ) -> TaskContext:
+    def _recognize_task(self, examples: list[Example], tests: list[Grid]) -> TaskContext:
         """Bind this grid task to a domain-general task schema."""
         state = self._task_state_features(examples, tests)
         goal = GoalCondition("train.exact_match", "eq", 1.0)
@@ -368,8 +345,7 @@ class SpatialReasoner:
         if params is step.parameters:
             for learned in self._learned:
                 if learned.describe() == step.description or (
-                    learned.name == step.action
-                    and learned.params == step.parameters
+                    learned.name == step.action and learned.params == step.parameters
                 ):
                     return learned
         from .transforms import instantiate
@@ -420,9 +396,7 @@ class SpatialReasoner:
                     params[pname] = new_value
                     resolved: list[Transform] = []
                     for j, s in enumerate(skill_steps):
-                        t = self._resolve_skill_step(
-                            s, params if j == i else None
-                        )
+                        t = self._resolve_skill_step(s, params if j == i else None)
                         if t is None:
                             break
                         resolved.append(t)
@@ -432,9 +406,7 @@ class SpatialReasoner:
                         return variants
         return variants
 
-    def _skill_transforms(
-        self, intermediates: list[Example] | None = None
-    ) -> list[Transform]:
+    def _skill_transforms(self, intermediates: list[Example] | None = None) -> list[Transform]:
         """Turn retrieved skills into candidate macro-transforms.
 
         Emits the verbatim replay plus, when the task's evidence
@@ -453,16 +425,12 @@ class SpatialReasoner:
             if len(steps) == len(match.skill.steps) and steps:
                 step_lists.append(("", steps))
             if intermediates:
-                for variant in self._rebound_skill_steps(
-                    match.skill.steps, intermediates
-                ):
+                for variant in self._rebound_skill_steps(match.skill.steps, intermediates):
                     step_lists.append((":rebound", variant))
 
             for suffix, seq in step_lists:
 
-                def apply_skill(
-                    grid: Grid, seq: list[Transform] = seq
-                ) -> Grid:
+                def apply_skill(grid: Grid, seq: list[Transform] = seq) -> Grid:
                     for transform in seq:
                         grid = transform(grid)
                     return grid
@@ -472,9 +440,7 @@ class SpatialReasoner:
                 # differing only in bindings would otherwise collapse.
                 params: dict[str, Any] = {"skill": match.skill.skill_id}
                 if suffix:
-                    params["rebound"] = "|".join(
-                        t.describe() for t in seq
-                    )
+                    params["rebound"] = "|".join(t.describe() for t in seq)
                 transforms.append(
                     Transform(
                         f"skill:{match.skill.skill_id}{suffix}",
@@ -500,9 +466,7 @@ class SpatialReasoner:
             "objects.largest": largest,
         }
 
-    def _expanded_transforms(
-        self, transforms: list[Transform]
-    ) -> list[Transform]:
+    def _expanded_transforms(self, transforms: list[Transform]) -> list[Transform]:
         """Expand a retrieved skill macro into its primitive transforms."""
         expanded: list[Transform] = []
         for transform in transforms:
@@ -541,7 +505,8 @@ class SpatialReasoner:
                 except Exception as e:  # noqa: BLE001
                     logger.debug(
                         "transition replay failed for %s: %s",
-                        transform.describe(), e,
+                        transform.describe(),
+                        e,
                     )
                     after = current
                 self.task_competence.record_transition(
@@ -553,9 +518,7 @@ class SpatialReasoner:
                 )
                 current = after
 
-    def _procedure_steps(
-        self, transforms: list[Transform]
-    ) -> list[ProcedureStep]:
+    def _procedure_steps(self, transforms: list[Transform]) -> list[ProcedureStep]:
         """Serialize a verified transform sequence as procedure steps."""
         steps: list[ProcedureStep] = []
         for transform in transforms:
@@ -572,10 +535,7 @@ class SpatialReasoner:
                 ProcedureStep(
                     action=transform.name,
                     family=self._schema_family(transform) or "",
-                    parameters={
-                        str(k): self._jsonable(v)
-                        for k, v in transform.params.items()
-                    },
+                    parameters={str(k): self._jsonable(v) for k, v in transform.params.items()},
                     description=transform.describe(),
                 )
             )
@@ -593,16 +553,8 @@ class SpatialReasoner:
         context = solution.task_context or self._active_task
         if context is None:
             return
-        transforms = (
-            list(solution.hypothesis.transforms)
-            if solution.hypothesis is not None
-            else []
-        )
-        used_skills = {
-            str(t.params["skill"])
-            for t in transforms
-            if "skill" in t.params
-        }
+        transforms = list(solution.hypothesis.transforms) if solution.hypothesis is not None else []
+        used_skills = {str(t.params["skill"]) for t in transforms if "skill" in t.params}
         if not success:
             for skill_id in used_skills:
                 self.task_competence.mark_skill_failure(skill_id)
@@ -613,13 +565,10 @@ class SpatialReasoner:
             # families so the learned bias stays portable.
             for t in self._expanded_transforms(transforms):
                 context.schema.family_priors[self._family(t)] = (
-                    context.schema.family_priors.get(self._family(t), 0)
-                    + 1
+                    context.schema.family_priors.get(self._family(t), 0) + 1
                 )
         if examples:
-            self._record_transition_effects(
-                context, transforms, examples, success=success
-            )
+            self._record_transition_effects(context, transforms, examples, success=success)
         self.task_competence.record_episode(
             context,
             steps=self._procedure_steps(transforms),
@@ -648,9 +597,7 @@ class SpatialReasoner:
                 return fam
         return None
 
-    def _schema_transforms(
-        self, examples: list[Example]
-    ) -> list[Transform]:
+    def _schema_transforms(self, examples: list[Example]) -> list[Transform]:
         """Induce schemas from learned rules and instantiate them.
 
         Grouping learned transforms by family and re-binding their
@@ -688,22 +635,16 @@ class SpatialReasoner:
                 holders = [t for t in members if key in t.params]
                 seen = {t.params[key] for t in holders}
                 if all(isinstance(v, int) for v in seen):
-                    vals_i = sorted(
-                        {v for v in seen if isinstance(v, int)}
-                        | task_colors
-                    )
+                    vals_i = sorted({v for v in seen if isinstance(v, int)} | task_colors)
                     values: list[object] = list(vals_i)
                 elif all(isinstance(v, str) for v in seen):
                     vals_s = sorted(
-                        {v for v in seen if isinstance(v, str)}
-                        | {"down", "up", "left", "right"}
+                        {v for v in seen if isinstance(v, str)} | {"down", "up", "left", "right"}
                     )
                     values = list(vals_s)
                 else:
                     values = list(seen)
-                opts: list[tuple[str, object]] = [
-                    (key, v) for v in values
-                ]
+                opts: list[tuple[str, object]] = [(key, v) for v in values]
                 # A param present in only some members is optional in
                 # the schema (e.g. gravity learned both with and
                 # without a color condition).
@@ -731,9 +672,7 @@ class SpatialReasoner:
                     # Values are stringified: params can hold nested
                     # dicts with int keys (e.g. recolor maps), which
                     # break the daemon's state serialization.
-                    "params": {
-                        k: str(v) for k, v in transform.params.items()
-                    },
+                    "params": {k: str(v) for k, v in transform.params.items()},
                 },
             )
         except Exception as e:  # noqa: BLE001
@@ -790,9 +729,7 @@ class SpatialReasoner:
         if not examples:
             return SpatialSolution(solved=False, hypothesis=None, scenes=scenes)
         task_context = self._recognize_task(examples, tests)
-        retrieved_skills = [
-            match.skill.skill_id for match in self._active_skills
-        ]
+        retrieved_skills = [match.skill.skill_id for match in self._active_skills]
 
         def evaluate(transforms: list[Transform]) -> tuple[float, int]:
             return self._evaluate(transforms, examples)
@@ -812,16 +749,18 @@ class SpatialReasoner:
             for preferred_only in (True, False):
                 for hyp in frontier:
                     new_cands, explored, stop = self._expand_hypothesis(
-                        hyp, examples, preferred_only,
-                        evaluate, explored, deadline, max_nodes,
+                        hyp,
+                        examples,
+                        preferred_only,
+                        evaluate,
+                        explored,
+                        deadline,
+                        max_nodes,
                     )
                     candidates.extend(new_cands)
                     if stop:
                         break
-                if (
-                    any(h.exact == len(examples) for h in candidates)
-                    or stop
-                ):
+                if any(h.exact == len(examples) for h in candidates) or stop:
                     break
 
             # Keep the most accurate candidates; prefer shorter
@@ -842,9 +781,7 @@ class SpatialReasoner:
 
         hypotheses = [
             h
-            for h in sorted(
-                frontier, key=lambda h: (-h.score, len(h.transforms))
-            )
+            for h in sorted(frontier, key=lambda h: (-h.score, len(h.transforms)))
             if h.describe() not in excluded
         ][:beam_width]
 
@@ -863,9 +800,7 @@ class SpatialReasoner:
                 retrieved_skills=retrieved_skills,
             )
 
-        guesses = [
-            self._predict_all(hyp, tests) for hyp in solved_hyps
-        ]
+        guesses = [self._predict_all(hyp, tests) for hyp in solved_hyps]
 
         # Success teaches: the most general verified rule becomes part
         # of its recalled strategy set — overfit alternates are not
@@ -962,9 +897,7 @@ class SpatialReasoner:
         return exact_hits[:num_guesses]
 
     @staticmethod
-    def _evaluate(
-        transforms: list[Transform], examples: list[Example]
-    ) -> tuple[float, int]:
+    def _evaluate(transforms: list[Transform], examples: list[Example]) -> tuple[float, int]:
         """Score a transform sequence: (mean cell accuracy, exact hits)."""
         total_acc, exact = 0.0, 0
         for inp, out in examples:
@@ -1059,15 +992,10 @@ class SpatialReasoner:
             if preferred != preferred_only:
                 continue
             explored += 1
-            if (
-                explored > max_nodes
-                or time.monotonic() > deadline
-            ):
+            if explored > max_nodes or time.monotonic() > deadline:
                 stop = True
                 break
             seq = [*hyp.transforms, transform]
             score, exact = evaluate(seq)
-            candidates.append(
-                SpatialHypothesis(seq, score, exact)
-            )
+            candidates.append(SpatialHypothesis(seq, score, exact))
         return candidates, explored, stop

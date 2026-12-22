@@ -120,9 +120,7 @@ class RuleGame:
             if it.label is not None:
                 self._truth[it.name] = it.label
             elif predicate is not None:
-                self._truth[it.name] = eval_predicate(
-                    predicate, frozenset(it.attrs)
-                )
+                self._truth[it.name] = eval_predicate(predicate, frozenset(it.attrs))
         self._pending: dict[str, Item] = {
             it.name: it for it in self.items if it.name in self._truth
         }
@@ -139,10 +137,7 @@ class RuleGame:
 
     def candidates(self) -> list[GuessTarget]:
         """Unlabeled items with perceptible features only."""
-        return [
-            GuessTarget(it.name, it.attrs, len(it.attrs))
-            for it in self._pending.values()
-        ]
+        return [GuessTarget(it.name, it.attrs, len(it.attrs)) for it in self._pending.values()]
 
     def known_examples(self) -> list[tuple[Item, bool]]:
         """The labeled examples — visible supervision, like a

@@ -103,9 +103,7 @@ def test_failed_late_restore_does_not_commit_network(tmp_path):
     data = load_state(str(source_dir))
     assert data is not None
     data["plasticity"] = []
-    (target_dir / "cognitive_state.json").write_bytes(
-        gzip.compress(json.dumps(data).encode())
-    )
+    (target_dir / "cognitive_state.json").write_bytes(gzip.compress(json.dumps(data).encode()))
 
     with pytest.raises(OSError, match="Cannot restore cognitive_state"):
         target._load_saved_state()
@@ -309,9 +307,7 @@ def test_resume_background_does_not_resume_during_teaching():
         assert mind.inner_life._paused, (
             "inner_life should remain paused — teaching takes precedence"
         )
-        assert mind.learner._paused, (
-            "learner should remain paused — teaching takes precedence"
-        )
+        assert mind.learner._paused, "learner should remain paused — teaching takes precedence"
 
 
 def test_exit_teaching_mode_resumes_background():
@@ -382,6 +378,7 @@ def test_curiosity_filtering_in_teaching_mode():
         net.add_concept("pizza", origin="dictionary")
         # Add an edge so neuron and synapse are neighbors
         from genesis_cognitive.concepts import RelationType
+
         net.add_edge("neuron", "synapse", relation=RelationType.RELATED_TO)
 
         # Simulate teaching mode
@@ -390,6 +387,7 @@ def test_curiosity_filtering_in_teaching_mode():
 
         # Test the lesson topic helper
         from genesis_cognitive.perception import Intent, Perception, QuestionType
+
         perception = Perception(
             raw_text="Tell me about neurons",
             intent=Intent.STATEMENT,
@@ -453,15 +451,25 @@ def test_pick_creation_topic_skips_internal_namespaces():
         for _ in range(20):
             topic = mind._pick_creation_topic()
             assert topic is not None
-            assert ":" not in topic, (
-                f"internal namespaced topic picked: {topic!r}"
-            )
+            assert ":" not in topic, f"internal namespaced topic picked: {topic!r}"
             # Never any of the internal symbols, from queue or network.
-            assert not topic.startswith((
-                "_cat:", "_utt:", "python:", "rust:", "man:",
-                "wikipedia:", "wordnet:", "skill:", "goal:",
-                "domain:", "spatial:", "var:", "type:",
-            ))
+            assert not topic.startswith(
+                (
+                    "_cat:",
+                    "_utt:",
+                    "python:",
+                    "rust:",
+                    "man:",
+                    "wikipedia:",
+                    "wordnet:",
+                    "skill:",
+                    "goal:",
+                    "domain:",
+                    "spatial:",
+                    "var:",
+                    "type:",
+                )
+            )
 
 
 def test_notification_thread_exits_within_join_budget():
@@ -566,9 +574,7 @@ def test_resume_background_does_not_resume_during_meditation():
         assert mind.inner_life._paused, (
             "inner_life should remain paused — meditation takes precedence"
         )
-        assert mind.learner._paused, (
-            "learner should remain paused — meditation takes precedence"
-        )
+        assert mind.learner._paused, "learner should remain paused — meditation takes precedence"
 
 
 def test_resume_background_does_not_resume_during_sleep():
@@ -587,12 +593,8 @@ def test_resume_background_does_not_resume_during_sleep():
         mind._resume_background()
 
         assert mind.is_sleeping, "should still be sleeping"
-        assert mind.inner_life._paused, (
-            "inner_life should remain paused — sleep takes precedence"
-        )
-        assert mind.learner._paused, (
-            "learner should remain paused — sleep takes precedence"
-        )
+        assert mind.inner_life._paused, "inner_life should remain paused — sleep takes precedence"
+        assert mind.learner._paused, "learner should remain paused — sleep takes precedence"
 
 
 def test_resume_background_resumes_when_awake():

@@ -280,9 +280,7 @@ class ExecutiveFunction:
         # layer owns search and value aggregation; the caller owns the
         # world model.
         for action in possible_actions:
-            plan = self._simulate_action_plan(
-                action, possible_actions, outcome_predictor, goal
-            )
+            plan = self._simulate_action_plan(action, possible_actions, outcome_predictor, goal)
             if plan.expected_value > best_plan.expected_value:
                 best_plan = plan
 
@@ -372,7 +370,8 @@ class ExecutiveFunction:
             current.actionable = current.actionable or actionable
             return current
         intention = ExecutiveIntention(
-            objective=objective.strip(), reason=reason,
+            objective=objective.strip(),
+            reason=reason,
             priority=max(0.0, min(1.0, priority)),
             confidence=max(0.0, min(1.0, confidence)),
             expected_outcome=expected_outcome,
@@ -394,13 +393,11 @@ class ExecutiveFunction:
         as executed merely because it won the global competition.
         """
         actionable = [
-            c for c in candidates
+            c
+            for c in candidates
             if c.actionable
             and c.status not in {"completed", "abandoned"}
-            and (
-                allowed_kinds is None
-                or c.objective.split(":", 1)[0] in allowed_kinds
-            )
+            and (allowed_kinds is None or c.objective.split(":", 1)[0] in allowed_kinds)
         ]
         if not actionable:
             return None
@@ -517,9 +514,7 @@ class ExecutiveFunction:
             if intention.actionable and intention.status in {"pending", "active"}
         )
 
-    def ingest_candidates(
-        self, candidates: list[dict[str, object]]
-    ) -> list[ExecutiveIntention]:
+    def ingest_candidates(self, candidates: list[dict[str, object]]) -> list[ExecutiveIntention]:
         """Convert salient cognitive signals into persistent objectives.
 
         Signal producers provide meaning and salience; the executive owns
@@ -563,11 +558,13 @@ class ExecutiveFunction:
             kind = str(candidate.get("kind", mode_kind.get(mode, "observe"))).strip()
             if kind not in {"learn", "inspect", "explore", "observe", "measure"}:
                 continue
-            actionable = bool(candidate.get(
-                "actionable",
-                kind in {"learn", "inspect", "explore", "observe", "measure"}
-                and mode not in {"interoceptive", "embodiment", "body_deviation", "distress"},
-            ))
+            actionable = bool(
+                candidate.get(
+                    "actionable",
+                    kind in {"learn", "inspect", "explore", "observe", "measure"}
+                    and mode not in {"interoceptive", "embodiment", "body_deviation", "distress"},
+                )
+            )
             objective = f"{kind}:{topic}"
             intention = self.form_intention(
                 objective,

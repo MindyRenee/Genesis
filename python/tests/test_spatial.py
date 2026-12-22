@@ -61,11 +61,13 @@ class TestGrid:
 
 class TestPerceive:
     def test_two_objects_extracted(self):
-        g = _grid([
-            [0, 1, 1, 0],
-            [0, 0, 0, 0],
-            [2, 0, 0, 0],
-        ])
+        g = _grid(
+            [
+                [0, 1, 1, 0],
+                [0, 0, 0, 0],
+                [2, 0, 0, 0],
+            ]
+        )
         scene = perceive(g, background=0)
         assert len(scene.objects) == 2
         colors = {o.color for o in scene.objects}
@@ -73,31 +75,37 @@ class TestPerceive:
 
     def test_connectivity_splits_objects(self):
         # Diagonal touch: one object under 8-connectivity, two under 4.
-        g = _grid([
-            [1, 0],
-            [0, 1],
-        ])
+        g = _grid(
+            [
+                [1, 0],
+                [0, 1],
+            ]
+        )
         assert len(perceive(g, background=0).objects) == 2
         assert len(perceive(g, background=0, diagonal=True).objects) == 1
 
     def test_above_relation(self):
         # obj 0 (color 1) is entirely above obj 1 (color 2).
-        g = _grid([
-            [1, 0, 0],
-            [0, 0, 0],
-            [2, 0, 0],
-        ])
+        g = _grid(
+            [
+                [1, 0, 0],
+                [0, 0, 0],
+                [2, 0, 0],
+            ]
+        )
         scene = perceive(g, background=0)
         kinds = {(r.subject, r.kind, r.object) for r in scene.relations}
         assert (0, SpatialRelationKind.ABOVE, 1) in kinds
         assert (1, SpatialRelationKind.BELOW, 0) in kinds
 
     def test_same_shape_and_color_relations(self):
-        g = _grid([
-            [3, 0, 3],
-            [0, 0, 0],
-            [4, 0, 0],
-        ])
+        g = _grid(
+            [
+                [3, 0, 3],
+                [0, 0, 0],
+                [4, 0, 0],
+            ]
+        )
         scene = perceive(g, background=0)
         pairs = {(r.subject, r.kind, r.object) for r in scene.relations}
         # The two color-3 single cells share color and shape.
@@ -106,11 +114,13 @@ class TestPerceive:
         assert (obj3[0], SpatialRelationKind.SAME_SHAPE, obj3[1]) in pairs
 
     def test_containment(self):
-        g = _grid([
-            [2, 2, 2],
-            [2, 1, 2],
-            [2, 2, 2],
-        ])
+        g = _grid(
+            [
+                [2, 2, 2],
+                [2, 1, 2],
+                [2, 2, 2],
+            ]
+        )
         scene = perceive(g, background=0)
         kinds = {(r.subject, r.kind, r.object) for r in scene.relations}
         inner = next(o.index for o in scene.objects if o.color == 1)
@@ -179,9 +189,7 @@ class TestSpatialReasoner:
         from genesis_cognitive.spatial import Transform
 
         reasoner = SpatialReasoner()
-        reasoner.learn(
-            [Transform("recolor", lambda g: g.recolor({1: 9}), {"map": {1: 9}})]
-        )
+        reasoner.learn([Transform("recolor", lambda g: g.recolor({1: 9}), {"map": {1: 9}})])
         sol = reasoner.solve(
             [(_grid([[1, 0]]), _grid([[9, 0]]))],
             [_grid([[1]])],
@@ -206,9 +214,7 @@ class TestSpatialReasoner:
 
         net = ConceptNetwork()
         reasoner = SpatialReasoner(net)
-        reasoner.learn(
-            [Transform("rotate90", lambda g: g.rotate90(1), {"turns": 1})]
-        )
+        reasoner.learn([Transform("rotate90", lambda g: g.rotate90(1), {"turns": 1})])
         concept = net.get_concept("spatial:rule:rotate90(turns=1)")
         assert concept is not None
         assert concept.properties["kind"] == "spatial_rule"
@@ -266,7 +272,10 @@ class TestSpatialAgent:
         agent.observe(env.frame())
         # Teach the effect model directly, then let it navigate.
         for a, (dr, dc) in {
-            "up": (-1, 0), "down": (1, 0), "left": (0, -1), "right": (0, 1)
+            "up": (-1, 0),
+            "down": (1, 0),
+            "left": (0, -1),
+            "right": (0, 1),
         }.items():
             st = agent._stat(a)
             st.attempts, st.dr, st.dc = 1, dr, dc
@@ -340,8 +349,8 @@ class TestSpatialAgent:
 
         agent = SpatialAgent(seed=0)
         agent.observe([[0] * 8 for _ in range(8)])
-        agent._click_outcomes[(2, 2)] = 0.5   # a responsive control
-        agent._click_outcomes[(0, 0)] = 0.0   # a dead spot
+        agent._click_outcomes[(2, 2)] = 0.5  # a responsive control
+        agent._click_outcomes[(0, 0)] = 0.0  # a dead spot
         data = agent.action_data("action6", (8, 8))
         assert (data["y"], data["x"]) == (2, 2)
 
@@ -384,7 +393,7 @@ class TestSpatialAgent:
             # "harm" leaves the marker behind.
             agent.observe(empty)
             agent._last_action = "harm"
-            agent.observe(marked)          # introduces color 9
+            agent.observe(marked)  # introduces color 9
             agent._cur_episode_actions = {"harm", "needed"}
             agent.on_episode_end("GAME_OVER")
             # Surviving segment: identical action presence — so
@@ -392,7 +401,7 @@ class TestSpatialAgent:
             # it introduced can convict it.
             agent.observe(empty)
             agent._last_action = "fine"
-            agent.observe(benign)          # introduces color 5
+            agent.observe(benign)  # introduces color 5
             agent._cur_episode_actions = {"harm", "needed", "fine"}
             agent.on_episode_end("WIN")
         assert not agent._is_doom_color(5)
@@ -420,11 +429,13 @@ class TestGrounding:
 
     def test_relations_become_edges(self):
         net = ConceptNetwork()
-        g = _grid([
-            [1, 0],
-            [0, 0],
-            [2, 0],
-        ])
+        g = _grid(
+            [
+                [1, 0],
+                [0, 0],
+                [2, 0],
+            ]
+        )
         scene = perceive(g, background=0)
         ground_scene(net, scene, ns="s2")
         edges = net.get_edges("s2:obj:0", direction="out")
@@ -433,11 +444,13 @@ class TestGrounding:
         assert any("above" in e.target for e in spatial)
 
     def test_scene_facts_are_triples(self):
-        g = _grid([
-            [1, 0],
-            [0, 0],
-            [2, 0],
-        ])
+        g = _grid(
+            [
+                [1, 0],
+                [0, 0],
+                [2, 0],
+            ]
+        )
         scene = perceive(g, background=0)
         facts = scene_facts(scene, ns="s3")
         assert ("s3:obj:0", "has_color", "1") in facts
@@ -459,9 +472,7 @@ class TestSchemaInduction:
         from genesis_cognitive.spatial.transforms import Transform
 
         reasoner = SpatialReasoner()
-        learned = Transform(
-            "fill_enclosed", lambda g: g, {"color": 4}
-        )
+        learned = Transform("fill_enclosed", lambda g: g, {"color": 4})
         reasoner.learn([learned])
         # A task showing different colors — the schema should propose
         # fill_enclosed re-bound to the colors this task contains.
@@ -480,25 +491,14 @@ class TestSchemaInduction:
 
         reasoner = SpatialReasoner()
         reasoner.learn([instantiate("gravity", {"direction": "down"})])
-        reasoner.learn(
-            [
-                instantiate(
-                    "gravity", {"direction": "down", "color": 3}
-                )
-            ]
-        )
-        examples = [
-            (_grid([[0, 5, 0], [0, 0, 0]]), _grid([[0, 0, 0], [0, 5, 0]]))
-        ]
+        reasoner.learn([instantiate("gravity", {"direction": "down", "color": 3})])
+        examples = [(_grid([[0, 5, 0], [0, 0, 0]]), _grid([[0, 0, 0], [0, 5, 0]]))]
         schemas = reasoner._schema_transforms(examples)
         names = {t.name for t in schemas}
         # Color is optional in the schema (one member lacks it), so
         # both unconditional and conditional directions appear.
         assert "gravity_left" in names or "gravity_right" in names
-        assert any(
-            n.startswith("gravity_") and n.count("_") == 2
-            for n in names
-        )
+        assert any(n.startswith("gravity_") and n.count("_") == 2 for n in names)
 
     def test_multistep_solution_becomes_macro(self):
         from genesis_cognitive.spatial.transforms import Transform
@@ -507,9 +507,7 @@ class TestSchemaInduction:
         t1 = Transform("crop_to_content", lambda g: g)
         t2 = Transform("rotate90", lambda g: g.rotate90(1), {"k": 1})
         reasoner.learn([t1, t2])
-        macros = [
-            t for t in reasoner._learned if t.name.startswith("macro:")
-        ]
+        macros = [t for t in reasoner._learned if t.name.startswith("macro:")]
         assert macros, "expected a macro transform"
         g = _grid([[1, 2], [3, 4]])
         assert macros[0](g).to_lists() == [[3, 1], [4, 2]]
@@ -522,20 +520,24 @@ class TestSchemaInduction:
 
         reasoner = SpatialReasoner()
         reasoner.learn([instantiate("fill_enclosed", {"color": 4})])
-        box_in = _grid([
-            [0, 0, 0, 0, 0],
-            [0, 3, 3, 3, 0],
-            [0, 3, 0, 3, 0],
-            [0, 3, 3, 3, 0],
-            [0, 0, 0, 0, 0],
-        ])
-        box_out = _grid([
-            [0, 0, 0, 0, 0],
-            [0, 3, 3, 3, 0],
-            [0, 3, 2, 3, 0],
-            [0, 3, 3, 3, 0],
-            [0, 0, 0, 0, 0],
-        ])
+        box_in = _grid(
+            [
+                [0, 0, 0, 0, 0],
+                [0, 3, 3, 3, 0],
+                [0, 3, 0, 3, 0],
+                [0, 3, 3, 3, 0],
+                [0, 0, 0, 0, 0],
+            ]
+        )
+        box_out = _grid(
+            [
+                [0, 0, 0, 0, 0],
+                [0, 3, 3, 3, 0],
+                [0, 3, 2, 3, 0],
+                [0, 3, 3, 3, 0],
+                [0, 0, 0, 0, 0],
+            ]
+        )
         sol = reasoner.solve([(box_in, box_out)], [])
         assert sol.solved
         assert any(
@@ -568,9 +570,7 @@ class TestSchemaInduction:
         sol = reasoner.solve([(inp, out)], [inp])
         assert sol.solved and sol.hypothesis is not None
         first = sol.hypothesis.describe()
-        sol2 = reasoner.solve(
-            [(inp, out)], [inp], exclude_rules={first}
-        )
+        sol2 = reasoner.solve([(inp, out)], [inp], exclude_rules={first})
         assert first not in sol2.verified_rules
         if sol2.solved:
             assert sol2.hypothesis is not None
@@ -587,8 +587,6 @@ class TestSchemaInduction:
         first = reasoner.solve([(inp, out)], [test])
         assert first.solved and first.predictions
         blocked = reasoner.prediction_key(first.predictions)
-        second = reasoner.solve(
-            [(inp, out)], [test], exclude_predictions={blocked}
-        )
+        second = reasoner.solve([(inp, out)], [test], exclude_predictions={blocked})
         if second.solved:
             assert reasoner.prediction_key(second.predictions) != blocked

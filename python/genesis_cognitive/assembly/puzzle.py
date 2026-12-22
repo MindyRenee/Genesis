@@ -61,23 +61,15 @@ class PiecePuzzle:
         self.board: dict[tuple[int, int], Piece] = {}
 
     @classmethod
-    def generate(
-        cls, rows: int, cols: int, rng: random.Random
-    ) -> PiecePuzzle:
+    def generate(cls, rows: int, cols: int, rng: random.Random) -> PiecePuzzle:
         """Build a puzzle with a guaranteed solution.
 
         Internal edges get random codes shared by both sides; border
         edges are flat (0). Pieces are created in solved orientation and
         shuffled — the solver never sees the generator's assignment.
         """
-        h_edges = [
-            [rng.randint(1, _MAX_CODE) for _ in range(cols - 1)]
-            for _ in range(rows)
-        ]
-        v_edges = [
-            [rng.randint(1, _MAX_CODE) for _ in range(cols)]
-            for _ in range(rows - 1)
-        ]
+        h_edges = [[rng.randint(1, _MAX_CODE) for _ in range(cols - 1)] for _ in range(rows)]
+        v_edges = [[rng.randint(1, _MAX_CODE) for _ in range(cols)] for _ in range(rows - 1)]
         pieces = []
         for r in range(rows):
             for c in range(cols):
@@ -119,37 +111,24 @@ class PiecePuzzle:
         return bad
 
     def complete(self) -> bool:
-        return len(self.board) == self.rows * self.cols and (
-            self.mismatches() == 0
-        )
+        return len(self.board) == self.rows * self.cols and (self.mismatches() == 0)
 
     def frontier(self) -> list[tuple[int, int]]:
         """Empty slots worth considering: adjacent to a placed piece,
         or every slot when the board is empty."""
         if not self.board:
-            return [
-                (r, c) for r in range(self.rows) for c in range(self.cols)
-            ]
+            return [(r, c) for r in range(self.rows) for c in range(self.cols)]
         out = set()
         for r, c in self.board:
             for dr, dc in ((-1, 0), (0, 1), (1, 0), (0, -1)):
                 nr, nc = r + dr, c + dc
-                if (
-                    0 <= nr < self.rows
-                    and 0 <= nc < self.cols
-                    and (nr, nc) not in self.board
-                ):
+                if 0 <= nr < self.rows and 0 <= nc < self.cols and (nr, nc) not in self.board:
                     out.add((nr, nc))
         return sorted(out) or [
-            (r, c)
-            for r in range(self.rows)
-            for c in range(self.cols)
-            if (r, c) not in self.board
+            (r, c) for r in range(self.rows) for c in range(self.cols) if (r, c) not in self.board
         ]
 
-    def candidate_fits(
-        self, piece: Piece, row: int, col: int, turns: int
-    ) -> int:
+    def candidate_fits(self, piece: Piece, row: int, col: int, turns: int) -> int:
         """How many *existing* constraints this placement satisfies."""
         p = piece.rotated(turns)
         e = p.edges
@@ -207,9 +186,7 @@ class PiecePuzzle:
             e = piece.edges
             if (r == 0 and e[0] != 0) or (c == 0 and e[3] != 0):
                 unary.append((r, c))
-            if (r == self.rows - 1 and e[2] != 0) or (
-                c == self.cols - 1 and e[1] != 0
-            ):
+            if (r == self.rows - 1 and e[2] != 0) or (c == self.cols - 1 and e[1] != 0):
                 unary.append((r, c))
             for dr, dc, mine, theirs in ((0, 1, 1, 3), (1, 0, 2, 0)):
                 other = self.board.get((r + dr, c + dc))
@@ -219,9 +196,7 @@ class PiecePuzzle:
 
     # ── Actions ───────────────────────────────────────────────
 
-    def place(
-        self, piece_id: int, row: int, col: int, turns: int
-    ) -> dict[str, Any] | None:
+    def place(self, piece_id: int, row: int, col: int, turns: int) -> dict[str, Any] | None:
         """Place a piece. Returns the observed outcome, None if illegal."""
         piece = self.pool.get(piece_id)
         if piece is None or (row, col) in self.board:

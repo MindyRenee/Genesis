@@ -83,9 +83,7 @@ def test_coalesces_same_author_burst(monkeypatch):
     # The burst should have been coalesced into a single message.
     assert len(posts) == 1
     assert posts[0]["username"] == "Genesis"
-    assert posts[0]["content"] == (
-        "[thought] one\n[thought] two\n[thought] three"
-    )
+    assert posts[0]["content"] == ("[thought] one\n[thought] two\n[thought] three")
 
 
 def test_unprefixed_lines_use_webhook_default(monkeypatch):

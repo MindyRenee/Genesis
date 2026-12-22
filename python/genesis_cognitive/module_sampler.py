@@ -166,9 +166,7 @@ class ModuleSampler:
         if self._thread is not None and self._thread.is_alive():
             return
         self._stop.clear()
-        self._thread = threading.Thread(
-            target=self._run, name="module-sampler", daemon=True
-        )
+        self._thread = threading.Thread(target=self._run, name="module-sampler", daemon=True)
         self._thread.start()
 
     def stop(self) -> None:

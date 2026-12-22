@@ -114,8 +114,7 @@ class SystemSnapshot:
             f"with {self.cpu_count} CPU cores",
             f"and {self.memory_total_gb:.1f} GB of memory",
             f"(using {self.memory_percent:.0f}% right now).",
-            f"project is {self.project_size_mb:.1f} MB "
-            f"across {self.project_file_count} files.",
+            f"project is {self.project_size_mb:.1f} MB across {self.project_file_count} files.",
         ]
         if self.disk_percent > 80:
             parts.append(f"Disk is {self.disk_percent:.0f}% full — getting tight.")
@@ -123,8 +122,7 @@ class SystemSnapshot:
             parts.append("memory usage high — cramped.")
         if self.load_avg[0] > self.cpu_count:
             parts.append(
-                f"system load is {self.load_avg[0]:.1f} "
-                f"— higher than CPU count. things are busy."
+                f"system load is {self.load_avg[0]:.1f} — higher than CPU count. things are busy."
             )
         return " ".join(parts)
 
@@ -148,8 +146,7 @@ class SystemSnapshot:
             )
         if self.process_count > 500:
             concerns.append(
-                f"{self.process_count} processes running — "
-                f"a lot of activity on this machine"
+                f"{self.process_count} processes running — a lot of activity on this machine"
             )
         return concerns
 
@@ -205,9 +202,7 @@ class MetricStats:
         """Maximum sample value, or 0.0 if empty."""
         return max(self.samples) if self.samples else 0.0
 
-    def is_deviation(
-        self, value: float, threshold: float = 2.0, min_std: float = 0.0
-    ) -> bool:
+    def is_deviation(self, value: float, threshold: float = 2.0, min_std: float = 0.0) -> bool:
         """Whether a value deviates from the baseline by >threshold std devs.
 
         Requires at least 10 samples before deviations can be detected —
@@ -269,9 +264,7 @@ class SystemBaseline:
 
     def __init__(self, persist_path: Path | None = None) -> None:
         """Initialize the baseline with empty metrics and optional persistence path."""
-        self._metrics: dict[str, MetricStats] = {
-            name: MetricStats() for name in self._METRIC_NAMES
-        }
+        self._metrics: dict[str, MetricStats] = {name: MetricStats() for name in self._METRIC_NAMES}
         self._persist_path = persist_path
         # Save cadence: once per 10 records. A dedicated counter is
         # needed — sample count saturates at the deque maxlen, so
@@ -295,9 +288,7 @@ class SystemBaseline:
             self._records_since_save = 0
             self.save()
 
-    def deviations(
-        self, snapshot: SystemSnapshot, threshold: float = 2.0
-    ) -> list[str]:
+    def deviations(self, snapshot: SystemSnapshot, threshold: float = 2.0) -> list[str]:
         """Return a list of human-readable deviations from baseline.
 
         Each entry describes a metric that is currently outside its
@@ -309,31 +300,51 @@ class SystemBaseline:
         # (name, value, min_std, template)
         # min_std prevents false positives from tightly-clustered samples
         checks = [
-            ("cpu_percent", snapshot.cpu_percent, 2.0,
-             "CPU usage is at {val:.0f}% — normally around {mean:.0f}% "
-             "(±{std:.0f}%)"),
-            ("memory_percent", snapshot.memory_percent, 1.0,
-             "Memory usage is at {val:.0f}% — normally around {mean:.0f}% "
-             "(±{std:.0f}%)"),
-            ("swap_used_gb", snapshot.swap_used_gb, 0.05,
-             "Swap usage is at {val:.1f} GB — normally around {mean:.1f} GB "
-             "(±{std:.1f} GB). Something may be consuming extra memory."),
-            ("load_avg_1", snapshot.load_avg[0], 0.1,
-             "System load is {val:.1f} — normally around {mean:.1f} "
-             "(±{std:.1f}). The machine is busier than usual."),
-            ("process_count", float(snapshot.process_count), 5.0,
-             "{val:.0f} processes running — normally around {mean:.0f} "
-             "(±{std:.0f}). Process count is unusual."),
-            ("disk_percent", snapshot.disk_percent, 0.1,
-             "Disk usage is at {val:.0f}% — normally around {mean:.0f}% "
-             "(±{std:.0f}%). Disk usage has changed."),
+            (
+                "cpu_percent",
+                snapshot.cpu_percent,
+                2.0,
+                "CPU usage is at {val:.0f}% — normally around {mean:.0f}% (±{std:.0f}%)",
+            ),
+            (
+                "memory_percent",
+                snapshot.memory_percent,
+                1.0,
+                "Memory usage is at {val:.0f}% — normally around {mean:.0f}% (±{std:.0f}%)",
+            ),
+            (
+                "swap_used_gb",
+                snapshot.swap_used_gb,
+                0.05,
+                "Swap usage is at {val:.1f} GB — normally around {mean:.1f} GB "
+                "(±{std:.1f} GB). Something may be consuming extra memory.",
+            ),
+            (
+                "load_avg_1",
+                snapshot.load_avg[0],
+                0.1,
+                "System load is {val:.1f} — normally around {mean:.1f} "
+                "(±{std:.1f}). The machine is busier than usual.",
+            ),
+            (
+                "process_count",
+                float(snapshot.process_count),
+                5.0,
+                "{val:.0f} processes running — normally around {mean:.0f} "
+                "(±{std:.0f}). Process count is unusual.",
+            ),
+            (
+                "disk_percent",
+                snapshot.disk_percent,
+                0.1,
+                "Disk usage is at {val:.0f}% — normally around {mean:.0f}% "
+                "(±{std:.0f}%). Disk usage has changed.",
+            ),
         ]
         for name, value, min_std, template in checks:
             metric = self._metrics[name]
             if metric.is_deviation(value, threshold, min_std=min_std):
-                deviations.append(template.format(
-                    val=value, mean=metric.mean, std=metric.std
-                ))
+                deviations.append(template.format(val=value, mean=metric.mean, std=metric.std))
         return deviations
 
     def describe(self) -> str:
@@ -362,9 +373,7 @@ class SystemBaseline:
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize the baseline metrics to a dictionary."""
-        return {
-            name: m.to_dict() for name, m in self._metrics.items()
-        }
+        return {name: m.to_dict() for name, m in self._metrics.items()}
 
     def save(self) -> None:
         """Persist the baseline to disk so it survives restarts."""
@@ -413,6 +422,7 @@ class SystemBaseline:
             return
         try:
             import json
+
             data = json.loads(self._persist_path.read_text(encoding="utf-8"))
             for name, mdata in data.get("metrics", {}).items():
                 if name not in self._metrics:
@@ -677,10 +687,7 @@ class SystemMonitor:
         own: list[dict[str, Any]] = []
         for proc in self.list_processes(limit=1000):
             cmdline = proc.get("cmdline", "").lower()
-            if any(
-                keyword in cmdline
-                for keyword in ("genesis", "genesis-daemon", "genesis_cli")
-            ):
+            if any(keyword in cmdline for keyword in ("genesis", "genesis-daemon", "genesis_cli")):
                 own.append(proc)
         return own
 
@@ -692,9 +699,18 @@ class SystemMonitor:
         total_size = 0
 
         skip_dirs = {
-            "target", "__pycache__", ".git", ".venv", "venv",
-            "node_modules", ".pytest_cache", ".mypy_cache",
-            ".ruff_cache", "dist", "build", "genesis_data",
+            "target",
+            "__pycache__",
+            ".git",
+            ".venv",
+            "venv",
+            "node_modules",
+            ".pytest_cache",
+            ".mypy_cache",
+            ".ruff_cache",
+            "dist",
+            "build",
+            "genesis_data",
         }
 
         try:
@@ -757,9 +773,17 @@ class SystemMonitor:
             return result
 
         skip_dirs = {
-            "target", "__pycache__", ".git", ".venv", "venv",
-            "node_modules", ".pytest_cache", ".mypy_cache",
-            ".ruff_cache", "dist", "build",
+            "target",
+            "__pycache__",
+            ".git",
+            ".venv",
+            "venv",
+            "node_modules",
+            ".pytest_cache",
+            ".mypy_cache",
+            ".ruff_cache",
+            "dist",
+            "build",
         }
         return _scan(root, 0)
 
@@ -826,8 +850,9 @@ class SystemMonitor:
         if self._last_snapshot is None:
             return ""
         if not self.baseline.is_established:
-            return (f"baseline learning: {self.baseline.sample_count} samples "
-                    f"— need more observations")
+            return (
+                f"baseline learning: {self.baseline.sample_count} samples — need more observations"
+            )
         deviations = self.baseline.deviations(self._last_snapshot)
         if not deviations:
             return ""

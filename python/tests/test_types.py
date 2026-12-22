@@ -101,17 +101,17 @@ def test_memory_stats_too_short() -> None:
 def test_plasticity_profile_unpack() -> None:
     """A 40-byte buffer unpacks correctly."""
     data = bytearray()
-    data.extend(_F32.pack(0.72))   # plasticity_gate
-    data.extend(_F32.pack(0.65))   # bdnf_effective
-    data.extend(_F32.pack(0.60))   # bdnf_tonic
-    data.extend(_F32.pack(0.20))   # cortisol_effective
-    data.extend(_F32.pack(0.18))   # cortisol_tonic
-    data.extend(_F32.pack(0.55))   # dopamine_effective
-    data.extend(_F32.pack(0.50))   # serotonin_effective
+    data.extend(_F32.pack(0.72))  # plasticity_gate
+    data.extend(_F32.pack(0.65))  # bdnf_effective
+    data.extend(_F32.pack(0.60))  # bdnf_tonic
+    data.extend(_F32.pack(0.20))  # cortisol_effective
+    data.extend(_F32.pack(0.18))  # cortisol_tonic
+    data.extend(_F32.pack(0.55))  # dopamine_effective
+    data.extend(_F32.pack(0.50))  # serotonin_effective
     data.extend(_F32.pack(0.003))  # coupling_drift
-    data.extend(_F32.pack(0.98))   # mean_receptor_sensitivity
-    data.append(2)                 # emergent_phase (flow)
-    data.extend(b"\x00\x00\x00")   # _pad
+    data.extend(_F32.pack(0.98))  # mean_receptor_sensitivity
+    data.append(2)  # emergent_phase (flow)
+    data.extend(b"\x00\x00\x00")  # _pad
 
     profile = PlasticityProfile.unpack(bytes(data))
     assert approx_equal(profile.plasticity_gate, 0.72)
@@ -139,16 +139,16 @@ def test_plasticity_profile_too_short() -> None:
 def test_plasticity_profile_posture_receptive() -> None:
     """High plasticity gate + low cortisol tonic → RECEPTIVE."""
     data = bytearray()
-    data.extend(_F32.pack(0.70))   # plasticity_gate (high)
-    data.extend(_F32.pack(0.65))   # bdnf_effective
-    data.extend(_F32.pack(0.60))   # bdnf_tonic
-    data.extend(_F32.pack(0.20))   # cortisol_effective
-    data.extend(_F32.pack(0.18))   # cortisol_tonic (low)
-    data.extend(_F32.pack(0.55))   # dopamine_effective
-    data.extend(_F32.pack(0.50))   # serotonin_effective
-    data.extend(_F32.pack(0.0))    # coupling_drift
-    data.extend(_F32.pack(0.98))   # mean_receptor_sensitivity
-    data.append(2)                 # emergent_phase
+    data.extend(_F32.pack(0.70))  # plasticity_gate (high)
+    data.extend(_F32.pack(0.65))  # bdnf_effective
+    data.extend(_F32.pack(0.60))  # bdnf_tonic
+    data.extend(_F32.pack(0.20))  # cortisol_effective
+    data.extend(_F32.pack(0.18))  # cortisol_tonic (low)
+    data.extend(_F32.pack(0.55))  # dopamine_effective
+    data.extend(_F32.pack(0.50))  # serotonin_effective
+    data.extend(_F32.pack(0.0))  # coupling_drift
+    data.extend(_F32.pack(0.98))  # mean_receptor_sensitivity
+    data.append(2)  # emergent_phase
     data.extend(b"\x00\x00\x00")
 
     profile = PlasticityProfile.unpack(bytes(data))
@@ -158,16 +158,16 @@ def test_plasticity_profile_posture_receptive() -> None:
 def test_plasticity_profile_posture_protective() -> None:
     """High cortisol tonic + low plasticity gate → PROTECTIVE."""
     data = bytearray()
-    data.extend(_F32.pack(0.25))   # plasticity_gate (low)
-    data.extend(_F32.pack(0.15))   # bdnf_effective
-    data.extend(_F32.pack(0.12))   # bdnf_tonic
-    data.extend(_F32.pack(0.80))   # cortisol_effective
-    data.extend(_F32.pack(0.60))   # cortisol_tonic (high — chronic stress)
-    data.extend(_F32.pack(0.30))   # dopamine_effective
-    data.extend(_F32.pack(0.25))   # serotonin_effective
-    data.extend(_F32.pack(0.01))   # coupling_drift
-    data.extend(_F32.pack(0.85))   # mean_receptor_sensitivity
-    data.append(3)                 # emergent_phase (stress)
+    data.extend(_F32.pack(0.25))  # plasticity_gate (low)
+    data.extend(_F32.pack(0.15))  # bdnf_effective
+    data.extend(_F32.pack(0.12))  # bdnf_tonic
+    data.extend(_F32.pack(0.80))  # cortisol_effective
+    data.extend(_F32.pack(0.60))  # cortisol_tonic (high — chronic stress)
+    data.extend(_F32.pack(0.30))  # dopamine_effective
+    data.extend(_F32.pack(0.25))  # serotonin_effective
+    data.extend(_F32.pack(0.01))  # coupling_drift
+    data.extend(_F32.pack(0.85))  # mean_receptor_sensitivity
+    data.append(3)  # emergent_phase (stress)
     data.extend(b"\x00\x00\x00")
 
     profile = PlasticityProfile.unpack(bytes(data))
@@ -177,16 +177,16 @@ def test_plasticity_profile_posture_protective() -> None:
 def test_plasticity_profile_posture_recovering() -> None:
     """Mid plasticity gate + dropping cortisol + BDNF rising → RECOVERING."""
     data = bytearray()
-    data.extend(_F32.pack(0.40))   # plasticity_gate (mid)
-    data.extend(_F32.pack(0.35))   # bdnf_effective
-    data.extend(_F32.pack(0.35))   # bdnf_tonic (rising)
-    data.extend(_F32.pack(0.30))   # cortisol_effective
-    data.extend(_F32.pack(0.35))   # cortisol_tonic (dropping below stress)
-    data.extend(_F32.pack(0.40))   # dopamine_effective
-    data.extend(_F32.pack(0.45))   # serotonin_effective
+    data.extend(_F32.pack(0.40))  # plasticity_gate (mid)
+    data.extend(_F32.pack(0.35))  # bdnf_effective
+    data.extend(_F32.pack(0.35))  # bdnf_tonic (rising)
+    data.extend(_F32.pack(0.30))  # cortisol_effective
+    data.extend(_F32.pack(0.35))  # cortisol_tonic (dropping below stress)
+    data.extend(_F32.pack(0.40))  # dopamine_effective
+    data.extend(_F32.pack(0.45))  # serotonin_effective
     data.extend(_F32.pack(0.005))  # coupling_drift
-    data.extend(_F32.pack(0.90))   # mean_receptor_sensitivity
-    data.append(0)                 # emergent_phase (active)
+    data.extend(_F32.pack(0.90))  # mean_receptor_sensitivity
+    data.append(0)  # emergent_phase (active)
     data.extend(b"\x00\x00\x00")
 
     profile = PlasticityProfile.unpack(bytes(data))
@@ -196,16 +196,16 @@ def test_plasticity_profile_posture_recovering() -> None:
 def test_plasticity_profile_posture_neutral() -> None:
     """Mid-range values that don't match any specific posture → NEUTRAL."""
     data = bytearray()
-    data.extend(_F32.pack(0.45))   # plasticity_gate (mid)
-    data.extend(_F32.pack(0.40))   # bdnf_effective
-    data.extend(_F32.pack(0.20))   # bdnf_tonic (low — not recovering)
-    data.extend(_F32.pack(0.30))   # cortisol_effective
-    data.extend(_F32.pack(0.30))   # cortisol_tonic (mid)
-    data.extend(_F32.pack(0.40))   # dopamine_effective
-    data.extend(_F32.pack(0.40))   # serotonin_effective
-    data.extend(_F32.pack(0.0))    # coupling_drift
-    data.extend(_F32.pack(0.95))   # mean_receptor_sensitivity
-    data.append(0)                 # emergent_phase
+    data.extend(_F32.pack(0.45))  # plasticity_gate (mid)
+    data.extend(_F32.pack(0.40))  # bdnf_effective
+    data.extend(_F32.pack(0.20))  # bdnf_tonic (low — not recovering)
+    data.extend(_F32.pack(0.30))  # cortisol_effective
+    data.extend(_F32.pack(0.30))  # cortisol_tonic (mid)
+    data.extend(_F32.pack(0.40))  # dopamine_effective
+    data.extend(_F32.pack(0.40))  # serotonin_effective
+    data.extend(_F32.pack(0.0))  # coupling_drift
+    data.extend(_F32.pack(0.95))  # mean_receptor_sensitivity
+    data.append(0)  # emergent_phase
     data.extend(b"\x00\x00\x00")
 
     profile = PlasticityProfile.unpack(bytes(data))
@@ -392,10 +392,10 @@ def test_core_state_unpack() -> None:
     data = bytearray(3296)
 
     # Header fields
-    struct.pack_into("<Q", data, 16, 1000)   # created_at
-    struct.pack_into("<Q", data, 24, 2000)   # last_updated
-    struct.pack_into("<Q", data, 32, 42)     # heartbeat
-    struct.pack_into("<Q", data, 48, 99)     # instance_id
+    struct.pack_into("<Q", data, 16, 1000)  # created_at
+    struct.pack_into("<Q", data, 24, 2000)  # last_updated
+    struct.pack_into("<Q", data, 32, 42)  # heartbeat
+    struct.pack_into("<Q", data, 48, 99)  # instance_id
 
     # NeurochemicalVector derived fields
     # effective_levels[18] at offset 2360 (56 + 1008 + 1296)
@@ -411,11 +411,11 @@ def test_core_state_unpack() -> None:
     data[2473] = 2  # emergent_phase (flow)
 
     # MemoryPointers
-    struct.pack_into("<I", data, 2584, 15)     # stm_count
-    struct.pack_into("<Q", data, 2600, 200)    # ltm_episode_count
-    struct.pack_into("<f", data, 2632, 0.55)   # encoding_weight
-    struct.pack_into("<f", data, 2636, 0.54)   # consolidation_weight
-    struct.pack_into("<f", data, 2640, 0.60)   # retrieval_weight
+    struct.pack_into("<I", data, 2584, 15)  # stm_count
+    struct.pack_into("<Q", data, 2600, 200)  # ltm_episode_count
+    struct.pack_into("<f", data, 2632, 0.55)  # encoding_weight
+    struct.pack_into("<f", data, 2636, 0.54)  # consolidation_weight
+    struct.pack_into("<f", data, 2640, 0.60)  # retrieval_weight
 
     state = CoreState.unpack(bytes(data))
     assert state.heartbeat == 42
@@ -470,21 +470,21 @@ def run_all() -> bool:
 def test_body_state_unpack_normal() -> None:
     """A normal body state unpacks correctly."""
     data = bytearray()
-    data.extend(_F32.pack(52.0))    # cpu_temp_c
-    data.extend(_F32.pack(0.52))    # temperature
-    data.extend(_F32.pack(0.7))     # arousal_freq
-    data.extend(_F32.pack(0.4))     # cognitive_load
-    data.extend(_F32.pack(0.1))     # io_activity
-    data.extend(_F32.pack(0.2))     # stress_load
-    data.extend(_F32.pack(1.0))     # energy_reserve
-    data.append(1)                  # on_ac_power
-    data.extend(_U32.pack(8))       # num_cores
-    data.append(0)                  # distressed
-    data.extend(_F32.pack(3.5))     # autonomic_rate
-    data.extend(_F32.pack(0.6))     # thermoregulatory_effort
-    data.extend(_F32.pack(0.2))     # metabolic_rate
-    data.extend(_F32.pack(0.92))    # core_voltage
-    data.extend(_F32.pack(12.6))    # supply_voltage
+    data.extend(_F32.pack(52.0))  # cpu_temp_c
+    data.extend(_F32.pack(0.52))  # temperature
+    data.extend(_F32.pack(0.7))  # arousal_freq
+    data.extend(_F32.pack(0.4))  # cognitive_load
+    data.extend(_F32.pack(0.1))  # io_activity
+    data.extend(_F32.pack(0.2))  # stress_load
+    data.extend(_F32.pack(1.0))  # energy_reserve
+    data.append(1)  # on_ac_power
+    data.extend(_U32.pack(8))  # num_cores
+    data.append(0)  # distressed
+    data.extend(_F32.pack(3.5))  # autonomic_rate
+    data.extend(_F32.pack(0.6))  # thermoregulatory_effort
+    data.extend(_F32.pack(0.2))  # metabolic_rate
+    data.extend(_F32.pack(0.92))  # core_voltage
+    data.extend(_F32.pack(12.6))  # supply_voltage
     desc = "Running normally."
     data.extend(_U32.pack(len(desc)))  # desc_len
     data.extend(desc.encode("utf-8"))
@@ -511,21 +511,21 @@ def test_body_state_unpack_normal() -> None:
 def test_body_state_unpack_distressed() -> None:
     """A distressed body state unpacks correctly."""
     data = bytearray()
-    data.extend(_F32.pack(92.0))    # cpu_temp_c
-    data.extend(_F32.pack(0.95))    # temperature
-    data.extend(_F32.pack(0.3))     # arousal_freq
-    data.extend(_F32.pack(0.92))    # cognitive_load
-    data.extend(_F32.pack(0.05))    # io_activity
-    data.extend(_F32.pack(1.5))     # stress_load
-    data.extend(_F32.pack(0.15))    # energy_reserve
-    data.append(0)                  # on_ac_power (battery)
-    data.extend(_U32.pack(4))       # num_cores
-    data.append(1)                  # distressed
-    data.extend(_F32.pack(8.0))     # autonomic_rate (fast — stressed)
-    data.extend(_F32.pack(0.02))    # thermoregulatory_effort (low)
-    data.extend(_F32.pack(0.9))     # metabolic_rate (high)
-    data.extend(_F32.pack(1.30))    # core_voltage (Vcore maxed under stress)
-    data.extend(_F32.pack(10.2))    # supply_voltage (critically low battery)
+    data.extend(_F32.pack(92.0))  # cpu_temp_c
+    data.extend(_F32.pack(0.95))  # temperature
+    data.extend(_F32.pack(0.3))  # arousal_freq
+    data.extend(_F32.pack(0.92))  # cognitive_load
+    data.extend(_F32.pack(0.05))  # io_activity
+    data.extend(_F32.pack(1.5))  # stress_load
+    data.extend(_F32.pack(0.15))  # energy_reserve
+    data.append(0)  # on_ac_power (battery)
+    data.extend(_U32.pack(4))  # num_cores
+    data.append(1)  # distressed
+    data.extend(_F32.pack(8.0))  # autonomic_rate (fast — stressed)
+    data.extend(_F32.pack(0.02))  # thermoregulatory_effort (low)
+    data.extend(_F32.pack(0.9))  # metabolic_rate (high)
+    data.extend(_F32.pack(1.30))  # core_voltage (Vcore maxed under stress)
+    data.extend(_F32.pack(10.2))  # supply_voltage (critically low battery)
     desc = "I'm overheating and overwhelmed."
     data.extend(_U32.pack(len(desc)))
     data.extend(desc.encode("utf-8"))
@@ -546,22 +546,22 @@ def test_body_state_unpack_distressed() -> None:
 def test_body_state_unpack_empty_description() -> None:
     """Body state with empty description unpacks correctly."""
     data = bytearray()
-    data.extend(_F32.pack(45.0))    # cpu_temp_c
-    data.extend(_F32.pack(0.45))    # temperature
-    data.extend(_F32.pack(0.5))     # arousal_freq
-    data.extend(_F32.pack(0.3))     # cognitive_load
-    data.extend(_F32.pack(0.2))     # io_activity
-    data.extend(_F32.pack(0.1))     # stress_load
-    data.extend(_F32.pack(0.9))     # energy_reserve
-    data.append(1)                  # on_ac_power
-    data.extend(_U32.pack(2))       # num_cores
-    data.append(0)                  # distressed
-    data.extend(_F32.pack(1.5))     # autonomic_rate
-    data.extend(_F32.pack(0.1))     # thermoregulatory_effort
-    data.extend(_F32.pack(0.05))    # metabolic_rate
-    data.extend(_F32.pack(0.88))    # core_voltage
-    data.extend(_F32.pack(12.5))    # supply_voltage
-    data.extend(_U32.pack(0))       # desc_len = 0
+    data.extend(_F32.pack(45.0))  # cpu_temp_c
+    data.extend(_F32.pack(0.45))  # temperature
+    data.extend(_F32.pack(0.5))  # arousal_freq
+    data.extend(_F32.pack(0.3))  # cognitive_load
+    data.extend(_F32.pack(0.2))  # io_activity
+    data.extend(_F32.pack(0.1))  # stress_load
+    data.extend(_F32.pack(0.9))  # energy_reserve
+    data.append(1)  # on_ac_power
+    data.extend(_U32.pack(2))  # num_cores
+    data.append(0)  # distressed
+    data.extend(_F32.pack(1.5))  # autonomic_rate
+    data.extend(_F32.pack(0.1))  # thermoregulatory_effort
+    data.extend(_F32.pack(0.05))  # metabolic_rate
+    data.extend(_F32.pack(0.88))  # core_voltage
+    data.extend(_F32.pack(12.5))  # supply_voltage
+    data.extend(_U32.pack(0))  # desc_len = 0
 
     body = BodyState.unpack(bytes(data))
     assert body.description == ""
@@ -590,39 +590,39 @@ def test_body_state_unpack_v3_pulse_layer() -> None:
     for the v1 desc_len at 54 or the v2 desc_len at 74.
     """
     data = bytearray()
-    data.extend(_F32.pack(63.0))    # cpu_temp_c
-    data.extend(_F32.pack(0.63))    # temperature
-    data.extend(_F32.pack(0.8))     # arousal_freq
-    data.extend(_F32.pack(0.5))     # cognitive_load
-    data.extend(_F32.pack(0.3))     # io_activity
-    data.extend(_F32.pack(0.6))     # stress_load
-    data.extend(_F32.pack(0.9))     # energy_reserve
-    data.append(1)                  # on_ac_power
-    data.extend(_U32.pack(4))       # num_cores
-    data.append(0)                  # distressed
-    data.extend(_F32.pack(2.0))     # autonomic_rate
-    data.extend(_F32.pack(0.3))     # thermoregulatory_effort
-    data.extend(_F32.pack(0.15))    # metabolic_rate
-    data.extend(_F32.pack(0.92))    # core_voltage
-    data.extend(_F32.pack(12.5))    # supply_voltage
+    data.extend(_F32.pack(63.0))  # cpu_temp_c
+    data.extend(_F32.pack(0.63))  # temperature
+    data.extend(_F32.pack(0.8))  # arousal_freq
+    data.extend(_F32.pack(0.5))  # cognitive_load
+    data.extend(_F32.pack(0.3))  # io_activity
+    data.extend(_F32.pack(0.6))  # stress_load
+    data.extend(_F32.pack(0.9))  # energy_reserve
+    data.append(1)  # on_ac_power
+    data.extend(_U32.pack(4))  # num_cores
+    data.append(0)  # distressed
+    data.extend(_F32.pack(2.0))  # autonomic_rate
+    data.extend(_F32.pack(0.3))  # thermoregulatory_effort
+    data.extend(_F32.pack(0.15))  # metabolic_rate
+    data.extend(_F32.pack(0.92))  # core_voltage
+    data.extend(_F32.pack(12.5))  # supply_voltage
     # v2 silicon layer
-    data.extend(_F32.pack(0.4))     # core_activity
-    data.extend(_F32.pack(0.2))     # uncore_activity
-    data.extend(_F32.pack(0.5))     # dram_activity
-    data.extend(_F32.pack(0.03))    # cache_miss_rate
-    data.extend(_F32.pack(0.02))    # branch_miss_rate
+    data.extend(_F32.pack(0.4))  # core_activity
+    data.extend(_F32.pack(0.2))  # uncore_activity
+    data.extend(_F32.pack(0.5))  # dram_activity
+    data.extend(_F32.pack(0.03))  # cache_miss_rate
+    data.extend(_F32.pack(0.02))  # branch_miss_rate
     # v3 timing/involuntary/senescence layer
     data.extend(_F32.pack(4100.0))  # pulse_hz — cores beating
-    data.extend(_F32.pack(0.9))     # pulse (normalized)
-    data.extend(_F32.pack(0.25))    # throttle_state — mild throttle
-    data.extend(_F32.pack(0.55))    # top_freq_share
-    data.extend(_F32.pack(0.12))    # psi_cpu
-    data.extend(_F32.pack(0.04))    # psi_io
-    data.extend(_F32.pack(0.08))    # psi_mem
-    data.extend(_F32.pack(361.0))   # battery_cycles
-    data.extend(_F32.pack(1.0))     # entropy_level
-    data.append(1)                  # clocksource = tsc
-    data.append(3)                  # suspend_caps = mem + wakealarm
+    data.extend(_F32.pack(0.9))  # pulse (normalized)
+    data.extend(_F32.pack(0.25))  # throttle_state — mild throttle
+    data.extend(_F32.pack(0.55))  # top_freq_share
+    data.extend(_F32.pack(0.12))  # psi_cpu
+    data.extend(_F32.pack(0.04))  # psi_io
+    data.extend(_F32.pack(0.08))  # psi_mem
+    data.extend(_F32.pack(361.0))  # battery_cycles
+    data.extend(_F32.pack(1.0))  # entropy_level
+    data.append(1)  # clocksource = tsc
+    data.append(3)  # suspend_caps = mem + wakealarm
     desc = "Pulse steady, mild throttle."
     data.extend(_U32.pack(len(desc)))  # desc_len at offset 112
     data.extend(desc.encode("utf-8"))
@@ -656,42 +656,42 @@ def test_body_state_unpack_v3_with_zeroed_silicon_fields() -> None:
     Exact `==` matching prevents the collision.
     """
     data = bytearray()
-    data.extend(_F32.pack(61.0))    # cpu_temp_c
-    data.extend(_F32.pack(0.61))    # temperature
-    data.extend(_F32.pack(0.5))     # arousal_freq
-    data.extend(_F32.pack(0.4))     # cognitive_load
-    data.extend(_F32.pack(0.1))     # io_activity
-    data.extend(_F32.pack(0.3))     # stress_load
-    data.extend(_F32.pack(1.0))     # energy_reserve
-    data.append(1)                  # on_ac_power
-    data.extend(_U32.pack(4))       # num_cores
-    data.append(0)                  # distressed
-    data.extend(_F32.pack(1.0))     # autonomic_rate
-    data.extend(_F32.pack(0.2))     # thermoregulatory_effort
-    data.extend(_F32.pack(0.1))     # metabolic_rate
-    data.extend(_F32.pack(0.9))     # core_voltage
-    data.extend(_F32.pack(12.6))    # supply_voltage
+    data.extend(_F32.pack(61.0))  # cpu_temp_c
+    data.extend(_F32.pack(0.61))  # temperature
+    data.extend(_F32.pack(0.5))  # arousal_freq
+    data.extend(_F32.pack(0.4))  # cognitive_load
+    data.extend(_F32.pack(0.1))  # io_activity
+    data.extend(_F32.pack(0.3))  # stress_load
+    data.extend(_F32.pack(1.0))  # energy_reserve
+    data.append(1)  # on_ac_power
+    data.extend(_U32.pack(4))  # num_cores
+    data.append(0)  # distressed
+    data.extend(_F32.pack(1.0))  # autonomic_rate
+    data.extend(_F32.pack(0.2))  # thermoregulatory_effort
+    data.extend(_F32.pack(0.1))  # metabolic_rate
+    data.extend(_F32.pack(0.9))  # core_voltage
+    data.extend(_F32.pack(12.6))  # supply_voltage
     # Silicon layer entirely 0.0 — the no-powercap machine. Its
     # first field sits at offset 54 where the v1 probe reads a
     # candidate desc_len: f32 0.0 == u32 0 used to falsely match.
-    data.extend(_F32.pack(0.0))     # core_activity   (offset 54)
-    data.extend(_F32.pack(0.0))     # uncore_activity
-    data.extend(_F32.pack(0.0))     # dram_activity
-    data.extend(_F32.pack(0.0))     # cache_miss_rate
-    data.extend(_F32.pack(0.0))     # branch_miss_rate
+    data.extend(_F32.pack(0.0))  # core_activity   (offset 54)
+    data.extend(_F32.pack(0.0))  # uncore_activity
+    data.extend(_F32.pack(0.0))  # dram_activity
+    data.extend(_F32.pack(0.0))  # cache_miss_rate
+    data.extend(_F32.pack(0.0))  # branch_miss_rate
     # v3 layer — nonzero so detection is proven by these fields.
     data.extend(_F32.pack(3910.0))  # pulse_hz
-    data.extend(_F32.pack(0.98))    # pulse
-    data.extend(_F32.pack(0.0))     # throttle_state
-    data.extend(_F32.pack(0.5))     # top_freq_share
-    data.extend(_F32.pack(0.02))    # psi_cpu
-    data.extend(_F32.pack(0.01))    # psi_io
-    data.extend(_F32.pack(0.03))    # psi_mem
-    data.extend(_F32.pack(354.0))   # battery_cycles
-    data.extend(_F32.pack(1.0))     # entropy_level
-    data.append(1)                  # clocksource = tsc
-    data.append(3)                  # suspend_caps
-    data.extend(_U32.pack(0))       # desc_len = 0 at offset 112
+    data.extend(_F32.pack(0.98))  # pulse
+    data.extend(_F32.pack(0.0))  # throttle_state
+    data.extend(_F32.pack(0.5))  # top_freq_share
+    data.extend(_F32.pack(0.02))  # psi_cpu
+    data.extend(_F32.pack(0.01))  # psi_io
+    data.extend(_F32.pack(0.03))  # psi_mem
+    data.extend(_F32.pack(354.0))  # battery_cycles
+    data.extend(_F32.pack(1.0))  # entropy_level
+    data.append(1)  # clocksource = tsc
+    data.append(3)  # suspend_caps
+    data.extend(_U32.pack(0))  # desc_len = 0 at offset 112
 
     body = BodyState.unpack(bytes(data))
     assert approx_equal(body.pulse_hz, 3910.0)
@@ -722,11 +722,11 @@ def test_body_state_unpack_v2_with_zeroed_silicon_fields() -> None:
     data.extend(_F32.pack(0.1))
     data.extend(_F32.pack(0.9))
     data.extend(_F32.pack(12.6))
-    data.extend(_F32.pack(0.0))     # core_activity — 0.0, offset 54
+    data.extend(_F32.pack(0.0))  # core_activity — 0.0, offset 54
     data.extend(_F32.pack(0.0))
     data.extend(_F32.pack(0.0))
     data.extend(_F32.pack(0.0))
-    data.extend(_F32.pack(0.0))     # branch_miss_rate (offset 70)
+    data.extend(_F32.pack(0.0))  # branch_miss_rate (offset 70)
     desc = "quiet silicon"
     data.extend(_U32.pack(len(desc)))  # desc_len at offset 74
     data.extend(desc.encode("utf-8"))

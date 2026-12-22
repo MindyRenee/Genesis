@@ -61,7 +61,8 @@ class ConceptArchive:
         self._db_path = db_path
         self._lock = threading.Lock()
         self._conn = sqlite3.connect(
-            str(db_path), check_same_thread=False,
+            str(db_path),
+            check_same_thread=False,
         )
         self._conn.execute("PRAGMA journal_mode=WAL")
         self._conn.executescript(_SCHEMA)
@@ -106,8 +107,7 @@ class ConceptArchive:
                 )
                 for alias in {concept_id, *aliases}:
                     self._conn.execute(
-                        "INSERT OR REPLACE INTO aliases (alias, concept_id) "
-                        "VALUES (?, ?)",
+                        "INSERT OR REPLACE INTO aliases (alias, concept_id) VALUES (?, ?)",
                         (alias.lower(), concept_id),
                     )
             self._conn.commit()
@@ -123,8 +123,12 @@ class ConceptArchive:
                     "(source, target, relation, weight, created_at, origin) "
                     "VALUES (?, ?, ?, ?, ?, ?)",
                     (
-                        e["source"], e["target"], e["relation"],
-                        e["weight"], e.get("created_at", 0), e.get("origin", ""),
+                        e["source"],
+                        e["target"],
+                        e["relation"],
+                        e["weight"],
+                        e.get("created_at", 0),
+                        e.get("origin", ""),
                     ),
                 )
             self._conn.commit()
@@ -142,7 +146,8 @@ class ConceptArchive:
         """True if the concept is in the archive."""
         with self._lock:
             row = self._conn.execute(
-                "SELECT 1 FROM concepts WHERE concept_id = ?", (concept_id,),
+                "SELECT 1 FROM concepts WHERE concept_id = ?",
+                (concept_id,),
             ).fetchone()
         return row is not None
 
@@ -181,15 +186,18 @@ class ConceptArchive:
         """
         with self._lock:
             row = self._conn.execute(
-                "SELECT data FROM concepts WHERE concept_id = ?", (concept_id,),
+                "SELECT data FROM concepts WHERE concept_id = ?",
+                (concept_id,),
             ).fetchone()
             if row is None:
                 return None
             self._conn.execute(
-                "DELETE FROM concepts WHERE concept_id = ?", (concept_id,),
+                "DELETE FROM concepts WHERE concept_id = ?",
+                (concept_id,),
             )
             self._conn.execute(
-                "DELETE FROM aliases WHERE concept_id = ?", (concept_id,),
+                "DELETE FROM aliases WHERE concept_id = ?",
+                (concept_id,),
             )
             self._conn.commit()
         return json.loads(row[0])
@@ -213,8 +221,12 @@ class ConceptArchive:
             self._conn.commit()
         return [
             {
-                "source": r[0], "target": r[1], "relation": r[2],
-                "weight": r[3], "created_at": r[4], "origin": r[5],
+                "source": r[0],
+                "target": r[1],
+                "relation": r[2],
+                "weight": r[3],
+                "created_at": r[4],
+                "origin": r[5],
             }
             for r in rows
         ]

@@ -177,17 +177,13 @@ class ToolRegistry:
 
     def list_tools(self) -> list[dict[str, str]]:
         """Return a list of dicts with each tool's name and description."""
-        return [
-            {"name": t.name, "description": t.description} for t in self._tools.values()
-        ]
+        return [{"name": t.name, "description": t.description} for t in self._tools.values()]
 
     def run(self, name: str, **kwargs: Any) -> ToolResult:
         """Look up and invoke a named tool, returning an error result if unknown."""
         tool = self._tools.get(name)
         if tool is None:
-            return ToolResult(
-                success=False, error=f"Unknown tool: {name}"
-            )
+            return ToolResult(success=False, error=f"Unknown tool: {name}")
         return tool.run(**kwargs)
 
 
@@ -402,16 +398,13 @@ def concept_lookup(concept: str, network: Any) -> ToolResult:
             # question handler compose the answer through the language
             # engine's knowledge path instead of reciting `output`.
             "edge_facts": [
-                (edge.relation.value, edge.target, edge.weight)
-                for edge in outgoing[:5]
+                (edge.relation.value, edge.target, edge.weight) for edge in outgoing[:5]
             ],
         },
     )
 
 
-def read_file(
-    path: str, offset: int = 0, limit: int = 200, project_root: str = "."
-) -> ToolResult:
+def read_file(path: str, offset: int = 0, limit: int = 200, project_root: str = ".") -> ToolResult:
     """Read part of a text file under `project_root`."""
     safe = _safe_path(path, project_root)
     if safe is None:
@@ -436,9 +429,7 @@ def read_file(
 # ─── File operation tools (for project creation) ─────────────────────
 
 
-def write_file(
-    path: str, content: str, project_root: str = "."
-) -> ToolResult:
+def write_file(path: str, content: str, project_root: str = ".") -> ToolResult:
     """Write content to a file under `project_root`, creating it if needed.
 
     Creates parent directories if they don't exist. Overwrites the
@@ -512,9 +503,7 @@ def delete_file(path: str, project_root: str = ".") -> ToolResult:
         return ToolResult(success=False, error=str(e))
 
 
-def move_file(
-    src: str, dst: str, project_root: str = "."
-) -> ToolResult:
+def move_file(src: str, dst: str, project_root: str = ".") -> ToolResult:
     """Move or rename a file within `project_root`."""
     safe_src = _safe_path(src, project_root)
     safe_dst = _safe_path_writable(dst, project_root)
@@ -674,10 +663,7 @@ def web_search(query: str, limit: int = 5) -> ToolResult:
         output=f"Found {len(results)} results for '{query}'.",
         data={
             "query": query,
-            "results": [
-                {"url": r.url, "title": r.title, "snippet": r.snippet}
-                for r in results
-            ],
+            "results": [{"url": r.url, "title": r.title, "snippet": r.snippet} for r in results],
         },
     )
 

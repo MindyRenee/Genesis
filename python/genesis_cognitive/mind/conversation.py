@@ -32,6 +32,7 @@ _THINK_RECOVERY_JOIN_S = 30.0
 
 class ConversationMixin:
     """Mixin for :class:`Mind` — see module docstring."""
+
     if TYPE_CHECKING:
         # Attributes and cross-mixin methods are provided by the
         # composed class (see the package's core module).
@@ -44,8 +45,8 @@ class ConversationMixin:
         _think_recovery_active: bool
         _think_wedged_since: float | None
         _think_worker_lock: threading.Lock
-        def __getattr__(self, name: str) -> Any: ...
 
+        def __getattr__(self, name: str) -> Any: ...
 
     def add_live_thought_listener(self, listener) -> None:
         """Register a listener for Genesis's spontaneous thoughts.
@@ -56,9 +57,8 @@ class ConversationMixin:
         it learned autonomously). Must be thread-safe.
         """
         self._live_thought_listeners.append(listener)
-    def _emit_live_thought(
-        self, kind: str, content: str, *, meta: dict | None = None
-    ) -> None:
+
+    def _emit_live_thought(self, kind: str, content: str, *, meta: dict | None = None) -> None:
         """Notify all live-thought listeners and broadcast to the workspace.
 
         Live thoughts are Genesis's agentic output — things it does,
@@ -97,9 +97,7 @@ class ConversationMixin:
         # the cognitive field. Best-effort — workspace errors must not
         # block the live thought from reaching CLI listeners.
         try:
-            if hasattr(self, "cognition") and hasattr(
-                self.cognition, "global_workspace"
-            ):
+            if hasattr(self, "cognition") and hasattr(self.cognition, "global_workspace"):
                 bw = None
                 if hasattr(self.cognition, "language"):
                     bw = self.cognition.language.current_brain_waves
@@ -131,6 +129,7 @@ class ConversationMixin:
                 self.world.it_said(content)
             except Exception as e:  # noqa: BLE001
                 logger.debug(f"world utterance record failed: {e}")
+
     def mark_user_activity(self) -> None:
         """Mark that the user is active (typing or interacting).
 
@@ -143,10 +142,12 @@ class ConversationMixin:
         (so after /wake, it doesn't immediately fall back asleep).
         """
         self._last_interaction_time = time.time()
+
     @property
     def is_user_sleeping(self) -> bool:
         """Whether its sleep was user-initiated (not auto-wakeable)."""
         return self._is_sleeping and self._user_initiated_sleep
+
     @property
     def awaiting_question_answer(self) -> bool:
         """True while a popped question is still awaiting its answer.
@@ -156,26 +157,32 @@ class ConversationMixin:
         open turn and volition stays held.
         """
         return bool(self.cognition._pending_question_concepts)
+
     @property
     def is_teaching(self) -> bool:
         """Whether it is currently in teaching/training mode."""
         return self._is_teaching
+
     @property
     def teaching_topic(self) -> str:
         """The topic the user is currently teaching it about."""
         return self._teaching_topic
+
     @property
     def has_queued_questions(self) -> bool:
         """Whether it has queued questions to ask."""
         return self.cognition.has_queued_questions()
+
     @property
     def queued_question_count(self) -> int:
         """Number of queued questions."""
         return self.cognition.queued_question_count()
+
     @property
     def on_speak(self) -> Callable[[str], None] | None:
         """Callback used when the speech urge fires."""
         return self._on_speak
+
     @on_speak.setter
     def on_speak(self, callback: Callable[[str], None] | None) -> None:
         """Register the callback invoked when it speaks.
@@ -185,6 +192,7 @@ class ConversationMixin:
                 to disable the speech callback.
         """
         self._on_speak = callback
+
     def offer_utterance(self, text: str) -> None:
         """Offer a candidate utterance for the speech-volition to consider.
 
@@ -203,6 +211,7 @@ class ConversationMixin:
             if text in self._speech_queue:
                 return
             self._speech_queue.append(text)
+
     def _defer(self, delay: float, callback: Callable[[], None]) -> threading.Timer:
         """Schedule ``callback`` after ``delay`` seconds on a daemon timer.
 
@@ -218,6 +227,7 @@ class ConversationMixin:
         timer.daemon = True
         timer.start()
         return timer
+
     def _on_v1_gamma(self, gamma: float) -> None:
         """Receive V1 gamma power from the occipital subsystem.
 
@@ -237,6 +247,7 @@ class ConversationMixin:
                 add_brain_wave_drive(BrainWave.GAMMA, gamma * 0.2)
         except Exception as e:  # noqa: BLE001
             logger.debug(f"V1 gamma drive failed: {e}")
+
     def _learn_from_bugs(self) -> None:
         """Fetch documentation for bug categories it doesn't understand.
 
@@ -259,15 +270,13 @@ class ConversationMixin:
 
             try:
                 # Fetch docs for the relevant concepts
-                self._emit_live_thought(
-                    "code",
-                    f"Studying bug category '{category}'"
-                )
+                self._emit_live_thought("code", f"Studying bug category '{category}'")
                 self.fetch_docs(knowledge.docs_query, knowledge.docs_language)
                 # Mark as studied so we don't re-fetch
                 self.bug_reporter.mark_studied(category)
             except Exception as e:  # noqa: BLE001
                 logger.debug(repr(e))  # docs fetch failure shouldn't crash
+
     def _on_spontaneous_thought(self, thought) -> None:
         """Callback for when Genesis has a spontaneous thought."""
         # Surface to live listeners first (e.g. terminal ticker)
@@ -321,6 +330,7 @@ class ConversationMixin:
             return
         if bare and " " not in bare:
             from ..concepts.classify import is_world_concept
+
             if not is_world_concept(bare):
                 logger.debug(f"suppressed internal-id thought: {bare}")
                 return
@@ -352,6 +362,7 @@ class ConversationMixin:
             thought.content[:100],
             weight=0.2,
         )
+
     def _on_world_event(self, event: ExternalEvent) -> None:
         """Route an external world event into its cognition.
 
@@ -420,16 +431,19 @@ class ConversationMixin:
         if event.salience >= 0.4:
             try:
                 self.inner_life.queue_for_replay(
-                    [event.describe()[:200]], salience=event.salience,
+                    [event.describe()[:200]],
+                    salience=event.salience,
                 )
             except Exception as e:  # noqa: BLE001
                 logger.debug(f"world event replay queue failed: {e}")
+
     def _learner_neuro_impulse(self, chem: int, amount: float) -> None:
         """Callback for the learner to trigger neurochemistry."""
         try:
             self.client.neuro_impulse(chem, amount)
         except (OSError, ConnectionError) as e:
             logger.debug(repr(e))
+
     def _get_plasticity_profile(self):
         """Callback for the learner to read the substrate's metaplastic state.
 
@@ -445,6 +459,7 @@ class ConversationMixin:
         except (OSError, ConnectionError, RuntimeError, ValueError) as e:
             logger.debug(repr(e))
             return None
+
     def _get_current_posture(self) -> str:
         """Read the learner's current learning posture.
 
@@ -457,6 +472,7 @@ class ConversationMixin:
             return self.learner.current_posture
         except (AttributeError, RuntimeError):
             return "neutral"
+
     def _add_emergent_identity_source(
         self,
         name: str,
@@ -484,6 +500,7 @@ class ConversationMixin:
                 observations=[observation],
             )
         )
+
     def _learner_store_memory(self, text: str, salience: float = 0.5) -> None:
         """Callback for the learner to store a memory."""
         # Surface to live listeners first (e.g. terminal ticker)
@@ -525,7 +542,8 @@ class ConversationMixin:
         # is always empty and downscaling operates on zero load.
         try:
             self.inner_life.queue_for_replay(
-                [text[:200]], salience=salience,
+                [text[:200]],
+                salience=salience,
             )
             self.inner_life.accumulate_synaptic_load(salience * 0.1)
         except Exception as e:  # noqa: BLE001
@@ -538,6 +556,7 @@ class ConversationMixin:
             self.world.it_acted("studied the web", detail=text[:200])
         except Exception as e:  # noqa: BLE001
             logger.debug(f"world action record failed: {e}")
+
     def _schedule_think_recovery(self) -> None:
         """Resume background systems only after the timed-out thinker exits."""
         with self._think_worker_lock:
@@ -566,9 +585,7 @@ class ConversationMixin:
                     self._active_think_worker = None
                 self.cognition._last_state = None
                 self._think_recovery_active = False
-                self._think_wedged_since = (
-                    time.monotonic() if still_alive else None
-                )
+                self._think_wedged_since = time.monotonic() if still_alive else None
             if still_alive:
                 logger.error(
                     "think() worker still running %.0fs after timeout; "
@@ -586,6 +603,7 @@ class ConversationMixin:
             daemon=True,
             name="think-recovery",
         ).start()
+
     def _respond_timeout(self, user_input: str, timeout: float) -> str:
         """Handle a think() timeout — return a graceful fallback.
 
@@ -594,7 +612,8 @@ class ConversationMixin:
         """
         logger.warning(
             "cognition.think() timed out after %.1fs for input: %s",
-            timeout, user_input[:80],
+            timeout,
+            user_input[:80],
         )
         # Clear stale attention so the next cognitive state report
         # doesn't show foci from the previous turn. Without this,
@@ -608,6 +627,7 @@ class ConversationMixin:
         self.cognition._last_state = None
         self._schedule_think_recovery()
         from ..language import Thought as _Thought
+
         emo = self.feel()
         timeout_thought = _Thought(
             content="processing",
@@ -622,6 +642,7 @@ class ConversationMixin:
             },
         )
         return self.language.render(timeout_thought, emo)
+
     def _respond_error(self, err: Exception) -> str:
         """Handle a think() error — log and render an error response.
 
@@ -634,7 +655,8 @@ class ConversationMixin:
         # rendered as a Thought below, but the traceback is
         # invaluable for diagnosing intermittent NoneType crashes.
         logger.exception(
-            "cognition.think() raised: %s", err,
+            "cognition.think() raised: %s",
+            err,
             exc_info=(type(err), err, err.__traceback__),
         )
         if isinstance(err, (OSError, ConnectionError)):
@@ -654,7 +676,6 @@ class ConversationMixin:
             metadata={"error_type": "internal", "error_detail": str(err)},
         )
         return self.language.render(err_thought, self.feel())
-
 
     def respond(self, user_input: str, timeout: float = 15.0) -> str:
         """Process one user turn and record its observed response latency.
@@ -736,7 +757,8 @@ class ConversationMixin:
                         "conversation is still gated by a wedged think() "
                         "worker (%.0fs). Messages will not be processed "
                         "until it exits; restart with ./run.sh --stop if "
-                        "it does not.", stuck,
+                        "it does not.",
+                        stuck,
                     )
                 return self._said(self._respond_timeout(user_input, timeout))
             with self._think_worker_lock:
@@ -800,9 +822,7 @@ class ConversationMixin:
         """
         try:
             for name in self.vision.last_faces_seen():
-                self.world.mark_presence(
-                    f"face:{name}", PresenceKind.FACE, name=name
-                )
+                self.world.mark_presence(f"face:{name}", PresenceKind.FACE, name=name)
         except Exception as e:  # noqa: BLE001
             logger.debug(f"world face presence failed: {e}")
 
@@ -824,9 +844,7 @@ class ConversationMixin:
             except Exception as e:  # noqa: BLE001
                 result_holder["error"] = e
 
-        worker = threading.Thread(
-            target=_think_worker, daemon=True, name="think-worker"
-        )
+        worker = threading.Thread(target=_think_worker, daemon=True, name="think-worker")
         with self._think_worker_lock:
             self._active_think_worker = worker
         worker.start()
@@ -878,11 +896,7 @@ class ConversationMixin:
             # If it's stressed after a conversation, it may choose
             # to meditate — cognitive self-regulation, not an autonomic
             # reflex. High cortisol + negative valence = stress.
-            if (
-                emotion.arousal > 0.65
-                and emotion.valence < -0.2
-                and not self._is_meditating
-            ):
+            if emotion.arousal > 0.65 and emotion.valence < -0.2 and not self._is_meditating:
                 self._last_conv_self_invoke = now
                 self._emit_volition_thought(
                     ("stress", "regulation", "calm", "meditation"),
@@ -905,7 +919,7 @@ class ConversationMixin:
                     self.self_invoke("/sleep")
                     return
             except Exception as e:  # noqa: BLE001
-                logger.debug(f'post-conversation sleep self-invoke check failed: {e}')
+                logger.debug(f"post-conversation sleep self-invoke check failed: {e}")
 
             # If it's curious after a deep discussion (high curiosity,
             # positive valence), it may choose to introspect — examine
@@ -915,15 +929,15 @@ class ConversationMixin:
                 if curiosity > 0.7 and emotion.valence > 0.1:
                     self._last_conv_self_invoke = now
                     self._emit_volition_thought(
-                        ("introspection", "self", "understanding",
-                         "reflection"),
+                        ("introspection", "self", "understanding", "reflection"),
                         "thinking",
                     )
                     self.self_invoke("/introspect")
             except Exception as e:  # noqa: BLE001
-                logger.debug(f'post-conversation introspect self-invoke check failed: {e}')
+                logger.debug(f"post-conversation introspect self-invoke check failed: {e}")
         except Exception as e:  # noqa: BLE001
             logger.debug(f"post-conversation self-invoke check failed: {e}")
+
     def _resume_inner_life(self) -> None:
         """Resume inner life and volition once the user has gone quiet.
 
@@ -943,6 +957,7 @@ class ConversationMixin:
                 self.CONVERSATION_FOCUS_SECONDS - idle,
                 self._resume_inner_life,
             )
+
     def _resume_background(self) -> None:
         """Resume background processes after conversation.
 
@@ -969,6 +984,7 @@ class ConversationMixin:
         # answering its questions), it should focus on them, not
         # wander into bug scans, drawing, or puzzles.
         self._resume_inner_life()
+
     def see(self) -> str:
         """Look through the retina, store the observation, and report it.
 
@@ -1005,15 +1021,14 @@ class ConversationMixin:
                 )
             report = self.language.render(thought, emotion)
             try:
-                self.world.it_acted(
-                    "looked through the retina", detail=report[:200]
-                )
+                self.world.it_acted("looked through the retina", detail=report[:200])
             except Exception as e:  # noqa: BLE001
                 logger.debug(f"world action record failed: {e}")
             return report
         except Exception as e:  # noqa: BLE001
             logger.debug(f"mind see failed: {e}")
             from ..language import Thought as _Thought
+
             emo = self.feel()
             thought = _Thought(
                 content="see",
@@ -1023,6 +1038,7 @@ class ConversationMixin:
                 metadata={"vision_status": "unprocessed"},
             )
             return self.language.render(thought, emo)
+
     def look_at_image(self, path: str) -> str:
         """Look at an image file and describe what it sees.
 
@@ -1032,6 +1048,7 @@ class ConversationMixin:
         it can perceive (color, structure, brightness).
         """
         from ..language import Thought as _Thought
+
         emo = self.feel()
 
         try:
@@ -1058,7 +1075,7 @@ class ConversationMixin:
                 top = percept.candidates[0]
                 if top[1] > 0.2:
                     candidates_meta = [
-                        {"name": name.replace('_', ' '), "similarity": sim}
+                        {"name": name.replace("_", " "), "similarity": sim}
                         for name, sim in percept.candidates[:3]
                         if sim > 0.1
                     ]
@@ -1084,9 +1101,7 @@ class ConversationMixin:
             )
             rendered = self.language.render(thought, emo)
             try:
-                self.world.it_acted(
-                    "looked at an image", detail=rendered[:200]
-                )
+                self.world.it_acted("looked at an image", detail=rendered[:200])
             except Exception as e:  # noqa: BLE001
                 logger.debug(f"world action record failed: {e}")
             return rendered
@@ -1100,6 +1115,7 @@ class ConversationMixin:
                 metadata={"vision_status": "unprocessed"},
             )
             return self.language.render(thought, emo)
+
     def _render_self_report(
         self,
         content: str,
@@ -1116,6 +1132,7 @@ class ConversationMixin:
         never bypass its cognition with hardcoded reply templates.
         """
         from ..language import Thought as _Thought
+
         emo = self.feel()
         thought = _Thought(
             content=content,
@@ -1125,6 +1142,7 @@ class ConversationMixin:
             metadata=metadata or {},
         )
         return self.language.render(thought, emo)
+
     def enter_teaching_mode(self, topic: str = "") -> None:
         """Put Genesis into teaching/training mode.
 
@@ -1147,6 +1165,7 @@ class ConversationMixin:
 
         self.learner.pause()
         self.inner_life.pause()
+
     def exit_teaching_mode(self) -> None:
         """Exit teaching/training mode and resume normal operation."""
         if not self._is_teaching:
@@ -1161,6 +1180,7 @@ class ConversationMixin:
         # exiting teaching mid-conversation shouldn't flood the
         # exchange with stray urges.
         self._resume_inner_life()
+
     def pop_queued_question(self) -> dict[str, str] | None:
         """Pop the next queued question.
 
@@ -1179,6 +1199,7 @@ class ConversationMixin:
             self._suppress_volition = True
             self._defer(self.CONVERSATION_FOCUS_SECONDS, self._resume_inner_life)
         return q
+
     def clear_queued_questions(self) -> None:
         """Clear all queued questions."""
         self.cognition.clear_question_queue()

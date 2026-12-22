@@ -972,9 +972,7 @@ class ComprehensionEngine:
         not a clause boundary — this is how exposure teaches it
         that "salt and pepper" is one thing, not two clauses.
         """
-        self._known_chunks = frozenset(
-            c.lower().strip() for c in chunks if c and c.strip()
-        )
+        self._known_chunks = frozenset(c.lower().strip() for c in chunks if c and c.strip())
 
     def _split_clauses(self, text: str) -> list[str]:
         """Split text into clauses (rough sentence segmentation).
@@ -1026,7 +1024,7 @@ class ComprehensionEngine:
         """
         for m in self._COORDINATOR_RE.finditer(part):
             left = part[: m.start()]
-            right = part[m.end():]
+            right = part[m.end() :]
             if not left.strip() or not right.strip():
                 continue
 
@@ -1056,18 +1054,46 @@ class ComprehensionEngine:
     # When a coordinator's right side starts "noun + one of these"
     # ("salt and pepper are..."), the compound — not the right noun
     # alone — is the likely subject, so don't split.
-    _PLURAL_AGREEING = frozenset({
-        "are", "were", "have", "do", "don't",
-        "aren't", "weren't", "haven't",
-    })
+    _PLURAL_AGREEING = frozenset(
+        {
+            "are",
+            "were",
+            "have",
+            "do",
+            "don't",
+            "aren't",
+            "weren't",
+            "haven't",
+        }
+    )
 
     # Adverbs that can open a shared-subject VP ("and quickly left")
-    _SPLIT_ADVERBS = frozenset({
-        "then", "also", "just", "never", "always", "often", "soon",
-        "now", "later", "still", "even", "only", "again", "finally",
-        "suddenly", "immediately", "quickly", "slowly", "simply",
-        "really", "very", "too",
-    })
+    _SPLIT_ADVERBS = frozenset(
+        {
+            "then",
+            "also",
+            "just",
+            "never",
+            "always",
+            "often",
+            "soon",
+            "now",
+            "later",
+            "still",
+            "even",
+            "only",
+            "again",
+            "finally",
+            "suddenly",
+            "immediately",
+            "quickly",
+            "slowly",
+            "simply",
+            "really",
+            "very",
+            "too",
+        }
+    )
 
     def _right_is_clause(self, right: str) -> bool:
         """Return True if the text after a coordinator is clause-like.
@@ -1088,9 +1114,9 @@ class ComprehensionEngine:
         # Adverb + verb → still shared-subject VP coordination
         if len(words) >= 2:
             second = words[1].lower().rstrip(",.!?;:")
-            if (
-                first in self._SPLIT_ADVERBS or first.endswith("ly")
-            ) and self._looks_like_verb(second):
+            if (first in self._SPLIT_ADVERBS or first.endswith("ly")) and self._looks_like_verb(
+                second
+            ):
                 return False
             # NP-conjunction cue: "NOUN + plural-agreeing verb" means
             # the coordinator probably joined two noun phrases whose
@@ -1135,14 +1161,11 @@ class ComprehensionEngine:
             wl = w.lower().rstrip(",.!?;:")
             if wl not in self._COORDINATORS:
                 continue
-            left, right = words[:i], words[i + 1:]
+            left, right = words[:i], words[i + 1 :]
             if not left or not right:
                 continue
             # Protect learned multi-word chunks ("trial and error")
-            chunk = (
-                f"{left[-1].lower().rstrip(',.!?;:')} {wl} "
-                f"{right[0].lower().rstrip(',.!?;:')}"
-            )
+            chunk = f"{left[-1].lower().rstrip(',.!?;:')} {wl} {right[0].lower().rstrip(',.!?;:')}"
             if chunk in self._known_chunks:
                 continue
             if not self._opens_verb_phrase(right):
@@ -1164,9 +1187,7 @@ class ComprehensionEngine:
         ("saw it", "quickly left", "didn't see")."""
         for w in words:
             wl = w.lower().rstrip(",.!?;:")
-            if wl in self._SPLIT_ADVERBS or (
-                wl.endswith("ly") and len(wl) > 3
-            ):
+            if wl in self._SPLIT_ADVERBS or (wl.endswith("ly") and len(wl) > 3):
                 continue
             if wl in _AUX_VERBS or wl in _NEGATION_WORDS:
                 continue
@@ -1193,13 +1214,10 @@ class ComprehensionEngine:
             wl = w.lower().rstrip(",.!?;:")
             if wl not in self._COORDINATORS:
                 continue
-            left, right = words[:i], words[i + 1:]
+            left, right = words[:i], words[i + 1 :]
             if not left or not right:
                 continue
-            chunk = (
-                f"{left[-1].lower().rstrip(',.!?;:')} {wl} "
-                f"{right[0].lower().rstrip(',.!?;:')}"
-            )
+            chunk = f"{left[-1].lower().rstrip(',.!?;:')} {wl} {right[0].lower().rstrip(',.!?;:')}"
             if chunk in self._known_chunks:
                 continue
             vidx, _, _ = self._find_main_verb(left)
@@ -1212,26 +1230,18 @@ class ComprehensionEngine:
                 continue
             # A right side that is clause-like or VP-initial belongs
             # to the other coordination passes.
-            if self._opens_verb_phrase(right) or self._right_is_clause(
-                " ".join(right)
-            ):
+            if self._opens_verb_phrase(right) or self._right_is_clause(" ".join(right)):
                 continue
             # The right side must be "NP + prepositional phrase":
             # a preposition inside, but not leading, the conjunct.
             rprep = next(
-                (
-                    j
-                    for j, rw in enumerate(right)
-                    if rw.lower().rstrip(",.!?;:") in _PREPOSITIONS
-                ),
+                (j for j, rw in enumerate(right) if rw.lower().rstrip(",.!?;:") in _PREPOSITIONS),
                 None,
             )
             if rprep is None or rprep == 0:
                 continue
             prep = right[rprep].lower().rstrip(",.!?;:")
-            left_post_verb = {
-                x.lower().rstrip(",.!?;:") for x in left[vidx + 1 :]
-            }
+            left_post_verb = {x.lower().rstrip(",.!?;:") for x in left[vidx + 1 :]}
             if prep not in left_post_verb:
                 continue
             right_clause = " ".join([*left[: vidx + 1], *right])
@@ -1280,7 +1290,10 @@ class ComprehensionEngine:
         "agree": (("with",), ("to",), ("on",)),
         "deal": (("with",),),
         "participate": (("in",),),
-        "result": (("in",), ("from",),),
+        "result": (
+            ("in",),
+            ("from",),
+        ),
         "look": (("like",), ("for",), ("up",)),
         "give": (("rise", "to"), ("back",), ("away",), ("out",), ("up",)),
         "take": (("care", "of"), ("out",), ("back",), ("off",), ("up",), ("over",), ("away",)),
@@ -1295,7 +1308,10 @@ class ComprehensionEngine:
         "bring": (("back",), ("in",), ("up",), ("out",)),
         "carry": (("out",),),
         "set": (("down",), ("aside",), ("up",), ("off",)),
-        "throw": (("away",), ("out",),),
+        "throw": (
+            ("away",),
+            ("out",),
+        ),
         "hand": (("in",), ("out",), ("over",)),
         "drop": (("off",),),
         "write": (("down",),),
@@ -1341,19 +1357,43 @@ class ComprehensionEngine:
     }
 
     # Determiners that open a noun phrase
-    _DETERMINERS = frozenset({
-        "the", "a", "an", "this", "that", "these", "those",
-        "my", "your", "his", "her", "its", "our", "their",
-        "some", "any", "each", "every", "no", "all", "both",
-    })
+    _DETERMINERS = frozenset(
+        {
+            "the",
+            "a",
+            "an",
+            "this",
+            "that",
+            "these",
+            "those",
+            "my",
+            "your",
+            "his",
+            "her",
+            "its",
+            "our",
+            "their",
+            "some",
+            "any",
+            "each",
+            "every",
+            "no",
+            "all",
+            "both",
+        }
+    )
 
     # Determiners that can ONLY be determiners — a word after one is
     # a noun, never a verb ("the work", "my plan"). Ambiguous
     # determiners like "this"/"that"/"some" double as pronouns
     # ("this works") and are excluded from this set.
-    _PURE_DETERMINERS = frozenset({
-        "the", "a", "an",
-    })
+    _PURE_DETERMINERS = frozenset(
+        {
+            "the",
+            "a",
+            "an",
+        }
+    )
 
     def _extract_proposition(self, clause: str) -> Proposition:
         """Extract a subject-predicate-object triple from a clause.
@@ -1391,13 +1431,9 @@ class ComprehensionEngine:
         # These have non-canonical word order: the questioned
         # constituent or expletive sits where the subject would be.
         if is_question and first in _WH_WORDS:
-            return self._extract_wh_proposition(
-                words, first, negated, tense
-            )
+            return self._extract_wh_proposition(words, first, negated, tense)
         if is_question and first in _AUX_VERBS | _COPULAR_VERBS:
-            return self._extract_yesno_proposition(
-                words, first, negated, tense
-            )
+            return self._extract_yesno_proposition(words, first, negated, tense)
         if first == "there" and len(words) > 1 and words[1].lower() in _COPULAR_VERBS:
             return self._extract_there_proposition(words, negated, tense)
 
@@ -1428,9 +1464,7 @@ class ComprehensionEngine:
 
         passive = self._detect_passive(is_copular, remaining)
 
-        obj, roles = self._parse_object_and_roles(
-            remaining, is_copular, by_is_agent=passive
-        )
+        obj, roles = self._parse_object_and_roles(remaining, is_copular, by_is_agent=passive)
 
         # For copular verbs, the "object" is an attribute — except
         # in passives, where the participle joins the predicate.
@@ -1455,26 +1489,21 @@ class ComprehensionEngine:
         # Filter out leading auxiliaries and negation contractions
         # from subject ("I don't believe" → subject="I", not "I don't")
         subject_words = [
-            w for w in words[:verb_idx]
-            if w.lower() not in _AUX_VERBS
-            and w.lower() not in _NEGATION_WORDS
+            w
+            for w in words[:verb_idx]
+            if w.lower() not in _AUX_VERBS and w.lower() not in _NEGATION_WORDS
         ]
         # A word immediately before the verb that looks like an
         # adverb is a pre-verbal modifier, not part of the subject
         # ("I quickly left" → subject "I").
         while subject_words and (
-            subject_words[-1].lower().rstrip(",.!?;:")
-            in self._SPLIT_ADVERBS
-            or self._looks_like_adverb(
-                subject_words[-1].lower().rstrip(",.!?;:")
-            )
+            subject_words[-1].lower().rstrip(",.!?;:") in self._SPLIT_ADVERBS
+            or self._looks_like_adverb(subject_words[-1].lower().rstrip(",.!?;:"))
         ):
             subject_words.pop()
         return " ".join(subject_words).strip() if subject_words else ""
 
-    def _detect_passive(
-        self, is_copular: bool, remaining: list[str]
-    ) -> bool:
+    def _detect_passive(self, is_copular: bool, remaining: list[str]) -> bool:
         """Detect passive voice: copula + past participle.
 
         "water is needed by plants" — the complement is a participle
@@ -1486,11 +1515,7 @@ class ComprehensionEngine:
             return False
         for k, cand in enumerate(remaining[:3]):
             cl = cand.lower().rstrip(",.!?;:")
-            if (
-                cl in _NEGATION_WORDS
-                or cl in self._SPLIT_ADVERBS
-                or self._looks_like_adverb(cl)
-            ):
+            if cl in _NEGATION_WORDS or cl in self._SPLIT_ADVERBS or self._looks_like_adverb(cl):
                 continue
             # A relation word taking its own complement is locative,
             # not a participle — "the star IS LEFT OF the moon" is
@@ -1498,8 +1523,7 @@ class ComprehensionEngine:
             if (
                 cl in self._POSTNOMINAL_REL
                 and k + 1 < len(remaining)
-                and remaining[k + 1].lower().rstrip(",.!?;:")
-                in self._REL_COMPLEMENT_PREPS
+                and remaining[k + 1].lower().rstrip(",.!?;:") in self._REL_COMPLEMENT_PREPS
             ):
                 return False
             return is_participle(cl)
@@ -1653,9 +1677,7 @@ class ComprehensionEngine:
             tense=tense,
         )
 
-    def _absorb_particles(
-        self, words: list[str], verb_idx: int, verb: str
-    ) -> tuple[str, int]:
+    def _absorb_particles(self, words: list[str], verb_idx: int, verb: str) -> tuple[str, int]:
         """Absorb phrasal-verb particles into the predicate.
 
         "depends on memory" → predicate "depends on", object starts
@@ -1675,10 +1697,7 @@ class ComprehensionEngine:
         if not patterns:
             return verb, 0
 
-        following = [
-            w.lower().rstrip(",.!?;:")
-            for w in words[verb_idx + 1 : verb_idx + 4]
-        ]
+        following = [w.lower().rstrip(",.!?;:") for w in words[verb_idx + 1 : verb_idx + 4]]
         for pattern in patterns:
             if tuple(following[: len(pattern)]) == pattern:
                 parts = words[verb_idx : verb_idx + 1 + len(pattern)]
@@ -1689,10 +1708,12 @@ class ComprehensionEngine:
         """Heuristic: adjective endings used to stop subject-NP growth
         in yes/no questions ("is water clear" — 'clear' is the
         attribute, not part of the subject)."""
-        return word.endswith(
-            ("able", "ible", "al", "ful", "ic", "ive", "less",
-             "ous", "y", "ish", "ent", "ant")
-        ) and len(word) > 3
+        return (
+            word.endswith(
+                ("able", "ible", "al", "ful", "ic", "ive", "less", "ous", "y", "ish", "ent", "ant")
+            )
+            and len(word) > 3
+        )
 
     def _looks_like_adverb(self, word: str) -> bool:
         """Heuristic: -ly adverbs and degree words that open a
@@ -1700,8 +1721,16 @@ class ComprehensionEngine:
         if word.endswith("ly") and len(word) > 3:
             return True
         return word in {
-            "very", "really", "quite", "so", "too", "rather",
-            "somewhat", "fairly", "pretty", "truly",
+            "very",
+            "really",
+            "quite",
+            "so",
+            "too",
+            "rather",
+            "somewhat",
+            "fairly",
+            "pretty",
+            "truly",
         }
 
     def _find_main_verb(self, words: list[str]) -> tuple[int, str, bool]:
@@ -1733,10 +1762,7 @@ class ComprehensionEngine:
             if (
                 first_lower not in _AUX_VERBS
                 and first_lower not in _COPULAR_VERBS
-                and (
-                    first_lower in VERB_LEXICON
-                    or first_lower in _IMPERATIVE_STARTERS
-                )
+                and (first_lower in VERB_LEXICON or first_lower in _IMPERATIVE_STARTERS)
             ):
                 return 0, first_lower, False
 
@@ -1817,10 +1843,7 @@ class ComprehensionEngine:
             # noun — "the work", "my plan". Ambiguous determiners
             # ("this", "that", "some", "each") also function as
             # pronouns ("this works"), so they don't block.
-            if (
-                prev_lower in self._PURE_DETERMINERS
-                or prev_lower in _POSSESSIVE_PRONOUNS
-            ):
+            if prev_lower in self._PURE_DETERMINERS or prev_lower in _POSSESSIVE_PRONOUNS:
                 continue
             if word_lower in _PREPOSITIONS or word_lower in _CONJUNCTIONS:
                 continue
@@ -1907,18 +1930,14 @@ class ComprehensionEngine:
         opened = False
         for j in range(i):
             prev = words[j].lower().rstrip(",.!?;:")
-            if (
-                prev in self._PURE_DETERMINERS
-                or prev in _POSSESSIVE_PRONOUNS
-            ):
+            if prev in self._PURE_DETERMINERS or prev in _POSSESSIVE_PRONOUNS:
                 opened = True
             elif prev in _PREPOSITIONS or prev in _CONJUNCTIONS:
                 opened = False
         if not opened:
             return False
         return any(
-            w.lower().rstrip(",.!?;:") in _COPULAR_VERBS | _AUX_VERBS
-            for w in words[i + 1 :]
+            w.lower().rstrip(",.!?;:") in _COPULAR_VERBS | _AUX_VERBS for w in words[i + 1 :]
         )
 
     def _detect_tense(self, words: list[str]) -> str:
@@ -2002,8 +2021,7 @@ class ComprehensionEngine:
                 # the NP rather than opening a clause-level role.
                 if (
                     obj_parts
-                    and obj_parts[-1].lower().rstrip(",.!?;:")
-                    in self._POSTNOMINAL_REL
+                    and obj_parts[-1].lower().rstrip(",.!?;:") in self._POSTNOMINAL_REL
                     and word_lower in self._REL_COMPLEMENT_PREPS
                 ):
                     obj_parts.append(words[i])
@@ -2019,8 +2037,7 @@ class ComprehensionEngine:
                         if (
                             nxt in self._POSTNOMINAL_REL
                             and i + 1 < len(words)
-                            and words[i + 1].lower().rstrip(",.!?;:")
-                            in self._REL_COMPLEMENT_PREPS
+                            and words[i + 1].lower().rstrip(",.!?;:") in self._REL_COMPLEMENT_PREPS
                         ):
                             break
                         obj_parts.append(words[i])
@@ -2109,24 +2126,18 @@ class ComprehensionEngine:
     # Relation words that take a prepositional complement inside an
     # NP — "left of", "right of", "next to", "far from". When one of
     # these ends the object, the following PP is its complement.
-    _POSTNOMINAL_REL = frozenset(
-        {"left", "right", "next", "far", "apart", "close", "opposite"}
-    )
+    _POSTNOMINAL_REL = frozenset({"left", "right", "next", "far", "apart", "close", "opposite"})
     _REL_COMPLEMENT_PREPS = frozenset({"of", "to", "from"})
 
     # "at + X" idioms that are adverbial modifiers, never locations:
     # "at least two", "at most five", "at first", "at once".
-    _AT_ADVERBIALS = frozenset(
-        {"least", "most", "first", "last", "best", "worst", "once", "all"}
-    )
+    _AT_ADVERBIALS = frozenset({"least", "most", "first", "last", "best", "worst", "once", "all"})
 
     # Relative pronouns that open a restrictive clause modifying the
     # preceding noun phrase — "the machine that has two parts".
     _RELATIVE_PRONOUNS = frozenset({"that", "which", "who"})
 
-    def _extract_relative_propositions(
-        self, propositions: list[Proposition]
-    ) -> list[Proposition]:
+    def _extract_relative_propositions(self, propositions: list[Proposition]) -> list[Proposition]:
         """Split restrictive relative clauses out of objects.
 
         "a machine that has two parts" arrives as one proposition
@@ -2163,7 +2174,7 @@ class ComprehensionEngine:
                         or self._looks_like_verb(tail_first)
                     ):
                         continue
-                    rel_clause = f"{' '.join(words[:j])} {' '.join(words[j + 1:])}"
+                    rel_clause = f"{' '.join(words[:j])} {' '.join(words[j + 1 :])}"
                 elif wl.endswith("ing") and is_verb_form(wl):
                     # Reduced relative — "an object containing two
                     # parts" ≡ "an object that contains two parts".
@@ -2272,9 +2283,7 @@ class ComprehensionEngine:
         "they" → most recent plural entity or group
         """
         # Object-form pronouns share the subject-form logic
-        pronoun = {"him": "he", "her": "she", "them": "they"}.get(
-            pronoun, pronoun
-        )
+        pronoun = {"him": "he", "her": "she", "them": "they"}.get(pronoun, pronoun)
 
         # Filter out the pronoun itself and the current subject.
         # Conjunct NPs ("salt and pepper", "mind and body") are not
@@ -2286,10 +2295,7 @@ class ComprehensionEngine:
             and e.lower() not in _OBJECT_PRONOUNS
             and e.lower() not in _POSSESSIVE_PRONOUNS
             and e != current_prop.subject
-            and (
-                pronoun == "they"
-                or (" and " not in e.lower() and " or " not in e.lower())
-            )
+            and (pronoun == "they" or (" and " not in e.lower() and " or " not in e.lower()))
         ]
 
         if not candidates:
@@ -2498,10 +2504,36 @@ class ComprehensionEngine:
             represented.update(re.findall(r"[A-Za-z0-9']+", concept.concept.lower()))
 
         structural = {
-            "a", "an", "the", "and", "or", "but", "if", "then", "to",
-            "of", "in", "on", "at", "for", "with", "by", "from", "is",
-            "are", "was", "were", "be", "been", "am", "do", "does", "did",
-            "not", "no", "yes",
+            "a",
+            "an",
+            "the",
+            "and",
+            "or",
+            "but",
+            "if",
+            "then",
+            "to",
+            "of",
+            "in",
+            "on",
+            "at",
+            "for",
+            "with",
+            "by",
+            "from",
+            "is",
+            "are",
+            "was",
+            "were",
+            "be",
+            "been",
+            "am",
+            "do",
+            "does",
+            "did",
+            "not",
+            "no",
+            "yes",
         }
         content = [t for t in tokens if t not in structural and len(t) > 1]
         unresolved = [t for t in content if t not in represented]

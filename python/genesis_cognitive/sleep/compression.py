@@ -258,9 +258,7 @@ class SleepCompressor:
             # Synaptic homeostasis (scaled by brain-wave-derived
             # consolidation intensity — deep sleep downscales more
             # aggressively, stress-disrupted sleep is gentler).
-            stats.update(
-                self._apply_homeostasis(network, consolidation_intensity)
-            )
+            stats.update(self._apply_homeostasis(network, consolidation_intensity))
 
         except Exception as e:  # noqa: BLE001
             # Restore the edge snapshot — the network is unchanged.
@@ -273,7 +271,8 @@ class SleepCompressor:
             # reinforce the same association, not create noise.
             network.replace_edges(edge_snapshot)
             logger.warning(
-                "Sleep compression failed, network restored: %s", e,
+                "Sleep compression failed, network restored: %s",
+                e,
             )
             stats["error"] = str(e)
             stats["elapsed_s"] = time.time() - t0
@@ -307,12 +306,15 @@ class SleepCompressor:
             try:
                 # Rebuild from the current bridge edges in the network
                 from ..concepts import _BRIDGE_ORIGINS
+
                 all_bridge_edges: list[tuple[str, str, str, float]] = []
                 for edge in network.edges:
                     if edge.origin in _BRIDGE_ORIGINS:
-                        rel = edge.relation.value if hasattr(
-                            edge.relation, "value"
-                        ) else str(edge.relation)
+                        rel = (
+                            edge.relation.value
+                            if hasattr(edge.relation, "value")
+                            else str(edge.relation)
+                        )
                         all_bridge_edges.append((edge.source, rel, edge.target, edge.weight))
                 # Do NOT rebuild from an empty set. `rebuild_from_edges`
                 # starts with `clear()`, so an empty rebuild wipes the
@@ -341,7 +343,8 @@ class SleepCompressor:
                 self.holographic_graph.rebuild_from_edges(all_bridge_edges)
                 logger.info(
                     "Rebuilt holographic graph from %d edges (cycle %d)",
-                    len(all_bridge_edges), self._compress_cycle,
+                    len(all_bridge_edges),
+                    self._compress_cycle,
                 )
             except Exception as e:  # noqa: BLE001
                 logger.debug(f"holographic graph rebuild failed: {e}")
@@ -387,7 +390,8 @@ class SleepCompressor:
         if merge_candidates:
             logger.info(
                 "VQ found %d merge candidates (threshold=%.3f)",
-                len(merge_candidates), self.merge_threshold,
+                len(merge_candidates),
+                self.merge_threshold,
             )
 
         return stats
@@ -407,12 +411,14 @@ class SleepCompressor:
         for edge in network.edges:
             if edge.origin in _BRIDGE_ORIGINS:
                 rel = edge.relation.value if hasattr(edge.relation, "value") else str(edge.relation)
-                bridge_edges.append((
-                    edge.source,
-                    rel,
-                    edge.target,
-                    edge.weight,
-                ))
+                bridge_edges.append(
+                    (
+                        edge.source,
+                        rel,
+                        edge.target,
+                        edge.weight,
+                    )
+                )
             else:
                 kept_edges.append(edge)
 
@@ -424,7 +430,8 @@ class SleepCompressor:
 
         logger.info(
             "Holographize: migrated %d bridge edges, %d explicit edges remain",
-            len(bridge_edges), len(kept_edges),
+            len(bridge_edges),
+            len(kept_edges),
         )
 
         return {
@@ -464,6 +471,7 @@ class SleepCompressor:
             def _no_match(text: str) -> list[str]:
                 """Return no matches when the network has no concepts."""
                 return []
+
             return _no_match
 
         # Build a regex alternation. For each concept ID, match either
@@ -494,6 +502,7 @@ class SleepCompressor:
                 """Match concepts via substring scan when regex compilation fails."""
                 text_lower = text.lower()
                 return [cid for cid, lower_name in lower_names if lower_name in text_lower]
+
             return _fallback_match
 
         def _regex_match(text: str) -> list[str]:
@@ -571,8 +580,7 @@ class SleepCompressor:
         # even when they'd rank inside the cap, and episodes at or
         # above the threshold are compacted when they fall beyond it.
         retained = [
-            e for e in episodes_sorted
-            if getattr(e, "salience", 0.0) >= self.salience_threshold
+            e for e in episodes_sorted if getattr(e, "salience", 0.0) >= self.salience_threshold
         ][: self.max_ltm_episodes]
         stats["ltm_retained"] = len(retained)
         retained_ids = {id(e) for e in retained}
@@ -597,7 +605,10 @@ class SleepCompressor:
 
         for episode in to_compact:
             associations_extracted += self._compact_episode(
-                episode, concept_pattern, ltm_client, stats,
+                episode,
+                concept_pattern,
+                ltm_client,
+                stats,
             )
 
         stats["ltm_associations_extracted"] = associations_extracted
@@ -605,14 +616,18 @@ class SleepCompressor:
         logger.info(
             "LTM compaction: seen %d, replayed %d, archived %d, retained %d, "
             "extracted %d associations",
-            stats["ltm_total_seen"], stats["ltm_replayed"], stats["ltm_archived"],
-            stats["ltm_retained"], associations_extracted,
+            stats["ltm_total_seen"],
+            stats["ltm_replayed"],
+            stats["ltm_archived"],
+            stats["ltm_retained"],
+            associations_extracted,
         )
 
         return stats
 
     def _paginate_ltm_episodes(
-        self, ltm_client: object,
+        self,
+        ltm_client: object,
     ) -> list:
         """Fetch all LTM episodes via pagination.
 
@@ -626,7 +641,8 @@ class SleepCompressor:
         try:
             while True:
                 page = ltm_client.search_episodes(  # type: ignore[attr-defined]
-                    limit=PAGE_SIZE, offset=offset,
+                    limit=PAGE_SIZE,
+                    offset=offset,
                 )
                 if not page:
                     break
@@ -643,7 +659,8 @@ class SleepCompressor:
                 return []
             logger.warning(
                 "LTM compaction partial: fetched %d episodes before %s",
-                len(episodes), e,
+                len(episodes),
+                e,
             )
         return episodes
 
@@ -672,7 +689,7 @@ class SleepCompressor:
 
         mentioned = concept_pattern(text)
         if len(mentioned) > self.max_concepts_per_episode:
-            mentioned = mentioned[:self.max_concepts_per_episode]
+            mentioned = mentioned[: self.max_concepts_per_episode]
 
         associations = 0
         for i in range(len(mentioned)):
@@ -699,7 +716,9 @@ class SleepCompressor:
     # ─── Synaptic homeostasis ───────────────────────────────────
 
     def _apply_homeostasis(
-        self, network: ConceptNetwork, consolidation_intensity: float = 0.5,
+        self,
+        network: ConceptNetwork,
+        consolidation_intensity: float = 0.5,
     ) -> dict[str, int | float]:
         """Apply global synaptic downscaling (SHY hypothesis).
 
@@ -737,7 +756,9 @@ class SleepCompressor:
 
         logger.info(
             "Synaptic homeostasis: scaled %d edges, pruned %d (scale=%.2f)",
-            scaled, pruned, effective_scale,
+            scaled,
+            pruned,
+            effective_scale,
         )
 
         return {

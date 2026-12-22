@@ -1,6 +1,5 @@
 """Tests for the sleep compression module."""
 
-
 from dataclasses import dataclass
 
 import pytest
@@ -14,6 +13,7 @@ from genesis_cognitive.sleep import SleepCompressor
 @dataclass
 class _MockEpisode:
     """Minimal episode mock matching RecentEpisode's interface."""
+
     episode_id: int
     timestamp: int
     salience: float
@@ -73,6 +73,7 @@ def small_network():
 
 class TestSleepCompressor:
     """Tests for sleep compressor."""
+
     def test_init(self, tmp_path):
         """SleepCompressor should initialize correctly."""
         sc = SleepCompressor(data_dir=str(tmp_path))
@@ -110,9 +111,9 @@ class TestSleepCompressor:
         assert sc.holographic_graph.edge_count == 1, (
             "holographic graph was wiped by a rebuild with no bridge edges"
         )
-        assert [r[0] for r in sc.holographic_graph.query(
-            "dog", "related_to", top_k=5
-        )].count("cat") == 1
+        assert [r[0] for r in sc.holographic_graph.query("dog", "related_to", top_k=5)].count(
+            "cat"
+        ) == 1
 
     def test_holographize_migrates_bridges(self, tmp_path, small_network):
         """Holographize should migrate bridge edges and keep real edges."""
@@ -120,8 +121,9 @@ class TestSleepCompressor:
 
         initial_edges = len(small_network.edges)
         initial_bridges = sum(
-            1 for e in small_network.edges if e.origin in
-            {"semantic_bridge", "hub_attachment", "associative_bridge", "bridge"}
+            1
+            for e in small_network.edges
+            if e.origin in {"semantic_bridge", "hub_attachment", "associative_bridge", "bridge"}
         )
 
         stats = sc.compress(network=small_network, embeddings=None)
@@ -136,7 +138,10 @@ class TestSleepCompressor:
         # Verify no bridge origins remain in the explicit graph
         for edge in small_network.edges:
             assert edge.origin not in {
-                "semantic_bridge", "hub_attachment", "associative_bridge", "bridge"
+                "semantic_bridge",
+                "hub_attachment",
+                "associative_bridge",
+                "bridge",
             }
 
     def test_homeostasis_scales_weights(self, tmp_path, small_network):
@@ -147,8 +152,7 @@ class TestSleepCompressor:
         original_weights = {
             (e.source, e.target, e.relation): e.weight
             for e in small_network.edges
-            if e.origin not in {"semantic_bridge", "hub_attachment",
-                                "associative_bridge", "bridge"}
+            if e.origin not in {"semantic_bridge", "hub_attachment", "associative_bridge", "bridge"}
         }
 
         sc.compress(network=small_network, embeddings=None)
@@ -292,10 +296,7 @@ class TestSleepCompressor:
         # Verify exactly the right episodes were deleted: everything
         # outside the retained top-100.
         retained_ids = {e.episode_id for e in episodes[2400:2500]}
-        expected_deleted = {
-            e.episode_id for e in episodes
-            if e.episode_id not in retained_ids
-        }
+        expected_deleted = {e.episode_id for e in episodes if e.episode_id not in retained_ids}
         assert ltm.archived_ids == expected_deleted
 
     def test_ltm_pagination_partial_failure(self, tmp_path):
@@ -317,6 +318,7 @@ class TestSleepCompressor:
 
         class _DisconnectingLTMClient(_MockLTMClient):
             """Simulates daemon disconnect after the first page."""
+
             _call_count = 0
 
             def search_episodes(self, limit=1000, offset=0):
@@ -351,16 +353,14 @@ class TestSleepCompressor:
 
         # Record original state
         original_edge_count = len(small_network.edges)
-        original_weights = {
-            (e.source, e.target, e.relation): e.weight
-            for e in small_network.edges
-        }
+        original_weights = {(e.source, e.target, e.relation): e.weight for e in small_network.edges}
 
         # Patch _apply_homeostasis to raise, simulating a mid-pass failure
         # after phase 2 (holographize) has already mutated the network.
         def _boom(network):
             """Raise RuntimeError to simulate a mid-pass homeostasis failure."""
             raise RuntimeError("simulated failure")
+
         sc._apply_homeostasis = _boom  # type: ignore[method-assign]
 
         stats = sc.compress(network=small_network, embeddings=None)

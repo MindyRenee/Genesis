@@ -83,6 +83,7 @@ class CodeLearningResult:
 @dataclass(slots=True)
 class CodeInvestigation:
     """Inspectable evidence for an autonomous code-study decision."""
+
     filepath: str
     score: float
     reason: str
@@ -426,13 +427,15 @@ class CodeLearner:
         if not isinstance(meta, dict):
             meta = {}
             concept.properties["code_learning"] = meta
-        meta.update({
-            "fingerprint": fingerprint,
-            "uncertainty": max(0.0, min(1.0, uncertainty)),
-            "complexity": self._file_complexity.get(rel, 0.0),
-            "last_analyzed": time.time(),
-            "review_count": self._spaced_repetition._review_counts.get(rel, 1),
-        })
+        meta.update(
+            {
+                "fingerprint": fingerprint,
+                "uncertainty": max(0.0, min(1.0, uncertainty)),
+                "complexity": self._file_complexity.get(rel, 0.0),
+                "last_analyzed": time.time(),
+                "review_count": self._spaced_repetition._review_counts.get(rel, 1),
+            }
+        )
 
     # ── Public API ──────────────────────────────────────────────────
 
@@ -573,12 +576,8 @@ class CodeLearner:
         importance = self._file_complexity.get(rel, 0.5)
         self._spaced_repetition.record_analysis(rel, importance=importance)
         self._file_fingerprints[rel] = fingerprint or ""
-        self._file_uncertainty[rel] = max(
-            0.05, self._file_uncertainty.get(rel, 1.0) * 0.55
-        )
-        self._persist_investigation_state(
-            rel, fingerprint, self._file_uncertainty[rel]
-        )
+        self._file_uncertainty[rel] = max(0.05, self._file_uncertainty.get(rel, 1.0) * 0.55)
+        self._persist_investigation_state(rel, fingerprint, self._file_uncertainty[rel])
 
         return result
 
@@ -676,9 +675,7 @@ class CodeLearner:
             return self._empty_result(rel, "rust")
 
         lines = source.count("\n") + (1 if source and not source.endswith("\n") else 0)
-        module_name = self._disambiguate_module_name(
-            path, "rust", self._module_name(path, "rust")
-        )
+        module_name = self._disambiguate_module_name(path, "rust", self._module_name(path, "rust"))
 
         concepts_before = self.network.size
         edges_before = self.network.edge_count
@@ -737,9 +734,7 @@ class CodeLearner:
             self.network.add_edge(module_concept, fn_concept, _REL_DEFINES, origin="observed")
         return functions
 
-    def _add_rust_types(
-        self, source: str, module_concept: str, module_name: str, rel: str
-    ) -> int:
+    def _add_rust_types(self, source: str, module_concept: str, module_name: str, rel: str) -> int:
         """Extract Rust structs and enums as concepts. Returns class count."""
         classes = 0  # structs + enums
 
@@ -811,9 +806,7 @@ class CodeLearner:
             )
             self.network.add_edge(module_concept, concept, RelationType.PART_OF, origin="observed")
 
-    def _add_rust_impls(
-        self, source: str, module_concept: str, module_name: str, rel: str
-    ) -> None:
+    def _add_rust_impls(self, source: str, module_concept: str, module_name: str, rel: str) -> None:
         """Extract Rust impl blocks as relationships."""
         # Impl blocks (trait impls → IMPLEMENTS, inherent impls → DEFINES)
         for match in _RUST_IMPL_FOR_RE.finditer(source):
@@ -836,9 +829,7 @@ class CodeLearner:
                 origin="observed",
             )
 
-    def _add_rust_uses(
-        self, source: str, module_concept: str, module_name: str, rel: str
-    ) -> None:
+    def _add_rust_uses(self, source: str, module_concept: str, module_name: str, rel: str) -> None:
         """Extract Rust use statements as import relationships."""
         for match in _RUST_USE_RE.finditer(source):
             used = match.group(1)
@@ -896,10 +887,7 @@ class CodeLearner:
         files = self._iter_source_files(include_tests=include_tests)
         if not files:
             return None
-        goal_tokens = {
-            token.lower()
-            for token in re.findall(r"[A-Za-z_][A-Za-z0-9_]*", goal or "")
-        }
+        goal_tokens = {token.lower() for token in re.findall(r"[A-Za-z_][A-Za-z0-9_]*", goal or "")}
         choices: list[CodeInvestigation] = []
         excluded = exclude or set()
         for path in files:
@@ -910,9 +898,7 @@ class CodeLearner:
             fp = self._source_fingerprint(path)
             changed = bool(fp and fp != self._file_fingerprints.get(rel))
             novelty = 1.0 if not known else 0.0
-            uncertainty = self._file_uncertainty.get(
-                rel, 1.0 if not known else 0.45
-            )
+            uncertainty = self._file_uncertainty.get(rel, 1.0 if not known else 0.45)
             dependency = self._dependency_value(rel)
             goal_relevance = self._goal_relevance(rel, goal_tokens)
             change = 1.0 if changed else 0.0
@@ -920,9 +906,13 @@ class CodeLearner:
             retention_pressure = 1.0 - retention if known else 0.0
             complexity = self._estimate_complexity(path)
             score = (
-                0.30 * novelty + 0.24 * uncertainty + 0.18 * dependency
-                + 0.14 * goal_relevance + 0.10 * change
-                + 0.03 * retention_pressure + 0.01 * complexity
+                0.30 * novelty
+                + 0.24 * uncertainty
+                + 0.18 * dependency
+                + 0.14 * goal_relevance
+                + 0.10 * change
+                + 0.03 * retention_pressure
+                + 0.01 * complexity
             )
             reasons: list[str] = []
             if novelty:
@@ -939,10 +929,19 @@ class CodeLearner:
                 reasons.append("retention-loss")
             if not reasons:
                 reasons.append("highest-information candidate")
-            choices.append(CodeInvestigation(
-                str(path), score, ", ".join(reasons), novelty, uncertainty,
-                dependency, goal_relevance, change, retention_pressure
-            ))
+            choices.append(
+                CodeInvestigation(
+                    str(path),
+                    score,
+                    ", ".join(reasons),
+                    novelty,
+                    uncertainty,
+                    dependency,
+                    goal_relevance,
+                    change,
+                    retention_pressure,
+                )
+            )
         choices.sort(key=lambda item: (-item.score, item.filepath))
         return choices[0]
 
@@ -960,15 +959,11 @@ class CodeLearner:
         """Use active-goal overlap only as a routing signal."""
         if not goal_tokens:
             return 0.0
-        tokens = {
-            token.lower()
-            for token in re.findall(r"[A-Za-z_][A-Za-z0-9_]*", rel)
-        }
+        tokens = {token.lower() for token in re.findall(r"[A-Za-z_][A-Za-z0-9_]*", rel)}
         return min(1.0, len(tokens & goal_tokens) / max(1, len(goal_tokens)))
 
     def investigate_code(
-        self, *, max_files: int = 5, goal: str | None = None,
-        include_tests: bool = True
+        self, *, max_files: int = 5, goal: str | None = None, include_tests: bool = True
     ) -> CodeLearningResult:
         """Perform bounded autonomous investigation with real re-analysis."""
         results: list[FileLearningResult] = []
@@ -1171,7 +1166,9 @@ class CodeLearner:
                         )
 
     def _enrich_python_symbols(
-        self, analysis: FileAnalysis, module_name: str,
+        self,
+        analysis: FileAnalysis,
+        module_name: str,
     ) -> None:
         """Attach structural facts (complexity, params, raises) to the
         concepts the learner already created.
@@ -1200,7 +1197,9 @@ class CodeLearner:
                 props["span"] = sym.end_line - sym.line + 1
 
     def _symbol_concept_id(
-        self, sym: Any, module_name: str,
+        self,
+        sym: Any,
+        module_name: str,
     ) -> str | None:
         """Map an analyzed symbol to the learner's concept id."""
         parts = sym.qualified.split(".")
@@ -1219,7 +1218,9 @@ class CodeLearner:
         return None
 
     def _add_python_call_edges(
-        self, analysis: FileAnalysis, module_name: str,
+        self,
+        analysis: FileAnalysis,
+        module_name: str,
     ) -> None:
         """Add CALLS edges from the scoped analysis.
 
@@ -1301,9 +1302,7 @@ class CodeLearner:
         except ValueError:
             return str(path)
 
-    def _disambiguate_module_name(
-        self, path: Path, language: str, candidate: str
-    ) -> str:
+    def _disambiguate_module_name(self, path: Path, language: str, candidate: str) -> str:
         """Avoid collapsing same-named modules from different directories."""
         prefix = f"{language}:{candidate}"
         existing = self.network.get_concept(prefix)

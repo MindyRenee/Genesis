@@ -270,13 +270,15 @@ class SelfMonitor:
         # Fix repeated punctuation (e.g. "??" → "?")
         new = _REPEATED_PUNCT_RE.sub(r"\1", current)
         if new != current:
-            repairs.append(RepairAction(
-                check_type="grammar",
-                issue="repeated punctuation detected",
-                repair="collapsed to single mark",
-                original=current,
-                fixed=new,
-            ))
+            repairs.append(
+                RepairAction(
+                    check_type="grammar",
+                    issue="repeated punctuation detected",
+                    repair="collapsed to single mark",
+                    original=current,
+                    fixed=new,
+                )
+            )
             current = new
 
         # Fix subject-verb agreement for common cases
@@ -302,9 +304,7 @@ class SelfMonitor:
 
     # ─── Check 1.5: Inner speech (Levelt's perceptual loop) ─────
 
-    def _check_inner_speech(
-        self, text: str
-    ) -> tuple[str, list[RepairAction]]:
+    def _check_inner_speech(self, text: str) -> tuple[str, list[RepairAction]]:
         """Reparse planned output through the comprehension system.
 
         This is the inner loop in Levelt's perceptual loop theory:
@@ -323,11 +323,7 @@ class SelfMonitor:
         if self._comprehension is None:
             return text, repairs
 
-        sentences = [
-            s.strip()
-            for s in re.split(r"(?<=[.!?])\s+", text.strip())
-            if s.strip()
-        ]
+        sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", text.strip()) if s.strip()]
         if not sentences:
             return text, repairs
 
@@ -370,10 +366,7 @@ class SelfMonitor:
             repairs.append(
                 RepairAction(
                     check_type="grammar",
-                    issue=(
-                        "inner-loop reparse found verbless clause(s): "
-                        + "; ".join(dropped)
-                    ),
+                    issue=("inner-loop reparse found verbless clause(s): " + "; ".join(dropped)),
                     repair="removed unparseable sentence(s)",
                     original=text,
                     fixed=new,
@@ -400,6 +393,7 @@ class SelfMonitor:
         Returns the repaired text and a RepairAction if a repeat was
         found, or the original text and None otherwise.
         """
+
         def _replace_repeated(m: re.Match) -> str:
             """Return the single word from a repeated-word match."""
             return m.group(1)
@@ -415,9 +409,7 @@ class SelfMonitor:
             )
         return text, None
 
-    def _fix_subject_verb_agreement(
-        self, text: str
-    ) -> tuple[str, list[RepairAction]]:
+    def _fix_subject_verb_agreement(self, text: str) -> tuple[str, list[RepairAction]]:
         """Fix common subject-verb agreement errors (e.g. "I are" → "I am").
 
         Returns the repaired text and a list of RepairActions, one per
@@ -466,9 +458,7 @@ class SelfMonitor:
             )
         return text, None
 
-    def _fix_space_before_punctuation(
-        self, text: str
-    ) -> tuple[str, RepairAction | None]:
+    def _fix_space_before_punctuation(self, text: str) -> tuple[str, RepairAction | None]:
         """Remove spaces that appear before punctuation marks.
 
         Returns the repaired text and a RepairAction if a space-before-
@@ -485,9 +475,7 @@ class SelfMonitor:
             )
         return text, None
 
-    def _ensure_sentence_punctuation(
-        self, text: str
-    ) -> tuple[str, RepairAction | None]:
+    def _ensure_sentence_punctuation(self, text: str) -> tuple[str, RepairAction | None]:
         """Ensure the text ends with sentence-ending punctuation.
 
         If the stripped text lacks terminal punctuation, a period is
@@ -530,6 +518,7 @@ class SelfMonitor:
             # otherwise flag the issue without a hardcoded replacement.
             if self._language_engine is not None:
                 from .base import Thought
+
                 repair_thought = Thought(
                     content="unable to respond meaningfully",
                     intent="reflect",
@@ -650,9 +639,7 @@ class SelfMonitor:
         if not user_input or not user_input.strip():
             return repairs
 
-        analysis = self._pragmatic_reasoner.analyze_pragmatics(
-            user_input, conversation_context
-        )
+        analysis = self._pragmatic_reasoner.analyze_pragmatics(user_input, conversation_context)
         self._last_pragmatic_analysis = analysis
 
         response_lower = response.lower().strip()
@@ -663,34 +650,46 @@ class SelfMonitor:
             # it, not ask another question back (unless clarifying, but
             # a full response ending with "?" is suspicious).
             if response_lower.endswith("?"):
-                repairs.append(RepairAction(
-                    check_type="pragmatics",
-                    issue="user asked a question but response is also a question",
-                    repair="noted — response should answer the question",
-                    original=response,
-                    fixed=response,
-                ))
+                repairs.append(
+                    RepairAction(
+                        check_type="pragmatics",
+                        issue="user asked a question but response is also a question",
+                        repair="noted — response should answer the question",
+                        original=response,
+                        fixed=response,
+                    )
+                )
         elif analysis.speech_act == "request":
             # The user made a request — the response should acknowledge
             # it. These markers detect acknowledgment phrasing that the
             # language engine would naturally produce; they are not
             # hardcoded response templates.
             acknowledgment_markers = {
-                "yes", "sure", "of course", "i can", "i will", "i'll",
-                "let me", "here's", "here is", "certainly", "absolutely",
-                "i'd be happy", "gladly",
+                "yes",
+                "sure",
+                "of course",
+                "i can",
+                "i will",
+                "i'll",
+                "let me",
+                "here's",
+                "here is",
+                "certainly",
+                "absolutely",
+                "i'd be happy",
+                "gladly",
             }
-            has_acknowledgment = any(
-                marker in response_lower for marker in acknowledgment_markers
-            )
+            has_acknowledgment = any(marker in response_lower for marker in acknowledgment_markers)
             if not has_acknowledgment:
-                repairs.append(RepairAction(
-                    check_type="pragmatics",
-                    issue="user made a request but response does not acknowledge it",
-                    repair="noted — response should address the request",
-                    original=response,
-                    fixed=response,
-                ))
+                repairs.append(
+                    RepairAction(
+                        check_type="pragmatics",
+                        issue="user made a request but response does not acknowledge it",
+                        repair="noted — response should address the request",
+                        original=response,
+                        fixed=response,
+                    )
+                )
 
         # Implicature awareness: if the user's utterance has high
         # context sensitivity, the implied meaning may differ from the
@@ -699,17 +698,19 @@ class SelfMonitor:
             analysis.context_sensitivity > 0.6
             and analysis.implied_meaning != analysis.literal_meaning
         ):
-            repairs.append(RepairAction(
-                check_type="pragmatics",
-                issue=(
-                    f"user's utterance has high context sensitivity "
-                    f"({analysis.context_sensitivity:.1f}) — implied "
-                    f"meaning may differ from literal"
-                ),
-                repair=f"noted — implied meaning: {analysis.implied_meaning}",
-                original=response,
-                fixed=response,
-            ))
+            repairs.append(
+                RepairAction(
+                    check_type="pragmatics",
+                    issue=(
+                        f"user's utterance has high context sensitivity "
+                        f"({analysis.context_sensitivity:.1f}) — implied "
+                        f"meaning may differ from literal"
+                    ),
+                    repair=f"noted — implied meaning: {analysis.implied_meaning}",
+                    original=response,
+                    fixed=response,
+                )
+            )
 
         return repairs
 
@@ -769,9 +770,7 @@ class SelfMonitor:
             )
         return None
 
-    def _soften_aggressive_language(
-        self, text: str
-    ) -> tuple[str, RepairAction | None]:
+    def _soften_aggressive_language(self, text: str) -> tuple[str, RepairAction | None]:
         """Soften overly aggressive language (e.g. "stupid" → "not well thought out").
 
         Only the first aggressive word found is softened per pass.

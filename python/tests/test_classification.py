@@ -49,9 +49,7 @@ class TestPredicates:
         attrs = frozenset({"lens", "spring"})
         of = ["lens", "spring", "dial"]
         assert eval_predicate({"op": "exactly", "of": of, "count": 2}, attrs)
-        assert not eval_predicate(
-            {"op": "exactly", "of": of, "count": 3}, attrs
-        )
+        assert not eval_predicate({"op": "exactly", "of": of, "count": 3}, attrs)
         assert eval_predicate({"op": "at_least", "of": of, "count": 2}, attrs)
         assert eval_predicate({"op": "at_most", "of": of, "count": 3}, attrs)
         assert eval_predicate({"op": "any_of", "of": of}, attrs)
@@ -64,9 +62,7 @@ class TestPredicates:
         assert not valid_predicate(None)
         assert not valid_predicate({"op": "bogus", "of": ["x"]})
         assert not valid_predicate({"op": "all_of", "of": []})
-        assert not valid_predicate(
-            {"op": "exactly", "of": ["a"], "count": 5}
-        )
+        assert not valid_predicate({"op": "exactly", "of": ["a"], "count": 5})
         assert valid_predicate({"op": "any_of", "of": ["x"]})
 
 
@@ -152,9 +148,7 @@ class TestRuleAgent:
         assert tc.skills  # a verified episode consolidated
         skill = next(iter(tc.skills.values()))
         assert skill.signature.domain == "classification.rule"
-        assert any(
-            s.family == "feature" for s in skill.steps
-        )
+        assert any(s.family == "feature" for s in skill.steps)
 
 
 class TestClassificationSpec:
@@ -365,9 +359,7 @@ class TestProblemIntake:
             compile_problem,
         )
 
-        rel = compile_problem(
-            "put the star left of the moon and the moon next to the sun"
-        )
+        rel = compile_problem("put the star left of the moon and the moon next to the sun")
         assert rel is not None and rel["family"] == "relations"
         assert {g["rel"] for g in rel["goals"]} == {"left_of", "next_to"}
         assert normalize_offered(rel, "x") is not None
@@ -445,14 +437,9 @@ class TestProblemIntake:
         assert spec is not None and spec["target"] == 8
 
         # Declarative arrangement ("the star should be left of...").
-        spec = compile_problem(
-            "the star should be left of the moon and the moon "
-            "next to the sun"
-        )
+        spec = compile_problem("the star should be left of the moon and the moon next to the sun")
         assert spec is not None and spec["family"] == "relations"
-        assert {g["rel"] for g in spec["goals"]} == {
-            "left_of", "next_to"
-        }
+        assert {g["rel"] for g in spec["goals"]} == {"left_of", "next_to"}
 
     def test_heard_problem_solves_through_practice(self, tmp_path) -> None:
         """The whole bridge: words → spec → drop-box → attempt → answer."""
@@ -508,9 +495,7 @@ class TestEngineRoute:
         client = GenesisClient(os.path.join(data_dir, "genesis.sock"))
         self_model = SelfModel()
         network = ConceptNetwork()
-        memory = MemoryEngine(
-            client, network=network, get_emotion=lambda: None
-        )
+        memory = MemoryEngine(client, network=network, get_emotion=lambda: None)
         language = GenerativeEngine(self_model, seed=1, network=network)
         eng = CognitionEngine(
             client=client,
@@ -570,9 +555,7 @@ class TestEngineRoute:
         comp = ComprehensionEngine().comprehend(text)
         perception = SimpleNamespace(raw_text=text, topics=["wug"])
         emotion = SimpleNamespace(label="curious")
-        thought = eng._deliberate_problem_offer(
-            perception, emotion, comp
-        )
+        thought = eng._deliberate_problem_offer(perception, emotion, comp)
         assert thought is not None
         md = thought.metadata["problem_result"]
         assert md["solved"] and md["family"] == "classification"
@@ -585,13 +568,9 @@ class TestEngineRoute:
         eng, _ = self._engine(tmp_path)
         practice = SpatialPractice(str(tmp_path / "practice"))
         eng.set_problem_intake(practice, None, None)
-        perception = SimpleNamespace(
-            raw_text="tell me about your day", topics=["day"]
-        )
+        perception = SimpleNamespace(raw_text="tell me about your day", topics=["day"])
         emotion = SimpleNamespace(label="neutral")
-        assert (
-            eng._deliberate_problem_offer(perception, emotion) is None
-        )
+        assert eng._deliberate_problem_offer(perception, emotion) is None
         # Nothing was offered — the drop-box stays empty.
         assert not list(practice.offered_dir().glob("*.json"))
 
@@ -599,18 +578,12 @@ class TestEngineRoute:
         from types import SimpleNamespace
 
         eng, _ = self._engine(tmp_path)
-        perception = SimpleNamespace(
-            raw_text="make 5 with groups of 2 and 3", topics=[]
-        )
+        perception = SimpleNamespace(raw_text="make 5 with groups of 2 and 3", topics=[])
         emotion = SimpleNamespace(label="neutral")
         # No practice wired → the route declines rather than crash.
-        assert (
-            eng._deliberate_problem_offer(perception, emotion) is None
-        )
+        assert eng._deliberate_problem_offer(perception, emotion) is None
 
-    def test_inconsistent_problem_reports_honestly(
-        self, tmp_path
-    ) -> None:
+    def test_inconsistent_problem_reports_honestly(self, tmp_path) -> None:
         from types import SimpleNamespace
 
         eng, _ = self._engine(tmp_path)
@@ -668,8 +641,7 @@ class TestSorterIntake:
         assert normalize_offered(spec, "x") is not None
 
         spec = compile_problem(
-            "a small star fits the star hole. "
-            "a big moon fits the moon hole. sort them."
+            "a small star fits the star hole. a big moon fits the moon hole. sort them."
         )
         assert spec is not None and spec["family"] == "sorter"
         assert normalize_offered(spec, "x") is not None
@@ -680,8 +652,7 @@ class TestSorterIntake:
         )
 
         spec = compile_problem(
-            "put the red star in the star hole "
-            "and the blue moon in the moon hole"
+            "put the red star in the star hole and the blue moon in the moon hole"
         )
         assert spec is not None and spec["family"] == "sorter"
         assert len(spec["slots"]) == 2
@@ -692,8 +663,7 @@ class TestSorterIntake:
         # red star in the SQUARE hole" states a placement the
         # conjunctive criterion ({square}) can't satisfy.
         bad = compile_problem(
-            "put the red star in the square hole "
-            "and the blue moon in the round hole"
+            "put the red star in the square hole and the blue moon in the round hole"
         )
         if bad is not None:
             assert normalize_offered(bad, "x") is None
@@ -705,12 +675,7 @@ class TestSorterIntake:
 
         # Slots and pieces described, but nothing asks her to sort
         # and no acceptance claim is made — description, not task.
-        assert (
-            compile_problem(
-                "the shelf is tall. the round hole is on the box."
-            )
-            is None
-        )
+        assert compile_problem("the shelf is tall. the round hole is on the box.") is None
         assert compile_problem("sort them") is None
 
     def test_unsolvable_description_does_not_validate(self) -> None:
@@ -722,15 +687,12 @@ class TestSorterIntake:
         # fills one — the square hole stays unfilled, and bipartite
         # matching fails.
         spec = compile_problem(
-            "the box has a round hole and a square hole. "
-            "there is a round peg. sort them."
+            "the box has a round hole and a square hole. there is a round peg. sort them."
         )
         if spec is not None:
             assert normalize_offered(spec, "x") is None
 
-    def test_heard_sorter_solves_through_practice(
-        self, tmp_path
-    ) -> None:
+    def test_heard_sorter_solves_through_practice(self, tmp_path) -> None:
         """Words → spec → drop-box → attempt → solved."""
         from genesis_cognitive.cognition.problem_intake import (
             compile_problem,
@@ -774,29 +736,35 @@ class TestSchemaRelationTargets:
 
     def test_multiple_is_a_targets_coexist(self) -> None:
         mem = SemanticMemory()
-        mem.form_schemas([
-            self._fact("dog", "is_a", "animal"),
-            self._fact("dog", "is_a", "mammal"),
-            self._fact("dog", "is_a", "canine"),
-        ])
+        mem.form_schemas(
+            [
+                self._fact("dog", "is_a", "animal"),
+                self._fact("dog", "is_a", "mammal"),
+                self._fact("dog", "is_a", "canine"),
+            ]
+        )
         schema = next(iter(mem._schemas.values()))
         assert schema.relations["is_a"] == {"animal", "mammal", "canine"}
 
     def test_relates_to_targets_coexist(self) -> None:
         mem = SemanticMemory()
-        mem.form_schemas([
-            self._fact("dog", "relates_to", "owner"),
-            self._fact("dog", "relates_to", "kennel"),
-        ])
+        mem.form_schemas(
+            [
+                self._fact("dog", "relates_to", "owner"),
+                self._fact("dog", "relates_to", "kennel"),
+            ]
+        )
         schema = next(iter(mem._schemas.values()))
         assert schema.relations["relates_to"] == {"owner", "kennel"}
 
     def test_relations_round_trip_through_json(self) -> None:
         mem = SemanticMemory()
-        mem.form_schemas([
-            self._fact("dog", "is_a", "animal"),
-            self._fact("dog", "is_a", "mammal"),
-        ])
+        mem.form_schemas(
+            [
+                self._fact("dog", "is_a", "animal"),
+                self._fact("dog", "is_a", "mammal"),
+            ]
+        )
         payload = mem.to_dict()
         json.dumps(payload)  # sets are not JSON-serializable
         restored = SemanticMemory()
@@ -806,12 +774,8 @@ class TestSchemaRelationTargets:
 
     def test_legacy_single_string_format_still_loads(self) -> None:
         """State written by the old dict[str, str] must keep loading."""
-        assert _restore_schema_relations({"is_a": "animal"}) == {
-            "is_a": {"animal"}
-        }
-        assert _restore_schema_relations({"is_a": ["a", "b"]}) == {
-            "is_a": {"a", "b"}
-        }
+        assert _restore_schema_relations({"is_a": "animal"}) == {"is_a": {"animal"}}
+        assert _restore_schema_relations({"is_a": ["a", "b"]}) == {"is_a": {"a", "b"}}
 
     def test_malformed_relation_values_are_dropped(self) -> None:
         assert _restore_schema_relations({"is_a": None}) == {}

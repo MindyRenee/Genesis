@@ -73,9 +73,15 @@ __all__ = ["KnowledgeLevel", "TheoryOfMind", "UserBelief", "UserModel"]
 
 # Words/phrases that indicate a statement is addressed to Genesis or
 # is a conversational response, not a genuine preference/self-concept.
-_ADDRESS_WORDS = frozenset({
-    "you", "u", "your", "yours", "genesis",
-})
+_ADDRESS_WORDS = frozenset(
+    {
+        "you",
+        "u",
+        "your",
+        "yours",
+        "genesis",
+    }
+)
 
 
 class KnowledgeLevel(Enum):
@@ -510,11 +516,19 @@ class TheoryOfMind:
         # preference or self-concept.
         # Phrases that indicate a conversational/emotional statement
         # rather than a genuine self-concept.
-        _SELF_CONCEPT_NOISE = frozenset({
-            "proud of you", "here with you", "right here with you",
-            "sorry", "glad", "happy", "sad", "angry",
-            "not very good at writing code",
-        })
+        _SELF_CONCEPT_NOISE = frozenset(
+            {
+                "proud of you",
+                "here with you",
+                "right here with you",
+                "sorry",
+                "glad",
+                "happy",
+                "sad",
+                "angry",
+                "not very good at writing code",
+            }
+        )
         for pattern, concept, _verb in patterns:
             for match in re.finditer(pattern, lower):
                 value = match.group(1).strip()
@@ -742,6 +756,4 @@ class TheoryOfMind:
             if topic and isinstance(topic, str):
                 key = topic.lower().strip()
                 if key:
-                    self._concept_history[key] = (
-                        self._concept_history.get(key, 0) + 1
-                    )
+                    self._concept_history[key] = self._concept_history.get(key, 0) + 1

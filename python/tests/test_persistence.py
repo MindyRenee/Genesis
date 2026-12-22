@@ -462,9 +462,14 @@ def test_restore_merges_only_unambiguous_legacy_duplicates():
             {"id": "bank#2", "aliases": ["banking"], "properties": {}},
             {"id": "money"},
         ],
-        "edges": [{
-            "source": "bank#2", "target": "money", "relation": "related_to", "weight": 0.7,
-        }],
+        "edges": [
+            {
+                "source": "bank#2",
+                "target": "money",
+                "relation": "related_to",
+                "weight": 0.7,
+            }
+        ],
     }
     fresh = ConceptNetwork()
     restore_network(fresh, data)
@@ -642,9 +647,7 @@ def test_allostatic_restore_clamps_corrupt_load():
 
         # And the effectiveness it implies must stay in [0.3, 1.0].
         effectiveness = max(0.3, 1.0 - load * 0.5)
-        assert 0.3 <= effectiveness <= 1.0, (
-            f"restored load {bad} -> effectiveness {effectiveness}"
-        )
+        assert 0.3 <= effectiveness <= 1.0, f"restored load {bad} -> effectiveness {effectiveness}"
 
 
 def test_allostatic_restore_tolerates_corrupt_duration():
@@ -713,7 +716,6 @@ def test_allostatic_serialization_is_compact():
     assert "tick_count" not in payload
     # A flat scalar dict, not a list of samples.
     assert set(payload["state"]) == {"allostatic_load", "is_chronic"}
-
 
 
 def run_all():

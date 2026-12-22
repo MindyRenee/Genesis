@@ -22,11 +22,11 @@ from .types import Concept, Edge, RelationType
 
 class ExtractionMixin:
     """Mixin for :class:`ConceptNetwork` — see module docstring."""
+
     if TYPE_CHECKING:
         # Attributes and cross-mixin methods are provided by the
         # composed class (see the package's core module).
         def __getattr__(self, name: str) -> Any: ...
-
 
     def extract_from_text(self, text: str) -> list[str]:
         """Extract potential concepts (noun phrases) from text.
@@ -49,6 +49,7 @@ class ExtractionMixin:
         to also get the learned proper-noun flag for each concept.
         """
         return [name for name, _ in self.extract_from_text_typed(text)]
+
     def extract_from_text_typed(self, text: str) -> list[tuple[str, bool]]:
         """Extract concepts with a learned proper-noun flag.
 
@@ -79,6 +80,7 @@ class ExtractionMixin:
 
         # Deduplicate while preserving order, ORing the proper-noun flag
         return self._dedup_concepts_typed(concepts)
+
     def _tokenize_text(self, text: str) -> list[tuple[str, int]]:
         """Tokenize text into words with positions."""
         # Keep apostrophes for contractions (don't) but split on other punctuation
@@ -91,6 +93,7 @@ class ExtractionMixin:
                 continue
             tokens.append((word, pos))
         return tokens
+
     def _detect_sentence_initial(self, text: str, tokens: list[tuple[str, int]]) -> set[int]:
         """Detect sentence-initial token positions."""
         sentence_initial_positions = {0}
@@ -102,6 +105,7 @@ class ExtractionMixin:
             if prefix and prefix[-1] in ".!?;:\n":
                 sentence_initial_positions.add(i)
         return sentence_initial_positions
+
     def _classify_tokens(
         self,
         tokens: list[tuple[str, int]],
@@ -149,6 +153,7 @@ class ExtractionMixin:
         # they may be plural nouns ("trade talks").
         # Lazy import: language/__init__ cascades back to this package.
         from ..language.morphology import is_verb_form
+
         for i in range(len(classified)):
             role, w, pos = classified[i]
             if role != "noun":
@@ -163,6 +168,7 @@ class ExtractionMixin:
             if nxt in ("stop", "of") or (nxt == "end" and not wl.endswith("s")):
                 classified[i] = ("stop", w, pos)
         return classified
+
     def _build_noun_phrases(
         self,
         text: str,
@@ -204,6 +210,7 @@ class ExtractionMixin:
 
             i = j
         return concepts
+
     def _extend_phrase(
         self,
         text: str,
@@ -249,6 +256,7 @@ class ExtractionMixin:
             # Anything else breaks the phrase
             break
         return j
+
     def _collect_phrase(
         self,
         text: str,
@@ -303,9 +311,8 @@ class ExtractionMixin:
             if not has_cap:
                 phrase = phrase.lower()
             concepts.append((phrase, is_proper))
-    def _dedup_concepts_typed(
-        self, concepts: list[tuple[str, bool]]
-    ) -> list[tuple[str, bool]]:
+
+    def _dedup_concepts_typed(self, concepts: list[tuple[str, bool]]) -> list[tuple[str, bool]]:
         """Deduplicate typed (name, is_proper) concepts, ORing the flag.
 
         Preserves the first occurrence's casing and order. The
@@ -326,6 +333,7 @@ class ExtractionMixin:
                 first_name[key] = name
                 order.append(key)
         return [(first_name[key], seen_flag[key]) for key in order]
+
     def learn_from_statement(self, subject: str, relation: str, obj: str) -> Edge | None:
         """Learn a relationship from a parsed statement.
 
@@ -368,6 +376,7 @@ class ExtractionMixin:
             return None
 
         return self.add_edge(subject, obj, rel, origin="stated")
+
     def parse_relationships(self, text: str) -> list[tuple[str, RelationType, str]]:
         """Parse relationships from a natural language statement.
 
@@ -422,6 +431,7 @@ class ExtractionMixin:
                 self._match_clause_edges(clause, seen_pairs, results)
 
         return results
+
     def _split_into_clauses(self, sentence: str) -> list[str]:
         """Split a sentence into independent clauses.
 
@@ -520,6 +530,7 @@ class ExtractionMixin:
             if not split_happened:
                 clauses.append(part)
         return clauses
+
     def _concept_items(self, phrase: str) -> list[str]:
         """Split a phrase into list items and extract concepts.
 
@@ -544,16 +555,20 @@ class ExtractionMixin:
             # or "that causes Y" — these are not list items.
             first_word = raw.split()[0].lower()
             if first_word in (
-                "which", "who", "that", "where", "when", "why",
-                "whose", "whom",
+                "which",
+                "who",
+                "that",
+                "where",
+                "when",
+                "why",
+                "whose",
+                "whom",
             ):
                 break
             # Strip leading articles before deciding whether the
             # item starts with a verb. "the study of X" is fine,
             # but "produced by neurons" should be skipped.
-            clean = re.sub(
-                r"^(?:the|a|an)\s+", "", raw, flags=re.IGNORECASE
-            )
+            clean = re.sub(r"^(?:the|a|an)\s+", "", raw, flags=re.IGNORECASE)
             if not clean:
                 continue
             first_word = clean.split()[0].lower()
@@ -569,6 +584,7 @@ class ExtractionMixin:
                 continue
             items.append(item)
         return items
+
     def _match_clause_edges(
         self,
         clause: str,
@@ -621,6 +637,7 @@ class ExtractionMixin:
                     results.append((subj, rel_type, tgt))
 
             break  # one pattern per clause
+
     def learn_from_text(self, text: str) -> list[Edge]:
         """Extract and learn both concepts and relationships from text.
 
@@ -662,6 +679,7 @@ class ExtractionMixin:
                 edges.append(edge)
 
         return edges
+
     def teach(
         self,
         subject: str,
@@ -691,10 +709,13 @@ class ExtractionMixin:
             # exited before the next save. `set_edge_weight` is the
             # single write-through path for weight changes.
             return self.set_edge_weight(
-                edge.source, edge.target, relation,
+                edge.source,
+                edge.target,
+                relation,
                 max(edge.weight, confidence),
             )
         return None
+
     def teach_concept(
         self,
         name: str,
@@ -708,6 +729,7 @@ class ExtractionMixin:
         taught concepts start with high confidence.
         """
         return self.add_concept(name, aliases=aliases, confidence=confidence, origin=origin)
+
     def summarize(self) -> str:
         """Human-readable summary of the concept network."""
         lines = [

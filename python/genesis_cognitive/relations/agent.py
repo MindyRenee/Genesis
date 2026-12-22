@@ -108,17 +108,13 @@ class RelationsAgent:
             return "some"
         return "many"
 
-    def _arrangement_features(
-        self, world: Arrangement
-    ) -> dict[str, Any]:
+    def _arrangement_features(self, world: Arrangement) -> dict[str, Any]:
         """World-observable structure for schema matching."""
         rels = {g.rel for g in world.goals}
         return {
             "puzzle.relations": True,
             "row.size": self._bucket(world.positions),
-            "things.count": self._bucket(
-                len(world.pool) + len(world.board)
-            ),
+            "things.count": self._bucket(len(world.pool) + len(world.board)),
             "goals.count": self._bucket(len(world.goals)),
             "goals.variety": self._bucket(len(rels)),
             "goals.seriation": "ordered" in rels,
@@ -162,30 +158,22 @@ class RelationsAgent:
                 cost = step.parameters.get("mean_cost")
                 if step.family == "placement":
                     agrees = step.parameters.get("agrees")
-                    if isinstance(agrees, int) and isinstance(
-                        cost, int | float
-                    ):
+                    if isinstance(agrees, int) and isinstance(cost, int | float):
                         adopted = True
                         prev = self._agree_priors.get(agrees)
                         self._agree_priors[agrees] = (
-                            float(cost)
-                            if prev is None
-                            else min(prev, float(cost))
+                            float(cost) if prev is None else min(prev, float(cost))
                         )
                 # Any family that publishes a normalized "support"
                 # fraction speaks the shared evidence language —
                 # agrees / n_goals is the same axis.
                 support = step.parameters.get("support")
-                if isinstance(support, int | float) and isinstance(
-                    cost, int | float
-                ):
+                if isinstance(support, int | float) and isinstance(cost, int | float):
                     adopted = True
                     key = round(max(float(support), 0.0) * 4) / 4
                     prev = self._evidence_priors.get(key)
                     self._evidence_priors[key] = (
-                        float(cost)
-                        if prev is None
-                        else min(prev, float(cost))
+                        float(cost) if prev is None else min(prev, float(cost))
                     )
             if adopted:
                 self._episode_skill_ids.add(match.skill.skill_id)
@@ -209,9 +197,7 @@ class RelationsAgent:
         if prior is not None:
             return -prior
         if self._n_goals:
-            evidence = self._evidence_priors.get(
-                round((agrees / self._n_goals) * 4) / 4
-            )
+            evidence = self._evidence_priors.get(round((agrees / self._n_goals) * 4) / 4)
             if evidence is not None:
                 return -evidence
         return 0.0
@@ -221,9 +207,7 @@ class RelationsAgent:
         """Canonical ordering so (A,B) and (B,A) are one memory."""
         return (a, b) if a <= b else (b, a)
 
-    def _config_penalty(
-        self, c: Placement, world: Arrangement
-    ) -> float:
+    def _config_penalty(self, c: Placement, world: Arrangement) -> float:
         """Penalty of this candidate: every bad pairing it would
         recreate with things already on the board."""
         me = (c.thing, c.pos)
@@ -238,15 +222,9 @@ class RelationsAgent:
     def _config_suspicion(self, config: _Config) -> int:
         """Lifetime failure count of a placed config — every violated
         pairing it took part in."""
-        return sum(
-            count
-            for key, count in self._pair_penalty.items()
-            if config in key
-        )
+        return sum(count for key, count in self._pair_penalty.items() if config in key)
 
-    def _choose_placement(
-        self, candidates: list[Placement], world: Arrangement
-    ) -> Placement:
+    def _choose_placement(self, candidates: list[Placement], world: Arrangement) -> Placement:
         def score(c: Placement) -> float:
             # ``breaks`` is a certain cost the world exposes before the
             # move — no learning needed to avoid it, only to weight
@@ -257,9 +235,7 @@ class RelationsAgent:
                 - 0.75 * self._config_penalty(c, world)
             )
 
-        learned = self._agree_priors or any(
-            st.attempts for st in self._agree_stats.values()
-        )
+        learned = self._agree_priors or any(st.attempts for st in self._agree_stats.values())
         if not learned or self._rng.random() < self.epsilon:
             # Exploration still prefers least-bad candidates — ones
             # neither penalized by memory nor observably breaking a
@@ -292,9 +268,7 @@ class RelationsAgent:
                         configs.append((name, pos))
                 if len(configs) == 2:
                     key = self._pair_key(configs[0], configs[1])
-                    self._pair_penalty[key] = (
-                        self._pair_penalty.get(key, 0) + 1
-                    )
+                    self._pair_penalty[key] = self._pair_penalty.get(key, 0) + 1
                 for config in configs:
                     involvement[config] = involvement.get(config, 0) + 1
             if not involvement:
@@ -311,11 +285,7 @@ class RelationsAgent:
                 # board (a real repair move: "maybe this one has to
                 # move too"), then fall through to normal repair.
                 involved_pos = {pos for _, pos in involvement}
-                bystanders = [
-                    p
-                    for p in self._placed_as
-                    if p not in involved_pos
-                ]
+                bystanders = [p for p in self._placed_as if p not in involved_pos]
                 if bystanders:
                     pos = self._rng.choice(bystanders)
                     self._placed_as.pop(pos, None)
@@ -344,17 +314,12 @@ class RelationsAgent:
                         continue
                     hypo = dict(world.board)
                     hypo[pos], hypo[pos_b] = hypo[pos_b], hypo[pos]
-                    after = sum(
-                        1
-                        for g in world.goals
-                        if world.goal_state_of(g, hypo) == "no"
-                    )
+                    after = sum(1 for g in world.goals if world.goal_state_of(g, hypo) == "no")
                     if after >= n_viol:
                         continue
                     skey = (
                         float(after),
-                        -self._config_suspicion((name, pos))
-                        + self._rng.random(),
+                        -self._config_suspicion((name, pos)) + self._rng.random(),
                     )
                     if swap_key is None or skey < swap_key:
                         swap_key, swap_choice = skey, (pos, pos_b)
@@ -375,10 +340,7 @@ class RelationsAgent:
                 # the entrenched mistake; jitter breaks cycles.
                 _, pos = max(
                     involvement,
-                    key=lambda c: (
-                        involvement[c] + self._config_suspicion(c)
-                        + self._rng.random()
-                    ),
+                    key=lambda c: involvement[c] + self._config_suspicion(c) + self._rng.random(),
                 )
                 self._placed_as.pop(pos, None)
                 if world.remove(pos) is None:
@@ -396,15 +358,11 @@ class RelationsAgent:
             action = "place"
             self._placed_as[chosen.pos] = (chosen.thing, self._clock)
             self._clock += 1
-            st = self._agree_stats.setdefault(
-                chosen.agrees, _AgreeStats()
-            )
+            st = self._agree_stats.setdefault(chosen.agrees, _AgreeStats())
             st.attempts += 1
             # Cost = violations created (delta beyond the guaranteed
             # -1 from filling a spot).
-            st.total_cost += max(
-                0.0, float(outcome["delta_unsatisfied"]) + 1.0
-            )
+            st.total_cost += max(0.0, float(outcome["delta_unsatisfied"]) + 1.0)
         self.task_competence.record_transition(
             context, action, before, self._transition_state(world)
         )
@@ -412,9 +370,7 @@ class RelationsAgent:
             return self._finish(world, "WIN")
         return "PLAYING"
 
-    def solve(
-        self, world: Arrangement, max_steps: int = 500
-    ) -> RelationsResult:
+    def solve(self, world: Arrangement, max_steps: int = 500) -> RelationsResult:
         """Drive one arrangement to completion or exhaustion."""
         # Episode-local memory resets; learned stats and priors persist.
         self._pair_penalty.clear()
@@ -481,17 +437,10 @@ class RelationsAgent:
                     family="placement",
                     parameters={
                         "agrees": agrees,
-                        "support": round(
-                            agrees / self._n_goals, 3
-                        )
-                        if self._n_goals
-                        else 0.0,
+                        "support": round(agrees / self._n_goals, 3) if self._n_goals else 0.0,
                         "mean_cost": round(st.mean_cost, 3),
                     },
-                    description=(
-                        f"place satisfying {agrees} goals "
-                        f"(cost {st.mean_cost:+.2f})"
-                    ),
+                    description=(f"place satisfying {agrees} goals (cost {st.mean_cost:+.2f})"),
                 )
             )
         if self._removes_used or self._swaps_used:

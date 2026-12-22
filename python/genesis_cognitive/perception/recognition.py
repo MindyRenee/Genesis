@@ -87,6 +87,7 @@ def _require_cv2():  # type: ignore[no-untyped-def]
         ) from e
     return cv2
 
+
 # Model paths — downloaded from OpenCV model zoo
 _MODEL_DIR = default_data_dir() / "models"
 _DETECTOR_MODEL = _MODEL_DIR / "face_detection_yunet.onnx"
@@ -161,9 +162,7 @@ class FaceRecognizer:
         cv2 = _require_cv2()
         if self._detector is None:
             if not _DETECTOR_MODEL.exists():
-                raise FileNotFoundError(
-                    f"Face detector model not found: {_DETECTOR_MODEL}"
-                )
+                raise FileNotFoundError(f"Face detector model not found: {_DETECTOR_MODEL}")
             # On OpenCV 5+ (new graph engine), FaceDetectorYN.create
             # internally loads the ONNX model via the DNN module, which
             # emits a harmless warning ("Targets are not supported by the
@@ -194,9 +193,7 @@ class FaceRecognizer:
         cv2 = _require_cv2()
         if self._recognizer is None:
             if not _RECOGNIZER_MODEL.exists():
-                raise FileNotFoundError(
-                    f"Face recognizer model not found: {_RECOGNIZER_MODEL}"
-                )
+                raise FileNotFoundError(f"Face recognizer model not found: {_RECOGNIZER_MODEL}")
             # Same OpenCV 5+ warning suppression as _get_detector.
             _log_level: int | None
             try:
@@ -253,12 +250,14 @@ class FaceRecognizer:
             # Try to recognize
             name, confidence = self._match_face(embedding)
 
-            results.append(DetectedFace(
-                bbox=(x, y, w, h),
-                name=name,
-                confidence=confidence,
-                embedding=embedding,
-            ))
+            results.append(
+                DetectedFace(
+                    bbox=(x, y, w, h),
+                    name=name,
+                    confidence=confidence,
+                    embedding=embedding,
+                )
+            )
 
         return results
 
@@ -293,15 +292,12 @@ class FaceRecognizer:
         # Convert similarity to confidence (higher = more confident)
         if best_sim >= _RECOGNITION_THRESHOLD:
             confidence = float(
-                min(1.0, (best_sim - _RECOGNITION_THRESHOLD)
-                    / (1.0 - _RECOGNITION_THRESHOLD))
+                min(1.0, (best_sim - _RECOGNITION_THRESHOLD) / (1.0 - _RECOGNITION_THRESHOLD))
             )
             return best_name, confidence
         return None, 0.0
 
-    def register_face(
-        self, name: str, rgb_frame: np.ndarray
-    ) -> bool:
+    def register_face(self, name: str, rgb_frame: np.ndarray) -> bool:
         """Register a face from a frame.
 
         Detects the largest face in the frame and stores its embedding
@@ -354,8 +350,7 @@ class FaceRecognizer:
             with open(self._faces_file) as f:
                 data = json.load(f)
             self._known_faces = {
-                name: [KnownFace(**face) for face in faces]
-                for name, faces in data.items()
+                name: [KnownFace(**face) for face in faces] for name, faces in data.items()
             }
             logger.info(
                 f"Loaded {sum(len(v) for v in self._known_faces.values())} "

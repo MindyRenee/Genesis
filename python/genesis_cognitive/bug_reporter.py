@@ -232,8 +232,7 @@ _BUG_PATTERN_KNOWLEDGE: dict[str, BugPatternKnowledge] = {
         category="rust_todo",
         concepts=["code", "error"],
         consequence=(
-            "todo! or unimplemented! means the function isn't finished — "
-            "calling it will panic"
+            "todo! or unimplemented! means the function isn't finished — calling it will panic"
         ),
         docs_query="todo unimplemented macro",
         docs_language="rust",
@@ -385,9 +384,8 @@ class BugReport:
 
     def describe(self) -> str:
         """First-person description of the bug."""
-        return (
-            f"in {self.file} at line {self.line}, noticed {self.description}"
-            + (f" — {self.suggestion.lower()}" if self.suggestion else "")
+        return f"in {self.file} at line {self.line}, noticed {self.description}" + (
+            f" — {self.suggestion.lower()}" if self.suggestion else ""
         )
 
 
@@ -485,9 +483,7 @@ def _catches_base_exception(node: ast.expr | None) -> bool:
     if node is None:
         return False
     names = node.elts if isinstance(node, ast.Tuple) else [node]
-    return any(
-        isinstance(n, ast.Name) and n.id == "BaseException" for n in names
-    )
+    return any(isinstance(n, ast.Name) and n.id == "BaseException" for n in names)
 
 
 def iter_block_statements(body: list[ast.stmt]) -> Iterator[ast.stmt]:
@@ -559,10 +555,7 @@ class _PythonBugVisitor(ast.NodeVisitor):
                 suggestion="Use 'except Exception:' to avoid catching system exits",
             )
         # Check for pass-only except body
-        if (
-            len(node.body) == 1
-            and isinstance(node.body[0], ast.Pass)
-        ):
+        if len(node.body) == 1 and isinstance(node.body[0], ast.Pass):
             self._add_bug(
                 line=node.lineno,
                 severity="warning",
@@ -627,9 +620,7 @@ class _PythonBugVisitor(ast.NodeVisitor):
         if any(isinstance(v, ast.FormattedValue) for v in node.values):
             return
         line_text = (
-            self.source_lines[node.lineno - 1]
-            if 0 < node.lineno <= len(self.source_lines)
-            else ""
+            self.source_lines[node.lineno - 1] if 0 < node.lineno <= len(self.source_lines) else ""
         )
         if "{" in line_text:
             return
@@ -766,10 +757,7 @@ class _PythonBugVisitor(ast.NodeVisitor):
         args = node.args.args
         if not args:
             return
-        missing = [
-            a.arg for a in args
-            if a.annotation is None and a.arg != "self"
-        ]
+        missing = [a.arg for a in args if a.annotation is None and a.arg != "self"]
         if missing and node.returns is None:
             self._add_bug(
                 line=node.lineno,
@@ -793,10 +781,7 @@ class _PythonBugVisitor(ast.NodeVisitor):
                     line=next_stmt.lineno,
                     severity="warning",
                     category="unreachable_code",
-                    description=(
-                        f"Unreachable code after {type(stmt).__name__.lower()} "
-                        f"statement"
-                    ),
+                    description=(f"Unreachable code after {type(stmt).__name__.lower()} statement"),
                     suggestion="Remove the dead code after the return/raise",
                 )
 
@@ -829,10 +814,7 @@ class _PythonBugVisitor(ast.NodeVisitor):
 
     def visit_Call(self, node: ast.Call) -> None:
         """Check for print() outside __main__ blocks."""
-        if (
-            isinstance(node.func, ast.Name)
-            and node.func.id == "print"
-        ):
+        if isinstance(node.func, ast.Name) and node.func.id == "print":
             # Skip print() in test files — tests use print() for
             # debug output, which is standard practice.
             if "test" in self.filepath.lower():
@@ -878,8 +860,7 @@ class _PythonBugVisitor(ast.NodeVisitor):
                 severity="style",
                 category="none_comparison",
                 description=(
-                    f"Comparison to None with '{op_str}' — "
-                    f"should use 'is' / 'is not' (PEP 8)"
+                    f"Comparison to None with '{op_str}' — should use 'is' / 'is not' (PEP 8)"
                 ),
                 suggestion=(
                     f"Replace '{op_str} None' with "
@@ -910,10 +891,7 @@ class _PythonBugVisitor(ast.NodeVisitor):
                         f"Comparison to the boolean literal "
                         f"'{operand.value}' with '==' — test truthiness instead"
                     ),
-                    suggestion=(
-                        "Use 'if x:' / 'if not x:' rather than "
-                        "'x == True' / 'x == False'"
-                    ),
+                    suggestion=("Use 'if x:' / 'if not x:' rather than 'x == True' / 'x == False'"),
                 )
                 return
 
@@ -930,9 +908,7 @@ class _PythonBugVisitor(ast.NodeVisitor):
                 continue
             left_operand = operands[i]
             right_operand = node.comparators[i]
-            if not (
-                is_literal_operand(left_operand) or is_literal_operand(right_operand)
-            ):
+            if not (is_literal_operand(left_operand) or is_literal_operand(right_operand)):
                 continue
             op_str = "is" if isinstance(op, ast.Is) else "is not"
             self._add_bug(
@@ -944,8 +920,7 @@ class _PythonBugVisitor(ast.NodeVisitor):
                     f"'is' tests identity, not equality"
                 ),
                 suggestion=(
-                    "Use '==' / '!=' to compare values; reserve 'is' "
-                    "for None and other singletons"
+                    "Use '==' / '!=' to compare values; reserve 'is' for None and other singletons"
                 ),
             )
 
@@ -977,8 +952,7 @@ class _PythonBugVisitor(ast.NodeVisitor):
                 severity="warning",
                 category="type_equality_check",
                 description=(
-                    "Comparing type(x) to a class ignores subclasses — "
-                    "use isinstance(x, T) instead"
+                    "Comparing type(x) to a class ignores subclasses — use isinstance(x, T) instead"
                 ),
                 suggestion=(
                     "Replace with isinstance(x, T) (or not isinstance(...)) "
@@ -1038,8 +1012,7 @@ class _PythonBugVisitor(ast.NodeVisitor):
                         f"silently discarding errors"
                     ),
                     suggestion=(
-                        "Move the control-flow out of finally; a finally "
-                        "block should only clean up"
+                        "Move the control-flow out of finally; a finally block should only clean up"
                     ),
                 )
 
@@ -1059,9 +1032,7 @@ class _PythonBugVisitor(ast.NodeVisitor):
 _RUST_UNWRAP_RE = re.compile(r"\.unwrap\(\)", re.MULTILINE)
 _RUST_TODO_RE = re.compile(r"\b(todo!|unimplemented!)\(", re.MULTILINE)
 _RUST_UNSAFE_RE = re.compile(r"\bunsafe\s*\{", re.MULTILINE)
-_RUST_FN_RE = re.compile(
-    r"^\s*(pub\s+)?(async\s+)?fn\s+(\w+)", re.MULTILINE
-)
+_RUST_FN_RE = re.compile(r"^\s*(pub\s+)?(async\s+)?fn\s+(\w+)", re.MULTILINE)
 
 
 def _scan_rust_file(filepath: str, source: str) -> list[BugReport]:
@@ -1131,10 +1102,7 @@ def _scan_rust_file(filepath: str, source: str) -> list[BugReport]:
                     line=line_no,
                     severity=unsafe_severity,
                     category="rust_unsafe_no_comment",
-                    description=(
-                        "unsafe block without a SAFETY comment"
-                        " explaining why it's safe"
-                    ),
+                    description=("unsafe block without a SAFETY comment explaining why it's safe"),
                     suggestion="Add a '// SAFETY: ...' comment explaining the invariant",
                 )
             )
@@ -1216,9 +1184,7 @@ class BugReporter:
             self.log_path = self.project_root / "genesis_data" / "bug_reports.jsonl"
         # History file — resolved issues are moved here so the running
         # list stays clean. Sits next to the main log.
-        self.history_path = self.log_path.with_name(
-            self.log_path.stem + "_history.jsonl"
-        )
+        self.history_path = self.log_path.with_name(self.log_path.stem + "_history.jsonl")
         self._last_scan: BugScanResult | None = None
         # Concept network — used to check if Genesis actually understands
         # the bugs it's reporting. Without this, it's pattern-matching,
@@ -1276,9 +1242,7 @@ class BugReporter:
         result.total_bugs = len(result.bugs)
 
         # Log new bugs and detect resolved ones
-        new_count, resolved_count = self._log_bugs(
-            result.bugs, result.scanned_files
-        )
+        new_count, resolved_count = self._log_bugs(result.bugs, result.scanned_files)
         result.new_bugs = new_count
         result.resolved_bugs = resolved_count
 
@@ -1348,16 +1312,12 @@ class BugReporter:
             # third-party code, not Genesis's.
             parts = path.relative_to(self.project_root).parts
             if any(
-                part in self._SKIP_DIRS
-                or part.startswith(".venv")
-                or part == "site-packages"
+                part in self._SKIP_DIRS or part.startswith(".venv") or part == "site-packages"
                 for part in parts
             ):
                 continue
             # Skip test files if not included
-            if not include_tests and (
-                "test" in path.name.lower() or "tests" in parts
-            ):
+            if not include_tests and ("test" in path.name.lower() or "tests" in parts):
                 continue
             # Skip large files
             try:
@@ -1458,8 +1418,7 @@ class BugReporter:
 
             # Detect newly opened issues
             new_bugs = [
-                bug for bug in deduped_bugs
-                if (bug.file, bug.category) not in self._open_keys
+                bug for bug in deduped_bugs if (bug.file, bug.category) not in self._open_keys
             ]
 
             # Detect resolved issues — were open, now gone.
@@ -1470,10 +1429,7 @@ class BugReporter:
             preserved_keys: set[tuple[str, str]] = set()
             for key in self._open_keys - current_keys:
                 file_path, _category = key
-                if (
-                    file_path in scanned_files
-                    or not (self.project_root / file_path).exists()
-                ):
+                if file_path in scanned_files or not (self.project_root / file_path).exists():
                     # Scanned and clean, or the file is gone entirely
                     # (moved/deleted) — either way the report is stale.
                     resolved_keys.add(key)
@@ -1507,9 +1463,7 @@ class BugReporter:
 
             return len(new_bugs), len(resolved_keys)
 
-    def _load_preserved_bugs(
-        self, preserved_keys: set[tuple[str, str]]
-    ) -> list[BugReport]:
+    def _load_preserved_bugs(self, preserved_keys: set[tuple[str, str]]) -> list[BugReport]:
         """Load BugReport entries from the running list for unscanned files.
 
         When a partial scan (max_files limit) skips files, their
@@ -1533,17 +1487,19 @@ class BugReporter:
                 continue
             key = (entry.get("file", ""), entry.get("category", ""))
             if key in preserved_keys:
-                preserved.append(BugReport(
-                    file=entry.get("file", ""),
-                    line=entry.get("line", 0),
-                    severity=entry.get("severity", ""),
-                    category=entry.get("category", ""),
-                    description=entry.get("description", ""),
-                    suggestion=entry.get("suggestion", ""),
-                    timestamp=entry.get("timestamp", ""),
-                    status=entry.get("status", "open"),
-                    resolved_at=entry.get("resolved_at", ""),
-                ))
+                preserved.append(
+                    BugReport(
+                        file=entry.get("file", ""),
+                        line=entry.get("line", 0),
+                        severity=entry.get("severity", ""),
+                        category=entry.get("category", ""),
+                        description=entry.get("description", ""),
+                        suggestion=entry.get("suggestion", ""),
+                        timestamp=entry.get("timestamp", ""),
+                        status=entry.get("status", "open"),
+                        resolved_at=entry.get("resolved_at", ""),
+                    )
+                )
         return preserved
 
     def _write_running_list(self, open_bugs: list[BugReport]) -> None:
@@ -1554,13 +1510,8 @@ class BugReporter:
         stale resolved entries.
         """
         try:
-            lines = [
-                json.dumps(bug.to_dict()) + "\n"
-                for bug in open_bugs
-            ]
-            self.log_path.write_text(
-                "".join(lines), encoding="utf-8"
-            )
+            lines = [json.dumps(bug.to_dict()) + "\n" for bug in open_bugs]
+            self.log_path.write_text("".join(lines), encoding="utf-8")
         except OSError as e:
             logger.debug("Could not write bug-report log: %s", e)
 
@@ -1844,9 +1795,7 @@ class BugReporter:
 
         return " ".join(parts)
 
-    def _describe_understood_bugs(
-        self, understood_bugs: list[BugReport], parts: list[str]
-    ) -> None:
+    def _describe_understood_bugs(self, understood_bugs: list[BugReport], parts: list[str]) -> None:
         """Report understood bugs with severity counts and explanations.
 
         Uses thought templates from the concept network for concern
@@ -1890,9 +1839,7 @@ class BugReporter:
                 f"{first.description.lower()}"
             )
 
-    def _describe_not_understood(
-        self, not_understood_cats: list[str], parts: list[str]
-    ) -> None:
+    def _describe_not_understood(self, not_understood_cats: list[str], parts: list[str]) -> None:
         """Report not-understood categories honestly.
 
         Uses structural descriptions (counts) only — no authored

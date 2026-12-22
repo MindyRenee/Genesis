@@ -103,20 +103,12 @@ class SorterAgent:
 
     def _sorter_features(self, sorter: ShapeSorter) -> dict[str, Any]:
         """World-observable structure for schema matching."""
-        arity = (
-            sum(s.needed for s in sorter.slots) / len(sorter.slots)
-            if sorter.slots
-            else 0.0
-        )
-        attrs = {
-            attr for s in sorter.slots for attr, _ in s.accepts
-        }
+        arity = sum(s.needed for s in sorter.slots) / len(sorter.slots) if sorter.slots else 0.0
+        attrs = {attr for s in sorter.slots for attr, _ in s.accepts}
         return {
             "sorter.fit": True,
             "slots.count": self._bucket(len(sorter.slots)),
-            "blocks.count": self._bucket(
-                len(sorter.pool) + len(sorter.board)
-            ),
+            "blocks.count": self._bucket(len(sorter.pool) + len(sorter.board)),
             "slots.unfilled": self._bucket(sorter.mismatches()),
             "constraints.arity": self._bucket(round(arity)),
             "attrs.variety": self._bucket(len(attrs)),
@@ -158,30 +150,22 @@ class SorterAgent:
                 cost = step.parameters.get("mean_cost")
                 if step.family == "selection":
                     matched = step.parameters.get("matched")
-                    if isinstance(matched, int | float) and isinstance(
-                        cost, int | float
-                    ):
+                    if isinstance(matched, int | float) and isinstance(cost, int | float):
                         adopted = True
                         prev = self._match_priors.get(matched)
                         self._match_priors[matched] = (
-                            float(cost)
-                            if prev is None
-                            else min(prev, float(cost))
+                            float(cost) if prev is None else min(prev, float(cost))
                         )
                 # Any family that publishes a normalized "support"
                 # fraction speaks the shared evidence language — the
                 # sorter's matched fraction is the same axis.
                 support = step.parameters.get("support")
-                if isinstance(support, int | float) and isinstance(
-                    cost, int | float
-                ):
+                if isinstance(support, int | float) and isinstance(cost, int | float):
                     adopted = True
                     key = round(max(float(support), 0.0) * 4) / 4
                     prev = self._evidence_priors.get(key)
                     self._evidence_priors[key] = (
-                        float(cost)
-                        if prev is None
-                        else min(prev, float(cost))
+                        float(cost) if prev is None else min(prev, float(cost))
                     )
             if adopted:
                 self._episode_skill_ids.add(match.skill.skill_id)
@@ -200,9 +184,7 @@ class SorterAgent:
         prior = self._match_priors.get(matched)
         if prior is not None:
             return -prior
-        evidence = self._evidence_priors.get(
-            round(max(matched, 0.0) * 4) / 4
-        )
+        evidence = self._evidence_priors.get(round(max(matched, 0.0) * 4) / 4)
         if evidence is not None:
             return -evidence
         return 0.0
@@ -235,17 +217,13 @@ class SorterAgent:
                 + self._rng.random() * 0.05
             )
 
-        learned = self._match_priors or any(
-            st.attempts for st in self._match_stats.values()
-        )
+        learned = self._match_priors or any(st.attempts for st in self._match_stats.values())
         if not learned or self._rng.random() < self.epsilon:
             # Exploration still prefers untried moves — a pair that
             # already failed is less worth retrying than one never
             # tried.
             least = min(self._penalty_of(c) for c in candidates)
-            fresh = [
-                c for c in candidates if self._penalty_of(c) == least
-            ]
+            fresh = [c for c in candidates if self._penalty_of(c) == least]
             return self._rng.choice(fresh)
         scored = [(score(c), c) for c in candidates]
         best = max(s for s, _ in scored)
@@ -271,9 +249,7 @@ class SorterAgent:
             # Learn under the evidence the agent actually perceived —
             # for a symbolic sorter that's the oracle's matched count;
             # for a perceptual one it's the seen similarity bucket.
-            st = self._match_stats.setdefault(
-                self._bucket_key(chosen), _MatchStats()
-            )
+            st = self._match_stats.setdefault(self._bucket_key(chosen), _MatchStats())
             st.attempts += 1
             st.total_cost += 0.0 if progress else 1.0
             action = "insert"
@@ -300,9 +276,7 @@ class SorterAgent:
             return self._finish(sorter, "WIN")
         return "PLAYING"
 
-    def solve(
-        self, sorter: ShapeSorter, max_steps: int = 500
-    ) -> SorterResult:
+    def solve(self, sorter: ShapeSorter, max_steps: int = 500) -> SorterResult:
         """Drive one sorter to completion or exhaustion."""
         self._penalty.clear()
         self._lid_uses = 0
@@ -352,9 +326,7 @@ class SorterAgent:
                 steps=self._skill_steps(),
                 success=state == "WIN",
                 verification_score=1.0 if state == "WIN" else 0.0,
-                goal_conditions=[
-                    GoalCondition("slots.unfilled", "eq", 0)
-                ],
+                goal_conditions=[GoalCondition("slots.unfilled", "eq", 0)],
                 # The sorter's own constraint check is the world
                 # reporting the outcome.
                 verification="external",
@@ -380,8 +352,7 @@ class SorterAgent:
                             "mean_cost": round(st.mean_cost, 3),
                         },
                         description=(
-                            "lid accepts anything but fills nothing "
-                            f"(cost {st.mean_cost:+.2f})"
+                            f"lid accepts anything but fills nothing (cost {st.mean_cost:+.2f})"
                         ),
                     )
                 )
@@ -411,9 +382,7 @@ class SorterAgent:
             st = self._match_stats[matched]
             if not st.attempts:
                 continue
-            label = (
-                "lid" if matched == _LID_BUCKET else f"matched{matched:.0%}"
-            )
+            label = "lid" if matched == _LID_BUCKET else f"matched{matched:.0%}"
             parts.append(f"{label}→cost{st.mean_cost:.2f}")
         return "; ".join(parts)
 

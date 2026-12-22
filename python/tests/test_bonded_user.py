@@ -56,9 +56,7 @@ def test_introduction_learns_user_not_creator(engine):
     assert self_model.self_knowledge["user_name"] == "Sam"
     assert "Sam" in self_model.self_knowledge["known_users"]
     assert memory.get_user_facts()["name"] == "Sam"
-    assert any(
-        "introduced themselves" in n for n in self_model.relationship_notes
-    )
+    assert any("introduced themselves" in n for n in self_model.relationship_notes)
 
     rels = {e.relation for e in network.get_edges("sam", "out")}
     assert RelationType.IS_A in rels

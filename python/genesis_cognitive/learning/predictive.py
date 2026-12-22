@@ -508,9 +508,7 @@ class PredictiveCodingLayer:
                 for intent, count in self._intent_marginal.items():
                     local = dist.get(intent, 0.0)
                     global_prob = count / global_total
-                    dist[intent] = (
-                        local * (1.0 - global_weight) + global_prob * global_weight
-                    )
+                    dist[intent] = local * (1.0 - global_weight) + global_prob * global_weight
 
         if not dist:
             return [], 0.0

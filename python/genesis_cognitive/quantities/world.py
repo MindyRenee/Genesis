@@ -47,21 +47,14 @@ class Basket:
         self.basket: dict[str, Group] = {}
 
     @classmethod
-    def generate(
-        cls, n_groups: int, target: int, rng: random.Random
-    ) -> Basket:
+    def generate(cls, n_groups: int, target: int, rng: random.Random) -> Basket:
         """A guaranteed-solvable worksheet: partition the target into
         a hidden solution, then pad the pool with decoy groups."""
         # Partition target into 2-4 positive parts.
         k = min(rng.randint(2, 3), target)
         cuts = sorted(rng.sample(range(1, target), k - 1))
-        parts = [
-            b - a
-            for a, b in zip([0, *cuts], [*cuts, target], strict=True)
-        ]
-        groups = [
-            Group(i, f"group_{i}", c) for i, c in enumerate(parts)
-        ]
+        parts = [b - a for a, b in zip([0, *cuts], [*cuts, target], strict=True)]
+        groups = [Group(i, f"group_{i}", c) for i, c in enumerate(parts)]
         # Decoys: counts that don't trivially solve on their own.
         i = len(groups)
         while len(groups) < max(n_groups, len(parts)):
@@ -94,9 +87,7 @@ class Basket:
         for g in self.pool.values():
             after = room - g.count
             dead = 0 < after and not any(
-                o.count <= after
-                for o in self.pool.values()
-                if o.name != g.name
+                o.count <= after for o in self.pool.values() if o.name != g.name
             )
             out.append(
                 Option(
@@ -112,10 +103,7 @@ class Basket:
     def dead_end(self) -> bool:
         """Basket under target with no pool group that fits."""
         room = self.remaining()
-        return (
-            0 < room
-            and not any(g.count <= room for g in self.pool.values())
-        )
+        return 0 < room and not any(g.count <= room for g in self.pool.values())
 
     def state(self) -> dict[str, Any]:
         return {

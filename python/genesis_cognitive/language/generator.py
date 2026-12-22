@@ -90,20 +90,81 @@ def _is_plain_content_frame(structure: SentenceStructure) -> bool:
             return False
     return has_content
 
+
 # Function words excluded from content-word overlap comparison in the
 # near-duplicate dedup. These are pronouns, articles, and short
 # function words that vary freely between near-identical sentences
 # ("I'm still working this out" vs "I'm still working it out").
-_DEDUP_FUNCTION_WORDS = frozenset({
-    "the", "a", "an", "is", "are", "was", "were", "be", "been",
-    "of", "to", "in", "on", "at", "for", "with", "by", "from", "as",
-    "and", "or", "but", "so", "if", "when", "while", "though",
-    "i", "you", "he", "she", "it", "we", "they", "this", "that",
-    "my", "your", "its", "our", "their", "me", "him", "her", "us",
-    "not", "no", "do", "does", "did", "have", "has", "had",
-    "can", "could", "will", "would", "should", "may", "might",
-    "about", "out", "up", "all", "any", "some",
-})
+_DEDUP_FUNCTION_WORDS = frozenset(
+    {
+        "the",
+        "a",
+        "an",
+        "is",
+        "are",
+        "was",
+        "were",
+        "be",
+        "been",
+        "of",
+        "to",
+        "in",
+        "on",
+        "at",
+        "for",
+        "with",
+        "by",
+        "from",
+        "as",
+        "and",
+        "or",
+        "but",
+        "so",
+        "if",
+        "when",
+        "while",
+        "though",
+        "i",
+        "you",
+        "he",
+        "she",
+        "it",
+        "we",
+        "they",
+        "this",
+        "that",
+        "my",
+        "your",
+        "its",
+        "our",
+        "their",
+        "me",
+        "him",
+        "her",
+        "us",
+        "not",
+        "no",
+        "do",
+        "does",
+        "did",
+        "have",
+        "has",
+        "had",
+        "can",
+        "could",
+        "will",
+        "would",
+        "should",
+        "may",
+        "might",
+        "about",
+        "out",
+        "up",
+        "all",
+        "any",
+        "some",
+    }
+)
 
 
 class GenerativeEngine(LanguageEngine):
@@ -134,7 +195,10 @@ class GenerativeEngine(LanguageEngine):
         self._graph_walk: GraphWalkGenerator | None = None
         if network is not None:
             self._graph_walk = GraphWalkGenerator(
-                network, self.voice, self_model.personality, seed,
+                network,
+                self.voice,
+                self_model.personality,
+                seed,
             )
 
         # Embedding store — wired after construction (it depends on
@@ -321,7 +385,9 @@ class GenerativeEngine(LanguageEngine):
             # Apply voice to the raw content
             sentences = self._split_into_sentences(content)
             text = self.voice.apply(
-                sentences, emotion, thought.intent,
+                sentences,
+                emotion,
+                thought.intent,
                 brain_waves=self.current_brain_waves,
             )
         else:
@@ -345,7 +411,9 @@ class GenerativeEngine(LanguageEngine):
         # introspection but not applied to the text, because converting
         # . to ? would change the sentence type from statement to question.
         prosody = self._prosody.generate(
-            emotion.label, emotion.valence, emotion.arousal,
+            emotion.label,
+            emotion.valence,
+            emotion.arousal,
         )
         self._last_prosody = prosody
         text = self._prosody.apply(text, prosody, apply_intonation=False)
@@ -400,10 +468,7 @@ class GenerativeEngine(LanguageEngine):
                 # "I'm still working this out" vs "I'm still working
                 # it out" share {still, working, out} — clearly the
                 # same phrase with a pronoun swap.
-                content_words = {
-                    w for w in words if len(w) > 2
-                    and w not in _DEDUP_FUNCTION_WORDS
-                }
+                content_words = {w for w in words if len(w) > 2 and w not in _DEDUP_FUNCTION_WORDS}
                 # Fuzzy dedup: if >65% of ALL words overlap with a kept
                 # sentence, it's a near-duplicate. The threshold was
                 # 0.85 but that missed pronoun swaps ("this" → "it")
@@ -421,9 +486,8 @@ class GenerativeEngine(LanguageEngine):
                     # when total-word overlap is below the threshold.
                     prev_content = seen_content[i]
                     if content_words and prev_content:
-                        c_overlap = (
-                            len(content_words & prev_content)
-                            / len(content_words | prev_content)
+                        c_overlap = len(content_words & prev_content) / len(
+                            content_words | prev_content
                         )
                         if c_overlap > 0.60:
                             is_dup = True
@@ -486,9 +550,17 @@ class GenerativeEngine(LanguageEngine):
         # vocabulary turns into candidates — never as a finished
         # sentence that bypasses the engine.
         if intent in (
-            "inform", "self_report", "philosophize", "correct",
-            "discuss_code", "empathize", "encourage", "express_emotion",
-            "reflect", "unknown", "introduce",
+            "inform",
+            "self_report",
+            "philosophize",
+            "correct",
+            "discuss_code",
+            "empathize",
+            "encourage",
+            "express_emotion",
+            "reflect",
+            "unknown",
+            "introduce",
         ):
             return False
 
@@ -623,9 +695,7 @@ class GenerativeEngine(LanguageEngine):
             score -= 0.15
 
         sentences = [
-            sentence.strip()
-            for sentence in _SENTENCE_BOUNDARY_RE.split(text)
-            if sentence.strip()
+            sentence.strip() for sentence in _SENTENCE_BOUNDARY_RE.split(text) if sentence.strip()
         ]
         malformed = 0
         incomplete_heads = {"a", "an", "the", "and", "but", "or", "to"}
@@ -635,10 +705,7 @@ class GenerativeEngine(LanguageEngine):
             first_letter = next((c for c in sentence if c.isalpha()), "")
             incomplete = bool(sentence_tokens) and (
                 sentence_tokens[-1] in incomplete_heads
-                or (
-                    len(sentence_tokens) <= 3
-                    and sentence_tokens[-1] in incomplete_predicates
-                )
+                or (len(sentence_tokens) <= 3 and sentence_tokens[-1] in incomplete_predicates)
             )
             if (
                 sentence[-1] not in ".!?"
@@ -697,7 +764,7 @@ class GenerativeEngine(LanguageEngine):
         """Use trigrams for long text and lexical units for short text."""
         if len(tokens) < 3:
             return {(token,) for token in tokens}
-        return {tuple(tokens[i:i + 3]) for i in range(len(tokens) - 2)}
+        return {tuple(tokens[i : i + 3]) for i in range(len(tokens) - 2)}
 
     def _compose_grammar(self, thought: Thought, emotion: EmotionalState) -> str:
         """Compose text using grammar + vocabulary (the fallback path)."""
@@ -733,9 +800,7 @@ class GenerativeEngine(LanguageEngine):
             # from the concept network instead of using pre-composed text
             "knowledge": thought.metadata.get("knowledge"),
             "definition": thought.metadata.get("definition"),
-            "topic": thought.metadata.get("topic") or (
-                thought.topics[0] if thought.topics else ""
-            ),
+            "topic": thought.metadata.get("topic") or (thought.topics[0] if thought.topics else ""),
             "reasoning": thought.metadata.get("reasoning"),
             # Episodic memory metadata — a cleaned, highly-relevant
             # episode from LTM that the vocabulary weaves into the
@@ -828,15 +893,11 @@ class GenerativeEngine(LanguageEngine):
 
         # Select the first (content-bearing) sentence structure
         emotion_weight = emotion.creativity * 0.5 + emotion.openness_to_engage * 0.5
-        first_structure = self.grammar.select_structure(
-            intent, emotion_weight, pool=pool
-        )
+        first_structure = self.grammar.select_structure(intent, emotion_weight, pool=pool)
 
         # Generate the first sentence (carries the {content} slot)
         sentences: list[str] = []
-        first_sentence = self._fill_structure(
-            first_structure, context, emotion, thought
-        )
+        first_sentence = self._fill_structure(first_structure, context, emotion, thought)
         if first_sentence:
             sentences.append(first_sentence)
 
@@ -850,9 +911,7 @@ class GenerativeEngine(LanguageEngine):
             followup = self.grammar.select_followup(intent, emotion_weight)
             if followup is None:
                 break  # no follow-up structures for this intent
-            sentence = self._fill_structure(
-                followup, context, emotion, thought
-            )
+            sentence = self._fill_structure(followup, context, emotion, thought)
             if sentence:
                 sentences.append(sentence)
 
@@ -904,7 +963,10 @@ class GenerativeEngine(LanguageEngine):
                         if len(tail) >= 2:
                             prev_prev_word = tail[-2]
                 word = self.vocabulary.fill_slot(
-                    seg.name, context, emotion, personality,
+                    seg.name,
+                    context,
+                    emotion,
+                    personality,
                     prev_word=prev_word,
                     prev_prev_word=prev_prev_word,
                 )
@@ -963,16 +1025,12 @@ class GenerativeEngine(LanguageEngine):
         care about X" — so those frames are removed from the pool.
         """
         has_lead = any(
-            isinstance(f, (tuple, list)) and len(f) == 2
-            and f[0] in ("name", "trait", "comp")
+            isinstance(f, (tuple, list)) and len(f) == 2 and f[0] in ("name", "trait", "comp")
             for f in fragments
         )
         if has_lead:
             return structures
-        safe = [
-            s for s in structures
-            if not GenerativeEngine._is_copula_content_frame(s)
-        ]
+        safe = [s for s in structures if not GenerativeEngine._is_copula_content_frame(s)]
         return safe or structures
 
     @staticmethod
@@ -1002,7 +1060,7 @@ class GenerativeEngine(LanguageEngine):
         """
         for prefix in ("I am ", "I'm ", "I "):
             if word.startswith(prefix):
-                return word[len(prefix):]
+                return word[len(prefix) :]
         return word
 
     def _determine_length(self, intent: str, emotion: EmotionalState, thought: Thought) -> int:
@@ -1142,9 +1200,7 @@ class GenerativeEngine(LanguageEngine):
             from ..self.composer import SelfComposer
 
             composer = SelfComposer()
-            fragments = composer.identity_fragments(
-                self.self_model, self._network, emotion
-            )
+            fragments = composer.identity_fragments(self.self_model, self._network, emotion)
         thought = Thought(
             content=self.self_model.name or "identity",
             intent="self_report",
@@ -1180,7 +1236,9 @@ class GenerativeEngine(LanguageEngine):
         """Apply variation to existing text."""
         sentences = self._split_into_sentences(text)
         return self.voice.apply(
-            sentences, emotion, "inform",
+            sentences,
+            emotion,
+            "inform",
             brain_waves=self.current_brain_waves,
         )
 
@@ -1223,8 +1281,11 @@ class GenerativeEngine(LanguageEngine):
                 intent="ask",
                 emotion=emotion.label,
                 confidence=0.4,
-                topics=([question_data.get("target_concept", "")]
-                         if question_data.get("target_concept") else []),
+                topics=(
+                    [question_data.get("target_concept", "")]
+                    if question_data.get("target_concept")
+                    else []
+                ),
             )
             text = self.generate(thought, emotion)
         return text

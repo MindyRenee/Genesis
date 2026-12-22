@@ -105,9 +105,7 @@ class AssemblyAgent:
 
     def _puzzle_features(self, puzzle: PiecePuzzle) -> dict[str, Any]:
         """World-observable structure for schema matching."""
-        codes = {
-            code for p in self._all_pieces(puzzle) for code in p.edges
-        }
+        codes = {code for p in self._all_pieces(puzzle) for code in p.edges}
         return {
             "puzzle.assembly": True,
             "board.size": self._bucket(puzzle.rows * puzzle.cols),
@@ -158,30 +156,22 @@ class AssemblyAgent:
                 cost = step.parameters.get("mean_cost")
                 if step.family == "placement":
                     fits = step.parameters.get("fits")
-                    if isinstance(fits, int) and isinstance(
-                        cost, int | float
-                    ):
+                    if isinstance(fits, int) and isinstance(cost, int | float):
                         adopted = True
                         prev = self._fit_priors.get(fits)
                         self._fit_priors[fits] = (
-                            float(cost)
-                            if prev is None
-                            else min(prev, float(cost))
+                            float(cost) if prev is None else min(prev, float(cost))
                         )
                 # Any family that publishes a normalized "support"
                 # fraction speaks the shared evidence language —
                 # fits / 4 edges is the same axis.
                 support = step.parameters.get("support")
-                if isinstance(support, int | float) and isinstance(
-                    cost, int | float
-                ):
+                if isinstance(support, int | float) and isinstance(cost, int | float):
                     adopted = True
                     key = round(max(float(support), 0.0) * 4) / 4
                     prev = self._evidence_priors.get(key)
                     self._evidence_priors[key] = (
-                        float(cost)
-                        if prev is None
-                        else min(prev, float(cost))
+                        float(cost) if prev is None else min(prev, float(cost))
                     )
             if adopted:
                 self._episode_skill_ids.add(match.skill.skill_id)
@@ -212,15 +202,11 @@ class AssemblyAgent:
     @staticmethod
     def _pair_key(
         a: tuple[int, int, int, int], b: tuple[int, int, int, int]
-    ) -> tuple[
-        tuple[int, int, int, int], tuple[int, int, int, int]
-    ]:
+    ) -> tuple[tuple[int, int, int, int], tuple[int, int, int, int]]:
         """Canonical ordering so (A,B) and (B,A) are one memory."""
         return (a, b) if a <= b else (b, a)
 
-    def _config_penalty(
-        self, c: Placement, puzzle: PiecePuzzle
-    ) -> float:
+    def _config_penalty(self, c: Placement, puzzle: PiecePuzzle) -> float:
         """How penalized this candidate is: its own unary record plus
         every bad pairing it would recreate with occupied neighbors."""
         me = (c.piece_id, c.row, c.col, c.turns)
@@ -230,9 +216,7 @@ class AssemblyAgent:
             other = self._placed_as.get(slot)
             if other is None:
                 continue
-            key = self._pair_key(
-                me, (other[0], slot[0], slot[1], other[1])
-            )
+            key = self._pair_key(me, (other[0], slot[0], slot[1], other[1]))
             penalty += self._pair_penalty.get(key, 0)
         return float(penalty)
 
@@ -249,35 +233,20 @@ class AssemblyAgent:
                 suspicion += count
         return suspicion
 
-    def _choose_placement(
-        self, candidates: list[Placement], puzzle: PiecePuzzle
-    ) -> Placement:
+    def _choose_placement(self, candidates: list[Placement], puzzle: PiecePuzzle) -> Placement:
         def score(c: Placement) -> float:
-            return (
-                self._placement_score(c.fits)
-                - 0.75 * self._config_penalty(c, puzzle)
-            )
+            return self._placement_score(c.fits) - 0.75 * self._config_penalty(c, puzzle)
 
-        learned = self._fit_priors or any(
-            st.attempts for st in self._fit_stats.values()
-        )
+        learned = self._fit_priors or any(st.attempts for st in self._fit_stats.values())
         if not learned or self._rng.random() < self.epsilon:
             # Exploration still prefers unpenalized configs — a
             # combination that already failed is less worth retrying
             # than one never tried.
-            least = min(
-                self._config_penalty(c, puzzle) for c in candidates
-            )
-            fresh = [
-                c
-                for c in candidates
-                if self._config_penalty(c, puzzle) == least
-            ]
+            least = min(self._config_penalty(c, puzzle) for c in candidates)
+            fresh = [c for c in candidates if self._config_penalty(c, puzzle) == least]
             return self._rng.choice(fresh)
         best = max(score(c) for c in candidates)
-        return self._rng.choice(
-            [c for c in candidates if score(c) == best]
-        )
+        return self._rng.choice([c for c in candidates if score(c) == best])
 
     # ── Episode ───────────────────────────────────────────────
 
@@ -304,9 +273,7 @@ class AssemblyAgent:
                 if cu is None:
                     continue
                 key_u = (cu[0], slot_u[0], slot_u[1], cu[1])
-                self._place_penalty[key_u] = (
-                    self._place_penalty.get(key_u, 0) + 1
-                )
+                self._place_penalty[key_u] = self._place_penalty.get(key_u, 0) + 1
             involvement: dict[tuple[int, int], int] = {}
             for sa, sb in pairs:
                 involvement[sa] = involvement.get(sa, 0) + 1
@@ -336,19 +303,13 @@ class AssemblyAgent:
             if not candidates:
                 return self._finish(puzzle, "STUCK")
             chosen = self._choose_placement(candidates, puzzle)
-            outcome = puzzle.place(
-                chosen.piece_id, chosen.row, chosen.col, chosen.turns
-            )
+            outcome = puzzle.place(chosen.piece_id, chosen.row, chosen.col, chosen.turns)
             if outcome is None:
                 return self._finish(puzzle, "STUCK")
             action = "place"
-            self._placed_as[(chosen.row, chosen.col)] = (
-                chosen.piece_id, chosen.turns, self._clock
-            )
+            self._placed_as[(chosen.row, chosen.col)] = (chosen.piece_id, chosen.turns, self._clock)
             self._clock += 1
-            st = self._fit_stats.setdefault(
-                int(outcome["fits"]), _FitStats()
-            )
+            st = self._fit_stats.setdefault(int(outcome["fits"]), _FitStats())
             st.attempts += 1
             st.total_cost += float(outcome["delta_mismatches"])
         self.task_competence.record_transition(
@@ -358,9 +319,7 @@ class AssemblyAgent:
             return self._finish(puzzle, "WIN")
         return "PLAYING"
 
-    def solve(
-        self, puzzle: PiecePuzzle, max_steps: int = 500
-    ) -> AssemblyResult:
+    def solve(self, puzzle: PiecePuzzle, max_steps: int = 500) -> AssemblyResult:
         """Drive one puzzle to completion or exhaustion."""
         steps = placements = removals = 0
         state = "PLAYING"
@@ -425,10 +384,7 @@ class AssemblyAgent:
                         "support": round(fits / 4, 3),
                         "mean_cost": round(st.mean_cost, 3),
                     },
-                    description=(
-                        f"place satisfying {fits} constraints "
-                        f"(cost {st.mean_cost:+.2f})"
-                    ),
+                    description=(f"place satisfying {fits} constraints (cost {st.mean_cost:+.2f})"),
                 )
             )
         if self._removes_used:

@@ -247,10 +247,19 @@ class SourceTag:
 
 
 # Valid source categories for source monitoring.
-VALID_SOURCES: frozenset[str] = frozenset({
-    "user", "genesis", "conversation", "learning",
-    "inference", "imagination", "self_analysis", "world", "unknown",
-})
+VALID_SOURCES: frozenset[str] = frozenset(
+    {
+        "user",
+        "genesis",
+        "conversation",
+        "learning",
+        "inference",
+        "imagination",
+        "self_analysis",
+        "world",
+        "unknown",
+    }
+)
 
 
 @dataclass(slots=True)
@@ -515,9 +524,7 @@ class MemoryEngine:
         )
         if eid is None:
             return False
-        self._register_memory_record(
-            eid, salience, emotional_tag, source, source_confidence
-        )
+        self._register_memory_record(eid, salience, emotional_tag, source, source_confidence)
         # Item 5: immediate synaptic consolidation.
         self.synaptic_consolidate(eid)
 
@@ -562,9 +569,7 @@ class MemoryEngine:
         )
         self._records[eid] = record
 
-    def _wire_memory_subsystems(
-        self, eid: int, text: str, emotional_tag: list[float]
-    ) -> None:
+    def _wire_memory_subsystems(self, eid: int, text: str, emotional_tag: list[float]) -> None:
         """Wire a newly stored memory into emotional, attractor, and priming subsystems.
 
         - Emotional memory: tag the memory with the current emotional state
@@ -657,9 +662,7 @@ class MemoryEngine:
         # Emotional associations shape what we remember (Bower, 1981;
         # Phelps, 2004).
         query_emotion = self._compute_query_emotion(query_concepts)
-        results = self._rank_by_emotional_congruence(
-            results, query_emotion=query_emotion
-        )
+        results = self._rank_by_emotional_congruence(results, query_emotion=query_emotion)
         _t_emotion = time.perf_counter() - _t0
 
         _t0 = time.perf_counter()
@@ -680,9 +683,7 @@ class MemoryEngine:
         for r in results:
             risk = self.check_confabulation_risk(r.episode_id)
             if risk > 0.7:
-                logger.debug(
-                    f"high confabulation risk ({risk:.2f}) for episode {r.episode_id}"
-                )
+                logger.debug(f"high confabulation risk ({risk:.2f}) for episode {r.episode_id}")
         _t_post = time.perf_counter() - _t0
         logger.debug(
             f"retrieve_relevant sub-timing: "
@@ -695,9 +696,7 @@ class MemoryEngine:
         )
         return results
 
-    def _compute_query_emotion(
-        self, query_concepts: list[str]
-    ) -> list[float] | None:
+    def _compute_query_emotion(self, query_concepts: list[str]) -> list[float] | None:
         """Compute a weighted emotional tag for the query concepts.
 
         Retrieves emotional associations for the query concepts and
@@ -716,10 +715,7 @@ class MemoryEngine:
         if em_weights:
             total = sum(w for _, w in em_weights)
             if total > 0:
-                return [
-                    sum(tag[i] * w for tag, w in em_weights) / total
-                    for i in range(12)
-                ]
+                return [sum(tag[i] * w for tag, w in em_weights) / total for i in range(12)]
         return None
 
     def retrieve_episode(
@@ -1131,6 +1127,7 @@ class MemoryEngine:
         if self.attractor.pattern_count == 0:
             return results
         import time as _attractor_time
+
         _t0 = _attractor_time.perf_counter()
         try:
             _completed, match_id = self.attractor.retrieve(
@@ -1204,12 +1201,14 @@ class MemoryEngine:
             except Exception:  # noqa: BLE001
                 continue
             if sep is not None:
-                results.append(SimilarEpisode(
-                    episode_id=sid_eid,
-                    hamming_distance=0,
-                    timestamp=sep.timestamp,
-                    salience=sep.salience,
-                ))
+                results.append(
+                    SimilarEpisode(
+                        episode_id=sid_eid,
+                        hamming_distance=0,
+                        timestamp=sep.timestamp,
+                        salience=sep.salience,
+                    )
+                )
                 _fetched += 1
         _t_assoc_fetch = _attractor_time.perf_counter() - _t0
         logger.debug(
@@ -1647,9 +1646,7 @@ class MemoryEngine:
         """
         cutoff = now_ms - self._FORGOTTEN_EVICTION_GRACE_MS
         evictable = [
-            eid
-            for eid, rec in self._records.items()
-            if rec.forgotten and rec.encoded_at < cutoff
+            eid for eid, rec in self._records.items() if rec.forgotten and rec.encoded_at < cutoff
         ]
         if not evictable:
             return 0
@@ -1901,9 +1898,7 @@ class MemoryEngine:
         return [
             rec.episode_id
             for rec in self._records.values()
-            if not rec.forgotten
-            and rec.source_tag is not None
-            and rec.source_tag.source == source
+            if not rec.forgotten and rec.source_tag is not None and rec.source_tag.source == source
         ]
 
     def source_summary(self) -> dict[str, int]:
@@ -2090,15 +2085,9 @@ class MemoryEngine:
             self._records[eid] = rec
         self.forgotten_count = int(data.get("forgotten_count", 0))
         self.reconsolidation_count = int(data.get("reconsolidation_count", 0))
-        self.synaptic_consolidation_count = int(
-            data.get("synaptic_consolidation_count", 0)
-        )
-        self.systems_consolidation_count = int(
-            data.get("systems_consolidation_count", 0)
-        )
-        self.sleep_consolidation_count = int(
-            data.get("sleep_consolidation_count", 0)
-        )
+        self.synaptic_consolidation_count = int(data.get("synaptic_consolidation_count", 0))
+        self.systems_consolidation_count = int(data.get("systems_consolidation_count", 0))
+        self.sleep_consolidation_count = int(data.get("sleep_consolidation_count", 0))
         self.facts_replayed_count = int(data.get("facts_replayed_count", 0))
 
 

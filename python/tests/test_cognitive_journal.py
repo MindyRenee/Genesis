@@ -36,11 +36,7 @@ from genesis_cognitive.mind import Mind
 
 
 def _read_events(path: Path) -> list[dict]:
-    return [
-        json.loads(line)
-        for line in path.read_text().splitlines()
-        if line.strip()
-    ]
+    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
 
 
 # ─── CognitiveJournal ────────────────────────────────────────────────
@@ -150,9 +146,9 @@ def test_scan_ltm_index_roundtrip(tmp_path):
     _write_meta(
         meta,
         [
-            (1, 1000, 0.5, 0, 3),      # plain active episode
-            (2, 2000, 0.7, 6, 9),      # meta+archived dream insight
-            (3, 3000, 0.9, 2, 9),      # meta-only active dream insight
+            (1, 1000, 0.5, 0, 3),  # plain active episode
+            (2, 2000, 0.7, 6, 9),  # meta+archived dream insight
+            (3, 3000, 0.9, 2, 9),  # meta-only active dream insight
         ],
     )
 
@@ -191,8 +187,12 @@ def test_scan_ltm_index_ignores_partial_tail(tmp_path):
 
 def _ep(ep_id, ts, text, module=9, sal=0.6):
     return SimpleNamespace(
-        episode_id=ep_id, timestamp=ts, salience=sal,
-        event_type=0, source_module=module, text=text,
+        episode_id=ep_id,
+        timestamp=ts,
+        salience=sal,
+        event_type=0,
+        source_module=module,
+        text=text,
     )
 
 
@@ -220,9 +220,7 @@ def test_cmd_dreams_merges_active_and_archived(tmp_path):
 
     mind = Mock()
     mind.data_dir = str(tmp_path)
-    mind.client.get_recent_episodes.return_value = [
-        _ep(11, 2000, "[dream-insight] live one")
-    ]
+    mind.client.get_recent_episodes.return_value = [_ep(11, 2000, "[dream-insight] live one")]
     mind.client.retrieve_episode.side_effect = lambda eid, **kw: _ep(
         eid, 1000, "[dream-insight] old one"
     )
@@ -309,9 +307,9 @@ def test_safeguard_action_does_not_crash_on_property(tmp_path):
     # used to crash before reaching the probe.
     path = tmp_path / JOURNAL_FILENAME
     events = _read_events(path) if path.exists() else []
-    assert not any(
-        e["kind"] == "error" and "not callable" in e["text"] for e in events
-    ), f"safeguard crashed on is_connected(): {events}"
+    assert not any(e["kind"] == "error" and "not callable" in e["text"] for e in events), (
+        f"safeguard crashed on is_connected(): {events}"
+    )
 
 
 if __name__ == "__main__":

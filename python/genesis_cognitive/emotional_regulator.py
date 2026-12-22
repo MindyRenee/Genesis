@@ -521,9 +521,7 @@ class InteroceptionSystem:
             # Cache the PID to avoid re-reading the file every cycle;
             # refresh only when the cached PID is stale (process gone).
             data_dir = (
-                os.path.dirname(self._socket_path)
-                if self._socket_path
-                else str(default_data_dir())
+                os.path.dirname(self._socket_path) if self._socket_path else str(default_data_dir())
             )
             daemon_pidfile = os.path.join(data_dir, "genesis_daemon.pid")
             need_pid_refresh = self._daemon_pid is None
@@ -654,9 +652,7 @@ class InteroceptionSystem:
         daemon should read as distress.
         """
         cfg = self.config
-        cpu_stress = max(
-            0.0, (process.cpu_usage - cfg.cpu_stress_threshold) / cfg.cpu_stress_range
-        )
+        cpu_stress = max(0.0, (process.cpu_usage - cfg.cpu_stress_threshold) / cfg.cpu_stress_range)
         mem_stress = max(
             0.0, (process.memory_usage - cfg.memory_stress_threshold) / cfg.memory_stress_range
         )
@@ -982,25 +978,25 @@ _CHEM_BASELINES: dict[int, float] = {
     # regulator to continuously push cortisol/CRH upward, fighting the
     # Rust daemon's leaky-integrator decay toward zero and creating
     # chronic stress from birth.
-    CHEM_DOPAMINE: 0.35,       # ~0.06 nM tonic — low but potent
-    CHEM_SEROTONIN: 0.40,      # ~10 nM — modulatory, oscillating
-    CHEM_NOREPINEPHRINE: 0.30, # ~0.13 nM — arousal
+    CHEM_DOPAMINE: 0.35,  # ~0.06 nM tonic — low but potent
+    CHEM_SEROTONIN: 0.40,  # ~10 nM — modulatory, oscillating
+    CHEM_NOREPINEPHRINE: 0.30,  # ~0.13 nM — arousal
     CHEM_ACETYLCHOLINE: 0.35,  # ~1 nM — cortical activation
-    CHEM_GABA: 0.50,           # ~200 nM — main inhibitory
-    CHEM_GLUTAMATE: 0.60,      # ~2 µM — main excitatory, highest
-    CHEM_CORTISOL: 0.0,        # stress hormone — zero at rest
-    CHEM_OXYTOCIN: 0.25,       # ~10 pM — social bonding
-    CHEM_ENDORPHIN: 0.25,      # ~5-15 fmol/mL — pleasure/pain
-    CHEM_HISTAMINE: 0.30,      # low nM — wake promotion
-    CHEM_ADENOSINE: 0.20,      # ~30 nM — sleep pressure
-    CHEM_BDNF: 0.45,           # constitutive neurotrophin
+    CHEM_GABA: 0.50,  # ~200 nM — main inhibitory
+    CHEM_GLUTAMATE: 0.60,  # ~2 µM — main excitatory, highest
+    CHEM_CORTISOL: 0.0,  # stress hormone — zero at rest
+    CHEM_OXYTOCIN: 0.25,  # ~10 pM — social bonding
+    CHEM_ENDORPHIN: 0.25,  # ~5-15 fmol/mL — pleasure/pain
+    CHEM_HISTAMINE: 0.30,  # low nM — wake promotion
+    CHEM_ADENOSINE: 0.20,  # ~30 nM — sleep pressure
+    CHEM_BDNF: 0.45,  # constitutive neurotrophin
     # v3 chemicals
-    CHEM_ENDOCANNABINOID: 0.25, # on-demand synthesis
-    CHEM_VASOPRESSIN: 0.20,    # low tonic peptide
-    CHEM_CRH: 0.0,             # stress hormone — zero at rest
-    CHEM_OREXIN: 0.30,         # picomolar — wake stabilization
-    CHEM_EPINEPHRINE: 0.15,    # very low unless stressed
-    CHEM_MELATONIN: 0.10,      # circadian-driven
+    CHEM_ENDOCANNABINOID: 0.25,  # on-demand synthesis
+    CHEM_VASOPRESSIN: 0.20,  # low tonic peptide
+    CHEM_CRH: 0.0,  # stress hormone — zero at rest
+    CHEM_OREXIN: 0.30,  # picomolar — wake stabilization
+    CHEM_EPINEPHRINE: 0.15,  # very low unless stressed
+    CHEM_MELATONIN: 0.10,  # circadian-driven
 }
 
 # Maximum impulse magnitude per chemical — prevents overcorrection.
@@ -1162,9 +1158,7 @@ class EmotionalRegulator:
         self._regulation_strength = 0.5  # 0 = passive, 1 = very active
 
         # Interoception system — senses internal computational state
-        self._interoception = InteroceptionSystem(
-            config=self.config, socket_path=socket_path
-        )
+        self._interoception = InteroceptionSystem(config=self.config, socket_path=socket_path)
 
         # Metabolic state — tracks energy availability
         self._metabolic_state = MetabolicState(energy=1.0, glucose_equivalent=1.0)
@@ -1281,9 +1275,7 @@ class EmotionalRegulator:
                 interval = REGULATION_INTERVAL
             self._stop_event.wait(timeout=interval)
 
-    def assess_tonic_phasic(
-        self, chemicals: dict[str, float]
-    ) -> dict[str, TonicPhasic]:
+    def assess_tonic_phasic(self, chemicals: dict[str, float]) -> dict[str, TonicPhasic]:
         """Decompose current chemical levels into tonic and phasic modes.
 
         This is done in the regulator because it requires a history of
@@ -1302,8 +1294,7 @@ class EmotionalRegulator:
                 for chem in TONIC_PHASIC_CHEMICALS:
                     if chem in chemicals:
                         recent_by_chem[chem] = [
-                            sample[chem] for sample in self._chemical_history
-                            if chem in sample
+                            sample[chem] for sample in self._chemical_history if chem in sample
                         ]
 
         result: dict[str, TonicPhasic] = {}
@@ -1557,9 +1548,7 @@ class EmotionalRegulator:
                 self._impulse(CHEM_SEROTONIN, 0.01)
                 actions.append("easing tension")
 
-    def _regulate_state_specific(
-        self, emotion: EmotionalState, actions: list[str]
-    ) -> None:
+    def _regulate_state_specific(self, emotion: EmotionalState, actions: list[str]) -> None:
         """Apply stronger state-specific interventions for extreme states."""
         # ── Layer 2: State-specific intervention ──────────────────
         # Stronger responses for extreme states. These complement the
@@ -1691,11 +1680,7 @@ class EmotionalRegulator:
             # — only sustained stress does, to avoid oscillation.
             self._cpu_streak += 1
             self._cpu_recover_streak = 0
-            if (
-                self._cpu_streak >= 3
-                and not self._is_throttled
-                and self._throttle_callback
-            ):
+            if self._cpu_streak >= 3 and not self._is_throttled and self._throttle_callback:
                 self._throttle_callback()
                 self._is_throttled = True
                 actions.append("slowing down my learning to reduce CPU stress")
@@ -1906,9 +1891,7 @@ class EmotionalRegulator:
         self._impulse(CHEM_OXYTOCIN, joy * 0.5)
         return "encouraged"
 
-    def _apply_comfort_response(
-        self, emotion: EmotionalState, dampening: float
-    ) -> str:
+    def _apply_comfort_response(self, emotion: EmotionalState, dampening: float) -> str:
         """Apply comfort response — active stress reduction.
 
         Unlike encouragement, comfort works by directly reducing cortisol
@@ -2683,7 +2666,7 @@ class HPAAxis:
             self._stress_onset_time is not None
             and not self._peak_reached
             and self._state.cortisol_level
-                < self._state.peak_cortisol - self.config.peak_cortisol_gate
+            < self._state.peak_cortisol - self.config.peak_cortisol_gate
         ):
             self._peak_reached = True
             if self._state.time_to_peak is None:
@@ -2974,17 +2957,13 @@ class AllostaticLoadTracker:
         if cortisol_level > self.CHRONIC_THRESHOLD:
             self._elevated_stress_duration += dt
         else:
-            self._elevated_stress_duration = max(
-                0.0, self._elevated_stress_duration - dt * 2.0
-            )
+            self._elevated_stress_duration = max(0.0, self._elevated_stress_duration - dt * 2.0)
 
         # Determine if stress is chronic (sustained elevation).
         # This is cortisol-duration evidence, deliberately independent
         # of the accumulated load: it answers "how long has this been
         # going", which the load integral cannot.
-        self._state.is_chronic = (
-            self._elevated_stress_duration >= self.CHRONIC_DURATION_SECONDS
-        )
+        self._state.is_chronic = self._elevated_stress_duration >= self.CHRONIC_DURATION_SECONDS
 
         # Check if the substrate is still connected.
         if self._time.monotonic() - self._last_substrate_update > self.SUBSTRATE_TIMEOUT:
@@ -3002,9 +2981,7 @@ class AllostaticLoadTracker:
         An isolated spike in one domain cannot define whole-system
         load, while persistent elevation across domains can.
         """
-        domains = sorted(
-            (self._state.inference_load, cortisol_level, self._state.body_stress)
-        )
+        domains = sorted((self._state.inference_load, cortisol_level, self._state.body_stress))
         return domains[1]
 
     def _integrate(self, burden: float, dt: float, rate: float) -> None:

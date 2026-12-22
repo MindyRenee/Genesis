@@ -209,9 +209,7 @@ class SleepCycleTracker:
                 self.time_in_cycle = self.time_in_stage
                 # If the surplus is large enough to span into the new
                 # cycle, keep consuming; otherwise we're done.
-                if self.time_in_stage < self._stage_duration(
-                    self.current_stage, 0
-                ):
+                if self.time_in_stage < self._stage_duration(self.current_stage, 0):
                     break
 
         return self.current_stage
@@ -511,7 +509,6 @@ class HippocampalReplay:
             A list of the ``ReplayItem``s that were replayed this call.
         """
 
-
         if dt <= 0.0 or not self._queue:
             return []
 
@@ -537,9 +534,7 @@ class HippocampalReplay:
             self._replay_history[sig] = self._replay_history.get(sig, 0) + 1
             # Evict least-replayed entries if history grows too large.
             if len(self._replay_history) > self._REPLAY_HISTORY_MAX:
-                sorted_items = sorted(
-                    self._replay_history.items(), key=lambda kv: kv[1]
-                )
+                sorted_items = sorted(self._replay_history.items(), key=lambda kv: kv[1])
                 excess = len(self._replay_history) - self._REPLAY_HISTORY_MAX
                 for key, _ in sorted_items[:excess]:
                     del self._replay_history[key]

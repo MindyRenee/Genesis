@@ -207,8 +207,8 @@ class VQCodebook:
 
             # Assign each point to nearest prototype (Euclidean)
             # Using matrix operations: ||a-b||^2 = ||a||^2 + ||b||^2 - 2*a.b
-            batch_sq = (batch ** 2).sum(axis=1, keepdims=True)  # (B, 1)
-            proto_sq = (prototypes ** 2).sum(axis=1)  # (K,)
+            batch_sq = (batch**2).sum(axis=1, keepdims=True)  # (B, 1)
+            proto_sq = (prototypes**2).sum(axis=1)  # (K,)
             cross = batch @ prototypes.T  # (B, K)
             dist_sq = batch_sq + proto_sq - 2 * cross  # (B, K)
             assignments = np.argmin(dist_sq, axis=1)  # (B,)
@@ -247,7 +247,10 @@ class VQCodebook:
         }
         logger.info(
             "VQ codebook trained: k=%d, n=%d, error=%.6f, iters=%d",
-            k, n, self._reconstruction_error, self._training_iters,
+            k,
+            n,
+            self._reconstruction_error,
+            self._training_iters,
         )
         return stats
 
@@ -258,9 +261,9 @@ class VQCodebook:
         total_error = 0.0
         batch = 2048
         for i in range(0, n, batch):
-            chunk = vectors[i:i + batch]
-            chunk_sq = (chunk ** 2).sum(axis=1, keepdims=True)
-            proto_sq = (prototypes ** 2).sum(axis=1)
+            chunk = vectors[i : i + batch]
+            chunk_sq = (chunk**2).sum(axis=1, keepdims=True)
+            proto_sq = (prototypes**2).sum(axis=1)
             cross = chunk @ prototypes.T
             dist_sq = chunk_sq + proto_sq - 2 * cross
             min_dist = dist_sq.min(axis=1)
@@ -276,12 +279,12 @@ class VQCodebook:
         # Batch the assignment
         batch = 2048
         for i in range(0, n, batch):
-            chunk = vectors[i:i + batch]
-            chunk_sq = (chunk ** 2).sum(axis=1, keepdims=True)
-            proto_sq = (self._prototypes ** 2).sum(axis=1)
+            chunk = vectors[i : i + batch]
+            chunk_sq = (chunk**2).sum(axis=1, keepdims=True)
+            proto_sq = (self._prototypes**2).sum(axis=1)
             cross = chunk @ self._prototypes.T
             dist_sq = chunk_sq + proto_sq - 2 * cross
-            prototype_ids[i:i + batch] = np.argmin(dist_sq, axis=1)
+            prototype_ids[i : i + batch] = np.argmin(dist_sq, axis=1)
 
         # Compute residuals and quantize to int8
         reconstructed = self._prototypes[prototype_ids]
@@ -302,7 +305,7 @@ class VQCodebook:
         # Compute actual reconstruction error with quantized residuals
         recon = self._reconstruct_all()
         error = vectors - recon
-        self._reconstruction_error = float(np.mean(error ** 2))
+        self._reconstruction_error = float(np.mean(error**2))
         input_energy = float(np.sum(vectors * vectors))
         self._relative_reconstruction_error = float(
             np.sum(error * error) / max(input_energy, 1e-12)
@@ -338,7 +341,8 @@ class VQCodebook:
         residual = v - self._prototypes[pid]
         residual_int8 = np.clip(
             np.round(residual / self.residual_scale),
-            -128, 127,
+            -128,
+            127,
         ).astype(np.int8)
         return pid, residual_int8
 
@@ -428,11 +432,13 @@ class VQCodebook:
                     a, b = indices[i], indices[j]
                     dist = float(np.linalg.norm(recon[a] - recon[b]))
                     if dist < threshold:
-                        candidates.append((
-                            self._concept_names[a],
-                            self._concept_names[b],
-                            dist,
-                        ))
+                        candidates.append(
+                            (
+                                self._concept_names[a],
+                                self._concept_names[b],
+                                dist,
+                            )
+                        )
 
         candidates.sort(key=lambda x: x[2])
         return candidates
@@ -456,9 +462,7 @@ class VQCodebook:
             relative_reconstruction_error=np.array(
                 self._relative_reconstruction_error, dtype=np.float32
             ),
-            reconstruction_cosine=np.array(
-                self._reconstruction_cosine, dtype=np.float32
-            ),
+            reconstruction_cosine=np.array(self._reconstruction_cosine, dtype=np.float32),
             residual_saturation_fraction=np.array(
                 self._residual_saturation_fraction, dtype=np.float32
             ),
@@ -485,9 +489,7 @@ class VQCodebook:
             self._relative_reconstruction_error = float(
                 data.get("relative_reconstruction_error", 0.0)
             )
-            self._reconstruction_cosine = float(
-                data.get("reconstruction_cosine", 0.0)
-            )
+            self._reconstruction_cosine = float(data.get("reconstruction_cosine", 0.0))
             self._residual_saturation_fraction = float(
                 data.get("residual_saturation_fraction", 0.0)
             )

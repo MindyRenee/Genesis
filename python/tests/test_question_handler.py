@@ -35,8 +35,15 @@ _VERB_MAP = {
 def _network() -> ConceptNetwork:
     net = ConceptNetwork()
     for name in (
-        "alice", "genesis", "cognition", "sleep", "memory",
-        "food", "glip", "dreams", "emptycon",
+        "alice",
+        "genesis",
+        "cognition",
+        "sleep",
+        "memory",
+        "food",
+        "glip",
+        "dreams",
+        "emptycon",
     ):
         net.add_concept(name, confidence=0.8)
     net.add_edge("alice", "genesis", RelationType.CREATES, 0.95)
@@ -64,9 +71,7 @@ def _handler(net: ConceptNetwork) -> QuestionHandler:
     )
 
 
-def _perception(
-    text: str, qtype: QuestionType, topics: list[str] | None = None
-) -> Perception:
+def _perception(text: str, qtype: QuestionType, topics: list[str] | None = None) -> Perception:
     return Perception(
         raw_text=text,
         intent=Intent.QUESTION,
@@ -205,9 +210,7 @@ def _memory_context(ep_text: str):
 
     ctx = MemoryContext()
     ctx.retrieved.append(
-        SimilarEpisode(
-            episode_id=7, hamming_distance=5, timestamp=1, salience=0.9
-        )
+        SimilarEpisode(episode_id=7, hamming_distance=5, timestamp=1, salience=0.9)
     )
     episode = SimpleNamespace(text=ep_text)
     return ctx, lambda _eid: episode
@@ -215,8 +218,11 @@ def _memory_context(ep_text: str):
 
 def _bare_thought() -> Thought:
     return Thought(
-        content="mammal", intent="inform", emotion="calm",
-        confidence=0.9, topics=["mammal"],
+        content="mammal",
+        intent="inform",
+        emotion="calm",
+        confidence=0.9,
+        topics=["mammal"],
     )
 
 
@@ -264,13 +270,9 @@ def test_produced_passive_is_incoming():
 def test_negated_question_declined():
     """Negated questions ask about absences its edges can't enumerate."""
     handler = _handler(_network())
-    assert _relation_meta(
-        handler, "Why does sleep not cause memory?", QuestionType.WHY
-    ) is None
+    assert _relation_meta(handler, "Why does sleep not cause memory?", QuestionType.WHY) is None
     # "doesn't" (no space) must also be detected.
-    assert _relation_meta(
-        handler, "Why doesn't sleep affect memory?", QuestionType.WHY
-    ) is None
+    assert _relation_meta(handler, "Why doesn't sleep affect memory?", QuestionType.WHY) is None
 
 
 def test_mixed_relations_keep_dominant():
@@ -284,9 +286,9 @@ def test_mixed_relations_keep_dominant():
 
 
 def test_unknown_subject_returns_none():
-    assert _relation_meta(
-        _handler(_network()), "What does a zorblax eat?", QuestionType.WHAT
-    ) is None
+    assert (
+        _relation_meta(_handler(_network()), "What does a zorblax eat?", QuestionType.WHAT) is None
+    )
 
 
 def test_no_question_type_returns_none():

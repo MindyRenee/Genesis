@@ -106,9 +106,7 @@ class QuantitiesAgent:
         return {
             "puzzle.quantities": True,
             "target.size": self._bucket(world.target),
-            "groups.count": self._bucket(
-                len(world.pool) + len(world.basket)
-            ),
+            "groups.count": self._bucket(len(world.pool) + len(world.basket)),
             "groups.unused": self._bucket(len(world.pool)),
             "basket.remaining": self._bucket(abs(world.remaining())),
         }
@@ -147,15 +145,11 @@ class QuantitiesAgent:
                     continue
                 kind = step.parameters.get("kind")
                 cost = step.parameters.get("mean_cost")
-                if isinstance(kind, str) and isinstance(
-                    cost, int | float
-                ):
+                if isinstance(kind, str) and isinstance(cost, int | float):
                     adopted = True
                     prev = self._kind_priors.get(kind)
                     self._kind_priors[kind] = (
-                        float(cost)
-                        if prev is None
-                        else min(prev, float(cost))
+                        float(cost) if prev is None else min(prev, float(cost))
                     )
             if adopted:
                 self._episode_skill_ids.add(match.skill.skill_id)
@@ -182,22 +176,12 @@ class QuantitiesAgent:
 
     def _choose(self, options: list[Option]) -> Option:
         def score(o: Option) -> float:
-            return self._option_score(_kind(o)) - 0.75 * float(
-                self._lift_penalty.get(o.name, 0)
-            )
+            return self._option_score(_kind(o)) - 0.75 * float(self._lift_penalty.get(o.name, 0))
 
-        learned = self._kind_priors or any(
-            st.attempts for st in self._kind_stats.values()
-        )
+        learned = self._kind_priors or any(st.attempts for st in self._kind_stats.values())
         if not learned or self._rng.random() < self.epsilon:
-            least = min(
-                self._lift_penalty.get(o.name, 0) for o in options
-            )
-            fresh = [
-                o
-                for o in options
-                if self._lift_penalty.get(o.name, 0) == least
-            ]
+            least = min(self._lift_penalty.get(o.name, 0) for o in options)
+            fresh = [o for o in options if self._lift_penalty.get(o.name, 0) == least]
             return self._rng.choice(fresh)
         pairs = [(score(o), o) for o in options]
         best = max(s for s, _ in pairs)
@@ -217,9 +201,7 @@ class QuantitiesAgent:
         best_key: tuple[float, ...] | None = None
         order = {name: i for i, (name, _) in enumerate(self._basket_order)}
         for name, group in world.basket.items():
-            kind = next(
-                (k for n, k in self._basket_order if n == name), "under"
-            )
+            kind = next((k for n, k in self._basket_order if n == name), "under")
             room = world.remaining() + group.count
             others = [*world.pool.values(), group]
             reopened = 0
@@ -227,9 +209,7 @@ class QuantitiesAgent:
                 after = room - g.count
                 if after < 0:
                     continue
-                if after == 0 or any(
-                    o.count <= after for o in others if o is not g
-                ):
+                if after == 0 or any(o.count <= after for o in others if o is not g):
                     reopened += 1
             key = (
                 float(reopened),
@@ -249,11 +229,7 @@ class QuantitiesAgent:
         before = self._transition_state(world)
         sig = frozenset(world.basket)
         self._visit_counts[sig] = self._visit_counts.get(sig, 0) + 1
-        if (
-            self._visit_counts[sig] >= 4
-            and world.basket
-            and world.pool
-        ):
+        if self._visit_counts[sig] >= 4 and world.basket and world.pool:
             # Same composition again — the mix is doomed. Tip the
             # basket out and rebuild on different groups; the lift
             # penalties remember which groups kept failing.
@@ -270,9 +246,7 @@ class QuantitiesAgent:
                 return self._finish("STUCK")
             if world.remove(name) is None:
                 return self._finish("STUCK")
-            self._basket_order = [
-                (n, k) for n, k in self._basket_order if n != name
-            ]
+            self._basket_order = [(n, k) for n, k in self._basket_order if n != name]
             # Blame the add that created the dead end for the wasted
             # lift — that is how "fits but dead-ends" becomes
             # distinguishable from "fits and leaves room."
@@ -305,9 +279,7 @@ class QuantitiesAgent:
             return self._finish("WIN")
         return "PLAYING"
 
-    def solve(
-        self, world: Basket, max_steps: int = 300
-    ) -> QuantitiesResult:
+    def solve(self, world: Basket, max_steps: int = 300) -> QuantitiesResult:
         """Drive one worksheet to the exact total or exhaustion."""
         # Episode-local memory resets; learned stats and priors persist.
         self._lift_penalty.clear()
@@ -372,9 +344,7 @@ class QuantitiesAgent:
                         "kind": kind,
                         "mean_cost": round(st.mean_cost, 3),
                     },
-                    description=(
-                        f"add a {kind} group (cost {st.mean_cost:+.2f})"
-                    ),
+                    description=(f"add a {kind} group (cost {st.mean_cost:+.2f})"),
                 )
             )
         if self._removes_used:

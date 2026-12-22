@@ -120,17 +120,11 @@ class ShapeSorter:
             # Break exactly one constraint — the near-miss.
             attr, _ = rng.choice(list(slot.accepts))
             if attr == "shape":
-                attrs[attr] = rng.choice(
-                    [s for s in _SHAPES if s != attrs[attr]]
-                )
+                attrs[attr] = rng.choice([s for s in _SHAPES if s != attrs[attr]])
             elif attr == "color":
-                attrs[attr] = rng.choice(
-                    [c for c in _COLORS if c != attrs[attr]]
-                )
+                attrs[attr] = rng.choice([c for c in _COLORS if c != attrs[attr]])
             else:
-                attrs[attr] = rng.choice(
-                    [str(s) for s in _SIZES if str(s) != attrs[attr]]
-                )
+                attrs[attr] = rng.choice([str(s) for s in _SIZES if str(s) != attrs[attr]])
             for extra, vocab in (
                 ("color", _COLORS),
                 ("size", _SIZES),
@@ -143,9 +137,7 @@ class ShapeSorter:
 
     def matched_attrs(self, block: Block, slot: Slot) -> int:
         """How many of the aperture's constraints the block satisfies."""
-        return sum(
-            1 for attr, value in slot.accepts if block.get(attr) == value
-        )
+        return sum(1 for attr, value in slot.accepts if block.get(attr) == value)
 
     def mismatches(self) -> int:
         """Unfilled apertures — zero means solved."""
@@ -191,9 +183,7 @@ class ShapeSorter:
     def insert(self, block_id: int, slot_index: int) -> dict[str, Any] | None:
         """Try a block against an aperture. None if the move is illegal."""
         block = self.pool.get(block_id)
-        slot = next(
-            (s for s in self.slots if s.index == slot_index), None
-        )
+        slot = next((s for s in self.slots if s.index == slot_index), None)
         if block is None or slot is None or slot.index in self.board:
             return None
         matched = self.matched_attrs(block, slot)
@@ -242,8 +232,18 @@ class ShapeSorter:
 # stated criterion is still checkable by eye.
 
 _SHAPE_FORMS = {
-    "circle", "round", "square", "triangle", "star", "moon",
-    "hexagon", "heart", "diamond", "oval", "pentagon", "cross",
+    "circle",
+    "round",
+    "square",
+    "triangle",
+    "star",
+    "moon",
+    "hexagon",
+    "heart",
+    "diamond",
+    "oval",
+    "pentagon",
+    "cross",
 }
 _COLOR_RGB = {
     "red": (220, 60, 55),
@@ -260,8 +260,12 @@ _COLOR_RGB = {
 }
 _SIZE_SCALE = {"1": 0.5, "2": 0.68, "3": 0.85}
 _SIZE_WORDS = {
-    "tiny": 0.45, "small": 0.55, "little": 0.55,
-    "big": 0.8, "large": 0.85, "huge": 0.9,
+    "tiny": 0.45,
+    "small": 0.55,
+    "little": 0.55,
+    "big": 0.8,
+    "large": 0.85,
+    "huge": 0.9,
 }
 
 
@@ -284,14 +288,15 @@ def _shape_polygon(shape: str, cx: float, cy: float, r: float):
         return [(cx, cy - r), (cx + r * 0.75, cy), (cx, cy + r), (cx - r * 0.75, cy)]
     if s == "pentagon":
         return [
-            (cx + r * math.cos(math.pi / 2 + 2 * math.pi * k / 5),
-             cy - r * math.sin(math.pi / 2 + 2 * math.pi * k / 5))
+            (
+                cx + r * math.cos(math.pi / 2 + 2 * math.pi * k / 5),
+                cy - r * math.sin(math.pi / 2 + 2 * math.pi * k / 5),
+            )
             for k in range(5)
         ]
     if s == "hexagon":
         return [
-            (cx + r * math.cos(2 * math.pi * k / 6),
-             cy + r * math.sin(2 * math.pi * k / 6))
+            (cx + r * math.cos(2 * math.pi * k / 6), cy + r * math.sin(2 * math.pi * k / 6))
             for k in range(6)
         ]
     if s == "star":
@@ -303,19 +308,16 @@ def _shape_polygon(shape: str, cx: float, cy: float, r: float):
             for k in range(10)
         ]
     if s == "heart":
+
         def hx(t: float) -> float:
             return cx + r * 0.06 * (16 * math.sin(t) ** 3)
 
         def hy(t: float) -> float:
             return cy - r * 0.06 * (
-                13 * math.cos(t) - 5 * math.cos(2 * t)
-                - 2 * math.cos(3 * t) - math.cos(4 * t)
+                13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)
             )
 
-        return [
-            (hx(t), hy(t))
-            for t in [2 * math.pi * i / 48 for i in range(48)]
-        ]
+        return [(hx(t), hy(t)) for t in [2 * math.pi * i / 48 for i in range(48)]]
     if s == "moon":
         pts = [
             (cx + r * math.cos(t), cy + r * math.sin(t))
@@ -329,16 +331,23 @@ def _shape_polygon(shape: str, cx: float, cy: float, r: float):
     if s == "cross":
         t = r * 0.32
         return [
-            (cx - t, cy - r), (cx + t, cy - r), (cx + t, cy - t),
-            (cx + r, cy - t), (cx + r, cy + t), (cx + t, cy + t),
-            (cx + t, cy + r), (cx - t, cy + r), (cx - t, cy + t),
-            (cx - r, cy + t), (cx - r, cy - t), (cx - t, cy - t),
+            (cx - t, cy - r),
+            (cx + t, cy - r),
+            (cx + t, cy - t),
+            (cx + r, cy - t),
+            (cx + r, cy + t),
+            (cx + t, cy + t),
+            (cx + t, cy + r),
+            (cx - t, cy + r),
+            (cx - t, cy + t),
+            (cx - r, cy + t),
+            (cx - r, cy - t),
+            (cx - t, cy - t),
         ]
     # Unknown shape word → a blob the eye still distinguishes.
     sides = 7 + (sum(shape.encode()) % 3)
     return [
-        (cx + r * math.cos(2 * math.pi * k / sides),
-         cy + r * math.sin(2 * math.pi * k / sides))
+        (cx + r * math.cos(2 * math.pi * k / sides), cy + r * math.sin(2 * math.pi * k / sides))
         for k in range(sides)
     ]
 

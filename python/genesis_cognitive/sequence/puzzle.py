@@ -83,9 +83,7 @@ class PatternLine:
         if scaffold is None:
             scaffold = min(period + 1, length - 1)
         expected = [pattern[i % len(pattern)] for i in range(length)]
-        cells: list[str | None] = expected[:scaffold] + [None] * (
-            length - scaffold
-        )
+        cells: list[str | None] = expected[:scaffold] + [None] * (length - scaffold)
         pool = [Token(i, m) for i, m in enumerate(expected[scaffold:])]
         for _ in range(decoys):
             mark = rng.choice(list(_MARKS) + list(pattern))

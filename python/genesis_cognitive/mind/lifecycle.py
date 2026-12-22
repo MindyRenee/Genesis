@@ -38,12 +38,13 @@ logger = logging.getLogger(__name__)
 
 class LifecycleMixin:
     """Mixin for :class:`Mind` — see module docstring."""
+
     if TYPE_CHECKING:
         # Attributes and cross-mixin methods are provided by the
         # composed class (see the package's core module).
         _autosave_cycle: int
-        def __getattr__(self, name: str) -> Any: ...
 
+        def __getattr__(self, name: str) -> Any: ...
 
     def start(self) -> None:
         """Connect to the subcognitive daemon and initialise.
@@ -64,6 +65,7 @@ class LifecycleMixin:
         self._start_autonomous_subsystems()
         self._start_engage_restored_sleep()
         self._start_background_threads()
+
     def _start_connect_and_register(self) -> None:
         """Connect to the daemon and register cognitive modules.
 
@@ -91,6 +93,7 @@ class LifecycleMixin:
                 self.client.update_module_status(module_id, MODULE_STATUS_RUNNING)
             except (OSError, ConnectionError) as e:
                 logger.warning(f"daemon not ready: {e}")  # daemon may not be ready — non-fatal
+
     def _start_set_zone_after_restore(self) -> None:
         """Set the cognitive zone based on restored sleep state.
 
@@ -102,15 +105,15 @@ class LifecycleMixin:
         if self._is_sleeping:
             self.client.set_zone(ZONE_SLEEPING)
             logger.info(
-                "Restoring sleep state — zone set to Sleeping "
-                "(stage %s, cycle %d)",
+                "Restoring sleep state — zone set to Sleeping (stage %s, cycle %d)",
                 self.inner_life.sleep_cycle.current_stage.value.upper()
-                if self.inner_life.sleep_cycle else "N1",
-                self.inner_life.sleep_cycle.cycle_number
-                if self.inner_life.sleep_cycle else 1,
+                if self.inner_life.sleep_cycle
+                else "N1",
+                self.inner_life.sleep_cycle.cycle_number if self.inner_life.sleep_cycle else 1,
             )
         else:
             self.client.set_zone(ZONE_CONVERSATION)
+
     def _start_restore_state(self) -> None:
         """Load saved state, re-seed core concepts, and backfill columns."""
         # Load saved state if it exists
@@ -133,7 +136,7 @@ class LifecycleMixin:
             self._emit_live_thought(
                 "learning",
                 f"Backfilled columns: {stats['concepts_backfilled']} concepts, "
-                f"{stats['bridges_created']} bridges"
+                f"{stats['bridges_created']} bridges",
             )
 
         # Eagerly load the embedding matrix. The first perceive() call
@@ -151,24 +154,22 @@ class LifecycleMixin:
         # embeddings search touches the full concept matrix. Running
         # both here moves those costs to startup.
         import time as _warmup_time
+
         _warmup_t0 = _warmup_time.perf_counter()
         try:
             self.cognition.memory.client.find_similar("warmup", limit=1)
             logger.debug(
-                f"LTM warmup find_similar took "
-                f"{_warmup_time.perf_counter() - _warmup_t0:.2f}s"
+                f"LTM warmup find_similar took {_warmup_time.perf_counter() - _warmup_t0:.2f}s"
             )
         except Exception as e:  # noqa: BLE001
             logger.debug(f"LTM warmup find_similar failed: {e}")
         _embed_t0 = _warmup_time.perf_counter()
         try:
             self.cognition.embeddings.find_similar_to_text("warmup", k=1, threshold=0.5)
-            logger.debug(
-                f"embeddings warmup took "
-                f"{_warmup_time.perf_counter() - _embed_t0:.2f}s"
-            )
+            logger.debug(f"embeddings warmup took {_warmup_time.perf_counter() - _embed_t0:.2f}s")
         except Exception as e:  # noqa: BLE001
             logger.debug(f"embeddings warmup failed: {e}")
+
     def _start_introspect_and_train(self) -> None:
         """Introspect on identity and clear sleep pressure if needed."""
         # Introspect — discover who it is by examining itself
@@ -179,9 +180,7 @@ class LifecycleMixin:
         _intro_t0 = time.perf_counter()
         introspector = IntrospectionEngine(self.cognition.network)
         introspector.introspect()
-        logger.debug(
-            f"introspection took {time.perf_counter() - _intro_t0:.2f}s"
-        )
+        logger.debug(f"introspection took {time.perf_counter() - _intro_t0:.2f}s")
 
         # If it's restoring from a saved state with high sleep pressure
         # (adenosine accumulated from a previous sleep session that was
@@ -202,17 +201,15 @@ class LifecycleMixin:
         # adenosine would pull it out of N3 and defeat the purpose of
         # sleep state persistence.
         if self._is_sleeping:
-            logger.info(
-                "Skipping startup wake cascade — restoring sleep state"
-            )
+            logger.info("Skipping startup wake cascade — restoring sleep state")
             return
         try:
             state = self.client.get_state()
             adn = state.chemicals.get("adenosine", 0.0)
             if adn > 0.4:
                 logger.info(
-                    "Startup wake cascade — adenosine %.2f is high, "
-                    "clearing sleep pressure", adn,
+                    "Startup wake cascade — adenosine %.2f is high, clearing sleep pressure",
+                    adn,
                 )
                 # Permanently lower the adenosine baseline to a healthy
                 # waking level (0.15). This is the key fix — impulses
@@ -231,6 +228,7 @@ class LifecycleMixin:
                 self._learner_neuro_impulse(CHEM_MELATONIN, -0.05)
         except (OSError, ConnectionError, RuntimeError) as e:
             logger.debug("startup wake cascade skipped: %s", e)
+
     def _start_autonomous_subsystems(self) -> None:
         """Start autonomous learning, inner life, and emotional regulation."""
         # Start autonomous learning in the background
@@ -239,6 +237,7 @@ class LifecycleMixin:
         self.inner_life.start()
         # Start emotional self-regulation — it controls its state
         self.regulator.start()
+
     def _start_engage_restored_sleep(self) -> None:
         """Engage the sleep mechanism if restoring a saved sleep state.
 
@@ -266,10 +265,11 @@ class LifecycleMixin:
             "Engaged sleep mechanism on restore — learners paused, "
             "inner life in sleep mode (stage %s, cycle %d)",
             self.inner_life.sleep_cycle.current_stage.value.upper()
-            if self.inner_life.sleep_cycle else "N1",
-            self.inner_life.sleep_cycle.cycle_number
-            if self.inner_life.sleep_cycle else 1,
+            if self.inner_life.sleep_cycle
+            else "N1",
+            self.inner_life.sleep_cycle.cycle_number if self.inner_life.sleep_cycle else 1,
         )
+
     def _start_background_threads(self) -> None:
         """Start heartbeat, notification, and autosave threads.
 
@@ -318,6 +318,7 @@ class LifecycleMixin:
             daemon=True,
         )
         self._autosave_thread.start()
+
     def _autosave_loop(self) -> None:
         """Background thread that periodically saves cognitive state.
 
@@ -384,6 +385,7 @@ class LifecycleMixin:
                 # autosave failure shouldn't crash the thread
                 self._autosave_failures += 1
                 logger.warning(f"autosave failed: {e}")
+
     def _archive_dormant_concepts(self) -> None:
         """Archive dormant concepts from working memory to long-term storage.
 
@@ -419,10 +421,15 @@ class LifecycleMixin:
             else:
                 # Fallback: no archive attached, prune destructively
                 _DEAD_THRESHOLD = 0.01
-                _PROTECTED = frozenset({
-                    "identity", "introspection", "foundational",
-                    "seeded", "structural",
-                })
+                _PROTECTED = frozenset(
+                    {
+                        "identity",
+                        "introspection",
+                        "foundational",
+                        "seeded",
+                        "structural",
+                    }
+                )
                 to_remove: set[str] = set()
                 for cid, concept in network._concepts.items():
                     if concept.origin in _PROTECTED:
@@ -438,6 +445,7 @@ class LifecycleMixin:
                         logger.info(f"Pruned {pruned} dormant concepts (no archive)")
         except Exception as e:  # noqa: BLE001
             logger.debug(f"dormant concept archiving failed: {e}")
+
     def restore_archive(self) -> int:
         """Recall all archived concepts back into working memory.
 
@@ -486,19 +494,13 @@ class LifecycleMixin:
         # moment of /quit is what gets saved. Join without a timeout:
         # a timed-out writer would still be alive when the archive is
         # closed below.
-        clean_shutdown &= self._join_shutdown_thread(
-            self._heartbeat_thread, "heartbeat"
-        )
+        clean_shutdown &= self._join_shutdown_thread(self._heartbeat_thread, "heartbeat")
 
         # Join the autosave thread before saving — otherwise an
         # in-flight autosave can race the shutdown save and the
         # archive close below.
-        clean_shutdown &= self._join_shutdown_thread(
-            self._autosave_thread, "autosave"
-        )
-        clean_shutdown &= self._join_shutdown_thread(
-            self._notification_thread, "notifications"
-        )
+        clean_shutdown &= self._join_shutdown_thread(self._autosave_thread, "autosave")
+        clean_shutdown &= self._join_shutdown_thread(self._notification_thread, "notifications")
 
         # Stop the autonomous learner, inner life, and regulator.
         # Their public stop methods use bounded joins; wait here for
@@ -602,6 +604,7 @@ class LifecycleMixin:
         if journal is not None:
             journal.close()
         from ..cognitive_journal import set_active
+
         set_active(None)
 
         return clean_shutdown
@@ -666,13 +669,15 @@ class LifecycleMixin:
             total_cat = sum(cat_counts.values())
             logger.info(
                 "Startup categorization: %d concepts categorized (%s)",
-                total_cat, cat_counts,
+                total_cat,
+                cat_counts,
             )
         if mod_counts:
             total_mod = sum(mod_counts.values())
             logger.info(
                 "Startup modality classification: %d concepts classified (%s)",
-                total_mod, mod_counts,
+                total_mod,
+                mod_counts,
             )
 
     def _restore_saved_components(self, data) -> None:
@@ -700,9 +705,7 @@ class LifecycleMixin:
             restore_reflection(staged_reflection, data["reflection"])
             pending.append((self.cognition.reflection, staged_reflection))
         if "narrative" in data:
-            staged_narrative = NarrativeEngine(
-                self.self_model, self.cognition.network
-            )
+            staged_narrative = NarrativeEngine(self.self_model, self.cognition.network)
             staged_narrative.events.clear()
             staged_narrative.chapters.clear()
             staged_narrative._current_chapter = None
@@ -714,14 +717,14 @@ class LifecycleMixin:
                 born_at=self.self_model.born_at,
             )
             restore_self_model(staged_self_model, data["self_model"])
-            scalar_updates.extend((
-                (self.self_model, "personality", staged_self_model.personality),
-                (self.self_model, "self_knowledge", staged_self_model.self_knowledge),
-            ))
+            scalar_updates.extend(
+                (
+                    (self.self_model, "personality", staged_self_model.personality),
+                    (self.self_model, "self_knowledge", staged_self_model.self_knowledge),
+                )
+            )
 
-        pending.extend(
-            self._stage_cognitive_systems(data, scalar_updates)
-        )
+        pending.extend(self._stage_cognitive_systems(data, scalar_updates))
 
         # All saved payloads have now been restored into scratch
         # objects. Commit only after validation succeeds so a malformed
@@ -752,8 +755,16 @@ class LifecycleMixin:
         staged = object.__new__(component.__class__)
         state = {}
         wiring_terms = (
-            "network", "client", "embedding", "reporter", "monitor",
-            "curiosity", "cortex", "callback", "mind", "engine",
+            "network",
+            "client",
+            "embedding",
+            "reporter",
+            "monitor",
+            "curiosity",
+            "cortex",
+            "callback",
+            "mind",
+            "engine",
         )
         for name, value in vars(component).items():
             if any(term in name for term in wiring_terms) or callable(value):
@@ -869,14 +880,14 @@ class LifecycleMixin:
             except Exception as e:  # noqa: BLE001
                 logger.debug(f"dream synthesis restore failed: {e}")
         if "sleep_state" in data:
-            is_sleeping, user_sleep, cycle = self._stage_sleep_state(
-                data["sleep_state"]
+            is_sleeping, user_sleep, cycle = self._stage_sleep_state(data["sleep_state"])
+            scalar_updates.extend(
+                (
+                    (self, "_is_sleeping", is_sleeping),
+                    (self, "_user_initiated_sleep", user_sleep),
+                    (self.inner_life, "_sleep_cycle", cycle),
+                )
             )
-            scalar_updates.extend((
-                (self, "_is_sleeping", is_sleeping),
-                (self, "_user_initiated_sleep", user_sleep),
-                (self.inner_life, "_sleep_cycle", cycle),
-            ))
         if "inner_life_state" in data:
             ils = data["inner_life_state"]
             try:
@@ -888,11 +899,13 @@ class LifecycleMixin:
             except (TypeError, ValueError, AttributeError) as e:
                 logger.debug(f"inner life state restore failed: {e}")
             else:
-                scalar_updates.extend((
-                    (self.inner_life, "_thought_count", counts[0]),
-                    (self.inner_life, "_dream_count", counts[1]),
-                    (self.inner_life, "_lucid_dream_count", counts[2]),
-                ))
+                scalar_updates.extend(
+                    (
+                        (self.inner_life, "_thought_count", counts[0]),
+                        (self.inner_life, "_dream_count", counts[1]),
+                        (self.inner_life, "_lucid_dream_count", counts[2]),
+                    )
+                )
                 logger.info(
                     "Restored inner life state: thoughts=%d, dreams=%d, lucid=%d",
                     *counts,
@@ -901,9 +914,7 @@ class LifecycleMixin:
             logger.debug("inner_life_state not found in saved state")
         return pending
 
-    def _stage_sleep_state(
-        self, data: dict[str, Any]
-    ) -> tuple[bool, bool, Any]:
+    def _stage_sleep_state(self, data: dict[str, Any]) -> tuple[bool, bool, Any]:
         """Validate sleep state without mutating the live mind.
 
         This restores the in-memory ``_is_sleeping`` flag and the cycle
@@ -937,6 +948,7 @@ class LifecycleMixin:
             )
             return is_sleeping, user_initiated_sleep, tracker
         return is_sleeping, user_initiated_sleep, None
+
     def _resync_network_references(self) -> None:
         """Refresh derived state after the network content transplant.
 
@@ -951,6 +963,7 @@ class LifecycleMixin:
         """
         self.cognition.embeddings._loaded = False
         self.cognition.embeddings._concept_matrix = None
+
     def _save_state(self) -> bool:
         """Save cognitive state to disk. Returns False on I/O failure."""
         from ..persistence import save_state, serialize_sleep_state

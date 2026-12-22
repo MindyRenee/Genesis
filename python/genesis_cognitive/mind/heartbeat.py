@@ -22,6 +22,7 @@ logger = logging.getLogger(__name__)
 
 class HeartbeatMixin:
     """Mixin for :class:`Mind` — see module docstring."""
+
     if TYPE_CHECKING:
         # Attributes and cross-mixin methods are provided by the
         # composed class (see the package's core module).
@@ -29,6 +30,7 @@ class HeartbeatMixin:
         _autosave_failures: int
         _last_threat_snapshot: float
         _offline: bool
+
         def __getattr__(self, name: str) -> Any: ...
 
     def _credit_module(self, module_id: int, seconds: float) -> None:
@@ -44,10 +46,7 @@ class HeartbeatMixin:
         if seconds <= 0.0:
             return
         with self._module_seconds_lock:
-            self._module_seconds[module_id] = (
-                self._module_seconds.get(module_id, 0.0) + seconds
-            )
-
+            self._module_seconds[module_id] = self._module_seconds.get(module_id, 0.0) + seconds
 
     def _read_interoceptive_signals(self) -> dict[str, float]:
         """Read interoceptive signals for the meditation urge.
@@ -75,8 +74,7 @@ class HeartbeatMixin:
                 if emotion.arousal > 0.60 and emotion.valence > 0.2:
                     overstimulation = min(
                         1.0,
-                        (emotion.arousal - 0.60) * 2.5
-                        + (emotion.valence - 0.20) * 2.0,
+                        (emotion.arousal - 0.60) * 2.5 + (emotion.valence - 0.20) * 2.0,
                     )
                 # Receptor fatigue: plasticity gate below 0.40
                 # (BDNF suppressed, receptors burning out)
@@ -92,9 +90,7 @@ class HeartbeatMixin:
             # We approximate using global_tone and valence since
             # NeuroSummary doesn't expose cortisol directly.
             if summary.global_tone > 0.35 and summary.valence < 0.1:
-                elevated_cortisol = min(
-                    1.0, (summary.global_tone - 0.35) * 3.0
-                )
+                elevated_cortisol = min(1.0, (summary.global_tone - 0.35) * 3.0)
         except Exception as e:  # noqa: BLE001
             logger.debug(f"neuro summary read failed: {e}")
 
@@ -109,6 +105,7 @@ class HeartbeatMixin:
             "sustained_activity": sustained_activity,
             "elevated_cortisol": elevated_cortisol,
         }
+
     def _read_threat_signals(self) -> dict[str, float]:
         """Read integrity-threat signals for the safeguard urge.
 
@@ -154,9 +151,7 @@ class HeartbeatMixin:
             try:
                 snapshot = self.system_monitor.snapshot()
                 if self.system_monitor.baseline.is_established:
-                    anomalies = self.system_monitor.baseline.deviations(
-                        snapshot
-                    )
+                    anomalies = self.system_monitor.baseline.deviations(snapshot)
                     telemetry_anomaly = min(1.0, len(anomalies) / 3.0)
                 body_distress = min(1.0, len(snapshot.concerns()) / 2.0)
                 self._last_threat_snapshot = now
@@ -169,6 +164,7 @@ class HeartbeatMixin:
             "telemetry_anomaly": telemetry_anomaly,
             "body_distress": body_distress,
         }
+
     def _read_wave_and_adenosine(self) -> dict[str, object]:
         """Read brain-wave state and adenosine level for volition urges.
 
@@ -208,6 +204,7 @@ class HeartbeatMixin:
             "wave_dominant": wave_dominant,
             "adenosine_level": adenosine_level,
         }
+
     def _heartbeat_body_control(
         self,
         now: float,
@@ -252,9 +249,14 @@ class HeartbeatMixin:
             # (nice, io_class).
             control = self.client.get_body_control()
             if control is not None:
-                sig = (control.cpu_max_freq_khz, control.cognitive_nice,
-                       control.io_class, control.thermally_capped,
-                       control.cpu_epp, control.cpu_boost)
+                sig = (
+                    control.cpu_max_freq_khz,
+                    control.cognitive_nice,
+                    control.io_class,
+                    control.thermally_capped,
+                    control.cpu_epp,
+                    control.cpu_boost,
+                )
                 if sig != last_body_control_sig:
                     self.self_model.update_body_control(
                         cpu_max_freq_khz=control.cpu_max_freq_khz,
@@ -288,6 +290,7 @@ class HeartbeatMixin:
                 # resources — the tick does not control it.
                 if current_brain_wave_state is not None:
                     from ..brain_waves import apply_self_priority, derive_self_priority
+
                     self_nice, self_io = derive_self_priority(
                         current_brain_wave_state,
                         body_recommended_nice=control.cognitive_nice,
@@ -307,6 +310,7 @@ class HeartbeatMixin:
             logger.debug(f"body control failed: {e}")
         last_body_control_time = now
         return last_body_control_time, last_body_control_sig, last_self_priority
+
     def _heartbeat_consolidate(
         self,
         now: float,
@@ -346,6 +350,7 @@ class HeartbeatMixin:
         except (OSError, ConnectionError, ValueError) as e:
             logger.debug(f"memory stats failed: {e}")
         return last_stm_count, last_consolidate_time
+
     def _heartbeat_feed_executive(self) -> None:
         """Feed independent world and internal signals into the executive."""
         try:
@@ -355,38 +360,38 @@ class HeartbeatMixin:
             for event in self.world.recent_events(5):
                 if not event.inbound:
                     continue
-                topic = (
-                    event.topics[0]
-                    if event.topics
-                    else event.content.strip()
-                )
+                topic = event.topics[0] if event.topics else event.content.strip()
                 if not topic:
                     continue
-                candidates.append({
-                    # Inbound world events are investigated through the
-                    # learning actuator, not fabricated as filesystem reads.
-                    "topic": topic,
-                    "mode": "environment",
-                    "kind": "learn",
-                    "salience": min(1.0, max(0.1, event.salience)),
-                    "source": "world_event",
-                })
+                candidates.append(
+                    {
+                        # Inbound world events are investigated through the
+                        # learning actuator, not fabricated as filesystem reads.
+                        "topic": topic,
+                        "mode": "environment",
+                        "kind": "learn",
+                        "salience": min(1.0, max(0.1, event.salience)),
+                        "source": "world_event",
+                    }
+                )
 
             # Persistent self-improvement work is an objective source,
             # not merely a volitional urge.
             try:
                 proposals = self.self_improvement.get_pending_proposals()
                 for proposal in proposals[:5]:
-                    candidates.append({
-                        # The proposal's real source file is executable by
-                        # the inspect actuator; applying the proposal still
-                        # remains behind the existing human-review boundary.
-                        "topic": str(proposal.file_path),
-                        "mode": "improvement",
-                        "kind": "inspect",
-                        "salience": min(1.0, max(0.1, float(proposal.confidence))),
-                        "source": f"self_improvement:{proposal.title}",
-                    })
+                    candidates.append(
+                        {
+                            # The proposal's real source file is executable by
+                            # the inspect actuator; applying the proposal still
+                            # remains behind the existing human-review boundary.
+                            "topic": str(proposal.file_path),
+                            "mode": "improvement",
+                            "kind": "inspect",
+                            "salience": min(1.0, max(0.1, float(proposal.confidence))),
+                            "source": f"self_improvement:{proposal.title}",
+                        }
+                    )
             except Exception as exc:  # noqa: BLE001
                 logger.debug(f"executive proposal feed failed: {exc}")
 
@@ -396,15 +401,22 @@ class HeartbeatMixin:
             for signal, value in context.items():
                 if not isinstance(value, (int, float)) or value < 0.65:
                     continue
-                candidates.append({
-                    "topic": signal,
-                    "mode": "distress" if signal in {
-                        "daemon_lost", "save_failure", "telemetry_anomaly",
-                        "body_distress",
-                    } else "interoceptive",
-                    "salience": min(1.0, float(value)),
-                    "source": "internal_need",
-                })
+                candidates.append(
+                    {
+                        "topic": signal,
+                        "mode": "distress"
+                        if signal
+                        in {
+                            "daemon_lost",
+                            "save_failure",
+                            "telemetry_anomaly",
+                            "body_distress",
+                        }
+                        else "interoceptive",
+                        "salience": min(1.0, float(value)),
+                        "source": "internal_need",
+                    }
+                )
 
             executive.ingest_candidates(candidates)
         except Exception as exc:  # noqa: BLE001
@@ -416,12 +428,7 @@ class HeartbeatMixin:
         Volition urges accumulate and fire when they cross
         thresholds. This is its free will — not a timer.
         """
-        if (
-            self._is_sleeping
-            or self._is_meditating
-            or self._is_teaching
-            or self._suppress_volition
-        ):
+        if self._is_sleeping or self._is_meditating or self._is_teaching or self._suppress_volition:
             return
         try:
             ready = self.volition.tick(self._volition_context())
@@ -433,8 +440,7 @@ class HeartbeatMixin:
                 # soon as the delay elapses, instead of being
                 # locked out for a full cooldown.
                 ready = [
-                    name for name in ready
-                    if elapsed >= self.WAKE_VOLITION_DELAYS.get(name, 60.0)
+                    name for name in ready if elapsed >= self.WAKE_VOLITION_DELAYS.get(name, 60.0)
                 ]
             for name in ready:
                 self.volition.consume(name)
@@ -442,6 +448,7 @@ class HeartbeatMixin:
                 self._act_on_volition(ready)
         except Exception as e:  # noqa: BLE001
             logger.debug(f"volition tick failed: {e}")
+
     def _heartbeat_advance_neuro(
         self,
         last_advance_mono: float,
@@ -483,9 +490,7 @@ class HeartbeatMixin:
                 # regulator. Expected free energy is anticipatory
                 # demand; whole-system allostatic load is computed by
                 # the regulator from converging internal domains.
-                self.regulator.allostatic_load_tracker.set_inference_load(
-                    allostatic
-                )
+                self.regulator.allostatic_load_tracker.set_inference_load(allostatic)
         except (OSError, ConnectionError) as e:
             logger.debug(f"advance_neuro failed: {e}")
 
@@ -501,9 +506,7 @@ class HeartbeatMixin:
             # notify_state_change() every cycle defeated the
             # event-driven wait and caused the learner to
             # re-emit its skip message every second.
-            current_phase = PHASE_NAMES.get(
-                self._effective_phase(core_state), "unknown"
-            )
+            current_phase = PHASE_NAMES.get(self._effective_phase(core_state), "unknown")
             current_wave = (
                 current_brain_wave_state.dominant.value
                 if current_brain_wave_state is not None
@@ -517,6 +520,7 @@ class HeartbeatMixin:
             logger.debug(f"neuro summary / brain waves failed: {e}")
 
         return last_advance_mono, current_brain_wave_state, last_learner_phase, last_learner_wave
+
     def _heartbeat_periodic_maintenance(
         self,
         now: float,
@@ -566,6 +570,7 @@ class HeartbeatMixin:
                 logger.debug(f"save_inference failed: {e}")
 
         return last_associate_time, last_dream_time, last_inference_save_time
+
     def _heartbeat_sensors(
         self,
         now: float,
@@ -592,19 +597,14 @@ class HeartbeatMixin:
             with self._module_seconds_lock:
                 total_work = sum(self._module_seconds.values())
                 shares = (
-                    {
-                        m: s / total_work
-                        for m, s in self._module_seconds.items()
-                    }
+                    {m: s / total_work for m, s in self._module_seconds.items()}
                     if total_work > 0.0
                     else {}
                 )
                 self._module_seconds.clear()
             for module_id in heartbeat_modules:
                 try:
-                    self.client.heartbeat_module(
-                        module_id, shares.get(module_id)
-                    )
+                    self.client.heartbeat_module(module_id, shares.get(module_id))
                 except (OSError, ConnectionError) as e:
                     logger.debug(f"heartbeat failed: {e}")
             # Modules that did measured work but aren't in the fixed
@@ -634,9 +634,7 @@ class HeartbeatMixin:
             # up during the very state meant to clear it.
             if work_frac > 0.02 and not self._is_sleeping:
                 try:
-                    self.client.neuro_impulse(
-                        CHEM_ADENOSINE, 0.00015 * work_frac
-                    )
+                    self.client.neuro_impulse(CHEM_ADENOSINE, 0.00015 * work_frac)
                 except (OSError, ConnectionError, RuntimeError) as e:
                     logger.debug(f"metabolic adenosine impulse failed: {e}")
             last_heartbeat_time = now
@@ -665,9 +663,8 @@ class HeartbeatMixin:
             last_sensor_time = now
 
         return last_heartbeat_time, last_sensor_time
-    def _heartbeat_connectivity(
-        self, now: float, last_connectivity_time: float
-    ) -> float:
+
+    def _heartbeat_connectivity(self, now: float, last_connectivity_time: float) -> float:
         """Sense network connectivity (heartbeat step 5b).
 
         The network is a sensory channel — part of its embodiment.
@@ -709,6 +706,7 @@ class HeartbeatMixin:
                 logger.debug(f"connectivity sensing failed: {e}")
             last_connectivity_time = now
         return last_connectivity_time
+
     def _heartbeat_emotion(self, now: float) -> None:
         """Run continuous emotional regulation (heartbeat step 5c).
 
@@ -758,6 +756,7 @@ class HeartbeatMixin:
             self.regulator.social_modulation(user_present, engagement)
         except Exception as e:  # noqa: BLE001
             logger.debug(f"social modulation failed: {e}")
+
     def _heartbeat_final_steps(self) -> None:
         """Run auto-sleep, volition, warn, and cognition (heartbeat steps 10-13)."""
         # ── 9c. External world — presence decay and social pressure ──
@@ -767,9 +766,7 @@ class HeartbeatMixin:
         # the outer world's pressure becomes inner motivation.
         try:
             self.world.tick()
-            self.inner_life.feed_social_drive(
-                self.world.social_isolation() * 0.02
-            )
+            self.inner_life.feed_social_drive(self.world.social_isolation() * 0.02)
         except Exception as e:  # noqa: BLE001
             logger.debug(f"world tick failed: {e}")
 
@@ -797,6 +794,7 @@ class HeartbeatMixin:
             self.cognition.tick(dt=1.0)
         except Exception as e:  # noqa: BLE001
             logger.debug(f"cognition tick failed: {e}")
+
     def _heartbeat_init_state(self) -> tuple:
         """Initialize the change-detection state for the heartbeat loop.
 
@@ -847,12 +845,23 @@ class HeartbeatMixin:
         # would all run at the wrong rate.
         last_advance_mono = time.monotonic()
         return (
-            last_stm_count, last_body_control_sig, last_heartbeat_time,
-            last_sensor_time, last_body_control_time, last_connectivity_time,
-            last_consolidate_time, last_associate_time, last_dream_time,
-            last_inference_save_time, last_identity_time, last_self_priority,
-            last_learner_phase, last_learner_wave, last_advance_mono,
+            last_stm_count,
+            last_body_control_sig,
+            last_heartbeat_time,
+            last_sensor_time,
+            last_body_control_time,
+            last_connectivity_time,
+            last_consolidate_time,
+            last_associate_time,
+            last_dream_time,
+            last_inference_save_time,
+            last_identity_time,
+            last_self_priority,
+            last_learner_phase,
+            last_learner_wave,
+            last_advance_mono,
         )
+
     def _heartbeat_loop(self) -> None:
         """Reactive cycle — the mind's own living rhythm.
 
@@ -885,11 +894,21 @@ class HeartbeatMixin:
 
         # Track state for change detection
         (
-            last_stm_count, last_body_control_sig, last_heartbeat_time,
-            last_sensor_time, last_body_control_time, last_connectivity_time,
-            last_consolidate_time, last_associate_time, last_dream_time,
-            last_inference_save_time, last_identity_time, last_self_priority,
-            last_learner_phase, last_learner_wave, last_advance_mono,
+            last_stm_count,
+            last_body_control_sig,
+            last_heartbeat_time,
+            last_sensor_time,
+            last_body_control_time,
+            last_connectivity_time,
+            last_consolidate_time,
+            last_associate_time,
+            last_dream_time,
+            last_inference_save_time,
+            last_identity_time,
+            last_self_priority,
+            last_learner_phase,
+            last_learner_wave,
+            last_advance_mono,
         ) = self._heartbeat_init_state()
 
         while self._running:
@@ -915,28 +934,42 @@ class HeartbeatMixin:
             # before the exception.
             try:
                 # ── 1-2. Advance neurochemistry and read brain waves ──
-                (last_advance_mono, current_brain_wave_state,
-                 last_learner_phase, last_learner_wave) = self._heartbeat_advance_neuro(
-                    last_advance_mono, last_learner_phase, last_learner_wave,
+                (
+                    last_advance_mono,
+                    current_brain_wave_state,
+                    last_learner_phase,
+                    last_learner_wave,
+                ) = self._heartbeat_advance_neuro(
+                    last_advance_mono,
+                    last_learner_phase,
+                    last_learner_wave,
                 )
 
                 now = time.time()
 
                 # ── 3-4. Heartbeat modules and sensors ──
                 last_heartbeat_time, last_sensor_time = self._heartbeat_sensors(
-                    now, heartbeat_modules, last_heartbeat_time, last_sensor_time,
+                    now,
+                    heartbeat_modules,
+                    last_heartbeat_time,
+                    last_sensor_time,
                 )
 
                 # ── 5. Body control ──
-                (last_body_control_time, last_body_control_sig,
-                 last_self_priority) = self._heartbeat_body_control(
-                    now, last_body_control_time, last_body_control_sig,
-                    current_brain_wave_state, last_self_priority,
+                (last_body_control_time, last_body_control_sig, last_self_priority) = (
+                    self._heartbeat_body_control(
+                        now,
+                        last_body_control_time,
+                        last_body_control_sig,
+                        current_brain_wave_state,
+                        last_self_priority,
+                    )
                 )
 
                 # ── 5b. Sense network connectivity ──
                 last_connectivity_time = self._heartbeat_connectivity(
-                    now, last_connectivity_time,
+                    now,
+                    last_connectivity_time,
                 )
 
                 # ── 5c. Continuous emotional regulation ──
@@ -944,13 +977,19 @@ class HeartbeatMixin:
 
                 # ── 6. Consolidate (state-threshold-driven) ──
                 last_stm_count, last_consolidate_time = self._heartbeat_consolidate(
-                    now, last_stm_count, last_consolidate_time,
+                    now,
+                    last_stm_count,
+                    last_consolidate_time,
                 )
 
                 # ── 7-9. Associate, dream, save inference ──
-                (last_associate_time, last_dream_time,
-                 last_inference_save_time) = self._heartbeat_periodic_maintenance(
-                    now, last_associate_time, last_dream_time, last_inference_save_time,
+                (last_associate_time, last_dream_time, last_inference_save_time) = (
+                    self._heartbeat_periodic_maintenance(
+                        now,
+                        last_associate_time,
+                        last_dream_time,
+                        last_inference_save_time,
+                    )
                 )
 
                 # ── 9b. Emergent identity synthesis (every ~5 min) ──
@@ -975,8 +1014,7 @@ class HeartbeatMixin:
                 # nothing changes, the functions above are all idle.
             except Exception as e:
                 logger.warning(
-                    f"heartbeat cycle failed "
-                    f"({type(e).__name__}: {e}); continuing",
+                    f"heartbeat cycle failed ({type(e).__name__}: {e}); continuing",
                     exc_info=True,
                 )
             time.sleep(1.0)

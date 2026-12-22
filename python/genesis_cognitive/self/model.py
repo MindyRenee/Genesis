@@ -760,8 +760,7 @@ class SelfModel:
                     # rather than a hardcoded string. The content
                     # comes from introspection-written concept edges.
                     is_a_targets = [
-                        t for t, r, w in neighbors
-                        if r == RelationType.IS_A and w > 0.5
+                        t for t, r, w in neighbors if r == RelationType.IS_A and w > 0.5
                     ]
                     if is_a_targets:
                         display = is_a_targets[0].replace("_", " ")
@@ -842,12 +841,20 @@ class SelfModel:
         }
 
         adjustments = self._personality_adjustments(
-            emotional_valence, learning_occurred, social_engagement,
-            stress_level, BASE_RATE, dt,
+            emotional_valence,
+            learning_occurred,
+            social_engagement,
+            stress_level,
+            BASE_RATE,
+            dt,
         )
 
         deltas = self._apply_personality_drift(
-            adjustments, defaults, BASE_RATE, RESTORING, dt,
+            adjustments,
+            defaults,
+            BASE_RATE,
+            RESTORING,
+            dt,
         )
 
         return deltas
@@ -866,21 +873,15 @@ class SelfModel:
         neg = max(0.0, -emotional_valence)  # negative valence component
 
         adjustments = {
-            "openness": (
-                (0.5 if learning_occurred else 0.0) + pos * 0.3
-            ) * base_rate * dt,
+            "openness": ((0.5 if learning_occurred else 0.0) + pos * 0.3) * base_rate * dt,
             "conscientiousness": (
                 stress_level * 0.4  # stress demands discipline
-            ) * base_rate * dt,
-            "extraversion": (
-                social_engagement * pos * 0.5
-            ) * base_rate * dt,
-            "agreeableness": (
-                social_engagement * pos * 0.3 - stress_level * 0.2
-            ) * base_rate * dt,
-            "neuroticism": (
-                neg * 0.4 + stress_level * 0.3 - pos * 0.2
-            ) * base_rate * dt,
+            )
+            * base_rate
+            * dt,
+            "extraversion": (social_engagement * pos * 0.5) * base_rate * dt,
+            "agreeableness": (social_engagement * pos * 0.3 - stress_level * 0.2) * base_rate * dt,
+            "neuroticism": (neg * 0.4 + stress_level * 0.3 - pos * 0.2) * base_rate * dt,
         }
         return adjustments
 
@@ -1170,14 +1171,10 @@ class SelfModel:
         body = self.body_model
         subsystems = getattr(report, "subsystems", None)
         if subsystems is not None:
-            body.subsystem_activity = {
-                t.subsystem_name: t.cpu for t in subsystems
-            }
+            body.subsystem_activity = {t.subsystem_name: t.cpu for t in subsystems}
         modules = getattr(report, "modules", None)
         if modules is not None:
-            body.module_activity = {
-                t.module_name: t.cpu_share for t in modules
-            }
+            body.module_activity = {t.module_name: t.cpu_share for t in modules}
 
     def embodiment_facts(self) -> dict[str, object]:
         """Return raw embodiment data for the language engine to compose.

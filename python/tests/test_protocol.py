@@ -323,9 +323,13 @@ def test_client_does_not_replay_mutation_after_lost_response(command):
 
     with (
         patch("genesis_client.client.write_message") as send,
-        patch("genesis_client.client.read_message", side_effect=[
-            ConnectionError("response lost"), (command, b"\x01"),
-        ]),
+        patch(
+            "genesis_client.client.read_message",
+            side_effect=[
+                ConnectionError("response lost"),
+                (command, b"\x01"),
+            ],
+        ),
         patch.object(client, "connect", side_effect=reconnect),
     ):
         with pytest.raises(ConnectionError):
@@ -346,9 +350,13 @@ def test_client_read_retries_once_and_closes_broken_socket():
 
     with (
         patch("genesis_client.client.write_message") as send,
-        patch("genesis_client.client.read_message", side_effect=[
-            ConnectionError("response lost"), (GET_STATE, b"fresh"),
-        ]),
+        patch(
+            "genesis_client.client.read_message",
+            side_effect=[
+                ConnectionError("response lost"),
+                (GET_STATE, b"fresh"),
+            ],
+        ),
         patch.object(client, "connect", side_effect=reconnect),
     ):
         assert client._request(GET_STATE) == b"fresh"
@@ -406,9 +414,13 @@ def test_client_connect_replaces_socket_and_respects_timeout():
         patch("genesis_client.client.os.path.exists", return_value=True),
         patch("genesis_client.client.socket.socket", return_value=replacement),
         patch("genesis_client.client.write_message"),
-        patch("genesis_client.client.read_message", return_value=(
-            HANDSHAKE, bytes([PROTOCOL_VERSION]),
-        )),
+        patch(
+            "genesis_client.client.read_message",
+            return_value=(
+                HANDSHAKE,
+                bytes([PROTOCOL_VERSION]),
+            ),
+        ),
     ):
         client.connect()
 
@@ -452,9 +464,13 @@ def test_client_cache_expires_despite_wall_clock_rollback():
     with (
         patch("genesis_client.client.time") as clock,
         patch("genesis_client.client.write_message"),
-        patch("genesis_client.client.read_message", side_effect=[
-            (GET_STATE, b"old"), (GET_STATE, b"fresh"),
-        ]),
+        patch(
+            "genesis_client.client.read_message",
+            side_effect=[
+                (GET_STATE, b"old"),
+                (GET_STATE, b"fresh"),
+            ],
+        ),
     ):
         clock.time.side_effect = [200.0, 100.0]
         clock.monotonic.side_effect = [10.0, 10.2, 10.2]
@@ -523,7 +539,7 @@ def test_client_does_not_false_positive_on_data_first_byte():
     client, _ = _client_with_socket()
     # 60 bytes of data — first byte is 0x9A (part of an f32 mantissa),
     # which has the high bit set but is NOT an error response.
-    data = bytes([0x9A]) + b"\x99\x99\x3E" + b"\x00" * 56
+    data = bytes([0x9A]) + b"\x99\x99\x3e" + b"\x00" * 56
     assert len(data) == 60
     with (
         patch("genesis_client.client.write_message"),
@@ -540,10 +556,10 @@ def test_client_does_not_false_positive_on_data_first_byte():
 @pytest.mark.parametrize(
     ("dt_sent", "dt_expected"),
     [
-        (0.5, 0.5),      # in range — passed through unchanged
-        (100.0, 10.0),   # stall longer than the daemon's max — truncated
-        (0.0, 0.001),    # degenerate zero elapsed — clamped to min
-        (-5.0, 0.001),   # negative (clock anomaly) — clamped to min
+        (0.5, 0.5),  # in range — passed through unchanged
+        (100.0, 10.0),  # stall longer than the daemon's max — truncated
+        (0.0, 0.001),  # degenerate zero elapsed — clamped to min
+        (-5.0, 0.001),  # negative (clock anomaly) — clamped to min
     ],
 )
 def test_client_advance_neuro_clamps_dt(dt_sent, dt_expected):
@@ -558,7 +574,7 @@ def test_client_advance_neuro_clamps_dt(dt_sent, dt_expected):
 
     client, _ = _client_with_socket()
     # Valid ADVANCE_NEURO response: ack + 4×f32 + u32 = 21 bytes.
-    ok_resp = b"\x01" + b"\x00\x00\x80\x3F" * 4 + b"\x00" * 4
+    ok_resp = b"\x01" + b"\x00\x00\x80\x3f" * 4 + b"\x00" * 4
     assert len(ok_resp) == 21
     with (
         patch("genesis_client.client.write_message") as send,

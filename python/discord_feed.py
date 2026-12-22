@@ -74,7 +74,7 @@ def _classify(line: str) -> tuple[str | None, str]:
     lead = stripped.lstrip()
     for marker, author in _PREFIX_AUTHORS:
         if lead.startswith(marker):
-            return author, lead[len(marker):].lstrip()
+            return author, lead[len(marker) :].lstrip()
     return None, stripped
 
 
@@ -117,9 +117,7 @@ class DiscordFeed:
         self._cond = threading.Condition()
         self._closing = False
         self._disabled = False
-        self._thread = threading.Thread(
-            target=self._run, name="discord-feed", daemon=True
-        )
+        self._thread = threading.Thread(target=self._run, name="discord-feed", daemon=True)
         self._thread.start()
 
     @classmethod
@@ -182,10 +180,7 @@ class DiscordFeed:
             elif permanent:
                 with self._cond:
                     self._disabled = True
-                logger.info(
-                    "[discord] Webhook rejected a post — feed disabled "
-                    "for this session."
-                )
+                logger.info("[discord] Webhook rejected a post — feed disabled for this session.")
                 return
             else:
                 backoff = (
@@ -226,9 +221,7 @@ class DiscordFeed:
                 total += 1 + len(next_text)
             return author, "\n".join(parts)
 
-    def _post(
-        self, content: str, author: str | None
-    ) -> tuple[bool, float | None, bool]:
+    def _post(self, content: str, author: str | None) -> tuple[bool, float | None, bool]:
         """POST content (chunked). Returns (ok, retry_after, permanent)."""
         for chunk in _chunks(content):
             ok, retry_after, permanent = self._post_once(chunk, author)
@@ -236,9 +229,7 @@ class DiscordFeed:
                 return ok, retry_after, permanent
         return True, None, False
 
-    def _post_once(
-        self, content: str, author: str | None
-    ) -> tuple[bool, float | None, bool]:
+    def _post_once(self, content: str, author: str | None) -> tuple[bool, float | None, bool]:
         payload: dict[str, object] = {
             "content": content,
             "allowed_mentions": {"parse": []},

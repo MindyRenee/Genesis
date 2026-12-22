@@ -172,7 +172,8 @@ class QuestionComposer:
             # randomize among them so it doesn't always ask about
             # the same one.
             multi = [
-                neighbor for neighbor, count in connection_count.items()
+                neighbor
+                for neighbor, count in connection_count.items()
                 if count >= 2 and neighbor != topic
             ]
             if multi:

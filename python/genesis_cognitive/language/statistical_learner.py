@@ -376,9 +376,7 @@ class StatisticalLanguageLearner:
             prefix = (first,)
             context_count = self._bigrams.context_counts.get(prefix, 0)
             if context_count:
-                supported.append(
-                    self._bigrams.counts.get((first, second), 0) / context_count
-                )
+                supported.append(self._bigrams.counts.get((first, second), 0) / context_count)
 
         if not supported:
             return 0.5

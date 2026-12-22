@@ -586,16 +586,16 @@ def test_restore_sleep_cycle_rem_cycle_2():
     tracker = SleepCycleTracker()
     # Advance through a full cycle: N1→N2→N3→N2→REM
     # Cycle 1 durations: N1=300, N2=900, N3=2400, N2_ascent=360, REM=600
-    tracker.advance(300.0)   # N1 → N2
-    tracker.advance(900.0)   # N2 → N3
+    tracker.advance(300.0)  # N1 → N2
+    tracker.advance(900.0)  # N2 → N3
     tracker.advance(2400.0)  # N3 → N2 (ascent)
-    tracker.advance(360.0)   # N2 ascent → REM
-    tracker.advance(600.0)   # REM → new cycle N1
+    tracker.advance(360.0)  # N2 ascent → REM
+    tracker.advance(600.0)  # REM → new cycle N1
     # Now in cycle 2
     assert tracker.cycle_number == 2
-    tracker.advance(300.0)   # N1 → N2
+    tracker.advance(300.0)  # N1 → N2
     # Cycle 2 N2 descent = 900 + 60 = 960s
-    tracker.advance(960.0)   # N2 → N3
+    tracker.advance(960.0)  # N2 → N3
 
     data = serialize_sleep_state(
         is_sleeping=True,

@@ -111,9 +111,7 @@ class Grid:
 
     def reflect_diag(self) -> Grid:
         """Transpose along the main diagonal."""
-        return Grid(
-            tuple(tuple(self._rows[r][c] for r in range(self._h)) for c in range(self._w))
-        )
+        return Grid(tuple(tuple(self._rows[r][c] for r in range(self._h)) for c in range(self._w)))
 
     def scale(self, factor: int) -> Grid:
         """Scale each cell to a factor×factor block."""
@@ -128,17 +126,12 @@ class Grid:
 
     def recolor(self, mapping: dict[int, int]) -> Grid:
         """Rewrite cell values via a color map; unmapped values keep."""
-        return Grid(
-            tuple(tuple(mapping.get(v, v) for v in row) for row in self._rows)
-        )
+        return Grid(tuple(tuple(mapping.get(v, v) for v in row) for row in self._rows))
 
     def subgrid(self, top: int, left: int, height: int, width: int) -> Grid:
         """Extract a rectangular region."""
         return Grid(
-            tuple(
-                tuple(self._rows[r][left : left + width])
-                for r in range(top, top + height)
-            )
+            tuple(tuple(self._rows[r][left : left + width]) for r in range(top, top + height))
         )
 
     def crop_to_cells(self, cells: frozenset[tuple[int, int]]) -> Grid:

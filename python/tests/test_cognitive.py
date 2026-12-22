@@ -150,6 +150,7 @@ def test_emotion_structural_state():
     )
     emo = assess_emotion(summary)
     from genesis_cognitive.emotion import CognitiveMode, EmotionCategory
+
     assert emo.category == EmotionCategory.NEUTRAL
     assert emo.cognitive_mode == CognitiveMode.STEADY
 
@@ -167,9 +168,14 @@ def test_learn_emotion_word_from_labeling():
     # Create a minimal mock for the client
     client = MagicMock()
     client.get_neuro_summary.return_value = NeuroSummary(
-        arousal=0.5, valence=0.0, global_tone=0.4,
-        plasticity_gate=0.5, encoding_weight=0.5,
-        consolidation_weight=0.5, retrieval_weight=0.5, phase=0,
+        arousal=0.5,
+        valence=0.0,
+        global_tone=0.4,
+        plasticity_gate=0.5,
+        encoding_weight=0.5,
+        consolidation_weight=0.5,
+        retrieval_weight=0.5,
+        phase=0,
     )
 
     # Create a cognition engine with a fresh network
@@ -177,12 +183,16 @@ def test_learn_emotion_word_from_labeling():
     cog.network = ConceptNetwork()
     cog._rng = __import__("random").Random(42)
     from genesis_cognitive.cognition.concept_learner import ConceptLearner
+
     cog._concept_learner = ConceptLearner(network=cog.network)
 
     # Test labeling
     emotion = EmotionalState(
-        label="positive", cognitive_style="steady",
-        valence=0.3, alertness=0.5, plasticity=0.5,
+        label="positive",
+        cognitive_style="steady",
+        valence=0.3,
+        alertness=0.5,
+        plasticity=0.5,
     )
     cog._learn_word_from_labeling("you seem positive", emotion)
     cog._learn_word_from_labeling("you seem content", emotion)
@@ -203,6 +213,7 @@ def test_learn_emotion_word_from_labeling():
     # Verify relationships were created between words
     # for the same category (SIMILAR_TO edges)
     from genesis_cognitive.concepts import RelationType
+
     neighbors = cog.network.get_neighbors("positive", RelationType.SIMILAR_TO)
     neighbor_ids = [n[0] for n in neighbors]
     assert "content" in neighbor_ids
@@ -226,11 +237,15 @@ def test_learn_emotion_word_skips_non_emotion_words():
     cog.network = ConceptNetwork()
     cog._rng = __import__("random").Random(42)
     from genesis_cognitive.cognition.concept_learner import ConceptLearner
+
     cog._concept_learner = ConceptLearner(network=cog.network)
 
     emotion = EmotionalState(
-        label="neutral", cognitive_style="steady",
-        valence=0.0, alertness=0.5, plasticity=0.5,
+        label="neutral",
+        cognitive_style="steady",
+        valence=0.0,
+        alertness=0.5,
+        plasticity=0.5,
     )
     # "you seem good" — "good" is in skip_words
     cog._learn_word_from_labeling("you seem good", emotion)
@@ -246,11 +261,15 @@ def test_learn_emotion_word_different_patterns():
     cog.network = ConceptNetwork()
     cog._rng = __import__("random").Random(42)
     from genesis_cognitive.cognition.concept_learner import ConceptLearner
+
     cog._concept_learner = ConceptLearner(network=cog.network)
 
     emotion = EmotionalState(
-        label="stressed", cognitive_style="vigilant",
-        valence=-0.3, alertness=0.8, plasticity=0.4,
+        label="stressed",
+        cognitive_style="vigilant",
+        valence=-0.3,
+        alertness=0.8,
+        plasticity=0.4,
     )
     cog._learn_word_from_labeling("you're feeling stressed", emotion)
     cog._learn_word_from_labeling("that's called overwhelmed", emotion)

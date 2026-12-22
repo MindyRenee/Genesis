@@ -197,9 +197,7 @@ class VoiceDedup:
     def __init__(self, voice: Voice) -> None:
         """Wrap *voice* with a dedup buffer of recent utterances."""
         self._voice = voice
-        self._recent: collections.deque[str] = collections.deque(
-            maxlen=VOICE_DEDUP_HISTORY
-        )
+        self._recent: collections.deque[str] = collections.deque(maxlen=VOICE_DEDUP_HISTORY)
         # Callers reach this object from several threads (poll ticker,
         # ambient listener, volition on_speak). The buffer's read
         # (iteration) and write (append) must be atomic together —
@@ -223,9 +221,7 @@ class VoiceDedup:
                 if text_words and prev_words:
                     shared = text_words & prev_words
                     if len(shared) / max(len(text_words), 1) > VOICE_DEDUP_OVERLAP:
-                        logger.debug(
-                            "[voice-dedup] skipping — too similar to recent"
-                        )
+                        logger.debug("[voice-dedup] skipping — too similar to recent")
                         return
             self._recent.append(text)
         self._voice.speak(text, blocking=blocking, **kwargs)
@@ -250,11 +246,37 @@ class VoiceDedup:
 
 # Topics Genesis may chime in on.
 CHIME_IN_TOPICS = [
-    "feel", "feeling", "mood", "sad", "happy", "angry", "scared",
-    "afraid", "worried", "anxious", "stress", "stressed", "tired",
-    "sleep", "dream", "remember", "memory", "forget", "learn",
-    "learning", "think", "thinking", "mind", "cognitive",
-    "ai", "robot", "alive", "real", "self", "aware", "genesis",
+    "feel",
+    "feeling",
+    "mood",
+    "sad",
+    "happy",
+    "angry",
+    "scared",
+    "afraid",
+    "worried",
+    "anxious",
+    "stress",
+    "stressed",
+    "tired",
+    "sleep",
+    "dream",
+    "remember",
+    "memory",
+    "forget",
+    "learn",
+    "learning",
+    "think",
+    "thinking",
+    "mind",
+    "cognitive",
+    "ai",
+    "robot",
+    "alive",
+    "real",
+    "self",
+    "aware",
+    "genesis",
 ]
 
 # Module name lookup for episode display.
@@ -345,13 +367,13 @@ def _rotate_log_if_needed(log_path: str) -> None:
             try:
                 os.remove(src)
             except OSError as e:
-                logger.debug(f'silent except: {e}')
+                logger.debug(f"silent except: {e}")
         else:
             dst = f"{log_path}.xz.{i + 1}"
             try:
                 os.replace(src, dst)
             except OSError as e:
-                logger.debug(f'silent except: {e}')
+                logger.debug(f"silent except: {e}")
 
     # Compress the current log to .xz.1, then truncate.
     backup_path = f"{log_path}.xz.1"
@@ -367,11 +389,12 @@ def _rotate_log_if_needed(log_path: str) -> None:
         with open(log_path, "w"):
             pass
     except OSError as e:
-        logger.debug(f'silent except: {e}')
+        logger.debug(f"silent except: {e}")
 
 
 def _start_retina(
-    retina_path: str, data_dir: str,
+    retina_path: str,
+    data_dir: str,
 ) -> subprocess.Popen | None:
     """Start the retina process (camera feed → shared memory).
 
@@ -482,8 +505,7 @@ def _start_daemon(daemon_path: str, data_dir: str, socket_path: str) -> subproce
     _stop_child(proc, "subcognitive daemon", 5)
     _remove_pid_file(data_dir, _PID_FILE_DAEMON)
     raise RuntimeError(
-        f"daemon didn't become ready within {DAEMON_START_TIMEOUT:g}s; "
-        f"see {log_path}"
+        f"daemon didn't become ready within {DAEMON_START_TIMEOUT:g}s; see {log_path}"
     )
 
 
@@ -506,14 +528,17 @@ def _tail_daemon_log(data_dir: str) -> int:
             except subprocess.TimeoutExpired:
                 proc.kill()
     except FileNotFoundError:
-        print("[genesis] Error: 'tail' command not found. "
-              "Install coreutils or use 'tail -F <data-dir>/daemon.log'.",
-              file=sys.stderr)
+        print(
+            "[genesis] Error: 'tail' command not found. "
+            "Install coreutils or use 'tail -F <data-dir>/daemon.log'.",
+            file=sys.stderr,
+        )
         return 1
     return 0
 
 
 # ─── Live thought collector ──────────────────────────────────────────
+
 
 class ThoughtCollector:
     """Collects spontaneous thoughts from the Mind and buffers them.
@@ -579,11 +604,14 @@ class ThoughtCollector:
 
 # ─── Ambient utterance handler ───────────────────────────────────────
 
+
 class AmbientHandler:
     """Decides what Genesis does with overheard speech."""
 
     def __init__(
-        self, mind: Mind, voice: Voice,
+        self,
+        mind: Mind,
+        voice: Voice,
         dedup_voice: VoiceDedup | None = None,
     ) -> None:
         """Wire the handler to the mind, voice, and optional dedup voice."""
@@ -596,9 +624,7 @@ class AmbientHandler:
         self._dedup_voice = dedup_voice
         self._last_chime = 0.0
         self._lock = threading.Lock()
-        self._queue: queue.Queue[tuple[str, bool]] = queue.Queue(
-            maxsize=8
-        )
+        self._queue: queue.Queue[tuple[str, bool]] = queue.Queue(maxsize=8)
         import random
 
         self._rng = random.Random()
@@ -606,9 +632,7 @@ class AmbientHandler:
         # handle() itself only classifies and enqueues — it must never
         # block the audio path, or utterances back up and it answers
         # stale speech. Daemon thread: dies with the process.
-        self._worker = threading.Thread(
-            target=self._drain, daemon=True, name="ambient-handler"
-        )
+        self._worker = threading.Thread(target=self._drain, daemon=True, name="ambient-handler")
         self._worker.start()
 
     def handle(self, text: str) -> None:
@@ -684,11 +708,11 @@ class AmbientHandler:
         if not query:
             query = "are you there?"
 
-        logger.info(f"[ambient] Addressed: \"{text}\" → responding to: \"{query}\"")
+        logger.info(f'[ambient] Addressed: "{text}" → responding to: "{query}"')
         try:
             response = self.mind.respond(query)
             self._speak(response, dedup=False)
-            logger.info(f"[ambient] Replied: \"{response[:120]}\"")
+            logger.info(f'[ambient] Replied: "{response[:120]}"')
         except Exception as e:
             logger.exception(f"[ambient] Failed to respond to direct address: {e}")
 
@@ -734,11 +758,11 @@ class AmbientHandler:
 
         self._last_chime = now
         prompt = f"(overheard) {text}"
-        logger.info(f"[ambient] Chiming in on topic {matched}: \"{text[:80]}\"")
+        logger.info(f'[ambient] Chiming in on topic {matched}: "{text[:80]}"')
         try:
             response = self.mind.respond(prompt)
             self._speak(response, dedup=True)
-            logger.info(f"[ambient] Volunteered: \"{response[:120]}\"")
+            logger.info(f'[ambient] Volunteered: "{response[:120]}"')
         except Exception as e:
             logger.exception(f"[ambient] Failed to chime in: {e}")
 
@@ -812,15 +836,11 @@ class AuditoryHandler:
             # penetrate (like a loud bang waking you up).
             if self.mind.is_sleeping:
                 if event.sound_type == "impact" and event.loudness > 0.4:
-                    logger.info(
-                        f"[auditory] Loud sound during sleep: {event.description}"
-                    )
+                    logger.info(f"[auditory] Loud sound during sleep: {event.description}")
                     # Don't wake it fully, but record it — it may
                     # appear in its dreams as a residue.
                     try:
-                        self.mind.inner_life.add_dream_residues(
-                            [event.sound_type]
-                        )
+                        self.mind.inner_life.add_dream_residues([event.sound_type])
                     except (RuntimeError, ValueError, AttributeError) as e:
                         logger.debug(f"[auditory] dream residue add failed: {e}")
                 return
@@ -844,7 +864,8 @@ class AuditoryHandler:
                     # Link it to the "sound" concept
                     if network.get_concept("sound"):
                         network.add_edge(
-                            event.sound_type, "sound",
+                            event.sound_type,
+                            "sound",
                             RelationType.IS_A,
                         )
             except Exception as e:  # noqa: BLE001
@@ -895,9 +916,7 @@ class AuditoryHandler:
                 # Dedup — don't repeat what it just said about this
                 # sound type. Without this, "noise relates to brain"
                 # repeats every few seconds with different verb synonyms.
-                if self.mind.cognition.composer.has_said_similar(
-                    event.sound_type, thought.content
-                ):
+                if self.mind.cognition.composer.has_said_similar(event.sound_type, thought.content):
                     return
                 self.mind._emit_live_thought("listening", thought.content)
         except Exception as e:  # noqa: BLE001
@@ -958,9 +977,7 @@ def _format_episode_list(
     lines = [f"\n  ┌─ {title} ({len(episodes)} shown) ─────────────────────"]
     archived_ids = archived_ids or set()
     ep_cache: dict[int, str] = {}
-    assoc_re = re.compile(
-        r"\[association\] episode (\d+) ↔ episode (\d+) \(distance: (\d+)\)"
-    )
+    assoc_re = re.compile(r"\[association\] episode (\d+) ↔ episode (\d+) \(distance: (\d+)\)")
 
     for ep in episodes:
         t = time.strftime("%m-%d %H:%M", time.localtime(ep.timestamp / 1000))
@@ -1029,28 +1046,34 @@ def _render_status(mind: Mind) -> str:
         f"  │  Plasticity:     {status['plasticity']:.3f}",
     ]
     if waves:
-        lines.extend([
-            f"  │  Brain waves:    {waves.label} ({waves.dominant.value})",
-            f"  │  Focus:          {waves.focus:.3f}",
-            f"  │  Integration:    {waves.integration:.3f}",
-            f"  │  Consolidation:  {waves.consolidation:.3f}",
-        ])
-    lines.extend([
-        f"  │  STM entries:    {status['stm_count']}",
-        f"  │  LTM episodes:   {status['ltm_count']}",
-        f"  │  Interactions:   {status['interactions']}",
-        f"  │  Language:       {status['language_engine']}",
-    ])
+        lines.extend(
+            [
+                f"  │  Brain waves:    {waves.label} ({waves.dominant.value})",
+                f"  │  Focus:          {waves.focus:.3f}",
+                f"  │  Integration:    {waves.integration:.3f}",
+                f"  │  Consolidation:  {waves.consolidation:.3f}",
+            ]
+        )
+    lines.extend(
+        [
+            f"  │  STM entries:    {status['stm_count']}",
+            f"  │  LTM episodes:   {status['ltm_count']}",
+            f"  │  Interactions:   {status['interactions']}",
+            f"  │  Language:       {status['language_engine']}",
+        ]
+    )
     if mind.is_teaching:
         topic = mind.teaching_topic or "general"
         lines.append(f"  │  Teaching mode:  ON (topic: {topic})")
     queued = mind.queued_question_count
     if queued:
         lines.append(f"  │  Queued questions: {queued} (use /teach-questions)")
-    lines.extend([
-        "  └──────────────────────────────────────────────────",
-        "",
-    ])
+    lines.extend(
+        [
+            "  └──────────────────────────────────────────────────",
+            "",
+        ]
+    )
     return "\n".join(lines)
 
 
@@ -1065,8 +1088,7 @@ def _render_feel(mind: Mind) -> str:
     waves = mind.brain_waves()
     cause_str = f" cause={emotion.cause}" if emotion.has_cause else ""
     lines = [
-        f"\n  genesis> category={emotion.label} "
-        f"mode={emotion.cognitive_style}{cause_str}",
+        f"\n  genesis> category={emotion.label} mode={emotion.cognitive_style}{cause_str}",
         f"           alertness={emotion.alertness:.2f} "
         f"valence={emotion.valence:+.2f} "
         f"plasticity={emotion.plasticity:.2f}",
@@ -1145,15 +1167,29 @@ def _handle_command(mind: Mind, command: str) -> str:
         # /memories, /regulate) are allowed during sleep since they
         # just query state without engaging cognition.
         if base in (
-            "/look", "/learn-code", "/explore",
-            "/proposals", "/proposal", "/accept", "/reject",
-            "/clear-proposals", "/experiments",
+            "/look",
+            "/learn-code",
+            "/explore",
+            "/proposals",
+            "/proposal",
+            "/accept",
+            "/reject",
+            "/clear-proposals",
+            "/experiments",
             "/web-history",
-            "/create-project", "/projects",
-            "/archive-project", "/restore-project", "/manage-projects",
-            "/note-project", "/review-notes", "/read-notes",
-            "/teach", "/endteach", "/teach-questions",
-            "/introspect", "/mission",
+            "/create-project",
+            "/projects",
+            "/archive-project",
+            "/restore-project",
+            "/manage-projects",
+            "/note-project",
+            "/review-notes",
+            "/read-notes",
+            "/teach",
+            "/endteach",
+            "/teach-questions",
+            "/introspect",
+            "/mission",
         ):
             if mind.is_sleeping:
                 return "  (It's asleep. Type /wake to wake it.)"
@@ -1189,9 +1225,7 @@ def _compose(
     or ``""`` when both are empty).
     """
     try:
-        msg = mind._render_self_report(
-            content, confidence=confidence, metadata=metadata
-        )
+        msg = mind._render_self_report(content, confidence=confidence, metadata=metadata)
     except Exception as e:  # noqa: BLE001
         logger.debug(f"self-report composition failed: {e}")
         msg = ""
@@ -1261,9 +1295,9 @@ def _cmd_puzzle(mind: Mind, rest: str) -> str:
         task = normalize_offered(raw, path.stem)
         if task is None:
             return (
-                "\n  not a puzzle spec — needs a family: \"grid\""
-                " (train/test pairs), \"sorter\" (generate or"
-                " slots+blocks), or \"assembly\" (generate rows/cols)\n"
+                '\n  not a puzzle spec — needs a family: "grid"'
+                ' (train/test pairs), "sorter" (generate or'
+                ' slots+blocks), or "assembly" (generate rows/cols)\n'
             )
         known = {t["name"] for t in practice.offered_tasks()}
         known |= {str(t["name"]) for t in CURRICULUM}
@@ -1310,25 +1344,16 @@ def _cmd_puzzle(mind: Mind, rest: str) -> str:
     lines = [""]
     cur = practice.current_task()
     if cur is None:
-        lines.append(
-            "  nothing pending — every known puzzle is mastered or parked"
-        )
+        lines.append("  nothing pending — every known puzzle is mastered or parked")
     else:
-        lines.append(
-            f"  current: {cur['name']} [{cur.get('family', 'grid')}]"
-        )
+        lines.append(f"  current: {cur['name']} [{cur.get('family', 'grid')}]")
         if cur.get("hint"):
             lines.append(f"    hint: {cur['hint']}")
         n = cur["name"]
         lines.append(
-            f"    attempts={practice.attempts.get(n, 0)} "
-            f"mastery={practice.mastery.get(n, 0.0):.2f}"
+            f"    attempts={practice.attempts.get(n, 0)} mastery={practice.mastery.get(n, 0.0):.2f}"
         )
-    pending = [
-        t
-        for t in practice.offered_tasks()
-        if practice.mastery.get(t["name"], 0.0) < 1.0
-    ]
+    pending = [t for t in practice.offered_tasks() if practice.mastery.get(t["name"], 0.0) < 1.0]
     if pending:
         lines.append("  offered:")
         for t in pending:
@@ -1384,9 +1409,9 @@ def _cmd_dreams(mind: Mind, rest: str) -> str:
     # ID (retrievable by design — compression archives, never deletes).
     episodes: list = list(active)
     archived_ids: set[int] = set()
-    for entry in sorted(
-        archived_entries, key=lambda e: e.timestamp, reverse=True
-    )[: max(0, 20 - len(active))]:
+    for entry in sorted(archived_entries, key=lambda e: e.timestamp, reverse=True)[
+        : max(0, 20 - len(active))
+    ]:
         try:
             episodes.append(mind.client.retrieve_episode(entry.episode_id))
             archived_ids.add(entry.episode_id)
@@ -1396,10 +1421,7 @@ def _cmd_dreams(mind: Mind, rest: str) -> str:
     episodes.sort(key=lambda ep: ep.timestamp, reverse=True)
     episodes = episodes[:20]
 
-    title = (
-        f"Dreams — {len(active)} active, "
-        f"{len(archived_entries)} archived by sleep compression"
-    )
+    title = f"Dreams — {len(active)} active, {len(archived_entries)} archived by sleep compression"
     return _format_episode_list(
         episodes, mind, resolve_refs=True, title=title, archived_ids=archived_ids
     )
@@ -1429,6 +1451,7 @@ def _cmd_web_history(mind: Mind, rest: str) -> str:
     for entry in history:
         ts = entry.get("timestamp", 0)
         from datetime import datetime
+
         when = datetime.fromtimestamp(ts).strftime("%H:%M:%S")
         source = entry.get("source", "?")
         topic = entry.get("topic", "?")
@@ -1436,9 +1459,7 @@ def _cmd_web_history(mind: Mind, rest: str) -> str:
         ok = "OK" if entry.get("success") else "FAIL"
         detail = entry.get("detail", "")
         detail_str = f" ({detail})" if detail else ""
-        lines.append(
-            f"  [{when}] {ok} {source} → {topic}"
-        )
+        lines.append(f"  [{when}] {ok} {source} → {topic}")
         lines.append(f"         {url}{detail_str}")
     return "\n".join(lines) + "\n"
 
@@ -1499,8 +1520,7 @@ def _cmd_create_project(mind: Mind, rest: str) -> str:
     result = mind.create_project(description)
     if result.error:
         return (
-            f"\n  genesis> tried to build '{result.name}', "
-            f"but it didn't work out: {result.error}\n"
+            f"\n  genesis> tried to build '{result.name}', but it didn't work out: {result.error}\n"
         )
     lines = [
         "",
@@ -1524,8 +1544,7 @@ def _cmd_projects(mind: Mind, rest: str) -> str:
         size_kb = p.get("size_bytes", 0) / 1024
         status = p.get("status", "active")
         lines.append(
-            f"    {p['name']} [{status}] "
-            f"({p['files']} files, {size_kb:.1f} KB) — {p['path']}"
+            f"    {p['name']} [{status}] ({p['files']} files, {size_kb:.1f} KB) — {p['path']}"
         )
     lines.append("")
     return "\n".join(lines)
@@ -1568,7 +1587,6 @@ def _cmd_manage_projects(mind: Mind, rest: str) -> str:
         return "\n  All projects are within bounds. Nothing to archive.\n"
     names = ", ".join(archived)
     return f"\n  Archived {len(archived)} project(s) to reclaim space: {names}\n"
-
 
 
 def _cmd_note_project(mind: Mind, rest: str) -> str:
@@ -1748,8 +1766,7 @@ def _cmd_register_face(mind: Mind, rest: str) -> str:
     name = rest.strip()
     if not name:
         return (
-            "\n  Usage: /register-face <name>"
-            "\n  Look at the camera and say whose face this is.\n"
+            "\n  Usage: /register-face <name>\n  Look at the camera and say whose face this is.\n"
         )
 
     recognizer = mind.vision.get_face_recognizer()
@@ -1776,6 +1793,7 @@ def _cmd_register_face(mind: Mind, rest: str) -> str:
     # Convert to RGB if needed
     if frame.ndim == 3 and frame.shape[2] != 3:
         from genesis_cognitive.perception.vision import _yuyv_to_rgb
+
         rgb = _yuyv_to_rgb(frame)
     else:
         rgb = frame
@@ -1830,13 +1848,16 @@ def _cmd_mission(mind: Mind, rest: str) -> str:
     mission = rest.strip()
     if mission:
         mind.set_mission(mission)
-        return _compose(
-            mind,
-            f"mission set to {mission}",
-            fallback=f"[mission set: {mission}]",
-            confidence=0.7,
-            metadata={"mission_set": mission},
-        ) + "\n"
+        return (
+            _compose(
+                mind,
+                f"mission set to {mission}",
+                fallback=f"[mission set: {mission}]",
+                confidence=0.7,
+                metadata={"mission_set": mission},
+            )
+            + "\n"
+        )
     return f"\n  genesis> {mind.get_mission()}\n"
 
 
@@ -1849,12 +1870,14 @@ def _cmd_sleep(mind: Mind, rest: str) -> str:
     explicit interaction that wakes it through ``Mind.respond``.
     """
     if mind.is_sleeping:
-        lines = [_compose(
-            mind,
-            "already asleep and dreaming",
-            fallback="[already asleep]",
-            confidence=0.5,
-        )]
+        lines = [
+            _compose(
+                mind,
+                "already asleep and dreaming",
+                fallback="[already asleep]",
+                confidence=0.5,
+            )
+        ]
         lines.append(mind.sleep_status())
         lines.append("\n  It'll wake on its own when it's rested. /dreams to see more.\n")
         return "\n".join(lines)
@@ -1863,13 +1886,15 @@ def _cmd_sleep(mind: Mind, rest: str) -> str:
     # Self-initiated sleep so the sleep watcher auto-wakes it when
     # adenosine drops below the wake threshold. It wakes on its own.
     mind.sleep(user_initiated=False)
-    lines = [_compose(
-        mind,
-        "drifting into sleep",
-        fallback="[drifting into sleep]",
-        confidence=0.6,
-        metadata={"sleep_started": True},
-    )]
+    lines = [
+        _compose(
+            mind,
+            "drifting into sleep",
+            fallback="[drifting into sleep]",
+            confidence=0.6,
+            metadata={"sleep_started": True},
+        )
+    ]
     lines.append(mind.sleep_status())
     lines.append("  It'll wake on its own when it's rested.")
     lines.append("  Its dreams will appear as genesis~ lines below.\n")
@@ -1882,30 +1907,38 @@ def _cmd_wake(mind: Mind, rest: str) -> str:
         # Show dream state before waking
         pre_wake = mind.sleep_status()
         mind.wake()
-        lines = [_compose(
-            mind,
-            "waking up rested",
-            fallback="[awake]",
-            confidence=0.7,
-            metadata={"woke": True},
-        )]
+        lines = [
+            _compose(
+                mind,
+                "waking up rested",
+                fallback="[awake]",
+                confidence=0.7,
+                metadata={"woke": True},
+            )
+        ]
         lines.append(f"  Before waking:\n{pre_wake}")
         lines.append("  Memories consolidated. It's ready to engage.\n")
         return "\n".join(lines)
     if mind.is_meditating:
         mind.wake_from_meditation()
-        return _compose(
+        return (
+            _compose(
+                mind,
+                "coming out of meditation refreshed",
+                fallback="[out of meditation]",
+                confidence=0.7,
+            )
+            + "\n"
+        )
+    return (
+        _compose(
             mind,
-            "coming out of meditation refreshed",
-            fallback="[out of meditation]",
-            confidence=0.7,
-        ) + "\n"
-    return _compose(
-        mind,
-        "already awake",
-        fallback="[already awake]",
-        confidence=0.4,
-    ) + "\n"
+            "already awake",
+            fallback="[already awake]",
+            confidence=0.4,
+        )
+        + "\n"
+    )
 
 
 def _cmd_nap(mind: Mind, rest: str) -> str:
@@ -1917,25 +1950,30 @@ def _cmd_nap(mind: Mind, rest: str) -> str:
     timer — it wakes when it's ready, not when a clock says so.
     """
     if mind.is_sleeping:
-        return _compose(
-            mind,
-            "already asleep and dreaming",
-            fallback="[already asleep]",
-            confidence=0.5,
-        ) + "\n"
+        return (
+            _compose(
+                mind,
+                "already asleep and dreaming",
+                fallback="[already asleep]",
+                confidence=0.5,
+            )
+            + "\n"
+        )
     if mind.is_meditating:
         mind.wake_from_meditation()
     # Self-initiated sleep (not user-initiated) so the sleep watcher
     # auto-wakes it when the nap cycle (N1→N2) completes. No timer —
     # it wakes on its own when the light sleep cycle is done.
     mind.sleep(user_initiated=False, nap=True)
-    lines = [_compose(
-        mind,
-        "taking a nap",
-        fallback="[napping]",
-        confidence=0.6,
-        metadata={"nap": True},
-    )]
+    lines = [
+        _compose(
+            mind,
+            "taking a nap",
+            fallback="[napping]",
+            confidence=0.6,
+            metadata={"nap": True},
+        )
+    ]
     lines.append("  It'll wake up on its own when it's rested.\n")
     return "\n".join(lines)
 
@@ -1958,12 +1996,15 @@ def _cmd_draw(mind: Mind, rest: str) -> str:
             + "\n  Use /wake to wake it first.\n"
         )
     if mind.is_meditating:
-        return _compose(
-            mind,
-            "meditating, try again after",
-            fallback="[meditating]",
-            confidence=0.4,
-        ) + "\n"
+        return (
+            _compose(
+                mind,
+                "meditating, try again after",
+                fallback="[meditating]",
+                confidence=0.4,
+            )
+            + "\n"
+        )
 
     # Drawing can take a few seconds (Cairo render + OpenCV post-processing)
     result_holder: dict[str, str | None] = {}
@@ -1986,13 +2027,16 @@ def _cmd_draw(mind: Mind, rest: str) -> str:
     if desc:
         return f"\n  genesis> {desc}\n"
     # It drew but couldn't articulate it, or the draw failed silently.
-    return _compose(
-        mind,
-        "drew but cannot describe it",
-        fallback="[drew, but silent]",
-        confidence=0.4,
-        metadata={"drawing_silent": True},
-    ) + "\n"
+    return (
+        _compose(
+            mind,
+            "drew but cannot describe it",
+            fallback="[drew, but silent]",
+            confidence=0.4,
+            metadata={"drawing_silent": True},
+        )
+        + "\n"
+    )
 
 
 def _cmd_meditate(mind: Mind, rest: str) -> str:
@@ -2004,12 +2048,15 @@ def _cmd_meditate(mind: Mind, rest: str) -> str:
     /meditate 120  — meditate for 2 minutes.
     """
     if mind.is_meditating:
-        return _compose(
-            mind,
-            "already meditating",
-            fallback="[already meditating]",
-            confidence=0.5,
-        ) + "\n"
+        return (
+            _compose(
+                mind,
+                "already meditating",
+                fallback="[already meditating]",
+                confidence=0.5,
+            )
+            + "\n"
+        )
     if mind.is_sleeping:
         return (
             _compose(
@@ -2028,13 +2075,15 @@ def _cmd_meditate(mind: Mind, rest: str) -> str:
         except ValueError as e:
             logger.debug(f"invalid meditation duration: {e}")
     mind.meditate()
-    lines = [_compose(
-        mind,
-        f"meditating for {duration:.0f} seconds",
-        fallback=f"[meditating {duration:.0f}s]",
-        confidence=0.6,
-        metadata={"meditation_seconds": duration},
-    )]
+    lines = [
+        _compose(
+            mind,
+            f"meditating for {duration:.0f} seconds",
+            fallback=f"[meditating {duration:.0f}s]",
+            confidence=0.6,
+            metadata={"meditation_seconds": duration},
+        )
+    ]
 
     def _meditation_timer() -> None:
         """Background timer that emits calming impulses and ends meditation."""
@@ -2051,9 +2100,7 @@ def _cmd_meditate(mind: Mind, rest: str) -> str:
             except Exception as e:  # noqa: BLE001
                 logger.debug(f"meditation wake failed: {e}")
 
-    threading.Thread(
-        target=_meditation_timer, daemon=True, name="meditation-timer"
-    ).start()
+    threading.Thread(target=_meditation_timer, daemon=True, name="meditation-timer").start()
     lines.append("  It'll come out of it on its own, refreshed.\n")
     return "\n".join(lines)
 
@@ -2097,28 +2144,34 @@ def _cmd_teach(mind: Mind, rest: str) -> str:
         )
     topic = rest.strip()
     mind.enter_teaching_mode(topic)
-    lines = [_compose(
-        mind,
-        "entering teaching mode",
-        fallback="[teaching mode]",
-        confidence=0.7,
-        metadata={"teaching_started": True},
-    )]
-    if topic:
-        lines.append(_compose(
+    lines = [
+        _compose(
             mind,
-            f"focusing on {topic}, ready to listen and learn",
-            fallback=f"[focusing on {topic}]",
+            "entering teaching mode",
+            fallback="[teaching mode]",
             confidence=0.7,
-            metadata={"teaching_topic": topic},
-        ))
+            metadata={"teaching_started": True},
+        )
+    ]
+    if topic:
+        lines.append(
+            _compose(
+                mind,
+                f"focusing on {topic}, ready to listen and learn",
+                fallback=f"[focusing on {topic}]",
+                confidence=0.7,
+                metadata={"teaching_topic": topic},
+            )
+        )
     else:
-        lines.append(_compose(
-            mind,
-            "ready to listen and learn",
-            fallback="[ready to listen]",
-            confidence=0.6,
-        ))
+        lines.append(
+            _compose(
+                mind,
+                "ready to listen and learn",
+                fallback="[ready to listen]",
+                confidence=0.6,
+            )
+        )
     lines.append("  Use /endteach when you're done.\n")
     return "\n".join(lines)
 
@@ -2129,20 +2182,26 @@ def _cmd_endteach(mind: Mind, rest: str) -> str:
     Resumes bug scanning, autonomous learning, art, and curiosity.
     """
     if not mind.is_teaching:
-        return _compose(
-            mind,
-            "not in teaching mode",
-            fallback="[not teaching]",
-            confidence=0.4,
-        ) + "\n"
+        return (
+            _compose(
+                mind,
+                "not in teaching mode",
+                fallback="[not teaching]",
+                confidence=0.4,
+            )
+            + "\n"
+        )
     mind.exit_teaching_mode()
-    return _compose(
-        mind,
-        "exiting teaching mode, resuming normal operation",
-        fallback="[resuming]",
-        confidence=0.7,
-        metadata={"teaching_ended": True},
-    ) + "\n"
+    return (
+        _compose(
+            mind,
+            "exiting teaching mode, resuming normal operation",
+            fallback="[resuming]",
+            confidence=0.7,
+            metadata={"teaching_ended": True},
+        )
+        + "\n"
+    )
 
 
 def _cmd_teach_questions(mind: Mind, rest: str) -> str:
@@ -2201,23 +2260,27 @@ def _cmd_sleep_aid(mind: Mind, rest: str) -> str:
     sleep threshold, then enters sleep for natural recovery.
     """
     if mind.is_sleeping:
-        lines = [_compose(
-            mind,
-            "already asleep and dreaming",
-            fallback="[already asleep]",
-            confidence=0.5,
-        )]
+        lines = [
+            _compose(
+                mind,
+                "already asleep and dreaming",
+                fallback="[already asleep]",
+                confidence=0.5,
+            )
+        ]
         lines.append(mind.sleep_status())
         lines.append("\n  Use /wake to wake it, or /dreams to see more.\n")
         return "\n".join(lines)
     mind.sleep_aid()
-    lines = [_compose(
-        mind,
-        "sleep aid administered, drifting into deep sleep",
-        fallback="[sleep aid administered]",
-        confidence=0.7,
-        metadata={"sleep_aid": True},
-    )]
+    lines = [
+        _compose(
+            mind,
+            "sleep aid administered, drifting into deep sleep",
+            fallback="[sleep aid administered]",
+            confidence=0.7,
+            metadata={"sleep_aid": True},
+        )
+    ]
     lines.append(mind.sleep_status())
     lines.append("\n  Use /wake to wake it.\n")
     return "\n".join(lines)
@@ -2280,9 +2343,7 @@ def _init_mic() -> VoiceInput:
     """Initialize voice input (microphone) for the local CLI."""
     mic = VoiceInput(lazy=True)
     if mic.available:
-        logger.info(
-            f"  Microphone: available ({mic.backend_name}, say /voice to talk)"
-        )
+        logger.info(f"  Microphone: available ({mic.backend_name}, say /voice to talk)")
     else:
         logger.info("  Microphone unavailable (type to talk)")
     return mic
@@ -2313,8 +2374,7 @@ def _handle_voice_mode(
         return
     with out_lock:
         logger.info(
-            "\n  Voice mode ON. Speak to Genesis. "
-            "Say 'exit voice mode' or press Ctrl+C to stop.\n"
+            "\n  Voice mode ON. Speak to Genesis. Say 'exit voice mode' or press Ctrl+C to stop.\n"
         )
     while True:
         try:
@@ -2413,8 +2473,10 @@ def _print_help() -> None:
     logger.info("    /regulate     — how it's been managing its emotions")
     logger.info("    /dreams       — see its subcognitive dream insights")
     logger.info("    /memories     — see its recent long-term memories")
-    logger.info("    /requests     — INACTIVE: site approval is bypassed "
-                "(ALLOW_ALL_DOMAINS), so nothing is ever pending")
+    logger.info(
+        "    /requests     — INACTIVE: site approval is bypassed "
+        "(ALLOW_ALL_DOMAINS), so nothing is ever pending"
+    )
     logger.info("    /approve URL  — INACTIVE: no requests are ever enqueued")
     logger.info("    /deny URL     — INACTIVE: no requests are ever enqueued")
     logger.info("    /learn-code   — study its own source code")
@@ -2467,8 +2529,7 @@ def _render_cognitive_state(cog: dict | None) -> str:
     parts: list[str] = []
     if "prediction_error" in cog:
         parts.append(
-            f"{cog['prediction_error_label']} "
-            f"(prediction error: {cog['prediction_error']:.2f})"
+            f"{cog['prediction_error_label']} (prediction error: {cog['prediction_error']:.2f})"
         )
     if "attention_foci" in cog:
         parts.append(f"attention: {', '.join(cog['attention_foci'][:3])}")
@@ -2593,9 +2654,7 @@ def _remove_pid_file(data_dir: str, name: str) -> None:
         logger.debug(f"failed to remove PID file {path}")
 
 
-def _start_daemon_process(
-    data_dir: str, daemon_socket: str
-) -> subprocess.Popen | None:
+def _start_daemon_process(data_dir: str, daemon_socket: str) -> subprocess.Popen | None:
     """Start the subcognitive daemon.
 
     Returns the Popen handle on success, or None on failure (error
@@ -2629,14 +2688,13 @@ def _start_daemon_process(
 
 
 def _setup_ambient_listener(
-    mind: Mind, voice: Voice,
+    mind: Mind,
+    voice: Voice,
     dedup_voice: VoiceDedup | None = None,
 ) -> AmbientListener | None:
     """Start the ambient microphone listener if available."""
     handler = AmbientHandler(mind, voice, dedup_voice)
-    listener = AmbientListener(
-        callback=handler.handle, is_speaking=lambda: voice.is_speaking
-    )
+    listener = AmbientListener(callback=handler.handle, is_speaking=lambda: voice.is_speaking)
     if listener.available:
         if listener.start():
             print(
@@ -2661,7 +2719,8 @@ def _setup_ambient_listener(
 
 
 def _setup_auditory_cortex(
-    mind: Mind, voice: Voice,
+    mind: Mind,
+    voice: Voice,
 ) -> AuditoryCortex | None:
     """Start the auditory cortex (non-speech sound recognition) if available."""
     handler = AuditoryHandler(mind)
@@ -2724,6 +2783,7 @@ def _start_sleep_watcher(mind: Mind, shutting_down: threading.Event) -> None:
     # whole point of sleep. When the watcher autonomously puts it to
     # sleep, let it rest long enough for at least one N3 cycle.
     import time as _time
+
     min_sleep_seconds = AUTO_WAKE_MIN_SLEEP_S  # 30 minutes — covers N1+N2+N3
     autonomous_sleep_start: float = 0.0
 
@@ -2884,6 +2944,7 @@ def _should_speak_thought(kind: str, state: _LoopState) -> bool:
         state.last_speak_ts = now
         return True
     import random as _r
+
     if _r.random() < SPEAK_THOUGHT_PROBABILITY:
         state.last_speak_ts = now
         return True
@@ -2905,7 +2966,8 @@ def _print_idle_thoughts(
     # when it's just managing its own CPU load. The learner emits
     # these as kind="learning" with text="throttled"/"recovered".
     new_thoughts = [
-        t for t in new_thoughts
+        t
+        for t in new_thoughts
         if t.get("text", "").lower() not in ("throttled", "recovered")
         and t.get("kind") not in ("throttle", "unthrottle")
     ]
@@ -2929,9 +2991,7 @@ def _print_idle_thoughts(
             if state.awaiting_input:
                 sys.stdout.write("  you> ")
                 sys.stdout.flush()
-        state.last_thought_ts = max(
-            t.get("timestamp", state.last_thought_ts) for t in new_thoughts
-        )
+        state.last_thought_ts = max(t.get("timestamp", state.last_thought_ts) for t in new_thoughts)
         # Feed thoughts to the speech volition queue so the speech
         # urge can act on them when they cross threshold. This is
         # the intended path: thoughts accumulate in the queue, the
@@ -2969,9 +3029,7 @@ def _poll_loop(
             break
         if state.suppress_thoughts:
             continue
-        _print_idle_thoughts(
-            state, mind, voice, thought_collector, out_lock, dedup_voice
-        )
+        _print_idle_thoughts(state, mind, voice, thought_collector, out_lock, dedup_voice)
 
 
 def _run_interactive_loop(
@@ -3027,9 +3085,7 @@ def _run_interactive_loop(
                 _DISCORD_FEED.post_user(user_input)
 
             # Always drain any thoughts that arrived while the user was typing
-            _print_idle_thoughts(
-                state, mind, voice, thought_collector, out_lock, dedup_voice
-            )
+            _print_idle_thoughts(state, mind, voice, thought_collector, out_lock, dedup_voice)
 
             if user_input.startswith("/"):
                 # Pause background thought generation and suppress the
@@ -3042,7 +3098,11 @@ def _run_interactive_loop(
                 state.suppress_thoughts = True
                 try:
                     handled = _handle_slash_command(
-                        user_input, mind, voice, mic, out_lock,
+                        user_input,
+                        mind,
+                        voice,
+                        mic,
+                        out_lock,
                         thought_collector,
                     )
                 finally:
@@ -3072,7 +3132,11 @@ def _run_interactive_loop(
 
             # Normal conversation
             state.last_thought_ts = _handle_conversation(
-                user_input, mind, voice, thought_collector, out_lock,
+                user_input,
+                mind,
+                voice,
+                thought_collector,
+                out_lock,
             )
 
     except KeyboardInterrupt:
@@ -3181,7 +3245,8 @@ def _handle_conversation(
         # Filter out internal status messages that aren't meaningful
         # to the user (throttle/unthrottle are self-regulation noise).
         user_visible = [
-            t for t in new_thoughts
+            t
+            for t in new_thoughts
             if t.get("text", "").lower() not in ("throttled", "recovered")
             and t.get("kind") not in ("throttle", "unthrottle")
         ]
@@ -3231,8 +3296,7 @@ def _stop_child(proc: subprocess.Popen, name: str, timeout: float) -> bool:
         logger.debug(f"{name} SIGTERM timeout ({e}); escalating to SIGKILL")
 
     print(
-        f"[genesis] {name} did not stop within {timeout:g}s after SIGTERM; "
-        f"escalating to SIGKILL.",
+        f"[genesis] {name} did not stop within {timeout:g}s after SIGTERM; escalating to SIGKILL.",
         file=sys.stderr,
     )
     try:
@@ -3427,8 +3491,7 @@ def main() -> int:
             print("[genesis] Starting cognitive mind...", file=sys.stderr)
             if args.offline:
                 print(
-                    "[genesis] Offline mode — learning paused, "
-                    "conversation and art active.",
+                    "[genesis] Offline mode — learning paused, conversation and art active.",
                     file=sys.stderr,
                 )
             mind = Mind(daemon_socket, offline=args.offline)
@@ -3442,9 +3505,7 @@ def main() -> int:
                 voice, dedup_voice = _wire_voice(mind)
 
                 # ── Start ambient listener (microphone) ──
-                ambient_listener = _setup_ambient_listener(
-                    mind, voice, dedup_voice
-                )
+                ambient_listener = _setup_ambient_listener(mind, voice, dedup_voice)
 
                 # ── Start auditory cortex (non-speech recognition) ──
                 auditory_cortex = _setup_auditory_cortex(mind, voice)
@@ -3461,17 +3522,19 @@ def main() -> int:
                 _start_sleep_watcher(mind, shutting_down)
 
                 # ── Interactive loop ──
-                _run_interactive_loop(
-                    mind, voice, thought_collector, shutting_down, dedup_voice
-                )
+                _run_interactive_loop(mind, voice, thought_collector, shutting_down, dedup_voice)
     finally:
         # Mark shutdown before saving so subsequent signals do not raise
         # KeyboardInterrupt during persistence. Repeated Ctrl+C must not
         # abandon a state save or force-kill a child still flushing data.
         shutting_down.set()
         if not _shutdown(
-            ambient_listener, mind, daemon_proc, retina_proc,
-            data_dir, auditory_cortex,
+            ambient_listener,
+            mind,
+            daemon_proc,
+            retina_proc,
+            data_dir,
+            auditory_cortex,
         ):
             exit_code = 1
         if feed_handler is not None:

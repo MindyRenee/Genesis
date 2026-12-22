@@ -132,16 +132,16 @@ def _operand_span(data: bytes, node: ast.expr) -> tuple[int, int] | None:
         return None
     while True:
         left = start
-        while left > 0 and data[left - 1:left] in (b" ", b"\t"):
+        while left > 0 and data[left - 1 : left] in (b" ", b"\t"):
             left -= 1
         right = end
-        while right < len(data) and data[right:right + 1] in (b" ", b"\t"):
+        while right < len(data) and data[right : right + 1] in (b" ", b"\t"):
             right += 1
         if (
             left > 0
-            and data[left - 1:left] == b"("
+            and data[left - 1 : left] == b"("
             and right < len(data)
-            and data[right:right + 1] == b")"
+            and data[right : right + 1] == b")"
         ):
             start, end = left - 1, right + 1
         else:
@@ -162,22 +162,22 @@ def _compares_on_line(tree: ast.Module, line_num: int) -> list[ast.Compare]:
 class ProposalStatus(Enum):
     """Status of a self-improvement proposal."""
 
-    PENDING = "pending"      # waiting for human review
-    ACCEPTED = "accepted"     # human approved, ready to apply
-    REJECTED = "rejected"     # human declined, with feedback
-    APPLIED = "applied"       # the change was applied to the codebase
-    WITHDRAWN = "withdrawn"   # Genesis withdrew it (e.g., found it was wrong)
+    PENDING = "pending"  # waiting for human review
+    ACCEPTED = "accepted"  # human approved, ready to apply
+    REJECTED = "rejected"  # human declined, with feedback
+    APPLIED = "applied"  # the change was applied to the codebase
+    WITHDRAWN = "withdrawn"  # Genesis withdrew it (e.g., found it was wrong)
 
 
 class ProposalCategory(Enum):
     """What kind of improvement this proposal is."""
 
-    BUGFIX = "bugfix"           # fix a detected bug or code smell
+    BUGFIX = "bugfix"  # fix a detected bug or code smell
     OPTIMIZATION = "optimization"  # improve performance
-    SAFETY = "safety"           # add error handling or validation
-    REFACTOR = "refactor"       # improve structure without behavior change
-    FEATURE = "feature"         # propose a new capability
-    RESEARCH = "research"       # propose researching before implementing
+    SAFETY = "safety"  # add error handling or validation
+    REFACTOR = "refactor"  # improve structure without behavior change
+    FEATURE = "feature"  # propose a new capability
+    RESEARCH = "research"  # propose researching before implementing
 
 
 @dataclass(slots=True)
@@ -193,17 +193,17 @@ class Proposal:
     title: str
     category: ProposalCategory
     file_path: str
-    description: str               # what the proposal does
-    rationale: str                 # why it's proposing this
-    expected_benefit: str          # what improvement this brings
-    original_code: str             # the code to be changed
-    proposed_code: str             # the replacement code
-    confidence: float              # 0..1, how confident it is
+    description: str  # what the proposal does
+    rationale: str  # why it's proposing this
+    expected_benefit: str  # what improvement this brings
+    original_code: str  # the code to be changed
+    proposed_code: str  # the replacement code
+    confidence: float  # 0..1, how confident it is
     status: ProposalStatus = ProposalStatus.PENDING
-    feedback: str = ""             # human's reason for accept/reject
+    feedback: str = ""  # human's reason for accept/reject
     created_at: int = field(default_factory=lambda: int(time.time() * 1000))
-    reviewed_at: int = 0           # when the human reviewed it
-    source: str = ""               # what triggered this proposal (bug_report, reflection, etc.)
+    reviewed_at: int = 0  # when the human reviewed it
+    source: str = ""  # what triggered this proposal (bug_report, reflection, etc.)
 
     def describe(self) -> str:
         """Brief one-line description for list display."""
@@ -488,9 +488,10 @@ class SelfImprovementEngine:
                 )
             dropped = self._proposals.pop(idx)
             logger.info(
-                "Self-improvement: evicted proposal #%d (%s, %s) "
-                "under the %d-proposal cap",
-                dropped.id, dropped.status.value, dropped.title,
+                "Self-improvement: evicted proposal #%d (%s, %s) under the %d-proposal cap",
+                dropped.id,
+                dropped.status.value,
+                dropped.title,
                 self._max_proposals,
             )
 
@@ -800,10 +801,7 @@ class SelfImprovementEngine:
                 applied.append(result)
 
         if applied:
-            logger.info(
-                f"Autonomous fix: applied {len(applied)} fix(es) "
-                f"without human review"
-            )
+            logger.info(f"Autonomous fix: applied {len(applied)} fix(es) without human review")
 
         return applied
 
@@ -880,10 +878,7 @@ class SelfImprovementEngine:
         if not self._validate_and_write_fix(file_path, source, fixed_source, bug.file):
             return None
 
-        logger.info(
-            f"Autonomous fix: applied silent_except fix to "
-            f"{bug.file}:{bug.line}"
-        )
+        logger.info(f"Autonomous fix: applied silent_except fix to {bug.file}:{bug.line}")
 
         return {
             "file": bug.file,
@@ -935,23 +930,18 @@ class SelfImprovementEngine:
         if not self._validate_and_write_fix(file_path, source, fixed_source, bug.file):
             return None
 
-        logger.info(
-            f"Autonomous fix: removed unreachable code at {bug.file}:{bug.line}"
-        )
+        logger.info(f"Autonomous fix: removed unreachable code at {bug.file}:{bug.line}")
 
         return {
             "file": bug.file,
             "line": bug.line,
             "category": "unreachable_code",
             "description": (
-                f"Removed unreachable code after {prev_line.strip()} "
-                f"at {bug.file}:{bug.line}"
+                f"Removed unreachable code after {prev_line.strip()} at {bug.file}:{bug.line}"
             ),
         }
 
-    def _apply_print_in_code_fix(
-        self, bug: BugReport
-    ) -> dict[str, Any] | None:
+    def _apply_print_in_code_fix(self, bug: BugReport) -> dict[str, Any] | None:
         """Replace print() with a logger call at the reported line.
 
         Also ensures a module-level ``logger`` exists so the fix is
@@ -1064,9 +1054,7 @@ class SelfImprovementEngine:
         if not self._validate_and_write_fix(file_path, source, fixed_source, bug.file):
             return None
 
-        logger.info(
-            f"Autonomous fix: replaced None comparison in {bug.file}:{bug.line}"
-        )
+        logger.info(f"Autonomous fix: replaced None comparison in {bug.file}:{bug.line}")
 
         return {
             "file": bug.file,
@@ -1091,6 +1079,7 @@ class SelfImprovementEngine:
         restored before returning False.
         """
         import tempfile
+
         with tempfile.NamedTemporaryFile(
             mode="w", suffix=".py", delete=False, encoding="utf-8"
         ) as tmp:
@@ -1108,17 +1097,14 @@ class SelfImprovementEngine:
             os.unlink(tmp_path)
         if not compile_result.success:
             logger.warning(
-                f"Autonomous fix: validation failed for {rel_path}: "
-                f"{compile_result.error}"
+                f"Autonomous fix: validation failed for {rel_path}: {compile_result.error}"
             )
             return False
 
         try:
             file_path.write_text(fixed_source, encoding="utf-8")
         except OSError as e:
-            logger.warning(
-                f"Autonomous fix: could not write {rel_path}: {e}"
-            )
+            logger.warning(f"Autonomous fix: could not write {rel_path}: {e}")
             return False
 
         # Import-execution gate: py_compile only validates syntax — it
@@ -1144,9 +1130,7 @@ class SelfImprovementEngine:
                     timeout=60,
                 )
             except (subprocess.TimeoutExpired, OSError) as e:
-                logger.warning(
-                    f"Autonomous fix: import check errored for {rel_path}: {e}"
-                )
+                logger.warning(f"Autonomous fix: import check errored for {rel_path}: {e}")
                 self._revert_write(file_path, original_source, rel_path)
                 return False
             if import_result.returncode != 0:
@@ -1168,8 +1152,7 @@ class SelfImprovementEngine:
         )
         if not test_result.success:
             logger.warning(
-                f"Autonomous fix: tests failed after {rel_path} change. "
-                f"{test_result.error}"
+                f"Autonomous fix: tests failed after {rel_path} change. {test_result.error}"
             )
             # The fix compiled but broke tests. Revert before reporting failure.
             self._revert_write(file_path, original_source, rel_path)
@@ -1208,10 +1191,7 @@ class SelfImprovementEngine:
         try:
             file_path.write_text(original_source, encoding="utf-8")
         except OSError as e:
-            logger.error(
-                f"Autonomous fix: could not revert {rel_path} after gate "
-                f"failure: {e}"
-            )
+            logger.error(f"Autonomous fix: could not revert {rel_path} after gate failure: {e}")
 
     @staticmethod
     def _infer_except_context(lines: list[str], except_line_num: int) -> str:
@@ -1263,13 +1243,10 @@ class SelfImprovementEngine:
         # root, rglob returns files in filesystem order, and the first
         # 100 may be scripts/Rust files before reaching python/genesis_cognitive/.
         try:
-            scan_result = self.bug_reporter.scan(
-                max_files=500, include_tests=False
-            )
+            scan_result = self.bug_reporter.scan(max_files=500, include_tests=False)
             bugs = scan_result.bugs
             logger.info(
-                f"Self-improvement: bug scan found {len(bugs)} bugs "
-                f"({scan_result.new_bugs} new)"
+                f"Self-improvement: bug scan found {len(bugs)} bugs ({scan_result.new_bugs} new)"
             )
         except (OSError, SyntaxError, ValueError) as e:
             logger.warning(f"Self-improvement: bug scan failed: {e}")
@@ -1282,9 +1259,7 @@ class SelfImprovementEngine:
 
         # Deduplicate — don't propose for bugs we already have proposals for
         existing_keys = {
-            (p.file_path, p.source)
-            for p in self._proposals
-            if p.source.startswith("bug:")
+            (p.file_path, p.source) for p in self._proposals if p.source.startswith("bug:")
         }
 
         # Diversify: cap proposals per category and per file so it
@@ -1369,9 +1344,7 @@ class SelfImprovementEngine:
             source=f"bug:{bug.category}:{bug.line}",
         )
 
-    def _generate_fix(
-        self, bug: BugReport, source: str
-    ) -> tuple[str, str, str, str] | None:
+    def _generate_fix(self, bug: BugReport, source: str) -> tuple[str, str, str, str] | None:
         """Generate a concrete fix for a specific bug.
 
         Returns (original_code, proposed_code, description, benefit)
@@ -1426,9 +1399,7 @@ class SelfImprovementEngine:
         # It should only propose changes it can actually generate.
         return None
 
-    def _fix_bare_except(
-        self, lines: list[str], line_num: int
-    ) -> tuple[str, str, str, str] | None:
+    def _fix_bare_except(self, lines: list[str], line_num: int) -> tuple[str, str, str, str] | None:
         """Fix a bare 'except:' by replacing with 'except Exception:'."""
         line = lines[line_num - 1].rstrip("\n")
         fixed = line.replace("except:", "except Exception:")
@@ -1529,18 +1500,15 @@ class SelfImprovementEngine:
         # Determine the original mutable to reconstruct
         if "[]" in line:
             sentinel_init = (
-                f"{body_indent}{param_name} = []"
-                f" if {param_name} is None else {param_name}"
+                f"{body_indent}{param_name} = [] if {param_name} is None else {param_name}"
             )
         elif "{}" in line:
             sentinel_init = (
-                f"{body_indent}{param_name} = {{}}"
-                f" if {param_name} is None else {param_name}"
+                f"{body_indent}{param_name} = {{}} if {param_name} is None else {param_name}"
             )
         else:
             sentinel_init = (
-                f"{body_indent}{param_name} = set()"
-                f" if {param_name} is None else {param_name}"
+                f"{body_indent}{param_name} = set() if {param_name} is None else {param_name}"
             )
 
         return (
@@ -1597,9 +1565,7 @@ class SelfImprovementEngine:
             "log level control, formatting, and routing to files.",
         )
 
-    def _fix_unwrap(
-        self, lines: list[str], line_num: int
-    ) -> tuple[str, str, str, str] | None:
+    def _fix_unwrap(self, lines: list[str], line_num: int) -> tuple[str, str, str, str] | None:
         """Replace .unwrap() with proper error handling.
 
         Skipped — ``.unwrap()`` is a Rust pattern, not a Python one.
@@ -1608,9 +1574,7 @@ class SelfImprovementEngine:
         """
         return None
 
-    def _fix_import_star(
-        self, lines: list[str], line_num: int
-    ) -> tuple[str, str, str, str] | None:
+    def _fix_import_star(self, lines: list[str], line_num: int) -> tuple[str, str, str, str] | None:
         """Replace 'from X import *' with explicit imports.
 
         Skipped — converting ``from X import *`` to ``import X``
@@ -1705,10 +1669,7 @@ class SelfImprovementEngine:
                     continue
                 left_operand = operands[i]
                 right_operand = node.comparators[i]
-                if not (
-                    is_literal_operand(left_operand)
-                    or is_literal_operand(right_operand)
-                ):
+                if not (is_literal_operand(left_operand) or is_literal_operand(right_operand)):
                     continue
                 start = left_operand.end_col_offset
                 end = right_operand.col_offset
@@ -1725,8 +1686,7 @@ class SelfImprovementEngine:
                 return (
                     line,
                     fixed,
-                    "Replace 'is'/'is not' with '=='/'!=' when comparing "
-                    "to a literal",
+                    "Replace 'is'/'is not' with '=='/'!=' when comparing to a literal",
                     "Comparing a value to a literal with 'is' tests object "
                     "identity, which is unreliable for freshly-created "
                     "literal objects. '==' compares values.",
@@ -1771,9 +1731,7 @@ class SelfImprovementEngine:
                 else:
                     assert right_arg is not None
                     value_arg, class_side = right_arg, left_operand
-                if not isinstance(
-                    class_side, (ast.Name, ast.Attribute, ast.Tuple)
-                ):
+                if not isinstance(class_side, (ast.Name, ast.Attribute, ast.Tuple)):
                     continue
                 # Expand only the comparison's own operands — the value
                 # and class are sub-expressions (e.g. the x inside
@@ -1790,12 +1748,8 @@ class SelfImprovementEngine:
                     or right_span is None
                 ):
                     continue
-                arg_text = data[
-                    value_arg.col_offset:value_arg.end_col_offset
-                ].decode("utf-8")
-                class_text = data[
-                    class_side.col_offset:class_side.end_col_offset
-                ].decode("utf-8")
+                arg_text = data[value_arg.col_offset : value_arg.end_col_offset].decode("utf-8")
+                class_text = data[class_side.col_offset : class_side.end_col_offset].decode("utf-8")
                 call = f"isinstance({arg_text}, {class_text})"
                 if isinstance(op, (ast.NotEq, ast.IsNot)):
                     call = f"not {call}"
@@ -1810,9 +1764,7 @@ class SelfImprovementEngine:
                 )
         return None
 
-    def _fix_boolean_equality(
-        self, source: str, line_num: int
-    ) -> tuple[str, str, str, str] | None:
+    def _fix_boolean_equality(self, source: str, line_num: int) -> tuple[str, str, str, str] | None:
         """Replace 'x == True'/'x == False' with a truthiness test."""
         tree = _parse_source_tree(source)
         if tree is None:
@@ -1824,9 +1776,7 @@ class SelfImprovementEngine:
         data = line.encode("utf-8")
 
         for node in _compares_on_line(tree, line_num):
-            if len(node.ops) != 1 or not isinstance(
-                node.ops[0], (ast.Eq, ast.NotEq)
-            ):
+            if len(node.ops) != 1 or not isinstance(node.ops[0], (ast.Eq, ast.NotEq)):
                 continue
             left, right = node.left, node.comparators[0]
             bool_val: bool | None = None
@@ -1846,23 +1796,24 @@ class SelfImprovementEngine:
             right_span = _operand_span(data, right)
             if other_span is None or left_span is None or right_span is None:
                 continue
-            other_text = data[other_span[0]:other_span[1]].decode("utf-8")
+            other_text = data[other_span[0] : other_span[1]].decode("utf-8")
             if negate:
-                already_parenthesised = (
-                    other_text.startswith("(") and other_text.endswith(")")
-                )
-                if isinstance(
-                    other,
-                    (
-                        ast.BoolOp,
-                        ast.Compare,
-                        ast.BinOp,
-                        ast.UnaryOp,
-                        ast.IfExp,
-                        ast.Lambda,
-                        ast.NamedExpr,
-                    ),
-                ) and not already_parenthesised:
+                already_parenthesised = other_text.startswith("(") and other_text.endswith(")")
+                if (
+                    isinstance(
+                        other,
+                        (
+                            ast.BoolOp,
+                            ast.Compare,
+                            ast.BinOp,
+                            ast.UnaryOp,
+                            ast.IfExp,
+                            ast.Lambda,
+                            ast.NamedExpr,
+                        ),
+                    )
+                    and not already_parenthesised
+                ):
                     other_text = f"not ({other_text})"
                 else:
                     other_text = f"not {other_text}"
@@ -1877,9 +1828,7 @@ class SelfImprovementEngine:
             )
         return None
 
-    def _fix_assert_tuple(
-        self, source: str, line_num: int
-    ) -> tuple[str, str, str, str] | None:
+    def _fix_assert_tuple(self, source: str, line_num: int) -> tuple[str, str, str, str] | None:
         """Rewrite 'assert (cond, msg)' to 'assert cond, msg'."""
         tree = _parse_source_tree(source)
         if tree is None:
@@ -1910,8 +1859,8 @@ class SelfImprovementEngine:
                 or node.test.end_col_offset is None
             ):
                 continue
-            cond_text = data[cond.col_offset:cond.end_col_offset].decode("utf-8")
-            msg_text = data[message.col_offset:message.end_col_offset].decode("utf-8")
+            cond_text = data[cond.col_offset : cond.end_col_offset].decode("utf-8")
+            msg_text = data[message.col_offset : message.end_col_offset].decode("utf-8")
             fixed = _splice_line(
                 line,
                 node.test.col_offset,
@@ -1964,28 +1913,21 @@ class SelfImprovementEngine:
                 isinstance(node, ast.JoinedStr)
                 and node.lineno == line_num
                 and getattr(node, "end_lineno", line_num) == line_num
-                and not any(
-                    isinstance(v, ast.FormattedValue) for v in node.values
-                )
+                and not any(isinstance(v, ast.FormattedValue) for v in node.values)
             ):
                 continue
             if node.col_offset is None or node.end_col_offset is None:
                 continue
-            text = data[node.col_offset:node.end_col_offset].decode("utf-8")
+            text = data[node.col_offset : node.end_col_offset].decode("utf-8")
             # Literal braces would change meaning if the prefix is dropped.
             if "{" in text:
                 continue
-            if (
-                text[:1] in ("f", "F")
-                and len(text) > 1
-                and text[1] in ("'", '"')
-            ):
+            if text[:1] in ("f", "F") and len(text) > 1 and text[1] in ("'", '"'):
                 fixed = _splice_line(line, node.col_offset, node.col_offset + 1, "")
                 return (
                     line,
                     fixed,
-                    "Remove the redundant 'f' prefix from an f-string "
-                    "with no placeholders",
+                    "Remove the redundant 'f' prefix from an f-string with no placeholders",
                     "An f-string with no {…} behaves like a plain string; "
                     "the prefix usually signals a forgotten interpolation.",
                 )
@@ -2016,11 +1958,7 @@ class SelfImprovementEngine:
             rel_path = os.path.relpath(filepath, self.project_root)
 
             # Skip files we already have proposals for
-            existing = {
-                p.source
-                for p in self._proposals
-                if p.file_path == rel_path
-            }
+            existing = {p.source for p in self._proposals if p.file_path == rel_path}
 
             file_proposals = self._analyze_python_file(
                 filepath, rel_path, max_proposals - len(proposals), existing
@@ -2082,7 +2020,8 @@ class SelfImprovementEngine:
         # dedup key, causing proposals for one class to be rejected as
         # duplicates of proposals for another class in the same file.
         def _walk_with_class(
-            node: ast.AST, class_name: str | None = None,
+            node: ast.AST,
+            class_name: str | None = None,
         ) -> list[tuple[ast.AST, str | None]]:
             """Walk the AST, tracking the enclosing class name."""
             results: list[tuple[ast.AST, str | None]] = []
@@ -2102,9 +2041,7 @@ class SelfImprovementEngine:
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 # Include class name in the source key so methods in
                 # different classes don't collide.
-                qualified_name = (
-                    f"{class_name}.{node.name}" if class_name else node.name
-                )
+                qualified_name = f"{class_name}.{node.name}" if class_name else node.name
                 source_key = f"analysis:missing_docstring:{qualified_name}:{node.lineno}"
                 if source_key in existing_sources:
                     continue
@@ -2122,9 +2059,7 @@ class SelfImprovementEngine:
                     source_key = f"analysis:old_format:{node.lineno}"
                     if source_key in existing_sources:
                         continue
-                    proposal = self._propose_fstring(
-                        node, lines, rel_path, source_key
-                    )
+                    proposal = self._propose_fstring(node, lines, rel_path, source_key)
                     if proposal:
                         proposals.append(proposal)
 
@@ -2171,9 +2106,7 @@ class SelfImprovementEngine:
         # classes don't collide in the deduplication set. Without this,
         # "Add docstring to __init__() in memory_systems.py" would be
         # the same title for every class's __init__ in that file.
-        qualified_name = (
-            f"{class_name}.{func_name}" if class_name else func_name
-        )
+        qualified_name = f"{class_name}.{func_name}" if class_name else func_name
 
         # For multi-line function signatures (e.g., def __init__(\n    self,\n    ...
         # ), the docstring must go after the last line of the signature,
@@ -2409,9 +2342,7 @@ class SelfImprovementEngine:
         # Find all % format specifiers in the string
         # Match %s, %d, %f, %r, %x, %o, %e, %g, %c, %%,
         # and width/precision variants like %5.2f
-        specs = list(re.finditer(
-            r"%(?:(\d+)?(?:\.(\d+))?)?([sdrfegoxXcb%])", fmt_str
-        ))
+        specs = list(re.finditer(r"%(?:(\d+)?(?:\.(\d+))?)?([sdrfegoxXcb%])", fmt_str))
         if not specs:
             return None
 
@@ -2437,7 +2368,7 @@ class SelfImprovementEngine:
         arg_idx = 0
         for spec in specs:
             # Add the text before this spec
-            result_parts.append(fmt_str[last_end:spec.start()])
+            result_parts.append(fmt_str[last_end : spec.start()])
             conv = spec.group(3)
 
             if conv == "%":
@@ -2500,9 +2431,7 @@ class SelfImprovementEngine:
 
     # ─── Feedback learning ──────────────────────────────────────
 
-    def _record_feedback(
-        self, proposal: Proposal, accepted: bool, feedback: str
-    ) -> None:
+    def _record_feedback(self, proposal: Proposal, accepted: bool, feedback: str) -> None:
         """Record human feedback and update category statistics."""
         record = FeedbackRecord(
             proposal_id=proposal.id,
@@ -2530,9 +2459,7 @@ class SelfImprovementEngine:
                 f"Category {cat} success rate: {accepted_n}/{total}"
             )
         else:
-            logger.info(
-                f"Proposal #{proposal.id} rejected: '{feedback}'."
-            )
+            logger.info(f"Proposal #{proposal.id} rejected: '{feedback}'.")
 
     def _category_confidence(self, category: ProposalCategory) -> float:
         """Adjust confidence based on historical success rate.
@@ -2560,9 +2487,7 @@ class SelfImprovementEngine:
         """
         self._experiment_history.append(record)
         if len(self._experiment_history) > self._max_experiments:
-            del self._experiment_history[
-                : len(self._experiment_history) - self._max_experiments
-            ]
+            del self._experiment_history[: len(self._experiment_history) - self._max_experiments]
 
     # ─── Persistence ────────────────────────────────────────────
 
@@ -2572,9 +2497,7 @@ class SelfImprovementEngine:
             "proposals": [p.to_dict() for p in self._proposals],
             "next_id": self._next_id,
             "feedback_history": [f.to_dict() for f in self._feedback_history],
-            "category_stats": {
-                cat: list(stats) for cat, stats in self._category_stats.items()
-            },
+            "category_stats": {cat: list(stats) for cat, stats in self._category_stats.items()},
             "last_generation_time": self._last_generation_time,
             "experiments": [e.to_dict() for e in self._experiment_history],
         }
@@ -2617,10 +2540,9 @@ class SelfImprovementEngine:
 
         self._feedback_history = [
             FeedbackRecord.from_dict(f) for f in data.get("feedback_history", [])
-        ][-self._max_feedback:]
+        ][-self._max_feedback :]
         self._category_stats = {
-            cat: tuple(stats)
-            for cat, stats in data.get("category_stats", {}).items()
+            cat: tuple(stats) for cat, stats in data.get("category_stats", {}).items()
         }
         self._last_generation_time = data.get("last_generation_time", 0.0)
 
@@ -2630,9 +2552,8 @@ class SelfImprovementEngine:
 
         # Restore heuristic experiment history
         self._experiment_history = [
-            ExperimentRecord.from_dict(e)
-            for e in data.get("experiments", [])
-        ][-self._max_experiments:]
+            ExperimentRecord.from_dict(e) for e in data.get("experiments", [])
+        ][-self._max_experiments :]
 
 
 # ─── Verified self-improvement (workstream D) ──────────────────────
@@ -2713,9 +2634,7 @@ class HeuristicExperiment:
         """Wire the experiment engine to the self-improvement engine and project root."""
         self.engine = engine
         self.project_root = project_root
-        self._verify_script = os.path.join(
-            project_root, "scripts", "verify_change.sh"
-        )
+        self._verify_script = os.path.join(project_root, "scripts", "verify_change.sh")
 
     def run_experiment(
         self,
@@ -2748,14 +2667,18 @@ class HeuristicExperiment:
             source = abs_path.read_text(encoding="utf-8")
         except OSError as e:
             return ExperimentRecord(
-                file_path=file_path, description=description,
-                status="reverted", reason=f"could not read file: {e}",
+                file_path=file_path,
+                description=description,
+                status="reverted",
+                reason=f"could not read file: {e}",
             )
 
         if original_code not in source:
             return ExperimentRecord(
-                file_path=file_path, description=description,
-                status="reverted", reason="original code snippet not found in file",
+                file_path=file_path,
+                description=description,
+                status="reverted",
+                reason="original code snippet not found in file",
             )
 
         # Apply, verify, and record
@@ -2773,7 +2696,8 @@ class HeuristicExperiment:
         """
         if not self._is_experimentable(file_path):
             return ExperimentRecord(
-                file_path=file_path, description=description,
+                file_path=file_path,
+                description=description,
                 status="skipped",
                 reason=(
                     f"file not own source: {file_path}. "
@@ -2784,7 +2708,8 @@ class HeuristicExperiment:
         today_experiments = self._count_today_experiments()
         if today_experiments >= self._MAX_PER_DAY:
             return ExperimentRecord(
-                file_path=file_path, description=description,
+                file_path=file_path,
+                description=description,
                 status="skipped",
                 reason=f"daily limit reached ({self._MAX_PER_DAY}/day)",
             )
@@ -2829,16 +2754,20 @@ class HeuristicExperiment:
         modified_source = source.replace(original_code, proposed_code, 1)
         if modified_source == source:
             return ExperimentRecord(
-                file_path=file_path, description=description,
-                status="reverted", reason="replacement produced no change",
+                file_path=file_path,
+                description=description,
+                status="reverted",
+                reason="replacement produced no change",
             )
 
         try:
             abs_path.write_text(modified_source, encoding="utf-8")
         except OSError as e:
             return ExperimentRecord(
-                file_path=file_path, description=description,
-                status="reverted", reason=f"could not write file: {e}",
+                file_path=file_path,
+                description=description,
+                status="reverted",
+                reason=f"could not write file: {e}",
             )
 
         # Verify: py_compile first (fast fail)
@@ -2850,15 +2779,18 @@ class HeuristicExperiment:
         if not compile_result.success:
             self._revert(abs_path, source)
             return ExperimentRecord(
-                file_path=file_path, description=description,
-                status="reverted", reason=f"py_compile failed: {compile_result.error}",
+                file_path=file_path,
+                description=description,
+                status="reverted",
+                reason=f"py_compile failed: {compile_result.error}",
             )
 
         # Verify: full test gate
         if not self._run_verify_script():
             self._revert(abs_path, source)
             record = ExperimentRecord(
-                file_path=file_path, description=description,
+                file_path=file_path,
+                description=description,
                 status="reverted",
                 reason="verification gate failed (tests failed)",
             )
@@ -2867,21 +2799,19 @@ class HeuristicExperiment:
 
         # All checks passed — keep the change
         record = ExperimentRecord(
-            file_path=file_path, description=description,
-            status="applied", reason="all verification checks passed",
+            file_path=file_path,
+            description=description,
+            status="applied",
+            reason="all verification checks passed",
         )
         self.engine.record_experiment(record)
-        logger.info(
-            f"Heuristic experiment applied: {description} in {file_path}"
-        )
+        logger.info(f"Heuristic experiment applied: {description} in {file_path}")
         return record
 
     def _run_verify_script(self) -> bool:
         """Run the verification script. Returns True if all checks pass."""
         if not os.path.exists(self._verify_script):
-            logger.warning(
-                f"Verify script not found: {self._verify_script}"
-            )
+            logger.warning(f"Verify script not found: {self._verify_script}")
             return False
         try:
             result = subprocess.run(
@@ -2898,8 +2828,7 @@ class HeuristicExperiment:
             )
             if result.returncode != 0:
                 logger.warning(
-                    f"Verification failed (exit {result.returncode}): "
-                    f"{result.stderr[:200]}"
+                    f"Verification failed (exit {result.returncode}): {result.stderr[:200]}"
                 )
                 return False
             return True
@@ -2924,9 +2853,7 @@ class HeuristicExperiment:
         today = time.strftime("%Y-%m-%d")
         count = 0
         for record in self.engine._experiment_history:
-            record_date = time.strftime(
-                "%Y-%m-%d", time.localtime(record.timestamp / 1000)
-            )
+            record_date = time.strftime("%Y-%m-%d", time.localtime(record.timestamp / 1000))
             if record_date == today and record.status in ("applied", "reverted"):
                 count += 1
         return count
@@ -2939,13 +2866,9 @@ class HeuristicExperiment:
     @property
     def applied_count(self) -> int:
         """Number of successfully applied experiments."""
-        return sum(
-            1 for r in self.engine._experiment_history if r.status == "applied"
-        )
+        return sum(1 for r in self.engine._experiment_history if r.status == "applied")
 
     @property
     def reverted_count(self) -> int:
         """Number of reverted experiments."""
-        return sum(
-            1 for r in self.engine._experiment_history if r.status == "reverted"
-        )
+        return sum(1 for r in self.engine._experiment_history if r.status == "reverted")

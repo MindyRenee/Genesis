@@ -111,8 +111,7 @@ class VisionScene:
             parts.append(f"faces: {named} (+{self.n_unknown_faces} unknown)")
         if self.objects:
             objs = ",".join(
-                f"{o['name']}({o['color'] or '-'})@{o['position']}"
-                for o in self.objects
+                f"{o['name']}({o['color'] or '-'})@{o['position']}" for o in self.objects
             )
             parts.append(f"objects: {objs}")
         if self.light_direction:
@@ -218,9 +217,7 @@ class Vision:
         """Return the names of objects it last saw (empty if none)."""
         return list(self._last_objects)
 
-    def _recognize_objects(
-        self, rgb
-    ) -> tuple[list[DetectedObject], dict[str, str]]:
+    def _recognize_objects(self, rgb) -> tuple[list[DetectedObject], dict[str, str]]:
         """Detect and identify objects (IT cortex), enriching with colors.
 
         Skip on near-blank frames — saves ~2s of YOLO inference when
@@ -330,8 +327,12 @@ class Vision:
 
             # ── Package the structured scene percept ────────────────
             scene = _build_scene(
-                color_info, objects, object_colors,
-                face_names, n_unknown_faces, field,
+                color_info,
+                objects,
+                object_colors,
+                face_names,
+                n_unknown_faces,
+                field,
             )
 
             # ── Change detection ───────────────────────────────────
@@ -346,14 +347,20 @@ class Vision:
             # ── Salience ───────────────────────────────────────────
             mean_saturation = color_info.mean_saturation
             salience = self._compute_salience(
-                color_info, field, objects, face_names,
+                color_info,
+                field,
+                objects,
+                face_names,
             )
 
             # ── Wire into the concept network ──────────────────────
             if network is not None:
                 _learn_scene(
-                    network, color_info.dominant_color,
-                    color_info.light_level, salience, field,
+                    network,
+                    color_info.dominant_color,
+                    color_info.light_level,
+                    salience,
+                    field,
                 )
                 if objects:
                     _learn_objects(network, objects, salience)
@@ -363,9 +370,16 @@ class Vision:
             # ── Modulate neurochemistry ────────────────────────────
             if client is not None and emotion is not None:
                 self._modulate_vision_chemistry(
-                    client, color_info, mean_saturation,
-                    salience, changed, field, objects, face_names,
-                    emotion, scene,
+                    client,
+                    color_info,
+                    mean_saturation,
+                    salience,
+                    changed,
+                    field,
+                    objects,
+                    face_names,
+                    emotion,
+                    scene,
                 )
 
             # ── Feed V1 gamma to brain waves ───────────────────────
@@ -423,8 +437,12 @@ class Vision:
         """Send neurochemical impulses based on the visual scene."""
         gamma_val = field.gamma_power if field is not None else 0.0
         _modulate_chemistry(
-            client, color_info.brightness, mean_saturation,
-            salience, changed, gamma=gamma_val,
+            client,
+            color_info.brightness,
+            mean_saturation,
+            salience,
+            changed,
+            gamma=gamma_val,
         )
         if objects:
             try:
@@ -451,9 +469,9 @@ def _yuyv_to_rgb(yuyv: np.ndarray) -> np.ndarray:
 
     def yuv_to_rgb(y: np.ndarray) -> np.ndarray:
         """Convert a single YUV pixel to RGB."""
-        r = ((298 * y + 409 * v + 128) >> 8)
-        g = ((298 * y - 100 * u - 208 * v + 128) >> 8)
-        b = ((298 * y + 516 * u + 128) >> 8)
+        r = (298 * y + 409 * v + 128) >> 8
+        g = (298 * y - 100 * u - 208 * v + 128) >> 8
+        b = (298 * y + 516 * u + 128) >> 8
         return np.clip(np.stack([r, g, b], axis=-1), 0, 255).astype(np.uint8)
 
     h, w = yuyv.shape[:2]
@@ -573,9 +591,7 @@ def _rgb_to_hsv_vec(rgb: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray
     return h, s, mx
 
 
-def _dominant_color_name(
-    hue: np.ndarray, sat: np.ndarray, val: np.ndarray
-) -> str:
+def _dominant_color_name(hue: np.ndarray, sat: np.ndarray, val: np.ndarray) -> str:
     """Name the dominant color of the frame."""
     mask = (sat > 0.15) & (val > 0.15)
     if not mask.any():
@@ -663,9 +679,7 @@ def _spatial_color_regions(
     return regions, brightness
 
 
-def _object_colors(
-    rgb: np.ndarray, objects: list[DetectedObject]
-) -> dict[str, str]:
+def _object_colors(rgb: np.ndarray, objects: list[DetectedObject]) -> dict[str, str]:
     """Determine the color of each detected object.
 
     Samples the pixels within each object's bounding box and names
@@ -728,11 +742,13 @@ def _build_scene(
             if obj.name == "person" and (face_names or n_unknown_faces):
                 continue
             color = object_colors.get(obj.name, "")
-            obj_entries.append({
-                "name": obj.name,
-                "color": color if color not in ("gray", "white", "unknown") else "",
-                "position": obj.position_description,
-            })
+            obj_entries.append(
+                {
+                    "name": obj.name,
+                    "color": color if color not in ("gray", "white", "unknown") else "",
+                    "position": obj.position_description,
+                }
+            )
 
     # ── Spatial color highlights ─────────────────────────────
     # If the left/right regions differ meaningfully in mean luminance,
@@ -790,27 +806,42 @@ def _learn_scene(
         network.add_concept("contour", origin="sensory")
         network.add_concept("orientation", origin="sensory")
         network.add_edge(
-            "vision", "edge", RelationType.CREATES,
-            weight=w * 0.6, origin="sensory",
+            "vision",
+            "edge",
+            RelationType.CREATES,
+            weight=w * 0.6,
+            origin="sensory",
         )
         network.add_edge(
-            "edge", "contour", RelationType.RELATED_TO,
-            weight=w * 0.5, origin="sensory",
+            "edge",
+            "contour",
+            RelationType.RELATED_TO,
+            weight=w * 0.5,
+            origin="sensory",
         )
         network.add_edge(
-            "edge", "orientation", RelationType.RELATED_TO,
-            weight=w * 0.4, origin="sensory",
+            "edge",
+            "orientation",
+            RelationType.RELATED_TO,
+            weight=w * 0.4,
+            origin="sensory",
         )
         if field.contour_count() > 0:
             network.add_edge(
-                "contour", "shape", RelationType.RELATED_TO,
-                weight=w * 0.5, origin="sensory",
+                "contour",
+                "shape",
+                RelationType.RELATED_TO,
+                weight=w * 0.5,
+                origin="sensory",
             )
         if field.gamma_power > 0.3:
             network.add_concept("gamma", origin="sensory")
             network.add_edge(
-                "vision", "gamma", RelationType.RELATED_TO,
-                weight=w * 0.4, origin="sensory",
+                "vision",
+                "gamma",
+                RelationType.RELATED_TO,
+                weight=w * 0.4,
+                origin="sensory",
             )
 
 
@@ -828,8 +859,11 @@ def _learn_objects(
     """
     network.add_concept("object", origin="sensory")
     network.add_edge(
-        "vision", "object", RelationType.CREATES,
-        weight=max(0.2, min(0.9, salience)), origin="sensory",
+        "vision",
+        "object",
+        RelationType.CREATES,
+        weight=max(0.2, min(0.9, salience)),
+        origin="sensory",
     )
 
     w = max(0.3, min(0.9, salience))
@@ -838,13 +872,19 @@ def _learn_objects(
         network.add_concept(obj.name, origin="sensory")
         # Link it to the general "object" concept.
         network.add_edge(
-            "object", obj.name, RelationType.RELATED_TO,
-            weight=w * (0.5 + obj.confidence * 0.5), origin="sensory",
+            "object",
+            obj.name,
+            RelationType.RELATED_TO,
+            weight=w * (0.5 + obj.confidence * 0.5),
+            origin="sensory",
         )
         # Link it to vision — it saw it.
         network.add_edge(
-            "vision", obj.name, RelationType.RELATED_TO,
-            weight=w * 0.7, origin="sensory",
+            "vision",
+            obj.name,
+            RelationType.RELATED_TO,
+            weight=w * 0.7,
+            origin="sensory",
         )
         # Add spatial position concepts.
         cx, _cy = obj.center
@@ -856,8 +896,11 @@ def _learn_objects(
             pos = "center"
         network.add_concept(pos, origin="sensory")
         network.add_edge(
-            obj.name, pos, RelationType.RELATED_TO,
-            weight=w * 0.4, origin="sensory",
+            obj.name,
+            pos,
+            RelationType.RELATED_TO,
+            weight=w * 0.4,
+            origin="sensory",
         )
 
 

@@ -136,16 +136,16 @@ class RuleAgent:
                 feat = step.parameters.get("feature")
                 yes_cost = step.parameters.get("yes_cost")
                 no_cost = step.parameters.get("no_cost")
-                if isinstance(feat, str) and isinstance(
-                    yes_cost, int | float
-                ) and isinstance(no_cost, int | float):
+                if (
+                    isinstance(feat, str)
+                    and isinstance(yes_cost, int | float)
+                    and isinstance(no_cost, int | float)
+                ):
                     adopted = True
                     for label, cost in ((True, yes_cost), (False, no_cost)):
                         prev = self._feat_priors.get((feat, label))
                         self._feat_priors[(feat, label)] = (
-                            float(cost)
-                            if prev is None
-                            else min(prev, float(cost))
+                            float(cost) if prev is None else min(prev, float(cost))
                         )
             if adopted:
                 self._episode_skill_ids.add(match.skill.skill_id)
@@ -183,9 +183,7 @@ class RuleAgent:
         """The guess: evaluate the stated rule when one exists,
         else vote from learned feature evidence."""
         if world.predicate is not None:
-            return eval_predicate(
-                world.predicate, frozenset(item.attrs)
-            )
+            return eval_predicate(world.predicate, frozenset(item.attrs))
         evidence = self._feature_evidence(item)
         if evidence == 0.0:
             return self._rng.random() < 0.5
@@ -195,9 +193,7 @@ class RuleAgent:
         """Supervision: the revealed label is evidence for every
         feature the item carries."""
         for f in self._features(item):
-            stats = self._feat_stats.setdefault(
-                f, {True: _Stat(), False: _Stat()}
-            )
+            stats = self._feat_stats.setdefault(f, {True: _Stat(), False: _Stat()})
             stats[truth].attempts += 1
             stats[not truth].attempts += 1
             stats[not truth].total_cost += 1.0
@@ -227,9 +223,7 @@ class RuleAgent:
             return self._finish(world, "WIN")
         return "PLAYING"
 
-    def solve(
-        self, world: RuleGame, max_steps: int = 200
-    ) -> ClassificationResult:
+    def solve(self, world: RuleGame, max_steps: int = 200) -> ClassificationResult:
         """Drive one worksheet to all-correct or exhaustion."""
         # Worked examples are supervision shown before the test —
         # teach the stats before the first guess.
@@ -297,8 +291,7 @@ class RuleAgent:
                         "no_cost": round(no_st.mean_cost, 3),
                     },
                     description=(
-                        f"{feat}: yes costs {yes_st.mean_cost:.2f}, "
-                        f"no costs {no_st.mean_cost:.2f}"
+                        f"{feat}: yes costs {yes_st.mean_cost:.2f}, no costs {no_st.mean_cost:.2f}"
                     ),
                 )
             )

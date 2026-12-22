@@ -34,6 +34,7 @@ logger = logging.getLogger(__name__)
 # From tests/test_emotional_regulator.py
 # ======================================================================
 
+
 def make_emotion(
     label: str = "neutral",
     alertness: float = 0.5,
@@ -384,8 +385,9 @@ def test_puzzle_response_dampened_when_stressed() -> None:
     stressed_reg.respond_to_puzzle(
         make_emotion(label="stressed"), score=1.0, prior_best=0.0, solved=True
     )
-    assert chem_amounts(stressed_impulses)[CHEM_DOPAMINE] < (
-        chem_amounts(calm_impulses)[CHEM_DOPAMINE]
+    assert (
+        chem_amounts(stressed_impulses)[CHEM_DOPAMINE]
+        < (chem_amounts(calm_impulses)[CHEM_DOPAMINE])
     )
 
 
@@ -471,9 +473,7 @@ def test_update_from_body_state_maps_all_fields() -> None:
     assert abs(state.metabolic_rate - 0.85) < 0.01, f"metabolic_rate: {state.metabolic_rate}"
     # Voltage fields — electrical state of the body
     assert abs(state.core_voltage - 1.25) < 0.01, f"core_voltage: {state.core_voltage}"
-    assert abs(state.supply_voltage - 10.3) < 0.01, (
-        f"supply_voltage: {state.supply_voltage}"
-    )
+    assert abs(state.supply_voltage - 10.3) < 0.01, f"supply_voltage: {state.supply_voltage}"
 
 
 # ─── HPA axis CRH routing tests ────────────────────────────────
@@ -506,8 +506,7 @@ def test_hpa_axis_sends_crh_not_cortisol() -> None:
     # only send CRH.
     crh_total = amounts.get(CHEM_CRH, 0.0)
     assert crh_total > 0, (
-        f"Expected CRH impulse from HPA axis, got CRH={crh_total}, "
-        f"all impulses={impulses}"
+        f"Expected CRH impulse from HPA axis, got CRH={crh_total}, all impulses={impulses}"
     )
 
 
@@ -550,14 +549,14 @@ def test_hpa_axis_no_direct_cortisol_from_cascade() -> None:
     # which is negative and fine.
     positive_cortisol = [a for a in cortisol_impulses if a > 0]
     assert len(positive_cortisol) == 0, (
-        f"Expected no positive cortisol from HPA cascade, got "
-        f"positive cortisol={positive_cortisol}"
+        f"Expected no positive cortisol from HPA cascade, got positive cortisol={positive_cortisol}"
     )
 
 
 # ======================================================================
 # Sentiment analysis tests
 # ======================================================================
+
 
 def test_positive_message():
     """Test positive message."""
@@ -691,18 +690,14 @@ def test_phrase_kind_of_alone_is_neutral():
     phrase recognition "kind of" scored positive.
     """
     result = analyze_sentiment("kind of")
-    assert abs(result["compound"]) < 0.1, (
-        f"'kind of' should be neutral, got {result['compound']}"
-    )
+    assert abs(result["compound"]) < 0.1, f"'kind of' should be neutral, got {result['compound']}"
     assert result["sentiment_words"] == 0
 
 
 def test_standalone_kind_is_sentiment():
     """Phrase handling must not swallow a standalone positive 'kind'."""
     result = analyze_sentiment("she is kind")
-    assert result["compound"] > 0.0, (
-        f"'she is kind' should be positive, got {result['compound']}"
-    )
+    assert result["compound"] > 0.0, f"'she is kind' should be positive, got {result['compound']}"
 
 
 def test_intensifier_a_lot():
@@ -760,9 +755,7 @@ def test_punctuation_boost():
     punct = analyze_sentiment("great!!!")
     assert punct["compound"] > plain["compound"] or (
         abs(punct["compound"] - plain["compound"]) < 0.05
-    ), (
-        f"'great!!!' ({punct['compound']}) should be > 'great' ({plain['compound']})"
-    )
+    ), f"'great!!!' ({punct['compound']}) should be > 'great' ({plain['compound']})"
 
 
 # ─── Mixed sentiment ──────────────────────────────────────────────
@@ -822,9 +815,7 @@ def test_proportions_sum_to_one():
     for msg in ["good", "bad", "good and bad", "neutral text"]:
         result = analyze_sentiment(msg)
         total = result["positive"] + result["negative"] + result["neutral"]
-        assert abs(total - 1.0) < 0.1, (
-            f"proportions for '{msg}' sum to {total}, expected ~1.0"
-        )
+        assert abs(total - 1.0) < 0.1, f"proportions for '{msg}' sum to {total}, expected ~1.0"
 
 
 # ─── Lexicon coverage for common affect words ─────────────────────
@@ -851,34 +842,43 @@ def test_stress_is_negative_sentiment():
 def test_common_distress_words_recognized():
     """A set of common distress words must all be in the lexicon."""
     for word in [
-        "stressed", "stressful", "anxious", "worry", "upset",
-        "lonely", "afraid", "nervous", "miserable", "hopeless",
-        "overwhelmed", "exhausted", "frustrated",
+        "stressed",
+        "stressful",
+        "anxious",
+        "worry",
+        "upset",
+        "lonely",
+        "afraid",
+        "nervous",
+        "miserable",
+        "hopeless",
+        "overwhelmed",
+        "exhausted",
+        "frustrated",
     ]:
         result = analyze_sentiment(word)
-        assert result["compound"] < 0.0, (
-            f"'{word}' should be negative: {result['compound']}"
-        )
+        assert result["compound"] < 0.0, f"'{word}' should be negative: {result['compound']}"
 
 
 def test_common_positive_words_recognized():
     """A set of common positive words must all be in the lexicon."""
     for word in [
-        "content", "thankful", "cheerful", "satisfied",
-        "confident", "optimistic", "serene",
+        "content",
+        "thankful",
+        "cheerful",
+        "satisfied",
+        "confident",
+        "optimistic",
+        "serene",
     ]:
         result = analyze_sentiment(word)
-        assert result["compound"] > 0.0, (
-            f"'{word}' should be positive: {result['compound']}"
-        )
+        assert result["compound"] > 0.0, f"'{word}' should be positive: {result['compound']}"
 
 
 def test_stress_negation_flips():
     """'not stressed' should be positive, not neutral."""
     result = analyze_sentiment("I am not stressed at all")
-    assert result["compound"] > 0.0, (
-        f"'not stressed' should be positive: {result['compound']}"
-    )
+    assert result["compound"] > 0.0, f"'not stressed' should be positive: {result['compound']}"
 
 
 def test_allostatic_load_requires_converging_domains() -> None:
@@ -922,8 +922,9 @@ def test_allostatic_load_recovers_inside_hysteresis_band() -> None:
     back down — the allostatic trap.
     """
     tracker = AllostaticLoadTracker()
-    band_mid = (AllostaticLoadTracker.RECOVER_THRESHOLD
-                + AllostaticLoadTracker.ACCUMULATE_THRESHOLD) / 2.0
+    band_mid = (
+        AllostaticLoadTracker.RECOVER_THRESHOLD + AllostaticLoadTracker.ACCUMULATE_THRESHOLD
+    ) / 2.0
 
     tracker.set_inference_load(0.9)
     tracker.set_body_stress(0.9)
@@ -938,15 +939,15 @@ def test_allostatic_load_recovers_inside_hysteresis_band() -> None:
         tracker.record_stress(band_mid, dt=8.0)
 
     assert tracker.get_allostatic_load() == 0.0, (
-        "sustained mild stress must drain the load, not pin it: "
-        f"{tracker.get_allostatic_load()}"
+        f"sustained mild stress must drain the load, not pin it: {tracker.get_allostatic_load()}"
     )
 
 
 def test_allostatic_band_drains_slower_than_full_recovery() -> None:
     """The band is a slow drain, not a full one — that's the hysteresis."""
-    band_mid = (AllostaticLoadTracker.RECOVER_THRESHOLD
-                + AllostaticLoadTracker.ACCUMULATE_THRESHOLD) / 2.0
+    band_mid = (
+        AllostaticLoadTracker.RECOVER_THRESHOLD + AllostaticLoadTracker.ACCUMULATE_THRESHOLD
+    ) / 2.0
 
     def loaded_tracker() -> AllostaticLoadTracker:
         """A tracker holding a load well clear of the 0.0 floor.
@@ -977,12 +978,11 @@ def test_allostatic_band_drains_slower_than_full_recovery() -> None:
     full_step = before_full - full.get_allostatic_load()
 
     assert 0.0 < band_step < full_step, (
-        f"band drain ({band_step}) must be positive but slower than "
-        f"full recovery ({full_step})"
+        f"band drain ({band_step}) must be positive but slower than full recovery ({full_step})"
     )
-    assert band_step == pytest.approx(
-        full_step * AllostaticLoadTracker.BAND_RECOVERY_FACTOR
-    ), "band drain should be exactly BAND_RECOVERY_FACTOR of full recovery"
+    assert band_step == pytest.approx(full_step * AllostaticLoadTracker.BAND_RECOVERY_FACTOR), (
+        "band drain should be exactly BAND_RECOVERY_FACTOR of full recovery"
+    )
 
 
 def test_allostatic_load_timescale_matches_rust_engine() -> None:
@@ -1041,9 +1041,7 @@ def test_allostatic_load_treats_nan_as_no_load() -> None:
     tracker2.set_body_stress(nan)
     for _ in range(50):
         tracker2.record_stress(nan, dt=1.0)
-    assert tracker2.get_allostatic_load() < loaded, (
-        "NaN domains must not raise the load"
-    )
+    assert tracker2.get_allostatic_load() < loaded, "NaN domains must not raise the load"
 
 
 def test_allostatic_load_treats_inf_as_no_load() -> None:
@@ -1079,15 +1077,12 @@ def test_suspend_does_not_accumulate_allostatic_load() -> None:
     # Pretend the last regulation cycle was 8 hours ago.
     regulator._last_regulate_time = time.time() - 8 * 3600
 
-    emotion = make_emotion(
-        label="neutral", alertness=0.4, valence=0.0, plasticity=0.6
-    )
+    emotion = make_emotion(label="neutral", alertness=0.4, valence=0.0, plasticity=0.6)
     emotion.chemicals = {"cortisol": 0.5}
     regulator._regulate(emotion)
 
     assert regulator.allostatic_load() < 0.1, (
-        f"an 8 h suspend must not read as chronic overload, got "
-        f"{regulator.allostatic_load()}"
+        f"an 8 h suspend must not read as chronic overload, got {regulator.allostatic_load()}"
     )
     assert not regulator.allostatic_load_tracker.is_chronic_stress(), (
         "a suspend must not set the chronic-stress flag"
@@ -1119,9 +1114,7 @@ def test_chronic_allostatic_cause_survives_later_regulators() -> None:
     unreachable.
     """
     regulator = EmotionalRegulator()
-    emotion = make_emotion(
-        label="stressed", alertness=0.9, valence=-0.6, plasticity=0.2
-    )
+    emotion = make_emotion(label="stressed", alertness=0.9, valence=-0.6, plasticity=0.2)
     emotion.chemicals = {"cortisol": 0.55}
     regulator.allostatic_load_tracker.set_inference_load(0.5)
 
@@ -1134,8 +1127,7 @@ def test_chronic_allostatic_cause_survives_later_regulators() -> None:
         "fixture should produce a chronic stress pattern"
     )
     assert regulator.last_cause == "chronic_allostatic", (
-        f"chronic cause must win over proximate causes, got "
-        f"{regulator.last_cause!r}"
+        f"chronic cause must win over proximate causes, got {regulator.last_cause!r}"
     )
 
 
@@ -1312,9 +1304,7 @@ def test_body_update_does_not_clobber_process_layer(tmp_path) -> None:
     cpu_stress = (88.0 - 70.0) / 30.0
     io = _intero(88.0, tmp_path)
     io.sense_internal_state()
-    io.update_from_body_state(
-        _fake_body(cognitive_load=0.1, stress_load=0.0, cpu_temp_c=40.0)
-    )
+    io.update_from_body_state(_fake_body(cognitive_load=0.1, stress_load=0.0, cpu_temp_c=40.0))
 
     state = io.last_state
     assert state is not None

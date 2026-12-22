@@ -384,9 +384,7 @@ class CognitionEngine:
             last_memory_mode_getter=lambda: self._last_memory_mode,
         )
         # Concept learner — extracted subsystem for word labeling.
-        self._concept_learner = ConceptLearner(
-            network=self.network, synapses=self.synapses
-        )
+        self._concept_learner = ConceptLearner(network=self.network, synapses=self.synapses)
         self._init_state()
         self._seed_initial_concepts()
 
@@ -609,9 +607,7 @@ class CognitionEngine:
         # structure the semantic machinery can reason over.
         from ..spatial import SpatialReasoner
 
-        self.spatial = SpatialReasoner(
-            self.network, task_competence=self.task_competence
-        )
+        self.spatial = SpatialReasoner(self.network, task_competence=self.task_competence)
 
         from ..reasoning import CriticalThinkingEngine
 
@@ -728,9 +724,7 @@ class CognitionEngine:
         # that makes it get smarter over time without external input.
         from ..self import SelfDirectedLearner
 
-        self.self_learner = SelfDirectedLearner(
-            self.network, data_dir=data_dir
-        )
+        self.self_learner = SelfDirectedLearner(self.network, data_dir=data_dir)
 
         # Autonomous learner — injected by Mind after creation.
         # Used by _get_recent_learning() to access Wikipedia/GitHub
@@ -790,9 +784,7 @@ class CognitionEngine:
         # before execution. Plans persist across turns.
         from ..reasoning import PlanningEngine
 
-        self.planning_engine = PlanningEngine(
-            self.network, task_competence=self.task_competence
-        )
+        self.planning_engine = PlanningEngine(self.network, task_competence=self.task_competence)
 
         # 16. Active inference reader — the cognitive mind's interface
         #     to the generative self-model. Reads inference signals
@@ -843,9 +835,7 @@ class CognitionEngine:
         # (Nieuwenhuis et al., 2005; Dehaene & Changeux, 2011).
         self.global_workspace.on_ignition = self._on_workspace_ignition
 
-    def _on_workspace_ignition(
-        self, item: WorkspaceItem, via_recurrent: bool
-    ) -> None:
+    def _on_workspace_ignition(self, item: WorkspaceItem, via_recurrent: bool) -> None:
         """Orienting response to a workspace ignition.
 
         Every fresh ignition is a cognitive-access event — the system
@@ -871,9 +861,7 @@ class CognitionEngine:
             in_rem = phase == PHASE_REM
             if in_nrem:
                 return
-            margin = max(
-                0.0, item.activation - self.global_workspace.ignition_threshold
-            )
+            margin = max(0.0, item.activation - self.global_workspace.ignition_threshold)
             scale = 1.25 if via_recurrent else 1.0
             emotion_now = self._build_meta_emotion()
             if emotion_now.alertness < 0.8 and not in_rem:
@@ -1071,8 +1059,8 @@ class CognitionEngine:
             "mathematics": ("the study of numbers, patterns, and logical structures", 0.6),
             "logic": ("the study of valid reasoning and inference", 0.6),
             "science": (
-                "the systematic study of the natural world through "
-                "observation and experiment", 0.6
+                "the systematic study of the natural world through observation and experiment",
+                0.6,
             ),
             "nature": ("the physical world and everything in it", 0.5),
             "time": ("the dimension in which events occur in sequence", 0.5),
@@ -1083,7 +1071,8 @@ class CognitionEngine:
         }
         for name, (defn, conf) in science_concepts.items():
             self.network.add_concept(
-                name, confidence=conf,
+                name,
+                confidence=conf,
                 properties={"definition": defn},
             )
 
@@ -1127,7 +1116,8 @@ class CognitionEngine:
         }
         for name, (defn, conf) in phil_concepts.items():
             self.network.add_concept(
-                name, confidence=conf,
+                name,
+                confidence=conf,
                 properties={"definition": defn},
             )
 
@@ -1164,7 +1154,8 @@ class CognitionEngine:
         }
         for name, (defn, conf) in human_concepts.items():
             self.network.add_concept(
-                name, confidence=conf,
+                name,
+                confidence=conf,
                 properties={"definition": defn},
             )
 
@@ -1199,7 +1190,8 @@ class CognitionEngine:
         }
         for name, (defn, conf) in tech_concepts.items():
             self.network.add_concept(
-                name, confidence=conf,
+                name,
+                confidence=conf,
                 properties={"definition": defn},
             )
 
@@ -1233,7 +1225,8 @@ class CognitionEngine:
         }
         for name, (defn, conf) in art_concepts.items():
             self.network.add_concept(
-                name, confidence=conf,
+                name,
+                confidence=conf,
                 properties={"definition": defn},
             )
 
@@ -1261,22 +1254,50 @@ class CognitionEngine:
         the connections are strengthened by experience.
         """
         # Core visual concepts
-        for concept in ("vision", "sight", "eye", "retina", "camera",
-                        "scene", "object", "color", "light", "shape",
-                        "edge", "contour", "orientation"):
+        for concept in (
+            "vision",
+            "sight",
+            "eye",
+            "retina",
+            "camera",
+            "scene",
+            "object",
+            "color",
+            "light",
+            "shape",
+            "edge",
+            "contour",
+            "orientation",
+        ):
             self.network.add_concept(concept, confidence=0.5)
 
         # Common objects it might see (COCO categories it's likely
         # to encounter in an indoor environment)
         common_objects = [
-            "person", "chair", "laptop", "cup", "book", "bottle",
-            "keyboard", "mouse", "cell phone", "tv", "clock",
-            "potted plant", "couch", "bed", "dining table", "desk",
+            "person",
+            "chair",
+            "laptop",
+            "cup",
+            "book",
+            "bottle",
+            "keyboard",
+            "mouse",
+            "cell phone",
+            "tv",
+            "clock",
+            "potted plant",
+            "couch",
+            "bed",
+            "dining table",
+            "desk",
         ]
         for obj in common_objects:
             self.network.add_concept(obj, confidence=0.4)
             self.network.add_edge(
-                "object", obj, RelationType.RELATED_TO, 0.4,
+                "object",
+                obj,
+                RelationType.RELATED_TO,
+                0.4,
             )
 
         # Visual pathway relationships
@@ -1378,16 +1399,14 @@ class CognitionEngine:
             # Plasticity gates learning
             self.network.add_edge(hub_id, "learning", rt.RELATED_TO, 0.7)
         # Closed and low plasticity harm learning
-        self.network.add_edge(
-            "_cat:plasticity:closed", "learning", rt.HARMS, 0.8
-        )
-        self.network.add_edge(
-            "_cat:plasticity:low", "learning", rt.HARMS, 0.6
-        )
+        self.network.add_edge("_cat:plasticity:closed", "learning", rt.HARMS, 0.8)
+        self.network.add_edge("_cat:plasticity:low", "learning", rt.HARMS, 0.6)
         # Closed is a stronger form of low
         self.network.add_edge(
-            "_cat:plasticity:closed", "_cat:plasticity:low",
-            rt.RELATED_TO, 0.9,
+            "_cat:plasticity:closed",
+            "_cat:plasticity:low",
+            rt.RELATED_TO,
+            0.9,
         )
 
     def _seed_emotion_vocabulary(self) -> None:
@@ -1426,8 +1445,7 @@ class CognitionEngine:
             "drowsy": ["drowsy", "sleepy", "tired", "dozy"],
             "in flow": ["focused", "absorbed", "engaged", "in flow"],
             "guarded": ["guarded", "cautious", "wary", "defensive"],
-            "positive": ["positive", "good", "upbeat", "optimistic",
-                         "encouraged"],
+            "positive": ["positive", "good", "upbeat", "optimistic", "encouraged"],
             "unsettled": ["unsettled", "disquieted", "restless", "off balance"],
             "sleeping": ["asleep", "resting", "dormant", "quiet"],
         }
@@ -1444,8 +1462,7 @@ class CognitionEngine:
             "dreamlike": ["dreamlike", "hypnagogic", "loose", "associative"],
             "scattered": ["scattered", "fragmented", "diffuse", "dispersed"],
             "vigilant": ["vigilant", "alert", "watchful", "on guard"],
-            "energized": ["energized", "charged", "driven", "activated",
-                          "determined"],
+            "energized": ["energized", "charged", "driven", "activated", "determined"],
             "relaxed": ["relaxed", "at ease", "mellow", "easygoing"],
             "reflective": ["reflective", "contemplative", "thoughtful", "introspective"],
             "sharp": ["sharp", "clear", "lucid", "crisp"],
@@ -1459,14 +1476,25 @@ class CognitionEngine:
 
         # Plasticity state words: phrases for each plasticity level.
         plasticity_words: dict[str, list[str]] = {
-            "closed": ["mind closed to new learning", "can't absorb",
-                       "learning blocked", "shut down"],
-            "low": ["trouble absorbing", "hard to learn",
-                    "learning is slow", "struggling to absorb"],
-            "normal": ["learning well", "absorbing fine",
-                       "picking things up", "taking it in"],
-            "high": ["absorbing everything", "learning fast",
-                     "soaking it up", "wide open to learning"],
+            "closed": [
+                "mind closed to new learning",
+                "can't absorb",
+                "learning blocked",
+                "shut down",
+            ],
+            "low": [
+                "trouble absorbing",
+                "hard to learn",
+                "learning is slow",
+                "struggling to absorb",
+            ],
+            "normal": ["learning well", "absorbing fine", "picking things up", "taking it in"],
+            "high": [
+                "absorbing everything",
+                "learning fast",
+                "soaking it up",
+                "wide open to learning",
+            ],
         }
 
         for state, words in plasticity_words.items():
@@ -1500,9 +1528,7 @@ class CognitionEngine:
         emotion = self._build_meta_emotion()
         memory_context = MemoryContext()
 
-        thought, topics = self._route_to_thought(
-            user_input, perception, route, emotion
-        )
+        thought, topics = self._route_to_thought(user_input, perception, route, emotion)
         if thought is None:
             return None
 
@@ -1535,9 +1561,7 @@ class CognitionEngine:
         # → sub_kind "it"). Substitute the current referent so the
         # composer looks up the resolved concept, not the pronoun.
         if route.sub_kind:
-            route.sub_kind = self._response_styler.resolve_referents(
-                route.sub_kind
-            )
+            route.sub_kind = self._response_styler.resolve_referents(route.sub_kind)
             # Same for inflection: "animals" must reach the "animal"
             # concept. Only concept-target routes qualify — sub_kind is
             # a semantic tag for identity/user/preference routes. A
@@ -1549,16 +1573,13 @@ class CognitionEngine:
                     part = part.strip()
                     stripped = _LEADING_DETERMINER_RE.sub("", part)
                     resolved_parts.append(
-                        self._topic_resolver.find_concept_variant(stripped)
-                        or part
+                        self._topic_resolver.find_concept_variant(stripped) or part
                     )
                 route.sub_kind = "|||".join(resolved_parts)
         # Routes that build a Thought inline (rather than delegating
         # to a composer) live in their own dispatcher to keep this
         # function readable.
-        inline = self._route_inline_thought(
-            route, user_input, perception, emotion
-        )
+        inline = self._route_inline_thought(route, user_input, perception, emotion)
         if inline is not None:
             return inline
 
@@ -1577,9 +1598,7 @@ class CognitionEngine:
             # A math question is a factual question the math engine
             # can answer exactly — consult it before the concept
             # network composes an "I don't know" about an expression.
-            math_thought = self._math_thought_for(
-                user_input, perception, emotion
-            )
+            math_thought = self._math_thought_for(user_input, perception, emotion)
             if math_thought is not None:
                 math_thought.topics = topics
                 return math_thought, topics
@@ -1594,7 +1613,10 @@ class CognitionEngine:
 
         if route.route in ("counterfactual", "explanation", "planning"):
             return self._route_reasoned_answer(
-                route, user_input, perception, emotion,
+                route,
+                user_input,
+                perception,
+                emotion,
             )
 
         if route.route == "goal":
@@ -1635,9 +1657,7 @@ class CognitionEngine:
             return self._route_command(route, emotion)
 
         if route.route == "self_improvement":
-            si_thought = self._compose_self_improvement_answer(
-                route.sub_kind, emotion
-            )
+            si_thought = self._compose_self_improvement_answer(route.sub_kind, emotion)
             if si_thought is not None:
                 topics = si_thought.topics or [route.sub_kind]
                 return si_thought, topics
@@ -1681,13 +1701,21 @@ class CognitionEngine:
 
         if route.route == "reference_ambiguity":
             interrogatives = {
-                "Who", "What", "Which", "Where", "When", "Why", "How",
+                "Who",
+                "What",
+                "Which",
+                "Where",
+                "When",
+                "Why",
+                "How",
             }
-            entities = list(dict.fromkeys(
-                name
-                for name in re.findall(r"\b[A-Z][a-z]+\b", user_input)
-                if name not in interrogatives
-            ))
+            entities = list(
+                dict.fromkeys(
+                    name
+                    for name in re.findall(r"\b[A-Z][a-z]+\b", user_input)
+                    if name not in interrogatives
+                )
+            )
             return Thought(
                 content="reference",
                 intent="unknown",
@@ -1703,7 +1731,9 @@ class CognitionEngine:
         return None
 
     def _route_command(
-        self, route: Route, emotion: EmotionalState,
+        self,
+        route: Route,
+        emotion: EmotionalState,
     ) -> tuple[Thought | None, list[str]]:
         """Build a Thought for the 'command' route (sleep/wake)."""
         # Natural-language "go to sleep" / "wake up" — invoke the
@@ -1729,7 +1759,9 @@ class CognitionEngine:
         ), ["sleep", route.sub_kind]
 
     def _route_static_answer(
-        self, route: Route, emotion: EmotionalState,
+        self,
+        route: Route,
+        emotion: EmotionalState,
     ) -> tuple[Thought | None, list[str]]:
         """Build a static Thought for the code/farewell routes.
 
@@ -1761,7 +1793,9 @@ class CognitionEngine:
         ), ["farewell"]
 
     def _route_concept_answer(
-        self, route: Route, emotion: EmotionalState,
+        self,
+        route: Route,
+        emotion: EmotionalState,
     ) -> tuple[Thought | None, list[str]]:
         """Build a Thought for the comparison/parts/consumes routes.
 
@@ -1777,7 +1811,10 @@ class CognitionEngine:
         return thought, thought.topics
 
     def _route_reasoned_answer(
-        self, route: Route, user_input: str, perception: Perception,
+        self,
+        route: Route,
+        user_input: str,
+        perception: Perception,
         emotion: EmotionalState,
     ) -> tuple[Thought | None, list[str]]:
         """Build a Thought for the counterfactual/explanation/planning routes.
@@ -1866,7 +1903,9 @@ class CognitionEngine:
         if route.sub_kind == "summary":
             content = profile.summarize()
             return Thought(
-                content=content, intent="inform", emotion=emotion.label,
+                content=content,
+                intent="inform",
+                emotion=emotion.label,
                 topics=self._route_user_topics(route),
                 confidence=0.85 if profile.get_name() else 0.5,
             )
@@ -1888,9 +1927,7 @@ class CognitionEngine:
         assert profile is not None  # checked by caller
         return list(profile.recent_topics)
 
-    def _compose_identity_answer(
-        self, sub_kind: str, emotion: EmotionalState
-    ) -> Thought | None:
+    def _compose_identity_answer(self, sub_kind: str, emotion: EmotionalState) -> Thought | None:
         """Compose a self-reflective answer from its actual state.
 
         No hardcoded responses — everything is derived from its real
@@ -1943,12 +1980,13 @@ class CognitionEngine:
         goals — filtered through speakability so internal references
         (file paths, concept IDs) never reach its voice.
         """
+
         def speakable_question(
-            text: str, target: str, detail: str = "",
+            text: str,
+            target: str,
+            detail: str = "",
         ) -> bool:
-            internal = re.compile(
-                r"(?:python:|rust:|\w+#\d+)", re.IGNORECASE
-            )
+            internal = re.compile(r"(?:python:|rust:|\w+#\d+)", re.IGNORECASE)
             return bool(
                 text
                 and target
@@ -1958,13 +1996,15 @@ class CognitionEngine:
             )
 
         current_questions = [
-            q for q in self.get_curiosity_questions()
+            q
+            for q in self.get_curiosity_questions()
             if speakable_question(q.text, q.target_concept, q.gap_detail)
         ]
         texts = [q.text for q in current_questions]
         question_topics = [q.target_concept for q in current_questions]
         queued_questions = [
-            item for item in self._question_queue[:3]
+            item
+            for item in self._question_queue[:3]
             if speakable_question(
                 item.get("text", ""),
                 item.get("target_concept", ""),
@@ -1972,16 +2012,13 @@ class CognitionEngine:
             )
         ]
         texts.extend(item["text"] for item in queued_questions)
-        question_topics.extend(
-            item["target_concept"] for item in queued_questions
-        )
+        question_topics.extend(item["target_concept"] for item in queued_questions)
         if not texts and hasattr(self, "curiosity") and self.curiosity:
             try:
-                questions = self.curiosity.generate_questions(
-                    emotion, max_questions=3
-                )
+                questions = self.curiosity.generate_questions(emotion, max_questions=3)
                 questions = [
-                    q for q in questions
+                    q
+                    for q in questions
                     if speakable_question(q.text, q.target_concept, q.gap_detail)
                 ]
                 texts.extend(q.text for q in questions)
@@ -1990,9 +2027,7 @@ class CognitionEngine:
                 logger.warning(f"generate questions failed: {e}")
         if not texts and hasattr(self, "question_composer"):
             for topic in self.curiosity.current_focus_concepts()[:3]:
-                question_data = self.question_composer.compose_follow_up(
-                    topic, emotion
-                )
+                question_data = self.question_composer.compose_follow_up(topic, emotion)
                 if question_data:
                     text = self.language.compose_question(question_data, emotion)
                     if speakable_question(
@@ -2037,9 +2072,7 @@ class CognitionEngine:
 
     def _identity_thought_from_composer(self, emotion: EmotionalState) -> Thought:
         """Build a Thought from the self_composer's identity fragments."""
-        fragments = self.self_composer.identity_fragments(
-            self.self_model, self.network, emotion
-        )
+        fragments = self.self_composer.identity_fragments(self.self_model, self.network, emotion)
         return Thought(
             content=self.self_model.name or "identity",
             intent="self_report",
@@ -2089,7 +2122,7 @@ class CognitionEngine:
         try:
             if hasattr(self, "self_learner") and self.self_learner is not None:
                 for event in self.self_learner.get_recent_events(5):
-                    for c in (event.concepts_involved or []):
+                    for c in event.concepts_involved or []:
                         if c and c not in topics:
                             topics.append(c)
         except Exception as e:  # noqa: BLE001
@@ -2137,9 +2170,7 @@ class CognitionEngine:
         """Return unresolved learning goals, newest first."""
         return [g for g in self._goals if not getattr(g, "resolved", False)]
 
-    def _compose_preference_answer(
-        self, sub_kind: str, emotion: EmotionalState
-    ) -> Thought:
+    def _compose_preference_answer(self, sub_kind: str, emotion: EmotionalState) -> Thought:
         """Compose a personal answer about its preferences.
 
         Handles questions like "What's your favorite color?" or "Do
@@ -2198,63 +2229,49 @@ class CognitionEngine:
             },
         )
 
-    def _compose_factual_answer(
-        self, target: str, emotion: EmotionalState
-    ) -> Thought:
+    def _compose_factual_answer(self, target: str, emotion: EmotionalState) -> Thought:
         """Compose a factual answer about a concept from the network.
 
         Delegates to the AnswerComposer subsystem.
         """
         return self._answer_composer.compose_factual_answer(target, emotion)
 
-    def _compose_comparison_answer(
-        self, sub_kind: str, emotion: EmotionalState
-    ) -> Thought:
+    def _compose_comparison_answer(self, sub_kind: str, emotion: EmotionalState) -> Thought:
         """Compose a comparison of two concepts.
 
         Delegates to the AnswerComposer subsystem.
         """
         return self._answer_composer.compose_comparison_answer(sub_kind, emotion)
 
-    def _compose_parts_answer(
-        self, container: str, emotion: EmotionalState
-    ) -> Thought:
+    def _compose_parts_answer(self, container: str, emotion: EmotionalState) -> Thought:
         """Compose an answer listing the parts/types/instances of a concept.
 
         Delegates to the AnswerComposer subsystem.
         """
         return self._answer_composer.compose_parts_answer(container, emotion)
 
-    def _compose_consumes_answer(
-        self, target: str, emotion: EmotionalState
-    ) -> Thought:
+    def _compose_consumes_answer(self, target: str, emotion: EmotionalState) -> Thought:
         """Compose an answer about what a concept consumes/needs/wants.
 
         Delegates to the AnswerComposer subsystem.
         """
         return self._answer_composer.compose_consumes_answer(target, emotion)
 
-    def _compose_counterfactual_answer(
-        self, query: str, emotion: EmotionalState
-    ) -> Thought:
+    def _compose_counterfactual_answer(self, query: str, emotion: EmotionalState) -> Thought:
         """Compose a speculative answer to a 'what if' question.
 
         Delegates to the AnswerComposer subsystem.
         """
         return self._answer_composer.compose_counterfactual_answer(query, emotion)
 
-    def _compose_explanatory_answer(
-        self, user_input: str, emotion: EmotionalState
-    ) -> Thought:
+    def _compose_explanatory_answer(self, user_input: str, emotion: EmotionalState) -> Thought:
         """Compose an answer to a 'why' or 'how come' question.
 
         Delegates to the AnswerComposer subsystem.
         """
         return self._answer_composer.compose_explanatory_answer(user_input, emotion)
 
-    def _compose_planning_answer(
-        self, query: str, perception, emotion: EmotionalState
-    ) -> Thought:
+    def _compose_planning_answer(self, query: str, perception, emotion: EmotionalState) -> Thought:
         """Compose an answer to a planning / 'how do I' question.
 
         Delegates to the AnswerComposer subsystem.
@@ -2595,8 +2612,10 @@ class CognitionEngine:
                 thought = self._explain_causal_path(g.target, g.detail, path, emotion)
                 return self.language.render(thought, emotion)
             self._last_hypothesis = (g.target, g.detail, "")
-            gap = (f"{self._display_name(g.target)} and "
-                   f"{self._display_name(g.detail)} keep appearing together")
+            gap = (
+                f"{self._display_name(g.target)} and "
+                f"{self._display_name(g.detail)} keep appearing together"
+            )
             thought = Thought(
                 content=gap,
                 intent="reflect",
@@ -2604,8 +2623,7 @@ class CognitionEngine:
                 confidence=0.4,
                 self_reflection=True,
                 topics=[g.target, g.detail],
-                metadata={"hypothesis": gap,
-                          "target_concept": self._display_name(g.target)},
+                metadata={"hypothesis": gap, "target_concept": self._display_name(g.target)},
             )
             return self.language.render(thought, emotion)
 
@@ -2627,8 +2645,10 @@ class CognitionEngine:
                     confidence=0.5,
                     self_reflection=True,
                     topics=[cause_id, g.target],
-                    metadata={"hypothesis": hypothesis,
-                              "target_concept": self._display_name(g.target)},
+                    metadata={
+                        "hypothesis": hypothesis,
+                        "target_concept": self._display_name(g.target),
+                    },
                 )
                 return self.language.render(thought, emotion)
 
@@ -2649,15 +2669,18 @@ class CognitionEngine:
                     confidence=0.5,
                     self_reflection=True,
                     topics=[g.target, parent],
-                    metadata={"hypothesis": hypothesis,
-                              "target_concept": self._display_name(g.target)},
+                    metadata={
+                        "hypothesis": hypothesis,
+                        "target_concept": self._display_name(g.target),
+                    },
                 )
                 return self.language.render(thought, emotion)
 
         return ""
 
     def _parse_correction_patterns(
-        self, lower: str,
+        self,
+        lower: str,
     ) -> tuple[str | None, str | None, RelationType | None]:
         """Parse explicit correction patterns from the input.
 
@@ -2670,30 +2693,38 @@ class CognitionEngine:
             lower,
         )
         if m:
-            return (self._resolve_concept_phrase(m.group(1).strip()),
-                    self._resolve_concept_phrase(m.group(2).strip()),
-                    RelationType.CAUSES)
+            return (
+                self._resolve_concept_phrase(m.group(1).strip()),
+                self._resolve_concept_phrase(m.group(2).strip()),
+                RelationType.CAUSES,
+            )
         m = re.search(
             r"\b(.+?)\s+(?:prevents|stops|blocks)\s+(.+?)(?:[.?!]|$)",
             lower,
         )
         if m:
-            return (self._resolve_concept_phrase(m.group(1).strip()),
-                    self._resolve_concept_phrase(m.group(2).strip()),
-                    RelationType.PREVENTS)
+            return (
+                self._resolve_concept_phrase(m.group(1).strip()),
+                self._resolve_concept_phrase(m.group(2).strip()),
+                RelationType.PREVENTS,
+            )
         m = re.search(r"\b(.+?)\s+is not\s+(?:a|an)\s+(.+?)\b", lower)
         if m:
-            return (self._resolve_concept_phrase(m.group(1).strip()),
-                    self._resolve_concept_phrase(m.group(2).strip()),
-                    RelationType.IS_A)
+            return (
+                self._resolve_concept_phrase(m.group(1).strip()),
+                self._resolve_concept_phrase(m.group(2).strip()),
+                RelationType.IS_A,
+            )
         m = re.search(
             r"\b(.+?)\s+and\s+(.+?)\s+(?:are not|aren't|not related|unrelated|not connected)\b",
             lower,
         )
         if m:
-            return (self._resolve_concept_phrase(m.group(1).strip()),
-                    self._resolve_concept_phrase(m.group(2).strip()),
-                    None)
+            return (
+                self._resolve_concept_phrase(m.group(1).strip()),
+                self._resolve_concept_phrase(m.group(2).strip()),
+                None,
+            )
         return None, None, None
 
     def _handle_explicit_correction(
@@ -2702,9 +2733,7 @@ class CognitionEngine:
         """Handle a correction that names an explicit source/target relation."""
         if self._last_hypothesis:
             old_src, old_tgt, old_rel = self._last_hypothesis
-            if (src == old_src and tgt == old_tgt) or (
-                src == old_tgt and tgt == old_src
-            ):
+            if (src == old_src and tgt == old_tgt) or (src == old_tgt and tgt == old_src):
                 if isinstance(old_rel, RelationType):
                     self.network.remove_edge(old_src, old_tgt, old_rel)
                 if rel:
@@ -2781,16 +2810,19 @@ class CognitionEngine:
                 self.network.add_edge(h_src, h_tgt, h_rel, weight=0.3)
                 verb = self._relation_verb(h_rel)
                 thought = Thought(
-                    content=(f"confirmed {self._display_name(h_src)} "
-                             f"{verb} {self._display_name(h_tgt)}"),
+                    content=(
+                        f"confirmed {self._display_name(h_src)} {verb} {self._display_name(h_tgt)}"
+                    ),
                     intent="acknowledge",
                     emotion=emotion.label,
                     confidence=0.7,
                     topics=[h_src, h_tgt],
-                    metadata={"correction_confirm": True,
-                              "source": self._display_name(h_src),
-                              "target": self._display_name(h_tgt),
-                              "verb": verb},
+                    metadata={
+                        "correction_confirm": True,
+                        "source": self._display_name(h_src),
+                        "target": self._display_name(h_tgt),
+                        "verb": verb,
+                    },
                 )
                 return (thought, h_src)
         thought = Thought(
@@ -2815,15 +2847,18 @@ class CognitionEngine:
             if isinstance(h_rel, RelationType):
                 self.network.remove_edge(h_src, h_tgt, h_rel)
             thought = Thought(
-                content=(f"was wrong about {self._display_name(h_src)} "
-                         f"and {self._display_name(h_tgt)}"),
+                content=(
+                    f"was wrong about {self._display_name(h_src)} and {self._display_name(h_tgt)}"
+                ),
                 intent="acknowledge",
                 emotion=emotion.label,
                 confidence=0.5,
                 topics=[h_src, h_tgt],
-                metadata={"correction_negate": True,
-                          "source": self._display_name(h_src),
-                          "target": self._display_name(h_tgt)},
+                metadata={
+                    "correction_negate": True,
+                    "source": self._display_name(h_src),
+                    "target": self._display_name(h_tgt),
+                },
             )
             return (thought, h_src)
         thought = Thought(
@@ -2881,10 +2916,9 @@ class CognitionEngine:
 
         recent_turns = self.working_memory.get_recent_turns(8)
         user_turns = [
-            t for t in recent_turns
-            if t.user_input
-            and not t.user_input.startswith("/")
-            and t.user_input != user_input
+            t
+            for t in recent_turns
+            if t.user_input and not t.user_input.startswith("/") and t.user_input != user_input
         ]
         if user_turns:
             quoted = "; ".join(f'"{t.user_input}"' for t in user_turns[:5])
@@ -2999,9 +3033,7 @@ class CognitionEngine:
         # continuous neurochemistry-to-self mapping.
         try:
             summary = self._read_neuro_summary()
-            self.self_model.update_minimal_self(
-                neurochemistry={"acetylcholine": summary.arousal}
-            )
+            self.self_model.update_minimal_self(neurochemistry={"acetylcholine": summary.arousal})
         except Exception as e:  # noqa: BLE001
             logger.debug(f"minimal self update failed: {e}")
         # Self-esteem homeostasis — gradually returns to baseline
@@ -3038,7 +3070,10 @@ class CognitionEngine:
                 logger.debug(f"cortical tick (default params) failed: {e2}")
 
     def _think_early_routes(
-        self, user_input: str, perception, raw_input: str = "",
+        self,
+        user_input: str,
+        perception,
+        raw_input: str = "",
     ) -> tuple[str, CognitiveState] | None:
         """Check for early-return routes before the full cognitive pipeline.
 
@@ -3059,16 +3094,14 @@ class CognitionEngine:
         if perception.intent == Intent.QUESTION_ANSWER:
             early = self._process_question_answer(user_input)
         else:
-            _has_code_request = bool(
-                re.search(r"\b[\w./-]+\.(py|rs)\b", user_input)
-            ) and any(
+            _has_code_request = bool(re.search(r"\b[\w./-]+\.(py|rs)\b", user_input)) and any(
                 w in user_input.lower()
                 for w in ("read", "show", "check", "compile", "test", "pytest")
             )
             if (
                 self._pending_question_concepts
-                and perception.intent in (Intent.STATEMENT, Intent.REFLECTION,
-                                          Intent.EMOTION_SHARE, Intent.UNKNOWN)
+                and perception.intent
+                in (Intent.STATEMENT, Intent.REFLECTION, Intent.EMOTION_SHARE, Intent.UNKNOWN)
                 and perception.question_type.value == "none"
                 and not _has_code_request
             ):
@@ -3089,9 +3122,7 @@ class CognitionEngine:
             self._record_early_turn(user_input, early)
         return early
 
-    def _record_early_turn(
-        self, user_input: str, early: tuple[str, CognitiveState]
-    ) -> None:
+    def _record_early_turn(self, user_input: str, early: tuple[str, CognitiveState]) -> None:
         """Record a fast-route exchange as a real conversation turn.
 
         Pushes the exchange into long-term memory, working memory
@@ -3103,9 +3134,7 @@ class CognitionEngine:
         response, state = early
         perception = state.perception
         try:
-            self._store_conversation_memory(
-                user_input, response, perception, state.emotion
-            )
+            self._store_conversation_memory(user_input, response, perception, state.emotion)
         except Exception as e:  # noqa: BLE001
             logger.debug(f"early-route conversation memory failed: {e}")
         try:
@@ -3148,6 +3177,7 @@ class CognitionEngine:
             self._curiosity_questions: list[Question] = []
 
         import time as _time
+
         timing: dict[str, float] = {}
         t0 = _time.perf_counter()
 
@@ -3202,6 +3232,7 @@ class CognitionEngine:
         Returns (response_text, cognitive_state).
         """
         import time as _time
+
         _timing, _t0 = self._think_setup()
 
         raw_input = user_input
@@ -3240,22 +3271,46 @@ class CognitionEngine:
         self._think_cognitive_surprise()
 
         (
-            emotion, _brain_waves, _user_model, _damasio_feeling, _memory_mode,
-            _memory_context, _reasoning_results, goal,
-            thought, _ddm_result, _workspace_item_summaries,
-            response, _self_monitor_repair_count, answer_assessment,
-            _semantic_facts, state,
+            emotion,
+            _brain_waves,
+            _user_model,
+            _damasio_feeling,
+            _memory_mode,
+            _memory_context,
+            _reasoning_results,
+            goal,
+            thought,
+            _ddm_result,
+            _workspace_item_summaries,
+            response,
+            _self_monitor_repair_count,
+            answer_assessment,
+            _semantic_facts,
+            state,
         ) = self._think_run_pipeline(
-            user_input, perception, prediction_error, recent_turns,
-            learning_events, comprehension_result, _timing, _t0,
+            user_input,
+            perception,
+            prediction_error,
+            recent_turns,
+            learning_events,
+            comprehension_result,
+            _timing,
+            _t0,
         )
 
         _timing["total"] = _time.perf_counter() - _t0
         logger.debug(f"think() timing: {_timing}")
 
         return self._think_post_response(
-            state, response, goal, perception, emotion, thought,
-            prediction, prediction_error, insights=None,
+            state,
+            response,
+            goal,
+            perception,
+            emotion,
+            thought,
+            prediction,
+            prediction_error,
+            insights=None,
             answer_assessment=answer_assessment,
             learning_events=learning_events,
             comprehension_result=comprehension_result,
@@ -3281,23 +3336,30 @@ class CognitionEngine:
         answer_assessment, semantic_facts, state.
         """
         import time as _time
+
         _t1 = _time.perf_counter()
         emotion, brain_waves, user_model, damasio_feeling, memory_mode = (
-            self._think_emotion_tom_attention(
-                user_input, perception, prediction_error
-            )
+            self._think_emotion_tom_attention(user_input, perception, prediction_error)
         )
         _timing["emotion_tom"] = _time.perf_counter() - _t1
         _t1 = _time.perf_counter()
         memory_context, reasoning_results, goal = self._think_memory_reason_executive(
-            perception, emotion, brain_waves, user_input, memory_mode,
+            perception,
+            emotion,
+            brain_waves,
+            user_input,
+            memory_mode,
             prediction_error,
         )
         _timing["memory_reason"] = _time.perf_counter() - _t1
         _t1 = _time.perf_counter()
         thought, ddm_result, workspace_item_summaries = self._think_deliberate_ddm_workspace(
-            perception, emotion, memory_context, user_input,
-            reasoning_results, comprehension_result,
+            perception,
+            emotion,
+            memory_context,
+            user_input,
+            reasoning_results,
+            comprehension_result,
         )
         _timing["deliberate"] = _time.perf_counter() - _t1
         _t1 = _time.perf_counter()
@@ -3317,19 +3379,40 @@ class CognitionEngine:
         _timing["adjust_store"] = _time.perf_counter() - _t1
         _t1 = _time.perf_counter()
         state = self._think_build_state(
-            perception, emotion, memory_context, thought, brain_waves,
-            prediction_error, ddm_result, workspace_item_summaries, goal,
-            user_model, damasio_feeling, semantic_facts,
-            comprehension_result, self_monitor_repair_count,
+            perception,
+            emotion,
+            memory_context,
+            thought,
+            brain_waves,
+            prediction_error,
+            ddm_result,
+            workspace_item_summaries,
+            goal,
+            user_model,
+            damasio_feeling,
+            semantic_facts,
+            comprehension_result,
+            self_monitor_repair_count,
         )
         self._last_state = state
         _timing["build_state"] = _time.perf_counter() - _t1
         return (
-            emotion, brain_waves, user_model, damasio_feeling, memory_mode,
-            memory_context, reasoning_results, goal,
-            thought, ddm_result, workspace_item_summaries,
-            response, self_monitor_repair_count, answer_assessment,
-            semantic_facts, state,
+            emotion,
+            brain_waves,
+            user_model,
+            damasio_feeling,
+            memory_mode,
+            memory_context,
+            reasoning_results,
+            goal,
+            thought,
+            ddm_result,
+            workspace_item_summaries,
+            response,
+            self_monitor_repair_count,
+            answer_assessment,
+            semantic_facts,
+            state,
         )
 
     def _think_adjust_and_store(
@@ -3441,18 +3524,14 @@ class CognitionEngine:
         for item in self.global_workspace.items:
             for topic in item.metadata.get("topics", []):
                 if topic and isinstance(topic, str):
-                    actual_topics[topic] = max(
-                        actual_topics.get(topic, 0.0), item.activation
-                    )
+                    actual_topics[topic] = max(actual_topics.get(topic, 0.0), item.activation)
         cog_reading = self.cognitive_trajectory.compute_surprise(actual_topics)
 
         if cog_reading.surprise > 0.1:
             ms = self.self_model.minimal_self
             # Drop coherence proportional to surprise — high surprise
             # means "I don't understand why I'm thinking about this"
-            ms.self_model_coherence = max(
-                0.0, ms.self_model_coherence - cog_reading.surprise * 0.1
-            )
+            ms.self_model_coherence = max(0.0, ms.self_model_coherence - cog_reading.surprise * 0.1)
             # NE orienting impulse — the "what was that?" response.
             # Bounded and gated by alertness to avoid cascading arousal
             # (same safety principle as the inner life OUT path).
@@ -3467,7 +3546,7 @@ class CognitionEngine:
                         cog_reading.surprise * 0.02,
                     )
             except (OSError, ConnectionError, RuntimeError) as e:
-                logger.debug(f'surprise norepinephrine impulse failed: {e}')
+                logger.debug(f"surprise norepinephrine impulse failed: {e}")
 
     def _think_post_response(
         self,
@@ -3520,11 +3599,7 @@ class CognitionEngine:
         # exchanges — a greeting shouldn't trigger a hypothesis.
         is_social = perception.intent.value in ("greeting", "farewell", "greeting_question")
         proactive = self._proactive_hypothesis(emotion) if not is_social else ""
-        if (
-            proactive
-            and not response.rstrip().endswith("?")
-            and self._rng.random() < 0.35
-        ):
+        if proactive and not response.rstrip().endswith("?") and self._rng.random() < 0.35:
             response = f"{response} {proactive}"
 
         # Final grammar cleanup — catches issues introduced after the
@@ -3569,8 +3644,7 @@ class CognitionEngine:
                 for topic in perception.topics:
                     topic_lower = topic.lower()
                     self.self_model.active_goals = [
-                        g for g in self.self_model.active_goals
-                        if topic_lower not in g.lower()
+                        g for g in self.self_model.active_goals if topic_lower not in g.lower()
                     ]
 
     def _think_comprehend_and_predict(
@@ -3602,9 +3676,7 @@ class CognitionEngine:
         if comprehension_result.metaphor:
             try:
                 metaphor = comprehension_result.metaphor
-                interpretation = (
-                    self.comprehension.figurative.interpret_metaphor(metaphor)
-                )
+                interpretation = self.comprehension.figurative.interpret_metaphor(metaphor)
                 if interpretation:
                     self._store_metaphor_understanding(metaphor, interpretation)
             except Exception as e:  # noqa: BLE001
@@ -3630,9 +3702,7 @@ class CognitionEngine:
         # part of the unit, not a clause boundary. This is where
         # statistical learning starts shaping the receptive parser.
         try:
-            self.comprehension.set_known_chunks(
-                self.language.learned_chunks
-            )
+            self.comprehension.set_known_chunks(self.language.learned_chunks)
         except Exception as e:  # noqa: BLE001
             logger.debug(f"Known-chunk update failed: {e}")
 
@@ -3725,9 +3795,7 @@ class CognitionEngine:
             f"{metaphor.source_domain} → {metaphor.target_domain}"
         )
         if metaphor.shared_properties:
-            source_concept.properties["metaphor_shared_properties"] = (
-                metaphor.shared_properties
-            )
+            source_concept.properties["metaphor_shared_properties"] = metaphor.shared_properties
 
         # Create a SIMILAR_TO edge between source and target so the
         # metaphorical connection is traversable by the graph-walk
@@ -3743,7 +3811,9 @@ class CognitionEngine:
 
         logger.info(
             "Metaphor understood: '%s is %s' — %s",
-            source_name, target_name, interpretation,
+            source_name,
+            target_name,
+            interpretation,
         )
 
     def _think_perceive_and_error(
@@ -3775,9 +3845,7 @@ class CognitionEngine:
         # mismatches happen every turn and would flood memory.
         if prediction_error.magnitude > 0.5:
             predicted_intent = (
-                prediction.expected_intents[0][0]
-                if prediction.expected_intents
-                else "unknown"
+                prediction.expected_intents[0][0] if prediction.expected_intents else "unknown"
             )
             predicted_topic = prediction.expected_topic or "unknown"
             actual_intent = perception.intent.value
@@ -3824,9 +3892,7 @@ class CognitionEngine:
         else:
             valence_desc = "neutral valence"
         self._store_cognitive_memory(
-            text=(
-                f"Updated understanding of user: {expertise_desc}, {wants_desc}, {valence_desc}"
-            ),
+            text=(f"Updated understanding of user: {expertise_desc}, {wants_desc}, {valence_desc}"),
             event_type=4,  # cognitive event
             source_module=7,  # theory of mind
             salience=0.5,
@@ -3868,9 +3934,13 @@ class CognitionEngine:
             # No summary available (first call and daemon unreachable) —
             # use a neutral default so the pipeline can still proceed.
             summary = NeuroSummary(
-                arousal=0.5, valence=0.0, global_tone=0.5,
-                plasticity_gate=0.5, encoding_weight=0.5,
-                consolidation_weight=0.5, retrieval_weight=0.5,
+                arousal=0.5,
+                valence=0.0,
+                global_tone=0.5,
+                plasticity_gate=0.5,
+                encoding_weight=0.5,
+                consolidation_weight=0.5,
+                retrieval_weight=0.5,
                 phase=7,  # Active
             )
         return summary
@@ -3950,11 +4020,7 @@ class CognitionEngine:
         cog_traj_precision = self.cognitive_trajectory.precision
         ms = self.self_model.minimal_self
         neurochem_coherence = ms.self_model_coherence
-        blended = (
-            neurochem_coherence * 0.6
-            + cognitive_precision * 0.2
-            + cog_traj_precision * 0.2
-        )
+        blended = neurochem_coherence * 0.6 + cognitive_precision * 0.2 + cog_traj_precision * 0.2
         # Integration modulates: ±15% of the blended value.
         # High integration → "I feel together"; low → "scattered."
         integration_modulation = (self._last_integration - 0.5) * 0.3
@@ -3963,9 +4029,7 @@ class CognitionEngine:
             min(1.0, blended + integration_modulation),
         )
 
-    def _update_damasio_self(
-        self, user_input: str, emotion: EmotionalState
-    ) -> str:
+    def _update_damasio_self(self, user_input: str, emotion: EmotionalState) -> str:
         """Update the Damasio self hierarchy and return the current feeling.
 
         ── 2.8b Active inference → Damasio integration ──
@@ -4063,11 +4127,9 @@ class CognitionEngine:
             if self.attention.is_focused:
                 dominant = self.attention.dominant_focus
                 if dominant is not None:
-                    add_brain_wave_drive(
-                        BrainWave.GAMMA, dominant.intensity * 0.3
-                    )
+                    add_brain_wave_drive(BrainWave.GAMMA, dominant.intensity * 0.3)
         except Exception as e:  # noqa: BLE001
-            logger.debug(f'silent except: {e}')
+            logger.debug(f"silent except: {e}")
 
         damasio_feeling = self._update_damasio_self(user_input, emotion)
 
@@ -4084,6 +4146,7 @@ class CognitionEngine:
     ) -> tuple[MemoryContext, list, str]:
         """Stages 3–5.5: memory context, concept learning, reasoning, executive goal."""
         import time as _time
+
         _sub_t0 = _time.perf_counter()
         # 3. Build memory context — gated by theta-gamma coupling mode
         memory_context = self.memory.build_context(perception.topics, memory_mode=memory_mode)
@@ -4138,10 +4201,14 @@ class CognitionEngine:
         # objective rather than leaving the error as telemetry only.
         if prediction_error is not None and prediction_error.magnitude >= 0.35:
             target = perception.topics[0] if perception.topics else "current_context"
-            kind = "inspect" if any(
-                re.search(r"\.(?:py|rs|toml)$|^(?:python|rust|file):|/", topic)
-                for topic in perception.topics
-            ) else "learn"
+            kind = (
+                "inspect"
+                if any(
+                    re.search(r"\.(?:py|rs|toml)$|^(?:python|rust|file):|/", topic)
+                    for topic in perception.topics
+                )
+                else "learn"
+            )
             self.executive.form_intention(
                 f"{kind}:{target}",
                 reason="prediction_error",
@@ -4186,9 +4253,7 @@ class CognitionEngine:
         )
         return memory_context, reasoning_results, goal
 
-    def _apply_habit_bias(
-        self, perception: Perception
-    ) -> tuple[Any, float]:
+    def _apply_habit_bias(self, perception: Perception) -> tuple[Any, float]:
         """Compute habit bias and lower the DDM threshold for practiced responses.
 
         The bias is weighted by the strategy's success rate — a
@@ -4204,9 +4269,7 @@ class CognitionEngine:
         if habit_bias is not None and habit_bias.threshold_reduction > 0:
             # Lower the DDM threshold: practiced responses need less
             # evidence accumulation (faster decisions).
-            new_threshold = max(
-                0.3, original_ddm_threshold - habit_bias.threshold_reduction
-            )
+            new_threshold = max(0.3, original_ddm_threshold - habit_bias.threshold_reduction)
             self.drift_diffusion.set_threshold(new_threshold)
         return habit_bias, original_ddm_threshold
 
@@ -4225,9 +4288,7 @@ class CognitionEngine:
         """
         base_confidence = thought.confidence * 0.7 + ddm_result.confidence * 0.3
         if habit_bias is not None and habit_bias.confidence_boost > 0:
-            base_confidence = min(
-                0.98, base_confidence + habit_bias.confidence_boost
-            )
+            base_confidence = min(0.98, base_confidence + habit_bias.confidence_boost)
         # Self-esteem modulates confidence: high self-esteem makes
         # it more assertive, low self-esteem more hedging. The
         # modifier is in [0.5, 1.5] so it scales without flipping.
@@ -4269,23 +4330,19 @@ class CognitionEngine:
 
         # Map the deliberated intent to an ActionType.
         default_action = self._intent_to_action.get(
-            thought.intent, ActionType.ANSWER,
+            thought.intent,
+            ActionType.ANSWER,
         )
 
         # Compute uncertainty from reasoning confidence.
         if reasoning_results:
-            avg_conf = sum(
-                r.confidence for r in reasoning_results
-            ) / len(reasoning_results)
+            avg_conf = sum(r.confidence for r in reasoning_results) / len(reasoning_results)
             uncertainty = 1.0 - avg_conf
         else:
             uncertainty = 0.8
 
         # Gather goals and topics.
-        goals = [
-            g.target for g in self._goals
-            if not g.resolved and g.goal_type != "mission"
-        ]
+        goals = [g.target for g in self._goals if not g.resolved and g.goal_type != "mission"]
         topics = thought.topics if thought.topics else []
 
         # Make the decision.
@@ -4297,7 +4354,8 @@ class CognitionEngine:
             goals=goals,
             topics=topics,
             perception_intent=perception.intent.value
-            if hasattr(perception.intent, "value") else str(perception.intent),
+            if hasattr(perception.intent, "value")
+            else str(perception.intent),
         )
 
         # Apply the decision.
@@ -4401,9 +4459,7 @@ class CognitionEngine:
             metadata=thought.metadata,
         )
 
-    def _broadcast_deliberation(
-        self, thought: Thought, perception: Perception
-    ) -> None:
+    def _broadcast_deliberation(self, thought: Thought, perception: Perception) -> None:
         """Broadcast the winning thought and perception to the global workspace.
 
         Gamma synchrony gates cognitive access: high PLV (the 40 Hz
@@ -4426,9 +4482,7 @@ class CognitionEngine:
 
         cog_reading = self.cognitive_trajectory.last_reading
         if cog_reading is not None and cog_reading.surprise > 0.1:
-            broadcast_activation = min(
-                1.0, broadcast_activation + cog_reading.surprise * 0.15
-            )
+            broadcast_activation = min(1.0, broadcast_activation + cog_reading.surprise * 0.15)
 
         self.global_workspace.broadcast(
             content=thought.content,
@@ -4486,9 +4540,7 @@ class CognitionEngine:
         for item in self.global_workspace.items:
             for topic in item.metadata.get("topics", []):
                 if topic and isinstance(topic, str):
-                    current_topics[topic] = max(
-                        current_topics.get(topic, 0.0), item.activation
-                    )
+                    current_topics[topic] = max(current_topics.get(topic, 0.0), item.activation)
         self.cognitive_trajectory.predict(current_topics)
 
         self._last_integration = self.global_workspace.integration
@@ -4523,8 +4575,12 @@ class CognitionEngine:
 
         # 6. Deliberate (now informed by reasoning and comprehension)
         thought = self._deliberate(
-            perception, emotion, memory, user_input,
-            reasoning_results, comprehension_result,
+            perception,
+            emotion,
+            memory,
+            user_input,
+            reasoning_results,
+            comprehension_result,
         )
 
         # ── 6.1 Drift-diffusion — accumulate evidence for the decision ──
@@ -4573,7 +4629,10 @@ class CognitionEngine:
             # modulation. Also applies executive inhibition (previously
             # unwired) and uncertainty-driven action switching.
             thought = self._apply_decision_engine(
-                thought, perception, emotion, reasoning_results,
+                thought,
+                perception,
+                emotion,
+                reasoning_results,
             )
 
             # ── LTM: remember the decision made (cognitive event) ──
@@ -4717,15 +4776,16 @@ class CognitionEngine:
             # It's answering without knowing — add honest uncertainty.
             # Only check the primary topic (first resolved topic) so
             # it doesn't announce gaps for tangential concepts.
-            filtered_topics = self._resolve_topics(
-                perception.topics, perception.raw_text
-            )
+            filtered_topics = self._resolve_topics(perception.topics, perception.raw_text)
             # Only check the primary topic for gaps
             primary = filtered_topics[:1] if filtered_topics else []
             gaps = self.self_assessment.detect_gaps(primary) if primary else []
             if gaps:
                 return self._compose_gap_response(
-                    response, primary, filtered_topics, gaps,
+                    response,
+                    primary,
+                    filtered_topics,
+                    gaps,
                 )
 
             hedge_emotion = self._build_meta_emotion()
@@ -4762,7 +4822,8 @@ class CognitionEngine:
         # The vocabulary weaves them with emotion-modulated
         # openers and connectors.
         reasoning = self._build_gap_reasoning(
-            primary[0] if primary else "", gaps[0],
+            primary[0] if primary else "",
+            gaps[0],
         )
         hedge_emotion = self._build_meta_emotion()
         gap_thought = Thought(
@@ -4786,9 +4847,7 @@ class CognitionEngine:
         self._queue_unknown_topics_for_learning(filtered_topics)
         return response
 
-    def _build_gap_reasoning(
-        self, topic: str, gap_description: str
-    ) -> list[str]:
+    def _build_gap_reasoning(self, topic: str, gap_description: str) -> list[str]:
         """Build reasoning fragments for a knowledge gap.
 
         Looks up the topic in the concept network and collects
@@ -4833,14 +4892,10 @@ class CognitionEngine:
             if len(neighbor_names) == 1:
                 fragments.append(f"connected to {neighbor_names[0]}")
             elif len(neighbor_names) == 2:
-                fragments.append(
-                    f"connected to {neighbor_names[0]} and {neighbor_names[1]}"
-                )
+                fragments.append(f"connected to {neighbor_names[0]} and {neighbor_names[1]}")
             else:
                 joined = ", ".join(neighbor_names[:-1])
-                fragments.append(
-                    f"connected to {joined}, and {neighbor_names[-1]}"
-                )
+                fragments.append(f"connected to {joined}, and {neighbor_names[-1]}")
 
         # If the concept has a definition, note that too
         definition = concept.properties.get("definition", "")
@@ -4884,7 +4939,10 @@ class CognitionEngine:
         should_hedge = self.self_assessment.should_hedge(perception.topics)
         meta_hedge_threshold = self._compute_meta_hedge_threshold()
         response = self._maybe_hedge_response(
-            response, perception, should_hedge, answer_assessment,
+            response,
+            perception,
+            should_hedge,
+            answer_assessment,
             meta_hedge_threshold,
         )
 
@@ -5072,14 +5130,10 @@ class CognitionEngine:
                 else None
             ),
             comprehension_irony=(
-                comprehension_result.irony.is_ironic
-                if comprehension_result.irony
-                else None
+                comprehension_result.irony.is_ironic if comprehension_result.irony else None
             ),
             comprehension_idiom=(
-                comprehension_result.idiom[0]
-                if comprehension_result.idiom
-                else None
+                comprehension_result.idiom[0] if comprehension_result.idiom else None
             ),
             self_monitor_repairs=self_monitor_repair_count,
             td_rpe=None,  # filled after TD update below
@@ -5121,16 +5175,16 @@ class CognitionEngine:
             # sense of competence.
             if monitor_error.error_magnitude < 0.1:
                 self.self_model.self_esteem.record_achievement(
-                    "correctly predicted user intent", boost=0.02,
+                    "correctly predicted user intent",
+                    boost=0.02,
                 )
             elif monitor_error.error_magnitude > 0.3:
                 self.self_model.self_esteem.record_failure(
-                    "misread user intent", penalty=0.01,
+                    "misread user intent",
+                    penalty=0.01,
                 )
         else:
-            monitor_error = PredictionError(
-                expected="", actual="", error_magnitude=0.0
-            )
+            monitor_error = PredictionError(expected="", actual="", error_magnitude=0.0)
         # Apply error-monitor-driven caution adjustments to DDM & executive
         caution = self.error_monitor.get_caution_level()
 
@@ -5209,6 +5263,7 @@ class CognitionEngine:
             # Fall back to a neutral emotion so the acknowledgment
             # still works even if the daemon is unreachable.
             from ..emotion import EmotionalState
+
             emotion = EmotionalState(
                 label="neutral",
                 cognitive_style="steady",
@@ -5232,8 +5287,7 @@ class CognitionEngine:
                 (
                     q
                     for q in self._curiosity_questions
-                    if q.target_concept == pending_concept
-                    and q.text == pending_question_text
+                    if q.target_concept == pending_concept and q.text == pending_question_text
                 ),
                 None,
             )
@@ -5254,9 +5308,7 @@ class CognitionEngine:
             response = self._answer_empty(emotion)
 
         # Build a minimal cognitive state
-        state = self._build_question_answer_state(
-            user_input, response, emotion, pending_concept
-        )
+        state = self._build_question_answer_state(user_input, response, emotion, pending_concept)
         self._last_state = state
         return response, state
 
@@ -5265,7 +5317,7 @@ class CognitionEngine:
         """Extract the answer text from a 'answer: ...' input or raw input."""
         lower = user_input.lower().strip()
         if lower.startswith("answer:"):
-            answer_text = user_input[user_input.lower().index("answer:") + 7:].strip()
+            answer_text = user_input[user_input.lower().index("answer:") + 7 :].strip()
         else:
             answer_text = user_input
         return answer_text
@@ -5309,18 +5361,14 @@ class CognitionEngine:
         if concept and store_as_definition:
             concept.properties["definition"] = answer_text
             concept.confidence = min(1.0, concept.confidence + 0.3)
-            logger.info(
-                f"Learned answer for '{pending_concept}': {answer_text[:80]}"
-            )
+            logger.info(f"Learned answer for '{pending_concept}': {answer_text[:80]}")
         elif store_as_definition:
             self.network.add_concept(
                 pending_concept,
                 confidence=0.7,
                 properties={"definition": answer_text},
             )
-            logger.info(
-                f"Created concept '{pending_concept}' from answer: {answer_text[:80]}"
-            )
+            logger.info(f"Created concept '{pending_concept}' from answer: {answer_text[:80]}")
 
         # Also try to extract relationships from the answer text
         # using the self-directed learner
@@ -5381,6 +5429,7 @@ class CognitionEngine:
         """Build a minimal CognitiveState for a question-answer turn."""
         # Build a minimal cognitive state
         from ..perception import QuestionType as _QT
+
         return CognitiveState(
             perception=Perception(
                 raw_text=user_input,
@@ -5463,7 +5512,7 @@ class CognitionEngine:
                 if any(tw in nn or nn in tw for tw in topic_words for nn in neighbor_names):
                     return True
         except Exception as e:  # noqa: BLE001
-            logger.debug(f'silent except: {e}')
+            logger.debug(f"silent except: {e}")
         return False
 
     def _think_curiosity_and_narrative(
@@ -5479,7 +5528,9 @@ class CognitionEngine:
         """Stages 11–12: curiosity questions, gap tracking, narrative events."""
         # 11. Generate curiosity questions (brain-wave-modulated)
         self._curiosity_questions = self.curiosity.generate_questions(
-            emotion, perception.topics, brain_waves=state.brain_waves,
+            emotion,
+            perception.topics,
+            brain_waves=state.brain_waves,
         )
 
         # ── 11.5 Self-assessment: feed knowledge gaps to curiosity ──
@@ -5525,7 +5576,8 @@ class CognitionEngine:
                 lesson_topics = self._teaching_lesson_topics(perception)
                 if lesson_topics:
                     lesson_askable = [
-                        q for q in askable
+                        q
+                        for q in askable
                         if q.target_concept
                         and any(
                             self._concept_relates_to_lesson(q.target_concept, t)
@@ -5616,13 +5668,15 @@ class CognitionEngine:
         clean = _FINAL_REPEATED_PUNCT_RE.sub(r"\1", text)
         clean = _FINAL_DOUBLE_SPACE_RE.sub(" ", clean)
         clean = _FINAL_SPACE_BEFORE_PUNCT_RE.sub(r"\1", clean)
-        self._question_queue.append({
-            "text": clean,
-            "reason": reason,
-            "target_concept": target_concept,
-            "question_type": question_type,
-            "gap_detail": gap_detail,
-        })
+        self._question_queue.append(
+            {
+                "text": clean,
+                "reason": reason,
+                "target_concept": target_concept,
+                "question_type": question_type,
+                "gap_detail": gap_detail,
+            }
+        )
 
     def _think_hebbian_and_procedural(
         self,
@@ -5651,7 +5705,7 @@ class CognitionEngine:
             # edges, decay unused ones (synaptic homeostasis)
             self.plasticity.apply_edge_plasticity(
                 learning_rate=0.005,  # gentle during waking
-                decay_rate=0.0005,   # very slow decay
+                decay_rate=0.0005,  # very slow decay
             )
 
         # ── 14. Procedural memory — practice conversational skills ──
@@ -5797,15 +5851,9 @@ class CognitionEngine:
             Intent.ENCOURAGEMENT,
             Intent.EMOTION_SHARE,
         }
-        has_correction = any(
-            e.event_type == "correction" for e in learning_events
-        )
-        if (
-            not self.self_learner.paused
-            and (
-                (learning_events and perception.intent not in social_intents)
-                or has_correction
-            )
+        has_correction = any(e.event_type == "correction" for e in learning_events)
+        if not self.self_learner.paused and (
+            (learning_events and perception.intent not in social_intents) or has_correction
         ):
             inference = self.self_learner.run_inference_cycle(
                 force=True, brain_waves=self.language.current_brain_waves
@@ -5844,11 +5892,43 @@ class CognitionEngine:
     # ("I'm fine", "I am here"). Name candidates must not be common
     # words, or every "I'm happy" would ground a bogus creator.
     _NON_NAME_WORDS: ClassVar[set[str]] = {
-        "a", "an", "the", "not", "so", "very", "really", "just", "here",
-        "there", "fine", "good", "ok", "okay", "sure", "sorry", "glad",
-        "happy", "sad", "tired", "busy", "ready", "done", "back",
-        "going", "trying", "looking", "feeling", "wondering", "asking",
-        "your", "still", "also", "now", "too", "well", "new",
+        "a",
+        "an",
+        "the",
+        "not",
+        "so",
+        "very",
+        "really",
+        "just",
+        "here",
+        "there",
+        "fine",
+        "good",
+        "ok",
+        "okay",
+        "sure",
+        "sorry",
+        "glad",
+        "happy",
+        "sad",
+        "tired",
+        "busy",
+        "ready",
+        "done",
+        "back",
+        "going",
+        "trying",
+        "looking",
+        "feeling",
+        "wondering",
+        "asking",
+        "your",
+        "still",
+        "also",
+        "now",
+        "too",
+        "well",
+        "new",
     }
 
     def _recognize_bonded_user(self, user_input: str) -> bool:
@@ -5871,14 +5951,10 @@ class CognitionEngine:
                 self.self_model.self_knowledge["user_name"] = display
                 # Track every person it knows, not just the first —
                 # this instance may talk to many people.
-                known_users = self.self_model.self_knowledge.setdefault(
-                    "known_users", []
-                )
+                known_users = self.self_model.self_knowledge.setdefault("known_users", [])
                 if display not in known_users:
                     known_users.append(display)
-                self.self_model.add_relationship_note(
-                    f"{display} introduced themselves to me."
-                )
+                self.self_model.add_relationship_note(f"{display} introduced themselves to me.")
                 # Ground the user as a person in the concept network so
                 # the composer can reason about the actual person.
                 self.network.add_concept(name, confidence=0.9)
@@ -6027,13 +6103,17 @@ class CognitionEngine:
             if avg_conf < 0.4 and "ask" in competitors and "ask" != chosen:
                 # Weak reasoning → asking for clarification is viable.
                 self.drift_diffusion.add_evidence(
-                    "reasoning", "ask", (1.0 - avg_conf) * 0.3,
+                    "reasoning",
+                    "ask",
+                    (1.0 - avg_conf) * 0.3,
                 )
             novel_count = sum(1 for r in reasoning_results if r.novel)
             if novel_count > 0 and "reflect" in competitors and "reflect" != chosen:
                 # Novel reasoning → reflection is viable.
                 self.drift_diffusion.add_evidence(
-                    "reasoning", "reflect", novel_count * 0.1,
+                    "reasoning",
+                    "reflect",
+                    novel_count * 0.1,
                 )
         else:
             # No reasoning results → asking is strongly viable.
@@ -6048,16 +6128,15 @@ class CognitionEngine:
         result: DecisionResult | None = None
         for _ in range(10):  # max 10 ticks
             result = self.drift_diffusion.tick(
-                dt=1.0, brain_waves=self.language.current_brain_waves,
+                dt=1.0,
+                brain_waves=self.language.current_brain_waves,
             )
             if result is not None:
                 break
 
         return result
 
-    def _learn_word_from_labeling(
-        self, user_input: str, emotion: EmotionalState
-    ) -> None:
+    def _learn_word_from_labeling(self, user_input: str, emotion: EmotionalState) -> None:
         """Learn state words when the user labels its experience.
 
         Delegates to the ConceptLearner subsystem.
@@ -6070,7 +6149,6 @@ class CognitionEngine:
         Delegates to the ConceptLearner subsystem.
         """
         self._concept_learner.learn_concepts(perception)
-
 
     def _reason_about_topics(
         self,
@@ -6090,8 +6168,8 @@ class CognitionEngine:
             return []
 
         # Determine reasoning depth from brain waves
-        depth, max_topics, keep_per_topic, do_synthesis = (
-            self._reasoning_depth_from_brain_waves(brain_waves, topics)
+        depth, max_topics, keep_per_topic, do_synthesis = self._reasoning_depth_from_brain_waves(
+            brain_waves, topics
         )
 
         results: list[ReasoningResult] = []
@@ -6152,7 +6230,9 @@ class CognitionEngine:
         return results
 
     def _reasoning_depth_from_brain_waves(
-        self, brain_waves: BrainWaveState | None, topics: list[str],
+        self,
+        brain_waves: BrainWaveState | None,
+        topics: list[str],
     ) -> tuple[int, int, int, bool]:
         """Determine reasoning depth, topic count, and synthesis from
         brain wave state.
@@ -6208,7 +6288,9 @@ class CognitionEngine:
         return depth, max_topics, keep_per_topic, do_synthesis
 
     def _problem_solving_fallback(
-        self, topics: list[str], results: list[ReasoningResult],
+        self,
+        topics: list[str],
+        results: list[ReasoningResult],
     ) -> list[ReasoningResult]:
         """Invoke the problem solver when standard reasoning found nothing.
 
@@ -6230,26 +6312,26 @@ class CognitionEngine:
                 # ReasoningResult so the existing answer-composer
                 # pipeline can compose from it.
                 knowledge_triples = solution.all_knowledge[:8]
-                evidence = [
-                    f"{rel} {target} ({w:.2f})"
-                    for rel, target, w in knowledge_triples
-                ]
-                results.append(ReasoningResult(
-                    conclusion=(
-                        f"solved: {topic} understood via "
-                        f"{len(solution.all_steps)} steps "
-                        f"({solution.confidence:.0%} confidence)"
-                    ),
-                    reasoning_type=ReasoningType.HYPOTHESIS,
-                    evidence=evidence,
-                    confidence=solution.confidence,
-                    novel=True,
-                    knowledge=knowledge_triples,
-                ))
+                evidence = [f"{rel} {target} ({w:.2f})" for rel, target, w in knowledge_triples]
+                results.append(
+                    ReasoningResult(
+                        conclusion=(
+                            f"solved: {topic} understood via "
+                            f"{len(solution.all_steps)} steps "
+                            f"({solution.confidence:.0%} confidence)"
+                        ),
+                        reasoning_type=ReasoningType.HYPOTHESIS,
+                        evidence=evidence,
+                        confidence=solution.confidence,
+                        novel=True,
+                        knowledge=knowledge_triples,
+                    )
+                )
         return results
 
     def _apply_critical_evaluation(
-        self, results: list[ReasoningResult],
+        self,
+        results: list[ReasoningResult],
     ) -> list[ReasoningResult]:
         """Apply critical thinking evaluation to reasoning results.
 
@@ -6319,7 +6401,8 @@ class CognitionEngine:
                 else:
                     plan_type = "understand"
                 plan = self.planning_engine.create_plan(
-                    goal.target, goal_type=plan_type,
+                    goal.target,
+                    goal_type=plan_type,
                 )
                 if plan.status.value == "blocked":
                     # Plan is infeasible — skip this goal.
@@ -6331,17 +6414,19 @@ class CognitionEngine:
                 # Plan is complete or blocked.
                 if plan.status.value == "completed":
                     goal.resolved = True
-                    results.append(ReasoningResult(
-                        conclusion=(
-                            f"goal achieved: {goal.target} understood "
-                            f"({plan.progress:.0%} complete)"
-                        ),
-                        reasoning_type=ReasoningType.HYPOTHESIS,
-                        evidence=[s.description for s in plan.steps],
-                        confidence=0.8,
-                        novel=True,
-                        knowledge=[],
-                    ))
+                    results.append(
+                        ReasoningResult(
+                            conclusion=(
+                                f"goal achieved: {goal.target} understood "
+                                f"({plan.progress:.0%} complete)"
+                            ),
+                            reasoning_type=ReasoningType.HYPOTHESIS,
+                            evidence=[s.description for s in plan.steps],
+                            confidence=0.8,
+                            novel=True,
+                            knowledge=[],
+                        )
+                    )
                 continue
 
             # Execute the current step using the ProblemSolver.
@@ -6351,7 +6436,9 @@ class CognitionEngine:
         return results
 
     def _execute_plan_step(
-        self, plan: Any, step: Any,
+        self,
+        plan: Any,
+        step: Any,
     ) -> ReasoningResult | None:
         """Execute a single plan step using the ProblemSolver.
 
@@ -6376,11 +6463,11 @@ class CognitionEngine:
 
         success = solution.verified and bool(solution.all_knowledge)
         self.planning_engine.mark_step(
-            plan, step,
+            plan,
+            step,
             success=success,
             result_summary=(
-                f"verified={solution.verified}, "
-                f"confidence={solution.confidence:.2f}"
+                f"verified={solution.verified}, confidence={solution.confidence:.2f}"
                 if success
                 else f"unverified, confidence={solution.confidence:.2f}"
             ),
@@ -6392,14 +6479,10 @@ class CognitionEngine:
 
         if success and solution.all_knowledge:
             knowledge_triples = solution.all_knowledge[:6]
-            evidence = [
-                f"{rel} {target} ({w:.2f})"
-                for rel, target, w in knowledge_triples
-            ]
+            evidence = [f"{rel} {target} ({w:.2f})" for rel, target, w in knowledge_triples]
             return ReasoningResult(
                 conclusion=(
-                    f"plan step completed: {step.description} "
-                    f"({plan.progress:.0%} of plan)"
+                    f"plan step completed: {step.description} ({plan.progress:.0%} of plan)"
                 ),
                 reasoning_type=ReasoningType.HYPOTHESIS,
                 evidence=evidence,
@@ -6500,9 +6583,7 @@ class CognitionEngine:
                 # Clear the generator's recent output history so it
                 # doesn't reuse recent phrasings, and record the
                 # pattern in the self-model for future reference.
-                self.self_model.add_relationship_note(
-                    f"Behavioral pattern: {insight.content}"
-                )
+                self.self_model.add_relationship_note(f"Behavioral pattern: {insight.content}")
                 if hasattr(self.language, "clear_recent_outputs"):
                     self.language.clear_recent_outputs()
 
@@ -6527,12 +6608,8 @@ class CognitionEngine:
         strategy = self.reflection.select_strategy(
             {
                 "gap_detected": any(i.type == "gap" and i.actionable for i in insights),
-                "repetition_detected": any(
-                    i.type == "pattern" and i.actionable for i in insights
-                ),
-                "confidence": (
-                    self._last_state.thought.confidence if self._last_state else 0.5
-                ),
+                "repetition_detected": any(i.type == "pattern" and i.actionable for i in insights),
+                "confidence": (self._last_state.thought.confidence if self._last_state else 0.5),
                 "conflict_detected": any(
                     i.type == "self_correction" and i.actionable for i in insights
                 ),
@@ -6690,9 +6767,7 @@ class CognitionEngine:
         result = self._deliberate_math_greetings(perception, emotion, memory)
         if result is not None:
             return result
-        result = self._deliberate_problem_offer(
-            perception, emotion, comprehension_result
-        )
+        result = self._deliberate_problem_offer(perception, emotion, comprehension_result)
         if result is not None:
             return result
         result = self._deliberate_self_intro_encourage(perception, emotion, memory)
@@ -6797,9 +6872,7 @@ class CognitionEngine:
         return self._math_thought(math_result, perception, emotion)
 
     @staticmethod
-    def _math_thought(
-        math_result: Any, perception: Perception, emotion: EmotionalState
-    ) -> Thought:
+    def _math_thought(math_result: Any, perception: Perception, emotion: EmotionalState) -> Thought:
         """Render a MathResult as a Thought — shared by the
         deliberation and meta-router math entry points."""
         content = math_result.answer
@@ -7165,7 +7238,9 @@ class CognitionEngine:
             # from that understanding. If it doesn't know the emotion,
             # it's honest about that and asks to be taught.
             thought = self._compose_empathy_response(
-                emotion, perception.sentiment, perception.sentiment_label,
+                emotion,
+                perception.sentiment,
+                perception.sentiment_label,
                 perception.emotion_word,
             )
             if thought is not None:
@@ -7221,7 +7296,10 @@ class CognitionEngine:
         # Priority 14: Question → try to answer
         if perception.intent == Intent.QUESTION:
             return self._handle_question(
-                perception, emotion, memory, reasoning_results,
+                perception,
+                emotion,
+                memory,
+                reasoning_results,
                 resolved_text=user_input or None,
             )
 
@@ -7265,9 +7343,7 @@ class CognitionEngine:
             confidence=0.3,
         )
 
-    def _deliberate_feedback(
-        self, perception: Perception, emotion: EmotionalState
-    ) -> Thought:
+    def _deliberate_feedback(self, perception: Perception, emotion: EmotionalState) -> Thought:
         """Priority 13: acknowledge feedback, trying to learn from it first.
 
         If a relationship can be learned from the input, report what was
@@ -7312,9 +7388,7 @@ class CognitionEngine:
 
         Delegates to the FeelingReporter subsystem.
         """
-        return self._feeling_reporter.surface_distress_if_needed(
-            response, emotion, user_input
-        )
+        return self._feeling_reporter.surface_distress_if_needed(response, emotion, user_input)
 
     def _compose_encouragement_response(self, emotion: EmotionalState) -> str:
         """Compose a response to encouragement.
@@ -7345,8 +7419,11 @@ class CognitionEngine:
         )
 
     def _compose_empathy_response(
-        self, emotion: EmotionalState, sentiment: float,
-        sentiment_label: str, emotion_word: str = "",
+        self,
+        emotion: EmotionalState,
+        sentiment: float,
+        sentiment_label: str,
+        emotion_word: str = "",
     ) -> Thought | None:
         """Compose an empathetic response from its knowledge of the emotion.
 
@@ -7370,7 +7447,6 @@ class CognitionEngine:
         """
         return self._feeling_reporter.compose_command_response(emotion)
 
-
     def _handle_self_inquiry(
         self,
         perception: Perception,
@@ -7381,9 +7457,7 @@ class CognitionEngine:
 
         Delegates to the SelfInquiryHandler subsystem.
         """
-        return self._self_inquiry_handler.handle_self_inquiry(
-            perception, emotion, memory
-        )
+        return self._self_inquiry_handler.handle_self_inquiry(perception, emotion, memory)
 
     def _handle_philosophy(
         self,
@@ -7395,9 +7469,7 @@ class CognitionEngine:
 
         Delegates to the SelfInquiryHandler subsystem.
         """
-        return self._self_inquiry_handler.handle_philosophy(
-            perception, emotion, memory
-        )
+        return self._self_inquiry_handler.handle_philosophy(perception, emotion, memory)
 
     def _deliberate_code_tools(
         self, perception: Perception, emotion: EmotionalState
@@ -7418,9 +7490,7 @@ class CognitionEngine:
 
         Delegates to the CodeToolHandler subsystem.
         """
-        return self._code_tool_handler.handle_code_discussion(
-            perception, emotion
-        )
+        return self._code_tool_handler.handle_code_discussion(perception, emotion)
 
     def _handle_question(
         self,
@@ -7438,7 +7508,10 @@ class CognitionEngine:
         <referent> eat?".
         """
         return self._question_handler.handle_question(
-            perception, emotion, memory, reasoning_results,
+            perception,
+            emotion,
+            memory,
+            reasoning_results,
             retrieve_episode=self.memory.retrieve_episode,
             resolved_text=resolved_text,
         )
@@ -7516,7 +7589,10 @@ class CognitionEngine:
             # questions) so the response is a tight reflection of
             # what it knows, not a lecture.
             thought = self.composer.compose_about(
-                topic, emotion, depth=1, focused=True,
+                topic,
+                emotion,
+                depth=1,
+                focused=True,
             )
             if thought and thought.confidence > 0.3:
                 # Weave in a highly-relevant episodic memory if one
@@ -7524,7 +7600,9 @@ class CognitionEngine:
                 # it's hearing now to what it remembers from past
                 # conversations.
                 return self._question_handler._enrich_with_memory(
-                    thought, perception, memory,
+                    thought,
+                    perception,
+                    memory,
                     self.memory.retrieve_episode,
                 )
 
@@ -7627,9 +7705,7 @@ class CognitionEngine:
 
         Delegates to the MemoryStore subsystem.
         """
-        self._memory_store.apply_emotional_response(
-            perception, emotion, learning_events
-        )
+        self._memory_store.apply_emotional_response(perception, emotion, learning_events)
 
     def _store_conversation_memory(
         self,
@@ -7642,9 +7718,7 @@ class CognitionEngine:
 
         Delegates to the MemoryStore subsystem.
         """
-        self._memory_store.store_conversation_memory(
-            user_input, response, perception, emotion
-        )
+        self._memory_store.store_conversation_memory(user_input, response, perception, emotion)
 
     def _get_dopamine_level(self) -> float:
         """Get the current dopamine level for habit go/no-go modulation.
@@ -7707,7 +7781,6 @@ class CognitionEngine:
         """
         self._memory_store.learn_from_input(perception)
 
-
     def introspect(self) -> str:
         """Generate an introspective report of current cognitive state.
 
@@ -7740,8 +7813,7 @@ class CognitionEngine:
                     recent_insights = self.reflection.get_recent_insights(3)
                     if recent_insights:
                         thought.metadata["recent_insights"] = [
-                            {"type": i.type, "content": i.content}
-                            for i in recent_insights
+                            {"type": i.type, "content": i.content} for i in recent_insights
                         ]
                     result = self.language.render(thought, meta_emotion)
                     return result
@@ -7791,9 +7863,7 @@ class CognitionEngine:
         if hasattr(self, "_curiosity_questions") and self._curiosity_questions:
             top_q = self._curiosity_questions[0]
             q_desc = (
-                top_q.text[:60]
-                if top_q.text
-                else f"{top_q.question_type}:{top_q.target_concept}"
+                top_q.text[:60] if top_q.text else f"{top_q.question_type}:{top_q.target_concept}"
             )
             parts.append(f"Currently curious about: {q_desc}")
 
@@ -7834,10 +7904,7 @@ class CognitionEngine:
             )
             plan = self.executive.current_plan
             if plan and plan.steps:
-                parts.append(
-                    f"Executive plan: {plan.steps[0]} "
-                    f"(EV={plan.expected_value:.2f})"
-                )
+                parts.append(f"Executive plan: {plan.steps[0]} (EV={plan.expected_value:.2f})")
         if state.damasio_feeling:
             parts.append(f"Damasio feeling: {state.damasio_feeling}")
         if state.self_model_label:
@@ -7900,9 +7967,7 @@ class CognitionEngine:
                 stats = self.self_monitor.describe_monitoring()
                 last = stats.get("last_repair")
                 if last:
-                    parts.append(
-                        f"Last repair: {last['check_type']} — {last['issue'][:50]}"
-                    )
+                    parts.append(f"Last repair: {last['check_type']} — {last['issue'][:50]}")
             except Exception as e:  # noqa: BLE001
                 logger.debug(f"self-monitoring introspection failed: {e}")
         # Damasio proto-self — the pre-cognitive body-state mapping.
@@ -7910,10 +7975,7 @@ class CognitionEngine:
         # self is the cognitive experience of it.
         try:
             proto = self.damasio_self.proto_state
-            parts.append(
-                f"Proto-self: arousal={proto.arousal:.2f}, "
-                f"valence={proto.valence:.2f}"
-            )
+            parts.append(f"Proto-self: arousal={proto.arousal:.2f}, valence={proto.valence:.2f}")
             episodes = self.damasio_self.core_episodes
             if episodes:
                 parts.append(f"Core episodes: {len(episodes)}")
@@ -7937,6 +7999,7 @@ class CognitionEngine:
                     parts.append(f"Bug track: {track[:80]}")
             except Exception as e:  # noqa: BLE001
                 logger.debug(f"bug reporter introspection failed: {e}")
+
     def get_curiosity_questions(self) -> list[Question]:
         """Return the current curiosity questions."""
         return getattr(self, "_curiosity_questions", [])

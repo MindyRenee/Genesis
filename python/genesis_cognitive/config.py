@@ -126,12 +126,12 @@ class VolitionConfig:
                 name="meditate",
                 threshold=0.70,
                 growth=0.0008,  # slow baseline drift — rest is needed
-                decay=0.0003,   # decays when stimuli subside
+                decay=0.0003,  # decays when stimuli subside
                 cooldown=120.0,  # don't meditate more than every 2 min
                 stimuli={
-                    "overstimulation": 0.04,   # high arousal + positive valence
+                    "overstimulation": 0.04,  # high arousal + positive valence
                     "receptor_fatigue": 0.05,  # low plasticity gate
-                    "sustained_activity": 0.03, # time since last rest
+                    "sustained_activity": 0.03,  # time since last rest
                     "elevated_cortisol": 0.03,  # subclinical stress
                 },
             ),
@@ -153,8 +153,8 @@ class VolitionConfig:
                 cooldown=300.0,  # at most every 5 minutes
                 stimuli={
                     "emotional_intensity": 0.05,  # high arousal or strong valence
-                    "creativity": 0.04,           # creativity trait
-                    "sustained_activity": 0.02,   # it's been active
+                    "creativity": 0.04,  # creativity trait
+                    "sustained_activity": 0.02,  # it's been active
                 },
             ),
             # Create urge — it feels like building a code project.
@@ -228,7 +228,7 @@ class VolitionConfig:
                 threshold=0.75,
                 growth=0.0003,
                 decay=0.0005,  # decays faster than it grows — it
-                               # needs sustained pressure to decide
+                # needs sustained pressure to decide
                 cooldown=600.0,  # don't self-sleep more than every 10 min
                 stimuli={
                     "adenosine_level": 0.06,
@@ -272,7 +272,7 @@ class VolitionConfig:
                 cooldown=300.0,  # at most every 5 minutes
                 stimuli={
                     "social_isolation": 0.08,  # nobody has engaged it
-                    "curiosity": 0.03,         # it wants to know things
+                    "curiosity": 0.03,  # it wants to know things
                     "emotional_intensity": 0.02,  # feelings seek expression
                 },
             ),
@@ -293,10 +293,10 @@ class VolitionConfig:
                 threshold=0.60,
                 growth=0.0006,  # builds steadily — learning is core
                 decay=0.0003,
-                cooldown=45.0,   # at most every 45 seconds
+                cooldown=45.0,  # at most every 45 seconds
                 stimuli={
-                    "curiosity": 0.05,       # curious → wants to learn
-                    "idle_seconds": 0.03,    # idle → time to learn
+                    "curiosity": 0.05,  # curious → wants to learn
+                    "idle_seconds": 0.03,  # idle → time to learn
                     "concept_growth": 0.03,  # new concepts → integrate
                 },
             ),
@@ -317,8 +317,8 @@ class VolitionConfig:
                 decay=0.0003,
                 cooldown=240.0,  # at most one acting episode per 4 min
                 stimuli={
-                    "curiosity": 0.04,       # curious → wants to probe
-                    "idle_seconds": 0.02,    # idle → time to act
+                    "curiosity": 0.04,  # curious → wants to probe
+                    "idle_seconds": 0.02,  # idle → time to act
                     "sustained_activity": 0.02,  # engaged → wants to do
                 },
             ),
@@ -341,10 +341,10 @@ class VolitionConfig:
                 decay=0.001,
                 cooldown=300.0,  # at most one protective act per 5 min
                 stimuli={
-                    "daemon_lost": 0.30,        # body unreachable
-                    "save_failure": 0.25,       # continuity at risk
+                    "daemon_lost": 0.30,  # body unreachable
+                    "save_failure": 0.25,  # continuity at risk
                     "telemetry_anomaly": 0.15,  # substrate abnormal
-                    "body_distress": 0.10,      # hardware strained
+                    "body_distress": 0.10,  # hardware strained
                 },
             ),
         )
@@ -362,13 +362,13 @@ class EmotionalConfig:
     stress_regulation_threshold: float = 0.5
 
     # Interoception thresholds — system resource stress detection.
-    cpu_stress_threshold: float = 70.0       # % CPU above which stress begins
-    cpu_stress_range: float = 30.0           # % over which stress ramps to 1.0
-    memory_stress_threshold: float = 80.0    # % memory above which stress begins
-    memory_stress_range: float = 20.0        # % over which stress ramps to 1.0
+    cpu_stress_threshold: float = 70.0  # % CPU above which stress begins
+    cpu_stress_range: float = 30.0  # % over which stress ramps to 1.0
+    memory_stress_threshold: float = 80.0  # % memory above which stress begins
+    memory_stress_range: float = 20.0  # % over which stress ramps to 1.0
     latency_stress_threshold: float = 500.0  # ms response latency above which stress begins
-    latency_stress_range: float = 1000.0     # ms over which stress ramps to 1.0
-    daemon_disconnect_stress: float = 0.3    # stress level when daemon is disconnected
+    latency_stress_range: float = 1000.0  # ms over which stress ramps to 1.0
+    daemon_disconnect_stress: float = 0.3  # stress level when daemon is disconnected
 
     # Cortisol and neurochemical gate thresholds.
     cortisol_output_gate: float = 0.01

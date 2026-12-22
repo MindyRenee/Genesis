@@ -133,9 +133,7 @@ if TYPE_CHECKING:
     )
 
 
-def _snapshot[T](
-    src: Callable[[], Iterable[T]] | Iterable[T], attempts: int = 8
-) -> list[T]:
+def _snapshot[T](src: Callable[[], Iterable[T]] | Iterable[T], attempts: int = 8) -> list[T]:
     """Materialize a collection that other threads may be mutating.
 
     Autosave and shutdown serialization run concurrently with
@@ -320,7 +318,7 @@ def _atomic_write_state(data_dir: str, state: dict[str, Any]) -> None:
             if fd >= 0:
                 os.close(fd)
         except OSError as e:
-            logger.debug(f'silent except: {e}')
+            logger.debug(f"silent except: {e}")
         # Clean up temp file on error
         try:
             os.unlink(tmp_path)
@@ -652,9 +650,7 @@ def _restore_concepts(
         if new_id in network._concepts:
             existing = network._concepts[new_id]
             existing.aliases |= set(c_data.get("aliases", []))
-            existing.activation = max(
-                existing.activation or 0.0, c_data.get("activation") or 0.0
-            )
+            existing.activation = max(existing.activation or 0.0, c_data.get("activation") or 0.0)
             network._mark_active(new_id)
             existing.confidence = max(existing.confidence, confidence)
             existing.columns |= set(c_data.get("columns", []))
@@ -866,12 +862,10 @@ def restore_narrative(narrative: NarrativeEngine, data: dict[str, Any]) -> None:
                 ev_id = ev_data.get("id", "")
                 if ev_id.startswith("event-"):
                     try:
-                        num = int(ev_id[len("event-"):])
+                        num = int(ev_id[len("event-") :])
                         max_id = max(max_id, num)
                     except ValueError:
-                        logger.debug(
-                            "restore_narrative: non-numeric event id %r", ev_id
-                        )
+                        logger.debug("restore_narrative: non-numeric event id %r", ev_id)
         narrative._event_counter = max_id
 
     # Restore restructuring count (narrative therapy).
@@ -899,13 +893,15 @@ def restore_narrative(narrative: NarrativeEngine, data: dict[str, Any]) -> None:
 
         restored_milestones = []
         for m_data in data["life_script"]:
-            restored_milestones.append(Milestone(
-                name=m_data["name"],
-                expected_age=m_data["expected_age"],
-                importance=m_data.get("importance", 0.5),
-                reached=m_data.get("reached", False),
-                reached_at=m_data.get("reached_at", 0),
-            ))
+            restored_milestones.append(
+                Milestone(
+                    name=m_data["name"],
+                    expected_age=m_data["expected_age"],
+                    importance=m_data.get("importance", 0.5),
+                    reached=m_data.get("reached", False),
+                    reached_at=m_data.get("reached_at", 0),
+                )
+            )
         if restored_milestones:
             narrative.life_script.milestones = restored_milestones
 
@@ -1144,9 +1140,7 @@ def restore_procedural_memory(procedural_memory: ProceduralMemory, data: dict[st
     procedural_memory.executions = data.get("executions", 0)
 
 
-def restore_task_competence(
-    task_competence: TaskCompetence, data: dict[str, Any]
-) -> None:
+def restore_task_competence(task_competence: TaskCompetence, data: dict[str, Any]) -> None:
     """Restore learned task schemas, affordances, and skills."""
     restored = TaskCompetence.from_dict(data)
     task_competence.schemas = restored.schemas
@@ -1192,9 +1186,7 @@ def restore_td_learner(td_learner: TDLearner, data: dict[str, Any]) -> None:
     lam = data.get("lam", 0.0)
     if 0.0 <= lam <= 1.0:
         td_learner.lam = lam
-    td_learner._traces = {
-        str(k): float(v) for k, v in data.get("traces", {}).items()
-    }
+    td_learner._traces = {str(k): float(v) for k, v in data.get("traces", {}).items()}
 
 
 def restore_synapses(synapses: SynapticStore, data: dict[str, Any]) -> None:
@@ -1220,9 +1212,7 @@ def restore_emotional_memory(emotional_memory: EmotionalMemorySystem, data: dict
     emotional_memory.extinction_count = data.get("extinction_count", 0)
 
 
-def restore_semantic_memory(
-    semantic_memory: SemanticMemory, data: dict[str, Any]
-) -> None:
+def restore_semantic_memory(semantic_memory: SemanticMemory, data: dict[str, Any]) -> None:
     """Restore the semantic fact/schema store from persisted state.
 
     Never raises: a corrupt or partial payload costs the learned facts,
@@ -1489,9 +1479,7 @@ def _serialize_reflection(reflection: ReflectionEngine) -> dict[str, Any]:
             }
             for i in _snapshot(reflection.insights)
         ],
-        "mood_history": [
-            list(m) for m in _snapshot(reflection._mood_history)
-        ],
+        "mood_history": [list(m) for m in _snapshot(reflection._mood_history)],
         "response_patterns": _snapshot(reflection._response_patterns)[-50:],
         "metacognitive_model": reflection.metacognitive_model.to_dict(),
     }
@@ -1605,8 +1593,7 @@ def _serialize_self_model(self_model: SelfModel) -> dict[str, Any]:
             "neuroticism": p.neuroticism,
         },
         "self_knowledge": [
-            {"key": k, "value": v}
-            for k, v in _snapshot(self_model.self_knowledge.items)
+            {"key": k, "value": v} for k, v in _snapshot(self_model.self_knowledge.items)
         ],
     }
 
@@ -1620,16 +1607,13 @@ def _serialize_predictive_coding(
     """Serialize predictive coding layer to a dict."""
     return {
         "topic_transitions": {
-            k: dict(v)
-            for k, v in _snapshot(predictive_coding._topic_transitions.items)
+            k: dict(v) for k, v in _snapshot(predictive_coding._topic_transitions.items)
         },
         "intent_transitions": {
-            k: dict(v)
-            for k, v in _snapshot(predictive_coding._intent_transitions.items)
+            k: dict(v) for k, v in _snapshot(predictive_coding._intent_transitions.items)
         },
         "concept_cooccurrence": {
-            k: dict(v)
-            for k, v in _snapshot(predictive_coding._concept_cooccurrence.items)
+            k: dict(v) for k, v in _snapshot(predictive_coding._concept_cooccurrence.items)
         },
         "surprise_ema": predictive_coding._surprise_ema,
         "accuracy_ema": predictive_coding._accuracy_ema,

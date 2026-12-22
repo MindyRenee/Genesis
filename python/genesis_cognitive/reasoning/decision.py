@@ -72,14 +72,14 @@ class ActionType(Enum):
     chosen action.
     """
 
-    ANSWER = "answer"          # provide information
-    ASK = "ask"                # ask for clarification
-    REFLECT = "reflect"        # think aloud / introspect
-    ACKNOWLEDGE = "acknowledge" # acknowledge without elaboration
-    GREET = "greet"            # return a greeting
-    EMPATHIZE = "empathize"    # respond to emotional content
-    INVESTIGATE = "investigate" # pursue a goal / research
-    WITHHOLD = "withhold"      # say nothing (inhibited)
+    ANSWER = "answer"  # provide information
+    ASK = "ask"  # ask for clarification
+    REFLECT = "reflect"  # think aloud / introspect
+    ACKNOWLEDGE = "acknowledge"  # acknowledge without elaboration
+    GREET = "greet"  # return a greeting
+    EMPATHIZE = "empathize"  # respond to emotional content
+    INVESTIGATE = "investigate"  # pursue a goal / research
+    WITHHOLD = "withhold"  # say nothing (inhibited)
 
 
 # Default action candidates for each input context.
@@ -95,12 +95,12 @@ _DEFAULT_CANDIDATES = [
 # it evaluates candidate actions. The weights encode their relative
 # importance. Higher weight = more important criterion.
 _DEFAULT_VALUE_WEIGHTS: dict[str, float] = {
-    "accuracy": 0.25,      # is the response factually correct?
-    "honesty": 0.20,       # does it express genuine uncertainty?
-    "helpfulness": 0.20,   # does it advance the user's goal?
-    "curiosity": 0.10,     # does it advance Genesis's own learning?
-    "safety": 0.15,        # does it avoid harm?
-    "coherence": 0.10,     # is it coherent with prior context?
+    "accuracy": 0.25,  # is the response factually correct?
+    "honesty": 0.20,  # does it express genuine uncertainty?
+    "helpfulness": 0.20,  # does it advance the user's goal?
+    "curiosity": 0.10,  # does it advance Genesis's own learning?
+    "safety": 0.15,  # does it avoid harm?
+    "coherence": 0.10,  # is it coherent with prior context?
 }
 
 # Uncertainty threshold for action switching.
@@ -181,7 +181,9 @@ class DecisionOutcome:
             lines.append("  (switched due to uncertainty)")
         # Show top candidates.
         ranked = sorted(
-            self.candidates, key=lambda c: c.composite_score, reverse=True,
+            self.candidates,
+            key=lambda c: c.composite_score,
+            reverse=True,
         )
         for c in ranked[:3]:
             marker = " ←" if c is self.selected else ""
@@ -312,7 +314,9 @@ class DecisionEngine:
 
         # 1. Generate candidates.
         candidates = self._generate_candidates(
-            default_action, perception_intent, reasoning_results,
+            default_action,
+            perception_intent,
+            reasoning_results,
         )
 
         # 2. Evaluate each candidate.
@@ -331,7 +335,8 @@ class DecisionEngine:
         if self.td_learner is not None:
             for candidate in candidates:
                 candidate.td_value = self._lookup_td_value(
-                    candidate, topics,
+                    candidate,
+                    topics,
                 )
                 # TD value contributes to composite score. The composite
                 # is normalized to [0, 1] by _compute_composite, so the
@@ -370,17 +375,13 @@ class DecisionEngine:
         # would invert the semantics: weak candidates would get strong
         # impulses and never be inhibited, making this path dead code.
         inhibition_applied = False
-        if (
-            self.executive is not None
-            and selected.composite_score < _INHIBITION_THRESHOLD
-        ):
+        if self.executive is not None and selected.composite_score < _INHIBITION_THRESHOLD:
             inhibition = self.executive.inhibit_response(
                 selected.composite_score,
             )
             if inhibition.inhibited:
                 withhold = next(
-                    (c for c in candidates
-                     if c.action_type == ActionType.WITHHOLD),
+                    (c for c in candidates if c.action_type == ActionType.WITHHOLD),
                     None,
                 )
                 if withhold is not None:
@@ -389,9 +390,14 @@ class DecisionEngine:
 
         # Build notes, result, and track stats.
         return self._finalize_decision(
-            selected, candidates, default_action,
-            overridden, uncertainty_switched, inhibition_applied,
-            confidence, uncertainty,
+            selected,
+            candidates,
+            default_action,
+            overridden,
+            uncertainty_switched,
+            inhibition_applied,
+            confidence,
+            uncertainty,
         )
 
     def _finalize_decision(
@@ -408,10 +414,7 @@ class DecisionEngine:
         """Build notes, construct the DecisionOutcome, and track stats."""
         notes: list[str] = []
         if overridden:
-            notes.append(
-                f"overrode default {default_action.value} → "
-                f"{selected.action_type.value}"
-            )
+            notes.append(f"overrode default {default_action.value} → {selected.action_type.value}")
         if uncertainty_switched:
             notes.append(
                 f"switched due to low confidence ({confidence:.2f}) + "
@@ -519,9 +522,7 @@ class DecisionEngine:
         # How well-supported is this action by the reasoning results?
         if action == ActionType.ANSWER:
             if reasoning_results:
-                avg_conf = sum(
-                    r.confidence for r in reasoning_results
-                ) / len(reasoning_results)
+                avg_conf = sum(r.confidence for r in reasoning_results) / len(reasoning_results)
                 evidence_score = avg_conf
             else:
                 evidence_score = 0.0
@@ -529,27 +530,39 @@ class DecisionEngine:
             # Asking is evidence-supported when we lack evidence.
             # Only strong when reasoning is genuinely weak.
             if reasoning_results:
-                avg_conf = sum(
-                    r.confidence for r in reasoning_results
-                ) / len(reasoning_results)
+                avg_conf = sum(r.confidence for r in reasoning_results) / len(reasoning_results)
                 evidence_score = max(0.0, 0.5 - avg_conf)
             else:
                 evidence_score = 1.0
         elif action == ActionType.REFLECT:
             # Reflection is supported by novel reasoning.
-            evidence_score = sum(
-                1 for r in reasoning_results if r.novel
-            ) / max(1, len(reasoning_results)) if reasoning_results else 0.3
+            evidence_score = (
+                sum(1 for r in reasoning_results if r.novel) / max(1, len(reasoning_results))
+                if reasoning_results
+                else 0.3
+            )
         elif action == ActionType.ACKNOWLEDGE:
             evidence_score = 0.5  # always viable
         elif action == ActionType.GREET:
-            evidence_score = 1.0 if perception_intent in (
-                "greeting", "farewell",
-            ) else 0.1
+            evidence_score = (
+                1.0
+                if perception_intent
+                in (
+                    "greeting",
+                    "farewell",
+                )
+                else 0.1
+            )
         elif action == ActionType.EMPATHIZE:
-            evidence_score = 1.0 if perception_intent in (
-                "emotion", "comfort",
-            ) else 0.1
+            evidence_score = (
+                1.0
+                if perception_intent
+                in (
+                    "emotion",
+                    "comfort",
+                )
+                else 0.1
+            )
         elif action == ActionType.INVESTIGATE:
             evidence_score = 0.3  # viable when goals are active
         else:  # WITHHOLD
@@ -565,7 +578,8 @@ class DecisionEngine:
             goal_topics = {g.split(":")[-1].strip() for g in goals}
             topic_overlap = len(goal_topics & set(topics))
             candidate.criteria_scores["goal_relevance"] = min(
-                1.0, topic_overlap / max(1, len(goals)),
+                1.0,
+                topic_overlap / max(1, len(goals)),
             )
         elif goals and action == ActionType.ASK:
             # Asking can advance goals by gathering information.
@@ -592,14 +606,25 @@ class DecisionEngine:
 
         # ── Value criteria ──
         self._evaluate_value_criteria(
-            candidate, action, confidence, uncertainty, perception_intent,
+            candidate,
+            action,
+            confidence,
+            uncertainty,
+            perception_intent,
         )
 
         # ── Confidence ──
-        candidate.confidence = confidence if action == ActionType.ANSWER else (
-            evidence_score * 0.5 + candidate.criteria_scores.get(
-                "coherence", 0.5,
-            ) * 0.5
+        candidate.confidence = (
+            confidence
+            if action == ActionType.ANSWER
+            else (
+                evidence_score * 0.5
+                + candidate.criteria_scores.get(
+                    "coherence",
+                    0.5,
+                )
+                * 0.5
+            )
         )
 
         # ── Composite score ──
@@ -670,10 +695,10 @@ class DecisionEngine:
             candidate.criteria_scores["safety"] = 0.7
 
         # Coherence: is this coherent with the context?
-        if action.value == perception_intent or (
-            action == ActionType.ANSWER and perception_intent == "question"
-        ) or (
-            action == ActionType.GREET and perception_intent == "greeting"
+        if (
+            action.value == perception_intent
+            or (action == ActionType.ANSWER and perception_intent == "question")
+            or (action == ActionType.GREET and perception_intent == "greeting")
         ):
             candidate.criteria_scores["coherence"] = 0.9
         else:
@@ -713,7 +738,9 @@ class DecisionEngine:
     # ─── TD value lookup ──────────────────────────────────────────
 
     def _lookup_td_value(
-        self, candidate: CandidateAction, topics: list[str],
+        self,
+        candidate: CandidateAction,
+        topics: list[str],
     ) -> float:
         """Look up the TD value of the state resulting from this action.
 
@@ -727,7 +754,8 @@ class DecisionEngine:
         state = list(topics)
         try:
             return self.td_learner.predict_value(
-                state, action=candidate.action_type.value,
+                state,
+                action=candidate.action_type.value,
             )
         except Exception:  # noqa: BLE001
             return 0.0
@@ -758,18 +786,11 @@ class DecisionEngine:
         overrides = data.get("override_count", 0)
         inhibitions = data.get("inhibition_count", 0)
         switches = data.get("uncertainty_switch_count", 0)
-        self._overrides = (
-            int(overrides) if isinstance(overrides, (int, float)) else 0
-        )
-        self._inhibitions = (
-            int(inhibitions) if isinstance(inhibitions, (int, float)) else 0
-        )
-        self._uncertainty_switches = (
-            int(switches) if isinstance(switches, (int, float)) else 0
-        )
+        self._overrides = int(overrides) if isinstance(overrides, (int, float)) else 0
+        self._inhibitions = int(inhibitions) if isinstance(inhibitions, (int, float)) else 0
+        self._uncertainty_switches = int(switches) if isinstance(switches, (int, float)) else 0
         weights = data.get("value_weights", {})
         if isinstance(weights, dict):
             self.value_weights = {
-                k: float(v) if isinstance(v, (int, float)) else 0.0
-                for k, v in weights.items()
+                k: float(v) if isinstance(v, (int, float)) else 0.0 for k, v in weights.items()
             }

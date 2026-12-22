@@ -40,10 +40,10 @@ from genesis_cognitive.self import (
 logger = logging.getLogger(__name__)
 
 
-
 # ======================================================================
 # From tests/test_reflection.py
 # ======================================================================
+
 
 def _make_state(
     intent: Intent = Intent.QUESTION,
@@ -257,9 +257,7 @@ def test_select_strategy_maintain_course() -> None:
 def test_select_strategy_priority_conflict_over_gap() -> None:
     """Conflict has priority over gap."""
     engine = ReflectionEngine(ConceptNetwork())
-    strategy = engine.select_strategy(
-        {"conflict_detected": True, "gap_detected": True}
-    )
+    strategy = engine.select_strategy({"conflict_detected": True, "gap_detected": True})
     assert strategy == MetacognitiveStrategy.ACKNOWLEDGE_UNCERTAINTY
 
 
@@ -482,6 +480,7 @@ def test_compute_mismatch_case_insensitive() -> None:
 # ======================================================================
 # From tests/test_self_assessment.py
 # ======================================================================
+
 
 def _make_network_with_concept(
     name: str = "dogs",
@@ -749,9 +748,7 @@ def test_score_answer_quality_relevant() -> None:
     good_score = engine.score_answer_quality(
         "dogs are mammals and animals", "what are dogs", ["dogs"]
     )
-    bad_score = engine.score_answer_quality(
-        "the weather is nice today", "what are dogs", ["dogs"]
-    )
+    bad_score = engine.score_answer_quality("the weather is nice today", "what are dogs", ["dogs"])
     assert good_score > bad_score
 
 
@@ -819,10 +816,7 @@ def test_get_capability_summary_with_data() -> None:
     engine.record_question_outcome("why", success=False, topic="unknown")
     summary = engine.get_capability_summary()
     assert summary
-    assert all(
-        isinstance(kind, str) and isinstance(text, str) and text
-        for kind, text in summary
-    )
+    assert all(isinstance(kind, str) and isinstance(text, str) and text for kind, text in summary)
     joined = " ".join(text for _kind, text in summary)
     assert "dogs" in joined or "learning" in joined
 
@@ -935,6 +929,7 @@ def test_find_weak_concepts_returns_weak() -> None:
 # From tests/test_self_composer.py
 # ======================================================================
 
+
 def _make_self_model() -> SelfModel:
     """Construct a self model for tests."""
     sm = SelfModel()
@@ -993,10 +988,17 @@ def _make_network_with_emotion_words() -> ConceptNetwork:
     net = _make_network()
     # Add emotion words with category properties AND EXPRESSES edges
     for word, cat in [
-        ("excited", "excited"), ("content", "content"), ("calm", "content"),
-        ("stressed", "stressed"), ("anxious", "anxious"), ("neutral", "neutral"),
-        ("positive", "positive"), ("happy", "excited"),
-        ("good", "positive"), ("warm", "positive"), ("bright", "positive"),
+        ("excited", "excited"),
+        ("content", "content"),
+        ("calm", "content"),
+        ("stressed", "stressed"),
+        ("anxious", "anxious"),
+        ("neutral", "neutral"),
+        ("positive", "positive"),
+        ("happy", "excited"),
+        ("good", "positive"),
+        ("warm", "positive"),
+        ("bright", "positive"),
     ]:
         net.add_concept(word, origin="learned")
         c = net.get_concept(word)
@@ -1009,8 +1011,11 @@ def _make_network_with_emotion_words() -> ConceptNetwork:
         net.add_edge(word, hub_id, RelationType.EXPRESSES, weight=0.8)
     # Add cognitive mode words
     for word, mode in [
-        ("sharp", "sharp"), ("steady", "steady"), ("flexible", "flexible"),
-        ("rigid", "rigid"), ("relaxed", "relaxed"),
+        ("sharp", "sharp"),
+        ("steady", "steady"),
+        ("flexible", "flexible"),
+        ("rigid", "rigid"),
+        ("relaxed", "relaxed"),
     ]:
         if not net.get_concept(word):
             net.add_concept(word, origin="learned")
@@ -1075,9 +1080,7 @@ def test_identity_fragments_includes_personality() -> None:
 
     fragments = composer.identity_fragments(sm, net, emotion)
     texts = " ".join(t for _, t in fragments).lower()
-    assert any(
-        word in texts for word in ["curious", "creative", "warm", "stable", "thorough"]
-    )
+    assert any(word in texts for word in ["curious", "creative", "warm", "stable", "thorough"])
 
 
 def test_identity_fragments_includes_values() -> None:
@@ -1089,9 +1092,7 @@ def test_identity_fragments_includes_values() -> None:
 
     fragments = composer.identity_fragments(sm, net, emotion)
     texts = " ".join(t for _, t in fragments).lower()
-    assert any(
-        word in texts for word in ["understanding", "honesty", "growth", "connection"]
-    )
+    assert any(word in texts for word in ["understanding", "honesty", "growth", "connection"])
 
 
 def test_identity_fragments_includes_concept_network() -> None:
@@ -1310,9 +1311,7 @@ def test_insight_predicates_from_gap() -> None:
     composer = SelfComposer(seed=42)
     net = _make_network()
     refl = ReflectionEngine(net)
-    refl.insights.append(
-        Insight(type="gap", content="knowledge gap: memory", confidence=0.7)
-    )
+    refl.insights.append(Insight(type="gap", content="knowledge gap: memory", confidence=0.7))
 
     fragments = composer.insight_predicates(refl)
     assert fragments
@@ -1329,9 +1328,7 @@ def test_insight_predicates_from_missing_concept() -> None:
     composer = SelfComposer(seed=42)
     net = _make_network()
     refl = ReflectionEngine(net)
-    refl.insights.append(
-        Insight(type="gap", content="missing concept: qualia", confidence=0.6)
-    )
+    refl.insights.append(Insight(type="gap", content="missing concept: qualia", confidence=0.6))
 
     fragments = composer.insight_predicates(refl)
     texts = " ".join(t for _, t in fragments)
@@ -1379,9 +1376,7 @@ def test_insight_predicates_falls_back_to_frameable() -> None:
     composer = SelfComposer(seed=42)
     net = _make_network()
     refl = ReflectionEngine(net)
-    refl.insights.append(
-        Insight(type="gap", content="knowledge gap: memory", confidence=0.7)
-    )
+    refl.insights.append(Insight(type="gap", content="knowledge gap: memory", confidence=0.7))
     refl.insights.append(
         Insight(
             type="self_correction",
@@ -1476,9 +1471,7 @@ def test_existence_fragments() -> None:
     assert fragments
     texts = " ".join(t for _, t in fragments).lower()
     # Should express uncertainty
-    assert any(
-        word in texts for word in ["don't know", "can't", "uncertain", "question"]
-    )
+    assert any(word in texts for word in ["don't know", "can't", "uncertain", "question"])
 
 
 def test_existence_fragments_includes_knowledge() -> None:
@@ -1525,6 +1518,7 @@ if __name__ == "__main__":
 # ======================================================================
 # From tests/test_damasio_self.py
 # ======================================================================
+
 
 def test_proto_self_state_defaults() -> None:
     """ProtoSelfState has expected defaults."""
@@ -2012,6 +2006,7 @@ def test_reflection_mood_tracking() -> None:
 # of them reached the self-model, so the mind knew it had a process
 # but not that it had a body. These pin that closed.
 
+
 class _FullBody:
     """A BodyState-shaped stand-in reporting every channel."""
 
@@ -2147,6 +2142,4 @@ def test_hardware_staleness_constant_is_not_a_serialized_field() -> None:
 
     field_names = {f.name for f in dataclasses.fields(ComputationalSubstrate)}
     assert "HARDWARE_STALE_SECONDS" not in field_names
-    assert isinstance(
-        ComputationalSubstrate.HARDWARE_STALE_SECONDS, float
-    )
+    assert isinstance(ComputationalSubstrate.HARDWARE_STALE_SECONDS, float)

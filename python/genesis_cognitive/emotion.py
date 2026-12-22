@@ -297,10 +297,10 @@ POSITIVE_VALENCE = 0.3
 MILD_POSITIVE_VALENCE = 0.1
 NEGATIVE_VALENCE = -0.2
 MILD_NEGATIVE_VALENCE = -0.1
-PLASTICITY_CLOSED = 0.1   # matches Rust can_form_new_memories()
-PLASTICITY_LOW = 0.25     # silent stress boundary
-PLASTICITY_HIGH = 0.6     # flexible thinking boundary
-GUARDED_CORTISOL = 0.5    # below Rust Stress phase (0.65) — catches silent stress
+PLASTICITY_CLOSED = 0.1  # matches Rust can_form_new_memories()
+PLASTICITY_LOW = 0.25  # silent stress boundary
+PLASTICITY_HIGH = 0.6  # flexible thinking boundary
+GUARDED_CORTISOL = 0.5  # below Rust Stress phase (0.65) — catches silent stress
 
 
 def assess_emotion(
@@ -341,21 +341,31 @@ def assess_emotion(
     cognitive_mode, creativity = _base_cognitive_mode(plasticity)
 
     # Determine emotional category from phase or arousal×valence space
-    phase_result = _phase_emotion(
-        phase, cognitive_mode, creativity, openness_to_engage, caution
-    )
+    phase_result = _phase_emotion(phase, cognitive_mode, creativity, openness_to_engage, caution)
     if phase_result is not None:
         (
-            category, cognitive_mode,
-            verbosity, openness_to_engage, caution, creativity,
+            category,
+            cognitive_mode,
+            verbosity,
+            openness_to_engage,
+            caution,
+            creativity,
         ) = phase_result
     else:
         (
-            category, cognitive_mode,
-            verbosity, openness_to_engage, caution, creativity,
+            category,
+            cognitive_mode,
+            verbosity,
+            openness_to_engage,
+            caution,
+            creativity,
         ) = _av_emotion(
-            alertness, valence, cognitive_mode,
-            creativity, openness_to_engage, caution,
+            alertness,
+            valence,
+            cognitive_mode,
+            creativity,
+            openness_to_engage,
+            caution,
         )
 
     # Guard against pleasant categories when the substrate is actually
@@ -368,8 +378,12 @@ def assess_emotion(
     if (
         cortisol > GUARDED_CORTISOL or plasticity < PLASTICITY_LOW
     ) and valence > MILD_POSITIVE_VALENCE:
-        if category in (EmotionCategory.POSITIVE, EmotionCategory.EXCITED,
-                        EmotionCategory.CONTENT, EmotionCategory.FLOW):
+        if category in (
+            EmotionCategory.POSITIVE,
+            EmotionCategory.EXCITED,
+            EmotionCategory.CONTENT,
+            EmotionCategory.FLOW,
+        ):
             category = EmotionCategory.GUARDED
             cognitive_mode = CognitiveMode.CAUTIOUS
             caution = max(caution, 0.6)
@@ -423,20 +437,22 @@ def _phase_emotion(
     Returns (category, cognitive_mode, verbosity, openness, caution, creativity).
     """
     if phase in ("sleeping", "nrem", "rem"):
-        return (EmotionCategory.SLEEPING, CognitiveMode.DREAMLIKE,
-                0.3, 0.2, 0.3, 0.9)
+        return (EmotionCategory.SLEEPING, CognitiveMode.DREAMLIKE, 0.3, 0.2, 0.3, 0.9)
     if phase == "overwhelmed":
-        return (EmotionCategory.OVERWHELMED, CognitiveMode.SCATTERED,
-                0.4, 0.3, 0.8, creativity)
+        return (EmotionCategory.OVERWHELMED, CognitiveMode.SCATTERED, 0.4, 0.3, 0.8, creativity)
     if phase == "stress":
-        return (EmotionCategory.STRESSED, CognitiveMode.CAUTIOUS,
-                0.7, openness_to_engage, 0.7, max(creativity - 0.3, 0.1))
+        return (
+            EmotionCategory.STRESSED,
+            CognitiveMode.CAUTIOUS,
+            0.7,
+            openness_to_engage,
+            0.7,
+            max(creativity - 0.3, 0.1),
+        )
     if phase == "flow":
-        return (EmotionCategory.FLOW, CognitiveMode.SHARP,
-                1.1, 1.0, caution, 0.75)
+        return (EmotionCategory.FLOW, CognitiveMode.SHARP, 1.1, 1.0, caution, 0.75)
     if phase == "drowsy":
-        return (EmotionCategory.DROWSY, CognitiveMode.SLOW,
-                0.6, 0.5, caution, creativity)
+        return (EmotionCategory.DROWSY, CognitiveMode.SLOW, 0.6, 0.5, caution, creativity)
     return None
 
 
@@ -453,25 +469,46 @@ def _av_emotion(
     Returns (category, cognitive_mode, verbosity, openness, caution, creativity).
     """
     if alertness > HIGH_AROUSAL and valence > POSITIVE_VALENCE:
-        return (EmotionCategory.EXCITED, CognitiveMode.ENERGIZED,
-                1.2, 1.0, caution, 0.7)
+        return (EmotionCategory.EXCITED, CognitiveMode.ENERGIZED, 1.2, 1.0, caution, 0.7)
     if alertness > HIGH_AROUSAL and valence < NEGATIVE_VALENCE:
-        return (EmotionCategory.ANXIOUS, CognitiveMode.VIGILANT,
-                0.8, openness_to_engage, 0.6, creativity)
+        return (
+            EmotionCategory.ANXIOUS,
+            CognitiveMode.VIGILANT,
+            0.8,
+            openness_to_engage,
+            0.6,
+            creativity,
+        )
     if alertness < LOW_AROUSAL and valence > MILD_POSITIVE_VALENCE:
-        return (EmotionCategory.CONTENT, CognitiveMode.RELAXED,
-                0.9, openness_to_engage, caution, 0.5)
+        return (
+            EmotionCategory.CONTENT,
+            CognitiveMode.RELAXED,
+            0.9,
+            openness_to_engage,
+            caution,
+            0.5,
+        )
     if alertness < LOW_AROUSAL and valence < NEGATIVE_VALENCE:
-        return (EmotionCategory.MELANCHOLIC, CognitiveMode.REFLECTIVE,
-                0.7, openness_to_engage, caution, 0.3)
+        return (
+            EmotionCategory.MELANCHOLIC,
+            CognitiveMode.REFLECTIVE,
+            0.7,
+            openness_to_engage,
+            caution,
+            0.3,
+        )
     if valence > MILD_POSITIVE_VALENCE:
-        return (EmotionCategory.POSITIVE, cognitive_mode,
-                1.0, openness_to_engage, caution, creativity)
+        return (
+            EmotionCategory.POSITIVE,
+            cognitive_mode,
+            1.0,
+            openness_to_engage,
+            caution,
+            creativity,
+        )
     if valence < MILD_NEGATIVE_VALENCE:
-        return (EmotionCategory.UNSETTLED, cognitive_mode,
-                0.9, openness_to_engage, 0.4, creativity)
-    return (EmotionCategory.NEUTRAL, cognitive_mode,
-            1.0, openness_to_engage, caution, creativity)
+        return (EmotionCategory.UNSETTLED, cognitive_mode, 0.9, openness_to_engage, 0.4, creativity)
+    return (EmotionCategory.NEUTRAL, cognitive_mode, 1.0, openness_to_engage, caution, creativity)
 
 
 def _derive_cause_category(
@@ -501,7 +538,8 @@ def _derive_cause_category(
 
     # Only explain negative states
     if valence >= -0.1 and category not in (
-        EmotionCategory.DROWSY, EmotionCategory.OVERWHELMED,
+        EmotionCategory.DROWSY,
+        EmotionCategory.OVERWHELMED,
         EmotionCategory.STRESSED,
     ):
         return CauseCategory.NONE
@@ -531,9 +569,7 @@ def _derive_cause_category(
     return CauseCategory.NONE
 
 
-def _guarded_cause_category(
-    cortisol: float, plasticity: float
-) -> CauseCategory:
+def _guarded_cause_category(cortisol: float, plasticity: float) -> CauseCategory:
     """Derive the cause category for a guarded state."""
     if plasticity < 0.2:
         return CauseCategory.GUARDED_PLASTICITY

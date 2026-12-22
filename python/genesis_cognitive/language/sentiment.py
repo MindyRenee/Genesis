@@ -50,91 +50,275 @@ import re
 
 LEXICON: dict[str, float] = {
     # ── Positive ──
-    "good": 1.9, "great": 3.1, "awesome": 3.3, "amazing": 3.2,
-    "excellent": 3.4, "perfect": 3.3, "wonderful": 3.0, "fantastic": 3.3,
-    "brilliant": 3.1, "love": 3.2, "loved": 3.2, "loving": 2.8,
-    "like": 1.5, "liked": 1.5, "likes": 1.2,
-    "happy": 2.7, "glad": 2.3, "pleased": 2.1, "delighted": 3.0,
-    "thanks": 2.2, "thank": 2.0, "grateful": 2.5, "appreciate": 2.3,
-    "appreciated": 2.3, "helpful": 2.0, "cool": 1.5, "nice": 1.8,
-    "beautiful": 2.7, "pretty": 1.5, "superb": 3.4, "outstanding": 3.3,
-    "remarkable": 2.8, "impressive": 2.6, "enjoy": 2.4, "enjoyed": 2.4,
-    "enjoying": 2.2, "fun": 2.0, "funny": 2.0, "hilarious": 2.8,
-    "yes": 1.0, "yep": 1.0, "yeah": 1.0, "sure": 1.2, "okay": 0.8,
-    "ok": 0.8, "fine": 1.0, "well": 1.2, "right": 1.0,
-    "best": 3.0, "better": 2.0, "win": 2.5, "winning": 2.5, "won": 2.5,
-    "success": 2.5, "successful": 2.7, "worked": 1.8, "works": 1.5,
-    "work": 1.5, "working": 1.5,
-    "help": 1.8, "helped": 1.8, "helping": 1.5,
-    "improve": 1.8, "improved": 2.0, "improving": 1.8,
-    "amaze": 2.8, "amazed": 3.0,
-    "easy": 1.5, "clear": 1.3, "smooth": 1.8, "fast": 1.3,
-    "warm": 1.5, "kind": 1.8, "caring": 2.0, "sweet": 2.0,
-    "calm": 1.3, "peaceful": 2.0, "relaxed": 1.5, "comfortable": 1.8,
-    "hope": 1.8, "hopeful": 1.8, "inspired": 2.5, "motivated": 2.3,
-    "proud": 2.5, "excited": 2.8, "thrilled": 3.2, "wow": 2.5,
-    "yay": 2.8, "hooray": 3.0,
-    "content": 1.6, "cheerful": 2.2, "joy": 2.8, "joyful": 2.8,
-    "thankful": 2.3, "satisfied": 2.1, "satisfying": 2.1,
-    "confident": 2.0, "determined": 1.8, "encouraged": 2.0,
-    "optimistic": 2.2, "serene": 2.2, "cosy": 1.6, "cozy": 1.6,
-    "terrific": 2.8, "marvelous": 3.0,
-
+    "good": 1.9,
+    "great": 3.1,
+    "awesome": 3.3,
+    "amazing": 3.2,
+    "excellent": 3.4,
+    "perfect": 3.3,
+    "wonderful": 3.0,
+    "fantastic": 3.3,
+    "brilliant": 3.1,
+    "love": 3.2,
+    "loved": 3.2,
+    "loving": 2.8,
+    "like": 1.5,
+    "liked": 1.5,
+    "likes": 1.2,
+    "happy": 2.7,
+    "glad": 2.3,
+    "pleased": 2.1,
+    "delighted": 3.0,
+    "thanks": 2.2,
+    "thank": 2.0,
+    "grateful": 2.5,
+    "appreciate": 2.3,
+    "appreciated": 2.3,
+    "helpful": 2.0,
+    "cool": 1.5,
+    "nice": 1.8,
+    "beautiful": 2.7,
+    "pretty": 1.5,
+    "superb": 3.4,
+    "outstanding": 3.3,
+    "remarkable": 2.8,
+    "impressive": 2.6,
+    "enjoy": 2.4,
+    "enjoyed": 2.4,
+    "enjoying": 2.2,
+    "fun": 2.0,
+    "funny": 2.0,
+    "hilarious": 2.8,
+    "yes": 1.0,
+    "yep": 1.0,
+    "yeah": 1.0,
+    "sure": 1.2,
+    "okay": 0.8,
+    "ok": 0.8,
+    "fine": 1.0,
+    "well": 1.2,
+    "right": 1.0,
+    "best": 3.0,
+    "better": 2.0,
+    "win": 2.5,
+    "winning": 2.5,
+    "won": 2.5,
+    "success": 2.5,
+    "successful": 2.7,
+    "worked": 1.8,
+    "works": 1.5,
+    "work": 1.5,
+    "working": 1.5,
+    "help": 1.8,
+    "helped": 1.8,
+    "helping": 1.5,
+    "improve": 1.8,
+    "improved": 2.0,
+    "improving": 1.8,
+    "amaze": 2.8,
+    "amazed": 3.0,
+    "easy": 1.5,
+    "clear": 1.3,
+    "smooth": 1.8,
+    "fast": 1.3,
+    "warm": 1.5,
+    "kind": 1.8,
+    "caring": 2.0,
+    "sweet": 2.0,
+    "calm": 1.3,
+    "peaceful": 2.0,
+    "relaxed": 1.5,
+    "comfortable": 1.8,
+    "hope": 1.8,
+    "hopeful": 1.8,
+    "inspired": 2.5,
+    "motivated": 2.3,
+    "proud": 2.5,
+    "excited": 2.8,
+    "thrilled": 3.2,
+    "wow": 2.5,
+    "yay": 2.8,
+    "hooray": 3.0,
+    "content": 1.6,
+    "cheerful": 2.2,
+    "joy": 2.8,
+    "joyful": 2.8,
+    "thankful": 2.3,
+    "satisfied": 2.1,
+    "satisfying": 2.1,
+    "confident": 2.0,
+    "determined": 1.8,
+    "encouraged": 2.0,
+    "optimistic": 2.2,
+    "serene": 2.2,
+    "cosy": 1.6,
+    "cozy": 1.6,
+    "terrific": 2.8,
+    "marvelous": 3.0,
     # ── Negative ──
-    "bad": -1.9, "wrong": -2.0, "error": -2.0, "errors": -2.0,
-    "broken": -2.3, "break": -1.5, "broke": -2.0,
-    "hate": -3.2, "hated": -3.2, "hating": -2.8,
-    "stupid": -2.5, "dumb": -2.0, "idiotic": -2.8,
-    "no": -1.0, "nope": -1.2, "never": -1.5,
-    "stop": -1.5, "fail": -2.3, "failed": -2.5, "failure": -2.7,
-    "failing": -2.3, "bug": -2.0, "bugs": -2.0, "buggy": -2.3,
-    "crash": -2.5, "crashed": -2.7, "crashes": -2.5,
-    "annoying": -2.2, "annoyed": -2.2, "frustrating": -2.5,
-    "frustrated": -2.5, "terrible": -3.0, "awful": -2.8,
-    "horrible": -3.0, "horrendous": -3.2, "dreadful": -2.8,
-    "confusing": -1.8, "confused": -1.8, "confusion": -1.5,
-    "difficult": -1.5, "hard": -1.0, "tough": -1.0,
-    "slow": -1.3, "sluggish": -1.8, "laggy": -1.8,
-    "ugly": -2.0, "messy": -1.5, "chaotic": -1.8,
-    "pain": -2.0, "painful": -2.3, "hurt": -2.0, "hurts": -2.0,
-    "sad": -2.3, "unhappy": -2.3, "depressed": -2.8,
-    "angry": -2.5, "mad": -2.0, "furious": -3.0,
-    "worried": -2.0, "anxious": -2.3, "scared": -2.3,
-    "tired": -1.5, "exhausted": -2.3, "overwhelmed": -2.3,
-    "boring": -2.0, "bored": -1.8, "dull": -1.5,
-    "disappointing": -2.5, "disappointed": -2.5,
-    "useless": -2.7, "worthless": -2.7, "pointless": -2.3,
-    "worse": -2.0, "worst": -3.0, "lose": -2.0, "losing": -2.0,
-    "lost": -1.8, "stuck": -1.8, "blocked": -1.8,
-    "destroy": -2.5, "destroyed": -2.7,
-    "dislike": -2.0, "disliked": -2.0,
-    "problem": -1.8, "problems": -1.8, "issue": -1.5, "issues": -1.5,
-    "sorry": -1.0, "regret": -1.8, "unlucky": -1.8,
-    "sucks": -2.5, "sucked": -2.5, "suck": -2.3,
-    "damn": -1.5, "crap": -2.0, "garbage": -2.3,
-    "trash": -2.3, "rubbish": -2.0,
-    "stress": -1.6, "stressed": -2.2, "stressful": -2.0, "stressing": -1.8,
-    "anxiety": -2.3, "worry": -1.8, "worries": -1.8,
-    "upset": -2.1, "lonely": -2.2, "afraid": -2.0, "nervous": -1.8,
-    "miserable": -3.0, "hopeless": -2.8, "desperate": -2.6,
-    "grief": -2.6, "grieving": -2.6, "crying": -2.2, "cry": -1.8,
-    "suffering": -2.6, "struggling": -2.0, "struggle": -1.8,
-    "tiring": -1.6, "drained": -1.8, "burnout": -2.4,
-    "irritated": -1.9, "rage": -2.8,
-    "guilty": -2.1, "ashamed": -2.4, "embarrassed": -1.9,
+    "bad": -1.9,
+    "wrong": -2.0,
+    "error": -2.0,
+    "errors": -2.0,
+    "broken": -2.3,
+    "break": -1.5,
+    "broke": -2.0,
+    "hate": -3.2,
+    "hated": -3.2,
+    "hating": -2.8,
+    "stupid": -2.5,
+    "dumb": -2.0,
+    "idiotic": -2.8,
+    "no": -1.0,
+    "nope": -1.2,
+    "never": -1.5,
+    "stop": -1.5,
+    "fail": -2.3,
+    "failed": -2.5,
+    "failure": -2.7,
+    "failing": -2.3,
+    "bug": -2.0,
+    "bugs": -2.0,
+    "buggy": -2.3,
+    "crash": -2.5,
+    "crashed": -2.7,
+    "crashes": -2.5,
+    "annoying": -2.2,
+    "annoyed": -2.2,
+    "frustrating": -2.5,
+    "frustrated": -2.5,
+    "terrible": -3.0,
+    "awful": -2.8,
+    "horrible": -3.0,
+    "horrendous": -3.2,
+    "dreadful": -2.8,
+    "confusing": -1.8,
+    "confused": -1.8,
+    "confusion": -1.5,
+    "difficult": -1.5,
+    "hard": -1.0,
+    "tough": -1.0,
+    "slow": -1.3,
+    "sluggish": -1.8,
+    "laggy": -1.8,
+    "ugly": -2.0,
+    "messy": -1.5,
+    "chaotic": -1.8,
+    "pain": -2.0,
+    "painful": -2.3,
+    "hurt": -2.0,
+    "hurts": -2.0,
+    "sad": -2.3,
+    "unhappy": -2.3,
+    "depressed": -2.8,
+    "angry": -2.5,
+    "mad": -2.0,
+    "furious": -3.0,
+    "worried": -2.0,
+    "anxious": -2.3,
+    "scared": -2.3,
+    "tired": -1.5,
+    "exhausted": -2.3,
+    "overwhelmed": -2.3,
+    "boring": -2.0,
+    "bored": -1.8,
+    "dull": -1.5,
+    "disappointing": -2.5,
+    "disappointed": -2.5,
+    "useless": -2.7,
+    "worthless": -2.7,
+    "pointless": -2.3,
+    "worse": -2.0,
+    "worst": -3.0,
+    "lose": -2.0,
+    "losing": -2.0,
+    "lost": -1.8,
+    "stuck": -1.8,
+    "blocked": -1.8,
+    "destroy": -2.5,
+    "destroyed": -2.7,
+    "dislike": -2.0,
+    "disliked": -2.0,
+    "problem": -1.8,
+    "problems": -1.8,
+    "issue": -1.5,
+    "issues": -1.5,
+    "sorry": -1.0,
+    "regret": -1.8,
+    "unlucky": -1.8,
+    "sucks": -2.5,
+    "sucked": -2.5,
+    "suck": -2.3,
+    "damn": -1.5,
+    "crap": -2.0,
+    "garbage": -2.3,
+    "trash": -2.3,
+    "rubbish": -2.0,
+    "stress": -1.6,
+    "stressed": -2.2,
+    "stressful": -2.0,
+    "stressing": -1.8,
+    "anxiety": -2.3,
+    "worry": -1.8,
+    "worries": -1.8,
+    "upset": -2.1,
+    "lonely": -2.2,
+    "afraid": -2.0,
+    "nervous": -1.8,
+    "miserable": -3.0,
+    "hopeless": -2.8,
+    "desperate": -2.6,
+    "grief": -2.6,
+    "grieving": -2.6,
+    "crying": -2.2,
+    "cry": -1.8,
+    "suffering": -2.6,
+    "struggling": -2.0,
+    "struggle": -1.8,
+    "tiring": -1.6,
+    "drained": -1.8,
+    "burnout": -2.4,
+    "irritated": -1.9,
+    "rage": -2.8,
+    "guilty": -2.1,
+    "ashamed": -2.4,
+    "embarrassed": -1.9,
 }
 
 # ─── Negation words ───────────────────────────────────────────────
 # These flip the sentiment of the following sentiment-bearing word.
 # "not good" → -good, "don't like" → -like, "never great" → -great.
 
-NEGATIONS: frozenset[str] = frozenset({
-    "not", "no", "never", "none", "nobody", "nothing",
-    "neither", "nor", "nowhere", "dont", "cant",
-    "cannot", "wont", "wouldnt", "shouldnt", "couldnt",
-    "isnt", "wasnt", "arent", "werent", "doesnt", "didnt",
-    "hasnt", "havent", "hadnt", "without",
-})
+NEGATIONS: frozenset[str] = frozenset(
+    {
+        "not",
+        "no",
+        "never",
+        "none",
+        "nobody",
+        "nothing",
+        "neither",
+        "nor",
+        "nowhere",
+        "dont",
+        "cant",
+        "cannot",
+        "wont",
+        "wouldnt",
+        "shouldnt",
+        "couldnt",
+        "isnt",
+        "wasnt",
+        "arent",
+        "werent",
+        "doesnt",
+        "didnt",
+        "hasnt",
+        "havent",
+        "hadnt",
+        "without",
+    }
+)
 
 # ─── Intensifiers ─────────────────────────────────────────────────
 # These amplify the sentiment of the following word.
@@ -142,13 +326,27 @@ NEGATIONS: frozenset[str] = frozenset({
 # Values are multipliers.
 
 INTENSIFIERS: dict[str, float] = {
-    "very": 1.5, "extremely": 1.8, "really": 1.4, "so": 1.3,
-    "too": 1.3, "completely": 1.7, "absolutely": 1.8,
-    "totally": 1.7, "utterly": 1.8, "highly": 1.6,
-    "deeply": 1.6, "incredibly": 1.7, "remarkably": 1.5,
-    "particularly": 1.4, "especially": 1.4, "exceptionally": 1.7,
-    "super": 1.5, "truly": 1.4, "terribly": 1.5,
-    "awfully": 1.5, "hugely": 1.5,
+    "very": 1.5,
+    "extremely": 1.8,
+    "really": 1.4,
+    "so": 1.3,
+    "too": 1.3,
+    "completely": 1.7,
+    "absolutely": 1.8,
+    "totally": 1.7,
+    "utterly": 1.8,
+    "highly": 1.6,
+    "deeply": 1.6,
+    "incredibly": 1.7,
+    "remarkably": 1.5,
+    "particularly": 1.4,
+    "especially": 1.4,
+    "exceptionally": 1.7,
+    "super": 1.5,
+    "truly": 1.4,
+    "terribly": 1.5,
+    "awfully": 1.5,
+    "hugely": 1.5,
 }
 
 # ─── Diminishers ──────────────────────────────────────────────────
@@ -159,11 +357,21 @@ INTENSIFIERS: dict[str, float] = {
 # not as a single token.
 
 DIMINISHERS: dict[str, float] = {
-    "slightly": 0.5, "somewhat": 0.6, "kinda": 0.7,
-    "sort": 0.7, "barely": 0.4, "hardly": 0.4,
-    "scarcely": 0.4, "marginally": 0.5, "mildly": 0.6,
-    "moderately": 0.7, "fairly": 0.8, "rather": 0.8,
-    "bit": 0.7, "little": 0.7, "less": 0.6,
+    "slightly": 0.5,
+    "somewhat": 0.6,
+    "kinda": 0.7,
+    "sort": 0.7,
+    "barely": 0.4,
+    "hardly": 0.4,
+    "scarcely": 0.4,
+    "marginally": 0.5,
+    "mildly": 0.6,
+    "moderately": 0.7,
+    "fairly": 0.8,
+    "rather": 0.8,
+    "bit": 0.7,
+    "little": 0.7,
+    "less": 0.6,
 }
 
 # ─── Multi-word modifier phrases ──────────────────────────────────
@@ -197,10 +405,19 @@ MODIFIER_PHRASES: dict[tuple[str, ...], tuple[str, float]] = {
 # boosting the sentiment of words that come after "but" and reducing
 # the weight of words that came before.
 
-CONTRASTIVES: frozenset[str] = frozenset({
-    "but", "however", "although", "though", "yet",
-    "still", "nevertheless", "nonetheless", "except",
-})
+CONTRASTIVES: frozenset[str] = frozenset(
+    {
+        "but",
+        "however",
+        "although",
+        "though",
+        "yet",
+        "still",
+        "nevertheless",
+        "nonetheless",
+        "except",
+    }
+)
 
 # ─── Negation window ──────────────────────────────────────────────
 # How many non-sentiment words can appear between a negation and the
@@ -232,6 +449,7 @@ def _capitalization_boost(word: str) -> float:
 
 # ─── Tokenization ─────────────────────────────────────────────────
 
+
 def _tokenize(text: str) -> list[str]:
     """Split text into word tokens, preserving original case for the
     capitalization boost. Lowercasing happens later in ``_normalize``."""
@@ -251,6 +469,7 @@ def _normalize(token: str) -> str:
 
 
 # ─── Sentiment analysis ───────────────────────────────────────────
+
 
 def _score_sentiment_word(
     raw_token: str,
@@ -293,7 +512,8 @@ def _score_sentiment_word(
 
 
 def _match_modifier_phrase(
-    tokens: list[str], index: int,
+    tokens: list[str],
+    index: int,
 ) -> tuple[int, str, float] | None:
     """Match a multi-word modifier phrase starting at ``index``.
 
@@ -328,11 +548,13 @@ def _score_sentiment_token(
     new_diminisher_mult, new_negation_active). The caller appends
     base_score to the scores and contrastive lists.
     """
-    base_score, intensifier_mult, diminisher_mult, negation_active = (
-        _score_sentiment_word(
-            raw_token, token, intensifier_mult, diminisher_mult,
-            negation_active, negation_distance,
-        )
+    base_score, intensifier_mult, diminisher_mult, negation_active = _score_sentiment_word(
+        raw_token,
+        token,
+        intensifier_mult,
+        diminisher_mult,
+        negation_active,
+        negation_distance,
     )
     pos_delta = base_score if base_score > 0 else 0.0
     neg_delta = abs(base_score) if base_score < 0 else 0.0
@@ -341,8 +563,12 @@ def _score_sentiment_token(
     if pending_negation:
         negation_active = True
     return (
-        base_score, pos_delta, neg_delta,
-        intensifier_mult, diminisher_mult, negation_active,
+        base_score,
+        pos_delta,
+        neg_delta,
+        intensifier_mult,
+        diminisher_mult,
+        negation_active,
     )
 
 
@@ -479,11 +705,20 @@ def _score_tokens(
         # Check if this word has sentiment
         if token in LEXICON:
             (
-                base_score, pos_delta, neg_delta,
-                intensifier_mult, diminisher_mult, negation_active,
+                base_score,
+                pos_delta,
+                neg_delta,
+                intensifier_mult,
+                diminisher_mult,
+                negation_active,
             ) = _score_sentiment_token(
-                raw_token, token, intensifier_mult, diminisher_mult,
-                negation_active, negation_distance, pending_negation,
+                raw_token,
+                token,
+                intensifier_mult,
+                diminisher_mult,
+                negation_active,
+                negation_distance,
+                pending_negation,
             )
 
             scores.append(base_score)
@@ -501,22 +736,31 @@ def _score_tokens(
             # the immediately following sentiment word, per VADER).
             intensifier_mult, diminisher_mult, negation_active, negation_distance = (
                 _advance_non_sentiment(
-                    intensifier_mult, diminisher_mult,
-                    negation_active, negation_distance,
+                    intensifier_mult,
+                    diminisher_mult,
+                    negation_active,
+                    negation_distance,
                 )
             )
 
         i += 1
 
     return (
-        scores, pos_sum, neg_sum, sentiment_count,
-        pre_contrastive_scores, post_contrastive_scores, seen_contrastive,
+        scores,
+        pos_sum,
+        neg_sum,
+        sentiment_count,
+        pre_contrastive_scores,
+        post_contrastive_scores,
+        seen_contrastive,
     )
 
 
 def _compute_proportions(
-    pos_sum: float, neg_sum: float,
-    sentiment_count: int, total_tokens: int,
+    pos_sum: float,
+    neg_sum: float,
+    sentiment_count: int,
+    total_tokens: int,
 ) -> tuple[float, float, float]:
     """Compute VADER-style positive/negative/neutral proportions."""
     neutral_count = total_tokens - sentiment_count
@@ -546,19 +790,30 @@ def analyze_sentiment(text: str) -> dict:
     tokens = _tokenize(text)
     if not tokens:
         return {
-            "compound": 0.0, "positive": 0.0, "negative": 0.0,
-            "neutral": 1.0, "sentiment_words": 0,
+            "compound": 0.0,
+            "positive": 0.0,
+            "negative": 0.0,
+            "neutral": 1.0,
+            "sentiment_words": 0,
         }
 
     (
-        scores, pos_sum, neg_sum, sentiment_count,
-        pre_contrastive, post_contrastive, seen_contrastive,
+        scores,
+        pos_sum,
+        neg_sum,
+        sentiment_count,
+        pre_contrastive,
+        post_contrastive,
+        seen_contrastive,
     ) = _score_tokens(tokens)
 
     if not scores:
         return {
-            "compound": 0.0, "positive": 0.0, "negative": 0.0,
-            "neutral": 1.0, "sentiment_words": 0,
+            "compound": 0.0,
+            "positive": 0.0,
+            "negative": 0.0,
+            "neutral": 1.0,
+            "sentiment_words": 0,
         }
 
     # Apply contrastive weighting: post-contrastive scores get 1.5x weight

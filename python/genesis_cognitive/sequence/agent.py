@@ -85,9 +85,7 @@ class PatternAgent:
 
     def _line_features(self, line: PatternLine) -> dict[str, Any]:
         """World-observable structure for schema matching."""
-        marks = {t.mark for t in line.pool.values()} | {
-            c for c in line.cells if c is not None
-        }
+        marks = {t.mark for t in line.pool.values()} | {c for c in line.cells if c is not None}
         return {
             "sequence.continue": True,
             "cells.count": self._bucket(len(line.cells)),
@@ -126,15 +124,11 @@ class PatternAgent:
                     continue
                 lookback = step.parameters.get("lookback")
                 cost = step.parameters.get("mean_cost")
-                if isinstance(lookback, int) and isinstance(
-                    cost, int | float
-                ):
+                if isinstance(lookback, int) and isinstance(cost, int | float):
                     adopted = True
                     prev = self._look_priors.get(lookback)
                     self._look_priors[lookback] = (
-                        float(cost)
-                        if prev is None
-                        else min(prev, float(cost))
+                        float(cost) if prev is None else min(prev, float(cost))
                     )
             if adopted:
                 self._episode_skill_ids.add(match.skill.skill_id)
@@ -163,20 +157,11 @@ class PatternAgent:
                 + self._rng.random() * 0.05
             )
 
-        learned = self._look_priors or any(
-            st.attempts for st in self._look_stats.values()
-        )
+        learned = self._look_priors or any(st.attempts for st in self._look_stats.values())
         if not learned or self._rng.random() < self.epsilon:
             # Exploration prefers untried (position, token) pairs.
-            least = min(
-                self._penalty.get((c.pos, c.token_id), 0)
-                for c in candidates
-            )
-            fresh = [
-                c
-                for c in candidates
-                if self._penalty.get((c.pos, c.token_id), 0) == least
-            ]
+            least = min(self._penalty.get((c.pos, c.token_id), 0) for c in candidates)
+            fresh = [c for c in candidates if self._penalty.get((c.pos, c.token_id), 0) == least]
             return self._rng.choice(fresh)
         scored = [(score(c), c) for c in candidates]
         best = max(s for s, _ in scored)
@@ -195,9 +180,7 @@ class PatternAgent:
         outcome = line.place(chosen.token_id, chosen.pos)
         if outcome is None:
             return self._finish(line, "STUCK")
-        st = self._look_stats.setdefault(
-            int(outcome["lookback"]), _LookStats()
-        )
+        st = self._look_stats.setdefault(int(outcome["lookback"]), _LookStats())
         st.attempts += 1
         st.total_cost += 0.0 if outcome["accepted"] else 1.0
         if not outcome["accepted"]:
@@ -210,9 +193,7 @@ class PatternAgent:
             return self._finish(line, "WIN")
         return "PLAYING"
 
-    def solve(
-        self, line: PatternLine, max_steps: int = 500
-    ) -> PatternResult:
+    def solve(self, line: PatternLine, max_steps: int = 500) -> PatternResult:
         """Drive one pattern to completion or exhaustion."""
         self._penalty.clear()
         steps = 0
@@ -258,9 +239,7 @@ class PatternAgent:
                 steps=self._skill_steps(),
                 success=state == "WIN",
                 verification_score=1.0 if state == "WIN" else 0.0,
-                goal_conditions=[
-                    GoalCondition("cells.unfilled", "eq", 0)
-                ],
+                goal_conditions=[GoalCondition("cells.unfilled", "eq", 0)],
                 # The line's own rule check is the world reporting
                 # the outcome.
                 verification="external",
@@ -284,11 +263,9 @@ class PatternAgent:
                         "mean_cost": round(st.mean_cost, 3),
                     },
                     description=(
-                        f"place a token seen {lookback} back "
-                        f"(cost {st.mean_cost:+.2f})"
+                        f"place a token seen {lookback} back (cost {st.mean_cost:+.2f})"
                         if lookback
-                        else f"place an unseen token "
-                        f"(cost {st.mean_cost:+.2f})"
+                        else f"place an unseen token (cost {st.mean_cost:+.2f})"
                     ),
                 )
             )

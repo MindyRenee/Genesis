@@ -104,18 +104,14 @@ class TestQuantitiesAgent:
         options = [s for s in skill.steps if s.family == "option"]
         assert options
         # The procedure is the kind→cost shape — no group names.
-        assert all(
-            set(s.parameters) == {"kind", "mean_cost"} for s in options
-        )
+        assert all(set(s.parameters) == {"kind", "mean_cost"} for s in options)
 
     def test_priors_transfer_between_worksheets(self):
         competence = TaskCompetence()
         warm = QuantitiesAgent(seed=1, task_competence=competence)
         assert warm.solve(_basket(), 300).solved
         warm2 = QuantitiesAgent(seed=9, task_competence=competence)
-        warm2._recognize(
-            Basket.generate(5, 9, random.Random(5))
-        )
+        warm2._recognize(Basket.generate(5, 9, random.Random(5)))
         assert warm2._kind_priors
 
 
@@ -159,9 +155,7 @@ class TestQuantitiesOffered:
         )
 
     def test_malformed_rejected(self):
-        assert (
-            normalize_offered({"family": "quantities"}, "x") is None
-        )
+        assert normalize_offered({"family": "quantities"}, "x") is None
         assert (
             normalize_offered(
                 {"family": "quantities", "target": 0, "groups": {"a": 1}},

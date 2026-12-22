@@ -25,6 +25,7 @@ logger = logging.getLogger(__name__)
 # From tests/test_growth_ledger.py
 # ======================================================================
 
+
 class TestGrowthMilestone:
     """Tests for the GrowthMilestone dataclass."""
 
@@ -50,14 +51,10 @@ class TestGrowthMilestone:
 
     def test_delta_property(self):
         """delta should compute value - previous."""
-        m = GrowthMilestone(
-            dimension="test", metric="test", value=100, previous=80, note=""
-        )
+        m = GrowthMilestone(dimension="test", metric="test", value=100, previous=80, note="")
         assert m.delta == 20
 
-        m2 = GrowthMilestone(
-            dimension="test", metric="test", value=50, previous=80, note=""
-        )
+        m2 = GrowthMilestone(dimension="test", metric="test", value=50, previous=80, note="")
         assert m2.delta == -30
 
     def test_from_dict_defaults(self):
@@ -337,6 +334,7 @@ class TestGrowthIntegration:
 # ======================================================================
 # From tests/test_explorer.py
 # ======================================================================
+
 
 @pytest.fixture
 def temp_project() -> Generator[str, None, None]:
@@ -648,7 +646,6 @@ def test_relationships_are_typed():
     relations = {e.relation for e in edges}
     # The module should DEFINE its functions/classes (code-structure relation)
     assert RelationType.DEFINES in relations
-
 
 
 def test_code_investigation_prefers_novel_evidence(tmp_path):
