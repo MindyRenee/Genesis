@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"fn":["compact_tag_from_12","expand_emotional_tag"],"struct":["ConsolidationEngine","ConsolidationResult"]};

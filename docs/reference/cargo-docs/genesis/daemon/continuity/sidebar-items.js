@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"constant":["SENTINEL_NAME"],"fn":["fmt_dark","note_boot","note_clean_stop"],"struct":["Boot"]};

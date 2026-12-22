@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"constant":["LEGACY_SIZE","RESERVED_BYTES"],"enum":["CoreStateError"],"fn":["crc32_ieee"],"struct":["GenesisCoreState"]};

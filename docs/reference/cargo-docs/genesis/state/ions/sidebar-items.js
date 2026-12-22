@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"constant":["ION_COUNT","REST_EXTRACELLULAR_MM","REST_INTRACELLULAR_MM"],"enum":["IonId"],"struct":["IonState"]};

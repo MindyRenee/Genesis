@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"constant":["LATENT_DIMENSION"],"struct":["FieldIntegration","FieldRuntime"]};

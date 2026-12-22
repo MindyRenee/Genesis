@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"fn":["identity"],"trait":["AsMut","AsRef","BoundedCastFromInt","CheckedCastFromInt","FloatToFloat","FloatToInt","From","Into","TryFrom","TryInto"],"type":["Infallible"]};

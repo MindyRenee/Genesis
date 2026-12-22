@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"enum":["Abi","Generic","TypeKind"],"fn":["of"],"struct":["Const","DynTrait","DynTraitPredicate","FieldId","FnPtr","GenericType","Lifetime","Str","Trait","TraitImpl","Type","VariantId"]};

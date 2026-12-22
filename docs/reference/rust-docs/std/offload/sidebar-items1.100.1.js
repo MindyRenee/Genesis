@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"attr":["offload_kernel"],"macro":[["offload",1]],"mod":["offload"]};

@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"enum":["GoalKind"],"struct":["Intention","IntentionManager"]};

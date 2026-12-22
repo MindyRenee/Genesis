@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"enum":["RunIgnored","RunStrategy","ShouldPanic","TestResult"],"fn":["parse_opts"],"struct":["Metric","MetricMap","Options","TestExecTime","TestOpts","TestTimeOptions"]};

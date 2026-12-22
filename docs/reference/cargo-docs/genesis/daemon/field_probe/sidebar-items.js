@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"constant":["FIELD_BANDS"],"fn":["shared","start"],"struct":["FieldProbe"]};
