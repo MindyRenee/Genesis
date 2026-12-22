@@ -31,12 +31,12 @@ pytest.importorskip("genesis_client.creator")
 
 from frontal_lobe.generator import GenerativeLanguage
 from frontal_lobe.prefrontal import FrontalLobe
+from genesis_client.creator import Stewardship
 from limbic_system.emotion import EmotionalState
 from self import SelfModel
 from temporal_lobe.concepts import ConceptNetwork, RelationType
 
 from genesis_client import GenesisClient
-from genesis_client.creator import Stewardship
 from memory import MemorySystem
 
 
