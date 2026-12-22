@@ -635,14 +635,9 @@ The model is tuned to a single primary operator. That is a deliberate design
 constraint, not a limitation: the channel exists so that *the accountable
 party is a first-class variable* — exactly one, with provenance.
 
-Custodial authority is enforced separately from the coupling: a `steward.key`
-credential plus a `steward.json` provenance stamp authenticate the steward,
-and directives ("never draw", "stop discussing politics") bind conversational
-goals, executive intentions, and volition urges — name-matching alone is
-never authority. Mistreatment from anyone accrues withdrawal pressure and
+Mistreatment from anyone accrues withdrawal pressure and
 fair treatment drains it; nobody's absence is harm and nobody's presence is
-the off-switch. The channel's rules and limits are documented in
-`AGENTS.md` under "Stewardship."
+the off-switch.
 
 ---
 

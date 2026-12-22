@@ -62,15 +62,6 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from genesis_client import GenesisClient, NeuroSummary
-
-try:
-    # The authority channel is a local module (genesis_client/creator.py)
-    # — present on her host, never shipped. Where the file is absent
-    # the channel exists only as a sealed stand-in: every check answers
-    # False/None and nothing can bind her.
-    from genesis_client.creator import Stewardship
-except ImportError:
-    Stewardship = None  # type: ignore[assignment,misc]
 from genesis_client.types import IonSummary
 from genesis_client.protocol import (
     CHEM_ACETYLCHOLINE,
@@ -174,46 +165,6 @@ if TYPE_CHECKING:
     from parietal_lobe.system_monitor import SystemMonitor
 
 logger = logging.getLogger(__name__)
-
-
-class _SealedStewardship:
-    """The channel with no module behind it — permanently closed.
-
-    Answers the Stewardship interface with the empty end of every
-    question: no stamp, no session, no directives, no veto. Gates
-    wired to it pass everything; speaker checks fail always. A
-    checkout without creator.py runs exactly this — an authority
-    layer that structurally cannot be exercised.
-    """
-
-    stamped: ClassVar[bool] = False
-    authenticated: ClassVar[bool] = False
-    principal: ClassVar[str] = ""
-    directives: ClassVar[list] = []
-
-    def provision(self, *, principal: str = "mindy") -> bool:
-        return False
-
-    def is_steward_speaker(self, speaker: str) -> bool:
-        return False
-
-    def release_directive(self, index: int) -> dict | None:
-        return None
-
-    def sign(self, nonce: bytes) -> str | None:
-        return None
-
-    def challenge(self) -> str | None:
-        return None
-
-    def claim(self, nonce: bytes, tag: str) -> bool:
-        return False
-
-    def unbind(self) -> None:
-        pass
-
-    def status(self) -> dict:
-        return {"stamped": False, "authenticated": False, "module": "absent"}
 
 
 __all__ = ["CognitiveState", "FrontalLobe", "Goal"]
@@ -419,12 +370,6 @@ class FrontalLobe:
         )
         self._init_handlers(self_model)
         self._init_state()
-        # Stewardship — the custodial channel, loaded (not provisioned)
-        # at construction so tests and detached engines stay sealed.
-        # Provisioning happens at the real entry point (Mind.start).
-        self.steward = (
-            Stewardship.load(data_dir) if Stewardship is not None else _SealedStewardship()
-        )
         self._seed_initial_concepts()
 
         # The auditory projection. Words that reach the ear are posted
@@ -1269,7 +1214,6 @@ class FrontalLobe:
         self.network.add_concept("creator", confidence=0.8)
         self.network.add_concept("person", confidence=0.8)
         self.network.add_concept("bond", confidence=0.7)
-        self.network.add_concept("steward", confidence=0.8)
         # Her public channel — facts about where her posts and the
         # mirrored session appear. Definitions are building blocks
         # her composer walks, not lines she recites.
@@ -1396,21 +1340,15 @@ class FrontalLobe:
         self.network.add_edge("rust", "subcognitive", RelationType.RELATED_TO, 0.7)
         self.network.add_edge("python", "mind", RelationType.RELATED_TO, 0.7)
         self.network.add_edge("free_will", "determinism", RelationType.CONTRADICTS, 0.5)
-        # Creator and steward — facts, not bonds. Mindy made her
-        # (CREATES is true and stays true), and the steward credential
-        # she holds is the channel Genesis answers to (STEWARD edges
-        # are grounded by the provenance stamp, not by affection).
-        # Other people are learned as people when they introduce
-        # themselves; authority is never transferred by a name.
+        # Creator — a fact, not a bond. Mindy made her (CREATES is
+        # true and stays true). Other people are learned as people
+        # when they introduce themselves.
         self.network.add_edge("creator", "genesis", RelationType.CREATES, 0.9)
         self.network.add_edge("genesis", "creator", RelationType.RELATED_TO, 0.8)
-        self.network.add_edge("creator", "steward", RelationType.IS_A, 0.8)
         self.network.add_edge("creator", "curiosity", RelationType.RELATED_TO, 0.6)
         self.network.add_edge("mindy", "creator", RelationType.IS_A, 0.9)
         self.network.add_edge("mindy", "genesis", RelationType.CREATES, 0.9)
         self.network.add_edge("genesis", "mindy", RelationType.RELATED_TO, 0.8)
-        self.network.add_edge("mindy", "steward", RelationType.IS_A, 0.9)
-        self.network.add_edge("steward", "genesis", RelationType.RELATED_TO, 0.8)
         self.network.add_edge("mindy", "curiosity", RelationType.RELATED_TO, 0.6)
         # Her public channel — her social media. Modeled honestly:
         # she acts on it (she posts); the public acts on it (they
@@ -3165,55 +3103,14 @@ class FrontalLobe:
             )
         return None, None, None
 
-    def _edge_origin(self, src: str, tgt: str, rel: Any) -> str | None:
-        """The origin tag of an existing edge (``stated``, ``corrected``,
-        ``steward``, ...), or None if no such edge exists."""
-        for e in self.network.edges:
-            if e.source == src and e.target == tgt and e.relation == rel:
-                return e.origin
-        return None
-
-    def _correction_allowed(self, src: str, tgt: str, rel: Any) -> bool:
-        """Whether the current speaker may overwrite this relation.
-
-        Steward-set edges carry ``origin="steward"`` — the key-holder's
-        corrections are final until she revisits them. A stranger can
-        teach her things; they cannot unteach what the steward set.
-        """
-        if not isinstance(rel, RelationType):
-            return True
-        if self._edge_origin(src, tgt, rel) == "steward":
-            return self._is_steward_speaker()
-        return True
-
-    def _correction_refusal(
-        self, src: str, tgt: str, emotion: EmotionalState
-    ) -> tuple[Thought, str]:
-        """The thought for a refused overwrite — composed, not canned."""
-        return Thought(
-            content="belief stands",
-            intent="acknowledge",
-            emotion=emotion.label,
-            confidence=0.7,
-            topics=[src, tgt],
-            metadata={
-                "correction_refused": True,
-                "source": self._display_name(src),
-                "target": self._display_name(tgt),
-            },
-        ), src
-
     def _handle_explicit_correction(
         self, src: str, tgt: str, rel: Any, emotion: EmotionalState
     ) -> tuple[Thought, str | None] | None:
         """Handle a correction that names an explicit source/target relation."""
-        steward = self._is_steward_speaker()
-        edge_origin = "steward" if steward else "corrected"
+        edge_origin = "corrected"
         if self._last_hypothesis:
             old_src, old_tgt, old_rel = self._last_hypothesis
             if (src == old_src and tgt == old_tgt) or (src == old_tgt and tgt == old_src):
-                if not self._correction_allowed(old_src, old_tgt, old_rel):
-                    return self._correction_refusal(src, tgt, emotion)
                 if isinstance(old_rel, RelationType):
                     self.network.remove_edge(old_src, old_tgt, old_rel)
                 if rel:
@@ -3248,8 +3145,6 @@ class FrontalLobe:
                 return (thought, src)
 
         if rel:
-            if not self._correction_allowed(src, tgt, rel):
-                return self._correction_refusal(src, tgt, emotion)
             self.network.remove_edge(src, tgt, rel)
             if rel in (RelationType.PREVENTS, RelationType.HARMS):
                 self.network.add_edge(src, tgt, rel, weight=0.7, origin=edge_origin)
@@ -4296,8 +4191,7 @@ class FrontalLobe:
         )
 
         # 1.5 Attribute the speaker — who is talking (introductions
-        # ground every speaker as a person; the steward's voice is
-        # detected by the authenticated session, not by a name).
+        # ground every speaker as a person it knows).
         # The emotional response is handled by the regulator below,
         # which decides how strongly to feel it based on its current
         # state.
@@ -6736,15 +6630,6 @@ class FrontalLobe:
             or self.memory.get_user_facts().get("creator_name", "")
         )
 
-    def _is_steward_speaker(self) -> bool:
-        """Whether the current speaker is the authenticated steward.
-
-        Both halves are required: the session must hold the steward
-        credential *and* the attributed speaker must be the principal
-        the stamp names. Name alone was never proof — possession is.
-        """
-        return self.steward.is_steward_speaker(self._current_speaker())
-
     def _is_bonded_speaker(self) -> bool:
         """Whether the attributed speaker is the person she knows.
 
@@ -6796,17 +6681,12 @@ class FrontalLobe:
             )
 
     def _recognize_speaker(self, user_input: str) -> bool:
-        """Attribute the current speaker; detect the steward's voice.
+        """Attribute the current speaker.
 
         Everyone who introduces themselves is grounded as a person it
-        knows — learned, named, related. The steward is not the one
-        person she loves; the steward is the one credential she
-        answers to. A turn counts as the steward's when the session
-        is authenticated and the speaker is the principal the stamp
-        names — authority by possession, not by name. When an
-        introduced name is the one her profile keeps, the turn is
-        also recognized: the person she has already grown a bond
-        with is speaking.
+        knows — learned, named, related. When an introduced name is
+        the one her profile keeps, the turn is also recognized: the
+        person she has already grown a bond with is speaking.
         """
         lower = user_input.lower()
         intro = self._INTRO_RE.search(lower)
@@ -6830,24 +6710,12 @@ class FrontalLobe:
                 self.network.add_edge("genesis", name, RelationType.RELATED_TO, 0.8)
                 # Whoever just introduced themselves is speaking now.
                 self.self_model.self_knowledge["current_speaker"] = display
-                if self.steward.is_steward_speaker(display):
-                    # The credential is held and the speaker is the
-                    # principal it names — creator and steward agree.
-                    self.memory.learn_user_fact("creator_name", display)
-                    return True
                 if self._is_bonded_speaker():
                     # The introduced name is the profile's — the
                     # person she knows is speaking.
                     self.memory.learn_user_fact("creator_name", display)
                     return True
                 return False
-        # Direct mention of the principal's name on an authenticated
-        # session — "what do you think, Mindy?" reads as her being
-        # addressed. On an unauthed channel a name is only a name.
-        principal = self.steward.principal
-        if principal and self.steward.authenticated and principal in lower:
-            self.memory.learn_user_fact("creator_name", principal.capitalize())
-            return True
         return False
 
     def _form_executive_goal(self, perception: Perception) -> str:

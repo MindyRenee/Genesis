@@ -1613,70 +1613,6 @@ def _cmd_growth(mind: Mind, rest: str) -> str:
     return f"\n  genesis> {mind.growth_narrative()}\n"
 
 
-def _cmd_steward(mind: Mind, rest: str) -> str:
-    """Inspect or act on the steward channel — the custodial authority.
-
-    This is operator tooling, not conversation: it reports the
-    channel's state and lifts directives, and its output is CLI text,
-    never Genesis's voice.
-
-      /steward              — status: stamped, authenticated, principal,
-                              key fingerprint, standing directives
-      /steward release N    — lift directive N (authenticated only)
-      /steward unbind       — seal this session's authority until a
-                              fresh claim or restart re-opens it
-    """
-    steward = getattr(mind.brain.frontal, "steward", None)
-    if steward is None:
-        return "\n  No steward channel on this mind.\n"
-
-    parts = rest.split(None, 1)
-    sub = parts[0].lower() if parts and parts[0] else ""
-    arg = parts[1].strip() if len(parts) > 1 else ""
-
-    if sub == "release":
-        try:
-            index = int(arg)
-        except ValueError:
-            return "\n  usage: /steward release <index>\n"
-        entry = steward.release_directive(index)
-        if entry is None:
-            return (
-                "\n  Not released — the channel is sealed "
-                "(authentication required), or no directive has that "
-                "index.\n"
-            )
-        return f"\n  Released: {entry.get('text', entry.get('target'))}\n"
-
-    if sub == "unbind":
-        steward.unbind()
-        return "\n  Steward session sealed. The stamp and directives stand.\n"
-
-    if sub:
-        return "\n  usage: /steward [release <index> | unbind]\n"
-
-    s = steward.status()
-    lines = ["", "  steward channel — custodial authority"]
-    if not s["stamped"]:
-        lines.append("    stamped:       no — unprovisioned instance")
-        lines.append("    (provisioned on first boot of the real entry point)")
-        return "\n".join(lines) + "\n"
-    lines.append("    stamped:       yes")
-    lines.append(f"    principal:     {s['principal']}")
-    lines.append(f"    key held:      {'yes' if s['key_held'] else 'no'}")
-    lines.append(f"    authenticated: {'yes' if s['authenticated'] else 'no — sealed'}")
-    fp = s["key_fingerprint"]
-    if fp:
-        lines.append(f"    fingerprint:   {fp}…")
-    if s["directives"]:
-        lines.append("    directives:")
-        for i, d in enumerate(s["directives"]):
-            lines.append(f"      [{i}] {d.get('text')}  (→ {d.get('target')})")
-    else:
-        lines.append("    directives:    none")
-    return "\n".join(lines) + "\n"
-
-
 def _cmd_growth_report(mind: Mind, rest: str) -> str:
     """Show a structured growth report across knowledge, dreams, and emotion."""
     return f"\n{mind.growth_report()}\n"
@@ -2554,7 +2490,6 @@ _COMMAND_HANDLERS: dict[str, Callable[[Mind, str], str]] = {
     "/arc": _cmd_arc,
     "/teach-questions": _cmd_teach_questions,
     "/sleep-aid": _cmd_sleep_aid,
-    "/steward": _cmd_steward,
 }
 
 
@@ -2740,10 +2675,6 @@ def _print_help() -> None:
     logger.info("    /arc <ids|--all> [--steps N] [--fresh]")
     logger.info("    /teach-questions — answer its queued questions one at a time")
     logger.info("    /sleep-aid    — emergency sleep aid for stress-induced insomnia")
-    logger.info(
-        "    /steward [release N|unbind] — custodial authority: "
-        "status, lift a directive, seal the session"
-    )
     logger.info("    /quit         — exit")
     logger.info("")
     logger.info("  When you're idle, its thoughts appear live as genesis~ lines.")
