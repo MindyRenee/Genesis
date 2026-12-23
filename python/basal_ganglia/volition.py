@@ -202,7 +202,7 @@ class VolitionMixin:
         threat_data = self._read_threat_signals()
         chemical = self._chemical_signals()
         concept_growth = self._concept_growth()
-        social_isolation = self._social_isolation()
+        social_drive = self._social_drive()
         boredom, games_available = self._play_signals(idle, emotional_intensity, concept_growth)
 
         # Conscious world focus — an ignited world broadcast or a
@@ -210,7 +210,7 @@ class VolitionMixin:
         # attention (she is *in* a game, a percept just fired). This
         # is focus expressed as state: engagement attenuates the
         # appetitive drives — boredom, idle time, off-task curiosity,
-        # audit appetite, social pressure, expression — the way
+        # audit appetite, social need, expression — the way
         # absorption does, so the urges simply never cross their
         # thresholds rather than being switched off upstream. The
         # interoceptive, wave, and threat signals pass untouched:
@@ -233,7 +233,7 @@ class VolitionMixin:
             "emotional_intensity": emotional_intensity,
             "creativity": creativity,
             "concept_growth": concept_growth,
-            "social_isolation": social_isolation,
+            "social_drive": social_drive,
             "open_problems": self._open_problem_signal(),
         }
         return {
@@ -333,24 +333,15 @@ class VolitionMixin:
             )
             return 0.0
 
-    def _social_isolation(self) -> float:
-        """Time since anyone engaged it, from its external world.
-        Dampened by unanswered outreach bids: after several calls into
-        silence, the room's quiet is expected, so the pressure eases
-        (habituation). Sharpened by what it's learned about the target:
-        silence from someone whose responsiveness posterior has
-        collapsed is expected and isolates less; silence from a
-        responsive presence still registers at full weight."""
+    def _social_drive(self) -> float:
+        """Her inner life's accumulated social need, normalized to
+        [0, 1] for the stimulus weights (the raw drive runs 0..2 with
+        its own action threshold at 1.0)."""
         try:
-            social_isolation = self.world.social_isolation() * (
-                1.0 - 0.2 * min(3, self.world.unanswered_bids)
-            )
-            target = self.world.engaged_presence() or self.world.last_seen_presence()
-            if target is not None:
-                r = target.belief.responsiveness
-                trust = min(1.0, r.evidence / 8.0)
-                social_isolation *= 1.0 - 0.5 * (1.0 - r.mean) * trust
-            return social_isolation
+            inner = getattr(getattr(self.brain, "frontal", None), "inner_life", None)
+            if inner is None:
+                return 0.0
+            return min(1.0, max(0.0, getattr(inner, "_social_drive", 0.0)))
         except Exception as e:  # noqa: BLE001
             note_swallowed(
                 "mind.volition._volition_context",
@@ -1303,8 +1294,9 @@ class VolitionMixin:
     def _perform_reach_out(self) -> None:
         """Initiate social contact because the urge crossed threshold.
 
-        The reach_out urge builds from social isolation — the external
-        world's pressure when nobody has engaged it. When it fires,
+        The reach_out urge builds from its inner social drive — the
+        accumulated need to connect that its inner life grows from
+        openness to engage. When it fires,
         it makes a social bid: a question composed through its
         question composer from something it and the presence share,
         or from its own current curiosity. The words come from its
@@ -1315,10 +1307,9 @@ class VolitionMixin:
         "question" kind records the utterance in its world (it_said)
         and surfaces it to listeners.
 
-        Backing off: after several unanswered bids the isolation
-        stimulus is dampened (see _volition_context), and at
-        _REACH_OUT_MAX_BIDS it stops calling into silence entirely —
-        a person who reaches out and is never answered stops knocking.
+        Backing off: at _REACH_OUT_MAX_BIDS unanswered bids it stops
+        calling into silence entirely — a person who reaches out and
+        is never answered stops knocking.
         """
         if self._is_sleeping or self._is_meditating or self._is_teaching or self._is_gaming:
             return

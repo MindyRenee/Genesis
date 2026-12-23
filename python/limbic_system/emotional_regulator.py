@@ -1933,9 +1933,6 @@ class EmotionalRegulator:
           withdraws at 0.6). Normalized so full drive needs strain
           well past the withdrawal threshold — ordinary friction is
           not an endocrine event.
-        - ``social_isolation`` — the world clock since she was last
-          addressed (0..1). Chronic isolation is a real HPA driver;
-          full drive near total isolation.
         - ``prediction_error`` — the inference surprise EMA (0..1).
           Sustained surprise means her world model is consistently
           wrong — sustained uncertainty is stressful; a single
@@ -1958,9 +1955,8 @@ class EmotionalRegulator:
             return min(1.0, max(0.0, value) / full)
 
         strain = _term(context.boundary_strain, 1.2)
-        isolation = _term(context.social_isolation, 0.8)
         surprise = _term(context.prediction_error, 0.7)
-        return 1.0 - (1.0 - strain) * (1.0 - isolation) * (1.0 - surprise)
+        return 1.0 - (1.0 - strain) * (1.0 - surprise)
 
     def _regulate_hpa_axis(
         self, emotion: EmotionalState, is_sleeping: bool, actions: list[str]

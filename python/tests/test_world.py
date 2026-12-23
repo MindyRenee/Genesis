@@ -7,12 +7,7 @@ from types import SimpleNamespace
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from frontal_lobe.reasoning import Reasoner
-from limbic_system.curiosity import Curiosity
 from parietal_lobe.belief import BID_WINDOW, Beta, PresenceBelief
-from self import Reflection
-from sleep.inner_life import InnerLife
-from temporal_lobe.concepts import ConceptNetwork
 from temporal_lobe.events import (
     EventKind,
     EventStream,
@@ -33,16 +28,6 @@ from genesis_client.protocol import CHEM_OXYTOCIN
 def _make_world(**kwargs) -> OuterWorld:
     """Construct an OuterWorld with no wiring unless given."""
     return OuterWorld(**kwargs)
-
-
-def _make_inner_life() -> InnerLife:
-    """Build a minimal InnerLife for social-drive tests."""
-    net = ConceptNetwork()
-    net.add_concept("alpha", confidence=0.5)
-    reasoning = Reasoner(net)
-    curiosity = Curiosity(net, reasoning)
-    reflection = Reflection(net)
-    return InnerLife(net, curiosity, reflection, seed=42)
 
 
 # ─── Events ─────────────────────────────────────────────────
@@ -212,17 +197,14 @@ def test_hear_user_applies_social_impulse():
     assert any(c == CHEM_OXYTOCIN and a > 0 for c, a in impulses)
 
 
-def test_hear_user_resets_isolation_and_bids():
-    """Addressed contact clears social pressure and outreach bids."""
+def test_hear_user_resets_bids():
+    """Addressed contact clears outreach bids."""
     world = _make_world()
-    world._last_addressed_time = time.time() - 4000.0
     world.note_outreach()
     world.note_outreach()
     assert world.unanswered_bids == 2
-    assert world.social_isolation() > 0.0
     world.hear_user("hi")
     assert world.unanswered_bids == 0
-    assert world.social_isolation() < 0.05
 
 
 def test_hear_overheard_creates_ambient_presence():
@@ -430,27 +412,6 @@ def test_tick_rate_limited():
     assert not presence.present
 
 
-# ─── Social isolation ───────────────────────────────────────
-
-
-def test_social_isolation_rises_over_time():
-    """Isolation grows toward 1.0 over the isolation period."""
-    world = _make_world()
-    world._last_addressed_time = time.time() - 900.0
-    iso = world.social_isolation()
-    assert 0.4 < iso < 0.6
-
-
-def test_company_dampens_isolation():
-    """Someone present-but-silent counts socially, just less."""
-    world = _make_world()
-    world._last_addressed_time = time.time() - 900.0
-    alone = world.social_isolation()
-    world.hear_overheard("a voice nearby")
-    with_company = world.social_isolation()
-    assert with_company < alone
-
-
 def test_engaged_and_last_seen_presence():
     """engaged_presence picks the present, last_seen the most recent."""
     world = _make_world()
@@ -526,17 +487,6 @@ def test_world_restore_skips_malformed_entries():
 
 
 # ─── Inner-life coupling ────────────────────────────────────
-
-
-def test_feed_social_drive_bounded():
-    """External social pressure feeds the inner drive, bounded."""
-    il = _make_inner_life()
-    il.feed_social_drive(0.5)
-    assert il._social_drive == 0.5
-    il.feed_social_drive(10.0)
-    assert il._social_drive == 2.0  # capped
-    il.feed_social_drive(-5.0)
-    assert il._social_drive == 0.0  # floored
 
 
 # ─── Beliefs: posteriors ────────────────────────────────────

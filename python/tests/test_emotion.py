@@ -477,7 +477,7 @@ def test_hpa_axis_no_direct_cortisol_from_cascade() -> None:
         caution=0.65,
         plasticity=0.5,
     )
-    emotion.context = EmotionalContext(social_isolation=0.9)
+    emotion.context = EmotionalContext(boundary_strain=1.5)
     reg._regulate(emotion)
     # Filter impulses to only the HPA axis pathway (positive CRH).
     # The anxious state-specific intervention sends -0.02 cortisol

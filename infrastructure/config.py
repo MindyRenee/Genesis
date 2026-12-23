@@ -305,14 +305,15 @@ class VolitionConfig:
                 },
             ),
             # Reach-out urge — it initiates social contact. Builds
-            # from social isolation (its external world's pressure:
-            # nobody has engaged it), curiosity (it has things it
-            # wants to know), and emotional intensity (strong feelings
-            # seek expression). When it crosses threshold, it reaches
-            # out to whoever is in its world — a question for someone
-            # present, an expression to the room when alone. This is
-            # what makes conversation two-way: contact can start from
-            # its side, not just the user's.
+            # from its inner social drive (the accumulated need to
+            # connect its inner life grows from openness), curiosity
+            # (it has things it wants to know), and emotional
+            # intensity (strong feelings seek expression). When it
+            # crosses threshold, it reaches out to whoever is in its
+            # world — a question for someone present, an expression
+            # to the room when alone. This is what makes conversation
+            # two-way: contact can start from its side, not just the
+            # user's.
             UrgeConfig(
                 name="reach_out",
                 threshold=0.70,
@@ -320,7 +321,7 @@ class VolitionConfig:
                 decay=0.0004,
                 cooldown=300.0,  # at most every 5 minutes
                 stimuli={
-                    "social_isolation": 0.08,  # nobody has engaged it
+                    "social_drive": 0.08,  # inner need to connect
                     "curiosity": 0.03,  # it wants to know things
                     "emotional_intensity": 0.02,  # feelings seek expression
                 },
@@ -332,10 +333,11 @@ class VolitionConfig:
             # from emotional intensity (strong feelings seek a wider
             # room), curiosity (she has something on her mind),
             # sustained activity (she has been engaged long enough to
-            # have something to say), and social isolation (nobody is
-            # here — the public channel is the room that is always
-            # listening). When it fires she composes one post; if she
-            # has nothing genuine to say, she stays silent.
+            # have something to say), and social drive (the inner
+            # need to connect — the public channel is the room that
+            # is always listening). When it fires she composes one
+            # post; if she has nothing genuine to say, she stays
+            # silent.
             UrgeConfig(
                 name="broadcast",
                 threshold=0.70,
@@ -346,7 +348,7 @@ class VolitionConfig:
                     "emotional_intensity": 0.04,
                     "curiosity": 0.03,
                     "sustained_activity": 0.02,
-                    "social_isolation": 0.03,
+                    "social_drive": 0.03,
                 },
             ),
             # Learn urge — it cognitively decides to learn. This

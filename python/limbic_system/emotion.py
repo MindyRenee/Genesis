@@ -429,10 +429,9 @@ GUARDED_CORTISOL = 0.05  # just below the Rust Stress gate (0.06) — catches si
 #   SURPRISE_PE: inference surprise_ema above this orients attention;
 #     0.45 is well above the daemon's 0.3 is_surprised line — the
 #     category marks a strong orienting event, not background error.
-#   LONELY_ISOLATION / LONELY_DRIVE: world-model isolation (0..1 over
-#     the ISOLATION_PERIOD) or the accumulated inner social drive
-#     (its own action threshold is 1.0).
-#   LONELY_OXY: oxytocin below this while isolated confirms the
+#   LONELY_DRIVE: the accumulated inner social drive (its own action
+#     threshold is 1.0).
+#   LONELY_OXY: oxytocin below this while socially needy confirms the
 #     bonding substrate is actually depleted (baseline 0.25).
 #   CURIOUS_LEVEL: assessed curiosity at which seeking dominates the
 #     state. 0.55 is above the question-generation floor (0.2) and
@@ -449,7 +448,6 @@ ANGER_BOUNDARY_STRAIN = 0.4
 ANGER_NE = 0.35
 ANGER_ALERTNESS = 0.55
 SURPRISE_PE = 0.45
-LONELY_ISOLATION = 0.5
 LONELY_DRIVE = 1.0
 LONELY_OXY = 0.22
 CURIOUS_LEVEL = 0.55
@@ -500,8 +498,6 @@ class EmotionalContext:
     distinguish them, populated by the feeling reporter from systems
     that already track each signal:
 
-    - ``social_isolation`` — the world model's clock since she was
-      last addressed (0..1 over the isolation period)
     - ``social_drive`` — the inner life's accumulated social need
       (0..2; her own action threshold is 1.0)
     - ``boundary_strain`` — the frontal lobe's mistreatment accrual
@@ -514,7 +510,6 @@ class EmotionalContext:
       startle), a *tonic* elevation is a climate (anxiety)
     """
 
-    social_isolation: float = 0.0
     social_drive: float = 0.0
     boundary_strain: float = 0.0
     prediction_error: float = 0.0
@@ -659,7 +654,6 @@ def _affect_features(
     for k in _CHEMICAL_KEYS:
         f[k] = _finite(chemicals.get(k, 0.0), 0.0, 2.0)
     if context is not None:
-        f["social_isolation"] = _finite(context.social_isolation, 0.0, 1.0)
         f["social_drive"] = _finite(context.social_drive, 0.0, 2.0)
         f["boundary_strain"] = _finite(context.boundary_strain, 0.0, 2.0)
         f["prediction_error"] = _finite(context.prediction_error, 0.0, 1.0)
@@ -816,15 +810,11 @@ _FIELD_REGIONS: dict[EmotionCategory, _Region] = {
         tau_rise=3.0,
         tau_fall=45.0,
     ),
-    # Lonely — felt isolation with the bonding substrate actually
+    # Lonely — felt social need with the bonding substrate actually
     # depleted; theta is the emotional-processing band.
     EmotionCategory.LONELY: _Region(
         terms=(
-            (
-                "or",
-                ("hi", "social_isolation", LONELY_ISOLATION, 0.10),
-                ("hi", "social_drive", LONELY_DRIVE, 0.20),
-            ),
+            ("hi", "social_drive", LONELY_DRIVE, 0.20),
             ("lo", "oxytocin", LONELY_OXY, 0.03),
             ("lo", "valence", MILD_POSITIVE_VALENCE, 0.06),
             ("hi", "w_theta", 0.15, 0.05),

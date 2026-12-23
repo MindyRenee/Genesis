@@ -1369,19 +1369,11 @@ class HeartbeatMixin:
         bucket, and 79 recorded occurrences that could not be attributed
         to a step.
         """
-        # ── 9c. External world — presence decay and social pressure ──
+        # ── 9c. External world — presence decay ──
         # The world runs on the heartbeat like every other subsystem:
-        # state-gated, not timer-gated. Silent presences leave; the
-        # world's social isolation feeds its inner-life social drive —
-        # the outer world's pressure becomes inner motivation.
+        # state-gated, not timer-gated. Silent presences leave.
         try:
             self.world.tick()
-            # Social pressure is a rate — 0.02/s of isolation. Scale by
-            # the measured cycle interval so the adaptive cadence keeps
-            # the same accumulation.
-            self.inner_life.feed_social_drive(
-                self.world.social_isolation() * 0.02 * getattr(self, "_cycle_dt", 1.0)
-            )
         except Exception as e:  # noqa: BLE001
             note_swallowed(
                 "mind.heartbeat.final_steps.world_tick",
