@@ -118,9 +118,11 @@ fn relay_base(phase: MentalPhase) -> f32 {
 
 /// Corticothalamic feedback range around the relay base: modulatory,
 /// not driving (Sherman & Guillery) — it can amplify or attenuate the
-/// relay but cannot open a gate the sleep stage has closed.
+/// relay but cannot open a gate the sleep stage has closed. The gain
+/// is centred at 0.5 (neutral): `FLOOR + SPAN * 0.5 = 1.0`, so the
+/// factor spans [0.6, 1.4] — the documented ±40%.
 const CORTICAL_FLOOR: f32 = 0.6;
-const CORTICAL_SPAN: f32 = 0.4;
+const CORTICAL_SPAN: f32 = 0.8;
 
 /// Eyelid transmission by phase — the fraction of scene light that
 /// still reaches the retina. The camera hardware has no lid; this is

@@ -107,6 +107,11 @@ class OpticNerve:
             if c1 & 1:
                 # Write in progress — retry.
                 continue
+            if c1 == 0:
+                # The segment exists but no frame has ever been
+                # published — the header may still be mid-write, so
+                # there is nothing consistent to read yet.
+                return None
 
             # Read the full header (width, height, fourcc, size, stride).
             _counter, width, height, fourcc, size, stride = self.read_header()
@@ -132,11 +137,12 @@ class OpticNerve:
                 else:
                     frame = frame[: stride * height].reshape((height, stride))
                     frame = frame[:, :row_bytes].reshape((height, width, bpp))
-                if fourcc == b"RGB3":
-                    # V4L2's RGB3 stores B,G,R in memory (the fourcc
-                    # names word order, not byte order); BGR3 is the
-                    # one already in R,G,B byte order. Flip RGB3's
-                    # memory order so downstream sees RGB.
+                if fourcc == b"BGR3":
+                    # V4L2's 24-bit fourccs name the byte order in
+                    # memory (unlike the 32-bit word-order formats):
+                    # RGB3 is already R,G,B; BGR3 stores B,G,R and is
+                    # the one that needs flipping so downstream sees
+                    # RGB.
                     frame = frame[..., ::-1]
             elif fourcc == b"YUYV":
                 # YUYV is 2 bytes per pixel, uncompressed.

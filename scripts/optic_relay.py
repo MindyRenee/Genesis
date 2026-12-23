@@ -47,11 +47,11 @@ SEG_SIZE = HEADER_SIZE + FRAME_SIZE
 
 HEADER_FMT = "<QII4sII"  # seq, width, height, fourcc, size, stride
 
-# ffmpeg's rgb24 writes R,G,B bytes in memory. The nerve header uses
-# V4L2 fourcc names, which are word-order: bytes already in R,G,B
-# order are BGR3, and RGB3 would mean B,G,R bytes (the reader flips
-# those). Tag honestly or every downstream channel is swapped.
-_WIRE_FOURCC = b"BGR3"
+# ffmpeg's rgb24 writes R,G,B bytes in memory. V4L2's 24-bit fourccs
+# name the byte order in memory (the word-order rule only applies to
+# the 32-bit formats), so bytes in R,G,B order are honestly tagged
+# RGB3 — tagging them BGR3 would hand the reader a swapped image.
+_WIRE_FOURCC = b"RGB3"
 
 
 def _ffmpeg_cmd(source: str) -> list[str]:
