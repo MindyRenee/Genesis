@@ -1826,8 +1826,10 @@ class GamePlay:
                 "scorecard_id": result.scorecard_id,
                 "level_steps": list(result.level_steps),
                 "prior_learning": result.prior_learning,
+                "prior_competence": dict(result.prior_competence),
                 "decision_sources": dict(result.decision_sources),
                 "recovery_waits": result.recovery_waits,
+                "full_resets": result.full_resets,
             }
             log_path = Path(self.data_dir) / "arc" / _ARC_RESULTS_LOG
             log_path.parent.mkdir(parents=True, exist_ok=True)

@@ -93,9 +93,13 @@ class _FakeArcade:
         """Open a fake card — always ``"card-1"``."""
         return "card-1"
 
-    def make(self, game_id, scorecard_id=None, save_recording=False):
+    def make(self, game_id, scorecard_id=None, save_recording=False, **kwargs):
         """Return the env, recording the args it was opened with."""
-        self.made_with = {"scorecard_id": scorecard_id, "save_recording": save_recording}
+        self.made_with = {
+            "scorecard_id": scorecard_id,
+            "save_recording": save_recording,
+            **kwargs,
+        }
         return self._env
 
     def close_scorecard(self, card):
@@ -919,6 +923,208 @@ def test_eye_looks_at_the_cabinets_display(monkeypatch):
     practice._x11_eye = True
     practice.play("fake", max_steps=1)
     assert seen == {"capture": (999, 384, 384), "display": ":77"}
+
+
+def test_eye_grab_only_returns_changed_frames(monkeypatch):
+    """The relay is a change detector: identical pixels never land."""
+    import numpy as np
+    from worlds.arc_eye import ArcEye
+
+    eye = ArcEye((1, 8, 8), display=":99")
+    frame_a = np.zeros((8, 8, 3), dtype=np.uint8)
+    frame_b = frame_a.copy()
+    frame_b[0, 0] = 255
+    frame_c = frame_b.copy()
+    frame_c[0, 1] = 255
+    grabs = iter([frame_a, frame_a, frame_b, frame_c, frame_c])
+    monkeypatch.setattr(eye, "_grab_once", lambda: next(grabs, frame_c))
+
+    assert eye.grab() is frame_a  # first sighting lands
+    assert eye.seq() == 1
+    assert eye.grab() is None  # same pixels — no change
+    assert eye.grab() is frame_b  # the board moved
+    assert eye.seq() == 2
+    assert eye.grab(after=2) is frame_c  # newer than the mark — lands
+    assert eye.seq() == 3
+    assert eye.grab(after=3) is None  # nothing newer than seq 3
+    eye.close()
+
+
+def test_eye_decodes_zpixmap_with_visual_masks():
+    """32-bit ZPixmap pixels decode through the visual's own masks."""
+    import struct
+
+    from worlds.arc_eye import _decode_zpixmap
+
+    masks = ((16, 0xFF0000), (8, 0xFF00), (0, 0xFF))
+    # Pure red then pure blue, little-endian uint32 each.
+    data = struct.pack("<II", 0x00FF0000, 0x000000FF)
+    rgb = _decode_zpixmap(data, 2, 1, 24, masks)
+    assert rgb is not None
+    assert rgb.shape == (1, 2, 3)
+    assert rgb[0, 0].tolist() == [255, 0, 0]
+    assert rgb[0, 1].tolist() == [0, 0, 255]
+    # Wrong depth or truncated data is a miss, never a crash.
+    assert _decode_zpixmap(data, 2, 1, 16, masks) is None  # 16bpp payloads are 4B/px
+    assert _decode_zpixmap(data[:4], 2, 1, 24, masks) is None
+
+
+def test_camera_info_reads_engine_pose():
+    """The viewport's pose reaches cognition when the engine has it."""
+    cam = SimpleNamespace(x=4, y=8, width=32, height=16, letter_box=4, background=0, _interfaces=[])
+    env = SimpleNamespace(_game=SimpleNamespace(camera=cam))
+    info = ArcPractice._camera_info(env)
+    assert info == {
+        "x": 4,
+        "y": 8,
+        "width": 32,
+        "height": 16,
+        "scale": 2,  # min(64//32, 64//16)
+        "x_offset": 0,  # 64 - 32*2 = 0
+        "y_offset": 16,  # (64 - 16*2) // 2
+        "letter_box": 4,
+        "background": 0,
+        "interfaces": 0,
+    }
+    # A HUD overlay count rides along — it decides if cropping is safe.
+    cam._interfaces = [object()]
+    assert ArcPractice._camera_info(env)["interfaces"] == 1
+    # Remote wrappers expose no game object — perception degrades.
+    assert ArcPractice._camera_info(SimpleNamespace()) is None
+
+
+def test_observation_carries_no_camera_pose(monkeypatch):
+    """Doc parity: FrameDataRaw is frame/state/levels/actions — the
+    camera pose stays inside her senses and never enters ``info``."""
+    pytest.importorskip("arcengine", reason="arcengine not installed")
+    env = _FakeEnv(win_after=1)
+    cam = SimpleNamespace(x=0, y=0, width=64, height=64, letter_box=5, background=5, _interfaces=[])
+    env._game = SimpleNamespace(camera=cam)
+    mind = _StubMind()
+    practice = _practice(monkeypatch, env, mind=mind)
+    practice.play("fake", max_steps=1)
+    info = mind.turns[0]["info"]
+    assert "camera" not in info
+    # ...but the eye still aims with it — gaze geometry is sensory.
+    assert practice._arc_camera is not None
+    assert practice._arc_camera["width"] == 64
+
+
+def test_board_of_normalizes_engine_strips():
+    """The settled board comes out of ndarray strips and nested lists."""
+    import numpy as np
+    from worlds.arc_frames import board_of
+
+    grid = [[(x + y) % 16 for x in range(8)] for y in range(8)]
+    # FrameDataRaw shape: strip of ndarray boards.
+    strip = [np.asarray(grid, dtype=np.int8), np.asarray(grid, dtype=np.int8)]
+    frame = SimpleNamespace(frame=strip)
+    board = board_of(frame)
+    assert board == grid
+    # Remote shape: strip of nested lists.
+    assert board_of(SimpleNamespace(frame=[[grid], [grid]])) == grid
+    # A bare board passes through too.
+    assert board_of(grid) == grid
+    assert board_of(None) is None
+
+
+def test_grid_from_frame_snaps_pixels_to_palette():
+    """Photons quantize back to the indices the engine would report."""
+    import numpy as np
+    from worlds.arc_eye import grid_from_frame
+    from worlds.arc_frames import palette_rgb
+
+    pal = palette_rgb()
+    grid = np.arange(64 * 64, dtype=np.int64).reshape(64, 64) % 16
+    # Render the grid as 6px cells of pure palette color.
+    img = np.zeros((384, 384, 3), dtype=np.uint8)
+    for y in range(64):
+        for x in range(64):
+            img[y * 6 : (y + 1) * 6, x * 6 : (x + 1) * 6] = pal[int(grid[y, x])]
+    recovered = grid_from_frame(img)
+    assert recovered is not None
+    assert (recovered == grid).all()
+    # Too small to resolve cells — a miss, not a crash.
+    assert grid_from_frame(np.zeros((32, 32, 3), dtype=np.uint8)) is None
+
+
+def test_check_eye_vs_engine_counts_divergence():
+    """Photon-grid vs engine-grid: agreement is zero, drift is counted."""
+    import numpy as np
+    from worlds.arc_frames import palette_rgb
+
+    pal = palette_rgb()
+    grid = [[(x * 7 + y * 3) % 16 for x in range(64)] for y in range(64)]
+    img = np.zeros((384, 384, 3), dtype=np.uint8)
+    for y in range(64):
+        for x in range(64):
+            img[y * 6 : (y + 1) * 6, x * 6 : (x + 1) * 6] = pal[grid[y][x]]
+    frame = SimpleNamespace(frame=[np.asarray(grid, dtype=np.int8)])
+    p = ArcPractice.__new__(ArcPractice)
+    assert p._check_eye_vs_engine(img, frame) == 0
+    # Corrupt one cell's pixels — exactly one disagreement.
+    img[10 * 6 + 3, 20 * 6 + 3] = pal[0]
+    grid[10][20] = (grid[10][20] + 5) % 16
+    assert p._check_eye_vs_engine(img, frame) == 1
+
+
+def test_eye_crop_respects_hud_interfaces():
+    """A game with overlays keeps the full frame — HUD may be anywhere."""
+    import numpy as np
+
+    p = ArcPractice.__new__(ArcPractice)
+    p._arc_camera = {
+        "width": 32,
+        "height": 16,
+        "scale": 2,
+        "x_offset": 0,
+        "y_offset": 16,
+        "interfaces": 1,
+    }
+    img = np.zeros((384, 384, 3), dtype=np.uint8)
+    assert p._eye_crop(img) is img
+
+
+def test_full_reset_is_surfaced_once_and_counted(monkeypatch):
+    """A whole-game wipe is told to her on the frame that follows."""
+
+    class _WipingEnv(_FakeEnv):
+        """Every step reports the engine's full_reset flag."""
+
+        def step(self, action, data=None, reasoning=None):
+            """Step like the fake, but mark the frame as a wipe."""
+            frame = super().step(action, data=data, reasoning=reasoning)
+            frame.full_reset = True
+            return frame
+
+    env = _WipingEnv(win_after=99)
+    mind = _StubMind()
+    result = _practice(monkeypatch, env, mind=mind).play("fake", max_steps=3)
+    flags = [t["info"].get("full_reset") for t in mind.turns]
+    # Said once per wipe-frame, on the decision that frame feeds.
+    assert flags == [None, True, True]
+    assert result.full_resets == 3
+
+
+def test_eye_crop_removes_letterbox():
+    """The eye feeds the cortex the viewport, not the padding."""
+    import numpy as np
+
+    p = ArcPractice.__new__(ArcPractice)
+    p._arc_camera = {
+        "width": 32,
+        "height": 16,
+        "scale": 2,
+        "x_offset": 0,
+        "y_offset": 16,
+    }
+    img = np.zeros((384, 384, 3), dtype=np.uint8)
+    cropped = p._eye_crop(img)
+    # Viewport: x 0..64 cells, y 16..48 cells -> px 0..384 x 96..288.
+    assert cropped.shape == (192, 384, 3)
+    # No camera info — the whole frame passes through.
+    p._arc_camera = None
+    assert p._eye_crop(img) is img
 
 
 def test_suite_shares_one_cabinet_across_games(monkeypatch):

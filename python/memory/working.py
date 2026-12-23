@@ -71,8 +71,8 @@ from genesis_client import NeuroSummary
 __all__ = [
     "CentralExecutive",
     "ConversationThread",
+    "Exchange",
     "PhonologicalLoop",
-    "Turn",
     "VisuoSpatialSketchpad",
     "WorkingMemory",
     "WorkingMemorySlot",
@@ -99,7 +99,7 @@ _MAX_TOPIC_HISTORY = 200
 
 
 @dataclass(slots=True)
-class Turn:
+class Exchange:
     """A single exchange in working memory."""
 
     user_input: str
@@ -136,7 +136,7 @@ class ConversationThread:
     """
 
     topic: str
-    turns: list[Turn] = field(default_factory=list)
+    turns: list[Exchange] = field(default_factory=list)
     started_at: int = field(default_factory=lambda: int(time.time() * 1000))
     key_concepts: set[str] = field(default_factory=set)
 
@@ -154,7 +154,7 @@ class ConversationThread:
         # For testing, always active
         return True
 
-    def add_turn(self, turn: Turn) -> None:
+    def add_turn(self, turn: Exchange) -> None:
         """Append a turn and record its key concepts in this thread."""
         self.turns.append(turn)
         self.key_concepts.update(turn.topics)
@@ -811,7 +811,7 @@ class WorkingMemory:
         self._slots: list[WorkingMemorySlot] = []
 
         # Recent turns (rolling window)
-        self._recent_turns: list[Turn] = []
+        self._recent_turns: list[Exchange] = []
 
         # Current conversation thread
         self._current_thread: ConversationThread | None = None
@@ -849,7 +849,7 @@ class WorkingMemory:
 
     def update(
         self,
-        turn: Turn,
+        turn: Exchange,
         neuro_summary: NeuroSummary | None = None,
         brain_waves: BrainWaveState | None = None,
     ) -> None:
@@ -944,7 +944,7 @@ class WorkingMemory:
         slots.sort(key=lambda s: s.activation, reverse=True)
         self._slots = slots
 
-    def _update_thread(self, turn: Turn) -> None:
+    def _update_thread(self, turn: Exchange) -> None:
         """Update the current conversation thread."""
         if self._current_thread is None:
             # Start a new thread
@@ -1098,11 +1098,11 @@ class WorkingMemory:
             return "No active conversation thread."
         return self._current_thread.describe()
 
-    def get_recent_turns(self, n: int = 3) -> list[Turn]:
+    def get_recent_turns(self, n: int = 3) -> list[Exchange]:
         """Get the N most recent turns."""
         return self._recent_turns[-n:]
 
-    def get_last_turn(self) -> Turn | None:
+    def get_last_turn(self) -> Exchange | None:
         """Get the most recent turn, if any."""
         if self._recent_turns:
             return self._recent_turns[-1]

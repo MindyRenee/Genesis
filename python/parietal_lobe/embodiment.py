@@ -207,6 +207,11 @@ class EmbodimentMixin:
             color_namer=self._palette_color_name,
             color_coder=self._palette_color_code,
         )
+        # Observers of her world-model events — the Discord showcase
+        # subscribes here to narrate what the physics concluded. The
+        # list lives on the embodiment so every event source
+        # (observe, episode end, map deltas) reaches the same relay.
+        self._world_event_listeners: list = []
         self._world_policy = WorldPolicy(self.world_model, seed=seed)
         # Hippocampal-entorhinal allocentric map — the world-centered
         # layer that persists where the egocentric model resets. The
@@ -352,6 +357,7 @@ class EmbodimentMixin:
             if event.salience >= _STORE_SALIENCE:
                 self._store_world_event(event)
                 self._emit_live_thought("world", event.text)
+            self._emit_world_event(event)
         self._publish_world_state(scene, events)
         return events
 
@@ -485,6 +491,7 @@ class EmbodimentMixin:
             if event.salience >= _STORE_SALIENCE:
                 self._store_world_event(event)
                 self._emit_live_thought("world", event.text)
+            self._emit_world_event(event)
         self.reset_world(keep_learning=True)
         return events
 
@@ -1328,6 +1335,7 @@ class EmbodimentMixin:
             return
         for event in map_events:
             self._emit_live_thought("world", event.text)
+            self._emit_world_event(WorldEvent(event.kind, event.text, event.salience))
             if event.salience >= _STORE_SALIENCE:
                 self._store_world_event(WorldEvent(event.kind, event.text, event.salience))
 
@@ -1529,6 +1537,33 @@ class EmbodimentMixin:
             self._held_since = time.time()
         except Exception as e:  # noqa: BLE001
             logger.debug(f"executive outcome record failed: {e}")
+
+    def add_world_event_listener(self, listener) -> None:
+        """Register ``listener(kind, text)`` for every world-model event.
+
+        Called from whatever thread produced the event — listeners
+        must be thread-safe, same contract as the live-thought
+        listeners on the conversation mixin.
+        """
+        listeners = getattr(self, "_world_event_listeners", None)
+        if listeners is None:
+            self._world_event_listeners = listeners = []
+        listeners.append(listener)
+
+    def remove_world_event_listener(self, listener) -> None:
+        """Unregister a listener added by ``add_world_event_listener``."""
+        try:
+            self._world_event_listeners.remove(listener)
+        except (AttributeError, ValueError):
+            pass
+
+    def _emit_world_event(self, event: WorldEvent) -> None:
+        """Fan a world-model event out to registered observers."""
+        for listener in list(getattr(self, "_world_event_listeners", ())):
+            try:
+                listener(event.kind, event.text)
+            except Exception:
+                logger.debug("world event listener failed", exc_info=True)
 
     def _feel_world_event(self, event: WorldEvent) -> None:
         """Felt consequence: world events drive neurochemistry."""

@@ -40,6 +40,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import os
 import shutil
 import subprocess
@@ -53,7 +54,9 @@ import numpy as np
 from genesis_client.swallow import note_swallowed
 from genesis_client.threads import named_thread
 
-from .arc import ArcResult
+from .arc import ArcResult, _QuietShowcase
+
+logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
     from mind import Mind
@@ -773,9 +776,45 @@ class ArcWebPractice:
 
     # ── The run ───────────────────────────────────────────────
 
+    def _open_showcase(self, game_id: str, max_steps: int) -> Any:
+        """Her ARC channel for this run — inert without the webhook.
+
+        Same contract as ``worlds.arc``: ``ArcShowcase.from_env`` is a
+        no-op observer when ``GENESIS_DISCORD_ARC_WEBHOOK`` is unset,
+        and a module that can't load degrades to ``_QuietShowcase``.
+        """
+        try:
+            from worlds.discord_showcase import ArcShowcase
+
+            showcase = ArcShowcase.from_env(game_id)
+        except Exception as e:  # noqa: BLE001 — observer, never a blocker
+            logger.debug("[arc-web] showcase unavailable: %s", e)
+            showcase = _QuietShowcase()
+        showcase.announce(max_steps)
+        showcase.attach_mind(self._mind)
+        return showcase
+
+    def _close_showcase(self, result: ArcResult) -> None:
+        """Close the run's channel — digest, unlisten, feed shutdown."""
+        showcase = getattr(self, "_showcase", None)
+        if showcase is None:
+            return
+        try:
+            showcase.on_finish(
+                {
+                    "levels_completed": result.levels_completed,
+                    "steps": result.steps,
+                    "state": result.state,
+                }
+            )
+        except Exception as e:  # noqa: BLE001 — observer, never a blocker
+            logger.debug("[arc-web] showcase finish failed: %s", e)
+        showcase.detach_mind(self._mind)
+        showcase.close()
+        self._showcase = None
+
     def play(self, game_id: str, max_steps: int = 200) -> ArcResult:
         """Play the public page; stop on WIN, budget, or illness."""
-        game = game_id.split("-")[0]
         result = ArcResult(game_id=game_id)
         if not self._mind.is_gaming:
             raise RuntimeError(
@@ -787,6 +826,17 @@ class ArcWebPractice:
             result.reasons = reasons
             return result
 
+        # Her channel — same observer contract as the SDK path,
+        # inert without the webhook env var.
+        self._showcase = self._open_showcase(game_id, max_steps)
+        try:
+            return self._play_run(game_id, max_steps, result)
+        finally:
+            self._close_showcase(result)
+
+    def _play_run(self, game_id: str, max_steps: int, result: ArcResult) -> ArcResult:
+        """The page-driven run loop ``play`` wraps with the showcase."""
+        game = game_id.split("-")[0]
         self._browser.call("Network.enable")
         self._browser.navigate(_TASK_URL.format(game=game))
         self._browser.bodies.clear()
@@ -806,9 +856,11 @@ class ArcWebPractice:
             if result.levels_completed != prev_levels:
                 # Steps each level cost — the within-game learning
                 # curve, kept identically on both substrates.
-                for _ in range(max(0, result.levels_completed - prev_levels)):
+                model = getattr(self._mind, "world_model", None)
+                for i in range(max(0, result.levels_completed - prev_levels)):
                     result.level_steps.append(result.steps - level_start)
                     level_start = result.steps
+                    self._showcase.on_level_complete(prev_levels + i, model)
                 prev_levels = result.levels_completed
                 level_start = result.steps
             state = str(obs.get("state", "NOT_FINISHED"))
@@ -818,6 +870,11 @@ class ArcWebPractice:
                 break
             if state == "GAME_OVER":
                 self._mind.world_episode_end("over", game_id)
+                self._showcase.on_life_end(
+                    result.levels_completed,
+                    "game over",
+                    getattr(self._mind, "world_model", None),
+                )
                 if result.steps >= max_steps:
                     result.state = state
                     break
@@ -877,6 +934,11 @@ class ArcWebPractice:
             "level": result.levels_completed,
             "win_levels": result.win_levels,
         }
+        # The wire's own verdicts the local path reads off
+        # FrameDataRaw: a whole-game wipe, told once.
+        if obs.get("full_reset"):
+            info["full_reset"] = True
+            result.full_resets += 1
         if self._instructions and game_id not in self._info_sent:
             info["instructions"] = self._instructions
             self._info_sent.add(game_id)
@@ -890,6 +952,12 @@ class ArcWebPractice:
         percept = self._display_grid()
         if percept is None:
             percept = strip[-1] if strip else obs["frame"]
+        self._showcase.on_step(
+            percept,
+            turn=result.steps,
+            level=result.levels_completed,
+            model=getattr(self._mind, "world_model", None),
+        )
         desc = self._mind.world_step(
             percept,
             through=strip[:-1],

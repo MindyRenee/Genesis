@@ -149,6 +149,19 @@ class ConversationMixin:
         """
         self._live_thought_listeners.append(listener)
 
+    def remove_live_thought_listener(self, listener) -> None:
+        """Unregister a listener added by ``add_live_thought_listener``.
+
+        Bound-method listeners compare equal by ``__self__``/``__func__``,
+        so the same callable object passed to both calls detaches cleanly.
+        Removing a listener that was never added is a no-op — teardown
+        must never raise on a half-registered run.
+        """
+        try:
+            self._live_thought_listeners.remove(listener)
+        except ValueError:
+            pass
+
     def _emit_live_thought(self, kind: str, content: str, *, meta: dict | None = None) -> None:
         """Notify all live-thought listeners and broadcast to the workspace.
 

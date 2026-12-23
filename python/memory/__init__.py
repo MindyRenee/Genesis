@@ -43,8 +43,8 @@ from .systems import (
 from .working import (
     CentralExecutive,
     ConversationThread,
+    Exchange,
     PhonologicalLoop,
-    Turn,
     VisuoSpatialSketchpad,
     WorkingMemory,
 )
@@ -58,6 +58,7 @@ __all__ = [
     "ConversationTurn",
     "EmotionalMemory",
     "EmotionalMemorySystem",
+    "Exchange",
     "Fact",
     "HabitBias",
     "MemoryContext",
@@ -75,7 +76,6 @@ __all__ = [
     "SourceTag",
     "SpacedRepetitionScheduler",
     "SpreadingActivation",
-    "Turn",
     "VisuoSpatialSketchpad",
     "WorkingMemory",
 ]

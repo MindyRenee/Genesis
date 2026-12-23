@@ -3528,10 +3528,10 @@ class FrontalLobe:
                 e,
             )
         try:
-            from memory import Turn
+            from memory import Exchange
 
             self.working_memory.update(
-                Turn(
+                Exchange(
                     user_input=user_input,
                     genesis_response=response,
                     topics=list(perception.topics),
@@ -5696,10 +5696,10 @@ class FrontalLobe:
                 )
 
         # Update working memory
-        from memory import Turn
+        from memory import Exchange
 
         self.working_memory.update(
-            Turn(
+            Exchange(
                 user_input=user_input,
                 genesis_response=response,
                 topics=perception.topics,

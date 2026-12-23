@@ -3463,7 +3463,6 @@ class HPAAxis:
         delayed_crh = self._get_delayed_value(
             self._crh_history,
             self.CRH_TO_ACTH_DELAY,
-            self._state.elapsed_time,
         )
 
         if delayed_crh > self.config.hpa_hormone_gate:
@@ -3487,7 +3486,6 @@ class HPAAxis:
         delayed_acth = self._get_delayed_value(
             self._acth_history,
             self.ACTH_TO_CORTISOL_DELAY,
-            self._state.elapsed_time,
         )
 
         if delayed_acth > self.config.hpa_hormone_gate:
@@ -3520,7 +3518,6 @@ class HPAAxis:
         self,
         history: deque[float],
         delay: float,
-        current_time: float,
     ) -> float:
         """Get a value from history at a delayed time point.
 
@@ -3532,7 +3529,6 @@ class HPAAxis:
         Args:
             history: A deque of historical values (one per tick).
             delay: The delay in seconds to look back.
-            current_time: Current elapsed time.
 
         Returns:
             The value from `delay` seconds ago, or 0.0 if not enough

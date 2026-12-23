@@ -2306,6 +2306,20 @@ def _cmd_arc(mind: Mind, rest: str) -> str:
         "suppressed": "fresh — learning suppressed",
         "unknown": "prior state unknown",
     }
+
+    def _competence_note(competence: dict) -> str:
+        """Cross-game carry-through counts, when the snapshot has them."""
+        if not competence or not (competence.get("schemas") or competence.get("skills")):
+            return ""
+        parts = []
+        if competence.get("schemas"):
+            parts.append(f"{competence['schemas']} schemas")
+        if competence.get("skills"):
+            parts.append(f"{competence['skills']} skills")
+        if competence.get("transitions"):
+            parts.append(f"{competence['transitions']} transitions")
+        return f" carried: {', '.join(parts)}" if parts else ""
+
     for r in results:
         sources = ", ".join(
             f"{k}×{v}" for k, v in sorted(r.decision_sources.items(), key=lambda kv: -kv[1])
@@ -2316,6 +2330,8 @@ def _cmd_arc(mind: Mind, rest: str) -> str:
             + (f" (per level: {', '.join(str(s) for s in r.level_steps)})" if r.level_steps else "")
             + f" ({prior_names.get(r.prior_learning, r.prior_learning)})"
             + (f" recovery-waits={r.recovery_waits}" if r.recovery_waits else "")
+            + (f" full-resets={r.full_resets}" if r.full_resets else "")
+            + _competence_note(r.prior_competence)
             + (f" [{sources}]" if sources else "")
             + (f" (scorecard {r.scorecard_id})" if r.scorecard_id else "")
             + (f" — {'; '.join(r.reasons)}" if r.reasons else "")

@@ -18,7 +18,7 @@ from frontal_lobe.thought_composer import ThoughtComposer
 from limbic_system.emotion import EmotionalState
 from temporal_lobe.concepts import ConceptNetwork, RelationType
 
-from memory import Turn, WorkingMemory
+from memory import Exchange, WorkingMemory
 
 logger = logging.getLogger(__name__)
 
@@ -306,7 +306,7 @@ def test_working_memory_basic() -> None:
 def test_working_memory_update() -> None:
     """Working memory tracks turns."""
     wm = WorkingMemory()
-    turn = Turn(
+    turn = Exchange(
         user_input="Tell me about cognition",
         genesis_response="I know that cognition is related to mind.",
         topics=["cognition", "mind"],
@@ -321,12 +321,12 @@ def test_working_memory_update() -> None:
 def test_working_memory_attention_decay() -> None:
     """Attention decays over turns."""
     wm = WorkingMemory(attention_decay=0.5)
-    turn1 = Turn("about dogs", "dogs are mammals", ["dog"], "statement")
+    turn1 = Exchange("about dogs", "dogs are mammals", ["dog"], "statement")
     wm.update(turn1)
     assert "dog" in wm.get_attention()
 
     # Add a turn about something else
-    turn2 = Turn("about cats", "cats are mammals", ["cat"], "statement")
+    turn2 = Exchange("about cats", "cats are mammals", ["cat"], "statement")
     wm.update(turn2)
 
     # Dog attention should have decayed
@@ -338,8 +338,8 @@ def test_working_memory_attention_decay() -> None:
 def test_working_memory_thread_continuity() -> None:
     """Related turns stay in the same thread."""
     wm = WorkingMemory()
-    turn1 = Turn("about dogs", "dogs are mammals", ["dog", "mammal"], "statement")
-    turn2 = Turn("about mammals", "mammals are animals", ["mammal", "animal"], "statement")
+    turn1 = Exchange("about dogs", "dogs are mammals", ["dog", "mammal"], "statement")
+    turn2 = Exchange("about mammals", "mammals are animals", ["mammal", "animal"], "statement")
 
     wm.update(turn1)
     wm.update(turn2)
@@ -352,8 +352,8 @@ def test_working_memory_thread_continuity() -> None:
 def test_working_memory_thread_shift() -> None:
     """Unrelated turns start a new thread."""
     wm = WorkingMemory()
-    turn1 = Turn("about dogs", "dogs are mammals", ["dog", "mammal"], "statement")
-    turn2 = Turn("about cooking", "I like cooking", ["cooking", "food"], "statement")
+    turn1 = Exchange("about dogs", "dogs are mammals", ["dog", "mammal"], "statement")
+    turn2 = Exchange("about cooking", "I like cooking", ["cooking", "food"], "statement")
 
     wm.update(turn1)
     wm.update(turn2)
@@ -365,7 +365,7 @@ def test_working_memory_thread_shift() -> None:
 def test_working_memory_was_topic_discussed() -> None:
     """Can check if a topic was discussed recently."""
     wm = WorkingMemory()
-    turn = Turn("about cognition", "I know about cognition", ["cognition"], "question")
+    turn = Exchange("about cognition", "I know about cognition", ["cognition"], "question")
     wm.update(turn)
 
     assert wm.was_topic_discussed("cognition")
@@ -390,7 +390,7 @@ def test_working_memory_open_questions() -> None:
 def test_working_memory_describe() -> None:
     """Can describe its state."""
     wm = WorkingMemory()
-    turn = Turn("about dogs", "dogs are mammals", ["dog"], "statement")
+    turn = Exchange("about dogs", "dogs are mammals", ["dog"], "statement")
     wm.update(turn)
 
     desc = wm.describe()
@@ -402,7 +402,7 @@ def test_working_memory_recent_turns() -> None:
     """Can retrieve recent turns."""
     wm = WorkingMemory(max_turns=5)
     for i in range(7):
-        turn = Turn(f"input {i}", f"response {i}", [f"topic{i}"], "statement")
+        turn = Exchange(f"input {i}", f"response {i}", [f"topic{i}"], "statement")
         wm.update(turn)
 
     recent = wm.get_recent_turns(3)
@@ -414,7 +414,7 @@ def test_working_memory_recent_turns() -> None:
 def test_working_memory_is_on_topic() -> None:
     """Can check if topics match the current thread."""
     wm = WorkingMemory()
-    turn = Turn("about dogs", "dogs are mammals", ["dog", "mammal"], "statement")
+    turn = Exchange("about dogs", "dogs are mammals", ["dog", "mammal"], "statement")
     wm.update(turn)
 
     assert wm.is_on_topic(["dog"])
@@ -477,13 +477,13 @@ def test_integration_working_memory_with_composer() -> None:
     # First turn: ask about dogs
     thought1 = composer.compose_about("dog", emotion)
     assert thought1 is not None
-    turn1 = Turn("What is a dog?", thought1.content, ["dog", "mammal"], "question")
+    turn1 = Exchange("What is a dog?", thought1.content, ["dog", "mammal"], "question")
     wm.update(turn1)
 
     # Second turn: ask about mammals (related to dog)
     thought2 = composer.compose_about("mammal", emotion)
     assert thought2 is not None
-    turn2 = Turn("What is a mammal?", thought2.content, ["mammal", "animal"], "question")
+    turn2 = Exchange("What is a mammal?", thought2.content, ["mammal", "animal"], "question")
     wm.update(turn2)
 
     # Working memory should track both

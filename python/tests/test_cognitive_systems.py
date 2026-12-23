@@ -31,12 +31,12 @@ from memory import (
     HABIT_THRESHOLD,
     CentralExecutive,
     ConversationThread,
+    Exchange,
     HabitBias,
     PhonologicalLoop,
     ProceduralMemory,
     Skill,
     SkillStrategy,
-    Turn,
     VisuoSpatialSketchpad,
     WorkingMemory,
 )
@@ -1842,7 +1842,7 @@ logger = logging.getLogger(__name__)
 def test_thread_add_turn() -> None:
     """add_turn adds a turn and updates key concepts."""
     thread = ConversationThread(topic="dogs")
-    turn = Turn(
+    turn = Exchange(
         user_input="tell me about dogs",
         genesis_response="dogs are mammals",
         topics=["dogs", "mammals"],
@@ -2120,7 +2120,7 @@ def test_central_executive_coordinate() -> None:
 def test_wm_update_activates_topics() -> None:
     """update() activates the turn's topics in attention."""
     wm = WorkingMemory()
-    turn = Turn(
+    turn = Exchange(
         user_input="tell me about dogs",
         genesis_response="dogs are mammals",
         topics=["dogs", "mammals"],
@@ -2137,7 +2137,7 @@ def test_wm_capacity_limit() -> None:
     wm = WorkingMemory(capacity=2)
     # Add 3 turns with different topics
     for topic in ["a", "b", "c"]:
-        turn = Turn(
+        turn = Exchange(
             user_input=f"about {topic}",
             genesis_response=f"response {topic}",
             topics=[topic],
@@ -2151,7 +2151,7 @@ def test_wm_capacity_limit() -> None:
 def test_wm_rehearse() -> None:
     """rehearse() resets an item's activation to 1.0."""
     wm = WorkingMemory()
-    turn = Turn(
+    turn = Exchange(
         user_input="about dogs",
         genesis_response="dogs",
         topics=["dogs"],
@@ -2174,7 +2174,7 @@ def test_wm_get_top_attention() -> None:
     """get_top_attention returns the top-N attended concepts."""
     wm = WorkingMemory(capacity=10)
     for topic in ["a", "b", "c"]:
-        turn = Turn(
+        turn = Exchange(
             user_input=f"about {topic}",
             genesis_response="response",
             topics=[topic],
@@ -2188,7 +2188,7 @@ def test_wm_get_top_attention() -> None:
 def test_wm_get_attention_threshold() -> None:
     """get_attention respects the threshold."""
     wm = WorkingMemory()
-    turn = Turn(
+    turn = Exchange(
         user_input="about dogs",
         genesis_response="dogs",
         topics=["dogs"],
@@ -2209,7 +2209,7 @@ def test_wm_get_attention_threshold() -> None:
 def test_wm_starts_new_thread() -> None:
     """First update starts a new thread."""
     wm = WorkingMemory()
-    turn = Turn(
+    turn = Exchange(
         user_input="about dogs",
         genesis_response="dogs",
         topics=["dogs"],
@@ -2223,13 +2223,13 @@ def test_wm_starts_new_thread() -> None:
 def test_wm_continues_same_thread() -> None:
     """Related turns continue the same thread."""
     wm = WorkingMemory()
-    turn1 = Turn(
+    turn1 = Exchange(
         user_input="about dogs",
         genesis_response="dogs are mammals",
         topics=["dogs", "mammals"],
         intent="question",
     )
-    turn2 = Turn(
+    turn2 = Exchange(
         user_input="what do mammals eat",
         genesis_response="varies",
         topics=["mammals", "food"],
@@ -2243,13 +2243,13 @@ def test_wm_continues_same_thread() -> None:
 def test_wm_starts_new_thread_on_topic_shift() -> None:
     """Unrelated topics start a new thread."""
     wm = WorkingMemory()
-    turn1 = Turn(
+    turn1 = Exchange(
         user_input="about dogs",
         genesis_response="dogs",
         topics=["dogs", "mammals", "pets", "animals", "companions"],
         intent="question",
     )
-    turn2 = Turn(
+    turn2 = Exchange(
         user_input="how does photosynthesis work",
         genesis_response="plants convert sunlight",
         topics=["photosynthesis", "plants", "sunlight", "energy", "chlorophyll"],
@@ -2263,7 +2263,7 @@ def test_wm_starts_new_thread_on_topic_shift() -> None:
 def test_wm_is_on_topic() -> None:
     """is_on_topic checks if topics relate to the current thread."""
     wm = WorkingMemory()
-    turn = Turn(
+    turn = Exchange(
         user_input="about dogs",
         genesis_response="dogs are mammals",
         topics=["dogs", "mammals"],
@@ -2289,7 +2289,7 @@ def test_wm_get_recent_turns() -> None:
     """get_recent_turns returns the last N turns."""
     wm = WorkingMemory(max_turns=10)
     for i in range(5):
-        turn = Turn(
+        turn = Exchange(
             user_input=f"input {i}",
             genesis_response=f"response {i}",
             topics=[f"topic_{i}"],
@@ -2303,7 +2303,7 @@ def test_wm_get_recent_turns() -> None:
 def test_wm_get_last_turn() -> None:
     """get_last_turn returns the most recent turn."""
     wm = WorkingMemory()
-    turn = Turn(
+    turn = Exchange(
         user_input="hello",
         genesis_response="hi",
         topics=["greeting"],
@@ -2324,7 +2324,7 @@ def test_wm_get_last_turn_empty() -> None:
 def test_wm_was_topic_discussed() -> None:
     """was_topic_discussed checks recent turns for a topic."""
     wm = WorkingMemory()
-    turn = Turn(
+    turn = Exchange(
         user_input="about dogs",
         genesis_response="dogs",
         topics=["dogs"],
@@ -2338,7 +2338,7 @@ def test_wm_was_topic_discussed() -> None:
 def test_wm_was_topic_discussed_case_insensitive() -> None:
     """was_topic_discussed is case-insensitive."""
     wm = WorkingMemory()
-    turn = Turn(
+    turn = Exchange(
         user_input="about dogs",
         genesis_response="dogs",
         topics=["Dogs"],
@@ -2352,7 +2352,7 @@ def test_wm_max_turns_trims() -> None:
     """Recent turns are trimmed to max_turns."""
     wm = WorkingMemory(max_turns=3)
     for i in range(5):
-        turn = Turn(
+        turn = Exchange(
             user_input=f"input {i}",
             genesis_response=f"response {i}",
             topics=[f"topic_{i}"],

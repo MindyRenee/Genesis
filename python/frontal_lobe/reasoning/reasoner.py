@@ -293,7 +293,7 @@ class Reasoner:
                 step_conf=base_conf,
                 reasoning_type=ReasoningType.DEDUCTIVE,
                 min_emit_depth=1,
-                emit_conf=lambda hops, conf: conf,
+                emit_conf=lambda _hops, conf: conf,
                 conclusion=lambda target, via, rel_type=rel_type: (
                     f"{concept_id} {rel_type.value} {target}"
                     + (f" (transitively, through {via})" if via != "—" else "")
@@ -319,7 +319,7 @@ class Reasoner:
             step_conf=0.7,
             reasoning_type=ReasoningType.CAUSAL,
             min_emit_depth=2,
-            emit_conf=lambda hops, conf: conf,
+            emit_conf=lambda _hops, conf: conf,
             conclusion=lambda target, _via: (
                 f"{concept_id} ultimately leads to {target} through a causal chain"
             ),

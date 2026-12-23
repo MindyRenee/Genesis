@@ -224,8 +224,14 @@ def ensure_arc_display() -> str | None:
         except Exception as e:  # noqa: BLE001
             logger.info("[cabinet] nested display unavailable: %s", e)
     # No nested server — she plays on the session display if one exists.
-    if os.environ.get("DISPLAY") or Path("/tmp/.X11-unix/X0").exists():
-        return os.environ.setdefault("DISPLAY", ":0.0")
+    # x11_reachable is the honest check here: it verifies tkinter/xdo
+    # are present AND a client can actually connect, where a bare
+    # DISPLAY string or socket file only says one should.
+    shared = os.environ.get("DISPLAY")
+    if shared:
+        return shared if _display_usable(shared) else None
+    if Path("/tmp/.X11-unix/X0").exists() and x11_reachable():
+        return os.environ["DISPLAY"]  # x11_reachable setdefault'd :0.0
     return None
 
 
@@ -310,7 +316,6 @@ class ArcCabinet:
                 else:
                     os.environ["DISPLAY"] = prev
         self._timeout = max(0.2, float(timeout_s))
-        self._photo: Any = None
         self._zoomed: Any = None
 
     def _xenv(self) -> dict[str, str] | None:
@@ -362,12 +367,13 @@ class ArcCabinet:
     def board_capture(self) -> tuple[int, int, int]:
         """The eye's capture descriptor: ``(window_id, w, h)``.
 
-        The canvas is the window's top child, so a window-id grab
-        cropped to its size sees exactly the board — no screen
-        geometry, no titlebar, wherever the WM puts the window.
+        The id is the canvas's own X window — the board surface and
+        nothing else. A grab on it sees exactly the 64×64 playfield:
+        no titlebar, no RESET control, wherever the WM parks the
+        toplevel.
         """
         self._root.update()
-        return self._win, self._canvas.winfo_width(), self._canvas.winfo_height()
+        return self._canvas.winfo_id(), self._canvas.winfo_width(), self._canvas.winfo_height()
 
     def dispatch(
         self, action: Any, data: dict[str, int] | None
@@ -414,19 +420,10 @@ class ArcCabinet:
 
     def render(self, frame: Any) -> None:
         """Repaint the board from a FrameData/FrameDataRaw frame."""
-        grid = getattr(frame, "frame", None)
+        from worlds.arc_frames import board_of
+
+        grid = board_of(frame)
         if grid is None:
-            return
-        # Frames may nest ([t][h][w]) — descend to the 64x64 board.
-        while (
-            isinstance(grid, (list, tuple))
-            and grid
-            and isinstance(grid[0], (list, tuple))
-            and grid[0]
-            and isinstance(grid[0][0], (list, tuple))
-        ):
-            grid = grid[-1]
-        if not (isinstance(grid, (list, tuple)) and grid and isinstance(grid[0], (list, tuple))):
             return
         try:
             from arc_agi.rendering import COLOR_MAP
@@ -436,11 +433,10 @@ class ArcCabinet:
             colors = dict(enumerate(_GREY16))
         tk = self._tk_mod
         photo = tk.PhotoImage(width=64, height=64)
-        for y, row in enumerate(grid):
+        for y, row in enumerate(grid[:64]):
             cells = " ".join(colors.get(int(v) & 0x0F, "#000000") for v in row[:64])
             photo.put("{" + cells + "}", to=(0, y))
         self._zoomed = photo.zoom(_SCALE)
-        self._photo = photo
         self._canvas.delete("all")
         self._canvas.create_image(0, 0, anchor="nw", image=self._zoomed)
         self._root.update()

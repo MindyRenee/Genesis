@@ -55,9 +55,10 @@ distributed, largely astrocytic signal — the basal forebrain is the
 canonical measurement site, not the sole locus. The claim here is
 the site-of-action claim, not an exclusivity claim.
 
-In Genesis: ``neurochemical/adenosine.py`` is the chemical model;
-the daemon integrates its level with wake time and the sleep-wake
-network's homeostat reads it for onset — the signal is claimed here;
+In Genesis: ``adenosine.py`` in this package is the chemical model;
+the daemon (``src/neurochemical``) integrates its level with wake
+time and the sleep-wake network's homeostat reads it for onset —
+the signal is claimed here;
 the mind's voluntary half is the self-sleep urge floor
 (``SLEEP_URGE_ADENOSINE_FLOOR`` in ``brainstem/thresholds.py``).
 
@@ -73,8 +74,9 @@ they propose acetylcholine as its signal. Unexpected uncertainty is a
 change in the environment, and they propose norepinephrine as its
 signal. Acetylcholine therefore sets how strongly a learner relies on
 its prior against new evidence. The implemented model in
-``neurochemical.acetylcholine`` covers the attention and encoding roles
-described in its own module docstring; its equations live there.
+``acetylcholine.py`` (``Acetylcholine``) covers the attention and
+encoding roles described in its own module docstring; its equations
+live there.
 
 ════════════════════════════════════════════════════════════════════════
 CLAIMS

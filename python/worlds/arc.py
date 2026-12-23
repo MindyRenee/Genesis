@@ -147,6 +147,10 @@ class ArcResult:
     # her to settle instead of submitting. Recovery time costs no steps
     # — but a score that needed it should say so.
     recovery_waits: int = 0
+    # Resets that wiped the WHOLE game (engine ``full_reset``) rather
+    # than retrying the level — score and progress gone. Counted from
+    # the frames themselves, not inferred.
+    full_resets: int = 0
 
     @property
     def won(self) -> bool:
@@ -170,6 +174,18 @@ class ArcEvaluation:
     score: float | None = None
 
 
+class _QuietShowcase:
+    """No-op observer stand-in when the showcase module can't load.
+
+    Every showcase call becomes a no-op — the run proceeds exactly as
+    if no channel existed, which is what an absent webhook already
+    means.
+    """
+
+    def __getattr__(self, name: str) -> Any:
+        return lambda *args, **kwargs: None
+
+
 class ArcPractice:
     """One ARC game played by her through the embodied loop."""
 
@@ -183,6 +199,7 @@ class ArcPractice:
         instructions: str = "",
         require_live: bool = True,
         record: bool = True,
+        record_frames: bool = False,
         step_delay_s: float = 0.0,
         recovery_wait_s: float = 120.0,
     ) -> None:
@@ -190,7 +207,9 @@ class ArcPractice:
 
         ``require_live=False`` is the explicit disembodied-debug path
         — never a measurement of the entity. ``record`` keeps the
-        SDK's per-step recordings; evidence is the point. ``step_delay_s``
+        SDK's per-step recordings; evidence is the point. Frame grids
+        are the bulk of a recording and nothing downstream reads
+        them — ``record_frames`` opts back in. ``step_delay_s``
         paces decisions so her arousal regulation can keep up, and
         ``recovery_wait_s`` is how long a wellness gate waits for her
         to settle before abandoning the run.
@@ -235,6 +254,7 @@ class ArcPractice:
         # the readiness gate still applies its in-process checks.
         self._require_live = require_live
         self._record = record
+        self._record_frames = record_frames
         # Where a step-failure dump lands when the trap fires: its
         # own crashes/ subdir beside the recordings, so a post-mortem
         # finds it next to the recording that stopped early.
@@ -461,79 +481,130 @@ class ArcPractice:
         answering.
         """
         from arcengine import GameState
+        from worlds.arc_frames import board_of
 
-        # The step trap's evidence ring: the last few submitted
-        # (action -> frame) pairs. A step that kills the run —
-        # engine crash swallowed to a None frame, or an exception —
-        # dumps these instead of ending the recording silently.
-        recent_pairs: deque[dict[str, Any]] = deque(maxlen=_CRASH_PAIRS)
-        opened = self._play_open(result, recent_pairs)
-        if opened is None:
-            return result
-        env, frame = opened
-        game_id = result.game_id
-        # Level-boundary bookkeeping: skill acquisition has a speed,
-        # and it is the honest evidence — the steps each level cost,
-        # not the claim that learning happened.
-        prev_levels = getattr(frame, "levels_completed", 0) or 0
-        level_start = 0
-        step_signature = signature(env.step)
-        while frame is not None:
-            result.levels_completed = frame.levels_completed
-            result.win_levels = frame.win_levels
-            if frame.levels_completed != prev_levels:
-                # A new level — but no reset is pressed here: the
-                # venue's own rule is that RESET with zero actions
-                # since the last transition resets the WHOLE game
-                # and wipes the score. Levels already load clean;
-                # the reset press belongs to attempts (game open,
-                # game-over retry), where the venue expects it.
-                for _ in range(max(0, frame.levels_completed - prev_levels)):
-                    result.level_steps.append(result.steps - level_start)
+        # Her channel — a bounded-queue observer, inert without the
+        # webhook env var. It narrates the run; it never touches the
+        # decisions inside it.
+        showcase = self._open_showcase(result.game_id, max_steps)
+        model = getattr(self._mind, "world_model", None)
+        try:
+            # The step trap's evidence ring: the last few submitted
+            # (action -> frame) pairs. A step that kills the run —
+            # engine crash swallowed to a None frame, or an exception —
+            # dumps these instead of ending the recording silently.
+            recent_pairs: deque[dict[str, Any]] = deque(maxlen=_CRASH_PAIRS)
+            opened = self._play_open(result, recent_pairs)
+            if opened is None:
+                return result
+            env, frame = opened
+            game_id = result.game_id
+            # Level-boundary bookkeeping: skill acquisition has a speed,
+            # and it is the honest evidence — the steps each level cost,
+            # not the claim that learning happened.
+            prev_levels = getattr(frame, "levels_completed", 0) or 0
+            level_start = 0
+            step_signature = signature(env.step)
+            while frame is not None:
+                result.levels_completed = frame.levels_completed
+                result.win_levels = frame.win_levels
+                showcase.on_step(
+                    board_of(frame),
+                    turn=result.steps,
+                    level=frame.levels_completed,
+                    model=model,
+                )
+                if frame.levels_completed != prev_levels:
+                    # A new level — but no reset is pressed here: the
+                    # venue's own rule is that RESET with zero actions
+                    # since the last transition resets the WHOLE game
+                    # and wipes the score. Levels already load clean;
+                    # the reset press belongs to attempts (game open,
+                    # game-over retry), where the venue expects it.
+                    for i in range(max(0, frame.levels_completed - prev_levels)):
+                        result.level_steps.append(result.steps - level_start)
+                        level_start = result.steps
+                        showcase.on_level_complete(prev_levels + i, model)
+                    prev_levels = frame.levels_completed
                     level_start = result.steps
-                prev_levels = frame.levels_completed
-                level_start = result.steps
-            state = getattr(frame.state, "name", str(frame.state))
-            if state == GameState.WIN.name:
-                result.state = state
-                self._mind.world_episode_end("win", game_id)
-                break
-            if state == GameState.GAME_OVER.name:
-                self._mind.world_episode_end("over", game_id)
-                if result.steps >= max_steps:
+                state = getattr(frame.state, "name", str(frame.state))
+                if state == GameState.WIN.name:
                     result.state = state
+                    self._mind.world_episode_end("win", game_id)
                     break
-                # A death is a checkpoint — if the last episode left
-                # her unwell (stress, mounting sleep pressure), the
-                # next one doesn't start. Recovery beats a score.
-                if (reasons := self._wait_for_readiness(result)) is not None:
-                    result.state = "UNWELL"
-                    result.reasons = reasons
+                if state == GameState.GAME_OVER.name:
+                    self._mind.world_episode_end("over", game_id)
+                    showcase.on_life_end(frame.levels_completed, "game over", model)
+                    if result.steps >= max_steps:
+                        result.state = state
+                        break
+                    # A death is a checkpoint — if the last episode left
+                    # her unwell (stress, mounting sleep pressure), the
+                    # next one doesn't start. Recovery beats a score.
+                    if (reasons := self._wait_for_readiness(result)) is not None:
+                        result.state = "UNWELL"
+                        result.reasons = reasons
+                        break
+                    frame = self._reset_episode(result, env, frame, recent_pairs)
+                    self._cabinet_render(frame)
+                    continue
+                if result.steps >= max_steps:
+                    result.state = "BUDGET"
                     break
-                frame = self._reset_episode(result, env, frame, recent_pairs)
-                self._cabinet_render(frame)
-                continue
-            if result.steps >= max_steps:
-                result.state = "BUDGET"
-                break
-            if result.steps and result.steps % _HEALTH_EVERY_STEPS == 0:
-                if (reasons := self._wait_for_readiness(result)) is not None:
-                    result.state = "UNWELL"
-                    result.reasons = reasons
+                if result.steps and result.steps % _HEALTH_EVERY_STEPS == 0:
+                    if (reasons := self._wait_for_readiness(result)) is not None:
+                        result.state = "UNWELL"
+                        result.reasons = reasons
+                        break
+                if not frame.available_actions:
+                    result.state = "NO_ACTIONS"
                     break
-            if not frame.available_actions:
-                result.state = "NO_ACTIONS"
-                break
-            frame, ended = self._play_advance(
-                result, env, frame, game_id, step_signature, recent_pairs
+                frame, ended = self._play_advance(
+                    result, env, frame, game_id, step_signature, recent_pairs
+                )
+                if ended is not None:
+                    result.state = ended
+                    break
+            if frame is None:
+                result.state = "NO_OBSERVATION"
+            result.prior_learning = getattr(self._mind, "_world_learning_loaded", "none")
+            return result
+        finally:
+            self._close_showcase(showcase, result)
+
+    def _open_showcase(self, game_id: str, max_steps: int) -> Any:
+        """Her ARC channel for this run — inert without the webhook.
+
+        ``ArcShowcase.from_env`` returns a no-op observer when
+        ``GENESIS_DISCORD_ARC_WEBHOOK`` is unset, so this is safe to
+        call unconditionally; the only failure it can have is its own
+        import, which degrades to no channel at all.
+        """
+        try:
+            from worlds.discord_showcase import ArcShowcase
+
+            showcase = ArcShowcase.from_env(game_id)
+        except Exception as e:  # noqa: BLE001 — observer, never a blocker
+            logger.debug("[arc] showcase unavailable: %s", e)
+            showcase = _QuietShowcase()
+        showcase.announce(max_steps)
+        showcase.attach_mind(self._mind)
+        return showcase
+
+    def _close_showcase(self, showcase: Any, result: ArcResult) -> None:
+        """Close the run's channel — digest, unlisten, feed shutdown."""
+        try:
+            showcase.on_finish(
+                {
+                    "levels_completed": result.levels_completed,
+                    "steps": result.steps,
+                    "state": result.state,
+                }
             )
-            if ended is not None:
-                result.state = ended
-                break
-        if frame is None:
-            result.state = "NO_OBSERVATION"
-        result.prior_learning = getattr(self._mind, "_world_learning_loaded", "none")
-        return result
+        except Exception as e:  # noqa: BLE001 — observer, never a blocker
+            logger.debug("[arc] showcase finish failed: %s", e)
+        showcase.detach_mind(self._mind)
+        showcase.close()
 
     def _play_open(
         self, result: ArcResult, recent: deque[dict[str, Any]] | None = None
@@ -550,10 +621,16 @@ class ArcPractice:
             result.game_id,
             scorecard_id=result.scorecard_id,
             save_recording=self._record,
+            include_frame_data=getattr(self, "_record_frames", False),
         )
         if env is None:
             result.state = "UNAVAILABLE"
             return None
+        # Fresh game, fresh glass: the camera pose and any pending
+        # full-reset notice belong to this env alone.
+        self._arc_camera = None
+        self._arc_full_reset = False
+        self._arc_eye_mismatch = 0
         frame = getattr(env, "observation_space", None)
         if frame is None:
             # The opening press is venue protocol — "send RESET to
@@ -562,6 +639,7 @@ class ArcPractice:
             frame = self._press_reset(result, env, None, recent, count_step=False)
         else:
             result.resets = 1
+        self._refresh_camera(env, frame)
         self._cabinet_render(frame)
         return env, frame
 
@@ -617,8 +695,13 @@ class ArcPractice:
             # silent None — the trap already dumped the failing
             # pair; the loop exits as NO_OBSERVATION.
             return None, None
+        # The step may have moved the camera (level transition
+        # resizes the viewport) or landed a whole-game reset —
+        # both are facts about the frame she now sees.
+        self._refresh_camera(env, frame)
+        self._note_frame(frame, result)
         self._cabinet_render(frame)
-        self._eye_see()
+        self._eye_see(frame)
         if reasoning is not None:
             coord = f" ({data['x']},{data['y']})" if isinstance(data, dict) and "x" in data else ""
             note = reasoning.get("note")
@@ -688,6 +771,12 @@ class ArcPractice:
             recent.append(
                 self._pair_record(result.steps, "RESET", None, None, prev_frame, new_frame)
             )
+            if count_step:
+                # A retry press can still land a whole-game wipe
+                # (zero actions since the last transition) — she
+                # hears about it on the frame that follows.
+                self._refresh_camera(env, new_frame)
+                self._note_frame(new_frame, result)
         return new_frame
 
     def _choose_action(
@@ -708,6 +797,17 @@ class ArcPractice:
             "level": frame.levels_completed,
             "win_levels": frame.win_levels,
         }
+        # A whole-game reset just landed — the frame she's deciding
+        # on follows a wipe of score and progress, said once.
+        if getattr(self, "_arc_full_reset", False):
+            info["full_reset"] = True
+            self._arc_full_reset = False
+        # Eyes vs engine: cells where what she saw disagrees with
+        # what the world claims — nonzero means the glass and the
+        # grid diverged (lag, tearing, stale render).
+        eye_mismatch = getattr(self, "_arc_eye_mismatch", 0)
+        if eye_mismatch:
+            info["eye_mismatch"] = eye_mismatch
         # The manual is delivered once per game, on the first
         # frame — her cognition gets the genre framing before
         # the first move.
@@ -780,6 +880,102 @@ class ArcPractice:
             logger.info("[arc] cabinet unavailable — playing without hands: %s", e)
             return None
 
+    @staticmethod
+    def _camera_info(env: Any) -> dict[str, Any] | None:
+        """The in-game camera's pose, when the engine exposes it.
+
+        Sensory geometry only — it aims her eye's crop and never
+        enters the observation ``info``. Local wrappers hold the live
+        ``ARCBaseGame`` — its ``camera`` carries world position
+        (``x``, ``y``), viewport size, the letterbox/background
+        palette indices, and the deterministic scale/offset the
+        renderer applies (``64 // width`` upscale, centered). Remote
+        wrappers expose no game object; the eye keeps the whole
+        frame, same as before.
+        """
+        cam = getattr(getattr(env, "_game", None), "camera", None)
+        if cam is None:
+            return None
+        try:
+            w, h = int(cam.width), int(cam.height)
+        except (TypeError, ValueError):
+            return None
+        if w <= 0 or h <= 0:
+            return None
+        # The engine's own math (camera._calculate_scale_and_offset):
+        # integer upscale to fit 64, remainder centered as letterbox.
+        scale = min(64 // w, 64 // h)
+        return {
+            "x": int(cam.x),
+            "y": int(cam.y),
+            "width": w,
+            "height": h,
+            "scale": scale,
+            "x_offset": (64 - w * scale) // 2,
+            "y_offset": (64 - h * scale) // 2,
+            "letter_box": int(cam.letter_box),
+            "background": int(cam.background),
+            # HUD overlays render onto the full 64×64 — including
+            # the letterbox margin — so their presence decides
+            # whether cropping the eye feed is safe.
+            "interfaces": len(getattr(cam, "_interfaces", None) or []),
+        }
+
+    def _refresh_camera(self, env: Any, frame: Any) -> None:
+        """Update the eye's gaze geometry for the frame now observed.
+
+        Internal to her senses only — the pose never enters ``info``:
+        the official observation is the 64×64 frame alone, and every
+        agent gets exactly that. The crop exists so her cortex spends
+        its input on the viewport, not on flat letterbox padding.
+        Engine-reported pose only; a guessed crop could blind her to
+        HUD pixels, so transports without it keep the whole frame.
+        A level transition can resize the viewport mid-run, so this
+        runs on every fresh frame, not once per game.
+        """
+        self._arc_camera = self._camera_info(env)
+
+    def _note_frame(self, frame: Any, result: ArcResult) -> None:
+        """Read engine flags off a fresh frame into run state.
+
+        ``full_reset`` is the venue's own verdict that this frame
+        follows a whole-game wipe — counted for the record and queued
+        once for her next decision.
+        """
+        if getattr(frame, "full_reset", False):
+            result.full_resets += 1
+            self._arc_full_reset = True
+
+    def _eye_crop(self, img: Any) -> Any:
+        """Crop a grabbed frame to the camera's viewport.
+
+        The canvas shows the whole 64×64 observation; when the game
+        letterboxes a smaller viewport, the border is flat padding,
+        not scene. Cropping to the viewport keeps the cortex's input
+        to what the camera actually shows. No camera info — the
+        whole frame passes through unchanged.
+        """
+        cam = getattr(self, "_arc_camera", None)
+        if cam is None:
+            return img
+        # Interfaces render onto the whole 64×64 — letterbox
+        # included — so a game with a HUD keeps its full frame:
+        # cropping could cut interface pixels she should see.
+        if cam.get("interfaces"):
+            return img
+        w, h, scale = int(cam["width"]), int(cam["height"]), int(cam["scale"])
+        if w >= 64 and h >= 64:
+            return img
+        try:
+            cell = img.shape[1] / 64.0
+            x0 = int(cam["x_offset"] * cell)
+            x1 = int((cam["x_offset"] + w * scale) * cell)
+            y0 = int(cam["y_offset"] * cell)
+            y1 = int((cam["y_offset"] + h * scale) * cell)
+            return img[y0:y1, x0:x1]
+        except (AttributeError, IndexError, TypeError, ZeroDivisionError):
+            return img
+
     def _open_eye(self) -> Any:
         """Her camera's relay, pointed at the cabinet's display.
 
@@ -807,7 +1003,7 @@ class ArcPractice:
             logger.info("[arc] eye unavailable — engine frames serve: %s", e)
             return None
 
-    def _eye_see(self) -> None:
+    def _eye_see(self, frame: Any = None) -> None:
         """Let her eyes read the cabinet's real pixels.
 
         The engine frame is ground truth; the eye is what she
@@ -815,7 +1011,9 @@ class ArcPractice:
         motion between steps, and any glass the display added. Each
         new grab goes through the same visual cortex the engine
         frame does, so screen reality and engine state both shape
-        her V4 dictionary.
+        her V4 dictionary. When both are at hand, the pixels are
+        also quantized back to a grid and checked against the
+        engine's — disagreement is a fact she should know.
         """
         eye = getattr(self, "_eye", None)
         if eye is None:
@@ -827,13 +1025,37 @@ class ArcPractice:
                 return
             self._eye_seen = eye.seq()
             cortex = getattr(self._mind, "visual_cortex", None)
-            if cortex is None:
-                return
-            import numpy as np
+            if cortex is not None:
+                import numpy as np
 
-            cortex.see(np.asarray(img), learn=True)
+                cortex.see(np.asarray(self._eye_crop(img)), learn=True)
+            self._arc_eye_mismatch = self._check_eye_vs_engine(img, frame)
         except Exception as e:  # noqa: BLE001 — eyes are advisory, never fatal
             logger.debug("[arc] eye frame failed: %s", e)
+
+    @staticmethod
+    def _check_eye_vs_engine(img: Any, frame: Any) -> int:
+        """Cells where photons disagree with the engine's board.
+
+        The eye's RGB is snapped back to palette indices at each
+        observation cell's center — the same quantization the
+        renderer applies — and diffed against the settled engine
+        grid. Zero means the glass showed exactly what the engine
+        claims; anything else is render lag, tearing, or a stale
+        window, counted and reported.
+        """
+        import numpy as np
+        from worlds.arc_eye import grid_from_frame
+        from worlds.arc_frames import board_of
+
+        eye_grid = grid_from_frame(np.asarray(img))
+        board = board_of(frame)
+        if eye_grid is None or board is None:
+            return 0
+        engine = np.asarray(board, dtype=np.int16)
+        if engine.shape != (64, 64):
+            return 0
+        return int((eye_grid.astype(np.int16) != engine).sum())
 
     def _close_eye(self) -> None:
         """Shut the camera relay and drop the reference."""

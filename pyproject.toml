@@ -16,7 +16,6 @@ keywords = [
     "machine-learning",
     "neuromodulation",
 ]
-license = { text = "Proprietary — all rights reserved (see LICENSE)" }
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
@@ -40,6 +39,7 @@ dependencies = [
     "opencv-python-headless==5.0.0.93",
     "pycairo==1.29.1",
     "websockets==15.0.1",
+    "python-xlib>=0.33",
 ]
 
 [project.optional-dependencies]
@@ -58,7 +58,6 @@ voice = [
 # tests skip without it.
 arc = [
     "arc-agi>=0.9.9",
-    "arcengine>=0.9.3",
 ]
 # Symbolic mathematics (parietal formal layer — symbolic_math tool).
 # symbolic.py imports it lazily and degrades gracefully without it;

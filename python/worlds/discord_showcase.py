@@ -180,6 +180,30 @@ class ArcShowcase:
         feed = DiscordFeed(url) if url else None
         return cls(feed, game, **kw)
 
+    def attach_mind(self, mind: Any) -> None:
+        """Relay her live thoughts and world events for the run.
+
+        Subscribes ``on_thought`` to the mind's live-thought listeners
+        and ``on_event`` to its world-model event relay; minds without
+        either API simply don't get relayed — the showcase stays inert
+        rather than breaking a run.
+        """
+        add = getattr(mind, "add_live_thought_listener", None)
+        if add is not None:
+            add(self.on_thought)
+        add_events = getattr(mind, "add_world_event_listener", None)
+        if add_events is not None:
+            add_events(self.on_event)
+
+    def detach_mind(self, mind: Any) -> None:
+        """Undo ``attach_mind`` — the run is over, the relay closes."""
+        remove = getattr(mind, "remove_live_thought_listener", None)
+        if remove is not None:
+            remove(self.on_thought)
+        remove_events = getattr(mind, "remove_world_event_listener", None)
+        if remove_events is not None:
+            remove_events(self.on_event)
+
     def devnote(self, text: str) -> None:
         """Engineer caption — plainly not Genesis. Keep it short."""
         if self._feed:
@@ -281,8 +305,11 @@ class ArcShowcase:
         """Close the run — honest totals, diagnostic framing."""
         if not self._feed:
             return
-        levels = meta.get("levels_completed", 0)
-        steps = meta.get("steps", 0)
+        # The observer's own tallies are the fallback when the caller's
+        # meta doesn't carry them — a finish report is never blank
+        # for want of a key.
+        levels = meta.get("levels_completed", self._level_won)
+        steps = meta.get("steps", self._turn)
         self._feed.post(
             f"**Run over** — `{self._game}`: {levels} level(s) cleared in "
             f"{steps} turns across {self._lives} lives. "
@@ -301,11 +328,11 @@ def main(argv: list[str]) -> int:
         if not url:
             sys.stderr.write("no webhook set (GENESIS_DISCORD_ARC_WEBHOOK)\n")
             return 1
-        feed = DiscordFeed(url)
+        showcase = ArcShowcase(DiscordFeed(url), "dev")
         try:
-            feed.post(f"⚙ {' '.join(argv[1:]).strip()}")
+            showcase.devnote(" ".join(argv[1:]))
         finally:
-            feed.close()
+            showcase.close()
         return 0
     sys.stderr.write(__doc__ or "")
     return 2
