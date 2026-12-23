@@ -44,9 +44,9 @@ fn main() {
         }
         println!(
             "after 1h maturation={maturation}: cortisol={:.5} crh={:.5} acth={:.5}",
-            n.chemicals[NeurochemicalId::Cortisol as usize].level,
-            n.chemicals[NeurochemicalId::CRH as usize].level,
-            n.acth_level
+            n.chemicals[NeurochemicalId::Cortisol as usize].level_equiv(),
+            n.chemicals[NeurochemicalId::CRH as usize].level_equiv(),
+            n.acth_equiv()
         );
     }
 }

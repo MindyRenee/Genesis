@@ -91,18 +91,19 @@ CLAIMS
 Stress and allostasis (co-claimed with ``limbic_system``): the HPA
 cascade and the load tracker.
 
-Neuroendocrine and neuromodulator outputs (co-claimed with
-``neurochemical/``, whose files stay at top level because the hormone
-systems are distributed): CRH, cortisol, vasopressin, oxytocin,
-orexin, histamine, melatonin, endorphin.
+Neuroendocrine and neuromodulator outputs (each chemical's model
+lives in the package of the region that produces it — the coupled
+18-chemical dynamics are in ``src/state/neurochemical.rs``): CRH,
+cortisol, vasopressin, oxytocin, orexin, histamine, melatonin,
+endorphin.
 
 The sleep-wake circuit's hypothalamic half (co-claimed with
 ``brainstem``, which runs the switch): the VLPO/orexin/SCN side of
 the flip-flop and the orexin-timescale sleep inertia that follows
 the wake transition. The VLPO's sleep-promoting output is GABAergic
-(with galanin); the GABA chemical model itself stays shared in
-``neurochemical/`` because inhibitory interneurons are ubiquitous —
-only the region-specific nuclei are claimed.
+(with galanin); the GABA chemical model itself lives in
+``basal_ganglia`` because inhibitory interneurons are ubiquitous —
+only the region-specific nuclei are claimed here.
 """
 
 from __future__ import annotations

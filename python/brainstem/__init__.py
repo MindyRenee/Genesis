@@ -17,13 +17,15 @@ Key functions:
     - REM/NREM oscillation (the pontine REM-on/REM-off oscillator)
     - PGO wave generation (ponto-geniculo-occipital bursts that
       drive dream imagery)
-    - Neuromodulator sourcing (the nuclei that produce the
-      projections modeled in ``neurochemical/``)
+    - Neuromodulator sourcing (the nuclei behind this package's
+      chemical models and ``src/state/neurochemical.rs``)
     - Parasomnias (arousal-system boundary failures — acting out
       dreams, sleep talking)
 
-Neuromodulator source nuclei (the factories behind
-``neurochemical/``):
+Neuromodulator source nuclei (the factories behind the chemical
+models in this package — ``norepinephrine.py``, ``serotonin.py``,
+``epinephrine.py`` — and the coupled state in
+``src/state/neurochemical.rs``):
 
     Nucleus                        Chemical        Projected to
     -----------------------------  --------------  ------------------

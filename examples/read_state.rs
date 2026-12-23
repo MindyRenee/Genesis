@@ -45,8 +45,8 @@ fn main() {
         println!(
             "  {:20} level={:.4} base={:.4} sens={:.4} desens={:.4} intern={:.4} → eff={:.4}",
             format!("{:?}", id),
-            chem.level,
-            chem.baseline,
+            chem.level_equiv(),
+            chem.baseline_equiv(),
             chem.receptor_sensitivity,
             chem.desensitization_factor,
             chem.internalization_factor,
@@ -59,11 +59,12 @@ fn main() {
     let adn = &neuro.chemicals[NeurochemicalId::Adenosine as usize];
     println!(
         "adenosine_level: {:.4} baseline: {:.4}",
-        adn.level, adn.baseline
+        adn.level_equiv(),
+        adn.baseline_equiv()
     );
     println!(
         "adenosine_raw_level: {:.4}",
-        neuro.chemicals[NeurochemicalId::Adenosine as usize].level
+        neuro.chemicals[NeurochemicalId::Adenosine as usize].level_equiv()
     );
 }
 

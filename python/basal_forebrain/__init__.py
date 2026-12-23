@@ -82,8 +82,10 @@ live there.
 CLAIMS
 ════════════════════════════════════════════════════════════════════════
 
-Cortical and hippocampal acetylcholine (co-claimed with ``neurochemical/``
-and ``brainstem``, whose PPT/LDT nuclei feed the thalamic branch):
+Cortical and hippocampal acetylcholine (modeled in
+``acetylcholine.py`` here; co-claimed with ``brainstem``, whose
+PPT/LDT nuclei feed the thalamic branch, and the coupled state in
+``src/state/neurochemical.rs``):
 the acetylcholine system.
 
 The homeostatic sleep signal (claimed alone): adenosine, the

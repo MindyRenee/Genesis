@@ -57,8 +57,8 @@ fn main() {
         println!(
             "  {:<20} level={:.4} baseline={:.4} sens={:.4} eff={:.4}",
             id.name(),
-            chem.level,
-            chem.baseline,
+            chem.level_equiv(),
+            chem.baseline_equiv(),
             chem.receptor_sensitivity,
             eff
         );
@@ -125,12 +125,13 @@ fn main() {
         }
         // Also boost BDNF to help reopen the plasticity gate
         let bdnf = &mut neuro.chemicals[NeurochemicalId::BDNF as usize];
-        if bdnf.level < 0.10 {
+        if bdnf.level_equiv() < 0.10 {
             println!(
                 "  {:<20} level {:.4} → 0.20 (BDNF boost to reopen plasticity)",
-                "BDNF", bdnf.level
+                "BDNF",
+                bdnf.level_equiv()
             );
-            bdnf.level = 0.20;
+            bdnf.set_level_equiv(0.20);
         }
         // Reset desensitization and internalization factors for floor chemicals
         for id in &floor_chemicals {
@@ -160,7 +161,7 @@ fn main() {
         println!(
             "  {:<20} level={:.4} sens={:.4} eff={:.4}",
             id.name(),
-            chem.level,
+            chem.level_equiv(),
             chem.receptor_sensitivity,
             eff
         );
