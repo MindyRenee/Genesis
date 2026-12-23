@@ -137,6 +137,11 @@ RUMINATION_NOVELTY_THRESHOLD = 0.3
 # insights never write back — see _record_insight_edge.
 _INSIGHT_EDGE_WEIGHT = 0.25
 
+# Bound on the dream novelty ledger (_dream_noticed_pairs). When full
+# the ledger resets — a forgotten motif may be novel again, which is
+# the honest semantics for a bounded memory of dream sightings.
+_DREAM_NOTICED_CAP = 4096
+
 # Minimum edge weight a dream may speak. Zero-weight edges are graph
 # placeholders (reachability scaffolding, decayed replay links), not
 # associations worth asserting; speaking them produced dreams like
@@ -520,6 +525,15 @@ class InnerLife:
         # previously distant concepts. Insights get a dopamine burst
         # and are recorded in the reflection engine.
         self._insight_count = 0
+
+        # Dream novelty ledger — pairs already noticed in dreams.
+        # Dream insights deliberately write no canonical edge (they
+        # stay hypothetical for dream_synthesis), so without a record
+        # the same co-activating pair re-announces "novel connection"
+        # every dream cycle — the nightly flood of identical insights.
+        # This set is the dream's own novelty bookkeeping: a pair is
+        # novel once, then recurrence is just recurrence.
+        self._dream_noticed_pairs: set[frozenset[str]] = set()
 
         # ─── Recent thought topics (recency inhibition) ────────────
         # A bounded deque of the topics it's recently thought about,
@@ -5656,13 +5670,27 @@ class InnerLife:
             return None  # need at least two concepts to connect
 
         # Check all pairs of concepts for distant connections
+        is_dream = bool(getattr(thought, "is_dream", False))
+        recurring_pair: tuple[str, str] | None = None
         for i in range(len(concepts)):
             for j in range(i + 1, len(concepts)):
                 c1, c2 = concepts[i], concepts[j]
+                pair_key = frozenset((c1, c2))
+                # Dream sightings write no edge, so the ledger is the
+                # only novelty record: a pair already noticed in a
+                # dream is a recurrence, not an insight — set it
+                # aside as fallback and let a genuinely new pair in
+                # the same thought win the announcement.
+                if is_dream and pair_key in self._dream_noticed_pairs:
+                    if recurring_pair is None:
+                        recurring_pair = (c1, c2)
+                    continue
                 connection = self._find_edge(network, c1, c2)
 
                 if connection is None:
                     # No edge exists — this is a novel connection!
+                    if is_dream:
+                        self._note_dream_sighting(pair_key)
                     insight = self._make_insight(
                         thought,
                         c1,
@@ -5682,6 +5710,8 @@ class InnerLife:
                 if weight < 0.2:
                     # Very weak connection — still an insight, but less
                     # surprising than no connection at all.
+                    if is_dream:
+                        self._note_dream_sighting(pair_key)
                     insight = self._make_insight(
                         thought,
                         c1,
@@ -5691,7 +5721,43 @@ class InnerLife:
                     self._record_insight_edge(network, c1, c2, thought)
                     return insight
 
+        # No new pair earned the announcement. A recurring dream
+        # sighting is still a noticing — the association was
+        # re-experienced — so it returns an insight, but silently:
+        # no "novel connection" announcement (it isn't novel) and no
+        # composition (there is nothing new to compose). This keeps
+        # recurrence observable on the thought without flooding the
+        # stream with identical notices every dream cycle.
+        if recurring_pair is not None:
+            c1, c2 = recurring_pair
+            connection = self._find_edge(network, c1, c2)
+            if connection is None:
+                weight = None
+            elif _MIN_SPOKEN_EDGE_WEIGHT <= connection[1] < 0.2:
+                weight = connection[1]
+            else:
+                # The pair has since become a real connection (or only
+                # a placeholder edge) — nothing left to notice.
+                return None
+            return self._make_insight(
+                thought,
+                c1,
+                c2,
+                weight=weight,
+                recurring=True,
+            )
         return None
+
+    def _note_dream_sighting(self, pair_key: frozenset[str]) -> None:
+        """Record a dream-insight pair in the novelty ledger.
+
+        Bounded: when the ledger fills it resets, so motifs forgotten
+        by the bound may be novel again — the honest semantics for a
+        finite memory of dream sightings.
+        """
+        if len(self._dream_noticed_pairs) >= _DREAM_NOTICED_CAP:
+            self._dream_noticed_pairs.clear()
+        self._dream_noticed_pairs.add(pair_key)
 
     @staticmethod
     def _find_edge(network: ConceptNetwork, c1: str, c2: str) -> tuple[RelationType, float] | None:
@@ -5753,11 +5819,17 @@ class InnerLife:
         c1: str,
         c2: str,
         weight: float | None,
+        recurring: bool = False,
     ) -> Insight:
         """Create and record an insight about a connection between two concepts.
 
         weight=None means no edge existed (novel connection, confidence 0.8).
         weight<0.2 means a weak edge (less surprising, confidence 0.7).
+
+        ``recurring`` marks a dream pair the novelty ledger has already
+        seen: the Insight is still produced and attached to the thought
+        (the association was re-experienced), but nothing is announced
+        or composed — a recurrence is not news.
 
         The emitted kind follows the thought that produced it. Insights
         used to be announced as ``thought`` unconditionally, but
@@ -5776,31 +5848,27 @@ class InnerLife:
         # Store the insight as a semantic fragment — the language
         # engine composes the actual words, not pre-written templates.
         content = f"{display1} ↔ {display2}"
+        insight = Insight(
+            type="pattern",
+            content=content,
+            confidence=0.8 if weight is None else 0.7,
+            actionable=False,
+        )
+        thought.insight = insight
+        if recurring:
+            return insight
         if weight is None:
-            insight = Insight(
-                type="pattern",
-                content=content,
-                confidence=0.8,
-                actionable=False,
-            )
             self._emit(
                 kind,
                 f"insight: novel connection {c1} and {c2}",
                 is_dream=is_dream,
             )
         else:
-            insight = Insight(
-                type="pattern",
-                content=content,
-                confidence=0.7,
-                actionable=False,
-            )
             self._emit(
                 kind,
                 f"insight: weak connection {c1} and {c2} (weight: {weight:.2f})",
                 is_dream=is_dream,
             )
-        thought.insight = insight
         # When a novel connection is discovered, try to compose a
         # thought about it through the thought composer. This gives
         # the insight linguistic expression rather than just a

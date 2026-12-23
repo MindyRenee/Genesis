@@ -8593,11 +8593,13 @@ class FrontalLobe:
     def _build_emotional_tag(
         self,
         emotion: EmotionalState,
-        perception: Perception,
+        perception: Perception | None = None,
     ) -> list[float]:
         """Build a 12-element emotional tag for memory storage.
 
-        Delegates to the MemoryStore subsystem.
+        Delegates to the MemoryStore subsystem. ``perception`` is
+        accepted for call-site symmetry but unused — the tag captures
+        affective state, not the percept.
         """
         return self._memory_store.build_emotional_tag(emotion, perception)
 

@@ -218,8 +218,11 @@ mod tests {
         let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
         for r in REGIONS {
             for m in r.modules {
-                let path = src.join(m.replace("::", "/")).with_extension("rs");
-                assert!(path.is_file(), "{} declares missing module {}", r.name, m);
+                let base = src.join(m.replace("::", "/"));
+                // A module is either `path.rs` or a directory module
+                // `path/mod.rs` — `math` is the latter.
+                let exists = base.with_extension("rs").is_file() || base.join("mod.rs").is_file();
+                assert!(exists, "{} declares missing module {}", r.name, m);
             }
         }
     }

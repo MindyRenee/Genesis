@@ -201,11 +201,13 @@ class MemoryStore:
     @staticmethod
     def build_emotional_tag(
         emotion: EmotionalState,
-        perception: Perception,
+        perception: Perception | None = None,
     ) -> list[float]:
         """Build a 12-element emotional tag for memory storage.
 
         Captures the neurochemical state at the time of the interaction.
+        ``perception`` is accepted for call-site symmetry but unused —
+        the tag is purely affective.
         """
         tag = [0.5] * 12
 

@@ -499,9 +499,14 @@ impl IonState {
             let inside_delta = if ion == IonId::Sodium || ion == IonId::Potassium {
                 // Restoration is scaled by ATP: when ATP is low, only the
                 // explicit pump/transporter fluxes drive concentration change.
-                let restoration = (f64::from(REST_INTRACELLULAR_MM[i]) - inside
-                    + flux * f64::from(INTRACELLULAR_TAU_S))
-                    * intracellular_alpha;
+                // The restoration term is (REST - inside) alone — the
+                // explicit `flux * dt` above already carries the flux, and
+                // folding `flux * TAU` into the bracket as well applied
+                // every channel/transporter flux twice whenever ATP was
+                // available, shifting the defended steady state by
+                // ~flux·TAU (tens of mM for Na⁺).
+                let restoration =
+                    (f64::from(REST_INTRACELLULAR_MM[i]) - inside) * intracellular_alpha;
                 flux * dt64 + restoration * atp_factor
             } else {
                 flux * dt64

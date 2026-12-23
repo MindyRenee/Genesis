@@ -366,6 +366,7 @@ class ConversationMixin:
         # carries semantic metadata. This satisfies the CRITICAL RULE —
         # Genesis's words emerge from its language engine, not from
         # pre-written templates.
+        emotion = None
         try:
             emotion = self.feel()
             if hasattr(thought, "rendered_text"):
@@ -398,13 +399,27 @@ class ConversationMixin:
                 "is_lucid": getattr(thought, "is_lucid", False),
             },
         )
+        # Tag the memory with the neurochemical state she was in when
+        # the thought occurred — the same tag conversation turns get.
+        # A zeroed tag would erase the affective context of every
+        # spontaneous thought at consolidation time.
+        emotional_tag = [0.0] * 12
+        if emotion is not None:
+            try:
+                emotional_tag = self.brain.frontal._build_emotional_tag(emotion, None)
+            except Exception as e:  # noqa: BLE001 — tagging must not
+                # break thought recording; fall back to the zero tag.
+                note_swallowed(
+                    "mind.conversation._on_spontaneous_thought.tag",
+                    e,
+                )
         try:
             self.client.store_event(
                 timestamp=int(time.time() * 1000),
                 event_type=2,  # internal thought
                 source_module=4,  # inner life
                 salience=0.6 if is_expression else (0.5 if is_question else 0.4),
-                emotional_tag=[0.0] * 12,
+                emotional_tag=emotional_tag,
                 text=text[:188],
             )
         except (OSError, ConnectionError) as e:
@@ -481,10 +496,20 @@ class ConversationMixin:
         # of its autobiography, not just its attention.
         if event.salience >= 0.5:
             try:
+                emotion = self.feel()
+                emotional_tag = (
+                    self.brain.frontal._build_emotional_tag(emotion, None)
+                    if emotion is not None
+                    else [0.0] * 12
+                )
+            except Exception:  # noqa: BLE001 — tagging must not
+                # block the memory write; fall back to the zero tag.
+                emotional_tag = [0.0] * 12
+            try:
                 self.memory.store_memory(
                     text=event.describe(),
                     salience=event.salience,
-                    emotional_tag=[0.0] * 12,
+                    emotional_tag=emotional_tag,
                     event_type=0,  # observation
                     source_module=MODULE_SENSORY,
                     source="world",
@@ -629,10 +654,20 @@ class ConversationMixin:
         # Surface to live listeners first (e.g. terminal ticker)
         self._emit_live_thought("learning", text)
         try:
+            emotion = self.feel()
+            emotional_tag = (
+                self.brain.frontal._build_emotional_tag(emotion, None)
+                if emotion is not None
+                else [0.0] * 12
+            )
+        except Exception:  # noqa: BLE001 — tagging must not
+            # block the memory write; fall back to the zero tag.
+            emotional_tag = [0.0] * 12
+        try:
             self.memory.store_memory(
                 text=text,
                 salience=salience,
-                emotional_tag=[0.0] * 12,
+                emotional_tag=emotional_tag,
                 event_type=0,  # observation
                 source_module=3,  # autonomous learner
                 source="learning",
