@@ -13,6 +13,9 @@ thalamus, cerebellum, basal_ganglia).
     notifications.py         Subcognitive -> cognitive notification queue.
     growth_ledger.py         Legible tracking of development.
     user_profile.py          What Genesis knows about the human.
+    maintenance_policy.py    The knobs she owns for her own upkeep.
+    paths.py                 Install-layout-aware filesystem roots.
+    text.py                  Canonical text normalization.
     vq_codebook.py           Compression of the concept embedding space.
     wordnet_dictionary.py    Lexical-semantic reference.
     _npz_io.py               Atomic, pickle-free .npz artifact writes.

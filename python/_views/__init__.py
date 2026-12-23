@@ -34,8 +34,9 @@ def view_getattr(exports: dict[str, str], package: str) -> Callable[[str], objec
 
     Args:
         exports: Maps each public name to the module that provides it,
-            expressed relative to ``the region packages`` (e.g.
-            ``"emotion"`` or ``"memory"``).
+            as an absolute dotted path importable from ``sys.path``
+            (e.g. ``"frontal_lobe.emotion"``, ``"tools.explorer"``,
+            or a top-level package like ``"memory"``).
         package: The calling subsystem package's ``__name__``, used in the
             AttributeError message for unknown names.
     """
@@ -44,7 +45,17 @@ def view_getattr(exports: dict[str, str], package: str) -> Callable[[str], objec
         target = exports.get(name)
         if target is None:
             raise AttributeError(f"module {package!r} has no attribute {name!r}")
-        module = importlib.import_module(target)
-        return getattr(module, name)
+        try:
+            module = importlib.import_module(target)
+        except ImportError as e:
+            raise AttributeError(
+                f"module {package!r} export {name!r} failed to import {target!r}: {e}"
+            ) from e
+        try:
+            return getattr(module, name)
+        except AttributeError:
+            raise AttributeError(
+                f"module {package!r} export {name!r} not found in {target!r}"
+            ) from None
 
     return __getattr__

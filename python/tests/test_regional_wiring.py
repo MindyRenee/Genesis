@@ -44,7 +44,15 @@ REGIONS = (
     "basal_forebrain",
 )
 
+# Multi-subsystem bundles that are not regions but carry their own
+# claim tables through the same lazy machinery — the self-model and
+# the sleep-wake cycle re-export symbols (some claimed back from the
+# regions) and their modules live under python/ like any region's.
+EXTRA_VIEW_PACKAGES = ("self", "sleep")
+VIEW_PACKAGES = REGIONS + EXTRA_VIEW_PACKAGES
+
 REGION_MODULES = {name: importlib.import_module(name) for name in REGIONS}
+VIEW_MODULES = {name: importlib.import_module(name) for name in VIEW_PACKAGES}
 
 
 def _claims(region: str) -> dict[str, str]:
@@ -55,10 +63,10 @@ def _claims(region: str) -> dict[str, str]:
 # ─── 1. Every claim resolves ──────────────────────────────────────
 
 
-@pytest.mark.parametrize("region", REGIONS)
+@pytest.mark.parametrize("region", VIEW_PACKAGES)
 def test_every_claim_resolves(region: str) -> None:
-    """No regional claim may raise on first attribute access."""
-    mod = REGION_MODULES[region]
+    """No claim in any view package may raise on first attribute access."""
+    mod = VIEW_MODULES[region]
     broken = []
     for name in mod.__all__:
         try:
@@ -210,7 +218,6 @@ _ALLOWLIST: dict[str, str] = {
     "frontal_lobe.krita_studio": "Krita plugin bridge — platform adapter, not a brain function",
     "commitment": "top-level support module",
     "discord_feed": "platform adapter",
-    "play": "ARC engine smoke script, not a brain function",
     "setup_embeddings": "one-off embedding setup script",
     "_views": "the view machinery itself",
     # Constant tables — no class/function to carry __module__, but the
@@ -236,6 +243,10 @@ _FUNCTIONAL_PACKAGES = (
     "hypothalamus",
     "insula",
     "basal_forebrain",
+    # The multi-subsystem bundles — their modules are brain
+    # functions and must be claimed like a region's.
+    "self",
+    "sleep",
 )
 
 
@@ -268,10 +279,10 @@ def _all_functional_modules() -> list[str]:
 
 
 def _claimed_defining_modules() -> set[str]:
-    """The defining module of every symbol claimed by any region."""
+    """The defining module of every symbol claimed by any view package."""
     defined: set[str] = set()
-    for region in REGIONS:
-        mod = REGION_MODULES[region]
+    for region in VIEW_PACKAGES:
+        mod = VIEW_MODULES[region]
         for name in mod.__all__:
             obj = getattr(mod, name)
             defining = getattr(obj, "__module__", None)
