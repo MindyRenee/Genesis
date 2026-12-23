@@ -76,7 +76,7 @@ def decode_stm_scan(resp: bytes) -> list[StmEntry]:
     return out
 
 
-def consolidate(client: "GenesisClient", store: EpisodicStore) -> int:
+def consolidate(client: GenesisClient, store: EpisodicStore) -> int:
     """Run one consolidation pass. Returns episodes promoted to LTM."""
     entries = decode_stm_scan(client.scan_stm())
     if not entries:
@@ -99,8 +99,13 @@ def consolidate(client: "GenesisClient", store: EpisodicStore) -> int:
         tag = [max(0.0, min(1.0, float(v))) for v in e.emotional_tag[:12]]
         tag += [0.0] * (12 - len(tag))
         eid = store.store(
-            e.timestamp, e.salience, tag, compact_tag_from_12(tag),
-            e.event_type, e.source_module, e.text,
+            e.timestamp,
+            e.salience,
+            tag,
+            compact_tag_from_12(tag),
+            e.event_type,
+            e.source_module,
+            e.text,
         )
         if eid is not None:
             promoted.append((e.slot, e.timestamp))

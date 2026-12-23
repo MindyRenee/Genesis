@@ -20,14 +20,14 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import pytest
-
-from genesis_client.client import GenesisClient
 from memory.episodic import (
     AFFECT_RECALL_WEIGHT,
     EpisodicStore,
     _affect_affinity,
     _normalize_affect,
 )
+
+from genesis_client.client import GenesisClient
 
 # A dopamine-dominant pattern and a cortisol-dominant pattern — same
 # baseline, opposite affective signature (dims follow CHEM_NAMES order:
@@ -73,17 +73,13 @@ class TestAffectRerank:
     def test_zero_weight_is_unbiased(self, tmp_path):
         store = _store(tmp_path)
         da, co = _seed_identical_texts(store)
-        hits = store.find_similar(
-            "morning light on the water", limit=5, affect=(_DOPAMINE, 0.0)
-        )
+        hits = store.find_similar("morning light on the water", limit=5, affect=(_DOPAMINE, 0.0))
         assert hits[0].episode_id == da
 
     def test_weight_tuple_overrides_default(self, tmp_path):
         store = _store(tmp_path)
         _seed_identical_texts(store)
-        hits = store.find_similar(
-            "morning light on the water", limit=5, affect=(_DOPAMINE, 0.9)
-        )
+        hits = store.find_similar("morning light on the water", limit=5, affect=(_DOPAMINE, 0.9))
         # 0.9 clamps to the 0.60 ceiling — still reorders, still bounded.
         assert hits[0].episode_id != hits[-1].episode_id or len(hits) == 1
 
@@ -95,17 +91,13 @@ class TestAffectRerank:
         assert da is not None and co is not None
         assert store.archive_episode(da)
         assert store.archive_episode(co)
-        hits = store.find_similar_archived(
-            "dream about the sea", limit=5, affect=_DOPAMINE
-        )
+        hits = store.find_similar_archived("dream about the sea", limit=5, affect=_DOPAMINE)
         assert hits and hits[0].episode_id == da
 
     def test_hamming_distance_stays_truthful(self, tmp_path):
         store = _store(tmp_path)
         _seed_identical_texts(store)
-        hits = store.find_similar(
-            "morning light on the water", limit=5, affect=_DOPAMINE
-        )
+        hits = store.find_similar("morning light on the water", limit=5, affect=_DOPAMINE)
         # Same stored text → same true distance on every hit; rerank
         # reorders but never rewrites the SimHash measurement.
         assert len({h.hamming_distance for h in hits}) == 1

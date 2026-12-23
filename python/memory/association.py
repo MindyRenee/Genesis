@@ -103,9 +103,12 @@ def associate(store: EpisodicStore, recent_ids: list[int], now_ms: int) -> Assoc
                 continue
 
             salience = 0.3 + (1.0 - dist / ASSOCIATION_THRESHOLD) * 0.4
-            if store.store_meta_episode(
-                now_ms, 2, 0, salience, [0.5] * 12, [0.5, 0.0, 0.2, 0.5], meta_text
-            ) is not None:
+            if (
+                store.store_meta_episode(
+                    now_ms, 2, 0, salience, [0.5] * 12, [0.5, 0.0, 0.2, 0.5], meta_text
+                )
+                is not None
+            ):
                 result.new_associations += 1
     return result
 
@@ -150,9 +153,12 @@ def dream(store: EpisodicStore, now_ms: int, max_hops: int = MAX_DREAM_HOPS) -> 
                         f"\t{_truncate_text(start_text, 200)}"
                         f"\t{_truncate_text(end_text, 200)}"
                     )
-                    if store.store_meta_episode(
-                        now_ms, 2, 9, 0.7, [0.5] * 12, [0.6, 0.2, 0.1, 0.6], insight_text
-                    ) is not None:
+                    if (
+                        store.store_meta_episode(
+                            now_ms, 2, 9, 0.7, [0.5] * 12, [0.6, 0.2, 0.1, 0.6], insight_text
+                        )
+                        is not None
+                    ):
                         result.insights += 1
 
         next_hash = store.episode_hash(next_id)

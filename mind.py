@@ -294,10 +294,7 @@ class Mind(
             chem = getattr(state, "chemicals", None)
             if not chem:
                 return None
-            vector = [
-                float(chem.get(CHEM_NAMES[i], 0.5))
-                for i in range(EMOTIONAL_TAG_SIZE)
-            ]
+            vector = [float(chem.get(CHEM_NAMES[i], 0.5)) for i in range(EMOTIONAL_TAG_SIZE)]
         except Exception:  # noqa: BLE001 — no body state, no bias
             return None
         gain = 0.5

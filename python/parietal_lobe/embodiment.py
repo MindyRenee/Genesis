@@ -874,9 +874,7 @@ class EmbodimentMixin:
             else None
         )
         vision_novel = (
-            bool(getattr(vision_percept, "is_novel", False))
-            if vision_percept is not None
-            else None
+            bool(getattr(vision_percept, "is_novel", False)) if vision_percept is not None else None
         )
         # The quantity channel rides the observation: how many
         # separate things the board holds is perceptual content her
@@ -1011,9 +1009,7 @@ class EmbodimentMixin:
             import numpy as np
             from occipital_lobe.v1 import _dominant_region_color
 
-            rgb = (
-                np.asarray([_GAME_PALETTE[index]], dtype=np.float64) / 255.0
-            ).reshape(1, 1, 3)
+            rgb = (np.asarray([_GAME_PALETTE[index]], dtype=np.float64) / 255.0).reshape(1, 1, 3)
             names[index] = _dominant_region_color(rgb)
             return names[index]
         except Exception:  # noqa: BLE001 — naming is advisory

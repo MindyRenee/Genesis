@@ -1930,7 +1930,8 @@ class GenesisClient:
     def associate(self, *, timeout: float | None = None) -> int:
         """Find associations for recent episodes. Returns count."""
         if self._memory is not None:
-            from memory.association import associate as _associate, now_ms
+            from memory.association import associate as _associate
+            from memory.association import now_ms
 
             state = self.get_state(timeout=timeout)
             if getattr(state, "emergent_phase", -1) == 7:  # MentalPhase::Overwhelmed
@@ -1946,7 +1947,8 @@ class GenesisClient:
     def dream(self, *, timeout: float | None = None) -> int:
         """Run one dream cycle. Returns insights found."""
         if self._memory is not None:
-            from memory.association import dream as _dream, now_ms
+            from memory.association import dream as _dream
+            from memory.association import now_ms
 
             return _dream(self._memory, now_ms()).insights
         resp = self._request(DREAM, timeout=timeout)

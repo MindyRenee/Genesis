@@ -29,7 +29,6 @@ import logging
 import math
 import sqlite3
 import threading
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -216,11 +215,7 @@ def _normalize_affect(
     """Accept ``(vector, weight)`` or a bare vector; returns (vec, w)."""
     if affect is None:
         return None, 0.0
-    if (
-        isinstance(affect, tuple)
-        and len(affect) == 2
-        and isinstance(affect[1], (int, float))
-    ):
+    if isinstance(affect, tuple) and len(affect) == 2 and isinstance(affect[1], (int, float)):
         vector, weight = affect
     else:
         vector, weight = affect, AFFECT_RECALL_WEIGHT
@@ -258,7 +253,9 @@ _AROUSAL_GAIN = 3.0
 
 
 def _cortisol_stress_fraction(cort: float) -> float:
-    return _finite_clamp((cort - _CORTISOL_RESTING) / (_CORTISOL_PEAK - _CORTISOL_RESTING), 0.0, 1.0)
+    return _finite_clamp(
+        (cort - _CORTISOL_RESTING) / (_CORTISOL_PEAK - _CORTISOL_RESTING), 0.0, 1.0
+    )
 
 
 def compact_tag_from_12(tag: list[float] | tuple[float, ...]) -> list[float]:
@@ -269,8 +266,12 @@ def compact_tag_from_12(tag: list[float] | tuple[float, ...]) -> list[float]:
 
     cort_stress = _cortisol_stress_fraction(cort)
     arousal_promoters = (
-        ne * 0.20 + hist * 0.15 + da * 0.15 + ach * 0.15
-        + _OREXIN_BASELINE * 0.20 + _EPINEPHRINE_BASELINE * 0.10
+        ne * 0.20
+        + hist * 0.15
+        + da * 0.15
+        + ach * 0.15
+        + _OREXIN_BASELINE * 0.20
+        + _EPINEPHRINE_BASELINE * 0.10
     )
     sleep_promoters = gaba * 0.25 + adn * 0.65 + _MELATONIN_BASELINE * 0.35
     net_drive = arousal_promoters - sleep_promoters
@@ -285,8 +286,14 @@ def compact_tag_from_12(tag: list[float] | tuple[float, ...]) -> list[float]:
 
     glu_excess = max(glu - 0.70, 0.0)
     valence = (
-        da * 0.25 + srt * 0.25 + oxy * 0.10 + end * 0.15 + ne * 0.10
-        - cort_stress * 0.35 - glu_excess * 0.15 + da * srt * 0.10
+        da * 0.25
+        + srt * 0.25
+        + oxy * 0.10
+        + end * 0.15
+        + ne * 0.10
+        - cort_stress * 0.35
+        - glu_excess * 0.15
+        + da * srt * 0.10
     )
     return [arousal, _finite_clamp(valence, -1.0, 1.0), cort, da]
 
@@ -318,7 +325,9 @@ class EpisodicStore:
     # ── internal helpers ──────────────────────────────────────────
 
     def _next_id(self) -> int:
-        row = self._conn.execute("SELECT COALESCE(MAX(episode_id),0)+1 AS n FROM episodes").fetchone()
+        row = self._conn.execute(
+            "SELECT COALESCE(MAX(episode_id),0)+1 AS n FROM episodes"
+        ).fetchone()
         return int(row["n"])
 
     def _next_seq(self) -> int:
@@ -361,8 +370,14 @@ class EpisodicStore:
             with self._lock:
                 flags = FLAG_META if source_module in META_MODULES else 0
                 eid = self._insert(
-                    timestamp, salience, full_tag, compact_tag,
-                    event_type, source_module, text, flags,
+                    timestamp,
+                    salience,
+                    full_tag,
+                    compact_tag,
+                    event_type,
+                    source_module,
+                    text,
+                    flags,
                 )
                 self._conn.commit()
                 return eid
@@ -384,8 +399,14 @@ class EpisodicStore:
         try:
             with self._lock:
                 eid = self._insert(
-                    timestamp, salience, full_tag, compact_tag,
-                    event_type, source_module, text, FLAG_META,
+                    timestamp,
+                    salience,
+                    full_tag,
+                    compact_tag,
+                    event_type,
+                    source_module,
+                    text,
+                    FLAG_META,
                 )
                 self._conn.commit()
                 return eid
@@ -407,7 +428,10 @@ class EpisodicStore:
         sal = _finite_clamp(float(salience), 0.0, 1.0)
         tag = [_finite_clamp(float(v), 0.0, 1.0) for v in full_tag[:12]]
         tag += [0.0] * (12 - len(tag))
-        ctag = [_finite_clamp(float(v), -1.0 if i == 1 else 0.0, 1.0) for i, v in enumerate(compact_tag[:4])]
+        ctag = [
+            _finite_clamp(float(v), -1.0 if i == 1 else 0.0, 1.0)
+            for i, v in enumerate(compact_tag[:4])
+        ]
         ctag += [0.0] * (4 - len(ctag))
         eid = self._next_id()
         seq = self._next_seq()
@@ -416,10 +440,17 @@ class EpisodicStore:
             " compact_tag, full_tag, event_type, source_module, text, flags, active_seq)"
             " VALUES (?,?,?,?,?,?,?,?,?,?,?)",
             (
-                eid, int(timestamp), sal, _hash_to_i64(simhash(text)),
-                json.dumps(ctag), json.dumps(tag),
-                int(event_type) & 0xFF, int(source_module) & 0xFF,
-                text, flags, seq,
+                eid,
+                int(timestamp),
+                sal,
+                _hash_to_i64(simhash(text)),
+                json.dumps(ctag),
+                json.dumps(tag),
+                int(event_type) & 0xFF,
+                int(source_module) & 0xFF,
+                text,
+                flags,
+                seq,
             ),
         )
         return eid
@@ -443,8 +474,13 @@ class EpisodicStore:
             text_bytes = text_bytes[:0xFFFF].decode("utf-8", errors="ignore").encode("utf-8")
         tag = [_finite_clamp(float(v), 0.0, 1.0) for v in emotional_tag]
         return self.store(
-            timestamp, salience, tag, compact_tag_from_12(tag),
-            event_type, source_module, text_bytes.decode("utf-8"),
+            timestamp,
+            salience,
+            tag,
+            compact_tag_from_12(tag),
+            event_type,
+            source_module,
+            text_bytes.decode("utf-8"),
         )
 
     def store_meta_episode(
@@ -461,8 +497,13 @@ class EpisodicStore:
         tag = [_finite_clamp(float(v), 0.0, 1.0) for v in (list(emotional_tag) + [0.5] * 12)[:12]]
         ctag = [_finite_clamp(float(v), 0.0, 1.0) for v in (list(compact_tag) + [0.5] * 4)[:4]]
         return self.store_meta(
-            timestamp, salience, tag, ctag,
-            event_type, source_module, text,
+            timestamp,
+            salience,
+            tag,
+            ctag,
+            event_type,
+            source_module,
+            text,
         )
 
     # ── reads ─────────────────────────────────────────────────────
@@ -481,18 +522,26 @@ class EpisodicStore:
         self, query_hash: int, limit: int, archived: bool, affect: Any = None
     ) -> list[SimilarEpisode]:
         if archived:
-            sql = ("SELECT episode_id, timestamp, salience, assoc_hash FROM episodes"
-                   " WHERE flags & ? = ? AND flags & ? = 0")
+            sql = (
+                "SELECT episode_id, timestamp, salience, assoc_hash FROM episodes"
+                " WHERE flags & ? = ? AND flags & ? = 0"
+            )
             params: tuple = (FLAG_ARCHIVED, FLAG_ARCHIVED, FLAG_DELETED | FLAG_META)
         else:
-            sql = ("SELECT episode_id, timestamp, salience, assoc_hash FROM episodes"
-                   " WHERE active_seq IS NOT NULL AND flags & ? = 0")
+            sql = (
+                "SELECT episode_id, timestamp, salience, assoc_hash FROM episodes"
+                " WHERE active_seq IS NOT NULL AND flags & ? = 0"
+            )
             params = (FLAG_META,)
         with self._lock:
             rows = self._conn.execute(sql, params).fetchall()
         scored = [
-            (int(r["episode_id"]), hamming_distance(query_hash, _i64_to_u64(int(r["assoc_hash"]))),
-             int(r["timestamp"]), float(r["salience"]))
+            (
+                int(r["episode_id"]),
+                hamming_distance(query_hash, _i64_to_u64(int(r["assoc_hash"]))),
+                int(r["timestamp"]),
+                float(r["salience"]),
+            )
             for r in rows
         ]
         scored.sort(key=lambda t: t[1])
@@ -668,8 +717,7 @@ class EpisodicStore:
             if int(row["flags"]) & FLAG_ARCHIVED:
                 return True
             self._conn.execute(
-                "UPDATE episodes SET flags = flags | ?, active_seq = NULL"
-                " WHERE episode_id=?",
+                "UPDATE episodes SET flags = flags | ?, active_seq = NULL WHERE episode_id=?",
                 (FLAG_ARCHIVED, episode_id),
             )
             self._conn.commit()
@@ -703,8 +751,7 @@ class EpisodicStore:
             if row is None or (int(row["flags"]) & FLAG_DELETED):
                 return False
             self._conn.execute(
-                "UPDATE episodes SET flags = flags | ?, active_seq = NULL"
-                " WHERE episode_id=?",
+                "UPDATE episodes SET flags = flags | ?, active_seq = NULL WHERE episode_id=?",
                 (FLAG_DELETED, episode_id),
             )
             self._conn.commit()
@@ -716,18 +763,14 @@ class EpisodicStore:
         """Active episodes (non-deleted, non-archived) — matches ltm.count()."""
         with self._lock:
             row = self._conn.execute(
-                "SELECT COUNT(*) AS n FROM episodes"
-                " WHERE flags & ? = 0 AND flags & ? = 0",
+                "SELECT COUNT(*) AS n FROM episodes WHERE flags & ? = 0 AND flags & ? = 0",
                 (FLAG_DELETED, FLAG_ARCHIVED),
             ).fetchone()
         return int(row["n"])
 
     def count_archived(self, source_module: int | None = None) -> int:
         """Archived, non-deleted episodes — optionally one source module."""
-        sql = (
-            "SELECT COUNT(*) AS n FROM episodes"
-            " WHERE flags & ? != 0 AND flags & ? = 0"
-        )
+        sql = "SELECT COUNT(*) AS n FROM episodes WHERE flags & ? != 0 AND flags & ? = 0"
         params: list[Any] = [FLAG_ARCHIVED, FLAG_DELETED]
         if source_module is not None:
             sql += " AND source_module = ?"
@@ -816,10 +859,17 @@ class EpisodicStore:
                 " assoc_hash, compact_tag, full_tag, event_type, source_module,"
                 " text, flags, active_seq) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                 (
-                    int(row["id"]), int(row["ts"]), float(row["salience"]),
-                    _hash_to_i64(int(row["assoc_hash"])), json.dumps(row["compact"]),
-                    json.dumps(row["full"]), int(row["event_type"]),
-                    int(row["source_module"]), row["text"], flags, seq,
+                    int(row["id"]),
+                    int(row["ts"]),
+                    float(row["salience"]),
+                    _hash_to_i64(int(row["assoc_hash"])),
+                    json.dumps(row["compact"]),
+                    json.dumps(row["full"]),
+                    int(row["event_type"]),
+                    int(row["source_module"]),
+                    row["text"],
+                    flags,
+                    seq,
                 ),
             )
             self._conn.commit()

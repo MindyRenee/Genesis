@@ -1372,17 +1372,11 @@ def _cmd_dreams(mind: Mind, rest: str) -> str:
 
     store = getattr(mind, "memory_store", None)
     if isinstance(store, EpisodicStore):
-        archived_entries = [
-            e for e in store.search_archived(limit=100000) if e.source_module == 9
-        ]
+        archived_entries = [e for e in store.search_archived(limit=100000) if e.source_module == 9]
     else:
         meta_path = Path(mind.data_dir) / "ltm_store.meta"
         index_entries = scan_ltm_index(meta_path, source_module=9)
-        archived_entries = [
-            e
-            for e in index_entries
-            if e.is_archived and not e.is_deleted
-        ]
+        archived_entries = [e for e in index_entries if e.is_archived and not e.is_deleted]
 
     if not active and not archived_entries:
         return "\n  No dreams stored yet.\n"

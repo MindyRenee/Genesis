@@ -129,8 +129,10 @@ fn main() {
         let active_seq = active_pos.get(&id).copied().unwrap_or(-1);
         let mut line = String::with_capacity(ep.text.len() + 256);
         line.push('{');
-        line.push_str(&format!("\"id\":{id},\"ts\":{},\"salience\":{},\"assoc_hash\":{},",
-            ep.timestamp, ep.salience, ep.association_hash));
+        line.push_str(&format!(
+            "\"id\":{id},\"ts\":{},\"salience\":{},\"assoc_hash\":{},",
+            ep.timestamp, ep.salience, ep.association_hash
+        ));
         line.push_str("\"compact\":[");
         for (i, v) in ep.emotional_tag.iter().enumerate() {
             if i > 0 {
@@ -155,5 +157,8 @@ fn main() {
         written += 1;
     }
     w.flush().expect("flush");
-    eprintln!("[ltm-export] wrote {written} episodes to {}", out_file.display());
+    eprintln!(
+        "[ltm-export] wrote {written} episodes to {}",
+        out_file.display()
+    );
 }

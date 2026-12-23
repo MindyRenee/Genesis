@@ -542,9 +542,7 @@ class QuestionHandler:
             return raw.strip().strip("?").strip()
 
         # "Who gave the milk to Mary?"
-        m = re.match(
-            r"\bwho\s+(?:gave|gives|handed|hands)\s+(.+?)\s+to\s+(.+?)\s*$", text, re.I
-        )
+        m = re.match(r"\bwho\s+(?:gave|gives|handed|hands)\s+(.+?)\s+to\s+(.+?)\s*$", text, re.I)
         if m:
             giver = model.who_gave(_entity(m.group(1)), _entity(m.group(2)))
             if giver:
@@ -620,9 +618,7 @@ class QuestionHandler:
             return None
 
         # "What did John say/report?" — public speech acts.
-        m = re.match(
-            r"\bwhat\s+did\s+(.+?)\s+(?:say|report|tell|announce|claim)\s*$", text, re.I
-        )
+        m = re.match(r"\bwhat\s+did\s+(.+?)\s+(?:say|report|tell|announce|claim)\s*$", text, re.I)
         if m:
             entity = _entity(m.group(1))
             reports = model.reports_of(entity)
@@ -702,9 +698,7 @@ class QuestionHandler:
                     extra={"claim": f"{a} fits in {b}"},
                 )
             return None
-        m = re.match(
-            r"\bis\s+(.+?)\s+(left|right|above|below)\s+of\s+(.+?)\s*$", text, re.I
-        )
+        m = re.match(r"\bis\s+(.+?)\s+(left|right|above|below)\s+of\s+(.+?)\s*$", text, re.I)
         if m:
             a, rel, b = _entity(m.group(1)), m.group(2).lower(), _entity(m.group(3))
             verdict = model.place_relation(a, rel, b)
@@ -776,11 +770,7 @@ class QuestionHandler:
             events = model.events_involving(entity, limit=3)
             if events:
                 phrases = [
-                    " ".join(
-                        p
-                        for p in (ev.subject, ev.predicate, ev.object)
-                        if p
-                    ).strip()
+                    " ".join(p for p in (ev.subject, ev.predicate, ev.object) if p).strip()
                     for ev in events
                 ]
                 phrases = [p for p in phrases if p]
@@ -797,9 +787,7 @@ class QuestionHandler:
 
         # "How is John?" / "What is wrong with John?" — most recent
         # state attribute (hungry, tired, ...).
-        m = re.match(
-            r"\b(?:how\s+is|what(?:'s| is)\s+wrong\s+with)\s+(.+?)\s*$", text, re.I
-        )
+        m = re.match(r"\b(?:how\s+is|what(?:'s| is)\s+wrong\s+with)\s+(.+?)\s*$", text, re.I)
         if m:
             entity = _entity(m.group(1))
             state = model.state_of(entity)
@@ -820,11 +808,7 @@ class QuestionHandler:
             acts = model.open_requests()
             if acts:
                 phrases = [
-                    " ".join(
-                        p
-                        for p in (a.kind, a.subject, a.predicate, a.object)
-                        if p
-                    ).strip()
+                    " ".join(p for p in (a.kind, a.subject, a.predicate, a.object) if p).strip()
                     for a in acts[:3]
                 ]
                 return self._situation_thought(

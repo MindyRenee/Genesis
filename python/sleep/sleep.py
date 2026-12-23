@@ -7,7 +7,6 @@ import time
 from collections import deque
 from collections.abc import Callable, Generator
 from enum import Enum
-from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from brainstem.architecture import SleepStage

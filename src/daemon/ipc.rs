@@ -2948,7 +2948,8 @@ pub fn default_handler<L: LtmAccess>(
                     break;
                 }
                 let slot = u64::from_le_bytes(payload[off..off + 8].try_into().unwrap_or_default());
-                let ts = u64::from_le_bytes(payload[off + 8..off + 16].try_into().unwrap_or_default());
+                let ts =
+                    u64::from_le_bytes(payload[off + 8..off + 16].try_into().unwrap_or_default());
                 off += 16;
                 if stm.mark_consolidated_if_match(slot, ts) {
                     marked += 1;
