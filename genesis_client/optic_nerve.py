@@ -94,9 +94,12 @@ class OpticNerve:
         read after ``_MAX_RETRIES`` attempts (e.g. the writer is
         producing frames faster than we can read them).
 
-        The array is a zero-copy view of the shared memory unless ``copy=True``.
-        The shape always matches the exact byte allocation advertised by the
-        nerve's header.
+        The array is a zero-copy view of the shared memory for the RGB
+        formats unless ``copy=True``; YUYV is always decoded (a packed
+        wire form is not a view) and unknown fourccs return the raw
+        1-D payload. RGB3/BGR3 frames are always delivered as
+        (H, W, 3) RGB — the channel order is normalized here so no
+        consumer ever handles wire byte order.
         """
         assert self._buf is not None
         offset = HEADER
@@ -145,7 +148,10 @@ class OpticNerve:
                     # RGB.
                     frame = frame[..., ::-1]
             elif fourcc == b"YUYV":
-                # YUYV is 2 bytes per pixel, uncompressed.
+                # YUYV is 2 bytes per pixel, uncompressed. Decode the
+                # packed pairs to RGB here — the wire format is the
+                # nerve's business; every consumer downstream (LGN,
+                # visual pathway, cortex) receives canonical pixels.
                 bpp = 2
                 row_bytes = width * bpp
                 if stride == row_bytes:
@@ -153,6 +159,7 @@ class OpticNerve:
                 else:
                     frame = frame[: stride * height].reshape((height, stride))
                     frame = frame[:, :row_bytes].reshape((height, width, bpp))
+                frame = yuyv_to_rgb(frame)
             else:
                 # For other uncompressed formats, return the raw 1D buffer as-is.
                 frame = frame[:size]
@@ -163,6 +170,37 @@ class OpticNerve:
             return frame
 
         return None
+
+
+def yuyv_to_rgb(yuyv: np.ndarray) -> np.ndarray:
+    """Decode packed YUYV (H, W, 2) wire pairs to RGB (H, W, 3).
+
+    YUYV stores two bytes per pixel — luma plus shared chroma in
+    [Y0 U Y1 V] quads — which is a wire packing, not a pixel. This is
+    the canonical decode: BT.601 limited-range, even pixels take U,
+    odd take V, interleaved back to HxWx3. Every consumer of the
+    nerve shares it so no pathway ever sees the packed form.
+    """
+    flat = yuyv.reshape(-1).astype(np.int32)
+    y0 = flat[0::4] - 16
+    u = flat[1::4] - 128
+    y1 = flat[2::4] - 16
+    v = flat[3::4] - 128
+
+    def yuv_to_rgb(y: np.ndarray, cb: np.ndarray, cr: np.ndarray) -> np.ndarray:
+        r = (298 * y + 409 * cr + 128) >> 8
+        g = (298 * y - 100 * cb - 208 * cr + 128) >> 8
+        b = (298 * y + 516 * cb + 128) >> 8
+        return np.clip(np.stack([r, g, b], axis=-1), 0, 255).astype(np.uint8)
+
+    h, w = yuyv.shape[:2]
+    rgb0 = yuv_to_rgb(y0, u, v).reshape(h, w // 2, 3)
+    rgb1 = yuv_to_rgb(y1, u, v).reshape(h, w // 2, 3)
+
+    rgb = np.empty((h, w, 3), dtype=np.uint8)
+    rgb[:, 0::2, :] = rgb0
+    rgb[:, 1::2, :] = rgb1
+    return rgb
 
 
 def latest_frame(copy: bool = True) -> np.ndarray | None:
