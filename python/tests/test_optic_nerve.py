@@ -11,7 +11,6 @@ engagement feeds back onto the relay it looked through.
 import struct
 import time
 
-import numpy as np
 import pytest
 
 from genesis_client.types import OpticState

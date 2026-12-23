@@ -45,20 +45,21 @@ import queue
 import threading
 import time
 from collections import deque
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Callable
+from typing import Any
 
 import numpy as np
+from temporal_lobe.cochlea import FRAME, FS, HOP, Cochlea, CochleaFrame
 
 from genesis_client.threads import call_on_named_thread, named_thread
-from temporal_lobe.cochlea import Cochlea, CochleaFrame, FS, FRAME, HOP
 
 __all__ = [
-    "EarFrame",
-    "EarDsp",
     "AudioFrontEnd",
-    "get_audio_frontend",
+    "EarDsp",
+    "EarFrame",
     "close_audio_frontend",
+    "get_audio_frontend",
 ]
 
 # ─── Efferent suppression (MOC analog) ─────────────────────────────
@@ -241,7 +242,7 @@ class AudioFrontEnd:
             # callback worker inherits the comm of whichever thread
             # runs first for the backend, and keeps it for life.
             self._stream = call_on_named_thread("auditory-io", _open, comm="g-aud-io")
-        except Exception:
+        except Exception:  # noqa: BLE001 — any PortAudio/open failure means no ear
             return False
 
         self._running = True
@@ -255,7 +256,7 @@ class AudioFrontEnd:
             try:
                 self._stream.stop()
                 self._stream.close()
-            except Exception:
+            except Exception:  # noqa: BLE001 — teardown must not raise
                 pass
             self._stream = None
 

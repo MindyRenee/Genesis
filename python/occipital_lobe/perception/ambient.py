@@ -267,6 +267,18 @@ class AmbientListener:
             return
         ear_q = fe.subscribe(maxsize=240)
 
+        from vosk import KaldiRecognizer
+
+        recognizer = KaldiRecognizer(self._vosk_model, self.sample_rate)
+        recognizer.SetWords(True)
+
+        # Thread-safe queue for final results from Vosk's VAD
+        final_queue: queue.Queue[str] = queue.Queue()
+
+        # Speech activity tracking (shared between feeder and main loop);
+        # silence_blocks is the energy-gate counter (see _make_chunk_feeder).
+        speech_state = {"active": False, "last_partial": "", "silence_blocks": 0}
+
         import numpy as _np
 
         feed = self._make_chunk_feeder(recognizer, final_queue, speech_state)

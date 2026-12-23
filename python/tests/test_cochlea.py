@@ -17,8 +17,8 @@ The claims under test:
 import numpy as np
 import pytest
 from temporal_lobe.cochlea import (
-    FS,
     FRAME,
+    FS,
     HOP,
     N_CHANNELS,
     Cochlea,
@@ -74,9 +74,7 @@ class TestPlaceCoding:
 
     def test_channel_index_for_nearest(self) -> None:
         c = Cochlea()
-        assert channel_index_for(2000.0, c.freqs) == int(
-            np.argmin(np.abs(c.freqs - 2000.0))
-        )
+        assert channel_index_for(2000.0, c.freqs) == int(np.argmin(np.abs(c.freqs - 2000.0)))
 
 
 class TestAdaptation:
@@ -150,9 +148,7 @@ class TestSpeechHint:
         c = Cochlea()
         _noise(c, 0.004, 1.5, seed=8)
         t = np.arange(2 * FS) / FS
-        sig = sum(
-            np.sin(2 * np.pi * f0 * t) / i for i, f0 in enumerate((200, 400, 800, 1600), 1)
-        )
+        sig = sum(np.sin(2 * np.pi * f0 * t) / i for i, f0 in enumerate((200, 400, 800, 1600), 1))
         sig = 0.1 * (0.5 + 0.5 * np.sin(2 * np.pi * 5 * t)) * sig
         frames = _feed(c, sig.astype(np.float32))
         assert max(f.speech_hint for f in frames) > 0.3

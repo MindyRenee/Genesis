@@ -8,9 +8,8 @@ API (subscribe/unsubscribe/latest) is tested without a device.
 
 import numpy as np
 import pytest
-
 from temporal_lobe.auditory_frontend import EarDsp, EarFrame
-from temporal_lobe.cochlea import FS, FRAME, HOP
+from temporal_lobe.cochlea import FRAME, FS, HOP
 
 
 def _run_dsp(sig: np.ndarray, denoise: bool = True) -> tuple[list[EarFrame], EarDsp]:
@@ -24,9 +23,7 @@ def _run_dsp(sig: np.ndarray, denoise: bool = True) -> tuple[list[EarFrame], Ear
         pos += FRAME
         for pcm, raw, cf in dsp.process_block(block):
             seq += 1
-            frames.append(
-                EarFrame(seq=seq, timestamp=0.0, pcm=pcm, raw=raw, cochlea=cf)
-            )
+            frames.append(EarFrame(seq=seq, timestamp=0.0, pcm=pcm, raw=raw, cochlea=cf))
     return frames, dsp
 
 
@@ -97,8 +94,13 @@ class TestBusAPI:
 
         q = fe.subscribe(maxsize=4)
         assert fe.subscribe is not None
-        frame = EarFrame(seq=1, timestamp=0.0, pcm=np.zeros(HOP, np.float32),
-                         raw=np.zeros(HOP, np.float32), cochlea=None)
+        frame = EarFrame(
+            seq=1,
+            timestamp=0.0,
+            pcm=np.zeros(HOP, np.float32),
+            raw=np.zeros(HOP, np.float32),
+            cochlea=None,
+        )
         fe._history.append(frame)
         fe._fanout(frame)
         assert q.get_nowait() is frame

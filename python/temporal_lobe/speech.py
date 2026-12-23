@@ -759,11 +759,7 @@ class VoiceInput:
                         break
                     if frame.muted:
                         continue
-                    acc += (
-                        (frame.pcm.clip(-1.0, 1.0) * 32767.0)
-                        .astype("int16")
-                        .tobytes()
-                    )
+                    acc += (frame.pcm.clip(-1.0, 1.0) * 32767.0).astype("int16").tobytes()
                     while len(acc) >= 2048:
                         chunks.append(bytes(acc[:2048]))
                         del acc[:2048]

@@ -79,12 +79,12 @@ from dataclasses import dataclass, field
 import numpy as np
 
 __all__ = [
-    "Cochlea",
-    "CochleaFrame",
-    "FS",
     "FRAME",
+    "FS",
     "HOP",
     "N_CHANNELS",
+    "Cochlea",
+    "CochleaFrame",
     "channel_freqs",
     "channel_index_for",
 ]
@@ -216,8 +216,8 @@ class Cochlea:
 
         # Scene envelope history for the modulation spectrum.
         self._env_hist: deque[float] = deque(maxlen=_MOD_HISTORY)
-        self._mod_idx = {name: 0.0 for name in MOD_BANDS}
-        self._mod_baseline = {name: 1e-9 for name in MOD_BANDS}
+        self._mod_idx = dict.fromkeys(MOD_BANDS, 0.0)
+        self._mod_baseline = dict.fromkeys(MOD_BANDS, 1e-09)
         self._since_mod = _MOD_EVERY  # compute on first frame
 
         # Deviance state.

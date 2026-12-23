@@ -39,6 +39,7 @@ Disabled with ``GENESIS_FIELD_AUDIO=0``.
 from __future__ import annotations
 
 import os
+import queue
 import threading
 import time
 from collections import deque
@@ -84,16 +85,14 @@ class _FieldAudio:
         self._deviance_until = 0.0
         from genesis_client.threads import named_thread
 
-        self._drain = named_thread(
-            "field-audio", self._drain_loop, comm="g-field-aud"
-        )
+        self._drain = named_thread("field-audio", self._drain_loop, comm="g-field-aud")
         self._drain.start()
 
     def _drain_loop(self) -> None:
         while True:
             try:
                 frame = self._q.get(timeout=0.5)
-            except Exception:
+            except queue.Empty:
                 if not self._fe.running:
                     return
                 continue
@@ -105,9 +104,7 @@ class _FieldAudio:
                 + 0.3 * float(env[self._em_idx[0]])
             )
             speech = cf.speech_hint
-            rms = float(
-                (frame.raw.astype("float64") ** 2).mean() ** 0.5
-            )
+            rms = float((frame.raw.astype("float64") ** 2).mean() ** 0.5)
             # During speech-like scenes the emission bands are
             # contaminated by voice — freeze the EMAs rather than
             # let the room teach the baseline.
