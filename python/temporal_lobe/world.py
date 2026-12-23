@@ -713,9 +713,7 @@ class OuterWorld:
             belief = p.belief.describe(now)
             suffix = f"; {belief}" if belief else ""
             lines.append(f"  {p.display_name} ({p.kind.value}) — away, last seen {ago}{suffix}")
-        lines.append(
-            f"  activity: {self.activity_level():.1f} events/min"
-        )
+        lines.append(f"  activity: {self.activity_level():.1f} events/min")
         expected = self.expected_events()
         if expected:
             top = sorted(expected.items(), key=lambda kv: -kv[1])[:3]
