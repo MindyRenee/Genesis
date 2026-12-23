@@ -31,7 +31,21 @@ pub const MAGIC: [u8; 4] = *b"GNSX";
 ///   (3416 bytes).
 /// - **v5**: inserts the sleep-wake network ahead of `ions` (3480
 ///   bytes).
-pub const SCHEMA_VERSION: u32 = 5;
+/// - **v0 (universal)**: the version field becomes advisory. The
+///   on-disk layout is the v5 struct, but the reader accepts schema
+///   labels 0–9 and dispatches on `(version, state_size)`: known
+///   legacy layouts decode through their byte-exact types, and any
+///   label whose recorded size matches the current struct is adopted
+///   and restamped to v0. Labels outside 0–9, or labels paired with
+///   an unrecognized size, are rejected — a format that does not
+///   exist cannot be decoded.
+pub const SCHEMA_VERSION: u32 = 0;
+
+/// Highest schema label the universal reader accepts. Versions are
+/// labels, not layouts: 1–9 name historical or future encodings, and
+/// the `(version, state_size)` pair — not the label alone — selects
+/// the decoder.
+pub const MAX_ACCEPTED_VERSION: u32 = 9;
 
 /// Provenance marker — one letter of the creator lattice (see
 /// PROVENANCE.md). It lives beside the schema version deliberately:

@@ -571,7 +571,7 @@ class MemorySystem:
         # the Rust-side LTM store, and the wired subsystems all
         # agree on the same values.
         salience = _finite_clamp(salience, 0.0, 1.0, default=0.5)
-        emotional_tag = [_finite_clamp(v, 0.0, 1.0, default=0.5) for v in emotional_tag]
+        emotional_tag = _normalize_emotional_tag(emotional_tag)
         eid = self.client.store_episode(
             timestamp=int(time.time() * 1000),
             event_type=event_type,
@@ -625,7 +625,7 @@ class MemorySystem:
         (which scales tau by rec.salience) to produce incorrect decay.
         """
         clean_salience = _finite_clamp(salience, 0.0, 1.0, default=0.5)
-        clean_tag = [_finite_clamp(v, 0.0, 1.0, default=0.5) for v in emotional_tag]
+        clean_tag = _normalize_emotional_tag(emotional_tag)
         record = MemoryRecord(
             episode_id=eid,
             salience=clean_salience,
@@ -1015,14 +1015,15 @@ class MemorySystem:
 
         # Vectorized cosine similarity: (M × D) @ (D × R) → (M × R).
         # Take the max over R to find each candidate's strongest competitor.
-        cand_mat = np.array(candidate_tags, dtype=np.float64)
-        retr_mat = np.array(retrieved_tags, dtype=np.float64)
-        # Pad to matching column count if tags differ in length.
-        d = max(cand_mat.shape[1], retr_mat.shape[1])
-        if cand_mat.shape[1] < d:
-            cand_mat = np.pad(cand_mat, ((0, 0), (0, d - cand_mat.shape[1])))
-        if retr_mat.shape[1] < d:
-            retr_mat = np.pad(retr_mat, ((0, 0), (0, d - retr_mat.shape[1])))
+        # Tags are padded to a common width first — restored records can
+        # carry legacy lengths, and np.array() rejects ragged sequences.
+        d = max(len(t) for t in candidate_tags + retrieved_tags)
+        cand_mat = np.array(
+            [list(t) + [0.0] * (d - len(t)) for t in candidate_tags], dtype=np.float64
+        )
+        retr_mat = np.array(
+            [list(t) + [0.0] * (d - len(t)) for t in retrieved_tags], dtype=np.float64
+        )
 
         cand_norms = np.linalg.norm(cand_mat, axis=1)
         retr_norms = np.linalg.norm(retr_mat, axis=1)
@@ -2475,7 +2476,7 @@ class MemorySystem:
             rec = MemoryRecord(
                 episode_id=eid,
                 salience=float(entry.get("salience", 0.5)),
-                emotional_tag=list(entry.get("emotional_tag", [0.5] * 12)),
+                emotional_tag=_normalize_emotional_tag(entry.get("emotional_tag")),
                 encoded_at=int(entry.get("encoded_at", 0)),
                 last_accessed=int(entry.get("last_accessed", 0)),
                 access_count=int(entry.get("access_count", 0)),
@@ -2517,6 +2518,27 @@ def _emotional_intensity(tag: list[float]) -> float:
     arousal_chems = [tag[i] for i in (0, 2, 6) if i < len(tag)]
     arousal = sum(arousal_chems) / max(1, len(arousal_chems))
     return min(1.0, 0.5 * arousal + 0.5 * min(1.0, variance * 4.0))
+
+
+EMOTIONAL_TAG_DIM = 12
+
+
+def _normalize_emotional_tag(tag: object) -> list[float]:
+    """Coerce an emotional tag to the canonical 12-chemical vector.
+
+    Records restored from older or foreign state can carry tags of a
+    different length (or a non-sequence entirely); downstream code
+    assumes a uniform width when it stacks tags into arrays.
+    """
+    vals: list[float] = []
+    if isinstance(tag, (list, tuple)):
+        for v in tag[:EMOTIONAL_TAG_DIM]:
+            try:
+                vals.append(float(v))
+            except (TypeError, ValueError):
+                vals.append(0.5)
+    vals.extend([0.5] * (EMOTIONAL_TAG_DIM - len(vals)))
+    return [_finite_clamp(v, 0.0, 1.0, default=0.5) for v in vals]
 
 
 def _finite_clamp(value: float, lo: float, hi: float, *, default: float = 0.5) -> float:

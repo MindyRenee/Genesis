@@ -485,13 +485,87 @@ impl MmapState {
         if let Err(e) = snapshot.verify() {
             match e {
                 crate::state::CoreStateError::VersionMismatch { found: 2, .. } => {
-                    // SAFETY: `ptr` is the live MAP_SHARED mapping of
-                    // `mapped_len()` bytes and `fd` is its open file
-                    // descriptor; the open-time flock is held and no
-                    // `MmapState` exists yet, so the migrate sees an
-                    // exclusive stack copy.
+                    // A v2 label appears in two real encodings: the
+                    // common case is a current-layout file with a stale
+                    // label, but a genuine v2-era file shares the v3
+                    // binary layout (the tail v3 relabelled as
+                    // `inference_signals` is derived state, recomputed
+                    // every tick). Dispatch on the recorded size; any
+                    // other size is a damaged or foreign file.
+                    let recorded = snapshot.header.state_size as usize;
+                    if recorded == core::mem::size_of::<GenesisCoreState>() {
+                        // SAFETY: `ptr` is the live MAP_SHARED mapping of
+                        // `mapped_len()` bytes and `fd` is its open file
+                        // descriptor; the open-time flock is held and no
+                        // `MmapState` exists yet, so the migrate sees an
+                        // exclusive stack copy.
+                        snapshot =
+                            unsafe { Self::migrate_and_snapshot(ptr, fd, |s| s.migrate_state(2))? };
+                    } else if recorded == core::mem::size_of::<GenesisCoreStateV3>() {
+                        // SAFETY: as for the v3 arm below — exclusive
+                        // ownership, the flock is held, and the 4 KB
+                        // mapping is larger than the v3 struct.
+                        let legacy =
+                            unsafe { core::ptr::read_volatile(ptr as *const GenesisCoreStateV3) };
+                        if legacy.header.state_size as usize
+                            != core::mem::size_of::<GenesisCoreStateV3>()
+                        {
+                            // SAFETY: `fd`/`ptr` are the valid, exclusively
+                            // owned descriptors of the mapping made above;
+                            // unlock before unmapping and never touch
+                            // either again on this path.
+                            unsafe {
+                                Self::unlock_file(fd);
+                                munmap(ptr as *mut c_void, mapped_len());
+                                close(fd);
+                            }
+                            return Err(StateFileError::VerificationFailed(e));
+                        }
+                        let widened = legacy.into_current();
+                        // SAFETY: as above.
+                        snapshot = unsafe {
+                            Self::migrate_and_snapshot(ptr, fd, |s| {
+                                *s = widened;
+                                s.migrate_state(2)
+                            })?
+                        };
+                    } else {
+                        // SAFETY: as above.
+                        unsafe {
+                            Self::unlock_file(fd);
+                            munmap(ptr as *mut c_void, mapped_len());
+                            close(fd);
+                        }
+                        return Err(StateFileError::VerificationFailed(e));
+                    }
+                }
+                // Universal acceptance: labels 5–9 whose recorded size
+                // is the current struct are the same layout under a
+                // different name — adopt and restamp to v0. A label
+                // paired with any other size names an encoding this
+                // binary cannot decode, so it is rejected rather than
+                // reinterpreted.
+                crate::state::CoreStateError::VersionMismatch {
+                    found: v @ 5..=9, ..
+                } => {
+                    if snapshot.header.state_size as usize
+                        != core::mem::size_of::<GenesisCoreState>()
+                    {
+                        // SAFETY: `fd`/`ptr` are the valid, exclusively
+                        // owned descriptors of the mapping made above;
+                        // unlock before unmapping and never touch
+                        // either again on this path.
+                        unsafe {
+                            Self::unlock_file(fd);
+                            munmap(ptr as *mut c_void, mapped_len());
+                            close(fd);
+                        }
+                        return Err(StateFileError::VerificationFailed(e));
+                    }
+                    // SAFETY: as for the v3 arm — exclusive ownership and
+                    // the flock is held.
                     snapshot =
-                        unsafe { Self::migrate_and_snapshot(ptr, fd, |s| s.migrate_state(2))? };
+                        unsafe { Self::migrate_and_snapshot(ptr, fd, |s| s.migrate_state(v))? };
                 }
                 // v4 → v5: the sleep network was inserted ahead of the
                 // checksum, so every field from there on moved. Decode the
@@ -1719,5 +1793,115 @@ mod tests {
 
         drop(reopened);
         let _ = std::fs::remove_file(&path);
+    }
+
+    /// Write a current-layout file carrying `version`, then reopen it.
+    /// `modify` restamps the checksum, so the file is integrity-valid —
+    /// only the label is foreign.
+    fn relabel_state(path: &std::path::Path, version: u32) {
+        let now_ms = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as u64;
+        let state = MmapState::open(path).unwrap();
+        state
+            .modify(now_ms, |s| {
+                s.header.version = version;
+            })
+            .unwrap();
+        state.sync().unwrap();
+    }
+
+    #[test]
+    fn open_universal_restamps_legacy_v5_label_to_v0() {
+        let path = temp_state_path();
+        let state = MmapState::create(&path, 42, 1_000).unwrap();
+        drop(state);
+
+        relabel_state(&path, 5);
+
+        let reopened = MmapState::open(&path).unwrap();
+        let snapshot = reopened.read_consistent().expect("state reads");
+        assert_eq!(
+            snapshot.header.version,
+            crate::state::header::SCHEMA_VERSION
+        );
+        assert_eq!(snapshot.header.state_size as usize, GenesisCoreState::SIZE);
+        assert_eq!(snapshot.verify(), Ok(()));
+        assert_eq!(snapshot.verify_checksum(), Ok(()));
+
+        drop(reopened);
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn open_universal_adopts_forward_compatible_labels() {
+        for version in [6, 7, 8, 9] {
+            let path = temp_state_path();
+            let state = MmapState::create(&path, 42, 1_000).unwrap();
+            drop(state);
+
+            relabel_state(&path, version);
+
+            let reopened = MmapState::open(&path).unwrap();
+            let snapshot = reopened.read_consistent().expect("state reads");
+            assert_eq!(
+                snapshot.header.version,
+                crate::state::header::SCHEMA_VERSION,
+                "v{version} label must restamp to universal v0"
+            );
+
+            drop(reopened);
+            let _ = std::fs::remove_file(&path);
+        }
+    }
+
+    #[test]
+    fn open_universal_rejects_unknown_layout_size() {
+        let path = temp_state_path();
+        let state = MmapState::create(&path, 42, 1_000).unwrap();
+        drop(state);
+
+        // A v9 label paired with a size that is not the current struct
+        // names an encoding this binary cannot decode.
+        let now_ms = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as u64;
+        let state = MmapState::open(&path).unwrap();
+        state
+            .modify(now_ms, |s| {
+                s.header.version = 9;
+                s.header.state_size = 0xDEAD;
+            })
+            .unwrap();
+        state.sync().unwrap();
+        drop(state);
+
+        assert!(matches!(
+            MmapState::open(&path),
+            Err(StateFileError::VerificationFailed(_))
+        ));
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn open_universal_rejects_versions_outside_accepted_range() {
+        for version in [1u32, 10, 42, u32::MAX] {
+            let path = temp_state_path();
+            let state = MmapState::create(&path, 42, 1_000).unwrap();
+            drop(state);
+
+            relabel_state(&path, version);
+
+            assert!(
+                matches!(
+                    MmapState::open(&path),
+                    Err(StateFileError::VerificationFailed(_))
+                ),
+                "version {version} must be rejected"
+            );
+            let _ = std::fs::remove_file(&path);
+        }
     }
 }

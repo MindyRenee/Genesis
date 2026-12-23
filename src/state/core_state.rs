@@ -468,6 +468,20 @@ impl GenesisCoreState {
                 self.checksum = self.compute_checksum();
                 Ok(())
             }
+            // v5 → v0 (universal): the layout is unchanged — v0 only
+            // relabels the file. Labels 6–9 name encodings this binary
+            // cannot know; they reach this arm only when the recorded
+            // `state_size` already matches the current struct (checked
+            // in `MmapState::open` before dispatch), so the same
+            // restamp applies. A future encoding that changes the
+            // layout must also change the size, which routes it to
+            // rejection instead of silent misinterpretation.
+            5..=9 => {
+                self.header.version = SCHEMA_VERSION;
+                self.header.state_size = Self::SIZE as u32;
+                self.checksum = self.compute_checksum();
+                Ok(())
+            }
             // Unknown version: cannot migrate
             v => Err(CoreStateError::VersionMismatch {
                 expected: SCHEMA_VERSION,
