@@ -59,7 +59,7 @@ class TestAffectRerank:
 
     def test_incongruent_chemistry_demotes(self, tmp_path):
         store = _store(tmp_path)
-        da, co = _seed_identical_texts(store)
+        _da, co = _seed_identical_texts(store)
         hits = store.find_similar("morning light on the water", limit=5, affect=_CORTISOL)
         assert hits[0].episode_id == co
 
@@ -72,7 +72,7 @@ class TestAffectRerank:
 
     def test_zero_weight_is_unbiased(self, tmp_path):
         store = _store(tmp_path)
-        da, co = _seed_identical_texts(store)
+        da, _co = _seed_identical_texts(store)
         hits = store.find_similar("morning light on the water", limit=5, affect=(_DOPAMINE, 0.0))
         assert hits[0].episode_id == da
 
@@ -180,7 +180,7 @@ class TestClientProvider:
         client.attach_memory_store(store, affect=lambda: (_DOPAMINE, 1.0))
         bias = client._recall_bias()
         assert bias is not None
-        vec, weight = bias
+        _vec, weight = bias
         assert weight == pytest.approx(AFFECT_RECALL_WEIGHT)
         hits = client.find_similar("morning light on the water", limit=5)
         # dopamine-tagged episode first under a dopamine affect

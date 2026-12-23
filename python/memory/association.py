@@ -11,6 +11,8 @@ import random
 import time
 from dataclasses import dataclass, field
 
+from genesis_client.exceptions import EpisodeNotFound
+
 from .episodic import ASSOCIATION_THRESHOLD, EpisodicStore, hamming_distance, simhash
 
 # Over-fetch compensates for meta-memories filtered out below.
@@ -76,7 +78,7 @@ def associate(store: EpisodicStore, recent_ids: list[int], now_ms: int) -> Assoc
         result.scanned += 1
         try:
             episode = store.retrieve_episode(episode_id)
-        except Exception:
+        except EpisodeNotFound:
             continue
         if _is_meta_memory(episode.text):
             continue

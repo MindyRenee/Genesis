@@ -1035,10 +1035,11 @@ class WorldModel:
             # course and cannot be claimed by the press.
             self.entity_effects.setdefault((pending, entity.color), Counter())[delta] += 1
             if incoming_velocity == (0, 0):
+                thing = self._color_thing(entity.color)
                 events.append(
                     WorldEvent(
                         "pushed",
-                        f"action {pending} moved the {self._color_thing(entity.color)} thing {delta}",
+                        f"action {pending} moved the {thing} thing {delta}",
                         salience=0.55,
                         entity_id=entity.id,
                     )
@@ -2141,10 +2142,11 @@ class WorldModel:
             if level <= _STARVED_RESERVE
         ]
         if depleted:
+            thing = self._color_thing(min(depleted))
             return [
                 WorldEvent(
                     "depleted",
-                    f"the {self._color_thing(min(depleted))} reserve was empty when the world ended",
+                    f"the {thing} reserve was empty when the world ended",
                     salience=0.6,
                     entity_id=me.id,
                 )
@@ -2170,10 +2172,11 @@ class WorldModel:
                 continue
             suspected.add(contact.color)
             self.death_suspects[contact.color] += 1
+            thing = self._color_thing(contact.color)
             events.append(
                 WorldEvent(
                     "suspect",
-                    f"the {self._color_thing(contact.color)} thing was touching me when the world ended",
+                    f"the {thing} thing was touching me when the world ended",
                     salience=0.5,
                     entity_id=me.id,
                     other_id=contact.id,
@@ -2214,10 +2217,11 @@ class WorldModel:
                         continue
                     suspected.add(entity.color)
                     self.death_suspects[entity.color] += 1
+                    thing = self._color_thing(entity.color)
                     events.append(
                         WorldEvent(
                             "suspect",
-                            f"the {self._color_thing(entity.color)} thing was in my path when the world ended",
+                            f"the {thing} thing was in my path when the world ended",
                             salience=0.5,
                             entity_id=me.id,
                             other_id=entity.id,
