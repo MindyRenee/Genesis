@@ -1350,7 +1350,7 @@ impl TickLoop {
                 // only thing that can flip the VLPO/LC switch into sleep.
                 let adn = state.neurochemicals.chemicals
                     [crate::state::neurochemical::NeurochemicalId::Adenosine as usize]
-                    .level;
+                    .level_equiv();
                 // h sits at index 4 — index 3 is f_scn, and
                 // writing the homeostat there pins the SCN circadian
                 // drive at saturation.
@@ -1371,7 +1371,7 @@ impl TickLoop {
                 let hpa = f64::from(crate::state::neurochemical::cortisol_stress_fraction(
                     state.neurochemicals.chemicals
                         [crate::state::neurochemical::NeurochemicalId::Cortisol as usize]
-                        .level,
+                        .level_equiv(),
                 ));
                 // The monoaminergic alerting input: the brain's own arousal
                 // chemistry drives the wake side — orexin (the switch's

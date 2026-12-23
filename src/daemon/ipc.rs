@@ -3479,7 +3479,7 @@ pub fn default_handler<L: LtmAccess>(
                             1.0,
                         ),
                         bdnf_tonic: crate::state::sanitize::finite_clamp(
-                            n.chemicals[bdnf_idx].tonic_level,
+                            n.chemicals[bdnf_idx].tonic_equiv(),
                             0.0,
                             1.0,
                         ),
@@ -3489,7 +3489,7 @@ pub fn default_handler<L: LtmAccess>(
                             1.0,
                         ),
                         cortisol_tonic: crate::state::sanitize::finite_clamp(
-                            n.chemicals[cort_idx].tonic_level,
+                            n.chemicals[cort_idx].tonic_equiv(),
                             0.0,
                             1.0,
                         ),
@@ -3926,8 +3926,15 @@ pub fn default_handler<L: LtmAccess>(
             let now = crate::daemon::current_ms();
             match mmap.modify(now, |state| {
                 if let Some(chem) = state.neurochemicals.get_mut(chem_id_enum) {
-                    chem.baseline =
-                        crate::state::sanitize::finite_clamp(chem.baseline + delta, 0.05, 0.95);
+                    // `delta` arrives in normalized level-equivalents
+                    // (the IPC contract); the stored baseline is a
+                    // concentration, so the adjustment is applied in
+                    // equiv space and committed as nM.
+                    chem.set_baseline_equiv(crate::state::sanitize::finite_clamp(
+                        chem.baseline_equiv() + delta,
+                        0.05,
+                        0.95,
+                    ));
                 }
                 state.neurochemicals.recompute_derived();
                 state.sync_neurochemistry_to_state();

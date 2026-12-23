@@ -368,7 +368,6 @@ impl GenesisCoreState {
                     // `chemicals` array is ordered by discriminant.
                     let idx = id as usize;
                     if let Some(chem) = self.neurochemicals.get_mut_by_index(idx) {
-                        let default_baseline = id.default_baseline();
                         // Always restore the correct `id` field — it
                         // may be 0 (zeroed by an old binary) or already
                         // correct (written by current code). Setting it
@@ -377,13 +376,16 @@ impl GenesisCoreState {
                         // migration.
                         chem.id = id as u8;
                         // Only reinitialize the dynamic fields if the
-                        // level is 0.0 (zeroed by an old binary). If
-                        // the level is non-zero, the data was written
-                        // by current code and we preserve it.
-                        if chem.level == 0.0 && chem.baseline == 0.0 {
-                            chem.level = default_baseline;
-                            chem.baseline = default_baseline;
-                            chem.tonic_level = default_baseline;
+                        // concentration is 0.0 (zeroed by an old binary).
+                        // If it is non-zero, the data was written by
+                        // current code and we preserve it. `rest_nm` is
+                        // the molar resting concentration — the image of
+                        // the old `default_baseline` normalized level.
+                        let rest_nm = id.spec().rest_nm;
+                        if chem.concentration == 0.0 && chem.baseline == 0.0 {
+                            chem.concentration = rest_nm;
+                            chem.baseline = rest_nm;
+                            chem.tonic = rest_nm;
                             chem.receptor_sensitivity = id.default_sensitivity();
                             chem.receptor_subtypes = id.default_receptor_subtypes();
                             chem.desensitization_factor = 1.0;

@@ -1082,35 +1082,35 @@ impl NeurochemicalId {
             // ── Neural transmitters: extracellular / cleft pools ──
             Self::Dopamine => ChemicalSpec {
                 compartment,
-                rest_nm: 10.0,   // striatal/PFC tonic extracellular DA, nM
+                rest_nm: 10.0, // striatal/PFC tonic extracellular DA, nM
                 offset_nm: 0.0,
                 span_nm: 28.571, // rest / 0.35
                 max_nm: 28.571,
             },
             Self::Serotonin => ChemicalSpec {
                 compartment,
-                rest_nm: 50.0,   // extracellular 5-HT, nM
+                rest_nm: 50.0, // extracellular 5-HT, nM
                 offset_nm: 0.0,
-                span_nm: 125.0,  // rest / 0.40
+                span_nm: 125.0, // rest / 0.40
                 max_nm: 125.0,
             },
             Self::Norepinephrine => ChemicalSpec {
                 compartment,
-                rest_nm: 5.0,    // extracellular NE, nM
+                rest_nm: 5.0, // extracellular NE, nM
                 offset_nm: 0.0,
                 span_nm: 16.667, // rest / 0.30
                 max_nm: 16.667,
             },
             Self::Acetylcholine => ChemicalSpec {
                 compartment,
-                rest_nm: 10.0,   // ambient cleft ACh, nM
+                rest_nm: 10.0, // ambient cleft ACh, nM
                 offset_nm: 0.0,
                 span_nm: 28.571, // rest / 0.35
                 max_nm: 28.571,
             },
             Self::GABA => ChemicalSpec {
                 compartment,
-                rest_nm: 500.0,  // extracellular GABA, nM
+                rest_nm: 500.0, // extracellular GABA, nM
                 offset_nm: 0.0,
                 span_nm: 1000.0, // rest / 0.50
                 max_nm: 1000.0,
@@ -1124,87 +1124,87 @@ impl NeurochemicalId {
             },
             Self::Histamine => ChemicalSpec {
                 compartment,
-                rest_nm: 50.0,   // extracellular histamine, nM
+                rest_nm: 50.0, // extracellular histamine, nM
                 offset_nm: 0.0,
                 span_nm: 166.667, // rest / 0.30
                 max_nm: 166.667,
             },
             Self::Adenosine => ChemicalSpec {
                 compartment,
-                rest_nm: 80.0,   // extracellular adenosine awake, nM
+                rest_nm: 80.0, // extracellular adenosine awake, nM
                 offset_nm: 0.0,
-                span_nm: 400.0,  // rest / 0.20
+                span_nm: 400.0, // rest / 0.20
                 max_nm: 400.0,
             },
             Self::Endocannabinoid => ChemicalSpec {
                 compartment,
-                rest_nm: 5.0,    // ambient 2-AG/anandamide, nM
+                rest_nm: 5.0, // ambient 2-AG/anandamide, nM
                 offset_nm: 0.0,
-                span_nm: 20.0,   // rest / 0.25
+                span_nm: 20.0, // rest / 0.25
                 max_nm: 20.0,
             },
             // ── Circulating hormones and peptides: plasma pools ──
             Self::Cortisol => ChemicalSpec {
                 compartment,
-                rest_nm: 200.0,  // basal plasma cortisol, nM (~7 µg/dL)
+                rest_nm: 200.0,   // basal plasma cortisol, nM (~7 µg/dL)
                 offset_nm: 200.0, // normalized zero = basal tone
-                span_nm: 1000.0, // basal → ceiling, nM
-                max_nm: 1200.0,  // ~43 µg/dL stress ceiling
+                span_nm: 1000.0,  // basal → ceiling, nM
+                max_nm: 1200.0,   // ~43 µg/dL stress ceiling
             },
             Self::CRH => ChemicalSpec {
                 compartment,
-                rest_nm: 0.004,  // basal plasma CRH, nM (~19 pg/mL)
+                rest_nm: 0.004, // basal plasma CRH, nM (~19 pg/mL)
                 offset_nm: 0.004,
-                span_nm: 0.046,  // basal → ceiling, nM
+                span_nm: 0.046, // basal → ceiling, nM
                 max_nm: 0.05,
             },
             Self::Oxytocin => ChemicalSpec {
                 compartment,
-                rest_nm: 0.03,   // basal plasma oxytocin, nM (~30 pg/mL)
+                rest_nm: 0.03, // basal plasma oxytocin, nM (~30 pg/mL)
                 offset_nm: 0.0,
-                span_nm: 0.12,   // rest / 0.25
+                span_nm: 0.12, // rest / 0.25
                 max_nm: 0.12,
             },
             Self::Endorphin => ChemicalSpec {
                 compartment,
-                rest_nm: 0.005,  // basal plasma β-endorphin, nM (~17 pg/mL)
+                rest_nm: 0.005, // basal plasma β-endorphin, nM (~17 pg/mL)
                 offset_nm: 0.0,
-                span_nm: 0.02,   // rest / 0.25
+                span_nm: 0.02, // rest / 0.25
                 max_nm: 0.02,
             },
             Self::Vasopressin => ChemicalSpec {
                 compartment,
-                rest_nm: 0.004,  // basal plasma AVP, nM (~4 pg/mL)
+                rest_nm: 0.004, // basal plasma AVP, nM (~4 pg/mL)
                 offset_nm: 0.0,
-                span_nm: 0.02,   // rest / 0.20
+                span_nm: 0.02, // rest / 0.20
                 max_nm: 0.02,
             },
             Self::Epinephrine => ChemicalSpec {
                 compartment,
-                rest_nm: 0.3,    // basal plasma epinephrine, nM (~55 pg/mL)
+                rest_nm: 0.3, // basal plasma epinephrine, nM (~55 pg/mL)
                 offset_nm: 0.0,
-                span_nm: 2.0,    // rest / 0.15
+                span_nm: 2.0, // rest / 0.15
                 max_nm: 2.0,
             },
             Self::Melatonin => ChemicalSpec {
                 compartment,
-                rest_nm: 0.1,    // day-nadir plasma melatonin, nM
+                rest_nm: 0.1, // day-nadir plasma melatonin, nM
                 offset_nm: 0.0,
-                span_nm: 1.0,    // rest / 0.10 — nocturnal peak ~0.8 nM
+                span_nm: 1.0, // rest / 0.10 — nocturnal peak ~0.8 nM
                 max_nm: 1.0,
             },
             Self::BDNF => ChemicalSpec {
                 compartment,
-                rest_nm: 0.5,    // serum BDNF, nM (~12 ng/mL)
+                rest_nm: 0.5, // serum BDNF, nM (~12 ng/mL)
                 offset_nm: 0.0,
-                span_nm: 1.111,  // rest / 0.45
+                span_nm: 1.111, // rest / 0.45
                 max_nm: 1.111,
             },
             Self::Orexin => ChemicalSpec {
                 compartment,
-                rest_nm: 0.2,    // CSF orexin-A, nM (~230 pg/mL)
+                rest_nm: 0.2, // CSF orexin-A, nM (~230 pg/mL)
                 offset_nm: 0.0,
-                span_nm: 0.667,  // rest / 0.30
+                span_nm: 0.667, // rest / 0.30
                 max_nm: 0.667,
             },
         }
@@ -1435,6 +1435,20 @@ impl Neurochemical {
     pub fn set_baseline_equiv(&mut self, equiv: f32) {
         let spec = self.spec();
         self.baseline = spec.offset_nm + equiv * spec.span_nm;
+    }
+
+    /// Set the tonic concentration from a normalized level-equivalent.
+    #[inline]
+    pub fn set_tonic_equiv(&mut self, equiv: f32) {
+        let spec = self.spec();
+        self.tonic = spec.offset_nm + equiv * spec.span_nm;
+    }
+
+    /// Set the phasic burst concentration from a normalized
+    /// level-equivalent.
+    #[inline]
+    pub fn set_phasic_equiv(&mut self, equiv: f32) {
+        self.phasic = equiv * self.spec().span_nm;
     }
 
     /// Nanomolar per unit of normalized level — the factor that
@@ -2139,21 +2153,15 @@ impl NeurochemicalVector {
         match id {
             NeurochemicalId::Cortisol => {
                 if let Some(chem) = self.get_mut(id) {
-                    let capped = crate::state::sanitize::finite_clamp(
-                        chem.level_equiv(),
-                        0.0,
-                        0.80,
-                    );
+                    let capped =
+                        crate::state::sanitize::finite_clamp(chem.level_equiv(), 0.0, 0.80);
                     chem.set_level_equiv(capped);
                 }
             }
             NeurochemicalId::Norepinephrine => {
                 if let Some(chem) = self.get_mut(id) {
-                    let capped = crate::state::sanitize::finite_clamp(
-                        chem.level_equiv(),
-                        0.0,
-                        0.90,
-                    );
+                    let capped =
+                        crate::state::sanitize::finite_clamp(chem.level_equiv(), 0.0, 0.90);
                     chem.set_level_equiv(capped);
                 }
             }
@@ -2178,6 +2186,53 @@ impl NeurochemicalVector {
     #[inline]
     pub fn set_units_version(&mut self, version: u8) {
         self._pad[0] = version;
+    }
+
+    /// ACTH's normalized level-equivalent — `acth_nM / ACTH_SPAN_NM`,
+    /// the units the HPA cascade gains were calibrated in.
+    #[inline]
+    pub fn acth_equiv(&self) -> f32 {
+        self.acth / ACTH_SPAN_NM
+    }
+
+    /// Set ACTH from a normalized level-equivalent (stores nM).
+    #[inline]
+    pub fn set_acth_equiv(&mut self, equiv: f32) {
+        self.acth = equiv * ACTH_SPAN_NM;
+    }
+
+    /// Migrate legacy normalized `[0,1]` chemical fields to molar nM.
+    ///
+    /// Every pre-molar file stored `concentration`, `baseline`,
+    /// `tonic`, `phasic`, `velocity`, and `acth` as normalized
+    /// level-equivalents (with the field names `level`,
+    /// `tonic_level`, `phasic_level`, `acth_level`). The affine map in
+    /// [`ChemicalSpec`] converts each exactly: `nm = offset + equiv ·
+    /// span`, `velocity_nm_s = velocity_equiv · span`, `acth_nM =
+    /// acth_equiv · ACTH_SPAN_NM`. Idempotent guard: only runs when
+    /// [`units_version`](Self::units_version) is
+    /// [`UNITS_LEGACY_NORMALIZED`]; stamps [`UNITS_MOLAR_NM`] after.
+    pub fn migrate_neuro_units(&mut self) {
+        if self.units_version() != UNITS_LEGACY_NORMALIZED {
+            return;
+        }
+        for chem in &mut self.chemicals {
+            let spec = chem.spec();
+            // Legacy fields held normalized values in the same
+            // offsets; read them as equivs, then overwrite with nM.
+            let level_e = chem.concentration;
+            let baseline_e = chem.baseline;
+            let tonic_e = chem.tonic;
+            let phasic_e = chem.phasic;
+            let velocity_e = chem.velocity;
+            chem.set_level_equiv(level_e);
+            chem.set_baseline_equiv(baseline_e);
+            chem.set_tonic_equiv(tonic_e);
+            chem.set_phasic_equiv(phasic_e);
+            chem.velocity = velocity_e * spec.span_nm;
+        }
+        self.acth *= ACTH_SPAN_NM;
+        self.set_units_version(UNITS_MOLAR_NM);
     }
 
     /// Get a chemical by ID, mutably.
@@ -2263,21 +2318,13 @@ impl NeurochemicalVector {
                 // Phasic burst activates low-affinity D1 (excitatory)
                 // receptors, adding signaling beyond the tonic baseline.
                 let d1_weight = chem.receptor_subtypes[0];
-                crate::state::sanitize::finite_clamp(
-                    base + phasic_eq * d1_weight * 0.3,
-                    0.0,
-                    2.0,
-                )
+                crate::state::sanitize::finite_clamp(base + phasic_eq * d1_weight * 0.3, 0.0, 2.0)
             }
             NeurochemicalId::Serotonin => {
                 // Phasic burst activates low-affinity 5-HT2A (excitatory)
                 // receptors, adding signaling beyond the tonic baseline.
                 let ht2a_weight = chem.receptor_subtypes[1];
-                crate::state::sanitize::finite_clamp(
-                    base + phasic_eq * ht2a_weight * 0.2,
-                    0.0,
-                    2.0,
-                )
+                crate::state::sanitize::finite_clamp(base + phasic_eq * ht2a_weight * 0.2, 0.0, 2.0)
             }
             _ => base,
         }
@@ -3325,8 +3372,7 @@ impl NeurochemicalVector {
         // heartbeat, where f32 exp loses precision.
         let mel_decay = (-f64::from(MELATONIN_METABOLIC_RATE) * f64::from(dt)).exp() as f32;
         let mel_level = self.chemicals[mel_idx].level_equiv();
-        self.chemicals[mel_idx]
-            .set_level_equiv(mel_ss + (mel_level - mel_ss) * mel_decay);
+        self.chemicals[mel_idx].set_level_equiv(mel_ss + (mel_level - mel_ss) * mel_decay);
 
         // Circadian baseline modulation: apply diurnal rhythm modifiers
         // to the homeostatic baselines of cortisol, dopamine, serotonin,
@@ -3785,8 +3831,7 @@ impl NeurochemicalVector {
                 let hash = neuro_noise_hash(params.noise_seed, i as u64);
                 let r01 = (hash as f32) / (u32::MAX as f32); // [0, 1)
                 let r11 = r01 * 2.0 - 1.0; // [-1, 1)
-                let deviation =
-                    (self.chemicals[i].level_equiv() - homeostatic_baseline).abs();
+                let deviation = (self.chemicals[i].level_equiv() - homeostatic_baseline).abs();
                 let proximity = (1.0 - deviation * 2.0).max(0.0); // 1 near baseline, 0 far
                 params.noise_amplitude * r11 * proximity * dt
             } else {
@@ -3810,13 +3855,18 @@ impl NeurochemicalVector {
             // instead of pinning at the clamp. Velocity is forced to
             // zero: these pools have no neural-timescale momentum.
             if let Some(metabolic_rate) = hormone_clearance {
+                // Pool dynamics run in level-equivalents (the calibrated
+                // units) and are committed as a molar concentration.
+                let level_e = self.chemicals[i].level_equiv();
                 let drive = if i == NeurochemicalId::Endorphin as usize {
                     // β-endorphin is co-released equimolarly with ACTH
                     // from POMC in the anterior pituitary (Guillemin
                     // et al., Science 1977; Allen & Herbert, PNAS
                     // 1978) — the pituitary's ACTH level is the drive,
-                    // so SHRP gating propagates for free.
-                    ENDORPHIN_POMC_DRIVE * self.acth_level
+                    // so SHRP gating propagates for free. `self.acth`
+                    // is a plasma nM concentration; its normalized
+                    // level-equivalent is `acth / ACTH_SPAN_NM`.
+                    ENDORPHIN_POMC_DRIVE * (self.acth / ACTH_SPAN_NM)
                 } else if i == NeurochemicalId::Vasopressin as usize {
                     // Parvocellular PVN neurons co-secrete AVP with CRH
                     // into the hypophyseal portal blood during stress
@@ -3825,9 +3875,9 @@ impl NeurochemicalVector {
                 } else {
                     0.0
                 };
-                let restore = metabolic_rate * (homeostatic_baseline - self.chemicals[i].level);
+                let restore = metabolic_rate * (homeostatic_baseline - level_e);
                 let coupled = coupling_force * HORMONE_COUPLING_GAIN;
-                self.chemicals[i].level += (restore + drive + noise) * dt;
+                let mut new_level_e = level_e + (restore + drive + noise) * dt;
                 if coupled < 0.0 {
                     // Suppression of a circulating pool acts as enhanced
                     // clearance — inhibited secretion cannot pull hormone
@@ -3836,19 +3886,30 @@ impl NeurochemicalVector {
                     // whenever GABA/SRT/OXY tone exceeded its basal
                     // secretion: a level of exactly none is Addisonian,
                     // not suppressed.
-                    self.chemicals[i].level *= (coupled * dt).exp();
+                    new_level_e *= (coupled * dt).exp();
                 } else {
-                    self.chemicals[i].level += coupled * dt;
+                    new_level_e += coupled * dt;
                 }
-                self.chemicals[i].level =
-                    crate::state::sanitize::finite_clamp(self.chemicals[i].level, 0.0, 1.0);
+                self.chemicals[i].set_level_equiv(crate::state::sanitize::finite_clamp(
+                    new_level_e,
+                    0.0,
+                    1.0,
+                ));
                 self.chemicals[i].velocity = 0.0;
                 continue;
             }
 
-            self.chemicals[i].velocity += (homeostatic_force + coupling_force) * dt + noise;
-            self.chemicals[i].velocity *= damping.powf(dt_scale);
-            self.chemicals[i].level += self.chemicals[i].velocity * dt;
+            // Neural spring: velocity and level integrate in
+            // level-equivalents — the units the damping, autoreceptor,
+            // and coupling gains were calibrated in. `velocity` is
+            // stored as nM/s, so it is mapped to equiv/s for the
+            // integration and committed back at the end of the step.
+            let span = self.chemicals[i].nm_per_equiv();
+            let mut level_e = self.chemicals[i].level_equiv();
+            let mut velocity_e = self.chemicals[i].velocity / span;
+            velocity_e += (homeostatic_force + coupling_force) * dt + noise;
+            velocity_e *= damping.powf(dt_scale);
+            level_e += velocity_e * dt;
 
             // Acetylcholinesterase degradation: ACh is broken down by
             // AChE in the synaptic cleft. This is a fast enzymatic
@@ -3872,9 +3933,9 @@ impl NeurochemicalVector {
             // (the biological intent) while the homeostatic force can
             // maintain ACh near baseline at rest.
             if i == NeurochemicalId::Acetylcholine as usize {
-                let ach_excess = (self.chemicals[i].level - homeostatic_baseline).max(0.0);
+                let ach_excess = (level_e - homeostatic_baseline).max(0.0);
                 let decay_factor = (1.0_f32 - ACH_DEGRADATION_RATE).powf(dt_scale);
-                self.chemicals[i].level -= ach_excess * (1.0 - decay_factor);
+                level_e -= ach_excess * (1.0 - decay_factor);
             }
 
             if is_glutamate {
@@ -3886,9 +3947,9 @@ impl NeurochemicalVector {
                 // glutamate–glutamine cycle's resynthesis at
                 // baseline, so only the elevation above the ambient
                 // set-point is removed.
-                let glu_excess = (self.chemicals[i].level - homeostatic_baseline).max(0.0);
+                let glu_excess = (level_e - homeostatic_baseline).max(0.0);
                 let uptake_factor = (1.0_f32 - GLUTAMATE_EAAT_RATE).powf(dt_scale);
-                self.chemicals[i].level -= glu_excess * (1.0 - uptake_factor);
+                level_e -= glu_excess * (1.0 - uptake_factor);
 
                 // GAD drain: GABA is synthesized stoichiometrically
                 // from glutamate by glutamic acid decarboxylase
@@ -3902,8 +3963,8 @@ impl NeurochemicalVector {
                 // draining glutamate for that would punish excitation
                 // for what is actually compensatory overproduction.
                 let gaba_excess =
-                    (eff_snapshot[gaba_idx] - self.chemicals[gaba_idx].baseline).max(0.0);
-                self.chemicals[i].level -= GLUTAMATE_GAD_RATE * gaba_excess * dt;
+                    (eff_snapshot[gaba_idx] - self.chemicals[gaba_idx].baseline_equiv()).max(0.0);
+                level_e -= GLUTAMATE_GAD_RATE * gaba_excess * dt;
             }
 
             // Stress hormone metabolic decay (leaky integrator).
@@ -3922,7 +3983,7 @@ impl NeurochemicalVector {
             // (not through velocity) as `exp(-rate * dt)` for
             // time-invariance and stability at large dt values.
             if is_stress_hormone {
-                self.chemicals[i].level *= (-CRH_METABOLIC_RATE * dt).exp();
+                level_e *= (-CRH_METABOLIC_RATE * dt).exp();
             }
 
             // Endocannabinoid activity-dependent synthesis: postsynaptic
@@ -3934,11 +3995,16 @@ impl NeurochemicalVector {
             if i == NeurochemicalId::Endocannabinoid as usize {
                 let activity = eff_snapshot[glu_idx] + eff_snapshot[gaba_idx];
                 let synthesis = activity * params.ecb_activity_coupling * dt;
-                self.chemicals[i].level += synthesis;
+                level_e += synthesis;
             }
 
-            self.chemicals[i].level =
-                crate::state::sanitize::finite_clamp(self.chemicals[i].level, 0.0, 1.0);
+            // Commit the step: level-equivalents clamp to the same
+            // [0, 1] envelope the normalized model used, then map back
+            // to nM; velocity is stored nM/s.
+            level_e = crate::state::sanitize::finite_clamp(level_e, 0.0, 1.0);
+            self.chemicals[i].set_level_equiv(level_e);
+            self.chemicals[i].velocity =
+                crate::state::sanitize::finite_clamp(velocity_e * span, -span, span);
         }
 
         // GABA disinhibition: in some circuits, GABA interneurons inhibit
@@ -3959,13 +4025,10 @@ impl NeurochemicalVector {
         let ach_eff = self.effective(NeurochemicalId::Acetylcholine);
         if gaba_eff > 0.8 && ach_eff > 0.6 {
             let disinhibition_force = (gaba_eff - 0.8) * (ach_eff - 0.6) * 0.5;
-            self.chemicals[NeurochemicalId::Glutamate as usize].level += disinhibition_force * dt;
-            self.chemicals[NeurochemicalId::Glutamate as usize].level =
-                crate::state::sanitize::finite_clamp(
-                    self.chemicals[NeurochemicalId::Glutamate as usize].level,
-                    0.0,
-                    1.0,
-                );
+            let glu = &mut self.chemicals[NeurochemicalId::Glutamate as usize];
+            let mut level_e = glu.level_equiv() + disinhibition_force * dt;
+            level_e = crate::state::sanitize::finite_clamp(level_e, 0.0, 1.0);
+            glu.set_level_equiv(level_e);
         }
 
         // Adenosine sleep pressure: adenosine accumulates as a byproduct
@@ -4069,11 +4132,14 @@ impl NeurochemicalVector {
             let chi_s = f64::from(params.adenosine_clearance_tau_hours).max(1e-6);
             let dt_hours = f64::from(dt_scale) * f64::from(DT) / 3600.0;
             let lower_asymptote = 0.20; // resting level; the baseline never moves
-            let current_level = f64::from(self.chemicals[adn_idx].level);
+            let current_level = f64::from(self.chemicals[adn_idx].level_equiv());
             let new_level =
                 lower_asymptote + (-dt_hours / chi_s).exp() * (current_level - lower_asymptote);
-            self.chemicals[adn_idx].level =
-                crate::state::sanitize::finite_clamp(new_level as f32, 0.0, 1.0);
+            self.chemicals[adn_idx].set_level_equiv(crate::state::sanitize::finite_clamp(
+                new_level as f32,
+                0.0,
+                1.0,
+            ));
         } else {
             // Awake or drowsy: adenosine LEVEL rises as a saturating
             // exponential toward an upper asymptote, following the
@@ -4123,14 +4189,21 @@ impl NeurochemicalVector {
             let r_prime =
                 f64::from(params.adenosine_accumulation_rate) * activity_factor * drowsy_factor;
             let upper_asymptote = 0.95; // leave headroom below 1.0
-            let current_level = f64::from(self.chemicals[adn_idx].level);
+            let current_level = f64::from(self.chemicals[adn_idx].level_equiv());
             let new_level =
                 upper_asymptote - (-r_prime * dt_hours).exp() * (upper_asymptote - current_level);
-            self.chemicals[adn_idx].level =
-                crate::state::sanitize::finite_clamp(new_level as f32, 0.0, 1.0);
+            self.chemicals[adn_idx].set_level_equiv(crate::state::sanitize::finite_clamp(
+                new_level as f32,
+                0.0,
+                1.0,
+            ));
         }
-        self.chemicals[adn_idx].level =
-            crate::state::sanitize::finite_clamp(self.chemicals[adn_idx].level, 0.0, 1.0);
+        let adn_level_e = self.chemicals[adn_idx].level_equiv();
+        self.chemicals[adn_idx].set_level_equiv(crate::state::sanitize::finite_clamp(
+            adn_level_e,
+            0.0,
+            1.0,
+        ));
 
         // Sleep-wake network drive on the monoaminergic and cholinergic
         // targets. The network owns the sleep stages, so no latch, threshold,
@@ -4151,13 +4224,15 @@ impl NeurochemicalVector {
         if let Some(net) = params.network_levels {
             let rate = 0.001_f64 * f64::from(dt_scale);
             let relax = |chem: &mut Neurochemical, target: f32| {
+                // Relaxation runs in level-equivalents: `target` and the
+                // stored concentration are both mapped through the
+                // chemical's affine unit map, so the exponential
+                // approach is identical to the normalized model.
                 let target = f64::from(target);
-                let cur = f64::from(chem.level);
-                chem.level = crate::state::sanitize::finite_clamp(
-                    (target - (-rate).exp() * (target - cur)) as f32,
-                    0.0,
-                    1.0,
-                );
+                let cur = f64::from(chem.level_equiv());
+                let new_e =
+                    target - (-rate).exp() * (target - cur);
+                chem.set_level_equiv(crate::state::sanitize::finite_clamp(new_e as f32, 0.0, 1.0));
             };
             let (lc, vlpo, rem) = (net.lc, net.vlpo, net.rem);
             relax(
@@ -4199,19 +4274,18 @@ impl NeurochemicalVector {
         // recovery: after chronic stress depletes BDNF (via cortisol
         // suppression), the recovery is driven by serotonin signaling,
         // not just passive homeostatic drift.
-        let cort_level = self.chemicals[NeurochemicalId::Cortisol as usize].level;
-        let srt_level = self.chemicals[NeurochemicalId::Serotonin as usize].level;
-        let bdnf_baseline = self.chemicals[NeurochemicalId::BDNF as usize].baseline;
-        let bdnf_level = self.chemicals[NeurochemicalId::BDNF as usize].level;
+        let cort_level = self.chemicals[NeurochemicalId::Cortisol as usize].level_equiv();
+        let srt_level = self.chemicals[NeurochemicalId::Serotonin as usize].level_equiv();
+        let bdnf_baseline = self.chemicals[NeurochemicalId::BDNF as usize].baseline_equiv();
+        let bdnf = &mut self.chemicals[NeurochemicalId::BDNF as usize];
+        let bdnf_level = bdnf.level_equiv();
         if cort_level < STRESS_CORTISOL_GATE && bdnf_level < bdnf_baseline {
             let recovery = srt_level * params.bdnf_recovery_rate * dt_scale;
-            self.chemicals[NeurochemicalId::BDNF as usize].level += recovery;
-            self.chemicals[NeurochemicalId::BDNF as usize].level =
-                crate::state::sanitize::finite_clamp(
-                    self.chemicals[NeurochemicalId::BDNF as usize].level,
-                    0.0,
-                    1.0,
-                );
+            bdnf.set_level_equiv(crate::state::sanitize::finite_clamp(
+                bdnf_level + recovery,
+                0.0,
+                1.0,
+            ));
         }
 
         // HPA axis cascade: CRH → ACTH → cortisol with time delays
@@ -4269,10 +4343,10 @@ impl NeurochemicalVector {
         //   2003; Neumann et al., J Neuroendocrinol 2000). Bounded
         //   below at 0.5 so the axis can be damped, never abolished.
         let vp_dev = (self.effective_levels[NeurochemicalId::Vasopressin as usize]
-            - self.chemicals[NeurochemicalId::Vasopressin as usize].baseline)
+            - self.chemicals[NeurochemicalId::Vasopressin as usize].baseline_equiv())
             .max(0.0);
         let oxy_dev = (self.effective_levels[NeurochemicalId::Oxytocin as usize]
-            - self.chemicals[NeurochemicalId::Oxytocin as usize].baseline)
+            - self.chemicals[NeurochemicalId::Oxytocin as usize].baseline_equiv())
             .max(0.0);
         let pituitary_gain = (1.0 + VASOPRESSIN_ACTH_POTENTIATION * vp_dev
             - OXYTOCIN_HPA_ATTENUATION * oxy_dev)
@@ -4285,8 +4359,12 @@ impl NeurochemicalVector {
             * maturation
             * pituitary_gain;
         let acth_alpha = 1.0 - (-0.2 * dt).exp();
-        self.acth_level += (acth_target - self.acth_level) * acth_alpha;
-        self.acth_level = crate::state::sanitize::finite_clamp(self.acth_level, 0.0, 1.0);
+        // ACTH integrates in level-equivalents and is stored as a
+        // plasma concentration: `acth_equiv = acth_nM / ACTH_SPAN_NM`.
+        let mut acth_e = self.acth / ACTH_SPAN_NM;
+        acth_e += (acth_target - acth_e) * acth_alpha;
+        acth_e = crate::state::sanitize::finite_clamp(acth_e, 0.0, 1.0);
+        self.acth = acth_e * ACTH_SPAN_NM;
 
         // Step 2: ACTH drives cortisol release
         // ACTH stimulates cortisol production in the adrenal cortex.
@@ -4311,13 +4389,19 @@ impl NeurochemicalVector {
         // pull cortisol back toward the circadian basal floor — not to
         // zero; a living axis never goes fully quiet.
         let cort_idx = NeurochemicalId::Cortisol as usize;
-        let acth_drive_per_tick = self.acth_level * 0.001 * maturation;
-        self.chemicals[cort_idx].level += acth_drive_per_tick * dt_scale;
+        let acth_drive_per_tick = acth_e * 0.001 * maturation;
+        {
+            let cort = &mut self.chemicals[cort_idx];
+            let mut level_e = cort.level_equiv() + acth_drive_per_tick * dt_scale;
+            level_e = crate::state::sanitize::finite_clamp(level_e, 0.0, 1.0);
+            cort.set_level_equiv(level_e);
+        }
 
         // Compute cortisol excess once for the negative feedback
         // steps and clearance below.
-        let cort_baseline = self.chemicals[cort_idx].baseline;
-        let cort_excess = (self.chemicals[cort_idx].level - cort_baseline).max(0.0);
+        let cort_baseline = self.chemicals[cort_idx].baseline_equiv();
+        let cort_excess =
+            (self.chemicals[cort_idx].level_equiv() - cort_baseline).max(0.0);
 
         // Step 3: Cortisol negative feedback to ACTH
         // High cortisol suppresses ACTH (long-loop negative feedback).
@@ -4328,8 +4412,9 @@ impl NeurochemicalVector {
         // `dt_scale` is correct here: this is a direct level update
         // (not a velocity force), so `rate * dt_scale = rate * dt / DT`
         // is time-invariant.
-        self.acth_level -= cort_eff * HPA_CORTISOL_FEEDBACK_RATE * dt_scale;
-        self.acth_level = crate::state::sanitize::finite_clamp(self.acth_level, 0.0, 1.0);
+        acth_e -= cort_eff * HPA_CORTISOL_FEEDBACK_RATE * dt_scale;
+        acth_e = crate::state::sanitize::finite_clamp(acth_e, 0.0, 1.0);
+        self.acth = acth_e * ACTH_SPAN_NM;
 
         // Step 3b: Cortisol negative feedback to CRH
         // High cortisol inhibits hypothalamic CRH neurons, shutting
@@ -4372,9 +4457,14 @@ impl NeurochemicalVector {
         // exactly over sub-steps, matching every other decay here and
         // the AChE clearance a few lines above.
         let clearance_exponent = CORTISOL_CLEARANCE_RATE * cort_excess * dt_scale;
-        self.chemicals[cort_idx].level *= (-clearance_exponent).exp();
-        self.chemicals[cort_idx].level =
-            crate::state::sanitize::finite_clamp(self.chemicals[cort_idx].level, 0.0, 1.0);
+        {
+            let cort = &mut self.chemicals[cort_idx];
+            // The clearance multiplies the level-equivalent — the
+            // normalized stress increment above basal tone — so the
+            // 200 nM basal offset is never decayed away.
+            let level_e = cort.level_equiv() * (-clearance_exponent).exp();
+            cort.set_level_equiv(crate::state::sanitize::finite_clamp(level_e, 0.0, 1.0));
+        }
 
         // Tonic/phasic dynamics: phasic decays quickly (seconds),
         // tonic changes slowly (minutes). The tonic level tracks
@@ -4391,19 +4481,29 @@ impl NeurochemicalVector {
             // Phasic decay: fast exponential decay (seconds timescale).
             // At the 10 Hz integration step with 0.80 decay, phasic halves in
             // ~3 steps (~0.3 seconds), reaching near-zero in ~10 steps (~1 s).
-            chem.phasic_level *= 0.80f32.powf(dt_scale);
-            chem.phasic_level = crate::state::sanitize::finite_clamp(chem.phasic_level, 0.0, 1.0);
+            // `phasic` is a burst *increment* in nM above ambient, so it
+            // clamps to [0, span] — the molar image of the old [0, 1].
+            let span = chem.nm_per_equiv();
+            chem.phasic *= 0.80f32.powf(dt_scale);
+            chem.phasic = crate::state::sanitize::finite_clamp(chem.phasic, 0.0, span);
 
             // Tonic approach: slowly tracks the current level.
             // Rate 0.002/step at 10 Hz = 0.02/sec → time constant ~50
             // seconds. This is the slow background level that changes
             // over minutes, distinct from the fast phasic bursts.
+            // The approach runs in level-equivalents (an affine map
+            // preserves the exponential approach exactly) and commits
+            // back as a concentration.
             // Use f64 arithmetic for the slow tonic accumulator.
-            let new_tonic = f64::from(chem.tonic_level)
-                + (f64::from(chem.level) - f64::from(chem.tonic_level))
-                    * 0.002_f64
-                    * f64::from(dt_scale);
-            chem.tonic_level = crate::state::sanitize::finite_clamp(new_tonic as f32, 0.0, 1.0);
+            let spec = chem.spec();
+            let tonic_e = f64::from((chem.tonic - spec.offset_nm) / spec.span_nm);
+            let level_e = f64::from(chem.level_equiv());
+            let new_tonic_e = tonic_e + (level_e - tonic_e) * 0.002_f64 * f64::from(dt_scale);
+            chem.tonic = crate::state::sanitize::finite_clamp(
+                spec.offset_nm + new_tonic_e as f32 * spec.span_nm,
+                0.0,
+                spec.max_nm,
+            );
         }
 
         // Vesicular pool recovery: synthesis and reuptake slowly
@@ -4415,8 +4515,9 @@ impl NeurochemicalVector {
         for chem in &mut self.chemicals {
             // Synthesis: slow linear recovery toward full pool
             chem.vesicular_pool += (1.0 - chem.vesicular_pool) * 0.001 * dt_scale;
-            // Reuptake: proportional to current level (recycling)
-            chem.vesicular_pool += chem.level * 0.0005 * dt_scale;
+            // Reuptake: proportional to current level (recycling).
+            // `level_equiv` keeps the normalized-domain gain.
+            chem.vesicular_pool += chem.level_equiv() * 0.0005 * dt_scale;
             chem.vesicular_pool =
                 crate::state::sanitize::finite_clamp(chem.vesicular_pool, 0.0, 1.0);
         }
@@ -4431,35 +4532,39 @@ impl NeurochemicalVector {
         // histamine and NE. Without orexin, histamine drops rapidly,
         // causing sudden sleep transitions even when adenosine is
         // not high enough to trigger normal sleep.
-        let orexin_level = self.chemicals[NeurochemicalId::Orexin as usize].level;
+        let orexin_level = self.chemicals[NeurochemicalId::Orexin as usize].level_equiv();
         if orexin_level < 0.10 {
             // Sudden histamine drop (cataplexy/sleep attack)
             let narcolepsy_force = (0.10 - orexin_level) * 0.05 * dt_scale;
-            self.chemicals[NeurochemicalId::Histamine as usize].level -= narcolepsy_force;
-            self.chemicals[NeurochemicalId::Histamine as usize].level =
-                crate::state::sanitize::finite_clamp(
-                    self.chemicals[NeurochemicalId::Histamine as usize].level,
-                    0.0,
-                    1.0,
-                );
+            let hist = &mut self.chemicals[NeurochemicalId::Histamine as usize];
+            let hist_e = hist.level_equiv() - narcolepsy_force;
+            hist.set_level_equiv(crate::state::sanitize::finite_clamp(hist_e, 0.0, 1.0));
         }
 
         // Hard clamps on cortisol and NE to prevent runaway stress/arousal.
         // These are safety mechanisms in case the emotional regulator fails
         // or coupling forces push beyond safe limits.
         // Use finite_clamp for NaN safety: native clamp passes NaN through.
-        self.chemicals[NeurochemicalId::Cortisol as usize].level =
-            crate::state::sanitize::finite_clamp(
-                self.chemicals[NeurochemicalId::Cortisol as usize].level,
+        {
+            let cort = &mut self.chemicals[NeurochemicalId::Cortisol as usize];
+            // `params.cortisol_max` / `params.ne_max` are normalized
+            // ceilings; clamp the level-equivalent, then commit nM.
+            let level_e = crate::state::sanitize::finite_clamp(
+                cort.level_equiv(),
                 0.0,
                 params.cortisol_max,
             );
-        self.chemicals[NeurochemicalId::Norepinephrine as usize].level =
-            crate::state::sanitize::finite_clamp(
-                self.chemicals[NeurochemicalId::Norepinephrine as usize].level,
+            cort.set_level_equiv(level_e);
+        }
+        {
+            let ne = &mut self.chemicals[NeurochemicalId::Norepinephrine as usize];
+            let level_e = crate::state::sanitize::finite_clamp(
+                ne.level_equiv(),
                 0.0,
                 params.ne_max,
             );
+            ne.set_level_equiv(level_e);
+        }
 
         // Receptor adaptation: split into two mechanisms.
         //
@@ -4496,7 +4601,9 @@ impl NeurochemicalVector {
             let chem_id = NeurochemicalId::from_u8(chem.id);
             let chem_adapt_rate = adaptation_rate * chem_id.receptor_adaptation_multiplier();
 
-            let deviation = chem.level - chem.baseline;
+            // Deviation in level-equivalents — the normalized domain
+            // the adaptation gains were calibrated in.
+            let deviation = chem.level_equiv() - chem.baseline_equiv();
 
             // Receptor adaptation: each receptor factor adapts based on
             // the effective deviation (raw deviation scaled by receptor
@@ -4728,7 +4835,7 @@ impl NeurochemicalVector {
             {
                 continue;
             }
-            let deviation = chem.level - chem.baseline;
+            let deviation = chem.level_equiv() - chem.baseline_equiv();
             let genetic_baseline = chem_id.default_baseline();
             let base_rate = baseline_adaptation_rate * dt_scale;
             // Restoring force toward the genetic baseline. The rate is
@@ -4737,9 +4844,15 @@ impl NeurochemicalVector {
             // weakening the homeostatic restoring force. The slower
             // rate gives the homeostatic force time to pull levels
             // toward genetic baselines before the baselines can adapt.
-            let restoring = (genetic_baseline - chem.baseline) * base_rate;
-            chem.baseline += deviation * base_rate + restoring;
-            chem.baseline = crate::state::sanitize::finite_clamp(chem.baseline, 0.05, 0.95);
+            let restoring = (genetic_baseline - chem.baseline_equiv()) * base_rate;
+            // Baseline adapts in level-equivalents and commits back
+            // as a concentration; the [0.05, 0.95] clamp is the
+            // normalized-domain bound it always was.
+            chem.set_baseline_equiv(crate::state::sanitize::finite_clamp(
+                chem.baseline_equiv() + deviation * base_rate + restoring,
+                0.05,
+                0.95,
+            ));
         }
 
         // ─── Metaplasticity: the coupling matrix self-modifies ───
@@ -4787,12 +4900,14 @@ impl NeurochemicalVector {
             let da_idx_m = NeurochemicalId::Dopamine as usize;
             let srt_idx_m = NeurochemicalId::Serotonin as usize;
 
-            let cort_tonic = self.chemicals[cort_idx].tonic_level;
-            let cort_base = self.chemicals[cort_idx].baseline;
-            let da_tonic = self.chemicals[da_idx_m].tonic_level;
-            let da_base = self.chemicals[da_idx_m].baseline;
-            let srt_tonic = self.chemicals[srt_idx_m].tonic_level;
-            let srt_base = self.chemicals[srt_idx_m].baseline;
+            // Tonic/baseline deviations in level-equivalents — the
+            // normalized domain the dead-zone and gains were tuned in.
+            let cort_tonic = self.chemicals[cort_idx].tonic_equiv();
+            let cort_base = self.chemicals[cort_idx].baseline_equiv();
+            let da_tonic = self.chemicals[da_idx_m].tonic_equiv();
+            let da_base = self.chemicals[da_idx_m].baseline_equiv();
+            let srt_tonic = self.chemicals[srt_idx_m].tonic_equiv();
+            let srt_base = self.chemicals[srt_idx_m].baseline_equiv();
 
             // Stress signal: cortisol tonic above baseline → stress
             // Wellbeing signal: DA + SRT tonic above baseline, cortisol at/below baseline
@@ -5275,15 +5390,15 @@ const _: () = {
     // Neurochemical (56 bytes)
     assert!(core::mem::size_of::<Neurochemical>() == 56);
     assert!(offset_of!(Neurochemical, last_shift_at) == 0);
-    assert!(offset_of!(Neurochemical, level) == 8);
+    assert!(offset_of!(Neurochemical, concentration) == 8);
     assert!(offset_of!(Neurochemical, baseline) == 12);
     assert!(offset_of!(Neurochemical, receptor_sensitivity) == 16);
     assert!(offset_of!(Neurochemical, velocity) == 20);
     assert!(offset_of!(Neurochemical, receptor_subtypes) == 24);
     assert!(offset_of!(Neurochemical, desensitization_factor) == 32);
     assert!(offset_of!(Neurochemical, internalization_factor) == 36);
-    assert!(offset_of!(Neurochemical, tonic_level) == 40);
-    assert!(offset_of!(Neurochemical, phasic_level) == 44);
+    assert!(offset_of!(Neurochemical, tonic) == 40);
+    assert!(offset_of!(Neurochemical, phasic) == 44);
     assert!(offset_of!(Neurochemical, vesicular_pool) == 48);
     assert!(offset_of!(Neurochemical, id) == 52);
 
@@ -5301,7 +5416,7 @@ const _: () = {
     assert!(offset_of!(NeurochemicalVector, plasticity_gate) == 2388);
     assert!(offset_of!(NeurochemicalVector, gaba_a_allosteric) == 2392);
     assert!(offset_of!(NeurochemicalVector, bdnf_recovery_rate) == 2396);
-    assert!(offset_of!(NeurochemicalVector, acth_level) == 2400);
+    assert!(offset_of!(NeurochemicalVector, acth) == 2400);
     assert!(offset_of!(NeurochemicalVector, circadian_phase) == 2404);
     assert!(offset_of!(NeurochemicalVector, circadian_dt) == 2408);
     assert!(offset_of!(NeurochemicalVector, emergent_phase) == 2412);

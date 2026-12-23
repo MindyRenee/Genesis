@@ -2811,7 +2811,7 @@ impl Interoceptor {
     /// is no tone to withdraw. `apply_impulse_capped` stays the
     /// hard bound on top of this self-limiting factor.
     fn self_scaled(neuro: &NeurochemicalVector, id: NeurochemicalId, raw: f32) -> f32 {
-        let level = neuro.get(id).map(|c| c.level).unwrap_or(0.0);
+        let level = neuro.get(id).map(|c| c.level_equiv()).unwrap_or(0.0);
         if raw >= 0.0 {
             raw * (1.0 - level).clamp(0.0, 1.0)
         } else {
@@ -4820,9 +4820,9 @@ mod tests {
         };
         let fresh = baseline_neuro();
         let mut half = baseline_neuro();
-        half.get_mut(NeurochemicalId::CRH).unwrap().level = 0.5;
+        half.get_mut(NeurochemicalId::CRH).unwrap().set_level_equiv(0.5);
         let mut full = baseline_neuro();
-        full.get_mut(NeurochemicalId::CRH).unwrap().level = 1.0;
+        full.get_mut(NeurochemicalId::CRH).unwrap().set_level_equiv(1.0);
 
         let at_rest = crh_of(&fresh);
         let at_half = crh_of(&half);
@@ -4844,7 +4844,7 @@ mod tests {
         depleted
             .get_mut(NeurochemicalId::Norepinephrine)
             .unwrap()
-            .level = 0.0;
+            .set_level_equiv(0.0);
         let offers = intero.neuro_impulses(&rested, &depleted);
         assert!(
             !offers

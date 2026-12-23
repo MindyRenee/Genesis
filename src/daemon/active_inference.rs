@@ -3505,11 +3505,13 @@ pub fn apply_inference_feedback(
     if result.cortisol_baseline_adjustment != 0.0
         && let Some(cort) = neuro.get_mut(NeurochemicalId::Cortisol)
     {
-        cort.baseline = crate::state::sanitize::finite_clamp(
-            cort.baseline + result.cortisol_baseline_adjustment,
+        // The adjustment is in level-equivalents; the stored baseline
+        // is a plasma nM concentration, so apply in equiv space.
+        cort.set_baseline_equiv(crate::state::sanitize::finite_clamp(
+            cort.baseline_equiv() + result.cortisol_baseline_adjustment,
             0.0,
             0.80,
-        );
+        ));
     }
 
     // Recompute derived state after impulses

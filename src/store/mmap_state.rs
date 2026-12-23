@@ -673,6 +673,27 @@ impl MmapState {
             }
         }
 
+        // Units migration: files written before the molar conversion
+        // stored normalized `[0,1]` chemical fields in the same
+        // offsets. The `_pad[0]` tag inside the CRC-covered state
+        // declares the encoding — `0` for every pre-molar binary (the
+        // pad was always zeroed), `1` for molar nM. A legacy file is
+        // converted through the same exclusive-stack publish the
+        // version migrations use, so readers never see a half-migrated
+        // vector.
+        if snapshot.neurochemicals.units_version()
+            == crate::state::neurochemical::UNITS_LEGACY_NORMALIZED
+        {
+            // SAFETY: as for the version arms above — `ptr`/`fd` are
+            // exclusively owned and the flock is held.
+            snapshot = unsafe {
+                Self::migrate_and_snapshot(ptr, fd, |s| {
+                    s.neurochemicals.migrate_neuro_units();
+                    Ok(())
+                })?
+            };
+        }
+
         // Verify the CRC32 checksum on the same snapshot used for
         // verify() above (or the re-read after migration). The
         // `verify()` call only checks magic, version, and state_size —
@@ -724,7 +745,10 @@ impl MmapState {
             let adn = &mut snapshot.neurochemicals.chemicals
                 [crate::state::NeurochemicalId::Adenosine as usize];
             let lower_asymptote = 0.20_f64;
-            let level = f64::from(adn.level);
+            // Process S decays in level-equivalents — the normalized
+            // units the two-process constants were fit in — then
+            // commits back as a molar concentration.
+            let level = f64::from(adn.level_equiv());
             let rested = lower_asymptote
                 + (-offline_hours
                     / f64::from(
@@ -739,7 +763,7 @@ impl MmapState {
                      adenosine {level:.2} -> {rested:.2}"
                 );
             }
-            adn.level = rested;
+            adn.set_level_equiv(rested);
         }
         snapshot
             .neurochemicals
@@ -1722,7 +1746,7 @@ mod tests {
     }
 
     fn adenosine_level(s: &GenesisCoreState) -> f32 {
-        s.neurochemicals.chemicals[crate::state::NeurochemicalId::Adenosine as usize].level
+        s.neurochemicals.chemicals[crate::state::NeurochemicalId::Adenosine as usize].level_equiv()
     }
 
     #[test]
@@ -1737,7 +1761,7 @@ mod tests {
         state
             .modify(now_ms, |s| {
                 s.neurochemicals.chemicals[crate::state::NeurochemicalId::Adenosine as usize]
-                    .level = 0.80;
+                    .set_level_equiv(0.80);
                 s.header.last_updated = now_ms - (offline_hours * 3_600_000.0) as u64;
             })
             .unwrap();
@@ -1773,7 +1797,7 @@ mod tests {
         state
             .modify(now_ms, |s| {
                 s.neurochemicals.chemicals[crate::state::NeurochemicalId::Adenosine as usize]
-                    .level = 0.80;
+                    .set_level_equiv(0.80);
             })
             .unwrap();
         state.sync().unwrap();

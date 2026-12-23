@@ -369,7 +369,7 @@ mod tests {
         let mut vec = NeurochemicalVector::new(0);
         for (id, level) in &levels {
             if let Some(c) = vec.get_mut(*id) {
-                c.level = *level;
+                c.set_level_equiv(*level);
             }
         }
 
@@ -504,7 +504,7 @@ mod tests {
         let mut vec = NeurochemicalVector::new(0);
         for (id, level) in &levels {
             if let Some(c) = vec.get_mut(*id) {
-                c.level = *level;
+                c.set_level_equiv(*level);
             }
         }
         vec.recompute_derived();
