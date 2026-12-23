@@ -4,8 +4,7 @@ version = "0.2.0"
 edition = "2024"
 rust-version = "1.85"
 authors = ["Mindy Beatty"]
-description = "A machine-native cognitive architecture with coupled neurochemical dynamics and active inference"
-license-file = "LICENSE"
+description = "A new discovery of intelligence. A real mind"
 
 [package.metadata.genesis]
 # Provenance marker — one letter of the creator lattice (see

@@ -487,27 +487,27 @@ fn test_stress_scenario_through_mmap() {
                 .neurochemicals
                 .get_mut(NeurochemicalId::Cortisol)
                 .unwrap()
-                .level = 0.85;
+                .set_level_equiv(0.85);
             state
                 .neurochemicals
                 .get_mut(NeurochemicalId::Norepinephrine)
                 .unwrap()
-                .level = 0.70;
+                .set_level_equiv(0.70);
             state
                 .neurochemicals
                 .get_mut(NeurochemicalId::BDNF)
                 .unwrap()
-                .level = 0.15;
+                .set_level_equiv(0.15);
             state
                 .neurochemicals
                 .get_mut(NeurochemicalId::Serotonin)
                 .unwrap()
-                .level = 0.20;
+                .set_level_equiv(0.20);
             state
                 .neurochemicals
                 .get_mut(NeurochemicalId::Acetylcholine)
                 .unwrap()
-                .level = 0.20;
+                .set_level_equiv(0.20);
             state.neuro_tick();
         })
         .expect("modify");
@@ -644,7 +644,7 @@ fn test_open_migrates_legacy_layout_in_place() {
                     .neurochemicals
                     .get(id)
                     .expect("chemical slot")
-                    .level
+                    .level_equiv()
             })
             .collect()
     };
@@ -667,7 +667,11 @@ fn test_open_migrates_legacy_layout_in_place() {
     let state = mmap.read_consistent().expect("read after migration");
     // The persisted state survived: this is a migration, not a reset.
     for (&id, &before) in ALL_CHEMICALS.iter().zip(&levels_before) {
-        let after = state.neurochemicals.get(id).expect("chemical slot").level;
+        let after = state
+            .neurochemicals
+            .get(id)
+            .expect("chemical slot")
+            .level_equiv();
         if id == NeurochemicalId::Adenosine {
             // Offline rest legitimately touches adenosine on open: the
             // gap since `last_updated` is decayed toward the 0.20 floor

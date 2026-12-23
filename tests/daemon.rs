@@ -116,12 +116,12 @@ fn test_consolidation_promotes_high_salience() {
                 .neurochemicals
                 .get_mut(NeurochemicalId::BDNF)
                 .unwrap()
-                .level = 0.60;
+                .set_level_equiv(0.60);
             state
                 .neurochemicals
                 .get_mut(NeurochemicalId::Cortisol)
                 .unwrap()
-                .level = 0.15;
+                .set_level_equiv(0.15);
             state.neurochemicals.recompute_derived();
             state.sync_neurochemistry_to_state();
         })
@@ -171,12 +171,12 @@ fn test_consolidation_skips_low_salience() {
                 .neurochemicals
                 .get_mut(NeurochemicalId::BDNF)
                 .unwrap()
-                .level = 0.60;
+                .set_level_equiv(0.60);
             state
                 .neurochemicals
                 .get_mut(NeurochemicalId::Cortisol)
                 .unwrap()
-                .level = 0.15;
+                .set_level_equiv(0.15);
             state.neurochemicals.recompute_derived();
             state.sync_neurochemistry_to_state();
         })
@@ -221,22 +221,22 @@ fn test_consolidation_blocked_by_chronic_stress() {
                 .neurochemicals
                 .get_mut(NeurochemicalId::Cortisol)
                 .unwrap()
-                .level = 0.90;
+                .set_level_equiv(0.90);
             state
                 .neurochemicals
                 .get_mut(NeurochemicalId::BDNF)
                 .unwrap()
-                .level = 0.05;
+                .set_level_equiv(0.05);
             state
                 .neurochemicals
                 .get_mut(NeurochemicalId::Serotonin)
                 .unwrap()
-                .level = 0.15;
+                .set_level_equiv(0.15);
             state
                 .neurochemicals
                 .get_mut(NeurochemicalId::Acetylcholine)
                 .unwrap()
-                .level = 0.15;
+                .set_level_equiv(0.15);
             state.neurochemicals.recompute_derived();
             state.sync_neurochemistry_to_state();
         })
@@ -287,12 +287,12 @@ fn test_consolidation_preserves_emotional_tags() {
                 .neurochemicals
                 .get_mut(NeurochemicalId::BDNF)
                 .unwrap()
-                .level = 0.60;
+                .set_level_equiv(0.60);
             state
                 .neurochemicals
                 .get_mut(NeurochemicalId::Cortisol)
                 .unwrap()
-                .level = 0.15;
+                .set_level_equiv(0.15);
             state.neurochemicals.recompute_derived();
             state.sync_neurochemistry_to_state();
         })
@@ -700,12 +700,12 @@ fn test_tick_loop_consolidates_stm() {
                 .neurochemicals
                 .get_mut(NeurochemicalId::BDNF)
                 .unwrap()
-                .level = 0.60;
+                .set_level_equiv(0.60);
             state
                 .neurochemicals
                 .get_mut(NeurochemicalId::Cortisol)
                 .unwrap()
-                .level = 0.15;
+                .set_level_equiv(0.15);
             state.neurochemicals.recompute_derived();
             state.sync_neurochemistry_to_state();
         })
@@ -713,14 +713,21 @@ fn test_tick_loop_consolidates_stm() {
 
     assert_eq!(sys.ltm.count(), 0);
 
-    // Run a tick — should consolidate
-    let result = tick_loop.tick(&sys.mmap, &sys.stm, &mut sys.ltm);
+    // Episodic consolidation is the mind's own pass now — `tick()`
+    // deliberately does not write the daemon LTM archive. The
+    // body-side path remains `TickLoop::consolidate`, which the
+    // mind's SCAN_STM/COMMIT flow mirrors.
+    tick_loop.tick(&sys.mmap, &sys.stm, &mut sys.ltm);
+    let promoted = tick_loop.consolidate(&sys.mmap, &sys.stm, &mut sys.ltm);
 
     assert!(
-        result.consolidated > 0,
-        "tick should consolidate high-salience STM entries"
+        promoted > 0,
+        "consolidate should promote high-salience STM entries"
     );
-    assert!(sys.ltm.count() > 0, "LTM should have entries after tick");
+    assert!(
+        sys.ltm.count() > 0,
+        "LTM should have entries after consolidate"
+    );
 }
 
 #[test]
@@ -756,6 +763,10 @@ fn test_tick_loop_sets_subcognitive_flags() {
     ));
 
     tick_loop.tick(&sys.mmap, &sys.stm, &mut sys.ltm);
+    // `tick()` clears subcognitive flags each pass and no longer
+    // consolidates itself — run the body-side consolidation pass,
+    // which sets the flag.
+    tick_loop.consolidate(&sys.mmap, &sys.stm, &mut sys.ltm);
 
     let state = sys.mmap.read();
     assert!(
@@ -806,22 +817,22 @@ fn test_tick_loop_stress_blocks_consolidation() {
                     .neurochemicals
                     .get_mut(NeurochemicalId::Cortisol)
                     .unwrap()
-                    .level = 0.90;
+                    .set_level_equiv(0.90);
                 state
                     .neurochemicals
                     .get_mut(NeurochemicalId::BDNF)
                     .unwrap()
-                    .level = 0.05;
+                    .set_level_equiv(0.05);
                 state
                     .neurochemicals
                     .get_mut(NeurochemicalId::Serotonin)
                     .unwrap()
-                    .level = 0.15;
+                    .set_level_equiv(0.15);
                 state
                     .neurochemicals
                     .get_mut(NeurochemicalId::Acetylcholine)
                     .unwrap()
-                    .level = 0.15;
+                    .set_level_equiv(0.15);
                 state.neuro_tick();
             })
             .expect("modify");
@@ -829,13 +840,13 @@ fn test_tick_loop_stress_blocks_consolidation() {
 
     let ltm_before = sys.ltm.count();
 
-    // Run a tick — consolidation should be blocked
-    let result = tick_loop.tick(&sys.mmap, &sys.stm, &mut sys.ltm);
+    // `tick()` no longer consolidates (episodic memory is the mind's
+    // own pass) — exercise the body-side consolidation path directly.
+    // Chronic stress should block it via the plasticity gate.
+    tick_loop.tick(&sys.mmap, &sys.stm, &mut sys.ltm);
+    let promoted = tick_loop.consolidate(&sys.mmap, &sys.stm, &mut sys.ltm);
 
-    assert_eq!(
-        result.consolidated, 0,
-        "chronic stress should block consolidation during tick"
-    );
+    assert_eq!(promoted, 0, "chronic stress should block consolidation");
     assert_eq!(
         sys.ltm.count(),
         ltm_before,
@@ -876,9 +887,12 @@ fn test_full_subcognitive_lifecycle() {
         "Responded with analysis",
     ));
 
-    // 2. Run ticks — should consolidate high-salience entries
-    for _ in 0..10 {
+    // 2. Consolidate — `tick()` leaves episodic consolidation to the
+    // mind's own pass; the body-side `consolidate` promotes
+    // above-threshold STM entries in one scan.
+    for _ in 0..3 {
         tick_loop.tick(&sys.mmap, &sys.stm, &mut sys.ltm);
+        tick_loop.consolidate(&sys.mmap, &sys.stm, &mut sys.ltm);
     }
 
     assert!(
@@ -917,10 +931,10 @@ fn test_tick_loop_consolidates_and_restores_plasticity_while_sleeping() {
     sys.mmap
         .modify(now, |s| {
             s.zones.transition_to(CognitiveZone::Sleeping, now);
-            s.neurochemicals.chemicals[NeurochemicalId::BDNF as usize].level = 0.12;
-            s.neurochemicals.chemicals[NeurochemicalId::BDNF as usize].baseline = 0.40;
-            s.neurochemicals.chemicals[NeurochemicalId::Cortisol as usize].level = 0.05;
-            s.neurochemicals.chemicals[NeurochemicalId::Serotonin as usize].level = 0.80;
+            s.neurochemicals.chemicals[NeurochemicalId::BDNF as usize].set_level_equiv(0.12);
+            s.neurochemicals.chemicals[NeurochemicalId::BDNF as usize].set_baseline_equiv(0.40);
+            s.neurochemicals.chemicals[NeurochemicalId::Cortisol as usize].set_level_equiv(0.05);
+            s.neurochemicals.chemicals[NeurochemicalId::Serotonin as usize].set_level_equiv(0.80);
             s.neurochemicals.recompute_derived();
             s.sync_neurochemistry_to_state();
         })
@@ -945,15 +959,18 @@ fn test_tick_loop_consolidates_and_restores_plasticity_while_sleeping() {
         "User asked about sleep",
     ));
 
-    // Tick many times while sleeping — consolidation should now run as
-    // BDNF recovers, and plasticity should strengthen.
+    // Tick many times while sleeping — BDNF recovers and plasticity
+    // strengthens. `tick()` leaves consolidation to the mind's own
+    // pass, so run the body-side `consolidate` explicitly once the
+    // gate has had time to reopen.
     for _ in 0..20 {
         tick_loop.tick(&sys.mmap, &sys.stm, &mut sys.ltm);
     }
+    let promoted = tick_loop.consolidate(&sys.mmap, &sys.stm, &mut sys.ltm);
 
     // The high-salience STM entry should have been promoted to LTM.
     assert!(
-        sys.ltm.count() > 0,
+        promoted > 0 && sys.ltm.count() > 0,
         "STM should be consolidated while sleeping once BDNF recovers"
     );
     assert!(
@@ -981,6 +998,7 @@ fn test_tick_loop_consolidates_and_restores_plasticity_while_sleeping() {
     for _ in 0..10 {
         tick_loop.tick(&sys.mmap, &sys.stm, &mut sys.ltm);
     }
+    tick_loop.consolidate(&sys.mmap, &sys.stm, &mut sys.ltm);
 
     assert!(
         sys.ltm.count() > 0,
@@ -1423,8 +1441,8 @@ fn advance_neuro_couples_adenosine_to_h_not_f_scn() {
     ));
     let mmap = MmapState::create(&path, 1, 1000).expect("create state");
     mmap.modify(1000, |state| {
-        state.neurochemicals.chemicals[neurochemical::NeurochemicalId::Adenosine as usize].level =
-            0.95;
+        state.neurochemicals.chemicals[neurochemical::NeurochemicalId::Adenosine as usize]
+            .set_level_equiv(0.95);
     })
     .expect("set adenosine");
 
@@ -1509,7 +1527,7 @@ fn test_physics_is_time_invariant_across_delivery_patterns() {
             .neurochemicals
             .chemicals
             .iter()
-            .map(|c| c.level)
+            .map(|c| c.level_equiv())
             .collect();
         drop(mmap);
         let _ = std::fs::remove_file(&path);

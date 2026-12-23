@@ -52,7 +52,7 @@ fn equilibrium(net: NetworkLevels) -> [f32; 4] {
         NeurochemicalId::Norepinephrine,
         NeurochemicalId::GABA,
     ]
-    .map(|id| v.get(id).unwrap().level)
+    .map(|id| v.get(id).unwrap().level_equiv())
 }
 
 #[test]
@@ -99,7 +99,7 @@ fn equilibrium_hist(net: NetworkLevels) -> f32 {
     for _ in 0..300_000u32 {
         v.tick_with_params(&params);
     }
-    v.get(NeurochemicalId::Histamine).unwrap().level
+    v.get(NeurochemicalId::Histamine).unwrap().level_equiv()
 }
 
 /// Arousal per stage: NREM is the lowest, REM moderate, waking highest, and
@@ -152,7 +152,9 @@ fn release_ordering_matches_the_data() {
 fn adenosine_clears_when_the_network_sleeps() {
     let tick = |net: NetworkLevels| {
         let mut v = NeurochemicalVector::new(1);
-        v.get_mut(NeurochemicalId::Adenosine).unwrap().level = 0.80;
+        v.get_mut(NeurochemicalId::Adenosine)
+            .unwrap()
+            .set_level_equiv(0.80);
         let params = NeuroTickParams {
             maturation_level: 1.0,
             network_levels: Some(net),
@@ -161,7 +163,7 @@ fn adenosine_clears_when_the_network_sleeps() {
         for _ in 0..600u32 {
             v.tick_with_params(&params);
         }
-        v.get(NeurochemicalId::Adenosine).unwrap().level
+        v.get(NeurochemicalId::Adenosine).unwrap().level_equiv()
     };
     let asleep = tick(NREM);
     let awake = tick(WAKE);

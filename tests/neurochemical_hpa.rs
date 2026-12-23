@@ -46,13 +46,15 @@ fn test_hpa_cascade_dormant_at_zero_maturation() {
         ..NeuroTickParams::DEFAULT
     };
 
-    // Run several ticks to allow the cascade to propagate
-    for _ in 0..100 {
+    // Run enough ticks for the cascade to propagate and for the
+    // basal ACTH concentration (ACTH_REST_NM ≈ 0.1 equiv) to wash
+    // out through the dormant axis's ~5 s approach time constant.
+    for _ in 0..1000 {
         neuro.tick_with_params(&params);
     }
 
-    let cortisol = neuro.chemicals[NeurochemicalId::Cortisol as usize].level;
-    let acth = neuro.acth_level;
+    let cortisol = neuro.chemicals[NeurochemicalId::Cortisol as usize].level_equiv();
+    let acth = neuro.acth_equiv();
 
     // CRH may be elevated (the impulse was applied), but ACTH and
     // cortisol must remain at zero — the cascade is gated by
@@ -90,8 +92,8 @@ fn test_hpa_cascade_active_at_full_maturation() {
         neuro.tick_with_params(&params);
     }
 
-    let cortisol = neuro.chemicals[NeurochemicalId::Cortisol as usize].level;
-    let acth = neuro.acth_level;
+    let cortisol = neuro.chemicals[NeurochemicalId::Cortisol as usize].level_equiv();
+    let acth = neuro.acth_equiv();
 
     // ACTH should be elevated (CRH drives it)
     assert!(
@@ -136,8 +138,8 @@ fn test_hpa_cascade_partial_at_half_maturation() {
         neuro_full.tick_with_params(&params_full);
     }
 
-    let cortisol_half = neuro_half.chemicals[NeurochemicalId::Cortisol as usize].level;
-    let cortisol_full = neuro_full.chemicals[NeurochemicalId::Cortisol as usize].level;
+    let cortisol_half = neuro_half.chemicals[NeurochemicalId::Cortisol as usize].level_equiv();
+    let cortisol_full = neuro_full.chemicals[NeurochemicalId::Cortisol as usize].level_equiv();
 
     // Half maturation should produce less cortisol than full
     assert!(
@@ -186,7 +188,7 @@ fn test_global_tone_can_exceed_one() {
     // Push all chemicals to high levels with high receptor sensitivity
     for i in 0..18 {
         let chem = &mut neuro.chemicals[i];
-        chem.level = 0.9;
+        chem.set_level_equiv(0.9);
         chem.receptor_sensitivity = 1.5;
         chem.desensitization_factor = 1.0;
         chem.internalization_factor = 1.0;
@@ -224,7 +226,7 @@ fn test_crh_impulse_routes_through_cascade() {
         neuro.tick_with_params(&params);
     }
 
-    let cortisol_peak = neuro.chemicals[NeurochemicalId::Cortisol as usize].level;
+    let cortisol_peak = neuro.chemicals[NeurochemicalId::Cortisol as usize].level_equiv();
     assert!(
         cortisol_peak > 0.01,
         "Cortisol should rise after CRH impulse, got {cortisol_peak}"
@@ -236,7 +238,7 @@ fn test_crh_impulse_routes_through_cascade() {
         neuro.tick_with_params(&params);
     }
 
-    let cortisol_after = neuro.chemicals[NeurochemicalId::Cortisol as usize].level;
+    let cortisol_after = neuro.chemicals[NeurochemicalId::Cortisol as usize].level_equiv();
     assert!(
         cortisol_after < cortisol_peak,
         "Cortisol should decay after CRH stops: peak={cortisol_peak}, after={cortisol_after}"
@@ -262,7 +264,7 @@ fn test_cortisol_hard_clamp_under_sustained_crh() {
         neuro.tick_with_params(&params);
     }
 
-    let cortisol = neuro.chemicals[NeurochemicalId::Cortisol as usize].level;
+    let cortisol = neuro.chemicals[NeurochemicalId::Cortisol as usize].level_equiv();
     assert!(
         cortisol <= 0.80 + 0.001,
         "Cortisol must not exceed hard clamp 0.80, got {cortisol}"
@@ -365,7 +367,7 @@ fn test_hpa_axis_remains_monotone_in_drive() {
             nv.apply_impulse_capped(NeurochemicalId::CRH, imp, ms);
             nv.tick_with_params(&NeuroTickParams::default());
         }
-        let acth = nv.acth_level;
+        let acth = nv.acth_equiv();
         assert!(
             acth >= prev - 1e-6,
             "ACTH fell as drive rose at imp={imp}: {prev} -> {acth}"
@@ -395,7 +397,7 @@ fn test_basal_hpa_drive_holds_nonzero_resting_cortisol() {
         neuro.tick_with_params(&params);
     }
 
-    let cortisol = neuro.chemicals[NeurochemicalId::Cortisol as usize].level;
+    let cortisol = neuro.chemicals[NeurochemicalId::Cortisol as usize].level_equiv();
     assert!(
         cortisol > 0.002,
         "basal HPA drive must hold a nonzero resting floor, got {cortisol}"
@@ -426,7 +428,7 @@ fn test_basal_cortisol_is_circadian() {
             neuro.set_circadian_phase(phase);
             neuro.tick_with_params(&params);
         }
-        neuro.chemicals[NeurochemicalId::Cortisol as usize].level
+        neuro.chemicals[NeurochemicalId::Cortisol as usize].level_equiv()
     };
 
     let nadir = settle(0.0); // 00:00 — biological nadir

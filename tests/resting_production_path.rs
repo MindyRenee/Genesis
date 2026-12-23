@@ -5,7 +5,7 @@
 //! This test was written because an earlier harness appeared to disagree
 //! with the running daemon: it showed glutamate saturating at 0.976 while
 //! the daemon sat at 0.356. The two were the same computation. The harness
-//! read `neurochemicals.get(id).level` (the raw level) while the Python
+//! read `neurochemicals.get(id).level_equiv()` (the raw level) while the Python
 //! client reads `CoreState.chemicals`, which `types.py` unpacks from the
 //! vector's `effective_levels` array at offset 2304 — not the raw
 //! `chemicals[]` array at offset 0. Raw and effective are different
@@ -122,14 +122,14 @@ fn run_arm(label: &str, sleep_us: Option<u64>) {
                 // Python side is unpacked from the vector's
                 // `effective_levels` array (offset 2304), not the raw
                 // `chemicals[]` array (offset 0), so comparing a Rust
-                // `.level` against a Python `state.chemicals[...]` is
+                // `.level_equiv()` against a Python `state.chemicals[...]` is
                 // comparing two different numbers.
                 let raw: Vec<f32> = TRACKED
                     .iter()
                     .map(|id| {
                         s.neurochemicals
                             .get(*id)
-                            .map(|c| c.level)
+                            .map(|c| c.level_equiv())
                             .unwrap_or(f32::NAN)
                     })
                     .collect();

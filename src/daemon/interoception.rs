@@ -4820,9 +4820,13 @@ mod tests {
         };
         let fresh = baseline_neuro();
         let mut half = baseline_neuro();
-        half.get_mut(NeurochemicalId::CRH).unwrap().set_level_equiv(0.5);
+        half.get_mut(NeurochemicalId::CRH)
+            .unwrap()
+            .set_level_equiv(0.5);
         let mut full = baseline_neuro();
-        full.get_mut(NeurochemicalId::CRH).unwrap().set_level_equiv(1.0);
+        full.get_mut(NeurochemicalId::CRH)
+            .unwrap()
+            .set_level_equiv(1.0);
 
         let at_rest = crh_of(&fresh);
         let at_half = crh_of(&half);

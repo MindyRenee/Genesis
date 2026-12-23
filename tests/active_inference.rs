@@ -779,7 +779,7 @@ fn test_apply_inference_feedback_skips_adenosine_during_sleep() {
         impulses: vec![(NeurochemicalId::Adenosine as u8, 0.30)],
         ..InferenceResult::default()
     };
-    let adn_before = neuro.get(NeurochemicalId::Adenosine).unwrap().level;
+    let adn_before = neuro.get(NeurochemicalId::Adenosine).unwrap().level_equiv();
 
     // Waking phase: the impulse applies.
     apply_inference_feedback(
@@ -788,7 +788,7 @@ fn test_apply_inference_feedback_skips_adenosine_during_sleep() {
         0,
         impulse_offset_to_rate(&NeuroTickParams::DEFAULT),
     );
-    let adn_awake = neuro.get(NeurochemicalId::Adenosine).unwrap().level;
+    let adn_awake = neuro.get(NeurochemicalId::Adenosine).unwrap().level_equiv();
     assert!(
         adn_awake > adn_before,
         "adenosine impulse should apply while awake: {adn_before} -> {adn_awake}"
@@ -802,7 +802,7 @@ fn test_apply_inference_feedback_skips_adenosine_during_sleep() {
         0,
         impulse_offset_to_rate(&NeuroTickParams::DEFAULT),
     );
-    let adn_sleeping = neuro.get(NeurochemicalId::Adenosine).unwrap().level;
+    let adn_sleeping = neuro.get(NeurochemicalId::Adenosine).unwrap().level_equiv();
     assert_eq!(
         adn_sleeping, adn_awake,
         "adenosine impulse must be skipped while the phase is a sleep stage"

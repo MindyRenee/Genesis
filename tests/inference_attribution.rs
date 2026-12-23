@@ -33,7 +33,7 @@
 //!
 //! ## Resolved: the apparent sign mismatch was a units mismatch
 //!
-//! This test reads raw `.level`, while the Python client reads
+//! This test reads raw `.level_equiv()`, while the Python client reads
 //! `effective_levels` (see `tests/resting_production_path.rs`). The two
 //! disagree, which made it look as though this harness pushed levels up
 //! while the daemon pushed them down. Reported on the same quantity, the

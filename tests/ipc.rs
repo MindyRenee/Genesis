@@ -376,7 +376,7 @@ fn test_neuro_adjust_baseline() {
     // Get the raw adenosine baseline before adjustment by reading state
     let state_before = client.get_state().expect("state before");
     let adn_idx = NeurochemicalId::Adenosine as usize;
-    let baseline_before = state_before.neurochemicals.chemicals[adn_idx].baseline;
+    let baseline_before = state_before.neurochemicals.chemicals[adn_idx].baseline_equiv();
 
     // Adjust the adenosine baseline downward by 0.05 (small enough to
     // not hit the 0.05 floor from the default ~0.20 baseline)
@@ -391,7 +391,7 @@ fn test_neuro_adjust_baseline() {
 
     // Verify the baseline was actually lowered
     let state_after = client.get_state().expect("state after");
-    let baseline_after = state_after.neurochemicals.chemicals[adn_idx].baseline;
+    let baseline_after = state_after.neurochemicals.chemicals[adn_idx].baseline_equiv();
     assert!(
         baseline_after < baseline_before,
         "baseline should decrease after negative adjust: was {}, now {}",

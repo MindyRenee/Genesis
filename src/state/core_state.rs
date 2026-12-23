@@ -75,7 +75,7 @@
 //!
 //! - **HPA axis cascade**: CRH → ACTH → cortisol with time delays and
 //!   negative feedback, replacing direct cortisol manipulation.
-//! - **Tonic/phasic distinction**: tonic_level and phasic_level fields
+//! - **Tonic/phasic distinction**: tonic and phasic fields
 //!   model sustained vs burst-firing neurotransmission. For dopamine,
 //!   tonic activates D2 (high-affinity) and phasic activates D1
 //!   (low-affinity). For serotonin, tonic activates 5-HT1A and phasic

@@ -42,7 +42,7 @@ fn params(network: NetworkLevels) -> NeuroTickParams {
 }
 
 fn adenosine(v: &NeurochemicalVector) -> f32 {
-    v.get(NeurochemicalId::Adenosine).unwrap().level
+    v.get(NeurochemicalId::Adenosine).unwrap().level_equiv()
 }
 
 #[test]
@@ -139,10 +139,10 @@ fn adenosine_impulses_are_one_way() {
 
     // Control: ordinary chemicals still accept negative impulses.
     let da = NeurochemicalId::Dopamine;
-    let d0 = v.get(da).unwrap().level;
+    let d0 = v.get(da).unwrap().level_equiv();
     v.apply_impulse_capped(da, -0.2, 2);
     assert!(
-        v.get(da).unwrap().level < d0,
+        v.get(da).unwrap().level_equiv() < d0,
         "control impulse on dopamine must still apply"
     );
 }

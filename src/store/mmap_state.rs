@@ -677,13 +677,13 @@ impl MmapState {
         // stored normalized `[0,1]` chemical fields in the same
         // offsets. The `_pad[0]` tag inside the CRC-covered state
         // declares the encoding — `0` for every pre-molar binary (the
-        // pad was always zeroed), `1` for molar nM. A legacy file is
-        // converted through the same exclusive-stack publish the
-        // version migrations use, so readers never see a half-migrated
-        // vector.
-        if snapshot.neurochemicals.units_version()
-            == crate::state::neurochemical::UNITS_LEGACY_NORMALIZED
-        {
+        // pad was always zeroed), `1` for molar nM. Anything that is
+        // not the current tag predates the molar encoding, so the
+        // guard is `!= UNITS_MOLAR_NM`: only a binary that writes nM
+        // ever stamps 1. A legacy file is converted through the same
+        // exclusive-stack publish the version migrations use, so
+        // readers never see a half-migrated vector.
+        if snapshot.neurochemicals.units_version() != crate::state::neurochemical::UNITS_MOLAR_NM {
             // SAFETY: as for the version arms above — `ptr`/`fd` are
             // exclusively owned and the flock is held.
             snapshot = unsafe {

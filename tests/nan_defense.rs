@@ -68,16 +68,16 @@ fn test_native_clamp_does_not_catch_nan() {
 #[test]
 fn test_apply_impulse_rejects_nan_magnitude() {
     let mut chem = Neurochemical::new(NeurochemicalId::Dopamine, 0);
-    let original_level = chem.level;
+    let original_level = chem.level_equiv();
     let original_velocity = chem.velocity;
 
     // Apply a NaN impulse — should be a no-op, not a corruption
     chem.apply_impulse(f32::NAN, 0);
 
     assert!(
-        chem.level.is_finite(),
+        chem.level_equiv().is_finite(),
         "level must be finite after NaN impulse, got {}",
-        chem.level
+        chem.level_equiv()
     );
     assert!(
         chem.velocity.is_finite(),
@@ -87,10 +87,10 @@ fn test_apply_impulse_rejects_nan_magnitude() {
     // The NaN should have been replaced with 0.0, so the impulse
     // is a no-op — level and velocity should be unchanged.
     assert!(
-        (chem.level - original_level).abs() < 1e-6,
+        (chem.level_equiv() - original_level).abs() < 1e-6,
         "level should be unchanged after NaN impulse (no-op), was {}, now {}",
         original_level,
-        chem.level
+        chem.level_equiv()
     );
     assert!(
         (chem.velocity - original_velocity).abs() < 1e-6,
@@ -106,7 +106,7 @@ fn test_apply_impulse_rejects_inf_magnitude() {
     chem.apply_impulse(f32::INFINITY, 0);
 
     assert!(
-        chem.level.is_finite(),
+        chem.level_equiv().is_finite(),
         "level must be finite after inf impulse"
     );
     assert!(
@@ -118,15 +118,15 @@ fn test_apply_impulse_rejects_inf_magnitude() {
 #[test]
 fn test_apply_impulse_accepts_normal_magnitude() {
     let mut chem = Neurochemical::new(NeurochemicalId::Dopamine, 0);
-    let original_level = chem.level;
+    let original_level = chem.level_equiv();
     chem.apply_impulse(0.5, 0);
 
     // A positive impulse should increase the level
     assert!(
-        chem.level > original_level,
+        chem.level_equiv() > original_level,
         "positive impulse should increase level"
     );
-    assert!(chem.level.is_finite());
+    assert!(chem.level_equiv().is_finite());
 }
 
 #[test]
@@ -139,16 +139,18 @@ fn test_apply_impulse_clamps_huge_magnitude_velocity() {
     let mut chem = Neurochemical::new(NeurochemicalId::Dopamine, 0);
     chem.apply_impulse(1e20, 0);
 
+    // Velocity is stored nM/s; the ±1 level/s bound maps to ±span nM/s.
+    let span = chem.nm_per_equiv();
     assert!(
-        chem.velocity.abs() <= 1.0,
-        "velocity must be clamped to [-1, 1] even for huge impulses, got {}",
+        chem.velocity.abs() <= span,
+        "velocity must be clamped to [-span, span] nM/s even for huge impulses, got {}",
         chem.velocity
     );
-    assert!(chem.level.is_finite());
+    assert!(chem.level_equiv().is_finite());
     assert!(
-        chem.level <= 1.0,
+        chem.level_equiv() <= 1.0,
         "level must be in [0, 1], got {}",
-        chem.level
+        chem.level_equiv()
     );
 }
 
@@ -158,7 +160,7 @@ fn test_apply_impulse_clamps_huge_magnitude_velocity() {
 fn test_effective_level_returns_finite_for_nan_inputs() {
     let mut chem = Neurochemical::new(NeurochemicalId::Dopamine, 0);
     // Corrupt the fields with NaN
-    chem.level = f32::NAN;
+    chem.set_level_equiv(f32::NAN);
     chem.receptor_sensitivity = 1.0;
     chem.desensitization_factor = 1.0;
     chem.internalization_factor = 1.0;
@@ -179,7 +181,7 @@ fn test_effective_level_returns_finite_for_nan_inputs() {
 #[test]
 fn test_effective_level_returns_finite_for_nan_sensitivity() {
     let mut chem = Neurochemical::new(NeurochemicalId::Dopamine, 0);
-    chem.level = 0.5;
+    chem.set_level_equiv(0.5);
     chem.receptor_sensitivity = f32::NAN;
     chem.desensitization_factor = 1.0;
     chem.internalization_factor = 1.0;
@@ -199,7 +201,7 @@ fn test_subtype_effective_level_dopamine_clamped_to_2() {
     // Set up conditions that would produce a value > 2.0 without clamping:
     // base = level × sensitivity × desens × intern
     // For base = 2.0: level=1.0, sensitivity=2.0, desens=1.0, intern=1.0
-    chem.level = 1.0;
+    chem.set_level_equiv(1.0);
     chem.receptor_sensitivity = 2.0;
     chem.desensitization_factor = 1.0;
     chem.internalization_factor = 1.0;
@@ -219,7 +221,7 @@ fn test_subtype_effective_level_dopamine_clamped_to_2() {
 #[test]
 fn test_subtype_effective_level_dopamine_finite_for_nan() {
     let mut chem = Neurochemical::new(NeurochemicalId::Dopamine, 0);
-    chem.level = f32::NAN;
+    chem.set_level_equiv(f32::NAN);
     chem.receptor_subtypes = [1.0, 0.0];
 
     let eff = chem.subtype_effective_level();
@@ -247,7 +249,7 @@ fn test_tick_circuit_breaker_resets_nan_level() {
         .neurochemicals
         .get_mut(NeurochemicalId::Dopamine)
         .unwrap();
-    da.level = f32::NAN;
+    da.set_level_equiv(f32::NAN);
     state.write_end();
 
     // Run one tick — the circuit breaker should reset the NaN level
@@ -261,10 +263,10 @@ fn test_tick_circuit_breaker_resets_nan_level() {
     // propagated through the coupling matrix)
     for (i, chem) in state.neurochemicals.chemicals.iter().enumerate() {
         assert!(
-            chem.level.is_finite(),
+            chem.level_equiv().is_finite(),
             "chemical {} level must be finite after tick with NaN input, got {}",
             i,
-            chem.level
+            chem.level_equiv()
         );
         assert!(
             chem.velocity.is_finite(),
@@ -330,10 +332,10 @@ fn test_tick_circuit_breaker_resets_nan_coupling_matrix() {
     // The NaN in the coupling matrix must not have propagated to any chemical
     for (i, chem) in state.neurochemicals.chemicals.iter().enumerate() {
         assert!(
-            chem.level.is_finite(),
+            chem.level_equiv().is_finite(),
             "chemical {} level must be finite after tick with NaN coupling matrix, got {}",
             i,
-            chem.level
+            chem.level_equiv()
         );
     }
 
@@ -457,7 +459,7 @@ fn test_system_remains_stable_after_nan_corruption() {
             .neurochemicals
             .get_mut(NeurochemicalId::Dopamine)
             .unwrap();
-        da.level = f32::NAN;
+        da.set_level_equiv(f32::NAN);
         da.velocity = f32::INFINITY;
     }
     {
@@ -465,7 +467,7 @@ fn test_system_remains_stable_after_nan_corruption() {
             .neurochemicals
             .get_mut(NeurochemicalId::Serotonin)
             .unwrap();
-        srt.level = f32::NEG_INFINITY;
+        srt.set_level_equiv(f32::NEG_INFINITY);
     }
     {
         let cort = state
@@ -488,11 +490,11 @@ fn test_system_remains_stable_after_nan_corruption() {
         // Check all chemicals every tick
         for (i, chem) in state.neurochemicals.chemicals.iter().enumerate() {
             assert!(
-                chem.level.is_finite(),
+                chem.level_equiv().is_finite(),
                 "tick {}: chemical {} level is non-finite ({}) — NaN propagated!",
                 tick,
                 i,
-                chem.level
+                chem.level_equiv()
             );
             assert!(
                 chem.velocity.is_finite(),
@@ -502,11 +504,11 @@ fn test_system_remains_stable_after_nan_corruption() {
                 chem.velocity
             );
             assert!(
-                chem.baseline.is_finite(),
+                chem.baseline_equiv().is_finite(),
                 "tick {}: chemical {} baseline is non-finite ({})",
                 tick,
                 i,
-                chem.baseline
+                chem.baseline_equiv()
             );
         }
 
@@ -558,7 +560,7 @@ fn test_recompute_derived_finite_after_corruption() {
         .neurochemicals
         .get_mut(NeurochemicalId::Dopamine)
         .unwrap();
-    da.level = f32::NAN;
+    da.set_level_equiv(f32::NAN);
     state.write_end();
 
     // recompute_derived should produce finite arousal/valence/tone

@@ -47,11 +47,11 @@ use genesis::state::neurochemical::{
 };
 
 fn level(nv: &NeurochemicalVector, id: NeurochemicalId) -> f32 {
-    nv.get(id).map(|c| c.level).unwrap_or(f32::NAN)
+    nv.get(id).map(|c| c.level_equiv()).unwrap_or(f32::NAN)
 }
 
 fn baseline(nv: &NeurochemicalVector, id: NeurochemicalId) -> f32 {
-    nv.get(id).map(|c| c.baseline).unwrap_or(f32::NAN)
+    nv.get(id).map(|c| c.baseline_equiv()).unwrap_or(f32::NAN)
 }
 
 /// Ticks until `level` decays to within `target_excess` of baseline,
@@ -221,7 +221,7 @@ fn endorphin_co_released_with_acth() {
     // little integrated POMC output.
     for _ in 0..6000 {
         if let Some(c) = nv.get_mut(NeurochemicalId::CRH) {
-            c.level = 0.6;
+            c.set_level_equiv(0.6);
         }
         nv.tick_with_params(&mature);
     }
@@ -239,7 +239,7 @@ fn endorphin_co_released_with_acth() {
     let mut nv2 = NeurochemicalVector::new(0);
     for _ in 0..6000 {
         if let Some(c) = nv2.get_mut(NeurochemicalId::CRH) {
-            c.level = 0.6;
+            c.set_level_equiv(0.6);
         }
         nv2.tick_with_params(&immature);
     }
@@ -262,7 +262,7 @@ fn vasopressin_co_secreted_with_crh() {
     let mut nv = NeurochemicalVector::new(0);
     for _ in 0..6000 {
         if let Some(c) = nv.get_mut(NeurochemicalId::CRH) {
-            c.level = 0.6;
+            c.set_level_equiv(0.6);
         }
         nv.tick_with_params(&params);
     }
@@ -290,11 +290,11 @@ fn vasopressin_potentiates_acth_via_v1b() {
             // so the measurement isolates the pituitary gain rather
             // than the pool's own dynamics.
             if let Some(c) = nv.get_mut(NeurochemicalId::Vasopressin) {
-                c.level = vp_level;
+                c.set_level_equiv(vp_level);
             }
             nv.tick_with_params(&params);
         }
-        nv.acth_level
+        nv.acth_equiv()
     };
     let acth_low = acth_with(0.20); // baseline
     let acth_high = acth_with(0.80); // elevated
@@ -317,11 +317,11 @@ fn oxytocin_attenuates_hpa_via_social_buffering() {
         nv.apply_impulse_capped(NeurochemicalId::CRH, 0.5, 0);
         for _ in 0..600 {
             if let Some(c) = nv.get_mut(NeurochemicalId::Oxytocin) {
-                c.level = oxy_level;
+                c.set_level_equiv(oxy_level);
             }
             nv.tick_with_params(&params);
         }
-        nv.acth_level
+        nv.acth_equiv()
     };
     let acth_low = acth_with(0.25); // baseline
     let acth_high = acth_with(0.80); // elevated
@@ -373,7 +373,7 @@ fn gaba_elevation_drains_glutamate_via_gad() {
         let mut nv = NeurochemicalVector::new(0);
         for _ in 0..3000 {
             if let Some(c) = nv.get_mut(NeurochemicalId::GABA) {
-                c.level = gaba_level;
+                c.set_level_equiv(gaba_level);
             }
             nv.tick_with_params(&params);
         }
@@ -431,11 +431,15 @@ fn hormone_pools_bounded_under_sustained_stress() {
     }
     for id in NeurochemicalId::all() {
         let c = nv.get(id).unwrap();
-        assert!(c.level.is_finite(), "{id:?} level not finite: {}", c.level);
         assert!(
-            (0.0..=1.0).contains(&c.level),
+            c.level_equiv().is_finite(),
+            "{id:?} level not finite: {}",
+            c.level_equiv()
+        );
+        assert!(
+            (0.0..=1.0).contains(&c.level_equiv()),
             "{id:?} level {} out of bounds",
-            c.level
+            c.level_equiv()
         );
     }
 }

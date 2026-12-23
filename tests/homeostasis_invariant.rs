@@ -71,7 +71,7 @@ fn run(coupling_scale: f32) -> Vec<(NeurochemicalId, f32, f32)> {
         let raw = state
             .neurochemicals
             .get(id)
-            .map(|c| c.level)
+            .map(|c| c.level_equiv())
             .unwrap_or(f32::NAN);
         all.push((id, raw, state.neurochemicals.effective(id)));
     }

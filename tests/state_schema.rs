@@ -68,15 +68,15 @@ fn test_field_offsets() {
 
     // Neurochemical — now 56 bytes with tonic/phasic, vesicular pool
     assert_eq!(offset_of!(Neurochemical, last_shift_at), 0);
-    assert_eq!(offset_of!(Neurochemical, level), 8);
+    assert_eq!(offset_of!(Neurochemical, concentration), 8);
     assert_eq!(offset_of!(Neurochemical, baseline), 12);
     assert_eq!(offset_of!(Neurochemical, receptor_sensitivity), 16);
     assert_eq!(offset_of!(Neurochemical, velocity), 20);
     assert_eq!(offset_of!(Neurochemical, receptor_subtypes), 24);
     assert_eq!(offset_of!(Neurochemical, desensitization_factor), 32);
     assert_eq!(offset_of!(Neurochemical, internalization_factor), 36);
-    assert_eq!(offset_of!(Neurochemical, tonic_level), 40);
-    assert_eq!(offset_of!(Neurochemical, phasic_level), 44);
+    assert_eq!(offset_of!(Neurochemical, tonic), 40);
+    assert_eq!(offset_of!(Neurochemical, phasic), 44);
     assert_eq!(offset_of!(Neurochemical, vesicular_pool), 48);
     assert_eq!(offset_of!(Neurochemical, id), 52);
 
@@ -89,7 +89,7 @@ fn test_field_offsets() {
     assert_eq!(offset_of!(NeurochemicalVector, plasticity_gate), 2388);
     assert_eq!(offset_of!(NeurochemicalVector, gaba_a_allosteric), 2392);
     assert_eq!(offset_of!(NeurochemicalVector, bdnf_recovery_rate), 2396);
-    assert_eq!(offset_of!(NeurochemicalVector, acth_level), 2400);
+    assert_eq!(offset_of!(NeurochemicalVector, acth), 2400);
     assert_eq!(offset_of!(NeurochemicalVector, circadian_phase), 2404);
     assert_eq!(offset_of!(NeurochemicalVector, circadian_dt), 2408);
     assert_eq!(offset_of!(NeurochemicalVector, emergent_phase), 2412);
@@ -147,7 +147,7 @@ fn test_checksum_stable() {
 #[test]
 fn test_checksum_detects_corruption() {
     let mut state = GenesisCoreState::new(42, 1000);
-    state.neurochemicals.chemicals[0].level = 0.999;
+    state.neurochemicals.chemicals[0].set_level_equiv(0.999);
     assert!(state.verify_checksum().is_err());
 }
 
@@ -207,9 +207,9 @@ fn test_v2_to_v3_migration() {
     ];
     for &id in &new_ids {
         let chem = state.neurochemicals.get_mut(id).unwrap();
-        chem.level = 0.0;
-        chem.baseline = 0.0;
-        chem.tonic_level = 0.0;
+        chem.set_level_equiv(0.0);
+        chem.set_baseline_equiv(0.0);
+        chem.set_tonic_equiv(0.0);
         chem.receptor_sensitivity = 0.0;
     }
 
@@ -232,17 +232,19 @@ fn test_v2_to_v3_migration() {
         let chem = state.neurochemicals.get(id).unwrap();
         if id != NeurochemicalId::CRH {
             assert!(
-                chem.level > 0.0,
+                chem.level_equiv() > 0.0,
                 "{:?} should be initialized after migration (level = {})",
                 id,
-                chem.level
+                chem.level_equiv()
             );
         }
-        assert_eq!(
-            chem.baseline,
-            id.default_baseline(),
-            "{:?} baseline should match default after migration",
-            id
+        // The baseline round-trips through the nM affine map, so it
+        // carries ~1 ulp of f32 error — compare with an epsilon.
+        assert!(
+            (chem.baseline_equiv() - id.default_baseline()).abs() < 1e-5,
+            "{:?} baseline should match default after migration (got {})",
+            id,
+            chem.baseline_equiv()
         );
     }
 }
@@ -278,10 +280,10 @@ fn test_v2_to_v3_migration_zeroed_id_field() {
         let chem = state.neurochemicals.get_mut_by_index(idx).unwrap();
         // Zero the entire slot as an old binary would.
         chem.id = 0;
-        chem.level = 0.0;
-        chem.baseline = 0.0;
-        chem.tonic_level = 0.0;
-        chem.phasic_level = 0.0;
+        chem.set_level_equiv(0.0);
+        chem.set_baseline_equiv(0.0);
+        chem.set_tonic_equiv(0.0);
+        chem.set_phasic_equiv(0.0);
         chem.receptor_sensitivity = 0.0;
         chem.receptor_subtypes = [0.0; 2];
         chem.desensitization_factor = 0.0;
@@ -314,16 +316,16 @@ fn test_v2_to_v3_migration_zeroed_id_field() {
             chem.id, id as u8,
             "{id:?} id field should be restored after migration"
         );
-        assert_eq!(
-            chem.baseline,
-            id.default_baseline(),
-            "{id:?} baseline should match default after migration"
+        assert!(
+            (chem.baseline_equiv() - id.default_baseline()).abs() < 1e-5,
+            "{id:?} baseline should match default after migration (got {})",
+            chem.baseline_equiv()
         );
         if id != NeurochemicalId::CRH {
             assert!(
-                chem.level > 0.0,
+                chem.level_equiv() > 0.0,
                 "{id:?} should be initialized after migration (level = {})",
-                chem.level
+                chem.level_equiv()
             );
         }
     }
@@ -499,12 +501,14 @@ fn test_coupled_dynamics_cortisol_suppresses_bdnf() {
     // without depleting the vesicular pool (which would make apply_impulse
     // ineffective after ~30 ticks). This is the same approach used by
     // test_cortisol_recovers_after_stressor_ends.
-    let bdnf_before = vec.get(NeurochemicalId::BDNF).unwrap().level;
+    let bdnf_before = vec.get(NeurochemicalId::BDNF).unwrap().level_equiv();
     for _ in 0..500 {
-        vec.get_mut(NeurochemicalId::Cortisol).unwrap().level = 0.80;
+        vec.get_mut(NeurochemicalId::Cortisol)
+            .unwrap()
+            .set_level_equiv(0.80);
         vec.tick_default();
     }
-    let bdnf_after = vec.get(NeurochemicalId::BDNF).unwrap().level;
+    let bdnf_after = vec.get(NeurochemicalId::BDNF).unwrap().level_equiv();
 
     assert!(
         bdnf_after < bdnf_before,
@@ -519,14 +523,16 @@ fn test_coupled_dynamics_gaba_inhibits_glutamate() {
     let mut vec = NeurochemicalVector::new(0);
 
     // Spike GABA
-    vec.get_mut(NeurochemicalId::GABA).unwrap().level = 0.90;
+    vec.get_mut(NeurochemicalId::GABA)
+        .unwrap()
+        .set_level_equiv(0.90);
     vec.recompute_derived();
 
-    let glutamate_before = vec.get(NeurochemicalId::Glutamate).unwrap().level;
+    let glutamate_before = vec.get(NeurochemicalId::Glutamate).unwrap().level_equiv();
     for _ in 0..200 {
         vec.tick_default();
     }
-    let glutamate_after = vec.get(NeurochemicalId::Glutamate).unwrap().level;
+    let glutamate_after = vec.get(NeurochemicalId::Glutamate).unwrap().level_equiv();
 
     assert!(
         glutamate_after < glutamate_before,
@@ -547,16 +553,20 @@ fn test_coupled_dynamics_endorphin_boosts_dopamine() {
     // multiple pathways, not a simple DA boost.
     let mut vec = NeurochemicalVector::new(0);
 
-    vec.get_mut(NeurochemicalId::Endorphin).unwrap().level = 0.90;
+    vec.get_mut(NeurochemicalId::Endorphin)
+        .unwrap()
+        .set_level_equiv(0.90);
     vec.recompute_derived();
 
-    let da_before = vec.get(NeurochemicalId::Dopamine).unwrap().level;
+    let da_before = vec.get(NeurochemicalId::Dopamine).unwrap().level_equiv();
     // Just a few ticks — direct coupling dominates before cascades build
     for _ in 0..5 {
-        vec.get_mut(NeurochemicalId::Endorphin).unwrap().level = 0.90;
+        vec.get_mut(NeurochemicalId::Endorphin)
+            .unwrap()
+            .set_level_equiv(0.90);
         vec.tick_default();
     }
-    let da_after = vec.get(NeurochemicalId::Dopamine).unwrap().level;
+    let da_after = vec.get(NeurochemicalId::Dopamine).unwrap().level_equiv();
 
     assert!(
         da_after > da_before,
@@ -574,7 +584,9 @@ fn test_receptor_downregulation() {
 
     // Sustain high dopamine for many ticks
     for _ in 0..2000 {
-        vec.get_mut(NeurochemicalId::Dopamine).unwrap().level = 0.90;
+        vec.get_mut(NeurochemicalId::Dopamine)
+            .unwrap()
+            .set_level_equiv(0.90);
         vec.tick_default();
     }
 
@@ -592,7 +604,9 @@ fn test_receptor_upregulation() {
 
     // Sustain low serotonin for many ticks
     for _ in 0..2000 {
-        vec.get_mut(NeurochemicalId::Serotonin).unwrap().level = 0.10;
+        vec.get_mut(NeurochemicalId::Serotonin)
+            .unwrap()
+            .set_level_equiv(0.10);
         vec.tick_default();
     }
 
@@ -610,13 +624,15 @@ fn test_effective_level_differs_from_raw() {
 
     // Sustain high dopamine → downregulation
     for _ in 0..2000 {
-        vec.get_mut(NeurochemicalId::Dopamine).unwrap().level = 0.90;
+        vec.get_mut(NeurochemicalId::Dopamine)
+            .unwrap()
+            .set_level_equiv(0.90);
         vec.tick_default();
     }
 
     let da = vec.get(NeurochemicalId::Dopamine).unwrap();
     let effective = da.effective_level();
-    let raw = da.level;
+    let raw = da.level_equiv();
 
     assert!(
         effective < raw,
@@ -631,15 +647,23 @@ fn test_effective_level_differs_from_raw() {
 #[test]
 fn test_baseline_adapts_to_sustained_level() {
     let mut vec = NeurochemicalVector::new(0);
-    let original_baseline = vec.get(NeurochemicalId::Serotonin).unwrap().baseline;
+    let original_baseline = vec
+        .get(NeurochemicalId::Serotonin)
+        .unwrap()
+        .baseline_equiv();
 
     // Sustain high serotonin for many ticks
     for _ in 0..5000 {
-        vec.get_mut(NeurochemicalId::Serotonin).unwrap().level = 0.80;
+        vec.get_mut(NeurochemicalId::Serotonin)
+            .unwrap()
+            .set_level_equiv(0.80);
         vec.tick_default();
     }
 
-    let new_baseline = vec.get(NeurochemicalId::Serotonin).unwrap().baseline;
+    let new_baseline = vec
+        .get(NeurochemicalId::Serotonin)
+        .unwrap()
+        .baseline_equiv();
     assert!(
         new_baseline > original_baseline,
         "sustained high serotonin should raise the baseline (emotional adaptation): {} → {}",
@@ -656,7 +680,9 @@ fn test_emergent_phase_nrem() {
     // REM-on quiet, the stage is NREM whatever the waking phase was.
     use genesis::state::sleep_network::stage;
     let mut vec = NeurochemicalVector::new(0);
-    vec.get_mut(NeurochemicalId::Adenosine).unwrap().level = 0.85;
+    vec.get_mut(NeurochemicalId::Adenosine)
+        .unwrap()
+        .set_level_equiv(0.85);
     vec.recompute_derived();
     assert_eq!(stage(&ASLEEP_NET, vec.phase()), MentalPhase::NREM);
 }
@@ -666,7 +692,9 @@ fn test_emergent_phase_rem() {
     // With REM-on firing during sleep, the network's stage is REM.
     use genesis::state::sleep_network::stage;
     let mut vec = NeurochemicalVector::new(0);
-    vec.get_mut(NeurochemicalId::Adenosine).unwrap().level = 0.85;
+    vec.get_mut(NeurochemicalId::Adenosine)
+        .unwrap()
+        .set_level_equiv(0.85);
     vec.recompute_derived();
     assert_eq!(stage(&ASLEEP_REM, vec.phase()), MentalPhase::REM);
 }
@@ -791,10 +819,18 @@ fn test_emergent_phase_flow() {
     // above what the substrate can produce at all, which is why the
     // Flow phase had never been observed despite the test.
     let mut vec = NeurochemicalVector::new(0);
-    vec.get_mut(NeurochemicalId::Dopamine).unwrap().level = 0.46;
-    vec.get_mut(NeurochemicalId::Acetylcholine).unwrap().level = 0.54;
-    vec.get_mut(NeurochemicalId::Norepinephrine).unwrap().level = 0.45;
-    vec.get_mut(NeurochemicalId::Cortisol).unwrap().level = 0.02;
+    vec.get_mut(NeurochemicalId::Dopamine)
+        .unwrap()
+        .set_level_equiv(0.46);
+    vec.get_mut(NeurochemicalId::Acetylcholine)
+        .unwrap()
+        .set_level_equiv(0.54);
+    vec.get_mut(NeurochemicalId::Norepinephrine)
+        .unwrap()
+        .set_level_equiv(0.45);
+    vec.get_mut(NeurochemicalId::Cortisol)
+        .unwrap()
+        .set_level_equiv(0.02);
     vec.recompute_derived();
     assert_eq!(vec.phase(), MentalPhase::Flow);
 }
@@ -807,9 +843,15 @@ fn test_emergent_phase_stress() {
     // Overwhelm now keys on the same two mediators at a higher level
     // and the old 0.75/0.70 pair landed squarely in it.
     let mut vec = NeurochemicalVector::new(0);
-    vec.get_mut(NeurochemicalId::Cortisol).unwrap().level = 0.07;
-    vec.get_mut(NeurochemicalId::Norepinephrine).unwrap().level = 0.50;
-    vec.get_mut(NeurochemicalId::Serotonin).unwrap().level = 0.25;
+    vec.get_mut(NeurochemicalId::Cortisol)
+        .unwrap()
+        .set_level_equiv(0.07);
+    vec.get_mut(NeurochemicalId::Norepinephrine)
+        .unwrap()
+        .set_level_equiv(0.50);
+    vec.get_mut(NeurochemicalId::Serotonin)
+        .unwrap()
+        .set_level_equiv(0.25);
     vec.recompute_derived();
     assert_eq!(vec.phase(), MentalPhase::Stress);
 }
@@ -817,9 +859,15 @@ fn test_emergent_phase_stress() {
 #[test]
 fn test_emergent_phase_alert() {
     let mut vec = NeurochemicalVector::new(0);
-    vec.get_mut(NeurochemicalId::Norepinephrine).unwrap().level = 0.65;
-    vec.get_mut(NeurochemicalId::Histamine).unwrap().level = 0.60;
-    vec.get_mut(NeurochemicalId::GABA).unwrap().level = 0.30;
+    vec.get_mut(NeurochemicalId::Norepinephrine)
+        .unwrap()
+        .set_level_equiv(0.65);
+    vec.get_mut(NeurochemicalId::Histamine)
+        .unwrap()
+        .set_level_equiv(0.60);
+    vec.get_mut(NeurochemicalId::GABA)
+        .unwrap()
+        .set_level_equiv(0.30);
     vec.recompute_derived();
     assert_eq!(vec.phase(), MentalPhase::Alert);
 }
@@ -834,12 +882,24 @@ fn test_emergent_phase_drowsy() {
     // wake drive is near zero — drowsiness requires both high sleep
     // pressure AND low circadian wake drive.
     vec.set_circadian_phase(0.0);
-    vec.get_mut(NeurochemicalId::Adenosine).unwrap().level = 0.65;
-    vec.get_mut(NeurochemicalId::Norepinephrine).unwrap().level = 0.20;
-    vec.get_mut(NeurochemicalId::Histamine).unwrap().level = 0.20;
-    vec.get_mut(NeurochemicalId::Dopamine).unwrap().level = 0.25;
-    vec.get_mut(NeurochemicalId::Acetylcholine).unwrap().level = 0.20;
-    vec.get_mut(NeurochemicalId::GABA).unwrap().level = 0.60;
+    vec.get_mut(NeurochemicalId::Adenosine)
+        .unwrap()
+        .set_level_equiv(0.65);
+    vec.get_mut(NeurochemicalId::Norepinephrine)
+        .unwrap()
+        .set_level_equiv(0.20);
+    vec.get_mut(NeurochemicalId::Histamine)
+        .unwrap()
+        .set_level_equiv(0.20);
+    vec.get_mut(NeurochemicalId::Dopamine)
+        .unwrap()
+        .set_level_equiv(0.25);
+    vec.get_mut(NeurochemicalId::Acetylcholine)
+        .unwrap()
+        .set_level_equiv(0.20);
+    vec.get_mut(NeurochemicalId::GABA)
+        .unwrap()
+        .set_level_equiv(0.60);
     vec.recompute_derived();
     assert_eq!(vec.phase(), MentalPhase::Drowsy);
 }
@@ -849,10 +909,14 @@ fn test_emergent_phase_overwhelmed() {
     let mut vec = NeurochemicalVector::new(0);
     // Everything maxed
     for chem in &mut vec.chemicals {
-        chem.level = 0.85;
+        chem.set_level_equiv(0.85);
     }
-    vec.get_mut(NeurochemicalId::Cortisol).unwrap().level = 0.80;
-    vec.get_mut(NeurochemicalId::Norepinephrine).unwrap().level = 0.80;
+    vec.get_mut(NeurochemicalId::Cortisol)
+        .unwrap()
+        .set_level_equiv(0.80);
+    vec.get_mut(NeurochemicalId::Norepinephrine)
+        .unwrap()
+        .set_level_equiv(0.80);
     vec.recompute_derived();
     assert_eq!(vec.phase(), MentalPhase::Overwhelmed);
 }
@@ -868,12 +932,16 @@ fn test_emergent_phase_default_active() {
 #[test]
 fn test_plasticity_gate_high_with_good_neurochemistry() {
     let mut vec = NeurochemicalVector::new(0);
-    vec.get_mut(NeurochemicalId::BDNF).unwrap().level = 0.70;
+    vec.get_mut(NeurochemicalId::BDNF)
+        .unwrap()
+        .set_level_equiv(0.70);
     // 0.02 is the substrate's measured resting level — cortisol's
     // suppression is expressed against its reachable envelope
     // (~0.02–0.08), so a raw 0.10 here would be *maximum* stress,
     // not low.
-    vec.get_mut(NeurochemicalId::Cortisol).unwrap().level = 0.02;
+    vec.get_mut(NeurochemicalId::Cortisol)
+        .unwrap()
+        .set_level_equiv(0.02);
     vec.recompute_derived();
     assert!(
         vec.plasticity_gate > 0.5,
@@ -885,8 +953,12 @@ fn test_plasticity_gate_high_with_good_neurochemistry() {
 #[test]
 fn test_plasticity_gate_low_with_chronic_stress() {
     let mut vec = NeurochemicalVector::new(0);
-    vec.get_mut(NeurochemicalId::BDNF).unwrap().level = 0.20;
-    vec.get_mut(NeurochemicalId::Cortisol).unwrap().level = 0.80;
+    vec.get_mut(NeurochemicalId::BDNF)
+        .unwrap()
+        .set_level_equiv(0.20);
+    vec.get_mut(NeurochemicalId::Cortisol)
+        .unwrap()
+        .set_level_equiv(0.80);
     vec.recompute_derived();
     assert!(
         vec.plasticity_gate < 0.2,
@@ -1122,27 +1194,27 @@ fn test_stress_impairs_memory_formation() {
             .neurochemicals
             .get_mut(NeurochemicalId::Cortisol)
             .unwrap()
-            .level = 0.85;
+            .set_level_equiv(0.85);
         state
             .neurochemicals
             .get_mut(NeurochemicalId::Norepinephrine)
             .unwrap()
-            .level = 0.75;
+            .set_level_equiv(0.75);
         state
             .neurochemicals
             .get_mut(NeurochemicalId::BDNF)
             .unwrap()
-            .level = 0.15;
+            .set_level_equiv(0.15);
         state
             .neurochemicals
             .get_mut(NeurochemicalId::Serotonin)
             .unwrap()
-            .level = 0.20;
+            .set_level_equiv(0.20);
         state
             .neurochemicals
             .get_mut(NeurochemicalId::Acetylcholine)
             .unwrap()
-            .level = 0.20;
+            .set_level_equiv(0.20);
         state.neuro_tick();
         state.write_end();
     }
@@ -1180,22 +1252,22 @@ fn test_flow_state_enhances_encoding() {
             .neurochemicals
             .get_mut(NeurochemicalId::Dopamine)
             .unwrap()
-            .level = 0.75;
+            .set_level_equiv(0.75);
         state
             .neurochemicals
             .get_mut(NeurochemicalId::Acetylcholine)
             .unwrap()
-            .level = 0.80;
+            .set_level_equiv(0.80);
         state
             .neurochemicals
             .get_mut(NeurochemicalId::Norepinephrine)
             .unwrap()
-            .level = 0.50;
+            .set_level_equiv(0.50);
         state
             .neurochemicals
             .get_mut(NeurochemicalId::Cortisol)
             .unwrap()
-            .level = 0.02;
+            .set_level_equiv(0.02);
         state.neuro_tick();
         state.write_end();
     }
@@ -1219,8 +1291,12 @@ fn test_sleep_state_is_owned_by_the_network() {
     // with the network asleep the stage is NREM.
     use genesis::state::sleep_network::stage;
     let mut vec = NeurochemicalVector::new(1);
-    vec.get_mut(NeurochemicalId::Adenosine).unwrap().level = 0.85;
-    vec.get_mut(NeurochemicalId::Histamine).unwrap().level = 0.15;
+    vec.get_mut(NeurochemicalId::Adenosine)
+        .unwrap()
+        .set_level_equiv(0.85);
+    vec.get_mut(NeurochemicalId::Histamine)
+        .unwrap()
+        .set_level_equiv(0.15);
     vec.recompute_derived();
     let chem = vec.phase();
     assert!(
@@ -1252,7 +1328,7 @@ fn test_adenosine_accumulates_during_wakefulness() {
         .neurochemicals
         .get(NeurochemicalId::Adenosine)
         .unwrap()
-        .level;
+        .level_equiv();
 
     // Simulate ~30 minutes of wakefulness (18000 ticks at 10Hz base rate)
     // Histamine is at default (0.45), which is > 0.30 threshold
@@ -1267,7 +1343,7 @@ fn test_adenosine_accumulates_during_wakefulness() {
         .neurochemicals
         .get(NeurochemicalId::Adenosine)
         .unwrap()
-        .level;
+        .level_equiv();
 
     assert!(
         adn_after_wake > initial_adn,
@@ -1304,7 +1380,7 @@ fn test_adenosine_accumulates_during_wakefulness() {
             .neurochemicals
             .get_mut(NeurochemicalId::Adenosine)
             .unwrap();
-        adn.level = 0.85;
+        adn.set_level_equiv(0.85);
         adn.velocity = 0.0;
         adn.receptor_sensitivity = 1.0;
         adn.desensitization_factor = 1.0;
@@ -1313,7 +1389,7 @@ fn test_adenosine_accumulates_during_wakefulness() {
             .neurochemicals
             .get_mut(NeurochemicalId::Histamine)
             .unwrap()
-            .level = 0.15;
+            .set_level_equiv(0.15);
         state.neuro_tick_with_params(&params);
         state.write_end();
     }
@@ -1336,7 +1412,7 @@ fn test_adenosine_accumulates_during_wakefulness() {
             .neurochemicals
             .get_mut(NeurochemicalId::Histamine)
             .unwrap()
-            .level = 0.15;
+            .set_level_equiv(0.15);
         state.neuro_tick_with_params(&params);
         state.write_end();
     }
@@ -1345,7 +1421,7 @@ fn test_adenosine_accumulates_during_wakefulness() {
         .neurochemicals
         .get(NeurochemicalId::Adenosine)
         .unwrap()
-        .level;
+        .level_equiv();
 
     assert!(
         adn_after_sleep < adn_after_wake,
@@ -1384,13 +1460,13 @@ fn test_adenosine_clearance_rate_during_sleep() {
             .neurochemicals
             .get_mut(NeurochemicalId::Adenosine)
             .unwrap();
-        adn.level = 0.85;
+        adn.set_level_equiv(0.85);
         adn.velocity = 0.0;
         state
             .neurochemicals
             .get_mut(NeurochemicalId::Histamine)
             .unwrap()
-            .level = 0.15;
+            .set_level_equiv(0.15);
         state.sleep_network = ASLEEP_NET;
         state.neuro_tick_with_params(&params);
         state.apply_network_phase();
@@ -1407,7 +1483,7 @@ fn test_adenosine_clearance_rate_during_sleep() {
         .neurochemicals
         .get(NeurochemicalId::Adenosine)
         .unwrap()
-        .level;
+        .level_equiv();
 
     // Run a SMALL number of ticks (10 ticks = 1 second at 10Hz).
     // The homeostatic force would crash adenosine to ~0.20 in this
@@ -1420,7 +1496,7 @@ fn test_adenosine_clearance_rate_during_sleep() {
             .neurochemicals
             .get_mut(NeurochemicalId::Histamine)
             .unwrap()
-            .level = 0.15;
+            .set_level_equiv(0.15);
         state.sleep_network = ASLEEP_NET;
         state.neuro_tick_with_params(&params);
         state.apply_network_phase();
@@ -1431,7 +1507,7 @@ fn test_adenosine_clearance_rate_during_sleep() {
         .neurochemicals
         .get(NeurochemicalId::Adenosine)
         .unwrap()
-        .level;
+        .level_equiv();
 
     // The clearance should reduce adenosine by at most ~0.016
     // (10 ticks × 0.0008 × dt_scale=2.0). If the homeostatic force
@@ -1472,12 +1548,12 @@ fn test_declared_sleep_does_not_drain_adenosine() {
         .neurochemicals
         .get_mut(NeurochemicalId::Adenosine)
         .unwrap()
-        .level = 0.30;
+        .set_level_equiv(0.30);
     state
         .neurochemicals
         .get_mut(NeurochemicalId::Histamine)
         .unwrap()
-        .level = 0.40;
+        .set_level_equiv(0.40);
     state.write_end();
 
     let mut highest_adn = 0.0f32;
@@ -1490,13 +1566,13 @@ fn test_declared_sleep_does_not_drain_adenosine() {
             .neurochemicals
             .get_mut(NeurochemicalId::Histamine)
             .unwrap()
-            .level = 0.40;
+            .set_level_equiv(0.40);
         state.neuro_tick_with_params(&params);
         let adn = state
             .neurochemicals
             .get(NeurochemicalId::Adenosine)
             .unwrap()
-            .level;
+            .level_equiv();
         highest_adn = highest_adn.max(adn);
         state.write_end();
     }
@@ -1554,7 +1630,9 @@ fn test_acetylcholine_release_is_higher_under_rem_drive_than_nrem() {
         for _ in 0..200_000u32 {
             vec.tick_with_params(&params);
         }
-        vec.get(NeurochemicalId::Acetylcholine).unwrap().level
+        vec.get(NeurochemicalId::Acetylcholine)
+            .unwrap()
+            .level_equiv()
     };
     let rem_level = run(1.0);
     let nrem_level = run(0.0);
@@ -1603,34 +1681,34 @@ fn test_adenosine_accumulates_during_drowsy() {
             .neurochemicals
             .get_mut(NeurochemicalId::Adenosine)
             .unwrap();
-        adn.level = 0.55;
+        adn.set_level_equiv(0.55);
         adn.velocity = 0.0;
-        adn.baseline = 0.55;
+        adn.set_baseline_equiv(0.55);
         state
             .neurochemicals
             .get_mut(NeurochemicalId::Histamine)
             .unwrap()
-            .level = 0.30;
+            .set_level_equiv(0.30);
         state
             .neurochemicals
             .get_mut(NeurochemicalId::Norepinephrine)
             .unwrap()
-            .level = 0.20;
+            .set_level_equiv(0.20);
         state
             .neurochemicals
             .get_mut(NeurochemicalId::Dopamine)
             .unwrap()
-            .level = 0.25;
+            .set_level_equiv(0.25);
         state
             .neurochemicals
             .get_mut(NeurochemicalId::Acetylcholine)
             .unwrap()
-            .level = 0.20;
+            .set_level_equiv(0.20);
         state
             .neurochemicals
             .get_mut(NeurochemicalId::GABA)
             .unwrap()
-            .level = 0.60;
+            .set_level_equiv(0.60);
         state.neuro_tick_with_params(&params);
         state.write_end();
     }
@@ -1649,7 +1727,7 @@ fn test_adenosine_accumulates_during_drowsy() {
         .neurochemicals
         .get(NeurochemicalId::Adenosine)
         .unwrap()
-        .level;
+        .level_equiv();
 
     for _ in 0..5000 {
         // SAFETY: single-threaded test — no concurrent writers.
@@ -1659,12 +1737,12 @@ fn test_adenosine_accumulates_during_drowsy() {
             .neurochemicals
             .get_mut(NeurochemicalId::Histamine)
             .unwrap()
-            .level = 0.30;
+            .set_level_equiv(0.30);
         state
             .neurochemicals
             .get_mut(NeurochemicalId::Norepinephrine)
             .unwrap()
-            .level = 0.20;
+            .set_level_equiv(0.20);
         state.neuro_tick_with_params(&params);
         state.write_end();
         // If we've transitioned to NREM, stop — the test has served
@@ -1679,7 +1757,7 @@ fn test_adenosine_accumulates_during_drowsy() {
         .neurochemicals
         .get(NeurochemicalId::Adenosine)
         .unwrap()
-        .level;
+        .level_equiv();
 
     assert!(
         level_after > level_before,
@@ -1813,11 +1891,13 @@ fn test_cortisol_recovers_after_stressor_ends() {
     // Phase 1: Induce stress by directly spiking cortisol (mimicking
     // an acute stress event) and sustaining it for 200 ticks.
     for _ in 0..200 {
-        vec.get_mut(NeurochemicalId::Cortisol).unwrap().level = 0.75;
+        vec.get_mut(NeurochemicalId::Cortisol)
+            .unwrap()
+            .set_level_equiv(0.75);
         vec.tick_default();
     }
 
-    let cort_during_stress = vec.get(NeurochemicalId::Cortisol).unwrap().level;
+    let cort_during_stress = vec.get(NeurochemicalId::Cortisol).unwrap().level_equiv();
     assert!(
         cort_during_stress > 0.60,
         "cortisol should be elevated during stress (got {})",
@@ -1832,7 +1912,7 @@ fn test_cortisol_recovers_after_stressor_ends() {
         vec.tick_default();
     }
 
-    let cort_after_recovery = vec.get(NeurochemicalId::Cortisol).unwrap().level;
+    let cort_after_recovery = vec.get(NeurochemicalId::Cortisol).unwrap().level_equiv();
 
     assert!(
         cort_after_recovery < 0.50,
@@ -1863,7 +1943,7 @@ fn test_cortisol_not_stuck_at_clamp_without_external_stress() {
     let mut max_clamp_streak = 0u32;
     for _ in 0..10000 {
         vec.tick_default();
-        let cort = vec.get(NeurochemicalId::Cortisol).unwrap().level;
+        let cort = vec.get(NeurochemicalId::Cortisol).unwrap().level_equiv();
         if cort >= 0.78 {
             clamp_ticks += 1;
             max_clamp_streak = max_clamp_streak.max(clamp_ticks);
@@ -1909,13 +1989,15 @@ fn test_system_recovers_from_neurochemical_collapse() {
     // Phase 1: Induce severe stress — force cortisol high and let
     // it suppress everything else.
     for _ in 0..500 {
-        vec.get_mut(NeurochemicalId::Cortisol).unwrap().level = 0.85;
+        vec.get_mut(NeurochemicalId::Cortisol)
+            .unwrap()
+            .set_level_equiv(0.85);
         vec.tick_default();
     }
 
     // Verify the stress suppressed BDNF and serotonin
-    let bdnf_during = vec.get(NeurochemicalId::BDNF).unwrap().level;
-    let srt_during = vec.get(NeurochemicalId::Serotonin).unwrap().level;
+    let bdnf_during = vec.get(NeurochemicalId::BDNF).unwrap().level_equiv();
+    let srt_during = vec.get(NeurochemicalId::Serotonin).unwrap().level_equiv();
     assert!(
         bdnf_during < 0.30,
         "BDNF should be suppressed during stress (got {})",
@@ -1938,9 +2020,9 @@ fn test_system_recovers_from_neurochemical_collapse() {
     // - BDNF should recover above 0.30 (the suppression threshold)
     // - Serotonin should recover above 0.35
     // - Plasticity gate should reopen (>0.25)
-    let cort_after = vec.get(NeurochemicalId::Cortisol).unwrap().level;
-    let bdnf_after = vec.get(NeurochemicalId::BDNF).unwrap().level;
-    let srt_after = vec.get(NeurochemicalId::Serotonin).unwrap().level;
+    let cort_after = vec.get(NeurochemicalId::Cortisol).unwrap().level_equiv();
+    let bdnf_after = vec.get(NeurochemicalId::BDNF).unwrap().level_equiv();
+    let srt_after = vec.get(NeurochemicalId::Serotonin).unwrap().level_equiv();
     let pg = vec.plasticity_gate;
 
     assert!(
@@ -1974,14 +2056,16 @@ fn test_bdnf_isolated_recovery() {
     let mut vec = NeurochemicalVector::new(0);
 
     // Set BDNF to depleted level
-    vec.get_mut(NeurochemicalId::BDNF).unwrap().level = 0.15;
+    vec.get_mut(NeurochemicalId::BDNF)
+        .unwrap()
+        .set_level_equiv(0.15);
     vec.recompute_derived();
 
     for _ in 0..500 {
         vec.tick_default();
     }
 
-    let bdnf_final = vec.get(NeurochemicalId::BDNF).unwrap().level;
+    let bdnf_final = vec.get(NeurochemicalId::BDNF).unwrap().level_equiv();
     assert!(
         bdnf_final > 0.20,
         "BDNF should recover above 0.20 in isolation (from 0.15): got {}",
@@ -2001,12 +2085,12 @@ fn test_extreme_adenosine_alone_does_not_force_sleep() {
     adn.receptor_sensitivity = 0.5;
     adn.desensitization_factor = 0.2;
     adn.internalization_factor = 0.45;
-    adn.level = 0.95;
+    adn.set_level_equiv(0.95);
     state
         .neurochemicals
         .get_mut(NeurochemicalId::Histamine)
         .unwrap()
-        .level = 0.50;
+        .set_level_equiv(0.50);
     state.neurochemicals.recompute_derived();
     state.sync_neurochemistry_to_state();
     state.apply_network_phase();
@@ -2031,12 +2115,12 @@ fn test_chemistry_alone_never_reports_sleep() {
     adn.receptor_sensitivity = 0.50;
     adn.desensitization_factor = 0.5;
     adn.internalization_factor = 0.5;
-    adn.level = 0.99;
+    adn.set_level_equiv(0.99);
     state
         .neurochemicals
         .get_mut(NeurochemicalId::Histamine)
         .unwrap()
-        .level = 0.10;
+        .set_level_equiv(0.10);
     state.neurochemicals.recompute_derived();
     state.sync_neurochemistry_to_state();
     let phase = state.neurochemicals.phase();
@@ -2077,7 +2161,7 @@ fn test_receptor_burnout_recovery_through_sleep() {
             .neurochemicals
             .get_mut(NeurochemicalId::Dopamine)
             .unwrap();
-        da.level = 0.85; // sustain high dopamine
+        da.set_level_equiv(0.85); // sustain high dopamine
         let adn = state
             .neurochemicals
             .get_mut(NeurochemicalId::Adenosine)
@@ -2106,7 +2190,7 @@ fn test_receptor_burnout_recovery_through_sleep() {
         .neurochemicals
         .get(NeurochemicalId::Adenosine)
         .unwrap()
-        .level;
+        .level_equiv();
     let adn_sens = state
         .neurochemicals
         .get(NeurochemicalId::Adenosine)
@@ -2176,12 +2260,12 @@ fn test_receptor_resensitization_during_sleep() {
             .neurochemicals
             .get_mut(NeurochemicalId::Dopamine)
             .unwrap();
-        da.level = 0.85;
+        da.set_level_equiv(0.85);
         let srt = state
             .neurochemicals
             .get_mut(NeurochemicalId::Serotonin)
             .unwrap();
-        srt.level = 0.85;
+        srt.set_level_equiv(0.85);
         state.neuro_tick_with_params(&wake_params);
         state.write_end();
     }
@@ -2224,7 +2308,7 @@ fn test_receptor_resensitization_during_sleep() {
             .neurochemicals
             .get_mut(NeurochemicalId::Dopamine)
             .unwrap();
-        da.level = 0.85;
+        da.set_level_equiv(0.85);
         state.neuro_tick_with_params(&sleep_params);
         state.write_end();
     }
@@ -2285,7 +2369,7 @@ fn test_receptor_resensitization_zero_during_wake() {
             .neurochemicals
             .get_mut(NeurochemicalId::Dopamine)
             .unwrap();
-        da.level = 0.85;
+        da.set_level_equiv(0.85);
         state.neuro_tick_with_params(&wake_params);
         state.write_end();
     }
@@ -2304,7 +2388,7 @@ fn test_receptor_resensitization_zero_during_wake() {
             .neurochemicals
             .get_mut(NeurochemicalId::Dopamine)
             .unwrap();
-        da.level = 0.85;
+        da.set_level_equiv(0.85);
         state.neuro_tick_with_params(&wake_params); // resensitization_rate = 0
         state.write_end();
     }
@@ -2360,12 +2444,24 @@ fn test_circadian_wake_drive_absent_at_night() {
     let mut vec = NeurochemicalVector::new(0);
     vec.set_circadian_phase(0.0); // midnight
     // Set high sleep pressure, low arousal chemicals
-    vec.get_mut(NeurochemicalId::Adenosine).unwrap().level = 0.70;
-    vec.get_mut(NeurochemicalId::Norepinephrine).unwrap().level = 0.15;
-    vec.get_mut(NeurochemicalId::Histamine).unwrap().level = 0.15;
-    vec.get_mut(NeurochemicalId::Dopamine).unwrap().level = 0.15;
-    vec.get_mut(NeurochemicalId::Acetylcholine).unwrap().level = 0.15;
-    vec.get_mut(NeurochemicalId::GABA).unwrap().level = 0.65;
+    vec.get_mut(NeurochemicalId::Adenosine)
+        .unwrap()
+        .set_level_equiv(0.70);
+    vec.get_mut(NeurochemicalId::Norepinephrine)
+        .unwrap()
+        .set_level_equiv(0.15);
+    vec.get_mut(NeurochemicalId::Histamine)
+        .unwrap()
+        .set_level_equiv(0.15);
+    vec.get_mut(NeurochemicalId::Dopamine)
+        .unwrap()
+        .set_level_equiv(0.15);
+    vec.get_mut(NeurochemicalId::Acetylcholine)
+        .unwrap()
+        .set_level_equiv(0.15);
+    vec.get_mut(NeurochemicalId::GABA)
+        .unwrap()
+        .set_level_equiv(0.65);
     for _ in 0..200 {
         vec.tick_with_params(&NeuroTickParams::DEFAULT);
     }
@@ -2396,9 +2492,15 @@ fn test_metaplasticity_stress_strengthens_inhibitory_coupling() {
     );
     // Induce chronic stress: high cortisol, low BDNF/serotonin
     for _ in 0..500 {
-        vec.get_mut(NeurochemicalId::Cortisol).unwrap().level = 0.85;
-        vec.get_mut(NeurochemicalId::BDNF).unwrap().level = 0.15;
-        vec.get_mut(NeurochemicalId::Serotonin).unwrap().level = 0.20;
+        vec.get_mut(NeurochemicalId::Cortisol)
+            .unwrap()
+            .set_level_equiv(0.85);
+        vec.get_mut(NeurochemicalId::BDNF)
+            .unwrap()
+            .set_level_equiv(0.15);
+        vec.get_mut(NeurochemicalId::Serotonin)
+            .unwrap()
+            .set_level_equiv(0.20);
         vec.tick_with_params(&NeuroTickParams::DEFAULT);
     }
     let final_gaba_to_da = vec.coupling_matrix[gaba_da_idx][NeurochemicalId::GABA as usize];
@@ -2419,14 +2521,22 @@ fn test_ach_degradation_preserves_baseline() {
     // not the absolute level. Absolute degradation caused a death
     // spiral where ACh fell below baseline and couldn't recover.
     let mut vec = NeurochemicalVector::new(0);
-    let ach_baseline = vec.get(NeurochemicalId::Acetylcholine).unwrap().baseline;
+    let ach_baseline = vec
+        .get(NeurochemicalId::Acetylcholine)
+        .unwrap()
+        .baseline_equiv();
     // Set ACh to baseline
-    vec.get_mut(NeurochemicalId::Acetylcholine).unwrap().level = ach_baseline;
+    vec.get_mut(NeurochemicalId::Acetylcholine)
+        .unwrap()
+        .set_level_equiv(ach_baseline);
     // Tick many times — ACh should stay near baseline
     for _ in 0..1000 {
         vec.tick_with_params(&NeuroTickParams::DEFAULT);
     }
-    let ach_level = vec.get(NeurochemicalId::Acetylcholine).unwrap().level;
+    let ach_level = vec
+        .get(NeurochemicalId::Acetylcholine)
+        .unwrap()
+        .level_equiv();
     assert!(
         (ach_level - ach_baseline).abs() < 0.1,
         "ACh at baseline should stay near baseline after degradation (baseline={}, level={})",
@@ -2467,14 +2577,14 @@ fn test_adenosine_homeostatic_force_does_not_block_sleep() {
             .neurochemicals
             .get_mut(NeurochemicalId::Histamine)
             .unwrap()
-            .level = 0.45;
+            .set_level_equiv(0.45);
         state.neuro_tick_with_params(&params);
         state.write_end();
         let adn = state
             .neurochemicals
             .get(NeurochemicalId::Adenosine)
             .unwrap()
-            .level;
+            .level_equiv();
         if adn > max_adn {
             max_adn = adn;
         }
@@ -2523,8 +2633,8 @@ fn test_functional_rescue_recovers_extreme_receptor_burnout() {
         da.receptor_sensitivity = 0.5; // floor
         da.desensitization_factor = 0.2; // floor
         da.internalization_factor = 0.45; // floor
-        da.level = 0.85; // high raw level (above baseline)
-        da.baseline = 0.35;
+        da.set_level_equiv(0.85); // high raw level (above baseline)
+        da.set_baseline_equiv(0.35);
     }
     state.write_end();
 
@@ -2551,7 +2661,7 @@ fn test_functional_rescue_recovers_extreme_receptor_burnout() {
             .neurochemicals
             .get_mut(NeurochemicalId::Dopamine)
             .unwrap()
-            .level = 0.85;
+            .set_level_equiv(0.85);
         state.neuro_tick_with_params(&params);
         state.write_end();
     }
@@ -2593,43 +2703,43 @@ fn test_wake_recovery_restores_depleted_neurochemicals() {
     unsafe { state.write_begin(0) };
     {
         let bdnf = state.neurochemicals.get_mut(NeurochemicalId::BDNF).unwrap();
-        bdnf.level = 0.10;
-        bdnf.baseline = 0.45;
+        bdnf.set_level_equiv(0.10);
+        bdnf.set_baseline_equiv(0.45);
     }
     {
         let da = state
             .neurochemicals
             .get_mut(NeurochemicalId::Dopamine)
             .unwrap();
-        da.level = 0.10;
-        da.baseline = 0.35;
+        da.set_level_equiv(0.10);
+        da.set_baseline_equiv(0.35);
     }
     {
         let srt = state
             .neurochemicals
             .get_mut(NeurochemicalId::Serotonin)
             .unwrap();
-        srt.level = 0.10;
-        srt.baseline = 0.40;
+        srt.set_level_equiv(0.10);
+        srt.set_baseline_equiv(0.40);
     }
     // Ensure cortisol is low (no ongoing stress).
     state
         .neurochemicals
         .get_mut(NeurochemicalId::Cortisol)
         .unwrap()
-        .level = 0.0;
+        .set_level_equiv(0.0);
     state.write_end();
 
     let bdnf_before = state
         .neurochemicals
         .get(NeurochemicalId::BDNF)
         .unwrap()
-        .level;
+        .level_equiv();
     let da_before = state
         .neurochemicals
         .get(NeurochemicalId::Dopamine)
         .unwrap()
-        .level;
+        .level_equiv();
 
     // Apply wake recovery.
     // SAFETY: single-threaded test — no concurrent writers.
@@ -2641,12 +2751,12 @@ fn test_wake_recovery_restores_depleted_neurochemicals() {
         .neurochemicals
         .get(NeurochemicalId::BDNF)
         .unwrap()
-        .level;
+        .level_equiv();
     let da_after = state
         .neurochemicals
         .get(NeurochemicalId::Dopamine)
         .unwrap()
-        .level;
+        .level_equiv();
 
     // Levels should be boosted 50% of the way toward baseline.
     // BDNF: 0.10 + (0.45 - 0.10) * 0.5 = 0.275
@@ -2682,8 +2792,8 @@ fn test_wake_recovery_resensitizes_receptors() {
     unsafe { state.write_begin(0) };
     {
         let bdnf = state.neurochemicals.get_mut(NeurochemicalId::BDNF).unwrap();
-        bdnf.level = 0.82;
-        bdnf.baseline = 0.65;
+        bdnf.set_level_equiv(0.82);
+        bdnf.set_baseline_equiv(0.65);
         bdnf.receptor_sensitivity = 0.6;
         bdnf.desensitization_factor = 0.3;
         bdnf.internalization_factor = 0.5;
@@ -2693,7 +2803,7 @@ fn test_wake_recovery_resensitizes_receptors() {
         .neurochemicals
         .get_mut(NeurochemicalId::Cortisol)
         .unwrap()
-        .level = 0.0;
+        .set_level_equiv(0.0);
     // Recompute derived fields so effective_levels reflects the
     // burnout factors we just set.
     state.neurochemicals.recompute_derived();
@@ -2747,21 +2857,21 @@ fn test_wake_recovery_skipped_when_cortisol_high() {
     unsafe { state.write_begin(0) };
     {
         let bdnf = state.neurochemicals.get_mut(NeurochemicalId::BDNF).unwrap();
-        bdnf.level = 0.10;
-        bdnf.baseline = 0.45;
+        bdnf.set_level_equiv(0.10);
+        bdnf.set_baseline_equiv(0.45);
     }
     state
         .neurochemicals
         .get_mut(NeurochemicalId::Cortisol)
         .unwrap()
-        .level = 0.5; // high cortisol
+        .set_level_equiv(0.5); // high cortisol
     state.write_end();
 
     let bdnf_before = state
         .neurochemicals
         .get(NeurochemicalId::BDNF)
         .unwrap()
-        .level;
+        .level_equiv();
 
     // Apply wake recovery — should be skipped.
     // SAFETY: single-threaded test — no concurrent writers.
@@ -2773,7 +2883,7 @@ fn test_wake_recovery_skipped_when_cortisol_high() {
         .neurochemicals
         .get(NeurochemicalId::BDNF)
         .unwrap()
-        .level;
+        .level_equiv();
 
     // BDNF should NOT be boosted (cortisol is high).
     assert!(

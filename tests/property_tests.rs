@@ -105,16 +105,16 @@ fn prop_chemical_levels_stay_in_bounds_after_impulses() {
         // After each tick, all levels must stay in [0, 1]
         for chem in &vec.chemicals {
             assert!(
-                chem.level.is_finite(),
+                chem.level_equiv().is_finite(),
                 "chemical {} level is not finite: {}",
                 chem.id,
-                chem.level
+                chem.level_equiv()
             );
             assert!(
-                chem.level >= 0.0 && chem.level <= 1.0,
+                chem.level_equiv() >= 0.0 && chem.level_equiv() <= 1.0,
                 "chemical {} level out of bounds: {}",
                 chem.id,
-                chem.level
+                chem.level_equiv()
             );
         }
     }
@@ -129,7 +129,7 @@ fn prop_checksum_is_deterministic() {
     for _ in 0..100 {
         // Modify some random fields
         let chem_idx = (rng.next_u64() % NEUROCHEMICAL_COUNT as u64) as usize;
-        state.neurochemicals.chemicals[chem_idx].level = rng.next_f32();
+        state.neurochemicals.chemicals[chem_idx].set_level_equiv(rng.next_f32());
         state.checksum = state.compute_checksum();
 
         let cs1 = state.compute_checksum();
@@ -147,10 +147,10 @@ fn prop_checksum_changes_on_state_modification() {
     for _ in 0..100 {
         let cs_before = state.compute_checksum();
         let chem_idx = (rng.next_u64() % NEUROCHEMICAL_COUNT as u64) as usize;
-        let old_level = state.neurochemicals.chemicals[chem_idx].level;
+        let old_level = state.neurochemicals.chemicals[chem_idx].level_equiv();
         let new_level = rng.next_f32();
         if old_level != new_level {
-            state.neurochemicals.chemicals[chem_idx].level = new_level;
+            state.neurochemicals.chemicals[chem_idx].set_level_equiv(new_level);
             let cs_after = state.compute_checksum();
             assert_ne!(
                 cs_before, cs_after,
@@ -196,7 +196,7 @@ fn prop_read_consistent_returns_valid_state_after_write() {
     for i in 0..50 {
         // SAFETY: single-threaded test, locally-owned state, no concurrent writer.
         unsafe { state.write_begin(1000 + i) };
-        state.neurochemicals.chemicals[0].level = 0.5 + i as f32 * 0.01;
+        state.neurochemicals.chemicals[0].set_level_equiv(0.5 + i as f32 * 0.01);
         state.write_end();
 
         // SAFETY: same single-threaded, non-aliased state as above.
@@ -207,7 +207,7 @@ fn prop_read_consistent_returns_valid_state_after_write() {
         );
         let snap = snapshot.unwrap();
         assert!(
-            (snap.neurochemicals.chemicals[0].level - (0.5 + i as f32 * 0.01)).abs() < 1e-6,
+            (snap.neurochemicals.chemicals[0].level_equiv() - (0.5 + i as f32 * 0.01)).abs() < 1e-6,
             "snapshot doesn't match written value"
         );
     }
@@ -227,10 +227,10 @@ fn prop_dynamics_stable_over_1000_ticks_from_random_starts() {
 
         // Randomize initial levels
         for chem in &mut vec.chemicals {
-            chem.level = rng.next_f32();
-            chem.tonic_level = rng.next_f32();
-            chem.phasic_level = rng.next_f32();
-            chem.baseline = rng.next_f32_range(0.1, 0.5);
+            chem.set_level_equiv(rng.next_f32());
+            chem.set_tonic_equiv(rng.next_f32());
+            chem.set_phasic_equiv(rng.next_f32());
+            chem.set_baseline_equiv(rng.next_f32_range(0.1, 0.5));
         }
         vec.recompute_derived();
 
@@ -240,20 +240,20 @@ fn prop_dynamics_stable_over_1000_ticks_from_random_starts() {
             // Check no NaN/inf in any chemical
             for chem in &vec.chemicals {
                 assert!(
-                    chem.level.is_finite(),
+                    chem.level_equiv().is_finite(),
                     "trial {} tick {}: chemical {} level is not finite: {}",
                     trial,
                     tick,
                     chem.id,
-                    chem.level
+                    chem.level_equiv()
                 );
                 assert!(
-                    chem.baseline.is_finite(),
+                    chem.baseline_equiv().is_finite(),
                     "trial {} tick {}: chemical {} baseline is not finite: {}",
                     trial,
                     tick,
                     chem.id,
-                    chem.baseline
+                    chem.baseline_equiv()
                 );
                 assert!(
                     chem.receptor_sensitivity.is_finite(),
@@ -291,10 +291,10 @@ fn prop_dynamics_stable_over_1000_ticks_from_random_starts() {
         // After 1000 ticks, the system should have settled — no extreme values
         for chem in &vec.chemicals {
             assert!(
-                chem.level >= 0.0 && chem.level <= 1.0,
+                chem.level_equiv() >= 0.0 && chem.level_equiv() <= 1.0,
                 "chemical {} level out of bounds after 1000 ticks: {}",
                 chem.id,
-                chem.level
+                chem.level_equiv()
             );
         }
     }
@@ -306,7 +306,9 @@ fn prop_coupling_matrix_stays_bounded() {
 
     // Tick 2000 times with stress and wellbeing adaptation
     for _ in 0..2000 {
-        vec.get_mut(NeurochemicalId::Cortisol).unwrap().level = 0.80;
+        vec.get_mut(NeurochemicalId::Cortisol)
+            .unwrap()
+            .set_level_equiv(0.80);
         vec.tick_default();
     }
 
@@ -340,11 +342,11 @@ fn prop_receptor_sensitivity_stays_positive() {
     // Apply extreme sustained levels
     for _ in 0..5000 {
         let idx = (rng.next_u64() % NEUROCHEMICAL_COUNT as u64) as usize;
-        vec.chemicals[idx].level = if rng.next_u8().is_multiple_of(2) {
+        vec.chemicals[idx].set_level_equiv(if rng.next_u8().is_multiple_of(2) {
             0.95
         } else {
             0.05
-        };
+        });
         vec.tick_default();
     }
 
@@ -649,17 +651,17 @@ fn prop_consolidation_preserves_emotional_tag_integrity() {
             .neurochemicals
             .get_mut(NeurochemicalId::BDNF)
             .unwrap()
-            .level = 0.70;
+            .set_level_equiv(0.70);
         state
             .neurochemicals
             .get_mut(NeurochemicalId::Cortisol)
             .unwrap()
-            .level = 0.10;
+            .set_level_equiv(0.10);
         state
             .neurochemicals
             .get_mut(NeurochemicalId::Dopamine)
             .unwrap()
-            .level = 0.60;
+            .set_level_equiv(0.60);
         state.neurochemicals.recompute_derived();
         state.sync_neurochemistry_to_state();
         state.memory.update_gating(
@@ -761,12 +763,12 @@ fn prop_consolidation_skips_low_salience() {
             .neurochemicals
             .get_mut(NeurochemicalId::BDNF)
             .unwrap()
-            .level = 0.70;
+            .set_level_equiv(0.70);
         state
             .neurochemicals
             .get_mut(NeurochemicalId::Cortisol)
             .unwrap()
-            .level = 0.10;
+            .set_level_equiv(0.10);
         state.neurochemicals.recompute_derived();
         state.sync_neurochemistry_to_state();
         state
@@ -834,12 +836,12 @@ fn prop_consolidation_blocked_by_chronic_stress() {
             .neurochemicals
             .get_mut(NeurochemicalId::Cortisol)
             .unwrap()
-            .level = 0.85;
+            .set_level_equiv(0.85);
         state
             .neurochemicals
             .get_mut(NeurochemicalId::BDNF)
             .unwrap()
-            .level = 0.10;
+            .set_level_equiv(0.10);
         state.neurochemicals.recompute_derived();
         state.sync_neurochemistry_to_state();
         state
@@ -912,7 +914,9 @@ fn level_l2(a: &NeurochemicalVector, b: &NeurochemicalVector) -> f32 {
     a.chemicals
         .iter()
         .zip(b.chemicals.iter())
-        .map(|(ca, cb)| (ca.level - cb.level) * (ca.level - cb.level))
+        .map(|(ca, cb)| {
+            (ca.level_equiv() - cb.level_equiv()) * (ca.level_equiv() - cb.level_equiv())
+        })
         .sum::<f32>()
         .sqrt()
 }
@@ -948,7 +952,8 @@ fn prop_dt_convergence_for_neurochemical_levels() {
 fn prop_perturbation_growth_is_bounded() {
     let mut base = NeurochemicalVector::new(0);
     let mut perturbed = base;
-    perturbed.chemicals[NeurochemicalId::Dopamine as usize].level += 1e-4;
+    let da = &mut perturbed.chemicals[NeurochemicalId::Dopamine as usize];
+    da.set_level_equiv(da.level_equiv() + 1e-4);
     perturbed.recompute_derived();
 
     for _ in 0..1000 {
@@ -974,9 +979,9 @@ fn prop_perturbation_growth_remains_bounded_for_random_starts() {
 
         // Randomize the starting point within the allowed ranges.
         for chem in &mut base.chemicals {
-            chem.level = rng.next_f32();
-            chem.baseline = rng.next_f32_range(0.1, 0.5);
-            chem.tonic_level = chem.level;
+            chem.set_level_equiv(rng.next_f32());
+            chem.set_baseline_equiv(rng.next_f32_range(0.1, 0.5));
+            chem.set_tonic_equiv(chem.level_equiv());
         }
         base.recompute_derived();
 
@@ -989,8 +994,8 @@ fn prop_perturbation_growth_remains_bounded_for_random_starts() {
         if norm > 0.0 {
             for (i, d) in delta.iter().enumerate() {
                 let scaled = *d / norm * 1e-4;
-                perturbed.chemicals[i].level =
-                    (perturbed.chemicals[i].level + scaled).clamp(0.0, 1.0);
+                let e = perturbed.chemicals[i].level_equiv() + scaled;
+                perturbed.chemicals[i].set_level_equiv(e.clamp(0.0, 1.0));
             }
         }
         perturbed.recompute_derived();

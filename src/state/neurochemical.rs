@@ -1078,135 +1078,57 @@ impl NeurochemicalId {
     #[inline]
     pub const fn spec(self) -> ChemicalSpec {
         let compartment = self.compartment();
-        match self {
+        // Resting concentration in nM — the literature anchors are
+        // documented on [`Self::spec`]'s doc comment.
+        let rest_nm = match self {
             // ── Neural transmitters: extracellular / cleft pools ──
-            Self::Dopamine => ChemicalSpec {
-                compartment,
-                rest_nm: 10.0, // striatal/PFC tonic extracellular DA, nM
-                offset_nm: 0.0,
-                span_nm: 28.571, // rest / 0.35
-                max_nm: 28.571,
-            },
-            Self::Serotonin => ChemicalSpec {
-                compartment,
-                rest_nm: 50.0, // extracellular 5-HT, nM
-                offset_nm: 0.0,
-                span_nm: 125.0, // rest / 0.40
-                max_nm: 125.0,
-            },
-            Self::Norepinephrine => ChemicalSpec {
-                compartment,
-                rest_nm: 5.0, // extracellular NE, nM
-                offset_nm: 0.0,
-                span_nm: 16.667, // rest / 0.30
-                max_nm: 16.667,
-            },
-            Self::Acetylcholine => ChemicalSpec {
-                compartment,
-                rest_nm: 10.0, // ambient cleft ACh, nM
-                offset_nm: 0.0,
-                span_nm: 28.571, // rest / 0.35
-                max_nm: 28.571,
-            },
-            Self::GABA => ChemicalSpec {
-                compartment,
-                rest_nm: 500.0, // extracellular GABA, nM
-                offset_nm: 0.0,
-                span_nm: 1000.0, // rest / 0.50
-                max_nm: 1000.0,
-            },
-            Self::Glutamate => ChemicalSpec {
-                compartment,
-                rest_nm: 2000.0, // ambient cleft glutamate, nM (~2 µM)
-                offset_nm: 0.0,
-                span_nm: 3333.333, // rest / 0.60
-                max_nm: 3333.333,
-            },
-            Self::Histamine => ChemicalSpec {
-                compartment,
-                rest_nm: 50.0, // extracellular histamine, nM
-                offset_nm: 0.0,
-                span_nm: 166.667, // rest / 0.30
-                max_nm: 166.667,
-            },
-            Self::Adenosine => ChemicalSpec {
-                compartment,
-                rest_nm: 80.0, // extracellular adenosine awake, nM
-                offset_nm: 0.0,
-                span_nm: 400.0, // rest / 0.20
-                max_nm: 400.0,
-            },
-            Self::Endocannabinoid => ChemicalSpec {
-                compartment,
-                rest_nm: 5.0, // ambient 2-AG/anandamide, nM
-                offset_nm: 0.0,
-                span_nm: 20.0, // rest / 0.25
-                max_nm: 20.0,
-            },
+            Self::Dopamine | Self::Acetylcholine => 10.0, // tonic extracellular DA / cleft ACh, nM
+            Self::Serotonin => 50.0,                      // extracellular 5-HT, nM
+            Self::Norepinephrine => 5.0,                  // extracellular NE, nM
+            Self::GABA => 500.0,                          // extracellular GABA, nM
+            Self::Glutamate => 2000.0,                    // ambient cleft glutamate, nM (~2 µM)
+            Self::Histamine => 50.0,                      // extracellular histamine, nM
+            Self::Adenosine => 80.0,                      // extracellular adenosine awake, nM
+            Self::Endocannabinoid => 5.0,                 // ambient 2-AG/anandamide, nM
             // ── Circulating hormones and peptides: plasma pools ──
-            Self::Cortisol => ChemicalSpec {
-                compartment,
-                rest_nm: 200.0,   // basal plasma cortisol, nM (~7 µg/dL)
-                offset_nm: 200.0, // normalized zero = basal tone
-                span_nm: 1000.0,  // basal → ceiling, nM
-                max_nm: 1200.0,   // ~43 µg/dL stress ceiling
-            },
-            Self::CRH => ChemicalSpec {
-                compartment,
-                rest_nm: 0.004, // basal plasma CRH, nM (~19 pg/mL)
-                offset_nm: 0.004,
-                span_nm: 0.046, // basal → ceiling, nM
-                max_nm: 0.05,
-            },
-            Self::Oxytocin => ChemicalSpec {
-                compartment,
-                rest_nm: 0.03, // basal plasma oxytocin, nM (~30 pg/mL)
-                offset_nm: 0.0,
-                span_nm: 0.12, // rest / 0.25
-                max_nm: 0.12,
-            },
-            Self::Endorphin => ChemicalSpec {
-                compartment,
-                rest_nm: 0.005, // basal plasma β-endorphin, nM (~17 pg/mL)
-                offset_nm: 0.0,
-                span_nm: 0.02, // rest / 0.25
-                max_nm: 0.02,
-            },
-            Self::Vasopressin => ChemicalSpec {
-                compartment,
-                rest_nm: 0.004, // basal plasma AVP, nM (~4 pg/mL)
-                offset_nm: 0.0,
-                span_nm: 0.02, // rest / 0.20
-                max_nm: 0.02,
-            },
-            Self::Epinephrine => ChemicalSpec {
-                compartment,
-                rest_nm: 0.3, // basal plasma epinephrine, nM (~55 pg/mL)
-                offset_nm: 0.0,
-                span_nm: 2.0, // rest / 0.15
-                max_nm: 2.0,
-            },
-            Self::Melatonin => ChemicalSpec {
-                compartment,
-                rest_nm: 0.1, // day-nadir plasma melatonin, nM
-                offset_nm: 0.0,
-                span_nm: 1.0, // rest / 0.10 — nocturnal peak ~0.8 nM
-                max_nm: 1.0,
-            },
-            Self::BDNF => ChemicalSpec {
-                compartment,
-                rest_nm: 0.5, // serum BDNF, nM (~12 ng/mL)
-                offset_nm: 0.0,
-                span_nm: 1.111, // rest / 0.45
-                max_nm: 1.111,
-            },
-            Self::Orexin => ChemicalSpec {
-                compartment,
-                rest_nm: 0.2, // CSF orexin-A, nM (~230 pg/mL)
-                offset_nm: 0.0,
-                span_nm: 0.667, // rest / 0.30
-                max_nm: 0.667,
-            },
+            Self::Cortisol => 200.0,  // basal plasma cortisol, nM (~7 µg/dL)
+            Self::CRH => 0.004,       // basal plasma CRH, nM (~19 pg/mL)
+            Self::Oxytocin => 0.03,   // basal plasma oxytocin, nM (~30 pg/mL)
+            Self::Endorphin => 0.005, // basal plasma β-endorphin, nM (~17 pg/mL)
+            Self::Vasopressin => 0.004, // basal plasma AVP, nM (~4 pg/mL)
+            Self::Epinephrine => 0.3, // basal plasma epinephrine, nM (~55 pg/mL)
+            Self::Melatonin => 0.1,   // day-nadir plasma melatonin, nM
+            Self::BDNF => 0.5,        // serum BDNF, nM (~12 ng/mL)
+            Self::Orexin => 0.2,      // CSF orexin-A, nM (~230 pg/mL)
+        };
+        // Concentration at normalized level 0. For every chemical
+        // whose old level measured concentration above zero, this is
+        // 0 nM; for cortisol and CRH it is the basal plasma
+        // concentration (their old level measured the stress increment
+        // above basal tone).
+        let offset_nm = match self {
+            Self::Cortisol => 200.0,
+            Self::CRH => 0.004,
+            _ => 0.0,
+        };
+        // nM per unit of level-equivalent. For the offset chemicals
+        // this is the measured basal→ceiling span; for every other
+        // chemical it is `rest_nm / default_baseline()`, computed
+        // exactly so resting concentration maps onto the genetic
+        // set-point without rounding drift.
+        let span_nm = match self {
+            Self::Cortisol => 1000.0, // basal → ceiling, nM
+            Self::CRH => 0.046,       // basal → ceiling, nM
+            _ => rest_nm / self.default_baseline(),
+        };
+        ChemicalSpec {
+            compartment,
+            rest_nm,
+            offset_nm,
+            span_nm,
+            // The equiv-1.0 ceiling — the molar image of the old
+            // `[0, 1]` level clamp.
+            max_nm: offset_nm + span_nm,
         }
     }
 }
@@ -1975,7 +1897,7 @@ pub const DEFAULT_COUPLING_MATRIX: CouplingMatrix = [
 ///2388    plasticity_gate    f32                       4
 ///2392    gaba_a_allosteric  f32                       4
 ///2396    bdnf_recovery_rate f32                       4
-///2400    acth_level         f32                       4
+///2400    acth               f32 (nM)                 4
 ///2404    circadian_phase    f32                       4
 ///2408    circadian_dt       f32                       4
 ///2412    emergent_phase     u8                        1
@@ -2209,11 +2131,11 @@ impl NeurochemicalVector {
     /// `tonic_level`, `phasic_level`, `acth_level`). The affine map in
     /// [`ChemicalSpec`] converts each exactly: `nm = offset + equiv ·
     /// span`, `velocity_nm_s = velocity_equiv · span`, `acth_nM =
-    /// acth_equiv · ACTH_SPAN_NM`. Idempotent guard: only runs when
-    /// [`units_version`](Self::units_version) is
-    /// [`UNITS_LEGACY_NORMALIZED`]; stamps [`UNITS_MOLAR_NM`] after.
+    /// acth_equiv · ACTH_SPAN_NM`. Idempotent guard: returns early
+    /// when [`units_version`](Self::units_version) is already
+    /// [`UNITS_MOLAR_NM`]; stamps [`UNITS_MOLAR_NM`] after migrating.
     pub fn migrate_neuro_units(&mut self) {
-        if self.units_version() != UNITS_LEGACY_NORMALIZED {
+        if self.units_version() == UNITS_MOLAR_NM {
             return;
         }
         for chem in &mut self.chemicals {
@@ -4230,8 +4152,7 @@ impl NeurochemicalVector {
                 // approach is identical to the normalized model.
                 let target = f64::from(target);
                 let cur = f64::from(chem.level_equiv());
-                let new_e =
-                    target - (-rate).exp() * (target - cur);
+                let new_e = target - (-rate).exp() * (target - cur);
                 chem.set_level_equiv(crate::state::sanitize::finite_clamp(new_e as f32, 0.0, 1.0));
             };
             let (lc, vlpo, rem) = (net.lc, net.vlpo, net.rem);
@@ -4344,10 +4265,10 @@ impl NeurochemicalVector {
         //   below at 0.5 so the axis can be damped, never abolished.
         let vp_dev = (self.effective_levels[NeurochemicalId::Vasopressin as usize]
             - self.chemicals[NeurochemicalId::Vasopressin as usize].baseline_equiv())
-            .max(0.0);
+        .max(0.0);
         let oxy_dev = (self.effective_levels[NeurochemicalId::Oxytocin as usize]
             - self.chemicals[NeurochemicalId::Oxytocin as usize].baseline_equiv())
-            .max(0.0);
+        .max(0.0);
         let pituitary_gain = (1.0 + VASOPRESSIN_ACTH_POTENTIATION * vp_dev
             - OXYTOCIN_HPA_ATTENUATION * oxy_dev)
             .clamp(0.5, 1.8);
@@ -4400,8 +4321,7 @@ impl NeurochemicalVector {
         // Compute cortisol excess once for the negative feedback
         // steps and clearance below.
         let cort_baseline = self.chemicals[cort_idx].baseline_equiv();
-        let cort_excess =
-            (self.chemicals[cort_idx].level_equiv() - cort_baseline).max(0.0);
+        let cort_excess = (self.chemicals[cort_idx].level_equiv() - cort_baseline).max(0.0);
 
         // Step 3: Cortisol negative feedback to ACTH
         // High cortisol suppresses ACTH (long-loop negative feedback).
@@ -4549,20 +4469,14 @@ impl NeurochemicalVector {
             let cort = &mut self.chemicals[NeurochemicalId::Cortisol as usize];
             // `params.cortisol_max` / `params.ne_max` are normalized
             // ceilings; clamp the level-equivalent, then commit nM.
-            let level_e = crate::state::sanitize::finite_clamp(
-                cort.level_equiv(),
-                0.0,
-                params.cortisol_max,
-            );
+            let level_e =
+                crate::state::sanitize::finite_clamp(cort.level_equiv(), 0.0, params.cortisol_max);
             cort.set_level_equiv(level_e);
         }
         {
             let ne = &mut self.chemicals[NeurochemicalId::Norepinephrine as usize];
-            let level_e = crate::state::sanitize::finite_clamp(
-                ne.level_equiv(),
-                0.0,
-                params.ne_max,
-            );
+            let level_e =
+                crate::state::sanitize::finite_clamp(ne.level_equiv(), 0.0, params.ne_max);
             ne.set_level_equiv(level_e);
         }
 
