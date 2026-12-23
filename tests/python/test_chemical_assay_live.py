@@ -12,16 +12,17 @@ from __future__ import annotations
 import math
 
 import pytest
+from eval.assay import ASSAY_DT
+from eval.baseline import Snapshot, capture_snapshot
+from eval.harness import find_daemon_binary, settle
+from genesis_client.protocol import CHEM_NAMES, PHASE_NAMES
+
 from eval import (
     check_snapshot_vs_defaults,
     compare_snapshots,
     isolated_daemon,
     run_chemical_assay,
 )
-from eval.assay import ASSAY_DT
-from eval.baseline import Snapshot, capture_snapshot
-from eval.harness import find_daemon_binary, settle
-from genesis_client.protocol import CHEM_NAMES, PHASE_NAMES
 
 pytestmark = pytest.mark.slow
 

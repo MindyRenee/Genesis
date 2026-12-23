@@ -218,8 +218,9 @@ def test_missing_camera_is_not_tallied_as_an_error() -> None:
     degradation beside genuine faults. 9, 8 and 5 occurrences
     respectively.
     """
-    from genesis_client import swallow
     from occipital_lobe.perception.vision import Vision
+
+    from genesis_client import swallow
 
     class _Vision:
         def __init__(self) -> None:
@@ -282,11 +283,12 @@ def test_module_exists_probe_maps_real_package_paths() -> None:
     """
     import importlib.util
 
-    from genesis_client import swallow
     from self.introspection import (
         _MODULE_PATH_OVERRIDES,
         Introspection,
     )
+
+    from genesis_client import swallow
 
     for name, mod_path in _MODULE_PATH_OVERRIDES.items():
         spec = importlib.util.find_spec(mod_path)

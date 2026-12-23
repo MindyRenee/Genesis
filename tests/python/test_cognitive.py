@@ -17,7 +17,6 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import logging
 
 import pytest
-from genesis_client import NeuroSummary
 from genesis_client.protocol import PHASE_FLOW, PHASE_SLEEPING, PHASE_STRESS
 from limbic_system.emotion import (
     EmotionalState,
@@ -26,6 +25,8 @@ from limbic_system.emotion import (
 )
 from occipital_lobe.perception import Intent, QuestionType, perceive
 from self.self_model import SelfModel
+
+from genesis_client import NeuroSummary
 
 logger = logging.getLogger(__name__)
 

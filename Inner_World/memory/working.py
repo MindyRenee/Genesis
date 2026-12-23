@@ -65,6 +65,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from brain_waves import BrainWave, BrainWaveState
+
 from genesis_client import NeuroSummary
 
 __all__ = [

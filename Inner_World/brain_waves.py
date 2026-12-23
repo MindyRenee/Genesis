@@ -159,7 +159,6 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any, ClassVar
 
-from genesis_client import NeuroSummary
 from genesis_client.protocol import (
     DT_MAX,
     PHASE_ACTIVE,
@@ -169,6 +168,8 @@ from genesis_client.protocol import (
     PHASE_REM,
 )
 from genesis_client.types import FoldMargins
+
+from genesis_client import NeuroSummary
 
 __all__ = [
     "N1_THETA_ALERTNESS",

@@ -36,10 +36,11 @@ import logging
 from dataclasses import dataclass
 from enum import IntEnum
 
-from genesis_client import GenesisClient
 from genesis_client.swallow import note_swallowed
 from genesis_client.types import InferenceSummary
 from infrastructure.text import split_tokens
+
+from genesis_client import GenesisClient
 
 __all__ = [
     "ActiveInferenceReader",

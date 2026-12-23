@@ -50,8 +50,9 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from genesis_client import NeuroSummary
     from parietal_lobe.system_monitor import SystemMonitor
+
+    from genesis_client import NeuroSummary
 
 from brain_waves import (  # canonical definition — avoids threshold drift
     SleepStage,

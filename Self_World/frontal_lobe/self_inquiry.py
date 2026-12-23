@@ -44,9 +44,9 @@ if TYPE_CHECKING:
     from memory import MemoryContext, MemorySystem
     from self.assessment import SelfAssessment
     from self.composer import SelfComposer
+    from self.learning import SelfDirectedLearner
     from self.reflection import Reflection
     from self.self_model import SelfModel
-    from self_learner import SelfDirectedLearner
     from temporal_lobe.concepts import ConceptNetwork, NetworkTopology
     from thought_composer import ThoughtComposer
 

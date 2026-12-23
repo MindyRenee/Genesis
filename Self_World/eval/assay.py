@@ -43,8 +43,9 @@ import time
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
-from genesis_client import GenesisClient
 from genesis_client.protocol import CHEM_NAMES
+
+from genesis_client import GenesisClient
 
 ASSAY_IMPULSE = 0.30
 ASSAY_SETTLE_TICKS = 60

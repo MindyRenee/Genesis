@@ -21,9 +21,10 @@ import time
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
-from genesis_client import GenesisClient
 from genesis_client.protocol import CHEM_NAMES, PROTOCOL_VERSION
 from genesis_client.swallow import note_swallowed
+
+from genesis_client import GenesisClient
 
 logger = logging.getLogger(__name__)
 

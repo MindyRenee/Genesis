@@ -23,12 +23,13 @@ sys.path[:0] = [os.path.join(_root, w) for w in ("Self_World", "Inner_World", "O
 
 import logging  # noqa: E402
 
-from genesis_client import GenesisClient  # noqa: E402
 from genesis_client.protocol import (  # noqa: E402
     CHEM_DOPAMINE,
     ZONE_CODING,
 )
 from genesis_client.types import MemoryStats, NeuroSummary, PhaseInfo  # noqa: E402
+
+from genesis_client import GenesisClient  # noqa: E402
 
 logger = logging.getLogger(__name__)
 

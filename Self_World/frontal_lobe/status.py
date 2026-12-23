@@ -7,7 +7,6 @@ import time
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from genesis_client import NeuroSummary
 from genesis_client.protocol import PHASE_NREM, PHASE_REM, ZONE_SLEEPING
 from genesis_client.types import CoreState
 from limbic_system.emotion import (
@@ -22,6 +21,7 @@ from temporal_lobe.base import Thought
 from temporal_lobe.concepts import NetworkTopology
 
 from frontal_lobe.prefrontal import CognitiveState
+from genesis_client import NeuroSummary
 
 if TYPE_CHECKING:
     from brain_waves import BrainWaveState

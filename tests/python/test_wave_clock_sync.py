@@ -42,8 +42,9 @@ from brain_waves import (
     BrainWaveOscillator,
     _sleep_phase_powers,
 )
-from genesis_client import NeuroSummary
 from genesis_client.protocol import DT_MAX
+
+from genesis_client import NeuroSummary
 
 
 def _make_summary(arousal: float = 0.5, phase: int = 0) -> NeuroSummary:

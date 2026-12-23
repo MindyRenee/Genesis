@@ -18,9 +18,10 @@ import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 
-from genesis_client import GenesisClient
 from genesis_client.swallow import note_swallowed
 from infrastructure.paths import code_root
+
+from genesis_client import GenesisClient
 
 logger = logging.getLogger(__name__)
 

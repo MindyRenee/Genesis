@@ -35,7 +35,6 @@ import threading
 import time
 from collections.abc import Callable
 
-import genesis_client
 from genesis_client.protocol import (
     MODULE_ATTENTION,
     MODULE_DREAMING,
@@ -51,6 +50,8 @@ from genesis_client.protocol import (
 from genesis_client.swallow import note_swallowed
 from genesis_client.threads import named_thread
 from infrastructure.pulse import Pulse
+
+import genesis_client
 
 logger = logging.getLogger(__name__)
 
