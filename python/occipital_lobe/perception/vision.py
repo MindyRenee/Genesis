@@ -65,7 +65,7 @@ from occipital_lobe.v1 import name_color
 from temporal_lobe import DetectedObject, ObjectRecognizer
 from temporal_lobe.concepts import RelationType
 
-from genesis_client.optic_nerve import latest_frame
+from genesis_client.optic_nerve import latest_frame, yuyv_to_rgb
 from genesis_client.protocol import (
     CHEM_ACETYLCHOLINE,
     CHEM_DOPAMINE,
@@ -534,14 +534,15 @@ class Vision:
             if frame is None:
                 return VisionScene(status="mid_update")
 
-            # Convert to RGB. The nerve reader returns (H, W, 3) for
-            # RGB3/BGR3, (H, W, 2) packed YUYV pairs for YUYV, and the
-            # raw 1-D buffer for any other fourcc — the last is not a
-            # scene, so refuse it cleanly rather than misparse it.
+            # The nerve reader normalizes to (H, W, 3) RGB for the
+            # packed formats; a (H, W, 2) array is the raw YUYV wire
+            # packing decoded through the shared yuyv_to_rgb, and the
+            # raw 1-D buffer for any other fourcc is not a scene, so
+            # refuse it cleanly rather than misparse it.
             if frame.ndim == 3 and frame.shape[2] == 3:
                 rgb = frame
             elif frame.ndim == 3 and frame.shape[2] == 2:
-                rgb = _yuyv_to_rgb(frame)
+                rgb = yuyv_to_rgb(frame)
             else:
                 return VisionScene(status="unprocessed", relay_gate=relay_gate)
 
@@ -872,31 +873,6 @@ class Vision:
                     e,
                 )
         _store_vision_event(client, emotion, scene.memory_text(), salience)
-
-
-def _yuyv_to_rgb(yuyv: np.ndarray) -> np.ndarray:
-    """Vectorized YUYV -> RGB conversion (YUV 4:2:2)."""
-    flat = yuyv.reshape(-1).astype(np.int32)
-    y0 = flat[0::4] - 16
-    u = flat[1::4] - 128
-    y1 = flat[2::4] - 16
-    v = flat[3::4] - 128
-
-    def yuv_to_rgb(y: np.ndarray) -> np.ndarray:
-        """Convert a single YUV pixel to RGB."""
-        r = (298 * y + 409 * v + 128) >> 8
-        g = (298 * y - 100 * u - 208 * v + 128) >> 8
-        b = (298 * y + 516 * u + 128) >> 8
-        return np.clip(np.stack([r, g, b], axis=-1), 0, 255).astype(np.uint8)
-
-    h, w = yuyv.shape[:2]
-    rgb0 = yuv_to_rgb(y0).reshape(h, w // 2, 3)
-    rgb1 = yuv_to_rgb(y1).reshape(h, w // 2, 3)
-
-    rgb = np.empty((h, w, 3), dtype=np.uint8)
-    rgb[:, 0::2, :] = rgb0
-    rgb[:, 1::2, :] = rgb1
-    return rgb
 
 
 # ═══════════════════════════════════════════════════════════════════════
