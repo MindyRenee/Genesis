@@ -176,7 +176,14 @@ class FaceRecognizer:
     """
 
     def __init__(self, data_dir: str | Path | None = None) -> None:
-        """Initialize the face recognition system with optional data directory."""
+        """Initialize the face recognition system.
+
+        ``data_dir`` defaults to the canonical data dir — the same
+        place the models resolve from. Without it the recognizer ran
+        stateless: ``known_faces.json`` was never loaded, so a
+        registered face was never matched and every sighting fell
+        through to volatile in-memory clusters.
+        """
         self._detector: object | None = None
         self._recognizer: object | None = None
         # cv2 DNN objects are not thread-safe: the presence sampler,
@@ -193,7 +200,7 @@ class FaceRecognizer:
         # a familiar stranger survives restarts.
         self._clusters: dict[str, FaceCluster] = {}
         self._next_cluster_id = 1
-        self._data_dir = Path(data_dir) if data_dir else None
+        self._data_dir = Path(data_dir) if data_dir else default_data_dir()
         self._faces_file: Path | None = None
         self._clusters_file: Path | None = None
 

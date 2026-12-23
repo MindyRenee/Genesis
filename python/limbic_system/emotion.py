@@ -287,6 +287,15 @@ class EmotionalState:
     # (populated by the emotional regulator from chemical history)
     tonic_phasic: dict[str, Any] = field(default_factory=dict)
 
+    # The felt-context signals this state was read out of — social
+    # isolation, boundary strain, prediction error, and the rest.
+    # These are the *appraisal* inputs: exogenous to the chemical
+    # cascade, decaying on their own clocks. Consumers that must
+    # distinguish "she feels this because the body says so" from
+    # "she feels this because something is actually wrong" read them
+    # here — the label alone cannot tell the two apart.
+    context: EmotionalContext | None = None
+
     # The continuous field this state was read out of (0 when the
     # state was constructed directly rather than assessed):
     #   intensity    — effective membership of the winning category

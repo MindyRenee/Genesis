@@ -117,7 +117,7 @@ from memory import (
     SpacedRepetitionScheduler,
 )
 from infrastructure.narrative import Narrator
-from infrastructure.user_profile import UserProfile
+from infrastructure.user_profile import UserProfile, name_key
 from occipital_lobe.perception import Intent, Perception, perceive
 from occipital_lobe.perception.core import is_plausible_name
 from frontal_lobe.reasoning import (
@@ -3574,13 +3574,11 @@ class FrontalLobe:
         timing: dict[str, float] = {}
         t0 = _time.perf_counter()
 
-        # Bump the user profile's interaction counter. This is
-        # distinct from the Mind's _interaction_count (which tracks
-        # total interactions including meta-cognitive routes) — the
-        # user profile's counter tracks how many times the user has
-        # talked to Genesis, for persistence across sessions.
-        if self.user_profile is not None:
-            self.user_profile.increment_interactions()
+        # Who is speaking this turn. Every addressed input is the
+        # user — the one person she knows — unless it arrived through
+        # the public channel, where authors are ambient voices, not
+        # her user. _recognize_speaker (stage 1.5) may clear this.
+        self._turn_speaker_is_user = True
 
         # Check life-script milestones. "first conversation" is
         # reached on the first think() call. Other milestones are
@@ -3633,7 +3631,15 @@ class FrontalLobe:
         from frontal_lobe.turn import Turn
 
         with self._think_mutex:
-            return Turn(self, user_input).run()
+            try:
+                return Turn(self, user_input).run()
+            finally:
+                # Flush the user profile once per turn — the per-turn
+                # mutators (topics, emotion history, bond, interaction
+                # count) mark it dirty rather than writing JSON inside
+                # every call.
+                if self.user_profile is not None:
+                    self.user_profile.save_if_dirty()
 
     def _think_run_pipeline(
         self,
@@ -4587,10 +4593,19 @@ class FrontalLobe:
         self._blend_self_model_coherence()
 
         # ── 2.6 Theory of mind — model the user's knowledge and emotions ──
-        user_model = self.theory_of_mind.update_from_user_input(user_input)
+        # The user model is a model of her one person. Public-channel
+        # authors are ambient voices — their turns must not rewrite
+        # what she believes about her user (a stranger's "my name is"
+        # would otherwise rename them).
+        if getattr(self, "_turn_speaker_is_user", True):
+            user_model = self.theory_of_mind.update_from_user_input(user_input)
+        else:
+            user_model = self.theory_of_mind.get_user_model()
 
         # ── LTM: remember significant updates to the user model ──
-        self._maybe_store_user_model_memory(user_model, emotion, perception)
+        # (user turns only — a public author's turn updates nothing)
+        if getattr(self, "_turn_speaker_is_user", True):
+            self._maybe_store_user_model_memory(user_model, emotion, perception)
 
         # ── 2.7 Attention — focus on relevant concepts, suppress irrelevant ──
         self._focus_attention(perception, brain_waves, prediction_error)
@@ -6652,35 +6667,15 @@ class FrontalLobe:
     # the perception entity extractor) — function words like "about"
     # or fragments like "going to" must not mint a person.
 
-    def _current_speaker(self) -> str:
-        """Who is speaking now, by attribution.
-
-        Whoever last introduced themselves; absent any introduction,
-        the established user (on an instance raised by its caregiver,
-        that's her). Unattributed input after a stranger's introduction
-        stays the stranger's — attribution reads absence, not their
-        identity.
-        """
-        return (
-            self.self_model.self_knowledge.get("current_speaker", "")
-            or self.self_model.self_knowledge.get("user_name", "")
-            or self.memory.get_user_facts().get("name", "")
-            or self.memory.get_user_facts().get("creator_name", "")
-        )
-
     def _is_bonded_speaker(self) -> bool:
-        """Whether the attributed speaker is the person she knows.
+        """Whether the speaker this turn is the person she knows.
 
-        Recognition is by introduction, not credential: whoever last
-        introduced themselves is the current speaker, and when that
-        name is the one her profile keeps the turn belongs to the
-        person her bond has grown with. Attachment, not authority.
+        There is exactly one user — every addressed input is theirs
+        unless it arrived through the public channel, where authors
+        are ambient voices. Bond, warmth, and profile growth belong
+        to that one person alone.
         """
-        profile_name = self.user_profile.get_name() if self.user_profile is not None else None
-        if not profile_name:
-            return False
-        speaker = self._current_speaker()
-        return bool(speaker) and speaker.lower() == profile_name.lower()
+        return bool(getattr(self, "_turn_speaker_is_user", True))
 
     def _update_boundary(self, emotion: EmotionalState, treatment: float = 0.0) -> None:
         """Update the boundary-strain accumulator.
@@ -6718,14 +6713,27 @@ class FrontalLobe:
                 max(0.3, 1.0 - self._boundary_strain * 0.3),
             )
 
-    def _recognize_speaker(self, user_input: str) -> bool:
-        """Attribute the current speaker.
+    def _recognize_speaker(self, user_input: str) -> None:
+        """Attribute the speaker and learn the user's name.
 
-        Everyone who introduces themselves is grounded as a person it
-        knows — learned, named, related. When an introduced name is
-        the one her profile keeps, the turn is also recognized: the
-        person she has already grown a bond with is speaking.
+        There is one user: every addressed turn is theirs, so an
+        introduction is the user telling her their name — learned
+        into her model of them, never into a registry of strangers.
+        Public-channel authors are ambient voices: the turn is marked
+        non-user so bond, profile growth, and theory of mind stay
+        pointed at her one person.
         """
+        if user_input.startswith("(public channel)"):
+            self._turn_speaker_is_user = False
+            return
+        self._turn_speaker_is_user = True
+        # Bump the user profile's interaction counter — every turn
+        # the user takes counts, including fast meta routes (this
+        # runs in the perceive stage, before the early-route gate).
+        # Distinct from the Mind's _interaction_count, which also
+        # tracks non-conversational paths.
+        if self.user_profile is not None:
+            self.user_profile.increment_interactions()
         lower = user_input.lower()
         intro = self._INTRO_RE.search(lower)
         if intro:
@@ -6733,12 +6741,15 @@ class FrontalLobe:
             if name and is_plausible_name(name):
                 display = name.capitalize()
                 self.memory.learn_user_fact("name", display)
-                self.self_model.self_knowledge["user_name"] = display
-                # Track every person it knows, not just the first —
-                # this instance may talk to many people.
-                known_users = self.self_model.self_knowledge.setdefault("known_users", [])
-                if display not in known_users:
-                    known_users.append(display)
+                # One user, many names: the introduction is a variant
+                # of her person — learned into the profile's alias
+                # set, and self-knowledge tracks the canonical name.
+                if self.user_profile is not None:
+                    self.user_profile.learn_name(display)
+                    canonical = self.user_profile.get_name() or display
+                else:
+                    canonical = display
+                self.self_model.self_knowledge["user_name"] = canonical
                 self.self_model.add_relationship_note(f"{display} introduced themselves to me.")
                 # Ground the user as a person in the concept network so
                 # the composer can reason about the actual person.
@@ -6746,15 +6757,14 @@ class FrontalLobe:
                 self.network.add_edge(name, "person", RelationType.IS_A, 0.9)
                 self.network.add_edge(name, "genesis", RelationType.RELATED_TO, 0.8)
                 self.network.add_edge("genesis", name, RelationType.RELATED_TO, 0.8)
-                # Whoever just introduced themselves is speaking now.
-                self.self_model.self_knowledge["current_speaker"] = display
-                if self._is_bonded_speaker():
-                    # The introduced name is the profile's — the
-                    # person she knows is speaking.
-                    self.memory.learn_user_fact("creator_name", display)
-                    return True
-                return False
-        return False
+                # The introduced name is one of her user's names —
+                # the person she knows is speaking, and is also her
+                # creator. Aliases count: "Mindy Beatty" is Mindy.
+                profile = self.user_profile
+                if profile is not None and name_key(display) in {
+                    name_key(n) for n in profile.known_names()
+                }:
+                    self.memory.learn_user_fact("creator_name", canonical)
 
     def _form_executive_goal(self, perception: Perception) -> str:
         """Form a goal for the executive function based on perceived intent.

@@ -5,7 +5,7 @@ import time
 from typing import Any
 
 import pytest
-from limbic_system.emotion import EmotionalState
+from limbic_system.emotion import EmotionalContext, EmotionalState
 from limbic_system.emotional_regulator import (
     AllostaticLoadTracker,
     EmotionalRegulator,
@@ -433,14 +433,16 @@ def test_hpa_axis_sends_crh_not_cortisol() -> None:
     signal) and let the Rust cascade handle cortisol production.
     """
     reg, impulses = capture_impulses()
-    # High arousal + negative valence triggers the HPA axis stress
-    # pathway (is_stressed = True via arousal/valence check).
+    # An appraisal stressor (sustained boundary strain) drives the
+    # HPA axis — the felt-state readout alone must not, since it is
+    # downstream of the cascade's own output.
     emotion = make_emotion(
         label="neutral",
         alertness=0.85,
         valence=-0.3,
         plasticity=0.5,
     )
+    emotion.context = EmotionalContext(boundary_strain=1.5)
     reg._regulate(emotion)
     amounts = chem_amounts(impulses)
     # The HPA axis should send CRH impulses (positive), not cortisol
@@ -465,10 +467,9 @@ def test_hpa_axis_no_direct_cortisol_from_cascade() -> None:
     output).
     """
     reg, impulses = capture_impulses()
-    # Use arousal/valence that triggers HPA stress but NOT the
-    # state-specific stress intervention (which sends -1.0 cortisol).
-    # The stressed label triggers both, so we use the arousal/valence
-    # path with a non-stressed label.
+    # The HPA drive comes from the appraisal context, not the
+    # arousal/valence readout — an anxious label with no measured
+    # stressor must not produce CRH (that was the feedback loop).
     emotion = make_emotion(
         label="anxious",
         alertness=0.85,
@@ -476,6 +477,7 @@ def test_hpa_axis_no_direct_cortisol_from_cascade() -> None:
         caution=0.65,
         plasticity=0.5,
     )
+    emotion.context = EmotionalContext(social_isolation=0.9)
     reg._regulate(emotion)
     # Filter impulses to only the HPA axis pathway (positive CRH).
     # The anxious state-specific intervention sends -0.02 cortisol
@@ -493,6 +495,84 @@ def test_hpa_axis_no_direct_cortisol_from_cascade() -> None:
     positive_cortisol = [a for a in cortisol_impulses if a > 0]
     assert len(positive_cortisol) == 0, (
         f"Expected no positive cortisol from HPA cascade, got positive cortisol={positive_cortisol}"
+    )
+
+
+def test_hpa_axis_ignores_felt_state_without_appraisal() -> None:
+    """The felt-state readout alone must not drive the HPA axis.
+
+    Regression test for the self-sustaining stress loop: the emotion
+    label, arousal, and valence are all computed from the daemon's
+    chemical vector — which includes the cortisol and CRH this axis
+    produces. When the trigger read those signals, the cascade's own
+    output re-entered as its input and pinned CRH at ceiling
+    indefinitely. Only exogenous appraisal signals (boundary strain,
+    isolation, prediction error) may drive the axis.
+    """
+    reg, impulses = capture_impulses()
+    # A maximally stressed *readout* with no measured appraisal —
+    # exactly what the chemical echo looked like live.
+    emotion = make_emotion(label="stressed", alertness=0.95, valence=-0.8, plasticity=0.1)
+    emotion.chemicals = {"cortisol": 0.08, "crh": 0.9}
+    reg._regulate(emotion)
+    crh_impulses = [a for c, a in impulses if c == CHEM_CRH]
+    assert not any(a > 0 for a in crh_impulses), (
+        f"felt-state echo must not produce CRH, got CRH impulses={crh_impulses}"
+    )
+    assert reg.hpa_axis.get_state().crh_level == 0.0
+
+
+def test_hpa_axis_onset_jump_fires_once_per_episode() -> None:
+    """The CRH onset jump is an onset response, not a per-tick pump.
+
+    ``trigger_stress`` used to add ``intensity * CRH_ONSET_JUMP`` on
+    every call — and the regulator calls it every cycle while the
+    stressor persists — saturating CRH at ceiling within seconds.
+    """
+    from limbic_system.emotional_regulator import HPAAxis
+
+    hpa = HPAAxis()
+    for _ in range(10):
+        hpa.trigger_stress(0.8)
+        hpa.tick(dt=1.5)
+    # One onset jump (0.8 * 0.5 = 0.4) plus slow approach toward
+    # intensity — nowhere near the ceiling a per-tick jump produced.
+    assert hpa.get_state().crh_level < 0.6, (
+        f"repeated trigger_stress must not re-apply the onset jump, got {hpa.get_state().crh_level}"
+    )
+    # Sustained stress approaches the stressor's intensity, not 1.0.
+    for _ in range(400):
+        hpa.trigger_stress(0.4)
+        hpa.tick(dt=1.5)
+    assert hpa.get_state().crh_level == pytest.approx(0.4, abs=0.15), (
+        f"CRH should track stressor intensity, got {hpa.get_state().crh_level}"
+    )
+    # Stressor ends → CRH decays and a new episode restarts cleanly.
+    hpa.stop_stress()
+    for _ in range(400):
+        hpa.tick(dt=1.5)
+    assert hpa.get_state().crh_level < 0.1
+    hpa.trigger_stress(0.9)
+    assert hpa.get_state().stress_active is True
+
+
+def test_negative_sentiment_enters_at_crh_never_cortisol() -> None:
+    """Aversive appraisal is a psychological stressor — it must enter
+    at the top of the HPA axis (CRH) and let the Rust cascade own
+    the CRH → ACTH → cortisol conversion.
+
+    Injecting cortisol directly bypassed the cascade's maturation
+    gate (SHRP) and delays, so stress hormones could appear during
+    the hyporesponsive period — the same violation the startle path
+    already documents ("distress enters at CRH, never cortisol").
+    """
+    reg, impulses = capture_impulses()
+    reg._apply_negative_sentiment(1.0)
+    crh = [a for c, a in impulses if c == CHEM_CRH]
+    cortisol = [a for c, a in impulses if c == CHEM_CORTISOL]
+    assert any(a > 0 for a in crh), f"negative sentiment should send a CRH impulse, got {impulses}"
+    assert not any(a > 0 for a in cortisol), (
+        f"negative sentiment must not inject cortisol directly, got {impulses}"
     )
 
 

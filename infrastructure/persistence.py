@@ -1093,12 +1093,18 @@ def restore_self_model(self_model: SelfModel, data: dict[str, Any]) -> None:
     # the dyadic attribution onto a phantom. Re-validating at load is
     # the self-healing boundary: a bad capture cannot persist across
     # restarts even if it is written.
-    _PERSON_KEYS = {"user_name", "current_speaker", "creator_name"}
+    # known_users/current_speaker were multi-speaker bookkeeping —
+    # there is one user, so saves that still carry them are dropped
+    # here rather than carried forward forever.
+    _RETIRED_KEYS = {"known_users", "current_speaker"}
+    _PERSON_KEYS = {"user_name", "creator_name"}
     from occipital_lobe.perception.core import is_plausible_name
 
     for entry in data.get("self_knowledge", []):
         key = entry["key"]
         value = entry["value"]
+        if key in _RETIRED_KEYS:
+            continue
         if key in _PERSON_KEYS and isinstance(value, str):
             if value and not is_plausible_name(value):
                 logger.warning(
@@ -1107,15 +1113,6 @@ def restore_self_model(self_model: SelfModel, data: dict[str, Any]) -> None:
                     value,
                 )
                 continue
-        elif key == "known_users" and isinstance(value, list):
-            kept = [n for n in value if isinstance(n, str) and is_plausible_name(n)]
-            if len(kept) != len(value):
-                logger.warning(
-                    "dropped %d implausible known_users on restore: %r",
-                    len(value) - len(kept),
-                    [n for n in value if n not in kept],
-                )
-            value = kept
         self_model.self_knowledge[key] = value
 
 

@@ -454,8 +454,17 @@ class TheoryOfMind:
 
     @property
     def user_name(self) -> str:
-        """The user's name, if known."""
-        return self._model.name
+        """The user's name, if known.
+
+        The user profile is authoritative — its name is learned from
+        introductions and persisted; the model's own ``name`` field is
+        a per-session echo that can lag or be lost on restore.
+        """
+        if self._model.name:
+            return self._model.name
+        if self._user_profile is not None:
+            return self._user_profile.get_name() or ""
+        return ""
 
     def add_belief(self, concept: str, value: str, confidence: float = 0.7) -> None:
         """Record a belief the user has expressed.
@@ -589,7 +598,10 @@ class TheoryOfMind:
         if name_match:
             candidate = name_match.group(1).strip()
             if is_plausible_name(candidate):
-                self._user_profile.set_name(candidate.title())
+                # learn_name, not set_name: there is one user, so a
+                # new spelling is a variant of the same person — an
+                # alias for recognition, never a rename.
+                self._user_profile.learn_name(candidate.title())
 
         # Extract explicit goal statements and store in the user
         # profile. Goals are distinct from "wants" preferences —

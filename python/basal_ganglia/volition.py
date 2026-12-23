@@ -1110,7 +1110,7 @@ class VolitionMixin:
 
         from genesis_client.protocol import (
             CHEM_ACETYLCHOLINE,
-            CHEM_CORTISOL,
+            CHEM_CRH,
             CHEM_DOPAMINE,
             CHEM_ENDORPHIN,
             CHEM_NOREPINEPHRINE,
@@ -1150,7 +1150,10 @@ class VolitionMixin:
             stats["deaths"] += 1
             self._learner_neuro_impulse(CHEM_DOPAMINE, -0.008)
             self._learner_neuro_impulse(CHEM_NOREPINEPHRINE, 0.008)
-            self._learner_neuro_impulse(CHEM_CORTISOL, 0.001 * stats["deaths"])
+            # Repeated death is sustained aversive experience — it
+            # enters at the HPA axis initiator (CRH), never cortisol
+            # directly; the cascade owns the hormone and its gate.
+            self._learner_neuro_impulse(CHEM_CRH, 0.001 * stats["deaths"])
             if stats["voiced"] < 8:
                 stats["voiced"] += 1
                 say({"kind": "death", "game": game})

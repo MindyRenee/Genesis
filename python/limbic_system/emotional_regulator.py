@@ -77,7 +77,13 @@ from genesis_client.threads import named_thread
 from genesis_client.types import CoreState, NeuroSummary
 from infrastructure.config import EmotionalConfig, default_data_dir
 
-from .emotion import CauseCategory, EmotionalState, EmotionField, assess_emotion
+from .emotion import (
+    CauseCategory,
+    EmotionalContext,
+    EmotionalState,
+    EmotionField,
+    assess_emotion,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -1916,6 +1922,46 @@ class EmotionalRegulator:
 
         self._record_regulation(emotion, actions, cause=self._last_cause)
 
+    def _appraisal_stress(self, context: EmotionalContext | None) -> float:
+        """The sustained psychological stressor level in [0, 1].
+
+        Reads only the exogenous appraisal signals — the ones that
+        exist because of what is happening to her, not because of
+        what her chemistry currently says:
+
+        - ``boundary_strain`` — mistreatment accrual (0..2; she
+          withdraws at 0.6). Normalized so full drive needs strain
+          well past the withdrawal threshold — ordinary friction is
+          not an endocrine event.
+        - ``social_isolation`` — the world clock since she was last
+          addressed (0..1). Chronic isolation is a real HPA driver;
+          full drive near total isolation.
+        - ``prediction_error`` — the inference surprise EMA (0..1).
+          Sustained surprise means her world model is consistently
+          wrong — sustained uncertainty is stressful; a single
+          startle already entered through the amygdala's CRH pulse.
+
+        Independent stressors combine as a probabilistic-or —
+        ``1 − Π(1 − sᵢ)`` — the same fuzzy combination the emotion
+        field uses for alternative evidence: two moderate stressors
+        sum to more than either alone, and the result saturates at 1
+        rather than overshooting. An absent context is unmeasured
+        appraisal, which is not evidence of stress.
+        """
+        if context is None:
+            return 0.0
+
+        def _term(value: float, full: float) -> float:
+            # Non-finite readings are unmeasured, not maximal stress.
+            if not math.isfinite(value):
+                return 0.0
+            return min(1.0, max(0.0, value) / full)
+
+        strain = _term(context.boundary_strain, 1.2)
+        isolation = _term(context.social_isolation, 0.8)
+        surprise = _term(context.prediction_error, 0.7)
+        return 1.0 - (1.0 - strain) * (1.0 - isolation) * (1.0 - surprise)
+
     def _regulate_hpa_axis(
         self, emotion: EmotionalState, is_sleeping: bool, actions: list[str]
     ) -> None:
@@ -1944,14 +1990,22 @@ class EmotionalRegulator:
         chemicals = getattr(emotion, "chemicals", {})
         cortisol_level = chemicals.get("cortisol", 0.0)
 
-        # Detect stress and drive the HPA axis cascade
-        is_stressed = emotion.label in ("stressed", "overwhelmed", "anxious") or (
-            emotion.arousal > self.config.high_arousal_threshold
-            and emotion.valence < self.config.negative_valence_threshold
-        )
-        if is_stressed and not is_sleeping:
-            intensity = min(1.0, max(emotion.arousal, abs(emotion.valence)))
-            self._hpa_axis.trigger_stress(intensity)
+        # Detect stress and drive the HPA axis cascade. The drive is
+        # the *appraisal* stressor — the exogenous signals in the
+        # felt context (social strain, isolation, sustained surprise).
+        # It must NOT be the felt-state readout: the label, arousal,
+        # and valence are computed from the daemon's chemical vector,
+        # which includes the cortisol and CRH this axis produces.
+        # Driving CRH from that readout is positive feedback with
+        # gain > 1 — the cascade's own output re-enters as its input
+        # and pins CRH at ceiling forever (the sustained-stress loop
+        # seen live: CRH raw ~0.89 against a 0.0 baseline). Acute
+        # stressors still enter through their own channels — the
+        # amygdala low road and lifecycle events send CRH pulses
+        # directly; this axis carries only the sustained appraisal.
+        stressor = self._appraisal_stress(getattr(emotion, "context", None))
+        if stressor > self.config.hpa_hormone_gate and not is_sleeping:
+            self._hpa_axis.trigger_stress(stressor)
         else:
             self._hpa_axis.stop_stress()
 
@@ -2535,10 +2589,15 @@ class EmotionalRegulator:
     def _apply_negative_sentiment(self, dampening: float) -> str:
         """Apply mild concern from negative sentiment, but regulated.
 
-        Sends a small cortisol impulse scaled by dampening.
+        Aversive appraisal is a psychological stressor, so it enters
+        at the top of the HPA axis — a CRH impulse, never cortisol
+        directly. The Rust cascade owns the CRH → ACTH → cortisol
+        conversion, its delays, and the maturation gate (SHRP);
+        bypassing it would let stress hormones appear during the
+        hyporesponsive period and falsify the cascade's timing.
         """
         concern = 0.010 * dampening
-        self._impulse(CHEM_CORTISOL, concern)
+        self._impulse(CHEM_CRH, concern)
         return "concerned"
 
     def _apply_deep_conversation_response(self, dampening: float) -> str:
@@ -3373,6 +3432,10 @@ class HPAAxis:
         self._stress_onset_time: float | None = None
         # Track whether peak has been reached
         self._peak_reached: bool = False
+        # The current stressor's intensity — CRH approaches it rather
+        # than ramping to ceiling, so a mild sustained stressor holds
+        # a mild signal.
+        self._stress_intensity: float = 0.0
         # Exponential moving average of dt, used to convert second-based
         # delays into tick-based lookbacks. Initialised to 1.0 (the
         # default dt) so behaviour is unchanged until real ticks arrive.
@@ -3389,8 +3452,19 @@ class HPAAxis:
                 produces more CRH and a stronger cortisol response.
         """
         intensity = max(0.0, min(1.0, intensity))
+        was_active = self._state.stress_active
         self._state.stress_active = True
-        self._state.crh_level = min(1.0, self._state.crh_level + intensity * self.CRH_ONSET_JUMP)
+        self._stress_intensity = intensity
+        # The onset jump is the hypothalamic response to stressor
+        # *onset* — once per episode. Re-applying it on every call
+        # (the regulator ticks several times a second while the
+        # stressor persists) pinned CRH at ceiling within moments,
+        # which is what turned a bounded stress response into a
+        # self-sustaining one.
+        if not was_active:
+            self._state.crh_level = min(
+                1.0, self._state.crh_level + intensity * self.CRH_ONSET_JUMP
+            )
         if self._stress_onset_time is None:
             self._stress_onset_time = self._state.elapsed_time
             self._peak_reached = False
@@ -3401,9 +3475,15 @@ class HPAAxis:
         """Signal that the stressor has ended.
 
         CRH will begin to decay, and the cascade will wind down
-        as negative feedback and natural decay take over.
+        as negative feedback and natural decay take over. The
+        episode bookkeeping resets so the next onset starts fresh
+        timing — otherwise ``time_to_peak`` froze after the first
+        episode forever.
         """
         self._state.stress_active = False
+        self._stress_intensity = 0.0
+        self._stress_onset_time = None
+        self._peak_reached = False
 
     def tick(self, dt: float = 1.0) -> HPAState:
         """Advance the HPA cascade by dt seconds.
@@ -3441,10 +3521,13 @@ class HPAAxis:
     def _tick_crh_dynamics(self, dt: float) -> None:
         """Advance CRH dynamics: rise under stress, decay otherwise."""
         # ── CRH dynamics ──────────────────────────────────────────
-        # CRH rises when stress is active, decays otherwise
+        # CRH approaches the current stressor's intensity — a mild
+        # sustained stressor holds a mild signal instead of ramping
+        # to ceiling, and easing the stressor (still active) lets
+        # CRH fall toward the new level on the same time constant.
         if self._state.stress_active:
-            crh_rise = self.CRH_RISE_RATE * dt
-            self._state.crh_level = min(1.0, self._state.crh_level + crh_rise)
+            crh_rise = (self._stress_intensity - self._state.crh_level) * self.CRH_RISE_RATE * dt
+            self._state.crh_level = min(1.0, max(0.0, self._state.crh_level + crh_rise))
         else:
             crh_decay = self.CRH_DECAY_RATE * dt
             self._state.crh_level = max(0.0, self._state.crh_level - crh_decay)

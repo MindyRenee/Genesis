@@ -49,7 +49,7 @@ from temporal_lobe.concepts import RelationType
 
 from genesis_client.protocol import (
     CHEM_ACETYLCHOLINE,
-    CHEM_CORTISOL,
+    CHEM_CRH,
     CHEM_DOPAMINE,
     CHEM_ENDORPHIN,
     CHEM_NAMES,
@@ -613,7 +613,10 @@ class EmbodimentMixin:
             self._world_deaths += 1
             self._impulse_world(CHEM_DOPAMINE, -0.008)
             self._impulse_world(CHEM_NOREPINEPHRINE, 0.008)
-            self._impulse_world(CHEM_CORTISOL, 0.001 * self._world_deaths)
+            # Death is sustained aversive experience — it enters at
+            # the HPA axis initiator (CRH), never cortisol directly;
+            # the cascade owns the hormone and its maturation gate.
+            self._impulse_world(CHEM_CRH, 0.001 * self._world_deaths)
             self._world_say({"kind": "death", "game": game})
         try:
             self.world.it_acted(

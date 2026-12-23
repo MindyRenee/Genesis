@@ -458,6 +458,10 @@ class StatusMixin:
             emotion = assess_emotion(summary, core_state.chemicals, context, waves, field_state)
         emotion.chemicals = core_state.chemicals
         emotion.tonic_phasic = tonic_phasic
+        # The appraisal signals that produced this state travel with
+        # it — the regulator's HPA drive reads them to tell a real
+        # stressor from the cascade's own echo.
+        emotion.context = context
         if self.regulator.last_cause:
             emotion.cause = self.regulator.last_cause
         return emotion

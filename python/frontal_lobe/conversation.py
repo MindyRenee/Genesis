@@ -18,6 +18,7 @@ from self import EmergentIdentitySource, IdentityStage
 from temporal_lobe.base import Thought
 from temporal_lobe.events import EventKind
 from temporal_lobe.presence import PresenceKind
+from temporal_lobe.world import USER_PRESENCE_ID
 from thalamus.relay import KIND_HEARD
 
 from genesis_client.protocol import (
@@ -29,6 +30,7 @@ from genesis_client.protocol import (
 )
 from genesis_client.swallow import note_swallowed
 from genesis_client.threads import named_thread
+from infrastructure.user_profile import name_key
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -868,14 +870,19 @@ class ConversationMixin:
         # Record the inbound turn in its external world — someone
         # addressed it, which updates the user presence, resets the
         # social isolation clock, and applies the social-contact
-        # neurochemical coupling.
-        try:
-            self.world.hear_user(user_input)
-        except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.conversation._respond_once",
-                e,
-            )
+        # neurochemical coupling. Public-channel turns are skipped:
+        # the world already heard that speech as ambient
+        # (``world._channel_heard``) — counting it again as user
+        # speech would grow her bond with a stranger and reset the
+        # isolation clock as if her user had spoken.
+        if not user_input.startswith("(public channel)"):
+            try:
+                self.world.hear_user(user_input)
+            except Exception as e:  # noqa: BLE001
+                note_swallowed(
+                    "mind.conversation._respond_once",
+                    e,
+                )
 
         gated = self._respond_while_busy(user_input, timeout)
         if gated is not None:
@@ -979,6 +986,51 @@ class ConversationMixin:
             )
         return text
 
+    def _user_names_seen(self) -> set[str]:
+        """Every name her user has gone by, as name_keys, for face binding.
+
+        The profile's canonical name plus aliases is authoritative;
+        self-knowledge, memory facts, and the face registry (a name
+        she was taught is a name her user goes by) cover the window
+        before the profile learns them. Empty when she doesn't know
+        their name yet — then no face can be confirmed as theirs.
+        """
+        names: set[str] = set()
+
+        def _add(value: Any) -> None:
+            if isinstance(value, str) and value.strip():
+                key = name_key(value)
+                if key:
+                    names.add(key)
+
+        try:
+            profile = getattr(self, "user_profile", None)
+            if profile is not None:
+                for known in profile.known_names():
+                    _add(known)
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            knowledge = self.self_model.self_knowledge
+            for key in ("user_name", "creator_name"):
+                _add(knowledge.get(key))
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            facts = self.memory.get_user_facts()
+            for key in ("name", "creator_name"):
+                _add(facts.get(key))
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            recognizer = self.vision.get_face_recognizer()
+            if recognizer is not None:
+                for registered in recognizer.known_names():
+                    _add(registered)
+        except Exception:  # noqa: BLE001
+            pass
+        return names
+
     def _note_faces_seen(self) -> None:
         """Mark seen faces as presences in its external world.
 
@@ -986,6 +1038,8 @@ class ConversationMixin:
         presence arrival in its world, not just a line in a report.
         Person keys, not just names: an unrecognized face marks its
         anonymous "face:N" identity — a familiar stranger is someone.
+        A face matching her user binds to the user presence itself —
+        she has one person, known by voice and by sight.
 
         A look that finds someone is also the co-presence the body's
         dyadic model measures: the zero-confidence observation updates
@@ -996,13 +1050,33 @@ class ConversationMixin:
         """
         try:
             persons = self.vision.last_persons_seen()
+            user_names = self._user_names_seen()
+            canonical = ""
+            try:
+                canonical = (self.user_profile.get_name() or "") if self.user_profile else ""
+            except Exception:  # noqa: BLE001
+                pass
             for key in persons:
-                # Named faces arrive as their name; anonymous ones
-                # already carry their "face:N" presence id.
+                # A named face matching her user is *the user* — the
+                # same person she hears, seen. Anything else keeps
+                # its own presence: named strangers as "face:name",
+                # unrecognized ones as their anonymous "face:N".
+                name = None if key.startswith("face:") else key
+                if name is not None and name_key(name) in user_names:
+                    # The face's registered spelling may be a variant
+                    # the profile hasn't heard yet — seeing it is how
+                    # she learns it.
+                    try:
+                        if self.user_profile is not None:
+                            self.user_profile.learn_name(name)
+                    except Exception:  # noqa: BLE001
+                        pass
+                    self.world.mark_presence(
+                        USER_PRESENCE_ID, PresenceKind.USER, name=canonical or name
+                    )
+                    continue
                 pid = key if key.startswith("face:") else f"face:{key}"
-                self.world.mark_presence(
-                    pid, PresenceKind.FACE, name=key if not key.startswith("face:") else None
-                )
+                self.world.mark_presence(pid, PresenceKind.FACE, name=name)
             if persons:
                 self.client.update_user_affect(0.0, 0.0, 0.0, confidence=0.0)
         except Exception as e:  # noqa: BLE001
