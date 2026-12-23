@@ -901,9 +901,11 @@ _EXPORTS: dict[str, str] = {
     "ToolRegistry": "tools.framework",
     "ToolResult": "tools.framework",
     "get_tools": "tools.framework",
-    # One cognitive turn — the handoff between regions. It lives at
-    # the root of the Python tree: the mind's level, not a region's.
-    "Turn": "turn",
+    # One cognitive turn — a dynamical system over the regional
+    # state, not a pipeline. Lives in this package: the workspace,
+    # DDM, and executive function it composes are frontal.
+    "Turn": "frontal_lobe.turn",
+    "TurnState": "frontal_lobe.turn",
     # Cognitive access broadcast — PFC is the primary broadcaster;
     # the relay is the physical relay (also re-exported by thalamus)
     "GlobalWorkspace": "frontal_lobe.global_workspace",

@@ -3624,12 +3624,13 @@ class FrontalLobe:
 
         Returns (response_text, cognitive_state).
 
-        The turn itself is a handoff between regions
-        (``turn.Turn`` — a mind-level sequencer at the root of the
-        Python tree; this engine owns the stages it calls, not
-        their order). This method is the entry the mind calls.
+        The turn itself is a dynamical system, not a pipeline
+        (``frontal_lobe.turn.Turn`` — one application of the
+        cognitive transfer operator; this engine owns the regional
+        computations it composes). This method is the entry the
+        mind calls.
         """
-        from turn import Turn
+        from frontal_lobe.turn import Turn
 
         with self._think_mutex:
             return Turn(self, user_input).run()
