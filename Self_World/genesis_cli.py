@@ -88,7 +88,7 @@ from typing import TYPE_CHECKING
 # PROVENANCE.md).
 from discord.feed import DiscordFeed, FeedLogHandler, StderrTee
 from genesis_client.ltm_index import scan_ltm_index
-from genesis_client.swallow import note_swallowed
+from genesis_client.swallow import note_swallowed, swallow_report
 from genesis_client.threads import named_thread
 from infrastructure.config import default_data_dir
 from infrastructure.pulse import Pulse
@@ -994,6 +994,7 @@ def _render_status(mind: Mind) -> str:
     """Render Genesis's current status as a string."""
     status = mind.status()
     waves = mind.brain_waves()
+    swallowed = swallow_report()
     lines = [
         "",
         "  ┌─ Genesis Status ────────────────────────────────",
@@ -1018,6 +1019,7 @@ def _render_status(mind: Mind) -> str:
             f"  │  LTM episodes:   {status['ltm_count']}",
             f"  │  Interactions:   {status['interactions']}",
             f"  │  Language:       {status['language']}",
+            f"  │  Swallowed:      {swallowed['total']} across {swallowed['distinct_sites']} sites",
         ]
     )
     if mind.is_teaching:
@@ -4010,7 +4012,7 @@ def _wire_voice(mind: Mind) -> Voice:
 
 if __name__ == "__main__":
     try:
-        sys.exit(main())
+        sys.exit(_console_main())
     except KeyboardInterrupt:
         # The signal handler raises to interrupt input(); cleanup has
         # already run by the time it reaches here. Exit quietly with

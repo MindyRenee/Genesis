@@ -159,7 +159,10 @@ def failing_sites(limit: int | None = None) -> list[tuple[str, int]]:
     the journal: a site appearing here has swallowed something, and a
     large count means it is failing continuously rather than once.
     """
-    items = sorted(_counts.items(), key=lambda kv: (-kv[1], kv[0]))
+    items = sorted(
+        ((site, swallow_count(site)) for site in iter_sites()),
+        key=lambda kv: (-kv[1], kv[0]),
+    )
     return items if limit is None else items[:limit]
 
 
@@ -171,7 +174,7 @@ def swallow_report() -> dict[str, object]:
     """
     sites = failing_sites()
     return {
-        "total": sum(c for _, c in sites),
+        "total": total_swallowed(),
         "distinct_sites": len(sites),
         "busiest": sites[:5],
     }
