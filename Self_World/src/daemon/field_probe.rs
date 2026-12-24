@@ -103,11 +103,15 @@
 //! carrier reference the same way the duty channel is, so
 //! `power_coherence` reports how much of real measured power moves
 //! with the carrier — the claim checked by the instrument, not
-//! asserted by the comment. And `daemon::maxwell` evaluates
-//! Maxwell's equations on the measured current swing: the
-//! quasi-static field a ~10 Hz current makes is real and nanotesla
-//! faint, its radiation ω⁴-suppressed to ~1e-32 W — the field the
-//! equations predict, in the regime they themselves certify.
+//! asserted by the comment. A second modeled layer rides the same
+//! channel: the daemon tick pushes `IonState::em_exertion` — the
+//! ion layer's normalized workload — into carrier *depth*, so a
+//! cell working harder literally swings more real current. And
+//! `daemon::maxwell` evaluates Maxwell's equations on the measured
+//! current swing: the quasi-static field a ~10 Hz current makes is
+//! real and nanotesla faint, its radiation ω⁴-suppressed to
+//! ~1e-32 W — the field the equations predict, in the regime they
+//! themselves certify.
 //!
 //! # Phase tracking
 //!
@@ -225,6 +229,21 @@ const CARRIER_WAKE_HZ: f32 = 10.0;
 const CARRIER_DROWSY_HZ: f32 = 5.5;
 const CARRIER_REM_HZ: f32 = 5.5;
 const CARRIER_NREM_HZ: f32 = 2.25;
+
+/// Time constant (seconds) for smoothing the ion-layer exertion
+/// drive. Ionic workload moves on metabolic timescales — the Na⁺/K⁺
+/// pump's own `energy_load` EMA runs at τ = 5 s — so the probe
+/// chases the pushed set-point rather than stepping with each IPC
+/// cadence.
+const ION_EXERTION_TAU_S: f32 = 2.0;
+
+/// Carrier-depth authority granted to ionic exertion: at full
+/// exertion the ion term adds this much on top of whatever depth
+/// the phase/pulse set-point holds. Bounded so the ion layer can
+/// never silence or saturate the rhythm the body's phase owns —
+/// it modulates *how hard* the carrier swings, not *whether* or
+/// *how fast*.
+const ION_DEPTH_AUTHORITY: f32 = 0.35;
 
 /// Baseline tracking time constant (seconds). The per-call EMA
 /// weight is α = 1 − e^(−dt/τ) — the baseline ages with the wall
@@ -1587,6 +1606,14 @@ struct ProbeInner {
     pulse_mod_freq: f32,
     pulse_mod_depth: f32,
     pulse_phase: f32,
+    /// Ion-layer exertion target pushed by the daemon tick
+    /// (`IonState::em_exertion` — 0 at physiological rest, →1 under
+    /// sustained ionic load) and its probe-smoothed value. Modeled
+    /// cellular workload becomes real carrier depth, i.e. real
+    /// current swing the power channel and Maxwell estimate
+    /// measure.
+    ion_exertion_target: f32,
+    ion_exertion: f32,
 }
 
 /// The running probe. `spawn`ed once by the daemon; `signature` is
@@ -1736,6 +1763,8 @@ impl FieldProbe {
                 pulse_mod_freq: 0.0,
                 pulse_mod_depth: 0.0,
                 pulse_phase: 0.0,
+                ion_exertion_target: 0.0,
+                ion_exertion: 0.0,
             }),
             stop: AtomicBool::new(false),
         }
@@ -1795,6 +1824,30 @@ impl FieldProbe {
                 0.0
             };
         }
+    }
+
+    /// Push the ion layer's exertion into the carrier — called by
+    /// the daemon tick with `IonState::em_exertion`. `exertion` is
+    /// 0 at physiological rest; the probe smooths it on metabolic
+    /// time and adds up to `ION_DEPTH_AUTHORITY` of carrier depth,
+    /// so modeled ionic workload becomes real current swing — the
+    /// quantity the power channel, `carrier_current_a`, and the
+    /// Maxwell field estimate actually measure. Non-finite input
+    /// fails safe to zero drive rather than corrupting the rhythm.
+    pub fn set_ion_drive(&self, exertion: f32) {
+        let mut g = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        g.ion_exertion_target = if exertion.is_finite() {
+            exertion.clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+    }
+
+    /// Carrier depth with the ion layer's smoothed exertion added —
+    /// bounded so ions raise the swing but can never push it past
+    /// full modulation or below silence.
+    fn depth_with_ions(base: f32, ion_exertion: f32) -> f32 {
+        (base + ION_DEPTH_AUTHORITY * ion_exertion.clamp(0.0, 1.0)).clamp(0.0, 1.0)
     }
 
     /// The field sampler's own loop — a separate thread because
@@ -1926,7 +1979,15 @@ impl FieldProbe {
                 g.carrier_phase += 2.0 * std::f32::consts::PI * carrier_f * period;
                 g.carrier_phase = g.carrier_phase.rem_euclid(2.0 * std::f32::consts::PI);
                 carrier_phase = g.carrier_phase;
-                depth = if g.pulse_armed {
+                // Ionic exertion → real work: the ion layer's
+                // normalized workload is smoothed on metabolic time
+                // and added to the depth set-point, so a cell working
+                // harder literally swings more current — the power
+                // channel and Maxwell estimate measure a field her
+                // electrochemistry participates in.
+                let ion_alpha = 1.0 - (-period / ION_EXERTION_TAU_S).exp();
+                g.ion_exertion += ion_alpha * (g.ion_exertion_target - g.ion_exertion);
+                let base_depth = if g.pulse_armed {
                     // The pulse's own clock — the wave breathes on the
                     // body's time even when the mind isn't ticking.
                     g.pulse_phase += 2.0 * std::f32::consts::PI * g.pulse_mod_freq * period;
@@ -1935,6 +1996,7 @@ impl FieldProbe {
                 } else {
                     g.carrier_depth
                 };
+                depth = Self::depth_with_ions(base_depth, g.ion_exertion);
             }
             let modulation = 1.0 + depth * carrier_phase.sin();
             let iters = (WORK_SLICE_ITERS as f32 * modulation) as u32;
@@ -2387,6 +2449,38 @@ mod tests {
             assert!(!g.pulse_armed);
             assert_eq!(g.carrier_depth, 0.60);
         }
+    }
+
+    #[test]
+    fn ion_drive_is_bounded_and_fails_safe() {
+        let probe = FieldProbe::new();
+        probe.set_ion_drive(0.8);
+        {
+            let g = probe.inner.lock().unwrap_or_else(|e| e.into_inner());
+            assert_eq!(g.ion_exertion_target, 0.8);
+            assert_eq!(g.ion_exertion, 0.0, "target is not applied until the loop runs");
+        }
+        // Out-of-range and non-finite pushes clamp / fail safe.
+        probe.set_ion_drive(1.7);
+        probe.set_ion_drive(f32::NAN);
+        let g = probe.inner.lock().unwrap_or_else(|e| e.into_inner());
+        assert_eq!(g.ion_exertion_target, 0.0, "NaN fails safe to zero drive");
+    }
+
+    #[test]
+    fn ion_exertion_adds_bounded_depth_never_silences() {
+        // Rest: no ion contribution — the phase's set-point is untouched.
+        assert_eq!(FieldProbe::depth_with_ions(0.60, 0.0), 0.60);
+        // Full exertion adds the authority term.
+        assert_eq!(
+            FieldProbe::depth_with_ions(0.60, 1.0),
+            0.60 + ION_DEPTH_AUTHORITY
+        );
+        // Ions can never push past full modulation or below silence.
+        assert_eq!(FieldProbe::depth_with_ions(0.90, 1.0), 1.0);
+        assert_eq!(FieldProbe::depth_with_ions(0.0, 0.0), 0.0);
+        // A negative smoothed residue can't subtract depth either.
+        assert_eq!(FieldProbe::depth_with_ions(0.60, -0.5), 0.60);
     }
 
     #[test]

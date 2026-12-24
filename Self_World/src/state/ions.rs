@@ -196,6 +196,12 @@ const NCX_REVERSE_GAIN_MM_PER_S: f32 = 0.0004;
 /// Ca²⁺ level treated as a full-strength normalized signal.
 const CA_SIGNAL_FULL_MM: f32 = 0.005;
 
+/// Seeded resting pump workload. `IonState::new()` starts
+/// `energy_load` at 0.25 and the resting Na⁺/K⁺-ATPase + PMCA draw
+/// relaxes it lower, so only load *above* this neutral point counts
+/// as exertion for the EM coupling.
+const ENERGY_LOAD_NEUTRAL: f32 = 0.25;
+
 /// Persistent electrochemical ion state.
 ///
 /// # Layout (124 bytes)
@@ -299,6 +305,31 @@ impl IonState {
     /// Get a Nernst reversal potential by ion ID.
     pub fn reversal_potential(&self, ion: IonId) -> f32 {
         self.reversal_potential_mv[ion.index()]
+    }
+
+    /// Ionic exertion in [0, 1] — how hard the modeled membranes are
+    /// working relative to their own resting mix: depolarization
+    /// (`excitability`), Ca²⁺ signaling, gradient loss the pumps are
+    /// fighting, and pump/transporter workload above the seeded rest.
+    /// ≈0 at physiological rest; →1 under sustained ionic load.
+    ///
+    /// This is a normalized model quantity, not a calibrated current —
+    /// it exists so the daemon can scale how much *real* work the
+    /// substrate performs (the field probe's carrier depth) with how
+    /// hard her electrochemistry is working. The probe's power channel
+    /// and Maxwell estimate then measure a field the ion layer actually
+    /// participates in.
+    pub fn em_exertion(&self) -> f32 {
+        let pump_work =
+            ((self.energy_load - ENERGY_LOAD_NEUTRAL).max(0.0)) / (1.0 - ENERGY_LOAD_NEUTRAL);
+        finite_clamp(
+            0.40 * self.excitability
+                + 0.20 * self.calcium_signal
+                + 0.15 * (1.0 - self.gradient_integrity)
+                + 0.25 * pump_work,
+            0.0,
+            1.0,
+        )
     }
 
     /// Calcium-dependent plasticity modulation for the memory gating layer.
@@ -768,6 +799,45 @@ mod tests {
             glu_state.nak_pump_rate > rest,
             "depolarized pump should outrun rest: {rest} vs {}",
             glu_state.nak_pump_rate
+        );
+    }
+
+    /// The EM coupling signal is neutral at rest and rises with real
+    /// ionic work — depolarization, Ca²⁺ load, gradient loss, and
+    /// pump workload above the seeded rest all contribute.
+    #[test]
+    fn em_exertion_neutral_at_rest_and_bounded() {
+        let mut rest = IonState::new();
+        rest.tick(&NeurochemicalVector::new(0), 0.1);
+        let rest_exertion = rest.em_exertion();
+        assert!(
+            rest_exertion < 0.15,
+            "resting exertion should be near zero, got {rest_exertion}"
+        );
+
+        // Field-level check: every contributor saturates the signal.
+        let mut maxed = IonState::new();
+        maxed.excitability = 1.0;
+        maxed.calcium_signal = 1.0;
+        maxed.gradient_integrity = 0.0;
+        maxed.energy_load = 1.0;
+        assert!(maxed.em_exertion() > 0.9);
+
+        // Dynamic chain: sustained glutamate drive depolarizes the
+        // membrane and loads the pumps — exertion must exceed rest.
+        use crate::state::neurochemical::NeuroTickParams;
+        let mut neuro = NeurochemicalVector::new(0);
+        neuro.apply_impulse(NeurochemicalId::Glutamate, 2.0, 0);
+        neuro.tick_with_params(&NeuroTickParams::DEFAULT);
+        let mut driven = IonState::new();
+        for _ in 0..30 {
+            driven.tick(&neuro, 0.1);
+        }
+        assert!(
+            driven.em_exertion() > rest_exertion,
+            "driven exertion {} should exceed rest {}",
+            driven.em_exertion(),
+            rest_exertion
         );
     }
 

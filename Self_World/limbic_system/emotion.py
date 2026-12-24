@@ -353,22 +353,38 @@ class EmotionalState:
 # can be audited, tuned, and kept consistent with the Rust substrate's
 # emergent phase boundaries.
 #
-# Arousal boundaries:
-#   HIGH_AROUSAL: above this → excited/anxious territory. The Rust
-#     Alert phase enters at NE > 0.55, which corresponds to arousal
-#     ~0.6-0.7 via the Wilson-Cowan oscillator. 0.7 is the point
-#     where the sigmoid is clearly in the upper branch.
-#   LOW_AROUSAL: below this → content/lethargic territory. The Rust
-#     Drowsy phase enters at arousal < 0.30+0.08 hysteresis. 0.4
-#     gives a margin above the drowsy threshold for the "calm but
-#     awake" band.
+# Arousal boundaries — calibrated to the substrate's *measured*
+# wakeful envelope, not the retired Wilson–Cowan sigmoid scale.
+# The sleep-wake network now owns the arousal readout
+# (0.15 + 0.65·LC + 0.25·REM), and a full naturalistic day measured
+# wakeful arousal as bimodal: a calm-wake mode at 0.33–0.47 and an
+# activated-wake mode at 0.57–0.72, separated by a near-empty void
+# at 0.49–0.55 (the drowsy descent band — see
+# DROWSY_AROUSAL_GATE = 0.52 in src/state/neurochemical.rs).
+#   HIGH_AROUSAL: above the activated mode's ceiling. 0.73 sits just
+#     past the measured 0.72 top so ordinary peak activation reads
+#     ~0.4 evidence while genuinely elevated states (>0.75) read
+#     high. The previous 0.7 sat *inside* the activated mode, so the
+#     entire upper half of normal wake scored as "high arousal".
+#   LOW_AROUSAL: the top of the calm-wake mode. 0.47 covers the
+#     0.33–0.47 band as low-arousal; the previous 0.4 split the calm
+#     mode in half, so only its bottom slice counted. The 0.49–0.55
+#     void above it is the drowsy transition, which the phase channel
+#     reports separately.
 #
-# Valence boundaries:
+# Valence boundaries — the valence equation's realistic range is
+# roughly −0.2 (allostatic floor) to +0.55 (full baseline chemistry);
+# at genetic baselines it evaluates to ~0.30.
 #   POSITIVE_VALENCE: above this → clearly positive affect. 0.3
-#     requires more than a mild positive blip.
+#     requires more than a mild positive blip — it is exactly the
+#     baseline-equivalent reading, so "clearly positive" means her
+#     chemistry is actually at set-point, not merely not-negative.
 #   MILD_POSITIVE_VALENCE: above this → mildly positive (0.1).
-#   NEGATIVE_VALENCE: below this → clearly negative affect. -0.2
-#     requires more than a mild negative blip.
+#   NEGATIVE_VALENCE: below this → clearly negative affect. −0.15
+#     sits in the graded band of the equation's lower range; the
+#     previous −0.2 sat at the allostatic floor, so "clearly
+#     negative" was reserved for states the substrate can barely
+#     produce.
 #   MILD_NEGATIVE_VALENCE: below this → mildly negative (-0.1).
 #
 # Plasticity boundaries (must match Rust MemoryPointers thresholds):
@@ -380,23 +396,28 @@ class EmotionalState:
 #
 # Cortisol boundary for the "guarded" override:
 #   GUARDED_CORTISOL: cortisol above this with positive valence
-#     triggers the guarded override. 0.05 is just below the Rust
-#     Stress phase gate (0.06, set against the substrate's measured
-#     envelope — resting ~0.02, driven peak ~0.084) — the override
-#     catches "silent stress" where cortisol is elevated but hasn't
-#     reached the stress phase yet. The previous 0.5 was calibrated
+#     triggers the guarded override. The criterion sits in the gap
+#     between the substrate's *measured* tonic floor and the Rust
+#     Stress phase gate (0.06): under the network-driven waking
+#     profile her cortisol idles at ~0.03–0.04 effective, roughly
+#     twice the pure-basal 0.02 — that is her normal, not silent
+#     stress. 0.055 keeps the 10–90% transition inside the genuine
+#     silent-stress band (≈0.045–0.065) so the override still fires
+#     before the phase engages, while tonic levels contribute
+#     ~0.1 evidence instead of ~0.4. The previous 0.5 was calibrated
 #     against a retired 0.65 gate the substrate can never reach, so
-#     this path could never fire.
-HIGH_AROUSAL = 0.7
-LOW_AROUSAL = 0.4
+#     this path could never fire; 0.05 with a 0.02-wide sigmoid sat
+#     so low that her entire normal range read as borderline guarded.
+HIGH_AROUSAL = 0.73
+LOW_AROUSAL = 0.47
 POSITIVE_VALENCE = 0.3
 MILD_POSITIVE_VALENCE = 0.1
-NEGATIVE_VALENCE = -0.2
+NEGATIVE_VALENCE = -0.15
 MILD_NEGATIVE_VALENCE = -0.1
 PLASTICITY_CLOSED = 0.1  # matches Rust can_form_new_memories()
 PLASTICITY_LOW = 0.25  # silent stress boundary
 PLASTICITY_HIGH = 0.6  # flexible thinking boundary
-GUARDED_CORTISOL = 0.05  # just below the Rust Stress gate (0.06) — catches silent stress
+GUARDED_CORTISOL = 0.055  # mid silent-stress band, below the Rust Stress gate (0.06)
 
 # ─── Contextual discrimination thresholds ────────────────────────
 #
@@ -862,7 +883,12 @@ _FIELD_REGIONS: dict[EmotionCategory, _Region] = {
                 "or",
                 (
                     "or",
-                    ("hi", "cortisol", GUARDED_CORTISOL, 0.02),
+                    # Width 0.008: the transition band must fit inside
+                    # the silent-stress window (~0.045–0.065). A wider
+                    # sigmoid gave ~0.3 evidence at her measured tonic
+                    # cortisol (~0.035), parking guarded on the
+                    # establishment boundary at all times.
+                    ("hi", "cortisol", GUARDED_CORTISOL, 0.008),
                     ("lo", "plasticity", PLASTICITY_LOW, 0.06),
                 ),
                 # The fibers stand ~0.2–0.3 apart at the honest

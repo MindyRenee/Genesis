@@ -336,7 +336,9 @@ def test_emotion_no_context_keeps_circumplex():
     """Without an EmotionalContext every input resolves through the
     circumplex exactly as before — the new categories are unreachable."""
     chemicals = {"oxytocin": 0.45, "endorphin": 0.35}
-    emo = assess_emotion(_summary(0.45, 0.3), chemicals)
+    # 0.6 is mid activated-wake mode: above LOW_AROUSAL (0.47, the top
+    # of the measured calm-wake band) but below HIGH_AROUSAL (0.73).
+    emo = assess_emotion(_summary(0.6, 0.3), chemicals)
     assert emo.category == EmotionCategory.POSITIVE
 
     emo_low = assess_emotion(_summary(0.35, 0.3), chemicals)
@@ -570,7 +572,9 @@ def test_precedence_residual_floor_does_not_claim_generic():
         disagreement = 0.262
         consensus_norm = 0.389
 
-    summary = _summary(0.47, 0.25, plasticity=0.45)
+    # 0.55 is mid activated-wake: above LOW_AROUSAL (0.47) so the calm
+    # CONTENT region cannot claim the label, below HIGH_AROUSAL.
+    summary = _summary(0.55, 0.25, plasticity=0.45)
     chemicals = {"cortisol": 0.015}
     emo = assess_emotion(summary, chemicals, field_state=_Field())
     assert emo.category == EmotionCategory.POSITIVE

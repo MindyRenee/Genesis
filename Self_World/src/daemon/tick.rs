@@ -1695,6 +1695,14 @@ impl TickLoop {
                 .and_then(|probe| probe.bath_fluctuation())
                 .map(|fraction| fraction.clamp(0.0, 1.0) * crate::field::TEMPERATURE_CAP)
                 .unwrap_or(0.0);
+            // The ion layer's exertion becomes real work: modeled
+            // ionic workload adds bounded carrier depth, so the
+            // power channel and Maxwell estimate measure a field
+            // her electrochemistry participates in — not just her
+            // sleep phase.
+            if let Some(probe) = super::field_probe::shared() {
+                probe.set_ion_drive(snapshot.ions.em_exertion());
+            }
             match self.field_runtime.observe(&snapshot, dt as f64, bath) {
                 Ok(integration) => self.last_field_integration = Some(integration),
                 Err(e) => eprintln!("[tick] field integration skipped: {e}"),
