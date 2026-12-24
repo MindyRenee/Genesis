@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["main","signal_handler"],"static":["SHOULD_EXIT"]};
+window.SIDEBAR_ITEMS = {"fn":["main","signal_handler"],"static":["OWNS_NERVE","SHOULD_EXIT"]};

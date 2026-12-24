@@ -8,7 +8,7 @@
 <table class="heading">
 <tr class="heading-text decor">
 <td class="title">&nbsp;<br><strong class="title"><a href="Self_World.html" class="white">Self_World</a>.<a href="Self_World.frontal_lobe.html" class="white">frontal_lobe</a>.autonomous</strong></td>
-<td class="extra"><a href=".">index</a><br><a href="file:/home/mindyrenee/GenAnd/Genesis/Self_World/frontal_lobe/autonomous.py">/home/mindyrenee/GenAnd/Genesis/Self_World/frontal_lobe/autonomous.py</a></td></tr></table>
+<td class="extra"><a href=".">index</a><br><a href="file:/home/mindy/Genesis/Self_World/frontal_lobe/autonomous.py">/home/mindy/Genesis/Self_World/frontal_lobe/autonomous.py</a></td></tr></table>
     <p><span class="code">Autonomous&nbsp;learner&nbsp;—&nbsp;Genesis&nbsp;learns&nbsp;on&nbsp;its&nbsp;own&nbsp;when&nbsp;nobody&nbsp;is&nbsp;talking&nbsp;to&nbsp;it.<br>
 &nbsp;<br>
 This&nbsp;is&nbsp;its&nbsp;continuous&nbsp;inner&nbsp;life.&nbsp;When&nbsp;it's&nbsp;idle&nbsp;(no&nbsp;conversation),<br>
@@ -270,6 +270,13 @@ Args:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;feedback:&nbsp;Optional&nbsp;feedback&nbsp;(a&nbsp;category&nbsp;label&nbsp;or<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;correction)&nbsp;that&nbsp;refines&nbsp;the&nbsp;categorization.</span></dd></dl>
 
+<dl><dt><a name="AutonomousLearner-pop_urgent_topic"><strong>pop_urgent_topic</strong></a>(self) -&gt; 'str | None'</dt><dd><span class="code">Take&nbsp;the&nbsp;next&nbsp;urgent&nbsp;topic&nbsp;off&nbsp;the&nbsp;queue,&nbsp;or&nbsp;None&nbsp;if&nbsp;empty.<br>
+&nbsp;<br>
+The&nbsp;synchronous&nbsp;drain:&nbsp;with&nbsp;the&nbsp;loop&nbsp;closed&nbsp;the&nbsp;urgent&nbsp;queue<br>
+is&nbsp;the&nbsp;record&nbsp;of&nbsp;what&nbsp;conversation&nbsp;left&nbsp;unlearned&nbsp;—&nbsp;a&nbsp;chosen<br>
+action&nbsp;that&nbsp;invokes&nbsp;the&nbsp;bounded&nbsp;step&nbsp;directly&nbsp;pops&nbsp;from&nbsp;here<br>
+so&nbsp;the&nbsp;gaps&nbsp;are&nbsp;not&nbsp;a&nbsp;dead&nbsp;letter.</span></dd></dl>
+
 <dl><dt><a name="AutonomousLearner-protect_important_concepts"><strong>protect_important_concepts</strong></a>(self) -&gt; 'int'</dt><dd><span class="code">Identify&nbsp;and&nbsp;protect&nbsp;important&nbsp;concepts&nbsp;from&nbsp;forgetting.<br>
 &nbsp;<br>
 Uses&nbsp;elastic&nbsp;weight&nbsp;consolidation:&nbsp;concepts&nbsp;that&nbsp;are&nbsp;highly<br>
@@ -419,6 +426,13 @@ state&nbsp;—&nbsp;part&nbsp;of&nbsp;its&nbsp;embodiment.</span></dd>
 </dl>
 <dl><dt><strong>replay_count</strong></dt>
 <dd><span class="code">Number&nbsp;of&nbsp;replay&nbsp;consolidation&nbsp;cycles&nbsp;performed.</span></dd>
+</dl>
+<dl><dt><strong>running</strong></dt>
+<dd><span class="code">Whether&nbsp;the&nbsp;learner's&nbsp;loop&nbsp;is&nbsp;open&nbsp;—&nbsp;metronome&nbsp;ticks&nbsp;advance&nbsp;it.<br>
+&nbsp;<br>
+In&nbsp;self-directed&nbsp;mode&nbsp;the&nbsp;loop&nbsp;stays&nbsp;closed:&nbsp;queued&nbsp;topics<br>
+wait,&nbsp;and&nbsp;the&nbsp;bounded&nbsp;pipeline&nbsp;is&nbsp;invoked&nbsp;directly&nbsp;by&nbsp;chosen<br>
+actions&nbsp;via&nbsp;``lookup_topic_sync``&nbsp;instead.</span></dd>
 </dl>
 <dl><dt><strong>stats</strong></dt>
 <dd><span class="code">Summary&nbsp;statistics&nbsp;about&nbsp;learning&nbsp;activity.</span></dd>

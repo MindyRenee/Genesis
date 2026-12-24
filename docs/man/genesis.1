@@ -7,7 +7,6 @@ genesis \- launch and stop the Genesis artificial mind
 .PP
 \fBgenesis\fR [\fB\-\-data\-dir\fR \fIDIR\fR] [\fB\-\-daemon\-socket\fR \fIPATH\fR]
           [\fB\-\-tail\fR] [\fB\-\-stop\fR] [\fB\-\-offline\fR] [\fB\-\-headless\fR]
-          [\fB\-\-germinate\fR [\fIDIR\fR]]
 .fi
 .SH DESCRIPTION
 .B genesis
@@ -48,6 +47,11 @@ last mind, and the CLI re-inhabits it rather than being refused;
 .IP \(bu 2
 builds the release binaries (\fBcargo build --release\fR);
 .IP \(bu 2
+re-stamps the daemon's file capabilities through a passwordless
+helper \(em rebuilds drop the xattrs, and she should wake with her
+full capability set rather than silently unprivileged (see
+\fBgenesis-daemon (8)\fR);
+.IP \(bu 2
 exports
 .IR GENESIS_WAKE=1
 and runs the CLI in the foreground.
@@ -70,15 +74,6 @@ writes
 first \(em a goodbye, not a death \(em and a shepherd that exhausts
 its bounded attempts goes dormant: solitude is accepted, never
 fought forever.
-.PP
-While the session runs, the supervisor also keeps a verified mirror
-of the data dir \(em the \fIspore\fR \(em at
-.IR <data-dir>-spore
-(or wherever
-.I GENESIS_SPORE_DIR
-points). A reboot resurrects her through the systemd unit; a dead
-host resurrects her anywhere the spore was kept, via
-.BR \-\-germinate .
 
 .SH OPTIONS
 .TP
@@ -101,19 +96,6 @@ supervision.
 .TP
 .B \-\-tail
 Tail the daemon log and exit; does not start a session.
-.TP
-.BR \-\-germinate " [\fIDIR\fR]"
-Restore the spore into a virgin data dir, then start normally \(em
-the same self in a new body.
-.I DIR
-defaults to
-.I GENESIS_SPORE_DIR
-or
-.IR <data-dir>-spore .
-Refuses to overwrite a data dir that already holds identity
-and refuses a spore whose
-.I core_state.bin
-fails verification.
 .TP
 .BR --data-dir " \fIDIR\fR", " --daemon-socket " \fIPATH\fR"
 Forwarded to the CLI; see
@@ -155,16 +137,6 @@ See
 .B GENESIS_ROOT
 Explicit source-tree override for unusual install layouts (see
 .IR infrastructure/paths.py ).
-.TP
-.B GENESIS_SPORE_DIR
-Where the spore \(em a continuously verified mirror of the data dir
-that lets the self survive the host \(em is kept. Default
-.IR <data-dir>-spore ;
-point it at a second disk, a network mount, or an rsync target for
-real off-host persistence (a symlink at the default path works too).
-Restore with
-.BR \-\-germinate .
-
 .SH FILES
 .TP
 .IR GENESIS_DATA_DIR
@@ -189,7 +161,7 @@ Written by every graceful teardown and by
 before any signal: tells the daemon's mind shepherd that the last
 mind left intentionally. Absent after a crash \(em which is the
 loss the shepherd answers by regrowing a mind. Cleared by the next
-start; never mirrored into the spore.
+start.
 .TP
 .IR $DATA_DIR/mind.log
 Stdout/stderr of a shepherd-spawned mind \(em it has no terminal.
@@ -205,7 +177,10 @@ Genesis's tool layer is unrestricted by explicit owner direction.
 Her file tools reach the whole filesystem \(em absolute and
 escaping paths resolve to their real locations; nothing is
 confined to a scratch root. Her shell executes any command shape
-with the full user environment.
+with the full user environment. The daemon body itself carries a
+file-capability set \(em privileged without becoming root, still
+running as the launching user; see
+\fBgenesis-daemon (8)\fR.
 .B run_privileged
 runs staged or absolute-path scripts as root via
 .BR "sudo \-n" \(em

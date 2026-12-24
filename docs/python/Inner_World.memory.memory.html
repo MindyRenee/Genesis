@@ -8,7 +8,7 @@
 <table class="heading">
 <tr class="heading-text decor">
 <td class="title">&nbsp;<br><strong class="title"><a href="Inner_World.html" class="white">Inner_World</a>.<a href="Inner_World.memory.html" class="white">memory</a>.memory</strong></td>
-<td class="extra"><a href=".">index</a><br><a href="file:/home/mindyrenee/GenAnd/Genesis/Inner_World/memory/memory.py">/home/mindyrenee/GenAnd/Genesis/Inner_World/memory/memory.py</a></td></tr></table>
+<td class="extra"><a href=".">index</a><br><a href="file:/home/mindy/Genesis/Inner_World/memory/memory.py">/home/mindy/Genesis/Inner_World/memory/memory.py</a></td></tr></table>
     <p><span class="code">Memory&nbsp;engine&nbsp;—&nbsp;retrieves&nbsp;and&nbsp;contextualises&nbsp;memories.<br>
 &nbsp;<br>
 The&nbsp;subcognitive&nbsp;handles&nbsp;raw&nbsp;memory&nbsp;storage&nbsp;(STM&nbsp;ring&nbsp;buffer,&nbsp;LTM<br>
@@ -296,7 +296,7 @@ forgetting,&nbsp;reconsolidation,&nbsp;and&nbsp;synaptic&nbsp;vs&nbsp;systems&nb
 
 <dl><dt><a name="MemorySystem-add_turn"><strong>add_turn</strong></a>(self, role: 'str', text: 'str', topics: 'list[str] | None' = None, sentiment: 'float' = 0.0) -&gt; 'None'</dt><dd><span class="code">Record&nbsp;a&nbsp;conversation&nbsp;turn.</span></dd></dl>
 
-<dl><dt><a name="MemorySystem-build_context"><strong>build_context</strong></a>(self, current_topics: 'list[str]', memory_mode: 'str' = 'balanced') -&gt; 'MemoryContext'</dt><dd><span class="code">Build&nbsp;a&nbsp;memory&nbsp;context&nbsp;for&nbsp;the&nbsp;current&nbsp;conversation&nbsp;state.<br>
+<dl><dt><a name="MemorySystem-build_context"><strong>build_context</strong></a>(self, current_topics: 'list[str]', memory_mode: 'str' = 'balanced', prediction_error: 'float' = 0.0) -&gt; 'MemoryContext'</dt><dd><span class="code">Build&nbsp;a&nbsp;memory&nbsp;context&nbsp;for&nbsp;the&nbsp;current&nbsp;conversation&nbsp;state.<br>
 &nbsp;<br>
 Retrieves&nbsp;relevant&nbsp;memories&nbsp;and&nbsp;assembles&nbsp;them&nbsp;with&nbsp;conversation<br>
 history&nbsp;into&nbsp;a&nbsp;context&nbsp;the&nbsp;cognition&nbsp;system&nbsp;can&nbsp;use.<br>
@@ -317,7 +317,11 @@ Args:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;memories&nbsp;are&nbsp;fetched&nbsp;(the&nbsp;hippocampus&nbsp;is&nbsp;biased&nbsp;toward<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;reactivation).&nbsp;In&nbsp;encoding&nbsp;mode,&nbsp;fewer&nbsp;are&nbsp;fetched<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(the&nbsp;hippocampus&nbsp;is&nbsp;biased&nbsp;toward&nbsp;forming&nbsp;new<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;associations,&nbsp;not&nbsp;retrieving&nbsp;old&nbsp;ones).</span></dd></dl>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;associations,&nbsp;not&nbsp;retrieving&nbsp;old&nbsp;ones).<br>
+&nbsp;&nbsp;&nbsp;&nbsp;prediction_error:&nbsp;Current&nbsp;prediction-error&nbsp;magnitude.&nbsp;When<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;it&nbsp;exceeds&nbsp;the&nbsp;reconsolidation&nbsp;threshold,&nbsp;retrieved<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;memories&nbsp;enter&nbsp;a&nbsp;labile&nbsp;window&nbsp;and&nbsp;become&nbsp;updatable&nbsp;—<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;recall&nbsp;under&nbsp;surprise&nbsp;is&nbsp;when&nbsp;memory&nbsp;reconsolidates.</span></dd></dl>
 
 <dl><dt><a name="MemorySystem-check_confabulation_risk"><strong>check_confabulation_risk</strong></a>(self, memory_id: 'int') -&gt; 'float'</dt><dd><span class="code">Assess&nbsp;the&nbsp;risk&nbsp;that&nbsp;a&nbsp;memory&nbsp;is&nbsp;confabulated.<br>
 &nbsp;<br>
@@ -655,7 +659,7 @@ Args:<br>
 Returns:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;``True``&nbsp;if&nbsp;applied,&nbsp;``False``&nbsp;if&nbsp;the&nbsp;memory&nbsp;was&nbsp;not&nbsp;found.</span></dd></dl>
 
-<dl><dt><a name="MemorySystem-systems_consolidate"><strong>systems_consolidate</strong></a>(self) -&gt; 'int'</dt><dd><span class="code">Redistribute&nbsp;memories&nbsp;from&nbsp;hippocampal&nbsp;to&nbsp;neocortical&nbsp;storage.<br>
+<dl><dt><a name="MemorySystem-systems_consolidate"><strong>systems_consolidate</strong></a>(self, strength_scale: 'float' = 1.0) -&gt; 'int'</dt><dd><span class="code">Redistribute&nbsp;memories&nbsp;from&nbsp;hippocampal&nbsp;to&nbsp;neocortical&nbsp;storage.<br>
 &nbsp;<br>
 Systems&nbsp;consolidation&nbsp;is&nbsp;the&nbsp;slow&nbsp;(days-weeks)&nbsp;process&nbsp;by<br>
 which&nbsp;hippocampal-dependent&nbsp;memories&nbsp;gradually&nbsp;become<br>
@@ -666,11 +670,17 @@ hippocampal&nbsp;damage,&nbsp;but&nbsp;remote&nbsp;memories&nbsp;(low&nbsp;depen
 spared&nbsp;(Squire&nbsp;&amp;&nbsp;Alvarez,&nbsp;1995;&nbsp;Frankland&nbsp;&amp;&nbsp;Bontempi,&nbsp;2005).<br>
 &nbsp;<br>
 Each&nbsp;call&nbsp;reduces&nbsp;the&nbsp;hippocampal&nbsp;dependency&nbsp;of&nbsp;all<br>
-non-forgotten&nbsp;memories&nbsp;by&nbsp;a&nbsp;fixed&nbsp;fraction&nbsp;and&nbsp;correspondingly<br>
-increases&nbsp;their&nbsp;neocortical&nbsp;(systems)&nbsp;strength.&nbsp;This&nbsp;is<br>
+non-forgotten&nbsp;memories&nbsp;by&nbsp;a&nbsp;fixed&nbsp;fraction&nbsp;(scaled&nbsp;by<br>
+``strength_scale``)&nbsp;and&nbsp;correspondingly&nbsp;increases&nbsp;their<br>
+neocortical&nbsp;(systems)&nbsp;strength.&nbsp;This&nbsp;is<br>
 normally&nbsp;called&nbsp;during&nbsp;SWS&nbsp;(see&nbsp;:meth:`consolidate_during_sleep`)<br>
 but&nbsp;can&nbsp;also&nbsp;be&nbsp;called&nbsp;independently&nbsp;to&nbsp;model&nbsp;time-based<br>
 consolidation.<br>
+&nbsp;<br>
+Args:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;strength_scale:&nbsp;Multiplier&nbsp;on&nbsp;the&nbsp;per-call&nbsp;transfer&nbsp;rate&nbsp;—<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;driven&nbsp;by&nbsp;brain-wave&nbsp;consolidation&nbsp;intensity&nbsp;during<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;sleep,&nbsp;1.0&nbsp;for&nbsp;a&nbsp;full-strength&nbsp;pass.<br>
 &nbsp;<br>
 Returns:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;Number&nbsp;of&nbsp;memories&nbsp;processed.</span></dd></dl>

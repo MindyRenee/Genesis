@@ -36,6 +36,10 @@ path = "Self_World/src/bin/genesis-merge-ltm.rs"
 name = "genesis-merge-stm"
 path = "Self_World/src/bin/genesis-merge-stm.rs"
 
+[[bin]]
+name = "genesis-consolidate-stm"
+path = "Self_World/src/bin/genesis-consolidate-stm.rs"
+
 # Suppress linker deprecation warning for -O1 flag
 [lints.rust]
 linker_messages = "allow"

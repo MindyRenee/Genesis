@@ -8,7 +8,7 @@
 <table class="heading">
 <tr class="heading-text decor">
 <td class="title">&nbsp;<br><strong class="title"><a href="Self_World.html" class="white">Self_World</a>.<a href="Self_World.frontal_lobe.html" class="white">frontal_lobe</a>.question_handler</strong></td>
-<td class="extra"><a href=".">index</a><br><a href="file:/home/mindyrenee/GenAnd/Genesis/Self_World/frontal_lobe/question_handler.py">/home/mindyrenee/GenAnd/Genesis/Self_World/frontal_lobe/question_handler.py</a></td></tr></table>
+<td class="extra"><a href=".">index</a><br><a href="file:/home/mindy/Genesis/Self_World/frontal_lobe/question_handler.py">/home/mindy/Genesis/Self_World/frontal_lobe/question_handler.py</a></td></tr></table>
     <p><span class="code">Question&nbsp;handling&nbsp;—&nbsp;route&nbsp;and&nbsp;answer&nbsp;questions&nbsp;from&nbsp;concept-network&nbsp;knowledge.<br>
 &nbsp;<br>
 Extracted&nbsp;from&nbsp;FrontalLobe&nbsp;as&nbsp;a&nbsp;focused&nbsp;subsystem.&nbsp;The&nbsp;handler<br>
@@ -60,7 +60,7 @@ Dependencies&nbsp;(passed&nbsp;to&nbsp;``__init__``):<br>
 <td class="section-title" colspan=3>&nbsp;<br><a name="QuestionHandler">class <strong>QuestionHandler</strong></a>(<a href="builtins.html#object">builtins.object</a>)</td></tr>
     
 <tr><td class="decor title-decor" rowspan=2><span class="code">&nbsp;&nbsp;&nbsp;</span></td>
-<td class="decor title-decor" colspan=2><span class="code"><a href="#QuestionHandler">QuestionHandler</a>(network:&nbsp;'ConceptNetwork',&nbsp;language:&nbsp;'Language',&nbsp;composer:&nbsp;'ThoughtComposer',&nbsp;self_composer:&nbsp;'SelfComposer',&nbsp;self_model:&nbsp;'SelfModel',&nbsp;theory_of_mind:&nbsp;'TheoryOfMind',&nbsp;tools:&nbsp;'ToolRegistry',&nbsp;display_name:&nbsp;'Callable[[str],&nbsp;str]',&nbsp;relation_verb:&nbsp;'Callable[[Any],&nbsp;str]',&nbsp;resolve_topics:&nbsp;'Callable[[list[str],&nbsp;str],&nbsp;list[str]]',&nbsp;user_profile:&nbsp;'UserProfile&nbsp;|&nbsp;None'&nbsp;=&nbsp;None,&nbsp;situation_model:&nbsp;'SituationModel&nbsp;|&nbsp;None'&nbsp;=&nbsp;None,&nbsp;judge:&nbsp;'Judge&nbsp;|&nbsp;None'&nbsp;=&nbsp;None)&nbsp;-&amp;gt;&nbsp;'None'<br>
+<td class="decor title-decor" colspan=2><span class="code"><a href="#QuestionHandler">QuestionHandler</a>(network:&nbsp;'ConceptNetwork',&nbsp;language:&nbsp;'Language',&nbsp;composer:&nbsp;'ThoughtComposer',&nbsp;self_composer:&nbsp;'SelfComposer',&nbsp;self_model:&nbsp;'SelfModel',&nbsp;theory_of_mind:&nbsp;'TheoryOfMind',&nbsp;tools:&nbsp;'ToolRegistry',&nbsp;display_name:&nbsp;'Callable[[str],&nbsp;str]',&nbsp;relation_verb:&nbsp;'Callable[[Any],&nbsp;str]',&nbsp;resolve_topics:&nbsp;'Callable[[list[str],&nbsp;str],&nbsp;list[str]]',&nbsp;user_profile:&nbsp;'UserProfile&nbsp;|&nbsp;None'&nbsp;=&nbsp;None,&nbsp;situation_model:&nbsp;'SituationModel&nbsp;|&nbsp;None'&nbsp;=&nbsp;None,&nbsp;judge:&nbsp;'Judge&nbsp;|&nbsp;None'&nbsp;=&nbsp;None,&nbsp;abstract_reasoner:&nbsp;'AbstractReasoner&nbsp;|&nbsp;None'&nbsp;=&nbsp;None)&nbsp;-&amp;gt;&nbsp;'None'<br>
 &nbsp;<br>
 Route&nbsp;and&nbsp;answer&nbsp;questions&nbsp;from&nbsp;concept-network&nbsp;knowledge.<br>
 &nbsp;<br>
@@ -70,7 +70,7 @@ never&nbsp;from&nbsp;hardcoded&nbsp;template&nbsp;strings.&nbsp;When&nbsp;Genesi
 the&nbsp;answer,&nbsp;it&nbsp;says&nbsp;so&nbsp;honestly&nbsp;through&nbsp;the&nbsp;language&nbsp;engine.<br>&nbsp;</span></td></tr>
 <tr><td>&nbsp;</td>
 <td class="singlecolumn">Methods defined here:<br>
-<dl><dt><a name="QuestionHandler-__init__"><strong>__init__</strong></a>(self, network: 'ConceptNetwork', language: 'Language', composer: 'ThoughtComposer', self_composer: 'SelfComposer', self_model: 'SelfModel', theory_of_mind: 'TheoryOfMind', tools: 'ToolRegistry', display_name: 'Callable[[str], str]', relation_verb: 'Callable[[Any], str]', resolve_topics: 'Callable[[list[str], str], list[str]]', user_profile: 'UserProfile | None' = None, situation_model: 'SituationModel | None' = None, judge: 'Judge | None' = None) -&gt; 'None'</dt><dd><span class="code">Wire&nbsp;the&nbsp;question&nbsp;handler&nbsp;to&nbsp;its&nbsp;concept&nbsp;network&nbsp;and&nbsp;language&nbsp;engine.</span></dd></dl>
+<dl><dt><a name="QuestionHandler-__init__"><strong>__init__</strong></a>(self, network: 'ConceptNetwork', language: 'Language', composer: 'ThoughtComposer', self_composer: 'SelfComposer', self_model: 'SelfModel', theory_of_mind: 'TheoryOfMind', tools: 'ToolRegistry', display_name: 'Callable[[str], str]', relation_verb: 'Callable[[Any], str]', resolve_topics: 'Callable[[list[str], str], list[str]]', user_profile: 'UserProfile | None' = None, situation_model: 'SituationModel | None' = None, judge: 'Judge | None' = None, abstract_reasoner: 'AbstractReasoner | None' = None) -&gt; 'None'</dt><dd><span class="code">Wire&nbsp;the&nbsp;question&nbsp;handler&nbsp;to&nbsp;its&nbsp;concept&nbsp;network&nbsp;and&nbsp;language&nbsp;engine.</span></dd></dl>
 
 <dl><dt><a name="QuestionHandler-handle_question"><strong>handle_question</strong></a>(self, perception: 'Perception', emotion: 'EmotionalState', memory: 'MemoryContext', reasoning_results: 'list[ReasoningResult] | None' = None, retrieve_episode: 'Callable[[int], Any] | None' = None, resolved_text: 'str | None' = None, propositions: 'Sequence[Proposition] | None' = None) -&gt; 'Thought'</dt><dd><span class="code">Handle&nbsp;a&nbsp;general&nbsp;question.<br>
 &nbsp;<br>
@@ -90,6 +90,16 @@ text,&nbsp;not&nbsp;in&nbsp;``perception.raw_text``.<br>
 ``propositions``&nbsp;are&nbsp;the&nbsp;turn's&nbsp;parsed&nbsp;clauses,&nbsp;when&nbsp;the<br>
 caller&nbsp;already&nbsp;ran&nbsp;comprehension&nbsp;—&nbsp;polar&nbsp;questions&nbsp;need&nbsp;them:<br>
 a&nbsp;whether-focus&nbsp;clause&nbsp;is&nbsp;the&nbsp;very&nbsp;content&nbsp;judgment&nbsp;checks.</span></dd></dl>
+
+<dl><dt><a name="QuestionHandler-question_analogy"><strong>question_analogy</strong></a>(self, perception: 'Perception', emotion: 'EmotionalState') -&gt; 'Thought | None'</dt><dd><span class="code">Answer&nbsp;"what&nbsp;is&nbsp;X&nbsp;like?"&nbsp;by&nbsp;structure-mapped&nbsp;analogy.<br>
+&nbsp;<br>
+The&nbsp;parietal&nbsp;abstract&nbsp;reasoner&nbsp;abstracts&nbsp;the&nbsp;subject's<br>
+relational&nbsp;skeleton&nbsp;—&nbsp;which&nbsp;relations&nbsp;it&nbsp;stands&nbsp;in,&nbsp;ignoring<br>
+what&nbsp;they&nbsp;connect&nbsp;to&nbsp;—&nbsp;and&nbsp;finds&nbsp;other&nbsp;concepts&nbsp;whose<br>
+skeletons&nbsp;instantiate&nbsp;the&nbsp;same&nbsp;structure&nbsp;(Gentner-style<br>
+structure&nbsp;mapping,&nbsp;not&nbsp;surface&nbsp;similarity).&nbsp;Candidates&nbsp;below<br>
+half&nbsp;the&nbsp;atoms&nbsp;satisfied&nbsp;are&nbsp;coincidence,&nbsp;not&nbsp;analogy,&nbsp;and<br>
+the&nbsp;question&nbsp;falls&nbsp;through.</span></dd></dl>
 
 <dl><dt><a name="QuestionHandler-question_compose_reasoning"><strong>question_compose_reasoning</strong></a>(self, perception: 'Perception', emotion: 'EmotionalState', reasoning_results: 'list[ReasoningResult] | None') -&gt; 'Thought | None'</dt><dd><span class="code">Try&nbsp;the&nbsp;thought&nbsp;composer&nbsp;and&nbsp;reasoning&nbsp;results&nbsp;to&nbsp;answer&nbsp;the&nbsp;question.</span></dd></dl>
 
@@ -169,6 +179,14 @@ Returns&nbsp;None&nbsp;if&nbsp;there&nbsp;are&nbsp;no&nbsp;topics,&nbsp;the&nbsp
 the&nbsp;fetch&nbsp;returns&nbsp;no&nbsp;usable&nbsp;content&nbsp;—&nbsp;falling&nbsp;through&nbsp;to&nbsp;the<br>
 honest-uncertainty&nbsp;fallback.</span></dd></dl>
 
+<dl><dt><a name="QuestionHandler-question_wordnet_definition"><strong>question_wordnet_definition</strong></a>(self, perception: 'Perception', emotion: 'EmotionalState') -&gt; 'Thought | None'</dt><dd><span class="code">Answer&nbsp;a&nbsp;definitional&nbsp;question&nbsp;from&nbsp;local&nbsp;WordNet.<br>
+&nbsp;<br>
+When&nbsp;the&nbsp;concept&nbsp;network&nbsp;and&nbsp;reasoning&nbsp;stages&nbsp;can't&nbsp;produce&nbsp;an<br>
+answer,&nbsp;fall&nbsp;back&nbsp;to&nbsp;WordNet's&nbsp;primary&nbsp;definition&nbsp;for&nbsp;a&nbsp;single<br>
+word&nbsp;—&nbsp;local&nbsp;lexical&nbsp;knowledge,&nbsp;no&nbsp;network.&nbsp;This&nbsp;sits&nbsp;between<br>
+composed&nbsp;reasoning&nbsp;and&nbsp;web&nbsp;search:&nbsp;the&nbsp;last&nbsp;local-knowledge<br>
+attempt&nbsp;before&nbsp;going&nbsp;online.</span></dd></dl>
+
 <dl><dt><a name="QuestionHandler-update_dependencies"><strong>update_dependencies</strong></a>(self, *, user_profile: 'UserProfile | None' = None) -&gt; 'None'</dt><dd><span class="code">Update&nbsp;optional&nbsp;dependencies&nbsp;after&nbsp;late&nbsp;initialization.</span></dd></dl>
 
 <hr>
@@ -179,6 +197,10 @@ Data descriptors defined here:<br>
 <dl><dt><strong>__weakref__</strong></dt>
 <dd><span class="code">list&nbsp;of&nbsp;weak&nbsp;references&nbsp;to&nbsp;the&nbsp;object</span></dd>
 </dl>
+<hr>
+Data and other attributes defined here:<br>
+<dl><dt><strong>__annotations__</strong> = {'_DIR_WORDS': 'ClassVar[dict[str, str]]'}</dl>
+
 </td></tr></table></td></tr></table><p>
 <table class="section">
 <tr class="decor data-decor heading-text">

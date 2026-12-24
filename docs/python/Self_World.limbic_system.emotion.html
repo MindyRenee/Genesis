@@ -8,7 +8,7 @@
 <table class="heading">
 <tr class="heading-text decor">
 <td class="title">&nbsp;<br><strong class="title"><a href="Self_World.html" class="white">Self_World</a>.<a href="Self_World.limbic_system.html" class="white">limbic_system</a>.emotion</strong></td>
-<td class="extra"><a href=".">index</a><br><a href="file:/home/mindyrenee/GenAnd/Genesis/Self_World/limbic_system/emotion.py">/home/mindyrenee/GenAnd/Genesis/Self_World/limbic_system/emotion.py</a></td></tr></table>
+<td class="extra"><a href=".">index</a><br><a href="file:/home/mindy/Genesis/Self_World/limbic_system/emotion.py">/home/mindy/Genesis/Self_World/limbic_system/emotion.py</a></td></tr></table>
     <p><span class="code">Emotion&nbsp;engine&nbsp;—&nbsp;a&nbsp;continuous&nbsp;state&nbsp;field&nbsp;over&nbsp;the&nbsp;measured&nbsp;substrate.<br>
 &nbsp;<br>
 The&nbsp;daemon&nbsp;produces&nbsp;the&nbsp;raw&nbsp;substrate:&nbsp;the&nbsp;18-channel&nbsp;neurochemical<br>
@@ -636,11 +636,12 @@ eff_s&nbsp;=&nbsp;m_s&nbsp;·&nbsp;Π_{k∈mask(s)}&nbsp;(1&nbsp;−&nbsp;s_k)&n
 established&nbsp;share&nbsp;—&nbsp;the&nbsp;fuzzy&nbsp;form&nbsp;of&nbsp;precedence:&nbsp;a&nbsp;generic&nbsp;region<br>
 survives&nbsp;only&nbsp;where&nbsp;no&nbsp;more&nbsp;specific&nbsp;measured&nbsp;state&nbsp;explains&nbsp;the<br>
 substrate.</span></dd></dl>
- <dl><dt><a name="-membership_field"><strong>membership_field</strong></a>(summary: 'NeuroSummary', chemicals: 'dict[str, float] | None' = None, context: 'EmotionalContext | None' = None, waves: 'Any | None' = None, field_state: 'Any | None' = None) -&gt; 'dict[EmotionCategory, float]'</dt><dd><span class="code">Instantaneous&nbsp;membership&nbsp;of&nbsp;every&nbsp;region&nbsp;—&nbsp;the&nbsp;field&nbsp;itself.<br>
+ <dl><dt><a name="-membership_field"><strong>membership_field</strong></a>(summary: 'NeuroSummary', chemicals: 'dict[str, float] | None' = None, context: 'EmotionalContext | None' = None, waves: 'Any | None' = None, field_state: 'Any | None' = None, *, features: 'dict[str, float] | None' = None) -&gt; 'dict[EmotionCategory, float]'</dt><dd><span class="code">Instantaneous&nbsp;membership&nbsp;of&nbsp;every&nbsp;region&nbsp;—&nbsp;the&nbsp;field&nbsp;itself.<br>
 &nbsp;<br>
 This&nbsp;is&nbsp;the&nbsp;continuous&nbsp;substrate&nbsp;under&nbsp;the&nbsp;label:&nbsp;call&nbsp;it&nbsp;when<br>
 you&nbsp;want&nbsp;the&nbsp;mixture&nbsp;(e.g.&nbsp;anxious&nbsp;0.6&nbsp;with&nbsp;afraid&nbsp;0.3),&nbsp;not&nbsp;the<br>
-argmax.</span></dd></dl>
+argmax.&nbsp;``features``&nbsp;lets&nbsp;a&nbsp;caller&nbsp;that&nbsp;already&nbsp;measured&nbsp;the<br>
+affect&nbsp;features&nbsp;reuse&nbsp;them&nbsp;instead&nbsp;of&nbsp;recomputing&nbsp;the&nbsp;substrate.</span></dd></dl>
 </td></tr></table><p>
 <table class="section">
 <tr class="decor data-decor heading-text">
@@ -659,15 +660,15 @@ argmax.</span></dd></dl>
 <strong>FEAR_NE</strong> = 0.35<br>
 <strong>FIELD_CENTER_DISPLACED</strong> = 0.55<br>
 <strong>FIELD_INCOHERENT</strong> = 0.45<br>
-<strong>GUARDED_CORTISOL</strong> = 0.05<br>
-<strong>HIGH_AROUSAL</strong> = 0.7<br>
+<strong>GUARDED_CORTISOL</strong> = 0.055<br>
+<strong>HIGH_AROUSAL</strong> = 0.73<br>
 <strong>LONELY_DRIVE</strong> = 1.0<br>
 <strong>LONELY_ISOLATION</strong> = 0.5<br>
 <strong>LONELY_OXY</strong> = 0.22<br>
-<strong>LOW_AROUSAL</strong> = 0.4<br>
+<strong>LOW_AROUSAL</strong> = 0.47<br>
 <strong>MILD_NEGATIVE_VALENCE</strong> = -0.1<br>
 <strong>MILD_POSITIVE_VALENCE</strong> = 0.1<br>
-<strong>NEGATIVE_VALENCE</strong> = -0.2<br>
+<strong>NEGATIVE_VALENCE</strong> = -0.15<br>
 <strong>PLASTICITY_CLOSED</strong> = 0.1<br>
 <strong>PLASTICITY_HIGH</strong> = 0.6<br>
 <strong>PLASTICITY_LOW</strong> = 0.25<br>

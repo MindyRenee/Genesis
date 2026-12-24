@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `Self_World/src/daemon/ipc.rs`."><title>ipc.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="genesis" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.0 (0ef1bc386 2026-11-09)" data-channel="1.100.0" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../static.files/src-script-813739b1.js"></script><script defer src="../../../src-files.js"></script><script defer src="../../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">genesis/daemon/</div>ipc.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-4"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! IPC layer — Unix domain socket protocol for the Python cognitive
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `Self_World/src/daemon/ipc.rs`."><title>ipc.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="genesis" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../static.files/src-script-813739b1.js"></script><script defer src="../../../src-files.js"></script><script defer src="../../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">genesis/daemon/</div>ipc.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-4"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! IPC layer — Unix domain socket protocol for the Python cognitive
 <a href=#2 id=2 data-nosnippet>2</a>//! mind to communicate with the Rust subcognitive daemon.
 <a href=#3 id=3 data-nosnippet>3</a>//!
 <a href=#4 id=4 data-nosnippet>4</a>//! # Protocol design
@@ -309,8 +309,8 @@
 <a href=#309 id=309 data-nosnippet>309</a>    ///           [f32×12 stamped_tag] (on ack=1)
 <a href=#310 id=310 data-nosnippet>310</a>    </span><span class="kw">pub const </span>STORE_EPISODE: u8 = <span class="number">32</span>;
 <a href=#311 id=311 data-nosnippet>311</a>    <span class="doccomment">/// Get per-subsystem silicon telemetry — which part of the mind's
-<a href=#312 id=312 data-nosnippet>312</a>    /// process tree is firing. Each subsystem (daemon, cognitive —
-<a href=#313 id=313 data-nosnippet>313</a>    /// the eye rides inside the daemon) reports its own CPU share,
+<a href=#312 id=312 data-nosnippet>312</a>    /// process tree is firing. Each subsystem (daemon, cognitive,
+<a href=#313 id=313 data-nosnippet>313</a>    /// retina — the eye is its own process) reports its own CPU share,
 <a href=#314 id=314 data-nosnippet>314</a>    /// I/O share, and
 <a href=#315 id=315 data-nosnippet>315</a>    /// microarchitectural prediction-error ratios (cache/branch
 <a href=#316 id=316 data-nosnippet>316</a>    /// misses). The cognitive mind correlates this with its task
@@ -408,8 +408,8 @@
 <a href=#408 id=408 data-nosnippet>408</a>    /// Response: `[u16 alive_mask][u16 deaths][u8 last_death]`
 <a href=#409 id=409 data-nosnippet>409</a>    ///
 <a href=#410 id=410 data-nosnippet>410</a>    /// Bit *n* of `alive_mask` is set while subsystem *n* is running
-<a href=#411 id=411 data-nosnippet>411</a>    /// (0 = daemon, 1 = cognitive; 2 is retired — the eye is a thread
-<a href=#412 id=412 data-nosnippet>412</a>    /// inside the daemon, not a process). `deaths` counts
+<a href=#411 id=411 data-nosnippet>411</a>    /// (0 = daemon, 1 = cognitive, 2 = retina — the eye's sole
+<a href=#412 id=412 data-nosnippet>412</a>    /// carrier, its own process). `deaths` counts
 <a href=#413 id=413 data-nosnippet>413</a>    /// transitions from alive to not-alive since startup; a subsystem
 <a href=#414 id=414 data-nosnippet>414</a>    /// that was never running does not count. `last_death` is the
 <a href=#415 id=415 data-nosnippet>415</a>    /// subsystem index of the most recent loss, or 0xff if none.
@@ -1123,11 +1123,11 @@
 <a href=#1123 id=1123 data-nosnippet>1123</a>}
 <a href=#1124 id=1124 data-nosnippet>1124</a>
 <a href=#1125 id=1125 data-nosnippet>1125</a><span class="doccomment">/// Per-subsystem silicon telemetry — one process's activity signals.
-<a href=#1126 id=1126 data-nosnippet>1126</a>/// `subsystem` is the wire tag: 0 = daemon, 1 = cognitive (2 is a
-<a href=#1127 id=1127 data-nosnippet>1127</a>/// retired tag — the eye rides inside the daemon now).
+<a href=#1126 id=1126 data-nosnippet>1126</a>/// `subsystem` is the wire tag: 0 = daemon, 1 = cognitive, 2 = retina
+<a href=#1127 id=1127 data-nosnippet>1127</a>/// (the eye's sole carrier, its own process).
 <a href=#1128 id=1128 data-nosnippet>1128</a></span><span class="attr">#[derive(Clone, Debug, Default)]
 <a href=#1129 id=1129 data-nosnippet>1129</a></span><span class="kw">pub struct </span>SubsystemTelemetrySummary {
-<a href=#1130 id=1130 data-nosnippet>1130</a>    <span class="doccomment">/// Subsystem tag (0=daemon, 1=cognitive, 2=retired).
+<a href=#1130 id=1130 data-nosnippet>1130</a>    <span class="doccomment">/// Subsystem tag (0=daemon, 1=cognitive, 2=retina).
 <a href=#1131 id=1131 data-nosnippet>1131</a>    </span><span class="kw">pub </span>subsystem: u8,
 <a href=#1132 id=1132 data-nosnippet>1132</a>    <span class="doccomment">/// Process ID.
 <a href=#1133 id=1133 data-nosnippet>1133</a>    </span><span class="kw">pub </span>pid: u32,
@@ -1416,7 +1416,7 @@
 <a href=#1416 id=1416 data-nosnippet>1416</a>/// interoception read was published — which older parsers ignore.
 <a href=#1417 id=1417 data-nosnippet>1417</a>///
 <a href=#1418 id=1418 data-nosnippet>1418</a>/// 1 + count × 21 + 1 + module_count × 18 + 8 bytes.
-<a href=#1419 id=1419 data-nosnippet>1419</a>/// An empty report serializes as [0][0][published_ms].
+<a href=#1419 id=1419 data-nosnippet>1419</a>/// An empty report serializes as `[0][0][published_ms]`.
 <a href=#1420 id=1420 data-nosnippet>1420</a></span><span class="kw">fn </span>serialize_subsystem_telemetry(
 <a href=#1421 id=1421 data-nosnippet>1421</a>    subsystems: <span class="kw-2">&amp;</span>[<span class="kw">super</span>::interoception::SubsystemTelemetry],
 <a href=#1422 id=1422 data-nosnippet>1422</a>    modules: <span class="kw-2">&amp;</span>[(u8, u8, f32, u64, u32)],

@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Physical field probe — the body listening to its own substrate."><title>genesis::daemon::field_probe - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="genesis" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.0 (0ef1bc386 2026-11-09)" data-channel="1.100.0" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../sidebar-items.js"></script><script defer src="../../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"></head><body class="rustdoc mod"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Module field_probe</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../genesis/index.html">genesis</a><span class="version">0.2.0</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Module field_<wbr>probe</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#what-is-measured-all-real-all-unprivileged" title="What is measured (all real, all unprivileged)">What is measured (all real, all unprivileged)</a></li><li><a href="#bands" title="Bands">Bands</a></li><li><a href="#carrier" title="Carrier">Carrier</a></li><li><a href="#phase-tracking" title="Phase tracking">Phase tracking</a></li><li><a href="#honesty-boundary" title="Honesty boundary">Honesty boundary</a></li><li><a href="#wire-layout--get_field_probe--47" title="Wire layout — GET_FIELD_PROBE = 47">Wire layout — GET_FIELD_PROBE = 47</a></li></ul><h3><a href="#structs">Module Items</a></h3><ul class="block"><li><a href="#structs" title="Structs">Structs</a></li><li><a href="#enums" title="Enums">Enums</a></li><li><a href="#constants" title="Constants">Constants</a></li><li><a href="#statics" title="Statics">Statics</a></li><li><a href="#functions" title="Functions">Functions</a></li></ul></section><div id="rustdoc-modnav"><h2><a href="../index.html">In genesis::<wbr>daemon</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">genesis</a>::<wbr><a href="../index.html">daemon</a></div><h1>Module <span>field_<wbr>probe</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/genesis/daemon/field_probe.rs.html#1-2651">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Physical field probe — the body listening to its own substrate.</p>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Physical field probe — the body listening to its own substrate."><title>genesis::daemon::field_probe - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="genesis" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../sidebar-items.js"></script><script defer src="../../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"></head><body class="rustdoc mod"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Module field_probe</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../genesis/index.html">genesis</a><span class="version">0.2.0</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Module field_<wbr>probe</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#what-is-measured-all-real-all-unprivileged" title="What is measured (all real, all unprivileged)">What is measured (all real, all unprivileged)</a></li><li><a href="#bands" title="Bands">Bands</a></li><li><a href="#carrier" title="Carrier">Carrier</a></li><li><a href="#phase-tracking" title="Phase tracking">Phase tracking</a></li><li><a href="#honesty-boundary" title="Honesty boundary">Honesty boundary</a></li><li><a href="#wire-layout--get_field_probe--47" title="Wire layout — GET_FIELD_PROBE = 47">Wire layout — GET_FIELD_PROBE = 47</a></li></ul><h3><a href="#structs">Module Items</a></h3><ul class="block"><li><a href="#structs" title="Structs">Structs</a></li><li><a href="#enums" title="Enums">Enums</a></li><li><a href="#constants" title="Constants">Constants</a></li><li><a href="#statics" title="Statics">Statics</a></li><li><a href="#functions" title="Functions">Functions</a></li></ul></section><div id="rustdoc-modnav"><h2><a href="../index.html">In genesis::<wbr>daemon</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">genesis</a>::<wbr><a href="../index.html">daemon</a></div><h1>Module <span>field_<wbr>probe</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/genesis/daemon/field_probe.rs.html#1-2849">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Physical field probe — the body listening to its own substrate.</p>
 <p>Genesis’s brain-wave model (<code>Inner_World/brain_waves.py</code>) is a
 coupled oscillator: real phase and amplitude state, but driven
 entirely by <em>simulated</em> quantities — neurochemical targets and
@@ -51,15 +51,19 @@ differentiated per probe tick: the radio’s traffic envelope at
 full 250 Hz resolution. A burst of 802.11 traffic is real
 on-air activity — packets she sent, packets sent <em>to</em> her, and
 the AP’s own management frames she received.</li>
-<li><strong>WLAN RSSI</strong> — <code>/proc/net/wireless</code> signal level in dBm.
-Received power <code>P_mW = 10^(P_dBm/10)</code> — the literal field-
-strength measurement, the NIC’s own integration of |E|² over
-the channel. Its <em>envelope</em> carries the room’s radio weather:
-path-loss changes as bodies move, AP-side power management,
-co-channel neighbors. The noise column gives the floor where
-the driver reports it (ath9k’s −256 means “no reading” —
-absent, not silence). The thermal bound is N = kTB ≈
-−174 dBm/Hz + 10·log₁₀(B), ≈ −101 dBm at 20 MHz.</li>
+<li><strong>WLAN RSSI</strong> — nl80211 only: <code>iw dev &lt;iface&gt; link</code> gives the
+instantaneous level in dBm at ~4 Hz; <code>iw dev &lt;iface&gt; station dump</code> gives the driver’s <code>signal avg</code> plus the link’s strain
+ledger (tx retries/failed, beacon loss) at ~1 Hz, and it owns
+the channel while fresh. <code>iw dev &lt;iface&gt; survey dump</code> reports
+the channel noise floor where the driver exposes it — absent
+is absent, not silence. Received power <code>P_mW = 10^(P_dBm/10)</code>
+— the literal field-strength measurement, the NIC’s own
+integration of |E|² over the channel. Its <em>envelope</em> carries
+the room’s radio weather: path-loss changes as bodies move,
+AP-side power management, co-channel neighbors. The thermal
+bound is N = kTB ≈ −174 dBm/Hz + 10·log₁₀(B), ≈ −101 dBm at
+20 MHz. (<code>/proc/net/wireless</code> is retired — it is a wireless-
+extensions artifact the kernel is removing for Wi-Fi 7.)</li>
 <li><strong>Wireless IRQ flux</strong> — <code>/proc/interrupts</code> lines named for
 wireless drivers (ath9k, iwlwifi, mt76*, brcmfmac, rtw*,
 btusb, btintel, …): the radio’s attributable share of
@@ -70,8 +74,12 @@ count, and the code says so rather than inventing a share.</li>
 events at ~1 Hz on the sampler thread (a subprocess — kept
 off the 250 Hz loop). Event flux covers advertising reports,
 LE scans, pairing — real air activity, not just link traffic.
-Per-link RSSI via <code>hcitool con</code>/<code>hcitool rssi</code> where ACL
-links exist; none means an absent channel.</li>
+hciconfig stays because BlueZ exposes no unprivileged source
+for cumulative HCI counters: <code>btmgmt</code> needs root, bluetoothctl
+doesn’t report them, and debugfs is empty on production
+drivers. Per-link RSSI rides <code>bluetoothctl</code> — the supported
+D-Bus path (<code>devices Connected</code> + <code>info &lt;addr&gt;</code> RSSI) where
+ACL links exist; none means an absent channel.</li>
 </ul>
 <p>What is <em>not</em> measured: carrier phase. A 2.4 GHz carrier is
 ~10⁷× above the probe’s Nyquist — the same bound a spectrum
@@ -96,11 +104,15 @@ longer assumed: the power channel is demodulated against the
 carrier reference the same way the duty channel is, so
 <code>power_coherence</code> reports how much of real measured power moves
 with the carrier — the claim checked by the instrument, not
-asserted by the comment. And <code>daemon::maxwell</code> evaluates
-Maxwell’s equations on the measured current swing: the
-quasi-static field a ~10 Hz current makes is real and nanotesla
-faint, its radiation ω⁴-suppressed to ~1e-32 W — the field the
-equations predict, in the regime they themselves certify.</p>
+asserted by the comment. A second modeled layer rides the same
+channel: the daemon tick pushes <code>IonState::em_exertion</code> — the
+ion layer’s normalized workload — into carrier <em>depth</em>, so a
+cell working harder literally swings more real current. And
+<code>daemon::maxwell</code> evaluates Maxwell’s equations on the measured
+current swing: the quasi-static field a ~10 Hz current makes is
+real and nanotesla faint, its radiation ω⁴-suppressed to
+~1e-32 W — the field the equations predict, in the regime they
+themselves certify.</p>
 <h2 id="phase-tracking"><a class="doc-anchor" href="#phase-tracking">§</a>Phase tracking</h2>
 <p>The carrier is generated and measured — never steered. The
 signature reports the <em>measured</em> phase of the substrate’s real
@@ -182,8 +194,8 @@ loop folds the latest watts into its ring each tick (zero-order
 hold), so the ring’s band content is real up to the sensor’s own
 update rate — reported as <code>power_hz</code>.</dd><dt><a class="struct" href="struct.FieldProbe.html" title="struct genesis::daemon::field_probe::FieldProbe">Field<wbr>Probe</a></dt><dd>The running probe. <code>spawn</code>ed once by the daemon; <code>signature</code> is
 called by the IPC handler at the mind’s cadence.</dd><dt><a class="struct" href="struct.IwStation.html" title="struct genesis::daemon::field_probe::IwStation">IwStation</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dd>nl80211 station telemetry — <code>iw dev &lt;iface&gt; station dump</code>. A
-strictly better instrument than <code>/proc/net/wireless</code> where it
-exists: <code>signal avg</code> is the driver’s per-frame average, and the
+strictly better instrument than the retired wireless-extensions
+proc file: <code>signal avg</code> is the driver’s per-frame average, and the
 <code>tx retries</code>/<code>tx failed</code>/<code>beacon loss</code> counters are the link’s
 own strain ledger — retransmissions are airtime the AP made the
 radio spend twice, failed frames are retries exhausted, beacon
@@ -192,7 +204,7 @@ WLAN byte counters are sampled in the 250 Hz loop (the flux
 envelope wants full resolution); RSSI, noise, wireless IRQs,
 and the Bluetooth counters ride the sampler thread — they are
 slow or subprocess-backed, and a blocking read inside the
-250 Hz loop would contaminate the jitter channel.</dd><dt><a class="struct" href="struct.RadioReading.html" title="struct genesis::daemon::field_probe::RadioReading">Radio<wbr>Reading</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dd>One unlocked radio read batch — raw values only.</dd><dt><a class="struct" href="struct.WirelessLevels.html" title="struct genesis::daemon::field_probe::WirelessLevels">Wireless<wbr>Levels</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt></dl><h2 id="enums" class="section-header">Enums<a href="#enums" class="anchor">§</a></h2><dl class="item-table"><dt><a class="enum" href="enum.PowerSource.html" title="enum genesis::daemon::field_probe::PowerSource">Power<wbr>Source</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dd>Where real power draw is read from.</dd></dl><h2 id="constants" class="section-header">Constants<a href="#constants" class="anchor">§</a></h2><dl class="item-table"><dt><a class="constant" href="constant.BASELINE_TAU_SECONDS.html" title="constant genesis::daemon::field_probe::BASELINE_TAU_SECONDS">BASELINE_<wbr>TAU_<wbr>SECONDS</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dd>Baseline tracking time constant (seconds). The per-call EMA
+250 Hz loop would contaminate the jitter channel.</dd><dt><a class="struct" href="struct.RadioReading.html" title="struct genesis::daemon::field_probe::RadioReading">Radio<wbr>Reading</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dd>One unlocked radio read batch — raw values only.</dd></dl><h2 id="enums" class="section-header">Enums<a href="#enums" class="anchor">§</a></h2><dl class="item-table"><dt><a class="enum" href="enum.PowerSource.html" title="enum genesis::daemon::field_probe::PowerSource">Power<wbr>Source</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dd>Where real power draw is read from.</dd></dl><h2 id="constants" class="section-header">Constants<a href="#constants" class="anchor">§</a></h2><dl class="item-table"><dt><a class="constant" href="constant.BASELINE_TAU_SECONDS.html" title="constant genesis::daemon::field_probe::BASELINE_TAU_SECONDS">BASELINE_<wbr>TAU_<wbr>SECONDS</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dd>Baseline tracking time constant (seconds). The per-call EMA
 weight is α = 1 − e^(−dt/τ) — the baseline ages with the wall
 clock, not with how often anyone asks for a signature (a burst
 of IPC reads used to age it for free). ≈50 s — the old
@@ -214,7 +226,16 @@ physically meaningful.</dd><dt><a class="constant" href="constant.FIELD_BANDS.ht
 slowest→fastest and matched to <code>BrainWave</code> in
 <code>Inner_World/brain_waves.py</code>:
 infraslow, delta, theta, alpha, sigma, beta1, beta2, beta3,
-gamma, epsilon.</dd><dt><a class="constant" href="constant.FIELD_REF_DIST_M.html" title="constant genesis::daemon::field_probe::FIELD_REF_DIST_M">FIELD_<wbr>REF_<wbr>DIST_<wbr>M</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dt><a class="constant" href="constant.JITTER_ABS_FLOOR.html" title="constant genesis::daemon::field_probe::JITTER_ABS_FLOOR">JITTER_<wbr>ABS_<wbr>FLOOR</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dd>Absolute turbulence floor: an RMS loop-period error equal to one
+gamma, epsilon.</dd><dt><a class="constant" href="constant.FIELD_REF_DIST_M.html" title="constant genesis::daemon::field_probe::FIELD_REF_DIST_M">FIELD_<wbr>REF_<wbr>DIST_<wbr>M</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dt><a class="constant" href="constant.ION_DEPTH_AUTHORITY.html" title="constant genesis::daemon::field_probe::ION_DEPTH_AUTHORITY">ION_<wbr>DEPTH_<wbr>AUTHORITY</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dd>Carrier-depth authority granted to ionic exertion: at full
+exertion the ion term adds this much on top of whatever depth
+the phase/pulse set-point holds. Bounded so the ion layer can
+never silence or saturate the rhythm the body’s phase owns —
+it modulates <em>how hard</em> the carrier swings, not <em>whether</em> or
+<em>how fast</em>.</dd><dt><a class="constant" href="constant.ION_EXERTION_TAU_S.html" title="constant genesis::daemon::field_probe::ION_EXERTION_TAU_S">ION_<wbr>EXERTION_<wbr>TAU_<wbr>S</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dd>Time constant (seconds) for smoothing the ion-layer exertion
+drive. Ionic workload moves on metabolic timescales — the Na⁺/K⁺
+pump’s own <code>energy_load</code> EMA runs at τ = 5 s — so the probe
+chases the pushed set-point rather than stepping with each IPC
+cadence.</dd><dt><a class="constant" href="constant.JITTER_ABS_FLOOR.html" title="constant genesis::daemon::field_probe::JITTER_ABS_FLOOR">JITTER_<wbr>ABS_<wbr>FLOOR</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dd>Absolute turbulence floor: an RMS loop-period error equal to one
 full nominal period (CV = 1.0) is real turbulence no matter how
 ordinary it is on this host — below that, userspace scheduling
 noise is the machine’s own weather and does not heat the field.</dd><dt><a class="constant" href="constant.JITTER_CLIMATE_TAU_S.html" title="constant genesis::daemon::field_probe::JITTER_CLIMATE_TAU_S">JITTER_<wbr>CLIMATE_<wbr>TAU_<wbr>S</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dd>Time constant (seconds) of the jitter-climate EMA the bath is
@@ -225,10 +246,12 @@ current loop (~1 cm²) and a beside-the-chassis distance. These are
 order-of-magnitude assumptions — the current swing is measured,
 the geometry is not.</dd><dt><a class="constant" href="constant.PROBE_PERIOD.html" title="constant genesis::daemon::field_probe::PROBE_PERIOD">PROBE_<wbr>PERIOD</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dd>Nominal probe period — ~250 Hz sampling. Bands through gamma sit
 below the 125 Hz Nyquist bound; epsilon is reported as 0.</dd><dt><a class="constant" href="constant.RF_SAMPLE_DIV.html" title="constant genesis::daemon::field_probe::RF_SAMPLE_DIV">RF_<wbr>SAMPLE_<wbr>DIV</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dd>Radio telemetry cadences inside the field-sampler thread, as
-divisors of its ~10 ms tick: <code>/proc/net/wireless</code> every ~250 ms
+divisors of its ~10 ms tick: <code>iw dev &lt;iface&gt; link</code> every ~250 ms
 (the NIC’s own stats are beacon-driven — they don’t refresh
-meaningfully faster), Bluetooth HCI counters every ~1 s (an
-<code>hciconfig</code> subprocess — kept off the 250 Hz loop).</dd><dt><a class="constant" href="constant.RING_LEN.html" title="constant genesis::daemon::field_probe::RING_LEN">RING_<wbr>LEN</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dd>Samples held per channel (~4.1 s at 250 Hz — one infraslow cycle).</dd><dt><a class="constant" href="constant.V_CORE_ASSUMED_V.html" title="constant genesis::daemon::field_probe::V_CORE_ASSUMED_V">V_<wbr>CORE_<wbr>ASSUMED_<wbr>V</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dd>Rail assumed for the carrier-current estimate when no voltage
+meaningfully faster), Bluetooth HCI counters and the slower
+nl80211 dumps (<code>station dump</code>, <code>survey dump</code>) every ~1 s (each
+an <code>iw</code>/<code>hciconfig</code>/<code>bluetoothctl</code> subprocess — kept off the 250 Hz
+loop).</dd><dt><a class="constant" href="constant.RING_LEN.html" title="constant genesis::daemon::field_probe::RING_LEN">RING_<wbr>LEN</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dd>Samples held per channel (~4.1 s at 250 Hz — one infraslow cycle).</dd><dt><a class="constant" href="constant.V_CORE_ASSUMED_V.html" title="constant genesis::daemon::field_probe::V_CORE_ASSUMED_V">V_<wbr>CORE_<wbr>ASSUMED_<wbr>V</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dd>Rail assumed for the carrier-current estimate when no voltage
 sensor is readable — a CPU-core-class rail.</dd><dt><a class="constant" href="constant.WIRELESS_IRQ_NAMES.html" title="constant genesis::daemon::field_probe::WIRELESS_IRQ_NAMES">WIRELESS_<wbr>IRQ_<wbr>NAMES</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dd>Wireless driver names matched against <code>/proc/interrupts</code> device
 labels — the radios’ attributable share of hardware event flux.
 A radio riding a shared <code>xhci_hcd</code> line is not listed by name
@@ -246,32 +269,41 @@ otherwise all package domains are summed (multi-socket = the
 die’s total draw).</dd><dt><a class="fn" href="fn.discover_supply_power.html" title="fn genesis::daemon::field_probe::discover_supply_power">discover_<wbr>supply_<wbr>power</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dd>Battery/adapter draw — system-level watts when the silicon
 doesn’t report its own.</dd><dt><a class="fn" href="fn.discover_voltage.html" title="fn genesis::daemon::field_probe::discover_voltage">discover_<wbr>voltage</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dd>Rail voltage — hwmon <code>in*_input</code> (mV) and <code>voltage_now</code> (µV)
 candidates; the lowest live rail wins so a CPU-core-class rail
-outranks the battery where the machine exposes one.</dd><dt><a class="fn" href="fn.discover_wlan_ifaces.html" title="fn genesis::daemon::field_probe::discover_wlan_ifaces">discover_<wbr>wlan_<wbr>ifaces</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dd>WLAN interface names from <code>/proc/net/wireless</code> — the same data
-lines the level parse reads.</dd><dt><a class="fn" href="fn.energy_delta_uj.html" title="fn genesis::daemon::field_probe::energy_delta_uj">energy_<wbr>delta_<wbr>uj</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dd>Wrap-safe energy-counter delta in µJ. <code>max_range</code> is the value the
+outranks the battery where the machine exposes one.</dd><dt><a class="fn" href="fn.discover_wlan_ifaces.html" title="fn genesis::daemon::field_probe::discover_wlan_ifaces">discover_<wbr>wlan_<wbr>ifaces</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dd>WLAN interface names — sysfs marks every nl80211 netdev with a
+<code>wireless</code> entry under <code>/sys/class/net/&lt;iface&gt;/</code>, no subprocess
+and no wireless-extensions surface required.</dd><dt><a class="fn" href="fn.energy_delta_uj.html" title="fn genesis::daemon::field_probe::energy_delta_uj">energy_<wbr>delta_<wbr>uj</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dd>Wrap-safe energy-counter delta in µJ. <code>max_range</code> is the value the
 counter wraps at (<code>max_energy_range_uj</code>); <code>u64::MAX</code> when the
 driver doesn’t publish one. An unbounded counter moving backwards
 is a discontinuity with no attributable energy — report the absent
-interval rather than inventing an enormous wattage.</dd><dt><a class="fn" href="fn.parse_iw_station.html" title="fn genesis::daemon::field_probe::parse_iw_station">parse_<wbr>iw_<wbr>station</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dt><a class="fn" href="fn.parse_wireless_intr_str.html" title="fn genesis::daemon::field_probe::parse_wireless_intr_str">parse_<wbr>wireless_<wbr>intr_<wbr>str</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dd><code>/proc/interrupts</code> lines whose device names match a known
+interval rather than inventing an enormous wattage.</dd><dt><a class="fn" href="fn.parse_bt_connected_macs.html" title="fn genesis::daemon::field_probe::parse_bt_connected_macs">parse_<wbr>bt_<wbr>connected_<wbr>macs</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dd><code>bluetoothctl devices Connected</code> lines — “Device <mac> <name>”.</dd><dt><a class="fn" href="fn.parse_bt_info_rssi.html" title="fn genesis::daemon::field_probe::parse_bt_info_rssi">parse_<wbr>bt_<wbr>info_<wbr>rssi</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dd><code>bluetoothctl info &lt;mac&gt;</code> — the <code>RSSI:</code> dBm line BlueZ publishes
+for a connected device.</dd><dt><a class="fn" href="fn.parse_iw_link_signal.html" title="fn genesis::daemon::field_probe::parse_iw_link_signal">parse_<wbr>iw_<wbr>link_<wbr>signal</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dd>Parse <code>iw dev &lt;iface&gt; link</code> for the instantaneous <code>signal:</code> dBm.
+“Not connected.” and iw’s error text yield None — an absent
+channel, not a zeroed reading.</dd><dt><a class="fn" href="fn.parse_iw_station.html" title="fn genesis::daemon::field_probe::parse_iw_station">parse_<wbr>iw_<wbr>station</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dt><a class="fn" href="fn.parse_iw_survey_noise.html" title="fn genesis::daemon::field_probe::parse_iw_survey_noise">parse_<wbr>iw_<wbr>survey_<wbr>noise</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dd>Parse <code>iw dev &lt;iface&gt; survey dump</code> for the channel noise floor.
+The <code>[in use]</code> frequency block is the channel the radio is
+actually on; drivers that don’t mark it fall back to the first
+reported floor. Values at or below <code>DBM_ABSENT_FLOOR</code> are driver
+sentinels — absent, not silence.</dd><dt><a class="fn" href="fn.parse_wireless_intr_str.html" title="fn genesis::daemon::field_probe::parse_wireless_intr_str">parse_<wbr>wireless_<wbr>intr_<wbr>str</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dd><code>/proc/interrupts</code> lines whose device names match a known
 wireless driver: returns (total_irqs, any_line_matched). The
 per-CPU count columns are summed; the trailing name region is
 matched against <code>WIRELESS_IRQ_NAMES</code>. A Bluetooth radio on a
 shared <code>xhci_hcd</code> line never matches by name — that share is
-inside the aggregate count, honestly unattributed.</dd><dt><a class="fn" href="fn.parse_wireless_levels.html" title="fn genesis::daemon::field_probe::parse_wireless_levels">parse_<wbr>wireless_<wbr>levels</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dd>Parse <code>/proc/net/wireless</code>: each data line is
-<code>iface: status link level noise nwid crypt frag retry misc beacon we</code>.
-<code>level</code> and <code>noise</code> are dBm when negative (modern drivers);
-values at or below <code>DBM_ABSENT_FLOOR</code> are driver sentinels for
-“no reading”, not real levels. Returns (level_dbm, noise_dbm)
-for the strongest reported interface — one machine’s radios
-are one RF sense. Returns (any_iface_seen, level_dbm, noise_dbm).</dd><dt><a class="fn" href="fn.read_bt_counters.html" title="fn genesis::daemon::field_probe::read_bt_counters">read_<wbr>bt_<wbr>counters</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dd>Bluetooth HCI counters via <code>hciconfig</code>: RX/TX bytes and RX
+inside the aggregate count, honestly unattributed.</dd><dt><a class="fn" href="fn.read_bt_counters.html" title="fn genesis::daemon::field_probe::read_bt_counters">read_<wbr>bt_<wbr>counters</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dd>Bluetooth HCI counters via <code>hciconfig</code>: RX/TX bytes and RX
 events summed over every hci block. <code>None</code> where the tool or
 the counters are absent — a machine without bluez still gets
-the WLAN half of the channel.</dd><dt><a class="fn" href="fn.read_bt_link_rssi.html" title="fn genesis::daemon::field_probe::read_bt_link_rssi">read_<wbr>bt_<wbr>link_<wbr>rssi</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dd>Mean ACL-link RSSI via <code>hcitool</code>: <code>con</code> lists active links,
-<code>rssi</code> reads each. <code>None</code> when no links exist — the common
-case, an absent channel rather than a zero field strength.</dd><dt><a class="fn" href="fn.read_f64.html" title="fn genesis::daemon::field_probe::read_f64">read_<wbr>f64</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dt><a class="fn" href="fn.read_intr_total.html" title="fn genesis::daemon::field_probe::read_intr_total">read_<wbr>intr_<wbr>total</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dd>Read <code>/proc/stat</code>’s aggregate <code>intr</code> counter (interrupts since boot).</dd><dt><a class="fn" href="fn.read_iw_station.html" title="fn genesis::daemon::field_probe::read_iw_station">read_<wbr>iw_<wbr>station</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dd><code>iw dev &lt;iface&gt; station dump</code> — unprivileged on an associated
+the WLAN half of the channel. Deprecated upstream, but it is
+the only unprivileged cumulative-counter source BlueZ offers;
+kept deliberately (see the module doc).</dd><dt><a class="fn" href="fn.read_bt_link_rssi.html" title="fn genesis::daemon::field_probe::read_bt_link_rssi">read_<wbr>bt_<wbr>link_<wbr>rssi</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dd>Mean ACL-link RSSI via <code>bluetoothctl</code> — the modern BlueZ D-Bus
+path that replaced <code>hcitool con</code>/<code>hcitool rssi</code>. <code>devices Connected</code> lists live links; <code>info &lt;addr&gt;</code> reports each link’s
+RSSI. <code>None</code> when no links exist — the common case, an absent
+channel rather than a zero field strength.</dd><dt><a class="fn" href="fn.read_f64.html" title="fn genesis::daemon::field_probe::read_f64">read_<wbr>f64</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dt><a class="fn" href="fn.read_intr_total.html" title="fn genesis::daemon::field_probe::read_intr_total">read_<wbr>intr_<wbr>total</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dd>Read <code>/proc/stat</code>’s aggregate <code>intr</code> counter (interrupts since boot).</dd><dt><a class="fn" href="fn.read_iw_link_level.html" title="fn genesis::daemon::field_probe::read_iw_link_level">read_<wbr>iw_<wbr>link_<wbr>level</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dd><code>iw dev &lt;iface&gt; link</code> — the instantaneous level while associated;
+the ~4 Hz cadence source that fills RSSI when the station dump is
+absent or stale.</dd><dt><a class="fn" href="fn.read_iw_noise.html" title="fn genesis::daemon::field_probe::read_iw_noise">read_<wbr>iw_<wbr>noise</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dd><code>iw dev &lt;iface&gt; survey dump</code> — the driver-reported channel noise
+floor (NL80211_SURVEY_INFO_NOISE) where firmware exposes it;
+absent on drivers that don’t (iwlwifi here), which is an absent
+channel, not a reading of silence.</dd><dt><a class="fn" href="fn.read_iw_station.html" title="fn genesis::daemon::field_probe::read_iw_station">read_<wbr>iw_<wbr>station</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dd><code>iw dev &lt;iface&gt; station dump</code> — unprivileged on an associated
 link; fails (None) when iw is absent or no station exists.</dd><dt><a class="fn" href="fn.read_pstate_transitions.html" title="fn genesis::daemon::field_probe::read_pstate_transitions">read_<wbr>pstate_<wbr>transitions</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dd>P-state transitions since boot, summed over cores from
 <code>cpufreq/stats/total_trans</code> — the silicon’s real frequency-jump
-events. 0 when cpufreq stats are unavailable.</dd><dt><a class="fn" href="fn.read_u64.html" title="fn genesis::daemon::field_probe::read_u64">read_<wbr>u64</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dt><a class="fn" href="fn.read_wireless.html" title="fn genesis::daemon::field_probe::read_wireless">read_<wbr>wireless</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dd>Read <code>/proc/net/wireless</code> once: <code>Some</code> when it listed any
-interface — even if that interface’s level/noise are absent.</dd><dt><a class="fn" href="fn.read_wireless_intr.html" title="fn genesis::daemon::field_probe::read_wireless_intr">read_<wbr>wireless_<wbr>intr</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dt><a class="fn" href="fn.read_wlan_bytes.html" title="fn genesis::daemon::field_probe::read_wlan_bytes">read_<wbr>wlan_<wbr>bytes</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dd>Sum rx+tx bytes over every WLAN stat path. 0 on no radio or an
+events. 0 when cpufreq stats are unavailable.</dd><dt><a class="fn" href="fn.read_u64.html" title="fn genesis::daemon::field_probe::read_u64">read_<wbr>u64</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dt><a class="fn" href="fn.read_wireless_intr.html" title="fn genesis::daemon::field_probe::read_wireless_intr">read_<wbr>wireless_<wbr>intr</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dt><a class="fn" href="fn.read_wlan_bytes.html" title="fn genesis::daemon::field_probe::read_wlan_bytes">read_<wbr>wlan_<wbr>bytes</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dd>Sum rx+tx bytes over every WLAN stat path. 0 on no radio or an
 unreadable counter — the presence mask carries which it is.</dd><dt><a class="fn" href="fn.request_scheduling_boost.html" title="fn genesis::daemon::field_probe::request_scheduling_boost">request_<wbr>scheduling_<wbr>boost</a><span title="Restricted Visibility">&nbsp;🔒</span> </dt><dd>Ask RealtimeKit to lift this thread out of bulk SCHED_OTHER
 competition — the unprivileged scheduling boost (rtkit-daemon
 runs as root and grants down to its advertised MinNiceLevel for

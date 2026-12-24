@@ -8,7 +8,7 @@
 <table class="heading">
 <tr class="heading-text decor">
 <td class="title">&nbsp;<br><strong class="title"><a href="Self_World.html" class="white">Self_World</a>.<a href="Self_World.temporal_lobe.html" class="white">temporal_lobe</a>.light_cone_runtime</strong></td>
-<td class="extra"><a href=".">index</a><br><a href="file:/home/mindyrenee/GenAnd/Genesis/Self_World/temporal_lobe/light_cone_runtime.py">/home/mindyrenee/GenAnd/Genesis/Self_World/temporal_lobe/light_cone_runtime.py</a></td></tr></table>
+<td class="extra"><a href=".">index</a><br><a href="file:/home/mindy/Genesis/Self_World/temporal_lobe/light_cone_runtime.py">/home/mindy/Genesis/Self_World/temporal_lobe/light_cone_runtime.py</a></td></tr></table>
     <p><span class="code">Bridge&nbsp;grounded&nbsp;world&nbsp;events&nbsp;into&nbsp;the&nbsp;adaptive&nbsp;light-cone&nbsp;manifold.<br>
 &nbsp;<br>
 Only&nbsp;existing&nbsp;concept&nbsp;vectors&nbsp;are&nbsp;accepted;&nbsp;missing&nbsp;vectors&nbsp;are&nbsp;a&nbsp;no-op.</span></p>
@@ -47,11 +47,15 @@ Thread-safe&nbsp;adapter&nbsp;from&nbsp;grounded&nbsp;concepts&nbsp;to&nbsp;the&
 <td class="singlecolumn">Methods defined here:<br>
 <dl><dt><a name="LightConeExperienceBridge-__init__"><strong>__init__</strong></a>(self, *, max_dimensions: 'int' = 256) -&gt; 'None'</dt><dd><span class="code">Initialize&nbsp;self.&nbsp;&nbsp;See&nbsp;help(type(self))&nbsp;for&nbsp;accurate&nbsp;signature.</span></dd></dl>
 
+<dl><dt><a name="LightConeExperienceBridge-diagram"><strong>diagram</strong></a>(self, **kwargs)</dt><dd><span class="code">Diagram&nbsp;primitives&nbsp;for&nbsp;the&nbsp;shared-apex&nbsp;manifold.</span></dd></dl>
+
 <dl><dt><a name="LightConeExperienceBridge-process"><strong>process</strong></a>(self, event: 'ExternalEvent', embeddings: 'Any') -&gt; 'bool'</dt><dd><span class="code">Process&nbsp;an&nbsp;event&nbsp;when&nbsp;its&nbsp;declared&nbsp;topics&nbsp;have&nbsp;actual&nbsp;vectors.<br>
 &nbsp;<br>
 Position&nbsp;remains&nbsp;the&nbsp;origin&nbsp;because&nbsp;this&nbsp;adapter&nbsp;receives&nbsp;semantic<br>
 vectors,&nbsp;not&nbsp;calibrated&nbsp;physical&nbsp;coordinates.&nbsp;Timestamps&nbsp;are&nbsp;epoch<br>
 seconds&nbsp;and&nbsp;are&nbsp;monotonically&nbsp;clamped&nbsp;to&nbsp;tolerate&nbsp;delayed&nbsp;callbacks.</span></dd></dl>
+
+<dl><dt><a name="LightConeExperienceBridge-summary"><strong>summary</strong></a>(self)</dt><dd><span class="code">Structural&nbsp;diagnostics&nbsp;without&nbsp;latent&nbsp;field&nbsp;contents.</span></dd></dl>
 
 <hr>
 Data descriptors defined here:<br>

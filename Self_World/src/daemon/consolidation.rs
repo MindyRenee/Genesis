@@ -264,7 +264,7 @@ pub fn compact_tag_from_12(tag: &[f32; 12]) -> [f32; 4] {
     compute_compact_tag(&expand_emotional_tag(tag))
 }
 
-fn compute_compact_tag(full_tag: &[f32; LTM_TAG_SIZE]) -> [f32; 4] {
+pub fn compute_compact_tag(full_tag: &[f32; LTM_TAG_SIZE]) -> [f32; 4] {
     // Indices match NeurochemicalId order:
     // 0=Dopamine, 1=Serotonin, 2=NE, 3=ACh, 4=GABA, 5=Glutamate,
     // 6=Cortisol, 7=Oxytocin, 8=Endorphin, 9=Histamine, 10=Adenosine, 11=BDNF

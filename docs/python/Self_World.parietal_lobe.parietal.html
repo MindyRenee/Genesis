@@ -8,7 +8,7 @@
 <table class="heading">
 <tr class="heading-text decor">
 <td class="title">&nbsp;<br><strong class="title"><a href="Self_World.html" class="white">Self_World</a>.<a href="Self_World.parietal_lobe.html" class="white">parietal_lobe</a>.parietal</strong></td>
-<td class="extra"><a href=".">index</a><br><a href="file:/home/mindyrenee/GenAnd/Genesis/Self_World/parietal_lobe/parietal.py">/home/mindyrenee/GenAnd/Genesis/Self_World/parietal_lobe/parietal.py</a></td></tr></table>
+<td class="extra"><a href=".">index</a><br><a href="file:/home/mindy/Genesis/Self_World/parietal_lobe/parietal.py">/home/mindy/Genesis/Self_World/parietal_lobe/parietal.py</a></td></tr></table>
     <p><span class="code"><a href="#ParietalLobe">ParietalLobe</a>&nbsp;—&nbsp;attention,&nbsp;the&nbsp;situation&nbsp;model,&nbsp;and&nbsp;spatial&nbsp;imagery.<br>
 &nbsp;<br>
 The&nbsp;dorsal&nbsp;attention&nbsp;network&nbsp;(IPS&nbsp;substrate),&nbsp;the&nbsp;where/what-if&nbsp;world<br>
@@ -43,10 +43,26 @@ Attributes:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;situation_model:&nbsp;the&nbsp;running&nbsp;model&nbsp;of&nbsp;the&nbsp;current&nbsp;scene.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;correspondence:&nbsp;truth-checking&nbsp;over&nbsp;that&nbsp;model&nbsp;—&nbsp;posteriors&nbsp;on<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;whether&nbsp;propositions&nbsp;correspond&nbsp;to&nbsp;the&nbsp;state&nbsp;of&nbsp;affairs&nbsp;it<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;has&nbsp;settled.<br>&nbsp;</span></td></tr>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;has&nbsp;settled.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;math:&nbsp;the&nbsp;number&nbsp;cortex&nbsp;—&nbsp;the&nbsp;parietal&nbsp;mathematics&nbsp;faculties<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;the&nbsp;mind&nbsp;computes&nbsp;with.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;abstract:&nbsp;relational&nbsp;abstraction&nbsp;—&nbsp;skeletons,&nbsp;isomorphs,&nbsp;and<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;bound&nbsp;systems&nbsp;over&nbsp;the&nbsp;concept&nbsp;network.<br>&nbsp;</span></td></tr>
 <tr><td>&nbsp;</td>
 <td class="singlecolumn">Methods defined here:<br>
 <dl><dt><a name="ParietalLobe-__init__"><strong>__init__</strong></a>(self, network) -&gt; 'None'</dt><dd><span class="code">Initialize&nbsp;self.&nbsp;&nbsp;See&nbsp;help(type(self))&nbsp;for&nbsp;accurate&nbsp;signature.</span></dd></dl>
+
+<dl><dt><a name="ParietalLobe-attend_next"><strong>attend_next</strong></a>(self, result=None, frame_shape=None)</dt><dd><span class="code">Select&nbsp;the&nbsp;next&nbsp;attended&nbsp;location&nbsp;with&nbsp;inhibition&nbsp;of&nbsp;return.</span></dd></dl>
+
+<dl><dt><a name="ParietalLobe-compute_saliency"><strong>compute_saliency</strong></a>(self, rgb, v1=None, motion=None)</dt><dd><span class="code">Build&nbsp;the&nbsp;LIP&nbsp;priority&nbsp;map&nbsp;for&nbsp;one&nbsp;frame.</span></dd></dl>
+
+<dl><dt><a name="ParietalLobe-discover_structure"><strong>discover_structure</strong></a>(self, scene)</dt><dd><span class="code">One-shot&nbsp;structural&nbsp;read&nbsp;with&nbsp;no&nbsp;session&nbsp;memory.</span></dd></dl>
+
+<dl><dt><a name="ParietalLobe-imagine"><strong>imagine</strong></a>(self, grid, skill)</dt><dd><span class="code">Apply&nbsp;a&nbsp;spatial-imagery&nbsp;skill&nbsp;to&nbsp;an&nbsp;internal&nbsp;grid&nbsp;copy.</span></dd></dl>
+
+<dl><dt><a name="ParietalLobe-observe_structure"><strong>observe_structure</strong></a>(self, scene)</dt><dd><span class="code">Settle&nbsp;the&nbsp;scene's&nbsp;structural&nbsp;form&nbsp;with&nbsp;session&nbsp;memory.</span></dd></dl>
+
+<dl><dt><a name="ParietalLobe-recognize_change"><strong>recognize_change</strong></a>(self, before, after)</dt><dd><span class="code">Name&nbsp;the&nbsp;single&nbsp;skill&nbsp;explaining&nbsp;a&nbsp;before→after&nbsp;grid&nbsp;change.</span></dd></dl>
 
 <hr>
 Data descriptors defined here:<br>

@@ -8,12 +8,12 @@
 <table class="heading">
 <tr class="heading-text decor">
 <td class="title">&nbsp;<br><strong class="title"><a href="Self_World.html" class="white">Self_World</a>.<a href="Self_World.body.html" class="white">body</a>.<a href="Self_World.body.sight.html" class="white">sight</a>.optic_nerve</strong></td>
-<td class="extra"><a href=".">index</a><br><a href="file:/home/mindyrenee/GenAnd/Genesis/Self_World/body/sight/optic_nerve.py">/home/mindyrenee/GenAnd/Genesis/Self_World/body/sight/optic_nerve.py</a></td></tr></table>
+<td class="extra"><a href=".">index</a><br><a href="file:/home/mindy/Genesis/Self_World/body/sight/optic_nerve.py">/home/mindy/Genesis/Self_World/body/sight/optic_nerve.py</a></td></tr></table>
     <p><span class="code">Optic&nbsp;nerve&nbsp;—&nbsp;the&nbsp;mind's&nbsp;end&nbsp;of&nbsp;the&nbsp;afferent&nbsp;path.<br>
 &nbsp;<br>
-The&nbsp;body's&nbsp;optic&nbsp;nerve&nbsp;(``src/daemon/optic_nerve.rs``&nbsp;—&nbsp;the&nbsp;daemon&nbsp;owns<br>
-the&nbsp;camera&nbsp;now,&nbsp;a&nbsp;capture&nbsp;thread&nbsp;inside&nbsp;the&nbsp;body&nbsp;rather&nbsp;than&nbsp;a&nbsp;separate<br>
-process)&nbsp;writes&nbsp;raw&nbsp;frames&nbsp;into&nbsp;the&nbsp;POSIX&nbsp;shared-memory&nbsp;segment<br>
+The&nbsp;body's&nbsp;optic&nbsp;nerve&nbsp;(``src/daemon/optic_nerve.rs``&nbsp;—&nbsp;written&nbsp;only<br>
+by&nbsp;``genesis-retina``,&nbsp;the&nbsp;camera's&nbsp;sole&nbsp;carrier)&nbsp;publishes&nbsp;raw<br>
+frames&nbsp;into&nbsp;the&nbsp;POSIX&nbsp;shared-memory&nbsp;segment<br>
 ``/genesis_optic_nerve``.&nbsp;This&nbsp;module&nbsp;attaches&nbsp;to&nbsp;that&nbsp;segment&nbsp;and&nbsp;wraps<br>
 the&nbsp;live&nbsp;frame&nbsp;directly&nbsp;into&nbsp;a&nbsp;NumPy&nbsp;array&nbsp;without&nbsp;any&nbsp;serialization,<br>
 JSON,&nbsp;or&nbsp;socket&nbsp;round-trips.<br>

@@ -3,14 +3,15 @@
 genesis-browser \- Genesis's internet browser: Chrome over CDP
 .SH SYNOPSIS
 .nf
-\fBparietal_lobe.arc_web._Browser\fR   the transport itself
-\fBweb_search\fR                      the tool that browses with it
+\fBOuter_World/tools/browser.py\fR   the transport itself (\fI_Browser\fR)
+\fBOuter_World/tools/web_search.py\fR the tools that browse with it
 .fi
 .SH DESCRIPTION
-Genesis's web browser is Google Chrome, launched per host by
-\fI_browser_binary()\fR — \fBgoogle-chrome\fR first, then
-\fBgoogle-chrome-stable\fR, \fBchromium\fR, \fBchromium-browser\fR;
-\fBGENESIS_BROWSER\fR pins an override. She does not drive it with
+Genesis's web browser is a Chromium-family browser, launched per
+host by
+\fI_browser_binary()\fR \(em \fBGENESIS_BROWSER\fR first, then
+\fBgoogle-chrome\fR, \fBgoogle-chrome-stable\fR, \fBchromium\fR,
+\fBchromium-browser\fR, \fBmicrosoft-edge\fR, \fBbrave-browser\fR. She does not drive it with
 pixels and hope: every act and percept crosses the Chrome DevTools
 Protocol on a websocket — \fBPage.navigate\fR to travel,
 \fBInput.dispatchKeyEvent\fR and \fBInput.dispatchMouseEvent\fR for
@@ -18,11 +19,11 @@ real key and mouse events, \fBRuntime.evaluate\fR to read the DOM,
 and \fBNetwork.getResponseBody\fR to pull the bodies the page
 itself fetched.
 .PP
-Two modes: \fBheadless\fR (the default — scoring runs and
-background fetches need no window) and \fBheaded\fR, which opens on
-her own nested display — the Xephyr screen
-\fIensure_arc_display()\fR keeps for her — never on the user's
-desktop.
+Two modes: \fBheadless\fR (the default — search and fetch need no
+window) and \fBheaded\fR, which opens a real window on the display
+named by \fBGENESIS_DISPLAY\fR or \fBDISPLAY\fR — used by flows
+that need a human at the glass, such as
+\fIweb_search.ask_human\fR, not by ordinary fetches.
 .SH PROFILE — HER MEMORY OF THE WEB
 The browser's user-data dir is persistent: it is
 \fI<data_dir>/browser/<purpose>\fR, not a tempdir. Cookies, site
@@ -31,7 +32,7 @@ session is not one she learns from. The purpose is:
 .TP
 .B web
 The browsing her tools do — search and fetch through
-\fIfrontal_lobe.tools.web_search\fR.
+\fIOuter_World.tools.web_search\fR.
 .PP
 The separation is a Chrome requirement: two instances cannot share
 one user-data dir — a second launch forwards to the first and
@@ -48,7 +49,7 @@ She invokes it as:
     \fB--no-first-run --no-default-browser-check\fR
     \fB--disable-gpu --mute-audio\fR
     \fB--disable-dev-shm-usage\fR
-    \fB--password-store=basic --use-mock-keychain\fR
+    \fB--password-store=basic\fR
     \fB--disable-sync\fR
     \fB--window-size=\fR\fIW,H\fR
     \fB--user-data-dir=\fR\fI<data_dir>/browser/<purpose>\fR
@@ -56,8 +57,10 @@ She invokes it as:
 .PP
 Port 0 lets the browser pick a free port and write it to
 \fIDevToolsActivePort\fR in the profile dir — a fixed port makes
-two runs collide. The keyring is mocked because a persistent
-profile would else block on an unlock prompt no one can answer.
+two runs collide. \fB--password-store=basic\fR keeps the profile's
+secrets profile-side: the desktop keyring would else block on an
+unlock prompt no one can answer, and the mock keychain would
+discard stored tokens every launch.
 \fB--disable-sync\fR keeps her profile from replicating outward to
 a Google account; site logins within it still work.
 .SH ENVIRONMENT

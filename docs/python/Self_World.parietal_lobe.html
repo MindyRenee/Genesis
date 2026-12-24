@@ -8,7 +8,7 @@
 <table class="heading">
 <tr class="heading-text decor">
 <td class="title">&nbsp;<br><strong class="title"><a href="Self_World.html" class="white">Self_World</a>.parietal_lobe</strong></td>
-<td class="extra"><a href=".">index</a><br><a href="file:/home/mindyrenee/GenAnd/Genesis/Self_World/parietal_lobe/__init__.py">/home/mindyrenee/GenAnd/Genesis/Self_World/parietal_lobe/__init__.py</a></td></tr></table>
+<td class="extra"><a href=".">index</a><br><a href="file:/home/mindy/Genesis/Self_World/parietal_lobe/__init__.py">/home/mindy/Genesis/Self_World/parietal_lobe/__init__.py</a></td></tr></table>
     <p><span class="code">Parietal&nbsp;subsystem&nbsp;—&nbsp;spatial&nbsp;attention,&nbsp;saliency,&nbsp;and&nbsp;the&nbsp;dorsal&nbsp;"where"&nbsp;stream.<br>
 &nbsp;<br>
 ════════════════════════════════════════════════════════════════════════<br>
@@ -356,6 +356,30 @@ here;&nbsp;frontal_lobe&nbsp;consumes&nbsp;it&nbsp;across&nbsp;the&nbsp;boundary
 &nbsp;&nbsp;&nbsp;&nbsp;motion.py&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;MT/V5&nbsp;motion&nbsp;processing&nbsp;—&nbsp;per-cell&nbsp;normal&nbsp;flow<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;via&nbsp;the&nbsp;constant-brightness&nbsp;approximation,<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;moving-region&nbsp;grouping.<br>
+&nbsp;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;(parietal_lobe/math/)&nbsp;—&nbsp;the&nbsp;intraparietal&nbsp;number&nbsp;cortex<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;number_sense.py&nbsp;&nbsp;&nbsp;The&nbsp;approximate&nbsp;number&nbsp;system&nbsp;—&nbsp;subitizing,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Weber-Fechner&nbsp;magnitude&nbsp;comparison.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;arithmetic.py&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Exact&nbsp;calculation&nbsp;—&nbsp;the&nbsp;safe&nbsp;evaluator.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;algebra.py&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Symbolic&nbsp;manipulation&nbsp;—&nbsp;simplify,&nbsp;expand,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;factor,&nbsp;solve&nbsp;over&nbsp;expression&nbsp;trees.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;calculus.py&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Differentiation&nbsp;and&nbsp;integration.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;statistics.py&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Descriptive&nbsp;statistics&nbsp;over&nbsp;collections.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;trig.py,&nbsp;linear_algebra.py,&nbsp;abstract_algebra.py,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;real_analysis.py,&nbsp;complex_analysis.py,&nbsp;number_theory.py,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;topology.py,&nbsp;geometry.py,&nbsp;discrete.py,&nbsp;combinatorics.py<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;The&nbsp;higher&nbsp;faculties&nbsp;—&nbsp;one&nbsp;file&nbsp;per&nbsp;domain.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;axioms.py,&nbsp;proof.py&nbsp;&nbsp;The&nbsp;pillars:&nbsp;algebraic&nbsp;structure&nbsp;and<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;valid&nbsp;inference.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;symbolic.py&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;The&nbsp;sympy-backed&nbsp;oracle&nbsp;the&nbsp;faculties&nbsp;are<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;verified&nbsp;against&nbsp;—&nbsp;never&nbsp;the&nbsp;faculty&nbsp;itself.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;cognitive.py&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;The&nbsp;language-facing&nbsp;router&nbsp;—<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;``route_parietal_math``&nbsp;dispatches&nbsp;an<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;explicit&nbsp;math&nbsp;question&nbsp;to&nbsp;its&nbsp;faculty.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;__init__.py&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;``ParietalMath``&nbsp;—&nbsp;the&nbsp;facade&nbsp;the&nbsp;rest&nbsp;of<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;the&nbsp;mind&nbsp;talks&nbsp;to;&nbsp;owned&nbsp;by&nbsp;``ParietalLobe``<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;as&nbsp;``parietal.math``&nbsp;and&nbsp;reached&nbsp;from&nbsp;the<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;frontal&nbsp;reasoning&nbsp;path&nbsp;through&nbsp;``try_math``.<br>
 &nbsp;<br>
 Top-level&nbsp;modules&nbsp;used&nbsp;by&nbsp;this&nbsp;subsystem:<br>
 &nbsp;<br>

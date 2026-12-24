@@ -8,7 +8,7 @@
 <table class="heading">
 <tr class="heading-text decor">
 <td class="title">&nbsp;<br><strong class="title"><a href="Self_World.html" class="white">Self_World</a>.<a href="Self_World.occipital_lobe.html" class="white">occipital_lobe</a>.perception</strong></td>
-<td class="extra"><a href=".">index</a><br><a href="file:/home/mindyrenee/GenAnd/Genesis/Self_World/occipital_lobe/perception/__init__.py">/home/mindyrenee/GenAnd/Genesis/Self_World/occipital_lobe/perception/__init__.py</a></td></tr></table>
+<td class="extra"><a href=".">index</a><br><a href="file:/home/mindy/Genesis/Self_World/occipital_lobe/perception/__init__.py">/home/mindy/Genesis/Self_World/occipital_lobe/perception/__init__.py</a></td></tr></table>
     <p><span class="code"><a href="#Perception">Perception</a>&nbsp;bundle&nbsp;—&nbsp;core&nbsp;perception,&nbsp;intent,&nbsp;and&nbsp;face&nbsp;recognition.<br>
 &nbsp;<br>
 This&nbsp;package&nbsp;bundles&nbsp;Genesis's&nbsp;perceptual&nbsp;subsystems&nbsp;into&nbsp;a&nbsp;coherent<br>
@@ -450,7 +450,7 @@ Args:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;concept_name:&nbsp;concept&nbsp;ID&nbsp;(e.g.,&nbsp;"tree").<br>
 &nbsp;&nbsp;&nbsp;&nbsp;concept_embedding:&nbsp;embedding&nbsp;vector&nbsp;for&nbsp;the&nbsp;concept.</span></dd></dl>
 
-<dl><dt><a name="MemoryBridge-load"><strong>load</strong></a>(self, path: 'Path' = PosixPath('/home/mindyrenee/.local/share/genesis/visual_cortex/memory_bridge.npz')) -&gt; 'bool'</dt><dd><span class="code">Load&nbsp;MTL&nbsp;bridge&nbsp;from&nbsp;disk.&nbsp;Returns&nbsp;True&nbsp;if&nbsp;loaded.</span></dd></dl>
+<dl><dt><a name="MemoryBridge-load"><strong>load</strong></a>(self, path: 'Path' = PosixPath('/home/mindy/.local/share/genesis/visual_cortex/memory_bridge.npz')) -&gt; 'bool'</dt><dd><span class="code">Load&nbsp;MTL&nbsp;bridge&nbsp;from&nbsp;disk.&nbsp;Returns&nbsp;True&nbsp;if&nbsp;loaded.</span></dd></dl>
 
 <dl><dt><a name="MemoryBridge-recognize"><strong>recognize</strong></a>(self, vtc_vector: 'np.ndarray') -&gt; 'tuple[str | None, float]'</dt><dd><span class="code">Recognize&nbsp;what&nbsp;concept&nbsp;an&nbsp;image&nbsp;corresponds&nbsp;to.<br>
 &nbsp;<br>
@@ -463,7 +463,7 @@ Returns:<br>
 
 <dl><dt><a name="MemoryBridge-recognize_all"><strong>recognize_all</strong></a>(self, vtc_vector: 'np.ndarray', k: 'int' = 5) -&gt; 'list[tuple[str, float]]'</dt><dd><span class="code">Return&nbsp;top-k&nbsp;concept&nbsp;matches&nbsp;for&nbsp;a&nbsp;VTC&nbsp;vector.</span></dd></dl>
 
-<dl><dt><a name="MemoryBridge-save"><strong>save</strong></a>(self, path: 'Path' = PosixPath('/home/mindyrenee/.local/share/genesis/visual_cortex/memory_bridge.npz')) -&gt; 'None'</dt><dd><span class="code">Save&nbsp;MTL&nbsp;bridge&nbsp;to&nbsp;disk.</span></dd></dl>
+<dl><dt><a name="MemoryBridge-save"><strong>save</strong></a>(self, path: 'Path' = PosixPath('/home/mindy/.local/share/genesis/visual_cortex/memory_bridge.npz')) -&gt; 'None'</dt><dd><span class="code">Save&nbsp;MTL&nbsp;bridge&nbsp;to&nbsp;disk.</span></dd></dl>
 
 <hr>
 Readonly properties defined here:<br>
@@ -1046,7 +1046,7 @@ Args:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;appended&nbsp;to&nbsp;each&nbsp;pooled&nbsp;unit.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;seed:&nbsp;random&nbsp;seed.</span></dd></dl>
 
-<dl><dt><a name="V4Model-load"><strong>load</strong></a>(self, path: 'Path' = PosixPath('/home/mindyrenee/.local/share/genesis/visual_cortex/v4_dictionary.npz')) -&gt; 'bool'</dt><dd><span class="code">Load&nbsp;V4&nbsp;dictionary&nbsp;from&nbsp;disk.&nbsp;Returns&nbsp;True&nbsp;if&nbsp;loaded.</span></dd></dl>
+<dl><dt><a name="V4Model-load"><strong>load</strong></a>(self, path: 'Path' = PosixPath('/home/mindy/.local/share/genesis/visual_cortex/v4_dictionary.npz')) -&gt; 'bool'</dt><dd><span class="code">Load&nbsp;V4&nbsp;dictionary&nbsp;from&nbsp;disk.&nbsp;Returns&nbsp;True&nbsp;if&nbsp;loaded.</span></dd></dl>
 
 <dl><dt><a name="V4Model-process"><strong>process</strong></a>(self, v1_latents: 'np.ndarray', v1_grid_shape: 'tuple[int, int]', frame: 'np.ndarray | None' = None, learn: 'bool' = True) -&gt; 'np.ndarray'</dt><dd><span class="code">Process&nbsp;V1&nbsp;latents&nbsp;through&nbsp;V4.<br>
 &nbsp;<br>
@@ -1059,7 +1059,7 @@ Args:<br>
 Returns:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;v4_latents:&nbsp;(n_v4_units,&nbsp;n_features)&nbsp;V4&nbsp;latent&nbsp;activations.</span></dd></dl>
 
-<dl><dt><a name="V4Model-save"><strong>save</strong></a>(self, path: 'Path' = PosixPath('/home/mindyrenee/.local/share/genesis/visual_cortex/v4_dictionary.npz')) -&gt; 'None'</dt><dd><span class="code">Save&nbsp;V4&nbsp;dictionary&nbsp;to&nbsp;disk.</span></dd></dl>
+<dl><dt><a name="V4Model-save"><strong>save</strong></a>(self, path: 'Path' = PosixPath('/home/mindy/.local/share/genesis/visual_cortex/v4_dictionary.npz')) -&gt; 'None'</dt><dd><span class="code">Save&nbsp;V4&nbsp;dictionary&nbsp;to&nbsp;disk.</span></dd></dl>
 
 <hr>
 Readonly properties defined here:<br>
@@ -1114,7 +1114,7 @@ Args:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;updates&nbsp;(0.99&nbsp;=&nbsp;slow&nbsp;adaptation,&nbsp;preserves&nbsp;long-term<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;structure&nbsp;while&nbsp;allowing&nbsp;gradual&nbsp;refinement).</span></dd></dl>
 
-<dl><dt><a name="VTCFeatureSpace-load"><strong>load</strong></a>(self, path: 'Path' = PosixPath('/home/mindyrenee/.local/share/genesis/visual_cortex/vtc_space.npz')) -&gt; 'bool'</dt><dd><span class="code">Load&nbsp;VTC&nbsp;PCA&nbsp;state&nbsp;from&nbsp;disk.&nbsp;Returns&nbsp;True&nbsp;if&nbsp;loaded.</span></dd></dl>
+<dl><dt><a name="VTCFeatureSpace-load"><strong>load</strong></a>(self, path: 'Path' = PosixPath('/home/mindy/.local/share/genesis/visual_cortex/vtc_space.npz')) -&gt; 'bool'</dt><dd><span class="code">Load&nbsp;VTC&nbsp;PCA&nbsp;state&nbsp;from&nbsp;disk.&nbsp;Returns&nbsp;True&nbsp;if&nbsp;loaded.</span></dd></dl>
 
 <dl><dt><a name="VTCFeatureSpace-process"><strong>process</strong></a>(self, v4_latents: 'np.ndarray', learn: 'bool' = True) -&gt; 'np.ndarray'</dt><dd><span class="code">Project&nbsp;V4&nbsp;activations&nbsp;into&nbsp;the&nbsp;VTC&nbsp;feature&nbsp;space.<br>
 &nbsp;<br>
@@ -1127,7 +1127,7 @@ Returns:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;in&nbsp;VTC&nbsp;space.&nbsp;This&nbsp;is&nbsp;a&nbsp;global&nbsp;descriptor&nbsp;of&nbsp;the&nbsp;image,<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;computed&nbsp;as&nbsp;the&nbsp;mean&nbsp;V4&nbsp;activation&nbsp;projected&nbsp;through&nbsp;PCA.</span></dd></dl>
 
-<dl><dt><a name="VTCFeatureSpace-save"><strong>save</strong></a>(self, path: 'Path' = PosixPath('/home/mindyrenee/.local/share/genesis/visual_cortex/vtc_space.npz')) -&gt; 'None'</dt><dd><span class="code">Save&nbsp;VTC&nbsp;PCA&nbsp;state&nbsp;to&nbsp;disk.</span></dd></dl>
+<dl><dt><a name="VTCFeatureSpace-save"><strong>save</strong></a>(self, path: 'Path' = PosixPath('/home/mindy/.local/share/genesis/visual_cortex/vtc_space.npz')) -&gt; 'None'</dt><dd><span class="code">Save&nbsp;VTC&nbsp;PCA&nbsp;state&nbsp;to&nbsp;disk.</span></dd></dl>
 
 <hr>
 Data descriptors defined here:<br>

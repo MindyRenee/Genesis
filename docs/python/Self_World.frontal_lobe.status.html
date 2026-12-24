@@ -8,7 +8,7 @@
 <table class="heading">
 <tr class="heading-text decor">
 <td class="title">&nbsp;<br><strong class="title"><a href="Self_World.html" class="white">Self_World</a>.<a href="Self_World.frontal_lobe.html" class="white">frontal_lobe</a>.status</strong></td>
-<td class="extra"><a href=".">index</a><br><a href="file:/home/mindyrenee/GenAnd/Genesis/Self_World/frontal_lobe/status.py">/home/mindyrenee/GenAnd/Genesis/Self_World/frontal_lobe/status.py</a></td></tr></table>
+<td class="extra"><a href=".">index</a><br><a href="file:/home/mindy/Genesis/Self_World/frontal_lobe/status.py">/home/mindy/Genesis/Self_World/frontal_lobe/status.py</a></td></tr></table>
     <p><span class="code">Mind&nbsp;status&nbsp;—&nbsp;state&nbsp;accessors,&nbsp;reports,&nbsp;and&nbsp;notifications.</span></p>
 <p>
 <table class="section">
@@ -235,11 +235,17 @@ for&nbsp;composed&nbsp;thoughts,&nbsp;the&nbsp;journal&nbsp;for&nbsp;the&nbsp;re
 
 <dl><dt><a name="StatusMixin-introspect"><strong>introspect</strong></a>(self) -&gt; 'str'</dt><dd><span class="code">Generate&nbsp;an&nbsp;introspective&nbsp;report.</span></dd></dl>
 
-<dl><dt><a name="StatusMixin-learn_code"><strong>learn_code</strong></a>(self, max_files: 'int' = 100) -&gt; 'str'</dt><dd><span class="code">Learn&nbsp;from&nbsp;its&nbsp;own&nbsp;source&nbsp;code.<br>
+<dl><dt><a name="StatusMixin-learn_code"><strong>learn_code</strong></a>(self, max_files: 'int' = 100, investigate: 'bool' = False) -&gt; 'str'</dt><dd><span class="code">Learn&nbsp;from&nbsp;its&nbsp;own&nbsp;source&nbsp;code.<br>
 &nbsp;<br>
 Reads&nbsp;Python&nbsp;and&nbsp;Rust&nbsp;source&nbsp;files,&nbsp;extracts&nbsp;functions,<br>
 classes,&nbsp;structs,&nbsp;and&nbsp;relationships,&nbsp;and&nbsp;adds&nbsp;them&nbsp;to&nbsp;its<br>
 concept&nbsp;network.&nbsp;This&nbsp;is&nbsp;how&nbsp;Genesis&nbsp;understands&nbsp;itself.<br>
+&nbsp;<br>
+``investigate=True``&nbsp;selects&nbsp;files&nbsp;by&nbsp;expected&nbsp;information<br>
+value&nbsp;—&nbsp;novelty,&nbsp;uncertainty,&nbsp;dependency&nbsp;impact,&nbsp;retention<br>
+pressure&nbsp;—&nbsp;rather&nbsp;than&nbsp;taking&nbsp;the&nbsp;first&nbsp;``max_files``&nbsp;in<br>
+walk&nbsp;order.&nbsp;That&nbsp;is&nbsp;the&nbsp;autonomous&nbsp;study&nbsp;bout:&nbsp;bounded,<br>
+curiosity-driven,&nbsp;and&nbsp;biased&nbsp;toward&nbsp;what&nbsp;she&nbsp;knows&nbsp;least.<br>
 &nbsp;<br>
 Returns&nbsp;a&nbsp;human-readable&nbsp;summary&nbsp;of&nbsp;what&nbsp;it&nbsp;learned.</span></dd></dl>
 

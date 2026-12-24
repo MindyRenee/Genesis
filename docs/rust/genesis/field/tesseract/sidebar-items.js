@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"constant":["CUBE_DIM"],"struct":["Tesseract"]};
+window.SIDEBAR_ITEMS = {"constant":["CUBE_DIM"],"struct":["Guideline","Tesseract"]};

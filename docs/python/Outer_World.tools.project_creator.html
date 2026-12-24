@@ -8,7 +8,7 @@
 <table class="heading">
 <tr class="heading-text decor">
 <td class="title">&nbsp;<br><strong class="title"><a href="Outer_World.html" class="white">Outer_World</a>.<a href="Outer_World.tools.html" class="white">tools</a>.project_creator</strong></td>
-<td class="extra"><a href=".">index</a><br><a href="file:/home/mindyrenee/GenAnd/Genesis/Outer_World/tools/project_creator.py">/home/mindyrenee/GenAnd/Genesis/Outer_World/tools/project_creator.py</a></td></tr></table>
+<td class="extra"><a href=".">index</a><br><a href="file:/home/mindy/Genesis/Outer_World/tools/project_creator.py">/home/mindy/Genesis/Outer_World/tools/project_creator.py</a></td></tr></table>
     <p><span class="code">Project&nbsp;creator&nbsp;—&nbsp;Genesis&nbsp;scaffolds&nbsp;and&nbsp;writes&nbsp;Python&nbsp;projects.<br>
 &nbsp;<br>
 This&nbsp;is&nbsp;a&nbsp;creative&nbsp;capability,&nbsp;not&nbsp;a&nbsp;maintenance&nbsp;one.&nbsp;It&nbsp;uses&nbsp;its<br>
@@ -214,7 +214,7 @@ Returns&nbsp;a&nbsp;list&nbsp;of&nbsp;dicts&nbsp;with&nbsp;name,&nbsp;path,&nbsp
 bytes,&nbsp;and&nbsp;status&nbsp;("active"&nbsp;or&nbsp;"archived")&nbsp;for&nbsp;each&nbsp;project.<br>
 Active&nbsp;projects&nbsp;are&nbsp;expanded&nbsp;directories;&nbsp;archived&nbsp;projects&nbsp;are<br>
 ``.tar.zst``&nbsp;files&nbsp;in&nbsp;the&nbsp;archive&nbsp;directory.</span></dd></dl>
- <dl><dt><a name="-manage_project_lifecycle"><strong>manage_project_lifecycle</strong></a>(data_dir: 'str', max_size_bytes: 'int' = 52428800, max_active: 'int' = 20) -&gt; 'list[str]'</dt><dd><span class="code">Autonomously&nbsp;manage&nbsp;project&nbsp;storage&nbsp;to&nbsp;stay&nbsp;within&nbsp;bounds.<br>
+ <dl><dt><a name="-manage_project_lifecycle"><strong>manage_project_lifecycle</strong></a>(data_dir: 'str', max_size_bytes: 'int' = 52428800, max_active: 'int' = 20, max_archives: 'int' = 20) -&gt; 'list[str]'</dt><dd><span class="code">Autonomously&nbsp;manage&nbsp;project&nbsp;storage&nbsp;to&nbsp;stay&nbsp;within&nbsp;bounds.<br>
 &nbsp;<br>
 Genesis&nbsp;reviews&nbsp;its&nbsp;own&nbsp;projects&nbsp;and&nbsp;archives&nbsp;ones&nbsp;that&nbsp;are&nbsp;too<br>
 large&nbsp;or&nbsp;too&nbsp;numerous.&nbsp;It&nbsp;has&nbsp;full&nbsp;autonomy&nbsp;over&nbsp;this&nbsp;—&nbsp;it<br>
@@ -225,6 +225,8 @@ Policy:<br>
 -&nbsp;Archive&nbsp;any&nbsp;active&nbsp;project&nbsp;exceeding&nbsp;``max_size_bytes``.<br>
 -&nbsp;If&nbsp;there&nbsp;are&nbsp;more&nbsp;than&nbsp;``max_active``&nbsp;active&nbsp;projects,&nbsp;archive<br>
 &nbsp;&nbsp;the&nbsp;oldest&nbsp;ones&nbsp;(by&nbsp;modification&nbsp;time)&nbsp;until&nbsp;under&nbsp;the&nbsp;limit.<br>
+-&nbsp;Keep&nbsp;at&nbsp;most&nbsp;``max_archives``&nbsp;archives;&nbsp;permanently&nbsp;delete&nbsp;older<br>
+&nbsp;&nbsp;ones&nbsp;via&nbsp;:func:`delete_archived_project`.<br>
 &nbsp;<br>
 Returns&nbsp;a&nbsp;list&nbsp;of&nbsp;project&nbsp;names&nbsp;it&nbsp;archived.</span></dd></dl>
  <dl><dt><a name="-projects_with_notes"><strong>projects_with_notes</strong></a>(data_dir: 'str') -&gt; 'list[str]'</dt><dd><span class="code">Return&nbsp;the&nbsp;names&nbsp;of&nbsp;active&nbsp;projects&nbsp;that&nbsp;have&nbsp;NOTES.md&nbsp;files.<br>

@@ -8,7 +8,7 @@
 <table class="heading">
 <tr class="heading-text decor">
 <td class="title">&nbsp;<br><strong class="title"><a href="Self_World.html" class="white">Self_World</a>.<a href="Self_World.self.html" class="white">self</a>.latent_geometry</strong></td>
-<td class="extra"><a href=".">index</a><br><a href="file:/home/mindyrenee/GenAnd/Genesis/Self_World/self/latent_geometry.py">/home/mindyrenee/GenAnd/Genesis/Self_World/self/latent_geometry.py</a></td></tr></table>
+<td class="extra"><a href=".">index</a><br><a href="file:/home/mindy/Genesis/Self_World/self/latent_geometry.py">/home/mindy/Genesis/Self_World/self/latent_geometry.py</a></td></tr></table>
     <p><span class="code">Geometric&nbsp;latent-state&nbsp;model&nbsp;for&nbsp;Genesis's&nbsp;self&nbsp;subsystem.<br>
 &nbsp;<br>
 This&nbsp;module&nbsp;is&nbsp;NumPy-native&nbsp;so&nbsp;the&nbsp;self&nbsp;model&nbsp;does&nbsp;not&nbsp;require&nbsp;PyTorch&nbsp;or&nbsp;a<br>
@@ -283,6 +283,8 @@ Compose&nbsp;the&nbsp;geometric&nbsp;self-state&nbsp;modules&nbsp;into&nbsp;one&
 <td class="singlecolumn">Methods defined here:<br>
 <dl><dt><a name="SelfLatentSpaceArchitecture-__init__"><strong>__init__</strong></a>(self, base_dim: 'int' = 4, input_dim: 'int' = 8, latent_fiber_dim: 'int' = 32, subspace_dim: 'int' = 16, toroidal_factors: 'int' = 4, flow_stiffness: 'float' = 1.0) -&gt; 'None'</dt><dd><span class="code">Initialize&nbsp;self.&nbsp;&nbsp;See&nbsp;help(type(self))&nbsp;for&nbsp;accurate&nbsp;signature.</span></dd></dl>
 
+<dl><dt><a name="SelfLatentSpaceArchitecture-domain_topology"><strong>domain_topology</strong></a>(self)</dt><dd><span class="code">Typed-boundary&nbsp;diagnostics&nbsp;for&nbsp;the&nbsp;latent&nbsp;domain&nbsp;graph.</span></dd></dl>
+
 <dl><dt><a name="SelfLatentSpaceArchitecture-forward"><strong>forward</strong></a>(self, narrative_coords: 'Any', causal_efficacy: 'Any', ego_inputs: 'Any', observed_actions: 'Any', dt: 'float' = 0.01) -&gt; 'dict[str, FloatArray]'</dt></dl>
 
 <dl><dt><a name="SelfLatentSpaceArchitecture-observe_signal"><strong>observe_signal</strong></a>(self, content: 'str', *, kind: 'str', salience: 'float' = 0.4, inbound: 'bool' = True, addressed: 'bool' = False, metadata: 'dict[str, Any] | None' = None, dt: 'float' = 0.01) -&gt; 'dict[str, Any]'</dt><dd><span class="code">Integrate&nbsp;a&nbsp;real&nbsp;thought&nbsp;or&nbsp;world&nbsp;event&nbsp;into&nbsp;the&nbsp;self-state.<br>
@@ -292,6 +294,8 @@ features.&nbsp;The&nbsp;previous&nbsp;latent&nbsp;state&nbsp;serves&nbsp;as&nbsp
 observation&nbsp;for&nbsp;residual&nbsp;geometry;&nbsp;the&nbsp;first&nbsp;observation&nbsp;uses&nbsp;its<br>
 own&nbsp;state&nbsp;as&nbsp;the&nbsp;baseline,&nbsp;avoiding&nbsp;fabricated&nbsp;initial&nbsp;surprise.<br>
 This&nbsp;is&nbsp;deterministic&nbsp;feature&nbsp;coding,&nbsp;not&nbsp;semantic&nbsp;understanding.</span></dd></dl>
+
+<dl><dt><a name="SelfLatentSpaceArchitecture-personal_spacetime_snapshot"><strong>personal_spacetime_snapshot</strong></a>(self)</dt><dd><span class="code">Independent&nbsp;self/inner/outer&nbsp;latent-spacetime&nbsp;diagnostics.</span></dd></dl>
 
 <dl><dt><a name="SelfLatentSpaceArchitecture-restore"><strong>restore</strong></a>(self, data: 'dict[str, Any]') -&gt; 'None'</dt><dd><span class="code">Validate&nbsp;a&nbsp;saved&nbsp;state&nbsp;fully&nbsp;before&nbsp;mutating&nbsp;the&nbsp;live&nbsp;instance.</span></dd></dl>
 

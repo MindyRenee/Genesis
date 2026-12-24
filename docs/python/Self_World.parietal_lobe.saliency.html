@@ -8,7 +8,7 @@
 <table class="heading">
 <tr class="heading-text decor">
 <td class="title">&nbsp;<br><strong class="title"><a href="Self_World.html" class="white">Self_World</a>.<a href="Self_World.parietal_lobe.html" class="white">parietal_lobe</a>.saliency</strong></td>
-<td class="extra"><a href=".">index</a><br><a href="file:/home/mindyrenee/GenAnd/Genesis/Self_World/parietal_lobe/saliency.py">/home/mindyrenee/GenAnd/Genesis/Self_World/parietal_lobe/saliency.py</a></td></tr></table>
+<td class="extra"><a href=".">index</a><br><a href="file:/home/mindy/Genesis/Self_World/parietal_lobe/saliency.py">/home/mindy/Genesis/Self_World/parietal_lobe/saliency.py</a></td></tr></table>
     <p><span class="code">LIP&nbsp;—&nbsp;the&nbsp;topographic&nbsp;saliency&nbsp;map&nbsp;and&nbsp;attentional&nbsp;selection.<br>
 &nbsp;<br>
 Lateral&nbsp;intraparietal&nbsp;area:&nbsp;combines&nbsp;bottom-up&nbsp;feature&nbsp;maps&nbsp;into&nbsp;one<br>
@@ -118,7 +118,11 @@ locking&nbsp;forever&nbsp;on&nbsp;the&nbsp;most&nbsp;salient&nbsp;spot.<br>&nbsp
 
 <dl><dt><a name="SaliencyMap-compute"><strong>compute</strong></a>(self, rgb: 'np.ndarray', v1: 'VisualField | None' = None, motion: 'MotionField | None' = None) -&gt; 'SaliencyResult'</dt><dd><span class="code">Build&nbsp;the&nbsp;combined&nbsp;priority&nbsp;map&nbsp;for&nbsp;one&nbsp;frame.</span></dd></dl>
 
-<dl><dt><a name="SaliencyMap-set_goal_bias"><strong>set_goal_bias</strong></a>(self, y: 'float', x: 'float', radius: 'float' = 4.0) -&gt; 'None'</dt><dd><span class="code">Bias&nbsp;the&nbsp;map&nbsp;toward&nbsp;a&nbsp;pixel-space&nbsp;location&nbsp;(frontal&nbsp;input).</span></dd></dl>
+<dl><dt><a name="SaliencyMap-set_goal_bias"><strong>set_goal_bias</strong></a>(self, y: 'float', x: 'float', radius: 'float' = 4.0) -&gt; 'None'</dt><dd><span class="code">Bias&nbsp;the&nbsp;map&nbsp;toward&nbsp;a&nbsp;normalized&nbsp;``(y,&nbsp;x)``&nbsp;location.<br>
+&nbsp;<br>
+``y``/``x``&nbsp;are&nbsp;frame-normalized&nbsp;coordinates&nbsp;in&nbsp;[0,&nbsp;1]<br>
+(top-left&nbsp;origin,&nbsp;matching&nbsp;``DetectedObject.center``);<br>
+``radius``&nbsp;is&nbsp;in&nbsp;map&nbsp;cells.</span></dd></dl>
 
 <dl><dt><a name="SaliencyMap-set_norepinephrine"><strong>set_norepinephrine</strong></a>(self, level: 'float') -&gt; 'None'</dt><dd><span class="code">Set&nbsp;the&nbsp;LC–NE&nbsp;drive&nbsp;on&nbsp;the&nbsp;priority&nbsp;map.<br>
 &nbsp;<br>

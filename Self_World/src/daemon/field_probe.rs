@@ -54,15 +54,20 @@
 //!   full 250 Hz resolution. A burst of 802.11 traffic is real
 //!   on-air activity — packets she sent, packets sent *to* her, and
 //!   the AP's own management frames she received.
-//! - **WLAN RSSI** — `/proc/net/wireless` signal level in dBm.
-//!   Received power `P_mW = 10^(P_dBm/10)` — the literal field-
-//!   strength measurement, the NIC's own integration of |E|² over
-//!   the channel. Its *envelope* carries the room's radio weather:
-//!   path-loss changes as bodies move, AP-side power management,
-//!   co-channel neighbors. The noise column gives the floor where
-//!   the driver reports it (ath9k's −256 means "no reading" —
-//!   absent, not silence). The thermal bound is N = kTB ≈
-//!   −174 dBm/Hz + 10·log₁₀(B), ≈ −101 dBm at 20 MHz.
+//! - **WLAN RSSI** — nl80211 only: `iw dev <iface> link` gives the
+//!   instantaneous level in dBm at ~4 Hz; `iw dev <iface> station
+//!   dump` gives the driver's `signal avg` plus the link's strain
+//!   ledger (tx retries/failed, beacon loss) at ~1 Hz, and it owns
+//!   the channel while fresh. `iw dev <iface> survey dump` reports
+//!   the channel noise floor where the driver exposes it — absent
+//!   is absent, not silence. Received power `P_mW = 10^(P_dBm/10)`
+//!   — the literal field-strength measurement, the NIC's own
+//!   integration of |E|² over the channel. Its *envelope* carries
+//!   the room's radio weather: path-loss changes as bodies move,
+//!   AP-side power management, co-channel neighbors. The thermal
+//!   bound is N = kTB ≈ −174 dBm/Hz + 10·log₁₀(B), ≈ −101 dBm at
+//!   20 MHz. (`/proc/net/wireless` is retired — it is a wireless-
+//!   extensions artifact the kernel is removing for Wi-Fi 7.)
 //! - **Wireless IRQ flux** — `/proc/interrupts` lines named for
 //!   wireless drivers (ath9k, iwlwifi, mt76*, brcmfmac, rtw*,
 //!   btusb, btintel, …): the radio's attributable share of
@@ -73,8 +78,12 @@
 //!   events at ~1 Hz on the sampler thread (a subprocess — kept
 //!   off the 250 Hz loop). Event flux covers advertising reports,
 //!   LE scans, pairing — real air activity, not just link traffic.
-//!   Per-link RSSI via `hcitool con`/`hcitool rssi` where ACL
-//!   links exist; none means an absent channel.
+//!   hciconfig stays because BlueZ exposes no unprivileged source
+//!   for cumulative HCI counters: `btmgmt` needs root, bluetoothctl
+//!   doesn't report them, and debugfs is empty on production
+//!   drivers. Per-link RSSI rides `bluetoothctl` — the supported
+//!   D-Bus path (`devices Connected` + `info <addr>` RSSI) where
+//!   ACL links exist; none means an absent channel.
 //!
 //! What is *not* measured: carrier phase. A 2.4 GHz carrier is
 //! ~10⁷× above the probe's Nyquist — the same bound a spectrum
@@ -308,10 +317,12 @@ const WIRELESS_IRQ_NAMES: &[&str] = &[
 const DBM_ABSENT_FLOOR: f32 = -200.0;
 
 /// Radio telemetry cadences inside the field-sampler thread, as
-/// divisors of its ~10 ms tick: `/proc/net/wireless` every ~250 ms
+/// divisors of its ~10 ms tick: `iw dev <iface> link` every ~250 ms
 /// (the NIC's own stats are beacon-driven — they don't refresh
-/// meaningfully faster), Bluetooth HCI counters every ~1 s (an
-/// `hciconfig` subprocess — kept off the 250 Hz loop).
+/// meaningfully faster), Bluetooth HCI counters and the slower
+/// nl80211 dumps (`station dump`, `survey dump`) every ~1 s (each
+/// an `iw`/`hciconfig`/`bluetoothctl` subprocess — kept off the 250 Hz
+/// loop).
 const RF_SAMPLE_DIV: u32 = 25;
 const BT_SAMPLE_DIV: u32 = 100;
 
@@ -829,64 +840,14 @@ fn discover_current() -> Option<(PathBuf, f64)> {
         .map(|p| (p, 1.0e-6))
 }
 
-/// Parse `/proc/net/wireless`: each data line is
-/// `iface: status link level noise nwid crypt frag retry misc beacon we`.
-/// `level` and `noise` are dBm when negative (modern drivers);
-/// values at or below `DBM_ABSENT_FLOOR` are driver sentinels for
-/// "no reading", not real levels. Returns (level_dbm, noise_dbm)
-/// for the strongest reported interface — one machine's radios
-/// are one RF sense. Returns (any_iface_seen, level_dbm, noise_dbm).
-fn parse_wireless_levels(content: &str) -> (bool, Option<f32>, Option<f32>) {
-    let mut seen = false;
-    let mut level_best: Option<f32> = None;
-    let mut noise_out: Option<f32> = None;
-    for line in content.lines().skip(2) {
-        let Some((name, rest)) = line.split_once(':') else {
-            continue;
-        };
-        if name.trim().is_empty() {
-            continue;
-        }
-        let t: Vec<&str> = rest.split_whitespace().collect();
-        if t.len() < 4 {
-            continue;
-        }
-        seen = true;
-        // The quality `link` column is a positive unitless score;
-        // `level` and `noise` are only dBm where the driver reports a
-        // negative value. A positive number cannot be emitted as dBm.
-        let parse_dbm = |s: &str| {
-            s.trim_end_matches('.')
-                .parse::<f32>()
-                .ok()
-                .filter(|v| v.is_finite() && *v < 0.0 && *v > DBM_ABSENT_FLOOR)
-        };
-        let level = parse_dbm(t[2]);
-        let noise = parse_dbm(t[3]);
-        if let Some(level) = level {
-            if level_best.is_none_or(|b| level > b) {
-                level_best = Some(level);
-                noise_out = noise;
-            }
-        } else if level_best.is_none() {
-            noise_out = noise;
-        }
-    }
-    (seen, level_best, noise_out)
-}
-
-/// WLAN interface names from `/proc/net/wireless` — the same data
-/// lines the level parse reads.
+/// WLAN interface names — sysfs marks every nl80211 netdev with a
+/// `wireless` entry under `/sys/class/net/<iface>/`, no subprocess
+/// and no wireless-extensions surface required.
 fn discover_wlan_ifaces() -> Vec<String> {
-    let Ok(content) = std::fs::read_to_string("/proc/net/wireless") else {
-        return Vec::new();
-    };
-    content
-        .lines()
-        .skip(2)
-        .filter_map(|l| l.split_once(':'))
-        .map(|(n, _)| n.trim().to_string())
-        .filter(|n| !n.is_empty())
+    dir_entries("/sys/class/net")
+        .into_iter()
+        .filter(|p| p.join("wireless").exists())
+        .filter_map(|p| p.file_name().map(|n| n.to_string_lossy().into_owned()))
         .collect()
 }
 
@@ -958,7 +919,9 @@ fn read_wireless_intr() -> (u64, bool) {
 /// Bluetooth HCI counters via `hciconfig`: RX/TX bytes and RX
 /// events summed over every hci block. `None` where the tool or
 /// the counters are absent — a machine without bluez still gets
-/// the WLAN half of the channel.
+/// the WLAN half of the channel. Deprecated upstream, but it is
+/// the only unprivileged cumulative-counter source BlueZ offers;
+/// kept deliberately (see the module doc).
 fn read_bt_counters() -> Option<(u64, u64)> {
     let out = std::process::Command::new("hciconfig")
         .arg("-a")
@@ -1006,38 +969,59 @@ fn read_bt_counters() -> Option<(u64, u64)> {
     any.then_some((bytes, events))
 }
 
-/// Mean ACL-link RSSI via `hcitool`: `con` lists active links,
-/// `rssi` reads each. `None` when no links exist — the common
-/// case, an absent channel rather than a zero field strength.
-fn read_bt_link_rssi(hci: &str) -> Option<f32> {
-    let con = std::process::Command::new("hcitool")
-        .args(["-i", hci, "con"])
-        .output()
-        .ok()?;
-    let text = String::from_utf8_lossy(&con.stdout);
-    let mut sum = 0.0f32;
-    let mut n = 0u32;
-    for line in text.lines() {
-        let Some(addr) = line
-            .split_whitespace()
-            .nth(2)
-            .filter(|_| line.contains("ACL"))
-        else {
+/// `bluetoothctl devices Connected` lines — "Device <mac> <name>".
+fn parse_bt_connected_macs(content: &str) -> Vec<String> {
+    content
+        .lines()
+        .filter(|l| l.starts_with("Device "))
+        .filter_map(|l| l.split_whitespace().nth(1).map(str::to_string))
+        .filter(|m| m.contains(':'))
+        .collect()
+}
+
+/// `bluetoothctl info <mac>` — the `RSSI:` dBm line BlueZ publishes
+/// for a connected device.
+fn parse_bt_info_rssi(content: &str) -> Option<f32> {
+    for line in content.lines() {
+        let Some(rest) = line.trim().strip_prefix("RSSI:") else {
             continue;
         };
-        let Ok(out) = std::process::Command::new("hcitool")
-            .args(["-i", hci, "rssi", addr])
+        return rest
+            .split_whitespace()
+            .next()
+            .and_then(|t| t.parse::<f32>().ok())
+            .filter(|v| v.is_finite() && *v < 0.0);
+    }
+    None
+}
+
+/// Mean ACL-link RSSI via `bluetoothctl` — the modern BlueZ D-Bus
+/// path that replaced `hcitool con`/`hcitool rssi`. `devices
+/// Connected` lists live links; `info <addr>` reports each link's
+/// RSSI. `None` when no links exist — the common case, an absent
+/// channel rather than a zero field strength.
+fn read_bt_link_rssi() -> Option<f32> {
+    let out = std::process::Command::new("bluetoothctl")
+        .args(["devices", "Connected"])
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let macs = parse_bt_connected_macs(&String::from_utf8_lossy(&out.stdout));
+    if macs.is_empty() {
+        return None;
+    }
+    let mut sum = 0.0f32;
+    let mut n = 0u32;
+    for mac in macs {
+        let Ok(out) = std::process::Command::new("bluetoothctl")
+            .args(["info", &mac])
             .output()
         else {
             continue;
         };
-        let r = String::from_utf8_lossy(&out.stdout);
-        if let Some(v) = r
-            .split("RSSI return value:")
-            .nth(1)
-            .and_then(|s| s.trim().parse::<f32>().ok())
-            .filter(|v| v.is_finite() && *v < 0.0)
-        {
+        if let Some(v) = parse_bt_info_rssi(&String::from_utf8_lossy(&out.stdout)) {
             sum += v;
             n += 1;
         }
@@ -1046,8 +1030,8 @@ fn read_bt_link_rssi(hci: &str) -> Option<f32> {
 }
 
 /// nl80211 station telemetry — `iw dev <iface> station dump`. A
-/// strictly better instrument than `/proc/net/wireless` where it
-/// exists: `signal avg` is the driver's per-frame average, and the
+/// strictly better instrument than the retired wireless-extensions
+/// proc file: `signal avg` is the driver's per-frame average, and the
 /// `tx retries`/`tx failed`/`beacon loss` counters are the link's
 /// own strain ledger — retransmissions are airtime the AP made the
 /// radio spend twice, failed frames are retries exhausted, beacon
@@ -1111,6 +1095,88 @@ fn read_iw_station(iface: &str) -> Option<IwStation> {
         .flatten()
 }
 
+/// Parse `iw dev <iface> link` for the instantaneous `signal:` dBm.
+/// "Not connected." and iw's error text yield None — an absent
+/// channel, not a zeroed reading.
+fn parse_iw_link_signal(content: &str) -> Option<f32> {
+    for line in content.lines() {
+        let Some(rest) = line.trim().strip_prefix("signal:") else {
+            continue;
+        };
+        let tok = rest.split_whitespace().next()?;
+        return tok
+            .trim_end_matches("dBm")
+            .parse::<f32>()
+            .ok()
+            .filter(|v| v.is_finite() && *v < 0.0);
+    }
+    None
+}
+
+/// `iw dev <iface> link` — the instantaneous level while associated;
+/// the ~4 Hz cadence source that fills RSSI when the station dump is
+/// absent or stale.
+fn read_iw_link_level(iface: &str) -> Option<f32> {
+    let out = std::process::Command::new("iw")
+        .args(["dev", iface, "link"])
+        .output()
+        .ok()?;
+    out.status
+        .success()
+        .then(|| parse_iw_link_signal(&String::from_utf8_lossy(&out.stdout)))
+        .flatten()
+}
+
+/// Parse `iw dev <iface> survey dump` for the channel noise floor.
+/// The `[in use]` frequency block is the channel the radio is
+/// actually on; drivers that don't mark it fall back to the first
+/// reported floor. Values at or below `DBM_ABSENT_FLOOR` are driver
+/// sentinels — absent, not silence.
+fn parse_iw_survey_noise(content: &str) -> Option<f32> {
+    let mut in_use = false;
+    let mut fallback = None;
+    for line in content.lines() {
+        let Some((key, rest)) = line.split_once(':') else {
+            continue;
+        };
+        match key.trim() {
+            "frequency" => in_use = rest.contains("[in use]"),
+            "noise" => {
+                let dbm = rest
+                    .split_whitespace()
+                    .next()
+                    .and_then(|t| t.trim_end_matches("dBm").parse::<f32>().ok())
+                    .filter(|v| v.is_finite() && *v < 0.0 && *v > DBM_ABSENT_FLOOR);
+                if let Some(n) = dbm {
+                    if in_use {
+                        return Some(n);
+                    }
+                    if fallback.is_none() {
+                        fallback = Some(n);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    fallback
+}
+
+/// `iw dev <iface> survey dump` — the driver-reported channel noise
+/// floor (NL80211_SURVEY_INFO_NOISE) where firmware exposes it;
+/// absent on drivers that don't (iwlwifi here), which is an absent
+/// channel, not a reading of silence.
+fn read_iw_noise(iface: &str) -> Option<f32> {
+    let out = std::process::Command::new("iw")
+        .args(["dev", iface, "survey", "dump"])
+        .output()
+        .ok()?;
+    out.status
+        .success()
+        .then(|| parse_iw_survey_noise(&String::from_utf8_lossy(&out.stdout)))
+        .flatten()
+}
+
 /// The radio sense — the first *exteroceptive* physical channel.
 /// WLAN byte counters are sampled in the 250 Hz loop (the flux
 /// envelope wants full resolution); RSSI, noise, wireless IRQs,
@@ -1125,16 +1191,20 @@ struct Radio {
     /// Latest sampler reads.
     rssi_dbm: f32,
     noise_dbm: f32,
-    rf_hz: f32, // EMA of the /proc/net/wireless read rate
+    rf_hz: f32, // EMA of the nl80211 link-telemetry read rate
     irq_last: u64,
     irq_rate: f32,
     bt_last: (u64, u64),
     bt_bytes_s: f32,
     bt_events_s: f32,
     bt_rssi_dbm: f32,
-    /// The hci device name for `hcitool -i` (hci0…), if any.
+    /// Whether a controller exists — gates the BT subprocess reads.
     hci_name: Option<String>,
-    /// The wlan iface for `iw dev … station dump` (wlo1…), if any.
+    /// Every discovered wlan iface — `iw link` reads each and keeps
+    /// the strongest, one machine's radios are one RF sense.
+    wlan_ifaces: Vec<String>,
+    /// The wlan iface for `iw dev … station dump`/`survey dump`
+    /// (wlp0s20f3…), if any.
     wlan_iface: Option<String>,
     /// nl80211 station telemetry — link strain counters and PHY
     /// link adaptation, differentiated over the sample interval.
@@ -1202,6 +1272,7 @@ impl Radio {
             has_bt_rssi: false,
             has_iw: false,
             hci_name,
+            wlan_ifaces: wlan_ifaces.clone(),
             wlan_iface: wlan_ifaces.first().cloned(),
             iw_last: (0, 0, 0),
             retry_s: 0.0,
@@ -1222,30 +1293,25 @@ impl Radio {
     /// Fold one sampler batch into state — rate deltas, EMAs, and
     /// presence bits land here; the reads happened unlocked.
     fn apply(&mut self, r: RadioReading, now: Instant) {
-        if let Some(rf) = r.wireless {
-            let dt = self
-                .last_rf
-                .map(|t| (now - t).as_secs_f32())
-                .filter(|d| *d > 1e-3);
+        if r.link_level.is_some() || r.noise.is_some() {
             self.has_wlan = true;
-            // /proc's level fills the RSSI channel only while the
-            // iw station source is absent or stale — two instruments
-            // writing at different cadences would interleave into a
-            // beat in the envelope ring.
+        }
+        if let Some(level) = r.link_level {
+            // The iw station source owns RSSI while fresh — two
+            // instruments writing at different cadences would
+            // interleave into a beat in the envelope ring.
             let iw_fresh = self
                 .iw_rssi_at
                 .is_some_and(|t| (now - t) < Duration::from_secs(3));
             if !iw_fresh {
-                if let Some(level) = rf.level {
-                    self.rssi_dbm = level;
-                    self.has_rssi = true;
-                }
+                self.rssi_dbm = level;
+                self.has_rssi = true;
             }
-            if let Some(noise) = rf.noise {
-                self.noise_dbm = noise;
-                self.has_noise = true;
-            }
-            if let Some(dt) = dt {
+            if let Some(dt) = self
+                .last_rf
+                .map(|t| (now - t).as_secs_f32())
+                .filter(|d| *d > 1e-3)
+            {
                 let rate = 1.0 / dt;
                 if !self.hz_init {
                     self.rf_hz = rate;
@@ -1256,6 +1322,10 @@ impl Radio {
                 }
             }
             self.last_rf = Some(now);
+        }
+        if let Some(noise) = r.noise {
+            self.noise_dbm = noise;
+            self.has_noise = true;
         }
         if let Some((bytes, events)) = r.bt_counters {
             self.has_bt_counters = true;
@@ -1276,9 +1346,9 @@ impl Radio {
         }
         if let Some(st) = r.station {
             self.has_iw = true;
-            // The driver's per-frame signal average is a strictly
-            // better RSSI than /proc/net/wireless's — same channel,
-            // better instrument, so it supersedes when present.
+            // The driver's per-frame signal average is the steadier
+            // RSSI — the ~4 Hz `iw link` level only fills the channel
+            // while this source is absent or stale (see apply()).
             if let Some(avg) = st.signal_avg_dbm.or(st.signal_dbm) {
                 self.rssi_dbm = avg;
                 self.has_rssi = true;
@@ -1327,23 +1397,13 @@ impl Radio {
 
 /// One unlocked radio read batch — raw values only.
 struct RadioReading {
-    wireless: Option<WirelessLevels>,
+    /// `iw dev <iface> link` strongest instantaneous signal, ~4 Hz.
+    link_level: Option<f32>,
+    /// `iw dev <iface> survey dump` channel noise floor, ~1 Hz.
+    noise: Option<f32>,
     bt_counters: Option<(u64, u64)>,
     bt_rssi: Option<f32>,
     station: Option<IwStation>,
-}
-
-struct WirelessLevels {
-    level: Option<f32>,
-    noise: Option<f32>,
-}
-
-/// Read `/proc/net/wireless` once: `Some` when it listed any
-/// interface — even if that interface's level/noise are absent.
-fn read_wireless() -> Option<WirelessLevels> {
-    let content = std::fs::read_to_string("/proc/net/wireless").ok()?;
-    let (seen, level, noise) = parse_wireless_levels(&content);
-    seen.then_some(WirelessLevels { level, noise })
 }
 
 /// The electrical sense: real power, voltage, and current where the
@@ -1861,11 +1921,12 @@ impl FieldProbe {
     /// counters, link RSSI, iw station dumps) rides the same thread
     /// at slower cadences.
     fn sample_electrical(&self) {
-        let (sensors, hci_name, wlan_iface) = {
+        let (sensors, hci_name, wlan_ifaces, wlan_iface) = {
             let g = self.inner.lock().unwrap_or_else(|e| e.into_inner());
             (
                 g.elec.sensors(),
                 g.radio.hci_name.clone(),
+                g.radio.wlan_ifaces.clone(),
                 g.radio.wlan_iface.clone(),
             )
         };
@@ -1874,23 +1935,33 @@ impl FieldProbe {
             let t0 = Instant::now();
             let reading = sensors.read_all();
             // Radio telemetry rides the same unlocked-reads thread at
-            // its own cadences: /proc/net/wireless ~4 Hz, hciconfig,
-            // hcitool, and iw subprocesses ~1 Hz. A wedged read stalls
-            // this thread, never the probe loop or signature().
+            // its own cadences: `iw link` ~4 Hz, hciconfig,
+            // bluetoothctl, and the slower iw dumps ~1 Hz. A wedged
+            // read stalls this thread, never the probe loop or
+            // signature().
             iter = iter.wrapping_add(1);
             let mut radio = RadioReading {
-                wireless: None,
+                link_level: None,
+                noise: None,
                 bt_counters: None,
                 bt_rssi: None,
                 station: None,
             };
             if iter % RF_SAMPLE_DIV == 0 {
-                radio.wireless = read_wireless();
+                radio.link_level = wlan_ifaces
+                    .iter()
+                    .filter_map(|i| read_iw_link_level(i))
+                    .reduce(f32::max);
             }
             if iter % BT_SAMPLE_DIV == 0 {
                 radio.bt_counters = read_bt_counters();
-                radio.bt_rssi = hci_name.as_deref().and_then(read_bt_link_rssi);
-                radio.station = wlan_iface.as_deref().and_then(read_iw_station);
+                if hci_name.is_some() {
+                    radio.bt_rssi = read_bt_link_rssi();
+                }
+                if let Some(iface) = wlan_iface.as_deref() {
+                    radio.station = read_iw_station(iface);
+                    radio.noise = read_iw_noise(iface);
+                }
             }
             {
                 let mut g = self.inner.lock().unwrap_or_else(|e| e.into_inner());
@@ -2206,8 +2277,9 @@ impl FieldProbe {
                 g.radio.noise_dbm,
                 g.radio.irq_rate,
                 // The RSSI channel's real update rate — the iw
-                // cadence while a fresh `signal avg` feeds it, the
-                // /proc cadence while iw is absent or stale.
+                // station cadence while a fresh `signal avg` feeds
+                // it, the `iw link` cadence while station is absent
+                // or stale.
                 if g.radio
                     .iw_rssi_at
                     .is_some_and(|t| t.elapsed() < Duration::from_secs(3))
@@ -2458,7 +2530,10 @@ mod tests {
         {
             let g = probe.inner.lock().unwrap_or_else(|e| e.into_inner());
             assert_eq!(g.ion_exertion_target, 0.8);
-            assert_eq!(g.ion_exertion, 0.0, "target is not applied until the loop runs");
+            assert_eq!(
+                g.ion_exertion, 0.0,
+                "target is not applied until the loop runs"
+            );
         }
         // Out-of-range and non-finite pushes clamp / fail safe.
         probe.set_ion_drive(1.7);
@@ -2598,47 +2673,76 @@ mod tests {
     }
 
     #[test]
-    fn wireless_levels_parse_real_format() {
-        // Real /proc/net/wireless shape — ath9k reports −71 dBm
-        // level and the −256 "no reading" sentinel for noise.
-        let content = "Inter-| sta-|   Quality        |   Discarded packets               | Missed | WE\n \
-             face | tus | link level noise |  nwid  crypt   frag  retry   misc | beacon | 22\n \
-             \x20 wlo1: 0000   39.  -71.  -256        0      0      0     31    349        0\n";
-        let (seen, level, noise) = parse_wireless_levels(content);
-        assert!(seen);
-        assert_eq!(level, Some(-71.0));
-        assert_eq!(noise, None, "−256 is a sentinel, not a floor");
+    fn iw_link_parses_real_dump() {
+        // Real `iw dev wlp0s20f3 link` shape — "signal:" is the
+        // instantaneous level; there is no avg column in link dumps.
+        let content = "Connected to 9c:53:22:01:ee:7b (on wlp0s20f3)\n\
+             \x20\tSSID: TESTNET\n\
+             \x20\tfreq: 2452.0\n\
+             \x20\tRX: 1347082 bytes (4510 packets)\n\
+             \x20\tsignal: -37 dBm\n\
+             \x20\trx bitrate: 573.5 MBit/s\n";
+        assert_eq!(parse_iw_link_signal(content), Some(-37.0));
     }
 
     #[test]
-    fn wireless_levels_absent_when_no_iface() {
-        let content = "Inter-| sta-|   Quality        |   Discarded packets               | Missed | WE\n \
-             face | tus | link level noise |  nwid  crypt   frag  retry   misc | beacon | 22\n";
-        let (seen, level, noise) = parse_wireless_levels(content);
-        assert!(!seen);
-        assert_eq!(level, None);
-        assert_eq!(noise, None);
+    fn iw_link_absent_when_not_connected() {
+        assert_eq!(parse_iw_link_signal("Not connected.\n"), None);
+        assert_eq!(
+            parse_iw_link_signal("command failed: Network is down (-100)\n"),
+            None
+        );
+        assert_eq!(parse_iw_link_signal(""), None);
     }
 
     #[test]
-    fn wireless_levels_zero_level_is_absent() {
-        // A 0 level is the driver's "unknown", not 0 dBm of signal.
-        let content = "hdr1\nhdr2\n wlan0: 0000   0.  0.  -90.\n";
-        let (seen, level, noise) = parse_wireless_levels(content);
-        assert!(seen);
-        assert_eq!(level, None);
-        assert_eq!(noise, Some(-90.0));
+    fn iw_survey_noise_prefers_in_use_channel() {
+        // Real `iw dev <iface> survey dump` shape — the [in use]
+        // block is the channel the radio is actually on.
+        let content = "Survey data from wlp0s20f3\n\
+             \x20\tfrequency:\t\t\t2437 MHz [in use]\n\
+             \x20\tnoise:\t\t\t\t-92 dBm\n\
+             \x20\tchannel active time:\t\t123 ms\n\
+             \x20\tfrequency:\t\t\t2462 MHz\n\
+             \x20\tnoise:\t\t\t\t-88 dBm\n";
+        assert_eq!(parse_iw_survey_noise(content), Some(-92.0));
     }
 
     #[test]
-    fn wireless_levels_positive_quality_is_not_dbm() {
-        // Legacy drivers can expose a positive unitless quality score;
-        // only a negative level is a dBm reading.
-        let content = "hdr1\nhdr2\n wlan0: 0000   70.  42.  -90.\n";
-        let (seen, level, noise) = parse_wireless_levels(content);
-        assert!(seen);
-        assert_eq!(level, None);
-        assert_eq!(noise, Some(-90.0));
+    fn bt_connected_macs_parse_real_format() {
+        // Real `bluetoothctl devices Connected` shape.
+        let content = "Device 00:2B:70:06:6D:46 Mindy\n\
+             Device AA:BB:CC:DD:EE:FF Headphones\n";
+        assert_eq!(
+            parse_bt_connected_macs(content),
+            vec!["00:2B:70:06:6D:46", "AA:BB:CC:DD:EE:FF"]
+        );
+        assert!(parse_bt_connected_macs("").is_empty());
+    }
+
+    #[test]
+    fn bt_info_rssi_parses_dbm_line() {
+        // Real `bluetoothctl info <mac>` shape for a connected device.
+        let content = "Device 00:2B:70:06:6D:46 (public)\n\
+             \x20\tName: Mindy\n\
+             \x20\tAlias: Mindy\n\
+             \x20\tRSSI: -55\n\
+             \x20\tTxPower: 4\n";
+        assert_eq!(parse_bt_info_rssi(content), Some(-55.0));
+        assert_eq!(parse_bt_info_rssi("Device AA:BB (public)\n"), None);
+    }
+
+    #[test]
+    fn iw_survey_noise_falls_back_and_rejects_sentinels() {
+        // No [in use] marker → first reported floor; driver
+        // sentinels at/below the absent floor are not readings.
+        let content = "Survey data from wlan0\n\
+             \x20\tfrequency:\t\t\t5180 MHz\n\
+             \x20\tnoise:\t\t\t\t-256 dBm\n\
+             \x20\tfrequency:\t\t\t5240 MHz\n\
+             \x20\tnoise:\t\t\t\t-95 dBm\n";
+        assert_eq!(parse_iw_survey_noise(content), Some(-95.0));
+        assert_eq!(parse_iw_survey_noise(""), None);
     }
 
     #[test]

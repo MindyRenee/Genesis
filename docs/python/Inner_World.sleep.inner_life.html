@@ -8,7 +8,7 @@
 <table class="heading">
 <tr class="heading-text decor">
 <td class="title">&nbsp;<br><strong class="title"><a href="Inner_World.html" class="white">Inner_World</a>.<a href="Inner_World.sleep.html" class="white">sleep</a>.inner_life</strong></td>
-<td class="extra"><a href=".">index</a><br><a href="file:/home/mindyrenee/GenAnd/Genesis/Inner_World/sleep/inner_life.py">/home/mindyrenee/GenAnd/Genesis/Inner_World/sleep/inner_life.py</a></td></tr></table>
+<td class="extra"><a href=".">index</a><br><a href="file:/home/mindy/Genesis/Inner_World/sleep/inner_life.py">/home/mindy/Genesis/Inner_World/sleep/inner_life.py</a></td></tr></table>
     <p><span class="code">Inner&nbsp;life&nbsp;—&nbsp;spontaneous&nbsp;thoughts&nbsp;that&nbsp;arise&nbsp;between&nbsp;interactions.<br>
 &nbsp;<br>
 This&nbsp;is&nbsp;Genesis's&nbsp;stream&nbsp;of&nbsp;cognition.&nbsp;When&nbsp;it's&nbsp;not&nbsp;in&nbsp;conversation,<br>
@@ -204,6 +204,10 @@ Args:<br>
 Returns:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;True&nbsp;if&nbsp;the&nbsp;chain&nbsp;is&nbsp;classified&nbsp;as&nbsp;rumination.</span></dd></dl>
 
+<dl><dt><a name="InnerLife-drain_dream_manifest"><strong>drain_dream_manifest</strong></a>(self) -&gt; 'list[str]'</dt><dd><span class="code">The&nbsp;sleep&nbsp;episode's&nbsp;dream&nbsp;manifest&nbsp;—&nbsp;every&nbsp;concept&nbsp;id&nbsp;the<br>
+dreams&nbsp;carried,&nbsp;in&nbsp;first-seen&nbsp;order.&nbsp;Consumed&nbsp;once&nbsp;by&nbsp;Mind's<br>
+wake&nbsp;path;&nbsp;the&nbsp;next&nbsp;episode&nbsp;accumulates&nbsp;fresh.</span></dd></dl>
+
 <dl><dt><a name="InnerLife-executive_candidates"><strong>executive_candidates</strong></a>(self, emotion: 'EmotionalState') -&gt; 'list[dict[str, Any]]'</dt><dd><span class="code">Expose&nbsp;current&nbsp;waking&nbsp;mental&nbsp;salience&nbsp;to&nbsp;executive&nbsp;control.</span></dd></dl>
 
 <dl><dt><a name="InnerLife-feed_social_drive"><strong>feed_social_drive</strong></a>(self, amount: 'float') -&gt; 'None'</dt><dd><span class="code">Add&nbsp;external&nbsp;social&nbsp;pressure&nbsp;to&nbsp;the&nbsp;social&nbsp;drive.<br>
@@ -342,6 +346,12 @@ Args:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;salience:&nbsp;Importance&nbsp;of&nbsp;the&nbsp;experience&nbsp;in&nbsp;[0,&nbsp;1].</span></dd></dl>
 
 <dl><dt><a name="InnerLife-resume"><strong>resume</strong></a>(self) -&gt; 'None'</dt><dd><span class="code">Resume&nbsp;—&nbsp;conversation&nbsp;is&nbsp;over.</span></dd></dl>
+
+<dl><dt><a name="InnerLife-set_psychoanalysis"><strong>set_psychoanalysis</strong></a>(self, engine: 'Any') -&gt; 'None'</dt><dd><span class="code">Project&nbsp;the&nbsp;analytic&nbsp;engine&nbsp;in&nbsp;—&nbsp;Mind&nbsp;owns&nbsp;it,&nbsp;the&nbsp;sleep<br>
+cycle&nbsp;works&nbsp;it:&nbsp;the&nbsp;repression&nbsp;register&nbsp;rescans&nbsp;once&nbsp;per&nbsp;REM<br>
+period,&nbsp;dream&nbsp;manifests&nbsp;accumulate&nbsp;for&nbsp;the&nbsp;wake-time&nbsp;read,<br>
+and&nbsp;repressed&nbsp;concepts&nbsp;surfacing&nbsp;in&nbsp;the&nbsp;waking&nbsp;stream&nbsp;count<br>
+as&nbsp;slips.</span></dd></dl>
 
 <dl><dt><a name="InnerLife-set_sleep_stage_transition_callback"><strong>set_sleep_stage_transition_callback</strong></a>(self, callback: 'Callable[[SleepStage, float], None] | None') -&gt; 'None'</dt><dd><span class="code">Set&nbsp;a&nbsp;callback&nbsp;fired&nbsp;when&nbsp;the&nbsp;sleep&nbsp;cycle&nbsp;transitions&nbsp;to&nbsp;a&nbsp;new&nbsp;stage.<br>
 &nbsp;<br>

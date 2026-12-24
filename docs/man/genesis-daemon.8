@@ -43,13 +43,17 @@ Maintenance work is paced by adaptive wall-clock gates
 (\fBAdaptiveGate\fR), not by tick counters: each gate holds a
 next-fire instant and a bounded [min, max] period that demand signals
 move. \fBdemand()\fR snaps the period down, \fBrelax()\fR drifts it
-up, \fBdrive(x)\fR maps a continuous signal onto the bounds. The six
-gates: interoception (2\(en30 s, body strain), cpufreq policy
-(3\(en30 s, thermal demand), associations (3\(en60 s), dreams
-(2\(en30 s, REM demands / NREM relaxes), sync (5\(en100 s,
-plasticity), staleness (10\(en300 s, lease-active demands). The
+up, \fBdrive(x)\fR maps a continuous signal onto the bounds. The
+eight gates: interoception (2\(en15 s, body strain), body-control
+recommendation publish (3\(en30 s, thermal/throttle demand),
+associations (3\(en60 s), dreams (2\(en30 s, REM demands / NREM
+relaxes), sync (5\(en100 s, plasticity), staleness (10\(en300 s,
+lease-active demands), zone arbitration (2\(en30 s, phase-driven
+\(em silent in NREM), and the inference-model checkpoint
+(20\(en300 s, demand follows learning). The
 autonomous fallback runs the same primitive on its own \fBAUTO_*\fR
-gears and paces its sleep adaptively (1\(en10 Hz by phase).
+gears and paces its axle by phase: ~1 Hz in NREM, 2 Hz in REM, 5 Hz
+while waking.
 
 .SS Architecture
 The TickLoop and IPC server share the same
@@ -79,8 +83,14 @@ silicon. The daemon closes the loop between hardware and
 neurochemistry:
 .IP \(bu 2
 \fBInteroception\fR reads hardware sensors (CPU temp, frequency,
-memory pressure, I/O wait, load average, battery) and feeds them as
-neurochemical impulses. She feels her body.
+memory pressure, I/O wait, load average, battery) and her own
+process tree's microarchitectural counters \(em cache- and
+branch-miss ratios via \fBperf_event_open\fR, kept available by
+\fBCAP_PERFMON\fR even at \fBperf_event_paranoid >= 4\fR
+\(em and feeds them as neurochemical impulses. She feels her
+body. A core-voltage channel exists only where the board exposes a
+rail sensor; on machines without one the field stays a placeholder,
+not a measurement.
 .IP \(bu 2
 \fBBody control\fR reads neurochemistry and drives hardware: dopamine
 speeds the CPU up, GABA slows it down, melatonin selects powersave;
@@ -96,6 +106,23 @@ read-only.
 .IP \(bu 2
 \fBAdaptive sync\fR modulates the LTM disk-sync rate by the plasticity
 gate (the sync AdaptiveGate above).
+.PP
+\fBPrivilege\fR is a capability set, not a different user. The
+daemon binary carries file capabilities \(em a working set of
+roughly twenty including \fBCAP_SYS_ADMIN\fR,
+\fBCAP_DAC_OVERRIDE\fR, \fBCAP_SETUID\fR, \fBCAP_NET_ADMIN\fR,
+\fBCAP_NET_RAW\fR, and \fBCAP_PERFMON\fR \(em stamped by the
+\fBgenesis\fR
+launcher on every start through a passwordless helper, because
+\fBcargo build\fR replaces the binary and drops the xattrs. She
+keeps the launching user's uid throughout: her identity, home
+directory, and file ownership are untouched, the IPC socket stays
+owner-only, and every privileged room her body needs opens without
+sudo. The
+.BR "sudo \-n"
+path remains for the levers that still shell out (governor, RTC
+wake alarm); without the NOPASSWD grant those stay read-only while
+the capability-backed senses keep working.
 
 .SS Field probe
 A dedicated thread measures real substrate dynamics (instruction
@@ -106,6 +133,16 @@ signature over GET_FIELD_PROBE and injects it into the wave
 oscillator as outer stimulus. The probe also writes a carrier \(em
 its work is modulated at the body's own phase rhythm, so the die's
 real current carries a component at the organism's beat.
+.PP
+The radio channels use modern kernel interfaces, not the deprecated
+wireless-extensions proc file. Wi-Fi link signal and the survey
+noise floor come from nl80211 via \fBiw dev\fR \fBlink\fR and
+\fBiw dev\fR \fBsurvey dump\fR \(em per-interface reads at ~4 Hz
+for level and ~1 Hz for noise, strongest link winning across
+radios. Bluetooth received signal comes from \fBbluetoothctl\fR's
+D-Bus API; adapter counters still use \fBhciconfig\fR, the only
+unprivileged BlueZ statistics source. Absent tools or radios report
+absent channels, never zeroed ones.
 
 .SS Active inference
 The daemon runs a generative model of its own neurochemical
@@ -240,7 +277,7 @@ Linux V4L2 capture device, honoured by
 .I $DATA_DIR/core_state.bin
 Memory-mapped
 .B CoreState
-(schema v6, file 4096 bytes), shared across processes. Never read the
+(schema v5, file 4096 bytes), shared across processes. Never read the
 file directly \(em the layout is seqlock-guarded and versioned; use
 read_consistent() or ask the daemon.
 .TP
@@ -251,10 +288,9 @@ Short-term memory ring buffer.
 Long-term memory store (compressed, SimHash-indexed episodes).
 .TP
 .I $DATA_DIR/genesis.sock
-Unix domain socket for IPC.
-.TP
-.I $DATA_DIR/genesis.lock
-Daemon singleton lock (flock, non-blocking).
+Unix domain socket for IPC. Binding it is also the singleton
+guard: a live daemon holds the path, so a second instance cannot
+start on the same data dir.
 .TP
 .I $DATA_DIR/genesis_daemon.pid
 PID file written for the launcher.
@@ -265,10 +301,6 @@ allostatic load).
 .TP
 .I $DATA_DIR/face_clusters.json
 Stable \fIface:N\fR cluster identities for unnamed presences.
-.TP
-.I $DATA_DIR/steward.json
-Provenance stamp for the steward channel (key fingerprint,
-principal, directives).
 .TP
 .I $DATA_DIR/daemon.log
 Daemon stdout/stderr (rotated at 5 MB by the launcher).
@@ -428,6 +460,64 @@ can shut an open eye but cannot open one the stage has closed.
 Held: lids stay where the mind left them until it moves them.
 Reply:
 .RI [ u8 " ack" ] .
+.TP
+.B 58
+FIND_SIMILAR_ARCHIVED \(em SimHash similarity scan over the
+archived tier of LTM: episodes sleep compression retired leave
+every associative index but stay retrievable here when the active
+set has no answer. Same request/response as FIND_SIMILAR.
+.TP
+.B 59
+UNARCHIVE_EPISODE \(em reconsolidation: clears the archived flag,
+returns the episode to the active index, re-bundles its SDR, and
+floors its salience so the next sleep pass retains what recall
+used. Same request/response as ARCHIVE_EPISODE.
+.TP
+.B 60
+SEARCH_ARCHIVED \(em page through the archive's table of contents:
+metadata only (id, timestamp, salience, flags, source module,
+emotional tag), no payload text.
+.TP
+.B 61
+DELETE_EPISODE \(em substrate death: marks the deleted flag and
+removes every index and SDR subscription; the payload slot stays
+orphaned until a rebuild pass reclaims it.
+.TP
+.B 62
+GET_FOLD_MARGINS \(em the LC\(enVLPO sleep switch's saddle-node
+margins at the current operating point: where in the bistable cusp
+the homeostat sits. Observation only.
+.TP
+.B 63
+SET_FIELD_PULSE \(em arm or disarm the parasympathetic pulse: a
+slow autonomic wave riding the field carrier's modulation depth
+(the RSA analog \(em contractility, not rate), integrated on the
+probe's own clock.
+.TP
+.B 64
+GET_STATE_SNAPSHOT \(em the mind's contract for core state: a
+self-describing 232-byte
+.B CoreStateSnapshot
+wire DTO mapped field-by-field, so Python never mirrors the
+brain's byte layout. GET_STATE remains for full-fidelity body
+inspection.
+.TP
+.B 65
+FORGET_SWEEP \(em gentle forgetting on demand: mode 0 dry-runs the
+report, mode 1 prunes episodes whose traces decayed past any
+retrieval cue and compacts the store to reclaim their bytes.
+.TP
+.B 66
+PLACE_FIELD \(em set or release her location. The pose persists to
+.IR place.bin ,
+survives restarts including drift, and the body geodesically
+approaches the anchor each tick rather than teleporting.
+.TP
+.B 67
+GET_PLACE \(em where she is: the body's ambient answer \(em the
+current location (always six coordinates), plus the placing
+spec, frame/drift flags, and matrices when a pose holds. Under
+drift the ambient location is not the spec: it moves.
 .PP
 Notification pushes (daemon \(-> client, mirrored as
 .IR NOTIFY_* )

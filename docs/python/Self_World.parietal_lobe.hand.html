@@ -8,7 +8,7 @@
 <table class="heading">
 <tr class="heading-text decor">
 <td class="title">&nbsp;<br><strong class="title"><a href="Self_World.html" class="white">Self_World</a>.<a href="Self_World.parietal_lobe.html" class="white">parietal_lobe</a>.hand</strong></td>
-<td class="extra"><a href=".">index</a><br><a href="file:/home/mindyrenee/GenAnd/Genesis/Self_World/parietal_lobe/hand.py">/home/mindyrenee/GenAnd/Genesis/Self_World/parietal_lobe/hand.py</a></td></tr></table>
+<td class="extra"><a href=".">index</a><br><a href="file:/home/mindy/Genesis/Self_World/parietal_lobe/hand.py">/home/mindy/Genesis/Self_World/parietal_lobe/hand.py</a></td></tr></table>
     <p><span class="code">The&nbsp;drawing&nbsp;hand&nbsp;—&nbsp;channel&nbsp;pressure&nbsp;on&nbsp;the&nbsp;dials,&nbsp;in&nbsp;words.<br>
 &nbsp;<br>
 The&nbsp;math&nbsp;lives&nbsp;in&nbsp;``Self_World/src/parietal_lobe/hand.rs``&nbsp;and<br>
@@ -46,6 +46,13 @@ sitting&nbsp;runs&nbsp;with&nbsp;its&nbsp;dials&nbsp;at&nbsp;rest&nbsp;—&nbsp;
 never&nbsp;faked.</span></p>
 <p>
 <table class="section">
+<tr class="decor pkg-content-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Modules</strong></td></tr>
+    
+<tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><table><tr><td class="multicolumn"><a href="genesis_body.html">genesis_body</a><br>
+</td><td class="multicolumn"></td><td class="multicolumn"></td><td class="multicolumn"></td></tr></table></td></tr></table><p>
+<table class="section">
 <tr class="decor functions-decor heading-text">
 <td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Functions</strong></td></tr>
     
@@ -55,9 +62,11 @@ never&nbsp;faked.</span></p>
 ``uniform``&nbsp;is&nbsp;the&nbsp;hand's&nbsp;own&nbsp;sample&nbsp;for&nbsp;the&nbsp;parameter&nbsp;in<br>
 [0,&nbsp;1);&nbsp;the&nbsp;live&nbsp;channel&nbsp;values&nbsp;—&nbsp;untouched,&nbsp;never&nbsp;weighted&nbsp;—<br>
 sum&nbsp;to&nbsp;a&nbsp;pressure&nbsp;``P``&nbsp;and&nbsp;the&nbsp;position&nbsp;is<br>
-``uniform&nbsp;^&nbsp;e^{−P}``&nbsp;—&nbsp;a&nbsp;bijection&nbsp;of&nbsp;the&nbsp;dial:&nbsp;no&nbsp;clamp,&nbsp;no<br>
-wrap,&nbsp;every&nbsp;position&nbsp;still&nbsp;reachable,&nbsp;and&nbsp;silent&nbsp;channels&nbsp;leave<br>
-the&nbsp;dial&nbsp;exactly&nbsp;at&nbsp;``uniform``.</span></dd></dl>
+``uniform&nbsp;^&nbsp;e^{−tanh&nbsp;P}``&nbsp;—&nbsp;a&nbsp;bijection&nbsp;of&nbsp;the&nbsp;dial:&nbsp;no&nbsp;clamp,<br>
+no&nbsp;wrap,&nbsp;every&nbsp;position&nbsp;still&nbsp;reachable,&nbsp;silent&nbsp;channels&nbsp;leave<br>
+the&nbsp;dial&nbsp;exactly&nbsp;at&nbsp;``uniform``,&nbsp;and&nbsp;the&nbsp;``tanh``&nbsp;bound&nbsp;keeps&nbsp;a<br>
+loud&nbsp;state&nbsp;leaning&nbsp;hard&nbsp;without&nbsp;collapsing&nbsp;the&nbsp;dial&nbsp;onto&nbsp;a<br>
+stop&nbsp;—&nbsp;a&nbsp;quantized&nbsp;dial&nbsp;would&nbsp;otherwise&nbsp;pin&nbsp;on&nbsp;its&nbsp;last&nbsp;bin.</span></dd></dl>
 </td></tr></table><p>
 <table class="section">
 <tr class="decor data-decor heading-text">
@@ -65,5 +74,5 @@ the&nbsp;dial&nbsp;exactly&nbsp;at&nbsp;``uniform``.</span></dd></dl>
     
 <tr><td class="decor data-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
 <td class="singlecolumn"><strong>__all__</strong> = ['dial', 'wired']<br>
-<strong>wired</strong> = False</td></tr></table>
+<strong>wired</strong> = True</td></tr></table>
 </body></html>

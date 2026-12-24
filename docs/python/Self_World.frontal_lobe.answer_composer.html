@@ -8,7 +8,7 @@
 <table class="heading">
 <tr class="heading-text decor">
 <td class="title">&nbsp;<br><strong class="title"><a href="Self_World.html" class="white">Self_World</a>.<a href="Self_World.frontal_lobe.html" class="white">frontal_lobe</a>.answer_composer</strong></td>
-<td class="extra"><a href=".">index</a><br><a href="file:/home/mindyrenee/GenAnd/Genesis/Self_World/frontal_lobe/answer_composer.py">/home/mindyrenee/GenAnd/Genesis/Self_World/frontal_lobe/answer_composer.py</a></td></tr></table>
+<td class="extra"><a href=".">index</a><br><a href="file:/home/mindy/Genesis/Self_World/frontal_lobe/answer_composer.py">/home/mindy/Genesis/Self_World/frontal_lobe/answer_composer.py</a></td></tr></table>
     <p><span class="code">Answer&nbsp;composition&nbsp;—&nbsp;compose&nbsp;factual&nbsp;answers&nbsp;from&nbsp;concept-network&nbsp;knowledge.<br>
 &nbsp;<br>
 Extracted&nbsp;from&nbsp;FrontalLobe&nbsp;as&nbsp;a&nbsp;focused&nbsp;subsystem.&nbsp;The&nbsp;composer<br>
@@ -50,7 +50,7 @@ Dependencies&nbsp;(passed&nbsp;to&nbsp;``__init__``):<br>
 <td class="section-title" colspan=3>&nbsp;<br><a name="AnswerComposer">class <strong>AnswerComposer</strong></a>(<a href="builtins.html#object">builtins.object</a>)</td></tr>
     
 <tr><td class="decor title-decor" rowspan=2><span class="code">&nbsp;&nbsp;&nbsp;</span></td>
-<td class="decor title-decor" colspan=2><span class="code"><a href="#AnswerComposer">AnswerComposer</a>(network:&nbsp;'ConceptNetwork',&nbsp;language:&nbsp;'Language',&nbsp;meta_emotion_builder:&nbsp;'Callable[[],&nbsp;EmotionalState]',&nbsp;goals_getter:&nbsp;'Callable[[],&nbsp;list]',&nbsp;mission_getter:&nbsp;'Callable[[],&nbsp;str]')&nbsp;-&amp;gt;&nbsp;'None'<br>
+<td class="decor title-decor" colspan=2><span class="code"><a href="#AnswerComposer">AnswerComposer</a>(network:&nbsp;'ConceptNetwork',&nbsp;language:&nbsp;'Language',&nbsp;meta_emotion_builder:&nbsp;'Callable[[],&nbsp;EmotionalState]',&nbsp;goals_getter:&nbsp;'Callable[[],&nbsp;list]',&nbsp;mission_getter:&nbsp;'Callable[[],&nbsp;str]',&nbsp;tom_getter:&nbsp;'Callable[[],&nbsp;Any]&nbsp;|&nbsp;None'&nbsp;=&nbsp;None)&nbsp;-&amp;gt;&nbsp;'None'<br>
 &nbsp;<br>
 Compose&nbsp;factual&nbsp;answers&nbsp;from&nbsp;concept-network&nbsp;knowledge.<br>
 &nbsp;<br>
@@ -59,7 +59,7 @@ All&nbsp;methods&nbsp;return&nbsp;Thought&nbsp;objects&nbsp;with&nbsp;semantic&n
 composes&nbsp;the&nbsp;actual&nbsp;prose&nbsp;—&nbsp;no&nbsp;hardcoded&nbsp;template&nbsp;strings.<br>&nbsp;</span></td></tr>
 <tr><td>&nbsp;</td>
 <td class="singlecolumn">Methods defined here:<br>
-<dl><dt><a name="AnswerComposer-__init__"><strong>__init__</strong></a>(self, network: 'ConceptNetwork', language: 'Language', meta_emotion_builder: 'Callable[[], EmotionalState]', goals_getter: 'Callable[[], list]', mission_getter: 'Callable[[], str]') -&gt; 'None'</dt><dd><span class="code">Wire&nbsp;the&nbsp;composer&nbsp;to&nbsp;its&nbsp;concept&nbsp;network&nbsp;and&nbsp;language&nbsp;engine.</span></dd></dl>
+<dl><dt><a name="AnswerComposer-__init__"><strong>__init__</strong></a>(self, network: 'ConceptNetwork', language: 'Language', meta_emotion_builder: 'Callable[[], EmotionalState]', goals_getter: 'Callable[[], list]', mission_getter: 'Callable[[], str]', tom_getter: 'Callable[[], Any] | None' = None) -&gt; 'None'</dt><dd><span class="code">Wire&nbsp;the&nbsp;composer&nbsp;to&nbsp;its&nbsp;concept&nbsp;network&nbsp;and&nbsp;language&nbsp;engine.</span></dd></dl>
 
 <dl><dt><a name="AnswerComposer-compose_comparison_answer"><strong>compose_comparison_answer</strong></a>(self, sub_kind: 'str', emotion: 'EmotionalState') -&gt; 'Thought'</dt><dd><span class="code">Compose&nbsp;a&nbsp;comparison&nbsp;of&nbsp;two&nbsp;concepts.<br>
 &nbsp;<br>

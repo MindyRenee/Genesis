@@ -386,6 +386,12 @@ if [ -d "$INSTALL_BIN" ]; then
     unset _bin _src _dst
 fi
 
+# Re-stamp the daemon's capability badge: cargo rebuilds replace the
+# binaries and drop the xattrs, so this runs on every start. Passwordless
+# via /etc/sudoers.d/genesis-privilege; failure only means she runs
+# unprivileged, never blocks the launch.
+sudo -n /usr/local/sbin/genesis-privilege >/dev/null 2>&1 || true
+
 # Only genesis is allowed to launch the CLI.
 export GENESIS_WAKE=1
 
