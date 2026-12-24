@@ -779,6 +779,7 @@ def manage_project_lifecycle(
     data_dir: str,
     max_size_bytes: int = MAX_PROJECT_SIZE_BYTES,
     max_active: int = 20,
+    max_archives: int = 20,
 ) -> list[str]:
     """Autonomously manage project storage to stay within bounds.
 
@@ -791,6 +792,8 @@ def manage_project_lifecycle(
     - Archive any active project exceeding ``max_size_bytes``.
     - If there are more than ``max_active`` active projects, archive
       the oldest ones (by modification time) until under the limit.
+    - Keep at most ``max_archives`` archives; permanently delete older
+      ones via :func:`delete_archived_project`.
 
     Returns a list of project names it archived.
     """
@@ -837,5 +840,21 @@ def manage_project_lifecycle(
         for name, _mtime in to_archive:
             if archive_project(name, data_dir):
                 archived.append(name)
+
+    # Bound the archive itself: keep the newest ``max_archives`` backups
+    # and permanently remove older ones. This is the only caller of the
+    # irreversible delete path.
+    archive_dir = projects_dir / _ARCHIVE_DIR
+    if archive_dir.is_dir():
+        archives = []
+        for path in archive_dir.glob("*.tar.zst"):
+            try:
+                archives.append((path, path.stat().st_mtime))
+            except OSError:
+                continue
+        if len(archives) > max_archives:
+            archives.sort(key=lambda item: item[1])  # oldest first
+            for path, _mtime in archives[: len(archives) - max_archives]:
+                delete_archived_project(path.name.removesuffix(".tar.zst"), data_dir)
 
     return archived
