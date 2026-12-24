@@ -40,6 +40,10 @@ path = "Self_World/src/bin/genesis-merge-stm.rs"
 name = "genesis-consolidate-stm"
 path = "Self_World/src/bin/genesis-consolidate-stm.rs"
 
+[[bin]]
+name = "genesis-dump-state"
+path = "Self_World/src/bin/genesis-dump-state.rs"
+
 # Suppress linker deprecation warning for -O1 flag
 [lints.rust]
 linker_messages = "allow"
