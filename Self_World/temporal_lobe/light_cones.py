@@ -423,6 +423,22 @@ class AdaptiveLightConeManifold:
             angular_speed=self.angular_speed,
         )
 
+    def diagram(
+        self,
+        *,
+        spine_distance: float = 1.0,
+        sunburst_index: int = 0,
+        sunburst_rays: int = 8,
+        sunburst_radius: float = 1.0,
+    ) -> dict[str, object]:
+        """Return diagram primitives for the shared-apex visualization."""
+        origin, ray_end = time_sunburst_ray(sunburst_index, sunburst_rays, sunburst_radius)
+        return {
+            "spine": spine_point(spine_distance),
+            "sunburst_origin": origin,
+            "sunburst_ray": ray_end,
+        }
+
     def process_experience(
         self,
         event: SpacetimeEvent,

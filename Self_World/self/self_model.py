@@ -422,6 +422,12 @@ class ComputationalSubstrate:
             return False
         return (now - self.hardware_read_at) <= self.HARDWARE_STALE_SECONDS
 
+    def rest_energy_joules(self, mass_kg: float) -> float:
+        """Physical rest energy E=mc² for a real mass, in joules."""
+        from latent_spaces.boundaries import energy_from_mass
+
+        return energy_from_mass(mass_kg)
+
 
 @dataclass(slots=True)
 class MinimalSelf:

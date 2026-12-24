@@ -86,3 +86,11 @@ class LightConeExperienceBridge:
             (complex(float(value), 0.0) for value in latent),
         )
         return True
+
+    def diagram(self, **kwargs):
+        """Diagram primitives for the shared-apex manifold."""
+        return self.manifold.diagram(**kwargs)
+
+    def summary(self):
+        """Structural diagnostics without latent field contents."""
+        return self.manifold.summary()

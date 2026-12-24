@@ -16,8 +16,10 @@ from typing import Any
 from temporal_lobe.comprehension import Comprehension
 from temporal_lobe.concept_learner import ConceptLearner
 from temporal_lobe.language_latent_space import LanguageLatentSpace
+from temporal_lobe.light_cone_runtime import LightConeExperienceBridge
 from temporal_lobe.memory_store import MemoryStore
 from temporal_lobe.semantic_grounding import SemanticGrounder
+from temporal_lobe.spacetime_workspace import SpacetimeWorkspace
 from temporal_lobe.topic_resolver import TopicResolver
 
 
@@ -52,6 +54,12 @@ class TemporalLobe:
         from temporal_lobe.cognitive_map import CognitiveMap
 
         self.cognitive_map = CognitiveMap()
+        # Shared causal spacetime — one self apex across self/inner/outer.
+        self.spacetime = SpacetimeWorkspace()
+        # Grounded-experience → adaptive light-cone manifold bridge.
+        self.light_cone_bridge = LightConeExperienceBridge()
+        # Optional differentiable backend; None when PyTorch is absent.
+        self.torch_light_cone = self._build_torch_field()
 
     def observe_language(
         self, text: str, result: Any, *, direction: str = "inbound"
@@ -68,3 +76,29 @@ class TemporalLobe:
         """Grow episodic encoding from the deps the caller projects in."""
         self.memory_store = MemoryStore(**deps)
         return self.memory_store
+
+    @staticmethod
+    def _build_torch_field():
+        """Instantiate the optional PyTorch light-cone field when available."""
+        try:
+            from temporal_lobe.light_cone_torch import TorchLightConeField
+
+            return TorchLightConeField()
+        except ImportError:
+            return None
+
+    def process_world_event(self, event, embeddings) -> bool:
+        """Feed a grounded external event into the shared light-cone manifold."""
+        return self.light_cone_bridge.process(event, embeddings)
+
+    def light_cone_diagram(self, **kwargs):
+        """Diagram primitives for the shared-apex light-cone view."""
+        return self.light_cone_bridge.manifold.diagram(**kwargs)
+
+    def light_cone_summary(self):
+        """Structural diagnostics for the adaptive light-cone manifold."""
+        return self.light_cone_bridge.manifold.summary()
+
+    def spacetime_summary(self):
+        """Causal diagnostics for the shared self/inner/outer workspace."""
+        return self.spacetime.state_summary()

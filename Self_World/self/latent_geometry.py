@@ -267,6 +267,23 @@ class SelfLatentSpaceArchitecture:
         self.grassmannian = GrassmannianSubspaceModule(total_dim, subspace_dim)
         self.consistency_geometry = SelfConsistencyInformationGeometry(total_dim)
         self.autopoietic_flow = AutopoieticSymplecticFlow(total_dim, flow_stiffness)
+        from latent_spaces.boundaries import LatentSpaceGraph
+
+        from self.personal_latent_spacetime import LatentDomain as PersonalLatentDomain
+        from self.personal_latent_spacetime import PersonalLatentSpacetime
+
+        # Personal latent spacetime — independent self/inner/outer metrics.
+        self.personal_spacetime = PersonalLatentSpacetime(
+            dimensions={
+                PersonalLatentDomain.SELF: self.agency_bundle.output_dim,
+                PersonalLatentDomain.INNER: 64,
+                PersonalLatentDomain.OUTER: 64,
+            }
+        )
+        self._personal_self_domain = PersonalLatentDomain.SELF
+        self._latent_time = 0.0
+        # Typed latent-domain boundaries (E/I/S/L) — explicit flows only.
+        self.domain_graph = LatentSpaceGraph()
         self._last_state: FloatArray | None = None
         self._observations = 0
         self._last_snapshot: dict[str, Any] = {}
@@ -338,6 +355,16 @@ class SelfLatentSpaceArchitecture:
         evolved = self.autopoietic_flow.forward(fiber, dt=dt)
         self._last_state = fiber[0].copy()
         self._observations += 1
+        dt_value = float(dt)
+        self._latent_time += dt_value if np.isfinite(dt_value) and dt_value > 0.0 else 0.0
+        self.personal_spacetime.record(
+            self._personal_self_domain,
+            fiber[0],
+            time_s=self._latent_time,
+            event_id=f"self-signal:{self._observations}",
+            confidence=salience,
+            causes=(kind,),
+        )
         self._last_snapshot = {
             "observations": self._observations,
             "kind": kind,
@@ -356,6 +383,14 @@ class SelfLatentSpaceArchitecture:
     def snapshot(self) -> dict[str, Any]:
         """Return a detached snapshot of the most recent integrated signal."""
         return deepcopy(self._last_snapshot)
+
+    def personal_spacetime_snapshot(self):
+        """Independent self/inner/outer latent-spacetime diagnostics."""
+        return self.personal_spacetime.snapshot()
+
+    def domain_topology(self):
+        """Typed-boundary diagnostics for the latent domain graph."""
+        return self.domain_graph.topology()
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize only bounded, JSON-compatible dynamic state."""

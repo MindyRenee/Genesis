@@ -476,6 +476,17 @@ class ConversationMixin:
         # not over a description of it.
         self._ground_world_percept(event)
 
+        # Feed the grounded experience into the shared light-cone
+        # manifold so world events bend the self apex they inform.
+        try:
+            embeddings = getattr(self.brain.frontal, "embeddings", None)
+            self.brain.temporal.process_world_event(event, embeddings)
+        except Exception as e:  # noqa: BLE001
+            note_swallowed(
+                "mind.conversation._on_world_event.light_cone",
+                e,
+            )
+
         if event.kind == EventKind.USER_SPEECH:
             return
 
