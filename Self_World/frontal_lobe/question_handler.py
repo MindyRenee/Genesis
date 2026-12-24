@@ -354,6 +354,9 @@ class QuestionHandler:
         result = self.question_compose_reasoning(perception, emotion, reasoning_results)
         if result is not None:
             return self._enrich_with_memory(result, perception, memory, retrieve_episode)
+        result = self.question_wordnet_definition(perception, emotion)
+        if result is not None:
+            return self._enrich_with_memory(result, perception, memory, retrieve_episode)
         # Web search — when it can't answer from its own knowledge,
         # it searches the web and expresses what it finds. This is
         # its on-demand gateway to the wider web: in conversation, for
@@ -942,6 +945,43 @@ class QuestionHandler:
         )
 
     # ─── Web search ─────────────────────────────────────────────
+
+    def question_wordnet_definition(
+        self, perception: Perception, emotion: EmotionalState
+    ) -> Thought | None:
+        """Answer a definitional question from local WordNet.
+
+        When the concept network and reasoning stages can't produce an
+        answer, fall back to WordNet's primary definition for a single
+        word — local lexical knowledge, no network. This sits between
+        composed reasoning and web search: the last local-knowledge
+        attempt before going online.
+        """
+        if not perception.topics:
+            return None
+        topic = perception.topics[0]
+        # WordNet is a lexical database of words, not phrases.
+        if " " in topic:
+            return None
+        try:
+            from infrastructure.wordnet_dictionary import lookup_definition
+        except ImportError:
+            return None
+        definition = lookup_definition(topic)
+        if not definition:
+            return None
+        return Thought(
+            content=topic,
+            intent="inform",
+            emotion=emotion.label,
+            topics=perception.topics,
+            confidence=0.6,
+            metadata={
+                "wordnet": True,
+                "definition": definition,
+                "topic": topic,
+            },
+        )
 
     def question_web_search(
         self, perception: Perception, emotion: EmotionalState
