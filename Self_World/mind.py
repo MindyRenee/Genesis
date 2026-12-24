@@ -570,6 +570,7 @@ class Mind(
             _NET_TOOLS = {
                 "web_search",
                 "web_fetch",
+                "web_lookup",
                 "browser_open",
                 "browser_read",
                 "browser_click",

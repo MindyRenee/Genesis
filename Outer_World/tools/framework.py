@@ -722,6 +722,35 @@ def web_fetch(url: str) -> ToolResult:
     )
 
 
+def web_lookup(query: str, limit: int = 3) -> ToolResult:
+    """Search the web and fetch the top safe result in one step.
+
+    Convenience over ``web_search`` + ``web_fetch``: runs the query,
+    then fetches the first result that passes the content filter.
+    Returns the page content, title, and source URL. Read-only — no
+    data is sent beyond the search query itself.
+    """
+    from .web_search import search_and_fetch as _search_and_fetch
+
+    page = _search_and_fetch(query, limit=limit)
+    if page is None:
+        return ToolResult(
+            success=False,
+            error="Lookup failed (no safe results, offline, or fetch failed).",
+        )
+    return ToolResult(
+        success=True,
+        output=f"Looked up '{query}' → '{page.title}' ({len(page.content)} chars).",
+        data={
+            "query": query,
+            "url": page.url,
+            "title": page.title,
+            "content": page.content,
+            "related_links": page.related_links,
+        },
+    )
+
+
 def browser_close() -> ToolResult:
     """Close her shared web browser — hers to put away when done.
 
@@ -1311,6 +1340,14 @@ _BUILTIN_TOOLS: tuple[tuple[str, str, Callable[..., ToolResult]], ...] = (
         "Read-only GET. Adult/malware URLs are refused. "
         "Use after web_search to read a specific result page.",
         web_fetch,
+    ),
+    (
+        "web_lookup",
+        "Search the web and fetch the top safe result in one step. "
+        "Read-only. Adult/malware content is blocked. "
+        "Use when it wants a quick answer and doesn't need to pick "
+        "a specific result URL.",
+        web_lookup,
     ),
     (
         "browser_close",

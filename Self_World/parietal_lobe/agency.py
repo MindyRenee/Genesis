@@ -142,6 +142,7 @@ _TOOL_SCOPES: dict[str, frozenset[str]] = {
     "run_pytest": frozenset({"host", "repo"}),
     "web_search": frozenset({"net"}),
     "web_fetch": frozenset({"net"}),
+    "web_lookup": frozenset({"net"}),
     "browser_open": frozenset({"net"}),
     "browser_read": frozenset({"net"}),
     "browser_click": frozenset({"net"}),
