@@ -1247,22 +1247,27 @@ class ActionFeedback:
 
         if self.probabilistic is not None:
             try:
-                self.probabilistic.observe_evidence(
-                    action_cid,
-                    RelationType.LEADS_TO.value,
-                    outcome_cid,
-                    positive=True,
-                    weight=0.75,
-                )
+                # Batch the episode's evidence through probabilistic
+                # inference — prior belief plus this turn's
+                # observations updates the posterior in one pass.
+                evidence: list[tuple[str, str, str, bool, float]] = [
+                    (action_cid, RelationType.LEADS_TO.value, outcome_cid, True, 0.75)
+                ]
                 if attempt.prediction.expected.get("ok") is True and actual.get("ok") is False:
                     # The predicted success was directly disconfirmed.
-                    self.probabilistic.observe_evidence(
-                        action_cid,
-                        RelationType.LEADS_TO.value,
-                        f"outcome:{attempt.action.domain}:success",
-                        positive=False,
-                        weight=0.75,
+                    evidence.append(
+                        (
+                            action_cid,
+                            RelationType.LEADS_TO.value,
+                            f"outcome:{attempt.action.domain}:success",
+                            False,
+                            0.75,
+                        )
                     )
+                self.probabilistic.probabilistic_infer(
+                    (action_cid, RelationType.LEADS_TO.value, outcome_cid),
+                    evidence,
+                )
             except (ArithmeticError, ValueError) as e:
                 logger.debug(f"action feedback probabilistic update failed: {e}")
 

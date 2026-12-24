@@ -621,6 +621,10 @@ class CentralExecutive:
         """
         result: dict[str, float] = {}
         relevant_set = {r.lower() for r in relevant}
+        # Relevance overrides inhibition — a demanded item is released
+        # from suppression before the buffer is filtered.
+        for r in relevant:
+            self.release_suppression(r)
         for concept, activation in items.items():
             if self.is_suppressed(concept):
                 continue
@@ -1057,19 +1061,26 @@ class WorkingMemory:
         the visuospatial sketchpad, where the longer spatial decay
         constant lets them outlive the moment they were perceived.
         """
+        verbal: list[str] = []
+        relations: list[tuple[str, str, str]] = []
         if item.metadata:
             topics = item.metadata.get("topics")
             if topics:
                 amount = max(0.0, min(1.0, item.activation)) * 0.5
                 for topic in topics:
                     if topic and isinstance(topic, str):
+                        verbal.append(topic)
                         self._activate(topic, amount=amount)
                 self._update_slots()
             for rel in item.metadata.get("relations", ()):
                 if isinstance(rel, (list, tuple)) and len(rel) == 3:
-                    self.visuospatial_sketchpad.store_relation(
-                        str(rel[0]), str(rel[1]), str(rel[2])
-                    )
+                    relations.append((str(rel[0]), str(rel[1]), str(rel[2])))
+        # The central executive coordinates the slave systems —
+        # verbally-accessible topics go to the phonological loop for
+        # rehearsal, structural relations to the sketchpad's longer
+        # spatial decay.
+        if verbal or relations:
+            self.central_executive.coordinate(verbal_items=verbal, relations=relations)
 
     def get_attention(self, threshold: float = 0.1) -> dict[str, float]:
         """Get currently attended concepts above threshold."""

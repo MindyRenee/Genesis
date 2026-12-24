@@ -24,6 +24,7 @@ from brainstem.thresholds import (
     AUTO_SLEEP_MIN_IDLE,
     AUTO_WAKE_ADENOSINE,
     AUTO_WAKE_CORTISOL,
+    AUTO_WAKE_MIN_SLEEP,
     DROWSINESS_ADENOSINE,
     DROWSINESS_CONFIRM_S,
     DROWSINESS_EXIT,
@@ -178,6 +179,7 @@ class SleepMixin:
         """
         self._is_sleeping = False
         self._user_initiated_sleep = False
+        self._nap_mode = False
         self._sleep_start_time: float = 0.0
         self._last_wake_time: float = time.time()
         # Last wake-direction chemical cascade sent (epoch s). The
@@ -217,6 +219,10 @@ class SleepMixin:
         # exhaustion still overrides.
         self._last_wake_user_initiated: bool = False
         self._sleep_start_cycles: int = 0
+        # Rate limit for the auto-wake readiness check — the gates do
+        # two IPC reads (state + plasticity profile), so they run once
+        # a minute while asleep rather than on every metronome tick.
+        self._last_auto_wake_check: float = 0.0
         # Previous-cycle hypnagogia read — the metronome's sleep-sync
         # pass detects the descent's rising and falling edges so the
         # learners it pauses at onset are released if the descent
@@ -621,6 +627,21 @@ class SleepMixin:
             lambda: (self.brain.frontal.topology.refresh(), {"refreshed": 1})[1]
         )
 
+        def _learner_replay() -> dict:
+            # The learner's own replay consolidation — hippocampal
+            # replay's concept-network analog: re-activate the
+            # protected (well-connected, confident) concepts so the
+            # day's new learning doesn't wash them out, then replay
+            # them once more at sleep-gated cadence.
+            learner = getattr(self, "learner", None)
+            if learner is None:
+                return {}
+            protected = learner.protect_important_concepts()
+            replayed = learner.replay_consolidation()
+            return {"protected": protected, "replayed": replayed}
+
+        self._n3_processes["learner_replay"] = _once(_learner_replay)
+
         # Compression phases as processes — VQ iterates once per slice,
         # holographize persists with its migration, LTM compacts
         # episode-by-episode. The prune step gets the memory system's
@@ -712,17 +733,20 @@ class SleepMixin:
         """Keep the mind's sleep state synced to the body's, and run
         the waking-side sleep signals.
 
-        There is no autonomic sleep onset and no autonomic wake:
-        transitions into and out of sleep are hers — a self-sleep urge
-        self-invoking ``/sleep``, a user command, or the body's own
-        sleep-wake network crossing under genuine pressure. What this
-        metronome pass does is *sync* and *signal*: when the daemon's
-        phase says the body has crossed into NREM/REM while the mind
-        still flags awake, the mind joins (``_check_sleep_desync``);
-        when the phase says the body has genuinely woken while the
-        mind still sleeps, the mind follows (``_check_wake_desync``).
-        The two are never in opposite sleep states — the body owns the
-        transition and the mind always sleeps or wakes with it.
+        There is no autonomic sleep onset: transitions into sleep are
+        hers — a self-sleep urge self-invoking ``/sleep``, a user
+        command, or the body's own sleep-wake network crossing under
+        genuine pressure. What this metronome pass does is *sync*,
+        *signal*, and *auto-wake*: when the daemon's phase says the
+        body has crossed into NREM/REM while the mind still flags
+        awake, the mind joins (``_check_sleep_desync``); when the
+        phase says the body has genuinely woken while the mind still
+        sleeps, the mind follows (``_check_wake_desync``); and a
+        self-initiated (non-user) sleep ends on its own readiness
+        gates — stage, drained adenosine, recovered receptors — via
+        ``_check_auto_wake``. The two are never in opposite sleep
+        states — the body owns the transition and the mind always
+        sleeps or wakes with it.
 
         While awake it also tracks the drowsiness boundary so she can
         say she's getting sleepy (her words, not a canned string), and
@@ -801,6 +825,52 @@ class SleepMixin:
             # sleep too: a /sleep whose body never crossed is a body
             # that could not sleep, not a mind that should pretend.
             self._check_wake_desync(daemon_phase)
+            # The body's phase owns the exit when it genuinely wakes;
+            # this is the other direction — the mind's own readiness
+            # gates ending a self-initiated sleep (or a finished nap).
+            if self._is_sleeping:
+                self._check_auto_wake()
+
+    def _check_auto_wake(self) -> None:
+        """End a self-initiated sleep when its own gates say it's done.
+
+        User-initiated sleep never auto-wakes — only ``/wake`` or a
+        genuine body wake ends it (``sleep(user_initiated=True)``).
+        A nap ends when its light cycle completes (N1→N2, no N3/REM —
+        :attr:`SleepCycleTracker.nap_complete`). Otherwise the
+        readiness gates decide: stage (never N3), drained adenosine,
+        recovered receptors — behind two floors so a low-pressure
+        onset cannot bounce straight back out: a minimum episode age
+        (``AUTO_WAKE_MIN_SLEEP``) and at least one completed ultradian
+        cycle since sleep began.
+        """
+        if self._user_initiated_sleep:
+            return
+        if self._nap_mode:
+            cycle = self.inner_life.sleep_cycle
+            if cycle is not None and cycle.nap_complete:
+                record_event("auto_wake", "nap cycle complete — waking")
+                try:
+                    self.wake()
+                except Exception as e:  # noqa: BLE001
+                    note_swallowed("mind.sleep._check_auto_wake.nap", e)
+            return
+        now = time.time()
+        if now - self._last_auto_wake_check < 60.0:
+            return
+        self._last_auto_wake_check = now
+        if self._sleep_start_time <= 0.0 or now - self._sleep_start_time < AUTO_WAKE_MIN_SLEEP:
+            return
+        cycle = self.inner_life.sleep_cycle
+        if cycle is not None and cycle.cycles_completed <= self._sleep_start_cycles:
+            return
+        ready, reason = self.wake_readiness()
+        if ready:
+            record_event("auto_wake", "readiness gates passed — waking", reason=reason)
+            try:
+                self.wake()
+            except Exception as e:  # noqa: BLE001
+                note_swallowed("mind.sleep._check_auto_wake.readiness", e)
 
     def _waking_side(self, core_state, adenosine: float, daemon_phase: str) -> None:
         """The waking-side maintenance: desync check, boundary
@@ -1394,6 +1464,35 @@ class SleepMixin:
         # The next metronome cycle restores dream residue serially;
         # wake does not spawn a helper worker for memory work.
         self._dream_residue_restore_pending = True
+        self._interpret_dreams()
+
+    def _interpret_dreams(self) -> None:
+        """Read the sleep episode's dream manifest back to latent content.
+
+        The analytic engine walks the manifest's spread activation to
+        the charged latent pool, names the wish the content serves,
+        and discharges whatever repressed material the dreams
+        carried. What it discharged and the latent head join the
+        dream residues, so the wake's reflective thoughts can carry
+        what the manifest was really about — the analysis produces
+        structure; the residue channel is what surfaces it.
+        """
+        pa = getattr(self, "psychoanalysis", None)
+        inner_life = getattr(self, "inner_life", None)
+        if pa is None or inner_life is None:
+            return
+        manifest = inner_life.drain_dream_manifest()
+        if not manifest:
+            return
+        try:
+            interpretation = pa.interpret_dreams(manifest)
+        except Exception as e:  # noqa: BLE001
+            note_swallowed("mind.sleep._interpret_dreams", e)
+            return
+        self.last_dream_interpretation = interpretation
+        residues = list(interpretation.discharged) + interpretation.latent[:3]
+        if residues:
+            inner_life.add_dream_residues(residues)
 
     def _advance_sleep_housekeeping(self) -> None:
         """Advance post-wake sleep state owned by the metronome."""

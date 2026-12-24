@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import random
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from enum import Enum
 
@@ -283,6 +284,11 @@ class Narrator:
         self._links_out: dict[str, list[TemporalLink]] = {}
         self._links_in: dict[str, list[TemporalLink]] = {}
 
+        # Optional observer notified after each recorded event —
+        # projected in by the cognition engine (temporal reasoning
+        # consumes life events as intervals). Must not raise.
+        self.event_observer: Callable[[LifeEvent], None] | None = None
+
         # Bounded growth — events, chapters, links, and snapshots are
         # serialized in full on every save; without caps the state file
         # grows forever in a long-running daemon. Eviction drops the
@@ -383,6 +389,14 @@ class Narrator:
                     old_chapter.events.remove(event)
             event.chapter = self._current_chapter.title
             self._current_chapter.events.append(event)
+
+        if self.event_observer is not None:
+            try:
+                self.event_observer(event)
+            except Exception as e:  # noqa: BLE001 — observers must not break recording
+                from genesis_client.swallow import note_swallowed
+
+                note_swallowed("infrastructure.narrative.event_observer", e)
 
         return event
 

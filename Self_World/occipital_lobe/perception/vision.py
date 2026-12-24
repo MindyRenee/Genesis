@@ -94,6 +94,7 @@ from .recognition import FaceRecognizer
 if TYPE_CHECKING:
     from limbic_system.emotion import EmotionalState
 
+    from occipital_lobe.motion import MotionField, MotionProcessor
     from occipital_lobe.visual_spacetime import VisualSpacetimeBridge
 
 logger = logging.getLogger(__name__)
@@ -132,6 +133,12 @@ _OPTIC_ENGAGEMENT_HALF_LIFE_S = 20.0
 # mundane view is neither.
 _REENCODE_SALIENCE = 0.7
 
+# A negative optic-availability probe is re-tried on this cadence —
+# the eye attaches late (the daemon and retina come up in their own
+# order), so "no frame yet" must not be cached as blindness for the
+# life of the process. A positive probe stays cached: the eye existed.
+_OPTIC_REPROBE_S = 2.0
+
 
 @dataclass
 class VisionScene:
@@ -144,6 +151,8 @@ class VisionScene:
     """
 
     # "ok" | "unavailable" | "mid_update" | "unprocessed" | "gated"
+    # | "stale" (the body's feed froze — a dead writer's last frame
+    # must not pose as a live scene)
     status: str = "ok"
     # Which afferent nerve this look came through — "optic" (the
     # body's camera eye) or "screen" (the display-capture nerve).
@@ -200,6 +209,10 @@ class VisionScene:
     # Phototransduction cascade state — enzymatic dynamics of cone signaling.
     # None when the cascade is not active (e.g., no camera or gated).
     phototransduction: PhototransductionState | None = None
+    # Dorsal stream (LIP): where the priority map selected attention
+    # to land this look — {"x", "y", "salience", "feature"} in
+    # frame pixels. None when no dorsal callback is wired.
+    attended: dict | None = None
 
     def as_metadata(self) -> dict:
         """The scene as language-engine metadata (the ``vision_scene`` slot)."""
@@ -226,6 +239,7 @@ class VisionScene:
             "shadow_direction": self.shadow_direction,
             "focus_m": self.focus_m,
             "lid": self.lid,
+            "attended": self.attended,
         }
 
     def memory_text(self) -> str:
@@ -282,8 +296,16 @@ class Vision:
     def __init__(self, occipital: V1Model | None = None) -> None:
         """Initialize the vision system."""
         self._available: bool | None = None
-        self._last_color: str | None = None
-        self._last_light: str | None = None
+        self._optic_probe_at = 0.0
+        # Per-nerve last-look signatures — the change detector compares
+        # this look against the previous one *through the same
+        # afferent*. Nerves are not consecutive: an optic look followed
+        # by a screen look is a scene change by definition, not by
+        # content — sharing the trackers across nerves would report
+        # "changed" on every alternation and diff objects across
+        # unrelated scenes. (The epipolar and motion stages key their
+        # histories the same way.)
+        self._scene_prev: dict[str, dict] = {}
         # The occipital subsystem -- its primary visual cortex (V1).
         # Created lazily on first use so we don't pay the Gabor
         # dictionary construction cost if there's no camera.
@@ -341,6 +363,12 @@ class Vision:
         # Lazily created on first use. Simulates the enzyme kinetics that
         # convert photon absorption into electrical signals.
         self._phototransduction: PhototransductionCascade | None = None
+        # Dorsal stream — MT/V5 optic flow per named nerve (two afferents
+        # keep separate frame histories, like the epipolar stages) and
+        # the callback that hands V1+MT output to the parietal priority
+        # map. Projected in by Mind; occipital never imports parietal.
+        self._motions: dict[str, MotionProcessor] = {}
+        self._on_dorsal: Callable | None = None
 
     def set_gamma_callback(self, callback: Callable[[float], None]) -> None:
         """Register a callback for V1 gamma power updates.
@@ -369,13 +397,75 @@ class Vision:
         """
         self._on_sight = callback
 
+    def set_dorsal_callback(self, callback: Callable | None) -> None:
+        """Register the dorsal-stream sink for each analyzed look.
+
+        Called as ``callback(rgb, v1_field, motion_field, objects)``
+        after V1 sparse coding — the parietal priority map lives on
+        the other side of this projection. Whatever it returns (the
+        attended location, typically) lands on the scene.
+        """
+        self._on_dorsal = callback
+
+    def _motion_field(self, rgb: np.ndarray, nerve: str) -> MotionField | None:
+        """MT/V5 optic flow between this look and the nerve's last one.
+
+        One processor per named afferent — the two nerves' frames
+        aren't consecutive, so sharing one would report cross-feed
+        motion (the same reason the epipolar stages are per-nerve).
+        """
+        if self._on_dorsal is None:
+            return None
+        processor = self._motions.get(nerve)
+        if processor is None:
+            from occipital_lobe.motion import MotionProcessor
+
+            processor = self._motions[nerve] = MotionProcessor()
+        return processor.process(rgb)
+
+    def _dorsal_attention(
+        self,
+        rgb: np.ndarray,
+        field: VisualField | None,
+        objects: list,
+        nerve: str,
+    ) -> dict | None:
+        """MT → LIP: hand this look to the parietal priority map.
+
+        The dorsal where-pathway runs beside the ventral scene
+        build: optic flow between consecutive frames feeds the
+        priority map's dynamic channel, which selects where
+        attention lands next. The callback (projected in by Mind)
+        owns the map itself — occipital only supplies the neural
+        signals. Returns the attended location for the scene, or
+        ``None`` when no dorsal sink is wired.
+        """
+        if self._on_dorsal is None:
+            return None
+        try:
+            motion = self._motion_field(rgb, nerve)
+            attended = self._on_dorsal(rgb, field, motion, objects)
+        except Exception as e:  # noqa: BLE001
+            note_swallowed("occipital_lobe.perception.vision.dorsal", e)
+            return None
+        if attended is None:
+            return None
+        return {
+            "x": attended.x,
+            "y": attended.y,
+            "salience": attended.salience,
+            "feature": attended.feature,
+        }
+
     def is_available(self, nerve: str = "optic") -> bool:
         """Return whether a live optic-nerve feed can be read.
 
         ``nerve`` selects the afferent: ``"optic"`` is the body's own
-        eye (its availability is probed once and cached); any other
-        entry in ``NERVE_SEGMENTS`` — or a bare segment name — is
-        probed live by attach, since a relay comes and goes.
+        eye — a positive probe is cached for the process's life, but a
+        negative one is re-tried every ``_OPTIC_REPROBE_S`` because the
+        eye attaches late and "no frame yet" is not blindness. Any
+        other entry in ``NERVE_SEGMENTS`` — or a bare segment name —
+        is probed live by attach, since a relay comes and goes.
         """
         if nerve != "optic":
             try:
@@ -383,22 +473,30 @@ class Vision:
             except OSError:
                 return False
             return True
-        if self._available is None:
-            try:
-                img = latest_frame(copy=True)
-                self._available = img is not None and img.size > 0
-            except (OSError, FileNotFoundError) as e:
-                # No frame on disk — no camera, or the body's eye is
-                # dark. That is the documented text-only degradation,
-                # so it must not be tallied beside genuine faults.
-                logger.debug("no vision frame available: %s", e)
-                self._available = False
-            except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "occipital_lobe.perception.vision.is_available",
-                    e,
-                )
-                self._available = False
+        now = time.monotonic()
+        if self._available is True:
+            return True
+        if (
+            self._available is False
+            and now - self._optic_probe_at < _OPTIC_REPROBE_S
+        ):
+            return False
+        self._optic_probe_at = now
+        try:
+            img = latest_frame(copy=True)
+            self._available = img is not None and img.size > 0
+        except (OSError, FileNotFoundError) as e:
+            # No frame on disk — no camera, or the body's eye is
+            # dark. That is the documented text-only degradation,
+            # so it must not be tallied beside genuine faults.
+            logger.debug("no vision frame available: %s", e)
+            self._available = False
+        except Exception as e:  # noqa: BLE001
+            note_swallowed(
+                "occipital_lobe.perception.vision.is_available",
+                e,
+            )
+            self._available = False
         return self._available
 
     def _get_occipital(self) -> V1Model:
@@ -629,7 +727,7 @@ class Vision:
         the caller hands ``scene.as_metadata()`` to the language engine,
         which composes its actual report from it.
         """
-        gate = self._optic_gate(client)
+        gate = self._optic_gate(client, nerve)
         if isinstance(gate, VisionScene):
             gate.nerve = nerve
             return gate
@@ -675,7 +773,9 @@ class Vision:
             )
             return VisionScene(status="unprocessed")
 
-    def _optic_gate(self, client) -> tuple[float | None, float, float | None, float] | VisionScene:
+    def _optic_gate(
+        self, client, nerve: str = "optic"
+    ) -> tuple[float | None, float, float | None, float] | VisionScene:
         """The thalamic gate — the body's own read of the optic nerve.
 
         The TRN blocks transmission during NREM/REM upstream of
@@ -684,8 +784,19 @@ class Vision:
         predates the channel reports no gate and seeing proceeds
         ungated — the gate is a body signal, not a mind construct.
 
+        The same reading carries the feed's freshness: a writer that
+        died without unlinking its segment (SIGKILL) leaves a live
+        name over a frozen counter, and ``latest()`` would serve the
+        same frame forever — a ghost scene analysed on every look.
+        ``eye_present`` + not ``frames_fresh`` is the body's own
+        verdict that the feed it once had has frozen; the look
+        reports ``stale`` rather than analyse a corpse. The check
+        applies only to ``"optic"`` — the afferent the body samples;
+        the screen nerve's freshness is the relay's own affair.
+
         Returns the (relay_gate, pupil_mm, focus_m, lid) tuple, or a
-        gated ``VisionScene`` when transmission is blocked.
+        gated/stale ``VisionScene`` when transmission is blocked or
+        the feed is dead.
         """
         relay_gate: float | None = None
         pupil_mm = 0.0
@@ -707,6 +818,8 @@ class Vision:
                 lid = optic.lid
                 if relay_gate < _THALAMIC_BLOCK:
                     return VisionScene(status="gated", relay_gate=relay_gate)
+                if nerve == "optic" and optic.eye_present and not optic.frames_fresh:
+                    return VisionScene(status="stale", relay_gate=relay_gate)
         return (relay_gate, pupil_mm, focus_m, lid)
 
     def _analyze_frame(
@@ -766,12 +879,18 @@ class Vision:
             optics.retinal_irradiance(color_info.brightness, pupil_mm)
         )
 
-        # ── Snapshot the last look's signatures ────────────────
-        # The IT/FFA stages refresh their seen-trackers as a side
-        # effect of running; the change detector integrates against
-        # what those trackers held before this look overwrote them.
-        prev_objects = self._last_objects
-        prev_faces = self._last_faces
+        # ── Snapshot this nerve's last look's signatures ─────────
+        # Change detection diffs against the previous look *through
+        # this same afferent* — the IT/FFA stages refresh their
+        # seen-trackers as a side effect of running, and the public
+        # last-seen getters stay global (the most recent look on any
+        # nerve is what "last saw" means), but "did anything change"
+        # is only meaningful within one scene stream.
+        prev_sig = self._scene_prev.get(nerve, {})
+        prev_objects = prev_sig.get("objects", [])
+        prev_faces = prev_sig.get("faces", [])
+        prev_color = prev_sig.get("color")
+        prev_light = prev_sig.get("light")
 
         # ── Object recognition (IT cortex) ─────────────────────
         objects, object_colors = self._recognize_objects(rgb)
@@ -824,6 +943,8 @@ class Vision:
         scene.focus_m = optical.focus_m
         scene.lid = optical.lid
         scene.phototransduction = pt_state
+        # Dorsal stream: V1 field + optic flow → parietal priority map.
+        scene.attended = self._dorsal_attention(rgb, field, objects, nerve)
 
         self._integrate_scene(
             scene,
@@ -832,12 +953,24 @@ class Vision:
             face_names,
             prev_objects,
             prev_faces,
+            prev_color,
+            prev_light,
             field,
             network,
             client,
             emotion,
             two_view,
         )
+
+        # Record this look as the nerve's new baseline for the next
+        # change detection — written after integration so a failed
+        # look never poisons the comparison.
+        self._scene_prev[nerve] = {
+            "color": color_info.dominant_color,
+            "light": color_info.light_level,
+            "objects": [o.name for o in objects],
+            "faces": list(face_names),
+        }
 
         return scene
 
@@ -849,6 +982,8 @@ class Vision:
         face_names: list[str],
         prev_objects: list[str],
         prev_faces: list[str],
+        prev_color: str | None,
+        prev_light: str | None,
         field,
         network,
         client,
@@ -859,24 +994,22 @@ class Vision:
 
         Runs change detection, salience, concept-network learning,
         neurochemical modulation, episodic encoding, and the V1 gamma
-        feed. ``prev_objects``/``prev_faces`` are the prior look's
-        signatures — the recognizers already refreshed ``_last_*`` —
-        so the change detector compares against the snapshots, never
-        a list a recognizer just overwrote. Mutates the scene
-        (salience) and the frame-to-frame change trackers.
+        feed. ``prev_*`` are this nerve's prior-look signatures — the
+        recognizers already refreshed the global last-seen trackers,
+        so the change detector compares against the per-nerve
+        snapshot, never a list a recognizer just overwrote. Mutates
+        the scene (salience).
         """
         # ── Change detection ───────────────────────────────────
         # A moved view is a changed view — the orienting signal cares
         # that the visual field shifted, not only that its content did.
         changed = (
-            self._last_color != color_info.dominant_color
-            or self._last_light != color_info.light_level
+            prev_color != color_info.dominant_color
+            or prev_light != color_info.light_level
             or prev_objects != [o.name for o in objects]
             or prev_faces != face_names
             or (two_view is not None and two_view.moved)
         )
-        self._last_color = color_info.dominant_color
-        self._last_light = color_info.light_level
 
         # ── Salience ───────────────────────────────────────────
         mean_saturation = color_info.mean_saturation

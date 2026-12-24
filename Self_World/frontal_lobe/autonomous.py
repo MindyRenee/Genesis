@@ -880,6 +880,17 @@ class AutonomousLearner:
             force_offline=self._force_offline,
             connectivity_probe=self._connectivity_probe,
         )
+        # Prime the connectivity state — otherwise the first query
+        # pays the probe timeout before it can route. Bounded and
+        # best-effort: a failed probe just means the first query
+        # discovers offline the usual way.
+        try:
+            self._sources.check_connectivity()
+        except Exception as e:  # noqa: BLE001
+            note_swallowed(
+                "frontal_lobe.autonomous.__init__.connectivity",
+                e,
+            )
 
     def _init_queues(self) -> None:
         """Initialize topic, curiosity, and site-request queues."""
@@ -1320,6 +1331,20 @@ class AutonomousLearner:
         if topic in self._topics_searched:
             return None
 
+        # Already-consolidated knowledge: when the dual system's slow
+        # (neocortical) store recalls this topic strongly, she knows
+        # it — learned through a path that never marked it searched
+        # (man pages, endogenous ingest, observation). No fetch.
+        try:
+            recalls = self.retrieve_dual(topic)
+            if any(system == "neocortical" and sim >= 0.5 for _, sim, system in recalls[:3]):
+                return None
+        except Exception as e:  # noqa: BLE001
+            note_swallowed(
+                "frontal_lobe.autonomous.lookup_topic_sync.dual_recall",
+                e,
+            )
+
         # Query the source registry (Wikipedia, dictionary, cache)
         try:
             source_results = self._sources.query(topic, max_results=3)
@@ -1472,6 +1497,10 @@ class AutonomousLearner:
         parts.append("  General knowledge → Wikipedia (orientation, not fact)")
         parts.append("  Word definitions → WordNet (local, no network)")
         parts.append("  System commands → local man pages")
+        parts.append("")
+        # The registry's live roster — which sources are actually
+        # wired right now, cache included or not.
+        parts.append(f"Registered now: {', '.join(self._sources.source_names)}")
         return "\n".join(parts)
 
     @property
@@ -2106,6 +2135,32 @@ class AutonomousLearner:
         """
         # Use only world concepts — code symbols and conversation
         # fragments produce garbage Wikipedia searches.
+        #
+        # Spaced repetition — a concept past its review date is the
+        # best acquisition candidate: revisiting what faded beats
+        # starting fresh on what it never touched.
+        due = self.spaced_repetition.get_next_review()
+        if due:
+            due_topic = strip_sense_suffix(due)
+            if due_topic not in searched:
+                return due_topic
+
+        # Offline, only cached content can actually be learned — a
+        # topic with nothing on disk is a wasted cycle. Prefer
+        # re-reading what the cache already holds.
+        if self._sources.is_offline and self._sources.cache is not None:
+            try:
+                cached = [
+                    t for t in self._sources.cache.all_cached_topics() if t not in searched
+                ]
+                if cached:
+                    return self._rng.choice(cached)
+            except Exception as e:  # noqa: BLE001
+                note_swallowed(
+                    "frontal_lobe.autonomous._pick_concept_candidate.offline_cache",
+                    e,
+                )
+
         concepts = self.network.world_concept_ids
         if not concepts:
             return None
@@ -3058,23 +3113,29 @@ class AutonomousLearner:
         topic in its network. If it knows a lot, it has strong
         expectations. If it knows little, it expects to find anything.
 
+        The deep-expectation faculty does the traversal: neighbors to
+        configurable depth with decaying weight, supplemented by
+        embedding similarity — a superset of the old 2nd-order walk.
+
         Returns a set of concept names it expects to see.
         """
-        expected = set()
-        # Add the topic itself
-        expected.add(topic.lower())
-
-        # Add concepts it already knows are connected to the topic
-        neighbors = self.network.get_neighbors(topic)
-        for target, _relation, _weight in neighbors:
-            expected.add(target.lower())
-
-        # Add concepts that share neighbors (second-order expectations)
-        for target, _, _ in neighbors[:3]:
-            second_neighbors = self.network.get_neighbors(target)
-            for second, _, _ in second_neighbors[:2]:
-                expected.add(second.lower())
-
+        expected = {topic.lower()}
+        try:
+            for exp in self.generate_deep_expectations(topic, depth=3):
+                expected.add(exp.expected_concept)
+        except Exception as e:  # noqa: BLE001
+            note_swallowed(
+                "frontal_lobe.autonomous._generate_expectation",
+                e,
+            )
+            # Shallow fallback — direct and second-order neighbors.
+            neighbors = self.network.get_neighbors(topic)
+            for target, _relation, _weight in neighbors:
+                expected.add(target.lower())
+            for target, _, _ in neighbors[:3]:
+                second_neighbors = self.network.get_neighbors(target)
+                for second, _, _ in second_neighbors[:2]:
+                    expected.add(second.lower())
         return expected
 
     def _evaluate_surprise(self, topic: str, expected: set[str], new_concepts: list[str]) -> float:
@@ -3809,7 +3870,11 @@ class AutonomousLearner:
             summary=f"Learned from observing the user: {user_input[:100]}",
             timestamp=int(time.time() * 1000),
         )
-        self._learning_log.append(result)
+        # Only a turn that actually taught something is a learning
+        # event — an observation with nothing extractable would
+        # otherwise flood the recent-learning log with noise.
+        if concepts_learned or relationships_learned:
+            self._learning_log.append(result)
 
         # Reward learning from observation (social learning).
         self._reward_observation_learning(concepts_learned, relationships_learned)

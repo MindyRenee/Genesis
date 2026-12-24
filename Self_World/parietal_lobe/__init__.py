@@ -346,6 +346,30 @@ here; frontal_lobe consumes it across the boundary.
                    via the constant-brightness approximation,
                    moving-region grouping.
 
+    (parietal_lobe/math/) — the intraparietal number cortex
+        number_sense.py   The approximate number system — subitizing,
+                          Weber-Fechner magnitude comparison.
+        arithmetic.py     Exact calculation — the safe evaluator.
+        algebra.py        Symbolic manipulation — simplify, expand,
+                          factor, solve over expression trees.
+        calculus.py       Differentiation and integration.
+        statistics.py     Descriptive statistics over collections.
+        trig.py, linear_algebra.py, abstract_algebra.py,
+        real_analysis.py, complex_analysis.py, number_theory.py,
+        topology.py, geometry.py, discrete.py, combinatorics.py
+                          The higher faculties — one file per domain.
+        axioms.py, proof.py  The pillars: algebraic structure and
+                          valid inference.
+        symbolic.py       The sympy-backed oracle the faculties are
+                          verified against — never the faculty itself.
+        cognitive.py      The language-facing router —
+                          ``route_parietal_math`` dispatches an
+                          explicit math question to its faculty.
+        __init__.py       ``ParietalMath`` — the facade the rest of
+                          the mind talks to; owned by ``ParietalLobe``
+                          as ``parietal.math`` and reached from the
+                          frontal reasoning path through ``try_math``.
+
 Top-level modules used by this subsystem:
 
     (frontal_lobe/reasoning/) math_reasoning.py

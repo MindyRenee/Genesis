@@ -45,6 +45,13 @@ from pathlib import Path
 # into a 640x480 postage stamp. GENESIS_SCREEN_W/H override both.
 WIDTH = int(os.environ.get("GENESIS_SCREEN_W", "1280"))
 HEIGHT = int(os.environ.get("GENESIS_SCREEN_H", "720"))
+# Capture rate for the display grabs. She looks once per volition
+# cooldown — seconds apart — so tens of frames per second are pure
+# cost: x11grab reads the whole framebuffer through the X protocol
+# every frame, and at 30 fps that alone saturates multiple cores.
+# Ten fps keeps the nerve fresh for any look while cutting the grab
+# cost roughly two thirds. GENESIS_SCREEN_FPS overrides.
+FPS = int(os.environ.get("GENESIS_SCREEN_FPS", "10"))
 BPP = 3
 STRIDE = WIDTH * BPP
 FRAME_SIZE = STRIDE * HEIGHT
@@ -103,7 +110,7 @@ def _ffmpeg_cmd(source: str) -> list[str]:
             "-f",
             "x11grab",
             "-framerate",
-            "30",
+            str(FPS),
             "-window_id",
             wid,
             "-i",
@@ -141,7 +148,7 @@ def _ffmpeg_cmd(source: str) -> list[str]:
             "-f",
             "x11grab",
             "-framerate",
-            "30",
+            str(FPS),
             "-video_size",
             f"{w}x{h}",
             "-i",
@@ -208,21 +215,26 @@ def main() -> int:
 
     # One writer per segment — sensed through the nerve itself, not
     # a sidecar lock or pidfile. A live nerve pulses: its frame
-    # counter advances at capture rate (~30 Hz). Attach and listen;
-    # if the counter moves, another relay already owns the eye and
-    # there is no reason for us to exist — exit rather than unlink
-    # a live segment out from under its writer. A silent counter
-    # (dead writer, stale segment) is ours to re-open.
+    # counter advances at capture rate. Attach and listen; if the
+    # counter moves, another relay already owns the eye and there is
+    # no reason for us to exist — exit rather than unlink a live
+    # segment out from under its writer. A silent counter (dead
+    # writer, stale segment) is ours to re-open. The watch spans
+    # ~0.6 s so even a slow capture rate shows several frames.
     if Path(shm_path).exists():
         try:
             fd0 = os.open(shm_path, os.O_RDONLY)
             seg0 = mmap.mmap(fd0, HEADER_SIZE, mmap.MAP_SHARED, prot=mmap.PROT_READ)
             os.close(fd0)
             seq_a = struct.unpack_from("<Q", seg0, 0)[0]
-            time.sleep(0.1)
-            seq_b = struct.unpack_from("<Q", seg0, 0)[0]
+            live = False
+            for _ in range(12):
+                time.sleep(0.05)
+                if struct.unpack_from("<Q", seg0, 0)[0] != seq_a:
+                    live = True
+                    break
             seg0.close()
-            if seq_b != seq_a:
+            if live:
                 print(f"optic-relay: {shm_path} is live, exiting", file=sys.stderr)
                 return 0
         except (OSError, ValueError):
@@ -233,6 +245,7 @@ def main() -> int:
     Path(shm_path).unlink(missing_ok=True)
     fd = os.open(shm_path, os.O_CREAT | os.O_RDWR, 0o600)
     os.ftruncate(fd, SEG_SIZE)
+    our_ino = os.fstat(fd).st_ino
     seg = mmap.mmap(fd, SEG_SIZE, mmap.MAP_SHARED)
     os.close(fd)
 
@@ -243,14 +256,24 @@ def main() -> int:
     assert proc.stdout is not None
 
     def _stop(*_args: object) -> None:
-        """Signal handler: stop ffmpeg, close the segment, unlink it."""
+        """Signal handler: stop ffmpeg, close the segment, unlink it.
+
+        The unlink is conditional on still owning the name — if a
+        successor already took the segment over, removing the path
+        would blind its readers, the same harm the startup probe
+        exists to avoid.
+        """
         proc.terminate()
         try:
             proc.wait(timeout=3)
         except subprocess.TimeoutExpired:
             proc.kill()
         seg.close()
-        Path(shm_path).unlink(missing_ok=True)
+        try:
+            if os.stat(shm_path).st_ino == our_ino:
+                Path(shm_path).unlink(missing_ok=True)
+        except OSError:
+            pass
         sys.exit(0)
 
     signal.signal(signal.SIGINT, _stop)
@@ -258,7 +281,28 @@ def main() -> int:
 
     print(f"optic-relay: {source} -> {shm_path} ({WIDTH}x{HEIGHT} rgb24)")
     seq = 0
+    name_check_at = time.monotonic() + 2.0
     while True:
+        # The mapping survives an unlink, but new readers attach by
+        # name — so a segment unlinked out from under its publisher
+        # blinds every fresh reader while we keep grabbing the
+        # screen for nobody. Same contract the capture limb keeps:
+        # lose the name, end the life.
+        if time.monotonic() >= name_check_at:
+            name_check_at = time.monotonic() + 2.0
+            try:
+                if os.stat(shm_path).st_ino != our_ino:
+                    print(
+                        f"optic-relay: {shm_path} was taken over, exiting",
+                        file=sys.stderr,
+                    )
+                    _stop()
+            except OSError:
+                print(
+                    f"optic-relay: {shm_path} unreachable, exiting",
+                    file=sys.stderr,
+                )
+                _stop()
         frame = proc.stdout.read(FRAME_SIZE)
         if len(frame) < FRAME_SIZE:
             if proc.poll() is not None:

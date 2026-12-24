@@ -77,6 +77,7 @@ from workstation.environment import OuterEnvironment
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    import numpy as np
     from discord.channel import Channel
 from basal_ganglia.volition import VolitionMixin
 from brainstem.heart import Heart
@@ -657,6 +658,59 @@ class Mind(
         """
         add_stimulus(BrainWave.ALPHA, -min(0.30, 0.12 + 0.18 * visual_drive))
 
+    def _on_dorsal_stream(
+        self,
+        rgb: np.ndarray,
+        field,
+        motion,
+        objects: list,
+    ):
+        """MT → LIP: run the parietal priority map on each look.
+
+        The body's norepinephrine drives the map's arousal gain —
+        LC–NE contrast modulation is what makes a startling scene
+        pop out of the periphery. An attention focus naming a
+        visible object biases the map toward where that object
+        sits — the top-down channel of biased competition. Returns
+        the attended location for the scene's ``attended`` slot.
+        """
+        parietal = getattr(self.brain, "parietal", None)
+        if parietal is None:
+            return None
+        ne = 0.3
+        try:
+            state = self.client.get_state()
+            ne = float(state.chemicals.get("norepinephrine", 0.3))
+        except Exception as e:  # noqa: BLE001 — telemetry must not blind vision
+            note_swallowed("mind._on_dorsal_stream", e)
+        bias = self._dorsal_goal_bias(parietal, objects)
+        if bias is not None:
+            parietal.saliency.set_goal_bias(*bias)
+        else:
+            parietal.saliency.clear_goal_bias()
+        parietal.saliency.set_norepinephrine(ne)
+        result = parietal.compute_saliency(rgb, v1=field, motion=motion)
+        return parietal.attend_next(result, frame_shape=rgb.shape[:2])
+
+    @staticmethod
+    def _dorsal_goal_bias(parietal, objects: list):
+        """Top-down spatial bias for LIP from the attention foci.
+
+        An executive/selective focus whose target names a
+        currently-visible object biases the priority map toward
+        that object's last-seen position — looking for the cup
+        makes the cup's location win the competition. Returns
+        normalized ``(y, x)`` or ``None`` when nothing matches.
+        """
+        targets = {t.lower() for t in parietal.attention.focused_targets}
+        if not targets:
+            return None
+        for obj in objects or []:
+            if obj.name.lower() in targets:
+                cx, cy = obj.center
+                return (cy, cx)
+        return None
+
     def lid_openness(self) -> float | None:
         """The eye's actual lid position — proprioception, not the request.
 
@@ -776,6 +830,9 @@ class Mind(
         self.vision = self.brain.occipital.vision
         self.vision.set_gamma_callback(self._on_v1_gamma)
         self.vision.set_sight_callback(self._on_sight)
+        # Dorsal stream: V1+MT output → parietal priority map — the
+        # where-pathway that picks where each look's attention lands.
+        self.vision.set_dorsal_callback(self._on_dorsal_stream)
         # Wire the face recognizer to its data directory so known
         # faces persist across sessions
         self.vision._face_recognizer = FaceRecognizer(data_dir=self.data_dir)
@@ -923,6 +980,11 @@ class Mind(
             emotional_memory=self.memory.emotional_memory,
             get_drives=self._analysis_drives,
         )
+        # The sleep cycle works the engine: the register rescans on
+        # the REM side, dream manifests accumulate for the wake read,
+        # and repressed concepts surfacing in her stream count as
+        # slips. Without this projection the analysis never runs.
+        self.inner_life.set_psychoanalysis(self.psychoanalysis)
 
         # Man page review — her own manual is part of her, so changes
         # to it wait in <data_dir>/man_review/ for her say: she reads,
@@ -1203,6 +1265,9 @@ class Mind(
         self._deferred_callbacks: list[tuple[float, Callable[[], None]]] = []
         self._post_conversation_self_invoke_pending = False
         self._dream_residue_restore_pending = False
+        # The last wake-time dream interpretation, kept for
+        # introspection — what the manifest was really about.
+        self.last_dream_interpretation = None
         # Track the *set* of active warning condition keys (not the
         # composed text) so it only speaks when the underlying
         # conditions change, not when the generative composition

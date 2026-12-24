@@ -2832,6 +2832,7 @@ class _Rebirth:
         self.nerve: subprocess.Popen | _AdoptedDaemon | None = None
         self._nerve_spawn: Callable[[], subprocess.Popen | _AdoptedDaemon | None] | None = None
         self._nerve_retry_at = 0.0
+        self._nerve_spawned_at = 0.0
         # The retina — the eye's sole carrier, watched the same way:
         # respawned when it dies, throttled when it cannot start. A
         # retina that was never launched (missing binary) stays
@@ -2839,6 +2840,7 @@ class _Rebirth:
         self.retina: subprocess.Popen | _AdoptedDaemon | None = None
         self._retina_spawn: Callable[[], subprocess.Popen | _AdoptedDaemon | None] | None = None
         self._retina_retry_at = 0.0
+        self._retina_spawned_at = 0.0
         # Rebirth accounting: each resurrection draws a backoff slot;
         # a body that stays alive past _REBIRTH_STABLE_S refunds the
         # count.
@@ -2866,6 +2868,9 @@ class _Rebirth:
         """Hand the watcher the screen nerve's handle and respawn closure."""
         self.nerve = proc
         self._nerve_spawn = spawn
+        self._nerve_spawned_at = (
+            time.monotonic() if isinstance(proc, subprocess.Popen) else 0.0
+        )
 
     def set_retina(
         self,
@@ -2875,6 +2880,9 @@ class _Rebirth:
         """Hand the watcher the retina's handle and respawn closure."""
         self.retina = proc
         self._retina_spawn = spawn
+        self._retina_spawned_at = (
+            time.monotonic() if isinstance(proc, subprocess.Popen) else 0.0
+        )
 
     def retina_handle(self) -> subprocess.Popen | _AdoptedDaemon | None:
         """Current retina handle for teardown — post-respawn."""
@@ -2937,12 +2945,27 @@ class _Rebirth:
             return
         if time.monotonic() < self._nerve_retry_at:
             return
+        # A child that died before it could have lived is stillborn —
+        # born inside the spawn call's own settle window and dead by
+        # the next tick. Same slow cadence as a spawn that returned
+        # nothing, or a crash-looping capture burns forks every tick.
+        if (
+            proc is not None
+            and isinstance(proc, subprocess.Popen)
+            and self._nerve_spawned_at > 0.0
+            and time.monotonic() - self._nerve_spawned_at < _REBIRTH_STABLE_S
+        ):
+            self._nerve_retry_at = time.monotonic() + 60.0
+            return
         try:
             new = spawn()
         except Exception as e:  # noqa: BLE001
             note_swallowed("genesis_cli.rebirth.nerve", e)
             new = None
         self.nerve = new
+        self._nerve_spawned_at = (
+            time.monotonic() if isinstance(new, subprocess.Popen) else 0.0
+        )
         # A nerve that will not open retries on a slow cadence — a
         # dark second eye is a degradation, never worth churning
         # forks every tick (e.g. under systemd with no display).
@@ -2963,12 +2986,26 @@ class _Rebirth:
             return
         if time.monotonic() < self._retina_retry_at:
             return
+        # Same stillborn rule as the screen nerve — a retina that dies
+        # inside its first minute retries on the slow cadence rather
+        # than fork-churning every tick while the camera is absent.
+        if (
+            proc is not None
+            and isinstance(proc, subprocess.Popen)
+            and self._retina_spawned_at > 0.0
+            and time.monotonic() - self._retina_spawned_at < _REBIRTH_STABLE_S
+        ):
+            self._retina_retry_at = time.monotonic() + 60.0
+            return
         try:
             new = spawn()
         except Exception as e:  # noqa: BLE001
             note_swallowed("genesis_cli.rebirth.retina", e)
             new = None
         self.retina = new
+        self._retina_spawned_at = (
+            time.monotonic() if isinstance(new, subprocess.Popen) else 0.0
+        )
         # Same slow cadence as the screen nerve — a stillborn retina
         # retries gently rather than churning forks every tick.
         self._retina_retry_at = time.monotonic() + 60.0 if new is None else 0.0
@@ -3789,12 +3826,17 @@ def main() -> int:
                 rebirth.set_mind(mind)
                 rebirth.start()
                 # Her second eye — the display itself, published as its
-                # own nerve segment. Absent a display it stays dark and
-                # the watcher simply never opens it.
-                rebirth.set_nerve(
-                    _start_screen_nerve(data_dir),
-                    lambda: _start_screen_nerve(data_dir),
-                )
+                # own nerve segment. Off by default: the x11grab relay
+                # costs real CPU for a faculty (ARC-style screen reading)
+                # nothing currently needs, and a dark second eye is a
+                # degradation the mind already tolerates. Opt back in
+                # with GENESIS_SCREEN_NERVE=1; absent a display it
+                # stays dark and the watcher simply never opens it.
+                if os.environ.get("GENESIS_SCREEN_NERVE") == "1":
+                    rebirth.set_nerve(
+                        _start_screen_nerve(data_dir),
+                        lambda: _start_screen_nerve(data_dir),
+                    )
                 (voice, ambient_listener, auditory_cortex) = _run_after_mind_start(
                     mind, args, shutting_down
                 )

@@ -1135,7 +1135,10 @@ class MemorySystem:
         return dict(self._user_facts)
 
     def build_context(
-        self, current_topics: list[str], memory_mode: str = "balanced"
+        self,
+        current_topics: list[str],
+        memory_mode: str = "balanced",
+        prediction_error: float = 0.0,
     ) -> MemoryContext:
         """Build a memory context for the current conversation state.
 
@@ -1159,6 +1162,10 @@ class MemorySystem:
                 reactivation). In encoding mode, fewer are fetched
                 (the hippocampus is biased toward forming new
                 associations, not retrieving old ones).
+            prediction_error: Current prediction-error magnitude. When
+                it exceeds the reconsolidation threshold, retrieved
+                memories enter a labile window and become updatable —
+                recall under surprise is when memory reconsolidates.
         """
         # Theta-gamma coupling gates retrieval breadth.
         # In retrieval mode, the theta peak aligns gamma bursts for
@@ -1175,7 +1182,9 @@ class MemorySystem:
         retrieved: list[SimilarEpisode] = []
         if current_topics:
             query = self._enrich_query(" ".join(current_topics))
-            retrieved = self.retrieve_relevant(query, limit=retrieval_limit)
+            retrieved = self.retrieve_relevant(
+                query, limit=retrieval_limit, prediction_error=prediction_error
+            )
 
         # Get total memory count
         try:
@@ -1775,20 +1784,10 @@ class MemorySystem:
                 rec.retention = min(1.0, rec.retention + 0.05 * strength_scale)
                 replayed_ids.append(rec.episode_id)
                 processed += 1
-            # Spindle-ripple coupling drives hippocampal→neocortical
-            # transfer for ALL non-forgotten memories (not just
-            # recent ones — the transfer is gradual).
-            if rec.hippocampal_dependency > 0.0:
-                rec.hippocampal_dependency = max(
-                    0.0,
-                    rec.hippocampal_dependency - self._HIPPOCAMPAL_DECAY * strength_scale,
-                )
-                rec.systems_strength = min(
-                    1.0, rec.systems_strength + self._HIPPOCAMPAL_DECAY * strength_scale
-                )
-                # As memories become neocortical, retention stabilises
-                # (remote memories are more resistant to forgetting).
-                rec.retention = min(1.0, rec.retention + 0.02 * strength_scale)
+        # Spindle-ripple coupling drives hippocampal→neocortical
+        # transfer for ALL non-forgotten memories (not just
+        # recent ones — the transfer is gradual).
+        self.systems_consolidate(strength_scale=strength_scale)
         # Experience replay: sample old memories by inverse recency
         # and replay them to prevent catastrophic forgetting.
         processed += self._replay_old_memories(recent_cutoff, replayed_ids)
@@ -2506,7 +2505,7 @@ class MemorySystem:
         self.synaptic_consolidation_count += 1
         return True
 
-    def systems_consolidate(self) -> int:
+    def systems_consolidate(self, strength_scale: float = 1.0) -> int:
         """Redistribute memories from hippocampal to neocortical storage.
 
         Systems consolidation is the slow (days-weeks) process by
@@ -2518,27 +2517,32 @@ class MemorySystem:
         spared (Squire & Alvarez, 1995; Frankland & Bontempi, 2005).
 
         Each call reduces the hippocampal dependency of all
-        non-forgotten memories by a fixed fraction and correspondingly
-        increases their neocortical (systems) strength. This is
+        non-forgotten memories by a fixed fraction (scaled by
+        ``strength_scale``) and correspondingly increases their
+        neocortical (systems) strength. This is
         normally called during SWS (see :meth:`consolidate_during_sleep`)
         but can also be called independently to model time-based
         consolidation.
 
+        Args:
+            strength_scale: Multiplier on the per-call transfer rate —
+                driven by brain-wave consolidation intensity during
+                sleep, 1.0 for a full-strength pass.
+
         Returns:
             Number of memories processed.
         """
+        scale = _finite_or(strength_scale, 1.0)
+        decay = self._HIPPOCAMPAL_DECAY * scale
         processed = 0
         for rec in list(self._records.values()):
             if rec.forgotten or rec.hippocampal_dependency <= 0.0:
                 continue
-            rec.hippocampal_dependency = max(
-                0.0,
-                rec.hippocampal_dependency - self._HIPPOCAMPAL_DECAY,
-            )
-            rec.systems_strength = min(1.0, rec.systems_strength + self._HIPPOCAMPAL_DECAY)
+            rec.hippocampal_dependency = max(0.0, rec.hippocampal_dependency - decay)
+            rec.systems_strength = min(1.0, rec.systems_strength + decay)
             # As memories become neocortical, retention stabilises
             # (remote memories are more resistant to forgetting).
-            rec.retention = min(1.0, rec.retention + 0.02)
+            rec.retention = min(1.0, rec.retention + 0.02 * scale)
             processed += 1
         self.systems_consolidation_count += processed
         return processed

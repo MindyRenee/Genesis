@@ -61,11 +61,15 @@ def _integer_values(text: str) -> list[int]:
     return [int(value) for value in re.findall(r"(?<![.\w])-?\d+(?![.\w])", text)]
 
 
-def route_parietal_math(question: str) -> ParietalAnswer | None:
+def route_parietal_math(
+    question: str, faculty: Any | None = None
+) -> ParietalAnswer | None:
     """Route a clearly expressed higher-math question to its native faculty.
 
     Returning None means this router does not own the request, allowing the
     existing arithmetic/algebra/proof/discovery pathway to handle it.
+    ``faculty`` is the region's shared ``ParietalMath``; when omitted a
+    fresh facade is built for standalone use.
     """
     text = question.strip()
     lower = text.lower()
@@ -74,9 +78,10 @@ def route_parietal_math(question: str) -> ParietalAnswer | None:
 
     # The facade is the native parietal API. These operations are dispatched
     # here before the narrower frontal expression solver.
-    from . import ParietalMath
+    if faculty is None:
+        from . import ParietalMath
 
-    faculty = ParietalMath()
+        faculty = ParietalMath()
 
     # Foundational arithmetic: only explicit calculation language or
     # operator-bearing expressions enter the exact arithmetic faculty.

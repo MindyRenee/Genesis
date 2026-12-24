@@ -163,6 +163,11 @@ class SleepCycleTracker:
         """Whether a nap cycle has finished (N1→N2 done, no N3/REM)."""
         return self.nap and self._stage_slot >= 2
 
+    @property
+    def nap_complete(self) -> bool:
+        """Public read of :attr:`_nap_complete` for the sleep watcher."""
+        return self._nap_complete
+
     def advance(self, dt: float) -> SleepStage:
         """Advance the cycle by *dt* subjective seconds.
 

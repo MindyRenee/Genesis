@@ -548,6 +548,12 @@ class ConversationMixin:
                 self._world_percept_scenes = seen
             if seen.get(event.source) == grid:
                 return
+            # The imagery faculty recognizes which known spatial skill
+            # carried the previous percept to this one — the
+            # generative model run backward over an observed change.
+            prev = seen.get(event.source)
+            if prev is not None:
+                self._recognize_world_transform(event.source, prev, grid)
             network = getattr(self.brain.frontal, "network", None)
             if network is None:
                 return
@@ -564,6 +570,30 @@ class ConversationMixin:
         except Exception as e:  # noqa: BLE001
             note_swallowed(
                 "mind.conversation._ground_world_percept",
+                e,
+            )
+
+    def _recognize_world_transform(self, source: str, before: Grid, after: Grid) -> None:
+        """Name the transform that carried one percept to the next.
+
+        The parietal imagery faculty recognizes which known spatial
+        skill explains an observed before→after change — perceptual
+        inference, not search. A recognized skill is activated in the
+        concept network (``spatial_skill:<name>``) so the transform
+        that just happened becomes cognitively salient — the imagery
+        → cognition loop the skill grounding was built for.
+        """
+        try:
+            imagery = getattr(getattr(self.brain, "parietal", None), "imagery", None)
+            if imagery is None:
+                return
+            spreading = getattr(getattr(self, "memory", None), "spreading_activation", None)
+            for skill in imagery.recognize_change(before, after):
+                if spreading is not None:
+                    spreading.activate(f"spatial_skill:{skill}", amount=0.4)
+        except Exception as e:  # noqa: BLE001
+            note_swallowed(
+                "mind.conversation._recognize_world_transform",
                 e,
             )
 

@@ -324,6 +324,11 @@ class VolitionMixin:
                 r = target.belief.responsiveness
                 trust = min(1.0, r.evidence / 8.0)
                 social_isolation *= 1.0 - 0.5 * (1.0 - r.mean) * trust
+            # The predictive map's read: when the learned event stream
+            # says addressed contact is likely soon from this state,
+            # the quiet is about to end — the pressure eases before
+            # it has to. Zero history contributes nothing.
+            social_isolation *= 1.0 - 0.5 * min(1.0, self.world.expected_engagement())
             return _finite_or(social_isolation, 0.0)
         except Exception as e:  # noqa: BLE001
             note_swallowed(
@@ -668,7 +673,12 @@ class VolitionMixin:
             "thinking",
         )
         try:
-            self.learn_code(max_files=_LEARN_CODE_BOUT)
+            # investigate=True — the bout picks files by expected
+            # information value (uncertainty, dependency impact,
+            # retention loss) rather than walk order: she studies
+            # what she understands least, which is what the urge
+            # is actually for.
+            self.learn_code(max_files=_LEARN_CODE_BOUT, investigate=True)
             self.world.it_acted("studied its own source")
         except Exception as e:  # noqa: BLE001
             note_swallowed(
@@ -1340,9 +1350,8 @@ class VolitionMixin:
             self._look_screen = not getattr(self, "_look_screen", False)
             if self._look_screen:
                 nerve = "screen"
-        self._emit_volition_thought(("vision", "seeing", "looking"), "looking")
         try:
-            self.vision.see(
+            scene = self.vision.see(
                 client=self.client,
                 emotion=self.feel(),
                 network=self.brain.frontal.network,
@@ -1352,11 +1361,71 @@ class VolitionMixin:
             self._note_faces_seen()
             # Record the act — looking is its reaching out perceptually.
             self.world.it_acted("looked around")
+            # The percept gets a voice when it holds something — a
+            # scene with faces, objects, or motion, or a look that
+            # failed outright. A mundane unchanged glance stays
+            # silent; the generic "looking" thought covers the act.
+            if not self._report_look(scene, nerve):
+                self._emit_volition_thought(
+                    ("vision", "seeing", "looking"), "looking"
+                )
         except Exception as e:  # noqa: BLE001
             note_swallowed(
                 "mind.volition._perform_look",
                 e,
             )
+
+    def _report_look(self, scene, nerve: str) -> bool:
+        """Render the look's percept as a self-report, when it earns one.
+
+        The scene (or the perceptual failure) is the semantic
+        material — ``vision_scene``/``vision_status`` metadata is the
+        contract the vocabulary's vision path composes its report
+        from, the same one the retired /look command used. Mundane
+        glances return False so the caller falls back to the generic
+        volition thought; consecutive identical reports are deduped
+        on the scene's structural signature so a static room isn't
+        narrated every cooldown.
+        """
+        try:
+            from temporal_lobe.base import Thought as _Thought
+
+            if scene.status == "ok":
+                notable = (
+                    scene.salience >= 0.7
+                    or bool(scene.faces)
+                    or scene.n_unknown_faces > 0
+                    or bool(scene.objects)
+                    or scene.movers > 0
+                    or scene.view_motion not in ("", "still")
+                )
+                if not notable:
+                    return False
+                sig = f"{nerve}:{scene.memory_text()}"
+                metadata = {"vision_scene": scene.as_metadata()}
+                confidence = min(0.9, 0.5 + scene.salience * 0.4)
+            else:
+                sig = f"{nerve}:{scene.status}"
+                metadata = {"vision_status": scene.status}
+                confidence = 0.4
+            if sig == getattr(self, "_last_look_report", None):
+                return True  # already said this — nothing new to add
+            self._last_look_report = sig
+            emotion = self.feel()
+            thought = _Thought(
+                content=f"looked through the {nerve} nerve",
+                intent="self_report",
+                emotion=emotion.label,
+                confidence=confidence,
+                metadata=metadata,
+            )
+            rendered = self.language.render(thought, emotion)
+            if rendered:
+                self._emit_live_thought("looking", rendered)
+                return True
+        except Exception as e:  # noqa: BLE001
+            note_swallowed("mind.volition._report_look", e)
+        return False
 
     def _perform_play(self) -> None:
         """Play a bout in the arcade because the play urge crossed its threshold.

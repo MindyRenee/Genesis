@@ -29,7 +29,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Sequence
 from dataclasses import replace
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from limbic_system.emotion import EmotionalState
 from occipital_lobe.perception import Perception, QuestionType
@@ -39,6 +39,7 @@ from frontal_lobe.reasoning import Stance
 
 if TYPE_CHECKING:
     from memory import MemoryContext
+    from parietal_lobe.abstract_reasoning import AbstractReasoner
     from parietal_lobe.situation_model import SituationModel
     from self.composer import SelfComposer
     from self.self_model import SelfModel
@@ -252,6 +253,7 @@ class QuestionHandler:
         user_profile: UserProfile | None = None,
         situation_model: SituationModel | None = None,
         judge: Judge | None = None,
+        abstract_reasoner: AbstractReasoner | None = None,
     ) -> None:
         """Wire the question handler to its concept network and language engine."""
         self._network = network
@@ -267,6 +269,11 @@ class QuestionHandler:
         # the radical is checked against the modeled world and the
         # verdict becomes the stance the answer is composed from.
         self._judge = judge
+        # The parietal relational-abstraction faculty — skeletons and
+        # isomorphs over the concept network, consulted for analogy
+        # questions ("what is X like?"). Optional like the situation
+        # model so the handler stays constructible in tests.
+        self._abstract = abstract_reasoner
         self._language = language
         self._composer = composer
         self._self_composer = self_composer
@@ -337,6 +344,13 @@ class QuestionHandler:
         if result is not None:
             return result
 
+        # Then structural analogy — "what is X like?" is answered by
+        # the parietal abstraction faculty's isomorph search, not by
+        # surface association.
+        result = self.question_analogy(perception, emotion)
+        if result is not None:
+            return result
+
         lower = perception.raw_text.lower()
         result = self.question_creator_personal(lower, emotion)
         if result is not None:
@@ -382,6 +396,74 @@ class QuestionHandler:
         r"(?:carrying|holding|taking|holding onto)\b",
         re.I,
     )
+    # The remaining typed accessors — each pattern names the query the
+    # model answers directly, so the dispatch stays a lookup rather
+    # than a parse.
+    _SITUATION_WHY_RE = re.compile(
+        r"\bwhy\s+(?:did|does|do)\s+(.+?)\s+([a-z]+)\b",
+        re.I,
+    )
+    _SITUATION_COLOR_RE = re.compile(
+        r"\bwhat\s+colou?r\s+(?:is|was|were)\s+(.+?)\s*$",
+        re.I,
+    )
+    _SITUATION_STATE_RE = re.compile(
+        r"\bwhat\s+(?:state|condition)\s+(?:is|was|were)\s+(.+?)\s*$",
+        re.I,
+    )
+    _SITUATION_HOW_RE = re.compile(
+        r"\bhow\s+(?:is|was|were)\s+(.+?)\s*$",
+        re.I,
+    )
+    _SITUATION_FEAR_RE = re.compile(
+        r"\bwhat\s+(?:does|is|was|were)\s+(.+?)"
+        r"(?:\s+fear|\s+feared|\s+afraid\s+of|\s+scared\s+of)\b",
+        re.I,
+    )
+    _SITUATION_BELIEF_RE = re.compile(
+        r"\bwhat\s+does\s+(.+?)\s+(?:believe|think)\s*$",
+        re.I,
+    )
+    _SITUATION_REPORT_RE = re.compile(
+        r"\bwhat\s+did\s+(.+?)\s+(?:say|tell|report)\s*$",
+        re.I,
+    )
+    _SITUATION_INTEND_RE = re.compile(
+        r"\bwhat\s+does\s+(.+?)\s+(?:want|intend|plan)\s+to\s+do\s*$",
+        re.I,
+    )
+    _SITUATION_GAVE_RE = re.compile(
+        r"\bwho\s+gave\s+(.+?)\s+to\s+(.+?)\s*$",
+        re.I,
+    )
+    _SITUATION_BEFORE_RE = re.compile(
+        r"\bwhere\s+was\s+(.+?)\s+before\s+(.+?)\s*$",
+        re.I,
+    )
+    _SITUATION_COUNT_RE = re.compile(
+        r"\bhow\s+many\s+(?:things\s+|items\s+)?(?:is|are|was|were|does|do|has|have)\s+"
+        r"(.+?)\s+(?:carrying|holding|have|has)\s*$",
+        re.I,
+    )
+    _SITUATION_LAST_ACTION_RE = re.compile(
+        r"\bwhat\s+did\s+(.+?)\s+(?:just\s+)?(?:do|did)\s*$",
+        re.I,
+    )
+    _SITUATION_DIR_RE = re.compile(
+        r"\bwhat\s+(?:is|lies|sits)\s+(north|south|east|west)\s+of\s+(.+?)\s*$",
+        re.I,
+    )
+    _SITUATION_PATH_RE = re.compile(
+        r"\bhow\s+(?:do|can|could)\s+(?:i|we)\s+get\s+from\s+(.+?)\s+to\s+(.+?)\s*$",
+        re.I,
+    )
+    # "n,s,e,w" back to speakable directions for the path answer.
+    _DIR_WORDS: ClassVar[dict[str, str]] = {
+        "n": "north",
+        "s": "south",
+        "e": "east",
+        "w": "west",
+    }
 
     def question_situation(
         self,
@@ -484,6 +566,223 @@ class QuestionHandler:
                     confidence=0.75,
                 )
 
+        # "Why did X <verb>?" — the stated cause of the entity's most
+        # recent matching event (explicit "because" or a linked cause).
+        m = self._SITUATION_WHY_RE.search(text)
+        if m:
+            entity = self._strip_article(m.group(1).strip())
+            cause = model.why_did(entity, m.group(2).strip())
+            if cause:
+                return self._situation_thought(
+                    emotion,
+                    kind="why",
+                    subject=entity,
+                    objects=[cause],
+                    confidence=0.7,
+                    extra={"detail": cause},
+                )
+
+        # "What color is X?" — own attribute, else induced from a
+        # class member's color.
+        m = self._SITUATION_COLOR_RE.match(text)
+        if m:
+            entity = self._strip_article(m.group(1).strip())
+            color = model.color_of(entity)
+            if color:
+                return self._situation_thought(
+                    emotion,
+                    kind="color",
+                    subject=entity,
+                    objects=[color],
+                    confidence=0.7,
+                    extra={"detail": color},
+                )
+
+        # "What state is X in?" / "How is X?" — the most recent state
+        # attribute (hungry, tired, ...).
+        m = self._SITUATION_STATE_RE.match(text) or self._SITUATION_HOW_RE.match(text)
+        if m:
+            entity = self._strip_article(m.group(1).strip())
+            state = model.state_of(entity)
+            if state:
+                return self._situation_thought(
+                    emotion,
+                    kind="state",
+                    subject=entity,
+                    objects=[state],
+                    confidence=0.65,
+                    extra={"detail": state},
+                )
+
+        # "What does X fear?" / "What is X afraid of?" — own fears
+        # plus fears deduced through class membership.
+        m = self._SITUATION_FEAR_RE.search(text)
+        if m:
+            entity = self._strip_article(m.group(1).strip())
+            fears = model.fears_of(entity)
+            if fears:
+                return self._situation_thought(
+                    emotion,
+                    kind="fears",
+                    subject=entity,
+                    objects=fears,
+                    confidence=0.7,
+                    extra={"detail": " and ".join(fears)},
+                )
+
+        # "What does X believe/think?" — propositions the discourse
+        # ascribed to the entity's mind, not asserted facts.
+        m = self._SITUATION_BELIEF_RE.match(text)
+        if m:
+            entity = self._strip_article(m.group(1).strip())
+            beliefs = model.beliefs_of(entity)
+            if beliefs:
+                return self._situation_thought(
+                    emotion,
+                    kind="beliefs",
+                    subject=entity,
+                    objects=beliefs,
+                    confidence=0.7,
+                    extra={"detail": " and ".join(beliefs)},
+                )
+
+        # "What did X say?" — speech acts, kept distinct from mental
+        # states (reports vs beliefs).
+        m = self._SITUATION_REPORT_RE.match(text)
+        if m:
+            entity = self._strip_article(m.group(1).strip())
+            reports = model.reports_of(entity)
+            if reports:
+                return self._situation_thought(
+                    emotion,
+                    kind="reports",
+                    subject=entity,
+                    objects=reports,
+                    confidence=0.7,
+                    extra={"detail": " and ".join(reports)},
+                )
+
+        # "What does X want/intend to do?" — stated purposes only.
+        m = self._SITUATION_INTEND_RE.match(text)
+        if m:
+            entity = self._strip_article(m.group(1).strip())
+            intentions = model.intentions_of(entity)
+            if intentions:
+                return self._situation_thought(
+                    emotion,
+                    kind="intentions",
+                    subject=entity,
+                    objects=intentions,
+                    confidence=0.7,
+                    extra={"detail": " and ".join(intentions)},
+                )
+
+        # "Who gave the ball to Mary?" — scans the event log for the
+        # give event naming both item and recipient.
+        m = self._SITUATION_GAVE_RE.match(text)
+        if m:
+            item = self._strip_article(m.group(1).strip())
+            recipient = self._strip_article(m.group(2).strip())
+            giver = model.who_gave(item, recipient)
+            if giver:
+                return self._situation_thought(
+                    emotion,
+                    kind="gave",
+                    subject=recipient,
+                    objects=[giver],
+                    confidence=0.75,
+                    extra={"detail": item},
+                )
+
+        # "Where was X before the kitchen?" — the location history
+        # entry immediately preceding the named place.
+        m = self._SITUATION_BEFORE_RE.match(text)
+        if m:
+            entity = self._strip_article(m.group(1).strip())
+            place = self._strip_article(m.group(2).strip())
+            prior = model.where_was_before(entity, place)
+            if prior:
+                return self._situation_thought(
+                    emotion,
+                    kind="before",
+                    subject=entity,
+                    objects=[prior],
+                    confidence=0.7,
+                    extra={"detail": place},
+                )
+
+        # "How many things is X carrying?"
+        m = self._SITUATION_COUNT_RE.match(text)
+        if m:
+            entity = self._strip_article(m.group(1).strip())
+            count = model.count_carried(entity)
+            if count is not None:
+                if count == 0:
+                    detail = "nothing"
+                elif count == 1:
+                    detail = "1 thing"
+                else:
+                    detail = f"{count} things"
+                return self._situation_thought(
+                    emotion,
+                    kind="count",
+                    subject=entity,
+                    objects=[str(count)],
+                    confidence=0.75,
+                    extra={"detail": detail},
+                )
+
+        # "What did X just do?" — most recent non-trivial event.
+        m = self._SITUATION_LAST_ACTION_RE.match(text)
+        if m:
+            entity = self._strip_article(m.group(1).strip())
+            last = model.last_action_object(entity)
+            if last:
+                pred, obj = last
+                return self._situation_thought(
+                    emotion,
+                    kind="last_action",
+                    subject=entity,
+                    objects=[obj],
+                    confidence=0.7,
+                    extra={"detail": f"{pred} {obj}"},
+                )
+
+        # "What is north of the hallway?" — the place directory's
+        # directional index, converse-aware.
+        m = self._SITUATION_DIR_RE.match(text)
+        if m:
+            rel, place = m.group(1).lower(), self._strip_article(m.group(2).strip())
+            src = model.direction_of(place, rel)
+            if src:
+                return self._situation_thought(
+                    emotion,
+                    kind="direction",
+                    subject=src,
+                    objects=[src],
+                    confidence=0.7,
+                    extra={"detail": f"{rel} of the {place}"},
+                )
+
+        # "How do I get from the garden to the kitchen?" — BFS over
+        # the place directory, letters expanded to directions.
+        m = self._SITUATION_PATH_RE.match(text)
+        if m:
+            src = self._strip_article(m.group(1).strip())
+            dst = self._strip_article(m.group(2).strip())
+            letters = model.path(src, dst)
+            if letters is not None:
+                dirs = [self._DIR_WORDS[c] for c in letters.split(",") if c in self._DIR_WORDS]
+                detail = ", ".join(dirs) if dirs else "straight there"
+                return self._situation_thought(
+                    emotion,
+                    kind="path",
+                    subject=src,
+                    objects=[dst],
+                    confidence=0.7,
+                    extra={"detail": detail},
+                )
+
         # The general form: "Where is X?" / "Who is in the kitchen?"
         m = self._SITUATION_WH_RE.match(text)
         if not m:
@@ -529,6 +828,15 @@ class QuestionHandler:
                 )
 
         return None
+
+    @staticmethod
+    def _strip_article(text: str) -> str:
+        """Drop a leading article from a captured entity/place.
+
+        The situation model's entity keys are bare noun phrases, so
+        "the old man" must query as "old man".
+        """
+        return re.sub(r"^(?:the|a|an)\s+", "", text.strip(), flags=re.I)
 
     def _situation_thought(
         self,
@@ -897,6 +1205,64 @@ class QuestionHandler:
             topics=topics,
             confidence=min(0.9, 0.55 + 0.3 * top[0][2]),
             metadata={"relation_answer": relation_meta},
+        )
+
+    # ─── Structural analogy ──────────────────────────────────────
+
+    # "What is fire like?" / "What is similar to a CPU?" /
+    # "What does a neuron resemble?" — structure-mapped analogy.
+    _ANALOGY_RE = re.compile(
+        r"\bwhat\s+(?:is|does|did)\s+(.+?)\s+(?:like|similar\s+to|resemble)\s*$"
+        r"|\bwhat\s+is\s+similar\s+to\s+(.+?)\s*$"
+        r"|\bwhat\s+resembles\s+(.+?)\s*$",
+        re.I,
+    )
+
+    def question_analogy(
+        self,
+        perception: Perception,
+        emotion: EmotionalState,
+    ) -> Thought | None:
+        """Answer "what is X like?" by structure-mapped analogy.
+
+        The parietal abstract reasoner abstracts the subject's
+        relational skeleton — which relations it stands in, ignoring
+        what they connect to — and finds other concepts whose
+        skeletons instantiate the same structure (Gentner-style
+        structure mapping, not surface similarity). Candidates below
+        half the atoms satisfied are coincidence, not analogy, and
+        the question falls through.
+        """
+        if self._abstract is None:
+            return None
+        text = perception.raw_text.strip().rstrip("?").strip()
+        m = self._ANALOGY_RE.match(text)
+        if not m:
+            return None
+        raw = next((g for g in m.groups() if g), "").strip()
+        if not raw:
+            return None
+        resolved = self._resolve_question_subject(raw)
+        if resolved is None:
+            return None
+        schema = self._abstract.skeleton(resolved)
+        if schema is None:
+            return None
+        matches = [
+            (cid, score)
+            for cid, score in self._abstract.find_isomorphs(schema, limit=5)
+            if score >= 0.5
+        ][:3]
+        if not matches:
+            return None
+        names = [self._display_name(cid) for cid, _ in matches]
+        return self._situation_thought(
+            emotion,
+            kind="analogy",
+            subject=self._display_name(resolved),
+            objects=names,
+            confidence=0.6,
+            extra={"detail": " and ".join(names)},
         )
 
     # ─── Tool lookup ─────────────────────────────────────────────

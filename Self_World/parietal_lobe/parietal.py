@@ -7,8 +7,10 @@ live here.
 
 from __future__ import annotations
 
+from parietal_lobe.abstract_reasoning import AbstractReasoner
 from parietal_lobe.attention import AttentionSystem
 from parietal_lobe.correspondence import CorrespondenceLedger
+from parietal_lobe.math import ParietalMath
 from parietal_lobe.saliency import SaliencyMap
 from parietal_lobe.situation_model import SituationModel
 from parietal_lobe.spatial_imagery import SpatialImagery
@@ -24,6 +26,10 @@ class ParietalLobe:
         correspondence: truth-checking over that model — posteriors on
             whether propositions correspond to the state of affairs it
             has settled.
+        math: the number cortex — the parietal mathematics faculties
+            the mind computes with.
+        abstract: relational abstraction — skeletons, isomorphs, and
+            bound systems over the concept network.
     """
 
     def __init__(self, network) -> None:
@@ -44,6 +50,16 @@ class ParietalLobe:
         # Structural-form perception — the scene's organization as a
         # settled variational flow, with session memory.
         self.structure = StructurePerceiver()
+        # The intraparietal number cortex — exact calculation,
+        # symbolic manipulation, and the domain faculties
+        # (statistics, analysis, topology, ...) the frontal reasoning
+        # path routes to.
+        self.math = ParietalMath()
+        # Relational abstraction — skeletons, schemas, isomorphs, and
+        # bound relational systems over the shared concept network.
+        # The analogy and complexity faculties the frontal reasoning
+        # path queries.
+        self.abstract = AbstractReasoner(network=network)
 
     def compute_saliency(self, rgb, v1=None, motion=None):
         """Build the LIP priority map for one frame."""

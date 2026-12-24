@@ -63,6 +63,12 @@ WARN_REPEAT_SECONDS = 300.0
 #   signal when deciding whether a requested wake arrives at a good
 #   moment. It is advisory, not a trigger.
 AUTO_WAKE_ADENOSINE = 0.20
+# AUTO_WAKE_MIN_SLEEP: minimum episode age before a self-initiated
+# (non-user) sleep may auto-wake. Sleep onset can begin at low
+# adenosine — readiness alone would fire on the first tick and bounce
+# straight back out. Thirty minutes is roughly one ultradian half;
+# below it, consolidation hasn't had time to matter.
+AUTO_WAKE_MIN_SLEEP = 1800.0
 # Minimum seconds awake before the waking-side sleep signals (the
 # drowsiness announce and the wake-stabilization renewals) can fire.
 # Prevents oscillation at startup when adenosine might be elevated

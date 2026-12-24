@@ -418,6 +418,20 @@ class InnerLife:
         self._waking_chain: dict[str, Any] | None = None
         self._dream_chain: dict[str, Any] | None = None
 
+        # Dream manifest — the concept ids the sleep episode's dreams
+        # carried, accumulated for the wake-time interpretation the
+        # analytic engine performs. Drained once by Mind on wake.
+        self._dream_episode_concepts: list[str] = []
+        self._dream_episode_seen: set[str] = set()
+        # The analytic engine (self.psychoanalysis), projected in by
+        # Mind after construction: it keeps the repression register
+        # on the REM side, interprets the manifest at wake, and
+        # counts the return of the repressed in the waking stream.
+        self._psychoanalysis: Any = None
+        # The register rescan runs once per REM period, alongside the
+        # dream-synthesis pass — both are the REM-side bookkeeping.
+        self._register_scanned_this_rem = False
+
         # Cached concept matcher for _extract_concepts_from_thought.
         # Rebuilt when the concept count changes (avoids O(N) regex
         # per-thought; uses a single compiled alternation instead).
@@ -821,6 +835,23 @@ class InnerLife:
         """
         self._on_sleep_tick = callback
 
+    def set_psychoanalysis(self, engine: Any) -> None:
+        """Project the analytic engine in — Mind owns it, the sleep
+        cycle works it: the repression register rescans once per REM
+        period, dream manifests accumulate for the wake-time read,
+        and repressed concepts surfacing in the waking stream count
+        as slips."""
+        self._psychoanalysis = engine
+
+    def drain_dream_manifest(self) -> list[str]:
+        """The sleep episode's dream manifest — every concept id the
+        dreams carried, in first-seen order. Consumed once by Mind's
+        wake path; the next episode accumulates fresh."""
+        manifest = self._dream_episode_concepts
+        self._dream_episode_concepts = []
+        self._dream_episode_seen = set()
+        return manifest
+
     @property
     def cycles_completed(self) -> int:
         """Total full N1→REM sleep cycles completed."""
@@ -1145,6 +1176,7 @@ class InnerLife:
             self._review_dream_proposals()
             # Reset the REM synthesis flag for the next sleep period
             self._synthesis_done_this_rem = False
+            self._register_scanned_this_rem = False
         self._was_sleeping = is_sleeping
         if sleep_only and not is_sleeping:
             return
@@ -1555,6 +1587,20 @@ class InnerLife:
             if not self._synthesis_done_this_rem:
                 self._run_dream_synthesis(summary)
                 self._synthesis_done_this_rem = True
+            # The analytic engine's register is REM-side bookkeeping
+            # too: rescan emotional memory once per REM period so
+            # return-pressure tracks the cycle's own cadence.
+            if not self._register_scanned_this_rem:
+                pa = self._psychoanalysis
+                if pa is not None:
+                    try:
+                        pa.update_register()
+                    except Exception as e:  # noqa: BLE001
+                        note_swallowed(
+                            "sleep.inner_life._generate_dream_neural_events.register",
+                            e,
+                        )
+                self._register_scanned_this_rem = True
         else:
             # Out of REM — the next REM period gets its own synthesis
             # pass ("once per REM period", not once per sleep). The
@@ -5216,6 +5262,32 @@ class InnerLife:
         # internal to the inner life module — generated, logged, but
         # never experienced (Dehaene & Naccache, 2001).
         concepts = self._extract_concepts_from_thought(thought)
+
+        # The analytic engine reads the stream both ways: dream
+        # content joins the episode manifest the wake interpretation
+        # will read back to latent content, and a waking thought that
+        # surfaces a registered complex is a slip — the return of
+        # the repressed, counted and partially discharged.
+        pa = self._psychoanalysis
+        if pa is not None and concepts:
+            if thought.is_dream:
+                for cid in concepts:
+                    if cid not in self._dream_episode_seen:
+                        self._dream_episode_seen.add(cid)
+                        if len(self._dream_episode_concepts) < 300:
+                            self._dream_episode_concepts.append(cid)
+            else:
+                try:
+                    slipped = pa.note_surfaced(concepts)
+                except Exception as e:  # noqa: BLE001
+                    note_swallowed(
+                        "sleep.inner_life._record_thought.slips",
+                        e,
+                    )
+                else:
+                    if slipped and thought.metadata is not None:
+                        thought.metadata["return_of_repressed"] = slipped
+
         self._broadcast_thought(thought, concepts)
 
         # ── OUT path: thoughts → neurochemistry (the body feedback) ──

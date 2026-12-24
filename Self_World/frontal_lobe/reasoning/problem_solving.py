@@ -1097,7 +1097,19 @@ class ProblemSolver:
         for edge in self.network.get_edges(problem.goal, "out"):
             if edge.relation in (RelationType.CAUSES, RelationType.LEADS_TO):
                 after.append(edge.target)
-        if not before and not after:
+
+        # Lived order: narrative-recorded events give a real temporal
+        # sequence — what actually happened before/after the goal,
+        # beyond what causal edges merely imply.
+        lived_before: list[str] = []
+        lived_after: list[str] = []
+        if self.temporal is not None:
+            try:
+                lived_before = self.temporal.query_before(problem.goal)[:5]
+                lived_after = self.temporal.query_after(problem.goal)[:5]
+            except Exception:  # noqa: BLE001
+                pass
+        if not before and not after and not lived_before and not lived_after:
             return None
         knowledge: list[tuple[str, str, float]] = []
         evidence: list[str] = []
@@ -1107,10 +1119,21 @@ class ProblemSolver:
         for tgt in after:
             knowledge.append(("after", tgt, 0.6))
             evidence.append(f"{tgt} happens after {problem.goal}")
+        for name in lived_before:
+            rel = self.temporal.temporal_infer(name, problem.goal)
+            knowledge.append(("lived_before", name, 0.5))
+            evidence.append(f"{name} happened before {problem.goal} ({rel.value})")
+        for name in lived_after:
+            rel = self.temporal.temporal_infer(name, problem.goal)
+            knowledge.append(("lived_after", name, 0.5))
+            evidence.append(f"{name} happened after {problem.goal} ({rel.value})")
         return SolutionStep(
             description=f"temporal ordering for {problem.goal}",
             operator="temporal_order",
-            result=f"ordered {len(before)} causes and {len(after)} effects",
+            result=(
+                f"ordered {len(before)} causes, {len(after)} effects, "
+                f"{len(lived_before) + len(lived_after)} lived events"
+            ),
             evidence=evidence,
             knowledge=knowledge,
             confidence=0.5,

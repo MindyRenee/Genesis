@@ -2107,6 +2107,9 @@ class Vocabulary:
             # The judged content for verdict answers — "yes — mary is
             # in the kitchen" restates what correspondence checked.
             "claim": situation_answer.get("claim", ""),
+            # The queried content for the typed accessors — a cause, a
+            # color, a joined list — carried as one speakable slot.
+            "detail": situation_answer.get("detail", ""),
         }
         try:
             return template.format(**fill)
@@ -2436,7 +2439,7 @@ class Vocabulary:
         a status rather than a scene.
 
         The vision layer supplies the status as data ("unavailable",
-        "mid_update", "unprocessed", "load_failed", "gated"); this
+        "mid_update", "unprocessed", "load_failed", "gated", "stale"); this
         composes a predicate describing the perceptual situation so
         the grammar's self-report frames produce grammatical output
         ("I am unable to reach my eye right now"). The candidate
@@ -2457,6 +2460,14 @@ class Vocabulary:
                 "asleep — the light arrives but nothing gets through to me",
                 "unable to see while my visual gate is closed",
                 "without vision while I sleep",
+            ]
+        elif status == "stale":
+            # The body's feed froze — a writer died without unlinking
+            # its segment, so the nerve serves its last frame forever.
+            candidates = [
+                "my eye's picture has frozen — the feed went still",
+                "seeing the same frame over and over — my eye may be stuck",
+                "without fresh sight — the visual feed stalled",
             ]
         elif status == "mid_update":
             candidates = [

@@ -113,10 +113,11 @@ from memory import (
     MemoryContext,
     MemorySystem,
     ProceduralMemory,
+    ReconsolidationModification,
     SemanticMemory,
     SpacedRepetitionScheduler,
 )
-from infrastructure.narrative import Narrator
+from infrastructure.narrative import Narrator, TemporalLinkType
 from user_profile import UserProfile
 from occipital_lobe.perception import Intent, Perception, perceive
 from occipital_lobe.perception.core import is_plausible_name
@@ -413,6 +414,7 @@ class FrontalLobe:
             meta_emotion_builder=self._build_meta_emotion,
             goals_getter=lambda: self._goals,
             mission_getter=lambda: self._mission,
+            tom_getter=lambda: getattr(self, "theory_of_mind", None),
         )
         # Situation model — the state of the world the current
         # discourse describes. Distinct from the concept network:
@@ -441,6 +443,9 @@ class FrontalLobe:
             network=self.network,
             situation_model=self.situation_model,
             judge=Judge(ledger),
+            abstract_reasoner=(
+                self._parietal.abstract if self._parietal is not None else None
+            ),
             language=self.language,
             composer=self.composer,
             self_composer=self.self_composer,
@@ -612,6 +617,10 @@ class FrontalLobe:
         self.reflection = reflection or Reflection(self.network)
         self.curiosity = curiosity or Curiosity(self.network, self.reasoning)
         self.narrative = narrative or Narrator(self_model, self.network)
+        # Life events feed temporal reasoning — each recorded event
+        # becomes an interval the before/after/during queries and
+        # temporal_infer can answer from.
+        self.narrative.event_observer = self._observe_life_event_temporal
         # Topic resolver — extracted subsystem for topic extraction
         self._topic_resolver = (
             self._temporal.topic_resolver
@@ -2842,6 +2851,25 @@ class FrontalLobe:
         """
         self._autonomous_learner = learner
 
+    def _observe_life_event_temporal(self, event) -> None:
+        """Feed a recorded life event into temporal reasoning.
+
+        Each narrative event becomes a point interval at its
+        timestamp — query_before/after/during and temporal_infer
+        then answer from what she actually lived. The event's
+        summary is the queryable name; each involved concept gets
+        a latest-wins alias so "what happened before dinner"
+        resolves to the most recent interval tagged with it.
+        """
+        temporal = getattr(self, "temporal_reasoning", None)
+        if temporal is None:
+            return
+        t = event.timestamp / 1000.0  # LifeEvent timestamps are ms
+        name = (event.summary or event.id)[:200]
+        temporal.add_event(name, t, t)
+        for concept in event.concepts_involved or []:
+            temporal.add_event(concept, t, t)
+
     def set_self_report_provider(self, provider: Any) -> None:
         """Inject the self-report provider for proposals/experiments/growth.
 
@@ -4124,6 +4152,23 @@ class FrontalLobe:
         # "X is a Y", it adds that to its concept network.
         learning_events = self.self_learner.learn_from_input(user_input)
 
+        # ── 0.6 Social & perceptual learning — the autonomous learner ──
+        # observes the user too: concepts they demonstrate enter at
+        # observational-learning confidence (the mirror-neuron
+        # channel), and the utterance shapes her perceptual
+        # categories bottom-up. Both run on the learner's own
+        # network; failures never block the turn.
+        al = getattr(self, "_autonomous_learner", None)
+        if al is not None:
+            try:
+                al.learn_from_observation(user_input)
+                al.perceptual_learning(user_input)
+            except Exception as e:  # noqa: BLE001
+                note_swallowed(
+                    "frontal_lobe.prefrontal._think_comprehend_and_predict.observe",
+                    e,
+                )
+
         # ── 0.5 Language acquisition — statistical learning from input ──
         # Track transitional probabilities, segment words, and chunk
         # common multi-word units from the raw input stream. This is the
@@ -4856,8 +4901,35 @@ class FrontalLobe:
         import time as _time
 
         _sub_t0 = _time.perf_counter()
-        # 3. Build memory context — gated by theta-gamma coupling mode
-        memory_context = self.memory.build_context(perception.topics, memory_mode=memory_mode)
+        # 3. Build memory context — gated by theta-gamma coupling mode.
+        # Prediction error is threaded through so retrieval under
+        # surprise opens reconsolidation windows on the recalled
+        # memories — the labile period in which they can be updated.
+        pe_magnitude = _finite_or(
+            getattr(prediction_error, "magnitude", 0.0) if prediction_error else 0.0,
+            0.0,
+        )
+        memory_context = self.memory.build_context(
+            perception.topics, memory_mode=memory_mode, prediction_error=pe_magnitude
+        )
+
+        # Reconsolidation: when retrieval happened under sufficient
+        # prediction error, the recalled memories are labile — the
+        # current emotional state rewrites their tags (emotional
+        # modulation of reconsolidation; Nader et al., 2000). Only
+        # the top few results are touched, and only while their
+        # windows are open.
+        if pe_magnitude >= self.memory.config.reconsolidation_pe_threshold:
+            tag = self.memory.client.live_emotional_tag()
+            if tag:
+                mod = ReconsolidationModification(
+                    strength_delta=0.02, emotional_tag=tag, blend_factor=0.2
+                )
+                for ep in memory_context.retrieved[:3]:
+                    try:
+                        self.memory.reconsolidate(ep.episode_id, mod)
+                    except Exception as e:  # noqa: BLE001
+                        note_swallowed("frontal_lobe.prefrontal.reconsolidate", e)
         _t_build_ctx = _time.perf_counter() - _sub_t0
 
         # Top-down drive: memory retrieval boosts theta (the
@@ -5173,9 +5245,12 @@ class FrontalLobe:
             # Suppress attention to the inhibited topic — selective
             # attention involves both amplification of the attended
             # and suppression of the inhibited. Without this, the
-            # inhibited topic stays at full attention intensity.
+            # inhibited topic stays at full attention intensity. The
+            # working-memory executive suppresses it too, so the
+            # topic is filtered from the WM attention buffer as well.
             for topic in thought.topics:
                 self.attention.suppress(topic)
+                self.working_memory.central_executive.suppress(topic)
 
         # Store the decision in metadata for introspection.
         thought.metadata["decision_outcome"] = {
@@ -6802,6 +6877,23 @@ class FrontalLobe:
         # mid-story question answering rather than breaking anything.
         try:
             self.situation_model.update(comprehension_result)
+            # Bind the discourse structure into working memory — the
+            # situation model's active participants and recent
+            # relations are the episodic-buffer contents (Baddeley,
+            # 2000): what is being talked about right now, held in
+            # the phonological loop and sketchpad respectively.
+            participants = self.situation_model.active_participants()
+            relations = self.situation_model.recent_relations()
+            if participants or relations:
+                self.working_memory.central_executive.coordinate(
+                    verbal_items=participants, relations=relations
+                )
+            # A discourse episode boundary is a task switch — the
+            # executive pays the switching cost on the new scene's
+            # leading participant rather than carrying the old
+            # episode's focus forward.
+            if self.situation_model.consume_episode_shift() and participants:
+                self.working_memory.central_executive.switch_task(participants[0])
         except Exception as e:  # noqa: BLE001
             note_swallowed(
                 "frontal_lobe.prefrontal._think_comprehend_and_predict",
@@ -7131,7 +7223,35 @@ class FrontalLobe:
         for topic in topics[:max_topics]:
             concept = self.network.get_concept(topic)
             if concept:
-                topic_results = self.reasoning.reason_about(topic, depth=depth)
+                # Confidence-adaptive depth — a well-known concept
+                # earns only a shallow check; a poorly-known one gets
+                # the deeper traversal the state budget allows
+                # (MetaReasoning.recommend_depth's confidence→depth
+                # mapping, capped by the brain-wave-derived budget).
+                topic_depth = min(
+                    depth,
+                    self.meta_reasoning.recommend_depth(
+                        getattr(concept, "confidence", 0.5)
+                    ),
+                )
+                # Halford relational complexity — a concept whose
+                # bound system exceeds quaternary arity cannot be held
+                # whole in one relational slot; reasoning over it is
+                # chunked to a shallower pass until the system is
+                # decomposed into pieces that each fit.
+                if self._parietal is not None:
+                    try:
+                        _level, saturated = self._parietal.abstract.relational_complexity(
+                            topic
+                        )
+                    except Exception as e:  # noqa: BLE001
+                        note_swallowed(
+                            "frontal_lobe.prefrontal.relational_complexity", e
+                        )
+                        saturated = False
+                    if saturated:
+                        topic_depth = min(topic_depth, 2)
+                topic_results = self.reasoning.reason_about(topic, depth=max(1, topic_depth))
                 # In theta state, keep analogical results (creative)
                 if brain_waves and brain_waves.dominant == BrainWave.THETA:
                     # Sort by creativity (analogical > deductive)
@@ -7702,13 +7822,29 @@ class FrontalLobe:
             if response:
                 summary += f" | Genesis responded: {response}"
 
-            self.narrative.record_event(
+            event = self.narrative.record_event(
                 summary=summary,
                 significance=significance,
                 emotion=emotion,
                 concepts=perception.topics,
                 brain_waves=self.language.current_brain_waves,
             )
+            # Learning moments are caused by what came before — link
+            # the new event back to the previous significant one so
+            # trace_causal_chain can walk "what led here" through the
+            # life story. Ordinary significant events stay unlinked:
+            # adjacency is not causation.
+            if event is not None and (
+                "learned" in significance or "flaw" in significance
+            ):
+                prior = self.narrative.events[-2] if len(self.narrative.events) >= 2 else None
+                if prior is not None:
+                    self.narrative.add_temporal_link(
+                        source=prior.id,
+                        target=event.id,
+                        link_type=TemporalLinkType.LED_TO,
+                        weight=0.4,
+                    )
 
     def _deliberate(
         self,
@@ -7821,6 +7957,9 @@ class FrontalLobe:
             self.network,
             task_competence=self.task_competence,
             salience=salience,
+            parietal_math=(
+                self._parietal.math if self._parietal is not None else None
+            ),
         )
         if math_result is not None:
             return self._math_thought(math_result, perception, emotion)
@@ -7840,6 +7979,9 @@ class FrontalLobe:
             self.network,
             task_competence=self.task_competence,
             salience=self._competence_salience(),
+            parietal_math=(
+                self._parietal.math if self._parietal is not None else None
+            ),
         )
         if math_result is None:
             return None

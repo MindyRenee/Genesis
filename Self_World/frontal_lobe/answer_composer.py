@@ -72,6 +72,7 @@ class AnswerComposer:
         meta_emotion_builder: Callable[[], EmotionalState],
         goals_getter: Callable[[], list],
         mission_getter: Callable[[], str],
+        tom_getter: Callable[[], Any] | None = None,
     ) -> None:
         """Wire the composer to its concept network and language engine."""
         self._network = network
@@ -79,6 +80,9 @@ class AnswerComposer:
         self._meta_emotion_builder = meta_emotion_builder
         self._goals_getter = goals_getter
         self._mission_getter = mission_getter
+        # Theory-of-mind access for user-tailored explanation depth —
+        # resolved lazily so init order doesn't matter.
+        self._tom_getter = tom_getter
 
     # ─── Factual answer ──────────────────────────────────────────
 
@@ -105,7 +109,7 @@ class AnswerComposer:
         return target_clean, display, concept
 
     def _gather_factual_knowledge(
-        self, target_clean: str, concept: Any, definition: str
+        self, target_clean: str, concept: Any, definition: str, limit: int = 2
     ) -> list[tuple[str, str, float]]:
         """Gather salient relationship triples for a factual answer.
 
@@ -122,7 +126,7 @@ class AnswerComposer:
             and not _is_code_origin(self._network, e, concept.id)
         ]
         # Prefer high-weight edges; cap so the answer doesn't grow too long.
-        edges = sorted(edges, key=lambda e: e.weight, reverse=True)[:2]
+        edges = sorted(edges, key=lambda e: e.weight, reverse=True)[:limit]
         knowledge: list[tuple[str, str, float]] = []
         for edge in edges:
             rel = edge.relation.value
@@ -165,7 +169,30 @@ class AnswerComposer:
         # Gather semantic data for the language engine to compose from.
         definition = (concept.properties or {}).get("definition", "")
         aliases = sorted(a for a in concept.aliases if a != target)[:3] if concept.aliases else []
-        knowledge = self._gather_factual_knowledge(target_clean, concept, definition)
+
+        # Theory-of-mind tailoring — how much she needs to explain
+        # scales with what she's inferred about the user: a novice or
+        # unknown gets the full account (definition + more relations),
+        # a familiar user the standard brief, and an expert the
+        # properties without the definition lecture.
+        knowledge_limit = 2
+        tom = self._tom_getter() if self._tom_getter is not None else None
+        depth = "brief"
+        if tom is not None:
+            try:
+                depth = tom.get_explanation_depth(target_clean)
+                if not tom.should_explain(target_clean):
+                    depth = "skip"
+            except Exception:  # noqa: BLE001
+                depth = "brief"
+        if depth == "full":
+            knowledge_limit = 4
+        elif depth == "skip":
+            definition = ""
+
+        knowledge = self._gather_factual_knowledge(
+            target_clean, concept, definition, limit=knowledge_limit
+        )
 
         # Build a short content string as a fallback. The real
         # composition happens in the language engine from the metadata.

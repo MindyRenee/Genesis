@@ -952,16 +952,25 @@ class StatusMixin:
         )
         return self.language.render(thought, emo)
 
-    def learn_code(self, max_files: int = 100) -> str:
+    def learn_code(self, max_files: int = 100, investigate: bool = False) -> str:
         """Learn from its own source code.
 
         Reads Python and Rust source files, extracts functions,
         classes, structs, and relationships, and adds them to its
         concept network. This is how Genesis understands itself.
 
+        ``investigate=True`` selects files by expected information
+        value — novelty, uncertainty, dependency impact, retention
+        pressure — rather than taking the first ``max_files`` in
+        walk order. That is the autonomous study bout: bounded,
+        curiosity-driven, and biased toward what she knows least.
+
         Returns a human-readable summary of what it learned.
         """
-        result = self.code_learner.learn_codebase(max_files=max_files)
+        if investigate:
+            result = self.code_learner.investigate_code(max_files=max_files)
+        else:
+            result = self.code_learner.learn_codebase(max_files=max_files)
         # Create bridges between the new code concepts and existing
         # dictionary/personal concepts — this is how it connects
         # what it learned from code to what it already knows.
@@ -1233,6 +1242,118 @@ class StatusMixin:
             ],
         }
 
+    def _user_model_summary(self) -> dict:
+        """Compact snapshot of the theory-of-mind user model.
+
+        Exposes ``TheoryOfMind.get_user_model`` for introspection:
+        inferred expertise, emotional read, and the sizes of the
+        demonstrated/asked-about concept sets.
+        """
+        tom = getattr(self, "theory_of_mind", None)
+        if tom is None:
+            return {}
+        try:
+            model = tom.get_user_model()
+        except Exception:  # noqa: BLE001
+            return {}
+        levels: dict[str, int] = {}
+        for level in model.knowledge.values():
+            key = getattr(level, "value", str(level))
+            levels[key] = levels.get(key, 0) + 1
+        return {
+            "expertise_level": round(model.expertise_level, 3),
+            "emotional_state": model.emotional_state,
+            "emotional_valence": round(model.emotional_valence, 3),
+            "knowledge_levels": levels,
+            "demonstrated_knowledge": len(model.demonstrated_knowledge),
+            "asked_about": len(model.asked_about),
+            "beliefs": len(model.beliefs),
+        }
+
+    def _world_model_summary(self) -> dict:
+        """Compact snapshot of the outer world's predictive map.
+
+        Exposes the event-stream model's read: who is present right
+        now, whether addressed contact is expected soon from the
+        current event kind, and whether her own utterances have been
+        landing replies — the learned complement to the isolation
+        clock the social drive already reads.
+        """
+        world = getattr(self, "world", None)
+        if world is None:
+            return {}
+        try:
+            return {
+                "present": [p.display_name for p in world.present_presences()],
+                "expected_engagement": round(world.expected_engagement(), 3),
+                "answer_expectation": round(world.answer_expectation(), 3),
+                "social_isolation": round(world.social_isolation(), 3),
+                "unanswered_bids": world.unanswered_bids(),
+            }
+        except Exception:  # noqa: BLE001
+            return {}
+
+    def _working_memory_summary(self) -> dict:
+        """Compact snapshot of the working-memory buffer.
+
+        Exposes the attention buffer's live contents (``get_attention``),
+        the questions it asked that remain unanswered
+        (``get_open_questions``), and the thread/turn bookkeeping —
+        what it's actively holding versus what it's accumulated.
+        """
+        working = getattr(self.brain.frontal, "working_memory", None)
+        if working is None:
+            return {}
+        try:
+            return {
+                "attended": working.get_attention(threshold=0.2),
+                "open_questions": working.get_open_questions(),
+                "turns": working.total_turns,
+                "threads": working.thread_count,
+                "retained_threads": working.retained_thread_count,
+                "capacity": working.current_capacity,
+            }
+        except Exception:  # noqa: BLE001
+            return {}
+
+    def _inner_life_summary(self) -> dict:
+        """Compact snapshot of the inner life's sleep-event counters.
+
+        Surfaces the polysomnographic readout — dreams, ripples,
+        spindles, PGO waves, K-complexes, parasomnias, and the
+        current sleep-inertia impairment — so a night of sleep is
+        introspectable as events, not just a phase label.
+        """
+        life = getattr(self, "inner_life", None)
+        if life is None:
+            return {}
+        try:
+            return {
+                "dreams": life.dream_count,
+                "lucid_dreams": life.lucid_dream_count,
+                "dream_synthesis": life.dream_synthesis_stats,
+                "swr": life.swr_count,
+                "spindles": life.spindle_count,
+                "spindle_density": round(life.spindle_density, 3),
+                "pgo": life.pgo_count,
+                "k_complexes": life.kcomplex_count,
+                "parasomnias": life.parasomnia_count,
+                "hypnagogic": life.hypnagogic_count,
+                "cognitive_impairment": round(life.cognitive_impairment, 3),
+            }
+        except Exception:  # noqa: BLE001
+            return {}
+
+    def _narrative_latest_chain(self) -> list[str]:
+        """Event ids in the causal chain behind the latest event."""
+        narrative = self.brain.frontal.narrative
+        if not narrative.events:
+            return []
+        try:
+            return narrative.trace_causal_chain(narrative.events[-1].id)
+        except Exception:  # noqa: BLE001
+            return []
+
     def _growth_latest_values(self) -> dict[str, float]:
         """Return the latest recorded value for each (dimension, metric) pair.
 
@@ -1366,6 +1487,10 @@ class StatusMixin:
             # state, not a phrase. Its verbal report lives on the
             # self-inquiry path, not in the profile's summary.
             "user_bond": self.user_profile.bond,
+            # Theory of mind — her running model of the user:
+            # inferred expertise, emotional read, and what she's
+            # seen the user demonstrate or ask about.
+            "user_model": self._user_model_summary(),
             # Vision — whether the optic nerve is attached and what it
             # last saw. Exposes last_faces_seen() and last_objects_seen()
             # for introspection so its visual state is visible alongside
@@ -1398,6 +1523,9 @@ class StatusMixin:
             "narrative_life_script_deviations": (
                 self.brain.frontal.narrative.deviation_from_script()
             ),
+            # Causal chain behind the latest significant event —
+            # the LED_TO/ENABLED walk back through what led here.
+            "narrative_latest_chain": self._narrative_latest_chain(),
             # Subcognitive notifications — pending count from the
             # pull-based notification queue. Exposes peek() so the
             # queue depth is visible for introspection (e.g., checking
@@ -1408,6 +1536,36 @@ class StatusMixin:
             # portfolio is visible for introspection (e.g., checking
             # how many projects it's built, how many are archived).
             "projects": self._projects_status_summary(),
+            # Situation model — the discourse state under discussion:
+            # one-line structural summary plus the interlocutor's
+            # pending questions/commands (intentions directed at her
+            # that the model has recorded but not yet seen resolved).
+            "situation_model": self.brain.frontal.situation_model.describe(),
+            "open_requests": [
+                r.theme or r.object
+                for r in self.brain.frontal.situation_model.open_requests()
+                if r.theme or r.object
+            ],
+            # Memory source monitoring — where her knowledge came from
+            # (user / genesis / conversation / learning / inference /
+            # imagination / self_analysis / world). Metacognitive
+            # awareness of provenance, Johnson et al. (1993).
+            "memory_sources": self.memory.source_summary(),
+            # World model — the predictive map's read of its social
+            # environment: who is present, whether addressed contact
+            # is expected soon, and whether her own bids historically
+            # land. Learned from the event stream, not a clock.
+            "world_model": self._world_model_summary(),
+            # Working memory — what it's holding right now: attended
+            # concepts, the open questions it asked and hasn't heard
+            # answered, thread/turn counts, and current capacity.
+            "working_memory": self._working_memory_summary(),
+            # Inner life / sleep — the night's event counters:
+            # dreams, sharp-wave ripples, spindles, PGO waves,
+            # K-complexes, parasomnias, hypnagogia, and current
+            # sleep-inertia impairment. Counters persist across
+            # sessions; recent_* event lists stay in the deque.
+            "inner_life": self._inner_life_summary(),
             # Topology — structural self-awareness of its knowledge
             # network. Exposes graph-theoretic metrics (clustering,
             # small-world coefficient, communities, hubs, bridges)

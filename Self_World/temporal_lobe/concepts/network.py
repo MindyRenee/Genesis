@@ -1674,6 +1674,70 @@ class ConceptNetwork(
             "the {place} has {who} in it",
             "{who} {be} found in the {place}",
         ],
+        # The typed accessors — {detail} carries the queried content
+        # (a cause, a color, a state, a joined list) as one slot.
+        "why": [
+            "{subject} did that because {detail}",
+            "the reason: {detail}",
+            "{subject} did it because {detail}",
+        ],
+        "color": [
+            "{subject} is {detail}",
+            "the {subject} is {detail}",
+        ],
+        "state": [
+            "{subject} is {detail}",
+            "{subject} seems {detail}",
+        ],
+        "fears": [
+            "{subject} is afraid of {detail}",
+            "{subject} fears {detail}",
+        ],
+        "beliefs": [
+            "{subject} believes that {detail}",
+            "as far as {subject} is concerned, {detail}",
+        ],
+        "reports": [
+            "{subject} said that {detail}",
+            "{subject} told me that {detail}",
+        ],
+        "intentions": [
+            "{subject} wants to {detail}",
+            "{subject} intends to {detail}",
+        ],
+        # {who} is the giver, {subject} the recipient, {detail} the item.
+        "gave": [
+            "{who} gave the {detail} to {subject}",
+            "it was {who} who gave the {detail} to {subject}",
+        ],
+        "before": [
+            "{subject} was in the {place} before going to the {detail}",
+            "{subject} was at the {place} before the {detail}",
+        ],
+        "count": [
+            "{subject} is carrying {detail}",
+            "{subject} has {detail} on them",
+        ],
+        "last_action": [
+            "{subject} just {detail}",
+            "the last thing {subject} did was {detail}",
+        ],
+        # {detail} is the relational phrase ("north of the hallway").
+        "direction": [
+            "the {subject} is {detail}",
+            "{subject} is {detail}",
+        ],
+        # {detail} is the expanded direction list.
+        "path": [
+            "from {subject}, head {detail} to reach the {place}",
+            "to get from {subject} to the {place}, go {detail}",
+        ],
+        # Structural analogy — {detail} is the joined isomorph list.
+        "analogy": [
+            "{subject} is structurally like {detail}",
+            "{subject} plays a similar role to {detail}",
+            "{subject} shares a hidden structure with {detail}",
+        ],
         # Yes/no questions — the stance a judgment took on the claim.
         # {claim} is the checked content's surface form, so restating
         # it under a stance lets her say what she judged, not just how.
