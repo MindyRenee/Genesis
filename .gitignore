@@ -18,7 +18,11 @@ genesis_data/
 .genesis-discord-bot
 .genesis-discord-inner
 .genesis-discord-info
-Self_World/voices/
+# Voice assets: keep the shipped Amy model tracked, but leave anything
+# the installer drops here (piper shim, downloaded models) local.
+Self_World/voices/*
+!Self_World/voices/amy-medium.onnx
+!Self_World/voices/amy-medium.onnx.json
 launch/
 
 # Per-instance project notes — documents this machine's setup.
@@ -34,6 +38,7 @@ paper/*.toc
 
 # Local-only artifacts
 recordings/
+benchmarks/results/
 notebooks/correlates_*.json
 *.sublime-workspace
 # Self-experiment recovery points — pre-edit backups the verify gate

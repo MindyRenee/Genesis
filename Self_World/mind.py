@@ -47,6 +47,7 @@ from discord.feed import DiscordFeed
 from frontal_lobe.autonomous import AutonomousLearner
 from frontal_lobe.painting import Painter
 from frontal_lobe.prefrontal import FrontalLobe
+from genesis_client import GenesisClient
 from genesis_client.protocol import CHEM_ACETYLCHOLINE
 from genesis_client.swallow import note_swallowed, set_swallow_sink
 from growth_ledger import GrowthLedger
@@ -72,8 +73,6 @@ from tools.code_learner import CodeLearner
 from tools.explorer import Explorer, default_allowed_roots
 from user_profile import UserProfile
 from workstation.environment import OuterEnvironment
-
-from genesis_client import GenesisClient
 
 if TYPE_CHECKING:
     from collections.abc import Callable

@@ -27,12 +27,11 @@ import time
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
+from genesis_client import GenesisClient
 from genesis_client.protocol import EMOTIONAL_TAG_SIZE
 from genesis_client.swallow import note_swallowed
 from limbic_system.emotion import EmotionalState
 from occipital_lobe.perception import Perception
-
-from genesis_client import GenesisClient
 
 if TYPE_CHECKING:
     from basal_ganglia.td import TDLearner

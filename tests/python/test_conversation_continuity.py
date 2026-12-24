@@ -23,13 +23,12 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import pytest
 from frontal_lobe.generator import GenerativeLanguage
 from frontal_lobe.prefrontal import FrontalLobe
+from genesis_client import GenesisClient
 from memory import MemorySystem
 from occipital_lobe.perception import perceive
 from self.self_model import SelfModel
 from temporal_lobe.concepts import ConceptNetwork, RelationType
 from user_profile import UserProfile
-
-from genesis_client import GenesisClient
 
 
 @pytest.fixture

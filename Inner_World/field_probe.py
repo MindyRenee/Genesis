@@ -83,9 +83,8 @@ logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:  # pragma: no cover
     from brain_waves import BrainWave
-    from genesis_client.types import FieldProbeSignature
-
     from genesis_client import GenesisClient
+    from genesis_client.types import FieldProbeSignature
 
 # Provenance marker — one letter of the creator lattice (see
 # PROVENANCE.md).

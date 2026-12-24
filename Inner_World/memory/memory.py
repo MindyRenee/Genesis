@@ -45,12 +45,11 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 from brain_waves import SleepStage
+from genesis_client import GenesisClient
 from genesis_client.protocol import EMOTIONAL_TAG_SIZE
 from genesis_client.swallow import note_swallowed
 from genesis_client.types import Episode, SimilarEpisode
 from infrastructure.config import MemoryConfig
-
-from genesis_client import GenesisClient
 
 from .systems import (
     AttractorNetwork,
