@@ -144,6 +144,21 @@ class MeditationMixin:
         self._learner_neuro_impulse(CHEM_DOPAMINE, -0.02)
         self._learner_neuro_impulse(CHEM_NOREPINEPHRINE, -0.02)
         self._learner_neuro_impulse(CHEM_CORTISOL, -0.02)
+        # Harmonic retune: a proportional pull on every chemical toward
+        # its homeostatic set-point, gated by meditative coherence —
+        # the full-spectrum version of the fixed calming impulses above.
+        try:
+            from brain_waves import meditative_coherence
+            from limbic_system.emotional_regulator import harmonic_corrections
+
+            state = self.client.get_state()
+            chemicals = getattr(state, "chemicals", None) or {}
+            waves = self.brain_waves()
+            coherence = meditative_coherence(waves) if waves is not None else 0.5
+            for chem_id, magnitude in harmonic_corrections(chemicals, coherence=coherence):
+                self._learner_neuro_impulse(chem_id, magnitude)
+        except Exception as e:  # noqa: BLE001 — the retune is advisory
+            note_swallowed("sleep.meditation.emit_meditation_impulses", e)
 
     def _advance_meditation(self, now: float | None = None) -> None:
         """Advance a meditation sit on the metronome.

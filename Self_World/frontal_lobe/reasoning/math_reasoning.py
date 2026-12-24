@@ -2422,6 +2422,29 @@ def _record_math_episode(
     )
 
 
+def _try_parietal_math(question: str) -> MathResult | None:
+    """Route higher mathematics through the parietal faculties.
+
+    ``route_parietal_math`` owns the domain-specific forms (statistics,
+    linear algebra, analysis, ...) that the frontal expression solver
+    does not. It runs last so the native engines keep first claim on
+    basic computation, solving, proof, and discovery. Only successful
+    faculty answers are adopted: a domain word in ordinary prose must
+    not be misclassified as a math failure.
+    """
+    from parietal_lobe.math.cognitive import route_parietal_math
+
+    answer = route_parietal_math(question)
+    if answer is None or not answer.success:
+        return None
+    return MathResult(
+        answer=answer.answer,
+        result_type=answer.operation,
+        steps=list(answer.steps),
+        success=True,
+    )
+
+
 def try_math(
     question: str,
     network: Any = None,
@@ -2465,6 +2488,8 @@ def try_math(
         or _try_proof(question, lower)
         # ── Discovery: "discover patterns in primes" ──
         or _try_discover(lower)
+        # ── Higher math: parietal faculties (statistics, algebra, ...) ──
+        or _try_parietal_math(question)
     )
     if result is not None and task_competence is not None:
         _record_math_episode(task_competence, question, result, salience)

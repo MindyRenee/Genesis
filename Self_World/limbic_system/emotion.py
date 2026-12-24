@@ -1183,14 +1183,22 @@ def membership_field(
     context: EmotionalContext | None = None,
     waves: Any | None = None,
     field_state: Any | None = None,
+    *,
+    features: dict[str, float] | None = None,
 ) -> dict[EmotionCategory, float]:
     """Instantaneous membership of every region — the field itself.
 
     This is the continuous substrate under the label: call it when
     you want the mixture (e.g. anxious 0.6 with afraid 0.3), not the
-    argmax.
+    argmax. ``features`` lets a caller that already measured the
+    affect features reuse them instead of recomputing the substrate.
     """
-    return _raw_memberships(_affect_features(summary, chemicals, context, waves, field_state))
+    f = (
+        features
+        if features is not None
+        else _affect_features(summary, chemicals, context, waves, field_state)
+    )
+    return _raw_memberships(f)
 
 
 # Precedence is exercised by established states, not residual
@@ -1353,7 +1361,9 @@ def assess_emotion(
     system must generate text from the concept network.
     """
     f = _affect_features(summary, chemicals, context, waves, field_state)
-    return _resolve_state(_raw_memberships(f), summary, f)
+    return _resolve_state(
+        membership_field(summary, chemicals, context, waves, field_state, features=f), summary, f
+    )
 
 
 class EmotionField:
@@ -1413,7 +1423,7 @@ class EmotionField:
             now: Monotonic timestamp; defaults to ``time.monotonic``.
         """
         f = _affect_features(summary, chemicals, context, waves, field_state)
-        drive = _raw_memberships(f)
+        drive = membership_field(summary, chemicals, context, waves, field_state, features=f)
         t_now = time.monotonic() if now is None else float(now)
         if self._t is None or not math.isfinite(t_now):
             self._m = drive

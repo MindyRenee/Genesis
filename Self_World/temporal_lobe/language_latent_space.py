@@ -162,6 +162,8 @@ class LanguageLatentSpace:
         self._m2 = np.zeros((_LATENT_DIM, _LATENT_DIM), dtype=np.float64)
         self._last_state = np.zeros(_LATENT_DIM, dtype=np.float64)
         self._last_snapshot: dict[str, Any] = {}
+        self._last_codes: tuple[int, ...] = ()
+        self._last_bit_length = 0
 
     @property
     def observations(self) -> int:
@@ -184,6 +186,8 @@ class LanguageLatentSpace:
         if direction not in {"inbound", "outbound", "internal"}:
             raise ValueError("direction must be inbound, outbound, or internal")
         codes, bit_length = encode_ascii(text)
+        self._last_codes = codes
+        self._last_bit_length = bit_length
         features = self._features(text, comprehension)
         histogram = _ascii_histogram(codes if codes else (0,))
         # Each signed latent coordinate maps to a pair of ASCII-indexed
@@ -334,6 +338,10 @@ class LanguageLatentSpace:
 
     def snapshot(self) -> dict[str, Any]:
         return deepcopy(self._last_snapshot)
+
+    def decode_last(self) -> str:
+        """Reversible ASCII round-trip of the most recently observed text."""
+        return decode_ascii(self._last_codes, self._last_bit_length)
 
     def to_dict(self) -> dict[str, Any]:
         return {

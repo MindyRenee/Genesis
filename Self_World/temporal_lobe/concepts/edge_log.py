@@ -126,7 +126,7 @@ def web_origin(domain_or_url: str) -> str:
 
 def is_web_origin(origin: str) -> bool:
     """True if this edge origin marks network-learned (untrusted-source) content."""
-    return origin == "web" or origin.startswith(WEB_ORIGIN_PREFIX)
+    return web_domain_of(origin) is not None
 
 
 def web_domain_of(origin: str) -> str | None:
