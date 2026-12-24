@@ -61,9 +61,7 @@ def _integer_values(text: str) -> list[int]:
     return [int(value) for value in re.findall(r"(?<![.\w])-?\d+(?![.\w])", text)]
 
 
-def route_parietal_math(
-    question: str, faculty: Any | None = None
-) -> ParietalAnswer | None:
+def route_parietal_math(question: str, faculty: Any | None = None) -> ParietalAnswer | None:
     """Route a clearly expressed higher-math question to its native faculty.
 
     Returning None means this router does not own the request, allowing the

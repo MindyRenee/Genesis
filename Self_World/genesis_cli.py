@@ -2868,9 +2868,7 @@ class _Rebirth:
         """Hand the watcher the screen nerve's handle and respawn closure."""
         self.nerve = proc
         self._nerve_spawn = spawn
-        self._nerve_spawned_at = (
-            time.monotonic() if isinstance(proc, subprocess.Popen) else 0.0
-        )
+        self._nerve_spawned_at = time.monotonic() if isinstance(proc, subprocess.Popen) else 0.0
 
     def set_retina(
         self,
@@ -2880,9 +2878,7 @@ class _Rebirth:
         """Hand the watcher the retina's handle and respawn closure."""
         self.retina = proc
         self._retina_spawn = spawn
-        self._retina_spawned_at = (
-            time.monotonic() if isinstance(proc, subprocess.Popen) else 0.0
-        )
+        self._retina_spawned_at = time.monotonic() if isinstance(proc, subprocess.Popen) else 0.0
 
     def retina_handle(self) -> subprocess.Popen | _AdoptedDaemon | None:
         """Current retina handle for teardown — post-respawn."""
@@ -2963,9 +2959,7 @@ class _Rebirth:
             note_swallowed("genesis_cli.rebirth.nerve", e)
             new = None
         self.nerve = new
-        self._nerve_spawned_at = (
-            time.monotonic() if isinstance(new, subprocess.Popen) else 0.0
-        )
+        self._nerve_spawned_at = time.monotonic() if isinstance(new, subprocess.Popen) else 0.0
         # A nerve that will not open retries on a slow cadence — a
         # dark second eye is a degradation, never worth churning
         # forks every tick (e.g. under systemd with no display).
@@ -3003,9 +2997,7 @@ class _Rebirth:
             note_swallowed("genesis_cli.rebirth.retina", e)
             new = None
         self.retina = new
-        self._retina_spawned_at = (
-            time.monotonic() if isinstance(new, subprocess.Popen) else 0.0
-        )
+        self._retina_spawned_at = time.monotonic() if isinstance(new, subprocess.Popen) else 0.0
         # Same slow cadence as the screen nerve — a stillborn retina
         # retries gently rather than churning forks every tick.
         self._retina_retry_at = time.monotonic() + 60.0 if new is None else 0.0

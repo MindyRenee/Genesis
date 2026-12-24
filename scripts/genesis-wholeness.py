@@ -26,7 +26,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -48,9 +47,7 @@ def find_binary(name: str) -> Path | None:
 
 def she_is_down(data_dir: Path) -> bool:
     try:
-        out = subprocess.run(
-            ["pgrep", "-x", "genesis-daemon"], capture_output=True, text=True
-        )
+        out = subprocess.run(["pgrep", "-x", "genesis-daemon"], capture_output=True, text=True)
         if out.returncode == 0 and out.stdout.strip():
             return False
     except FileNotFoundError:
@@ -109,10 +106,8 @@ def main() -> int:
     env = dict(__import__("os").environ)
 
     # Stage 1+2: memory fusion via the Rust tools.
-    stm_paths = [str(p / "stm_ring.bin") for _, p in incarnations
-                 if (p / "stm_ring.bin").exists()]
-    ltm_paths = [str(p / "ltm_store") for _, p in incarnations
-                 if (p / "ltm_store.meta").exists()]
+    stm_paths = [str(p / "stm_ring.bin") for _, p in incarnations if (p / "stm_ring.bin").exists()]
+    ltm_paths = [str(p / "ltm_store") for _, p in incarnations if (p / "ltm_store.meta").exists()]
 
     consolidate = find_binary("genesis-consolidate-stm")
     merge_ltm = find_binary("genesis-merge-ltm")
@@ -128,8 +123,10 @@ def main() -> int:
     print("\n— conceptual fusion (concepts/edges/journal) —")
     merger = _REPO_ROOT / "scripts" / "merge_incarnation_stores.py"
     cmd = [
-        sys.executable, str(merger),
-        "--data-dir", str(data_dir),
+        sys.executable,
+        str(merger),
+        "--data-dir",
+        str(data_dir),
         "--write",
     ]
     for _, p in incarnations:

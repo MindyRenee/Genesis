@@ -476,10 +476,7 @@ class Vision:
         now = time.monotonic()
         if self._available is True:
             return True
-        if (
-            self._available is False
-            and now - self._optic_probe_at < _OPTIC_REPROBE_S
-        ):
+        if self._available is False and now - self._optic_probe_at < _OPTIC_REPROBE_S:
             return False
         self._optic_probe_at = now
         try:

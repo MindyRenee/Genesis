@@ -62,10 +62,7 @@ def merge_concept_archive(live_db: Path, source_dbs: list[Path], write: bool) ->
         before = con.execute("SELECT COUNT(*) FROM concepts").fetchone()[0]
         for table in ("concepts", "aliases", "edges"):
             try:
-                con.execute(
-                    f"INSERT OR IGNORE INTO main.{table} "
-                    f"SELECT * FROM {attached}.{table}"
-                )
+                con.execute(f"INSERT OR IGNORE INTO main.{table} SELECT * FROM {attached}.{table}")
             except sqlite3.OperationalError as e:
                 print(f"  {src.name}: {table} merge failed: {e}")
         after = con.execute("SELECT COUNT(*) FROM concepts").fetchone()[0]
@@ -118,10 +115,7 @@ def merge_edge_log(live_log: Path, source_logs: list[Path], write: bool) -> None
             )
             live_keys.add(key)
             added += 1
-        print(
-            f"  {src.parent.name}/{src.name}: {len(foreign)} folded edges, "
-            f"{added} new to her"
-        )
+        print(f"  {src.parent.name}/{src.name}: {len(foreign)} folded edges, {added} new to her")
     if not new_events:
         print("  edge_log: nothing new")
         return
@@ -167,10 +161,7 @@ def merge_journal(live_journal: Path, source_journals: list[Path], write: bool) 
     gained = 0
     for src in source_journals:
         gained += absorb(src)
-    print(
-        f"  journal: {live_count} hers + {gained} from earlier lives "
-        f"= {len(seen)} total"
-    )
+    print(f"  journal: {live_count} hers + {gained} from earlier lives = {len(seen)} total")
     if not write or gained == 0:
         if gained:
             print(f"  journal: would merge {gained} entries")

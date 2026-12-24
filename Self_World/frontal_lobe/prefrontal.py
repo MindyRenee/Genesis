@@ -443,9 +443,7 @@ class FrontalLobe:
             network=self.network,
             situation_model=self.situation_model,
             judge=Judge(ledger),
-            abstract_reasoner=(
-                self._parietal.abstract if self._parietal is not None else None
-            ),
+            abstract_reasoner=(self._parietal.abstract if self._parietal is not None else None),
             language=self.language,
             composer=self.composer,
             self_composer=self.self_composer,
@@ -7230,9 +7228,7 @@ class FrontalLobe:
                 # mapping, capped by the brain-wave-derived budget).
                 topic_depth = min(
                     depth,
-                    self.meta_reasoning.recommend_depth(
-                        getattr(concept, "confidence", 0.5)
-                    ),
+                    self.meta_reasoning.recommend_depth(getattr(concept, "confidence", 0.5)),
                 )
                 # Halford relational complexity — a concept whose
                 # bound system exceeds quaternary arity cannot be held
@@ -7241,13 +7237,9 @@ class FrontalLobe:
                 # decomposed into pieces that each fit.
                 if self._parietal is not None:
                     try:
-                        _level, saturated = self._parietal.abstract.relational_complexity(
-                            topic
-                        )
+                        _level, saturated = self._parietal.abstract.relational_complexity(topic)
                     except Exception as e:  # noqa: BLE001
-                        note_swallowed(
-                            "frontal_lobe.prefrontal.relational_complexity", e
-                        )
+                        note_swallowed("frontal_lobe.prefrontal.relational_complexity", e)
                         saturated = False
                     if saturated:
                         topic_depth = min(topic_depth, 2)
@@ -7834,9 +7826,7 @@ class FrontalLobe:
             # trace_causal_chain can walk "what led here" through the
             # life story. Ordinary significant events stay unlinked:
             # adjacency is not causation.
-            if event is not None and (
-                "learned" in significance or "flaw" in significance
-            ):
+            if event is not None and ("learned" in significance or "flaw" in significance):
                 prior = self.narrative.events[-2] if len(self.narrative.events) >= 2 else None
                 if prior is not None:
                     self.narrative.add_temporal_link(
@@ -7957,9 +7947,7 @@ class FrontalLobe:
             self.network,
             task_competence=self.task_competence,
             salience=salience,
-            parietal_math=(
-                self._parietal.math if self._parietal is not None else None
-            ),
+            parietal_math=(self._parietal.math if self._parietal is not None else None),
         )
         if math_result is not None:
             return self._math_thought(math_result, perception, emotion)
@@ -7979,9 +7967,7 @@ class FrontalLobe:
             self.network,
             task_competence=self.task_competence,
             salience=self._competence_salience(),
-            parietal_math=(
-                self._parietal.math if self._parietal is not None else None
-            ),
+            parietal_math=(self._parietal.math if self._parietal is not None else None),
         )
         if math_result is None:
             return None

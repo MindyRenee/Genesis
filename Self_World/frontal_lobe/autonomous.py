@@ -2150,9 +2150,7 @@ class AutonomousLearner:
         # re-reading what the cache already holds.
         if self._sources.is_offline and self._sources.cache is not None:
             try:
-                cached = [
-                    t for t in self._sources.cache.all_cached_topics() if t not in searched
-                ]
+                cached = [t for t in self._sources.cache.all_cached_topics() if t not in searched]
                 if cached:
                     return self._rng.choice(cached)
             except Exception as e:  # noqa: BLE001

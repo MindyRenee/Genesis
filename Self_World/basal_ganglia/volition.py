@@ -1366,9 +1366,7 @@ class VolitionMixin:
             # failed outright. A mundane unchanged glance stays
             # silent; the generic "looking" thought covers the act.
             if not self._report_look(scene, nerve):
-                self._emit_volition_thought(
-                    ("vision", "seeing", "looking"), "looking"
-                )
+                self._emit_volition_thought(("vision", "seeing", "looking"), "looking")
         except Exception as e:  # noqa: BLE001
             note_swallowed(
                 "mind.volition._perform_look",
