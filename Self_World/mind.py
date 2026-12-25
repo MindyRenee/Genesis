@@ -567,14 +567,6 @@ class Mind(
                 "web_search",
                 "web_fetch",
                 "web_lookup",
-                "browser_open",
-                "browser_read",
-                "browser_click",
-                "browser_type",
-                "browser_key",
-                "browser_scroll",
-                "browser_back",
-                "browser_ask_human",
             }
             get_tools().gate = lambda intent: (
                 "offline" if intent.split(" ", 1)[0] in _NET_TOOLS else None

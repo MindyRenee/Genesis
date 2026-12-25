@@ -3481,6 +3481,40 @@ def _stop_child(proc: subprocess.Popen | _AdoptedDaemon, name: str, timeout: flo
     return _wait_child(proc, name, timeout)
 
 
+def _stop_workstation() -> None:
+    """Power down her workdesk if it's still running.
+
+    The VM is hers — when she sleeps, her computer sleeps with her.
+    Best-effort like the rest of teardown: a libvirt problem is
+    reported, never fatal to the shutdown.
+    """
+    domain = os.environ.get("GENESIS_VM_DOMAIN", "windows11")
+    uri = os.environ.get("GENESIS_VM_URI")
+    argv = ["virsh"]
+    if uri:
+        argv += ["-c", uri]
+    try:
+        state = subprocess.run(
+            [*argv, "domstate", domain],
+            capture_output=True,
+            text=True,
+            timeout=15,
+            check=False,
+        )
+        if state.returncode != 0 or "running" not in state.stdout.split():
+            return
+        subprocess.run(
+            [*argv, "shutdown", domain],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+        print("[genesis] Workstation shutdown signaled.", file=sys.stderr)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        print(f"[genesis] Workstation shutdown unavailable ({e}).", file=sys.stderr)
+
+
 def _request_daemon_shutdown(data_dir: str) -> bool:
     """Ask the daemon to stop itself over IPC. True if it acknowledged.
 
@@ -3572,6 +3606,7 @@ def _shutdown(
             waiting.append((proc, name))
     for proc, name in waiting:
         clean_shutdown &= _wait_child(proc, name, 5)
+    _stop_workstation()
     # Clean up PID files so genesis --stop doesn't target stale PIDs.
     if data_dir:
         for name in (

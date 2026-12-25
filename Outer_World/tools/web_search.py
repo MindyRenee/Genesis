@@ -27,13 +27,10 @@ from and composes with — it never recites web text verbatim.
 from __future__ import annotations
 
 import html.parser
-import ipaddress
 import logging
 import os
 import re
-import socket
 import ssl
-import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -264,6 +261,7 @@ _WALL_RE = re.compile(
     re.IGNORECASE,
 )
 
+
 def _engine_plan() -> list[tuple[str, str]]:
     """The engines to try, in order — one when GENESIS_SEARCH_ENGINE pins."""
     pin = os.environ.get("GENESIS_SEARCH_ENGINE", "").strip()
@@ -442,12 +440,11 @@ def search(query: str, limit: int = 5) -> list[WebSearchResult]:
 
 
 def _http_get(url: str) -> tuple[str, str, str] | None:
-    """GET ``url`` as the machine's own browser.
+    """GET ``url`` over HTTP.
 
     Returns ``(final_url, content_type, text)`` with the body capped at
     ``MAX_TEXT_LENGTH * 10`` bytes, or None when no transport could
-    fetch it — an error or a refusal (status ≥ 400), both of which
-    send the caller to the real browser.
+    fetch it — an error or a refusal (status ≥ 400).
 
     ``curl_cffi`` speaks with Chrome's actual TLS/HTTP2 handshake:
     sites that fingerprint clients refused Python's transport no
@@ -480,7 +477,7 @@ def _http_get(url: str) -> tuple[str, str, str] | None:
         return None
     except ImportError:
         pass  # no impersonating transport — urllib's honest best effort
-    except Exception as e:  # noqa: BLE001 — the browser decides from here
+    except Exception as e:  # noqa: BLE001 — urllib gets its turn
         note_swallowed("tools.web_search.fetch", e)
         return None
     try:

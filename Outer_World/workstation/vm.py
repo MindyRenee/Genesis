@@ -1,17 +1,17 @@
 """Workstation VM — her workdesk: a Windows 11 computer she uses.
 
-A libvirt/QEMU domain on this machine, reached through ``virsh``.
+A libvirt/QEMU domain on this machine, reached two ways: ``virsh``
+for power and the screen, and the VM's own VNC display for hands.
 The VM is a tool in the outer world like the easel or the arcade —
 a computer she sits at — not part of her mind, and nothing runs
 inside Windows for her sake.
 
 She uses it the way a person does: eyes on the screen, hands on
-the keyboard and pointer. The console is the whole interface —
-``virsh screenshot`` reads the framebuffer, QMP ``input-send-event``
-writes keys and absolute pointer motion into the emulated USB
-tablet and keyboard. No guest agent, no SSH, no service inside
-the VM: what she sees and touches is the same desktop a person
-would see across the room.
+the keyboard and pointer. ``virsh screenshot`` reads the
+framebuffer; a minimal RFB client over the domain's ``vnc``
+graphics element writes absolute pointer motion and keystrokes —
+the same desktop a person would see across the room. No guest
+agent, no SSH, no service inside the VM.
 
 The domain name comes from ``GENESIS_VM_DOMAIN`` (default
 ``windows11``); ``GENESIS_VM_URI`` overrides the libvirt connection.
@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import json
 import os
+import socket
 import struct
 import subprocess
 import time
@@ -38,34 +39,74 @@ _SHOT_DIR = Path(_shot_env) if _shot_env else None
 
 _CMD_TIMEOUT = 30.0
 _SHOT_TIMEOUT = 30.0
+_RFB_TIMEOUT = 10.0
 
-#: Absolute-pointer axis range of the QEMU USB tablet — guest
-#: pixels map onto 0..32767 the way a graphics tablet's do.
-_ABS_MAX = 32767
+# RFB protocol constants — the bits of VNC this client speaks.
+_RFB_VERSION = b"RFB 003.008\n"
+_MSG_KEY_EVENT = 4
+_MSG_POINTER_EVENT = 5
+_BTN_LEFT = 1
+_BTN_MIDDLE = 2
+_BTN_RIGHT = 4
 
-#: qcode names for the keys a text string can need. US layout —
-#: shifted punctuation assumes it; other layouts may differ.
-_KEY_QCODE = {
-    "\n": "ret",
-    "\t": "tab",
-    " ": "spc",
-    "\b": "backspace",
-    "\x7f": "delete",
+# X11 keysyms for the named keys — the values VNC KeyEvent carries.
+_KEYSYM = {
+    "enter": 0xFF0D,
+    "return": 0xFF0D,
+    "esc": 0xFF1B,
+    "escape": 0xFF1B,
+    "tab": 0xFF09,
+    "backspace": 0xFF08,
+    "delete": 0xFFFF,
+    "insert": 0xFF63,
+    "space": 0x20,
+    "up": 0xFF52,
+    "down": 0xFF54,
+    "left": 0xFF51,
+    "right": 0xFF53,
+    "home": 0xFF50,
+    "end": 0xFF57,
+    "pageup": 0xFF55,
+    "pagedown": 0xFF56,
+    "pgup": 0xFF55,
+    "pgdn": 0xFF56,
+    "capslock": 0xFFE5,
+    "caps": 0xFFE5,
+    "ctrl": 0xFFE3,
+    "control": 0xFFE3,
+    "lctrl": 0xFFE3,
+    "alt": 0xFFE9,
+    "lalt": 0xFFE9,
+    "shift": 0xFFE1,
+    "lshift": 0xFFE1,
+    "win": 0xFFEB,
+    "super": 0xFFEB,
+    "menu": 0xFF67,
+    "f1": 0xFFBE,
+    "f2": 0xFFBF,
+    "f3": 0xFFC0,
+    "f4": 0xFFC1,
+    "f5": 0xFFC2,
+    "f6": 0xFFC3,
+    "f7": 0xFFC4,
+    "f8": 0xFFC5,
+    "f9": 0xFFC6,
+    "f10": 0xFFC7,
+    "f11": 0xFFC8,
+    "f12": 0xFFC9,
 }
-_PUNCT_QCODE = {
-    "-": "minus",
-    "=": "equal",
-    "[": "bracket_left",
-    "]": "bracket_right",
-    "\\": "backslash",
-    ";": "semicolon",
-    "'": "apostrophe",
-    "`": "grave",
-    ",": "comma",
-    ".": "dot",
-    "/": "slash",
+
+_MOD_KEYSYMS = {
+    "ctrl": 0xFFE3,
+    "control": 0xFFE3,
+    "alt": 0xFFE9,
+    "shift": 0xFFE1,
+    "win": 0xFFEB,
+    "super": 0xFFEB,
 }
-_SHIFTED = {
+
+# US-layout shifted punctuation → the unshifted key it rides on.
+_SHIFT_BASE = {
     "!": "1",
     "@": "2",
     "#": "3",
@@ -76,58 +117,17 @@ _SHIFTED = {
     "*": "8",
     "(": "9",
     ")": "0",
-    "_": "minus",
-    "+": "equal",
-    "{": "bracket_left",
-    "}": "bracket_right",
-    "|": "backslash",
-    ":": "semicolon",
-    '"': "apostrophe",
-    "~": "grave",
-    "<": "comma",
-    ">": "dot",
-    "?": "slash",
-}
-_NAMED_KEYS = {
-    "enter": "ret",
-    "return": "ret",
-    "esc": "esc",
-    "escape": "esc",
-    "tab": "tab",
-    "backspace": "backspace",
-    "delete": "delete",
-    "space": "spc",
-    "up": "up",
-    "down": "down",
-    "left": "left",
-    "right": "right",
-    "home": "home",
-    "end": "end",
-    "pageup": "pgup",
-    "pagedown": "pgdn",
-    "pgup": "pgup",
-    "pgdn": "pgdn",
-    "capslock": "caps_lock",
-    "caps": "caps_lock",
-    "ctrl": "ctrl",
-    "control": "ctrl",
-    "alt": "alt",
-    "shift": "shift",
-    "win": "meta",
-    "super": "meta",
-    "menu": "menu",
-    "f1": "f1",
-    "f2": "f2",
-    "f3": "f3",
-    "f4": "f4",
-    "f5": "f5",
-    "f6": "f6",
-    "f7": "f7",
-    "f8": "f8",
-    "f9": "f9",
-    "f10": "f10",
-    "f11": "f11",
-    "f12": "f12",
+    "_": "-",
+    "+": "=",
+    "{": "[",
+    "}": "]",
+    "|": "\\",
+    ":": ";",
+    '"': "'",
+    "~": "`",
+    "<": ",",
+    ">": ".",
+    "?": "/",
 }
 
 
@@ -178,18 +178,20 @@ def _state() -> tuple[str, str]:
     return out.strip().splitlines()[0].strip() if out.strip() else "", ""
 
 
-def _pointer_device() -> tuple[str | None, str]:
-    """The absolute-pointer device's QOM path — the USB tablet."""
-    resp, err = _qmp({"execute": "query-mice"})
-    if resp is None:
-        return None, err
-    mice = resp.get("return") or []
-    for mouse in mice:
-        if "tablet" in str(mouse.get("name", "")).lower():
-            return mouse.get("path"), ""
-    if mice:
-        return mice[0].get("path"), ""
-    return None, "no pointer device in the VM"
+def _vnc_addr() -> tuple[str, int] | None:
+    """The VNC display's host:port — ``virsh domdisplay --type vnc``."""
+    rc, out, _err = _run(_virsh("domdisplay", _DOMAIN, "--type", "vnc"), _CMD_TIMEOUT)
+    if rc != 0:
+        return None
+    # Output looks like "127.0.0.1:5900" or "localhost:5900".
+    text = out.strip().splitlines()[0].strip() if out.strip() else ""
+    if ":" not in text:
+        return None
+    host, _, port = text.rpartition(":")
+    try:
+        return host or "127.0.0.1", int(port)
+    except ValueError:
+        return None
 
 
 def _screen_size(png: bytes) -> tuple[int, int]:
@@ -199,47 +201,124 @@ def _screen_size(png: bytes) -> tuple[int, int]:
     return struct.unpack(">II", png[16:24])
 
 
-def _char_events(ch: str) -> list[dict] | None:
-    """Key events typing one character; None if the layout can't."""
-
-    def key(qcode: str, down: bool) -> dict:
-        return {
-            "type": "key",
-            "data": {"key": {"type": "qcode", "data": qcode}, "down": down},
-        }
-
-    if ch in _KEY_QCODE:
-        q = _KEY_QCODE[ch]
-        return [key(q, True), key(q, False)]
-    if "a" <= ch <= "z":
-        return [key(ch, True), key(ch, False)]
-    if "A" <= ch <= "Z":
-        return [
-            key("shift", True),
-            key(ch.lower(), True),
-            key(ch.lower(), False),
-            key("shift", False),
-        ]
-    if "0" <= ch <= "9":
-        # Digits sit on the number row — unshifted.
-        return [key(ch, True), key(ch, False)]
-    if ch in _SHIFTED:
-        base = _SHIFTED[ch]
-        return [key("shift", True), key(base, True), key(base, False), key("shift", False)]
-    if ch in _PUNCT_QCODE:
-        q = _PUNCT_QCODE[ch]
-        return [key(q, True), key(q, False)]
+def _char_keysyms(ch: str) -> list[tuple[int, bool]] | None:
+    """(keysym, shift-needed) pairs typing one character; None if impossible."""
+    o = ord(ch)
+    if ch == "\n":
+        return [(0xFF0D, False)]
+    if ch == "\t":
+        return [(0xFF09, False)]
+    if ch == "\b":
+        return [(0xFF08, False)]
+    if 0x20 <= o <= 0x7E:
+        if "a" <= ch <= "z" or "0" <= ch <= "9":
+            return [(o, False)]
+        if "A" <= ch <= "Z":
+            return [(ord(ch.lower()), True)]
+        if ch in _SHIFT_BASE:
+            return [(ord(_SHIFT_BASE[ch]), True)]
+        return [(o, False)]
+    if 0xA0 <= o <= 0xFF:
+        # Latin-1 supplement: keysyms equal codepoints.
+        return [(o, False)]
     return None
 
 
-def _send_events(device: str, events: list[dict]) -> str:
-    """Push a batch of input events into the VM; report string."""
-    resp, err = _qmp(
-        {"execute": "input-send-event", "arguments": {"device": device, "events": events}}
-    )
-    if resp is None:
-        return f"input-send-event failed: {err}"
-    return ""
+class _VNC:
+    """A minimal RFB client — connect, handshake, send input, close.
+
+    One connection per tool call: the handshake is a few round
+    trips and there is no session state worth keeping. Pixel data
+    is never requested — she looks through ``virsh screenshot``;
+    this channel exists for hands only. Server messages that do
+    arrive are drained and discarded.
+    """
+
+    def __init__(self, host: str, port: int):
+        self._sock = socket.create_connection((host, port), timeout=_RFB_TIMEOUT)
+        self._sock.settimeout(_RFB_TIMEOUT)
+        self.width = 0
+        self.height = 0
+        self._handshake()
+
+    def close(self) -> None:
+        try:
+            self._sock.close()
+        except OSError:
+            pass
+
+    def _read(self, n: int) -> bytes:
+        buf = b""
+        while len(buf) < n:
+            chunk = self._sock.recv(n - len(buf))
+            if not chunk:
+                raise ConnectionError("VNC closed the connection")
+            buf += chunk
+        return buf
+
+    def _handshake(self) -> None:
+        banner = self._read(12)
+        if not banner.startswith(b"RFB "):
+            raise ConnectionError(f"not an RFB server: {banner!r}")
+        self._sock.sendall(_RFB_VERSION)
+        n_types = struct.unpack(">I", self._read(4))[0]
+        types = self._read(n_types)
+        if 1 not in types:  # 1 = None security — QEMU's open local display
+            raise ConnectionError(
+                f"VNC requires security type(s) {list(types)} — cannot authenticate"
+            )
+        self._sock.sendall(struct.pack(">I", 1))
+        result = struct.unpack(">I", self._read(4))[0]
+        if result != 0:
+            raise ConnectionError(f"VNC security handshake failed ({result})")
+        self._sock.sendall(b"\x01")  # ClientInit: shared session
+        init = self._read(24)
+        self.width, self.height = struct.unpack(">HH", init[:4])
+        name_len = struct.unpack(">I", init[20:24])[0]
+        self._read(name_len)  # desktop name — not needed
+
+    def _drain(self) -> None:
+        """Discard any pending server messages so the socket stays clean."""
+        self._sock.setblocking(False)
+        try:
+            while True:
+                try:
+                    if not self._sock.recv(65536):
+                        break
+                except BlockingIOError:
+                    break
+        finally:
+            self._sock.settimeout(_RFB_TIMEOUT)
+
+    def _send(self, payload: bytes) -> None:
+        self._drain()
+        self._sock.sendall(payload)
+
+    def key(self, keysym: int, down: bool) -> None:
+        """One KeyEvent — keysym plus down flag."""
+        self._send(bytes([_MSG_KEY_EVENT]) + struct.pack(">IB", keysym, 1 if down else 0))
+
+    def press(self, keysym: int) -> None:
+        """Tap a key — down then up."""
+        self.key(keysym, True)
+        self.key(keysym, False)
+
+    def pointer(self, x: int, y: int, mask: int = 0) -> None:
+        """PointerEvent — framebuffer coords, button bitmask."""
+        x = max(0, min(0xFFFF, x))
+        y = max(0, min(0xFFFF, y))
+        self._send(bytes([_MSG_POINTER_EVENT]) + struct.pack(">HHB", x, y, mask))
+
+
+def _connect() -> tuple[_VNC | None, str]:
+    """Open the workdesk's VNC channel; (client, error)."""
+    addr = _vnc_addr()
+    if addr is None:
+        return None, "no VNC display — is the domain running with a vnc graphics element?"
+    try:
+        return _VNC(*addr), ""
+    except (OSError, ConnectionError, struct.error) as e:
+        return None, str(e)
 
 
 def _wrap(fn):
@@ -257,33 +336,37 @@ def register_workstation_tools(registry: ToolRegistry, shot_dir: Path | None = N
 
     Args:
         registry: The shared tool registry.
-        shot_dir: Where screenshots land. Defaults to
-            ``GENESIS_VM_SHOTS`` or ``<data>/workstation`` is left to
-            the caller — ``None`` writes next to the caller's cwd is
-            avoided; falls back to a ``workstation_shots`` dir under
-            the OS temp dir.
+        shot_dir: Where screenshots land. ``None`` falls back to
+            ``GENESIS_VM_SHOTS`` or a ``genesis_workstation`` dir
+            under the OS temp dir.
     """
     shots = shot_dir or _SHOT_DIR or Path(os.environ.get("TMPDIR", "/tmp")) / "genesis_workstation"
-    # Cached per registration: the pointer device's QOM path and the
-    # screen's pixel size are stable for a boot — re-queried only
-    # until first success.
-    _pointer_path: str | None = None
-    _screen_wh: tuple[int, int] | None = None
 
-    def status() -> str:
-        """The workdesk's state: domain, address."""
+    def _require_running() -> str:
         state, err = _state()
         if not state:
             return f"cannot reach libvirt: {err}"
-        lines = [f"domain {_DOMAIN}: {state}"]
         if state != "running":
-            return "\n".join(lines)
+            return f"{_DOMAIN} is {state}"
+        return ""
+
+    def status() -> str:
+        """The workdesk's state: domain, address, screen channel."""
+        state, err = _state()
+        if not state:
+            return f"cannot reach libvirt: {err}"
+        if state != "running":
+            return f"domain {_DOMAIN}: {state}"
+        lines = [f"domain {_DOMAIN}: running"]
         rc, out, _err = _run(_virsh("domifaddr", _DOMAIN, "--source", "lease"), _CMD_TIMEOUT)
         if rc == 0 and out.strip():
             for row in out.strip().splitlines()[1:]:
                 parts = row.split()
                 if len(parts) >= 4:
                     lines.append(f"address: {parts[3]} ({parts[0]}, lease)")
+        addr = _vnc_addr()
+        if addr:
+            lines.append(f"screen channel: vnc {addr[0]}:{addr[1]}")
         return "\n".join(lines)
 
     def start() -> str:
@@ -298,11 +381,9 @@ def register_workstation_tools(registry: ToolRegistry, shot_dir: Path | None = N
 
     def stop() -> str:
         """Ask the workdesk to shut down (ACPI — Windows may hold a prompt)."""
-        state, err = _state()
-        if not state:
-            return f"cannot reach libvirt: {err}"
-        if state != "running":
-            return f"{_DOMAIN} is {state}"
+        problem = _require_running()
+        if problem:
+            return problem
         rc, out, err = _run(_virsh("shutdown", _DOMAIN), _CMD_TIMEOUT * 2)
         if rc != 0:
             return f"shutdown failed: {(err or out).strip()}"
@@ -310,9 +391,9 @@ def register_workstation_tools(registry: ToolRegistry, shot_dir: Path | None = N
 
     def screen() -> str:
         """Look at the workdesk — a screenshot of its screen, saved to disk."""
-        state, err = _state()
-        if state != "running":
-            return f"{_DOMAIN} is {state or 'unreachable'} — nothing to look at"
+        problem = _require_running()
+        if problem:
+            return problem
         shots.mkdir(parents=True, exist_ok=True)
         dest = shots / f"screen_{int(time.time())}.png"
         rc, _out, err = _run(_virsh("screenshot", _DOMAIN, str(dest)), _SHOT_TIMEOUT)
@@ -323,125 +404,105 @@ def register_workstation_tools(registry: ToolRegistry, shot_dir: Path | None = N
         size = f"{w}x{h}" if w else "unknown size"
         return f"{dest} ({size}, {len(png)} bytes)"
 
-    def _pointer() -> tuple[str | None, str]:
-        nonlocal _pointer_path
-        if _pointer_path is not None:
-            return _pointer_path, ""
-        device, err = _pointer_device()
-        if device is not None:
-            _pointer_path = device
-        return device, err
-
-    def _dimensions() -> tuple[int, int] | None:
-        nonlocal _screen_wh
-        if _screen_wh is not None:
-            return _screen_wh
-        shots.mkdir(parents=True, exist_ok=True)
-        probe = shots / ".probe.png"
-        rc, _out, _err = _run(_virsh("screenshot", _DOMAIN, str(probe)), _SHOT_TIMEOUT)
-        if rc != 0 or not probe.exists():
-            probe.unlink(missing_ok=True)
-            return None
-        wh = _screen_size(probe.read_bytes())
-        probe.unlink(missing_ok=True)
-        if wh[0] and wh[1]:
-            _screen_wh = wh
-        return _screen_wh
-
     def type_text(text: str) -> str:
         """Type a string on the workdesk's keyboard — US layout."""
-        state, err = _state()
-        if state != "running":
-            return f"{_DOMAIN} is {state or 'unreachable'}"
-        device, err = _pointer()
-        if device is None:
-            return err
-        # Batch events — one monitor call per ~50 characters, not per key.
-        pending: list[dict] = []
-        typed = 0
-
-        def flush() -> str:
-            nonlocal pending
-            if not pending:
-                return ""
-            problem = _send_events(device, pending)
-            pending = []
+        problem = _require_running()
+        if problem:
             return problem
-
-        for ch in text:
-            events = _char_events(ch)
-            if events is None:
-                problem = flush()
-                if problem:
-                    return problem
-                return f"cannot type {ch!r} — no key for it on this layout ({typed} chars in)"
-            pending.extend(events)
-            typed += 1
-            if len(pending) >= 200:
-                problem = flush()
-                if problem:
-                    return problem
-        return flush() or f"typed {typed} characters"
-
-    def press(key: str) -> str:
-        """Press one named key — enter, esc, tab, f5, arrows, ctrl…"""
-        state, err = _state()
-        if state != "running":
-            return f"{_DOMAIN} is {state or 'unreachable'}"
-        device, err = _pointer()
-        if device is None:
+        vnc, err = _connect()
+        if vnc is None:
             return err
+        try:
+            typed = 0
+            for ch in text:
+                pairs = _char_keysyms(ch)
+                if pairs is None:
+                    return f"cannot type {ch!r} — no key for it on this layout ({typed} chars in)"
+                for keysym, shift in pairs:
+                    if shift:
+                        vnc.key(0xFFE1, True)  # Shift_L down
+                    vnc.press(keysym)
+                    if shift:
+                        vnc.key(0xFFE1, False)  # Shift_L up
+                typed += 1
+            return f"typed {typed} characters"
+        finally:
+            vnc.close()
+
+    def press(key: str, modifiers: str = "") -> str:
+        """Press one named key — enter, esc, tab, f5, arrows, ctrl+c style via modifiers."""
+        problem = _require_running()
+        if problem:
+            return problem
         name = key.strip().lower()
+        mods = [m.strip().lower() for m in modifiers.replace("+", ",").split(",") if m.strip()]
+        # "ctrl+c" shorthand — leading modifiers fold into the list.
+        if "+" in name:
+            parts = [p.strip().lower() for p in name.split("+") if p.strip()]
+            if len(parts) > 1:
+                mods = parts[:-1] + mods
+                name = parts[-1]
         if len(name) == 1:
-            events = _char_events(name)
+            pairs = _char_keysyms(name)
+            keysyms = [ks for ks, _s in pairs] if pairs else None
         else:
-            qcode = _NAMED_KEYS.get(name)
-            if qcode is None:
-                return f"unknown key {key!r}"
-            events = [
-                {"type": "key", "data": {"key": {"type": "qcode", "data": qcode}, "down": d}}
-                for d in (True, False)
-            ]
-        if events is None:
-            return f"cannot press {key!r}"
-        return _send_events(device, events) or f"pressed {key}"
+            ks = _KEYSYM.get(name)
+            keysyms = [ks] if ks is not None else None
+        if not keysyms:
+            return f"unknown key {key!r}"
+        mod_syms = [_MOD_KEYSYMS[m] for m in mods if m in _MOD_KEYSYMS]
+        if len(mod_syms) != len(mods):
+            bad = [m for m in mods if m not in _MOD_KEYSYMS]
+            return f"unknown modifier {bad[0]!r} — ctrl, alt, shift, win"
+        vnc, err = _connect()
+        if vnc is None:
+            return err
+        try:
+            for ks in mod_syms:
+                vnc.key(ks, True)
+            for ks in keysyms:
+                vnc.press(ks)
+            for ks in reversed(mod_syms):
+                vnc.key(ks, False)
+            suffix = f" with {'+'.join(mods)}" if mods else ""
+            return f"pressed {key}{suffix}"
+        finally:
+            vnc.close()
 
     def pointer(x: int, y: int, click: str = "") -> str:
         """Move the pointer to screen pixel (x, y); click='left'|'right'|'middle'|'double'."""
-        state, err = _state()
-        if state != "running":
-            return f"{_DOMAIN} is {state or 'unreachable'}"
-        device, err = _pointer()
-        if device is None:
-            return err
-        wh = _dimensions()
-        if wh is None:
-            return "could not determine the screen size"
-        w, h = wh
-        ax = max(0, min(_ABS_MAX, round(x / w * _ABS_MAX)))
-        ay = max(0, min(_ABS_MAX, round(y / h * _ABS_MAX)))
-        events: list[dict] = [
-            {"type": "abs-mouse", "data": {"axis": "x", "value": ax}},
-            {"type": "abs-mouse", "data": {"axis": "y", "value": ay}},
-        ]
+        problem = _require_running()
+        if problem:
+            return problem
         kind = click.strip().lower()
-        buttons = {"left": "left", "right": "right", "middle": "middle"}
-        button = "left" if kind == "double" else buttons.get(kind, "")
-        if kind and not button:
+        buttons = {"left": _BTN_LEFT, "right": _BTN_RIGHT, "middle": _BTN_MIDDLE}
+        button = buttons.get(kind, 0)
+        if kind == "double":
+            button = _BTN_LEFT
+        elif kind and not button:
             return f"unknown click {click!r} — left, right, middle, double"
         presses = 2 if kind == "double" else (1 if button else 0)
-        for _ in range(presses):
-            assert button
-            events.append({"type": "btn", "data": {"button": button, "down": True}})
-            events.append({"type": "btn", "data": {"button": button, "down": False}})
-        return _send_events(device, events) or f"pointer at ({x}, {y})" + (
-            f", {click}" if click else ""
-        )
+        vnc, err = _connect()
+        if vnc is None:
+            return err
+        try:
+            # Coordinates are framebuffer pixels — the same space the
+            # screenshot reports, clamped to the real desktop size.
+            px = max(0, min(vnc.width - 1, x)) if vnc.width else x
+            py = max(0, min(vnc.height - 1, y)) if vnc.height else y
+            vnc.pointer(px, py)
+            for _ in range(presses):
+                assert button
+                vnc.pointer(px, py, button)
+                vnc.pointer(px, py, 0)
+            return f"pointer at ({px}, {py})" + (f", {click}" if click else "")
+        finally:
+            vnc.close()
 
     tools = [
         (
             "workstation_status",
-            "The state of her Windows workdesk — domain, address.",
+            "The state of her Windows workdesk — domain, address, screen channel.",
             status,
         ),
         (
@@ -470,7 +531,8 @@ def register_workstation_tools(registry: ToolRegistry, shot_dir: Path | None = N
             "workstation_press",
             "Press one named key on the workdesk — enter, esc, tab, "
             "backspace, delete, space, arrows, home/end, pageup/down, "
-            "f1–f12, ctrl, alt, shift.",
+            "f1–f12, ctrl, alt, shift. 'key' may be a combo like "
+            "'ctrl+c'; 'modifiers' accepts a comma list.",
             press,
         ),
         (

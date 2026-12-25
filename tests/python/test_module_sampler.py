@@ -93,7 +93,7 @@ def test_region_directory_attribution():
         (("cerebellum", "cerebellum.py"), MODULE_MOTOR),
         (("sleep", "inner_life.py"), MODULE_DREAMING),
         (("sleep", "compression.py"), MODULE_DREAMING),
-        (("tools", "browser.py"), MODULE_INTENTION),
+        (("tools", "web_search.py"), MODULE_INTENTION),
         (("self", "assessment.py"), MODULE_METACOGNITION),
         # The regions the audit found invisible: the homeostatic
         # nuclei, the interoceptive cortex, the forebrain modulator
