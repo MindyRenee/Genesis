@@ -211,10 +211,8 @@ cortex. The mind reads the gate through
 .B GET_OPTIC_STATE
 and honours it; a look can be gated during sleep.
 .PP
-The body also owns a modeled pupil (2--8 mm), accommodation, and
-eyelid state. The mind can request focus through
-.B SET_FOCUS
-and voluntary eyelid openness through
+The body also owns a modeled pupil (2--8 mm), tonic accommodation,
+and eyelid state. The mind requests voluntary eyelid openness through
 .BR SET_LID ;
 corticothalamic feedback adjusts relay gain through
 .BR SET_OPTIC_GAIN .
@@ -421,13 +419,6 @@ SET_OPTIC_GAIN \(em corticothalamic feedback. Request:
 .RI [ f32 " gain" ]
 in [0, 1] (0.5 = neutral); scales the thalamic relay within
 \(+-40% and can never open a gate the sleep stage has closed.
-.TP
-.B 54
-SET_FOCUS \(em accommodation request. Request:
-.RI [ f32 " meters" ];
-the body converts it to ciliary drive in dioptres clamped to
-[0, 6] (~17 cm near point); non-positive or non-finite distances
-relax to infinity.
 .TP
 .B 55
 ANALYZE_CODE \(em structural code sense. Request:

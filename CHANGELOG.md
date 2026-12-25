@@ -47,22 +47,18 @@ with the evidence behind it — see [DEVLOG.md](DEVLOG.md).
   (Σ‖p‖ over every layer) and `vesica` (the inner fiber's own
   depth into its lens), written to the status channel as
   `field.momentum`/`field.vesica`.
-- **The eye's organs in her hands — voluntary anatomy, resolved
-  live**: `Outer_World/tools/eye.py` registers the `eye_*` family.
-  The retinal organs — `eye_pupil` (the iris's light intake),
-  `eye_chroma` (cone opponent gain — color), `eye_acuity`
-  (retinal lateral inhibition — edges), `eye_sensitivity`
-  (photoreceptor adaptation), `eye_adaptation` (cone white-point
-  balance), `eye_contrast` (ganglion output range) — each resolve
-  dynamically onto whichever muscle the capture device actually
-  builds them from, read live through `v4l2-ctl`: the organ takes
-  a biological fraction 0–1 of the muscle's own range, and an
-  organ whose muscle the eye lacks reports itself absent. The
-  body's organs travel the optic channel: `eye_lid` (voluntary
-  eyelid), `eye_focus` (ciliary accommodation in metres),
-  `eye_gain` (corticothalamic gain). `eye_anatomy` reports every
-  organ, its muscle, its range, and where it sits; `eye_set`
-  reaches a raw hardware dial outside any organ. The device is
+- **The eye's organs live in the eye build**: she is biological,
+  so the eye is not a tool. `Self_World/src/self_/vision/organs.rs`
+  resolves the retinal organs — pupil (the iris's light intake),
+  chroma (cone opponent gain — color), acuity (retinal lateral
+  inhibition — edges), sensitivity (photoreceptor adaptation),
+  adaptation (cone white-point balance), contrast (ganglion output
+  range) — dynamically onto whichever muscle the capture device
+  actually builds them from, read live through the v4l2 controls:
+  the organ takes a biological fraction 0–1 of the muscle's own
+  range, and an organ whose muscle the eye lacks reports itself
+  absent. `genesis_body.Eye` owns `organ_anatomy`, `move_organ`,
+  and `set_dial`; there is no `eye_*` tool family. The device is
   whichever `/dev/video*` answers — `GENESIS_CAMERA` first, same
   as the daemon's. Nothing clamps: every range and every presence
   is the device's own answer.

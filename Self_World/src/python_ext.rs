@@ -11,9 +11,9 @@
 //! hand's channel-pressure warp from [`crate::parietal_lobe::hand`].
 
 use ndarray::Array3;
-use pyo3::exceptions::PyValueError;
+use pyo3::exceptions::{PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
-use pyo3::types::PyDict;
+use pyo3::types::{PyBytes, PyDict};
 
 use crate::parietal_lobe::hand;
 use crate::self_::vision::eye::{Eye, Frame, FrameState, SceneObject, StepState};
@@ -131,8 +131,7 @@ impl PyEye {
     /// Perceive one RGB24 frame (width*height*3 bytes, R,G,B order).
     ///
     /// The frame is converted to the eye's BGR float convention, run
-    /// through the closed-loop perception pipeline, and returned as a
-    /// state dict. `dt` is the frame interval in seconds;
+    /// through the closed-loop eye, and returned as a state dict. `dt` is the frame interval in seconds;
     /// `photometric_scale` rescales scene luminance before the pupil
     /// and phototransduction stages (1.0 = as captured).
     fn perceive_rgb24<'py>(
@@ -160,6 +159,11 @@ impl PyEye {
     /// luminance, surface colour, spatial colour regions, salience,
     /// and the eye's oculomotor state.
     ///
+    /// The Retinex light/surface split runs first; the chromatic-adapted
+    /// frame (`adapted_rgb24`, `adapted_width`, `adapted_height`) is what
+    /// the eye perceives and what every cortical readout analyses —
+    /// colour names belong to surfaces, not to the light's colour.
+    ///
     /// Same arguments as `perceive_rgb24`; the dict additionally
     /// carries `light_level`, `dominant_color`, `warmth`, `regions`,
     /// `region_brightness`, `brightness`, `mean_saturation`,
@@ -179,18 +183,20 @@ impl PyEye {
         dt: f64,
         photometric_scale: f64,
     ) -> PyResult<Bound<'py, PyDict>> {
-        let bgr = rgb24_to_bgr(width, height, rgb24)?;
+        // Retinex: split the retinal image into light and surface before
+        // the eye perceives it — partial von Kries adaptation mapped
+        // toward neutral by the estimated illuminant's confidence.
+        let illum = crate::occipital_lobe::illumination::analyze_rgb24(rgb24, width, height);
+        let adapted = illum.adapted_rgb24.as_slice();
+        let (aw, ah) = (illum.adapted_width, illum.adapted_height);
+
+        let bgr = rgb24_to_bgr(aw, ah, adapted)?;
         let frame = Frame::Color(&bgr);
         let out = self
             .inner
             .perceive_frame(&frame, dt, photometric_scale, None);
         let dict = frame_state_dict(py, &out)?;
         dict.set_item("focus_m", self.inner.focused_distance())?;
-
-        // Retinex: light/surface split of the retinal image, before
-        // the cortical readout — colour constancy, computed the way
-        // the retina computes it.
-        let illum = crate::occipital_lobe::illumination::analyze_rgb24(rgb24, width, height);
         dict.set_item("illuminant", illum.illuminant.to_vec())?;
         dict.set_item("illuminant_name", illum.illuminant_name.as_str())?;
         dict.set_item("light_direction", illum.light_direction.as_str())?;
@@ -201,14 +207,12 @@ impl PyEye {
         dict.set_item("shadow_fraction", illum.shadow_fraction)?;
         dict.set_item("shadow_direction", illum.shadow_direction.as_str())?;
         dict.set_item("illuminant_confidence", illum.confidence)?;
+        dict.set_item("adapted_rgb24", PyBytes::new(py, adapted))?;
+        dict.set_item("adapted_width", aw)?;
+        dict.set_item("adapted_height", ah)?;
 
-        let percept = crate::occipital_lobe::percept::summarize(
-            rgb24,
-            width,
-            height,
-            &out,
-            self.inner.lens_power,
-        );
+        let percept =
+            crate::occipital_lobe::percept::summarize(adapted, aw, ah, &out, self.inner.lens_power);
         scene_percept_dict(py, &percept, &dict)
     }
 
@@ -225,6 +229,22 @@ impl PyEye {
             .as_ref()
             .map(crate::occipital_lobe::ventral_features)
             .unwrap_or_default()
+    }
+
+    /// Report the eye's own organs — what muscles it has and where
+    /// they sit on this camera body.
+    fn organ_anatomy(&self) -> PyResult<String> {
+        crate::self_::vision::organs::anatomy().map_err(PyRuntimeError::new_err)
+    }
+
+    /// Move one organ to a biological fraction 0–1 of its own range.
+    fn move_organ(&mut self, organ: &str, fraction: f64) -> PyResult<String> {
+        crate::self_::vision::organs::move_organ(organ, fraction).map_err(PyRuntimeError::new_err)
+    }
+
+    /// Turn a raw driver dial by its name.
+    fn set_dial(&mut self, dial: &str, value: &str) -> PyResult<String> {
+        crate::self_::vision::organs::set_dial(dial, value).map_err(PyRuntimeError::new_err)
     }
 
     /// The canonical test scene as `(x, y, z, intensity, size_deg)` tuples.

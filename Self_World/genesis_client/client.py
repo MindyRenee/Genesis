@@ -141,7 +141,6 @@ from .protocol import (
     SET_COGNITIVE_PID,
     SET_FIELD_CARRIER,
     SET_FIELD_PULSE,
-    SET_FOCUS,
     SET_LID,
     SET_OPTIC_GAIN,
     SET_POLICY_AUTHORITY,
@@ -592,7 +591,6 @@ class GenesisClient:
             # Optic state leads with an ack byte before the snapshot.
             GET_OPTIC_STATE,
             SET_OPTIC_GAIN,
-            SET_FOCUS,
         }
     )
 
@@ -1054,25 +1052,6 @@ class GenesisClient:
         if not resp or resp[0] != 1:
             return None
         return _decode_code_analysis(resp[1:].decode("utf-8", "replace"))
-
-    def set_focus(self, meters: float, *, timeout: float | None = None) -> bool:
-        """Accommodation — the mind's focus request in metres.
-
-        The body converts the distance to the ciliary drive
-        (``1/m`` dioptres, clamped to 0..6 — infinity out to a ~17 cm
-        near point) and slews toward it on the advance clock, pulling
-        in faster than it releases. ``meters <= 0`` or non-finite
-        relaxes the eye to infinity. Monocular: the ciliary servo
-        only — no vergence exists to request.
-
-        Returns ``False`` when the daemon predates the command — an
-        absent channel, never silent.
-        """
-        try:
-            resp = self._request(SET_FOCUS, _F32.pack(meters), timeout=timeout)
-        except (ConnectionError, OSError, ProtocolError):
-            return False
-        return bool(resp) and resp[0] == 1
 
     def set_lid(self, openness: float, *, timeout: float | None = None) -> bool:
         """Voluntary eyelid — the orbicularis oculi the hardware lacks.

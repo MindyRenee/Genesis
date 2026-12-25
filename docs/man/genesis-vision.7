@@ -33,7 +33,7 @@ a frame being written. The Python reader is
 .IR Self_World/body/sight/optic_nerve.py ;
 .B latest_frame()
 returns the most recent available image to the existing mind-side
-pipeline.
+perceptual path.
 .SS Ocular body model
 The daemon also exposes ocular state to the mind:
 .IP \(bu 2
@@ -45,13 +45,12 @@ The modeled gain affects the photoreceptor input; it does not
 change the camera's physical exposure.
 .IP \(bu 2
 .B Accommodation
-is requested by the mind through
-.B SET_FOCUS
-in metres and converted to a bounded ciliary drive. The software
-optics layer applies a global depth-of-field blur based on pupil
-and focus distance. It has no depth map or per-object focal plane,
-so it cannot produce spatially selective bokeh or physically
-refocus the lens.
+rests at the body's tonic ciliary position (about a metre). There
+is no voluntary focus command; the mathematical eye models its own
+accommodation in closed loop. The software optics layer applies a
+global depth-of-field blur based on pupil and focus distance. It
+has no depth map or per-object focal plane, so it cannot produce
+spatially selective bokeh or physically refocus the lens.
 .IP \(bu 2
 .B Eyelid
 transmission attenuates the image according to the modeled lid
@@ -82,7 +81,7 @@ when the extension is built with the
 .B python
 feature. This model is the eye's mathematics; the live afferent path
 above (retina capture, optic nerve, daemon ocular state, and the
-mind-side perception pipeline) is unchanged.
+mind-side perceptual path) is unchanged.
 .SS Retinal and cortical processing
 The eye's mathematics run in
 .IR Self_World/src/self_/vision :

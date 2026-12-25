@@ -41,8 +41,8 @@
 //!
 //! The body's own ocular state lives here too: the pupil (pretectal
 //! light reflex + LC sympathetic dilation), the ciliary lens power
-//! (accommodation, set by the mind's `SET_FOCUS`), and the lids —
-//! the eye the hardware lacks. The lid is a phase-driven
+//! (held at its tonic rest), and the lids — the eye the hardware
+//! lacks. The lid is a phase-driven
 //! transmission on every afferent channel: closed in NREM/REM (a
 //! few percent leak — light through lids still entrains weakly and
 //! a flash can still wake), half-mast drowsy, open awake. Sleep
@@ -144,10 +144,6 @@ fn lid_transmission(phase: MentalPhase) -> f32 {
 /// room's darkness says. Scaled by lid closure: half-mast lids
 /// carry half the drive.
 const PUPIL_SLEEP_CONSTRICT_MM: f32 = 4.5;
-/// Lid closure at or above this counts the eye as shut — the point
-/// where the ciliary muscle releases its request and rests.
-const LID_CLOSED: f32 = 0.8;
-
 /// Pupil diameter bounds in mm — the physiological range of the
 /// sphincter/dilator antagonists.
 const PUPIL_MIN_MM: f32 = 2.0;
@@ -172,22 +168,10 @@ const PUPIL_NE_GAIN_MM: f32 = 1.5;
 const PUPIL_TAU_CONSTRICT_S: f32 = 0.4;
 const PUPIL_TAU_DILATE_S: f32 = 1.5;
 
-/// Accommodation bounds in dioptres — the added lens power over the
-/// distance refraction. 0 D is focus at infinity; 6 D is a ~17 cm
-/// near point, a generous accommodative amplitude.
-const ACCOM_MIN_DPT: f32 = 0.0;
-const ACCOM_MAX_DPT: f32 = 6.0;
-/// Tonic resting position — the ciliary muscle's anatomical rest is
-/// midrange, about a metre of focus in the dark.
+/// Tonic resting accommodation — the ciliary muscle's anatomical rest
+/// is midrange, about a metre of focus in the dark. There is no
+/// voluntary focus channel; the body reports the lens at rest.
 const ACCOM_REST_DPT: f32 = 1.0;
-/// Accommodation time constants. Releasing the lens back to distance
-/// (disaccommodation) is the faster direction — the ciliary muscle
-/// relaxes onto the choroid's elastic recoil — while pulling power in
-/// for near focus takes longer (Schaeffel et al., 1993; Beers & Van
-/// Der Heijde, 1994; Vilupuru & Glasser, 2002; Kalsi et al., 2003 —
-/// the opposite asymmetry to the pupil's antagonists).
-const ACCOM_TAU_NEAR_S: f32 = 1.3;
-const ACCOM_TAU_FAR_S: f32 = 0.7;
 
 /// The optic nerve, attached to the body. Held by `TickLoop`; sampled
 /// once per physics advance so the afference fed to the integrator
@@ -243,16 +227,9 @@ pub struct OpticNerve {
     /// `current_ms` of the last pupil integration (0 = never — the
     /// first call seeds the clock).
     pupil_last_ms: u64,
-    /// Current lens power in dioptres — the ciliary state, integrated
-    /// on the advance clock toward `accom_target_dpt`. 0 D is focus
-    /// at infinity, 6 D a ~17 cm near point.
+    /// Current lens power in dioptres — the ciliary state, held at
+    /// its tonic rest. 0 D would be focus at infinity.
     accommodation_dpt: f32,
-    /// The power the ciliary muscle is driving toward, set by the
-    /// mind's focus request in meters (`SET_FOCUS`) converted to
-    /// dioptres.
-    accom_target_dpt: f32,
-    /// `current_ms` of the last accommodation integration (0 = never).
-    accom_last_ms: u64,
     /// Frames consumed since attach.
     frames_seen: u64,
 }
@@ -368,8 +345,6 @@ impl OpticNerve {
             pupil_mm: PUPIL_REST_MM,
             pupil_last_ms: 0,
             accommodation_dpt: ACCOM_REST_DPT,
-            accom_target_dpt: ACCOM_REST_DPT,
-            accom_last_ms: 0,
             frames_seen: 0,
         }
     }
@@ -698,54 +673,6 @@ impl OpticNerve {
             PUPIL_TAU_DILATE_S
         };
         self.pupil_mm += (target - self.pupil_mm) * (1.0 - (-dt / tau).exp());
-    }
-
-    /// The mind's focus request — a distance in metres, converted to
-    /// the ciliary drive in dioptres (`1/m`). Non-positive or
-    /// non-finite distances relax the eye to infinity (0 D); nearer
-    /// than the ~17 cm near point clamps at `ACCOM_MAX_DPT`.
-    /// Monocular: there is no vergence component — this is the ciliary
-    /// muscle's own servo, driven by what the mind is attending.
-    pub fn set_focus_m(&mut self, meters: f32) {
-        let dpt = if meters.is_finite() && meters > 0.0 {
-            1.0 / meters
-        } else {
-            0.0
-        };
-        self.accom_target_dpt = finite_clamp(dpt, ACCOM_MIN_DPT, ACCOM_MAX_DPT);
-    }
-
-    /// Integrate the lens power one step on the advance clock.
-    ///
-    /// First-order approach toward the requested power with the
-    /// ciliary muscle's asymmetry: releasing back to distance is the
-    /// faster direction, pulling in for near focus the slower one.
-    /// The elapsed interval is measured between calls — the same
-    /// trajectory at any cadence, like the pupil beside it.
-    pub fn update_accommodation(&mut self, now_ms: u64) {
-        if self.accom_last_ms == 0 {
-            self.accom_last_ms = now_ms;
-            return;
-        }
-        let dt = (now_ms.saturating_sub(self.accom_last_ms) as f32 / 1000.0).clamp(0.0, 5.0);
-        self.accom_last_ms = now_ms;
-        if dt <= 0.0 {
-            return;
-        }
-        // With the lids shut the ciliary muscle relaxes to its tonic
-        // rest — no fixation demand exists to sustain, and a request
-        // from before sleep does not survive it. The next SET_FOCUS
-        // on waking is a fresh demand.
-        if 1.0 - self.lid() >= LID_CLOSED {
-            self.accom_target_dpt = ACCOM_REST_DPT;
-        }
-        let tau = if self.accom_target_dpt > self.accommodation_dpt {
-            ACCOM_TAU_NEAR_S
-        } else {
-            ACCOM_TAU_FAR_S
-        };
-        self.accommodation_dpt +=
-            (self.accom_target_dpt - self.accommodation_dpt) * (1.0 - (-dt / tau).exp());
     }
 
     /// Current channel state for `GET_OPTIC_STATE`.
@@ -1538,70 +1465,6 @@ mod tests {
     }
 
     #[test]
-    fn focus_distance_maps_to_dioptres() {
-        let mut optic = OpticNerve::with_name("/genesis_optic_nerve_test_accom_nope");
-        optic.set_focus_m(1.0);
-        assert_eq!(optic.accom_target_dpt, 1.0);
-        optic.set_focus_m(0.5);
-        assert_eq!(optic.accom_target_dpt, 2.0);
-        // Nearer than the ~17 cm near point clamps at the amplitude.
-        optic.set_focus_m(0.05);
-        assert_eq!(optic.accom_target_dpt, ACCOM_MAX_DPT);
-        // Non-positive and non-finite distances relax to infinity.
-        optic.set_focus_m(0.0);
-        assert_eq!(optic.accom_target_dpt, 0.0);
-        optic.set_focus_m(f32::NAN);
-        assert_eq!(optic.accom_target_dpt, 0.0);
-        optic.set_focus_m(f32::INFINITY);
-        assert_eq!(optic.accom_target_dpt, 0.0);
-    }
-
-    #[test]
-    fn accommodation_slews_toward_the_requested_power() {
-        let mut optic = OpticNerve::with_name("/genesis_optic_nerve_test_slew_nope");
-        // First call seeds the clock at the tonic rest position.
-        optic.update_accommodation(1_000);
-        assert_eq!(optic.state(1_000).accommodation_dpt, ACCOM_REST_DPT);
-        // Request a 25 cm near point (4 D) and hold for three
-        // seconds — the ciliary muscle covers most of the travel.
-        optic.set_focus_m(0.25);
-        for t in 1..=12 {
-            optic.update_accommodation(1_000 + t * 250);
-        }
-        let dpt = optic.state(4_000).accommodation_dpt;
-        assert!(dpt > 3.0, "near focus pulled in: {dpt}");
-        // Release to infinity — the faster direction, so five seconds
-        // brings the lens comfortably back near rest.
-        optic.set_focus_m(f32::INFINITY);
-        for t in 1..=20 {
-            optic.update_accommodation(4_000 + t * 250);
-        }
-        let dpt = optic.state(9_000).accommodation_dpt;
-        assert!(dpt < 1.5, "released back toward distance: {dpt}");
-    }
-
-    #[test]
-    fn accommodation_releases_faster_than_it_pulls_in() {
-        let mut near = OpticNerve::with_name("/genesis_optic_nerve_test_an_nope");
-        let mut far = OpticNerve::with_name("/genesis_optic_nerve_test_af_nope");
-        // Equal distances from target: near starts at rest (1 D) and
-        // pulls toward 3 D; far starts at 5 D and releases toward 3 D.
-        near.accom_target_dpt = 3.0;
-        far.accommodation_dpt = 5.0;
-        far.accom_target_dpt = 3.0;
-        near.update_accommodation(1_000);
-        far.update_accommodation(1_000);
-        near.update_accommodation(1_250);
-        far.update_accommodation(1_250);
-        let frac_near = (near.state(1_250).accommodation_dpt - ACCOM_REST_DPT) / 2.0;
-        let frac_far = (5.0 - far.state(1_250).accommodation_dpt) / 2.0;
-        assert!(
-            frac_far > frac_near,
-            "release outruns pull-in: {frac_far} vs {frac_near}"
-        );
-    }
-
-    #[test]
     fn closed_lids_dim_the_oscillator_but_do_not_black_it_out() {
         // A bright blue frame — the melanopic channel reads high.
         let frame = [30u8, 40u8, 200u8].repeat(64 * 48);
@@ -1660,30 +1523,6 @@ mod tests {
         assert!(
             (2.5..4.5).contains(&asleep),
             "the sleeping pupil is miotic, not dark-adapted: {asleep}"
-        );
-    }
-
-    #[test]
-    fn accommodation_relaxes_to_rest_in_sleep() {
-        let mut optic = OpticNerve::with_name("/genesis_optic_nerve_test_accomsleep_nope");
-        optic.update_gate(MentalPhase::Active);
-        optic.update_accommodation(1_000);
-        // Awake: a 25 cm near point pulls the lens to ~4 D.
-        optic.set_focus_m(0.25);
-        for t in 1..=12 {
-            optic.update_accommodation(1_000 + t * 250);
-        }
-        assert!(optic.state(4_000).accommodation_dpt > 3.0);
-        // Sleep releases the request itself — the ciliary rests.
-        optic.update_gate(MentalPhase::NREM);
-        for t in 1..=20 {
-            optic.update_accommodation(4_000 + t * 250);
-        }
-        assert_eq!(optic.accom_target_dpt, ACCOM_REST_DPT);
-        let dpt = optic.state(9_000).accommodation_dpt;
-        assert!(
-            (dpt - ACCOM_REST_DPT).abs() < 0.3,
-            "the lens relaxes to tonic rest: {dpt}"
         );
     }
 

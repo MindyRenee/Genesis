@@ -1,7 +1,7 @@
 //! Illumination — decomposing retinal radiance into light and surface.
 //!
-//! Port of the retired `occipital_lobe/perception/illumination.py`,
-//! same math and thresholds. The receptors only receive radiance
+//! Port of the retired Python illumination model, same math and
+//! thresholds. The receptors only receive radiance
 //! ``I = ρ·E`` — surface reflectance times illumination, multiplied
 //! together. Everything downstream wants them separated: colour
 //! names belong to surfaces (ρ), light reports belong to the
@@ -126,6 +126,8 @@ fn downsample_rgb24(rgb24: &[u8], w: usize, h: usize) -> (Vec<u8>, usize, usize)
 /// field and where its mass sits.
 pub struct Illumination {
     pub adapted_rgb24: Vec<u8>,
+    pub adapted_width: usize,
+    pub adapted_height: usize,
     pub illuminant: [f64; 3],
     pub illuminant_name: String,
     pub light_direction: String,
@@ -417,6 +419,8 @@ pub fn analyze_rgb24(rgb24: &[u8], width: usize, height: usize) -> Illumination 
     if width == 0 || height == 0 || rgb24.len() < width * height * 3 {
         return Illumination {
             adapted_rgb24: rgb24.to_vec(),
+            adapted_width: width,
+            adapted_height: height,
             illuminant: [1.0 / 3.0; 3],
             illuminant_name: "gray".into(),
             light_direction: String::new(),
@@ -449,6 +453,8 @@ pub fn analyze_rgb24(rgb24: &[u8], width: usize, height: usize) -> Illumination 
 
     Illumination {
         adapted_rgb24: adapted,
+        adapted_width: w,
+        adapted_height: h,
         illuminant,
         illuminant_name: illuminant_name(illuminant),
         light_direction: direction,
@@ -533,6 +539,10 @@ mod tests {
         let f = solid_frame(1280, 720, [100, 120, 140]);
         let ill = analyze_rgb24(&f, 1280, 720);
         assert!(ill.adapted_rgb24.len() <= 256 * 256 * 3);
+        assert_eq!(
+            ill.adapted_rgb24.len(),
+            ill.adapted_width * ill.adapted_height * 3
+        );
         assert!(!ill.illuminant_name.is_empty());
     }
 }

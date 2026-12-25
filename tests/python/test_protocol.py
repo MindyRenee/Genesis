@@ -59,7 +59,6 @@ from genesis_client.protocol import (
     PROTOCOL_VERSION,
     SET_FIELD_CARRIER,
     SET_FIELD_PHASE,
-    SET_FOCUS,
     SET_LID,
     SET_OPTIC_GAIN,
     SET_POLICY_AUTHORITY,
@@ -258,7 +257,6 @@ def test_command_ids():
     # the accommodation request must not collide with them.
     assert GET_OPTIC_STATE == 52
     assert SET_OPTIC_GAIN == 53
-    assert SET_FOCUS == 54
     # The fold-margins read is additive past DELETE_EPISODE — the
     # highest core command id — and must not collide with the
     # notification range (100+) or the tensor slab (41–45).
@@ -1096,64 +1094,6 @@ def test_set_wake_alarm_returns_none_on_malformed_response():
         ),
     ):
         assert client.set_wake_alarm(1_800_000_000) is None
-
-
-def test_set_focus_packs_f32_meters_and_acks():
-    """set_focus sends [f32 meters] on the control channel and maps
-    the ack byte to True."""
-    client, _ = _client_with_socket()
-    with (
-        patch("genesis_client.client.write_message") as send,
-        patch(
-            "genesis_client.client.read_message",
-            return_value=(SET_FOCUS, b"\x01"),
-        ),
-    ):
-        assert client.set_focus(0.5) is True
-
-    assert send.call_args[0][1] == SET_FOCUS
-    assert send.call_args[0][2] == struct.pack("<f", 0.5)
-
-
-def test_set_focus_zero_relaxes_the_lens():
-    """A non-positive distance is the body's relax-to-infinity — the
-    client passes it through; the daemon clamps it to 0 D."""
-    client, _ = _client_with_socket()
-    with (
-        patch("genesis_client.client.write_message") as send,
-        patch(
-            "genesis_client.client.read_message",
-            return_value=(SET_FOCUS, b"\x01"),
-        ),
-    ):
-        assert client.set_focus(0.0) is True
-
-    assert send.call_args[0][2] == struct.pack("<f", 0.0)
-
-
-def test_set_focus_returns_false_when_the_daemon_predates_it():
-    """An unacked or missing response is an absent channel, not a
-    silent success."""
-    client, _ = _client_with_socket()
-    with (
-        patch("genesis_client.client.write_message"),
-        patch(
-            "genesis_client.client.read_message",
-            return_value=(SET_FOCUS, b"\x00"),
-        ),
-    ):
-        assert client.set_focus(2.0) is False
-
-    # A daemon that closes mid-request reads as unsupported too.
-    with (
-        patch("genesis_client.client.write_message"),
-        patch(
-            "genesis_client.client.read_message",
-            side_effect=ConnectionError("gone"),
-        ),
-        patch.object(client, "connect"),
-    ):
-        assert client.set_focus(2.0) is False
 
 
 def test_set_lid_packs_f32_openness_and_acks():

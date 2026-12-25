@@ -1,7 +1,7 @@
 """Visual cortex — the learned "what" stream, restored on neural signals.
 
-The pipeline mirrors the ventral hierarchy, with the division of labor
-biology actually uses:
+The architecture mirrors the ventral hierarchy, with the division of
+labor biology actually uses:
 
     eye (genesis_body.Eye, Rust)
       └─ afferents: ganglion / rg / by / bipolar / rod / motion maps
@@ -181,9 +181,13 @@ class VisualCortex:
         """Run one frame through the eye and return (look, features).
 
         ``look`` is the eye's full cortical readout dict (scene
-        percept + Retinex illumination); ``features`` is the V4-like
-        descriptor from the retained ganglion maps — the input VTC
-        consumes. Returns ``(look, None)`` when the eye isn't built.
+        percept + Retinex illumination + the chromatic-adapted frame
+        ``adapted_rgb24`` with its dimensions); ``features`` is the
+        V4-like descriptor from the retained ganglion maps — the input
+        VTC consumes. ``Eye.look`` applies the Retinex light/surface
+        split before perceiving, so those ganglion maps and the
+        descriptor come from the adapted surface frame, not raw pixels.
+        Returns ``(look, None)`` when the eye isn't built.
         """
         eye = self._get_eye()
         if eye is None or frame.ndim != 3 or frame.shape[2] != 3:
