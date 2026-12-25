@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import math
 import os
+import threading
+import time
 from collections import deque
 from typing import Any
 
@@ -49,6 +51,7 @@ _EMISSION_STIMULUS = 0.08
 
 _listener: Any = None  # _FieldAudio | None
 _listener_failed = False  # one failed open ⇒ absent forever
+_listener_lock = threading.Lock()  # lazy-open check-then-act
 
 
 class _FieldAudio:
@@ -61,6 +64,7 @@ class _FieldAudio:
         self._fast = 0.0
         self._slow = 0.0
         self._init = False
+        self._last_block = 0.0  # monotonic time of the newest block
         self._ks = [round(_BLOCK * f / _SAMPLE_RATE) for f in _EMISSION_FREQS]
         self._coeffs = [2.0 * math.cos(2.0 * math.pi * k / _BLOCK) for k in self._ks]
         self._stream = sd.InputStream(
@@ -90,6 +94,12 @@ class _FieldAudio:
         # a third — the components that track machine state rather
         # than the room.
         emission = powers[1] + powers[2] + 0.3 * powers[0]
+        # A glitch block — NaN/inf from a driver or device fault —
+        # must not reach the EMAs: nan propagates through every later
+        # update, and min(8.0, nan) downstream would pin the stimulus
+        # at its ceiling forever.
+        if not (math.isfinite(rms) and math.isfinite(emission)):
+            return
         self._fast += _FAST_ALPHA * (emission - self._fast)
         if not self._init:
             self._slow = emission
@@ -105,10 +115,16 @@ class _FieldAudio:
                 "p5000": powers[2],
             }
         )
+        self._last_block = time.monotonic()
 
     def signature(self) -> dict[str, float] | None:
         """Current emission level (baseline-relative) + transient flag."""
         if not self._blocks:
+            return None
+        # A dead stream leaves its last block behind forever — report
+        # the channel absent rather than a frozen healthy reading.
+        # Blocks arrive every ~64 ms; a second of silence is dead.
+        if time.monotonic() - self._last_block > 1.0:
             return None
         last = self._blocks[-1]
         base = max(self._slow, 1e-12)
@@ -138,13 +154,18 @@ def _get_listener() -> _FieldAudio | None:
         return None
     if _listener is not None:
         return _listener
-    try:
-        from genesis_client.threads import call_on_named_thread
+    with _listener_lock:
+        # Re-check under the lock — a racing caller may have opened
+        # the stream while this one waited.
+        if _listener_failed or _listener is not None:
+            return None if _listener_failed else _listener
+        try:
+            from genesis_client.threads import call_on_named_thread
 
-        _listener = call_on_named_thread("field-audio", _FieldAudio, comm="g-field-aud")
-    except Exception:  # noqa: BLE001 — absent channel, any cause
-        _listener_failed = True
-        return None
+            _listener = call_on_named_thread("field-audio", _FieldAudio, comm="g-field-aud")
+        except Exception:  # noqa: BLE001 — absent channel, any cause
+            _listener_failed = True
+            return None
     return _listener
 
 

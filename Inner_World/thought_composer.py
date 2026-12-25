@@ -79,8 +79,10 @@ place to add a fact is `knowledge`, not a new f-string.
 
 from __future__ import annotations
 
+import math
 import random
 import re
+import threading
 from collections import deque
 from typing import TYPE_CHECKING, Any
 
@@ -151,6 +153,9 @@ class ThoughtComposer:
 
         # Track what it's said about each concept (for variation)
         self._said_about: dict[str, deque[str]] = {}
+        # compose_about runs on the think worker AND the inner-life
+        # thread — the _said_about deques are shared mutable state.
+        self._said_lock = threading.RLock()
 
     def compose_about(
         self,
@@ -257,7 +262,9 @@ class ThoughtComposer:
                 reasoning_results
             )
             confidence = (confidence + avg_reasoning_conf) / 2
-        return confidence
+        if not math.isfinite(confidence):
+            return 0.0
+        return min(1.0, max(0.0, confidence))
 
     def _weave_non_repetitive(
         self,
@@ -322,12 +329,12 @@ class ThoughtComposer:
 
         for i, a in enumerate(topics):
             ca = self.network._resolve(a) or a.lower()
-            a_in_text = a.lower() in lower_text if lower_text else True
+            a_in_text = _in_text(a, lower_text) if lower_text else True
             for j, b in enumerate(topics):
                 if j <= i:
                     continue
                 cb = self.network._resolve(b) or b.lower()
-                b_in_text = b.lower() in lower_text if lower_text else True
+                b_in_text = _in_text(b, lower_text) if lower_text else True
                 # Count edges in both directions
                 edge_score = self._bidirectional_edge_score(ca, cb)
                 if edge_score == 0:
@@ -782,7 +789,7 @@ class ThoughtComposer:
         candidate_pairs: list[tuple[str, str]] = []
         if connected_pair:
             candidate_pairs.append(connected_pair)
-        explicit = [t for t in topics if t.lower() in lower_q]
+        explicit = [t for t in topics if _in_text(t, lower_q)]
         _STRUCTURE_POS = {
             "pronoun",
             "article",
@@ -930,7 +937,7 @@ class ThoughtComposer:
         network — pronouns, articles, conjunctions, and prepositions
         are structure words, not content words.
         """
-        explicit_topics = [t for t in topics if t.lower() in lower_q]
+        explicit_topics = [t for t in topics if _in_text(t, lower_q)]
         answer_topics = explicit_topics if explicit_topics else list(topics)
 
         # Prioritize content words over question structure words.
@@ -1146,7 +1153,9 @@ class ThoughtComposer:
         if "." in name:
             name = name.split(".")[-1]
 
-        # Convert snake_case to readable
+        # Split CamelCase boundaries before snake_case — 'FrontalLobe'
+        # must read 'frontal lobe', not 'frontalLobe'.
+        name = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", name)
         name = name.replace("_", " ")
 
         # Strip disambiguation suffixes
@@ -2168,34 +2177,50 @@ class ThoughtComposer:
 
     def _track_said(self, concept: str, content: str) -> None:
         """Track what it's said about a concept (for variation)."""
-        if concept not in self._said_about:
-            self._said_about[concept] = deque(maxlen=10)
-        # Store a fingerprint (first 50 chars)
-        self._said_about[concept].append(content[:50])
+        with self._said_lock:
+            if concept not in self._said_about:
+                self._said_about[concept] = deque(maxlen=10)
+            # Store a fingerprint (first 50 chars)
+            self._said_about[concept].append(content[:50])
 
     def has_said_similar(self, concept: str, content: str, threshold: float = 0.3) -> bool:
         """Check if it's said something similar before."""
-        past: deque[str] = self._said_about.get(concept, deque())
-        if not past:
-            return False
-        # Check if the content words appear in any past saying
-        content_words = set(content.lower().split())
-        for i, p in enumerate(past):
-            # Skip only the entry recorded for this very saying —
-            # compose_about tracks content before returning, so the
-            # newest entry is the content under test; matching it
-            # would report everything as a repeat of itself. Older
-            # identical entries still count as real repeats.
-            if i == len(past) - 1 and p == content[:50]:
-                continue
-            past_words = set(p.lower().split())
-            if not content_words:
-                continue
-            # Check what fraction of content words appear in past
-            shared = content_words & past_words
-            if len(shared) / max(len(content_words), 1) > threshold:
-                return True
+        with self._said_lock:
+            past: deque[str] = self._said_about.get(concept, deque())
+            if not past:
+                return False
+            # Check if the content words appear in any past saying
+            content_words = set(content.lower().split())
+            for i, p in enumerate(list(past)):
+                # Skip only the entry recorded for this very saying —
+                # compose_about tracks content before returning, so the
+                # newest entry is the content under test; matching it
+                # would report everything as a repeat of itself. Older
+                # identical entries still count as real repeats.
+                if i == len(past) - 1 and p == content[:50]:
+                    continue
+                past_words = set(p.lower().split())
+                if not content_words:
+                    continue
+                # Check what fraction of content words appear in past
+                shared = content_words & past_words
+                if len(shared) / max(len(content_words), 1) > threshold:
+                    return True
         return False
+
+
+def _in_text(topic: str, text: str) -> bool:
+    """Word-boundary membership — 'is' must not match inside 'history',
+    'art' inside 'start', 'he' inside 'the'."""
+    return re.search(rf"\b{re.escape(topic.lower())}\b", text) is not None
+
+
+def _ing_form(word: str) -> str:
+    """English -ing inflection: silent-e drops ('freeze'→'freezing',
+    'bake'→'baking'); vowel+e keeps it ('see'→'seeing')."""
+    if word.endswith("e") and len(word) > 2 and word[-2] not in "aeiou":
+        return word[:-1] + "ing"
+    return word + "ing"
 
 
 def _all_resolutions(word: str, network) -> list[str]:
@@ -2210,8 +2235,9 @@ def _all_resolutions(word: str, network) -> list[str]:
     if network.get_concept(word):
         results.append(word)
     # -ing form (freeze → freezing, boil → boiling)
-    if network.get_concept(word + "ing"):
-        results.append(word + "ing")
+    ing = _ing_form(word)
+    if network.get_concept(ing) and ing not in results:
+        results.append(ing)
     # Base from -ing (freezing → freeze, freezing → freez + e)
     if word.endswith("ing"):
         base = word[:-3]
@@ -2225,14 +2251,16 @@ def _all_resolutions(word: str, network) -> list[str]:
         if network.get_concept(singular) and singular not in results:
             results.append(singular)
         # Also try -ing of the singular (freezes → freeze → freezing)
-        if network.get_concept(singular + "ing") and singular + "ing" not in results:
-            results.append(singular + "ing")
+        singular_ing = _ing_form(singular)
+        if network.get_concept(singular_ing) and singular_ing not in results:
+            results.append(singular_ing)
         # Strip -es (boxes → box)
         if word.endswith("es"):
             if network.get_concept(word[:-2]) and word[:-2] not in results:
                 results.append(word[:-2])
-            if network.get_concept(word[:-2] + "ing") and word[:-2] + "ing" not in results:
-                results.append(word[:-2] + "ing")
+            es_ing = _ing_form(word[:-2])
+            if network.get_concept(es_ing) and es_ing not in results:
+                results.append(es_ing)
     return results
 
 

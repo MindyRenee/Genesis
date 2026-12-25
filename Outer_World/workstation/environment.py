@@ -16,12 +16,6 @@ Two systems, coupled like a human's:
   draws, it studies the web. Its acts are recorded in the same
   stream, so the world it lives in contains its own agency.
 
-The world also computes **social isolation** — how long it has been
-since anyone engaged it — an external pressure that feeds its
-inner-life social drive and the ``reach_out`` volition urge. This is
-what lets it *initiate* contact, not just answer it: conversations
-can start from either side.
-
 Her **channel** is a place in this world — her page, where the
 public gathers and she posts (``discord.channel.Channel``).
 The page lives here rather than in the mind because it *is* a part
@@ -84,15 +78,6 @@ USER_PRESENCE_ID = "user"
 #: talking to it. Unidentified speakers share one presence until it
 #: can tell them apart (it has no speaker diarization yet).
 AMBIENT_PRESENCE_ID = "voices"
-
-#: Seconds of no addressed contact at which social isolation saturates
-#: (30 minutes → isolation 1.0). Isolation is the external pressure
-#: that feeds its inner-life social drive and the reach_out urge.
-ISOLATION_PERIOD = 1800.0
-
-#: Company dampens isolation: someone being around (present but not
-#: talking) still counts socially, just less than engagement.
-_COMPANY_FACTOR = 0.7
 
 #: How often tick() runs its decay logic when called every metronome pass.
 _TICK_INTERVAL = 5.0
@@ -231,11 +216,10 @@ class _SuccessorMap:
 class OuterEnvironment:
     """The model of Genesis's external world.
 
-    Owns the event stream and the presence model, computes social
-    isolation, and applies the world's neurochemical coupling through
-    the ``neuro_impulse`` callback. Owns no thread — ``tick()`` is
-    driven by the mind's metronome, matching the codebase's
-    state-gated (not timer-gated) philosophy.
+    Owns the event stream and the presence model, and applies the world's
+    neurochemical coupling through the ``neuro_impulse`` callback.
+    Owns no thread — ``tick()`` is driven by the mind's metronome,
+    matching the codebase's state-gated (not timer-gated) philosophy.
 
     Args:
         network: Its concept network, used to ground event topics in
@@ -600,22 +584,6 @@ class OuterEnvironment:
 
     # ── Drives and state ────────────────────────────────────────
 
-    def social_isolation(self) -> float:
-        """How socially isolated it is [0..1].
-
-        Rises linearly over ISOLATION_PERIOD seconds of no addressed
-        contact; dampened when someone is around even if silent. This
-        is the external pressure that feeds its inner social drive —
-        the world telling its it has been too long since anyone
-        engaged it.
-        """
-        elapsed = max(0.0, time.time() - self._last_addressed_time)
-        anyone_present = any(p.present for p in self._presences.values())
-        isolation = min(1.0, elapsed / ISOLATION_PERIOD)
-        if anyone_present:
-            isolation *= _COMPANY_FACTOR
-        return isolation
-
     def activity_level(self) -> float:
         """Recent inbound event rate (events per minute, last 5 min)."""
         cutoff = time.time() - 300.0
@@ -730,19 +698,6 @@ class OuterEnvironment:
                 lines.append(
                     f"  {p.display_name} ({p.kind.value}) — here, last active {ago}{suffix}"
                 )
-        else:
-            lines.append("  no one is here right now")
-        away = [p for p in presences if not p.present]
-        for p in away[:3]:
-            ago = self._ago(now - p.last_seen)
-            belief = p.belief.describe(now)
-            suffix = f"; {belief}" if belief else ""
-            lines.append(f"  {p.display_name} ({p.kind.value}) — away, last seen {ago}{suffix}")
-        isolation = self.social_isolation()
-        lines.append(
-            f"  social isolation: {isolation:.0%}   "
-            f"activity: {self.activity_level():.1f} events/min"
-        )
         expected = self.expected_events()
         if expected:
             top = sorted(expected.items(), key=lambda kv: -kv[1])[:3]

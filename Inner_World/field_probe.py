@@ -76,6 +76,7 @@ from __future__ import annotations
 
 import logging
 import math
+import threading
 from collections import deque
 from typing import TYPE_CHECKING
 
@@ -152,6 +153,11 @@ _phase_errs: deque[float] = deque(maxlen=256)
 
 _prev_signature: FieldProbeSignature | None = None
 _shudder_latched: bool = False
+# apply_field_stimulus runs on whatever thread called brain_waves()
+# — the signature→oscillator state (_prev_signature, _shudder_latched,
+# _phase_errs) needs one lock, and field_phase_lock() reads _phase_errs
+# from the eval harness on a different thread.
+_lock = threading.Lock()
 
 
 def _wrap_pi(x: float) -> float:
@@ -202,12 +208,17 @@ def _apply_phase_lock(sig: FieldProbeSignature) -> None:
 
     if sig.carrier_lag is None or sig.carrier_phase is None:
         return  # v1 daemon — the phase channel is absent, not zero
+    # unpack() validates lengths, not finiteness — a non-finite phase
+    # is an absent reading, not a lock target (and fmod(inf) raises).
+    if not (math.isfinite(sig.carrier_lag) and math.isfinite(sig.carrier_phase)):
+        return
     band = _carrier_band(sig.carrier_freq)
     if band is None:
         return
     phys_phase = _wrap_pi(sig.carrier_phase - sig.carrier_lag)
     err = _wrap_pi(phys_phase - wave_phase_of(band))
-    coherence = min(1.0, max(0.0, sig.carrier_coherence or 0.0))
+    coh = sig.carrier_coherence
+    coherence = min(1.0, max(0.0, coh)) if coh is not None and math.isfinite(coh) else 0.0
     gain = _PLL_GAIN + (1.0 - _PLL_GAIN) * coherence
     perturb_wave_phase(band, gain * err)
     _phase_errs.append(err)
@@ -221,13 +232,15 @@ def field_phase_lock() -> dict[str, float]:
     window: 1.0 = rigidly locked, ~0 = unrelated phases. ``mean_err``
     is the circular mean residual phase error.
     """
-    if not _phase_errs:
+    with _lock:
+        errs = list(_phase_errs)
+    if not errs:
         return {"plv": 0.0, "n": 0.0, "mean_err": 0.0}
-    c = sum(math.cos(e) for e in _phase_errs) / len(_phase_errs)
-    s = sum(math.sin(e) for e in _phase_errs) / len(_phase_errs)
+    c = sum(math.cos(e) for e in errs) / len(errs)
+    s = sum(math.sin(e) for e in errs) / len(errs)
     return {
         "plv": math.hypot(c, s),
-        "n": float(len(_phase_errs)),
+        "n": float(len(errs)),
         "mean_err": math.atan2(s, c),
     }
 
@@ -264,10 +277,20 @@ def _apply_rf_entrainment(sig: FieldProbeSignature) -> None:
     wire = _wire_order()
     for i, phi in enumerate(sig.rf_flux_phases):
         coh = sig.rf_flux_phase_coherence[i]
-        if coh < _RF_PHASE_COH_MIN or sig.rf_flux_bands[i] <= _RF_PHASE_E_MIN:
+        energy = sig.rf_flux_bands[i]
+        # Explicit >= gate: NaN fails it (a < comparison would pass
+        # it through), and non-finite phase/energy/coherence readings
+        # are absent channels, not rhythms to entrain on.
+        if (
+            not math.isfinite(coh)
+            or coh < _RF_PHASE_COH_MIN
+            or not math.isfinite(phi)
+            or not math.isfinite(energy)
+            or energy <= _RF_PHASE_E_MIN
+        ):
             continue
         err = _wrap_pi(phi - wave_phase_of(wire[i]))
-        perturb_wave_phase(wire[i], _RF_PLL_GAIN * coh * math.sin(err))
+        perturb_wave_phase(wire[i], _RF_PLL_GAIN * min(1.0, coh) * math.sin(err))
 
 
 def _wire_order() -> tuple[BrainWave, ...]:
@@ -381,11 +404,14 @@ def _apply_evoked_resets(sig: FieldProbeSignature) -> None:
     if _prev_signature is not None:
         for i, e in enumerate(sig.jitter_bands):
             prev = _prev_signature.jitter_bands[i]
-            if prev > 0.05 and e / prev >= _EVOKED_STEP:
+            if prev > 0.05 and math.isfinite(e) and e / prev >= _EVOKED_STEP:
                 perturb_wave_phase(wire[i], _EVOKED_PHASE)
-        if sig.jitter_cv < _SHUDDER_REARM:
+        # Non-finite jitter_cv is an absent reading — treat as calm
+        # so a NaN can't freeze the shudder latch mid-state.
+        cv = sig.jitter_cv if math.isfinite(sig.jitter_cv) else 0.0
+        if cv < _SHUDDER_REARM:
             _shudder_latched = False
-        elif sig.jitter_cv >= _SHUDDER_JITTER_CV and not _shudder_latched:
+        elif cv >= _SHUDDER_JITTER_CV and not _shudder_latched:
             _shudder_latched = True
             reset_wave_phase(BrainWave.BETA3, 0.0)
     _prev_signature = sig
@@ -425,9 +451,12 @@ def apply_field_stimulus(client: GenesisClient) -> bool:
             levels[band] = levels.get(band, 0.0) + strength
         for band, level in levels.items():
             hold_stimulus(band, level)
-        _apply_evoked_resets(sig)
-        _apply_phase_lock(sig)
-        _apply_rf_entrainment(sig)
+        # The evoked/lock/entrainment paths mutate module state —
+        # serialize them; callers arrive on different threads.
+        with _lock:
+            _apply_evoked_resets(sig)
+            _apply_phase_lock(sig)
+            _apply_rf_entrainment(sig)
         applied = True
 
     try:

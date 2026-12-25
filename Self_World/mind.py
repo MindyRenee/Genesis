@@ -156,10 +156,7 @@ class Mind(
         "safeguard": 10.0,  # self-protection — fast, but not at wake
     }
     CONVERSATION_FOCUS_SECONDS: float = 100.0
-    # Maximum social bids it makes into silence. After this many
-    # unanswered reach-outs it stops calling — the isolation stimulus
-    # is also dampened per-bid in _volition_context (habituation).
-    _REACH_OUT_MAX_BIDS: ClassVar[int] = 4
+
     _SELF_COMMANDS: ClassVar[dict[str, str]] = {
         "/introspect": "introspect",
         "/sleep": "sleep",
@@ -512,10 +509,7 @@ class Mind(
         )
 
         # External world — the counterpart to its inner life. The
-        # world models who is out there (presences), what happens
-        # (the two-way event stream), and how long it has been since
-        # anyone engaged its (social isolation, which feeds the
-        # inner-life social drive and the reach_out urge). It applies
+        # world models who is out there (presences). It applies
         # the world's neurochemical coupling through the same impulse
         # path the learner uses.
         self.world = OuterEnvironment(
@@ -1086,10 +1080,6 @@ class Mind(
         contributes nothing rather than fabricating a wish.
         """
         drives: dict[str, float] = {}
-        try:
-            drives["social"] = float(self.world.social_isolation())
-        except Exception:
-            logger.debug("social drive unavailable", exc_info=True)
         try:
             for name, urge in (getattr(self.volition, "urges", None) or {}).items():
                 drives[name] = float(getattr(urge, "value", 0.0))

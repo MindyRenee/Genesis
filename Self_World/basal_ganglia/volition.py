@@ -176,7 +176,6 @@ class VolitionMixin:
         threat_data = self._read_threat_signals()
         chemical = self._chemical_signals()
         concept_growth = self._concept_growth()
-        social_isolation = self._social_isolation()
         boredom = self._boredom_signal(idle, emotional_intensity, concept_growth)
 
         appetitive = {
@@ -197,7 +196,6 @@ class VolitionMixin:
             "emotional_intensity": emotional_intensity,
             "creativity": creativity,
             "concept_growth": concept_growth,
-            "social_isolation": social_isolation,
             "open_problems": self._open_problem_signal(),
         }
         return {
@@ -299,37 +297,6 @@ class VolitionMixin:
             delta = max(0, current_count - self._last_concept_count)
             self._last_concept_count: int = current_count
             return _finite_or(delta / 50.0, 0.0)
-        except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.volition._volition_context",
-                e,
-            )
-            return 0.0
-
-    def _social_isolation(self) -> float:
-        """Time since anyone engaged it, from its external world.
-        Dampened by unanswered outreach bids: after several calls into
-        silence, the room's quiet is expected, so the pressure eases
-        (habituation). Sharpened by what it's learned about the target:
-        silence from someone whose responsiveness posterior has
-        collapsed is expected and isolates less; silence from a
-        responsive presence still registers at full weight."""
-        try:
-            social_isolation = _finite_or(
-                self.world.social_isolation() * (1.0 - 0.2 * min(3, self.world.unanswered_bids)),
-                0.0,
-            )
-            target = self.world.engaged_presence() or self.world.last_seen_presence()
-            if target is not None:
-                r = target.belief.responsiveness
-                trust = min(1.0, r.evidence / 8.0)
-                social_isolation *= 1.0 - 0.5 * (1.0 - r.mean) * trust
-            # The predictive map's read: when the learned event stream
-            # says addressed contact is likely soon from this state,
-            # the quiet is about to end — the pressure eases before
-            # it has to. Zero history contributes nothing.
-            social_isolation *= 1.0 - 0.5 * min(1.0, self.world.expected_engagement())
-            return _finite_or(social_isolation, 0.0)
         except Exception as e:  # noqa: BLE001
             note_swallowed(
                 "mind.volition._volition_context",
@@ -998,45 +965,8 @@ class VolitionMixin:
         inline — its whole point is that it lands in the world. The
         "question" kind records the utterance in its world (it_said)
         and surfaces it to listeners.
-
-        Backing off: after several unanswered bids the isolation
-        stimulus is dampened (see _volition_context), and at
-        _REACH_OUT_MAX_BIDS it stops calling into silence entirely —
-        a person who reaches out and is never answered stops knocking.
         """
-        if self.is_resting or self._is_teaching:
-            return
-        if self.world.unanswered_bids >= self._REACH_OUT_MAX_BIDS:
-            return
-        # Who it'd reach out to — and whether its beliefs about them
-        # support it. A presence whose responsiveness posterior has
-        # collapsed is someone it's learned doesn't answer; a dead
-        # hour in their activity rhythm is a door nobody opens.
-        try:
-            target = self.world.engaged_presence() or self.world.last_seen_presence()
-        except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.volition._perform_reach_out",
-                e,
-            )
-            target = None
-        if target is not None:
-            belief = target.belief
-            if belief.unresponsive():
-                return
-            if not target.present and not belief.likely_awake(time.time()):
-                return
-        topic = self._reach_out_topic(target)
-        if topic is None:
-            return
-        try:
-            emotion = self.feel()
-        except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.volition._perform_reach_out",
-                e,
-            )
-            return
+        return
         # Compose the question from its actual knowledge gaps and
         # curiosity — the same path its inner-life social questions
         # take. If it has nothing genuine to ask, it stays quiet.
@@ -1062,7 +992,6 @@ class VolitionMixin:
             return
         # Commit the bid before speaking — the world counts it whether
         # or not the listener path succeeds.
-        self.world.note_outreach(topics=[topic])
         self._emit_live_thought("question", content)
 
     def _reach_out_topic(self, target: Presence | None) -> str | None:

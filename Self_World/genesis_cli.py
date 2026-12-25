@@ -14,7 +14,7 @@ Commands (typed during conversation):
     /introspect — see Genesis's last cognitive process
     /learning   — what it's been learning on its own
     /thoughts   — its recent spontaneous thoughts
-    /world      — its external world: presences, events, social isolation
+    /world      — its external world: presences, events
     /regulate  — how it's been managing its emotions
     /dreams     — see what it dreamed
     /memories   — see its recent long-term memories
@@ -1223,7 +1223,7 @@ def _cmd_thoughts(mind: Mind, rest: str) -> str:
 
 
 def _cmd_world(mind: Mind, rest: str) -> str:
-    """Show Genesis's external world — presences, events, isolation."""
+    """Show Genesis's external world — presences, events."""
     return f"\n  genesis> {mind.world_status()}\n"
 
 
