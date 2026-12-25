@@ -10,6 +10,7 @@ representations, not a learned semantic encoder.
 from __future__ import annotations
 
 import hashlib
+import threading
 from typing import Any
 
 import numpy as np
@@ -75,10 +76,16 @@ class CognitiveToposRuntime:
         self._metric_weights = np.ones((1, latent_dim, latent_dim), dtype=np.float64)
         np.fill_diagonal(self._metric_weights[0], 0.0)
         self._metric_weights /= max(latent_dim - 1, 1)
+        # observe() runs on the live-thought listener, which fires from
+        # the cognition cycle and inner-life paths — the state writes,
+        # phase advance, and output commit must be one atomic step or
+        # concurrent events interleave a torn macro-state.
+        self._lock = threading.RLock()
 
     @property
     def updates(self) -> int:
-        return self._updates
+        with self._lock:
+            return self._updates
 
     def observe(
         self,
@@ -96,9 +103,13 @@ class CognitiveToposRuntime:
             raise ValueError(f"unknown cognitive domain: {domain}")
         if not isinstance(content, str):
             raise TypeError("content must be a string")
+
+        # Resolve both writes *before* touching state: a snapshot that
+        # fails to convert must not leave the domain advanced while the
+        # engine and the update counter stay behind.
         if domain == "outer" and outer_snapshot:
             source = outer_snapshot.get("state")
-            self._states[domain] = (
+            domain_state = (
                 _resize(source, self.latent_dim)
                 if source is not None
                 else _text_features(kind, content, self.latent_dim)
@@ -109,63 +120,70 @@ class CognitiveToposRuntime:
                 source = inner_snapshot.get("affective_fiber_states")
             if source is None:
                 source = inner_snapshot.get("latent_mean")
-            self._states[domain] = (
+            domain_state = (
                 _resize(source, self.latent_dim)
                 if source is not None
                 else _text_features(kind, content, self.latent_dim)
             )
         elif domain == "self" and self_snapshot:
             source = self_snapshot.get("agency_fiber_states")
-            self._states[domain] = (
+            domain_state = (
                 _resize(source, self.latent_dim)
                 if source is not None
                 else _text_features(kind, content, self.latent_dim)
             )
         elif domain == "language" and language_snapshot:
             source = language_snapshot.get("latent_state")
-            self._states[domain] = (
+            domain_state = (
                 _resize(source, self.latent_dim)
                 if source is not None
                 else _text_features(kind, content, self.latent_dim)
             )
         else:
-            self._states[domain] = _text_features(kind, content, self.latent_dim)
+            domain_state = _text_features(kind, content, self.latent_dim)
 
         # Self state is refreshed from the same real signal whenever it
         # exists; do not fabricate a second self model if a caller omits it.
+        self_state = None
         if self_snapshot and self_snapshot.get("agency_fiber_states") is not None:
-            self._states["self"] = _resize(self_snapshot["agency_fiber_states"], self.latent_dim)
+            self_state = _resize(self_snapshot["agency_fiber_states"], self.latent_dim)
 
-        states = [self._states[key][None, :] for key in ("outer", "inner", "self", "language")]
-        # The oscillator phases are tied to current state coordinates.
-        # Integrate one bounded phase step, then carry it into the next event.
-        self._phases = np.arctan2(
-            np.sin(self._phases + self._states[domain][None, :]),
-            np.cos(self._phases + self._states[domain][None, :]),
-        )
-        output = self.engine.forward(
-            *states,
-            self._phases,
-            self._metric_weights,
-            K=1.5,
-            dt=0.01,
-        )
-        self._phases = output["synchronized_phases"]
-        self._updates += 1
-        self._last_output = {
-            key: (value.copy() if isinstance(value, np.ndarray) else value)
-            for key, value in output.items()
-        }
-        self._last_output["updates"] = self._updates
-        self._last_output["last_domain"] = domain
+        with self._lock:
+            self._states[domain] = domain_state
+            if self_state is not None:
+                self._states["self"] = self_state
+
+            states = [self._states[key][None, :] for key in ("outer", "inner", "self", "language")]
+            # The oscillator phases are tied to current state coordinates.
+            # Integrate one bounded phase step, then carry it into the next event.
+            self._phases = np.arctan2(
+                np.sin(self._phases + self._states[domain][None, :]),
+                np.cos(self._phases + self._states[domain][None, :]),
+            )
+            output = self.engine.forward(
+                *states,
+                self._phases,
+                self._metric_weights,
+                K=1.5,
+                dt=0.01,
+            )
+            self._phases = output["synchronized_phases"]
+            self._updates += 1
+            self._last_output = {
+                key: (value.copy() if isinstance(value, np.ndarray) else value)
+                for key, value in output.items()
+            }
+            self._last_output["updates"] = self._updates
+            self._last_output["last_domain"] = domain
         return self.snapshot()
 
     def snapshot(self) -> dict[str, Any]:
-        return {
-            "updates": self._updates,
-            "states": {key: value.tolist() for key, value in self._states.items()},
-            "output": {
-                key: value.tolist() if isinstance(value, np.ndarray) else value
-                for key, value in self._last_output.items()
-            },
-        }
+        with self._lock:
+            return {
+                "updates": self._updates,
+                "states": {key: value.tolist() for key, value in self._states.items()},
+                "output": {
+                    key: value.tolist() if isinstance(value, np.ndarray) else value
+                    for key, value in self._last_output.items()
+                },
+            }
