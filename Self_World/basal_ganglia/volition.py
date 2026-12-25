@@ -294,7 +294,10 @@ class VolitionMixin:
             current_count = self.brain.frontal.network.total_concept_count
             delta = max(0, current_count - self._last_concept_count)
             self._last_concept_count: int = current_count
-            return _finite_or(delta / 50.0, 0.0)
+            # Docstring contract is [0, 1] — and the first tick after
+            # boot/restore sees delta = the whole restored corpus,
+            # which would otherwise slam every growth-driven urge.
+            return min(1.0, _finite_or(delta / 50.0, 0.0))
         except Exception as e:  # noqa: BLE001
             note_swallowed(
                 "mind.volition._volition_context",
@@ -323,7 +326,9 @@ class VolitionMixin:
         try:
             bench = self._research_workbench()
             open_count = sum(1 for t in bench.threads() if t.status == "open")
-            return _finite_or(open_count / 3.0, 0.0)
+            # Three open threads saturate — the pull doesn't grow
+            # past saturation with a deeper backlog.
+            return min(1.0, _finite_or(open_count / 3.0, 0.0))
         except Exception as e:  # noqa: BLE001
             note_swallowed("mind.volition._open_problem_signal", e)
             return 0.0
@@ -1182,9 +1187,9 @@ class VolitionMixin:
         """
         if self.is_resting:
             return
-        # Any live afferent lets her look — the room eye or the screen
-        # nerve a relay feeds; only total darkness vetoes the urge.
-        if not (self.vision.is_available() or self.vision.is_available("screen")):
+        # A live optic nerve lets her look; only total darkness vetoes
+        # the urge.
+        if not self.vision.is_available():
             return
         try:
             from brain_waves import BrainWave
@@ -1197,15 +1202,7 @@ class VolitionMixin:
                 "mind.volition._perform_look",
                 e,
             )
-        # Two afferents when a screen nerve is live: the room eye and
-        # the display itself. Volitional looks alternate between them —
-        # the world and what the world shows her get equal shares of
-        # her attention.
         nerve = "optic"
-        if self.vision.is_available("screen"):
-            self._look_screen = not getattr(self, "_look_screen", False)
-            if self._look_screen:
-                nerve = "screen"
         try:
             scene = self.vision.see(
                 client=self.client,
@@ -1397,20 +1394,25 @@ class VolitionMixin:
 
         Fired by the ``studio_done`` tool whenever she closes a sheet,
         however the sitting happened — the volition path and her own
-        tool use arrive at the same place. Stores the drawing as a
-        memory event, composes her words for it (silence is allowed —
-        the work is hers whether or not she can articulate it), posts
-        the image to her channel, and records the act on her world.
+        tool use arrive at the same place. Composes her words for it
+        first (silence is allowed — the work is hers whether or not
+        she can articulate it), then stores the drawing as a memory
+        event carrying that description, posts the image to her
+        channel, and records the act on her world.
         """
-        try:
-            self._store_drawing_event(result)
-        except Exception as e:  # noqa: BLE001
-            note_swallowed("mind.volition._on_drawing_finished", e)
+        # Compose first: the memory event stores result.description,
+        # so it must run after the composed words land on the result —
+        # otherwise the STM record keeps whatever (possibly empty)
+        # description the studio_done call carried.
         desc = ""
         try:
             desc = self._compose_drawing_description(result) or ""
             if desc:
                 result.description = desc
+        except Exception as e:  # noqa: BLE001
+            note_swallowed("mind.volition._on_drawing_finished", e)
+        try:
+            self._store_drawing_event(result)
         except Exception as e:  # noqa: BLE001
             note_swallowed("mind.volition._on_drawing_finished", e)
         try:
@@ -1770,7 +1772,10 @@ class VolitionMixin:
         # learn about it later. Skip code symbols and already-built
         # topics.
         try:
-            for topic in self.learner._curiosity_queue:
+            # Snapshot — the volition-gated learner thread mutates the
+            # deque concurrently; iterating it live can raise
+            # "deque mutated during iteration".
+            for topic in list(self.learner._curiosity_queue):
                 if not _is_code_symbol(topic) and topic not in already_built:
                     return topic
         except Exception as e:  # noqa: BLE001

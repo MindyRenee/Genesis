@@ -48,23 +48,27 @@ COUPLING: HOW OTHERS AFFECT GABA (matrix row 4)
 Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END, HIST,
 ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
-    DA   -> GABA: -0.05  (weak volume transmission.)
-    SRT  -> GABA: +0.05  (weak volume transmission.)
-    NE   -> GABA: -0.05  (weak volume transmission.)
-    ACh  -> GABA: -0.05  (weak volume transmission.)
+    Diffuse tier is ±0.10 throughout (the matrix-wide volume-
+    transmission strength — see the coupling matrix header in
+    neurochemical.rs).
+
     GLU  -> GABA: +0.10  (activity-driven feedback inhibition — when
     GLU rises, it drives GABAergic interneurons to fire, providing automatic gain control.
                          This is the core E/I balance mechanism.)
     CORT -> GABA: -0.10  (stress disinhibition (cortisol suppresses GABA).)
-    OXY  -> GABA: +0.05  (weak volume transmission.)
     END  -> GABA: +0.10  (endorphin promotes GABA (analgesic relaxation).)
-    HIST -> GABA: -0.05  (weak volume transmission.)
-    ADN  -> GABA: +0.05  (sleep pressure promotes inhibition.)
-    BDNF -> GABA: +0.05  (weak volume transmission.)
-    ECB  -> GABA: -0.05  (depolarization-induced suppression of inhibition.)
-    OX   -> GABA: -0.05  (weak volume transmission.)
-    EPI  -> GABA: -0.05  (weak volume transmission.)
-    MEL  -> GABA: +0.05  (sleep facilitation.)
+    ADN  -> GABA: +0.10  (sleep pressure promotes inhibition.)
+    MEL  -> GABA: +0.10  (sleep facilitation.)
+    ECB  -> GABA: -0.10  (depolarization-induced suppression of inhibition.)
+    DA   -> GABA: -0.10  (weak volume transmission.)
+    SRT  -> GABA: +0.10  (weak volume transmission.)
+    NE   -> GABA: -0.10  (weak volume transmission.)
+    ACh  -> GABA: -0.10  (weak volume transmission.)
+    OXY  -> GABA: +0.10  (weak volume transmission.)
+    HIST -> GABA: -0.10  (weak volume transmission.)
+    BDNF -> GABA: +0.10  (weak volume transmission.)
+    OX   -> GABA: -0.10  (weak volume transmission.)
+    EPI  -> GABA: -0.10  (weak volume transmission.)
     VP   -> GABA: 0.00   (no direct coupling)
     CRH  -> GABA: 0.00   (no direct coupling)
 
@@ -73,19 +77,20 @@ COUPLING: HOW GABA AFFECTS OTHERS (matrix column 4)
 ════════════════════════════════════════════════════════════════════════
 
     GABA -> DA :  -0.10  (GABAergic inhibition of VTA DA neurons.)
-    GABA -> SRT:  -0.05  (weak volume transmission.)
+    GABA -> SRT:  -0.10  (weak volume transmission.)
     GABA -> NE :  -0.10  (GABAergic inhibition of locus coeruleus.)
     GABA -> ACh:  -0.10  (inhibition of cholinergic basal forebrain.)
     GABA -> GLU:  -0.30  (THE primary inhibitory brake. Strongest coupling in the matrix.)
     GABA -> CORT:  -0.15  (GABA suppresses cortisol — strongest suppressive coupling for cortisol.)
-    GABA -> OXY:  +0.05  (weak volume transmission.)
-    GABA -> END:  +0.05  (relaxation promotes endorphin.)
+    GABA -> OXY:  +0.10  (weak volume transmission.)
+    GABA -> END:  +0.10  (relaxation promotes endorphin.)
     GABA -> HIST:  -0.10  (inhibition of histaminergic tuberomammillary nucleus.)
-    GABA -> ADN:  +0.05  (sleep pressure promotes inhibition.)
-    GABA -> ECB:  +0.05  (neural activity stimulates eCB synthesis.)
-    GABA -> CRH:  -0.05  (GABA suppresses CRH.)
+    GABA -> ADN:  0.00   (no direct coupling — adenosine's row is all
+                         zeros; its level is owned by Process S)
+    GABA -> ECB:  +0.10  (neural activity stimulates eCB synthesis.)
+    GABA -> CRH:  -0.10  (GABA suppresses CRH.)
     GABA -> OX :  -0.10  (VLPO sleep-promoting neurons inhibit orexin.)
-    GABA -> EPI:  -0.05  (weak volume transmission.)
+    GABA -> EPI:  -0.10  (weak volume transmission.)
     GABA -> BDNF:  0.00   (no direct coupling)
     GABA -> VP :  0.00   (no direct coupling)
     GABA -> MEL:  0.00   (no direct coupling)
@@ -100,12 +105,24 @@ Allosteric modulation (GABA-A):
     enhancement of GABA-A sensitivity.
 
     effective = base * (1 + gaba_a_allosteric * 0.5)
-    (clamped to [0, 2])
+    (non-finite results fall back to base — there is NO range clamp)
 
     This field is reserved for future IPC-driven pharmacological
     modulation. It is not currently driven by any daemon dynamics —
     the Python cognitive mind boosts GABA directly via impulses
     instead.
+
+Network-driven release (sleep):
+    GABA is one of six network-driven chemicals. When the sleep-wake
+    network is running, the generic loop skips it and GABA relaxes
+    toward a target composed from the network's populations:
+
+        gaba_target = GABA_BASE + GABA_FROM_VLPO * vlpo * (1 - rem)
+                      - GABA_FROM_REM * rem
+
+    The VLPO (ventrolateral preoptic) population drives GABA up in
+    NREM; the REM-on population suppresses it — the sleep-promoting
+    half of the flip-flop this chemical feeds.
 
 GABA disinhibition:
     When GABA is very high (>0.8) AND ACh is high (>0.6), GABA
@@ -129,7 +146,7 @@ dopamine.py.
 Effective level (with allosteric modulation):
     base = subtype_effective_level()
     effective = base * (1 + gaba_a_allosteric * 0.5)
-    (clamped to [0, 2])
+    (non-finite results fall back to base — no range clamp)
 
 GABA disinhibition:
     if gaba_eff > 0.8 and ach_eff > 0.6:
@@ -175,25 +192,27 @@ Alert phase:
 APPLICATION IN GENESIS
 ════════════════════════════════════════════════════════════════════════
 
-Maximum impulse magnitude: 0.5
-(Moderate anxiolytic doses are 0.3-0.5; higher doses cause
-sedation, Nestler et al., 2008)
+No magnitude clamp:
+    Impulses carry no per-chemical magnitude cap — the substrate
+    bounds impulse *velocity* (±1) and sanitizes the level, but the
+    delivered dose itself is unclamped.
 
 Python modules that send GABA impulses:
     - emotional_regulator.py: calming, comfort, stress reduction,
-      sleep preparation, social bonding
+      sleep preparation, social bonding, overwhelm/anxiolytic paths
 
 Python modules that read GABA:
     - emotion.py: maps to EmotionalState (arousal reduction)
     - emotional_regulator.py: homeostatic regulation
-    - brain_waves.py: alpha/beta baseline
+    - Inner_World/brain_waves.py: alpha/beta baseline
 
-Typical impulse scenarios:
-    - Calming: +0.03 (emotional_regulator)
-    - Comfort: +0.04 (emotional_regulator)
-    - Social bonding: +0.3 * social_modulation (emotional_regulator)
-    - Stress reset: +0.5 * social_modulation (emotional_regulator)
-    - Sleep preparation: +0.04 (emotional_regulator)
+Typical impulse scenarios (emotional_regulator.py):
+    - Anxious / interoceptive stress: +0.03
+    - Overstimulated calming: +0.04
+    - Comfort: +0.04 * comfort_dampening
+    - Social bonding: +0.3 * social_modulation
+    - Overwhelm reset: +0.5 * social_modulation
+    - Hidden-stress self-regulation: +0.10 (raw impulse)
 """
 
 from __future__ import annotations
@@ -218,7 +237,6 @@ class GABA:
     receptor_adaptation_multiplier: float = 0.9
     receptor_subtypes: tuple[str, str] = ("GABA-A", "GABA-B")
     receptor_subtype_balance: tuple[float, float] = (1.0, 1.0)
-    max_impulse: float = 0.5
     origin: tuple[str, ...] = ("inhibitory interneurons", "VLPO")
     projections: tuple[str, ...] = ("throughout brain",)
     receptors: tuple[str, ...] = ("GABA-A", "GABA-B")

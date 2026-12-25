@@ -7,6 +7,13 @@
 ruff
 pyflakes
 mypy
+# Type stubs for runtime deps that ship none — without these, mypy
+# reports import-untyped on psutil/regex/scipy.linalg. Deps with no
+# stub package at all (nltk, sounddevice, sympy, vosk, arc_agi, torch)
+# are covered by per-module overrides in pyproject.toml [tool.mypy].
+types-psutil
+types-regex
+scipy-stubs
 # Unused-function detection. ruff's F rules and pyflakes only cover
 # unused *imports* (F401), so neither can see an unreferenced
 # function or method — the repo accumulated ~120 of them before this

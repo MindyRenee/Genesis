@@ -18,8 +18,12 @@ Key structures:
 
 The concrete selector is implemented in :mod:`basal_ganglia`. The
 reinforcement learner (``td.py``) and the action–outcome loop
-(``action_feedback.py``) live in this package; the procedural-memory
-components remain shared subsystems homed in ``memory``.
+(``action_feedback.py``) live in this package, alongside
+``volition.py`` (urge handling and voluntary action selection — the
+mind's Go/NoGo read of the same dopamine signal) and the
+``dopamine.py``/``gaba.py`` chemical descriptors synchronized with
+``src/state/neurochemical.rs``. The procedural-memory components
+remain shared subsystems homed in ``memory``.
 
 ════════════════════════════════════════════════════════════════════════
 MATHEMATICAL FOUNDATION: DIRECT/INDIRECT PATHWAYS
@@ -55,16 +59,18 @@ copying the intended outcome), computes a structured discrepancy,
 updates the learned action model, and diagnoses likely causes. The
 reward shaping that drives the value update:
 
-    matched success        +1.0
-    success w/ discrepancy  +1.0 − 0.4 · |discrepancy|
-    failure                 −0.5 − 0.3 · |discrepancy|
-    terminal (dead-end)     −1.0
-    wait (no effect)        −0.4
-    unscored observation    +0.5
+    ok=True (any discrepancy)  +1.0 − 0.4 · |discrepancy|
+    failure (ordinary cause)   −0.5 − 0.3 · |discrepancy|
+    failure (terminal cause)   −1.0
+    failure (waitable cause)   −0.4
+    unscored observation       +0.5 − |discrepancy|
+    final reward clamped to    [−1.0, +1.0]
 
     where:
-        discrepancy = distance between predicted and observed
-                      post-action state, [0, 1]
+        discrepancy = weighted field distance between predicted and
+                      observed post-action state, [0, 1] — missing
+                      fields count half weight, compared fields are
+                      weighted by ``_FIELD_WEIGHTS``
 
 Successes whose outcome differed from the prediction are worth less
 than exact matches (the discrepancy-weighted terms), so the action

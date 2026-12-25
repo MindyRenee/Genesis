@@ -217,7 +217,6 @@ _FILE_MODULE = {
     "morphology.py": MODULE_LANGUAGE,
     "mtl_bridge.py": MODULE_MEMORY,
     "optic_nerve.py": MODULE_SENSORY,
-    "optic_relay.py": MODULE_SENSORY,
     "plasticity.py": MODULE_MEMORY,
     "pragmatics.py": MODULE_LANGUAGE,
     "prosody.py": MODULE_LANGUAGE,

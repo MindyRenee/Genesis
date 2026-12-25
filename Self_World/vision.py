@@ -53,9 +53,6 @@ from body.sight.optic_nerve import (
     NAME as _OPTIC_NERVE_NAME,
 )
 from body.sight.optic_nerve import (
-    SCREEN_NAME as _SCREEN_NERVE_NAME,
-)
-from body.sight.optic_nerve import (
     OpticNerve,
     latest_frame,
 )
@@ -129,11 +126,11 @@ def _adapted_frame(eye_state: dict | None, fallback: np.ndarray) -> np.ndarray:
 # so the gate is effectively the sleep boundary, not an arousal ramp.
 _THALAMIC_BLOCK = 0.15
 
-# The afferent nerves cortex can look through: the body's own eye and
-# the screen-capture nerve a relay feeds (``genesis_optic_nerve`` and
-# ``genesis_screen_nerve`` segments). A bare segment name also works —
-# the map is a vocabulary, not a gate.
-NERVE_SEGMENTS = {"optic": _OPTIC_NERVE_NAME, "screen": _SCREEN_NERVE_NAME}
+# The afferent nerves cortex can look through, mapped to their
+# shared-memory segments. Today there is one — the body's own eye —
+# but the map is a vocabulary, not a gate: a bare segment name also
+# works, so any nerve-style publisher can join without a code change.
+NERVE_SEGMENTS = {"optic": _OPTIC_NERVE_NAME}
 
 # Corticothalamic feedback decays with a 20 s half-life after the last
 # look — attention gain onto the dLGN persists only while cortex keeps
@@ -173,7 +170,7 @@ class VisionScene:
     # must not pose as a live scene)
     status: str = "ok"
     # Which afferent nerve this look came through — "optic" (the
-    # body's camera eye) or "screen" (the display-capture nerve).
+    # body's camera eye) or the name of another nerve segment.
     # Provenance, not prose: the report can say where it looked.
     nerve: str = "optic"
     # The thalamic relay gain the body reported for this look — None
@@ -313,8 +310,9 @@ class Vision:
         self._optic_probe_at = 0.0
         # Per-nerve last-look signatures — the change detector compares
         # this look against the previous one *through the same
-        # afferent*. Nerves are not consecutive: an optic look followed
-        # by a screen look is a scene change by definition, not by
+        # afferent*. Nerves are not consecutive: a look through one
+        # named nerve followed by another is a scene change by
+        # definition, not by
         # content — sharing the trackers across nerves would report
         # "changed" on every alternation and diff objects across
         # unrelated scenes. (The epipolar and motion stages key their
@@ -370,9 +368,9 @@ class Vision:
         # created on first use, like the other sublayers.
         self._epipolar: EpipolarProcessor | None = None
         # The same stage per named nerve — two-view geometry relates
-        # successive looks through ONE afferent, so the screen nerve
-        # keeps its own pair history instead of contaminating the room
-        # eye's motion parallax with desktop frames.
+        # successive looks through ONE afferent, so each named nerve
+        # keeps its own pair history instead of contaminating another
+        # afferent's motion parallax with unrelated frames.
         self._epipolars: dict[str, EpipolarProcessor] = {}
         # Corticothalamic engagement — how strongly recent seeing has
         # been attending vision, decayed toward the next look. The
@@ -380,8 +378,9 @@ class Vision:
         # layer-6 feedback onto the thalamic relay.
         self._optic_engagement = 0.0
         self._optic_engagement_at = 0.0
-        # Dorsal stream — MT/V5 optic flow per named nerve (two afferents
-        # keep separate frame histories, like the epipolar stages) and
+        # Dorsal stream — MT/V5 optic flow per named nerve (separate
+        # afferents keep separate frame histories, like the epipolar
+        # stages) and
         # the callback that hands the neural signals to the parietal
         # priority map. Projected in by Mind; vision never imports
         # parietal beyond the shared estimator modules.
@@ -486,7 +485,7 @@ class Vision:
     def _motion_field(self, rgb: np.ndarray, nerve: str) -> MotionField | None:
         """MT/V5 optic flow between this look and the nerve's last one.
 
-        One processor per named afferent — the two nerves' frames
+        One processor per named afferent — different nerves' frames
         aren't consecutive, so sharing one would report cross-feed
         motion (the same reason the epipolar stages are per-nerve).
         """
@@ -537,8 +536,9 @@ class Vision:
         eye — a positive probe is cached for the process's life, but a
         negative one is re-tried every ``_OPTIC_REPROBE_S`` because the
         eye attaches late and "no frame yet" is not blindness. Any
-        other entry in ``NERVE_SEGMENTS`` — or a bare segment name —
-        is probed live by attach, since a relay comes and goes.
+        other named nerve — an entry in ``NERVE_SEGMENTS`` or a bare
+        segment name — is probed live by attach, since such a feed
+        comes and goes.
         """
         if nerve != "optic":
             try:
@@ -741,10 +741,10 @@ class Vision:
         is the legacy switch — ``True`` means ``"within"``.
 
         ``nerve`` selects the afferent — ``"optic"`` is the body's
-        camera eye, ``"screen"`` the screen-capture nerve a relay
-        feeds (see ``NERVE_SEGMENTS``); a bare segment name is also
-        accepted. The thalamic gate applies to every nerve — cortex
-        cannot see around a closed thalamus on any channel.
+        camera eye; any other name in ``NERVE_SEGMENTS`` or a bare
+        segment name is also accepted (see ``NERVE_SEGMENTS``). The
+        thalamic gate applies to every nerve — cortex cannot see
+        around a closed thalamus on any channel.
 
         The return value is structured percept data, not a sentence —
         the caller hands ``scene.as_metadata()`` to the language engine,
@@ -815,7 +815,7 @@ class Vision:
         verdict that the feed it once had has frozen; the look
         reports ``stale`` rather than analyse a corpse. The check
         applies only to ``"optic"`` — the afferent the body samples;
-        the screen nerve's freshness is the relay's own affair.
+        another nerve's freshness is its publisher's own affair.
 
         Returns the (relay_gate, pupil_mm, focus_m, lid) tuple, or a
         gated/stale ``VisionScene`` when transmission is blocked or

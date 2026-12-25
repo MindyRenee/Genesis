@@ -3,9 +3,8 @@
 The lobes above process what arrives; the organs here are what it
 arrives *through*. Each sense lives in its own folder:
 
-    sight/      the eye — optic nerve (the camera feed the daemon
-                publishes) and optic relay (the screen-capture nerve,
-                her second eye).
+    sight/      the eye — the optic nerve, the camera feed the
+                retina publishes.
     hearing/    the ear — the listener that hears the public on her
                 Discord page.
 

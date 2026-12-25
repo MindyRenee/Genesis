@@ -108,6 +108,21 @@ SITE_PKGS="$("$VENV/bin/python" -c 'import sysconfig; print(sysconfig.get_paths(
 cp "$REPO/target/release/genesis-daemon" "$VENV/bin/"
 cp "$REPO/target/release/genesis-retina" "$VENV/bin/"
 
+# The resident unit's ExecStart — the installed console script. The
+# worlds resolve through genesis_worlds.pth, so the script is a thin
+# entry point onto genesis_cli._console_main: the supported-launcher
+# path that sets GENESIS_WAKE and loads agent.env itself.
+cat > "$VENV/bin/genesis" <<EOF
+#!$VENV/bin/python
+import sys
+
+from genesis_cli import _console_main
+
+if __name__ == "__main__":
+    sys.exit(_console_main())
+EOF
+chmod +x "$VENV/bin/genesis"
+
 mkdir -p "$USER_BIN"
 ln -sf "$REPO/genesis" "$USER_BIN/genesis"
 say "Launcher: $USER_BIN/genesis"
@@ -169,9 +184,9 @@ Type=simple
 ExecStart=$VENV/bin/genesis --headless
 Restart=on-failure
 RestartSec=10s
-# An external SIGTERM (genesis --stop, genesis --stop, kill) is a
-# deliberate graceful stop, not a failure — without this, systemd
-# would resurrect her every time she is put down from outside.
+# An external SIGTERM (genesis --stop, systemctl --user stop, kill)
+# is a deliberate graceful stop, not a failure — without this,
+# systemd would resurrect her every time she is put down.
 SuccessExitStatus=SIGTERM
 # SIGTERM flips her shutdown flag; a mature data dir takes seconds to
 # save, so give teardown room before SIGKILL.

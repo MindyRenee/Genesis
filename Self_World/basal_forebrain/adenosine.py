@@ -19,6 +19,10 @@ Receptors:
     A2A — Gs-coupled, excitatory on sleep-promoting neurons.
 
 No subtype differentiation modeled (default_receptor_subtypes = [1.0, 1.0]).
+Adenosine's only receptor-level action in the substrate is the A1
+site-of-action mechanism in ``src/state/basal_forebrain.rs``
+(``a1_occupancy`` / ``a1_suppression`` on basal-forebrain ACh), not a
+subtype balance.
 
 
 ════════════════════════════════════════════════════════════════════════
@@ -51,19 +55,21 @@ COUPLING: HOW OTHERS AFFECT ADENOSINE (matrix row 10)
 Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END, HIST,
 ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
-    Adenosine's interactions with arousal systems are handled by the sleep pressure mechanism
-    (level accumulation/clearance), NOT by the coupling matrix.
-    Only GABA (promotes sleep) and cortisol (stress-related adenosine release) have direct coupling.
-    Orexin mildly inhibits adenosine (wake promotion).
+    Adenosine's level is owned ENTIRELY by the dedicated sleep-pressure
+    mechanism — the coupling matrix row is all zeros. Wake-time
+    activity→adenosine drive is already carried by the arousal-scaled
+    accumulation rate; a direct level coupling has no restoring force
+    to balance it and integrated unboundedly to the 1.0 clamp under
+    sustained wake, sagging basal-forebrain ACh through the A1
+    mechanism. (Same all-zero treatment as the CORT and CRH rows.)
 
-    GABA -> ADN: +0.10  (weak volume transmission.)
-    CORT -> ADN: +0.10  (stress-related adenosine release.)
-    OX   -> ADN: -0.10  (wake promotion — orexin mildly inhibits adenosine.)
     DA   -> ADN: 0.00   (no direct coupling)
     SRT  -> ADN: 0.00   (no direct coupling)
     NE   -> ADN: 0.00   (no direct coupling)
     ACh  -> ADN: 0.00   (no direct coupling)
+    GABA -> ADN: 0.00   (sleep promotion acts through A1 on ACh, not level coupling)
     GLU  -> ADN: 0.00   (no direct coupling)
+    CORT -> ADN: 0.00   (stress-related release is metabolic, not coupled)
     OXY  -> ADN: 0.00   (no direct coupling)
     END  -> ADN: 0.00   (no direct coupling)
     HIST -> ADN: 0.00   (no direct coupling)
@@ -71,6 +77,7 @@ ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
     ECB  -> ADN: 0.00   (no direct coupling)
     VP   -> ADN: 0.00   (no direct coupling)
     CRH  -> ADN: 0.00   (no direct coupling)
+    OX   -> ADN: 0.00   (orexin's wake promotion acts on its targets, not adenosine)
     EPI  -> ADN: 0.00   (no direct coupling)
     MEL  -> ADN: 0.00   (no direct coupling)
 
@@ -80,10 +87,17 @@ COUPLING: HOW ADENOSINE AFFECTS OTHERS (matrix column 10)
 
     ADN -> GABA:  +0.10  (sleep pressure promotes inhibition.)
     ADN -> OX :  -0.10  (sleep pressure inhibits orexin (the sleep switch).)
-    ADN -> DA :  0.00   (no direct coupling)
+    ADN -> DA :  -0.10  (stratal A2A–D2 receptor heteromer — adenosine
+                         A2A activation lowers D2 affinity/efficacy; the
+                         interaction caffeine blocks. Ferré et al.,
+                         PNAS 2015. Distinct from the metabolic
+                         sleep-pressure pathway, which stays out of
+                         this matrix.)
     ADN -> SRT:  0.00   (no direct coupling)
     ADN -> NE :  0.00   (no direct coupling)
-    ADN -> ACh:  0.00   (no direct coupling)
+    ADN -> ACh:  0.00   (no direct coupling — ACh is driven by the
+                         A1 site-of-action mechanism in basal_forebrain.rs,
+                         not by level coupling)
     ADN -> GLU:  0.00   (no direct coupling)
     ADN -> CORT:  0.00   (no direct coupling)
     ADN -> OXY:  0.00   (no direct coupling)
@@ -224,15 +238,26 @@ Sleep stages (NREM/REM):
     sensitivity is at floor.
 
 Drowsy phase:
-    adn > 0.50 (enter) / 0.40 (stay) + arousal < 0.30 (enter) / 0.46 (stay)
+    (adn > 0.50 enter / 0.40 stay) AND (arousal < 0.52 enter /
+    0.56 stay) — OR arousal < 0.35 enter / 0.40 stay on its own
+    (the N1 path: arousal is the wake systems' own readout, so a
+    readout that low IS drowsiness and needs no adenosine
+    corroboration). The arousal gates sit in the measured void of
+    the wakeful distribution (DROWSY_AROUSAL_GATE/STAY,
+    N1_AROUSAL_GATE/STAY in neurochemical.rs); the earlier 0.30/0.46
+    pair was below the reachable wakeful envelope and could never
+    be entered.
 
 
 ════════════════════════════════════════════════════════════════════════
 APPLICATION IN GENESIS
 ════════════════════════════════════════════════════════════════════════
 
-Maximum impulse magnitude: 0.1
-(Conservative — adenosine is the primary sleep driver)
+No magnitude clamp:
+    Impulses carry no per-chemical magnitude cap — the substrate
+    bounds impulse *velocity* (±1) and sanitizes the level, but the
+    delivered dose itself is unclamped. The only adenosine-specific
+    rule is one-way: negative impulses are dropped (see below).
 
 One-way rule:
     Process S only moves down through sleep. `apply_impulse`
@@ -256,7 +281,6 @@ Python modules that read adenosine:
 
 Typical impulse scenarios:
     - Sustained compute: +0.00015/work-second (heartbeat)
-    - Rest policy: +0.03 (active_inference — skipped during sleep)
 """
 
 from __future__ import annotations
@@ -283,7 +307,6 @@ class Adenosine:
     receptor_adaptation_multiplier: float = 0.3
     receptor_subtypes: tuple[str, str] = ("A1", "A2A")
     receptor_subtype_balance: tuple[float, float] = (1.0, 1.0)
-    max_impulse: float = 0.1
     origin: tuple[str, ...] = ("throughout brain (ATP byproduct)",)
     projections: tuple[str, ...] = ("throughout brain (volume transmission)",)
     receptors: tuple[str, ...] = ("A1", "A2A")

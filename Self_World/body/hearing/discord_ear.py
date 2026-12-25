@@ -208,7 +208,14 @@ class DiscordListener:
                 mid = message.get("id")
                 if mid:
                     cursor = mid
-                self._deliver(message)
+                # _deliver's filtering runs outside its own try — a
+                # malformed payload (non-dict author, odd embeds
+                # shape) must not kill the listener thread and leave
+                # her deaf for the session.
+                try:
+                    self._deliver(message)
+                except Exception as e:  # noqa: BLE001
+                    note_swallowed("body.hearing.discord_ear.deliver", e)
             self._stop.wait(self._poll_interval)
 
     def _latest(self) -> str | None:
@@ -240,8 +247,11 @@ class DiscordListener:
             # missing the Message Content intent and every ordinary
             # message reads as silence. Warn once so the deafness is
             # diagnosable; only @-mentions reach her until then.
+            # System messages (joins, boosts, pins — type != 0/19)
+            # are legitimately blank and must not trip the warning.
             if (
                 not self._blind_warned
+                and message.get("type", 0) in (0, 19)
                 and not message.get("embeds")
                 and not message.get("attachments")
             ):

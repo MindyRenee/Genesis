@@ -83,7 +83,7 @@ else
 fi
 
 if "$PYTHON" -m mypy --version >/dev/null 2>&1; then
-    if ! mypy_out="$("$PYTHON" -m mypy $PY_DEPS --ignore-missing-imports 2>&1)"; then
+    if ! mypy_out="$("$PYTHON" -m mypy $PY_DEPS 2>&1)"; then
         echo "❌ mypy found type errors."
         echo "$mypy_out"
         exit 1

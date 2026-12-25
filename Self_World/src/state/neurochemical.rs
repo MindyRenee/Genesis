@@ -3168,9 +3168,9 @@ impl NeurochemicalVector {
             self.chemicals[NeurochemicalId::Dopamine as usize].subtype_effective_level();
 
         // Region-specific SRT→DA coupling: override the matrix value
-        // based on the active brain region. The default matrix has
-        // SRT→DA = -0.05, but this coupling is always overridden by
-        // the region-specific path below (Default = -0.025, the average
+        // based on the active brain region. The matrix's SRT→DA entry
+        // is inert — this coupling is always overridden by the
+        // region-specific path below (Default = -0.025, the average
         // of the striatum and PFC paths), modeling 5-HT2A (striatum,
         // inhibitory) and 5-HT1A (PFC, facilitatory) receptor subtypes.
         let region = self.active_region();

@@ -241,8 +241,8 @@ class _AttachProbe:
         pass
 
 
-class TestScreenNerve:
-    """The second afferent — the display as an eye of its own."""
+class TestNamedNerve:
+    """A second afferent — any nerve-style publisher joins the map."""
 
     def _stub_heavy_stages(self, monkeypatch) -> None:
         from vision import Vision
@@ -252,11 +252,10 @@ class TestScreenNerve:
         monkeypatch.setattr(Vision, "_get_object_recognizer", lambda self: None)
         monkeypatch.setattr(Vision, "_get_face_recognizer", lambda self: None)
 
-    def test_screen_look_reads_the_screen_segment(self, monkeypatch) -> None:
-        """A screen look must read ``genesis_screen_nerve`` — never the
+    def test_named_look_reads_its_own_segment(self, monkeypatch) -> None:
+        """A named-nerve look must read that nerve's segment — never the
         body's eye — and carry that provenance onto the scene."""
         import vision as vision_mod
-        from body.sight.optic_nerve import SCREEN_NAME
         from vision import Vision
 
         attached: list[str] = []
@@ -270,15 +269,15 @@ class TestScreenNerve:
         monkeypatch.setattr(vision_mod, "latest_frame", _read)
         self._stub_heavy_stages(monkeypatch)
 
-        scene = Vision().see(nerve="screen")
+        scene = Vision().see(nerve="aux")
         assert scene.status == "ok"
-        assert scene.nerve == "screen"
-        assert attached == [SCREEN_NAME]
-        assert reads == [SCREEN_NAME]
+        assert scene.nerve == "aux"
+        assert attached == ["aux"]
+        assert reads == ["aux"]
 
-    def test_screen_nerve_availability_is_probed_live(self, monkeypatch) -> None:
-        """The relay comes and goes — a named nerve's availability is an
-        attach probe, not the optic eye's once-cached verdict."""
+    def test_named_nerve_availability_is_probed_live(self, monkeypatch) -> None:
+        """A named nerve's availability is an attach probe, not the
+        optic eye's once-cached verdict."""
         import vision as vision_mod
         from vision import Vision
 
@@ -288,15 +287,15 @@ class TestScreenNerve:
             "OpticNerve",
             lambda name: (_ for _ in ()).throw(FileNotFoundError(name)),
         )
-        assert vis.is_available("screen") is False
+        assert vis.is_available("aux") is False
         attached: list[str] = []
         monkeypatch.setattr(vision_mod, "OpticNerve", _AttachProbe(attached))
-        assert vis.is_available("screen") is True
-        assert attached == ["genesis_screen_nerve"]
+        assert vis.is_available("aux") is True
+        assert attached == ["aux"]
 
-    def test_closed_gate_covers_the_screen_nerve_too(self, monkeypatch) -> None:
+    def test_closed_gate_covers_named_nerves_too(self, monkeypatch) -> None:
         """The TRN blocks transmission upstream of cortex on every
-        afferent — a sleeping thalamus gates the screen eye the same
+        afferent — a sleeping thalamus gates a named nerve the same
         as the room eye."""
         import vision as vision_mod
         from vision import Vision
@@ -308,7 +307,7 @@ class TestScreenNerve:
         monkeypatch.setattr(vision_mod, "OpticNerve", _AttachProbe(attached))
         monkeypatch.setattr(vision_mod, "latest_frame", _unread_frame)
         nrem = OpticState.unpack(_optic_wire(relay_gain=0.02))
-        scene = Vision().see(client=_OpticClient(nrem), nerve="screen")
+        scene = Vision().see(client=_OpticClient(nrem), nerve="aux")
         assert scene.status == "gated"
-        assert scene.nerve == "screen"
+        assert scene.nerve == "aux"
         assert attached == []

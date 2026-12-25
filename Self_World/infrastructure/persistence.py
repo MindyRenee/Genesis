@@ -1331,6 +1331,7 @@ def restore_td_learner(td_learner: TDLearner, data: dict[str, Any]) -> None:
         )
         td_learner._history.append(transition)
     td_learner._last_rpe = _finite_or(data.get("last_rpe", 0.0), 0.0)
+    td_learner._avg_reward = _finite_or(data.get("avg_reward", 0.0), 0.0)
     td_learner.total_updates = data.get("total_updates", 0)
     td_learner.total_positive_rpe = data.get("total_positive_rpe", 0)
     td_learner.total_negative_rpe = data.get("total_negative_rpe", 0)
@@ -1946,6 +1947,7 @@ def _serialize_td_learner(td_learner: TDLearner) -> dict[str, Any]:
             for t in _snapshot(td_learner._history)
         ],
         "last_rpe": td_learner._last_rpe,
+        "avg_reward": td_learner._avg_reward,
         "total_updates": td_learner.total_updates,
         "total_positive_rpe": td_learner.total_positive_rpe,
         "total_negative_rpe": td_learner.total_negative_rpe,

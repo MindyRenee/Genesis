@@ -124,10 +124,6 @@ _matches_pid() {
         genesis_retina.pid)
             [ "${args[0]##*/}" = genesis-retina ] || return 1
             ;;
-        genesis_screen_nerve.pid)
-            # python .../optic_relay.py x11 genesis_screen_nerve
-            [[ "${args[0]##*/}" == python* && "${args[1]:-}" == */optic_relay.py ]] || return 1
-            ;;
         *) return 1 ;;
     esac
     for ((i=1; i < ${#args[@]}; i++)); do
@@ -243,12 +239,10 @@ _stop_all() {
     local rc=0
     _kill_pidfile "$daemon_pidfile" TERM || { echo "  Daemon shutdown pending; state preserved, retry --stop." >&2; rc=1; }
 
-    # 3b. Sweep the eyes' orphans as well — a retina left running keeps
-    #     the camera, a screen nerve left running keeps grabbing X.
-    #     Normally the CLI's own shutdown takes them down; these reach
-    #     the strays an unclean death leaves behind.
+    # 3b. Sweep the eye's orphans as well — a retina left running keeps
+    #     the camera. Normally the CLI's own shutdown takes it down;
+    #     this reaches the strays an unclean death leaves behind.
     _kill_pidfile "$DATA_DIR/genesis_retina.pid" TERM || { echo "  Retina shutdown pending; retry --stop." >&2; rc=1; }
-    _kill_pidfile "$DATA_DIR/genesis_screen_nerve.pid" TERM || { echo "  Screen-nerve shutdown pending; retry --stop." >&2; rc=1; }
     [ "$rc" -eq 0 ] || return 1
 
     # Fallback discovery is handled by _find_pids using /proc arguments.
@@ -263,7 +257,7 @@ _stop_all() {
 # Check whether any Genesis process is running for this data dir.
 _is_running() {
     local name
-    for name in genesis_cli.pid genesis_daemon.pid genesis_retina.pid genesis_screen_nerve.pid; do
+    for name in genesis_cli.pid genesis_daemon.pid genesis_retina.pid; do
         [ -n "$(_find_pids "$DATA_DIR/$name")" ] && return 0
     done
     return 1

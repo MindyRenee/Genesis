@@ -30,10 +30,12 @@ MATHEMATICAL FOUNDATION: ADENOSINE AS PROCESS S
 
 In the two-process model (Borbély, 1982; documented under
 ``hypothalamus/`` where the circadian half lives), homeostatic
-pressure S accumulates during wake and dissipates during sleep:
+pressure S accumulates during wake and dissipates during sleep.
+Genesis implements both directions as exponentials toward
+asymptotes (Daan, Beersma & Borbély, 1984):
 
-    dS/dt = +r_wake   (awake)
-    dS/dt = -S / τ_sleep  (asleep)
+    S(t+dt) = U − exp(−r′·dt)·(U − S(t))   (awake, U = 0.95)
+    S(t+dt) = L + exp(−dt/χ_s)·(S(t) − L)  (asleep, L = 0.20, χ_s = 4.2 h)
 
 The molecular correlate of the wake side is adenosine, the ATP
 byproduct. Extracellular adenosine in the basal forebrain rises with
@@ -59,9 +61,12 @@ In Genesis: ``adenosine.py`` in this package is the chemical
 descriptor, synchronized with ``src/state/neurochemical.rs`` (the
 18-chemical state vector) and ``src/state/basal_forebrain.rs`` (the
 A1 site-of-action mechanism — the math lives on the Rust side, the
-words here). The daemon integrates its level with wake time and the
-sleep-wake network's homeostat reads it for onset — the signal is
-homed here; the mind's voluntary half is the self-sleep urge floor
+words here). The daemon integrates its level with wake time, gated
+by the sleep-wake network's stage; the phase classifier reads it for
+Drowsy, and the A1 mechanism reads it to suppress this region's ACh.
+Sleep *onset* itself is the network's LC firing below 4 Hz —
+adenosine is the pressure signal, not the gate. The mind's voluntary
+half is the self-sleep urge floor
 (``SLEEP_URGE_ADENOSINE_FLOOR`` in ``brainstem/thresholds.py``,
 consumed by ``basal_ganglia/volition.py``).
 

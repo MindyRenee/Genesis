@@ -57,23 +57,33 @@ COUPLING: HOW OTHERS AFFECT DOPAMINE (matrix row 0)
 Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END, HIST,
 ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
-    SRT  -> DA : -0.05  (weak volume transmission.)
-    NE   -> DA : +0.05  (weak volume transmission.)
-    ACh  -> DA : +0.05  (weak volume transmission.)
-    GABA -> DA : -0.10  (GABAergic inhibition of VTA DA neurons.)
-    GLU  -> DA : +0.05  (weak volume transmission.)
-    OXY  -> DA : +0.05  (weak volume transmission.)
+    Diffuse tier is ±0.10 throughout (the matrix-wide volume-
+    transmission strength — see the coupling matrix header in
+    neurochemical.rs). Two entries are NOT diffuse:
+
     END  -> DA : +0.10  (endorphin disinhibition of DA — mu-opioid
-    -> GABA interneuron -> DA disinhibition. Strongest positive
-    coupling for DA, appropriate for runner's high.)
-    HIST -> DA : +0.05  (weak volume transmission.)
-    BDNF -> DA : +0.05  (weak volume transmission.)
-    ECB  -> DA : +0.05  (weak volume transmission.)
-    OX   -> DA : +0.05  (weak volume transmission.)
-    MEL  -> DA : -0.05  (sleep suppression of dopaminergic arousal.)
-    CORT -> DA : 0.00   (cortisol does not directly promote dopamine.)
-    ADN  -> DA : 0.00   (adenosine's effect on dopamine is handled by the sleep pressure
-    mechanism (level accumulation/clearance), not direct coupling.)
+    -> GABA interneuron -> DA disinhibition. The documented strong
+    positive coupling for DA, appropriate for runner's high.)
+    GABA -> DA : -0.10  (GABAergic inhibition of VTA DA neurons.)
+    CORT -> DA : +0.10  (glucocorticoids potentiate dopaminergic
+    signaling — intra-PFC corticosterone increases DA efflux
+    (Butts et al., 2011); slows NAc DA clearance via uptake2/OCT3
+    (Graf et al., 2013); systemic CORT elevates NAc DA
+    (Piazza et al., PNAS 1996).)
+    ADN  -> DA : -0.10  (strital A2A–D2 receptor heteromer —
+    adenosine A2A activation lowers D2 affinity/efficacy; the
+    interaction caffeine blocks. Ferré et al., PNAS 2015.)
+    SRT  -> DA : -0.10  (matrix value — ALWAYS overridden by the
+    region-specific path below; see SPECIAL DYNAMICS.)
+    MEL  -> DA : -0.10  (sleep suppression of dopaminergic arousal.)
+    NE   -> DA : +0.10  (weak volume transmission.)
+    ACh  -> DA : +0.10  (co-fluctuation at ~2 Hz, Howe et al., 2023.)
+    GLU  -> DA : +0.10  (weak volume transmission.)
+    OXY  -> DA : +0.10  (weak volume transmission.)
+    HIST -> DA : +0.10  (weak volume transmission.)
+    BDNF -> DA : +0.10  (weak volume transmission.)
+    ECB  -> DA : +0.10  (weak volume transmission.)
+    OX   -> DA : +0.10  (weak volume transmission.)
     VP   -> DA : 0.00   (no direct coupling)
     CRH  -> DA : 0.00   (no direct coupling)
     EPI  -> DA : 0.00   (no direct coupling)
@@ -82,21 +92,25 @@ ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 COUPLING: HOW DOPAMINE AFFECTS OTHERS (matrix column 0)
 ════════════════════════════════════════════════════════════════════════
 
-    DA  -> SRT:  -0.05  (weak volume transmission.)
-    DA  -> NE :  +0.05  (weak volume transmission.)
-    DA  -> ACh:  +0.05  (co-fluctuation at ~2 Hz (Howe et al., 2023).)
-    DA  -> GABA:  -0.05  (weak volume transmission.)
-    DA  -> GLU:  +0.05  (weak volume transmission.)
-    DA  -> OXY:  +0.05  (weak volume transmission.)
-    DA  -> END:  +0.05  (weak volume transmission.)
-    DA  -> HIST:  +0.05  (weak volume transmission.)
-    DA  -> BDNF:  +0.05  (trophic support.)
-    DA  -> ECB:  +0.05  (reward-driven eCB synthesis.)
-    DA  -> VP :  +0.05  (weak volume transmission.)
-    DA  -> CORT:  0.00   (no direct coupling)
+    DA  -> SRT:  -0.10  (weak volume transmission.)
+    DA  -> NE :  +0.10  (weak volume transmission.)
+    DA  -> ACh:  +0.10  (co-fluctuation at ~2 Hz (Howe et al., 2023).)
+    DA  -> GABA:  -0.10  (weak volume transmission.)
+    DA  -> GLU:  +0.10  (weak volume transmission.)
+    DA  -> OXY:  +0.10  (weak volume transmission.)
+    DA  -> END:  +0.10  (weak volume transmission.)
+    DA  -> HIST:  +0.10  (weak volume transmission.)
+    DA  -> BDNF:  +0.10  (trophic support.)
+    DA  -> ECB:  +0.10  (reward-driven eCB synthesis.)
+    DA  -> VP :  +0.10  (weak volume transmission.)
+    DA  -> CORT:  0.00   (no direct coupling — CORT is produced only
+                         by the HPA cascade)
     DA  -> ADN:  0.00   (no direct coupling)
     DA  -> CRH:  0.00   (no direct coupling)
-    DA  -> OX :  0.00   (no direct coupling)
+    DA  -> OX :  -0.10  (catecholamines HYPERPOLARIZE orexin
+                         neurons via α2-adrenoceptors — the arousal
+                         loop is negative feedback (Li & van den Pol,
+                         J Neurosci 2005; Yamanaka et al., 2006))
     DA  -> EPI:  0.00   (no direct coupling)
     DA  -> MEL:  0.00   (no direct coupling)
 
@@ -127,11 +141,13 @@ Phasic boost:
     (reward signaling).
 
 Region-specific SRT->DA coupling override:
-    The default matrix has SRT->DA = -0.05, but this is always
-    overridden by the region-specific path:
+    The matrix's SRT->DA entry is ALWAYS overridden by the
+    region-specific path (the matrix value is inert for this pair):
     - Default region:  -0.025  (average of striatum and PFC paths)
     - Striatum:        -0.20   (5-HT2A, inhibitory)
     - PFC:             +0.15   (5-HT1A, facilitatory)
+    NOTE: ``active_region`` has no callers today — the vector sits
+    at Default (-0.025) permanently.
 
 
 ════════════════════════════════════════════════════════════════════════
@@ -177,28 +193,49 @@ Phasic boost:
 
 Coupling force (sum over all chemicals j != i):
 
-    coupling_force = sum_j  C[i][j] * deviation_j * level_gate_j * coupling_gain_j
-    coupling_force *= coupling_scale  (0.15)
+    deviation_j = max(-AUTORECEPTOR_THRESHOLD, eff_j - baseline_j)
+    if deviation_j > 0:
+        deviation_j *= (1 + SUPRATHRESHOLD_COUPLING_GAIN * deviation_j)
+        # suprathreshold recruitment — elevated sources couple
+        # superlinearly (volume transmission engages past the
+        # synaptic envelope); SUPRATHRESHOLD_COUPLING_GAIN = 2.0
+    level_gate_j = eff_j^2 / (baseline_j^2 + eff_j^2)  (Hill, n=2,
+        EC50 = baseline_j)
+    coupling_gain_j = bounded(1 + 0.3 * tanh(self_dev * j_dev), 0.7, 1.3)
+    coupling_val   = matrix[i][j], EXCEPT (i,j) == (DA, SRT) which
+        uses the region-specific override above
+    coupling_force = sum_j  coupling_val * deviation_j * level_gate_j * coupling_gain_j
+    coupling_force *= coupling_scale  (COUPLING_SCALE = 0.15)
 
-    where:
-        deviation_j = max(-AUTORECEPTOR_THRESHOLD, eff_j - baseline_j)
-        level_gate_j = eff_j^2 / (baseline_j^2 + eff_j^2)  (Hill, n=2)
-        coupling_gain_j = bounded(1 + 0.3 * tanh(self_dev * j_dev), 0.7, 1.3)
+    For j == DA, eff_j is the SUBTYPE-WEIGHTED effective level
+    (see SPECIAL DYNAMICS), not the plain effective level.
 
 Vesicular pool:
-    On impulse: pool -= |magnitude| * 0.3 (depletion)
+    On impulse: pool -= delivered * 0.3, where delivered =
+        magnitude * pool_factor (depletion is charged on what the
+        pool could actually release, not the requested dose —
+        VESICULAR_DEPLETION = 0.3)
     Per tick:   pool += (1 - pool) * 0.001 * dt_scale  (synthesis)
                 pool += level * 0.0005 * dt_scale  (reuptake)
 
 Tonic/phasic:
-    phasic *= 0.80^dt_scale  (fast decay, ~1 sec)
+    phasic *= exp(-dt / 1.5s)  (PHASIC_DECAY_TAU_SECS = 1.5 — FSCV
+        phasic transients decay with τ ≈ 1.4–1.7 s, Courtney &
+        Ford 2014; halves in ~1 s)
     tonic += (level - tonic) * 0.002 * dt_scale  (slow, ~50 sec)
 
-Receptor adaptation:
-    sensitivity: downreg fast (1.0×), upreg 3× slower (0.3×)
-    desensitization: 0.2× rate, floor 0.2
-    internalization: 0.05× rate, floor 0.45
-    All have sleep resensitization + receptor turnover
+Receptor adaptation (rates relative to chem_adapt_rate =
+    adaptation_rate * receptor_adaptation_multiplier, ordered
+    fastest→slowest matching the biological cascade):
+    desensitization: 5.0× rate (fastest — phosphorylation/arrestin
+        uncoupling, minutes), floor 0.2
+    internalization: 1.0× rate (intermediate — endocytosis,
+        tens of minutes), floor 0.45
+    sensitivity:     downreg 0.2× / upreg 0.06× rate (slowest —
+        density/expression, hours–days), floor 0.5
+    All three have sleep resensitization + receptor turnover
+    (RECEPTOR_TURNOVER_RATE, ordered desens 5× → intern 1× →
+    sens 0.2×).
 
 Baseline adaptation:
     baseline += (level - baseline) * rate + (genetic - baseline) * rate
@@ -256,22 +293,24 @@ Impulse magnitude: no fixed limit
 Python modules that send dopamine impulses:
     - limbic_system/emotional_regulator.py: reward, motivation, novelty,
       engagement, pleasure, joy, social warmth
-    - basal_ganglia/td.py: reward prediction error
-    - limbic_system/curiosity.py: curiosity-driven exploration
-    - perception/vision.py: novel/salient visual input
+    - basal_ganglia/td.py + consumers (autonomous.py, prefrontal.py,
+      memory_store.py): reward prediction error via get_dopamine_signal()
+    - vision.py: recognition/salience reward
+    - parietal_lobe/agency.py, cerebellum/predictive.py,
+      frontal_lobe/autonomous.py, self/sleep.py: domain events
 
 Python modules that read dopamine:
     - limbic_system/emotion.py: maps to EmotionalState (valence, arousal)
     - limbic_system/emotional_regulator.py: homeostatic regulation
-    - self/damasio.py: proto-self state
-    - memory/memory.py: encoding weight (novel, arousing)
-    - thalamus/brain_waves.py: theta/gamma baseline
+    - insula/damasio.py: proto-self state
+    - Inner_World/memory/memory.py: encoding weight, capture gate
+    - Inner_World/brain_waves.py: phasic DA -> gamma gain
 
 Typical impulse scenarios:
-    - Novel visual input: +0.05 (perception/vision.py)
+    - Recognition reward: +0.02..0.04 (vision.py)
     - Reward prediction error: proportional to RPE (basal_ganglia/td.py)
     - Social warmth: +warmth * 0.7 (emotional_regulator)
-    - Curiosity: +engagement (emotional_regulator)
+    - Curiosity/novelty: +novelty (emotional_regulator)
     - Pleasure: +pleasure (emotional_regulator)
 """
 

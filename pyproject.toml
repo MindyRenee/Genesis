@@ -44,6 +44,11 @@ dev = [
     "ruff",
     "pyflakes",
     "mypy",
+    # Type stubs for untyped runtime deps (see [tool.mypy.overrides]
+    # for the deps that ship no stubs at all).
+    "types-psutil",
+    "types-regex",
+    "scipy-stubs",
     "vulture",
     "sympy",
     # Bounded exception, same class as Cargo.toml's rand/v4l: mpmath
@@ -52,6 +57,38 @@ dev = [
     # to satisfy it. See requirements-dev.txt.
     "mpmath<1.4",
 ]
+
+[tool.mypy]
+# The three "worlds" are flat source roots on sys.path at runtime
+# (see the genesis_worlds.pth / PYTHONPATH in ./genesis), not packages.
+# Without mypy_path, mypy finds them only through site-packages and
+# reports every cross-world import as an untyped installed module.
+mypy_path = "Self_World:Inner_World:Outer_World"
+# Inner_World/ carries an __init__.py that exists only as an import
+# alias (its own docstring: the worlds share one namespace and nothing
+# imports ``Inner_World.*``). Mapping files against the world roots —
+# the same bases runtime PYTHONPATH uses — keeps brain_waves et al.
+# single-module instead of double-mapped as Inner_World.brain_waves.
+explicit_package_bases = true
+
+# These dependencies ship no type information and no stub package
+# exists on PyPI (checked 2026-12). Scoped per-module — everything
+# else, including all first-party code, is fully checked. torch is an
+# optional extra deliberately not installed (see [project.dependencies]).
+[[tool.mypy.overrides]]
+module = [
+    "nltk",
+    "nltk.*",
+    "sounddevice",
+    "sympy",
+    "sympy.*",
+    "vosk",
+    "arc_agi",
+    "arc_agi.*",
+    "torch",
+    "torch.*",
+]
+ignore_missing_imports = true
 
 [tool.ruff]
 target-version = "py312"

@@ -49,19 +49,27 @@ COUPLING: HOW OTHERS AFFECT ACETYLCHOLINE (matrix row 3)
 Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END, HIST,
 ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
-    DA   -> ACh: +0.05  (co-fluctuation at ~2 Hz (Howe et al., 2023).)
-    NE   -> ACh: +0.05  (weak volume transmission.)
+    Diffuse tier is ±0.10 throughout (the matrix-wide volume-
+    transmission strength, doubled from 0.05 so coupled influence
+    clears the measurable-propagation floor — see the coupling
+    matrix header in neurochemical.rs).
+
+    DA   -> ACh: +0.10  (co-fluctuation at ~2 Hz (Howe et al., 2023).)
+    NE   -> ACh: +0.10  (weak volume transmission.)
     GABA -> ACh: -0.10  (inhibition of cholinergic basal forebrain.)
-    GLU  -> ACh: +0.05  (weak volume transmission.)
-    HIST -> ACh: +0.05  (weak volume transmission.)
-    BDNF -> ACh: +0.05  (weak volume transmission.)
-    OX   -> ACh: +0.05  (orexin-driven cortical activation.)
-    MEL  -> ACh: -0.05  (sleep suppression of cholinergic arousal.)
+    GLU  -> ACh: +0.10  (weak volume transmission.)
+    HIST -> ACh: +0.10  (weak volume transmission.)
+    BDNF -> ACh: +0.10  (weak volume transmission.)
+    OX   -> ACh: +0.10  (orexin-driven cortical activation.)
+    MEL  -> ACh: -0.10  (sleep suppression of cholinergic arousal.)
     SRT  -> ACh: 0.00   (no direct coupling)
-    CORT -> ACh: 0.00   (no direct coupling)
+    CORT -> ACh: 0.00   (no direct coupling — CORT row carries only
+                         suppressive feedback)
     OXY  -> ACh: 0.00   (no direct coupling)
     END  -> ACh: 0.00   (no direct coupling)
-    ADN  -> ACh: 0.00   (no direct coupling)
+    ADN  -> ACh: 0.00   (no direct coupling — adenosine acts on ACh
+                         through the A1 site-of-action mechanism in
+                         basal_forebrain.rs, not level coupling)
     ECB  -> ACh: 0.00   (no direct coupling)
     VP   -> ACh: 0.00   (no direct coupling)
     CRH  -> ACh: 0.00   (no direct coupling)
@@ -71,13 +79,13 @@ ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 COUPLING: HOW ACETYLCHOLINE AFFECTS OTHERS (matrix column 3)
 ════════════════════════════════════════════════════════════════════════
 
-    ACh -> DA :  +0.05  (co-fluctuation at ~2 Hz (Howe et al., 2023).)
-    ACh -> NE :  +0.05  (weak volume transmission.)
-    ACh -> GABA:  -0.05  (weak volume transmission.)
-    ACh -> GLU:  +0.05  (weak volume transmission.)
-    ACh -> HIST:  +0.05  (weak volume transmission.)
-    ACh -> BDNF:  +0.05  (trophic support.)
-    ACh -> OX :  +0.05  (weak volume transmission.)
+    ACh -> DA :  +0.10  (co-fluctuation at ~2 Hz (Howe et al., 2023).)
+    ACh -> NE :  +0.10  (weak volume transmission.)
+    ACh -> GABA:  -0.10  (weak volume transmission.)
+    ACh -> GLU:  +0.10  (weak volume transmission.)
+    ACh -> HIST:  +0.10  (weak volume transmission.)
+    ACh -> BDNF:  +0.10  (trophic support.)
+    ACh -> OX :  +0.10  (weak volume transmission.)
     ACh -> EPI:  +0.10  (preganglionic cholinergic stimulation of adrenal medulla — the strongest
                         coupling for EPI.)
     ACh -> SRT:  0.00   (no direct coupling)
@@ -124,8 +132,21 @@ Network-driven release (sleep):
     release target — the network, not a threshold latch, produces
     the cholinergic rebound into REM:
 
-        ach_target = ACH_BASE + ACH_FROM_LC * lc + ACH_FROM_REM * rem
+        ach_target = ACH_BASE
+                   + ACH_FROM_LC * lc * (1 - a1_suppression(adn))
+                                * uncertainty_drive(alpha)
+                   + ACH_FROM_REM * rem
         level relaxes toward target: level -> target - exp(-rate) * (target - level)
+
+    The LC term is gated twice: A1 occupancy on the wake-active
+    basal-forebrain population (the somnogenic adenosine signal
+    acting at its site of action — high sleep pressure suppresses
+    the wake drive), and the expected-uncertainty drive D(α)
+    (Yu & Dayan 2005 — ACh is the expected-uncertainty signal, so
+    more uncertainty means more cholinergic tone). When the network
+    is NOT driving, ACh's homeostatic set-point is instead shaped by
+    the same two modulators via `wake_setpoint` — the region's own
+    two-input equation either way.
 
     Steady states follow the microdialysis profile (Vazquez &
     Baghdoyan, 2001): NREM 0.34, waking 0.58, REM 0.77 — the
@@ -134,7 +155,10 @@ Network-driven release (sleep):
     (noradrenergic, serotonergic) are silenced.
 
     While network-driven, the main loop skips ACh entirely (continue)
-    so the homeostatic/coupling forces don't fight the release target.
+    so the homeostatic/coupling forces don't fight the release
+    target. ACh is one of six network-driven chemicals (with SRT,
+    NE, GABA, histamine, orexin) — the skip applies whenever
+    network_levels are present, not only during sleep.
 
 GABA disinhibition:
     When GABA is very high (>0.8) AND ACh is high (>0.6), GABA
@@ -162,7 +186,10 @@ AChE degradation (excess-only):
     where ACH_DEGRADATION_RATE = 0.03
 
 Network release target (network-driven states):
-    ach_target = ACH_BASE + ACH_FROM_LC * lc + ACH_FROM_REM * rem
+    ach_target = ACH_BASE
+               + ACH_FROM_LC * lc * (1 - a1_suppression(adn))
+                            * uncertainty_drive(alpha)
+               + ACH_FROM_REM * rem
     level -> ach_target - exp(-rate * dt_scale) * (ach_target - level)
     steady states: NREM 0.34, waking 0.58, REM 0.77
 
@@ -202,7 +229,12 @@ REM phase:
     (ACh 0.77, NE ~0, serotonin 0.07).
 
 Flow phase:
-    DA > 0.40 + ACh > 0.44 + NE > 0.40 + CORT < 0.30
+    eff(DA) > 0.40 + eff(ACh) > 0.44 + eff(NE) > 0.40
+    + eff(CORT) < 0.06 (STRESS_CORTISOL_GATE — flow requires
+    cortisol out of stress territory; the old 0.30 bound sat above
+    the entire reachable cortisol envelope and could never exclude
+    stress). Staying in Flow applies 0.88 hysteresis to the DA and
+    ACh gates; NE and CORT have none.
 
 GABA disinhibition:
     ACh > 0.6 + GABA > 0.8 -> glutamate disinhibition
@@ -212,8 +244,10 @@ GABA disinhibition:
 APPLICATION IN GENESIS
 ════════════════════════════════════════════════════════════════════════
 
-Maximum impulse magnitude: 0.1
-(Conservative — ACh is potent and rapidly degrading)
+No magnitude clamp:
+    Impulses carry no per-chemical magnitude cap — the substrate
+    bounds impulse *velocity* (±1) and sanitizes the level, but the
+    delivered dose itself is unclamped.
 
 Python modules that send ACh impulses:
     - emotional_regulator.py: engagement, wakefulness, curiosity,
@@ -225,11 +259,13 @@ Python modules that read ACh:
     - memory/memory.py: encoding weight (attention to memory)
     - brain_waves.py: gamma baseline
 
-Typical impulse scenarios:
-    - Engagement: +engagement * 0.6 (emotional_regulator)
-    - Wakefulness: +0.06 (emotional_regulator)
-    - Curiosity: +novelty * 0.7 (emotional_regulator)
-    - Drowsiness: -0.02 (emotional_regulator)
+Typical impulse scenarios (emotional_regulator.py):
+    - Engagement: +engagement * 0.6
+    - Curiosity: +novelty * 0.7
+    - Drowsy (resisting sleep): +0.06, with histamine +0.04 and
+      NE +0.02 — alerting transmitters, never adenosine
+    - Low alertness maintenance: +0.02
+    - Amygdala valence path: +0.005 * net_a (when below threshold)
 """
 
 from __future__ import annotations
@@ -256,7 +292,6 @@ class Acetylcholine:
     receptor_adaptation_multiplier: float = 1.2
     receptor_subtypes: tuple[str, str] = ("nicotinic", "muscarinic")
     receptor_subtype_balance: tuple[float, float] = (1.0, 1.0)
-    max_impulse: float = 0.1
     origin: tuple[str, ...] = ("basal forebrain", "PPT/LDT")
     projections: tuple[str, ...] = (
         "cortex",

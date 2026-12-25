@@ -71,7 +71,6 @@ import os
 import queue
 import re
 import select
-import shutil
 import signal
 import socket
 import subprocess
@@ -194,11 +193,6 @@ DEFAULT_DAEMON_SOCKET = "genesis.sock"
 # might match unrelated user processes.
 _PID_FILE_CLI = "genesis_cli.pid"
 _PID_FILE_DAEMON = "genesis_daemon.pid"
-# The screen-capture nerve — a relay (body/sight/optic_relay.py) publishing
-# the display into its own optic-nerve-style segment
-# (optic_nerve.SCREEN_NAME), her second eye.
-_PID_FILE_SCREEN_NERVE = "genesis_screen_nerve.pid"
-_SCREEN_NERVE_SHM = "genesis_screen_nerve"
 # The retina — the camera as its own process (src/bin/
 # genesis-retina.rs), publishing /genesis_optic_nerve for every
 # reader. It is the only carrier of the eye: the daemon has no
@@ -411,67 +405,6 @@ def _start_daemon(daemon_path: str, data_dir: str, socket_path: str) -> subproce
     raise RuntimeError(
         f"daemon didn't become ready within {DAEMON_START_TIMEOUT:g}s; see {log_path}"
     )
-
-
-def _screen_nerve_script() -> str | None:
-    """The optic relay script, wherever this layout keeps the tree."""
-    from infrastructure.paths import code_root
-
-    script = code_root() / "Self_World" / "body" / "sight" / "optic_relay.py"
-    return str(script) if script.exists() else None
-
-
-def _start_screen_nerve(data_dir: str) -> subprocess.Popen | _AdoptedDaemon | None:
-    """Launch the screen-capture nerve — her second eye.
-
-    The relay (``body/sight/optic_relay.py``) publishes the X display into
-    its own optic-nerve-style segment; the mind reads it through
-    ``Vision.see(nerve="screen")``. It degrades silently to None when
-    there is no display, no ffmpeg, or no script — a dark second eye is
-    a degradation like a missing camera, never a startup fault. A
-    relay already alive for this data dir is adopted rather than
-    duplicated (two writers on one segment would only orphan frames).
-    """
-    if not os.environ.get("DISPLAY"):
-        return None
-    if shutil.which("ffmpeg") is None:
-        return None
-    script = _screen_nerve_script()
-    if script is None:
-        return None
-    pidfile = os.path.join(data_dir, _PID_FILE_SCREEN_NERVE)
-    live = _find_pids(pidfile, "screen_nerve", data_dir)
-    if live:
-        _write_pid_file(data_dir, _PID_FILE_SCREEN_NERVE, live[0])
-        return _AdoptedDaemon(live[0], data_dir, role="screen_nerve")
-    log_path = os.path.join(data_dir, "screen_nerve.log")
-    _rotate_log_if_needed(log_path)
-    log_file = open(log_path, "a")
-    env = os.environ.copy()
-    # Its data-dir binding — what _matches_pid reads back through
-    # /proc/<pid>/environ to prove the process is ours.
-    env["GENESIS_DATA_DIR"] = data_dir
-    try:
-        proc = subprocess.Popen(
-            [sys.executable, script, "x11", _SCREEN_NERVE_SHM],
-            stdout=log_file,
-            stderr=log_file,
-            start_new_session=True,
-            env=env,
-        )
-    except OSError:
-        log_file.close()
-        return None
-    # A relay that cannot reach the display dies inside its first
-    # second (x11grab fails, ffmpeg exits, the reader loop ends) —
-    # wait just long enough to tell born from stillborn.
-    time.sleep(1.5)
-    if proc.poll() is not None:
-        log_file.close()
-        return None
-    _write_pid_file(data_dir, _PID_FILE_SCREEN_NERVE, proc.pid)
-    log_file.close()
-    return proc
 
 
 def _start_retina(data_dir: str) -> subprocess.Popen | _AdoptedDaemon | None:
@@ -2470,14 +2403,6 @@ def _matches_pid(pid: int, role: str, data_dir: str) -> bool:
     elif role == "daemon":
         if exe0 != "genesis-daemon":
             return False
-    elif role == "screen_nerve":
-        # The optic relay runs under the interpreter — identity is the
-        # script it runs; its data dir binding arrives through
-        # GENESIS_DATA_DIR in its environment (checked below).
-        if not exe0.startswith("python"):
-            return False
-        if not any(os.path.basename(arg) == "optic_relay.py" for arg in args[1:]):
-            return False
     elif role == "retina":
         if exe0 != "genesis-retina":
             return False
@@ -2577,7 +2502,6 @@ def _stop_all(data_dir: str) -> int:
     for pidfile_name, role, sig, label in (
         (_PID_FILE_CLI, "cli", signal.SIGINT, "CLI"),
         (_PID_FILE_DAEMON, "daemon", signal.SIGTERM, "Daemon"),
-        (_PID_FILE_SCREEN_NERVE, "screen_nerve", signal.SIGTERM, "Screen nerve"),
         (_PID_FILE_RETINA, "retina", signal.SIGTERM, "Retina"),
     ):
         pids = _find_pids(os.path.join(data_dir, pidfile_name), role, data_dir)
@@ -2610,7 +2534,6 @@ def _stop_all(data_dir: str) -> int:
     for name in (
         _PID_FILE_CLI,
         _PID_FILE_DAEMON,
-        _PID_FILE_SCREEN_NERVE,
         _PID_FILE_RETINA,
         "genesis.sock",
     ):
@@ -2809,8 +2732,8 @@ def _start_daemon_process(
 class _Rebirth:
     """The organism's deep self-repair: it resurrects a dead body.
 
-    A background watcher owns the process-tree handles — the daemon,
-    the retina (the eye's sole carrier), and the screen nerve — and
+    A background watcher owns the process-tree handles — the daemon
+    and the retina (the eye's sole carrier) — and
     heals them while the mind lives. A child that exits is
     reincarnated in place: the daemon reopens the same persisted
     state, so neurochemistry, sleep phase, and memory continue
@@ -2837,15 +2760,8 @@ class _Rebirth:
         # Process handle — swapped under _lock on every resurrection.
         self.daemon: subprocess.Popen | _AdoptedDaemon | None = None
         self.mind: Mind | None = None
-        # The screen-capture nerve — a relay, not a body thread, so it
-        # heals here rather than inside the daemon: the watcher
-        # respawns it when it dies, throttled when it cannot start.
-        self.nerve: subprocess.Popen | _AdoptedDaemon | None = None
-        self._nerve_spawn: Callable[[], subprocess.Popen | _AdoptedDaemon | None] | None = None
-        self._nerve_retry_at = 0.0
-        self._nerve_spawned_at = 0.0
-        # The retina — the eye's sole carrier, watched the same way:
-        # respawned when it dies, throttled when it cannot start. A
+        # The retina — the eye's sole carrier: respawned when it
+        # dies, throttled when it cannot start. A
         # retina that was never launched (missing binary) stays
         # absent — blindness was accepted at boot.
         self.retina: subprocess.Popen | _AdoptedDaemon | None = None
@@ -2871,16 +2787,6 @@ class _Rebirth:
     def set_mind(self, mind: Mind) -> None:
         self.mind = mind
 
-    def set_nerve(
-        self,
-        proc: subprocess.Popen | _AdoptedDaemon | None,
-        spawn: Callable[[], subprocess.Popen | _AdoptedDaemon | None],
-    ) -> None:
-        """Hand the watcher the screen nerve's handle and respawn closure."""
-        self.nerve = proc
-        self._nerve_spawn = spawn
-        self._nerve_spawned_at = time.monotonic() if isinstance(proc, subprocess.Popen) else 0.0
-
     def set_retina(
         self,
         proc: subprocess.Popen | _AdoptedDaemon | None,
@@ -2894,10 +2800,6 @@ class _Rebirth:
     def retina_handle(self) -> subprocess.Popen | _AdoptedDaemon | None:
         """Current retina handle for teardown — post-respawn."""
         return self.retina
-
-    def nerve_handle(self) -> subprocess.Popen | _AdoptedDaemon | None:
-        """Current screen-nerve handle for teardown — post-respawn."""
-        return self.nerve
 
     def handles(self) -> subprocess.Popen | _AdoptedDaemon | None:
         """Current daemon handle for teardown — post-resurrection."""
@@ -2922,7 +2824,6 @@ class _Rebirth:
         while not self._shutting_down.wait(_REBIRTH_TICK_S):
             try:
                 self._check_daemon()
-                self._check_nerve()
                 self._check_retina()
             except Exception as e:  # noqa: BLE001 — a watcher that dies leaves her unguarded
                 note_swallowed("genesis_cli.rebirth.cycle", e)
@@ -2942,40 +2843,6 @@ class _Rebirth:
             return
         self._resurrect_daemon(handle)
 
-    def _check_nerve(self) -> None:
-        """Respawn the screen nerve when it dies; throttle when it can't start."""
-        spawn = self._nerve_spawn
-        proc = self.nerve
-        if spawn is None:
-            return
-        if proc is not None and proc.poll() is None:
-            return
-        if time.monotonic() < self._nerve_retry_at:
-            return
-        # A child that died before it could have lived is stillborn —
-        # born inside the spawn call's own settle window and dead by
-        # the next tick. Same slow cadence as a spawn that returned
-        # nothing, or a crash-looping capture burns forks every tick.
-        if (
-            proc is not None
-            and isinstance(proc, subprocess.Popen)
-            and self._nerve_spawned_at > 0.0
-            and time.monotonic() - self._nerve_spawned_at < _REBIRTH_STABLE_S
-        ):
-            self._nerve_retry_at = time.monotonic() + 60.0
-            return
-        try:
-            new = spawn()
-        except Exception as e:  # noqa: BLE001
-            note_swallowed("genesis_cli.rebirth.nerve", e)
-            new = None
-        self.nerve = new
-        self._nerve_spawned_at = time.monotonic() if isinstance(new, subprocess.Popen) else 0.0
-        # A nerve that will not open retries on a slow cadence — a
-        # dark second eye is a degradation, never worth churning
-        # forks every tick (e.g. under systemd with no display).
-        self._nerve_retry_at = time.monotonic() + 60.0 if new is None else 0.0
-
     def _check_retina(self) -> None:
         """Respawn the retina when it dies; throttle when it can't start.
 
@@ -2991,9 +2858,9 @@ class _Rebirth:
             return
         if time.monotonic() < self._retina_retry_at:
             return
-        # Same stillborn rule as the screen nerve — a retina that dies
-        # inside its first minute retries on the slow cadence rather
-        # than fork-churning every tick while the camera is absent.
+        # A retina that dies inside its first minute retries on the
+        # slow cadence rather than fork-churning every tick while the
+        # camera is absent.
         if (
             proc is not None
             and isinstance(proc, subprocess.Popen)
@@ -3009,8 +2876,8 @@ class _Rebirth:
             new = None
         self.retina = new
         self._retina_spawned_at = time.monotonic() if isinstance(new, subprocess.Popen) else 0.0
-        # Same slow cadence as the screen nerve — a stillborn retina
-        # retries gently rather than churning forks every tick.
+        # A stillborn retina retries gently on the slow cadence rather
+        # than churning forks every tick.
         self._retina_retry_at = time.monotonic() + 60.0 if new is None else 0.0
 
     def _resurrect_daemon(self, handle: subprocess.Popen | _AdoptedDaemon) -> None:
@@ -3572,7 +3439,6 @@ def _shutdown(
     data_dir: str = "",
     auditory_cortex: AuditoryCortex | None = None,
     voice: Voice | None = None,
-    screen_nerve: subprocess.Popen | _AdoptedDaemon | None = None,
     retina: subprocess.Popen | _AdoptedDaemon | None = None,
 ) -> bool:
     """Gracefully stop all initialized components.
@@ -3609,9 +3475,9 @@ def _shutdown(
     if daemon_proc is not None and not daemon_asked:
         _signal_child(daemon_proc)
         waiting.append((daemon_proc, "subcognitive daemon"))
-    for proc, name in ((screen_nerve, "screen nerve"), (retina, "retina")):
+    for proc, name in ((retina, "retina"),):
         if proc is not None:
-            # Each eye's SIGTERM lets it unlink its nerve segment on
+            # The retina's SIGTERM lets it unlink its nerve segment on
             # the way out so no reader attaches to a dead segment.
             _signal_child(proc)
             waiting.append((proc, name))
@@ -3623,7 +3489,6 @@ def _shutdown(
         for name in (
             _PID_FILE_CLI,
             _PID_FILE_DAEMON,
-            _PID_FILE_SCREEN_NERVE,
             _PID_FILE_RETINA,
         ):
             _remove_pid_file(data_dir, name)
@@ -3863,18 +3728,6 @@ def main() -> int:
                 rebirth.set_retina(retina_proc, lambda: _start_retina(data_dir))
                 rebirth.set_mind(mind)
                 rebirth.start()
-                # Her second eye — the display itself, published as its
-                # own nerve segment. Off by default: the x11grab relay
-                # costs real CPU for a faculty (ARC-style screen reading)
-                # nothing currently needs, and a dark second eye is a
-                # degradation the mind already tolerates. Opt back in
-                # with GENESIS_SCREEN_NERVE=1; absent a display it
-                # stays dark and the watcher simply never opens it.
-                if os.environ.get("GENESIS_SCREEN_NERVE") == "1":
-                    rebirth.set_nerve(
-                        _start_screen_nerve(data_dir),
-                        lambda: _start_screen_nerve(data_dir),
-                    )
                 (voice, ambient_listener, auditory_cortex) = _run_after_mind_start(
                     mind, args, shutting_down
                 )
@@ -3927,11 +3780,9 @@ def _teardown_session(
     # KeyboardInterrupt during persistence. Repeated Ctrl+C must not
     # abandon a state save or force-kill a child still flushing data.
     shutting_down.set()
-    nerve_proc = None
     if rebirth is not None:
         rebirth.stop()
         daemon_proc = rebirth.handles()
-        nerve_proc = rebirth.nerve_handle()
         retina_proc = rebirth.retina_handle()
     if not _shutdown(
         ambient_listener,
@@ -3940,7 +3791,6 @@ def _teardown_session(
         data_dir,
         auditory_cortex,
         voice,
-        nerve_proc,
         retina_proc,
     ):
         exit_code = 1

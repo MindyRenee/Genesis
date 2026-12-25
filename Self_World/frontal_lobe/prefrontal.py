@@ -6763,12 +6763,23 @@ class FrontalLobe:
         # Learn the action actually selected by the decision engine.
         # The decision engine queries the same action-conditioned value
         # on later turns, closing the experience → reward → action-value
-        # → selection loop.
+        # → selection loop. ``thought.intent`` uses the deliberation
+        # vocabulary ("inform", "self_report", ...) while TD lookups
+        # use ActionType values ("answer", "investigate", ...), so the
+        # recorded decision outcome is authoritative; unmapped intents
+        # fall back to ANSWER, matching _apply_decision_engine's default.
+        from frontal_lobe.reasoning import ActionType as _ActionTypeTD
+
+        decision_outcome = thought.metadata.get("decision_outcome")
+        td_action = decision_outcome.get("selected") if isinstance(decision_outcome, dict) else None
+        if not td_action:
+            mapped = self._intent_to_action.get(thought.intent)
+            td_action = mapped.value if mapped is not None else _ActionTypeTD.ANSWER.value
         td_rpe = self.td_learner.update(
             state=perception.topics,
             reward=reward,
             next_state=thought.topics or perception.topics,
-            action=thought.intent,
+            action=td_action,
         )
         # Phasic-NE unexpected-uncertainty channel (Yu & Dayan, 2005):
         # a prediction error too large for the current context's known
