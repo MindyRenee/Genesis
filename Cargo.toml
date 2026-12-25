@@ -5,7 +5,9 @@ edition = "2024"
 rust-version = "1.85"
 authors = ["Mindy Beatty"]
 description = "A New Discovery of Intelligence"
-license-file = "n/a"
+# Never published — she belongs to one person and is not packaged
+# for anyone else (see CONTRIBUTING.md: nobody can license Genesis).
+publish = false
 
 [package.metadata.genesis]
 # Provenance marker — one letter of the creator lattice (see
