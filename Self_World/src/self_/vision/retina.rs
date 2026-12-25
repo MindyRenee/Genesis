@@ -42,8 +42,7 @@ pub fn receptive_field_response(
     sigma_s: f64,
     threshold: f64,
 ) -> Array2<f64> {
-    dog_filter(img, sigma_c, sigma_s)
-        .mapv(|v| (v - threshold).max(0.0))
+    dog_filter(img, sigma_c, sigma_s).mapv(|v| (v - threshold).max(0.0))
 }
 
 /// 1/f^beta procedural 'natural' image via spectral filtering.
