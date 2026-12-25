@@ -17,9 +17,22 @@ while waking cognition is down or quieted.
       candidate insights and validating them on wake.
     - ``inner_life`` — the spontaneous-thought stream that continues
       unattended while consciousness is offline.
+    - ``inner_world`` — the experiential latent space the sleeping
+      mind moves through: the E-domain state dreams are woven in.
     - ``compression`` — the algorithmic sleep-compaction pass: VQ
       codebook retraining, edge migration into the holographic
       graph, episode summarization, synaptic homeostasis.
 """
 
 from __future__ import annotations
+
+from . import compression, dream_residues, dream_synthesis, inner_life, inner_world, meditation
+
+__all__ = [
+    "compression",
+    "dream_residues",
+    "dream_synthesis",
+    "inner_life",
+    "inner_world",
+    "meditation",
+]
