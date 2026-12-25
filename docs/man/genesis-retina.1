@@ -14,8 +14,9 @@ device named by
 .B GENESIS_CAMERA
 (default
 .IR /dev/video0 ),
-requests 640x480 RGB24 (falling back to YUYV), and publishes raw
-frames into the POSIX shared-memory segment
+enumerates the sensor's discrete capture modes \(em MJPG, YUYV,
+RGB3, BGR3 \(em and picks the best by delivered pixels/sec, then
+publishes frames into the POSIX shared-memory segment
 .IR /genesis_optic_nerve
 \(em the optic nerve \(em which the daemon and the mind read but
 never write.
@@ -35,6 +36,10 @@ name.
 .B GENESIS_CAMERA
 Linux V4L2 capture device. Default
 .IR /dev/video0 .
+.TP
+.B GENESIS_OPTIC_SEGMENT
+Override for the published segment name (default
+.IR /genesis_optic_nerve ).
 .TP
 .B GENESIS_DATA_DIR
 Data-directory binding used by the CLI to identify and adopt the

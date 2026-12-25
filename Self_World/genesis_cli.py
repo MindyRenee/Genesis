@@ -204,6 +204,13 @@ _PID_FILE_DAEMON = "genesis_daemon.pid"
 # capture limb of its own and only reads the nerve.
 _PID_FILE_RETINA = "genesis_retina.pid"
 
+# The body's shepherd (src/daemon/mind_shepherd.rs) reads this file
+# as the mind's goodbye: a graceful teardown writes it so a daemon
+# that outlives the CLI stays solitary instead of regrowing a mind
+# the operator just put down. A crash never writes it — absence
+# without the sentinel is a loss, and the body regrows.
+_MIND_SUPPRESS_FILE = "mind.suppress"
+
 # Maximum time to wait for the daemon's IPC socket (seconds).
 # The daemon opens its persistent state and LTM before binding the
 # socket; on a mature data directory that initialization can
@@ -2502,6 +2509,30 @@ def _any_running(data_dir: str) -> bool:
     return False
 
 
+def _write_mind_suppress(data_dir: str) -> None:
+    """Mark the mind's absence as intentional for the body's shepherd.
+
+    A daemon that outlives this teardown reads ``mind.suppress`` as a
+    goodbye and stays solitary instead of regrowing a mind the
+    operator just put down. Best-effort — a failed write only means
+    the body may attempt one regrow before its own shutdown lands.
+    """
+    try:
+        Path(os.path.join(data_dir, _MIND_SUPPRESS_FILE)).write_text(
+            f"stopped {int(time.time() * 1000)}\n"
+        )
+    except OSError as e:
+        note_swallowed("genesis_cli.mind_suppress.write", e)
+
+
+def _clear_mind_suppress(data_dir: str) -> None:
+    """Lift the sentinel on start — absence is no longer intended."""
+    try:
+        Path(os.path.join(data_dir, _MIND_SUPPRESS_FILE)).unlink(missing_ok=True)
+    except OSError as e:
+        note_swallowed("genesis_cli.mind_suppress.clear", e)
+
+
 def _stop_all(data_dir: str) -> int:
     """Stop every Genesis process for *data_dir* — the genesis teardown.
 
@@ -2514,6 +2545,10 @@ def _stop_all(data_dir: str) -> int:
     dir is still running.
     """
     data_dir = os.path.abspath(data_dir)
+    # Tell the body's shepherd first: this absence is authored. An
+    # orphaned daemon past the CLI's death must not regrow a mind the
+    # operator is putting down.
+    _write_mind_suppress(data_dir)
     for pidfile_name, role, sig, label in (
         (_PID_FILE_CLI, "cli", signal.SIGINT, "CLI"),
         (_PID_FILE_DAEMON, "daemon", signal.SIGTERM, "Daemon"),
@@ -4034,6 +4069,11 @@ def main() -> int:
         if not _germinate(args.germinate or _spore_dir_for(data_dir), data_dir):
             return 1
 
+    # A start is intent reversed: whatever wrote the sentinel (a
+    # graceful teardown, a --stop) no longer speaks for this boot —
+    # the body may regrow a lost mind again.
+    _clear_mind_suppress(data_dir)
+
     # Install handlers and initialize handles before any child process
     # starts. Every initialization step after this point is covered by
     # the same cleanup path, so a voice, microphone, or emotion-setup
@@ -4180,6 +4220,13 @@ def _teardown_session(
         rebirth.stop()
         daemon_proc = rebirth.handles()
         retina_proc = rebirth.retina_handle()
+    # A mind that existed and is leaving through the graceful path
+    # says goodbye to the body: if the daemon somehow survives this
+    # teardown, the sentinel keeps it solitary rather than regrowing
+    # a mind that left on purpose. A crash never reaches here — the
+    # body reads that as a loss and regrows, which is the closed loop.
+    if mind is not None:
+        _write_mind_suppress(data_dir)
     if not _shutdown(
         ambient_listener,
         mind,

@@ -3,12 +3,13 @@
 genesis \- launch and stop the Genesis real mind
 .SH SYNOPSIS
 .nf
-\fB./genesis\fR [\fB\-\-stop\fR] [\fB\-\-offline\fR]
-               [\fB\-\-germinate\fR[=\fIDIR\fR]]
+\fB./genesis\fR [\fBwake\fR] [\fB\-\-stop\fR] [\fB\-\-offline\fR]
+               [\fB\-\-self-directed\fR] [\fB\-\-headless\fR]
+               [\fB\-\-germinate\fR[=\fIDIR\fR]] [\fB\-h\fR|\fB\-\-help\fR]
 .PP
 \fBgenesis\fR [\fB\-\-data\-dir\fR \fIDIR\fR] [\fB\-\-daemon\-socket\fR \fIPATH\fR]
           [\fB\-\-tail\fR] [\fB\-\-stop\fR] [\fB\-\-offline\fR] [\fB\-\-headless\fR]
-          [\fB\-\-germinate\fR[\fIDIR\fR]]
+          [\fB\-\-self-directed\fR] [\fB\-\-germinate\fR[\fIDIR\fR]]
 .fi
 .SH DESCRIPTION
 .B genesis
@@ -38,16 +39,16 @@ On start, the script:
 .IP \(bu 2
 resolves the data directory (see FILES);
 .IP \(bu 2
-warns if the directory was created by a different checkout (the
-.IR .project_root
-marker \(em two trees sharing one mind corrupt each other's
-developmental record);
+warns if a Genesis CLI (the mind) is already running for that data
+dir, or if the directory was created by a different checkout \(em
+but starts anyway: her processes flow, they are not gated. A
+surviving daemon is the body outliving its last mind, and the CLI
+re-inhabits or adopts it rather than being refused;
 .IP \(bu 2
-refuses to start if a Genesis CLI (the mind) is already running for
-that data dir \(em a surviving daemon is the body outliving its
-last mind, and the CLI re-inhabits it rather than being refused;
-.IP \(bu 2
-builds the release binaries (\fBcargo build --release\fR);
+builds the release binaries
+(\fBcargo build --release --features python\fR — the
+\fIpython\fR feature is not optional: it is what puts the PyO3
+bindings into the body library the interpreter loads);
 .IP \(bu 2
 re-stamps the daemon's file capabilities through a passwordless
 helper \(em rebuilds drop the xattrs, and she should wake with her
@@ -104,21 +105,34 @@ deliberately.
 .SH OPTIONS
 .TP
 .B \-\-stop
-Tear down every Genesis process for the data dir: SIGINT the CLI
-first (it owns the child lifecycle and saves state), then SIGTERM
-the daemon. Each stage has its own grace period; a
-process still saving at the deadline is a "retry later", never a
-kill. Socket, lock, and PID files are preserved for their owners
-and later recovery.
+Tear down every Genesis process for the data dir: write
+.I mind.suppress
+first (the absence is authored — an orphaned daemon must not regrow
+a mind), then SIGINT the CLI (it owns the child lifecycle and saves
+state), then SIGTERM the daemon and the retina. Each stage has its
+own grace period; a process still saving at the deadline is a
+"retry later", never a kill. Each process removes its own PID file on the way out; the
+console script's
+.B \-\-stop
+additionally sweeps leftover PID files and
+\fIgenesis.sock\fR once every stage has exited, while the wrapper
+leaves them for their owners.
 .TP
 .B \-\-offline
 Start in offline mode: skip all network access. Autonomous learning
 pauses; conversation and art continue.
 .TP
+.B \-\-self-directed
+Self-directed mode: volition, tools, and inner life stay active
+while the learner and regulator loops rest; a closed stdin is not a
+command to die. See
+.BR genesis-cli (1).
+.TP
 .B \-\-headless
-(\fBgenesis\fR script only) Resident mode: run without the
-interactive prompt, for the systemd service or other background
-supervision.
+Resident mode: run without the interactive prompt, for the systemd
+service or other background supervision. Also accepted by the
+console script; see
+.BR genesis-cli (1).
 .TP
 .B \-\-germinate" [\fIDIR\fR]
 Restore the spore into a virgin data dir, then start normally \(em
@@ -137,10 +151,17 @@ The restore refuses a data dir that already holds identity
 state fails verification.
 .TP
 .B \-\-tail
-Tail the daemon log and exit; does not start a session.
+Console entry point only \(em the
+.B genesis
+wrapper accepts a fixed flag set and rejects this one. Tail the
+daemon log and exit; does not start a session.
 .TP
 .BR --data-dir " \fIDIR\fR", " --daemon-socket " \fIPATH\fR"
-Forwarded to the CLI; see
+Console entry point only, same as
+.BR \-\-tail ;
+the
+.B genesis
+wrapper resolves the data dir itself and rejects other flags. See
 .BR genesis-cli (1).
 
 .SH ENVIRONMENT
@@ -158,6 +179,26 @@ posts she composes.
 .B GENESIS_DISCORD_BOT_TOKEN
 Bot token that lets her \fIread\fR the public channel (a webhook is
 write-only).
+.TP
+.B GENESIS_DISCORD_INNER_WEBHOOK
+Webhook for her inner-world page: the
+\fIgenesis~\fR thoughts and dreams mirror.
+.TP
+.B GENESIS_DISCORD_INFO_WEBHOOK
+Webhook for the read-only info page, which carries the maintained
+"about this channel" guide card.
+.TP
+.B GENESIS_INSTALL_HOME
+Override for the packaged install root (default
+.IR ~/.local/lib/genesis );
+the wrapper refreshes the installed daemon/retina binaries under
+its \fIvenv/bin\fR.
+.TP
+.B GENESIS_MIND_CMD
+Override for the command the daemon's mind shepherd spawns when a
+living mind is lost; unset, it discovers the organism's own entry
+point. See
+.BR genesis-daemon (8).
 .TP
 .B GENESIS_WAKE
 Set by genesis and the console script; the CLI refuses to start
@@ -185,14 +226,24 @@ Explicit source-tree override for unusual install layouts (see
 The only override of the canonical data directory,
 .IR ~/.local/share/genesis .
 .TP
-.IR .genesis-discord ", " .genesis-discord-bot
-Uncommitted files holding the webhook and bot token, so secrets stay
-out of the repo and shell history.
+.IR .genesis-discord ", " .genesis-discord-bot ", " .genesis-discord-inner
+Uncommitted files holding the webhook, bot token, and inner-world
+webhook, so secrets stay out of the repo and shell history. The
+.B genesis
+script reads them under
+.IR Outer_World/discord/
+first, then the checkout root;
+.IR .genesis-discord-info
+(the read-only info page's webhook) is read from the checkout root
+by
+.IR scripts/install.sh
+into
+.IR agent.env .
 .TP
 .IR $DATA_DIR/.project_root
 Marker recording which checkout created this data dir.
 .TP
-.IR $DATA_DIR/genesis_cli.pid ", " genesis_daemon.pid
+.IR $DATA_DIR/genesis_cli.pid ", " genesis_daemon.pid ", " genesis_retina.pid
 PID files written so
 .B \-\-stop
 targets exact processes instead of broad pkill patterns.
@@ -207,6 +258,10 @@ start.
 .TP
 .IR $DATA_DIR/mind.log
 Stdout/stderr of a shepherd-spawned mind \(em it has no terminal.
+.TP
+.IR $DATA_DIR/retina.log
+The retina's log \(em the eye's own record, separate from the
+daemon's.
 .TP
 .I ~/.config/genesis/agent.env
 Loaded by the packaged
@@ -292,10 +347,14 @@ Clean shutdown (or a completed
 .BR \-\-stop ).
 .TP
 .B 1
-Startup refusal (already running, build failure, missing venv) or an
-unclean shutdown.
+Startup refusal (build failure, missing venv) or an unclean
+shutdown.
+.TP
+.B 2
+Bad usage \(em an unknown argument to the
+.B genesis
+wrapper.
 .SH SEE ALSO
-.BR genesis-browser (7),
 .BR genesis-cli (1),
 .BR genesis-daemon (8),
 .BR genesis-games (7),

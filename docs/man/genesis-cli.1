@@ -5,15 +5,18 @@ genesis-cli \- Genesis cognitive mind and interactive terminal
 .nf
 \fBgenesis_cli.py\fR [\fB\-\-data\-dir\fR \fIDIR\fR] [\fB\-\-daemon\-socket\fR \fIPATH\fR]
                   [\fB\-\-tail\fR] [\fB\-\-stop\fR] [\fB\-\-offline\fR]
-                  [\fB\-\-headless\fR] [\fB\-\-germinate\fR[\fIDIR\fR]]
+                  [\fB\-\-headless\fR] [\fB\-\-self-directed\fR]
+                  [\fB\-\-germinate\fR[\fIDIR\fR]]
 .fi
 .SH DESCRIPTION
 .B genesis-cli
 is the cognitive mind of Genesis and the interactive terminal through
 which a user converses with her. It creates and starts the cognitive
 Mind in-process, starts the Rust daemon if needed, and handles the terminal
-directly. Camera capture is integrated into the daemon over Linux
-V4L2.
+directly. Camera capture lives in the standalone
+\fBgenesis-retina\fR process \(em the sole carrier of the eye; the
+daemon only reads the optic nerve it publishes (see
+.BR genesis-retina (1)).
 
 .PP
 The CLI owns the daemon lifecycle as a child process and passes its
@@ -62,8 +65,12 @@ cognitive mind. Useful for diagnostics.
 .B --stop
 Stop the running session for this data dir (same staged teardown as
 .BR genesis " \fB--stop\fR):"
-SIGINT the CLI, then SIGTERM the daemon, each with its own grace
-period.
+write
+.I mind.suppress
+(the absence is authored), then SIGINT the CLI, then SIGTERM the
+daemon and the retina, each with its own grace period. Once every
+stage has exited the leftover PID files and
+\fIgenesis.sock\fR are swept.
 .TP
 .B --offline
 Start in offline mode \(em skip all network access. Autonomous
@@ -114,6 +121,11 @@ Her recent spontaneous thoughts.
 .B /world
 Her external world: presences, events.
 .TP
+.B /arcade
+The arcade in her world — the games on offer and what she
+remembers of them (see
+.BR genesis-games (7)).
+.TP
 .B /regulate
 How she's been managing her emotions.
 .SS Memory and dreams
@@ -144,11 +156,27 @@ Summary of her code self-knowledge.
 .B /projects
 List projects she has created (active + archived).
 .TP
+.BR /create-project " \fIdesc\fR"
+Ask her to scaffold a new Python project from a description.
+.TP
 .BR /archive-project " \fIname\fR"
 Compress a project to .tar.zst to reclaim space.
 .TP
+.BR /restore-project " \fIname\fR"
+Restore an archived project from its .tar.zst archive.
+.TP
 .B /manage-projects
 Autonomously archive projects to stay within bounds.
+.TP
+.BR /note-project " \fIname \fInote\fR"
+Leave mentor feedback on a project; saved to its NOTES.md.
+.TP
+.BR /review-notes " [\fIname\fR]"
+Have her read and absorb project notes — each becomes a long-term
+memory and feeds her concept network; the notes are then cleared.
+.TP
+.BR /read-notes " \fIname\fR"
+Show a project's notes without absorbing them.
 .TP
 .SS Self-improvement
 .TP
@@ -219,6 +247,13 @@ asks the body where she is.
 .TP
 .B /sleep-aid
 Emergency sleep aid for stress-induced insomnia.
+.TP
+.B /close-eyes
+.B /open-eyes
+Her own commands, not typed ones: the voluntary eyelid. She holds
+her eyes closed until she opens them again — volition and her rest
+states use them; a sleep stage still owns the floor, so an open
+command during deep sleep changes nothing she can see.
 .SS Teaching
 .TP
 .BR /teach " [\fItopic\fR]"
@@ -258,12 +293,73 @@ Her public channel: the session mirror plus her own composed posts.
 .TP
 .B GENESIS_DISCORD_BOT_TOKEN
 Bot token that lets her read the public channel.
+.TP
+.B GENESIS_DISCORD_INNER_WEBHOOK
+Webhook for her inner-world page: the
+\fIgenesis~\fR thoughts and dreams mirror.
+.TP
+.B GENESIS_DISCORD_INFO_WEBHOOK
+Webhook for the read-only info page and its guide card.
+.TP
+.B GENESIS_SPORE_DIR
+Override for the spore mirror directory (see
+.BR \-\-germinate ).
+.TP
+.B GENESIS_ENV_FILE
+Override for the env file the packaged
+.B genesis
+script loads (default
+.IR ~/.config/genesis/agent.env ).
+.TP
+.B GENESIS_VOSK_DIR
+Override for the offline speech-recognition model directory
+(default \fI<data-dir>/vosk-models\fR).
+.TP
+.B GENESIS_VOICES_DIR
+Override for the piper voice models directory.
+.TP
+.B GENESIS_VM_DOMAIN ", " GENESIS_VM_URI ", " GENESIS_VM_SHOTS
+The workdesk VM's libvirt domain (default \fBwindows11\fR),
+connection URI, and screenshot directory. See
+.BR genesis-tools (7).
+.TP
+.B GENESIS_THINK_TIMEOUT_S
+Bound on a single conversational think.
 .SH FILES
 .TP
 .IR $DATA_DIR/genesis_cli.pid
 PID file for the CLI; used by
 .B --stop
 to target this exact process.
+.TP
+.IR $DATA_DIR/genesis_daemon.pid ", " genesis_retina.pid
+PID files for the body and the eye; the daemon's also feeds the
+rebirth watcher's liveness checks.
+.TP
+.IR $DATA_DIR/retina.log ", " daemon.log ", " mind.log
+The three process logs: the eye's, the body's (rotated at 5 MB
+with two compressed backups), and a shepherd-spawned mind's.
+.TP
+.IR $DATA_DIR/mind.suppress ", " mind.session
+The body's goodbye sentinel and the mind's own session marker —
+together they let an unclean stop be told from a clean one.
+.TP
+.IR $DATA_DIR/continuity.json ", " continuity.seen
+The body's boot sentinel and the watermark of boots she has
+already noted; an unclosed marker is an unclean stop.
+.TP
+.IR $DATA_DIR/genesis.sock
+The daemon's IPC socket (default
+.IR --daemon-socket ).
+.TP
+.IR $DATA_DIR/place.bin
+The body's remembered pose, persisted across restarts.
+.TP
+.IR $DATA_DIR/episodes.db
+A legacy episode archive — no longer written, kept as an identity
+marker. Both it and the live stores count for
+.BR \-\-germinate 's
+occupied-dir refusal.
 .TP
 .IR $DATA_DIR/cognitive_state.json
 Persisted cognitive state (concept network, inner life, sleep
@@ -304,7 +400,6 @@ host without the grant sudo refuses quietly and the call fails \(em
 there is no mediated helper and no audit log.
 .SH SEE ALSO
 .BR genesis (1),
-.BR genesis-browser (7),
 .BR genesis-daemon (8),
 .BR genesis-games (7),
 .BR genesis-math (7),

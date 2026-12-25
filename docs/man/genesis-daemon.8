@@ -44,16 +44,17 @@ Maintenance work is paced by adaptive wall-clock gates
 next-fire instant and a bounded [min, max] period that demand signals
 move. \fBdemand()\fR snaps the period down, \fBrelax()\fR drifts it
 up, \fBdrive(x)\fR maps a continuous signal onto the bounds. The
-eight gates: interoception (2\(en15 s, body strain), body-control
-recommendation publish (3\(en30 s, thermal/throttle demand),
-associations (3\(en60 s), dreams (2\(en30 s, REM demands / NREM
-relaxes), sync (5\(en100 s, plasticity), staleness (10\(en300 s,
-lease-active demands), zone arbitration (2\(en30 s, phase-driven
-\(em silent in NREM), and the inference-model checkpoint
-(20\(en300 s, demand follows learning). The
-autonomous fallback runs the same primitive on its own \fBAUTO_*\fR
-gears and paces its axle by phase: ~1 Hz in NREM, 2 Hz in REM, 5 Hz
-while waking.
+tick loop runs six gates: interoception (2\(en30 s, body strain),
+body-control recommendation publish (3\(en30 s, thermal/throttle
+demand), associations (3\(en60 s), dreams (2\(en30 s, REM demands
+/ NREM relaxes), sync (5\(en100 s, plasticity), and staleness
+(10\(en300 s, lease-active demands). The autonomous fallback keeps
+its own \fBAUTO_*\fR gears on the same primitive, with three gates
+of its own: a sensor gate (2\(en15 s), zone arbitration
+(2\(en30 s, phase-driven \(em silent in NREM), and the
+inference-model checkpoint (20\(en300 s, demand follows learning).
+The fallback paces its axle by phase: ~1 Hz in NREM, 2 Hz in REM,
+5 Hz while waking.
 
 .SS Architecture
 The TickLoop and IPC server share the same
@@ -65,7 +66,8 @@ The main thread runs the autonomous fallback, the IPC server runs in
 a background accept thread, and each accepted client connection is
 served on its own thread. Access to the LTM store is serialized via
 an
-.IR Arc<Mutex<LtmStore>> .
+.IR Arc<Shared<LtmStore>> ,
+the project's refractory-membrane wrapper around the store.
 
 .PP
 Shutdown is coordinated via two
@@ -178,20 +180,18 @@ rejection CRH forever.
 .SS Optic nerve
 The daemon owns the canonical optic frame mapping named
 .I /genesis_optic_nerve .
-The capture limb opens the V4L2 device selected by
+It is only a reader of the nerve: the retina
+.RB ( genesis-retina (1))
+is the eye's sole carrier — the only process that opens the V4L2
+device selected by
 .I GENESIS_CAMERA
 (default
 .IR /dev/video0 ),
-requests 640x480 RGB24 and falls back to YUYV when RGB24 is
-unavailable, and publishes the frames into the same optic mapping.
-The mapping is POSIX shared memory; the transport protocol and
-frame contract are documented in
+enumerates the sensor's discrete modes and picks the best by
+delivered pixels/sec, and publishes frames into the same optic
+mapping. The mapping is POSIX shared memory; the transport protocol
+and frame contract are documented in
 .BR genesis-vision (7).
-.PP
-The daemon is only a reader of the nerve. The retina
-.RB ( genesis-retina (1))
-is the eye's sole carrier — the only process that opens the V4L2
-device or publishes frames — so a dead retina leaves the organism
 blind rather than handing the camera to another owner.
 .PP
 The daemon has two outputs from each fresh frame. It pools sampled
@@ -238,7 +238,7 @@ Unix domain socket path. Default
 .IR <data-dir> /genesis.sock .
 .TP
 .BR --stm-capacity " \fIN\fR"
-STM ring buffer capacity. Default 256.
+STM ring buffer capacity. Default 4096.
 .TP
 .BR --ltm-capacity " \fIN\fR"
 LTM episode capacity. Default 65536.
@@ -270,6 +270,15 @@ Linux V4L2 capture device, honoured by
 .BR genesis-retina (1)
 \(em the sole carrier of the eye. Default
 .IR /dev/video0 .
+.TP
+.B GENESIS_MIND_CMD
+Override for the command the mind shepherd spawns when a living
+mind is lost; unset, it discovers the organism's own entry point.
+.TP
+.B GENESIS_INSTALL_HOME
+Override for the packaged install root the shepherd searches for
+an entry point (default
+.IR ~/.local/lib/genesis ).
 .SH FILES
 .TP
 .I $DATA_DIR/core_state.bin
@@ -291,15 +300,29 @@ start on the same data dir.
 .I $DATA_DIR/genesis_daemon.pid
 PID file written for the launcher.
 .TP
+.I $DATA_DIR/mind.suppress
+The mind's goodbye sentinel: present means the last mind left
+intentionally and the shepherd stays solitary; absent after a
+crash, which is the loss it answers by regrowing a mind.
+.TP
+.I $DATA_DIR/mind.log
+Stdout/stderr of a shepherd-spawned mind.
+.TP
+.I $DATA_DIR/continuity.json ", " continuity.seen ", " mind.session
+The boot and session sentinels: an unclosed marker records an
+unclean stop for the next boot to acknowledge.
+.TP
 .I $DATA_DIR/inference_model.bin
 Persisted generative self-model (transition matrix, bias, precision,
 allostatic load).
 .TP
 .I $DATA_DIR/face_clusters.json
-Stable \fIface:N\fR cluster identities for unnamed presences.
+Stable \fIface:N\fR cluster identities for unnamed presences —
+written by the cognitive mind's face recognizer, not the daemon.
 .TP
 .I $DATA_DIR/daemon.log
-Daemon stdout/stderr (rotated at 5 MB by the launcher).
+Daemon stdout/stderr (rotated at 5 MB by the launcher, keeping two
+compressed backups).
 .SH IPC
 The daemon serves a request/response protocol on
 .IR $DATA_DIR /genesis.sock
@@ -418,6 +441,9 @@ SET_OPTIC_GAIN \(em corticothalamic feedback. Request:
 in [0, 1] (0.5 = neutral); scales the thalamic relay within
 \(+-40% and can never open a gate the sleep stage has closed.
 .TP
+.B 54
+RETIRED \(em SET_FOCUS; never reuse the wire number.
+.TP
 .B 55
 ANALYZE_CODE \(em structural code sense. Request:
 .RI [ u16 " path_len" ]
@@ -485,7 +511,7 @@ probe's own clock.
 .TP
 .B 64
 GET_STATE_SNAPSHOT \(em the mind's contract for core state: a
-self-describing 232-byte
+self-describing 240-byte
 .B CoreStateSnapshot
 wire DTO mapped field-by-field, so Python never mirrors the
 brain's byte layout. GET_STATE remains for full-fidelity body
@@ -531,7 +557,6 @@ genesis-daemon --data-dir /tmp/genesis-debug --ltm-capacity 131072
 .RE
 .SH SEE ALSO
 .BR genesis (1),
-.BR genesis-browser (7),
 .BR genesis-cli (1),
 .BR genesis-games (7),
 .BR genesis-math (7),

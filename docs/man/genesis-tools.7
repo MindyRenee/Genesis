@@ -4,8 +4,8 @@ genesis-tools \- the tool layer of the Genesis mind: her workstation
 .SH SYNOPSIS
 .nf
 \fBOuter_World.tools.framework\fR        \fITool\fR, \fIToolResult\fR, \fIToolRegistry\fR
-\fBOuter_World.tools.hid\fR              software keyboard and pointer via uinput
 \fBOuter_World.workstation.environment\fR  \fIOuterEnvironment\fR \(em where her acts land
+\fBOuter_World.workstation.web_search\fR  the HTTP transport behind the web tools
 .fi
 .SH DESCRIPTION
 Genesis acts on the world through a flat registry of tools. A
@@ -42,13 +42,16 @@ Without the grant the call fails and nothing else changes.
 \fBdelete_file\fR, \fBmove_file\fR reach the whole filesystem.
 \fBcompile_python\fR, \fBrun_pytest\fR, and \fBanalyze_python\fR
 (symbols, call edges, cyclomatic complexity, impact analysis) are
-the read-verify half of her code work.
+the read-verify half of her code work. \fBman_page\fR reads a local
+manual page — the machine's own documentation, no network.
 
 .SS Web tools
-\fBweb_search\fR and \fBweb_fetch\fR drive her real browser \(em
-Firefox over WebDriver BiDi, Chromium-family over CDP (see
-.BR genesis-browser (7)).
-Both are read-only; adult/malware URLs are refused.
+\fBweb_search\fR, \fBweb_fetch\fR, and \fBweb_lookup\fR reach the
+web over plain HTTP — curl_cffi's Chrome impersonation first,
+urllib as the fallback (see \fIOuter_World.workstation.web_search\fR).
+Her interactive browser lives on her own workstation, not on this
+host; pages that need JavaScript simply come back thin. All three
+are read-only; adult/malware/tracking domains are refused.
 
 .SS Body tools
 \fBsense_cpu\fR is proprioception \(em governor, clock, allowed
@@ -63,17 +66,20 @@ persistent long-horizon workbench whose claims can only be marked
 verified through the oracle. \fBconcept_lookup\fR queries her own
 concept network.
 
-.SS Hands \(em the software HID
-\fBhid_status\fR, \fBkey_press\fR, \fBtype_text\fR,
-\fBmouse_move\fR, \fBmouse_goto\fR, \fBmouse_click\fR, and
-\fBmouse_scroll\fR drive a software keyboard and pointer created on
-/dev/uinput through \fIevdev\fR (the \fBhid\fR extra). The events
-are kernel-level \(em applications cannot tell them from a
-person's. Access comes from the udev rule in
-\fIscripts/genesis-uinput.rules\fR, which makes the device
-writable by her user; no sudo is involved in daily use. Without
-\fIevdev\fR or the device the tools report unavailable and nothing
-else degrades.
+.SS The workdesk
+\fIOuter_World.workstation.vm\fR registers seven tools for her
+Windows workdesk — a libvirt/QEMU domain she uses the way a person
+uses a computer: eyes on the screen, hands on the keyboard and
+pointer. \fBworkstation_status\fR reports the domain, address, and
+screen channel; \fBworkstation_start\fR/\fBworkstation_stop\fR power
+it (ACPI shutdown); \fBworkstation_screen\fR saves a screenshot to
+disk; \fBworkstation_type\fR, \fBworkstation_press\fR (named keys
+and \fIctrl+c\fR-style combos), and \fBworkstation_pointer\fR drive
+it over the domain's VNC display. The domain is
+\fIGENESIS_VM_DOMAIN\fR (default \fBwindows11\fR);
+\fIGENESIS_VM_URI\fR overrides the libvirt connection and
+\fIGENESIS_VM_SHOTS\fR the screenshot directory (default
+\fI<data_dir>/workstation\fR).
 
 .SS The outer world
 Her workstation's other half is \fIOuter_World.workstation.environment.OuterEnvironment\fR:
@@ -84,46 +90,32 @@ brain waves, and neurochemistry on the way. The Discord channel
 (\fIOuter_World.discord.channel\fR) is one such place; the arcade
 (\fIOuter_World.games\fR, see
 .BR genesis-games (7))
-is another. The browser is a third: a place she goes, not a sense
-she has.
+is another, and so is the workdesk VM. Web access is a tool she
+picks up, not a place she goes: search, fetch, and lookup are
+read-only calls.
 
 .SH DEPENDENCIES
-The core registry needs nothing beyond the project venv. Optional
-capabilities install as extras and degrade to honest errors, never
-crashes; \fIscripts/install_optional_deps.sh\fR installs and then
-verifies each one live.
-.TP
-.B uv sync --extra hid
-evdev \(em compiles a small C extension; needs the udev rule for
-/dev/uinput access.
-.TP
-.B uv sync --extra math
-sympy, mpmath \(em the symbolic tools.
-.TP
-.B uv sync --extra arc
-arc-agi, game-arena, kaggle-environments, kaggle, six \(em the
-arcade shelves (see
-.BR genesis-games (7)).
-.TP
-.B uv sync --extra voice
-vosk, sounddevice, speechrecognition, piper-tts \(em her voice;
-binds system audio libraries.
-.TP
-.B System packages
-google-chrome (the browser), cairo headers for pycairo (the
-canvas), a compiler for evdev, and the NOPASSWD sudoers drop-in
-for \fBrun_privileged\fR.
+The registry needs nothing beyond the project venv; every builtin
+is plain Python. Native capabilities \(em the microphone, the
+voice, the canvas \(em bind system libraries that may or may not be
+present, and degrade to honest errors, never crashes.
+\fIscripts/install_optional_deps.sh\fR installs the system side
+(PortAudio, the vosk model, piper voices, cairo headers) and then
+verifies each capability live. The workdesk tools need
+\fBvirsh\fR/libvirt and QEMU on the host; without them every
+workstation call reports the domain unreachable.
 
 .SH FILES
 .TP
 .I Outer_World/tools/framework.py
-The registry, the builtins, and \fBrun_privileged\fR.
+The registry and the builtins.
 .TP
-.I Outer_World/tools/hid.py
-The software keyboard and pointer.
+.I Outer_World/workstation/web_search.py
+The HTTP transport behind \fBweb_search\fR/\fBweb_fetch\fR/
+\fBweb_lookup\fR, with the content blocklist.
 .TP
-.I scripts/genesis-uinput.rules
-The udev rule that makes /dev/uinput hers.
+.I Outer_World/workstation/vm.py
+The workdesk VM tools — screenshot eyes and VNC hands.
 .TP
 .I scripts/genesis-sudoers
 The NOPASSWD template for \fBrun_privileged\fR.
@@ -144,5 +136,4 @@ Project composition and the Windows program guide.
 .SH SEE ALSO
 .BR genesis (1),
 .BR genesis-cli (1),
-.BR genesis-games (7),
-.BR genesis-browser (7)
+.BR genesis-games (7)
