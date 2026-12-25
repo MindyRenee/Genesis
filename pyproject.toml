@@ -22,7 +22,10 @@ dependencies = [
     "pycairo",
     "websockets",
     "curl_cffi",
-    "torch",
+    # torch deliberately absent — optional extra only
+    # (temporal_lobe/light_cone_torch.py degrades to None without it);
+    # the PyPI wheel drags ~2.5 GB of nvidia-* CUDA packages this
+    # machine has no GPU for. Install a +cpu build by hand if ever wanted.
     "open-spiel",
     "vosk",
     "sounddevice",

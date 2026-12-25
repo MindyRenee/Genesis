@@ -30,9 +30,11 @@ pycairo
 websockets
 curl_cffi
 
-# Neural-network eye path and game arena — ordinary wheels, no
-# system-library binding.
-torch
+# Game arena — ordinary wheels, no system-library binding.
+# torch deliberately absent — optional extra only
+# (temporal_lobe/light_cone_torch.py degrades to None without it);
+# the PyPI wheel drags ~2.5 GB of nvidia-* CUDA packages this
+# machine has no GPU for.
 open-spiel
 
 # Voice / ambient listening — Vosk offline STT + microphone
