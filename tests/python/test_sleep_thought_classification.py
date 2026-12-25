@@ -246,7 +246,7 @@ def test_chain_stops_when_sleep_onsets_mid_chain() -> None:
     original_delay = il_mod.CHAIN_THOUGHT_DELAY
     il_mod.CHAIN_THOUGHT_DELAY = 0.0
     try:
-        il._generate_chain(emotion)
+        il._generate_chain(emotion, time.time())
     finally:
         il_mod.CHAIN_THOUGHT_DELAY = original_delay
 
@@ -307,7 +307,7 @@ def test_dream_generators_are_only_flagged_by_their_callers() -> None:
     summary = _nrem_summary()
     emotion = _emotion()
 
-    il._generate_dream(emotion, summary)
+    il._generate_dream(emotion, summary, time.time())
 
     dreams = list(il._thoughts)
     if not dreams:
@@ -535,6 +535,7 @@ def test_dream_chain_walks_past_its_anchor(monkeypatch) -> None:
         pgo=None,
         chain_id=0,
         max_len=4,
+        now=time.time(),
     )
     now = time.time()
     for step in range(4):

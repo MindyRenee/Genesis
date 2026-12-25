@@ -448,6 +448,7 @@ class Mind(
             learner=self.learner,
             get_neuro_summary=self._resolved_neuro_summary,
             get_fold_margins=self.client.get_fold_margins,
+            get_core_state=self.client.get_state,
             question_composer=self.brain.frontal.question_composer,
             is_mind_sleeping=lambda: self._is_sleeping,
             frontal=self.brain.frontal,

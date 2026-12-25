@@ -40,6 +40,7 @@ def _finite_or(value: float, default: float) -> float:
 
 __all__ = [
     "REPLAY_COMPRESSION",
+    "ChemistrySleepTracker",
     "HippocampalReplay",
     "ReplayItem",
     "SleepCycleTracker",
@@ -268,6 +269,345 @@ class SleepCycleTracker:
             f"stage {self.current_stage.value.upper()} "
             f"({self.stage_progress:.0%} of stage, "
             f"{self.cycle_progress:.0%} of cycle, "
+            f"{self.cycles_completed} completed)"
+        )
+
+
+# ─── Chemistry-observed sleep staging ─────────────────────────────
+#
+# The daemon's sleep-wake network (Self_World/src/state/sleep_network.rs)
+# owns the sleep/wake boundary and the NREM/REM flip: its REM-on
+# population produces the emergent ~90-minute ultradian rhythm, its
+# LC–VLPO switch decides sleep vs wake, and its homeostat integrates
+# adenosine into Process S. Python must not run a parallel clock for
+# any of that — the two sides would disagree, and the clock would be
+# the wrong model anyway.
+#
+# What the daemon does NOT expose is NREM *depth* — its stage() only
+# distinguishes nrem from rem. Depth is *scored* here from measured
+# neuromodulators, the way a hypnogram is scored from EEG: a readout,
+# not a dynamical system. There is deliberately no Python-side
+# integrator — the chemicals and sleep_pressure are themselves ODE
+# states in the daemon, already temporally filtered by the body's own
+# kinetics. Stage inertia comes from hysteresis bands and minimum
+# dwells — the same mechanism epoch-based sleep scoring uses — not
+# from a second filter that could drift from the body's.
+#
+#   - Process S (sleep_pressure, adenosine) is the depth drive. It is
+#     high at sleep onset and discharges across the night, so N3
+#     emerges front-loaded and late sleep lightens — no timer needed.
+#   - GABA maintains NREM; ACh, norepinephrine, orexin, histamine and
+#     cortisol are wake/REM-ward and lighten the stage.
+#   - Melatonin supports sleep maintenance.
+
+#: Hysteresis bands on the instantaneous depth score [0, 1].
+#: Enter N3 above _N3_ENTER, leave below _N3_EXIT; enter N1 below
+#: _N1_ENTER, leave above _N1_EXIT; N2 is the middle band.
+_N3_ENTER: float = 0.55
+_N3_EXIT: float = 0.42
+_N1_ENTER: float = 0.26
+_N1_EXIT: float = 0.38
+
+#: Minimum dwell (s) per reported stage — a second layer of inertia
+#: against boundary chatter the integrator alone might pass.
+_MIN_STAGE_DWELL: dict[SleepStage, float] = {
+    SleepStage.N1: 30.0,
+    SleepStage.N2: 90.0,
+    SleepStage.N3: 120.0,
+    SleepStage.REM: 60.0,
+}
+
+#: Sleep onset is always N1 biologically — the descent begins at the
+#: lightest stage. The grace holds N1 for the first minutes of an
+#: episode unless depth is already extreme (exhausted onset).
+_ONSET_N1_SECONDS: float = 240.0
+_ONSET_N1_DEPTH_ESCAPE: float = 0.72
+
+#: After a REM episode ends, sleep re-descends through light stages
+#: before deepening again — a brief N1/N2 grace mirrors the hypnogram.
+_POST_REM_GRACE_SECONDS: float = 120.0
+_POST_REM_N3_ESCAPE: float = 0.78
+
+#: A nap is ~20 minutes of light sleep (N1+N2) — matching the old
+#: tracker's N1(300s)+N2(900s) cycle, but measured from observed
+#: stages rather than a fixed clock.
+_NAP_LIGHT_SECONDS: float = 1200.0
+
+#: Typical stage/cycle dwells used only for the progress readouts
+#: (wake-readiness messaging, describe()). They are descriptive, not
+#: authoritative — the tracker never advances on them.
+_TYPICAL_STAGE_DWELL: dict[SleepStage, float] = {
+    SleepStage.N1: 300.0,
+    SleepStage.N2: 900.0,
+    SleepStage.N3: 1200.0,
+    SleepStage.REM: 900.0,
+}
+_TYPICAL_CYCLE_SECONDS: float = 5400.0  # ~90-minute ultradian cycle
+
+
+def _clamp01(value: float) -> float:
+    """Clamp to [0, 1], mapping non-finite input to 0.5 (neutral)."""
+    if not math.isfinite(value):
+        return 0.5
+    return max(0.0, min(1.0, value))
+
+
+class ChemistrySleepTracker:
+    """Sleep staging observed from the body's measured chemistry.
+
+    Companion to :class:`SleepCycleTracker` — same public surface for
+    consumers (``current_stage``, ``cycles_completed``, ``cycle_number``,
+    ``nap_complete``, ``time_in_stage``, ``time_in_cycle``,
+    ``stage_progress``, ``cycle_progress``, ``describe``, ``reset``) but
+    driven by *observed* state instead of a fixed-duration clock:
+
+    - ``phase`` comes from the daemon's sleep-wake network — "rem"
+      means its REM-on population fired (the same biology Rust
+      integrates), so REM timing is never re-invented here.
+    - NREM depth (N1/N2/N3) is derived from measured neuromodulators
+      via a leaky-integrated depth propensity with hysteresis —
+      Process S discharge gives the across-night N3→N2→N1 lightening
+      for free.
+    - ``cycles_completed`` counts observed REM episodes (REM→NREM
+      transitions), not clock slots.
+    - ``nap_complete`` fires after ~20 minutes of observed light
+      sleep, matching the old N1+N2 nap length.
+
+    Call :meth:`observe` once per metronome tick while asleep.
+    """
+
+    def __init__(self, nap: bool = False) -> None:
+        self.cycle_number: int = 1
+        self.current_stage: SleepStage = SleepStage.N1
+        self.time_in_stage: float = 0.0
+        self.time_in_cycle: float = 0.0
+        self.cycles_completed: int = 0
+        self.nap: bool = nap
+
+        # The instantaneous depth score from the last observation —
+        # kept for persistence/introspection only; staging reads it
+        # fresh each tick, never integrates it.
+        self._depth: float = 0.35
+        self._prev_phase: str = ""
+        self._post_rem_grace: float = 0.0
+        self._light_dwell: float = 0.0
+        # Total observed time this sleep episode — drives the onset
+        # N1 grace. Unlike time_in_cycle it never resets on REM
+        # offsets, so the grace fires only at true sleep onset.
+        self._episode_time: float = 0.0
+        # Dwell of the stage most recently left, for the transition
+        # callback's dt argument.
+        self.last_stage_change_dwell: float = 0.0
+
+    # ── Observation ────────────────────────────────────────────────
+
+    def observe(
+        self,
+        *,
+        phase: str,
+        arousal: float,
+        sleep_pressure: float,
+        chemicals: dict[str, float] | None,
+        dt: float,
+        nrem_depth: float | None = None,
+    ) -> SleepStage:
+        """Advance the tracker by *dt* seconds of observed state.
+
+        Args:
+            phase: The daemon's phase name ("nrem", "rem", "sleeping",
+                or anything else — treated as the lightest stage).
+            arousal: The summary's arousal level [0, 1].
+            sleep_pressure: The home's Process-S discharge gauge
+                (``CoreState.sleep_pressure``, h/H_MAX) [0, 1].
+            chemicals: Effective chemical levels (``CoreState.chemicals``)
+                or None when the body can't be read — the depth target
+                then falls back to arousal bands.
+            dt: Elapsed seconds since the previous observation.
+            nrem_depth: The daemon's own NREM-depth propensity
+                (``CoreState.nrem_depth``, snapshot v2+) — a continuous
+                readout of the sleep network's ODE state. When present
+                it *is* the depth score; the chemical computation below
+                is only the fallback for v1 daemons and tests.
+
+        Returns the (possibly nap-capped) current stage.
+        """
+        dt = max(0.0, _finite_or(dt, 0.0))
+        phase = (phase or "").lower()
+        arousal = _clamp01(_finite_or(arousal, 0.5))
+
+        # ── Cycle bookkeeping on phase transitions ──────────────
+        # A completed cycle is a NREM episode followed by its REM
+        # episode; the count lands when REM ends and NREM resumes —
+        # the same point the old clock incremented.
+        if self._prev_phase == "rem" and phase != "rem":
+            self.cycles_completed += 1
+            self.cycle_number = self.cycles_completed + 1
+            self.time_in_cycle = 0.0
+            self._post_rem_grace = _POST_REM_GRACE_SECONDS
+        self._prev_phase = phase
+        if self._post_rem_grace > 0.0:
+            self._post_rem_grace = max(0.0, self._post_rem_grace - dt)
+
+        # ── Raw stage target ─────────────────────────────────────
+        raw = self._raw_target(phase, arousal, sleep_pressure, chemicals, nrem_depth)
+
+        # ── Minimum dwell — block flicker across boundaries ──────
+        if raw is not self.current_stage:
+            dwell = _MIN_STAGE_DWELL.get(self.current_stage, 0.0)
+            if self.time_in_stage < dwell:
+                raw = self.current_stage
+
+        # ── Nap cap: light sleep only ────────────────────────────
+        stage = raw
+        if self.nap and stage in (SleepStage.N3, SleepStage.REM):
+            stage = SleepStage.N2
+
+        # ── Bookkeeping ──────────────────────────────────────────
+        if stage is not self.current_stage:
+            self.last_stage_change_dwell = self.time_in_stage
+            self.current_stage = stage
+            self.time_in_stage = 0.0
+        self.time_in_stage += dt
+        self.time_in_cycle += dt
+        self._episode_time += dt
+        if self.nap and stage in (SleepStage.N1, SleepStage.N2):
+            self._light_dwell += dt
+        return stage
+
+    # ── Stage derivation ───────────────────────────────────────────
+
+    def _raw_target(
+        self,
+        phase: str,
+        arousal: float,
+        sleep_pressure: float,
+        chemicals: dict[str, float] | None,
+        nrem_depth: float | None = None,
+    ) -> SleepStage:
+        """The chemistry-derived stage before dwell/cap adjustments."""
+        if phase == "rem" or (phase == "sleeping" and arousal > 0.50):
+            return SleepStage.REM
+        if phase in ("nrem", "sleeping"):
+            # The daemon's own depth readout when the snapshot carries
+            # it (v2+): a continuous function of the sleep network's
+            # ODE state. Otherwise score the measured chemistry — the
+            # same signals the ODE integrates, one projection up.
+            if nrem_depth is not None and math.isfinite(nrem_depth):
+                self._depth = _clamp01(nrem_depth)
+            else:
+                self._depth = self._depth_target(arousal, sleep_pressure, chemicals)
+            stage = self._depth_to_stage()
+            # Onset grace: sleep always descends through N1 first,
+            # unless the body is already at extreme depth.
+            if self._episode_time < _ONSET_N1_SECONDS and self._depth < _ONSET_N1_DEPTH_ESCAPE:
+                return SleepStage.N1
+            # Post-REM grace: re-descent through light stages before
+            # N3 is reachable again.
+            if self._post_rem_grace > 0.0:
+                if self._depth >= _POST_REM_N3_ESCAPE:
+                    return stage
+                return SleepStage.N2 if self._depth >= _N1_EXIT else SleepStage.N1
+            return stage
+        # Awake-side or unrecognized phase while the tracker is alive
+        # (wake desync): the lightest stage is the honest report.
+        return SleepStage.N1
+
+    def _depth_target(
+        self,
+        arousal: float,
+        sleep_pressure: float,
+        chemicals: dict[str, float] | None,
+    ) -> float:
+        """Map measured neuromodulators onto a slow-wave propensity.
+
+        Directional weights follow the known sleep pharmacology:
+        Process S (sleep_pressure, adenosine) and GABAergic tone drive
+        depth; cholinergic, aminergic, orexinergic, histaminergic and
+        glucocorticoid tone oppose it; melatonin supports sleep. The
+        weights are first-order literature values, not fitted
+        parameters — the *structure* (measured state → propensity →
+        integrated stage) is the model; exact coefficients are
+        deliberately conservative.
+        """
+        if chemicals is None:
+            # No body read (offline/tests): arousal bands, same
+            # boundaries _sleep_stage_from_summary uses.
+            if arousal <= 0.20:
+                return 0.85
+            if arousal <= 0.35:
+                return 0.50
+            return 0.22
+
+        def chem(name: str, default: float) -> float:
+            return _clamp01(_finite_or(chemicals.get(name, default), default))
+
+        pressure = _clamp01(_finite_or(sleep_pressure, 0.0))
+        target = (
+            0.30 * pressure
+            + 0.18 * chem("adenosine", 0.20)
+            + 0.20 * chem("gaba", 0.50)
+            + 0.08 * chem("melatonin", 0.10)
+            - 0.14 * chem("acetylcholine", 0.35)
+            - 0.08 * chem("norepinephrine", 0.30)
+            - 0.04 * chem("orexin", 0.30)
+            - 0.04 * chem("histamine", 0.30)
+            - 0.08 * chem("cortisol", 0.0)
+            - 0.05 * arousal
+        )
+        return _clamp01(target)
+
+    def _depth_to_stage(self) -> SleepStage:
+        """Map the integrated depth propensity to a stage, with hysteresis."""
+        d = self._depth
+        current = self.current_stage
+        if d >= _N3_ENTER or (current is SleepStage.N3 and d >= _N3_EXIT):
+            return SleepStage.N3
+        if d <= _N1_ENTER or (current is SleepStage.N1 and d <= _N1_EXIT):
+            return SleepStage.N1
+        return SleepStage.N2
+
+    # ── Bookkeeping surface (consumer-compatible) ──────────────────
+
+    @property
+    def nap_complete(self) -> bool:
+        """Whether the nap's light cycle has completed (~20 min N1+N2)."""
+        return self.nap and self._light_dwell >= _NAP_LIGHT_SECONDS
+
+    @property
+    def stage_progress(self) -> float:
+        """Fraction of a *typical* dwell elapsed in the current stage."""
+        typical = _TYPICAL_STAGE_DWELL.get(self.current_stage, 900.0)
+        if typical <= 0.0:
+            return 0.0
+        return min(0.9999, self.time_in_stage / typical)
+
+    @property
+    def cycle_progress(self) -> float:
+        """Fraction of a *typical* cycle elapsed."""
+        if _TYPICAL_CYCLE_SECONDS <= 0.0:
+            return 0.0
+        return min(0.9999, self.time_in_cycle / _TYPICAL_CYCLE_SECONDS)
+
+    def reset(self) -> None:
+        """Reset episode state, keeping the cumulative cycle count."""
+        self.cycle_number = self.cycles_completed + 1
+        self.current_stage = SleepStage.N1
+        self.time_in_stage = 0.0
+        self.time_in_cycle = 0.0
+        self._depth = 0.35
+        self._prev_phase = ""
+        self._post_rem_grace = 0.0
+        self._light_dwell = 0.0
+        self._episode_time = 0.0
+        self.last_stage_change_dwell = 0.0
+
+    def describe(self) -> str:
+        """Human-readable description of the observed state."""
+        return (
+            f"[sleep-cycle] cycle {self.cycle_number}, "
+            f"stage {self.current_stage.value.upper()} "
+            f"({self.stage_progress:.0%} of typical stage, "
+            f"{self.cycle_progress:.0%} of typical cycle, "
             f"{self.cycles_completed} completed)"
         )
 

@@ -57,7 +57,12 @@ from brain_waves import (  # canonical definition — avoids threshold drift
     SleepStage,
     _sleep_stage_from_summary,
 )
-from brainstem.architecture import HippocampalReplay, SleepCycleTracker, SynapticDownscaler
+from brainstem.architecture import (
+    ChemistrySleepTracker,
+    HippocampalReplay,
+    SleepCycleTracker,
+    SynapticDownscaler,
+)
 from genesis_client.swallow import note_swallowed
 from infrastructure.pulse import Pulse
 from limbic_system.curiosity import Curiosity
@@ -223,6 +228,7 @@ class InnerLife:
         is_nap_mode=None,
         engagement=None,
         get_fold_margins=None,
+        get_core_state=None,
         on_latent_signal=None,
         seed: int | None = None,
     ) -> None:
@@ -267,6 +273,13 @@ class InnerLife:
                 telegraph — the micro-arousal flicker — wherever the
                 inner life reads its waves. Optional; absent means the
                 oscillator runs on modeled inputs.
+            get_core_state: Callback returning the body's full
+                CoreState snapshot (per-chemical levels + Process-S
+                sleep pressure + emergent phase). Feeds the
+                chemistry-observed sleep stager — NREM depth is
+                derived from measured neuromodulators, not a clock.
+                Optional; absent means depth falls back to arousal
+                bands.
             seed: Optional RNG seed for deterministic thought sequences.
         """
         self.network = network
@@ -300,6 +313,11 @@ class InnerLife:
         # switch is bistable. If None, the waves run on modeled
         # inputs alone.
         self._get_fold_margins = get_fold_margins
+        # Optional callback returning the body's CoreState snapshot —
+        # per-chemical levels plus Process-S sleep pressure. Feeds the
+        # chemistry-observed sleep stager. If None, NREM depth falls
+        # back to arousal bands.
+        self._get_core_state = get_core_state
         # Optional callback returning world engagement, [0, 1] —
         # the focus signal: while a world holds her, off-topic
         # candidates fade rather than compete at full strength.
@@ -560,11 +578,23 @@ class InnerLife:
         # N1→N2→N3→N2→REM during sleep. It is created when it falls
         # asleep and reset when it wakes. When active, its current
         # stage is the authority for which sleep events to generate.
-        self._sleep_cycle: SleepCycleTracker | None = None
+        self._sleep_cycle: ChemistrySleepTracker | None = None
         self._last_cycle_advance: float = 0.0  # wall-clock of last advance
         # The last stage we reported via the transition callback, so
-        # we only fire on actual stage changes (N1→N2→N3→N2→REM).
+        # we only fire on actual stage changes.
         self._last_reported_stage: SleepStage | None = None
+        # Wall-clock of the last chemistry-stage observation — the dt
+        # the stager integrates over.
+        self._last_stage_observe: float = 0.0
+        # The body's full CoreState snapshot (chemicals + sleep
+        # pressure), read through the optional get_core_state
+        # callback and cached briefly — neurochemistry moves on a
+        # seconds timescale, so a ~2 s cache loses nothing.
+        self._cached_core_state: Any = None
+        self._core_state_read_at: float = 0.0
+        # The chemicals from the most recent observation, reused by
+        # dream synthesis's wave assessment.
+        self._last_core_chemicals: dict[str, float] | None = None
         # Callback invoked when the sleep cycle transitions to a new
         # stage. Set by Mind so it can do stage-appropriate memory
         # consolidation (N3: systems consolidation, N2: spindle-driven
@@ -808,7 +838,7 @@ class InnerLife:
     # ─── Ultradian cycle / SHY / replay public API ─────────────────
 
     @property
-    def sleep_cycle(self) -> SleepCycleTracker | None:
+    def sleep_cycle(self) -> ChemistrySleepTracker | SleepCycleTracker | None:
         """The current sleep-cycle tracker, or None if not sleeping."""
         return self._sleep_cycle
 
@@ -949,6 +979,7 @@ class InnerLife:
                 return
             if self._sleep_state():
                 self._finish_waking_chain(interrupted=True)
+                self._observe_sleep_stage(now)
                 self._advance_dream_chain(now)
             else:
                 self._dream_chain = None
@@ -984,6 +1015,7 @@ class InnerLife:
             if is_sleeping:
                 self._was_sleeping = True
                 self._finish_waking_chain(interrupted=True)
+                self._observe_sleep_stage(now, summary)
                 self._advance_dream_chain(now)
                 if (
                     self._dream_chain is None
@@ -1165,7 +1197,7 @@ class InnerLife:
         # Only treat as waking if it was sleeping AND is no longer
         # sleeping (both daemon phase and mind flag agree it's awake).
         if self._was_sleeping and not is_sleeping:
-            self._trigger_sleep_inertia(summary)
+            self._trigger_sleep_inertia(summary, now)
             # It woke — retire the sleep-cycle tracker and the arousal
             # record; the next sleep period tracks its own depth.
             self._sleep_cycle = None
@@ -1190,8 +1222,9 @@ class InnerLife:
             # first falls asleep. In nap mode, the tracker
             # is configured for light sleep only (N1→N2).
             if self._sleep_cycle is None:
-                self._sleep_cycle = SleepCycleTracker(nap=self._is_nap_mode())
+                self._sleep_cycle = ChemistrySleepTracker(nap=self._is_nap_mode())
                 self._last_cycle_advance = now
+                self._last_stage_observe = now
             # Track sleep depth for inertia severity estimation —
             # only when the summary actually carries arousal.
             arousal = getattr(summary, "arousal", None)
@@ -1200,7 +1233,7 @@ class InnerLife:
             # Generate dream content (REM vs NREM aware),
             # driven by the ultradian cycle tracker.
             if self._dream_chain is None:
-                self._generate_dream(emotion, summary)
+                self._generate_dream(emotion, summary, now)
         elif is_drowsy:
             # Hypnagogic state — gradual transition into sleep. When
             # the body reports the fold margins, progress is the
@@ -1238,11 +1271,11 @@ class InnerLife:
                     and self._should_think(emotion)
                     and self._rng.random() > impairment
                 ):
-                    self._generate_chain(emotion)
+                    self._generate_chain(emotion, now)
             elif self._waking_chain is None and self._should_think(emotion):
-                self._generate_chain(emotion)
+                self._generate_chain(emotion, now)
 
-    def _generate_chain(self, emotion: EmotionalState) -> None:
+    def _generate_chain(self, emotion: EmotionalState, now: float) -> None:
         """Start a train of thought as metronome-advanced state.
 
         The first link is generated immediately; later links keep the
@@ -1265,7 +1298,7 @@ class InnerLife:
             "position": 0,
             "max_len": self._chain_length(emotion),
             "thoughts": [thought],
-            "next_at": time.time() + CHAIN_THOUGHT_DELAY,
+            "next_at": now + CHAIN_THOUGHT_DELAY,
         }
 
     def _finish_waking_chain(self, *, interrupted: bool = False) -> None:
@@ -1347,9 +1380,66 @@ class InnerLife:
         if self._get_neuro_summary:
             try:
                 return self._get_neuro_summary()
-            except (OSError, ConnectionError, RuntimeError):
+            except Exception as e:  # noqa: BLE001
+                note_swallowed("sleep.inner_life._get_current_summary", e)
                 return None
         return None
+
+    def _get_core_state_cached(self, now: float) -> Any:
+        """The body's CoreState snapshot, cached ~2 s.
+
+        Neurochemistry moves on a seconds timescale, so a short cache
+        loses nothing and keeps the per-tick stager off the IPC path.
+        A failed read returns the last good snapshot — stale chemistry
+        beats no chemistry for staging.
+        """
+        if self._get_core_state is None:
+            return None
+        if self._cached_core_state is not None and now - self._core_state_read_at < 2.0:
+            return self._cached_core_state
+        try:
+            self._cached_core_state = self._get_core_state()
+            self._core_state_read_at = now
+        except Exception as e:  # noqa: BLE001
+            note_swallowed("sleep.inner_life._get_core_state", e)
+        return self._cached_core_state
+
+    def _observe_sleep_stage(self, now: float, summary=None) -> None:
+        """Advance the chemistry-observed sleep stager one tick.
+
+        Called every metronome tick while asleep — the daemon's phase
+        (sleep/wake + NREM/REM, owned by the Rust sleep-wake network)
+        plus the measured neuromodulators drive NREM depth staging.
+        Stage transitions fire the consolidation callback here, at
+        the moment they happen, rather than at dream-chain cadence.
+        """
+        if self._sleep_cycle is None:
+            self._sleep_cycle = ChemistrySleepTracker(nap=self._is_nap_mode())
+            self._last_cycle_advance = now
+        if summary is None:
+            summary = self._get_current_summary()
+        if summary is None:
+            return
+        dt = now - self._last_stage_observe if self._last_stage_observe > 0.0 else 0.0
+        self._last_stage_observe = now
+        core = self._get_core_state_cached(now)
+        chemicals = getattr(core, "chemicals", None) if core is not None else None
+        stage = self._sleep_cycle.observe(
+            phase=getattr(summary, "phase_name", "") or "",
+            arousal=getattr(summary, "arousal", 0.5),
+            sleep_pressure=getattr(core, "sleep_pressure", 0.0) if core is not None else 0.0,
+            chemicals=chemicals,
+            dt=dt,
+            nrem_depth=getattr(core, "nrem_depth", None) if core is not None else None,
+        )
+        self._last_core_chemicals = chemicals
+        if stage is not self._last_reported_stage:
+            self._last_reported_stage = stage
+            dwell = self._sleep_cycle.last_stage_change_dwell
+            try:
+                self._on_sleep_stage_transition(stage, dwell if dwell > 0.0 else dt)
+            except Exception as e:  # noqa: BLE001
+                note_swallowed("sleep.inner_life._observe_sleep_stage", e)
 
     def _fold_margins(self) -> Any:
         """Read the body's LC–VLPO switch margins, if the channel exists.
@@ -1472,7 +1562,7 @@ class InnerLife:
         if concept_id and intensity > 0.0:
             self._pending_emotional_memories.append((concept_id, max(0.0, min(1.0, intensity))))
 
-    def _generate_dream(self, emotion: EmotionalState, summary) -> None:
+    def _generate_dream(self, emotion: EmotionalState, summary, now: float) -> None:
         """Generate a dream sequence during sleep.
 
         Dreams are like thought chains but more associative and less
@@ -1502,7 +1592,7 @@ class InnerLife:
         self._dream_count += 1
         self._chain_counter += 1
         chain_id = self._chain_counter
-        stage, is_rem, dt = self._determine_dream_stage(summary)
+        stage, is_rem, dt = self._determine_dream_stage(summary, now)
         logger.info(
             "Dream gen: stage=%s is_rem=%s dt=%.1f cycle=%s time_in_stage=%.1f",
             stage.name,
@@ -1518,26 +1608,24 @@ class InnerLife:
             return
         # Dreams are shorter than waking chains but more associative
         max_len = self._dream_length(emotion)
-        self._continue_dream_chain(emotion, is_lucid, is_rem, stage, pgo, chain_id, max_len)
+        self._continue_dream_chain(emotion, is_lucid, is_rem, stage, pgo, chain_id, max_len, now)
 
-    def _determine_dream_stage(self, summary) -> tuple[SleepStage, bool, float]:
-        """Determine the fine-grained sleep stage and track accumulated N2 time."""
-        # Determine the fine-grained sleep stage (N1/N2/N3/REM).
-        # The ultradian cycle tracker is the authority when active;
-        # we advance it by the wall-clock elapsed time since the last
-        # dream generation. The daemon only distinguishes NREM from
-        # REM at the phase level, so the fine stage cannot be
-        # recovered from the summary while she sleeps. If the tracker
-        # is not active (e.g. the summary arrived without a sleeping
-        # phase transition), fall back to the arousal-based
-        # derivation.
-        now = time.time()
+    def _determine_dream_stage(self, summary, now: float) -> tuple[SleepStage, bool, float]:
+        """Read the chemistry-observed sleep stage for dream content."""
+        # The stager is observed every metronome tick by
+        # _observe_sleep_stage — the daemon's phase owns the
+        # sleep/wake and NREM/REM boundaries (the Rust sleep-wake
+        # network's own REM-on population decides REM timing), and
+        # measured neuromodulators own NREM depth. Here we only read
+        # the current stage; `now` stays the tick's clock, the same
+        # one _rebase_future_marks uses, for the dt bookkeeping below.
         dt = 0.0
+        stage = None
         if self._sleep_cycle is not None:
             dt = now - self._last_cycle_advance if self._last_cycle_advance > 0.0 else 0.0
             self._last_cycle_advance = now
-            stage = self._sleep_cycle.advance(dt)
-        else:
+            stage = self._sleep_cycle.current_stage
+        if stage is None:
             stage = self._sleep_stage(summary)
         # A nap is light sleep only: the network's N3 and REM are capped.
         stage = nap_capped_stage(stage, self._sleep_cycle is not None and self._sleep_cycle.nap)
@@ -1667,7 +1755,10 @@ class InnerLife:
                         self._sleep_cycle.current_stage if self._sleep_cycle is not None else None
                     )
                     waves = assess_brain_waves(
-                        summary, sleep_stage=stage, fold=self._fold_margins()
+                        summary,
+                        sleep_stage=stage,
+                        fold=self._fold_margins(),
+                        chemicals=self._last_core_chemicals,
                     )
                 except Exception as e:  # noqa: BLE001
                     note_swallowed(
@@ -1770,7 +1861,7 @@ class InnerLife:
         return thought
 
     def _continue_dream_chain(
-        self, emotion, is_lucid, is_rem, stage, pgo, chain_id, max_len
+        self, emotion, is_lucid, is_rem, stage, pgo, chain_id, max_len, now: float
     ) -> None:
         """Store a dream chain for the metronome to advance."""
         self._dream_chain = {
@@ -1781,7 +1872,7 @@ class InnerLife:
             "rem": is_rem,
             "stage": stage,
             "pgo": pgo,
-            "next_at": time.time() + CHAIN_THOUGHT_DELAY,
+            "next_at": now + CHAIN_THOUGHT_DELAY,
         }
 
     def _advance_dream_chain(self, now: float) -> None:
@@ -1794,6 +1885,12 @@ class InnerLife:
             return
         if now < chain["next_at"]:
             return
+        # Refresh the chain's stage snapshot — the chemistry stager
+        # can move NREM depth (or into REM) mid-chain, and dream
+        # content should follow the body, not the chain's birth stage.
+        if self._sleep_cycle is not None:
+            chain["stage"] = self._sleep_cycle.current_stage
+            chain["rem"] = self._sleep_cycle.current_stage.is_rem
 
         emotion = self._get_current_emotion()
         if not emotion:
@@ -2112,7 +2209,7 @@ class InnerLife:
 
     # ─── Sleep inertia ─────────────────────────────────────────────
 
-    def _trigger_sleep_inertia(self, summary=None) -> None:
+    def _trigger_sleep_inertia(self, summary=None, now: float | None = None) -> None:
         """Trigger sleep inertia upon waking from sleep.
 
         Severity and duration are proportional to the depth of prior
@@ -2131,12 +2228,27 @@ class InnerLife:
         arousal = self._last_sleep_arousal
         if arousal is None:
             arousal = getattr(summary, "arousal", 0.5) if summary is not None else 0.5
+        # A corrupt or out-of-band arousal must not push depth outside
+        # [0, 1] — that would give severity > 0.8 or a negative
+        # duration (documented range is 5–30 minutes).
+        try:
+            arousal = float(arousal)
+        except (TypeError, ValueError):
+            arousal = 0.5
+        if not math.isfinite(arousal):
+            arousal = 0.5
+        arousal = max(0.0, min(1.0, arousal))
         depth = 1.0 - arousal  # 0..1 — arousal is already normalised
         severity = 0.3 + depth * 0.5  # 0.3 to 0.8
         # Duration: 5-30 minutes, proportional to depth
         duration = 300.0 + depth * 1500.0  # 300 to 1800 seconds
 
-        now = time.time()
+        # `now` is the tick clock — _last_inertia_update is a mark that
+        # _rebase_future_marks and _update_sleep_inertia read against
+        # tick time, so stamping it with wall-clock time.time() would
+        # make the first decay step negative (inertia *grows*) whenever
+        # the two clocks disagree.
+        now = time.time() if now is None else now
         self._sleep_inertia = SleepInertia(
             remaining_seconds=duration,
             severity=severity,
@@ -2982,8 +3094,10 @@ class InnerLife:
             return  # not deep enough for parasomnia
 
         # Base probability — very rare
-        # Deeper sleep (lower arousal) slightly increases risk
-        depth_factor = (0.4 - arousal) / 0.4  # 0..1
+        # Deeper sleep (lower arousal) slightly increases risk.
+        # Clamp depth_factor: an out-of-band arousal (negative) must
+        # not push the probability past the documented ceiling.
+        depth_factor = max(0.0, min(1.0, (0.4 - arousal) / 0.4))
         parasomnia_prob = 0.005 + depth_factor * 0.003  # max ~0.008
 
         if self._rng.random() >= parasomnia_prob:
@@ -3126,7 +3240,16 @@ class InnerLife:
 
         meta = thought.metadata
         if meta:
-            for _rel, target, _weight in meta.get("knowledge") or []:
+            knowledge = meta.get("knowledge") or []
+            if not isinstance(knowledge, (list, tuple)):
+                knowledge = []
+            for entry in knowledge:
+                # Entries are (relation, target, weight) triples, but
+                # metadata can arrive from external note_thought callers
+                # — a malformed entry must not kill the whole scan.
+                if not isinstance(entry, (list, tuple)) or len(entry) != 3:
+                    continue
+                _rel, target, _weight = entry
                 # Targets arrive as display names ("cat"), the matcher
                 # normalizes them back to concept IDs ("cat").
                 for cid in matcher(str(target)):
@@ -3406,7 +3529,7 @@ class InnerLife:
             q_data = self._question_composer.compose_follow_up(display, emotion)
             if q_data:
                 content = q_data.get("gap_detail", "") or q_data.get("target_concept", "")
-                if content:
+                if content and isinstance(content, str):
                     return SpontaneousThought(
                         content=content,
                         trigger="curiosity",
@@ -3521,7 +3644,8 @@ class InnerLife:
         if self._get_emotion:
             try:
                 return self._get_emotion()
-            except (OSError, ConnectionError, RuntimeError):
+            except Exception as e:  # noqa: BLE001
+                note_swallowed("sleep.inner_life._get_current_emotion", e)
                 return None
         return None
 
@@ -4389,7 +4513,7 @@ class InnerLife:
         if mode == "curiosity":
             # The candidate carries a generated question.
             q = candidate.get("question")
-            if q is not None:
+            if q is not None and q.text:
                 return SpontaneousThought(
                     content=q.text,
                     trigger="curiosity",
@@ -4777,6 +4901,8 @@ class InnerLife:
         questions = self.curiosity.generate_questions(emotion, max_questions=1)
         if questions:
             q = questions[0]
+            if not q.text:
+                return None
             return SpontaneousThought(
                 content=q.text,
                 trigger="curiosity",
@@ -5495,6 +5621,8 @@ class InnerLife:
         still requires the emotional gating in the run loop
         (openness_to_engage, not sleeping, question cooldown).
         """
+        if not math.isfinite(amount):
+            return
         self._social_drive = max(0.0, min(2.0, self._social_drive + amount))
 
     @property
@@ -5537,7 +5665,10 @@ class InnerLife:
             return "no spontaneous thoughts yet"
         # Convert to list for slicing (deque doesn't support negative slices)
         all_thoughts = list(self._thoughts)
-        recent = all_thoughts[-n:] if n < len(all_thoughts) else all_thoughts
+        # n <= 0 must yield no rows: all_thoughts[-0:] is the whole
+        # list, and negative n slices from the wrong end. For n >=
+        # len the tail slice already returns everything.
+        recent = all_thoughts[-n:] if n > 0 else []
         total = self._thought_count
         dreams = sum(1 for t in all_thoughts if getattr(t, "is_dream", False))
         # Report the two populations separately. One merged number made a

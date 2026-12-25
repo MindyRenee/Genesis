@@ -612,7 +612,7 @@ pub mod cmd {
     pub const SET_FIELD_PULSE: u8 = 63;
 
     /// The mind's contract for core state — a `CoreStateSnapshot`
-    /// (232 bytes, self-describing: magic + version + size). This is
+    /// (versioned, self-describing: magic + version + size). This is
     /// what `GET_STATE` *should* have been: a purpose-built wire DTO
     /// mapped field-by-field from `GenesisCoreState`, so the Python
     /// side never mirrors the brain's byte layout. `GET_STATE`
@@ -2110,7 +2110,7 @@ impl IpcClient {
     }
 
     /// Get the core-state snapshot — the mind's wire contract
-    /// (`CoreStateSnapshot`, 232 bytes, self-describing). Unlike
+    /// (`CoreStateSnapshot`, versioned, self-describing). Unlike
     /// [`get_state`](Self::get_state) this is a purpose-built DTO, so
     /// the caller never mirrors the brain's byte layout; the header
     /// is verified before any field is trusted.

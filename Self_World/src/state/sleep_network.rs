@@ -365,6 +365,43 @@ pub fn stage(
     }
 }
 
+/// NREM depth propensity `[0,1]` — a readout of the network's own
+/// state, not a new dynamical variable. Computed from the same
+/// populations the ODE already integrates, so it evolves continuously
+/// with them; nothing here is stepped or filtered.
+///
+/// The correlates, weighted by what the slow-wave literature treats
+/// as primary:
+///
+/// - **Process S** (`h / H_MAX`): the homeostat is the model's
+///   synaptic-homeostasis signal — high at sleep onset, discharging
+///   across the night. It is the dominant term, which is what makes
+///   N3 front-loaded and late sleep light *emerge* rather than be
+///   scheduled.
+/// - **VLPO engagement** (`f_vlpo / MAX_VLPO`): the GABAergic
+///   sleep-promoting population. It saturates during established
+///   NREM but dips and re-rises at sleep onset and after every REM
+///   bout — the descent and re-descent of the hypnogram.
+/// - **LC quietness** (`1 − f_lc / THETA_W`): arousal suppression
+///   below the homeostat's own wake/sleep switch point. Deeper NREM
+///   means a quieter LC.
+///
+/// The product is suppressed by REM-on firing, so the value is only
+/// interpretable as NREM depth while the network is asleep and not
+/// in REM; it reads ~0 on wake and during REM regardless.
+pub fn nrem_depth(x: &State) -> f64 {
+    use crate::state::sanitize::finite_clamp;
+    if x[0] >= SLEEP_THRESHOLD {
+        return 0.0;
+    }
+    let h = finite_clamp((x[4] / H_MAX) as f32, 0.0, 1.0) as f64;
+    let vlpo = finite_clamp((x[1] / MAX_VLPO) as f32, 0.0, 1.0) as f64;
+    let lc_quiet = finite_clamp((1.0 - x[0] / THETA_W) as f32, 0.0, 1.0) as f64;
+    let rem = finite_clamp((x[2] / MAX_R) as f32, 0.0, 1.0) as f64;
+    let depth = 0.5 * h + 0.3 * vlpo + 0.2 * lc_quiet;
+    depth * (1.0 - rem)
+}
+
 /// Clock time in minutes for the light cycle: local seconds of day, so the
 /// 14-hour light period follows the machine's timezone.
 pub fn clock_minutes(now_ms: u64) -> f64 {
@@ -1175,6 +1212,75 @@ mod tests {
             stressed.h_wake_fold,
             calm.h_wake_fold
         );
+    }
+
+    /// The depth readout must order the night the way a hypnogram
+    /// does: deepest in the first NREM bout under a full homeostat,
+    /// lighter as Process S discharges, suppressed through REM, and
+    /// zero while awake.
+    #[test]
+    fn nrem_depth_tracks_the_night() {
+        let samples = simulate(14400.0, 0.5);
+        // Collect (t, depth, asleep, rem) over days 8–9.
+        let rows: Vec<(f64, f64, bool, bool)> = samples
+            .iter()
+            .filter(|s| s.0 >= DAY_7 && s.0 < DAY_7 + 1440.0)
+            .map(|(t, x)| {
+                (
+                    *t,
+                    nrem_depth(x),
+                    x[0] < SLEEP_THRESHOLD,
+                    x[2] > REM_THRESHOLD,
+                )
+            })
+            .collect();
+
+        let nrem_depths: Vec<f64> = rows
+            .iter()
+            .filter(|r| r.2 && !r.3)
+            .map(|r| r.1)
+            .collect();
+        assert!(nrem_depths.iter().all(|d| (0.0..=1.0).contains(d)));
+        assert!(nrem_depths.iter().any(|d| *d > 0.6), "deep NREM exists");
+
+        // First sleep period only: early NREM deeper than late NREM.
+        let on = rows.iter().find(|r| r.2).unwrap().0;
+        let off = rows
+            .iter()
+            .skip_while(|r| r.0 <= on)
+            .find(|r| !r.2)
+            .map(|r| r.0)
+            .unwrap_or(on + 600.0);
+        let period: Vec<&(f64, f64, bool, bool)> =
+            rows.iter().filter(|r| r.0 >= on && r.0 < off).collect();
+        let early = period
+            .iter()
+            .filter(|r| r.1 > 0.0 && !r.3 && r.0 - on < 90.0)
+            .map(|r| r.1)
+            .fold(0.0, f64::max);
+        let late = period
+            .iter()
+            .filter(|r| r.1 > 0.0 && !r.3 && r.0 - on > 300.0)
+            .map(|r| r.1)
+            .fold(f64::INFINITY, f64::min);
+        assert!(
+            early > late + 0.15,
+            "early NREM ({early:.2}) must be deeper than late ({late:.2})"
+        );
+
+        // Through every REM bout the readout is suppressed.
+        let rem_rows: Vec<f64> = period.iter().filter(|r| r.3).map(|r| r.1).collect();
+        if !rem_rows.is_empty() {
+            let rem_max = rem_rows.iter().cloned().fold(0.0, f64::max);
+            assert!(
+                rem_max < early,
+                "REM depth {rem_max:.2} must stay below NREM peak {early:.2}"
+            );
+        }
+
+        // Wake reads zero.
+        assert!(rows.iter().any(|r| !r.2));
+        assert!(rows.iter().filter(|r| !r.2).all(|r| r.1 == 0.0));
     }
 
     /// And the narcolepsy mirror: losing the orexin stabilizer shrinks

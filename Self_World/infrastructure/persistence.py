@@ -2172,10 +2172,15 @@ def serialize_sleep_state(
         cycle_data = {
             "cycle_number": sleep_cycle.cycle_number,
             "current_stage": sleep_cycle.current_stage.value,
-            "stage_slot": sleep_cycle._stage_slot,
+            # stage_slot exists only on the legacy clock tracker;
+            # getattr keeps this working for both tracker kinds.
+            "stage_slot": getattr(sleep_cycle, "_stage_slot", 0),
             "time_in_stage": sleep_cycle.time_in_stage,
             "time_in_cycle": sleep_cycle.time_in_cycle,
             "cycles_completed": sleep_cycle.cycles_completed,
+            # The chemistry stager's integrated depth propensity —
+            # restoring it avoids re-deriving the stage from scratch.
+            "depth": getattr(sleep_cycle, "_depth", None),
         }
     return {
         "is_sleeping": is_sleeping,
@@ -2202,7 +2207,16 @@ def restore_sleep_cycle(sleep_cycle: Any, data: dict[str, Any]) -> None:
         stage = SleepStage.N1
     sleep_cycle.cycle_number = data.get("cycle_number", 1)
     sleep_cycle.current_stage = stage
-    sleep_cycle._stage_slot = data.get("stage_slot", 0)
+    # _stage_slot exists only on the legacy clock tracker.
+    if hasattr(sleep_cycle, "_stage_slot"):
+        sleep_cycle._stage_slot = data.get("stage_slot", 0)
     sleep_cycle.time_in_stage = data.get("time_in_stage", 0.0)
     sleep_cycle.time_in_cycle = data.get("time_in_cycle", 0.0)
     sleep_cycle.cycles_completed = data.get("cycles_completed", 0)
+    # The chemistry stager's depth propensity, when present.
+    depth = data.get("depth")
+    if depth is not None and hasattr(sleep_cycle, "_depth"):
+        try:
+            sleep_cycle._depth = max(0.0, min(1.0, float(depth)))
+        except (TypeError, ValueError):
+            pass

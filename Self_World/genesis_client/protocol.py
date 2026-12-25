@@ -461,7 +461,7 @@ GET_FOLD_MARGINS = 62
 # Reply: [u8 ack]. Additive: PROTOCOL_VERSION stays 3.
 SET_FIELD_PULSE = 63
 
-# The mind's contract for core state — a 232-byte CoreStateSnapshot:
+# The mind's contract for core state — a versioned CoreStateSnapshot:
 # a self-describing header (magic b"GSS1", version, size) followed by
 # the fields the mind consumes, mapped field-by-field on the daemon.
 # This is what GET_STATE should have been: GET_STATE stays the raw

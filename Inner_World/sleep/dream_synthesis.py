@@ -111,6 +111,14 @@ _PROMOTED_WEIGHT = 0.45
 # Origin tag for dream-synthesized edges
 _ORIGIN_DREAM_SYNTHESIS = "dream-synthesis"
 _ORIGIN_DREAM_VALIDATED = "dream-validated"
+_ORIGIN_DREAM_REJECTED = "dream-rejected"
+
+# Origins whose edges are proposals, not evidence. Hypothetical
+# (synthesis) and rejected edges must not corroborate new proposals —
+# that would let dream guesses bootstrap each other — and must not
+# define a concept's "structural role" signature either. Validated
+# edges ARE real (they survived corroboration) and count as evidence.
+_DREAM_NON_EVIDENCE_ORIGINS = frozenset({_ORIGIN_DREAM_SYNTHESIS, _ORIGIN_DREAM_REJECTED})
 
 
 @dataclass(slots=True)
@@ -258,6 +266,18 @@ class DreamSynthesis:
         for cid, sig in signatures.items():
             groups.setdefault(sig, []).append(cid)
 
+        # Undirected adjacency over ALL edges — including hypothetical
+        # dream edges, which still block re-proposal of the same pair.
+        # Built once up front: the pair scan below is O(members²) per
+        # group, and calling get_edges per pair made it
+        # O(members² × degree) — a large signature group could stall
+        # the sleep stage for seconds.
+        neighbors: dict[str, set[str]] = {cid: set() for cid in concept_ids}
+        for cid in concept_ids:
+            for edge in self.network.get_edges(cid, "both"):
+                other = edge.target if edge.source == cid else edge.source
+                neighbors[cid].add(other)
+
         proposals: list[DreamProposal] = []
         for sig, members in groups.items():
             if len(members) < 2:
@@ -270,7 +290,7 @@ class DreamSynthesis:
                     if len(proposals) >= effective_max:
                         break
                     c1, c2 = members[i], members[j]
-                    if self._are_connected(c1, c2):
+                    if c2 in neighbors.get(c1, ()):
                         continue
                     proposal = self._propose_edge(c1, c2, sig)
                     if proposal is not None:
@@ -311,22 +331,19 @@ class DreamSynthesis:
         signatures: dict[str, frozenset[tuple[str, str]]] = {}
         for cid in concept_ids:
             sig_parts: set[tuple[str, str]] = set()
+            # Dream proposals are not evidence — a concept's structural
+            # role is defined by real edges only, or dreamed guesses
+            # would bootstrap further dreamed guesses.
             for edge in self.network.get_edges(cid, "out"):
+                if edge.origin in _DREAM_NON_EVIDENCE_ORIGINS:
+                    continue
                 sig_parts.add((edge.relation.value, "out"))
             for edge in self.network.get_edges(cid, "in"):
+                if edge.origin in _DREAM_NON_EVIDENCE_ORIGINS:
+                    continue
                 sig_parts.add((edge.relation.value, "in"))
             signatures[cid] = frozenset(sig_parts)
         return signatures
-
-    def _are_connected(self, c1: str, c2: str) -> bool:
-        """Check if two concepts already have any edge between them."""
-        for edge in self.network.get_edges(c1, "out"):
-            if edge.target == c2:
-                return True
-        for edge in self.network.get_edges(c2, "out"):
-            if edge.target == c1:
-                return True
-        return False
 
     def _propose_edge(
         self, c1: str, c2: str, signature: frozenset[tuple[str, str]]
@@ -340,35 +357,18 @@ class DreamSynthesis:
         if relation is None:
             return None
 
-        # Compute structural similarity (Jaccard of signatures)
-        sig1 = self._get_signature_set(c1)
-        sig2 = self._get_signature_set(c2)
-        if not sig1 or not sig2:
-            return None
-        intersection = sig1 & sig2
-        union = sig1 | sig2
-        similarity = len(intersection) / len(union) if union else 0.0
-
-        # Only propose if similarity is meaningful
-        if similarity < 0.3:
-            return None
-
+        # Members of a signature group share the identical structural
+        # signature by construction, so role similarity is 1.0 — the
+        # old code recomputed both concepts' signatures (four edge
+        # scans) per pair only to Jaccard them into 1.0 anyway, and
+        # the <0.3 gate below could never fire.
         return DreamProposal(
             source=c1,
             target=c2,
             relation=relation,
-            structural_similarity=similarity,
+            structural_similarity=1.0,
             predicted_from=predicted_from,
         )
-
-    def _get_signature_set(self, cid: str) -> set[tuple[str, str]]:
-        """Get the structural signature of a concept as a set."""
-        sig: set[tuple[str, str]] = set()
-        for edge in self.network.get_edges(cid, "out"):
-            sig.add((edge.relation.value, "out"))
-        for edge in self.network.get_edges(cid, "in"):
-            sig.add((edge.relation.value, "in"))
-        return sig
 
     @staticmethod
     def _predict_relation(signature: frozenset[tuple[str, str]]) -> tuple[RelationType | None, str]:
@@ -417,8 +417,9 @@ class DreamSynthesis:
 
         Args:
             proposals: The dream proposals to validate.
-            reasoning_engine: Optional reasoning engine for deeper
-                validation. If None, uses structural checks only.
+            reasoning_engine: Reserved for deeper abductive validation;
+                currently unused — validation is structural only
+                regardless of whether an engine is supplied.
 
         Returns:
             List of validation results.
@@ -515,14 +516,14 @@ class DreamSynthesis:
         for edge in self.network.get_edges(src, "out"):
             if edge.relation != RelationType.SIMILAR_TO:
                 continue
-            if edge.origin == _ORIGIN_DREAM_SYNTHESIS:
-                continue  # hypothetical — not evidence
+            if edge.origin in _DREAM_NON_EVIDENCE_ORIGINS:
+                continue  # hypothetical/rejected — not evidence
             intermediate = edge.target
             if intermediate == tgt:
                 continue
             # Check if intermediate has the proposed relation to target
             for e2 in self.network.get_edges(intermediate, "out"):
-                if e2.origin == _ORIGIN_DREAM_SYNTHESIS:
+                if e2.origin in _DREAM_NON_EVIDENCE_ORIGINS:
                     continue
                 if e2.target == tgt and e2.relation == rel:
                     count += 1
@@ -533,13 +534,13 @@ class DreamSynthesis:
             for edge in self.network.get_edges(src, "out"):
                 if edge.relation != rel:
                     continue
-                if edge.origin == _ORIGIN_DREAM_SYNTHESIS:
+                if edge.origin in _DREAM_NON_EVIDENCE_ORIGINS:
                     continue
                 intermediate = edge.target
                 if intermediate == tgt:
                     continue
                 for e2 in self.network.get_edges(intermediate, "out"):
-                    if e2.origin == _ORIGIN_DREAM_SYNTHESIS:
+                    if e2.origin in _DREAM_NON_EVIDENCE_ORIGINS:
                         continue
                     if e2.target == tgt and e2.relation == rel:
                         count += 1
@@ -550,12 +551,12 @@ class DreamSynthesis:
         src_targets = {
             e.target
             for e in self.network.get_edges(src, "out")
-            if e.relation == rel and e.origin != _ORIGIN_DREAM_SYNTHESIS
+            if e.relation == rel and e.origin not in _DREAM_NON_EVIDENCE_ORIGINS
         }
         tgt_targets = {
             e.target
             for e in self.network.get_edges(tgt, "out")
-            if e.relation == rel and e.origin != _ORIGIN_DREAM_SYNTHESIS
+            if e.relation == rel and e.origin not in _DREAM_NON_EVIDENCE_ORIGINS
         }
         shared = src_targets & tgt_targets
         if shared:
@@ -608,14 +609,14 @@ class DreamSynthesis:
         for edge in self.network.get_edges(proposal.source, "out"):
             if edge.target == proposal.target and edge.relation == proposal.relation:
                 edge.weight = 0.01
-                edge.origin = "dream-rejected"
+                edge.origin = _ORIGIN_DREAM_REJECTED
                 return
         self.network.add_edge(
             proposal.source,
             proposal.target,
             proposal.relation,
             weight=0.01,
-            origin="dream-rejected",
+            origin=_ORIGIN_DREAM_REJECTED,
         )
 
     # ─── Dream review (called on wake) ───────────────────────────
@@ -673,26 +674,48 @@ class DreamSynthesis:
         }
 
     def restore_from_dict(self, data: dict[str, Any]) -> None:
-        """Restore state from persistence."""
+        """Restore state from persistence.
+
+        Malformed entries are skipped rather than aborting the whole
+        restore — same policy as the other persisted subsystems.
+        """
         self._validated_insights = []
+        raw_insights = data.get("insights", [])
+        if not isinstance(raw_insights, list):
+            raw_insights = []
         # Trim to the cap — a save written before the bound existed can
         # hold more; keep the most recent.
-        for item in data.get("insights", [])[-500:]:
+        for item in raw_insights[-500:]:
+            if not isinstance(item, dict) or not item.get("source") or not item.get("target"):
+                continue
             relation_str = item.get("relation", "related_to")
             try:
                 relation = RelationType(relation_str)
-            except ValueError:
+            except (ValueError, TypeError):
                 relation = RelationType.RELATED_TO
+
+            def _int_or(value: Any, default: int = 0) -> int:
+                try:
+                    return int(value)
+                except (TypeError, ValueError):
+                    return default
+
             self._validated_insights.append(
                 DreamInsight(
-                    source=item["source"],
-                    target=item["target"],
+                    source=str(item["source"]),
+                    target=str(item["target"]),
                     relation=relation,
-                    corroborations=item.get("corroborations", 0),
-                    insight_text=item.get("insight_text", ""),
-                    timestamp=item.get("timestamp", 0),
+                    corroborations=_int_or(item.get("corroborations", 0)),
+                    insight_text=str(item.get("insight_text", "") or ""),
+                    timestamp=_int_or(item.get("timestamp", 0)),
                 )
             )
         stats = data.get("stats", {})
-        self._proposed_count = stats.get("proposed_count", 0)
-        self._rejected_count = stats.get("rejected_count", 0)
+        if not isinstance(stats, dict):
+            stats = {}
+        try:
+            self._proposed_count = int(stats.get("proposed_count", 0) or 0)
+            self._rejected_count = int(stats.get("rejected_count", 0) or 0)
+        except (TypeError, ValueError):
+            self._proposed_count = 0
+            self._rejected_count = 0

@@ -26,7 +26,13 @@
 //! `state_size` lead the struct so a mismatched or foreign buffer
 //! is rejected before a single field offset is trusted.
 //!
-//! ## Layout (232 bytes)
+//! ## Layout (240 bytes, version 2)
+//!
+//! v2 appends `nrem_depth` — the sleep network's continuous NREM-depth
+//! propensity, a pure readout of the ODE state (see
+//! [`super::sleep_network::nrem_depth`]). v1 readers reject it by
+//! version; v2 readers treat a short payload as v1 and report no
+//! depth.
 //!
 //! ```text
 //! offset  field                     type
@@ -71,8 +77,11 @@
 //!  224    stm_count                 u32
 //!  228    cognitive_zone            u8       CognitiveZone
 //!  229    emergent_phase            u8       MentalPhase
-//!  230    _pad_tail                 [u8;2]
-//!  232    TOTAL
+//!  230    _pad                      u8
+//!  232    nrem_depth                f32      NREM depth propensity
+//!                                          [0,1]; ~0 on wake/REM
+//!  236    _pad_tail                 [u8;4]
+//!  240    TOTAL
 //! ```
 //!
 //! Deliberately absent: the coupling matrix, per-chemical dynamics
@@ -94,7 +103,7 @@ pub const SNAPSHOT_MAGIC: [u8; 4] = *b"GSS1";
 /// Snapshot schema version. Bump when this layout changes in any way
 /// that breaks binary compatibility — independently of the brain's
 /// `SCHEMA_VERSION`, which this type exists to decouple from.
-pub const SNAPSHOT_VERSION: u32 = 1;
+pub const SNAPSHOT_VERSION: u32 = 2;
 
 /// The mind's view of the core state — see the module docs for why
 /// this is a separate type from [`GenesisCoreState`].
@@ -181,8 +190,15 @@ pub struct CoreStateSnapshot {
     pub cognitive_zone: u8,
     /// Emergent mental phase — `MentalPhase` discriminant.
     pub emergent_phase: u8,
+    /// Alignment padding before the f32.
+    pub _pad_phase: u8,
+    /// NREM depth propensity `[0,1]` — continuous readout of the
+    /// sleep network's own state (Process S, VLPO engagement, LC
+    /// quietness), ~0 on wake and during REM. The mind scores this
+    /// into N1/N2/N3; it is not itself a stage.
+    pub nrem_depth: f32,
     /// Tail padding to the 8-byte boundary.
-    pub _pad_tail: [u8; 2],
+    pub _pad_tail: [u8; 4],
 }
 
 impl CoreStateSnapshot {
@@ -252,7 +268,9 @@ impl From<&GenesisCoreState> for CoreStateSnapshot {
             stm_count: memory.stm_count,
             cognitive_zone: state.zones.cognitive_zone,
             emergent_phase: state.zones.emergent_phase,
-            _pad_tail: [0; 2],
+            nrem_depth: sleep_network::nrem_depth(&state.sleep_network) as f32,
+            _pad_phase: 0,
+            _pad_tail: [0; 4],
         }
     }
 }
@@ -260,7 +278,7 @@ impl From<&GenesisCoreState> for CoreStateSnapshot {
 // --- Compile-time layout assertions ---
 const _: () = {
     use core::mem::offset_of;
-    assert!(core::mem::size_of::<CoreStateSnapshot>() == 232);
+    assert!(core::mem::size_of::<CoreStateSnapshot>() == 240);
     assert!(offset_of!(CoreStateSnapshot, magic) == 0);
     assert!(offset_of!(CoreStateSnapshot, version) == 4);
     assert!(offset_of!(CoreStateSnapshot, state_size) == 8);
@@ -297,4 +315,5 @@ const _: () = {
     assert!(offset_of!(CoreStateSnapshot, stm_count) == 224);
     assert!(offset_of!(CoreStateSnapshot, cognitive_zone) == 228);
     assert!(offset_of!(CoreStateSnapshot, emergent_phase) == 229);
+    assert!(offset_of!(CoreStateSnapshot, nrem_depth) == 232);
 };

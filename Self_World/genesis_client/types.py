@@ -941,15 +941,20 @@ def unpack_archived_episodes(data: bytes) -> list[ArchivedEpisode]:
 #   224     stm_count                 u32
 #   228     cognitive_zone            u8
 #   229     emergent_phase            u8
-#   232     TOTAL
+#   230     _pad                      u8       (v2)
+#   232     nrem_depth                f32      (v2) NREM depth propensity
+#   236     _pad_tail                 [u8;4]   (v2)
+#   240     TOTAL                     (v2; v1 ends at 232)
 #
 # The header is verified before any offset is trusted: a buffer that
-# is not a v1 snapshot raises ValueError rather than returning
-# plausible numbers read from the wrong fields.
+# is not a known snapshot raises ValueError rather than returning
+# plausible numbers read from the wrong fields. v1 payloads carry no
+# nrem_depth — CoreState.nrem_depth is None for them.
 
 _SNAPSHOT_MAGIC = b"GSS1"
-_SNAPSHOT_VERSION = 1
-_SNAPSHOT_SIZE = 232
+_SNAPSHOT_V1_SIZE = 232
+_SNAPSHOT_V2_SIZE = 240
+_SNAPSHOT_VERSIONS = (1, 2)
 
 
 @dataclass(frozen=True)
@@ -1000,6 +1005,11 @@ class CoreState:
     # decays as sleep clears it, which makes it a discharge gauge rather
     # than a depth signal.
     sleep_pressure: float = 0.0
+    # The sleep network's continuous NREM-depth propensity [0,1] —
+    # a readout of the daemon's own ODE state (snapshot v2+). ~0 on
+    # wake and during REM; the mind scores it into N1/N2/N3. None on
+    # v1 snapshots, where the caller falls back to scoring chemistry.
+    nrem_depth: float | None = None
 
     @property
     def phase_name(self) -> str:
@@ -1008,24 +1018,30 @@ class CoreState:
 
     @classmethod
     def unpack(cls, data: bytes) -> CoreState:
-        """Parse a CoreStateSnapshot (232 bytes, snapshot v1) into fields.
+        """Parse a CoreStateSnapshot into fields.
 
         The self-describing header is verified before any offset is
-        trusted — a buffer that is not a v1 snapshot raises ValueError
-        rather than returning plausible numbers read from the wrong
-        fields. `state_size` may exceed `_SNAPSHOT_SIZE` in a future
-        additive revision; the v1 prefix offsets stay fixed.
+        trusted — a buffer that is not a known snapshot raises
+        ValueError rather than returning plausible numbers read from
+        the wrong fields. Snapshot v1 (232 bytes) and v2 (240 bytes,
+        adds `nrem_depth` at offset 232) share the v1 prefix offsets;
+        a v1 payload reports `nrem_depth=None`.
         """
-        if len(data) < _SNAPSHOT_SIZE:
-            raise ValueError(f"CoreStateSnapshot needs {_SNAPSHOT_SIZE} bytes, got {len(data)}")
+        if len(data) < _SNAPSHOT_V1_SIZE:
+            raise ValueError(
+                f"CoreStateSnapshot needs {_SNAPSHOT_V1_SIZE} bytes, got {len(data)}"
+            )
         if data[0:4] != _SNAPSHOT_MAGIC:
             raise ValueError("not a CoreStateSnapshot (bad magic)")
         version = _U32.unpack(data[4:8])[0]
-        if version != _SNAPSHOT_VERSION:
-            raise ValueError(f"CoreStateSnapshot version {version}, expected {_SNAPSHOT_VERSION}")
+        if version not in _SNAPSHOT_VERSIONS:
+            raise ValueError(
+                f"CoreStateSnapshot version {version}, expected one of {_SNAPSHOT_VERSIONS}"
+            )
         state_size = _U32.unpack(data[8:12])[0]
-        if state_size < _SNAPSHOT_SIZE:
-            raise ValueError(f"CoreStateSnapshot state_size {state_size} smaller than v1")
+        min_size = _SNAPSHOT_V2_SIZE if version >= 2 else _SNAPSHOT_V1_SIZE
+        if state_size < min_size:
+            raise ValueError(f"CoreStateSnapshot state_size {state_size} smaller than v{version}")
 
         created_at = _U64.unpack(data[16:24])[0]
         last_updated = _U64.unpack(data[24:32])[0]
@@ -1076,6 +1092,11 @@ class CoreState:
             ltm_episode_count=ltm_episode_count,
             inference=inference,
             sleep_pressure=_F32.unpack(data[220:224])[0],
+            nrem_depth=(
+                _F32.unpack(data[232:236])[0]
+                if version >= 2 and len(data) >= 236
+                else None
+            ),
         )
 
 

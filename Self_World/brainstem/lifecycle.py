@@ -1645,7 +1645,7 @@ class LifecycleMixin:
         """
         from infrastructure.persistence import restore_sleep_cycle
 
-        from brainstem.architecture import SleepCycleTracker
+        from brainstem.architecture import ChemistrySleepTracker
 
         # Restore sleep state exactly as saved. The defaults are
         # False (awake) — if the sleep_state fields are missing from
@@ -1657,7 +1657,7 @@ class LifecycleMixin:
         tracker = None
         cycle_data = data.get("sleep_cycle")
         if cycle_data is not None:
-            tracker = SleepCycleTracker()
+            tracker = ChemistrySleepTracker()
             restore_sleep_cycle(tracker, cycle_data)
             logger.info(
                 "Restored sleep cycle: stage %s, cycle %d, %.0fs in stage",

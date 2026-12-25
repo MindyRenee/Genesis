@@ -562,7 +562,7 @@ class TestInnerLifeSleepArchitecture:
 
         # A high-arousal NREM summary must not pull the stage up to N1.
         summary = SimpleNamespace(phase_name="nrem", arousal=0.9)
-        stage, is_rem, _dt = il._determine_dream_stage(summary)
+        stage, is_rem, _dt = il._determine_dream_stage(summary, 1000.0)
         assert stage is SleepStage.N3
         assert not is_rem
 
@@ -571,7 +571,7 @@ class TestInnerLifeSleepArchitecture:
         il2._sleep_cycle = SleepCycleTracker()
         il2._sleep_cycle.advance(300.0)  # N2
         stage2, is_rem2, _ = il2._determine_dream_stage(
-            SimpleNamespace(phase_name="rem", arousal=0.1)
+            SimpleNamespace(phase_name="rem", arousal=0.1), 1000.0
         )
         assert stage2 is SleepStage.N2
         assert not is_rem2
@@ -583,11 +583,13 @@ class TestInnerLifeSleepArchitecture:
         il = self._make_inner_life()
         assert il._sleep_cycle is None
         stage, is_rem, _ = il._determine_dream_stage(
-            SimpleNamespace(phase_name="nrem", arousal=0.15)
+            SimpleNamespace(phase_name="nrem", arousal=0.15), 1000.0
         )
         assert stage is SleepStage.N3
         assert not is_rem
-        stage, is_rem, _ = il._determine_dream_stage(SimpleNamespace(phase_name="rem", arousal=0.6))
+        stage, is_rem, _ = il._determine_dream_stage(
+            SimpleNamespace(phase_name="rem", arousal=0.6), 1000.0
+        )
         assert stage is SleepStage.REM
         assert is_rem
 

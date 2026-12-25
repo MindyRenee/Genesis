@@ -800,7 +800,8 @@ class GenesisClient:
     def get_state(self, *, timeout: float | None = None) -> CoreState:
         """Get the core-state snapshot — the mind's wire contract.
 
-        `GET_STATE_SNAPSHOT` returns a `CoreStateSnapshot` (232 bytes):
+        `GET_STATE_SNAPSHOT` returns a `CoreStateSnapshot` (versioned,
+        self-describing):
         a self-describing, versioned DTO the daemon projects
         field-by-field from `GenesisCoreState`. The mind never mirrors
         the brain's byte layout, so a brain-schema change cannot

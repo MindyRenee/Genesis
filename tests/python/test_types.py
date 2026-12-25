@@ -513,15 +513,34 @@ def test_core_state_rejects_bad_magic() -> None:
 
 def test_core_state_rejects_wrong_version() -> None:
     """A future snapshot version fails loudly, not silently."""
-    data = bytearray(232)
+    data = bytearray(240)
     data[0:4] = b"GSS1"
-    struct.pack_into("<I", data, 4, 2)
-    struct.pack_into("<I", data, 8, 232)
+    struct.pack_into("<I", data, 4, 3)
+    struct.pack_into("<I", data, 8, 240)
     try:
         CoreState.unpack(bytes(data))
         raise AssertionError()
     except ValueError as e:
         logger.debug(repr(e))
+
+
+def test_core_state_reads_nrem_depth_v2() -> None:
+    """Snapshot v2 carries the daemon's NREM-depth propensity at
+    offset 232; a v1 payload reports None so callers can fall back."""
+    data = bytearray(240)
+    data[0:4] = b"GSS1"
+    struct.pack_into("<I", data, 4, 2)  # version
+    struct.pack_into("<I", data, 8, 240)  # state_size
+    struct.pack_into("<f", data, 232, 0.71)
+    state = CoreState.unpack(bytes(data))
+    assert state.nrem_depth is not None
+    assert approx_equal(state.nrem_depth, 0.71)
+
+    v1 = bytearray(232)
+    v1[0:4] = b"GSS1"
+    struct.pack_into("<I", v1, 4, 1)
+    struct.pack_into("<I", v1, 8, 232)
+    assert CoreState.unpack(bytes(v1)).nrem_depth is None
 
 
 def test_core_state_rejects_bad_state_size() -> None:
