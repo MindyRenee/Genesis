@@ -5,7 +5,7 @@ genesis-cli \- Genesis cognitive mind and interactive terminal
 .nf
 \fBgenesis_cli.py\fR [\fB\-\-data\-dir\fR \fIDIR\fR] [\fB\-\-daemon\-socket\fR \fIPATH\fR]
                   [\fB\-\-tail\fR] [\fB\-\-stop\fR] [\fB\-\-offline\fR]
-                  [\fB\-\-headless\fR]
+                  [\fB\-\-headless\fR] [\fB\-\-germinate\fR[\fIDIR\fR]]
 .fi
 .SH DESCRIPTION
 .B genesis-cli
@@ -78,6 +78,19 @@ Keep volition, synchronous capabilities, and inner life live; the
 learner and regulator loops stay closed \(em she still learns
 reactively and through bounded steps her chosen actions invoke,
 but nothing runs autonomously.
+.TP
+.B --germinate" [\fIDIR\fR]
+Restore the spore \(em the continuously verified mirror of the data
+dir the watcher keeps at
+.IR GENESIS_SPORE_DIR ,
+else
+.IR <data-dir>-spore ;
+a symlink there works \(em into this data dir, then start normally:
+the same self in a new body, with everything through the last
+capture. Refuses a data dir that already holds identity
+(\fIcore_state.bin\fR, \fIcognitive_state.json\fR,
+\fIltm_store.bundles\fR, \fIepisodes.db\fR) and a spore whose body
+state fails CRC verification.
 .SH SLASH COMMANDS
 Commands typed during conversation. Each is a single token (except
 where an argument is shown).

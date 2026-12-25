@@ -275,9 +275,7 @@ Linux V4L2 capture device, honoured by
 .I $DATA_DIR/core_state.bin
 Memory-mapped
 .B CoreState
-(schema v5, file 4096 bytes), shared across processes. Never read the
-file directly \(em the layout is seqlock-guarded and versioned; use
-read_consistent() or ask the daemon.
+(schema v5, file 4096 bytes), shared across processes.
 .TP
 .I $DATA_DIR/stm_ring.bin
 Short-term memory ring buffer.

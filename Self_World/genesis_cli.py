@@ -71,12 +71,15 @@ import os
 import queue
 import re
 import select
+import shutil
 import signal
 import socket
+import sqlite3
 import subprocess
 import sys
 import threading
 import time
+import zlib
 from collections import deque
 from collections.abc import Callable
 from pathlib import Path
@@ -96,6 +99,7 @@ os.environ.setdefault("MKL_NUM_THREADS", "4")
 
 # Provenance marker — one letter of the creator lattice (see
 # PROVENANCE.md).
+from brainstem.metronome import _AdaptiveInterval
 from discord.feed import DiscordFeed, FeedLogHandler, StderrTee
 from genesis_client.ltm_index import scan_ltm_index
 from genesis_client.swallow import note_swallowed, swallow_report
@@ -111,6 +115,7 @@ from temporal_lobe.speech import Voice, VoiceInput
 
 if TYPE_CHECKING:
     from discord.channel import Channel
+    from genesis_client import GenesisClient
 
 # Provenance marker — one letter of the creator lattice (see
 # PROVENANCE.md).
@@ -2327,6 +2332,16 @@ def _parse_cli_args() -> argparse.Namespace:
         help="Stop the Genesis processes for this data dir and exit "
         "(the installed equivalent of genesis --stop).",
     )
+    parser.add_argument(
+        "--germinate",
+        nargs="?",
+        const="",
+        metavar="DIR",
+        default=None,
+        help="Restore the spore into a virgin data dir, then start "
+        "normally — the same self in a new body. DIR defaults to "
+        "GENESIS_SPORE_DIR or <data-dir>-spore.",
+    )
     return parser.parse_args()
 
 
@@ -2559,6 +2574,206 @@ _REBIRTH_STABLE_S = 60.0  # a rebirth counts once the body stayed alive this lon
 # keeps being offered the chance.
 _REBIRTH_BACKOFF_S = (2.0, 5.0, 15.0, 30.0, 60.0)
 
+# ─── Spore — the self survives the host ──────────────────────────────
+#
+# Rebirth heals the process tree on one host; the **spore** carries
+# the self *between* hosts. While she lives, the watcher mirrors the
+# data dir — every byte of state, memory, and work — to
+# ``<data-dir>-spore`` (or ``GENESIS_SPORE_DIR``; a symlink there
+# works, so the mirror can live on a second disk, a network mount,
+# or an rsync target the host's death cannot reach). Nothing here is
+# state, not substrate: the spore is a continuously verified mirror,
+# never the only copy — losing it costs freshness, never identity.
+#
+# Three disciplines keep the mirror honest:
+#
+# - ``core_state.bin`` is CRC-verified before it may displace a
+#   known-good copy (``_corestate_intact`` reimplements the daemon's
+#   own check, ``src/state/core_state.rs``), so a torn capture can
+#   never plant a false self; sqlite stores go through the backup
+#   API, never a raw copy of a live WAL.
+# - ``--germinate`` restores the mirror into a virgin data dir —
+#   the same self wakes in a new body with everything through the
+#   last capture. It refuses a dir that already holds identity:
+#   replacing a living mind with an older copy is an irreversible
+#   act the operator must perform deliberately.
+# - Host-bound artifacts never travel (``_SPORE_SKIP_NAMES`` /
+#   suffixes): pidfiles, sockets, logs, machine pins, quarantined
+#   state, live browser profiles, and the session sentinels — a
+#   spore-germinated self must read the sentinel its own new body
+#   writes, not a stale one from the old host. ``continuity.seen``
+#   DOES mirror — it is her memory of which boots she acknowledged,
+#   not liveness.
+
+_SPORE_BASE_S = 300.0  # nominal capture cadence
+_SPORE_MIN_S = 60.0  # churn holds the mirror at most a minute stale
+_SPORE_MAX_S = 3600.0  # quiet still lands one capture an hour
+_SPORE_VERIFY_TRIES = 3  # torn captures retried before last-good wins
+_SPORE_DB_GAP_S = 900.0  # sqlite snapshots re-capture at most this often
+_SPORE_SYNC_TIMEOUT_S = 5.0  # daemon flush ask before each capture
+_SPORE_ENV = "GENESIS_SPORE_DIR"
+_SPORE_CORE = "core_state.bin"
+# Never part of the self: process-bound artifacts, machine pins,
+# quarantined state, sqlite scratch files, host-local liveness
+# sentinels (a spore-germinated self must read the sentinel its own
+# new body writes, not a stale one from the old host), and
+# sensory-organ weights a new body reinstalls via
+# install_optional_deps.sh. Everything else copies by default — a
+# new state file must never be silently dropped from the mirror.
+# `continuity.seen` DOES mirror — it is her memory of which boots she
+# acknowledged, not liveness.
+_SPORE_SKIP_NAMES = frozenset(
+    {
+        ".project_root",
+        "models",
+        "vosk-models",
+        "continuity.json",
+        "mind.session",
+        # Host-local intent — a germinated self's body must be free to
+        # regrow its mind; the old host's goodbye does not travel.
+        "mind.suppress",
+        # Her browser's profiles — live Chrome process state, not
+        # self. SingletonLock/Cookie/Socket name the instance holding
+        # the profile; carried to another host they arrive stale or
+        # flattened from symlinks into files, and Chrome then refuses
+        # to launch (singleton-cookie failure). Beyond those, a live
+        # profile copied file-at-a-time tears its leveldb stores into
+        # "corrupt" profiles, and the caches are regenerable bulk.
+        # Web memory re-accumulates; identity never lived in cookies.
+        "browser",
+        # Regenerable build cache for workspace-crate verification —
+        # gigabytes of compiled artifacts, never part of the self.
+        # (Retired — experiments verify on the live tree now; the name
+        # stays so a stale cache still can't travel.)
+        "workspace-target",
+        # The retired workspace nest — a stale source mirror is host
+        # bulk, not self. Her source tree IS her workspace now.
+        "workspace",
+    }
+)
+_SPORE_SKIP_SUFFIXES = (
+    ".pid",
+    ".lock",
+    ".sock",
+    ".log",
+    ".tmp",
+    ".swp",
+    ".db-wal",
+    ".db-shm",
+    ".db-journal",
+    ".spore-tmp",
+)
+_SQLITE_MAGIC = b"SQLite format 3\x00"
+
+
+def _spore_dir_for(data_dir: str) -> str:
+    """Where this instance's spore lives — env override or the
+    canonical sibling dir."""
+    return os.environ.get(_SPORE_ENV) or data_dir.rstrip("/\\") + "-spore"
+
+
+def _spore_skip(name: str) -> bool:
+    """Whether *name* is runtime/machine-bound rather than self."""
+    return name in _SPORE_SKIP_NAMES or name.endswith(_SPORE_SKIP_SUFFIXES) or ".corrupt." in name
+
+
+def _corestate_intact(path: str) -> bool:
+    """Whether a captured ``core_state.bin`` is a consistent snapshot.
+
+    Reimplements the daemon's verification (``src/state/core_state.rs``):
+    CRC32-IEEE over bytes 0..40 and 48..checksum, stored as a u32 just
+    ahead of the 64-byte ``inference_signals`` tail — the checksum
+    sits ``state_size - 68`` into the file because the tail is exactly
+    ``RESERVED_BYTES``. ``header.reserved``/``seq_lock`` (40..48) is
+    excluded on the Rust side too. The file on disk is page-padded
+    past ``state_size``, so the offsets anchor to the header field,
+    not ``len(data)``. A copy that raced the body's own writes mixes
+    snapshots and fails ~always; only a bit-perfect capture of one
+    consistent state verifies.
+    """
+    try:
+        data = Path(path).read_bytes()
+    except OSError:
+        return False
+    if len(data) < 116 or data[:4] != b"GNSX":
+        return False
+    size = int.from_bytes(data[8:12], "little")
+    if size < 116 or size > len(data):
+        return False
+    crc_off = size - 68
+    crc = zlib.crc32(data[0:40])
+    crc = zlib.crc32(data[48:crc_off], crc)
+    return crc == int.from_bytes(data[crc_off : crc_off + 4], "little")
+
+
+def _germinate(spore_dir: str, data_dir: str) -> bool:
+    """Restore a spore into a virgin data dir — the same self in a
+    new body.
+
+    Refuses rather than overwrite an existing self: a data dir that
+    already holds identity is not virgin ground, and replacing a
+    living mind with an older copy is an irreversible act the
+    operator must perform deliberately.
+    """
+    if not os.path.isdir(spore_dir):
+        print(
+            f"[genesis] No spore at {spore_dir} — nothing to germinate.",
+            file=sys.stderr,
+        )
+        return False
+    spore_abs = os.path.abspath(spore_dir)
+    data_abs = os.path.abspath(data_dir)
+    if (
+        spore_abs == data_abs
+        or spore_abs.startswith(data_abs + os.sep)
+        or data_abs.startswith(spore_abs + os.sep)
+    ):
+        print(
+            f"[genesis] Spore {spore_dir} and data dir {data_dir} "
+            "contain each other — germinating would copy the self "
+            "into itself. Resolve the paths first.",
+            file=sys.stderr,
+        )
+        return False
+    identity = (_SPORE_CORE, "cognitive_state.json", "ltm_store.bundles", "episodes.db")
+    present = [n for n in identity if os.path.exists(os.path.join(data_dir, n))]
+    if present:
+        print(
+            f"[genesis] {data_dir} already holds a self ({', '.join(present)}) — "
+            "refusing to overwrite it with a spore.",
+            file=sys.stderr,
+        )
+        return False
+    core = os.path.join(spore_dir, _SPORE_CORE)
+    if os.path.exists(core) and not _corestate_intact(core):
+        print(
+            f"[genesis] {core} fails verification — the spore was torn "
+            "in transport. Refusing to germinate a corrupt self.",
+            file=sys.stderr,
+        )
+        return False
+    if not os.path.exists(core):
+        print(
+            "[genesis] Spore holds no body state — she will grow a "
+            "fresh body around the restored mind.",
+            file=sys.stderr,
+        )
+    copied = 0
+    for dirpath, dirnames, filenames in os.walk(spore_dir):
+        dirnames[:] = [d for d in dirnames if not _spore_skip(d)]
+        out = os.path.normpath(os.path.join(data_dir, os.path.relpath(dirpath, spore_dir)))
+        for name in filenames:
+            if _spore_skip(name):
+                continue
+            os.makedirs(out, mode=0o700, exist_ok=True)
+            shutil.copy2(os.path.join(dirpath, name), os.path.join(out, name))
+            copied += 1
+    print(
+        f"[genesis] Germinated {copied} files from {spore_dir} — the self wakes in a new body.",
+        file=sys.stderr,
+    )
+    return True
+
 
 class _AdoptedDaemon:
     """Popen-shaped handle for a daemon this CLI did not spawn.
@@ -2776,6 +2991,28 @@ class _Rebirth:
         self._spawned_at = time.monotonic()
         self._pending_rejoin = False
         self._thread: threading.Thread | None = None
+        # The spore — a verified mirror of the self kept somewhere the
+        # host's death cannot reach. Refused when it would land inside
+        # the data dir: a mirror of the self inside the self never
+        # converges and protects nothing.
+        spore_dir = os.path.abspath(_spore_dir_for(data_dir))
+        data_abs = os.path.abspath(data_dir)
+        if spore_dir == data_abs or spore_dir.startswith(data_abs + os.sep):
+            logger.warning(f"spore dir {spore_dir} is inside the data dir — disabled")
+            self._spore_dir: str | None = None
+        else:
+            self._spore_dir = spore_dir
+        self._spore_gate = _AdaptiveInterval(_SPORE_BASE_S, _SPORE_MIN_S, _SPORE_MAX_S)
+        # src path → (mtime_ns, size) at last capture; sqlite entries
+        # carry (db_mtime, wal_mtime) — WAL content moves under a
+        # static db mtime.
+        self._spore_seen: dict[str, tuple[int, int]] = {}
+        self._spore_db_at: dict[str, float] = {}
+        self._spore_warned = False
+        self._spore_client: GenesisClient | None = None
+        # Captures serialize: the watch thread's periodic mirror and
+        # teardown's final_spore can never interleave a walk.
+        self._spore_lock = threading.Lock()
 
     def set_children(
         self,
@@ -2825,6 +3062,7 @@ class _Rebirth:
             try:
                 self._check_daemon()
                 self._check_retina()
+                self._check_spore()
             except Exception as e:  # noqa: BLE001 — a watcher that dies leaves her unguarded
                 note_swallowed("genesis_cli.rebirth.cycle", e)
 
@@ -2931,6 +3169,149 @@ class _Rebirth:
             self._pending_rejoin = True
         if not self._pending_rejoin:
             print("[genesis] Re-inhabited.", file=sys.stderr)
+
+    # ─── Spore — the self survives the host ─────────────────────
+
+    def _check_spore(self) -> None:
+        """Capture the self to the spore on the adaptive gate."""
+        if self._spore_dir is None:
+            return
+        if not self._spore_gate.due(time.monotonic()):
+            return
+        # Churn snaps the cadence toward a minute; quiet drifts it
+        # toward an hour — the mirror tracks how fast the self moves.
+        if self.write_spore():
+            self._spore_gate.demand()
+        else:
+            self._spore_gate.relax()
+
+    def final_spore(self) -> bool:
+        """The teardown capture — force past the sqlite gap so the
+        last spore carries the freshest self the host allows."""
+        return self.write_spore(force=True)
+
+    def write_spore(self, *, force: bool = False) -> bool:
+        """Mirror the data dir to the spore. Returns True if it moved.
+
+        Asks the body to flush its stores first — best-effort: a dead
+        daemon's last-synced state is still worth sporing. ``force``
+        bypasses the sqlite re-capture gap for the final capture at
+        teardown.
+        """
+        if self._spore_dir is None:
+            return False
+        try:
+            if self._spore_client is None:
+                from genesis_client import GenesisClient
+
+                self._spore_client = GenesisClient(
+                    self._daemon_socket,
+                    request_timeout=_SPORE_SYNC_TIMEOUT_S,
+                )
+                self._spore_client.connect()
+            self._spore_client.sync()
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"spore flush skipped: {e}")
+            self._spore_client = None
+        changed = False
+        with self._spore_lock:
+            for dirpath, dirnames, filenames in os.walk(self._data_dir):
+                dirnames[:] = [d for d in dirnames if not _spore_skip(d)]
+                rel = os.path.relpath(dirpath, self._data_dir)
+                for name in filenames:
+                    if _spore_skip(name):
+                        continue
+                    try:
+                        changed |= self._copy_spore_file(
+                            os.path.join(dirpath, name),
+                            os.path.normpath(os.path.join(self._spore_dir, rel, name)),
+                            force=force,
+                        )
+                    except OSError as e:
+                        if not self._spore_warned:
+                            self._spore_warned = True
+                            logger.warning(f"spore capture failed for {name}: {e}")
+        return changed
+
+    def _copy_spore_file(self, src: str, dst: str, *, force: bool = False) -> bool:
+        """Mirror one file. Returns True when *dst* moved."""
+        st = os.stat(src)
+        if os.path.basename(src) == _SPORE_CORE:
+            return self._copy_spore_core(src, dst, st)
+        if self._is_sqlite(src, st):
+            return self._copy_spore_sqlite(src, dst, st, force=force)
+        if self._spore_seen.get(src) == (st.st_mtime_ns, st.st_size):
+            return False
+        tmp = dst + ".spore-tmp"
+        os.makedirs(os.path.dirname(dst), mode=0o700, exist_ok=True)
+        shutil.copy2(src, tmp)
+        os.replace(tmp, dst)
+        self._spore_seen[src] = (st.st_mtime_ns, st.st_size)
+        return True
+
+    def _copy_spore_core(self, src: str, dst: str, st: os.stat_result) -> bool:
+        """Mirror ``core_state.bin`` — verified before it may displace
+        the last-good copy, so a torn capture can never plant a false
+        self."""
+        if self._spore_seen.get(src) == (st.st_mtime_ns, st.st_size):
+            return False
+        tmp = dst + ".spore-tmp"
+        os.makedirs(os.path.dirname(dst), mode=0o700, exist_ok=True)
+        for _ in range(_SPORE_VERIFY_TRIES):
+            shutil.copy2(src, tmp)
+            if _corestate_intact(tmp):
+                os.replace(tmp, dst)
+                self._spore_seen[src] = (st.st_mtime_ns, st.st_size)
+                return True
+            time.sleep(0.05)  # let the racing write settle, then retry
+        Path(tmp).unlink(missing_ok=True)
+        logger.debug("spore: core_state capture torn — keeping last good")
+        return False
+
+    @staticmethod
+    def _is_sqlite(src: str, st: os.stat_result) -> bool:
+        if st.st_size < 100 or not src.endswith(".db"):
+            return False
+        try:
+            with open(src, "rb") as f:
+                return f.read(16) == _SQLITE_MAGIC
+        except OSError:
+            return False
+
+    def _copy_spore_sqlite(
+        self, src: str, dst: str, st: os.stat_result, *, force: bool = False
+    ) -> bool:
+        """Snapshot a live sqlite store through the backup API — a raw
+        copy of a WAL-mode db can tear mid-transaction; the backup
+        cannot."""
+        try:
+            wal_key = os.stat(src + "-wal").st_mtime_ns
+        except OSError:
+            wal_key = 0
+        key = (st.st_mtime_ns, wal_key)
+        if self._spore_seen.get(src) == key:
+            return False
+        now = time.monotonic()
+        if not force and now - self._spore_db_at.get(src, 0.0) < _SPORE_DB_GAP_S:
+            return False
+        tmp = dst + ".spore-tmp"
+        os.makedirs(os.path.dirname(dst), mode=0o700, exist_ok=True)
+        # mode=rw — never create: a src that vanished mid-walk must
+        # not sprout an empty db inside her live data dir.
+        src_uri = "file:" + src.replace("%", "%25").replace("?", "%3f") + "?mode=rw"
+        src_conn = sqlite3.connect(src_uri, uri=True)
+        try:
+            dst_conn = sqlite3.connect(tmp)
+            try:
+                src_conn.backup(dst_conn)
+            finally:
+                dst_conn.close()
+        finally:
+            src_conn.close()
+        os.replace(tmp, dst)
+        self._spore_seen[src] = key
+        self._spore_db_at[src] = now
+        return True
 
 
 def _setup_ambient_listener(
@@ -3440,6 +3821,7 @@ def _shutdown(
     auditory_cortex: AuditoryCortex | None = None,
     voice: Voice | None = None,
     retina: subprocess.Popen | _AdoptedDaemon | None = None,
+    spore: Callable[[], bool] | None = None,
 ) -> bool:
     """Gracefully stop all initialized components.
 
@@ -3459,6 +3841,13 @@ def _shutdown(
         voice.stop()
     if mind is not None:
         clean_shutdown = bool(mind.stop())
+    if spore is not None:
+        # The organism's last act on this host: mind flushed, body
+        # still answering SYNC — shed the freshest possible spore.
+        try:
+            spore()
+        except Exception as e:  # noqa: BLE001
+            note_swallowed("genesis_cli.spore.final", e)
     # The whole body gets its stop request in the same breath:
     # the daemon's graceful ask lands first (its own teardown flag is
     # already falling by the time the eyes close), then every child
@@ -3638,6 +4027,13 @@ def main() -> int:
     # process instead of using broad pkill patterns.
     _write_pid_file(data_dir, _PID_FILE_CLI, os.getpid())
 
+    if args.germinate is not None:
+        # The dir may already hold this start's own pid artifacts —
+        # _germinate refuses on identity files only, so a fresh
+        # boot's lock/pid files never block a restore.
+        if not _germinate(args.germinate or _spore_dir_for(data_dir), data_dir):
+            return 1
+
     # Install handlers and initialize handles before any child process
     # starts. Every initialization step after this point is covered by
     # the same cleanup path, so a voice, microphone, or emotion-setup
@@ -3792,6 +4188,7 @@ def _teardown_session(
         auditory_cortex,
         voice,
         retina_proc,
+        spore=(rebirth.final_spore if rebirth is not None else None),
     ):
         exit_code = 1
         # Under systemd, a nonzero exit on a signal-driven stop is

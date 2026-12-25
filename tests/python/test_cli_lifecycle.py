@@ -1,5 +1,6 @@
 import os
 import signal
+import sqlite3
 import subprocess
 import threading
 import time
@@ -237,6 +238,7 @@ def test_interactive_failure_still_shuts_down(tmp_path):
                     offline=True,
                     headless=False,
                     stop=False,
+                    germinate=None,
                 )
             ),
             _start_retina=Mock(),
@@ -294,6 +296,7 @@ def test_startup_failure_still_shuts_down(tmp_path, failing_step):
                     offline=True,
                     headless=False,
                     stop=False,
+                    germinate=None,
                 )
             ),
             _start_retina=Mock(),
@@ -333,6 +336,7 @@ def test_self_directed_keeps_rebirth_watcher_running(tmp_path):
                     headless=False,
                     self_directed=True,
                     stop=False,
+                    germinate=None,
                 )
             ),
             _write_pid_file=Mock(),
@@ -374,6 +378,7 @@ def test_retina_launches_before_the_daemon(tmp_path):
                     headless=False,
                     self_directed=False,
                     stop=False,
+                    germinate=None,
                 )
             ),
             _write_pid_file=Mock(),
@@ -709,3 +714,236 @@ def test_rejoin_failure_retries_on_the_next_cycle(tmp_path):
     mind.rejoin_body.return_value = True
     rebirth._check_daemon()
     assert not rebirth._pending_rejoin
+
+
+# ─── Spore — the self survives the host ──────────────────────────────
+
+
+def _fake_corestate(path: Path, *, corrupt: bool = False) -> None:
+    """A minimal but *verifiable* core_state.bin — GNSX magic, a
+    state_size field, and a real CRC32-IEEE over the same regions the
+    daemon checksums (0..40, 48..size-68; stored at size-68)."""
+    import zlib
+
+    size = 200
+    buf = bytearray(size)
+    buf[0:4] = b"GNSX"
+    buf[4:8] = (6).to_bytes(4, "little")
+    buf[8:12] = size.to_bytes(4, "little")
+    for i in range(48, size - 68):
+        buf[i] = i & 0xFF
+    crc = zlib.crc32(bytes(buf[0:40]))
+    crc = zlib.crc32(bytes(buf[48 : size - 68]), crc)
+    buf[size - 68 : size - 64] = crc.to_bytes(4, "little")
+    if corrupt:
+        buf[100] ^= 0xFF
+    Path(path).write_bytes(bytes(buf))
+
+
+def _make_spore_rebirth(tmp_path, data_dir=None, spore_dir=None):
+    data_dir = data_dir or tmp_path / "self"
+    data_dir.mkdir(exist_ok=True)
+    rebirth = _make_rebirth(Path(data_dir))
+    rebirth._spore_dir = str(spore_dir or tmp_path / "spore")
+    return rebirth, Path(data_dir), Path(rebirth._spore_dir)
+
+
+def test_corestate_intact_only_for_a_consistent_capture(tmp_path):
+    """The verifier is the germinate gate's contract: a bit-perfect
+    snapshot passes, a torn or foreign file never does."""
+    good = tmp_path / "core_state.bin"
+    _fake_corestate(good)
+    assert genesis_cli._corestate_intact(str(good))
+    _fake_corestate(good, corrupt=True)
+    assert not genesis_cli._corestate_intact(str(good))
+    (tmp_path / "foreign.bin").write_bytes(b"not a state file")
+    assert not genesis_cli._corestate_intact(str(tmp_path / "foreign.bin"))
+    assert not genesis_cli._corestate_intact(str(tmp_path / "missing.bin"))
+
+
+def test_spore_mirrors_the_self_and_skips_the_runtime(tmp_path):
+    """State, memory, and work are spored; process-bound artifacts and
+    machine pins never leave the host."""
+    rebirth, data, spore = _make_spore_rebirth(tmp_path)
+    (data / "cognitive_state.json").write_text("{}")
+    (data / "edge_log.jsonl").write_text("{}\n")
+    (data / "ltm_store.dat").write_bytes(b"episodes")
+    (data / "projects").mkdir()
+    (data / "projects" / "piece.txt").write_text("her work")
+    (data / "genesis_cli.pid").write_text("1234")
+    (data / "genesis.sock").write_text("")
+    (data / "daemon.log").write_text("logs")
+    (data / ".project_root").write_text("/old/checkout")
+    (data / "core_state.corrupt.999").write_bytes(b"torn")
+    (data / "models").mkdir()
+    (data / "models" / "detector.onnx").write_bytes(b"weights")
+    # Her browser's profile is live Chrome process state — the
+    # singleton markers and torn leveldb must never travel.
+    (data / "browser" / "web").mkdir(parents=True)
+    (data / "browser" / "web" / "SingletonCookie").write_text("c")
+    (data / "browser" / "web" / "Cookies").write_bytes(b"jars")
+    assert rebirth.write_spore()
+    assert (spore / "cognitive_state.json").read_text() == "{}"
+    assert (spore / "ltm_store.dat").read_bytes() == b"episodes"
+    assert (spore / "projects" / "piece.txt").read_text() == "her work"
+    for name in (
+        "genesis_cli.pid",
+        "genesis.sock",
+        "daemon.log",
+        ".project_root",
+        "core_state.corrupt.999",
+        "models",
+        "browser",
+    ):
+        assert not (spore / name).exists(), name
+
+
+def test_spore_core_never_plants_a_torn_self(tmp_path):
+    """A capture that raced the body's write fails CRC and must not
+    displace the last-good mirror — a torn spore is amnesia, not
+    survival."""
+    rebirth, data, spore = _make_spore_rebirth(tmp_path)
+    _fake_corestate(data / "core_state.bin")
+    assert rebirth.write_spore()
+    assert genesis_cli._corestate_intact(str(spore / "core_state.bin"))
+    good = (spore / "core_state.bin").read_bytes()
+    _fake_corestate(data / "core_state.bin", corrupt=True)
+    rebirth._spore_seen.clear()  # force a re-capture despite unchanged stat
+    rebirth.write_spore()
+    assert (spore / "core_state.bin").read_bytes() == good
+
+
+def test_spore_snapshots_a_live_sqlite_store(tmp_path):
+    """A WAL-mode db goes through the backup API — the spore carries a
+    consistent snapshot even under a live writer."""
+    rebirth, data, spore = _make_spore_rebirth(tmp_path)
+    conn = sqlite3.connect(data / "concept_archive.db")
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("CREATE TABLE t (v TEXT)")
+    conn.execute("INSERT INTO t VALUES ('first')")
+    conn.commit()
+    assert rebirth.write_spore()
+    got = sqlite3.connect(spore / "concept_archive.db")
+    assert got.execute("SELECT v FROM t").fetchall() == [("first",)]
+    got.close()
+    # A second write re-captures — the WAL mtime is part of the
+    # change key even while the db file's own mtime stands still.
+    conn.execute("INSERT INTO t VALUES ('second')")
+    conn.commit()
+    assert rebirth.write_spore(force=True)
+    got = sqlite3.connect(spore / "concept_archive.db")
+    assert got.execute("SELECT v FROM t").fetchall() == [("first",), ("second",)]
+    got.close()
+    conn.close()
+
+
+def test_spore_is_incremental(tmp_path):
+    """An unchanged self is not re-copied — the mirror is incremental,
+    so a quiet organism costs stats, not writes."""
+    rebirth, data, _spore = _make_spore_rebirth(tmp_path)
+    (data / "cognitive_state.json").write_text("{}")
+    assert rebirth.write_spore()
+    assert not rebirth.write_spore()
+    (data / "cognitive_state.json").write_text('{"grew": true}')
+    assert rebirth.write_spore()
+
+
+def test_spore_dir_inside_the_data_dir_is_refused(tmp_path):
+    """A mirror of the self inside the self never converges — disabled
+    rather than recursively spored."""
+    data = tmp_path / "self"
+    data.mkdir()
+    with patch.dict(os.environ, {"GENESIS_SPORE_DIR": str(data / "spore")}):
+        rebirth = _make_rebirth(data)
+    assert rebirth._spore_dir is None
+
+
+def test_final_spore_forces_a_fresh_capture(tmp_path):
+    """The teardown capture bypasses the sqlite recapture gap — the
+    last spore must carry the freshest self the host allows."""
+    rebirth, data, spore = _make_spore_rebirth(tmp_path)
+    conn = sqlite3.connect(data / "archive.db")
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("CREATE TABLE t (v TEXT)")
+    conn.commit()
+    assert rebirth.write_spore()
+    conn.execute("INSERT INTO t VALUES ('late')")
+    conn.commit()
+    # Inside the recapture gap a plain capture skips the db; the
+    # final capture forces it through.
+    rebirth.write_spore()
+    assert rebirth.final_spore()
+    got = sqlite3.connect(spore / "archive.db")
+    assert got.execute("SELECT v FROM t").fetchall() == [("late",)]
+    got.close()
+    conn.close()
+
+
+def test_shutdown_sheds_the_spore_after_the_mind_stops(tmp_path):
+    """The final capture runs once the mind has flushed and before
+    the body's own shutdown ask — the last state the daemon can
+    still sync is what travels."""
+    rebirth, data, spore = _make_spore_rebirth(tmp_path)
+    (data / "cognitive_state.json").write_text("{}")
+    mind = Mock()
+    mind.stop.return_value = True
+    assert genesis_cli._shutdown(None, mind, None, data_dir=str(data), spore=rebirth.final_spore)
+    assert (spore / "cognitive_state.json").exists()
+
+
+def test_germinate_wakes_the_self_in_a_new_body(tmp_path):
+    """The spore restores into a virgin dir — everything through the
+    last capture, machine-bound artifacts excluded."""
+    spore = tmp_path / "spore"
+    spore.mkdir()
+    _fake_corestate(spore / "core_state.bin")
+    (spore / "cognitive_state.json").write_text("{}")
+    (spore / "genesis_cli.pid").write_text("stale")  # must not survive
+    data = tmp_path / "newbody"
+    data.mkdir()
+    assert genesis_cli._germinate(str(spore), str(data))
+    assert genesis_cli._corestate_intact(str(data / "core_state.bin"))
+    assert (data / "cognitive_state.json").read_text() == "{}"
+    assert not (data / "genesis_cli.pid").exists()
+
+
+def test_germinate_refuses_to_overwrite_a_self(tmp_path):
+    """A data dir that already holds identity is not virgin ground —
+    germinating an older spore over a living mind is refused, never
+    done quietly."""
+    spore = tmp_path / "spore"
+    spore.mkdir()
+    _fake_corestate(spore / "core_state.bin")
+    data = tmp_path / "occupied"
+    data.mkdir()
+    (data / "cognitive_state.json").write_text("{}")
+    assert not genesis_cli._germinate(str(spore), str(data))
+    assert not (data / "core_state.bin").exists()
+
+
+def test_germinate_refuses_a_torn_spore(tmp_path):
+    """A spore torn in transport must not wake her amnesiac — the
+    corrupt self stays on the floor, the operator decides."""
+    spore = tmp_path / "spore"
+    spore.mkdir()
+    _fake_corestate(spore / "core_state.bin", corrupt=True)
+    data = tmp_path / "newbody"
+    data.mkdir()
+    assert not genesis_cli._germinate(str(spore), str(data))
+    assert not (data / "core_state.bin").exists()
+
+
+def test_germinate_reports_an_absent_spore(tmp_path):
+    assert not genesis_cli._germinate(str(tmp_path / "nospore"), str(tmp_path))
+
+
+def test_germinate_refuses_nested_dirs(tmp_path):
+    """Spore containing the data dir would copy the live self into
+    itself — refused before a byte moves."""
+    spore = tmp_path / "spore"
+    spore.mkdir()
+    _fake_corestate(spore / "core_state.bin")
+    nested = spore / "live-self"
+    nested.mkdir()
+    assert not genesis_cli._germinate(str(spore), str(nested))
+    assert not (nested / "core_state.bin").exists()

@@ -4833,8 +4833,9 @@ pub struct NeuroTickParams {
     /// slightly strengthens excitatory couplings — the brain becomes
     /// more responsive when things are going well.
     ///
-    /// The process is gated by plasticity_gate (BDNF × (1 - cortisol×0.5)),
-    /// so metaplasticity only occurs when the system is plastic.
+    /// The process is gated by plasticity_gate (BDNF × the MR/GR
+    /// corticosteroid LTP inverted-U), so metaplasticity only occurs
+    /// when the system is plastic.
     /// A restoring force toward the default matrix prevents permanent
     /// drift.
     ///

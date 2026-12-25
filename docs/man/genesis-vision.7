@@ -28,8 +28,7 @@ organism simply runs blind.
 The retina writes frames through
 .IR /genesis_optic_nerve ,
 a POSIX shared-memory mapping. The mapping uses a 28-byte header, a
-frame payload, and a seqlock sequence counter so readers can reject
-a frame being written. The Python reader is
+frame payload. The Python reader is
 .IR Self_World/body/sight/optic_nerve.py ;
 .B latest_frame()
 returns the most recent available image to the existing mind-side

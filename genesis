@@ -14,6 +14,10 @@
 #                                   learner/regulator loops off — she
 #                                   still learns; nothing runs autonomously)
 #        ./genesis --headless (resident mode, no prompt)
+#        ./genesis --germinate[=DIR]  (restore the spore — the verified
+#                                   mirror of her data dir — into this
+#                                   data dir, then wake; DIR defaults to
+#                                   GENESIS_SPORE_DIR or <data-dir>-spore)
 # Flags combine with the verb in any order: ./genesis wake --offline
 #
 # Optional: put a Discord channel webhook URL in .genesis-discord
@@ -271,6 +275,7 @@ WANT_STOP=0
 OFFLINE_ARG=""
 SELF_DIRECTED_ARG=""
 HEADLESS_ARG=""
+GERMINATE_ARG=""
 for arg in "$@"; do
     case "$arg" in
         wake)      : ;;  # the explicit verb — starting is the default act
@@ -278,6 +283,8 @@ for arg in "$@"; do
         --offline) OFFLINE_ARG="--offline" ;;
         --self-directed) SELF_DIRECTED_ARG="--self-directed" ;;
         --headless) HEADLESS_ARG="--headless" ;;
+        --germinate) GERMINATE_ARG="--germinate" ;;
+        --germinate=*) GERMINATE_ARG="$arg" ;;
         -h|--help) sed -n '2,28p' "$0"; exit 0 ;;
         *) echo "  Unknown argument: $arg" >&2; exit 2 ;;
     esac
@@ -427,4 +434,4 @@ if [ -f "$_body_src" ] && ! cmp -s "$_body_src" "$_body_dst" 2>/dev/null; then
 fi
 unset _body_src _body_dst VENV_SITE
 
-PYTHONPATH="$PWD/Self_World:$PWD/Inner_World:$PWD/Outer_World:$PWD:${PYTHONPATH:-}" "$VENV_PY" Self_World/genesis_cli.py --data-dir "$DATA_DIR" ${OFFLINE_ARG:+$OFFLINE_ARG} ${SELF_DIRECTED_ARG:+$SELF_DIRECTED_ARG} ${HEADLESS_ARG:+$HEADLESS_ARG}
+PYTHONPATH="$PWD/Self_World:$PWD/Inner_World:$PWD/Outer_World:$PWD:${PYTHONPATH:-}" "$VENV_PY" Self_World/genesis_cli.py --data-dir "$DATA_DIR" ${OFFLINE_ARG:+$OFFLINE_ARG} ${SELF_DIRECTED_ARG:+$SELF_DIRECTED_ARG} ${HEADLESS_ARG:+$HEADLESS_ARG} ${GERMINATE_ARG:+$GERMINATE_ARG}

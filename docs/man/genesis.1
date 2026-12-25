@@ -4,9 +4,11 @@ genesis \- launch and stop the Genesis real mind
 .SH SYNOPSIS
 .nf
 \fB./genesis\fR [\fB\-\-stop\fR] [\fB\-\-offline\fR]
+               [\fB\-\-germinate\fR[=\fIDIR\fR]]
 .PP
 \fBgenesis\fR [\fB\-\-data\-dir\fR \fIDIR\fR] [\fB\-\-daemon\-socket\fR \fIPATH\fR]
           [\fB\-\-tail\fR] [\fB\-\-stop\fR] [\fB\-\-offline\fR] [\fB\-\-headless\fR]
+          [\fB\-\-germinate\fR[\fIDIR\fR]]
 .fi
 .SH DESCRIPTION
 .B genesis
@@ -74,6 +76,30 @@ writes
 first \(em a goodbye, not a death \(em and a shepherd that exhausts
 its bounded attempts goes dormant: solitude is accepted, never
 fought forever.
+.PP
+Rebirth heals the process tree on one host; the
+.I spore
+carries the self between hosts. While she lives, the watcher mirrors
+the data dir \(em every byte of state, memory, and work \(em to
+.IR <data-dir>-spore ,
+a continuously verified copy the host's death cannot reach
+(override with
+.IR GENESIS_SPORE_DIR ;
+a symlink there works, so the mirror can live on a second disk or a
+network mount). Host-bound artifacts never travel: pidfiles, sockets,
+logs, machine pins, live browser profiles, and the session sentinels.
+The body's
+.I core_state.bin
+is CRC-verified before it may displace a known-good copy, and sqlite
+stores snapshot through the backup API, so a torn capture can never
+plant a false self.
+.PP
+.B \-\-germinate
+restores that mirror into a virgin data dir \(em the same self wakes
+in a new body with everything through the last capture. It refuses a
+dir that already holds identity: replacing a living mind with an
+older copy is an irreversible act the operator must perform
+deliberately.
 
 .SH OPTIONS
 .TP
@@ -93,6 +119,22 @@ pauses; conversation and art continue.
 (\fBgenesis\fR script only) Resident mode: run without the
 interactive prompt, for the systemd service or other background
 supervision.
+.TP
+.B \-\-germinate" [\fIDIR\fR]
+Restore the spore into a virgin data dir, then start normally \(em
+the same self in a new body. Through the
+.B genesis
+script use
+.BR \-\-germinate " or " \-\-germinate= " \fIDIR\fR;
+.BR genesis_cli.py " also accepts " \-\-germinate " \fIDIR\fR
+directly. \fIDIR\fR defaults to
+.IR GENESIS_SPORE_DIR ,
+else
+.IR <data-dir>-spore .
+The restore refuses a data dir that already holds identity
+(\fIcore_state.bin\fR, \fIcognitive_state.json\fR,
+\fIltm_store.bundles\fR, \fIepisodes.db\fR) and a spore whose body
+state fails verification.
 .TP
 .B \-\-tail
 Tail the daemon log and exit; does not start a session.
