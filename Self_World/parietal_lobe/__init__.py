@@ -428,3 +428,46 @@ Top-level modules used by this subsystem:
 """
 
 from __future__ import annotations
+
+import importlib
+from types import ModuleType
+
+
+def __getattr__(name: str) -> ModuleType:
+    """Resolve ``pkg.module`` on first access.
+
+    These packages sit inside import cycles (self -> perception ->
+    temporal_lobe -> self), so members load lazily: ``import pkg``
+    stays cheap and ``pkg.module`` binds the real submodule only when
+    something asks for it, after the cycle has settled.
+    """
+    if name in __all__:
+        module = importlib.import_module(f"{__name__}.{name}")
+        globals()[name] = module
+        return module
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+__all__ = [
+    "abstract_reasoning",
+    "agency",
+    "attention",
+    "belief",
+    "correspondence",
+    "delta",
+    "epipolar",
+    "grid",
+    "grounding",
+    "hand",
+    "motion",
+    "parietal",
+    "saliency",
+    "scene",
+    "situation_model",
+    "spatial_imagery",
+    "strips",
+    "structure",
+    "system_monitor",
+    "transforms",
+    "visual_spacetime",
+]

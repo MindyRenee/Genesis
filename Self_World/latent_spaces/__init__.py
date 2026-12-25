@@ -5,3 +5,11 @@ categories and coordinate dimensions; exchange across a boundary happens
 only through registered, dimension-checked linear maps. See
 ``boundaries.py`` for the graph that enforces this.
 """
+
+from __future__ import annotations
+
+from . import boundaries
+
+__all__ = [
+    "boundaries",
+]

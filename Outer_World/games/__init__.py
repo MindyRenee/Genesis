@@ -19,6 +19,19 @@ she learned from each level to the next (see ``DIRECTIONS.md``).
 - ``sight`` — ways to see a board: text, picture, change, objects.
 - ``memory.GameMemory`` — what she remembers of each game, carried
   from level to level and across sessions.
+- ``directions`` — the rules themselves: ``RULES`` in one breath and
+  ``directions()`` for the full ``DIRECTIONS.md`` text.
 """
 
 from __future__ import annotations
+
+from . import arcade, arena, directions, memory, official, sight
+
+__all__ = [
+    "arcade",
+    "arena",
+    "directions",
+    "memory",
+    "official",
+    "sight",
+]
