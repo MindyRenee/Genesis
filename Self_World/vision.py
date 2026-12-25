@@ -431,6 +431,15 @@ class Vision:
         """
         self._on_dorsal = callback
 
+    def set_face_recognizer(self, recognizer: FaceRecognizer | None) -> None:
+        """Install a configured face recognizer.
+
+        Mind binds the recognizer to its own data directory so known
+        faces persist across sessions; vision keeps the default
+        data-dir recognizer when this is never called.
+        """
+        self._face_recognizer = recognizer
+
     # ── Sublayers ──────────────────────────────────────────────────
 
     def _get_eye(self, nerve: str = "optic"):

@@ -82,6 +82,7 @@ serde = { version = "*", features = ["derive"] }
 shared_memory = "*"
 syn = { version = "*", features = ["full", "parsing", "printing", "visit"] }
 v4l = "0.14"
+jpeg-decoder = "*"
 
 [profile.release]
 opt-level = 2

@@ -40,6 +40,7 @@ import json
 import logging
 import os
 import tempfile
+import threading
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -179,11 +180,12 @@ class FaceRecognizer:
         self._detector: object | None = None
         self._recognizer: object | None = None
         # cv2 DNN objects are not thread-safe: the presence sampler,
-        # see(), and look_at_image can all reach this recognizer from
-        # different threads, and a concurrent detect()/feature() pair
-        # corrupts the engine's internal buffers (observed as the
+        # see(), and recognize_faces_in can all reach this recognizer
+        # from different threads, and a concurrent detect()/feature()
+        # pair corrupts the engine's internal buffers (observed as the
         # OpenCV 5 forwardGraph "buf.shape() == m.shape()" assert).
-        # Every cv2 touch in detect_faces runs under this lock.
+        # Public inference/registry entry points run under this lock.
+        self._infer_lock = threading.RLock()
         self._available: bool | None = None
         self._known_faces: dict[str, list[KnownFace]] = {}
         # Anonymous face clusters — stable "face:N" identities for
@@ -203,24 +205,25 @@ class FaceRecognizer:
 
     def is_available(self) -> bool:
         """Check if face detection models are loaded."""
-        if self._available is not None:
+        with self._infer_lock:
+            if self._available is not None:
+                return self._available
+            try:
+                self._get_detector()
+                self._get_recognizer()
+                self._available = True
+            except (OSError, FileNotFoundError, ImportError) as e:
+                # Face models not installed — a capability probe answering
+                # "absent", not a swallowed failure.
+                logger.debug("face recognition unavailable: %s", e)
+                self._available = False
+            except Exception as e:  # noqa: BLE001
+                note_swallowed(
+                    "perception.recognition.is_available",
+                    e,
+                )
+                self._available = False
             return self._available
-        try:
-            self._get_detector()
-            self._get_recognizer()
-            self._available = True
-        except (OSError, FileNotFoundError, ImportError) as e:
-            # Face models not installed — a capability probe answering
-            # "absent", not a swallowed failure.
-            logger.debug("face recognition unavailable: %s", e)
-            self._available = False
-        except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "perception.recognition.is_available",
-                e,
-            )
-            self._available = False
-        return self._available
 
     def _get_detector(self) -> Any:
         """Lazily create the YuNet face detector."""
@@ -282,56 +285,57 @@ class FaceRecognizer:
         Returns a list of DetectedFace objects with bounding boxes
         and embeddings. Names are filled in if faces are recognized.
         """
-        if not self.is_available():
-            return []
+        with self._infer_lock:
+            if not self.is_available():
+                return []
 
-        cv2 = _require_cv2()
-        # YuNet expects BGR input (OpenCV convention)
-        bgr = cv2.cvtColor(rgb_frame, cv2.COLOR_RGB2BGR)
-        h, w = bgr.shape[:2]
+            cv2 = _require_cv2()
+            # YuNet expects BGR input (OpenCV convention)
+            bgr = cv2.cvtColor(rgb_frame, cv2.COLOR_RGB2BGR)
+            h, w = bgr.shape[:2]
 
-        detector = self._get_detector()
-        detector.setInputSize((w, h))
+            detector = self._get_detector()
+            detector.setInputSize((w, h))
 
-        # Detect faces — returns Nx15 matrix:
-        # columns: x, y, w, h, x_re, y_re, x_le, y_le, x_nose, y_nose,
-        #          x_rm, y_rm, x_lm, y_lm, score
-        _, faces = detector.detect(bgr)
-        if faces is None:
-            return []
+            # Detect faces — returns Nx15 matrix:
+            # columns: x, y, w, h, x_re, y_re, x_le, y_le, x_nose, y_nose,
+            #          x_rm, y_rm, x_lm, y_lm, score
+            _, faces = detector.detect(bgr)
+            if faces is None:
+                return []
 
-        recognizer = self._get_recognizer()
-        results: list[DetectedFace] = []
+            recognizer = self._get_recognizer()
+            results: list[DetectedFace] = []
 
-        for face in faces:
-            x, y, w, h = int(face[0]), int(face[1]), int(face[2]), int(face[3])
+            for face in faces:
+                x, y, w, h = int(face[0]), int(face[1]), int(face[2]), int(face[3])
 
-            # Extract 128-d embedding using SFace. alignCrop takes one
-            # face row (15 values); passing the whole N×15 matrix would
-            # align every embedding to the first face's landmarks.
-            aligned = recognizer.alignCrop(bgr, face[None])
-            embedding = recognizer.feature(aligned).flatten()
+                # Extract 128-d embedding using SFace. alignCrop takes one
+                # face row (15 values); passing the whole N×15 matrix would
+                # align every embedding to the first face's landmarks.
+                aligned = recognizer.alignCrop(bgr, face[None])
+                embedding = recognizer.feature(aligned).flatten()
 
-            # Try to recognize — named first, then anonymous clusters.
-            # Either way the face leaves with a stable person key.
-            name, confidence = self._match_face(embedding)
-            if name is not None:
-                person_key, tier = name, "named"
-            else:
-                person_key, tier = self._match_or_cluster(embedding)
+                # Try to recognize — named first, then anonymous clusters.
+                # Either way the face leaves with a stable person key.
+                name, confidence = self._match_face(embedding)
+                if name is not None:
+                    person_key, tier = name, "named"
+                else:
+                    person_key, tier = self._match_or_cluster(embedding)
 
-            results.append(
-                DetectedFace(
-                    bbox=(x, y, w, h),
-                    name=name,
-                    confidence=confidence,
-                    embedding=embedding,
-                    person_key=person_key,
-                    tier=tier,
+                results.append(
+                    DetectedFace(
+                        bbox=(x, y, w, h),
+                        name=name,
+                        confidence=confidence,
+                        embedding=embedding,
+                        person_key=person_key,
+                        tier=tier,
+                    )
                 )
-            )
 
-        return results
+            return results
 
     def _match_face(self, embedding: np.ndarray) -> tuple[str | None, float]:
         """Compare an embedding to known faces.
@@ -428,19 +432,20 @@ class FaceRecognizer:
         the familiar stranger was *them* all along. Returns the folded
         cluster id, or None if the cluster is unknown.
         """
-        name = name.lower().strip()
-        cluster = self._clusters.pop(cluster_id, None)
-        if cluster is None or not name:
-            return None
-        entries = self._known_faces.setdefault(name, [])
-        for emb in cluster.embeddings:
-            entries.append(KnownFace(name=name, embedding=emb, registered_at=cluster.first_seen))
-        if len(entries) > _MAX_EMBEDDINGS_PER_NAME:
-            self._known_faces[name] = entries[-_MAX_EMBEDDINGS_PER_NAME:]
-        self._save_known_faces()
-        self._save_clusters()
-        logger.info("Face cluster %s named '%s'", cluster_id, name)
-        return cluster_id
+        with self._infer_lock:
+            name = name.lower().strip()
+            cluster = self._clusters.pop(cluster_id, None)
+            if cluster is None or not name:
+                return None
+            entries = self._known_faces.setdefault(name, [])
+            for emb in cluster.embeddings:
+                entries.append(KnownFace(name=name, embedding=emb, registered_at=cluster.first_seen))
+            if len(entries) > _MAX_EMBEDDINGS_PER_NAME:
+                self._known_faces[name] = entries[-_MAX_EMBEDDINGS_PER_NAME:]
+            self._save_known_faces()
+            self._save_clusters()
+            logger.info("Face cluster %s named '%s'", cluster_id, name)
+            return cluster_id
 
     def cluster_sightings(self, cluster_id: str) -> int:
         """How many times this anonymous face has been seen."""
@@ -454,46 +459,47 @@ class FaceRecognizer:
         under the given name. Returns True if a face was found and
         registered, False otherwise.
         """
-        if not self.is_available():
-            logger.warning("face recognition not available for registration")
-            return False
+        with self._infer_lock:
+            if not self.is_available():
+                logger.warning("face recognition not available for registration")
+                return False
 
-        faces = self.detect_faces(rgb_frame)
-        if not faces:
-            logger.warning("no face detected in frame for registration")
-            return False
+            faces = self.detect_faces(rgb_frame)
+            if not faces:
+                logger.warning("no face detected in frame for registration")
+                return False
 
-        # Use the largest face (most likely the subject)
-        largest = max(faces, key=lambda f: f.bbox[2] * f.bbox[3])
-        if largest.embedding is None:
-            return False
+            # Use the largest face (most likely the subject)
+            largest = max(faces, key=lambda f: f.bbox[2] * f.bbox[3])
+            if largest.embedding is None:
+                return False
 
-        # If the subject was already an anonymous cluster, naming it
-        # folds its sightings into the named person rather than
-        # starting them over.
-        if largest.person_key and largest.person_key.startswith("face:"):
-            if self.name_face(largest.person_key, name):
-                return True
+            # If the subject was already an anonymous cluster, naming it
+            # folds its sightings into the named person rather than
+            # starting them over.
+            if largest.person_key and largest.person_key.startswith("face:"):
+                if self.name_face(largest.person_key, name):
+                    return True
 
-        known = KnownFace(
-            name=name.lower().strip(),
-            embedding=largest.embedding.tolist(),
-            registered_at=time.time(),
-        )
+            known = KnownFace(
+                name=name.lower().strip(),
+                embedding=largest.embedding.tolist(),
+                registered_at=time.time(),
+            )
 
-        if known.name not in self._known_faces:
-            self._known_faces[known.name] = []
-        self._known_faces[known.name].append(known)
-        if len(self._known_faces[known.name]) > _MAX_EMBEDDINGS_PER_NAME:
-            # Keep the most recent embeddings — the newest capture is
-            # the most representative of the person's current look.
-            self._known_faces[known.name] = self._known_faces[known.name][
-                -_MAX_EMBEDDINGS_PER_NAME:
-            ]
+            if known.name not in self._known_faces:
+                self._known_faces[known.name] = []
+            self._known_faces[known.name].append(known)
+            if len(self._known_faces[known.name]) > _MAX_EMBEDDINGS_PER_NAME:
+                # Keep the most recent embeddings — the newest capture is
+                # the most representative of the person's current look.
+                self._known_faces[known.name] = self._known_faces[known.name][
+                    -_MAX_EMBEDDINGS_PER_NAME:
+                ]
 
-        self._save_known_faces()
-        logger.info(f"Registered face for '{known.name}'")
-        return True
+            self._save_known_faces()
+            logger.info(f"Registered face for '{known.name}'")
+            return True
 
     def known_names(self) -> list[str]:
         """Return the names of all known people."""

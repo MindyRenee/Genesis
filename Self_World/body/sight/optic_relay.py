@@ -2,13 +2,13 @@
 """Optic relay — a second afferent path into /genesis_optic_nerve.
 
 The body's own capture limb (``src/daemon/optic_nerve.rs``) negotiates
-raw formats (RGB3/YUYV) on a V4L2 device it owns. When that device is
-unavailable — held by another capture process, or offering only
-compressed formats — this relay feeds the same shared-memory segment
-from an alternative source:
+the camera's real modes itself — including MJPEG, which it decodes to
+the same RGB3 wire bytes this relay writes. This relay remains for
+afferents the limb does not own:
 
-  - a local V4L2 device that only speaks MJPEG, or
-  - an HTTP MJPEG stream (e.g. a surveillance daemon's localhost feed)
+  - an HTTP MJPEG stream (e.g. a surveillance daemon's localhost feed),
+  - an X11/screen region published as a second named nerve, or
+  - a V4L2 device held by another capture process.
 
 ffmpeg decodes to packed RGB24 frames; the relay writes them into the
 /genesis_optic_nerve segment using the same 28-byte header + frame

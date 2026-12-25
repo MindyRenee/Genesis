@@ -824,7 +824,7 @@ class Mind(
         self.vision.set_dorsal_callback(self._on_dorsal_stream)
         # Wire the face recognizer to its data directory so known
         # faces persist across sessions
-        self.vision._face_recognizer = FaceRecognizer(data_dir=self.data_dir)
+        self.vision.set_face_recognizer(FaceRecognizer(data_dir=self.data_dir))
         # The dorsal stream's two-view geometry feeds the shared causal
         # workspace through a calibrated egocentric projection — the eye
         # at the origin; range is real only where a travel baseline

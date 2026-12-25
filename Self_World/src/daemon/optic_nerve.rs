@@ -63,10 +63,16 @@ use std::time::{Duration, Instant};
 
 use v4l::Device;
 use v4l::buffer::Type;
+use v4l::format::Format;
 use v4l::format::FourCC;
+use v4l::format::description::Flags as FormatDescFlags;
+use v4l::fraction::Fraction;
+use v4l::frameinterval::{FrameInterval, FrameIntervalEnum};
+use v4l::framesize::FrameSizeEnum;
 use v4l::io::mmap::Stream as MmapStream;
 use v4l::io::traits::CaptureStream;
 use v4l::video::Capture;
+use v4l::video::capture::Parameters as CaptureParams;
 
 use crate::state::sanitize::finite_clamp;
 use crate::state::zones::MentalPhase;
@@ -944,6 +950,133 @@ fn nerve_ino(shm_name: &str) -> Option<u64> {
     ino
 }
 
+/// A capture mode the device actually enumerated: pixel format, frame
+/// size, and the fastest frame interval offered for that pair.
+#[derive(Clone, Copy, Debug)]
+struct CaptureMode {
+    fourcc: FourCC,
+    width: u32,
+    height: u32,
+    interval: Fraction,
+}
+
+fn fraction_seconds(f: Fraction) -> f64 {
+    if f.numerator == 0 || f.denominator == 0 {
+        0.0
+    } else {
+        f.numerator as f64 / f.denominator as f64
+    }
+}
+
+fn interval_fps(f: Fraction) -> f64 {
+    let seconds = fraction_seconds(f);
+    if seconds > 0.0 { 1.0 / seconds } else { 0.0 }
+}
+
+fn best_frame_interval(intervals: Vec<FrameInterval>) -> Option<Fraction> {
+    let mut best: Option<Fraction> = None;
+    let mut best_fps = 0.0;
+    for iv in intervals {
+        let cand = match iv.interval {
+            FrameIntervalEnum::Discrete(f) => Some(f),
+            // Stepwise/continuous ranges report their fastest bound as
+            // `min`; that is the cadence the sensor can actually hold.
+            FrameIntervalEnum::Stepwise(s) => (fraction_seconds(s.min) > 0.0).then_some(s.min),
+        };
+        if let Some(f) = cand {
+            let fps = interval_fps(f);
+            if fps > best_fps {
+                best_fps = fps;
+                best = Some(f);
+            }
+        }
+    }
+    best
+}
+
+/// Enumerate the device's capture modes and rank them by delivered
+/// pixels per second. The eye wants the sensor's native mode — the
+/// mode the ISP is actually designed to run — not a downscaled
+/// uncompressed fallback chosen because it was the only hard-coded
+/// fourcc tried.
+fn capture_modes(dev: &Device) -> Vec<CaptureMode> {
+    let mut modes = Vec::new();
+    let Ok(descriptions) = dev.enum_formats() else {
+        return modes;
+    };
+    for desc in descriptions {
+        // Emulated formats are libv4lconvert promises, not sensor
+        // modes; the limb decodes MJPG itself and has no converter.
+        if desc.flags.contains(FormatDescFlags::EMULATED) {
+            continue;
+        }
+        let tag = desc.fourcc.repr;
+        if !(tag == *b"MJPG" || tag == *b"YUYV" || tag == *b"RGB3" || tag == *b"BGR3") {
+            continue;
+        }
+        let Ok(sizes) = dev.enum_framesizes(desc.fourcc) else {
+            continue;
+        };
+        for size in sizes {
+            let FrameSizeEnum::Discrete(dim) = size.size else {
+                continue;
+            };
+            let (w, h) = (dim.width, dim.height);
+            if w == 0 || h == 0 || w > 7680 || h > 4320 {
+                continue;
+            }
+            let Ok(intervals) = dev.enum_frameintervals(desc.fourcc, w, h) else {
+                continue;
+            };
+            if let Some(interval) = best_frame_interval(intervals) {
+                modes.push(CaptureMode {
+                    fourcc: desc.fourcc,
+                    width: w,
+                    height: h,
+                    interval,
+                });
+            }
+        }
+    }
+    modes.sort_by(|a, b| mode_score(*b).total_cmp(&mode_score(*a)));
+    modes
+}
+
+fn mode_score(mode: CaptureMode) -> f64 {
+    mode.width as f64 * mode.height as f64 * interval_fps(mode.interval)
+}
+
+/// Last-resort modes for a driver that enumerates nothing usable:
+/// the historical uncompressed request, still bounded to a sane
+/// cadence rather than whatever default the driver happened to keep.
+fn fallback_modes() -> Vec<CaptureMode> {
+    [b"RGB3", b"YUYV"]
+        .into_iter()
+        .map(|tag| CaptureMode {
+            fourcc: FourCC::new(tag),
+            width: 640,
+            height: 480,
+            interval: Fraction::new(1, 30),
+        })
+        .collect()
+}
+
+/// Decode one MJPEG frame to packed RGB24. The nerve's wire contract
+/// stays RGB3 — compression is a transport detail of the sensor link,
+/// not a format the mind has to learn.
+fn decode_mjpeg_frame(frame: &[u8], width: u32, height: u32) -> Option<Vec<u8>> {
+    let mut decoder = jpeg_decoder::Decoder::new(frame);
+    let pixels = decoder.decode().ok()?;
+    let info = decoder.info()?;
+    if info.pixel_format != jpeg_decoder::PixelFormat::RGB24
+        || u32::from(info.width) != width
+        || u32::from(info.height) != height
+    {
+        return None;
+    }
+    (pixels.len() >= width as usize * height as usize * 3).then_some(pixels)
+}
+
 /// One life of the eye: device open → format negotiate → segment
 /// create → frame loop, until the hardware fails or `stop` lands.
 /// Returns the seconds the eye stayed open — `EYE_STABLE_S` is the
@@ -985,78 +1118,90 @@ fn eye_life(
         return born.elapsed().as_secs_f64();
     };
 
-    // Request an uncompressed RGB24 format. Fall back to YUYV if
-    // RGB3 is not available.
-    let mut fmt = match dev.format() {
-        Ok(f) => f,
-        Err(e) => {
-            eprintln!("[genesis] eye: cannot read current format: {e}");
-            return born.elapsed().as_secs_f64();
-        }
-    };
-    fmt.width = 640;
-    fmt.height = 480;
-
-    // Try RGB24 first, then the camera's native uncompressed
-    // fallback. A driver rejects an unsupported fourcc with EINVAL —
-    // move on to the next candidate — and answers EBUSY while a
-    // previous handle still owns the device, which gets the same
-    // brief retry window as open.
-    let mut negotiated = None;
-    'fourcc: for cand in [b"RGB3", b"YUYV"] {
-        fmt.fourcc = FourCC::new(cand);
-        for _ in 0..10 {
-            match dev.set_format(&fmt) {
-                Ok(f) if f.fourcc == FourCC::new(cand) => {
-                    negotiated = Some(f);
-                    break 'fourcc;
+    // Negotiate the best mode the sensor actually enumerates. The
+    // ranking is delivered pixels per second, so a camera whose native
+    // mode is compressed 720p30 wins over a downscaled uncompressed
+    // fallback — and a camera with no compressed path still gets its
+    // best YUYV/RGB mode rather than a hard-coded 640x480 guess.
+    let mut modes = capture_modes(&dev);
+    if modes.is_empty() {
+        modes = fallback_modes();
+    }
+    let mut negotiated: Option<(Format, Fraction)> = None;
+    'modes: for mode in modes {
+        let want = Format::new(mode.width, mode.height, mode.fourcc);
+        // A driver rejects an unsupported mode with EINVAL — move to
+        // the next candidate — and answers EBUSY while a previous
+        // handle still owns the device, which gets the same brief
+        // retry window as open.
+        for _ in 0..3 {
+            match dev.set_format(&want) {
+                Ok(f) if f.fourcc == mode.fourcc => {
+                    let interval = match dev.set_params(&CaptureParams::new(mode.interval)) {
+                        Ok(p) => p.interval,
+                        Err(e) => {
+                            eprintln!(
+                                "[genesis] eye: cannot set frame interval {:?}: {e}",
+                                mode.interval
+                            );
+                            mode.interval
+                        }
+                    };
+                    negotiated = Some((f, interval));
+                    break 'modes;
                 }
                 // Driver accepted the request but negotiated a
-                // different fourcc — try the next candidate.
-                Ok(_) => continue 'fourcc,
+                // different fourcc — this mode is not real, try the
+                // next candidate.
+                Ok(_) => break,
                 Err(e) if e.raw_os_error() == Some(libc::EBUSY) => {
                     if stop.load(Ordering::Relaxed) {
                         return born.elapsed().as_secs_f64();
                     }
                     thread::sleep(Duration::from_millis(200));
                 }
-                Err(_) => continue 'fourcc,
+                Err(_) => break,
             }
         }
     }
-    let Some(fmt) = negotiated else {
+    let Some((fmt, interval)) = negotiated else {
         eprintln!("[genesis] eye: no usable format on {camera_path}");
         return born.elapsed().as_secs_f64();
     };
 
-    // What the nerve carries. The sensor's own YUYV is unpacked in
-    // the limb so every downstream reader — the mind's RGB path, the
-    // melanopic channel, the screen nerve's readers — sees one wire
+    // What the nerve carries. Whatever the sensor link speaks — its
+    // own YUYV, native RGB24, or MJPEG — the limb decodes to one wire
     // format: real RGB24, tagged RGB3 (R,G,B bytes in memory, the
-    // V4L2-canonical convention). A sensor that can emit native RGB24
-    // publishes untouched.
+    // V4L2-canonical convention). Compression and packed YUV are
+    // transport details; the mind never sees them.
     let decode_yuyv = fmt.fourcc == FourCC::new(b"YUYV");
-    let wire_fourcc: &[u8; 4] = if decode_yuyv {
+    let decode_mjpeg = fmt.fourcc == FourCC::new(b"MJPG");
+    let decode_rgb = decode_yuyv || decode_mjpeg;
+    let wire_fourcc: &[u8; 4] = if decode_rgb {
         b"RGB3"
     } else {
         &fmt.fourcc.repr
     };
-    let wire_size = if decode_yuyv {
+    let wire_size = if decode_rgb {
         fmt.width as usize * fmt.height as usize * 3
     } else {
         fmt.size as usize
     };
-    let wire_stride = if decode_yuyv {
+    let wire_stride = if decode_rgb {
         fmt.width * 3
-    } else {
+    } else if fmt.stride > 0 {
         fmt.stride
+    } else {
+        fmt.width * 3
     };
 
     eprintln!(
-        "[genesis] eye: {}x{} fourcc={:?} size={} stride={} -> nerve {:?} {}",
+        "[genesis] eye: {}x{} fourcc={:?} interval={}/{}s size={} stride={} -> nerve {:?} {}",
         fmt.width,
         fmt.height,
         fmt.fourcc.str().unwrap_or("????"),
+        interval.numerator,
+        interval.denominator,
         fmt.size,
         fmt.stride,
         core::str::from_utf8(wire_fourcc).unwrap_or("????"),
@@ -1140,6 +1285,13 @@ fn eye_life(
     let _owned = OwnerFlag(owns_nerve);
     let our_ino = nerve_ino(shm_name);
 
+    // Publish pacing: the negotiated interval is the sensor's own
+    // cadence; the 30 fps ceiling only matters when a mode can run
+    // faster. Measuring publish-to-publish — rather than sleeping a
+    // fixed 33 ms after a blocking dequeue — is what keeps a 30 fps
+    // mode at 30 fps instead of halving it.
+    let target_dt = Duration::from_secs_f64(fraction_seconds(interval).max(1.0 / 30.0));
+    let mut last_publish = Instant::now();
     let mut errors = 0u32;
     let mut name_check = Instant::now();
     loop {
@@ -1205,13 +1357,32 @@ fn eye_life(
             // Driver reported zero bytes — skip this frame
             continue;
         }
-        if frame_size > fmt.size as usize {
+        if frame_size > buf.len() || (!decode_mjpeg && frame_size > fmt.size as usize) {
             eprintln!(
                 "[genesis] eye: frame size {frame_size} exceeds expected {}",
                 fmt.size
             );
             continue;
         }
+
+        // MJPEG is decoded before the publish write so the unsafe
+        // block only ever copies finished RGB24 bytes.
+        let decoded_mjpeg = if decode_mjpeg {
+            match decode_mjpeg_frame(&buf[..frame_size], fmt.width, fmt.height) {
+                Some(rgb) => Some(rgb),
+                None => {
+                    errors += 1;
+                    eprintln!("[genesis] eye: MJPEG decode failed");
+                    if errors >= EYE_ERR_LIMIT {
+                        eprintln!("[genesis] eye: device declared lost — re-opening");
+                        break;
+                    }
+                    continue;
+                }
+            }
+        } else {
+            None
+        };
 
         // SAFETY: `base` is a valid pointer to the shared memory
         // region obtained from `Shmem`, mapped with `shm_size` bytes.
@@ -1229,6 +1400,8 @@ fn eye_life(
                 // the nerve — the wire carries R,G,B bytes per pixel.
                 let dst = core::slice::from_raw_parts_mut(base.add(HEADER_SIZE), wire_size);
                 yuyv_to_rgb(&buf[..frame_size], fmt.width, fmt.stride, dst);
+            } else if let Some(rgb) = decoded_mjpeg.as_deref() {
+                core::ptr::copy_nonoverlapping(rgb.as_ptr(), base.add(HEADER_SIZE), wire_size);
             } else {
                 // Copy the raw frame into the shared buffer after the header.
                 core::ptr::copy_nonoverlapping(buf.as_ptr(), base.add(HEADER_SIZE), frame_size);
@@ -1239,12 +1412,20 @@ fn eye_life(
             counter.fetch_add(1, Ordering::Release);
         }
 
-        // Frame-rate throttling — cap at ~30 FPS to avoid burning CPU
-        // when the camera delivers frames faster than the consumer
-        // (the cognitive mind) needs them. The cognitive mind samples
-        // at its own rate via the frame counter, so extra frames are wasted
-        // work. 33ms ≈ 30 FPS.
-        thread::sleep(Duration::from_millis(33));
+        // Pace publishes to the negotiated cadence, capped at ~30 fps.
+        // A slower sensor simply makes `elapsed` exceed `target_dt` and
+        // no extra sleep is added; a faster one is throttled to the
+        // ceiling without halving a 30 fps mode.
+        let now = Instant::now();
+        let elapsed = now.duration_since(last_publish);
+        if elapsed < target_dt {
+            thread::sleep(target_dt - elapsed);
+        }
+        last_publish = if elapsed >= target_dt {
+            now
+        } else {
+            last_publish + target_dt
+        };
     }
 
     // The owner `shmem` drops here — unlink frees the name for the

@@ -33,6 +33,7 @@ Biological basis:
 from __future__ import annotations
 
 import logging
+import threading
 from dataclasses import dataclass
 from typing import Any
 
@@ -198,28 +199,30 @@ class ObjectRecognizer:
         self._net: object | None = None
         # cv2.dnn.Net is not thread-safe — see the note on
         # FaceRecognizer._infer_lock in perception.recognition.
+        self._infer_lock = threading.RLock()
         self._available: bool | None = None
 
     def is_available(self) -> bool:
         """Check if the object detection model is loaded."""
-        if self._available is not None:
+        with self._infer_lock:
+            if self._available is not None:
+                return self._available
+            try:
+                self._get_net()
+                self._available = True
+            except (OSError, FileNotFoundError, ImportError) as e:
+                # Model not installed — the documented text-only degradation,
+                # so it must not be tallied beside genuine faults.
+                logger.debug("object recognition unavailable: %s", e)
+                self._available = False
+                return self._available
+            except Exception as e:  # noqa: BLE001 — cv2.error and backend failures vary by build
+                note_swallowed(
+                    "temporal_lobe.object_recognition.is_available",
+                    e,
+                )
+                self._available = False
             return self._available
-        try:
-            self._get_net()
-            self._available = True
-        except (OSError, FileNotFoundError, ImportError) as e:
-            # Model not installed — the documented text-only degradation,
-            # so it must not be tallied beside genuine faults.
-            logger.debug("object recognition unavailable: %s", e)
-            self._available = False
-            return self._available
-        except Exception as e:  # noqa: BLE001 — cv2.error and backend failures vary by build
-            note_swallowed(
-                "temporal_lobe.object_recognition.is_available",
-                e,
-            )
-            self._available = False
-        return self._available
 
     def _get_net(self) -> Any:
         """Lazily load the YOLOv5s ONNX model."""
@@ -261,86 +264,87 @@ class ObjectRecognizer:
             Empty list if no objects are detected or the model is
             unavailable.
         """
-        if not self.is_available():
-            return []
+        with self._infer_lock:
+            if not self.is_available():
+                return []
 
-        cv2 = _require_cv2()
-        h, w = rgb_frame.shape[:2]
+            cv2 = _require_cv2()
+            h, w = rgb_frame.shape[:2]
 
-        # YOLOv5 preprocessing: resize to 640x640, normalize to [0,1].
-        # YOLOv5 expects RGB and our input is already RGB, so no
-        # channel swap (swapRB=True would produce BGR — the exact
-        # channel inversion YuNet needs and YOLOv5 doesn't).
-        blob = cv2.dnn.blobFromImage(
-            rgb_frame,
-            1.0 / 255.0,
-            (_INPUT_SIZE, _INPUT_SIZE),
-            swapRB=False,
-        )
-        net = self._get_net()
-        net.setInput(blob)
-        output = net.forward()
+            # YOLOv5 preprocessing: resize to 640x640, normalize to [0,1].
+            # YOLOv5 expects RGB and our input is already RGB, so no
+            # channel swap (swapRB=True would produce BGR — the exact
+            # channel inversion YuNet needs and YOLOv5 doesn't).
+            blob = cv2.dnn.blobFromImage(
+                rgb_frame,
+                1.0 / 255.0,
+                (_INPUT_SIZE, _INPUT_SIZE),
+                swapRB=False,
+            )
+            net = self._get_net()
+            net.setInput(blob)
+            output = net.forward()
 
-        # YOLOv5 output: (1, 25200, 85)
-        # Each row: [cx, cy, w, h, obj_score, 80_class_scores]
-        predictions = output[0]
+            # YOLOv5 output: (1, 25200, 85)
+            # Each row: [cx, cy, w, h, obj_score, 80_class_scores]
+            predictions = output[0]
 
-        obj_scores = predictions[:, 4]
-        class_scores = predictions[:, 5:]
-        class_ids = np.argmax(class_scores, axis=1)
-        class_confs = np.max(class_scores, axis=1)
-        confidences = obj_scores * class_confs
+            obj_scores = predictions[:, 4]
+            class_scores = predictions[:, 5:]
+            class_ids = np.argmax(class_scores, axis=1)
+            class_confs = np.max(class_scores, axis=1)
+            confidences = obj_scores * class_confs
 
-        # Filter by confidence threshold
-        mask = confidences > _CONFIDENCE_THRESHOLD
-        if not mask.any():
-            return []
+            # Filter by confidence threshold
+            mask = confidences > _CONFIDENCE_THRESHOLD
+            if not mask.any():
+                return []
 
-        det_boxes = predictions[mask, :4]
-        det_class_ids = class_ids[mask]
-        det_confidences = confidences[mask]
+            det_boxes = predictions[mask, :4]
+            det_class_ids = class_ids[mask]
+            det_confidences = confidences[mask]
 
-        # Scale from 640x640 to original frame size
-        sx = w / _INPUT_SIZE
-        sy = h / _INPUT_SIZE
-        det_boxes[:, 0] *= sx
-        det_boxes[:, 1] *= sy
-        det_boxes[:, 2] *= sx
-        det_boxes[:, 3] *= sy
+            # Scale from 640x640 to original frame size
+            sx = w / _INPUT_SIZE
+            sy = h / _INPUT_SIZE
+            det_boxes[:, 0] *= sx
+            det_boxes[:, 1] *= sy
+            det_boxes[:, 2] *= sx
+            det_boxes[:, 3] *= sy
 
-        # NMS to suppress overlapping detections
-        # cv2.dnn.NMSBoxes expects (x, y, w, h) format
-        indices = cv2.dnn.NMSBoxes(
-            det_boxes.tolist(),
-            det_confidences.tolist(),
-            _CONFIDENCE_THRESHOLD,
-            _NMS_THRESHOLD,
-        )
-
-        results: list[DetectedObject] = []
-        for idx in np.asarray(indices).flatten():
-            cx, cy, bw, bh = det_boxes[idx]
-            # Normalize center to [0,1] for position description
-            norm_cx = float(cx / w)
-            norm_cy = float(cy / h)
-            # Area ratio: how much of the frame this object occupies
-            area_ratio = float((bw * bh) / (w * h))
-            # Clamp bounding box to frame
-            x = max(0, int(cx - bw / 2))
-            y = max(0, int(cy - bh / 2))
-            wi = min(w - x, int(bw))
-            hi = min(h - y, int(bh))
-
-            results.append(
-                DetectedObject(
-                    name=COCO_CLASSES[int(det_class_ids[idx])],
-                    confidence=float(det_confidences[idx]),
-                    bbox=(x, y, wi, hi),
-                    center=(norm_cx, norm_cy),
-                    area_ratio=area_ratio,
-                )
+            # NMS to suppress overlapping detections
+            # cv2.dnn.NMSBoxes expects (x, y, w, h) format
+            indices = cv2.dnn.NMSBoxes(
+                det_boxes.tolist(),
+                det_confidences.tolist(),
+                _CONFIDENCE_THRESHOLD,
+                _NMS_THRESHOLD,
             )
 
-        # Sort by confidence (highest first)
-        results.sort(key=lambda o: o.confidence, reverse=True)
-        return results
+            results: list[DetectedObject] = []
+            for idx in np.asarray(indices).flatten():
+                cx, cy, bw, bh = det_boxes[idx]
+                # Normalize center to [0,1] for position description
+                norm_cx = float(cx / w)
+                norm_cy = float(cy / h)
+                # Area ratio: how much of the frame this object occupies
+                area_ratio = float((bw * bh) / (w * h))
+                # Clamp bounding box to frame
+                x = max(0, int(cx - bw / 2))
+                y = max(0, int(cy - bh / 2))
+                wi = min(w - x, int(bw))
+                hi = min(h - y, int(bh))
+
+                results.append(
+                    DetectedObject(
+                        name=COCO_CLASSES[int(det_class_ids[idx])],
+                        confidence=float(det_confidences[idx]),
+                        bbox=(x, y, wi, hi),
+                        center=(norm_cx, norm_cy),
+                        area_ratio=area_ratio,
+                    )
+                )
+
+            # Sort by confidence (highest first)
+            results.sort(key=lambda o: o.confidence, reverse=True)
+            return results
