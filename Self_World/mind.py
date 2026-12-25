@@ -38,6 +38,13 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, ClassVar
 
+# Cap numerical-library threading before the region imports below pull
+# in numpy/scipy — same guard as genesis_cli.py, for direct/dev entry
+# points. See that file for the rationale.
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "4")
+os.environ.setdefault("OMP_NUM_THREADS", "4")
+os.environ.setdefault("MKL_NUM_THREADS", "4")
+
 from brain_waves import BrainWave, add_brain_wave_drive, add_stimulus
 from brainstem.brainstem import Brainstem
 from canvas import Canvas

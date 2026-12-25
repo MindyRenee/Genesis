@@ -84,6 +84,17 @@ from pathlib import Path
 from types import FrameType
 from typing import TYPE_CHECKING, TextIO, cast
 
+# Cap numerical-library threading before any local import pulls in
+# numpy/scipy: OpenBLAS defaults to one thread per logical CPU and
+# spin-waits between parallel regions, which pegs every core even
+# when the math is small. Four threads = physical cores on this
+# machine, leaving SMT headroom for the rest of the system. Must run
+# before the first numpy import — setdefault so an explicit env var
+# still wins.
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "4")
+os.environ.setdefault("OMP_NUM_THREADS", "4")
+os.environ.setdefault("MKL_NUM_THREADS", "4")
+
 # Provenance marker — one letter of the creator lattice (see
 # PROVENANCE.md).
 from discord.feed import DiscordFeed, FeedLogHandler, StderrTee
