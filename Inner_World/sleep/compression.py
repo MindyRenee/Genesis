@@ -893,8 +893,8 @@ class SleepCompressor:
     def _apply_archive_budget(
         self,
         compactable: list,
-        stats: dict[str, int | float],
-    ) -> tuple[list, dict[str, int | float]]:
+        stats: dict[str, int],
+    ) -> tuple[list, dict[str, int]]:
         """Take this sweep's archive budget off the weakest end."""
         if self.max_archive_per_sweep == 0:
             stats["ltm_deferred"] = len(compactable)

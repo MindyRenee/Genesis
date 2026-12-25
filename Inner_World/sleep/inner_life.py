@@ -1436,8 +1436,10 @@ class InnerLife:
         if stage is not self._last_reported_stage:
             self._last_reported_stage = stage
             dwell = self._sleep_cycle.last_stage_change_dwell
+            transition = self._on_sleep_stage_transition
             try:
-                self._on_sleep_stage_transition(stage, dwell if dwell > 0.0 else dt)
+                if transition is not None:
+                    transition(stage, dwell if dwell > 0.0 else dt)
             except Exception as e:  # noqa: BLE001
                 note_swallowed("sleep.inner_life._observe_sleep_stage", e)
 

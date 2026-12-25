@@ -1360,15 +1360,12 @@ def restore_emotional_memory(emotional_memory: EmotionalMemorySystem, data: dict
     for m_data in data.get("memories", []):
         if not isinstance(m_data, dict) or not m_data.get("stimulus"):
             continue
+        tag = m_data.get("emotional_tag")
         memory = EmotionalMemory(
             stimulus=str(m_data["stimulus"]),
             emotional_tag=[
                 _finite_or(value, 0.5)
-                for value in (
-                    m_data.get("emotional_tag")
-                    if isinstance(m_data.get("emotional_tag"), list)
-                    else [0.5] * EMOTIONAL_TAG_SIZE
-                )
+                for value in (tag if isinstance(tag, list) else [0.5] * EMOTIONAL_TAG_SIZE)
             ][:EMOTIONAL_TAG_SIZE],
             association_strength=min(
                 1.0, max(0.0, _finite_or(m_data.get("association_strength"), 0.5))
