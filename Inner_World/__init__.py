@@ -36,12 +36,6 @@ from everywhere it is needed.
                            unit of inner experience.
     thought_composer.py  — where novel thoughts are generated: bridges
                            the concept network and the language engine.
-    master_cognitive_topos.py — the unified cognitive-state transport
-                           engine: deterministic NumPy synchronization
-                           across the E/I/S/L latent domains.
-    cognitive_topos_runtime.py — the live adapter feeding the topos
-                           engine real organism state from the event
-                           stream.
     sleep/               — the sleep cycle and the dream machinery:
                            inner life, dream synthesis, compression.
     memory/              — the memory bundle: retrieval, semantic and
@@ -62,10 +56,8 @@ from __future__ import annotations
 # requires the world roots on sys.path, which is the only context in
 # which this package means anything anyway.
 import brain_waves
-import cognitive_topos_runtime
 import field_audio
 import field_probe
-import master_cognitive_topos
 import memory
 import sleep
 import thought_composer
@@ -73,10 +65,8 @@ import thoughts
 
 __all__ = [
     "brain_waves",
-    "cognitive_topos_runtime",
     "field_audio",
     "field_probe",
-    "master_cognitive_topos",
     "memory",
     "sleep",
     "thought_composer",

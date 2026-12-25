@@ -444,6 +444,17 @@ class ConversationMixin:
         cognition engine's think() already stores addressed turns;
         recording them here would double-write every conversation.
         """
+        # Her own utterances are outbound language — every it_said
+        # call site records one, so this single tap feeds the same
+        # geometry that learns from parsed inbound language.
+        if event.kind == EventKind.UTTERANCE:
+            try:
+                self.brain.temporal.observe_language(event.content, None, direction="outbound")
+            except Exception as e:  # noqa: BLE001
+                note_swallowed(
+                    "mind.conversation._on_world_event.language_latent",
+                    e,
+                )
         if not event.inbound:
             return
         # Broadcast into its cognitive field. Best-effort — workspace

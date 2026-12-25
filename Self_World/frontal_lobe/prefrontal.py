@@ -4134,6 +4134,20 @@ class FrontalLobe:
             context=user_input,
         )
 
+        # The shared language geometry observes the same parsed
+        # utterance grounding just produced — direction keeps heard
+        # language distinct from her own productions.
+        if self._temporal is not None:
+            try:
+                self._temporal.observe_language(
+                    user_input, comprehension_result, direction="inbound"
+                )
+            except Exception as e:  # noqa: BLE001
+                note_swallowed(
+                    "frontal_lobe.prefrontal._think_comprehend_and_predict.language_latent",
+                    e,
+                )
+
         # If a metaphor was detected, interpret it so Genesis
         # understands what the metaphor means — not just that it
         # exists. The interpretation maps shared properties between

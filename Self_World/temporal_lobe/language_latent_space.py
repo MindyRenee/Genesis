@@ -15,6 +15,7 @@ from __future__ import annotations
 import hashlib
 import math
 import re
+import threading
 from copy import deepcopy
 from typing import Any
 
@@ -164,16 +165,27 @@ class LanguageLatentSpace:
         self._last_snapshot: dict[str, Any] = {}
         self._last_codes: tuple[int, ...] = ()
         self._last_bit_length = 0
+        # observe() runs from the think path (inbound comprehension)
+        # and the world-event path (outbound utterances) — different
+        # threads mutating the online statistics need one lock.
+        self._lock = threading.RLock()
 
     @property
     def observations(self) -> int:
-        return self._observations
+        with self._lock:
+            return self._observations
 
     @property
     def dimension(self) -> int:
         return _LATENT_DIM
 
     def observe(
+        self, text: str, comprehension: Any, *, direction: str = "inbound"
+    ) -> dict[str, Any]:
+        with self._lock:
+            return self._observe(text, comprehension, direction=direction)
+
+    def _observe(
         self, text: str, comprehension: Any, *, direction: str = "inbound"
     ) -> dict[str, Any]:
         """Update geometry from one parsed utterance.
@@ -337,24 +349,31 @@ class LanguageLatentSpace:
         return vector
 
     def snapshot(self) -> dict[str, Any]:
-        return deepcopy(self._last_snapshot)
+        with self._lock:
+            return deepcopy(self._last_snapshot)
 
     def decode_last(self) -> str:
         """Reversible ASCII round-trip of the most recently observed text."""
-        return decode_ascii(self._last_codes, self._last_bit_length)
+        with self._lock:
+            return decode_ascii(self._last_codes, self._last_bit_length)
 
     def to_dict(self) -> dict[str, Any]:
-        return {
-            "version": 1,
-            "observations": self._observations,
-            "mean": self._mean.tolist(),
-            "m2": self._m2.tolist(),
-            "last_state": self._last_state.tolist(),
-            "last_snapshot": deepcopy(self._last_snapshot),
-        }
+        with self._lock:
+            return {
+                "version": 1,
+                "observations": self._observations,
+                "mean": self._mean.tolist(),
+                "m2": self._m2.tolist(),
+                "last_state": self._last_state.tolist(),
+                "last_snapshot": deepcopy(self._last_snapshot),
+            }
 
     def restore(self, data: dict[str, Any]) -> None:
         """Validate the entire checkpoint before mutating the live space."""
+        with self._lock:
+            self._restore(data)
+
+    def _restore(self, data: dict[str, Any]) -> None:
         if not isinstance(data, dict) or data.get("version") != 1:
             raise ValueError("unsupported language latent checkpoint")
         observations = data.get("observations")

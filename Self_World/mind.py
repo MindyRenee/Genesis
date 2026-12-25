@@ -1006,13 +1006,6 @@ class Mind(
                 ", ".join(c.id for c in staged),
             )
 
-        # The unified E/I/S/language engine consumes the same live signals
-        # as the existing workspace and self-state systems.
-        from cognitive_topos_runtime import CognitiveToposRuntime
-
-        self.cognitive_topos = CognitiveToposRuntime()
-        self.add_live_thought_listener(self._on_cognitive_topos_thought)
-
         # Verified self-improvement loop (workstream D) — Genesis can
         # safely tweak its own learning heuristics. The edit lands on
         # the live tree — her source is her workspace — verified in
@@ -1119,58 +1112,6 @@ class Mind(
             )
         except Exception:
             logger.debug("self latent signal observation failed", exc_info=True)
-
-    def _on_cognitive_topos_thought(self, kind: str, content: str) -> None:
-        """Integrate actual inner-life/learning emissions into the four-domain engine."""
-        self._integrate_cognitive_topos("inner", kind, content)
-
-    def _integrate_cognitive_topos(
-        self,
-        domain: str,
-        kind: str,
-        content: str,
-        *,
-        outer_snapshot: dict | None = None,
-        self_snapshot: dict | None = None,
-    ) -> None:
-        """Bridge a live event into the cognitive topos engine without blocking cognition."""
-        try:
-            if self_snapshot is None:
-                self_snapshot = self.self_latent_space.observe_signal(
-                    content,
-                    kind=f"topos:{domain}:{kind}",
-                    salience=0.4,
-                    inbound=domain != "language",
-                )
-            if outer_snapshot is None and domain == "outer":
-                exp_space = getattr(self.world, "experiential_space", None)
-                if exp_space is not None and hasattr(exp_space, "snapshot"):
-                    outer_snapshot = exp_space.snapshot()
-            inner_snapshot = None
-            inner_life = getattr(self, "inner_life", None)
-            inner_world = getattr(inner_life, "inner_world", None)
-            if inner_world is not None and hasattr(inner_world, "snapshot"):
-                inner_snapshot = inner_world.snapshot()
-
-            language_snapshot = None
-            temporal = getattr(getattr(self, "brain", None), "temporal", None)
-            language_space = getattr(temporal, "language_latent_space", None)
-            if language_space is not None and hasattr(language_space, "snapshot"):
-                language_snapshot = language_space.snapshot()
-
-            self.cognitive_topos.observe(
-                domain,
-                kind=kind,
-                content=content,
-                self_snapshot=self_snapshot,
-                outer_snapshot=outer_snapshot,
-                inner_snapshot=inner_snapshot,
-                language_snapshot=language_snapshot,
-            )
-        except Exception:
-            # This is an observer: a geometry failure must not stop the
-            # event stream, response path, or inner-life thread.
-            logger.debug("cognitive topos integration failed", exc_info=True)
 
     def _journal_swallow_sink(
         self,
