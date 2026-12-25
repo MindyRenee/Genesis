@@ -1,3 +1,55 @@
+# uv needs a [project] table to recognize this directory as a project
+# (uv check/audit/lock/sync all refuse without one). She is not a
+# package — nothing here is built or published — so the table carries
+# only what uv requires: identity and the dependency manifest.
+# requirements.txt remains the pip-facing copy of the same set; keep
+# the two in sync. Versions float per CONTRIBUTING.md — bare names,
+# no pins; uv.lock (local, gitignored) holds the resolution.
+[project]
+name = "genesis"
+version = "0.2.0"
+requires-python = "==3.12.*"
+dependencies = [
+    "numpy",
+    "nltk",
+    "scipy",
+    # orjson deliberately absent — unfixable memory-safety advisories;
+    # persistence.py falls back to stdlib json (see requirements.txt).
+    "psutil",
+    "regex",
+    "Pillow",
+    "opencv-python-headless",
+    "pycairo",
+    "websockets",
+    "curl_cffi",
+    "torch",
+    "open-spiel",
+    "vosk",
+    "sounddevice",
+    "SpeechRecognition",
+    "piper-tts",
+    "evdev",
+    "arc-agi",
+    "pytest",
+]
+
+# Dev/test toolchain — the contents of requirements-dev.txt. uv's
+# `dev` group is on by default, so `uv sync` keeps the checkers
+# installed; `--no-dev` excludes them.
+[dependency-groups]
+dev = [
+    "ruff",
+    "pyflakes",
+    "mypy",
+    "vulture",
+    "sympy",
+    # Bounded exception, same class as Cargo.toml's rand/v4l: mpmath
+    # 1.4 removed ctx_mp.bitcount/mpnumeric that sympy still calls —
+    # unbounded, the resolver picks an sympy release candidate just
+    # to satisfy it. See requirements-dev.txt.
+    "mpmath<1.4",
+]
+
 [tool.ruff]
 target-version = "py312"
 line-length = 100

@@ -219,6 +219,10 @@ class MemoryRecord:
     systems_strength: float = 0.0
     retention: float = 1.0
     forgotten: bool = False
+    # When the record crossed the forgetting threshold (ms). The
+    # eviction grace period is measured from this, not ``encoded_at``
+    # — an old memory forgotten today still gets its grace window.
+    forgotten_at: int = 0
     reconsolidation_window: float = 0.0
     last_reconsolidated: int = 0
     reconsolidation_count: int = 0
@@ -1123,6 +1127,7 @@ class MemorySystem:
             # Check if the memory has been forgotten as a result.
             if rec.retention < self.config.forgetting_threshold:
                 rec.forgotten = True
+                rec.forgotten_at = int(time.time() * 1000)
                 self.forgotten_count += 1
         return weakened
 
@@ -1876,31 +1881,32 @@ class MemorySystem:
     def _consolidate_n2(self, strength_scale: float = 1.0) -> int:
         """N2: sleep spindles drive hippocampal→neocortical transfer."""
         processed = 0
-        replayed = 0
+        eligible: list[MemoryRecord] = []
         for rec in list(self._records.values()):
-            if rec.forgotten:
+            if rec.forgotten or rec.hippocampal_dependency <= 0.0:
                 continue
-            if rec.hippocampal_dependency > 0.0:
-                rec.hippocampal_dependency = max(
-                    0.0,
-                    rec.hippocampal_dependency - self._HIPPOCAMPAL_DECAY * 0.7 * strength_scale,
-                )
-                rec.systems_strength = min(
-                    1.0,
-                    rec.systems_strength + self._HIPPOCAMPAL_DECAY * 0.7 * strength_scale,
-                )
-                # N2 is the main transfer stage — replay a sample of
-                # episodes into the semantic graph.
-                if replayed < self._REPLAY_SAMPLE_SIZE:
-                    self._replay_into_semantic_graph(rec.episode_id)
-                    replayed += 1
-                processed += 1
+            rec.hippocampal_dependency = max(
+                0.0,
+                rec.hippocampal_dependency - self._HIPPOCAMPAL_DECAY * 0.7 * strength_scale,
+            )
+            rec.systems_strength = min(
+                1.0,
+                rec.systems_strength + self._HIPPOCAMPAL_DECAY * 0.7 * strength_scale,
+            )
+            eligible.append(rec)
+            processed += 1
+        # N2 is the main transfer stage — replay a *sample* of
+        # episodes into the semantic graph. Sampling (not first-N
+        # iteration order) so the same memories aren't replayed every
+        # cycle while later ones never are.
+        for rec in self._rng.sample(eligible, min(self._REPLAY_SAMPLE_SIZE, len(eligible))):
+            self._replay_into_semantic_graph(rec.episode_id)
         return processed
 
     def _consolidate_rem(self, recent_cutoff: int, strength_scale: float = 1.0) -> int:
         """REM: consolidate emotional and procedural memories."""
         processed = 0
-        replayed = 0
+        eligible: list[MemoryRecord] = []
         # Emotional memories are identified by high emotional
         # variance in the tag.
         for rec in list(self._records.values()):
@@ -1916,11 +1922,10 @@ class MemorySystem:
                     1.0,
                     rec.retention + 0.05 * emotional_intensity * strength_scale,
                 )
-                # Replay emotional / recent memories into the semantic graph.
-                if replayed < self._REPLAY_SAMPLE_SIZE:
-                    self._replay_into_semantic_graph(rec.episode_id)
-                    replayed += 1
+                eligible.append(rec)
                 processed += 1
+        for rec in self._rng.sample(eligible, min(self._REPLAY_SAMPLE_SIZE, len(eligible))):
+            self._replay_into_semantic_graph(rec.episode_id)
         # Fear extinction: REM sleep processes conditioned fear
         # associations without the aversive stimulus, weakening
         # them (extinction learning). This is why sleep helps with
@@ -1935,16 +1940,15 @@ class MemorySystem:
     def _consolidate_n1(self, recent_cutoff: int, strength_scale: float = 1.0) -> int:
         """N1: the lightest stage — minor replay."""
         processed = 0
-        replayed = 0
+        eligible: list[MemoryRecord] = []
         for rec in list(self._records.values()):
             if rec.forgotten or rec.encoded_at < recent_cutoff:
                 continue
             rec.synaptic_strength = min(1.0, rec.synaptic_strength + 0.03 * strength_scale)
-            # Replay a few recent memories into the semantic graph.
-            if replayed < self._REPLAY_SAMPLE_SIZE:
-                self._replay_into_semantic_graph(rec.episode_id)
-                replayed += 1
+            eligible.append(rec)
             processed += 1
+        for rec in self._rng.sample(eligible, min(self._REPLAY_SAMPLE_SIZE, len(eligible))):
+            self._replay_into_semantic_graph(rec.episode_id)
         return processed
 
     # ═══════════════════════════════════════════════════════════════
@@ -2016,13 +2020,17 @@ class MemorySystem:
         A forgotten record is kept for a short grace period so that a
         record which crosses the threshold this pass is not also
         deleted in the same pass; that keeps the transition inspectable
-        and stops a single pass from deleting a large batch.
+        and stops a single pass from deleting a large batch. The grace
+        is measured from ``forgotten_at`` — measuring from
+        ``encoded_at`` would evict nearly every forgotten record in the
+        same pass, since almost all memories were encoded over an hour
+        before they are forgotten.
         """
         cutoff = now_ms - self._FORGOTTEN_EVICTION_GRACE_MS
         evictable = [
             eid
             for eid, rec in list(self._records.items())
-            if rec.forgotten and rec.encoded_at < cutoff
+            if rec.forgotten and (rec.forgotten_at or rec.encoded_at) < cutoff
         ]
         if not evictable:
             return 0
@@ -2195,8 +2203,12 @@ class MemorySystem:
         # the previous sum over 3000 randomised datasets including
         # duplicate and boundary timestamps.
         total_interference = 0.0
-        lo = bisect.bisect_left(encoded_times, rec.encoded_at - _INTERFERENCE_WINDOW_S)
-        hi = bisect.bisect_right(encoded_times, rec.encoded_at + _INTERFERENCE_WINDOW_S)
+        # ``encoded_at`` is milliseconds; the window constant is
+        # seconds — scale before bisecting or the slice collapses to
+        # ±3.6 s instead of ±1 h.
+        window_ms = _INTERFERENCE_WINDOW_S * 1000.0
+        lo = bisect.bisect_left(encoded_times, rec.encoded_at - window_ms)
+        hi = bisect.bisect_right(encoded_times, rec.encoded_at + window_ms)
         for j in range(lo, hi):
             if j == idx:
                 continue
@@ -2239,6 +2251,7 @@ class MemorySystem:
         # ── Mark forgotten if below threshold ────────────────
         if rec.retention < self.config.forgetting_threshold:
             rec.forgotten = True
+            rec.forgotten_at = now_ms
             return True
         return False
 
@@ -2373,9 +2386,13 @@ class MemorySystem:
         )
         capturing = gate_open and self._protein_pool > 0.0
         captured = 0
-        for rec in list(self._records.values()):
-            if rec.tag_strength <= 0.0:
-                continue
+        # When the pool is live, strongest tags capture first — the
+        # docstring's promise that salient traces win the finite pool.
+        # Dict order would let an early weak tag drain it instead.
+        tagged = [r for r in self._records.values() if r.tag_strength > 0.0]
+        if capturing:
+            tagged.sort(key=lambda r: r.tag_strength, reverse=True)
+        for rec in tagged:
             rec.tag_strength *= decay
             if rec.tag_strength < self._TAG_EPSILON:
                 rec.tag_strength = 0.0
@@ -2597,6 +2614,7 @@ class MemorySystem:
                     "systems_strength": rec.systems_strength,
                     "retention": rec.retention,
                     "forgotten": rec.forgotten,
+                    "forgotten_at": rec.forgotten_at,
                     "reconsolidation_window": rec.reconsolidation_window,
                     "last_reconsolidated": rec.last_reconsolidated,
                     "reconsolidation_count": rec.reconsolidation_count,
@@ -2632,70 +2650,85 @@ class MemorySystem:
                 eid = int(entry["episode_id"])
             except (KeyError, TypeError, ValueError):
                 continue
-            source = entry.get("source")
-            source_tag = None
-            if source is not None:
-                source_tag = SourceTag(
-                    source=source if source in VALID_SOURCES else "unknown",
-                    modality=entry.get("source_modality", "text"),
-                    confidence=_finite_or(entry.get("source_confidence", 0.8), 0.8),
+            # One malformed field must not abort the whole restore —
+            # skip the entry rather than leave _records half-loaded.
+            try:
+                source = entry.get("source")
+                source_tag = None
+                if source is not None:
+                    source_tag = SourceTag(
+                        source=source if source in VALID_SOURCES else "unknown",
+                        modality=entry.get("source_modality", "text"),
+                        confidence=_finite_or(entry.get("source_confidence", 0.8), 0.8),
+                    )
+                # Emotional tags are EMOTIONAL_TAG_SIZE chemicals wide —
+                # records written under an older schema may carry fewer or
+                # more entries. Normalize at the persistence boundary so
+                # every restored record satisfies the field's contract:
+                # a short tag is padded with the neutral default, a long
+                # one keeps its chemical prefix and drops the retired tail.
+                raw_tag = entry.get("emotional_tag")
+                if not isinstance(raw_tag, (list, tuple)):
+                    raw_tag = [0.5] * EMOTIONAL_TAG_SIZE
+                normalized_tag = [_finite_or(v, 0.5) for v in list(raw_tag)[:EMOTIONAL_TAG_SIZE]]
+                normalized_tag.extend([0.5] * (EMOTIONAL_TAG_SIZE - len(normalized_tag)))
+                rec = MemoryRecord(
+                    episode_id=eid,
+                    salience=_finite_or(entry.get("salience", 0.5), 0.5),
+                    emotional_tag=normalized_tag,
+                    encoded_at=int(entry.get("encoded_at", 0)),
+                    last_accessed=int(entry.get("last_accessed", 0)),
+                    access_count=max(0, int(entry.get("access_count", 0))),
+                    hippocampal_dependency=_bounded01(
+                        entry.get("hippocampal_dependency", 1.0),
+                        default=1.0,
+                    ),
+                    synaptic_strength=_bounded01(entry.get("synaptic_strength", 0.3), default=0.3),
+                    systems_strength=_bounded01(entry.get("systems_strength", 0.0), default=0.0),
+                    retention=_bounded01(entry.get("retention", 1.0), default=1.0),
+                    forgotten=bool(entry.get("forgotten", False)),
+                    forgotten_at=max(0, int(entry.get("forgotten_at", 0) or 0)),
+                    reconsolidation_window=max(
+                        0.0,
+                        _finite_or(entry.get("reconsolidation_window", 0.0), 0.0),
+                    ),
+                    last_reconsolidated=int(entry.get("last_reconsolidated", 0)),
+                    reconsolidation_count=max(0, int(entry.get("reconsolidation_count", 0))),
+                    source_tag=source_tag,
+                    somatic=(
+                        {k: _finite_or(v, 0.0) for k, v in entry["somatic"].items()}
+                        if isinstance(entry.get("somatic"), dict)
+                        else None
+                    ),
+                    tag_strength=_bounded01(entry.get("tag_strength", 0.0), default=0.0),
+                    late_strength=_bounded01(entry.get("late_strength", 0.0), default=0.0),
                 )
-            # Emotional tags are EMOTIONAL_TAG_SIZE chemicals wide —
-            # records written under an older schema may carry fewer or
-            # more entries. Normalize at the persistence boundary so
-            # every restored record satisfies the field's contract:
-            # a short tag is padded with the neutral default, a long
-            # one keeps its chemical prefix and drops the retired tail.
-            raw_tag = entry.get("emotional_tag")
-            if not isinstance(raw_tag, (list, tuple)):
-                raw_tag = [0.5] * EMOTIONAL_TAG_SIZE
-            normalized_tag = [_finite_or(v, 0.5) for v in list(raw_tag)[:EMOTIONAL_TAG_SIZE]]
-            normalized_tag.extend([0.5] * (EMOTIONAL_TAG_SIZE - len(normalized_tag)))
-            rec = MemoryRecord(
-                episode_id=eid,
-                salience=_finite_or(entry.get("salience", 0.5), 0.5),
-                emotional_tag=normalized_tag,
-                encoded_at=int(entry.get("encoded_at", 0)),
-                last_accessed=int(entry.get("last_accessed", 0)),
-                access_count=max(0, int(entry.get("access_count", 0))),
-                hippocampal_dependency=_bounded01(
-                    entry.get("hippocampal_dependency", 1.0),
-                    default=1.0,
-                ),
-                synaptic_strength=_bounded01(entry.get("synaptic_strength", 0.3), default=0.3),
-                systems_strength=_bounded01(entry.get("systems_strength", 0.0), default=0.0),
-                retention=_bounded01(entry.get("retention", 1.0), default=1.0),
-                forgotten=bool(entry.get("forgotten", False)),
-                reconsolidation_window=max(
-                    0.0,
-                    _finite_or(entry.get("reconsolidation_window", 0.0), 0.0),
-                ),
-                last_reconsolidated=int(entry.get("last_reconsolidated", 0)),
-                reconsolidation_count=max(0, int(entry.get("reconsolidation_count", 0))),
-                source_tag=source_tag,
-                somatic=(
-                    {k: _finite_or(v, 0.0) for k, v in entry["somatic"].items()}
-                    if isinstance(entry.get("somatic"), dict)
-                    else None
-                ),
-                tag_strength=_bounded01(entry.get("tag_strength", 0.0), default=0.0),
-                late_strength=_bounded01(entry.get("late_strength", 0.0), default=0.0),
-            )
+            except (KeyError, TypeError, ValueError, AttributeError, OverflowError):
+                continue
             self._records[eid] = rec
-        self._protein_pool = max(
-            0.0,
-            min(
-                self._PROTEIN_POOL_CAP,
-                float(data.get("protein_pool", self._PROTEIN_POOL_CAP)),
-            ),
-        )
-        self.tag_capture_count = int(data.get("tag_capture_count", 0))
-        self.forgotten_count = int(data.get("forgotten_count", 0))
-        self.reconsolidation_count = int(data.get("reconsolidation_count", 0))
-        self.synaptic_consolidation_count = int(data.get("synaptic_consolidation_count", 0))
-        self.systems_consolidation_count = int(data.get("systems_consolidation_count", 0))
-        self.sleep_consolidation_count = int(data.get("sleep_consolidation_count", 0))
-        self.facts_replayed_count = int(data.get("facts_replayed_count", 0))
+        try:
+            self._protein_pool = max(
+                0.0,
+                min(
+                    self._PROTEIN_POOL_CAP,
+                    float(data.get("protein_pool", self._PROTEIN_POOL_CAP)),
+                ),
+            )
+        except (TypeError, ValueError):
+            self._protein_pool = self._PROTEIN_POOL_CAP
+        for attr, key in (
+            ("tag_capture_count", "tag_capture_count"),
+            ("forgotten_count", "forgotten_count"),
+            ("reconsolidation_count", "reconsolidation_count"),
+            ("synaptic_consolidation_count", "synaptic_consolidation_count"),
+            ("systems_consolidation_count", "systems_consolidation_count"),
+            ("sleep_consolidation_count", "sleep_consolidation_count"),
+            ("facts_replayed_count", "facts_replayed_count"),
+        ):
+            try:
+                setattr(self, attr, int(data.get(key, 0)))
+            except (TypeError, ValueError):
+                continue
 
 
 def _emotional_intensity(tag: list[float]) -> float:

@@ -18,9 +18,9 @@ vulture
 # tests run (symbolic.py degrades gracefully when sympy is absent).
 sympy
 # Known break: mpmath>=1.4 removed names sympy still calls
-# (ctx_mp.bitcount, mpnumeric). No bound per the rules — if the
-# symbolic-math tests fail, check the mpmath version first.
-mpmath
+# (ctx_mp.bitcount, mpnumeric). Bounded below 1.4 — unbounded, the
+# resolver answers by reaching for an sympy release candidate.
+mpmath<1.4
 
 # Test
 pytest

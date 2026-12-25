@@ -133,16 +133,14 @@ def test_accessibility_score_boundaries():
     # Deep below the forget bound: even a perfect cue cannot reach.
     assert not is_accessible(FORGET_BOUND - 0.5, 1.0, 1, 1, DA_BASELINE)
     # High dopamine lowers the threshold; low dopamine raises it.
-    assert accessibility_score(0.0, 0.0, 1, 1, 1.0) > accessibility_score(
-        0.0, 0.0, 1, 1, 0.0
-    )
+    assert accessibility_score(0.0, 0.0, 1, 1, 1.0) > accessibility_score(0.0, 0.0, 1, 1, 0.0)
 
 
 def test_should_forget_matches_gone():
     """The release predicate is the same verdict forgetting_state.gone
     reports."""
     assert should_forget(-3.0, 60.0)
-    assert not should_forget(-0.5, 60.0)   # faded but rescuable
-    assert not should_forget(-3.0, 5.0)    # dead but too young
+    assert not should_forget(-0.5, 60.0)  # faded but rescuable
+    assert not should_forget(-3.0, 5.0)  # dead but too young
     state = forgetting_state(1, 400.0, 400.0, 0.5)
     assert state.gone == should_forget(state.base_level, 400.0)

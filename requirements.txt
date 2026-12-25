@@ -9,7 +9,9 @@ nltk
 # association → fisher_exact), so scipy is a hard runtime dep — a
 # stale system-site scipy built for numpy 1.x cannot substitute.
 scipy
-orjson
+# orjson removed: 4 unfixable memory-safety advisories in its C
+# extension (uv audit). persistence.py already falls back to stdlib
+# json — serialization is slower, nothing else changes.
 psutil
 # Unicode-aware regex (\\p{L} classes) — a hard import in
 # temporal_lobe/concepts/classify.py and Inner_World/memory/semantic.py.
