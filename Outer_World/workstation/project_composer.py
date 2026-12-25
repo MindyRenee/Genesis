@@ -65,6 +65,88 @@ _MAX_ENTRIES = 40
 # placeholders and empty strings).
 _MIN_DEF_LEN = 12
 
+#: The Windows program her README assumes when the caller does not name
+#: one. She can pass any program to ``create_project(..., program=...)``;
+#: the guide below has tailored steps for common ones and falls back to
+#: a plain open-the-folder instruction for everything else.
+DEFAULT_WINDOWS_PROGRAM = "Visual Studio Code"
+
+#: program name (lowercase) -> (open step, terminal step)
+_WINDOWS_PROGRAM_STEPS: dict[str, tuple[str, str]] = {
+    "visual studio code": (
+        "Open Visual Studio Code, select File > Open Folder..., and choose the project folder.",
+        "Open Terminal > New Terminal.",
+    ),
+    "vs code": (
+        "Open Visual Studio Code, select File > Open Folder..., and choose the project folder.",
+        "Open Terminal > New Terminal.",
+    ),
+    "visual studio": (
+        "Open Visual Studio, select File > Open > Folder..., and choose the project folder.",
+        "Open View > Terminal.",
+    ),
+    "pycharm": (
+        "Open PyCharm, select File > Open..., and choose the project folder.",
+        "Open the built-in Terminal tool window.",
+    ),
+    "idle": (
+        "Open IDLE, select File > Open..., and choose the project's main.py under src/.",
+        "Use a PowerShell window in the project folder.",
+    ),
+    "notepad++": (
+        "Open Notepad++, select File > Open Folder as Workspace..., and choose the project folder.",
+        "Use a PowerShell window in the project folder.",
+    ),
+    "powershell": (
+        "Open PowerShell in the project folder.",
+        "You are already in a terminal.",
+    ),
+    "command prompt": (
+        "Open Command Prompt in the project folder.",
+        "You are already in a terminal.",
+    ),
+    "cmd": (
+        "Open Command Prompt in the project folder.",
+        "You are already in a terminal.",
+    ),
+}
+
+
+def windows_project_guide(name: str, program: str = DEFAULT_WINDOWS_PROGRAM) -> str:
+    """Steps to open and run project ``name`` on Windows in ``program``.
+
+    The program is whatever she uses on her Windows workstation. Known
+    programs get the exact menu path; any other program is opened on
+    the project folder and uses the same PowerShell commands.
+    """
+    label = program.strip() or DEFAULT_WINDOWS_PROGRAM
+    open_step, terminal_step = _WINDOWS_PROGRAM_STEPS.get(
+        label.lower(),
+        (
+            f"Open the project folder in {label} (use its Open Folder command).",
+            "Open a terminal or PowerShell window in the project folder.",
+        ),
+    )
+    return f"""## Create or open on Windows
+
+Program: **{label}**
+
+1. {open_step}
+2. {terminal_step}
+3. Run these commands in the project folder:
+
+```powershell
+py -m venv .venv
+.\\.venv\\Scripts\\Activate.ps1
+python -m pip install -e .
+python -m {name}
+pytest
+```
+
+If you use a different program, open the same folder there and run the
+same commands in its terminal or PowerShell.
+"""
+
 
 @dataclass(slots=True)
 class DomainKnowledge:
@@ -668,7 +750,12 @@ def compose_test_module(name: str, knowledge: DomainKnowledge) -> str:
     return "\n".join(lines) + "\n"
 
 
-def compose_readme(name: str, description: str, knowledge: DomainKnowledge) -> str:
+def compose_readme(
+    name: str,
+    description: str,
+    knowledge: DomainKnowledge,
+    program: str = DEFAULT_WINDOWS_PROGRAM,
+) -> str:
     """Compose a README that describes what it actually built, from its data."""
     entry_count = len(knowledge.entries)
     rel_count = len(knowledge.relations)
@@ -718,4 +805,6 @@ print(neighbors("{knowledge.topic}"))
 ```bash
 pytest
 ```
+
+{windows_project_guide(name, program)}
 """

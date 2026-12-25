@@ -380,7 +380,7 @@ def _http_search(query: str, limit: int) -> list[WebSearchResult]:
         try:
             parser.feed(raw[: MAX_TEXT_LENGTH * 10])
         except Exception as e:  # noqa: BLE001 — malformed HTML is not fatal
-            note_swallowed("tools.web_search.search_parse", e)
+            note_swallowed("workstation.web_search.search_parse", e)
         results: list[WebSearchResult] = []
         seen: set[str] = set()
         for link, title in parser.links:
@@ -478,7 +478,7 @@ def _http_get(url: str) -> tuple[str, str, str] | None:
     except ImportError:
         pass  # no impersonating transport — urllib's honest best effort
     except Exception as e:  # noqa: BLE001 — urllib gets its turn
-        note_swallowed("tools.web_search.fetch", e)
+        note_swallowed("workstation.web_search.fetch", e)
         return None
     try:
         req = urllib.request.Request(url, headers=headers)
@@ -492,7 +492,7 @@ def _http_get(url: str) -> tuple[str, str, str] | None:
                 raw[: MAX_TEXT_LENGTH * 10].decode("utf-8", errors="ignore"),
             )
     except (urllib.error.URLError, urllib.error.HTTPError, OSError, ValueError) as e:
-        note_swallowed("tools.web_search.fetch", e)
+        note_swallowed("workstation.web_search.fetch", e)
         return None
 
 

@@ -8,7 +8,9 @@ source package, tests, and a README.
 The projects live in a sandboxed directory (``<data_dir>/projects/``)
 so it can't touch the rest of the filesystem. Each project is a
 self-contained Python package it can compile and test with its
-existing tools.
+existing tools. The README also explains how to open and run the
+project on her Windows workstation in whichever program she uses —
+see ``workstation.project_composer.windows_project_guide``.
 
 ## How it decides what to build
 
@@ -65,13 +67,15 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from genesis_client.swallow import note_swallowed
+from tools.framework import get_tools
 
-from .framework import get_tools
 from .project_composer import (
+    DEFAULT_WINDOWS_PROGRAM,
     compose_main_module,
     compose_readme,
     compose_test_module,
     gather_knowledge,
+    windows_project_guide,
 )
 
 if TYPE_CHECKING:
@@ -193,6 +197,7 @@ def create_project(
     description: str,
     data_dir: str,
     network: ConceptNetwork | None = None,
+    program: str = DEFAULT_WINDOWS_PROGRAM,
 ) -> ProjectResult:
     """Create a Python project from a description.
 
@@ -228,6 +233,10 @@ def create_project(
         network: The concept network, used to compose project content
             from its knowledge. If None or it has no knowledge of the
             topic, a minimal scaffold is created.
+        program: The Windows workstation program she uses to open the
+            project (for example ``"Visual Studio Code"``, ``"PyCharm"``,
+            or ``"PowerShell"``). The README gives steps for that program;
+            any other program gets generic open-and-run steps.
 
     Returns:
         A ProjectResult describing what was created.
@@ -244,7 +253,7 @@ def create_project(
 
     result = ProjectResult(name=name, path=str(Path(projects_root) / name))
 
-    main_py, test_py, readme = _compose_contents(name, description, network)
+    main_py, test_py, readme = _compose_contents(name, description, network, program)
 
     # Create the directory structure and files
     files_to_write: list[tuple[str, str]] = [
@@ -302,7 +311,7 @@ def _refuse_existing(name: str, description: str, projects_root: str) -> Project
 
 
 def _compose_contents(
-    name: str, description: str, network: ConceptNetwork | None
+    name: str, description: str, network: ConceptNetwork | None, program: str
 ) -> tuple[str, str, str]:
     """Gather what it knows about the topic from its concept network —
     the raw material the composer works with — and compose real
@@ -313,12 +322,12 @@ def _compose_contents(
         return (
             compose_main_module(name, description, knowledge),
             compose_test_module(name, knowledge),
-            compose_readme(name, description, knowledge),
+            compose_readme(name, description, knowledge, program),
         )
     return (
         _scaffold_main(name, description),
         _scaffold_test(name),
-        _scaffold_readme(name, description),
+        _scaffold_readme(name, description, program),
     )
 
 
@@ -411,7 +420,7 @@ def test_main_runs(capsys):
 '''
 
 
-def _scaffold_readme(name: str, description: str) -> str:
+def _scaffold_readme(name: str, description: str, program: str = DEFAULT_WINDOWS_PROGRAM) -> str:
     """Minimal fallback README when it has no knowledge of the topic."""
     return f"""# {name}
 
@@ -434,6 +443,8 @@ python -m {name}
 ```bash
 pytest
 ```
+
+{windows_project_guide(name, program)}
 """
 
 
@@ -449,7 +460,7 @@ def _dir_size(path: Path) -> int:
                 total += f.stat().st_size
             except OSError as e:
                 note_swallowed(
-                    "tools.project_creator._dir_size",
+                    "workstation.project_creator._dir_size",
                     e,
                 )
     return total
@@ -498,7 +509,7 @@ def archive_project(name: str, data_dir: str) -> bool:
             return False
     except (subprocess.TimeoutExpired, FileNotFoundError) as e:
         note_swallowed(
-            "tools.project_creator.archive_project",
+            "workstation.project_creator.archive_project",
             e,
         )
         return False
@@ -513,7 +524,7 @@ def archive_project(name: str, data_dir: str) -> bool:
         shutil.rmtree(project_path)
     except OSError as e:
         note_swallowed(
-            "tools.project_creator.archive_project",
+            "workstation.project_creator.archive_project",
             e,
         )
         # The archive exists, so this is recoverable — but the space
@@ -559,7 +570,7 @@ def restore_project(name: str, data_dir: str) -> bool:
             return False
     except (subprocess.TimeoutExpired, FileNotFoundError) as e:
         note_swallowed(
-            "tools.project_creator.restore_project",
+            "workstation.project_creator.restore_project",
             e,
         )
         return False
@@ -586,7 +597,7 @@ def delete_archived_project(name: str, data_dir: str) -> bool:
         return True
     except OSError as e:
         note_swallowed(
-            "tools.project_creator.delete_archived_project",
+            "workstation.project_creator.delete_archived_project",
             e,
         )
         return False
@@ -649,7 +660,7 @@ def leave_project_note(
         return True
     except OSError as e:
         note_swallowed(
-            "tools.project_creator.leave_project_note",
+            "workstation.project_creator.leave_project_note",
             e,
         )
         return False
@@ -677,7 +688,7 @@ def read_project_notes(data_dir: str, project_name: str) -> str | None:
         return notes_file.read_text(encoding="utf-8")
     except OSError as e:
         note_swallowed(
-            "tools.project_creator.read_project_notes",
+            "workstation.project_creator.read_project_notes",
             e,
         )
         return None
@@ -723,7 +734,7 @@ def clear_project_notes(data_dir: str, project_name: str) -> bool:
         return True
     except OSError as e:
         note_swallowed(
-            "tools.project_creator.clear_project_notes",
+            "workstation.project_creator.clear_project_notes",
             e,
         )
         return False

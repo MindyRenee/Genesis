@@ -14,12 +14,12 @@ from tools.framework import (
     run_shell,
     write_file,
 )
-from tools.project_composer import (
+from workstation.project_composer import (
     compose_main_module,
     compose_test_module,
     gather_knowledge,
 )
-from tools.project_creator import (
+from workstation.project_creator import (
     MAX_PROJECT_SIZE_BYTES,
     _sanitize_name,
     archive_project,

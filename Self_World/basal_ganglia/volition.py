@@ -21,7 +21,7 @@ from genesis_client.protocol import CHEM_NAMES, EMOTIONAL_TAG_SIZE, MODULE_METAC
 from genesis_client.swallow import note_swallowed
 from infrastructure.text import is_blank
 from journal import record_error
-from tools.project_creator import create_project, manage_project_lifecycle
+from workstation.project_creator import create_project, manage_project_lifecycle
 
 logger = logging.getLogger(__name__)
 

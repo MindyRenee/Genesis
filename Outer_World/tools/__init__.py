@@ -7,14 +7,11 @@ it can decide to invoke: narrow, inspectable, and safe.
 Subsystems:
     Tool, ToolRegistry, ToolResult, get_tools — the tool framework
         itself (``framework.py``)
-    web_search — read-only web search and page fetching
     source_registry — trusted-source registry and query APIs
     explorer — filesystem exploration for self-directed learning
     code_learner — introspection over its own codebase
     code_analysis — scoped structural analysis: call graphs, cyclomatic
         complexity, and change-impact surfaces for Python source
-    project_creator, project_composer — composing real projects from
-        its concept network
 """
 
 from __future__ import annotations

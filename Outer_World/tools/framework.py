@@ -672,7 +672,7 @@ def web_search(query: str, limit: int = 5) -> ToolResult:
     for tool-use contexts; Genesis composes its own words from the
     structured data, not by reciting this string.
     """
-    from .web_search import search as _search
+    from workstation.web_search import search as _search
 
     results = _search(query, limit=limit)
     if not results:
@@ -702,7 +702,7 @@ def web_fetch(url: str) -> ToolResult:
     summary; Genesis learns from ``content`` and composes its own
     understanding — it does not recite the raw page text.
     """
-    from .web_search import fetch as _fetch
+    from workstation.web_search import fetch as _fetch
 
     page = _fetch(url)
     if page is None:
@@ -730,7 +730,7 @@ def web_lookup(query: str, limit: int = 3) -> ToolResult:
     Returns the page content, title, and source URL. Read-only — no
     data is sent beyond the search query itself.
     """
-    from .web_search import search_and_fetch as _search_and_fetch
+    from workstation.web_search import search_and_fetch as _search_and_fetch
 
     page = _search_and_fetch(query, limit=limit)
     if page is None:

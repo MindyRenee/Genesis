@@ -23,7 +23,7 @@ Safety:
 - Bounded response reads and total page count per session
 - Limited to text content (no images, scripts, etc.)
 - Open web: all domains are allowed. The page-level safety
-  blocklist in tools.web_search still applies to every fetch.
+  blocklist in workstation.web_search still applies to every fetch.
 """
 
 from __future__ import annotations
@@ -859,7 +859,7 @@ class AutonomousLearner:
     def _init_sources(self) -> None:
         """Initialize the source registry."""
         # TLS/fetch hardening lives in the single fetch implementation
-        # (``tools.web_search.fetch``) that ``_fetch_page_text``
+        # (``workstation.web_search.fetch``) that ``_fetch_page_text``
         # delegates to — not here.
         # Multi-source knowledge registry — replaces search-engine scraping.
         # Queries local man pages and WordNet, then the Wikipedia API and
@@ -3075,16 +3075,16 @@ class AutonomousLearner:
     def _fetch_page_text(self, url: str, topic: str) -> tuple[str, str] | None:
         """Fetch a URL and extract text. Returns (text, title) or None.
 
-        Delegates to the hardened ``tools.web_search.fetch`` path so
+        Delegates to the hardened ``workstation.web_search.fetch`` path so
         the study pipeline cannot bypass the content safety boundary:
         adult/malware blocklist, http(s)-only schemes, SSRF DNS and
         redirect guards, timeouts, content-type gating, and bounded
         reads. The learner previously fetched with raw ``urllib`` and
         enforced only its own allowlist (open by default), so every
-        safeguard the ``tools/`` fetch path had was dead code on this
+        safeguard the shared fetch path had was dead code on this
         path. One fetch implementation, one boundary.
         """
-        from tools.web_search import fetch as _hardened_fetch
+        from workstation.web_search import fetch as _hardened_fetch
 
         try:
             result = _hardened_fetch(url)

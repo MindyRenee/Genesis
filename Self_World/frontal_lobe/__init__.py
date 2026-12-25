@@ -639,12 +639,12 @@ level and are referenced by this subsystem.
         every sheet, color, preset, and path is her call.
         Multi-subsystem.
 
-    (tools/) project_composer.py
+    (workstation/) project_composer.py
         ProjectComposer — composes real Python from Genesis's concept
         network. Creative code generation. Prefrontal creative
         function + temporal language + motor output.
 
-    (tools/) project_creator.py
+    (workstation/) project_creator.py
         ProjectCreator — scaffolds and writes Python projects.
         Creative capability. Prefrontal planning + temporal knowledge
         + motor output.
@@ -767,12 +767,16 @@ level and are referenced by this subsystem.
         stages, their resolution, and the tracker that records the
         development. The autobiographical self's growth curve.
 
-    (tools/) source_registry.py, web_search.py, code_analysis.py
+    (tools/) source_registry.py, code_analysis.py
         The remaining tool capabilities: SourceRegistry (the knowledge
-        sources it learns from — WordNet, Wikipedia, man pages),
-        web_search (read-only search and fetch), and code_analysis
-        (static analysis of Python source — symbols, call edges,
-        impact). Prefrontal tool use, the mind-world interface.
+        sources it learns from — WordNet, Wikipedia, man pages), and
+        code_analysis (static analysis of Python source — symbols,
+        call edges, impact). Prefrontal tool use, the mind-world
+        interface.
+
+    (workstation/) web_search.py
+        Read-only web search and page fetching — the outer world's
+        instruments, called through the tool registry.
 
     (Broca's side of language, in this package) voice.py
         Voice — the identity-expressive style layer between the

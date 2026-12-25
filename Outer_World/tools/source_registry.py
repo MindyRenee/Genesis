@@ -64,11 +64,11 @@ REQUEST_TIMEOUT = 2  # seconds — fail fast when sources are slow
 def _user_agent() -> str:
     """Her web identity — the machine's own browser UA.
 
-    Shared with ``tools.web_search`` so every request she makes —
+    Shared with ``workstation.web_search`` so every request she makes —
     learner fetch or page fetch — carries the owner's id rather
     than a bot signature.
     """
-    from tools.web_search import _user_agent as _ua
+    from workstation.web_search import _user_agent as _ua
 
     return _ua()
 
@@ -1373,13 +1373,13 @@ _SKIP_EXT = (
 def _web_search_urls(topic: str, limit: int = 5) -> list[str]:
     """Search the web for URLs about a topic — through her real browser.
 
-    Delegates to ``tools.web_search``: the same engine rotation and
+    Delegates to ``workstation.web_search``: the same engine rotation and
     content blocklist her ``web_search`` tool uses, so discovery and
     deliberate search behave identically. Trusted domains
     (.edu, .org, .gov) sort first; the rest of the wider web follows.
     """
     try:
-        from tools.web_search import search
+        from workstation.web_search import search
 
         hits = search(topic, limit=max(limit * 3, 15))
     except Exception as e:  # noqa: BLE001 — browser path may be down
