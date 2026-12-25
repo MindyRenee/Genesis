@@ -439,7 +439,9 @@ class FaceRecognizer:
                 return None
             entries = self._known_faces.setdefault(name, [])
             for emb in cluster.embeddings:
-                entries.append(KnownFace(name=name, embedding=emb, registered_at=cluster.first_seen))
+                entries.append(
+                    KnownFace(name=name, embedding=emb, registered_at=cluster.first_seen)
+                )
             if len(entries) > _MAX_EMBEDDINGS_PER_NAME:
                 self._known_faces[name] = entries[-_MAX_EMBEDDINGS_PER_NAME:]
             self._save_known_faces()
