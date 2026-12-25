@@ -939,14 +939,9 @@ class Mind(
             mood=self._studio_mood,
         )
 
-        # The eye's dials — the camera's hardware controls
-        # (v4l2-ctl) and the body's optic requests (lid, focus,
-        # cortical gain) land in her hands the same way the easel's
-        # did. What she sees stays hers; these only set how the
-        # light arrives.
-        from tools.eye import register_eye_tools
-
-        register_eye_tools(get_tools(), client=self.client)
+        # Her eye is not a tool — its organs live in the eye build
+        # (``genesis_body.Eye``); they are muscles she owns, not
+        # capabilities she invokes.
 
         # Her workdesk — the Windows 11 VM on this machine. A tool
         # in the outer world like the easel and the eye: she sits at

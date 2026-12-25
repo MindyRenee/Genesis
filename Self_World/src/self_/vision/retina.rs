@@ -93,7 +93,8 @@ pub fn spatial_spectrum(img: &Array2<f64>) -> (Vec<f64>, Vec<f64>) {
             }
         }
     }
-    let freqs: Vec<f64> = (0..max_r).map(|i| i as f64 / (2.0 * n as f64)).collect();
+    // Spatial frequency in cycles per pixel: bin i is i/n.
+    let freqs: Vec<f64> = (0..max_r).map(|i| i as f64 / n as f64).collect();
     let pows: Vec<f64> = bins
         .iter()
         .map(|b| {
@@ -157,5 +158,40 @@ impl PopulationRF {
                 filt[[iy, ix]].max(0.0)
             })
             .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::f64::consts::PI;
+
+    #[test]
+    fn spatial_spectrum_frequency_is_cycles_per_pixel() {
+        let n = 32usize;
+        let img = Array2::zeros((n, n));
+        let (freqs, _) = spatial_spectrum(&img);
+        assert_eq!(freqs.len(), n / 2);
+        for (i, &f) in freqs.iter().enumerate() {
+            assert!((f - i as f64 / n as f64).abs() < 1e-12, "f[{i}]={f}");
+        }
+    }
+
+    #[test]
+    fn spatial_spectrum_peaks_at_grating_frequency() {
+        let n = 32usize;
+        let k = 4usize;
+        let img = Array2::from_shape_fn((n, n), |(_y, x)| {
+            (2.0 * PI * k as f64 * x as f64 / n as f64).cos()
+        });
+        let (freqs, power) = spatial_spectrum(&img);
+        let peak = power
+            .iter()
+            .enumerate()
+            .max_by(|a, b| a.1.total_cmp(b.1))
+            .map(|(i, _)| i)
+            .unwrap();
+        assert_eq!(peak, k);
+        assert!((freqs[peak] - k as f64 / n as f64).abs() < 1e-12);
     }
 }

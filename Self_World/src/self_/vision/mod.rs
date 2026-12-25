@@ -4,13 +4,14 @@
 //! itself the Rust port of the Python `eye` package: same models, same
 //! verified defaults. The device front ends stay outside this module —
 //! `genesis-retina` owns the camera, `body/sight` owns the optic-nerve
-//! segment, and `occipital_lobe/perception/` owns recognition — so this
-//! module is the mathematical eye only: optics, accommodation, pupil,
-//! retina, eye movements, color, and the closed-loop [`Eye`].
+//! segment, and the temporal/perceptual modules own recognition — so
+//! this module is the mathematical eye only: optics, accommodation,
+//! pupil, retina, eye movements, color, and the closed-loop [`Eye`].
 //!
-//! [`crate::occipital_lobe`] holds the afferent *nerve* and the words-side
-//! perception pipeline; [`crate::daemon::optic_nerve`] carries the subcortical
-//! channels. This module is the eye itself.
+//! [`crate::occipital_lobe`] holds the cortical readout (Retinex
+//! illumination, V1→V4 form analysis, and the scene percept);
+//! [`crate::daemon::optic_nerve`] carries the subcortical channels.
+//! This module is the eye itself.
 
 pub mod accommodation;
 pub mod binocular;
@@ -22,6 +23,7 @@ pub mod iop;
 pub mod motion;
 pub mod neural;
 pub mod optics;
+pub mod organs;
 pub mod phototransduction;
 pub mod pupil;
 pub mod retina;
@@ -36,10 +38,10 @@ mod tests {
     use super::*;
 
     // The closed-loop `step`/`perceive_frame` path runs the full retinal
-    // pipeline (128x128 grid, FFT PSF, phototransduction) and is far too
+    // cascade (128x128 grid, FFT PSF, phototransduction) and is far too
     // slow for a debug-profile unit test — it is exercised by the eye's
     // own verification harness instead. These tests pin the cheap
-    // optical surface the pipeline is built on.
+    // optical surface the eye is built on.
 
     #[test]
     fn eye_models_defocus_and_accommodation() {

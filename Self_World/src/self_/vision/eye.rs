@@ -233,8 +233,8 @@ impl Eye {
     }
 
     /// Drive the lens toward an object distance in metres — the
-    /// voluntary accommodation channel (the body's `set_focus` /
-    /// ciliary report mirrored onto the mathematical eye). Non-finite
+    /// mathematical eye's own accommodation channel (for example the
+    /// body's tonic ciliary report mirrored onto the eye). Non-finite
     /// or non-positive distances relax to infinity. The slew runs on
     /// the eye's own accommodation tau, faster in than out.
     pub fn set_focus_distance(&mut self, meters: f64) {
@@ -594,19 +594,19 @@ impl Eye {
             gang = gang.mapv(|v| v * 0.05);
         }
 
-        // color-opponent ganglion cells
-        let eps = 1e-9;
+        // color-opponent ganglion cells — dimensionless Weber-contrast
+        // coordinates from the cone catches (see `opponent_coordinates`).
         let mut rg_img = Array2::zeros((GRID, GRID));
         let mut by_img = Array2::zeros((GRID, GRID));
         for y in 0..GRID {
             for x in 0..GRID {
-                let l = sup_cone[0][[y, x]];
-                let m = sup_cone[1][[y, x]];
-                let s = sup_cone[2][[y, x]];
-                let ach = l + m;
-                let tot = ach + s + eps;
-                rg_img[[y, x]] = (l - m) / (ach + eps) * ach;
-                by_img[[y, x]] = (s - 0.5 * ach) / tot * tot;
+                let (rg, by) = opponent_coordinates(
+                    sup_cone[0][[y, x]],
+                    sup_cone[1][[y, x]],
+                    sup_cone[2][[y, x]],
+                );
+                rg_img[[y, x]] = rg;
+                by_img[[y, x]] = by;
             }
         }
         let gang_rg = retina::receptive_field_response(&rg_img, 1.0, 2.0, 0.0);
@@ -961,6 +961,20 @@ impl Eye {
     }
 }
 
+/// Normalized colour-opponent coordinates from cone catches:
+/// ``(L−M)/(L+M)`` and ``(S−(L+M)/2)/(L+M+S)``.
+///
+/// Both are dimensionless Weber-contrast ratios, so a bright uniform
+/// field cancels and only chromatic imbalance survives. An unnormalized
+/// difference would scale with the light level instead.
+#[inline]
+fn opponent_coordinates(l: f64, m: f64, s: f64) -> (f64, f64) {
+    const EPS: f64 = 1e-9;
+    let ach = l + m;
+    let tot = ach + s + EPS;
+    ((l - m) / (ach + EPS), (s - 0.5 * ach) / tot)
+}
+
 #[inline]
 fn drive_val(lum: f64) -> f64 {
     1.0 / (1.0 + (-((lum.log10() - 0.3) / 0.5)).exp())
@@ -1097,4 +1111,40 @@ pub fn standard_scene() -> Vec<SceneObject> {
         SceneObject::new(0.15, -0.05, 3.0, 1.0, 0.4),
         SceneObject::new(-0.25, 0.15, 10.0, 0.5, 0.3),
     ]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn opponent_coordinates_vanish_for_achromatic_field() {
+        let (rg, by) = opponent_coordinates(0.4, 0.4, 0.4);
+        assert!(rg.abs() < 1e-9, "rg={rg}");
+        assert!(by.abs() < 1e-9, "by={by}");
+    }
+
+    #[test]
+    fn opponent_coordinates_are_independent_of_light_level() {
+        let dim = opponent_coordinates(0.2, 0.1, 0.05);
+        let bright = opponent_coordinates(4.0, 2.0, 1.0);
+        // The 1e-9 guard in the denominator leaves ~1e-9 scale drift.
+        assert!((dim.0 - bright.0).abs() < 1e-8);
+        assert!((dim.1 - bright.1).abs() < 1e-8);
+        // The unnormalized difference L−M would have scaled 20×
+        // (0.1 → 2.0); the normalized ratio stays inside (−1, 1).
+        assert!(dim.0.abs() < 1.0, "rg={}", dim.0);
+    }
+
+    #[test]
+    fn opponent_coordinates_keep_cone_imbalance_sign() {
+        let (rg, by) = opponent_coordinates(0.6, 0.3, 0.1);
+        assert!(rg > 0.0, "L>M should give positive rg, got {rg}");
+        assert!(by < 0.0, "S below mid should give negative by, got {by}");
+        let (rg2, by2) = opponent_coordinates(0.2, 0.5, 0.7);
+        assert!(rg2 < 0.0, "L<M should give negative rg, got {rg2}");
+        assert!(by2 > 0.0, "S above mid should give positive by, got {by2}");
+        let (rg0, by0) = opponent_coordinates(0.0, 0.0, 0.0);
+        assert!(rg0.is_finite() && by0.is_finite());
+    }
 }

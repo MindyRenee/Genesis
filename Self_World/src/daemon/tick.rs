@@ -1284,12 +1284,6 @@ impl TickLoop {
         self.optic.set_cortical_gain(gain);
     }
 
-    /// The mind's focus request in metres — the ciliary muscle's
-    /// drive toward `1/m` dioptres (`SET_FOCUS`).
-    pub fn set_focus(&mut self, meters: f32) {
-        self.optic.set_focus_m(meters);
-    }
-
     /// The mind's voluntary lid openness — orbicularis oculi the
     /// hardware lacks (`SET_LID`). Composes with the phase lid by
     /// `min`: will can shut an open eye, never open a sleeping one.
@@ -1560,10 +1554,6 @@ impl TickLoop {
                     [crate::state::neurochemical::NeurochemicalId::Norepinephrine as usize],
             );
         }
-        // The ciliary state slews on the same clock — it needs no
-        // chemistry, only elapsed time toward the requested power.
-        self.optic.update_accommodation(now_ms);
-
         let baselines = post_snapshot
             .as_ref()
             .map(|s| s.neurochemicals.baseline_levels())

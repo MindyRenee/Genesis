@@ -122,6 +122,13 @@ fn standard_normal<R: Rng>(rng: &mut R) -> f64 {
     (-2.0 * u1.ln()).sqrt() * (2.0 * std::f64::consts::PI * u2).cos()
 }
 
+/// Chambers-Mallows-Stuck scale variable ``W ~ Exp(1)``.
+/// ``-ln U`` for ``U`` uniform on ``(0, 1]`` is exponential with mean one.
+fn exponential_unit<R: Rng>(rng: &mut R) -> f64 {
+    let u: f64 = rng.random::<f64>().max(1e-12);
+    -u.ln()
+}
+
 /// Lévy-flight scanpath: heavy-tailed saccade amplitudes.
 /// Chambers-Mallows-Stuck for symmetric alpha-stable (beta=0) jumps.
 /// Returns (positions (n+1)x2, amplitudes).
@@ -138,9 +145,10 @@ pub fn scanpath_levy<R: Rng>(
     let mut cy = 0.0;
     for _ in 0..n_steps {
         let v: f64 = rng.random_range(-std::f64::consts::FRAC_PI_2..std::f64::consts::FRAC_PI_2);
-        let w = standard_normal(rng);
+        // Chambers-Mallows-Stuck needs W ~ Exp(1), not a normal draw.
+        let w = exponential_unit(rng);
         let term1 = (a * (v + std::f64::consts::FRAC_PI_2)).sin() / v.cos().powf(1.0 / a);
-        let term2 = (v - a * (v + std::f64::consts::FRAC_PI_2)).cos() / w.abs().max(1e-12);
+        let term2 = (v - a * (v + std::f64::consts::FRAC_PI_2)).cos() / w;
         let jump = scale * term1 * term2.powf((1.0 - a) / a);
         let angle: f64 = rng.random_range(0.0..2.0 * std::f64::consts::PI);
         cx += jump * angle.cos();
@@ -149,4 +157,48 @@ pub fn scanpath_levy<R: Rng>(
         amps.push(jump.abs());
     }
     (pos, amps)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rand::SeedableRng;
+    use rand::rngs::StdRng;
+
+    #[test]
+    fn levy_scale_variable_is_unit_exponential() {
+        let mut rng = StdRng::seed_from_u64(7);
+        let n = 20_000usize;
+        let mut sum = 0.0;
+        let mut above_one = 0usize;
+        for _ in 0..n {
+            let w = exponential_unit(&mut rng);
+            assert!(w > 0.0 && w.is_finite());
+            sum += w;
+            if w > 1.0 {
+                above_one += 1;
+            }
+        }
+        let mean = sum / n as f64;
+        assert!((mean - 1.0).abs() < 0.05, "mean={mean}");
+        // P(W > 1) = e^{-1} ≈ 0.368; |N(0,1)| would give ≈ 0.317 and
+        // a normal draw would give ≈ 0.159 for W > 1.
+        let tail = above_one as f64 / n as f64;
+        assert!((tail - (-1.0f64).exp()).abs() < 0.02, "tail={tail}");
+    }
+
+    #[test]
+    fn scanpath_levy_produces_finite_heavy_tailed_jumps() {
+        let mut rng = StdRng::seed_from_u64(11);
+        let (pos, amps) = scanpath_levy(&mut rng, 200, 0.7, 1.0);
+        assert_eq!(pos.len(), 201);
+        assert_eq!(amps.len(), 200);
+        assert!(amps.iter().all(|a| a.is_finite()));
+        let mut sorted = amps.clone();
+        sorted.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+        let median = sorted[sorted.len() / 2];
+        let max = *sorted.last().unwrap();
+        // Heavy tail: the largest jump far exceeds the median jump.
+        assert!(max > median * 20.0, "median={median} max={max}");
+    }
 }

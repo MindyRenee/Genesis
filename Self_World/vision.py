@@ -1,44 +1,41 @@
-"""Vision — looking through the afferent nerves at the mathematical eye.
+"""Vision — sight as optics, transduction, and cortical geometry.
+
+Sight here is not a data pipeline. It is one biological organ
+modelled as mathematics, read through the afferent nerves.
 
 The eye itself is Rust: ``genesis_body.Eye`` is the ``eye-rs`` port
-vendored in ``Self_World/src/self_/vision`` — dioptric optics,
-accommodation, pupil, neural retina, eye movements, and the
-closed-loop ``Eye``. This module is the words-side percept
-built on top of it: the same ``Vision``/``VisionScene`` contract the
-perception pipeline has always exposed, now sourced from the eye's
-observables plus the recognizers that live downstream of it —
+in ``Self_World/src/self_/vision``. Its parts are the physics and
+physiology themselves:
 
-    optic nerve frame (shared memory)
-        │
-        ▼
-    genesis_body.Eye.perceive_rgb24   pupil, gaze, lid, luminance,
-        │                            regime, focus, ganglion peaks
-        ▼
-    color analysis + IT objects + FFA faces   (recognizers unchanged)
-        │
-        ▼
-    MSTd two-view geometry + MT optic flow     (parietal_lobe)
-        │
-        ▼
-    VisionScene — structured percept data for the language engine
+- schematic-eye paraxial optics — vergence tracing and ABCD matrices,
+  defocus in diopters, geometric blur and Airy diffraction
+- accommodation — dual phasic/tonic integrator with a Smith predictor
+  for the ciliary delay
+- pupil light reflex — delayed negative feedback on log retinal
+  illuminance
+- phototransduction — four-state ODE (rhodopsin, transducin, PDE,
+  cGMP) with a suppression LUT for steady light
+- retina — difference-of-Gaussians center-surround, cone fundamentals
+  and L−M / S−(L+M) opponent coordinates
+- eye movements — Listing's law torsion, main-sequence kinematics,
+  minimum-jerk saccades, first-passage latency, Lévy scanpaths
+- the closed-loop ``Eye`` that integrates all of these per frame into
+  retinogeniculate maps (``AfferentMaps``)
 
-What the old occipital pipeline contributed and where it went:
+Cortex reads those maps, never pixels:
 
-- Eye optics / phototransduction / accommodation — the Rust eye
-  (``self_/vision``) runs the same mathematics in closed loop.
-- V1 sparse coding — gone with the occipital package; scene
-  structure now reads from the eye's ganglion observables and the
-  recognizers.
-- V4/VTC/VisualCortex — the learned ventral stream lives in
-  ``visual_cortex.py``: the eye's ganglion maps go through the Rust
-  cortical form stage (``genesis_body.Eye.ventral_features``) into
-  VTC → MTL concept binding.
-- Face/object recognition — unchanged, relocated: faces in
-  ``perception.recognition`` (YuNet + SFace), objects in
-  ``temporal_lobe.object_recognition``.
-- MSTd epipolar geometry, MT optic flow, egocentric spacetime —
-  unchanged, relocated to ``parietal_lobe`` (the dorsal stream's
-  anatomical home).
+- ventral "what" stream — Retinex light/surface split
+  (``occipital_lobe::illumination``), V1→V4 oriented Gabor quadrature
+  energy (``occipital_lobe::cortex``), then incremental PCA and ridge
+  binding in ``visual_cortex.py`` (VTC → MTL)
+- recognizers — objects in ``temporal_lobe`` (IT), faces in
+  ``perception.recognition`` (FFA: YuNet + SFace)
+- dorsal "where" stream — MSTd two-view epipolar geometry and MT
+  optic flow in ``parietal_lobe``, feeding the parietal priority map
+
+This module is the words-side percept built on that faculty:
+``VisionScene`` is structured data for the language engine, not a
+sentence it recites.
 """
 
 from __future__ import annotations
@@ -96,6 +93,34 @@ def _finite_or(value: Any, default: float) -> float:
     except (TypeError, ValueError, OverflowError):
         return default
     return result if math.isfinite(result) else default
+
+
+def _adapted_frame(eye_state: dict | None, fallback: np.ndarray) -> np.ndarray:
+    """Return the eye's Retinex chromatic-adapted frame, else ``fallback``.
+
+    ``Eye.look`` splits retinal radiance into illuminant and surface
+    (Land's Retinex) and hands back the partially von Kries-adapted
+    frame at analysis resolution. Every cortical analysis consumes that
+    frame: colour names belong to surfaces, not to the colour of the
+    light. Older eye builds and the no-eye fallback carry no adapted
+    frame, so the raw view stands in.
+    """
+    if not eye_state:
+        return fallback
+    raw = eye_state.get("adapted_rgb24")
+    width = eye_state.get("adapted_width")
+    height = eye_state.get("adapted_height")
+    if raw is None or not width or not height:
+        return fallback
+    try:
+        w = int(width)
+        h = int(height)
+        data = np.frombuffer(bytes(raw), dtype=np.uint8)
+        if w <= 0 or h <= 0 or data.size != w * h * 3:
+            return fallback
+        return data.reshape(h, w, 3)
+    except (TypeError, ValueError):
+        return fallback
 
 
 # Below this relay gain the thalamus is blocking sensory transmission
@@ -689,7 +714,7 @@ class Vision:
     ) -> VisionScene:
         """Look through an afferent nerve and return the structured scene.
 
-        This runs the full visual pipeline:
+        One look joins the faculties of sight:
         1. Read the thalamic gate — a closed gate is a blind look
         2. Capture a frame from the nerve (shared memory)
         3. Convert to RGB if needed
@@ -805,7 +830,7 @@ class Vision:
                 pupil_mm = optic.pupil_mm
                 focus_m = optic.focus_m
                 lid = optic.lid
-                if relay_gate < _THALAMIC_BLOCK:
+                if relay_gate is not None and relay_gate < _THALAMIC_BLOCK:
                     return VisionScene(status="gated", relay_gate=relay_gate)
                 if nerve == "optic" and optic.eye_present and not optic.frames_fresh:
                     return VisionScene(status="stale", relay_gate=relay_gate)
@@ -824,8 +849,8 @@ class Vision:
         facing: str,
         nerve: str = "optic",
     ) -> VisionScene:
-        """The perceptual pipeline on one captured frame: the eye,
-        recognition, geometry, packaging, integration."""
+        """Perceive one captured frame: the eye, recognition,
+        geometry, packaging, integration."""
         # ── Facing orientation — out at the world, in as a mirror,
         # or tipped to a pole ─────────────────────────────────────
         # Looking out ("without", default): the capture already reads
@@ -847,10 +872,10 @@ class Vision:
         # frame through its own optics, accommodation, pupil, and
         # retina — the FrameState carries what the body did not
         # already report: gaze, regime, luminance, focus quality.
-        # The body's ciliary report is a command the mathematical
-        # eye mirrors — same lens, same distance. `focus_m` here is
-        # the optic gate's reading; None means infinity or unreported,
-        # which leaves the eye's own lens where it was.
+        # The body's ciliary report is mirrored onto the mathematical
+        # eye — same lens, same distance. `focus_m` here is the optic
+        # gate's reading; None means infinity or unreported, which
+        # leaves the eye's own lens where it was.
         if focus_m is not None and focus_m > 0.0:
             eye = self._get_eye(nerve)
             if eye is not None:
@@ -859,7 +884,10 @@ class Vision:
                 except Exception as e:  # noqa: BLE001
                     note_swallowed("vision._focus_eye", e)
 
-        eye_state = self._perceive_eye(rgb, nerve)
+        # The eye sees the same orientation downstream analysis uses:
+        # the Retinex light direction it reports stays in the view's
+        # frame (a mirrored "within" look flips light side with regions).
+        eye_state = self._perceive_eye(view_rgb, nerve)
         if eye_state is not None:
             if pupil_mm <= 0.0:
                 pupil_mm = _finite_or(eye_state.get("pupil_mm"), pupil_mm)
@@ -872,8 +900,15 @@ class Vision:
                     focus_m = fm
             lid = _finite_or(eye_state.get("lid_transmission"), lid)
 
-        # ── Color and lighting analysis (full resolution) ──────
-        color_info = _analyze_color_and_light(view_rgb)
+        # ── Retinex-adapted frame — the surface image cortex reads ──
+        # The eye split radiance into light and surface; every analysis
+        # below (colour, recognizers, geometry, dorsal attention) reads
+        # the adapted frame, falling back to the raw view only when no
+        # eye ran.
+        percept_rgb = _adapted_frame(eye_state, view_rgb)
+
+        # ── Color and lighting analysis ─────────────────────────
+        color_info = _analyze_color_and_light(percept_rgb)
 
         # ── Snapshot this nerve's last look's signatures ─────────
         # Change detection diffs against the previous look *through
@@ -889,7 +924,7 @@ class Vision:
         prev_light = prev_sig.get("light")
 
         # ── Object recognition (IT cortex) ─────────────────────
-        objects, object_colors = self._recognize_objects(view_rgb)
+        objects, object_colors = self._recognize_objects(percept_rgb)
 
         # ── Face recognition (FFA) ─────────────────────────────
         # Identity is handedness-independent, but the detector and
@@ -899,12 +934,12 @@ class Vision:
         # flip who she knows; only her *report* carries the facing
         # orientation. (Un-mirroring the view is exact: the frame is
         # a pure axis flip.)
-        faces_rgb = mirror_view(view_rgb) if facing == "within" else view_rgb
+        faces_rgb = mirror_view(percept_rgb) if facing == "within" else percept_rgb
         face_names, n_unknown_faces = self._recognize_faces(faces_rgb)
 
         # ── MSTd (dorsal stream): two-view geometry of this look
         # against the last — self-motion, heading, parallax depth
-        two_view = self._two_view_geometry(view_rgb, nerve)
+        two_view = self._two_view_geometry(percept_rgb, nerve)
         if two_view is not None:
             # The report carries this look's facing orientation — the
             # workspace needs it so a mirrored look's directions land
@@ -949,8 +984,9 @@ class Vision:
         if eye_state is not None:
             scene.visual_regime = str(eye_state.get("visual_regime", "") or "")
             scene.scene_luminance = _finite_or(eye_state.get("scene_luminance"), 0.0)
+            scene.highly_structured = bool(eye_state.get("highly_structured", False))
         # Dorsal stream: optic flow → parietal priority map.
-        scene.attended = self._dorsal_attention(view_rgb, objects, nerve)
+        scene.attended = self._dorsal_attention(percept_rgb, objects, nerve)
 
         self._integrate_scene(
             scene,

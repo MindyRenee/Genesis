@@ -525,14 +525,9 @@ pub mod cmd {
     /// `PAYLOAD_TOO_SHORT`. Additive: PROTOCOL_VERSION unaffected.
     pub const SET_OPTIC_GAIN: u8 = 53;
 
-    /// Accommodation — the mind's focus request in metres. The body
-    /// converts it to the ciliary drive (`1/m` dioptres, clamped to
-    /// [0, 6] — infinity to a ~17 cm near point) and slews toward it
-    /// on the advance clock; non-positive/non-finite distances relax
-    /// to infinity. Monocular: no vergence component. Request:
-    /// `[f32 meters]`. Response: `[u8 ack]` (1) or
-    /// `PAYLOAD_TOO_SHORT`. Additive: PROTOCOL_VERSION unaffected.
-    pub const SET_FOCUS: u8 = 54;
+    // 54 was the voluntary focus request (SET_FOCUS). It had no
+    // internal caller and was retired with the eye tool; the number
+    // is left unused so later command IDs stay stable.
 
     /// Structural code analysis — the daemon's code sense. Request:
     /// `[u16 path_len][path utf-8][u32 source_len][source utf-8]`.
@@ -4760,26 +4755,6 @@ where
                     }
                     Err(e) => {
                         eprintln!("[ipc] SET_OPTIC_GAIN: tick_loop poisoned: {e}");
-                        vec![error::INTERNAL_ERROR]
-                    }
-                }
-            }
-
-            cmd::SET_FOCUS => {
-                // The mind's focus request in metres — the ciliary
-                // muscle's drive toward `1/m` dioptres. Bounded and
-                // non-negative by construction on the nerve side.
-                if payload.len() < 4 {
-                    return vec![error::PAYLOAD_TOO_SHORT];
-                }
-                let meters = f32::from_le_bytes(payload[0..4].try_into().unwrap_or_default());
-                match tick_loop.lock() {
-                    Ok(mut tl) => {
-                        tl.set_focus(meters);
-                        vec![1u8]
-                    }
-                    Err(e) => {
-                        eprintln!("[ipc] SET_FOCUS: tick_loop poisoned: {e}");
                         vec![error::INTERNAL_ERROR]
                     }
                 }

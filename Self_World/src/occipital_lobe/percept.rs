@@ -64,9 +64,9 @@ pub struct ScenePercept {
     pub frame_std: f64,
     pub highly_structured: bool,
 
-    /// Base salience — the colour/brightness term the old pipeline
-    /// computed. Object, face, and view-motion terms are maxed in
-    /// downstream where those percepts exist.
+    /// Base salience — the colour/brightness floor a lit scene earns.
+    /// Object, face, and view-motion terms are maxed in downstream
+    /// where those percepts exist.
     pub salience: f64,
 
     /// Eye state echoed for the scene record.
@@ -106,10 +106,10 @@ pub fn summarize(
 ) -> ScenePercept {
     let color = describe_color(rgb24, width, height);
 
-    // Base salience — the same colour/brightness term the retired
-    // pipeline used (0.25 + 0.35·brightness + 0.4·mean_saturation).
-    // The object/face/view-motion terms are applied downstream where
-    // those percepts exist; this is the floor every lit scene earns.
+    // Base salience — the colour/brightness term
+    // (0.25 + 0.35·brightness + 0.4·mean_saturation). The
+    // object/face/view-motion terms are applied downstream where those
+    // percepts exist; this is the floor every lit scene earns.
     let salience = (0.25 + 0.35 * color.brightness + 0.4 * color.mean_saturation).clamp(0.0, 1.0);
 
     ScenePercept {
@@ -150,8 +150,8 @@ pub fn summarize(
 
 // ── Colour description ──────────────────────────────────────────────
 //
-// The same analysis the words-side pipeline ran: HSV statistics over
-// a subsampled grid, a 12-bin hue histogram for the dominant colour,
+// The same HSV analysis ``vision.py`` runs: statistics over a
+// subsampled grid, a 12-bin hue histogram for the dominant colour,
 // warmth from the warm/cool hue split, and five spatial regions
 // (left/center/right thirds, top/bottom halves) each with a colour
 // name and mean luminance.
@@ -334,7 +334,7 @@ fn describe_color(rgb24: &[u8], width: usize, height: usize) -> ColorDesc {
             let b = f64::from(rgb24[i + 2]) / 255.0;
             let (h, s, v) = rgb_to_hsv(r, g, b);
             // Luminance for frame_std — mean of the channels, the
-            // same quantity `rgb.std()` measured in the old pipeline.
+            // same quantity `rgb.std()` measures in ``vision.py``.
             let lum = (r + g + b) / 3.0;
 
             global.push(h, s, v, lum);
@@ -381,8 +381,7 @@ fn describe_color(rgb24: &[u8], width: usize, height: usize) -> ColorDesc {
     .to_string();
 
     // Warmth: warm (red/orange/yellow) vs cool (green/cyan/blue) —
-    // counted on every pixel with sat > 0.15, matching the read the
-    // retired pipeline made.
+    // counted on every pixel with sat > 0.15, matching ``vision.py``.
     let warmth = if global.warm == 0 && global.cool == 0 {
         "neutral"
     } else if global.warm * 10 > global.cool * 13 {
@@ -431,8 +430,8 @@ fn describe_color(rgb24: &[u8], width: usize, height: usize) -> ColorDesc {
 
 /// Dominant colour name for one stat set — `stats` is the masked
 /// subset (sat > 0.15 & val > 0.15); when nothing passed the mask the
-/// frame names by its own mean value, exactly as the retired pipeline
-/// did: bright → white, dark → black, else gray.
+/// frame names by its own mean value, exactly as ``vision.py`` does:
+/// bright → white, dark → black, else gray.
 fn dominant_name(stats: &ColorStats, fallback_val: f64) -> String {
     if stats.n == 0 {
         return if fallback_val > 0.75 {

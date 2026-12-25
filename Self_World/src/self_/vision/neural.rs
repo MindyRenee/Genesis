@@ -64,13 +64,9 @@ impl NeuralPopulation {
         let mut q = vec![0.0; n * n];
         match corr {
             CorrType::Uniform => {
+                // var * [(1-rho) I + rho J] — unit diagonal, uniform
+                // correlation rho between every pair of neurons.
                 let rho = corr_strength;
-                for i in 0..n {
-                    for j in 0..n {
-                        q[i * n + j] = var * if i == j { 1.0 - rho + rho } else { rho };
-                    }
-                }
-                // var * [(1-rho) I + rho J]
                 for i in 0..n {
                     for j in 0..n {
                         q[i * n + j] = var * ((if i == j { 1.0 } else { 0.0 }) * (1.0 - rho) + rho);

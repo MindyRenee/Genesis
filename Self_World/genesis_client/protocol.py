@@ -156,7 +156,6 @@ __all__ = [
     "SET_FIELD_CARRIER",
     "SET_FIELD_PHASE",
     "SET_FIELD_PULSE",
-    "SET_FOCUS",
     "SET_LID",
     "SET_OPTIC_GAIN",
     "SET_POLICY_AUTHORITY",
@@ -380,13 +379,9 @@ GET_OPTIC_STATE = 52
 # Reply: [u8 ack]. Additive: PROTOCOL_VERSION stays 3.
 SET_OPTIC_GAIN = 53
 
-# Accommodation — the mind's focus request in metres. The body
-# converts it to the ciliary drive (1/m dioptres, clamped to 0..6 —
-# infinity to a ~17 cm near point) and slews toward it on the
-# advance clock; non-positive/non-finite distances relax to
-# infinity. Monocular: no vergence component. Request:
-# [f32 meters]. Reply: [u8 ack]. Additive: PROTOCOL_VERSION stays 3.
-SET_FOCUS = 54
+# 54 was SET_FOCUS, the voluntary focus request. It had no internal
+# caller and was retired with the eye tool; the ID stays unused so
+# later command numbers remain stable.
 
 # Structural code analysis — the daemon's code sense. The mind sends a
 # source file it already read ([u16 path_len][path utf-8]
