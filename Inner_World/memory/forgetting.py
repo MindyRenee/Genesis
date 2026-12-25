@@ -231,6 +231,56 @@ def effective_threshold(dopamine: float) -> float:
     return RETRIEVAL_TAU - DA_FORGETTING_GAIN * (dopamine - DA_BASELINE)
 
 
+_MASK64 = (1 << 64) - 1
+
+
+def activation_noise(episode_id: int, query_hash: int) -> float:
+    """Deterministic χ ∈ (−1, 1) — the same SplitMix64 finalizer the
+    Rust side runs, so a given cue at a given moment surfaces a
+    memory or doesn't, reproducibly."""
+    z = (episode_id * 0x9E3779B97F4A7C15 + query_hash) & _MASK64
+    z = ((z ^ (z >> 30)) * 0xBF58476D1CE4E5B9) & _MASK64
+    z = ((z ^ (z >> 27)) * 0x94D049BB133111EB) & _MASK64
+    z ^= z >> 31
+    # The top 53 bits land exactly in a float; the rest is rounding the
+    # Rust side never sees because it shifts them away first.
+    u = (z >> 11) / 9007199254740992.0  # 2^53
+    return 2.0 * u - 1.0
+
+
+def accessibility_score(
+    base: float,
+    cue_similarity: float,
+    episode_id: int,
+    query_hash: int,
+    dopamine: float,
+) -> float:
+    """B_i + w_cue·sim + s·χ − τ_eff — positive means the cue reaches."""
+    return (
+        base
+        + CUE_WEIGHT * min(max(cue_similarity, 0.0), 1.0)
+        + NOISE_SCALE * activation_noise(episode_id, query_hash)
+        - effective_threshold(dopamine)
+    )
+
+
+def is_accessible(
+    base: float,
+    cue_similarity: float,
+    episode_id: int,
+    query_hash: int,
+    dopamine: float,
+) -> bool:
+    """Whether the forgetting gate lets this cue through."""
+    return accessibility_score(base, cue_similarity, episode_id, query_hash, dopamine) >= 0.0
+
+
+def should_forget(base: float, age_first_days: float) -> bool:
+    """Substrate-dead: below the bound even a maximal cue cannot
+    reach, and older than the age floor — the release verdict."""
+    return base < FORGET_BOUND and age_first_days >= PRUNE_AGE_FLOOR_DAYS
+
+
 def days_until_forgotten(access_count: int, salience: float, current_age_days: float) -> float:
     """Days until an unrehearsed memory crosses the forget bound.
 
@@ -241,7 +291,11 @@ def days_until_forgotten(access_count: int, salience: float, current_age_days: f
     """
     barrier = FORGET_BOUND - SALIENCE_GAIN * max(salience, 0.0)
     n = max(access_count, 1)
-    a_forget = (n / math.exp(barrier)) ** (1.0 / TRACE_DECAY)
+    denom = math.exp(barrier)
+    # f64 semantics, not Python's: an underflowed denominator means the
+    # boundary sits so far out the trace effectively never fades —
+    # Rust's n / 0.0 is inf, where Python would raise ZeroDivisionError.
+    a_forget = math.inf if denom == 0.0 else (n / denom) ** (1.0 / TRACE_DECAY)
     return a_forget - current_age_days
 
 
@@ -257,5 +311,5 @@ def forgetting_state(
         base_level=b,
         days_until_forgotten=days_until_forgotten(access_count, salience, encoded_age_days),
         faded=b < RETRIEVAL_TAU,
-        gone=b < FORGET_BOUND and encoded_age_days >= PRUNE_AGE_FLOOR_DAYS,
+        gone=should_forget(b, encoded_age_days),
     )

@@ -55,7 +55,7 @@ def _pyspiel() -> Any:
     """Import pyspiel or say plainly that the arena is closed."""
     if importlib.util.find_spec("pyspiel") is None:
         raise GamesUnavailable(
-            "the arena is not installed (uv sync --extra arc, or pip install game-arena)"
+            "the arena is not installed (open-spiel provides pyspiel — see requirements.txt)"
         )
     return __import__("pyspiel")
 

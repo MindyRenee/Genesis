@@ -21,10 +21,14 @@ from memory.forgetting import (
     PRUNE_AGE_FLOOR_DAYS,
     RETRIEVAL_TAU,
     TRACE_DECAY,
+    accessibility_score,
+    activation_noise,
     base_level,
     days_until_forgotten,
     effective_threshold,
     forgetting_state,
+    is_accessible,
+    should_forget,
     trace_mass,
 )
 
@@ -108,3 +112,37 @@ def test_unpack_forget_sweep():
     # Short payloads decode as an empty report, not a crash.
     empty = unpack_forget_sweep(b"")
     assert empty.episodes == 0 and empty.bytes == 0
+
+
+def test_activation_noise_deterministic_and_bounded():
+    """χ is reproducible for the same probe and stays in (−1, 1)."""
+    a = activation_noise(12345, 67890)
+    assert a == activation_noise(12345, 67890)
+    assert -1.0 < a < 1.0
+    # Distinct probes scatter rather than collapsing to one value.
+    values = {activation_noise(i, 42) for i in range(64)}
+    assert len(values) > 32
+
+
+def test_accessibility_score_boundaries():
+    """The gate: maximal cue + lucky noise can rescue a faded memory;
+    nothing reaches a gone one."""
+    # A memory sitting just under tau: B = -0.1, maximal cue adds
+    # CUE_WEIGHT — comfortably accessible regardless of noise.
+    assert is_accessible(-0.1, 1.0, 1, 1, DA_BASELINE)
+    # Deep below the forget bound: even a perfect cue cannot reach.
+    assert not is_accessible(FORGET_BOUND - 0.5, 1.0, 1, 1, DA_BASELINE)
+    # High dopamine lowers the threshold; low dopamine raises it.
+    assert accessibility_score(0.0, 0.0, 1, 1, 1.0) > accessibility_score(
+        0.0, 0.0, 1, 1, 0.0
+    )
+
+
+def test_should_forget_matches_gone():
+    """The release predicate is the same verdict forgetting_state.gone
+    reports."""
+    assert should_forget(-3.0, 60.0)
+    assert not should_forget(-0.5, 60.0)   # faded but rescuable
+    assert not should_forget(-3.0, 5.0)    # dead but too young
+    state = forgetting_state(1, 400.0, 400.0, 0.5)
+    assert state.gone == should_forget(state.base_level, 400.0)

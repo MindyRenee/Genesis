@@ -1,19 +1,20 @@
 #!/bin/bash
-# Install and VERIFY Genesis's optional native capabilities.
+# Install and VERIFY Genesis's native capabilities.
 #
-# These are deliberately not in requirements.txt: the Python wheels are
-# ordinary, but the things they bind to (PortAudio for the microphone,
-# cairo for drawing, a TTS engine for the voice) are system libraries
-# that may or may not be present. Installing the wheels alone produces
-# a half-working install that fails late and confusingly — `sounddevice`
-# in particular imports cleanly and only raises when it tries to
-# dlopen libportaudio, which turns "no microphone" into a crash in the
-# audio thread.
+# The Python wheels are ordinary requirements.txt entries; what they
+# bind to is not — PortAudio for the microphone, cairo for drawing, a
+# TTS engine for the voice, /dev/uinput for her hands — system
+# libraries and binaries that may or may not be present. Installing
+# the wheels alone produces a half-working install that fails late and
+# confusingly — `sounddevice` in particular imports cleanly and only
+# raises when it tries to dlopen libportaudio, which turns "no
+# microphone" into a crash in the audio thread.
 #
-# So this script installs the wheels, installs the system libraries it
-# can, and then *proves* each capability actually works. Anything it
-# cannot fully verify is reported as unavailable rather than left to
-# fail at runtime.
+# So this script installs the system side it can (libraries, udev
+# rules, the vosk model, the piper binary and voices), makes sure the
+# wheels are present, and then *proves* each capability actually
+# works. Anything it cannot fully verify is reported as unavailable
+# rather than left to fail at runtime.
 #
 # Usage:  ./scripts/install_optional_deps.sh            # install + verify
 #         ./scripts/install_optional_deps.sh --verify   # verify only
@@ -226,34 +227,25 @@ elif [ "$VERIFY_ONLY" -eq 0 ]; then
     fi
 fi
 
-# Arcade games — the official ARC-AGI-3 toolkit (arc_agi + arcengine),
-# open-spiel (provides pyspiel, the same engine Kaggle's arena
-# evaluates on), and the arena harness itself (game-arena,
-# kaggle-environments): the substrate she is to be wired into as a
-# player. The harness's LLM-client deps are pruned afterwards —
-# litellm/openai/anthropic/google-genai/tiktoken/tokenizers/
-# transformers exist to drive API models, and she IS the model; her
-# seat needs no client. All wheels; a failed install is a warn —
-# the arcade closes, the rest of her world is unaffected.
+# Arcade games — the official ARC-AGI-3 toolkit (arc_agi + arcengine).
+# open-spiel (pyspiel, the arena engine) is already a runtime
+# requirement. All wheels; a failed install is a warn — the arcade
+# closes, the rest of her world is unaffected.
 # Downloaded game files land in <data_dir>/arcade/environment_files
 # (GENESIS_ARC_MODE=normal plays locally; =offline needs no network).
 if "$PY" -c "import arc_agi, arcengine, pyspiel" >/dev/null 2>&1; then
     ok "arcade toolkits present (ARC-AGI-3 + arena)"
 elif [ "$VERIFY_ONLY" -eq 0 ]; then
     if "$PY" -m pip install --only-binary=:all: \
-        arc-agi open-spiel game-arena kaggle-environments; then
+        arc-agi; then
         ok "arcade toolkits installed"
     elif "$PY" -m pip install --user --only-binary=:all: \
         --break-system-packages \
-        arc-agi open-spiel game-arena kaggle-environments; then
+        arc-agi; then
         ok "arcade toolkits installed (user site)"
     else
         warn "arcade toolkit install failed — the arcade stays closed"
     fi
-    # Prune the harness's LLM-client deps — she IS the model.
-    "$PY" -m pip uninstall -y --quiet \
-        litellm openai anthropic google-genai tiktoken tokenizers transformers 2>/dev/null
-    ok "LLM-client deps pruned (her seat needs no client)"
 fi
 
 # ─────────────────────────────────────────────────────────────────

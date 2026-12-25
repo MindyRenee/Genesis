@@ -284,7 +284,7 @@ for arg in "$@"; do
         --offline) OFFLINE_ARG="--offline" ;;
         --self-directed) SELF_DIRECTED_ARG="--self-directed" ;;
         --headless) HEADLESS_ARG="--headless" ;;
-        -h|--help) sed -n '2,27p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,28p' "$0"; exit 0 ;;
         *) echo "  Unknown argument: $arg" >&2; exit 2 ;;
     esac
 done
@@ -348,13 +348,16 @@ _atexit() {
 trap _atexit EXIT
 
 # ── Pre-flight: build the release binaries from the current source ──
-# There is one canonical build: `cargo build --release`. No debug
-# fallback. Do this on every start: Cargo's incremental build makes an
-# unchanged tree a no-op, while a changed source tree cannot accidentally
-# run an older daemon binary. This matters for the memory-mapped state
-# schema: source and binary must agree on the on-disk layout.
+# There is one canonical build: `cargo build --release --features
+# python`. No debug fallback. Do this on every start: Cargo's
+# incremental build makes an unchanged tree a no-op, while a changed
+# source tree cannot accidentally run an older daemon binary. This
+# matters for the memory-mapped state schema: source and binary must
+# agree on the on-disk layout. The `python` feature is not optional
+# here — it is what puts the PyO3 bindings into libgenesis.so, the
+# artifact synced below as genesis_body.so for the interpreter.
 echo "[genesis] Building release binaries from the current source..."
-cargo build --release || {
+cargo build --release --features python || {
     echo "[genesis] Build failed. Genesis cannot start."
     exit 1
 }
@@ -401,8 +404,7 @@ export GENESIS_WAKE=1
 # reports any processes still needing a graceful shutdown.
 #
 # OFFLINE_ARG was parsed from the command line above --offline for
-# no network access, GAME_ARG likewise --game to boot already in
-# game mode.
+# no network access; --self-directed and --headless likewise.
 #
 # One interpreter for every launch path: the installed venv is the
 # canonical runtime — created with --system-site-packages, it sees
@@ -415,4 +417,20 @@ if [ ! -x "$VENV_PY" ]; then
     echo "[genesis] $VENV_PY not found — run scripts/install.sh first"
     exit 1
 fi
+
+# Keep the installed genesis_body extension in lockstep with the build
+# just verified — the same rule as the binaries above. Python imports
+# the site-packages copy, never target/release/libgenesis.so, so a
+# stale .so silently runs yesterday's Rust (the footgun DEVLOG.md
+# records). Copy only when the contents differ.
+VENV_SITE=$("$VENV_PY" -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')
+_body_src="target/release/libgenesis.so"
+_body_dst="$VENV_SITE/genesis_body.so"
+if [ -f "$_body_src" ] && ! cmp -s "$_body_src" "$_body_dst" 2>/dev/null; then
+    cp "$_body_src" "$_body_dst" || {
+        echo "[genesis] Could not refresh installed genesis_body.so — continuing with the installed copy."
+    }
+fi
+unset _body_src _body_dst VENV_SITE
+
 PYTHONPATH="$PWD/Self_World:$PWD/Inner_World:$PWD/Outer_World:$PWD:${PYTHONPATH:-}" "$VENV_PY" Self_World/genesis_cli.py --data-dir "$DATA_DIR" ${OFFLINE_ARG:+$OFFLINE_ARG} ${SELF_DIRECTED_ARG:+$SELF_DIRECTED_ARG} ${HEADLESS_ARG:+$HEADLESS_ARG}

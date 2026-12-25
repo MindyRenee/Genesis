@@ -29,28 +29,36 @@ websockets
 curl_cffi
 
 # Neural-network eye path and game arena — ordinary wheels, no
-# system-library binding, so they live here rather than in
-# requirements-optional.txt.
+# system-library binding.
 torch
 open-spiel
+
+# Voice / ambient listening — Vosk offline STT + microphone
+# (sounddevice), SpeechRecognition as the second recognizer, and
+# piper-tts which provides the `piper` binary she invokes as a
+# subprocess for TTS (the module itself is never imported). The
+# wheels install cleanly, but they only work once the system side
+# exists: PortAudio for the mic, the vosk model in the data dir, and
+# piper voice models in Self_World/voices/.
+# scripts/install_optional_deps.sh installs those and verifies each
+# capability.
+vosk
+sounddevice
+SpeechRecognition
+piper-tts
+
+# Software HID — her hand on the machine's input bus (tools/hid.py).
+# Sdist-only: builds a small C extension (needs a C compiler) and at
+# runtime needs write access to /dev/uinput — see
+# scripts/genesis-uinput.rules and scripts/install_optional_deps.sh.
+evdev
+
+# Official ARC-AGI-3 games (arc_agi + arcengine, imported lazily by
+# games/official.py — the arcade degrades gracefully if absent, but
+# the wheel is part of her world).
+arc-agi
 
 # Test runner — runtime dep: her tools call it through
 # `sys.executable -m pytest` (project creation, proposal
 # verification, self-checks), not just the dev suite.
 pytest
-
-# Optional: voice / ambient listening (Vosk offline STT + microphone,
-# Piper TTS). Install separately if you want voice:
-#   vosk
-#   sounddevice
-#   speechrecognition
-#   piper-tts
-
-# Optional: software HID — her hand on the machine's input bus
-# (tools/hid.py). Source build (needs a C compiler); at runtime it
-# needs write access to /dev/uinput — see scripts/genesis-uinput.rules.
-#   evdev
-
-# Optional: official ARC-AGI-3 games.
-
-#   arc-agi

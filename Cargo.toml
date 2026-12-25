@@ -69,6 +69,10 @@ libc = "*"
 ndarray = "*"
 nalgebra = "*"
 num-complex = "*"
+# Feature-only dep: code_analysis.rs reads syn spans via
+# `.span().start().line`, which needs proc-macro2's span-locations.
+# The crate is never named directly — this entry exists to turn the
+# feature on for the shared proc-macro2 in the tree.
 proc-macro2 = { version = "*", features = ["span-locations"] }
 quote = "*"
 rand = "0.10"
