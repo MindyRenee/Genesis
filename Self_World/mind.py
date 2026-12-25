@@ -957,12 +957,12 @@ class Mind(
         register_eye_tools(get_tools(), client=self.client)
 
         # Her workdesk — the Windows 11 VM on this machine. A tool
-        # in the outer world like the easel and the eye: power,
-        # state, and — through the guest agent inside Windows —
-        # a shell and a filesystem she can work through.
+        # in the outer world like the easel and the eye: she sits at
+        # it the way a person does — screen, keyboard, pointer — and
+        # nothing runs inside Windows for her sake.
         from workstation.vm import register_workstation_tools
 
-        register_workstation_tools(get_tools())
+        register_workstation_tools(get_tools(), shot_dir=Path(self.data_dir) / "workstation")
 
         # Volition — internal urges that decide when it acts on itself.
         # It acts when the urge to bug-scan, study its own code, or seek
