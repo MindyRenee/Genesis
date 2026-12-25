@@ -42,11 +42,18 @@ pub fn convolve2d_symm(img: &Array2<f64>, k: &Array2<f64>) -> Array2<f64> {
 }
 
 /// Separable convolution along one axis with symmetric boundary.
+///
+/// Works on flat slices: per-tap ndarray indexing would pay a bounds
+/// check and stride computation for every multiply, which dominates
+/// at the large kernel widths Gaussian blurs need.
 fn conv_axis(img: &Array2<f64>, k: &[f64], axis: usize) -> Array2<f64> {
     let n = k.len();
     let r = (n / 2) as isize;
     let (h, w) = img.dim();
+    let layout = img.as_standard_layout();
+    let src = layout.as_slice().expect("conv_axis needs contiguous data");
     let mut out = Array2::zeros((h, w));
+    let dst = out.as_slice_mut().expect("conv_axis needs standard layout");
     for y in 0..h {
         for x in 0..w {
             let mut acc = 0.0;
@@ -57,9 +64,9 @@ fn conv_axis(img: &Array2<f64>, k: &[f64], axis: usize) -> Array2<f64> {
                 } else {
                     (y, symm_idx(x as isize + d, w))
                 };
-                acc += img[[iy, ix]] * kv;
+                acc += src[iy * w + ix] * kv;
             }
-            out[[y, x]] = acc;
+            dst[y * w + x] = acc;
         }
     }
     out

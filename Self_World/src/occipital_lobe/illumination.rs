@@ -438,7 +438,28 @@ pub fn analyze_rgb24(rgb24: &[u8], width: usize, height: usize) -> Illumination 
 
     let luma_map = luma(rgb24, w, h);
     let sigma = w.max(h) as f64 / ILLUMINANT_SIGMA_DIV;
-    let e_map = image::gaussian_filter(&luma_map, sigma);
+    // The illuminant is the lowest-frequency component in the frame —
+    // blur it on a coarse grid (sigma scales with the reduction) and
+    // upsample. At analysis resolution the ±4σ kernel is ~170 taps
+    // wide; on a 64px grid the same physical blur is ~43.
+    let blur_long = 64usize.min(w.max(h));
+    let bs = blur_long as f64 / w.max(h) as f64;
+    let (bw, bh) = (
+        ((w as f64 * bs).round() as usize).max(1),
+        ((h as f64 * bs).round() as usize).max(1),
+    );
+    let coarse = (bw, bh) != (w, h);
+    let luma_small = if coarse {
+        image::resize_bilinear(&luma_map, bh, bw)
+    } else {
+        luma_map.clone()
+    };
+    let e_small = image::gaussian_filter(&luma_small, sigma * bs);
+    let e_map = if coarse {
+        image::resize_bilinear(&e_small, h, w)
+    } else {
+        e_small
+    };
     let mut reflectance = Array2::zeros((h, w));
     for y in 0..h {
         for x in 0..w {
