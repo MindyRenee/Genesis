@@ -1369,7 +1369,16 @@ class LifecycleMixin:
         payload: Any,
     ) -> None:
         staged = self._stage_component(target)
-        restore(staged, payload)
+        try:
+            restore(staged, payload)
+        except Exception as e:  # noqa: BLE001 - one corrupt subsystem must not
+            # abort the rest of the staged restore: the table runs in
+            # order, so an unguarded raise here used to skip every
+            # subsystem staged after it (memory_records, world_state,
+            # executive, ...). The failed component keeps its current
+            # live state; the rest still commit.
+            note_swallowed("mind.lifecycle._stage_restoration", e)
+            return
         pending.append((target, staged))
 
     def _load_repair_states(self) -> dict[str, dict]:

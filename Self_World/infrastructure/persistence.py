@@ -57,6 +57,7 @@ from frontal_lobe.reasoning import (
     UserBelief,
     UserModel,
 )
+from genesis_client.protocol import EMOTIONAL_TAG_SIZE
 from genesis_client.swallow import note_swallowed
 from growth_ledger import GrowthLedger
 from limbic_system.curiosity import Curiosity
@@ -1357,21 +1358,30 @@ def restore_emotional_memory(emotional_memory: EmotionalMemorySystem, data: dict
     """Restore emotional memory system from saved data."""
     emotional_memory._memories.clear()
     for m_data in data.get("memories", []):
+        if not isinstance(m_data, dict) or not m_data.get("stimulus"):
+            continue
         memory = EmotionalMemory(
-            stimulus=m_data["stimulus"],
+            stimulus=str(m_data["stimulus"]),
             emotional_tag=[
-                _finite_or(value, 0.5) for value in m_data.get("emotional_tag", [0.5] * 12)
-            ],
-            association_strength=_finite_or(m_data.get("association_strength", 0.5), 0.5),
-            extinction_level=_finite_or(m_data.get("extinction_level", 0.0), 0.0),
-            is_extinct=m_data.get("is_extinct", False),
-            timestamp=m_data.get("timestamp", 0),
-            last_retrieved=m_data.get("last_retrieved", 0),
-            retrieval_count=m_data.get("retrieval_count", 0),
+                _finite_or(value, 0.5)
+                for value in (
+                    m_data.get("emotional_tag")
+                    if isinstance(m_data.get("emotional_tag"), list)
+                    else [0.5] * EMOTIONAL_TAG_SIZE
+                )
+            ][:EMOTIONAL_TAG_SIZE],
+            association_strength=min(
+                1.0, max(0.0, _finite_or(m_data.get("association_strength"), 0.5))
+            ),
+            extinction_level=min(1.0, max(0.0, _finite_or(m_data.get("extinction_level"), 0.0))),
+            is_extinct=bool(m_data.get("is_extinct", False)),
+            timestamp=int(_finite_or(m_data.get("timestamp"), 0.0)),
+            last_retrieved=int(_finite_or(m_data.get("last_retrieved"), 0.0)),
+            retrieval_count=int(_finite_or(m_data.get("retrieval_count"), 0.0)),
         )
         emotional_memory._memories[memory.stimulus] = memory
-    emotional_memory.conditioning_count = data.get("conditioning_count", 0)
-    emotional_memory.extinction_count = data.get("extinction_count", 0)
+    emotional_memory.conditioning_count = int(_finite_or(data.get("conditioning_count"), 0.0))
+    emotional_memory.extinction_count = int(_finite_or(data.get("extinction_count"), 0.0))
 
 
 def restore_semantic_memory(semantic_memory: SemanticMemory, data: dict[str, Any]) -> None:
@@ -1393,12 +1403,25 @@ def restore_attractor(attractor: AttractorNetwork, data: dict[str, Any]) -> None
     # and vector space. Without this, a network saved with a non-default
     # size would have _size mismatching the restored weights, causing
     # index errors or incorrect pattern completion.
+    #
+    # Validate before applying: a corrupt size (non-int, negative, or
+    # absurdly large) would otherwise drive the weight-matrix
+    # allocation below into a hang or OOM, or crash range() with a
+    # TypeError. Anything outside a sane band is ignored and the
+    # network keeps its current size; the weights check below then
+    # resets the matrix rather than raising on the bad size itself.
     saved_size = data.get("size")
-    if saved_size is not None and saved_size != attractor._size:
+    if (
+        isinstance(saved_size, int)
+        and not isinstance(saved_size, bool)
+        and 0 < saved_size <= 4096
+        and saved_size != attractor._size
+    ):
         attractor._size = saved_size
-    # Restore weight matrix directly (if present)
+    # Restore weight matrix directly (if present). Guard the shape:
+    # a flat list or non-sequence would raise TypeError mid-restore.
     weights = data.get("weights")
-    if weights is not None:
+    if isinstance(weights, list) and all(isinstance(row, list) for row in weights):
         attractor._weights = [[_finite_or(value, 0.0) for value in row] for row in weights]
         if len(attractor._weights) != attractor._size or any(
             len(row) != attractor._size for row in attractor._weights
@@ -1409,11 +1432,13 @@ def restore_attractor(attractor: AttractorNetwork, data: dict[str, Any]) -> None
     # Restore patterns
     attractor._patterns.clear()
     for p_data in data.get("patterns", []):
+        if not isinstance(p_data, dict) or not p_data.get("id"):
+            continue
         pattern = AttractorPattern(
-            id=p_data["id"],
+            id=str(p_data["id"]),
             vector=[_finite_or(value, 0.0) for value in p_data.get("vector", [])],
-            timestamp=p_data.get("timestamp", 0),
-            retrieval_count=p_data.get("retrieval_count", 0),
+            timestamp=int(_finite_or(p_data.get("timestamp"), 0.0)),
+            retrieval_count=int(_finite_or(p_data.get("retrieval_count"), 0.0)),
         )
         attractor._patterns[pattern.id] = pattern
     # Trim to the retention ceiling. `store()` caps on write, but a
@@ -1430,8 +1455,8 @@ def restore_attractor(attractor: AttractorNetwork, data: dict[str, Any]) -> None
             evicted,
             attractor._max_patterns,
         )
-    attractor._retrieval_count = data.get("retrieval_count", 0)
-    attractor._storage_count = data.get("storage_count", 0)
+    attractor._retrieval_count = int(_finite_or(data.get("retrieval_count"), 0.0))
+    attractor._storage_count = int(_finite_or(data.get("storage_count"), 0.0))
 
 
 def restore_error_monitor(error_monitor: ErrorMonitor, data: dict[str, Any]) -> None:

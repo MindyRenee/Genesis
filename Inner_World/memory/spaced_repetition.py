@@ -153,8 +153,9 @@ class SpacedRepetitionScheduler:
         # months-long instance that is one record per concept the system
         # has ever learned — the largest unbounded structure left after
         # the memory-engine fix. Eviction drops the record whose
-        # retention is highest (least in need of review), which is the
-        # one whose loss costs the least.
+        # retention is lowest (most forgotten) — its trace was already
+        # effectively gone, so losing the schedule entry costs the
+        # least.
         self._records: dict[str, ReviewRecord] = {}
 
         # Consolidation-state gate — the body's cortisol+ACh-derived
@@ -194,13 +195,11 @@ class SpacedRepetitionScheduler:
         both how strongly reviews restore activation and how due items
         rank in the schedule.
         """
-        import math as _m
-
         try:
             w = float(consolidation_weight)
         except (TypeError, ValueError):
             w = 0.5
-        if not _m.isfinite(w):
+        if not math.isfinite(w):
             w = 0.5
         gain = max(0.0, min(2.0, w / 0.5))
         factor = self._PHASE_REPLAY.get(phase or "", 0.7)
@@ -312,7 +311,11 @@ class SpacedRepetitionScheduler:
         record = self._records.get(cid)
         if record is None or record.last_review == 0.0:
             return 0.0
-        t = (now or time.time()) - record.last_review
+        # Clamp at 0: a last_review in the future (clock skew, a
+        # restored timestamp) would otherwise give t < 0 and
+        # exp(-t/S) > 1 — outside the documented [0, 1] range and a
+        # negative urgency downstream.
+        t = max(0.0, (now or time.time()) - record.last_review)
         if record.stability <= 0:
             return 0.0
         return math.exp(-t / record.stability)

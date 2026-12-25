@@ -51,6 +51,19 @@ __all__ = [
 # tagging useful over a large recent window while still being bounded.
 _DEFAULT_MAX_PATTERNS = 512
 
+# Ceiling on retained emotional memories. One entry per unique aversive
+# stimulus ever conditioned, persisted in full — the same unbounded-
+# persisted-structure problem the other subsystems cap. Emotional
+# conditioning is rare (only strongly negative memories qualify), so
+# the ceiling is generous.
+_MAX_EMOTIONAL_MEMORIES = 1024
+
+# Upper bound on extinction exposures per call. The decrement is
+# already exponential in extinction_level, so past ~100 exposures the
+# loop is a no-op burning CPU — and an unbounded caller-supplied count
+# would hang the sleep cycle that drives extinction.
+_MAX_EXTINCTION_EXPOSURES = 100
+
 
 # ─── Item 6: Emotional memory system (amygdala-dependent) ────────────
 
@@ -159,7 +172,10 @@ class EmotionalMemorySystem:
             # Re-conditioning strengthens the existing association.
             existing.association_strength = min(
                 1.0,
-                existing.association_strength + negative_emotion_strength * 0.4,
+                max(
+                    0.0,
+                    existing.association_strength + negative_emotion_strength * 0.4,
+                ),
             )
             # Re-conditioning partially reverses extinction.
             existing.extinction_level = max(0.0, existing.extinction_level - 0.2)
@@ -167,15 +183,37 @@ class EmotionalMemorySystem:
             self.conditioning_count += 1
             return existing
 
+        # Reserve room for the entry about to be added so the
+        # post-insert count lands on the ceiling, not above it.
+        self._evict_to_capacity(reserve=1)
         memory = EmotionalMemory(
             stimulus=neutral_stimulus,
             emotional_tag=list(emotional_tag),
-            association_strength=min(1.0, 0.3 + negative_emotion_strength * 0.5),
+            association_strength=min(1.0, max(0.0, 0.3 + negative_emotion_strength * 0.5)),
             timestamp=int(time.time() * 1000),
         )
         self._memories[neutral_stimulus] = memory
         self.conditioning_count += 1
         return memory
+
+    def _evict_to_capacity(self, reserve: int = 0) -> int:
+        """Trim the emotional-memory set back to the ceiling.
+
+        Evicts the cheapest traces first: already-extinguished
+        memories, then the weakest associations, oldest first — the
+        same "lose what costs least" policy the other bounded
+        subsystems use. Returns the number evicted.
+        """
+        overflow = len(self._memories) + reserve - _MAX_EMOTIONAL_MEMORIES
+        if overflow <= 0:
+            return 0
+        ranked = sorted(
+            self._memories.values(),
+            key=lambda m: (not m.is_extinct, m.association_strength, m.timestamp),
+        )
+        for victim in ranked[:overflow]:
+            self._memories.pop(victim.stimulus, None)
+        return overflow
 
     # ── Extinction learning ──────────────────────────────────────
 
@@ -202,8 +240,10 @@ class EmotionalMemorySystem:
 
         # Each exposure reduces association strength and increases
         # extinction level. The decrement per exposure diminishes
-        # (extinction curves are exponential).
-        for _ in range(max(1, exposures)):
+        # (extinction curves are exponential). Capped: the curve
+        # saturates well before this, and an unbounded count would
+        # hang the caller.
+        for _ in range(min(max(1, exposures), _MAX_EXTINCTION_EXPOSURES)):
             decrement = 0.15 * (1.0 - memory.extinction_level)
             memory.association_strength = max(0.0, memory.association_strength - decrement)
             memory.extinction_level = min(1.0, memory.extinction_level + 0.1)
@@ -309,7 +349,7 @@ class PrimingSystem:
     ) -> None:
         """Initialize the semantic priming system."""
         self._network = network
-        self._decay_rate = decay_rate  # per second
+        self._decay_rate = max(0.0, decay_rate)  # per second
         self._spread_depth = spread_depth
         self._spread_decay = spread_decay
         # concept_id → (priming_level, last_update_timestamp)
@@ -324,8 +364,11 @@ class PrimingSystem:
 
         Args:
             concept_name: The concept to prime.
-            amount: Priming strength [0..1].
+            amount: Priming strength [0..1]. Clamped — a negative
+                amount would drive the level below zero, outside the
+                documented range.
         """
+        amount = min(1.0, max(0.0, amount))
         self._decay_now()
         cid = concept_name
         if self._network is not None:
@@ -380,7 +423,10 @@ class PrimingSystem:
         # Exponential decay: level *= e^(-rate * elapsed)
         factor = math.exp(-self._decay_rate * elapsed)
         to_remove: list[str] = []
-        for cid, (level, ts) in self._primed.items():
+        # Snapshot the items: prime() on another thread may add keys
+        # while this iterates (SpreadingActivation._decay_now does
+        # the same).
+        for cid, (level, ts) in list(self._primed.items()):
             new_level = level * factor
             if new_level < 0.005:
                 to_remove.append(cid)
@@ -661,9 +707,11 @@ class AttractorNetwork:
             sim = matches / self._size
             if sim > 0.75:
                 scored.append((sim, pid))
-        # Sort by similarity descending, take the top N
+        # Sort by similarity descending, take the top N. A negative
+        # max_results would slice off the tail instead of returning
+        # nothing.
         scored.sort(key=lambda x: x[0], reverse=True)
-        return [pid for _, pid in scored[:max_results]]
+        return [pid for _, pid in scored[: max(0, max_results)]]
 
     @property
     def retrieval_count(self) -> int:
@@ -702,7 +750,7 @@ class SpreadingActivation:
     ) -> None:
         """Initialize spreading activation with decay and depth parameters."""
         self._network = network
-        self._decay_rate = decay_rate  # per second
+        self._decay_rate = max(0.0, decay_rate)  # per second
         self._spread_decay = spread_decay
         self._max_depth = max_depth
         # concept_id → (activation, last_update_timestamp)
@@ -714,12 +762,14 @@ class SpreadingActivation:
 
         Args:
             concept_name: The concept to activate.
-            amount: Initial activation strength [0..1].
+            amount: Initial activation strength [0..1]. Clamped — a
+                negative amount would drive the level below zero.
 
         Returns:
             Dict of all activated concepts and their levels after
             spreading.
         """
+        amount = min(1.0, max(0.0, amount))
         self._decay_now()
         cid = concept_name
         if self._network is not None:
