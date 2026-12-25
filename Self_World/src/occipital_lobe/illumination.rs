@@ -496,7 +496,11 @@ mod tests {
         let f = solid_frame(64, 64, [128, 128, 128]);
         let ill = analyze_rgb24(&f, 64, 64);
         for c in ill.illuminant {
-            assert!((c - 1.0 / 3.0).abs() < 0.05, "illuminant={:?}", ill.illuminant);
+            assert!(
+                (c - 1.0 / 3.0).abs() < 0.05,
+                "illuminant={:?}",
+                ill.illuminant
+            );
         }
         assert_eq!(ill.shadow_fraction, 0.0);
         assert!(ill.adapted_rgb24.len() == 64 * 64 * 3);
@@ -508,7 +512,10 @@ mod tests {
         let f = solid_frame(64, 64, [220, 170, 120]);
         let ill = analyze_rgb24(&f, 64, 64);
         assert!(
-            matches!(ill.illuminant_name.as_str(), "orange" | "red" | "yellow" | "brown"),
+            matches!(
+                ill.illuminant_name.as_str(),
+                "orange" | "red" | "yellow" | "brown"
+            ),
             "illuminant_name={}",
             ill.illuminant_name
         );

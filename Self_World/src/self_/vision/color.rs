@@ -292,4 +292,3 @@ pub fn perceived_color(rgb: [f64; 3], illuminant_rgb: [f64; 3]) -> Opponent {
     let lms_w = rgb_to_lms(illuminant_rgb);
     opponent_channels(von_kries(lms, lms_w))
 }
-

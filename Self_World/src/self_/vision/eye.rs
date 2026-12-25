@@ -298,13 +298,11 @@ impl Eye {
     }
 
     fn attention_target<'a>(&self, objs: &'a [SceneObject]) -> Option<&'a SceneObject> {
-        objs.iter()
-            .filter(|o| o.z > 0.0)
-            .max_by(|a, b| {
-                let sa = a.intensity / (1.0 + 0.2 * a.z);
-                let sb = b.intensity / (1.0 + 0.2 * b.z);
-                sa.partial_cmp(&sb).unwrap()
-            })
+        objs.iter().filter(|o| o.z > 0.0).max_by(|a, b| {
+            let sa = a.intensity / (1.0 + 0.2 * a.z);
+            let sb = b.intensity / (1.0 + 0.2 * b.z);
+            sa.partial_cmp(&sb).unwrap()
+        })
     }
 
     /// Fire pending saccades whose latency expired; advance executing

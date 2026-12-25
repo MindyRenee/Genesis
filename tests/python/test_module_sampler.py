@@ -115,9 +115,7 @@ def test_nested_subsystem_directories():
     """A subsystem filed inside a region keeps its own attribution —
     the immediate directory names the module's home."""
     assert _module_of_filename(_region("frontal_lobe", "reasoning", "logic.py")) == MODULE_REASONING
-    assert (
-        _module_of_filename(_region("parietal_lobe", "spatial", "solver.py")) == MODULE_SENSORY
-    )
+    assert _module_of_filename(_region("parietal_lobe", "spatial", "solver.py")) == MODULE_SENSORY
     assert _module_of_filename(_region("temporal_lobe", "concepts", "network.py")) == MODULE_MEMORY
 
 

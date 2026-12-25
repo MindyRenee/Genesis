@@ -15,6 +15,7 @@
 pub mod accommodation;
 pub mod binocular;
 pub mod color;
+pub mod eye;
 pub mod eyelid;
 pub mod image;
 pub mod iop;
@@ -25,7 +26,6 @@ pub mod phototransduction;
 pub mod pupil;
 pub mod retina;
 pub mod saccade;
-pub mod eye;
 pub mod tearfilm;
 
 pub use binocular::BinocularEye;
