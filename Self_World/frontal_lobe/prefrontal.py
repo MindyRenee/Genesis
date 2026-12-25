@@ -4946,7 +4946,7 @@ class FrontalLobe:
             # remembering an emotional event makes you feel it again.
             for ep in memory_context.retrieved:
                 if hasattr(ep, "emotional_tag") and ep.emotional_tag:
-                    tag = ep.emotional_tag
+                    tag = getattr(ep, "emotional_tag")  # noqa: B009
                     if len(tag) >= 2:
                         # Arousal from tag variance, valence from
                         # dopamine (idx 0) minus cortisol (idx 6).
@@ -5835,7 +5835,7 @@ class FrontalLobe:
         is_question = perception.intent == Intent.QUESTION
         if is_question:
             success = answer_assessment.grounded and answer_assessment.confidence > 0.3
-            qtype = perception.question_type.value if perception.question_type else "unknown"
+            qtype = getattr(perception.question_type, "value", "unknown")
             self.self_assessment.record_question_outcome(
                 qtype,
                 success,
@@ -5953,13 +5953,12 @@ class FrontalLobe:
         self._learn_from_input(perception)
 
         # Learn vocabulary preferences from how this response was received
-        if hasattr(self.language, "vocabulary"):
+        vocabulary = getattr(self.language, "vocabulary", None)
+        if vocabulary is not None:
             if thought.intent == "ask":
-                self.language.vocabulary.learn_last_question(emotion.valence)
+                vocabulary.learn_last_question(emotion.valence)
             else:
-                self.language.vocabulary.learn_from_response(
-                    response, thought.intent, emotion.valence
-                )
+                vocabulary.learn_from_response(response, thought.intent, emotion.valence)
         return semantic_facts
 
     def _think_build_state(
@@ -6006,7 +6005,7 @@ class FrontalLobe:
             error_monitor_caution=self.error_monitor.get_caution_level(),
             comprehension_speech_act=(
                 str(comprehension_result.speech_act.value)
-                if comprehension_result.speech_act
+                if getattr(comprehension_result.speech_act, "value", None) is not None
                 else None
             ),
             comprehension_metaphor=(
@@ -7671,8 +7670,9 @@ class FrontalLobe:
                 # doesn't reuse recent phrasings, and record the
                 # pattern in the self-model for future reference.
                 self.self_model.add_relationship_note(f"Behavioral pattern: {insight.content}")
-                if hasattr(self.language, "clear_recent_outputs"):
-                    self.language.clear_recent_outputs()
+                clear_recent_outputs = getattr(self.language, "clear_recent_outputs", None)
+                if clear_recent_outputs is not None:
+                    clear_recent_outputs()
 
             if insight.type == "gap" and insight.actionable:
                 # Add a goal to learn about this
@@ -8055,7 +8055,7 @@ class FrontalLobe:
         grammatical normalization, not hardcoding content.
         """
         try:
-            vocab = self.language.vocabulary  # type: ignore[attr-defined]
+            vocab = getattr(self.language, "vocabulary")  # noqa: B009
             # Use the vocabulary's seed picker to select from the
             # _Q_RECIPROCAL_ASK list, modulated by emotional state.
             ask = vocab._q_pick(

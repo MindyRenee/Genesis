@@ -319,7 +319,8 @@ class AmbientListener:
         import numpy as _np
 
         def audio_callback(indata: bytes, frames: int, time_info: object, status: object) -> None:
-            data = indata.tobytes() if hasattr(indata, "tobytes") else bytes(indata)
+            tobytes = getattr(indata, "tobytes", None)
+            data = tobytes() if callable(tobytes) else bytes(indata)
 
             # Mute the mic while she is speaking to prevent her from
             # hearing her own TTS output and looping back.

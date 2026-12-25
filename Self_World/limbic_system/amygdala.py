@@ -173,7 +173,7 @@ class Amygdala:
         """Bound the cue store — drop the least associable cue."""
         if len(self.associability) <= _MAX_CUES:
             return
-        victim = min(self.associability, key=self.associability.get)  # type: ignore[arg-type]
+        victim = min(self.associability, key=self.associability.__getitem__)
         self.associability.pop(victim, None)
         self.v_aversive.pop(victim, None)
         self.v_appetitive.pop(victim, None)

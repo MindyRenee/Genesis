@@ -98,7 +98,7 @@ import os
 import re
 import time
 from collections.abc import Callable
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from genesis_client.swallow import note_swallowed
 from genesis_client.types import EPISODE_FLAG_META as _EPISODE_FLAG_META
@@ -249,7 +249,7 @@ class SleepCompressor:
         self,
         network: ConceptNetwork,
         embeddings: EmbeddingStore | None = None,
-        ltm_client: object | None = None,
+        ltm_client: Any = None,
         consolidation_intensity: float = 0.5,
         release_fn: Callable[[object], bool] | None = None,
     ) -> dict[str, int | float | str]:
@@ -316,7 +316,7 @@ class SleepCompressor:
         self,
         network: ConceptNetwork,
         embeddings: EmbeddingStore | None = None,
-        ltm_client: object | None = None,
+        ltm_client: Any = None,
         release_fn: Callable[[object], bool] | None = None,
     ) -> list[tuple[str, Callable[[], dict[str, int | float]]]]:
         """The compression pass as discrete safe steps.
@@ -705,7 +705,7 @@ class SleepCompressor:
     def _phase_compact_ltm(
         self,
         network: ConceptNetwork,
-        ltm_client: object,
+        ltm_client: Any,
     ) -> dict[str, int | float]:
         """Replay and compact LTM episodes.
 
@@ -846,7 +846,7 @@ class SleepCompressor:
         self,
         to_compact: list,
         network: ConceptNetwork,
-        ltm_client: object,
+        ltm_client: Any,
         stats: dict[str, int | float],
     ) -> int:
         """Replay each non-retained episode and return the number of
@@ -876,7 +876,7 @@ class SleepCompressor:
 
     def _paginate_ltm_episodes(
         self,
-        ltm_client: object,
+        ltm_client: Any,
     ) -> list:
         """Fetch all LTM episodes via pagination.
 
@@ -889,7 +889,7 @@ class SleepCompressor:
         offset = 0
         try:
             while True:
-                page = ltm_client.search_episodes(  # type: ignore[attr-defined]
+                page = ltm_client.search_episodes(
                     limit=PAGE_SIZE,
                     offset=offset,
                 )
@@ -917,7 +917,7 @@ class SleepCompressor:
         self,
         episode,
         concept_pattern,
-        ltm_client: object,
+        ltm_client: Any,
         stats: dict[str, int | float],
     ) -> int:
         """Extract associations from one episode and archive it.
@@ -951,9 +951,7 @@ class SleepCompressor:
 
         try:
             episode_id = getattr(episode, "episode_id", None)
-            if (
-                episode_id is not None and ltm_client.archive_episode(episode_id)  # type: ignore[attr-defined]
-            ):
+            if episode_id is not None and ltm_client.archive_episode(episode_id):
                 stats["ltm_archived"] += 1
         except AttributeError as e:
             note_swallowed(
@@ -972,7 +970,7 @@ class SleepCompressor:
 
     def _phase_prune_ltm(
         self,
-        ltm_client: object,
+        ltm_client: Any,
         release_fn: Callable[[object], bool],
     ) -> dict[str, int | float]:
         """Release archived engrams the memory system reports dead.
@@ -1077,7 +1075,7 @@ class SleepCompressor:
 
     def _phase_forget_ltm(
         self,
-        ltm_client: object,
+        ltm_client: Any,
     ) -> dict[str, int | float]:
         """The body's sweep — physical forgetting and the disk reclaim.
 

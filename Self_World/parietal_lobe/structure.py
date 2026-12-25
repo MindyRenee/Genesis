@@ -535,7 +535,7 @@ def _form_posterior(
     for f in forms:
         edges = _form_edges(f, objects, members, lattice)
         bics[f] = -2.0 * _form_logl(edges, adj) + f.dof * math.log(m_pairs)
-    best = min(bics, key=bics.get)  # type: ignore[arg-type]
+    best = min(bics, key=bics.__getitem__)
     mx = max(bics.values())
     ws = {f: math.exp(-0.5 * (b - mx)) for f, b in bics.items()}
     z = sum(ws.values())
@@ -711,7 +711,7 @@ class StructurePerceiver:
             ws = {v: math.exp(ll - mx) for v, ll in logw.items()}
             zsum = sum(ws.values())
             post = {v: w / zsum for v, w in ws.items()}
-            predicted = max(post, key=post.get)  # type: ignore[arg-type]
+            predicted = max(post, key=post.__getitem__)
             if predicted != observed and post[predicted] > 0.5:
                 violations.append(
                     Violation(

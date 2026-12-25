@@ -38,26 +38,33 @@ import os
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
+import numpy as np
+from PIL import Image
+
+_cairo: Any
 try:
-    import cairo
+    import cairo as _cairo
 except ImportError:  # pragma: no cover - platform without Cairo
     # Cairo is the rasterizer — without it there is no surface and
     # new_sheet() returns False with a warning.
-    cairo = None  # type: ignore[assignment]
+    _cairo = None
 
+cv2: Any
 try:
     import cv2
 except ImportError:  # pragma: no cover - platform without OpenCV
     # Only floodFill is used; the NumPy fallback in _flood_mask_np
     # keeps bucket fill working when OpenCV is not installed.
-    cv2 = None  # type: ignore[assignment]
-import numpy as np
-from PIL import Image
+    cv2 = None
 
 if TYPE_CHECKING:
     from limbic_system.emotion import EmotionalState
+
+# The public name stays ``cairo``; typed Any because the module is
+# optional and every use is gated on _CAIRO_AVAILABLE.
+cairo: Any = _cairo
 
 __all__ = [
     "Brush",

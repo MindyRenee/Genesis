@@ -1576,7 +1576,7 @@ def _color_builders(
         c = _color()
         if c is None:
             return None
-        return Transform(name or f"mk_{mk_fn.__name__}", mk_fn(c), {"color": c})
+        return Transform(name or f"mk_{getattr(mk_fn, '__name__', 'fn')}", mk_fn(c), {"color": c})
 
     color_builders: dict[str, Callable[[], Transform | None]] = {
         "erase_color": lambda: _with_color(_mk_erase, "erase_color"),
@@ -1608,7 +1608,7 @@ def _direction_builders(
 
     def _dir() -> str | None:
         d = params.get("direction")
-        return d if d in ("down", "up", "left", "right") else None
+        return d if isinstance(d, str) and d in ("down", "up", "left", "right") else None
 
     def _color() -> int | None:
         v = params.get("color")
@@ -3614,5 +3614,5 @@ INFER_OPS: list[Callable[[list[Transition]], Op | None]] = [
 # name is the skill as it would be spoken ("recolor_map"), not the
 # Python symbol that produced it.
 INFER_OP_NAMES: dict[Callable[[list[Transition]], Op | None], str] = {
-    fn: f"infer_{fn.__name__.removeprefix('infer_')}" for fn in INFER_OPS
+    fn: f"infer_{getattr(fn, '__name__', 'op').removeprefix('infer_')}" for fn in INFER_OPS
 }

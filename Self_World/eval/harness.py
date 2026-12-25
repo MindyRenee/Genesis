@@ -15,7 +15,7 @@ import socket as _socket
 import subprocess
 import tempfile
 import time
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 
 from genesis_client import GenesisClient
@@ -83,7 +83,7 @@ def isolated_daemon(
     stm_capacity: int = 64,
     ltm_capacity: int = 256,
     project_root: str | None = None,
-) -> Iterator[GenesisClient]:
+) -> Generator[GenesisClient, None, None]:
     """Spawn a throwaway daemon and yield a connected client.
 
     Uses a fresh temporary data directory. On exit, shuts the daemon

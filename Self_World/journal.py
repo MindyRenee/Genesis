@@ -184,7 +184,8 @@ class CognitiveJournal:
         if reopening failed.
         """
         try:
-            self._file.close()
+            if self._file is not None:
+                self._file.close()
             # Shift each generation up by one, oldest first so it is
             # never overwritten before being moved.
             for n in range(self._GENERATIONS, 0, -1):

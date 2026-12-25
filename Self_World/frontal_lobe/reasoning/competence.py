@@ -30,7 +30,7 @@ import logging
 import math
 import re
 import time
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Container, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -264,8 +264,10 @@ class GoalCondition:
         if self.op == "truthy":
             return 1.0 if bool(actual) else 0.0
         if self.op == "contains":
+            if not isinstance(actual, Container):
+                return 0.0
             try:
-                return 1.0 if self.value in actual else 0.0  # type: ignore[operator]
+                return 1.0 if self.value in actual else 0.0
             except TypeError:
                 return 0.0
 

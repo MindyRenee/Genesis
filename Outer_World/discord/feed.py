@@ -72,6 +72,7 @@ import urllib.error
 import urllib.request
 from collections import deque
 from collections.abc import Iterator
+from typing import Any
 
 from genesis_client.swallow import note_swallowed
 from genesis_client.threads import named_thread
@@ -610,10 +611,11 @@ class DiscordFeed:
     ) -> tuple[bool, float | None, bool]:
         color, default_author = _KIND_STYLE.get(kind, _KIND_STYLE[KIND_SYSTEM])
         name = author or default_author
+        payload: dict[str, Any]
         if color is None:
             # ``user`` words post as plain content — a person talking,
             # not a card.
-            payload: dict[str, object] = {"content": content}
+            payload = {"content": content}
         else:
             embed: dict[str, object] = {"description": content, "color": color}
             # A uniform [tag] on every line lifts out of the text into

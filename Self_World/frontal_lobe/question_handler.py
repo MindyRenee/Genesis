@@ -807,13 +807,13 @@ class QuestionHandler:
 
         # "Where is X?" — the model's core location query.
         if wh == "where":
-            place, candidates = model.where_is(rest)
-            if place is not None:
+            location, candidates = model.where_is(rest)
+            if location is not None:
                 return self._situation_thought(
                     emotion,
                     kind="location",
                     subject=rest,
-                    objects=[place],
+                    objects=[location],
                     confidence=0.8,
                 )
             if candidates:
@@ -1813,7 +1813,7 @@ class QuestionHandler:
                     return thought
 
         qtype = perception.question_type
-        qtype_label = qtype.value if qtype else "unknown"
+        qtype_label = getattr(qtype, "value", "unknown")
         fallback_thought = Thought(
             content="no answer",
             intent="unknown",

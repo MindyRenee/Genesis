@@ -26,10 +26,10 @@ from tools.project_creator import create_project, manage_project_lifecycle
 logger = logging.getLogger(__name__)
 
 
-def _finite_or(value: object, default: float) -> float:
+def _finite_or(value: Any, default: float) -> float:
     """Return finite floats; malformed/non-finite inputs use ``default``."""
     try:
-        result = float(value)  # type: ignore[arg-type]
+        result = float(value)
     except (TypeError, ValueError, OverflowError):
         return default
     return result if math.isfinite(result) else default

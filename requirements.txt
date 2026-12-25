@@ -28,6 +28,12 @@ pycairo
 websockets
 curl_cffi
 
+# Neural-network eye path and game arena — ordinary wheels, no
+# system-library binding, so they live here rather than in
+# requirements-optional.txt.
+torch
+open-spiel
+
 # Test runner — runtime dep: her tools call it through
 # `sys.executable -m pytest` (project creation, proposal
 # verification, self-checks), not just the dev suite.

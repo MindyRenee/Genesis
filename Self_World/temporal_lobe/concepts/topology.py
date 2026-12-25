@@ -358,7 +358,7 @@ class NetworkTopology:
 
     def _ensure_computed(self) -> None:
         """Compute all metrics if not cached or if dirty."""
-        if not self._dirty and self._cache:
+        if not self._dirty and dict(self._cache):
             return
         self._compute_all()
         self._dirty = False

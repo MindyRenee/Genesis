@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from typing import Any
 
 from genesis_client.types import IonSummary
 
@@ -164,10 +165,10 @@ def interpret_ions(summary: IonSummary | None) -> IonCognitiveContext:
     )
 
 
-def _finite_or(value: object, default: float) -> float:
+def _finite_or(value: Any, default: float) -> float:
     """Preserve a finite scalar and replace malformed/NaN/±∞ values."""
     try:
-        value = float(value)  # type: ignore[arg-type]
+        value = float(value)
     except (TypeError, ValueError, OverflowError):
         return default
     return value if math.isfinite(value) else default

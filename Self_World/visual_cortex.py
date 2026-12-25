@@ -33,7 +33,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 from genesis_client.swallow import note_swallowed
@@ -41,7 +41,7 @@ from temporal_lobe.mtl_bridge import MemoryBridge
 from temporal_lobe.vtc import VTCFeatureSpace
 
 try:
-    import genesis_body as _body
+    _body: Any = __import__("genesis_body")
 except Exception:  # noqa: BLE001 — the eye is optional; degrade silently
     _body = None
 

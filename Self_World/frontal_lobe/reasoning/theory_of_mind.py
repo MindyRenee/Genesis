@@ -710,6 +710,9 @@ class TheoryOfMind:
 
     def _populate_user_profile(self, lower: str) -> None:
         """Extract name, goals, facts, and topics into the user profile."""
+        profile = self._user_profile
+        if profile is None:
+            return
         name_match = re.search(
             r"\b(?:my name is|i am|i'm)\s+([a-zA-Z]+(?:\s+[a-zA-Z]+)?)",
             lower,
@@ -717,7 +720,7 @@ class TheoryOfMind:
         if name_match:
             candidate = name_match.group(1).strip()
             if is_plausible_name(candidate):
-                self._user_profile.set_name(candidate.title())
+                profile.set_name(candidate.title())
 
         # Extract explicit goal statements and store in the user
         # profile. Goals are distinct from "wants" preferences —
@@ -733,7 +736,7 @@ class TheoryOfMind:
             goal = goal_match.group(1).strip()
             # Filter out conversational noise
             if goal and goal not in ("this", "that", "it", "something"):
-                self._user_profile.add_goal(goal)
+                profile.add_goal(goal)
 
         # Extract user-specific facts that don't fit the preference
         # model (likes/dislikes/wants/believes). These are structured
@@ -759,12 +762,12 @@ class TheoryOfMind:
                     and "genesis" not in fact_value
                     and fact_value.split()[0] not in _ADDRESS_WORDS
                 ):
-                    self._user_profile.add_fact(fact_key, fact_value)
+                    profile.add_fact(fact_key, fact_value)
 
         # Record any recently mentioned topics.
         for topic in self._model.knowledge:
             if topic and topic not in ("just", "like", "know", "think"):
-                self._user_profile.record_topic(topic)
+                profile.record_topic(topic)
 
     # ─── Internal inference methods ───────────────────────────────
 

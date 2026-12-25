@@ -30,8 +30,9 @@ from __future__ import annotations
 
 import math
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+from typing import Protocol
 
 
 def _as_list(xs: Iterable[float]) -> list[float]:
@@ -300,7 +301,13 @@ def standard_error(xs: Iterable[float]) -> float:
     return standard_deviation(vals) / math.sqrt(len(vals))
 
 
-def sampling_means(xs: Iterable[float], n: int, draws: int, rng: object) -> list[float]:
+class _Choices(Protocol):
+    """Anything with ``random.Random.choices``-shaped sampling."""
+
+    def choices(self, population: Sequence[float], k: int = ...) -> list[float]: ...
+
+
+def sampling_means(xs: Iterable[float], n: int, draws: int, rng: _Choices) -> list[float]:
     """Draw ``draws`` samples of size ``n`` with replacement and
     return their means — the empirical sampling distribution of
     the mean.
@@ -315,10 +322,7 @@ def sampling_means(xs: Iterable[float], n: int, draws: int, rng: object) -> list
     vals = _as_list(xs)
     if n < 1 or draws < 1:
         raise ValueError("n and draws must be positive")
-    return [
-        arithmetic_mean(rng.choices(vals, k=n))  # type: ignore[attr-defined]
-        for _ in range(draws)
-    ]
+    return [arithmetic_mean(rng.choices(vals, k=n)) for _ in range(draws)]
 
 
 # ── The dispatcher and the summary ───────────────────────────────

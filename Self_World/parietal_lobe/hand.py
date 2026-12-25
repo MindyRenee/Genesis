@@ -38,11 +38,12 @@ never invented.
 from __future__ import annotations
 
 from collections.abc import Iterable
+from typing import Any
 
 __all__ = ["dial", "wired"]
 
 try:
-    import genesis_body as _body
+    _body: Any = __import__("genesis_body")
 
     wired = True
 except ImportError:

@@ -49,7 +49,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from types import SimpleNamespace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 from body.sight.optic_nerve import (
@@ -78,7 +78,7 @@ from temporal_lobe import DetectedObject, ObjectRecognizer
 from temporal_lobe.concepts import RelationType
 
 try:
-    import genesis_body as _body
+    _body: Any = __import__("genesis_body")
 except Exception:  # noqa: BLE001 — the eye is optional; text-only degrades
     _body = None
 
@@ -89,7 +89,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-def _finite_or(value: float, default: float) -> float:
+def _finite_or(value: Any, default: float) -> float:
     """Return finite floats; malformed/non-finite inputs use ``default``."""
     try:
         result = float(value)

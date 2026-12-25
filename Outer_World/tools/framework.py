@@ -16,7 +16,7 @@ import subprocess
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, cast
 
 from infrastructure.text import is_blank
 
@@ -182,7 +182,7 @@ def analyze_python_file(
     if symbol:
         data["impact"] = impact_of(analysis, symbol)
     summary = data["analysis"]
-    counts = summary.get("symbol_counts", {})
+    counts = cast("dict[str, Any]", summary.get("symbol_counts", {}))
     output = (
         f"{path}: {summary['lines']} lines, "
         f"{counts.get('function', 0)} functions, "
@@ -192,7 +192,7 @@ def analyze_python_file(
         f"max complexity {summary['max_complexity']}"
     )
     if symbol and isinstance(data.get("impact"), dict):
-        imp = data["impact"]
+        imp = cast("dict[str, Any]", data["impact"])
         if imp.get("found"):
             output += (
                 f" | {imp['symbol']}: {imp['fan_in']} direct dependents, "

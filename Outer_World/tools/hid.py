@@ -282,28 +282,29 @@ class Hands:
             name="genesis-hand-keys",
             phys="genesis/hand",
         )
+        # (code, AbsInfo) pairs are the real uinput API — evdev's
+        # annotations mark every capability code as int.
+        pointer_caps: Any = {
+            ecodes.EV_KEY: [
+                ecodes.BTN_LEFT,
+                ecodes.BTN_MIDDLE,
+                ecodes.BTN_RIGHT,
+                ecodes.BTN_SIDE,
+                ecodes.BTN_EXTRA,
+            ],
+            ecodes.EV_REL: [
+                ecodes.REL_X,
+                ecodes.REL_Y,
+                ecodes.REL_WHEEL,
+                ecodes.REL_HWHEEL,
+            ],
+            ecodes.EV_ABS: [
+                (ecodes.ABS_X, AbsInfo(0, 0, _ABS_MAX, 0, 0, 0)),
+                (ecodes.ABS_Y, AbsInfo(0, 0, _ABS_MAX, 0, 0, 0)),
+            ],
+        }
         self._ptr = UInput(
-            {
-                ecodes.EV_KEY: [
-                    ecodes.BTN_LEFT,
-                    ecodes.BTN_MIDDLE,
-                    ecodes.BTN_RIGHT,
-                    ecodes.BTN_SIDE,
-                    ecodes.BTN_EXTRA,
-                ],
-                ecodes.EV_REL: [
-                    ecodes.REL_X,
-                    ecodes.REL_Y,
-                    ecodes.REL_WHEEL,
-                    ecodes.REL_HWHEEL,
-                ],
-                ecodes.EV_ABS: [
-                    # (code, AbsInfo) pairs are the real uinput API —
-                    # the type annotations mark every capability code as int.
-                    (ecodes.ABS_X, AbsInfo(0, 0, _ABS_MAX, 0, 0, 0)),  # type: ignore[list-item]
-                    (ecodes.ABS_Y, AbsInfo(0, 0, _ABS_MAX, 0, 0, 0)),  # type: ignore[list-item]
-                ],
-            },
+            pointer_caps,
             name="genesis-hand-pointer",
             phys="genesis/hand",
         )

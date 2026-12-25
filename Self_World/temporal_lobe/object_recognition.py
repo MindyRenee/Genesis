@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
 from genesis_client.swallow import note_swallowed
@@ -42,10 +43,10 @@ from infrastructure.config import default_data_dir
 logger = logging.getLogger(__name__)
 
 
-def _require_cv2():  # type: ignore[no-untyped-def]
+def _require_cv2() -> Any:
     """Import cv2 lazily so headless installs work without OpenCV."""
     try:
-        import cv2  # type: ignore[import-not-found]
+        import cv2
     except ImportError as e:
         raise ImportError(
             "OpenCV (cv2) is required for object recognition; "
@@ -220,7 +221,7 @@ class ObjectRecognizer:
             self._available = False
         return self._available
 
-    def _get_net(self):  # type: ignore[no-untyped-def]
+    def _get_net(self) -> Any:
         """Lazily load the YOLOv5s ONNX model."""
         cv2 = _require_cv2()
         if self._net is None:

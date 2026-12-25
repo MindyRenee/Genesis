@@ -602,7 +602,7 @@ class SystemMonitor:
             return (float(parts[0]), float(parts[1]), float(parts[2]))
         except (OSError, ValueError, IndexError):
             try:
-                return tuple(os.getloadavg())  # type: ignore[return-value]
+                return os.getloadavg()
             except (OSError, AttributeError):
                 return (0.0, 0.0, 0.0)
 

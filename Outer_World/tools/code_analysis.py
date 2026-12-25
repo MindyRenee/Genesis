@@ -26,7 +26,8 @@ produces prose.
 from __future__ import annotations
 
 import ast
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from typing import Any
 
 __all__ = [
     "CallEdge",
@@ -181,7 +182,7 @@ class _ScopeVisitor(ast.NodeVisitor):
     def _qualname(self, name: str) -> str:
         return ".".join([*self._scope, name])
 
-    def _add_symbol(self, node: ast.AST, kind: str, **extra: object) -> SymbolInfo:
+    def _add_symbol(self, node: ast.AST, kind: str, **extra: Any) -> SymbolInfo:
         docstring = (
             ast.get_docstring(node)
             if isinstance(node, ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef)
@@ -194,8 +195,9 @@ class _ScopeVisitor(ast.NodeVisitor):
             line=getattr(node, "lineno", 0),
             end_line=getattr(node, "end_lineno", getattr(node, "lineno", 0)),
             docstring=docstring or "",
-            **extra,  # type: ignore[arg-type]
         )
+        if extra:
+            info = replace(info, **extra)
         self.symbols.append(info)
         return info
 

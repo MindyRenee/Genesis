@@ -57,9 +57,7 @@ def _pyspiel() -> Any:
         raise GamesUnavailable(
             "the arena is not installed (uv sync --extra arc, or pip install game-arena)"
         )
-    import pyspiel
-
-    return pyspiel
+    return __import__("pyspiel")
 
 
 class ArenaSession:

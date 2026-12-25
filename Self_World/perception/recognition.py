@@ -43,6 +43,7 @@ import tempfile
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 from genesis_client.swallow import note_swallowed
@@ -79,10 +80,10 @@ def _write_json_atomically(path: Path, data: object) -> None:
         raise
 
 
-def _require_cv2():  # type: ignore[no-untyped-def]
+def _require_cv2() -> Any:
     """Import cv2 lazily so headless/voice-only installs work without OpenCV."""
     try:
-        import cv2  # type: ignore[import-not-found]
+        import cv2
     except ImportError as e:
         raise ImportError(
             "OpenCV (cv2) is required for face recognition; "
@@ -221,7 +222,7 @@ class FaceRecognizer:
             self._available = False
         return self._available
 
-    def _get_detector(self):  # type: ignore[no-untyped-def]
+    def _get_detector(self) -> Any:
         """Lazily create the YuNet face detector."""
         cv2 = _require_cv2()
         if self._detector is None:
@@ -252,7 +253,7 @@ class FaceRecognizer:
                     cv2.utils.logging.setLogLevel(_log_level)
         return self._detector
 
-    def _get_recognizer(self):  # type: ignore[no-untyped-def]
+    def _get_recognizer(self) -> Any:
         """Lazily create the SFace recognizer."""
         cv2 = _require_cv2()
         if self._recognizer is None:

@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import hashlib
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 import numpy as np
@@ -151,8 +151,8 @@ class GrassmannianSubspaceModule:
         self._basis = basis
         self._projector = basis @ basis.T
 
-    _basis: FloatArray = None  # type: ignore[assignment]
-    _projector: FloatArray = None  # type: ignore[assignment]
+    _basis: FloatArray = field(init=False)
+    _projector: FloatArray = field(init=False)
 
     def forward(self, states: Any) -> tuple[FloatArray, FloatArray]:
         values = _matrix(states, "states")
@@ -230,8 +230,8 @@ class AutopoieticSymplecticFlow:
         )
         self._A = self._J * self.stiffness
 
-    _J: FloatArray = None  # type: ignore[assignment]
-    _A: FloatArray = None  # type: ignore[assignment]
+    _J: FloatArray = field(init=False)
+    _A: FloatArray = field(init=False)
 
     def forward(self, z: Any, dt: float = 0.01) -> FloatArray:
         state = _matrix(z, "z")

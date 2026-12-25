@@ -210,7 +210,7 @@ class InnerLife:
         network: ConceptNetwork,
         curiosity: Curiosity,
         reflection: Reflection,
-        get_emotion=None,
+        get_emotion: Callable[[], EmotionalState | None] | None = None,
         on_thought=None,
         on_neuro_impulse=None,
         self_composer=None,
@@ -6023,7 +6023,7 @@ class InnerLife:
             and weight is None  # only for novel connections
         ):
             try:
-                emotion = self._get_emotion()
+                emotion = self._get_emotion() if self._get_emotion is not None else None
                 if emotion is not None:
                     novel_thought = self._frontal.composer.compose_novel_connection(emotion)
                     if novel_thought is not None:

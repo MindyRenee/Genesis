@@ -43,7 +43,7 @@ import tempfile
 import zlib
 from collections import deque
 from collections.abc import Callable, Iterable
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 try:
     import orjson
@@ -106,10 +106,10 @@ from .narrative import LifeChapter, LifeEvent, Narrator
 logger = logging.getLogger(__name__)
 
 
-def _finite_or(value: object, default: float) -> float:
+def _finite_or(value: Any, default: float) -> float:
     """Return ``value`` as a finite float, otherwise ``default``."""
     try:
-        result = float(value)  # type: ignore[arg-type]
+        result = float(value)
     except (TypeError, ValueError, OverflowError):
         return default
     return result if math.isfinite(result) else default
@@ -151,10 +151,10 @@ def _snapshot[T](src: Callable[[], Iterable[T]] | Iterable[T], attempts: int = 8
     """
     for _ in range(attempts - 1):
         try:
-            return list(src() if callable(src) else src)
+            return list(cast("Iterable[T]", src() if callable(src) else src))
         except RuntimeError:
             continue
-    return list(src() if callable(src) else src)
+    return list(cast("Iterable[T]", src() if callable(src) else src))
 
 
 def save_state(

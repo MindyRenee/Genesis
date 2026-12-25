@@ -33,3 +33,6 @@ filterwarnings = [
     # sounddevice release that drops the shape setter.
     "ignore:Setting the shape on a NumPy array has been deprecated:DeprecationWarning",
 ]
+
+[tool.ty.src]
+include = ["Self_World", "Inner_World", "Outer_World"]

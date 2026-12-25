@@ -82,7 +82,7 @@ from collections import deque
 from collections.abc import Callable
 from pathlib import Path
 from types import FrameType
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, TextIO, cast
 
 # Provenance marker — one letter of the creator lattice (see
 # PROVENANCE.md).
@@ -3688,7 +3688,7 @@ def _attach_session_mirror(feed: DiscordFeed | None) -> tuple:
     handler = FeedLogHandler(feed)
     logging.getLogger().addHandler(handler)
     real_stderr = sys.stderr
-    sys.stderr = StderrTee(real_stderr, feed)  # type: ignore[assignment]
+    sys.stderr = cast(TextIO, StderrTee(real_stderr, feed))
     return handler, real_stderr
 
 

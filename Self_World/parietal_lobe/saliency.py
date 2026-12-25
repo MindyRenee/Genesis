@@ -22,15 +22,15 @@ from __future__ import annotations
 import math
 import time
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
 
-def _finite_or(value: object, default: float) -> float:
+def _finite_or(value: Any, default: float) -> float:
     """Return finite floats; malformed/non-finite inputs use ``default``."""
     try:
-        result = float(value)  # type: ignore[arg-type]
+        result = float(value)
     except (TypeError, ValueError, OverflowError):
         return default
     return result if math.isfinite(result) else default
@@ -184,9 +184,10 @@ class SaliencyMap:
 
         # Orientation: V1 feature strengths splatted at their positions.
         orient = np.zeros((_MAP_H, _MAP_W), dtype=np.float32)
-        if v1 is not None and v1.features:
+        v1_features = getattr(v1, "features", None) if v1 is not None else None
+        if v1_features:
             h, w = lum.shape
-            for feat in v1.features:
+            for feat in v1_features:
                 my = min(_MAP_H - 1, max(0, int(feat.y / h * _MAP_H)))
                 mx = min(_MAP_W - 1, max(0, int(feat.x / w * _MAP_W)))
                 orient[my, mx] += feat.strength

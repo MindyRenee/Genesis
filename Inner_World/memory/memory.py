@@ -1551,12 +1551,16 @@ class MemorySystem:
         # When both are available, the query emotion gets more weight
         # (0.6) because it reflects the emotional context of the
         # retrieval, not just the ambient mood.
+        target: list[float] | None
         if current is not None and query_emotion is not None:
             target = [0.4 * c + 0.6 * q for c, q in zip(current, query_emotion, strict=False)]
         elif query_emotion is not None:
             target = query_emotion
         else:
-            target = current  # type: ignore[assignment]
+            target = current
+        # The early return above guarantees one of the two vectors
+        # was present, so ``target`` is always a real vector here.
+        assert target is not None
 
         def _score(r: SimilarEpisode) -> float:
             """Score a retrieved episode by salience, recency, and emotional congruence."""
@@ -1570,7 +1574,8 @@ class MemorySystem:
             rec = self._records.get(r.episode_id)
             if rec is None or rec.forgotten:
                 return base
-            congruence = _emotional_similarity(target, rec.emotional_tag)
+            tag = rec.emotional_tag
+            congruence = _emotional_similarity(target, tag)
             return base + congruence
 
         return sorted(results, key=_score, reverse=True)
@@ -2121,7 +2126,7 @@ class MemorySystem:
             < self._RELEASE_THRESHOLD
         )
 
-    def release_verdict(self, entry: object) -> bool:
+    def release_verdict(self, entry: Any) -> bool:
         """Compressor-facing form of :meth:`should_release`.
 
         Takes an ``ArchivedEpisode`` wire entry (id, timestamp,
@@ -2134,7 +2139,7 @@ class MemorySystem:
         """
         tag = getattr(entry, "emotional_tag", None)
         return self.should_release(
-            entry.episode_id,  # type: ignore[attr-defined]
+            entry.episode_id,
             encoded_ms=getattr(entry, "timestamp", 0),
             salience=getattr(entry, "salience", 0.0),
             arousal=float(tag[0]) if tag else 0.0,
