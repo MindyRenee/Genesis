@@ -3038,18 +3038,42 @@ fn read_power_draw(path: &str) -> Option<f32> {
 /// driver) — the fields then read 0.0, matching every other
 /// absent-sensor path in this module.
 fn find_rapl_domains() -> Vec<RaplDomain> {
-    let mut domains = Vec::new();
+    /// A candidate domain ahead of driver-class deduplication.
+    struct Candidate {
+        kind: RaplKind,
+        /// Socket/package index parsed from the zone name
+        /// (`intel-rapl:0:2` → 0). Same-kind domains on different
+        /// sockets are distinct silicon and all count; the same
+        /// socket exposed by two drivers is one domain.
+        socket: u32,
+        /// The MMIO access-method driver aliases the MSR driver's
+        /// domains on platforms that register both (e.g. Comet
+        /// Lake-U exposes `intel-rapl` *and* `intel-rapl-mmio`
+        /// with duplicate `dram`/`package-0` zones). Counting both
+        /// doubles the activity signal.
+        mmio: bool,
+        domain: RaplDomain,
+    }
+
+    let mut candidates: Vec<Candidate> = Vec::new();
     let Ok(entries) = fs::read_dir("/sys/class/powercap") else {
-        return domains;
+        return Vec::new();
     };
     for entry in entries.flatten() {
         let dir = entry.path();
-        let name_path = dir.join("name");
+        let Some(base) = dir.file_name().map(|n| n.to_string_lossy().into_owned()) else {
+            continue;
+        };
         let energy_path = dir.join("energy_uj");
-        if fs::metadata(&energy_path).is_err() {
+        // `energy_uj` is root-only (-r--------) on kernels that gate
+        // RAPL behind CAP_PERFMON. Registering a domain whose counter
+        // can never be read would set the RAPL presence bit over a
+        // permanently dead channel — require an actual read, the
+        // same gate find_rapl_power_domain applies.
+        if fs::read_to_string(&energy_path).is_err() {
             continue;
         }
-        let Ok(name) = fs::read_to_string(&name_path) else {
+        let Ok(name) = fs::read_to_string(dir.join("name")) else {
             continue;
         };
         let kind = match name.trim() {
@@ -3061,18 +3085,48 @@ fn find_rapl_domains() -> Vec<RaplDomain> {
             // the aggregate feeds find_rapl_power_domain instead.
             _ => continue,
         };
+        let class = base.split(':').next().unwrap_or(&base);
+        let socket = base
+            .split(':')
+            .nth(1)
+            .and_then(|s| s.parse::<u32>().ok())
+            .unwrap_or(0);
         let max_range_uj = fs::read_to_string(dir.join("max_energy_range_uj"))
             .ok()
             .and_then(|s| s.trim().parse::<u64>().ok())
             .unwrap_or(0);
-        domains.push(RaplDomain {
+        candidates.push(Candidate {
             kind,
-            energy_path: energy_path.to_string_lossy().into_owned(),
-            max_range_uj,
-            prev_uj: None,
+            socket,
+            mmio: class.contains("mmio"),
+            domain: RaplDomain {
+                kind,
+                energy_path: energy_path.to_string_lossy().into_owned(),
+                max_range_uj,
+                prev_uj: None,
+            },
         });
     }
-    domains
+    // Deterministic order, then one domain per (socket, kind):
+    // non-MMIO first so the primary driver's zone wins the dedup.
+    candidates.sort_by(|a, b| {
+        (a.socket, a.kind as u8, a.mmio, &a.domain.energy_path).cmp(&(
+            b.socket,
+            b.kind as u8,
+            b.mmio,
+            &b.domain.energy_path,
+        ))
+    });
+    let mut picked: Vec<Candidate> = Vec::new();
+    'next: for c in candidates {
+        for p in &picked {
+            if p.socket == c.socket && p.kind == c.kind {
+                continue 'next;
+            }
+        }
+        picked.push(c);
+    }
+    picked.into_iter().map(|c| c.domain).collect()
 }
 
 /// Discover the whole-platform RAPL power domain for `metabolic_rate`.
@@ -3086,7 +3140,15 @@ fn find_rapl_domains() -> Vec<RaplDomain> {
 /// CAP_PERFMON, and claiming a sensor the daemon cannot read would
 /// set the POWER presence bit over a permanently dead channel.
 fn find_rapl_power_domain() -> Option<RaplDomain> {
-    let mut package: Option<RaplDomain> = None;
+    struct Candidate {
+        psys: bool,
+        /// MMIO-driver zone — aliases the MSR driver's package on
+        /// platforms that register both; never preferred.
+        mmio: bool,
+        socket: u32,
+        domain: RaplDomain,
+    }
+    let mut candidates: Vec<Candidate> = Vec::new();
     let Ok(entries) = fs::read_dir("/sys/class/powercap") else {
         return None;
     };
@@ -3106,25 +3168,45 @@ fn find_rapl_power_domain() -> Option<RaplDomain> {
             continue;
         };
         let name = name.trim();
-        if !name.starts_with("psys") && !name.starts_with("package") {
+        let psys = name.starts_with("psys");
+        if !psys && !name.starts_with("package") {
             continue;
         }
+        let class = base.split(':').next().unwrap_or(&base);
+        let socket = base
+            .split(':')
+            .nth(1)
+            .and_then(|s| s.parse::<u32>().ok())
+            .unwrap_or(0);
         let max_range_uj = fs::read_to_string(dir.join("max_energy_range_uj"))
             .ok()
             .and_then(|s| s.trim().parse::<u64>().ok())
             .unwrap_or(0);
-        let domain = RaplDomain {
-            kind: RaplKind::Package,
-            energy_path: energy_path.to_string_lossy().into_owned(),
-            max_range_uj,
-            prev_uj: None,
-        };
-        if name.starts_with("psys") {
-            return Some(domain);
-        }
-        package = Some(domain);
+        candidates.push(Candidate {
+            psys,
+            mmio: class.contains("mmio"),
+            socket,
+            domain: RaplDomain {
+                kind: RaplKind::Package,
+                energy_path: energy_path.to_string_lossy().into_owned(),
+                max_range_uj,
+                prev_uj: None,
+            },
+        });
     }
-    package
+    // psys measures the whole platform and is preferred; within a
+    // class the non-MMIO driver wins, then the lowest socket index —
+    // readdir order must not decide which counter feeds
+    // metabolic_rate.
+    candidates.sort_by(|a, b| {
+        (!a.psys, a.mmio, a.socket, &a.domain.energy_path).cmp(&(
+            !b.psys,
+            b.mmio,
+            b.socket,
+            &b.domain.energy_path,
+        ))
+    });
+    candidates.into_iter().next().map(|c| c.domain)
 }
 
 /// Discover voltage sensors — core voltage (Vcore) and supply

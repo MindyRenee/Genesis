@@ -628,15 +628,32 @@ impl Channel {
 /// Where real power draw is read from.
 enum PowerSource {
     /// Energy counters in µJ, differentiated over wall time — RAPL
-    /// powercap package/psys zones. Wraps at `max_energy_range_uj`.
-    Counter {
-        paths: Vec<PathBuf>,
-        max_range_uj: u64,
-        last_uj: Vec<u64>,
-    },
+    /// powercap package/psys zones.
+    Counter { counters: Vec<RaplCounter> },
     /// A sensor that reports power directly in µW — hwmon
     /// `power*_input`/`power*_average`, or `power_supply` `power_now`.
     Direct { path: PathBuf },
+}
+
+/// One RAPL energy counter with its own wrap range and delta state.
+///
+/// The wrap value travels per counter, not per source: package
+/// domains on different sockets (or a psys next to a package) can
+/// publish different `max_energy_range_uj` values, and applying the
+/// minimum range to every counter mis-computes deltas on the wider
+/// ones.
+#[derive(Clone)]
+struct RaplCounter {
+    /// Path to the zone's `energy_uj` file.
+    energy: PathBuf,
+    /// Counter wrap value (`max_energy_range_uj`); `u64::MAX` when
+    /// the driver doesn't publish one.
+    max_range_uj: u64,
+    /// Previous counter reading for delta computation. `None` until
+    /// the first successful read establishes the baseline — an
+    /// index-aligned Option, so a failed read can never shift a
+    /// previous value onto the wrong counter.
+    last_uj: Option<u64>,
 }
 
 /// Wrap-safe energy-counter delta in µJ. `max_range` is the value the
@@ -679,8 +696,14 @@ fn dir_entries(path: &str) -> Vec<PathBuf> {
 /// otherwise all package domains are summed (multi-socket = the
 /// die's total draw).
 fn discover_powercap() -> Option<PowerSource> {
-    let mut psys = Vec::new();
-    let mut pkg = Vec::new();
+    // Zone class = the driver prefix before the first ':' —
+    // `intel-rapl` (MSR) vs `intel-rapl-mmio` (MMIO). Platforms that
+    // register both expose the *same* domains through each driver
+    // (this Comet Lake-U shows `intel-rapl:0` and
+    // `intel-rapl-mmio:0`, both named `package-0`); summing both
+    // would double the watts. The MMIO zones are used only when no
+    // primary-driver zone exists.
+    let mut zones: Vec<(String, bool, PathBuf, u64)> = Vec::new();
     for zone in dir_entries("/sys/class/powercap") {
         let Some(base) = zone.file_name().map(|n| n.to_string_lossy().into_owned()) else {
             continue;
@@ -694,24 +717,43 @@ fn discover_powercap() -> Option<PowerSource> {
         }
         let range = read_u64(&zone.join("max_energy_range_uj")).unwrap_or(u64::MAX);
         let name = std::fs::read_to_string(zone.join("name")).unwrap_or_default();
-        if name.trim().starts_with("psys") {
+        let name = name.trim();
+        let psys = name.starts_with("psys");
+        // Only package domains aggregate to whole-die power; any
+        // other top-level name is not a package counter.
+        if !psys && !name.starts_with("package") {
+            continue;
+        }
+        let class = base.split(':').next().unwrap_or(&base).to_string();
+        zones.push((class, psys, energy, range));
+    }
+    let has_primary = zones.iter().any(|(class, ..)| !class.contains("mmio"));
+    let mut psys = Vec::new();
+    let mut pkg = Vec::new();
+    for (class, is_psys, energy, range) in zones {
+        if class.contains("mmio") && has_primary {
+            continue;
+        }
+        if is_psys {
             psys.push((energy, range));
         } else {
             pkg.push((energy, range));
         }
     }
-    let pick = if psys.is_empty() { pkg } else { psys };
+    let mut pick = if psys.is_empty() { pkg } else { psys };
     if pick.is_empty() {
         return None;
     }
-    let max_range_uj = pick.iter().map(|p| p.1).min().unwrap_or(u64::MAX);
-    let paths: Vec<PathBuf> = pick.into_iter().map(|p| p.0).collect();
-    let last_uj = paths.iter().filter_map(|p| read_u64(p)).collect();
-    Some(PowerSource::Counter {
-        paths,
-        max_range_uj,
-        last_uj,
-    })
+    pick.sort(); // deterministic counter order across runs
+    let counters = pick
+        .into_iter()
+        .map(|(energy, max_range_uj)| RaplCounter {
+            energy,
+            max_range_uj,
+            last_uj: None,
+        })
+        .collect();
+    Some(PowerSource::Counter { counters })
 }
 
 /// hwmon power sensors (`powerN_input` instantaneous preferred —
@@ -1469,11 +1511,10 @@ impl Electrical {
     /// the IPC signature path for tens of seconds.
     fn sensors(&self) -> ElecSensors {
         let (counters, direct) = match &self.power {
-            Some(PowerSource::Counter {
-                paths,
-                max_range_uj,
-                ..
-            }) => (Some((paths.clone(), *max_range_uj)), None),
+            Some(PowerSource::Counter { counters }) => (
+                Some(counters.iter().map(|c| c.energy.clone()).collect()),
+                None,
+            ),
             Some(PowerSource::Direct { path }) => (None, Some(path.clone())),
             None => (None, None),
         };
@@ -1499,20 +1540,21 @@ impl Electrical {
         let alpha = dt.map(|d| 1.0 - (-d / ELEC_EMA_TAU).exp() as f32);
         let init = !self.ema_init;
         match &mut self.power {
-            Some(PowerSource::Counter {
-                max_range_uj,
-                last_uj,
-                ..
-            }) => {
+            Some(PowerSource::Counter { counters }) => {
                 let mut delta = 0u64;
                 let mut any = false;
-                for (i, e) in r.counters.iter().enumerate() {
-                    if let Some(e) = e {
-                        any = true;
-                        if let Some(prev) = last_uj.get_mut(i) {
-                            delta = delta.saturating_add(energy_delta_uj(*e, *prev, *max_range_uj));
-                            *prev = *e;
-                        }
+                // `r.counters` is index-aligned with `paths` at
+                // sensor-clone time, which is the same order as
+                // `counters` here — a `None` read skips its own
+                // counter without shifting the pairing.
+                for (counter, reading) in counters.iter_mut().zip(r.counters.iter()) {
+                    let Some(cur) = *reading else {
+                        continue;
+                    };
+                    any = true;
+                    if let Some(prev) = counter.last_uj.replace(cur) {
+                        delta =
+                            delta.saturating_add(energy_delta_uj(cur, prev, counter.max_range_uj));
                     }
                 }
                 if any {
@@ -1567,7 +1609,9 @@ impl Electrical {
 /// The sensor paths, cloned out of `inner` once at sampler start so
 /// the per-tick file reads never hold the mutex.
 struct ElecSensors {
-    counters: Option<(Vec<PathBuf>, u64)>,
+    /// RAPL `energy_uj` paths, index-aligned with the `Counter`
+    /// variant's `counters` vec.
+    counters: Option<Vec<PathBuf>>,
     direct: Option<PathBuf>,
     volts: Option<(PathBuf, f64)>,
     amps: Option<(PathBuf, f64)>,
@@ -1589,7 +1633,7 @@ impl ElecSensors {
             counters: self
                 .counters
                 .as_ref()
-                .map(|(paths, _)| paths.iter().map(|p| read_u64(p)).collect())
+                .map(|paths| paths.iter().map(|p| read_u64(p)).collect())
                 .unwrap_or_default(),
             direct: self.direct.as_ref().and_then(|p| read_f64(p)),
             volts: self.volts.as_ref().and_then(|(p, _)| read_f64(p)),

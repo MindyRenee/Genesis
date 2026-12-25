@@ -118,12 +118,10 @@ class ProjectsMixin:
         live = self._project_channels() if channels is None else list(channels)
         rng = random.Random()
         max_entries = _PROJECT_MIN_ENTRIES + int(
-            hand.dial(rng.random(), live)
-            * (_PROJECT_MAX_ENTRIES - _PROJECT_MIN_ENTRIES + 1)
+            hand.dial(rng.random(), live) * (_PROJECT_MAX_ENTRIES - _PROJECT_MIN_ENTRIES + 1)
         )
         max_relations = _PROJECT_MIN_RELATIONS + int(
-            hand.dial(rng.random(), live)
-            * (_PROJECT_MAX_RELATIONS - _PROJECT_MIN_RELATIONS + 1)
+            hand.dial(rng.random(), live) * (_PROJECT_MAX_RELATIONS - _PROJECT_MIN_RELATIONS + 1)
         )
         return create_project(
             description=description,
