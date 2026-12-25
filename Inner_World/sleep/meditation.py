@@ -12,6 +12,7 @@ lives on the self (``self.sleep``).
 from __future__ import annotations
 
 import logging
+import math
 import time
 from typing import TYPE_CHECKING, Any
 
@@ -93,6 +94,17 @@ class MeditationMixin:
         # Teardown has begun — no new meditation zone write.
         if self._stop_latched:
             return
+        if duration is not None:
+            # A NaN deadline would compare false forever and the sit
+            # could never time out; a non-positive one ends on the
+            # next tick. Both are caller bugs — reject before any
+            # state changes.
+            try:
+                duration = float(duration)
+            except (TypeError, ValueError) as exc:
+                raise ValueError("meditation duration must be a number of seconds") from exc
+            if not math.isfinite(duration) or duration <= 0.0:
+                raise ValueError("meditation duration must be a positive finite number of seconds")
         self._is_meditating = True
         self._meditation_start_time = time.time()
         now_mono = time.monotonic()
@@ -118,19 +130,27 @@ class MeditationMixin:
         # GABA (calm) and serotonin (mood) go up; dopamine (arousal),
         # norepinephrine (arousal), and cortisol (stress) go down.
         # Repeated impulses are emitted over the meditation period
-        # by the metronome's timed-state pass, not all at once.
-        self._learner_neuro_impulse(CHEM_GABA, 0.15)
-        self._learner_neuro_impulse(CHEM_SEROTONIN, 0.08)
-        self._learner_neuro_impulse(CHEM_DOPAMINE, -0.05)
-        self._learner_neuro_impulse(CHEM_NOREPINEPHRINE, -0.05)
-        self._learner_neuro_impulse(CHEM_CORTISOL, -0.05)
+        # by the metronome's timed-state pass, not all at once. The
+        # sit must not depend on IPC health — a dead channel loses
+        # the nudges, not the quiet.
+        try:
+            self._learner_neuro_impulse(CHEM_GABA, 0.15)
+            self._learner_neuro_impulse(CHEM_SEROTONIN, 0.08)
+            self._learner_neuro_impulse(CHEM_DOPAMINE, -0.05)
+            self._learner_neuro_impulse(CHEM_NOREPINEPHRINE, -0.05)
+            self._learner_neuro_impulse(CHEM_CORTISOL, -0.05)
+        except Exception as e:  # noqa: BLE001 — impulses are advisory
+            note_swallowed("sleep.meditation.meditate", e)
 
         # The body takes up the slow pulse for the sit — the RSA
         # analog of a settling breath, armed once and run on the
         # body's own clock while the cardiac center holds the
         # boundary watch. Absent probe → arm fails, the keep stays
         # disarmed, meditation proceeds without it.
-        self.heart.arm_hypnagogic()
+        try:
+            self.heart.arm_hypnagogic()
+        except Exception as e:  # noqa: BLE001 — the keep is optional
+            note_swallowed("sleep.meditation.meditate.arm", e)
 
     def emit_meditation_impulses(self) -> None:
         """Emit a round of calming impulses during meditation.
@@ -187,8 +207,13 @@ class MeditationMixin:
                     )
             return
         if now_mono >= self._meditation_next_impulse_at:
-            self.emit_meditation_impulses()
+            # Deadline first: a failed emit must not retry every
+            # metronome tick — the next round is scheduled regardless.
             self._meditation_next_impulse_at = now_mono + 10.0
+            try:
+                self.emit_meditation_impulses()
+            except Exception as e:  # noqa: BLE001 — impulses are advisory
+                note_swallowed("sleep.meditation._advance_meditation", e)
 
     def wake_from_meditation(self) -> None:
         """Wake Genesis from meditation.
@@ -200,8 +225,14 @@ class MeditationMixin:
         if not self._is_meditating:
             return
         # The pulse releases first — the keep belongs to the sit and
-        # must not outlive it, teardown path included.
-        self.heart.disarm_hypnagogic()
+        # must not outlive it, teardown path included. A failed
+        # release must not trap her in the sit: the body's own
+        # boundary watch stands the keeper down on any phase
+        # crossing regardless.
+        try:
+            self.heart.disarm_hypnagogic()
+        except Exception as e:  # noqa: BLE001 — waking outranks the keep
+            note_swallowed("sleep.meditation.wake_from_meditation.disarm", e)
         # Teardown has begun — the zone write and the resumes below
         # belong to threads already joined. The flag still clears so
         # the saved state does not record a phantom meditation.
@@ -212,7 +243,7 @@ class MeditationMixin:
             self._meditation_completion_thought = False
             return
         duration = (
-            time.time() - self._meditation_start_time
+            max(0.0, time.time() - self._meditation_start_time)
             if getattr(self, "_meditation_start_time", 0.0) > 0.0
             else 0.0
         )

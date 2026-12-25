@@ -1028,9 +1028,7 @@ class CoreState:
         a v1 payload reports `nrem_depth=None`.
         """
         if len(data) < _SNAPSHOT_V1_SIZE:
-            raise ValueError(
-                f"CoreStateSnapshot needs {_SNAPSHOT_V1_SIZE} bytes, got {len(data)}"
-            )
+            raise ValueError(f"CoreStateSnapshot needs {_SNAPSHOT_V1_SIZE} bytes, got {len(data)}")
         if data[0:4] != _SNAPSHOT_MAGIC:
             raise ValueError("not a CoreStateSnapshot (bad magic)")
         version = _U32.unpack(data[4:8])[0]
@@ -1093,9 +1091,7 @@ class CoreState:
             inference=inference,
             sleep_pressure=_F32.unpack(data[220:224])[0],
             nrem_depth=(
-                _F32.unpack(data[232:236])[0]
-                if version >= 2 and len(data) >= 236
-                else None
+                _F32.unpack(data[232:236])[0] if version >= 2 and len(data) >= 236 else None
             ),
         )
 

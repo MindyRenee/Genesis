@@ -1235,11 +1235,7 @@ mod tests {
             })
             .collect();
 
-        let nrem_depths: Vec<f64> = rows
-            .iter()
-            .filter(|r| r.2 && !r.3)
-            .map(|r| r.1)
-            .collect();
+        let nrem_depths: Vec<f64> = rows.iter().filter(|r| r.2 && !r.3).map(|r| r.1).collect();
         assert!(nrem_depths.iter().all(|d| (0.0..=1.0).contains(d)));
         assert!(nrem_depths.iter().any(|d| *d > 0.6), "deep NREM exists");
 

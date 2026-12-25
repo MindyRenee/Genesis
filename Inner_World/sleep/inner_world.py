@@ -34,6 +34,21 @@ def _finite_vector(values: Any, size: int, name: str) -> np.ndarray:
     return array
 
 
+def _strict_int(value: Any, name: str) -> int:
+    """Coerce *value* to int, rejecting non-integral floats.
+
+    ``int(2.7)`` silently truncates to ``2`` — a malformed save would be
+    accepted with corrupted fields. Integral floats, ints, and numeric
+    strings still coerce as before.
+    """
+    if isinstance(value, float) and not value.is_integer():
+        raise ValueError(f"{name} must be an integer, got {value!r}")
+    try:
+        return int(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{name} must be an integer") from exc
+
+
 class InteroceptiveBaseManifold:
     """Homeostatic state and a positive-definite deviation-sensitive metric."""
 
@@ -62,7 +77,9 @@ class InteroceptiveBaseManifold:
         return {"setpoint": self.setpoint.tolist()}
 
     def restore(self, data: dict[str, Any]) -> None:
-        self.setpoint = _finite_vector(data["setpoint"], _BASE_DIM, "setpoint").copy()
+        if not isinstance(data, dict):
+            raise ValueError("invalid base-manifold state")
+        self.setpoint = _finite_vector(data.get("setpoint"), _BASE_DIM, "setpoint").copy()
 
 
 class AffectiveFiberQualiaSpace:
@@ -116,7 +133,9 @@ class UltrametricEpisodicMemorySpace:
         self._records: list[dict[str, Any]] = []
         self._next_id = 0
 
-    def _code(self, vector: Any) -> tuple[int, ...]:
+    def encode(self, vector: Any) -> tuple[int, ...]:
+        """Quantized prefix code for *vector* — the public face of the
+        hierarchical encoding used by ``distance``/``add``/``nearest``."""
         values = np.asarray(vector, dtype=np.float64).reshape(-1)
         if values.size != _LATENT_DIM or not np.all(np.isfinite(values)):
             raise ValueError(f"memory vector must be finite with {_LATENT_DIM} values")
@@ -140,10 +159,10 @@ class UltrametricEpisodicMemorySpace:
 
     def distance(self, left: Any, right: Any) -> float:
         """Tree distance: zero for identical leaves, otherwise 2^-LCP."""
-        return self._distance_codes(self._code(left), self._code(right))
+        return self._distance_codes(self.encode(left), self.encode(right))
 
     def add(self, vector: Any, label: str = "") -> int:
-        code = self._code(vector)
+        code = self.encode(vector)
         record_id = self._next_id
         self._next_id += 1
         self._records.append({"id": record_id, "code": list(code), "label": str(label)[:256]})
@@ -156,7 +175,7 @@ class UltrametricEpisodicMemorySpace:
         return len(self._records)
 
     def nearest(self, vector: Any, limit: int = 5) -> list[dict[str, Any]]:
-        query = self._code(vector)
+        query = self.encode(vector)
         ranked = []
         for record in self._records:
             distance = self._distance_codes(query, tuple(record["code"]))
@@ -173,10 +192,10 @@ class UltrametricEpisodicMemorySpace:
         }
 
     def restore(self, data: dict[str, Any]) -> None:
-        if data.get("version") != 1:
+        if not isinstance(data, dict) or data.get("version") != 1:
             raise ValueError("unsupported inner-memory state")
-        capacity = int(data["capacity"])
-        levels = int(data["levels"])
+        capacity = _strict_int(data.get("capacity"), "memory capacity")
+        levels = _strict_int(data.get("levels"), "memory levels")
         if capacity < 1 or not 1 <= levels <= 16:
             raise ValueError("invalid inner-memory configuration")
         records = data.get("records", [])
@@ -187,8 +206,11 @@ class UltrametricEpisodicMemorySpace:
         for record in records:
             if not isinstance(record, dict):
                 raise ValueError("invalid inner-memory record")
-            record_id = int(record["id"])
-            code = tuple(int(value) for value in record["code"])
+            record_id = _strict_int(record.get("id"), "memory record id")
+            code_raw = record.get("code")
+            if not isinstance(code_raw, (list, tuple)):
+                raise ValueError("invalid inner-memory code")
+            code = tuple(_strict_int(value, "memory code value") for value in code_raw)
             if record_id < 0 or record_id in seen_ids or len(code) != _LATENT_DIM:
                 raise ValueError("invalid inner-memory id or code")
             if any(value < 0 or value >= 2**levels for value in code):
@@ -201,7 +223,7 @@ class UltrametricEpisodicMemorySpace:
                     "label": str(record.get("label", ""))[:256],
                 }
             )
-        next_id = int(data["next_id"])
+        next_id = _strict_int(data.get("next_id"), "next memory id")
         if next_id < 0 or (seen_ids and next_id <= max(seen_ids)):
             raise ValueError("invalid next inner-memory id")
         self.capacity, self.levels = capacity, levels
@@ -276,7 +298,7 @@ class InnerWorldExperientialLatentSpace:
             "ultrametric_memory_nodes": {
                 "memory_id": memory_id,
                 "size": self.ultrametric_memory.size,
-                "code": list(self.ultrametric_memory._code(fiber)),
+                "code": list(self.ultrametric_memory.encode(fiber)),
             },
             "kl_information_metric": kl_metric.tolist(),
             "free_energy_divergence": free_energy,
@@ -318,13 +340,17 @@ class InnerWorldExperientialLatentSpace:
     def restore(self, data: dict[str, Any]) -> None:
         if not isinstance(data, dict) or data.get("version") != 1:
             raise ValueError("unsupported inner-world state")
-        observations = int(data.get("observations", 0))
+        observations = _strict_int(data.get("observations", 0), "observation count")
         if observations < 0:
             raise ValueError("invalid observation count")
+        base_data = data.get("base_manifold")
+        memory_data = data.get("memory")
+        if not isinstance(base_data, dict) or not isinstance(memory_data, dict):
+            raise ValueError("invalid inner-world state")
         base = InteroceptiveBaseManifold()
-        base.restore(data["base_manifold"])
+        base.restore(base_data)
         memory = UltrametricEpisodicMemorySpace()
-        memory.restore(data["memory"])
+        memory.restore(memory_data)
         last = data.get("last", {})
         if not isinstance(last, dict):
             raise ValueError("invalid inner-world snapshot")
@@ -341,12 +367,21 @@ class InnerWorldExperientialLatentSpace:
                 array = np.asarray(last.get(key), dtype=np.float64)
                 if array.shape != shape or not np.all(np.isfinite(array)):
                     raise ValueError(f"invalid inner-world snapshot field: {key}")
+            nodes = last.get("ultrametric_memory_nodes")
+            if nodes is not None and not isinstance(nodes, dict):
+                raise ValueError("invalid inner-world snapshot field: ultrametric_memory_nodes")
             scale = float(last.get("autonomic_scaling_factor", float("nan")))
             free_energy = float(last.get("free_energy_divergence", float("nan")))
-            if not math.isfinite(scale) or scale < 1.0:
+            # The manifold caps deviation at 10, so scale <= e^10 by
+            # construction; free energy is bounded by the same clip.
+            if not math.isfinite(scale) or not 1.0 <= scale <= math.exp(10.0) * 1.000001:
                 raise ValueError("invalid autonomic scaling factor")
-            if not math.isfinite(free_energy) or free_energy < -1e-9:
+            if not math.isfinite(free_energy) or not -1e-9 <= free_energy <= 1e5:
                 raise ValueError("invalid free-energy divergence")
+        else:
+            # No observations means no snapshot was ever taken — a
+            # non-empty `last` here is corrupt, not state.
+            last = {}
         self.base_manifold = base
         self.ultrametric_memory = memory
         self._observations = observations

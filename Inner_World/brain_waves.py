@@ -109,7 +109,7 @@ The neurochemical-to-target mapping is grounded in neuroscience:
   predominant background, carried by its characteristic sawtooth
   carrier, concentrated in the hippocampus. Beta and gamma fire
   at the same intensity as waking cognitive work (REM has the
-  highest brain-wide energy expenditure; Bergel et al., 2021).
+  highest brain-wide energy expenditure; Bergel et al., 2018).
   Alpha is not absent but intermittent — it flashes on the
   infraslow envelope, echoing quiet wakefulness rather
   than sustained relaxed-wake alpha.
@@ -152,10 +152,11 @@ from __future__ import annotations
 
 import math
 import random
+import threading
 import time
 from collections import deque
 from collections.abc import Mapping, MutableMapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import Enum
 from typing import Any, ClassVar
 
@@ -241,6 +242,23 @@ _ECB_THETA_GAIN: float = 0.5
 _ECB_BASELINE: float = 0.25
 
 
+def _clean(value: float | None, default: float) -> float:
+    """Coerce a wire read to a finite float; absent or bad → default.
+
+    Daemon fields arrive as raw f32 — a NaN or inf slipping through
+    would otherwise propagate into gains, phases, and targets where
+    it either poisons state permanently (``nan % 2π`` never recovers)
+    or silently clamps to the wrong bound (``min(1.0, nan) == 1.0``).
+    """
+    if value is None:
+        return default
+    try:
+        v = float(value)
+    except (TypeError, ValueError):
+        return default
+    return v if math.isfinite(v) else default
+
+
 def _neuromodulator_band_gains(
     summary: NeuroSummary,
     chemicals: Mapping[str, float] | None,
@@ -253,14 +271,14 @@ def _neuromodulator_band_gains(
     """
     gains = dict.fromkeys(BrainWave, 1.0)
 
-    gamma = 1.0 + _PHASIC_DA_GAMMA_GAIN * max(0.0, summary.dopamine_phasic or 0.0)
+    gamma = 1.0 + _PHASIC_DA_GAMMA_GAIN * max(0.0, _clean(summary.dopamine_phasic, 0.0))
 
     if chemicals is not None:
-        glu = float(chemicals.get("glutamate", _GLUTAMATE_BASELINE))
-        gaba = float(chemicals.get("gaba", _GABA_BASELINE))
-        ne = float(chemicals.get("norepinephrine", _NE_GAMMA_BASELINE))
-        srt = float(chemicals.get("serotonin", _5HT_GAMMA_BASELINE))
-        ecb = float(chemicals.get("endocannabinoid", _ECB_BASELINE))
+        glu = _clean(chemicals.get("glutamate"), _GLUTAMATE_BASELINE)
+        gaba = _clean(chemicals.get("gaba"), _GABA_BASELINE)
+        ne = _clean(chemicals.get("norepinephrine"), _NE_GAMMA_BASELINE)
+        srt = _clean(chemicals.get("serotonin"), _5HT_GAMMA_BASELINE)
+        ecb = _clean(chemicals.get("endocannabinoid"), _ECB_BASELINE)
 
         # E/I product → PING capacity: both sides are required.
         ei = math.sqrt(max(glu, 0.0) * max(gaba, 0.0)) / _EI_GAMMA_REFERENCE
@@ -702,15 +720,20 @@ def compute_theta_gamma_coupling(
         A ``ThetaGammaCoupling`` describing the phase-amplitude
         coupling.
     """
-    theta = state.powers[BrainWave.THETA]
-    gamma = state.powers[BrainWave.GAMMA]
+    theta = _clean(state.powers[BrainWave.THETA], 0.0)
+    gamma = _clean(state.powers[BrainWave.GAMMA], 0.0)
 
     # Coupling strength: geometric mean of theta and gamma power,
     # scaled by how balanced the neuromodulatory gating is. When
     # either band is absent, coupling collapses — matching the
     # biology that PAC requires both a carrier and a signal.
     raw = math.sqrt(theta * gamma)
-    # Gate by the combined memory-processing weight
+    # Gate by the combined memory-processing weight. Non-finite
+    # weights would make ``min(1.0, nan) == 1.0`` report perfect
+    # coupling on a garbage read — absent data takes the neutral
+    # mid-gate instead.
+    consolidation_weight = _clean(consolidation_weight, 0.5)
+    encoding_weight = _clean(encoding_weight, 0.5)
     gate = 0.5 + 0.5 * (consolidation_weight + encoding_weight) / 2.0
     coupling = raw * gate
     coupling = max(0.0, min(1.0, coupling))
@@ -719,7 +742,7 @@ def compute_theta_gamma_coupling(
     # consolidation bias → theta trough (π, retrieval/replay).
     # Interpolate by the encoding-vs-consolidation balance.
     total = encoding_weight + consolidation_weight
-    if total <= 0.0:
+    if total <= 0.0 or not math.isfinite(total):
         balance = 0.5
     else:
         balance = encoding_weight / total  # 0 = all consolidation, 1 = all encoding
@@ -900,7 +923,10 @@ def compute_gamma_synchrony(
         A ``GammaSynchrony`` with per-region powers, the measured (or
         proxied) PLV, and a cognitive-access prediction.
     """
-    gamma = state.powers[BrainWave.GAMMA]
+    gamma = _clean(state.powers[BrainWave.GAMMA], 0.0)
+    # Non-finite plasticity would make the fallback proxy read
+    # ``min(1.0, nan) == 1.0`` — perfect synchrony on a garbage read.
+    plasticity = _clean(plasticity, 0.5)
 
     # Per-region gamma power: global gamma with a small deterministic
     # spread so regions aren't identical (fronto-parietal dominance
@@ -933,6 +959,8 @@ def compute_gamma_synchrony(
         # answer.
         plv = max(0.0, min(1.0, gamma * (1.2 + plasticity * 0.8)))
 
+    if not math.isfinite(plv):
+        plv = 0.0
     # Cognitive-access heuristic: synchrony > 0.5 predicts access.
     # Operational cutoff for this modeled oscillator only — not a
     # neuroscientific constant (see docstring).
@@ -1091,7 +1119,7 @@ def _regional_powers(
     if phase_name == "rem":
         # REM: hippocampal theta predominates; theta-gamma coupling
         # is strongest in hippocampus/RSC during phasic REM
-        # (Montgomery et al., 2008; Bergel et al., 2021).
+        # (Montgomery et al., 2008; Bergel et al., 2018).
         affinity[BrainWave.THETA]["hippocampus"] *= 2.0
         affinity[BrainWave.THETA]["temporal"] *= 1.2
         affinity[BrainWave.GAMMA]["hippocampus"] *= 1.5
@@ -1210,10 +1238,13 @@ def meditative_coherence(state: BrainWaveState) -> float:
     """
     powers = state.powers
     total = sum(powers.values())
-    if total <= 0.0:
+    if not math.isfinite(total) or total <= 0.0:
         return 0.0
     calm = powers.get(BrainWave.ALPHA, 0.0) + powers.get(BrainWave.THETA, 0.0)
-    return max(0.0, min(1.0, calm / total))
+    share = calm / total
+    if not math.isfinite(share):
+        return 0.0
+    return max(0.0, min(1.0, share))
 
 
 # ─── Coupled driven-phasor oscillator bank ──────────────────────
@@ -1535,6 +1566,7 @@ class BrainWaveOscillator:
         # concurrent assess emits into it is a hard fault, not a
         # stale value. One re-entrant lock serializes the advance and
         # the mutators that feed it.
+        self._lock = threading.RLock()
         self._rng = rng if rng is not None else random.Random()
         self._texture = max(0.0, texture)
         self._top_down: dict[BrainWave, float] = dict.fromkeys(BrainWave, 0.0)
@@ -1595,7 +1627,11 @@ class BrainWaveOscillator:
                 or negative (inhibition). Typical range [-0.5, 0.5].
             decay: Per-tick decay factor (0-1). Higher = slower decay.
         """
-        self._stimulus[band] = self._stimulus[band] * decay + strength
+        with self._lock:
+            decay = decay if math.isfinite(decay) else 0.95
+            decay = min(1.0, max(0.0, decay))
+            strength = strength if math.isfinite(strength) else 0.0
+            self._stimulus[band] = self._stimulus[band] * decay + strength
 
     def hold_stimulus(self, band: BrainWave, level: float) -> None:
         """Set the standing stimulus level for a continuous channel.
@@ -1619,7 +1655,9 @@ class BrainWaveOscillator:
         pulse channel — so re-reporting replaces only the standing
         level and never erases a pulse still ringing on the band.
         """
-        self._held[band] = max(-0.5, min(0.5, level))
+        with self._lock:
+            level = level if math.isfinite(level) else 0.0
+            self._held[band] = max(-0.5, min(0.5, level))
 
     def add_top_down_drive(self, band: BrainWave, strength: float) -> None:
         """Add top-down drive to a band.
@@ -1637,7 +1675,9 @@ class BrainWaveOscillator:
             band: The band to drive.
             strength: Drive strength (0-1, added to band target).
         """
-        self._top_down[band] = min(1.0, self._top_down[band] + max(0.0, strength))
+        with self._lock:
+            strength = strength if math.isfinite(strength) else 0.0
+            self._top_down[band] = min(1.0, self._top_down[band] + max(0.0, strength))
 
     def perturb_phase(self, band: BrainWave, delta: float) -> None:
         """Nudge a band's instantaneous phase by ``delta`` radians.
@@ -1651,7 +1691,10 @@ class BrainWaveOscillator:
         own cycle. A positive delta advances the band, negative
         retards it.
         """
-        self._z[band] *= complex(math.cos(delta), math.sin(delta))
+        if not math.isfinite(delta):
+            return
+        with self._lock:
+            self._z[band] *= complex(math.cos(delta), math.sin(delta))
 
     def reset_phase(self, band: BrainWave, phase: float = 0.0) -> None:
         """Snap a band's phase to ``phase`` (radians).
@@ -1662,8 +1705,11 @@ class BrainWaveOscillator:
         is repositioned at the given phase of its cycle. Use for
         transients large enough to dominate the band's own precession.
         """
-        r = abs(self._z[band])
-        self._z[band] = complex(r * math.cos(phase), r * math.sin(phase))
+        if not math.isfinite(phase):
+            return
+        with self._lock:
+            r = abs(self._z[band])
+            self._z[band] = complex(r * math.cos(phase), r * math.sin(phase))
 
     @property
     def _phase(self) -> _PhaseView:
@@ -1687,11 +1733,13 @@ class BrainWaveOscillator:
 
     def phase_of(self, band: BrainWave) -> float:
         """Current instantaneous phase of ``band`` — measured, arg z."""
-        return self._phase[band]
+        with self._lock:
+            return self._phase[band]
 
     def signal_of(self, band: BrainWave) -> float:
         """The band's live trace value, Re(z) — the waveform itself."""
-        return self._z[band].real
+        with self._lock:
+            return self._z[band].real
 
     def assess(
         self,
@@ -1727,7 +1775,8 @@ class BrainWaveOscillator:
         targets modulated by both inner (neurochemical) and outer
         (stimulus) inputs.
         """
-        return self._assess_locked(summary, sleep_stage, fold, chemicals)
+        with self._lock:
+            return self._assess_locked(summary, sleep_stage, fold, chemicals)
 
     def _assess_locked(
         self,
@@ -1869,7 +1918,14 @@ class BrainWaveOscillator:
             eta = fold.position if asleep else 1.0 - fold.position
             eta = min(1.0, max(0.0, eta))
             lam = self._KRAMERS_NU0 * math.exp(-self._KRAMERS_K * eta**1.5)
-            if self._rng.random() < lam * dt:
+            # Hops are Poisson(λ·dt); an odd count flips the visited
+            # texture. P(odd) = (1 − e^{−2λdt})/2 — the exact
+            # two-state telegraph solution, which reduces to λdt at
+            # small rates but stays a probability when λdt > 1,
+            # where the Bernoulli form would saturate at one flip
+            # per assess regardless of the true rate.
+            p_flip = 0.5 * (1.0 - math.exp(-2.0 * lam * dt))
+            if self._rng.random() < p_flip:
                 self._flicker_state ^= 1
             self._flicker += (float(self._flicker_state) - self._flicker) * (
                 1.0 - math.exp(-dt / self._FLICKER_TAU)
@@ -1899,7 +1955,7 @@ class BrainWaveOscillator:
         fluctuation statistics are the critical-slowing-down markers
         of the body's switch nearing a fold: lag-1 autocorrelation
         rises as the restoring eigenvalue → 0 (the robust precursor —
-        Dakos et al. 2011 show variance can even *fall* near some
+        Dakos et al. 2012 show variance can even *fall* near some
         transitions while AR(1) does not), variance is the companion
         statistic, and 1−a₁ is the implied return rate per assess.
         """
@@ -1991,6 +2047,23 @@ class BrainWaveOscillator:
         tracker; when supplied it wins over the arousal-derived
         stage.
         """
+        # Wire reads are raw f32 — a NaN arousal would fall through
+        # every comparison into the deepest-sleep signature while
+        # awake, and NaN weights report perfect coupling downstream
+        # (``min(1.0, nan) == 1.0``). Sanitize once here so every
+        # branch and gain downstream sees finite inputs; absent
+        # readings take the neutral mid-range.
+        summary = replace(
+            summary,
+            arousal=_clean(summary.arousal, 0.5),
+            plasticity_gate=_clean(summary.plasticity_gate, 0.5),
+            encoding_weight=_clean(summary.encoding_weight, 0.5),
+            consolidation_weight=_clean(summary.consolidation_weight, 0.5),
+            retrieval_weight=_clean(summary.retrieval_weight, 0.5),
+            dopamine_phasic=(
+                None if summary.dopamine_phasic is None else _clean(summary.dopamine_phasic, 0.0)
+            ),
+        )
         phase = summary.phase_name
 
         # Resolve waking phases against arousal first. An Active/Alert
@@ -2199,6 +2272,11 @@ class BrainWaveOscillator:
         """
         if dt <= 0.0:
             return
+        # plasticity_gate is a raw f32 read — a NaN would make every
+        # pull NaN and, since ``nan % 2π`` never recovers, poison the
+        # regional phases (and the windowed PLV) permanently.
+        plasticity = _clean(plasticity, 0.5)
+        plasticity = min(1.0, max(0.0, plasticity))
         omega = 2.0 * math.pi * self._FREQS[BrainWave.GAMMA]
         total = sum(self._amplitude.values())
         gamma_amp = self._amplitude[BrainWave.GAMMA] / total if total > 0.0 else 0.0
@@ -2535,13 +2613,16 @@ class BrainWaveOscillator:
 
 # Module-level oscillator instance
 _oscillator: BrainWaveOscillator | None = None
+_oscillator_lock = threading.Lock()
 
 
 def _get_oscillator() -> BrainWaveOscillator:
     """Get or create the module-level oscillator singleton."""
     global _oscillator
     if _oscillator is None:
-        _oscillator = BrainWaveOscillator(texture=BrainWaveOscillator._TEXTURE)
+        with _oscillator_lock:
+            if _oscillator is None:
+                _oscillator = BrainWaveOscillator(texture=BrainWaveOscillator._TEXTURE)
     return _oscillator
 
 
@@ -3224,6 +3305,8 @@ def _compute_engagement(powers: dict[BrainWave, float]) -> float:
     min_drive = -0.40  # all delta (primary sleep band)
     max_drive = 0.45  # all gamma
     engagement = (drive - min_drive) / (max_drive - min_drive)
+    if not math.isfinite(engagement):
+        return 0.5
     return max(0.0, min(1.0, engagement))
 
 
