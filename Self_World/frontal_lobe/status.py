@@ -501,13 +501,6 @@ class StatusMixin:
         """
         context = EmotionalContext(tonic_phasic=tonic_phasic)
 
-        world = getattr(self, "world", None)
-        if world is not None:
-            try:
-                context.social_isolation = world.social_isolation()
-            except Exception as e:  # noqa: BLE001
-                note_swallowed("mind.status.emotional_context", e)
-
         inner_life = getattr(self, "inner_life", None)
         if inner_life is not None:
             context.social_drive = getattr(inner_life, "_social_drive", 0.0)
@@ -1276,8 +1269,8 @@ class StatusMixin:
         Exposes the event-stream model's read: who is present right
         now, whether addressed contact is expected soon from the
         current event kind, and whether her own utterances have been
-        landing replies — the learned complement to the isolation
-        clock the social drive already reads.
+        landing replies — the learned read on whether the world
+        answers back.
         """
         world = getattr(self, "world", None)
         if world is None:
@@ -1287,8 +1280,6 @@ class StatusMixin:
                 "present": [p.display_name for p in world.present_presences()],
                 "expected_engagement": round(world.expected_engagement(), 3),
                 "answer_expectation": round(world.answer_expectation(), 3),
-                "social_isolation": round(world.social_isolation(), 3),
-                "unanswered_bids": world.unanswered_bids(),
             }
         except Exception:  # noqa: BLE001
             return {}

@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from frontal_lobe.reasoning import Reasoner
 from genesis_client.protocol import CHEM_OXYTOCIN
 from limbic_system.curiosity import Curiosity
-from parietal_lobe.belief import BID_WINDOW, Beta, PresenceBelief
+from parietal_lobe.belief import Beta, PresenceBelief
 from self.reflection import Reflection
 from sleep.inner_life import InnerLife
 from temporal_lobe.concepts import ConceptNetwork
@@ -185,7 +185,6 @@ def test_hear_user_records_event_and_presence():
     assert presence is not None
     assert presence.present
     assert presence.interactions == 1
-    assert world.engaged_presence() is presence
 
 
 def test_hear_user_applies_social_impulse():
@@ -457,11 +456,10 @@ def test_tick_rate_limited():
 
 
 def test_world_dict_roundtrip():
-    """The world serializes and restores presences, events, clocks."""
+    """The world serializes and restores presences and events."""
     world = _make_world()
     world.hear_user("hello genesis")
     world.it_said("hi there")
-    world.note_outreach()
     data = world.to_dict()
 
     restored = _make_world()
@@ -470,7 +468,6 @@ def test_world_dict_roundtrip():
     assert user is not None
     assert user.interactions == 1
     assert not user.present  # presences restore absent
-    assert restored.unanswered_bids == 1
     kinds = [e.kind for e in restored.recent_events(10)]
     assert EventKind.USER_SPEECH in kinds
     assert EventKind.UTTERANCE in kinds
@@ -520,67 +517,7 @@ def test_beta_dict_roundtrip_and_malformed():
     assert Beta.from_dict(None).evidence == 0.0
 
 
-# ─── Beliefs: bids and inferred state ───────────────────────
-
-
-def test_belief_answered_bid_builds_responsiveness():
-    """An answered bid credits responsiveness and its topics."""
-    belief = PresenceBelief()
-    now = time.time()
-    belief.note_bid(now, ["music"])
-    assert belief.resolve_bid(True, now + 30.0)
-    assert belief.responsiveness.mean > 0.5
-    assert belief.responsiveness.evidence == 1.0
-    assert belief.topic_receptivity["music"].mean > 0.5
-    assert belief.pending_bid is None
-
-
-def test_belief_unanswered_bid_erodes_responsiveness():
-    """Unanswered bids push the posterior toward 'they don't answer'."""
-    belief = PresenceBelief()
-    now = time.time()
-    for i in range(4):
-        belief.note_bid(now + i * 100, ["music"])
-        belief.resolve_bid(False, now + i * 100 + 60)
-    assert belief.responsiveness.mean < 0.2
-    assert belief.unresponsive()
-    assert belief.topic_receptivity["music"].mean < 0.2
-
-
-def test_belief_new_bid_unanswers_stale_pending():
-    """Bidding again before an answer resolves the old bid unanswered."""
-    belief = PresenceBelief()
-    now = time.time()
-    belief.note_bid(now, [])
-    belief.note_bid(now + 10.0, [])
-    assert belief.responsiveness.evidence == 1.0
-    assert belief.responsiveness.mean < 0.5
-
-
-def test_belief_late_answer_counts_unanswered():
-    """Engagement past BID_WINDOW is not evidence they respond to it."""
-    belief = PresenceBelief()
-    now = time.time()
-    belief.note_bid(now, [])
-    assert belief.resolve_bid(True, now + BID_WINDOW + 60.0)
-    assert belief.responsiveness.mean < 0.5
-
-
-def test_belief_resolve_bid_without_pending_is_noop():
-    """resolve_bid returns False when no bid is open."""
-    belief = PresenceBelief()
-    assert not belief.resolve_bid(True, time.time())
-    assert belief.responsiveness.evidence == 0.0
-
-
-def test_belief_unresponsive_needs_evidence():
-    """A stranger is never written off — evidence threshold required."""
-    belief = PresenceBelief()
-    now = time.time()
-    for i in range(2):  # below _UNRESPONSIVE_MIN_BIDS
-        belief.note_bid(now + i * 100, [])
-        belief.resolve_bid(False, now + i * 100 + 60)
-    assert not belief.unresponsive()
+# ─── Beliefs: inferred state ────────────────────────────────
 
 
 def test_belief_attention_decays():
@@ -593,163 +530,54 @@ def test_belief_attention_decays():
     assert 0.3 < faded < 0.45
 
 
-def test_belief_rhythm_learns_active_hours():
-    """The rhythm is trusted only after real observations."""
-    from datetime import datetime
-
-    belief = PresenceBelief()
-    at_9am = datetime(2026, 1, 15, 9, 0).timestamp()
-    at_3am = datetime(2026, 1, 15, 3, 0).timestamp()
-    # No evidence yet — it doesn't assume dead hours.
-    assert belief.likely_awake(at_3am)
-    for _ in range(15):
-        belief.note_activity(at_9am, weight=1.0)
-    assert belief.activity_evidence >= 15.0
-    assert belief.expected_activity(9) > 0.5
-    # Now the histogram says 3am is a dead hour.
-    assert not belief.likely_awake(at_3am)
-    assert belief.likely_awake(at_9am)
-
-
-def test_belief_sample_topic_prefers_receptive():
-    """Thompson sampling favors proven topics but keeps exploring."""
-    import random
-
-    random.seed(7)
-    belief = PresenceBelief()
-    belief.topic_receptivity["proven"] = Beta(alpha=8.0, beta=2.0)
-    # An uncertain topic — sparse evidence, wide posterior — still
-    # gets a fair draw against the proven one.
-    belief.topic_receptivity["unknown"] = Beta(alpha=1.0, beta=1.0)
-    picks = [belief.sample_topic() for _ in range(200)]
-    assert picks.count("proven") > picks.count("unknown")
-    assert "unknown" in picks  # exploration still happens
-
-
 def test_belief_describe_shows_only_evidence():
     """describe() renders what it actually has evidence for."""
     belief = PresenceBelief()
     now = time.time()
     assert belief.describe(now) == ""
-    belief.note_bid(now, [])
-    belief.resolve_bid(True, now + 5.0)
+    belief.note_sentiment(1.0)
+    belief.note_sentiment(1.0)
+    belief.note_sentiment(1.0)
     belief.note_activity(now, weight=1.0)
     text = belief.describe(now)
-    assert "replies" in text and "attentive" in text
+    assert "mood warm" in text and "attentive" in text
 
 
-def test_belief_bid_window_defaults_until_evidence():
-    """A fresh presence gets the default window — no learned patience."""
-    belief = PresenceBelief()
-    assert belief.bid_window() == BID_WINDOW
-    # Even a few answers aren't enough to trust the fit.
-    now = time.time()
-    for i in range(4):
-        belief.note_bid(now + i * 100, [])
-        belief.resolve_bid(True, now + i * 100 + 10.0)
-    assert belief.bid_window() == BID_WINDOW
-
-
-def test_belief_bid_window_learns_reply_pace():
-    """Enough answered bids teach it this presence's reply pace."""
+def test_belief_dict_roundtrip():
+    """Beliefs persist posteriors; malformed payloads downgrade to priors."""
     belief = PresenceBelief()
     now = time.time()
-    # A slow replier — ~200s typical → window should land well above
-    # the 60s floor, near their p95 (~460s with the sigma floor).
-    for i in range(6):
-        belief.note_bid(now + i * 1000, [])
-        belief.resolve_bid(True, now + i * 1000 + 200.0)
-    window = belief.bid_window()
-    assert 300.0 < window < 1200.0
-    # A fast replier — ~10s typical → window clamps at the 60s floor.
-    belief2 = PresenceBelief()
-    for i in range(6):
-        belief2.note_bid(now + i * 1000, [])
-        belief2.resolve_bid(True, now + i * 1000 + 10.0)
-    assert belief2.bid_window() == 60.0
-
-
-def test_belief_learned_window_marks_late_answers():
-    """Past its learned window, an answer counts as unanswered."""
-    belief = PresenceBelief()
-    now = time.time()
-    for i in range(6):  # fast replier → 60s window
-        belief.note_bid(now + i * 1000, [])
-        belief.resolve_bid(True, now + i * 1000 + 10.0)
-    # A 90s-late answer exceeds the learned 60s window.
-    belief.note_bid(now, [])
-    assert belief.resolve_bid(True, now + 90.0)
-    # Six timely answers + this late one: alpha = 1+6, beta = 1+1.
-    assert belief.responsiveness.alpha == 7.0
-    assert belief.responsiveness.beta == 2.0
-
-
-def test_belief_latency_persists():
-    """The reply-latency fit rides persistence like the posteriors."""
-    belief = PresenceBelief()
-    now = time.time()
-    for i in range(6):
-        belief.note_bid(now + i * 1000, [])
-        belief.resolve_bid(True, now + i * 1000 + 200.0)
+    belief.note_sentiment(1.0)
+    belief.note_activity(now, weight=1.0)
     restored = PresenceBelief.from_dict(belief.to_dict())
-    assert restored.reply_latency.n == 6
-    assert restored.bid_window() == belief.bid_window()
-
-
-def test_belief_dict_roundtrip_drops_pending_bid():
-    """Beliefs persist posteriors; pending bids are transient."""
-    belief = PresenceBelief()
-    now = time.time()
-    belief.note_bid(now, ["music"])
-    belief.resolve_bid(False, now + 10.0)
-    belief.note_bid(now + 20.0, ["dreams"])  # left open
-    belief.activity_hours[9] += 5.0
-    restored = PresenceBelief.from_dict(belief.to_dict())
-    assert restored.responsiveness.evidence == 1.0
-    assert restored.topic_receptivity["music"].mean < 0.5
-    assert restored.activity_hours[9] == belief.activity_hours[9]
-    assert restored.pending_bid is None
+    assert restored.mood.mean == belief.mood.mean
+    assert restored.attention == belief.attention
     # Malformed belief payloads downgrade to priors, not errors.
-    assert PresenceBelief.from_dict("junk").responsiveness.evidence == 0.0
-    assert PresenceBelief.from_dict({"responsiveness": {"a": "x"}}).responsiveness.evidence == 0.0
+    assert PresenceBelief.from_dict("junk").mood.evidence == 0.0
+    assert PresenceBelief.from_dict({"mood": {"a": "x"}}).mood.evidence == 0.0
 
 
 # ─── Beliefs: world integration ─────────────────────────────
-
-
-def test_world_outreach_attributes_bid_to_engaged():
-    """note_outreach opens a bid on who it'd expect an answer from."""
-    world = _make_world()
-    world.hear_user("hi")
-    world.note_outreach(topics=["music"])
-    user = world.presence("user")
-    assert user.belief.pending_bid is not None
-    assert user.belief.pending_bid.topics == ["music"]
 
 
 def test_world_beliefs_persist_across_restart():
     """Inferred state rides the same persistence as the world."""
     world = _make_world()
     world.hear_user("hi")
-    world.note_outreach(topics=["music"])
     world.hear_user("of course")
     data = world.to_dict()
     restored = _make_world()
     restored.restore_from_dict(data)
     belief = restored.presence("user").belief
-    assert belief.responsiveness.evidence == 1.0
-    assert belief.responsiveness.mean > 0.5
-    assert belief.topic_receptivity["music"].mean > 0.5
+    assert belief.attention > 0.0
 
 
 def test_summarize_includes_beliefs():
     """/world shows what it believes about who's there."""
     world = _make_world()
     world.hear_user("hi")
-    world.note_outreach(topics=["music"])
-    world.hear_user("yes")
     text = world.summarize()
-    assert "replies" in text
+    assert "attentive" in text
 
 
 # ─── Structured percepts ────────────────────────────────────

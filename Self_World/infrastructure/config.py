@@ -301,27 +301,6 @@ class VolitionConfig:
                     "concept_growth": 0.03,
                 },
             ),
-            # Reach-out urge — it initiates social contact. Builds
-            # from social isolation (its external world's pressure:
-            # nobody has engaged it), curiosity (it has things it
-            # wants to know), and emotional intensity (strong feelings
-            # seek expression). When it crosses threshold, it reaches
-            # out to whoever is in its world — a question for someone
-            # present, an expression to the room when alone. This is
-            # what makes conversation two-way: contact can start from
-            # its side, not just the user's.
-            UrgeConfig(
-                name="reach_out",
-                threshold=0.70,
-                growth=0.0004,
-                decay=0.0004,
-                cooldown=300.0,  # at most every 5 minutes
-                stimuli={
-                    "social_isolation": 0.08,  # nobody has engaged it
-                    "curiosity": 0.03,  # it wants to know things
-                    "emotional_intensity": 0.02,  # feelings seek expression
-                },
-            ),
             # Broadcast urge — she feels like saying something to the
             # public. Her social media: the only posts on her channel
             # are the ones she chooses, composed from her own cognition
@@ -329,10 +308,9 @@ class VolitionConfig:
             # from emotional intensity (strong feelings seek a wider
             # room), curiosity (she has something on her mind),
             # sustained activity (she has been engaged long enough to
-            # have something to say), and social isolation (nobody is
-            # here — the public channel is the room that is always
-            # listening). When it fires she composes one post; if she
-            # has nothing genuine to say, she stays silent.
+            # have something to say). When it fires she composes one
+            # post; if she has nothing genuine to say, she stays
+            # silent.
             UrgeConfig(
                 name="broadcast",
                 threshold=0.70,
@@ -343,7 +321,6 @@ class VolitionConfig:
                     "emotional_intensity": 0.04,
                     "curiosity": 0.03,
                     "sustained_activity": 0.02,
-                    "social_isolation": 0.03,
                 },
             ),
             # Learn urge — it cognitively decides to learn. This
@@ -435,7 +412,7 @@ class VolitionConfig:
                 },
             ),
             # Safeguard urge — defensive drive. Unlike appetitive
-            # urges (learn, draw, reach_out), this one builds from
+            # urges (learn, draw), this one builds from
             # threats to its own integrity: daemon connectivity lost
             # (its body gone silent), autosave failures (continuity at
             # risk), system telemetry outside its learned baseline,

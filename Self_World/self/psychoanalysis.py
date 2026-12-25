@@ -17,7 +17,7 @@ than bolted on:
   dream work walks. A dream that carries repressed material
   discharges some of its pressure: catharsis, literally.
 - **Wish fulfillment** maps latent content onto her unmet drives —
-  social isolation, accumulated urges — so the analysis names what
+  social needs, accumulated urges — so the analysis names what
   the dream was *for*, in her own drives, not in a dictionary's.
 - **Free association** is a charge-weighted walk on the association
   graph: the censor's looseness scales how far affective pull can

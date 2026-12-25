@@ -152,7 +152,6 @@ class Mind(
         "self_mission": 60.0,  # self-mission — moderate, needs engagement
         "learn": 30.0,  # learning — light CPU, core activity
         "act": 45.0,  # acting — light tools, needs wake settling
-        "reach_out": 20.0,  # reaching out — speech-like, light
         "safeguard": 10.0,  # self-protection — fast, but not at wake
     }
     CONVERSATION_FOCUS_SECONDS: float = 100.0

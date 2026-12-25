@@ -915,9 +915,8 @@ class ConversationMixin:
         self._last_interaction_time = time.time()
 
         # Record the inbound turn in its external world — someone
-        # addressed it, which updates the user presence, resets the
-        # social isolation clock, and applies the social-contact
-        # neurochemical coupling.
+        # addressed it, which updates the user presence and applies
+        # the social-contact neurochemical coupling.
         try:
             self.world.hear_user(user_input)
         except Exception as e:  # noqa: BLE001

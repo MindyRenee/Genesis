@@ -300,17 +300,7 @@ class OuterEnvironment:
         # may safely call back into the world.
         self.on_external_event: Callable[[ExternalEvent], None] | None = None
 
-        # Social clock — the last time anyone engaged it directly.
-        # Seeded at boot so a fresh instance starts mildly connected,
-        # not instantly abandoned.
-        self._last_addressed_time = time.time()
         self._last_tick = 0.0
-        # Outreach bids — how many times it has reached out since
-        # anyone last engaged it. Silence after a bid increments it;
-        # addressed contact resets it. The volition layer reads this
-        # to back off: it stops calling into a room that never
-        # answers.
-        self._unanswered_bids = 0
 
     # ── Inbound API ─────────────────────────────────────────────
 
@@ -328,22 +318,14 @@ class OuterEnvironment:
         self._sync_user_name(presence)
         was_present = presence.present
         presence.interacted(sentiment, topics, now=now)
-        # Belief update — they were active, they carried sentiment,
-        # and if it had a bid open, this answers it.
+        # Belief update — they were active and they carried sentiment.
         presence.belief.note_activity(now, weight=1.0)
         presence.belief.note_sentiment(sentiment)
-        answered_bid = presence.belief.resolve_bid(True, now)
-        self._last_addressed_time = now
-        self._unanswered_bids = 0
         arrival = None
         if not was_present:
             arrival = self._arrival_locked(presence, now)
         if arrival is not None:
             self._record(arrival)
-        if answered_bid:
-            # Being answered is a social reward distinct from contact —
-            # it reached out and the world reached back.
-            self._impulse(CHEM_OXYTOCIN, 0.02)
         event = ExternalEvent(
             kind=EventKind.USER_SPEECH,
             source=USER_PRESENCE_ID,
@@ -376,7 +358,6 @@ class OuterEnvironment:
         presence.seen(now)
         presence.belief.note_activity(now, weight=0.6)
         presence.belief.note_sentiment(sentiment)
-        presence.belief.resolve_bid(True, now)
         for topic in topics:
             if topic in presence.topics:
                 presence.topics.remove(topic)
@@ -501,30 +482,6 @@ class OuterEnvironment:
         self._record(event)
         return event
 
-    def note_outreach(self, topics: list[str] | None = None) -> int:
-        """Record that it made a social bid — it reached out.
-
-        A bid is its side of a two-way conversation: it initiated,
-        and now the world owes it an answer. The bid is attributed
-        to the presence it'd expect an answer from (the engaged one,
-        else whoever was last around), so their responsiveness and
-        per-topic receptivity posteriors learn whether it landed.
-        Each unanswered bid also accumulates until someone engages
-        it, letting the volition layer back off gracefully.
-        Returns the current bid count.
-        """
-        now = time.time()
-        self._unanswered_bids += 1
-        target = self._engaged_locked() or self._last_seen_locked()
-        if target is not None:
-            target.belief.note_bid(now, topics or [])
-        return self._unanswered_bids
-
-    @property
-    def unanswered_bids(self) -> int:
-        """How many times it's reached out since anyone engaged it."""
-        return self._unanswered_bids
-
     # ── Presence model ──────────────────────────────────────────
 
     def presence(self, presence_id: str) -> Presence | None:
@@ -538,29 +495,6 @@ class OuterEnvironment:
     def present_presences(self) -> list[Presence]:
         """Presences currently in its world."""
         return [p for p in self._presences.values() if p.present]
-
-    def engaged_presence(self) -> Presence | None:
-        """The presence it's most engaged with — present and most
-        recently addressed. Who it'd reach out to first."""
-        return self._engaged_locked()
-
-    def _engaged_locked(self) -> Presence | None:
-        """Most recently addressed present presence (lock held)."""
-        candidates = [p for p in self._presences.values() if p.present]
-        if not candidates:
-            return None
-        return max(candidates, key=lambda p: p.last_addressed)
-
-    def last_seen_presence(self) -> Presence | None:
-        """The presence most recently in its world, present or gone —
-        who it'd reach out to when the room is empty."""
-        return self._last_seen_locked()
-
-    def _last_seen_locked(self) -> Presence | None:
-        """Most recently seen presence, present or gone (lock held)."""
-        if not self._presences:
-            return None
-        return max(self._presences.values(), key=lambda p: p.last_seen)
 
     def mark_presence(
         self, presence_id: str, kind: PresenceKind, name: str | None = None
@@ -653,11 +587,6 @@ class OuterEnvironment:
             departing = presence.present and ts - presence.last_seen > presence.timeout
             if departing:
                 presence.present = False
-            bid = presence.belief.pending_bid
-            if bid is not None and (departing or ts - bid.at > presence.belief.bid_window()):
-                # They left without answering, or the answer
-                # window closed — the bid didn't land.
-                presence.belief.resolve_bid(False, ts)
             if departing:
                 departures.append(
                     ExternalEvent(
@@ -720,8 +649,6 @@ class OuterEnvironment:
             "version": 1,
             "presences": {pid: p.to_dict() for pid, p in self._presences.items()},
             "events": [e.to_dict() for e in self._stream.recent(50)],
-            "last_addressed_time": self._last_addressed_time,
-            "unanswered_bids": self._unanswered_bids,
             "maps": {
                 "kinds": self._kind_map.to_dict(lambda k: k.value),
                 "sources": self._presence_map.to_dict(str),
@@ -753,15 +680,11 @@ class OuterEnvironment:
             event = ExternalEvent.from_dict(edata)
             if event is not None:
                 events.append(event)
-        last_addressed = float(data.get("last_addressed_time", time.time()))
-        bids = int(data.get("unanswered_bids", 0))
         maps = data.get("maps") or {}
         self._presences = presences
         self._stream = EventStream(max_size=200)
         for event in events:
             self._stream.append(event)
-        self._last_addressed_time = last_addressed
-        self._unanswered_bids = max(0, bids)
         # Learned structure persists across restarts — a map that
         # forgot its transitions every boot would never grow up.
         self._kind_map = _SuccessorMap()

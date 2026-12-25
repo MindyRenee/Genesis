@@ -385,7 +385,6 @@ def test_metronome_pumps_sleep_only(tmp_path):
     now = time.time()
     mind._is_sleeping = True
     mind.world.tick = Mock()
-    mind.inner_life.feed_social_drive = Mock()
     mind.inner_life.sleep_tick = Mock()
     mind.heart.tick = Mock()
     mind._check_sleep_sync = Mock()

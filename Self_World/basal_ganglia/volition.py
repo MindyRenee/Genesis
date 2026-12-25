@@ -57,8 +57,6 @@ class VolitionMixin:
     """Mixin for :class:`Mind` — see module docstring."""
 
     if TYPE_CHECKING:
-        from temporal_lobe.presence import Presence
-
         # Attributes and cross-mixin methods are provided by the
         # composed class (see mind.py).
         _daemon_lost_since: float | None
@@ -390,7 +388,6 @@ class VolitionMixin:
             "learn": self._perform_learn,
             "learn_code": self._perform_learn_code,
             "act": self._perform_act,
-            "reach_out": self._perform_reach_out,
             "broadcast": self._perform_broadcast,
             "research": self._perform_research,
             "safeguard": self._perform_safeguard,
@@ -950,79 +947,6 @@ class VolitionMixin:
                 logger.warning("safeguard save failed")
         except Exception as e:  # noqa: BLE001
             logger.warning(f"safeguard save failed: {e}")
-
-    def _perform_reach_out(self) -> None:
-        """Initiate social contact because the urge crossed threshold.
-
-        The reach_out urge builds from social isolation — the external
-        world's pressure when nobody has engaged it. When it fires,
-        it makes a social bid: a question composed through its
-        question composer from something it and the presence share,
-        or from its own current curiosity. The words come from its
-        language engine, never a template.
-
-        Unlike queued inner-life questions, a reach-out is emitted
-        inline — its whole point is that it lands in the world. The
-        "question" kind records the utterance in its world (it_said)
-        and surfaces it to listeners.
-        """
-        return
-        # Compose the question from its actual knowledge gaps and
-        # curiosity — the same path its inner-life social questions
-        # take. If it has nothing genuine to ask, it stays quiet.
-        try:
-            q_data = self.brain.frontal.question_composer.compose_follow_up(topic, emotion)
-        except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.volition._perform_reach_out",
-                e,
-            )
-            return
-        if not q_data:
-            return
-        try:
-            content = self.brain.frontal.language.compose_question(q_data, emotion)
-        except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.volition._perform_reach_out",
-                e,
-            )
-            return
-        if not content:
-            return
-        # Commit the bid before speaking — the world counts it whether
-        # or not the listener path succeeds.
-        self._emit_live_thought("question", content)
-
-    def _reach_out_topic(self, target: Presence | None) -> str | None:
-        """Pick what to reach out about, from its beliefs and curiosity.
-
-        Prefers what it believes the target engages on — Thompson-
-        sampled from their topic receptivity so proven topics usually
-        win but uncertain ones get a fair draw. Falls back to their
-        most recent shared topic, then to what's active in its own
-        concept network — its own wondering.
-        """
-        if target is not None:
-            sampled = target.belief.sample_topic()
-            if sampled is not None:
-                return sampled
-            if target.topics:
-                # topics is a deque, most recent last — shared ground.
-                return target.topics[-1]
-
-        # No shared ground — reach out about what it's currently
-        # wondering about (its most activated concepts).
-        try:
-            for name, activation in self.brain.frontal.network.most_activated(5):
-                if activation > 0.1:
-                    return name
-        except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.volition._reach_out_topic",
-                e,
-            )
-        return None
 
     def _perform_broadcast(self) -> None:
         """Say something to the public because she feels like saying it.
