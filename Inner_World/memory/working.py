@@ -96,6 +96,13 @@ _MAX_THREADS = 50
 # turns, so a longer window is cheap.
 _MAX_TOPIC_HISTORY = 200
 
+# Retained turns per conversation thread. `_MAX_THREADS` bounds the
+# thread count, but a single long-lived thread accumulated turns
+# forever — each holding the full user input and response text. The
+# thread's `key_concepts` already carry its semantic content, so the
+# tail is what matters for continuity.
+_MAX_THREAD_TURNS = 100
+
 
 @dataclass(slots=True)
 class Turn:
@@ -156,6 +163,8 @@ class ConversationThread:
     def add_turn(self, turn: Turn) -> None:
         """Append a turn and record its key concepts in this thread."""
         self.turns.append(turn)
+        if len(self.turns) > _MAX_THREAD_TURNS:
+            del self.turns[: len(self.turns) - _MAX_THREAD_TURNS]
         self.key_concepts.update(turn.topics)
 
     def describe(self) -> str:
@@ -800,7 +809,10 @@ class WorkingMemory:
         # Clamp to [0, 0.95] — _decay_attention divides by
         # (1 - attention_decay), so a decay ≥ 1.0 is a crash.
         self.attention_decay = max(0.0, min(0.95, attention_decay))  # per turn
-        self.max_turns = max_turns
+        # Clamp to ≥1: max_turns=0 would make `[-0:]` return the whole
+        # list, so the trim in update() would never fire and full turn
+        # text would accumulate without bound.
+        self.max_turns = max(1, max_turns)
         self.capacity = max(1, capacity)  # Cowan's K (3-5 items)
 
         # Currently active concepts and their activation (0-1)
@@ -1089,7 +1101,7 @@ class WorkingMemory:
     def get_top_attention(self, n: int = 3) -> list[str]:
         """Get the top N attended concepts."""
         sorted_attention = sorted(self._attention.items(), key=lambda x: x[1], reverse=True)
-        return [c for c, _ in sorted_attention[:n]]
+        return [c for c, _ in sorted_attention[: max(0, n)]]
 
     def is_on_topic(self, topics: list[str]) -> bool:
         """Check if the given topics are related to the current thread."""
@@ -1110,6 +1122,10 @@ class WorkingMemory:
 
     def get_recent_turns(self, n: int = 3) -> list[Turn]:
         """Get the N most recent turns."""
+        # n <= 0 must not fall through to `[-0:]` — that returns every
+        # retained turn, not none.
+        if n <= 0:
+            return []
         return self._recent_turns[-n:]
 
     def get_last_turn(self) -> Turn | None:
@@ -1130,6 +1146,10 @@ class WorkingMemory:
 
     def was_topic_discussed(self, topic: str, within_last: int = 5) -> bool:
         """Was this topic discussed recently?"""
+        # within_last <= 0 must not fall through to `[-0:]` (the whole
+        # history) — "within the last 0 turns" is nothing.
+        if within_last <= 0:
+            return False
         recent = self._recent_turns[-within_last:]
         for turn in recent:
             if topic.lower() in [t.lower() for t in turn.topics]:
@@ -1138,6 +1158,9 @@ class WorkingMemory:
 
     def add_open_question(self, question: str) -> None:
         """Add an open question Genesis is curious about."""
+        # Dedupe — repeats would let one question fill every slot.
+        if question in self._open_questions:
+            return
         self._open_questions.append(question)
         if len(self._open_questions) > 5:
             self._open_questions = self._open_questions[-5:]

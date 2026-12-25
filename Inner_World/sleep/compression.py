@@ -94,6 +94,7 @@ from __future__ import annotations
 
 import copy
 import logging
+import math
 import os
 import re
 import time
@@ -220,17 +221,33 @@ class SleepCompressor:
         long-running operation.
         """
         self.data_dir = data_dir
-        self.vq_k = vq_k
-        self.vq_iters = vq_iters
-        self.salience_threshold = salience_threshold
-        self.max_ltm_episodes = max_ltm_episodes
-        self.max_concepts_per_episode = max_concepts_per_episode
-        self.merge_threshold = merge_threshold
-        self.recent_grace_ms = recent_grace_ms
-        self.max_archive_per_sweep = max_archive_per_sweep
-        self.max_delete_per_sweep = max_delete_per_sweep
-        self.dedup_similarity = dedup_similarity
-        self.max_merges_per_sweep = max_merges_per_sweep
+        # Clamp the tuning knobs: a zero archive budget must mean
+        # "defer everything" (the [-0:] slice would take the whole
+        # list instead), negatives produce backwards slices, and an
+        # absurd vq_iters would build a steps list too large to hold.
+        self.vq_k = max(2, vq_k)
+        self.vq_iters = max(1, min(vq_iters, 1000))
+        self.salience_threshold = (
+            salience_threshold
+            if isinstance(salience_threshold, (int, float)) and math.isfinite(salience_threshold)
+            else DEFAULT_SALIENCE_THRESHOLD
+        )
+        self.max_ltm_episodes = max(0, max_ltm_episodes)
+        self.max_concepts_per_episode = max(0, max_concepts_per_episode)
+        self.merge_threshold = (
+            merge_threshold
+            if isinstance(merge_threshold, (int, float)) and math.isfinite(merge_threshold)
+            else DEFAULT_MERGE_THRESHOLD
+        )
+        self.recent_grace_ms = max(0, recent_grace_ms)
+        self.max_archive_per_sweep = max(0, max_archive_per_sweep)
+        self.max_delete_per_sweep = max(0, max_delete_per_sweep)
+        self.dedup_similarity = (
+            dedup_similarity
+            if isinstance(dedup_similarity, (int, float)) and math.isfinite(dedup_similarity)
+            else DEFAULT_DEDUP_SIMILARITY
+        )
+        self.max_merges_per_sweep = max(0, max_merges_per_sweep)
 
         # Persistent components
         self.vq_codebook = VQCodebook(k=vq_k)
@@ -279,9 +296,13 @@ class SleepCompressor:
         Returns:
             Dict with compression statistics.
 
-        Atomicity: The edge list is snapshotted before any mutations.
-        If any step fails, the snapshot is restored so the network is
-        unchanged — the next sleep cycle can try again.
+        Atomicity: The edge list is snapshotted before any mutations
+        and restored if a step fails — but that covers ``network.edges``
+        only. Concept merges from the dedup phase, episodes already
+        archived, and holographic bindings are *not* rolled back (each
+        is individually durable or idempotent). This whole-pass form is
+        for tests and maintenance; the sleep loop's per-step
+        :meth:`compress_steps` path is the production route.
         """
         stats: dict[str, int | float | str] = {}
         t0 = time.time()
@@ -296,9 +317,11 @@ class SleepCompressor:
                 if isinstance(out, dict):
                     stats.update(out)
         except Exception as e:  # noqa: BLE001
-            # Restore the edge snapshot — the network is unchanged.
-            # The holographic graph may have received some additive
-            # associations, but those are superimposed and idempotent.
+            # Restore the edge snapshot — the explicit edge list is
+            # unchanged. The holographic graph may have received some
+            # additive associations (idempotent), dedup merges and
+            # archived episodes are not rolled back — see the
+            # docstring.
             network.replace_edges(edge_snapshot)
             logger.warning(
                 "Sleep compression failed, network restored: %s",
@@ -802,10 +825,13 @@ class SleepCompressor:
         """
         stats = {"ltm_retained": 0, "ltm_recent_protected": 0, "ltm_deferred": 0}
 
-        # Sort by salience descending
+        # Sort by salience descending. Coerce through a helper: a
+        # None/NaN salience would make sorted() raise (None vs float)
+        # or scramble the ranking, and the same value feeds the
+        # association weight downstream.
         episodes_sorted = sorted(
             episodes,
-            key=lambda e: getattr(e, "salience", 0.0),
+            key=lambda e: self._episode_salience(e),
             reverse=True,
         )
 
@@ -815,7 +841,7 @@ class SleepCompressor:
         # even when they'd rank inside the cap, and episodes at or
         # above the threshold are compacted when they fall beyond it.
         retained = [
-            e for e in episodes_sorted if getattr(e, "salience", 0.0) >= self.salience_threshold
+            e for e in episodes_sorted if self._episode_salience(e) >= self.salience_threshold
         ][: self.max_ltm_episodes]
         stats["ltm_retained"] = len(retained)
         retained_ids = {id(e) for e in retained}
@@ -826,20 +852,56 @@ class SleepCompressor:
 
         # Recency grace: a memory too young to have consolidated is
         # not compaction fodder. Episodes with no timestamp are treated
-        # as old (grace protects what is provably recent, nothing else).
+        # as old (grace protects what is provably recent, nothing else);
+        # unparseable timestamps read as infinitely old — same policy.
         now_ms = int(time.time() * 1000)
         compactable = [
-            e for e in to_compact if now_ms - getattr(e, "timestamp", 0) >= self.recent_grace_ms
+            e for e in to_compact if self._episode_age_ms(e, now_ms) >= self.recent_grace_ms
         ]
         stats["ltm_recent_protected"] = len(to_compact) - len(compactable)
 
         # Per-sweep budget: retirements come off the weakest (lowest-
         # salience) end of the sorted list; the rest defer to the next
-        # pass. Bounded growth, gradual forgetting.
+        # pass. Bounded growth, gradual forgetting. A zero budget must
+        # defer everything — `compactable[-0:]` would return the whole
+        # list, not none.
+        return self._apply_archive_budget(compactable, stats)
+
+    @staticmethod
+    def _episode_salience(episode: object) -> float:
+        """Episode salience as a finite float in [0, 1]."""
+        try:
+            value = float(getattr(episode, "salience", 0.0) or 0.0)
+        except (TypeError, ValueError):
+            return 0.0
+        if not math.isfinite(value):
+            return 0.0
+        return min(1.0, max(0.0, value))
+
+    @staticmethod
+    def _episode_age_ms(episode: object, now_ms: int) -> float:
+        """Episode age in ms; missing/unparseable timestamps read as
+        infinitely old (grace protects only provably recent episodes)."""
+        try:
+            ts = float(getattr(episode, "timestamp", 0) or 0)
+        except (TypeError, ValueError):
+            return float("inf")
+        if not math.isfinite(ts):
+            return float("inf")
+        return now_ms - ts
+
+    def _apply_archive_budget(
+        self,
+        compactable: list,
+        stats: dict[str, int | float],
+    ) -> tuple[list, dict[str, int | float]]:
+        """Take this sweep's archive budget off the weakest end."""
+        if self.max_archive_per_sweep == 0:
+            stats["ltm_deferred"] = len(compactable)
+            return [], stats
         if len(compactable) > self.max_archive_per_sweep:
             stats["ltm_deferred"] = len(compactable) - self.max_archive_per_sweep
             compactable = compactable[-self.max_archive_per_sweep :]
-
         return compactable, stats
 
     def _compact_episodes(
@@ -885,10 +947,15 @@ class SleepCompressor:
         Returns all episodes fetched, or an empty list on failure.
         """
         PAGE_SIZE = 1000
+        # Hard page cap. If the daemon ever ignores `offset` and keeps
+        # returning a full first page, `len(page) == PAGE_SIZE` stays
+        # true forever — an unbounded fetch loop inside the sleep
+        # stage. 1000 pages is ~1M episodes, far past any real store.
+        MAX_PAGES = 1000
         episodes: list = []
         offset = 0
         try:
-            while True:
+            for _page in range(MAX_PAGES):
                 page = ltm_client.search_episodes(
                     limit=PAGE_SIZE,
                     offset=offset,
@@ -899,6 +966,12 @@ class SleepCompressor:
                 if len(page) < PAGE_SIZE:
                     break  # partial page → end of active set
                 offset += PAGE_SIZE
+            else:
+                logger.warning(
+                    "LTM pagination hit %d-page cap; store may be "
+                    "larger than expected or offset is being ignored",
+                    MAX_PAGES,
+                )
         except AttributeError as e:
             logger.warning("LTM compaction skipped: %s", e)
             return []
@@ -931,9 +1004,9 @@ class SleepCompressor:
 
         Returns the number of associations extracted.
         """
-        salience = getattr(episode, "salience", 0.0)
+        salience = self._episode_salience(episode)
         text = getattr(episode, "text", "")
-        if not text:
+        if not isinstance(text, str) or not text:
             return 0
 
         mentioned = concept_pattern(text)
@@ -959,6 +1032,14 @@ class SleepCompressor:
                 e,
             )
         except OSError as e:
+            stats["ltm_archive_failed"] += 1
+            note_swallowed(
+                "sleep.compression._compact_episode",
+                e,
+            )
+        except Exception as e:  # noqa: BLE001 - one bad episode must not
+            # abort the sweep: an unhandled error here used to kill
+            # compaction for every remaining episode in the pass.
             stats["ltm_archive_failed"] += 1
             note_swallowed(
                 "sleep.compression._compact_episode",

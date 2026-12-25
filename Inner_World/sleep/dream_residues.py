@@ -11,6 +11,7 @@ residues out of stored episodes and queues them.
 from __future__ import annotations
 
 import logging
+import re
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -41,7 +42,10 @@ class DreamResiduesMixin:
             return 0
         try:
             entries = scan_ltm_index(Path(self.data_dir) / "ltm_store.meta", source_module=9)
-        except OSError:
+        except Exception as e:  # noqa: BLE001 - status path: a corrupt
+            # index (bad JSON, struct error) must degrade to the
+            # "no dreams" line, not crash /status.
+            note_swallowed("mind.sleep._archived_dream_count", e)
             return 0
         return sum(1 for e in entries if e.is_archived and not e.is_deleted)
 
@@ -53,8 +57,14 @@ class DreamResiduesMixin:
             return
         if not dreams:
             return
-        dream_concepts = self._collect_dream_concepts(dreams)
-        self._queue_dream_residues(dream_concepts, dreams)
+        # Everything below is best-effort cosmetics — a malformed
+        # dream payload or a concept-network hiccup must not propagate
+        # into the metronome's housekeeping step.
+        try:
+            dream_concepts = self._collect_dream_concepts(dreams)
+            self._queue_dream_residues(dream_concepts, dreams)
+        except Exception as e:  # noqa: BLE001
+            note_swallowed("mind.sleep._restore_dream_residues_after_wake", e)
 
     @staticmethod
     def _extract_embedded_texts(text: str) -> list[str]:
@@ -120,8 +130,6 @@ class DreamResiduesMixin:
         episodes by ID and recursing. If it's a leaf (real episode
         text), we return it directly.
         """
-        import re
-
         if seen is None:
             seen = set()
         if depth >= 20 or len(seen) >= 100:
@@ -168,8 +176,6 @@ class DreamResiduesMixin:
         Old-format insights (without embedded text) fall back to
         episode retrieval by ID.
         """
-        import re
-
         dream_re = re.compile(
             r"\[dream-insight\] episode (\d+) connects to episode (\d+) "
             r"through (\d+) hops \(direct distance: (\d+)\)"
@@ -177,19 +183,43 @@ class DreamResiduesMixin:
 
         ep_cache: dict[int, str] = {}
 
-        def _match_concepts_from_leaf(leaf: str, dream_concepts: list[str]) -> None:
-            """Extract concept names from a single leaf text, appending to dream_concepts."""
-            leaf_lower = leaf.lower()
-            for concept_id in self.brain.frontal.network.world_concept_ids:
-                # Flatten: combine regex match and dedup check
-                if concept_id not in dream_concepts and re.search(
-                    r"\b" + re.escape(concept_id.lower()) + r"\b", leaf_lower
-                ):
-                    dream_concepts.append(concept_id)
+        # Build ONE alternation over all world concept ids, longest
+        # first — the same approach compression.py's concept matcher
+        # uses. The old code ran a separate re.search per concept per
+        # leaf: thousands of patterns × re's 512-entry compile cache
+        # meant constant recompiles, and `concept_id not in
+        # dream_concepts` scanned a list — O(leaves × concepts²) work
+        # on the post-wake path.
+        concept_ids = list(self.brain.frontal.network.world_concept_ids)
+        lower_to_id = {cid.lower(): cid for cid in concept_ids}
+        alternatives = sorted(
+            (re.escape(cid.lower()) for cid in lower_to_id),
+            key=len,
+            reverse=True,
+        )
+        concept_re = (
+            re.compile(r"\b(?:" + "|".join(alternatives) + r")\b") if alternatives else None
+        )
 
-        # Collect all dream residue concepts
+        # Collect all dream residue concepts. `seen` dedupes in O(1);
+        # the returned list preserves first-seen order.
         dream_concepts: list[str] = []
+        seen_concepts: set[str] = set()
+
+        def _match_concepts_from_leaf(leaf: str) -> None:
+            """Extract concept names from a single leaf text."""
+            if concept_re is None:
+                return
+            leaf_lower = leaf.lower()
+            for m in concept_re.finditer(leaf_lower):
+                cid = lower_to_id.get(m.group())
+                if cid is not None and cid not in seen_concepts:
+                    seen_concepts.add(cid)
+                    dream_concepts.append(cid)
+
         for dream in dreams:
+            if not isinstance(dream.text, str):
+                continue
             m = dream_re.match(dream.text)
             if not m:
                 continue
@@ -209,7 +239,7 @@ class DreamResiduesMixin:
                         leaf_texts.extend(self._collect_leaf_texts(ep_text, ep_cache, seen={ep_id}))
 
             for leaf in leaf_texts:
-                _match_concepts_from_leaf(leaf, dream_concepts)
+                _match_concepts_from_leaf(leaf)
         return dream_concepts
 
     def _queue_dream_residues(self, dream_concepts: list[str], dreams) -> None:
