@@ -10,21 +10,6 @@ use rand_distr::{Distribution, StandardNormal};
 
 use crate::self_::vision::image;
 
-/// Difference-of-Gaussians kernel (center-surround), size x size.
-pub fn dog_kernel(sigma_c: f64, sigma_s: f64, size: usize) -> Array2<f64> {
-    let half = size / 2;
-    Array2::from_shape_fn((size, size), |(i, j)| {
-        let x = i as f64 - half as f64;
-        let y = j as f64 - half as f64;
-        let r2 = x * x + y * y;
-        let center = (-r2 / (2.0 * sigma_c * sigma_c)).exp()
-            / (2.0 * std::f64::consts::PI * sigma_c * sigma_c);
-        let surround = (-r2 / (2.0 * sigma_s * sigma_s)).exp()
-            / (2.0 * std::f64::consts::PI * sigma_s * sigma_s);
-        center - surround
-    })
-}
-
 /// Linear DoG filter — center Gaussian minus surround Gaussian.
 ///
 /// Each Gaussian is separable, so this is four 1-D passes instead of
