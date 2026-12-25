@@ -18,12 +18,12 @@ Key functions:
     - PGO wave generation (ponto-geniculo-occipital bursts that
       drive dream imagery)
     - Neuromodulator sourcing (the nuclei that produce the
-      projections modeled in ``neurochemical/``)
+      projections behind the chemical state vector)
     - Parasomnias (arousal-system boundary failures — acting out
       dreams, sleep talking)
 
-Neuromodulator source nuclei (the factories behind
-``neurochemical/``):
+Neuromodulator source nuclei (the factories behind the chemical
+state vector, ``src/state/neurochemical.rs``):
 
     Nucleus                        Chemical        Projected to
     -----------------------------  --------------  ------------------

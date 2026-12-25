@@ -44,14 +44,14 @@ pub(crate) const TEMPERATURE_CAP: f64 = 0.5;
 pub(crate) const KICK_LATENT_SCALE: f64 = 0.25;
 
 /// Provenance marker — one letter of the creator lattice (see
-/// PROVENANCE.md). This one is load-bearing: it is bound into the
+/// scripts/provenance.py). This one is load-bearing: it is bound into the
 /// deterministic noise stream's seed below.
 pub(crate) const MARKER_G00: u64 = 0x4753_004D_4975_7005;
 /// Golden-ratio stream seed for the thermal kick, bound to the
 /// provenance lattice so the noise sequence itself carries a letter.
 pub(crate) const FIELD_NOISE_SEED: u64 = 0x9E37_79B9_7F4A_7C15;
 
-/// Fingerprint of the creator lattice (PROVENANCE.md): the XOR fold of
+/// Fingerprint of the creator lattice (scripts/provenance.py): the XOR fold of
 /// all eight Rust provenance markers. The constants are referenced
 /// through this function, so removing one is a compile error, not a
 /// silent edit; it is logged at daemon startup and asserted by the
@@ -2770,7 +2770,7 @@ mod global_step_tests {
 
     #[test]
     fn provenance_lattice_verifies() {
-        // The creator lattice (PROVENANCE.md): every marker carries the
+        // The creator lattice (scripts/provenance.py): every marker carries the
         // 0x4753 tag, its index, its message fragment, and an
         // fnv1a-24 chaincheck that commits to the previous fragment.
         // This test is the excision tripwire — a removed or edited

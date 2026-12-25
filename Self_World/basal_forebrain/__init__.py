@@ -45,7 +45,7 @@ Basheer et al., 2004). The mechanism is A1-mediated inhibition of
 the region's wake-active neurons — the sleep signal literally
 silences the arousal output that this same region produces.
 
-The honest caveat, kept current as of October 2026: lesioning the
+The honest caveat, kept current as of December 2026: lesioning the
 basal-forebrain cholinergic neurons abolishes the local adenosine
 rise but does NOT abolish sleep drive (Blanco-Centurion et al.,
 J. Neurosci. 2006), and conditional A1R knockouts retain much of
@@ -55,11 +55,15 @@ distributed, largely astrocytic signal — the basal forebrain is the
 canonical measurement site, not the sole locus. What this region
 owns is the site-of-action role, not an exclusivity claim.
 
-In Genesis: ``neurochemical/adenosine.py`` is the chemical model;
-the daemon integrates its level with wake time and the sleep-wake
-network's homeostat reads it for onset — the signal is homed here;
-the mind's voluntary half is the self-sleep urge floor
-(``SLEEP_URGE_ADENOSINE_FLOOR`` in ``brainstem/thresholds.py``).
+In Genesis: ``adenosine.py`` in this package is the chemical
+descriptor, synchronized with ``src/state/neurochemical.rs`` (the
+18-chemical state vector) and ``src/state/basal_forebrain.rs`` (the
+A1 site-of-action mechanism — the math lives on the Rust side, the
+words here). The daemon integrates its level with wake time and the
+sleep-wake network's homeostat reads it for onset — the signal is
+homed here; the mind's voluntary half is the self-sleep urge floor
+(``SLEEP_URGE_ADENOSINE_FLOOR`` in ``brainstem/thresholds.py``,
+consumed by ``basal_ganglia/volition.py``).
 
 
 ════════════════════════════════════════════════════════════════════════
@@ -72,16 +76,19 @@ the known unreliability of prior knowledge in a stable environment, and
 they propose acetylcholine as its signal. Unexpected uncertainty is a
 change in the environment, and they propose norepinephrine as its
 signal. Acetylcholine therefore sets how strongly a learner relies on
-its prior against new evidence. The implemented model in
-``neurochemical.acetylcholine`` covers the attention and encoding roles
-described in its own module docstring; its equations live there.
+its prior against new evidence. The descriptor in
+``acetylcholine.py`` covers the attention and encoding roles
+described in its own module docstring; its parameters are synchronized
+with ``src/state/neurochemical.rs`` and ``src/state/basal_forebrain.rs``
+(the region's release equation, A1 inhibition, and uncertainty drive).
 
 ════════════════════════════════════════════════════════════════════════
 HOMES
 ════════════════════════════════════════════════════════════════════════
 
-Cortical and hippocampal acetylcholine (shared with ``neurochemical/``
-and ``brainstem``, whose PPT/LDT nuclei feed the thalamic branch):
+Cortical and hippocampal acetylcholine (the chemical itself is shared
+state in ``src/state/neurochemical.rs``; ``brainstem`` owns the
+PPT/LDT Ch5/Ch6 nuclei that feed the thalamic branch):
 the acetylcholine system.
 
 The homeostatic sleep signal (homed here alone): adenosine, the

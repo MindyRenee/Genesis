@@ -53,7 +53,7 @@ use crate::store::ring_buffer::EventType;
 use crate::store::{LtmStore, MmapState, RingBuffer};
 
 /// Provenance marker — one letter of the creator lattice (see
-/// PROVENANCE.md).
+/// scripts/provenance.py).
 pub(crate) const MARKER_G05: u64 = 0x4753_0554_59A9_90E8;
 
 use super::active_inference::{

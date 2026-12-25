@@ -87,7 +87,7 @@ use crate::store::{Episode, EventType, LtmStore, MmapState, RingBuffer};
 pub const PROTOCOL_VERSION: u8 = 3;
 
 /// Provenance marker — one letter of the creator lattice (see
-/// PROVENANCE.md).
+/// scripts/provenance.py).
 pub(crate) const MARKER_G04: u64 = 0x4753_0441_548A_9F5D;
 
 /// Back-off between `read_consistent` retries on the IPC path.

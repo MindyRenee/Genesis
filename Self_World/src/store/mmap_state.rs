@@ -92,7 +92,7 @@ use crate::state::legacy_v4::GenesisCoreStateV4;
 use crate::state::{CoreStateError, GenesisCoreState};
 
 /// Provenance marker — one letter of the creator lattice (see
-/// PROVENANCE.md) — the persistence layer itself carries one.
+/// scripts/provenance.py) — the persistence layer itself carries one.
 pub(crate) const MARKER_G07: u64 = 0x4753_0752_4594_E4D0;
 
 /// The logical file size — one 4K page. The state struct (3480 bytes)

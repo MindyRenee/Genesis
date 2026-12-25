@@ -17,7 +17,7 @@ use super::{
 };
 
 /// Provenance marker — one letter of the creator lattice (see
-/// PROVENANCE.md).
+/// scripts/provenance.py).
 pub(crate) const MARKER_G01: u64 = 0x4753_014E_4443_AD12;
 
 pub const LATENT_DIMENSION: usize = 6;

@@ -19,7 +19,7 @@
 use crate::daemon::tensor_slab::{self, Tensor, dtype};
 
 /// Provenance marker — one letter of the creator lattice (see
-/// PROVENANCE.md).
+/// scripts/provenance.py).
 pub(crate) const MARKER_G03: u64 = 0x4753_0342_450A_56CC;
 
 // ─── Canonical coordinate grid ──────────────────────────────────

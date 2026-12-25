@@ -35,13 +35,11 @@ from pathlib import Path
 TAG = 0x4753
 EXPECTED_MESSAGE = "MINDY BEATTY CREATED GENESIS"
 MARKER_COUNT = 14
-# SHA-256 of the assembled message — the published identity of the chain.
-MESSAGE_SHA256 = hashlib.sha256(EXPECTED_MESSAGE.encode()).hexdigest()
-
 # Rust writes 0x4753_004D_4975_7005 (underscored); Python/TOML write
-# 0x4753084154EF3CD1 (bare). Accept either; validate 16 digits after
-# stripping separators.
-_MARKER_HEX = re.compile(r"0x([0-9A-Fa-f_]{16,20})\b")
+# 0x4753084154EF3CD1 (bare). No trailing \b — a literal suffix like
+# u64 must not hide a marker; the tag and 16-digit checks do the
+# filtering, so the pattern can be permissive about what follows.
+_MARKER_HEX = re.compile(r"0x([0-9A-Fa-f_]+)")
 _SCAN_SUFFIXES = (".rs", ".py", ".toml")
 # Generated or vendored trees — never letter sites, often huge.
 _SKIP_DIRS = {".git", ".venv", "__pycache__", "docs", "node_modules", "target", "venv"}
@@ -96,9 +94,16 @@ def scan(root: Path) -> dict[int, tuple[int, bytes, int, str]]:
     return found
 
 
-def verify(root: Path) -> tuple[str, list[str]]:
-    """Assemble the message; return (message, problems)."""
-    found = scan(root)
+def verify(
+    root: Path, found: dict[int, tuple[int, bytes, int, str]] | None = None
+) -> tuple[str, list[str]]:
+    """Assemble the message; return (message, problems).
+
+    ``found`` may carry a prior ``scan(root)`` result so callers that
+    also need the site list don't walk the tree twice.
+    """
+    if found is None:
+        found = scan(root)
     problems: list[str] = []
     if len(found) != MARKER_COUNT:
         missing = sorted(set(range(MARKER_COUNT)) - set(found))
@@ -126,11 +131,12 @@ def main() -> int:
     ap.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent)
     args = ap.parse_args()
 
-    message, problems = verify(args.root)
+    found = scan(args.root)
+    message, problems = verify(args.root, found)
     print(f"message: {message!r}")
     print(f"sha256 : {hashlib.sha256(message.encode()).hexdigest()}")
     print("sites  :")
-    for idx, (_, _, _, site) in sorted(scan(args.root).items()):
+    for idx, (_, _, _, site) in sorted(found.items()):
         print(f"  G{idx:02d}  {site}")
 
     ok = not problems and message == EXPECTED_MESSAGE
