@@ -580,6 +580,65 @@ def test_forget_idempotent_with_interference() -> None:
     )
 
 
+def test_forget_interference_window_is_one_hour() -> None:
+    """Records encoded 30 minutes apart interfere with each other.
+
+    Regression: the bisect bounds used the seconds-valued window
+    constant against millisecond timestamps, collapsing the effective
+    interference window to ±3.6 s. The window is 1 hour.
+    """
+    engine = _make_engine()
+    now = time.time()
+    t0 = int((now - 7200) * 1000)  # 2 h ago, in ms
+    lone = _make_record(episode_id=1, salience=0.9, encoded_at=t0)
+    lone.last_accessed = t0
+    engine._records[1] = lone
+    engine.forget(now=now)
+    alone = lone.retention
+
+    # A second record 30 minutes later sits inside the 1-hour window.
+    t1 = t0 + 30 * 60 * 1000
+    near = _make_record(episode_id=2, salience=0.9, encoded_at=t1)
+    near.last_accessed = t1
+    engine._records[2] = near
+    lone.retention = 1.0
+    near.retention = 1.0
+    engine.forget(now=now)
+    assert lone.retention < alone, (
+        f"no interference across a 30-minute gap: {lone.retention} vs alone {alone}"
+    )
+
+
+def test_forgotten_record_gets_grace_period() -> None:
+    """A forgotten record is kept for the grace period, then evicted.
+
+    Regression: eviction measured grace from ``encoded_at``, so any
+    memory older than an hour was deleted in the same pass that
+    flagged it — the documented inspectable-transition window never
+    applied. Grace is now measured from ``forgotten_at``.
+    """
+    engine = _make_engine()
+    old = int((time.time() - 30 * 86400) * 1000)  # 30 days ago
+    rec = _make_record(
+        episode_id=1,
+        salience=0.05,
+        retention=0.01,
+        encoded_at=old,
+    )
+    rec.last_accessed = old
+    engine._records[1] = rec
+    engine.forget()
+    assert rec.forgotten
+    # Still present — grace period runs from forgotten_at, not
+    # encoded_at.
+    assert 1 in engine._records
+
+    # Once the grace period has passed, eviction removes it.
+    rec.forgotten_at = int(time.time() * 1000) - 2 * 3600_000
+    assert engine._evict_forgotten_records(int(time.time() * 1000)) == 1
+    assert 1 not in engine._records
+
+
 # ═══════════════════════════════════════════════════════════════════
 # Sleep consolidation
 # ═══════════════════════════════════════════════════════════════════
