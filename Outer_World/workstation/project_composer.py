@@ -205,8 +205,15 @@ def _truncate_def(s: str, limit: int = 200) -> str:
 def gather_knowledge(
     topic: str,
     network: ConceptNetwork | None,
+    *,
+    max_entries: int = _MAX_ENTRIES,
+    max_relations: int = _MAX_ENTRIES,
 ) -> DomainKnowledge | None:
     """Gather what Genesis knows about ``topic`` from its concept network.
+
+    ``max_entries`` and ``max_relations`` bound how much knowledge the
+    project embeds; they are the creative dials her chemistry and
+    rhythm lean on. Defaults keep the original full-gather limits.
 
     Returns ``None`` if it doesn't know enough about the topic to
     compose a meaningful module (no concept, or no neighbors and no
@@ -214,6 +221,8 @@ def gather_knowledge(
     """
     if network is None:
         return None
+    max_entries = max(1, min(int(max_entries), _MAX_ENTRIES))
+    max_relations = max(1, min(int(max_relations), _MAX_ENTRIES))
 
     concept = network.get_concept(topic)
     if concept is None:
@@ -253,7 +262,7 @@ def gather_knowledge(
         )
 
     for edge in network.get_edges(topic, direction="both"):
-        if len(entries) >= _MAX_ENTRIES or len(relations) >= _MAX_ENTRIES:
+        if len(entries) >= max_entries or len(relations) >= max_relations:
             break
         # Determine the "other" concept and the relation direction
         if edge.source == topic:
@@ -294,7 +303,9 @@ def gather_knowledge(
     # Also pull second-hop edges among the gathered concepts so the
     # relation graph is richer than a star, then dedup.
     gathered_names = {e[0] for e in entries} | {topic}
-    relations = _gather_second_hop_relations(network, gathered_names, relations)
+    relations = _gather_second_hop_relations(
+        network, gathered_names, relations, max_relations=max_relations
+    )
     relations = _dedup_relations(relations)
 
     # If we have nothing meaningful, bail
@@ -315,13 +326,15 @@ def _gather_second_hop_relations(
     network: ConceptNetwork,
     gathered_names: set[str],
     relations: list[tuple[str, str, str]],
+    *,
+    max_relations: int = _MAX_ENTRIES,
 ) -> list[tuple[str, str, str]]:
     """Pull second-hop edges among gathered concepts for a richer graph."""
     for name in list(gathered_names):
-        if len(relations) >= _MAX_ENTRIES:
+        if len(relations) >= max_relations:
             break
         for edge in network.get_edges(name, direction="out"):
-            if len(relations) >= _MAX_ENTRIES:
+            if len(relations) >= max_relations:
                 break
             if edge.target in gathered_names:
                 relations.append((edge.source, edge.relation.value, edge.target))

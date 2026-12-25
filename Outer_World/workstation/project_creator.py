@@ -70,6 +70,7 @@ from genesis_client.swallow import note_swallowed
 from tools.framework import get_tools
 
 from .project_composer import (
+    _MAX_ENTRIES,
     DEFAULT_WINDOWS_PROGRAM,
     compose_main_module,
     compose_readme,
@@ -198,6 +199,8 @@ def create_project(
     data_dir: str,
     network: ConceptNetwork | None = None,
     program: str = DEFAULT_WINDOWS_PROGRAM,
+    max_entries: int = _MAX_ENTRIES,
+    max_relations: int = _MAX_ENTRIES,
 ) -> ProjectResult:
     """Create a Python project from a description.
 
@@ -237,6 +240,8 @@ def create_project(
             project (for example ``"Visual Studio Code"``, ``"PyCharm"``,
             or ``"PowerShell"``). The README gives steps for that program;
             any other program gets generic open-and-run steps.
+        max_entries: Maximum knowledge entries to embed in the project.
+        max_relations: Maximum typed relations to embed in the project.
 
     Returns:
         A ProjectResult describing what was created.
@@ -253,7 +258,9 @@ def create_project(
 
     result = ProjectResult(name=name, path=str(Path(projects_root) / name))
 
-    main_py, test_py, readme = _compose_contents(name, description, network, program)
+    main_py, test_py, readme = _compose_contents(
+        name, description, network, program, max_entries, max_relations
+    )
 
     # Create the directory structure and files
     files_to_write: list[tuple[str, str]] = [
@@ -311,13 +318,23 @@ def _refuse_existing(name: str, description: str, projects_root: str) -> Project
 
 
 def _compose_contents(
-    name: str, description: str, network: ConceptNetwork | None, program: str
+    name: str,
+    description: str,
+    network: ConceptNetwork | None,
+    program: str,
+    max_entries: int,
+    max_relations: int,
 ) -> tuple[str, str, str]:
     """Gather what it knows about the topic from its concept network —
     the raw material the composer works with — and compose real
     content from it. If it doesn't know enough, fall back to a
     minimal but valid scaffold."""
-    knowledge = gather_knowledge(description, network)
+    knowledge = gather_knowledge(
+        description,
+        network,
+        max_entries=max_entries,
+        max_relations=max_relations,
+    )
     if knowledge is not None:
         return (
             compose_main_module(name, description, knowledge),

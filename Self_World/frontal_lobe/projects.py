@@ -1,12 +1,27 @@
-"""Mind projects — project creation, management, and notes."""
+"""Mind projects — biological project creation, management, and notes.
+
+Project creation is a frontal creative act, not a wrapper around the
+workstation. Her chemistry and brain rhythm reach the creator as raw
+channels: valence and arousal written by the neurochemistry, the
+measured chemical levels themselves, and each live band power. The
+channels sum to one pressure and warp the project's shape dials — how
+much of what she knows the project embeds, and how densely it links
+it — through the same ``uniform ^ exp(-tanh P)`` law her drawing hand
+uses (``parietal_lobe.hand``). No channel is weighted or named, and
+silent channels leave the dials at rest. The workstation only carries
+out the result on disk.
+"""
 
 from __future__ import annotations
 
 import logging
+import math
+import random
 from typing import TYPE_CHECKING, Any
 
 from genesis_client.protocol import CHEM_NAMES, EMOTIONAL_TAG_SIZE
 from genesis_client.swallow import note_swallowed
+from parietal_lobe import hand
 from workstation.project_creator import archive_project as _archive_project
 from workstation.project_creator import (
     clear_project_notes,
@@ -21,6 +36,22 @@ from workstation.project_creator import restore_project as _restore_project
 
 logger = logging.getLogger(__name__)
 
+# Project shape dials. The low end keeps a project a real queryable
+# structure; the high end is the composer's full gather limit.
+_PROJECT_MIN_ENTRIES = 4
+_PROJECT_MAX_ENTRIES = 40
+_PROJECT_MIN_RELATIONS = 4
+_PROJECT_MAX_RELATIONS = 40
+
+
+def _finite_or(value: Any, default: float) -> float:
+    """Return finite floats; malformed or non-finite values use ``default``."""
+    try:
+        result = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return default
+    return result if math.isfinite(result) else default
+
 
 class ProjectsMixin:
     """Mixin for :class:`Mind` — see module docstring."""
@@ -30,26 +61,76 @@ class ProjectsMixin:
         # composed class (see mind.py).
         def __getattr__(self, name: str) -> Any: ...
 
-    def create_project(self, description: str):
-        """Create a Python project from a description.
+    def _project_channels(self) -> list[float]:
+        """Live chemical and wave readings, untouched, for the shape dials.
+
+        The felt channels (valence, arousal) are what the chemicals
+        wrote into emotion; the measured neurochemical levels and each
+        band power arrive as themselves. Nothing interprets them —
+        the pressure is their exact sum, the same way currents sum on
+        the same axon. An unreadable body contributes no channel.
+        """
+        channels: list[float] = []
+        try:
+            emotion = self.feel()
+            channels.extend(
+                [
+                    _finite_or(getattr(emotion, "valence", 0.0), 0.0),
+                    _finite_or(getattr(emotion, "arousal", 0.5), 0.5),
+                ]
+            )
+        except Exception as e:  # noqa: BLE001
+            note_swallowed("frontal_lobe.projects._project_channels", e)
+        try:
+            chemicals = self.client.get_state().chemicals
+            channels.extend(_finite_or(level, 0.0) for level in chemicals.values())
+        except Exception as e:  # noqa: BLE001
+            note_swallowed("frontal_lobe.projects._project_channels", e)
+        try:
+            powers = getattr(self.brain_waves(), "powers", None)
+            if powers:
+                channels.extend(_finite_or(value, 0.0) for value in powers.values())
+        except Exception as e:  # noqa: BLE001
+            note_swallowed("frontal_lobe.projects._project_channels", e)
+        return channels
+
+    def create_project(self, description: str, *, channels: list[float] | None = None):
+        """Create a Python project from a description, shaped by her state.
 
         Composes a real, queryable knowledge-base module from its
-        concept network — not a ``print()`` scaffold. It gathers
-        what it knows about the topic (concepts, definitions, typed
-        edges) and composes a working Python module that encodes that
-        knowledge, with matching tests. Falls back to a minimal
-        scaffold if it doesn't know enough about the topic.
+        concept network — not a ``print()`` scaffold. The project's
+        breadth dials are sampled uniformly and warped by her live
+        channels (``_project_channels``): valence, arousal, the
+        neurochemical levels, and every brain-wave band power. The
+        pressure chooses how many knowledge entries and typed
+        relations the project carries; the frontal creative act
+        decides the shape, the workstation writes and verifies it.
 
         Args:
             description: A natural-language description / topic.
+            channels: Optional channel readings for tests or offline
+                runs; when omitted the live chemical/wave channels are
+                read from her body.
 
         Returns:
             A ProjectResult describing what was created.
         """
+        live = self._project_channels() if channels is None else list(channels)
+        rng = random.Random()
+        max_entries = _PROJECT_MIN_ENTRIES + int(
+            hand.dial(rng.random(), live)
+            * (_PROJECT_MAX_ENTRIES - _PROJECT_MIN_ENTRIES + 1)
+        )
+        max_relations = _PROJECT_MIN_RELATIONS + int(
+            hand.dial(rng.random(), live)
+            * (_PROJECT_MAX_RELATIONS - _PROJECT_MIN_RELATIONS + 1)
+        )
         return create_project(
             description=description,
             data_dir=self.data_dir,
             network=self.brain.frontal.network,
+            max_entries=max_entries,
+            max_relations=max_relations,
         )
 
     def list_projects(self) -> list[dict]:

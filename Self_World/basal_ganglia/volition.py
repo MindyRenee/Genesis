@@ -21,7 +21,7 @@ from genesis_client.protocol import CHEM_NAMES, EMOTIONAL_TAG_SIZE, MODULE_METAC
 from genesis_client.swallow import note_swallowed
 from infrastructure.text import is_blank
 from journal import record_error
-from workstation.project_creator import create_project, manage_project_lifecycle
+from workstation.project_creator import manage_project_lifecycle
 
 logger = logging.getLogger(__name__)
 
@@ -1598,7 +1598,9 @@ class VolitionMixin:
 
         The project content (main.py) is composed from its concept
         network knowledge — it writes code that reflects what it
-        knows about the topic. The project is sandboxed to
+        knows about the topic. Its live chemistry and brain-wave
+        channels shape the project through ``self.create_project``,
+        the frontal biological act. The project is sandboxed to
         ``<data_dir>/projects/`` and verified with compile + test.
         """
         if self.is_resting or self._is_teaching:
@@ -1631,11 +1633,7 @@ class VolitionMixin:
             return
 
         try:
-            result = create_project(
-                description=topic,
-                data_dir=self.data_dir,
-                network=self.brain.frontal.network,
-            )
+            result = self.create_project(topic)
             if result.error:
                 if result.error == "already exists":
                     # Not a failure — it already built this project.
