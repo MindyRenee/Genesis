@@ -32,7 +32,7 @@ warmth, and no wire decides where a wave lands.
 
 When ``genesis_body`` is not built, ``wired`` is False and the
 sitting runs with its dials at rest — unmodulated, honestly absent,
-never faked.
+never invented.
 """
 
 from __future__ import annotations

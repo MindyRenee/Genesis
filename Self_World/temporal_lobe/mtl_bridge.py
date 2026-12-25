@@ -43,7 +43,7 @@ def _write_json_atomically(path: Path, data: object) -> None:
             os.unlink(tmp_path)
         except OSError as cleanup_e:
             note_swallowed(
-                "occipital_lobe.memory_bridge._write_json_atomically",
+                "temporal_lobe.mtl_bridge._write_json_atomically",
                 cleanup_e,
             )
         raise
@@ -377,7 +377,7 @@ class MemoryBridge:
                         _write_json_atomically(path, data)
                     except OSError as e:
                         note_swallowed(
-                            "occipital_lobe.memory_bridge.load",
+                            "temporal_lobe.mtl_bridge.load",
                             e,
                         )
                 else:
@@ -395,7 +395,7 @@ class MemoryBridge:
             return True
         except Exception as e:  # noqa: BLE001
             note_swallowed(
-                "occipital_lobe.memory_bridge.load",
+                "temporal_lobe.mtl_bridge.load",
                 e,
             )
             return False

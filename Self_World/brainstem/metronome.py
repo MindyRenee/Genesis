@@ -970,6 +970,17 @@ class MetronomeMixin:
                     )
                     self._interoceptive_relay = relay
                 relay.relay(body_state, presence)
+                # The substrate field is body afference too — the
+                # die's measured dynamics take the same NTS route to
+                # the catecholamine groups (the wave side keeps its
+                # own band mapping in field_probe).
+                try:
+                    sig = self.client.get_field_probe()
+                except Exception as e:  # noqa: BLE001
+                    note_swallowed("mind.metronome.sensors.field_probe", e)
+                    sig = None
+                if sig is not None and sig.samples_ok:
+                    relay.relay_field(sig)
             except Exception as e:  # noqa: BLE001
                 note_swallowed("mind.metronome.sensors.interoceptive_relay", e)
             try:
@@ -1099,7 +1110,7 @@ class MetronomeMixin:
             # Food state from the body's own sensors: the AC adapter is
             # intake, the battery is the fuel reserve. Both come from
             # the last body_model poll — real readings only; an
-            # unmeasured channel stays None and keeps the synthetic path.
+            # unmeasured channel stays None and keeps the modeled path.
             bm = getattr(self.self_model, "body_model", None)
             verified = getattr(bm, "sensor_verified", None) if bm else None
             fed = reserve = None
@@ -1297,7 +1308,7 @@ class MetronomeMixin:
         last_learner_phase: str = ""
         last_learner_wave: str = ""
         # Neurochemical time must track real time: each advance_neuro
-        # step simulates the time actually elapsed since the last
+        # step integrates the time actually elapsed since the last
         # successful advance. A fixed dt per cycle would decouple its
         # neurochemical clock from the wall clock — the circadian
         # oscillator, adenosine sleep pressure, and cortisol clearance

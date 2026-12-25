@@ -26,7 +26,7 @@ from limbic_system.emotion import EmotionalState
 from temporal_lobe.base import Language, Thought
 
 if TYPE_CHECKING:
-    from occipital_lobe.perception import Perception
+    from perception import Perception
     from temporal_lobe.concepts import ConceptNetwork, Edge, RelationType
 
 __all__ = ["AnswerComposer"]

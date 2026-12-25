@@ -1,6 +1,6 @@
 """Reduced-order basal-ganglia action selection.
 
-This is a computational selection circuit, not an anatomical simulation.
+This is a computational selection circuit, not an anatomical replica.
 It follows center-surround/disinhibition logic: option-specific striatal
 drive competes against diffuse STN-like control at a tonically inhibitory
 output stage. Conflict-dependent hyperdirect input raises the effective

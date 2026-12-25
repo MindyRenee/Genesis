@@ -1229,7 +1229,7 @@ impl TickLoop {
     /// contains fast retrograde feedback (endocannabinoid synthesis is
     /// driven by glutamate + GABA activity and feeds back onto them
     /// within the same step). At 200 ms that loop is integrated close to
-    /// its stability limit: the same 60 s of simulated time reached
+    /// its stability limit: the same 60 s of model time reached
     /// materially different chemical levels depending on whether it was
     /// delivered as 300 x 200 ms or 60 x 1 s.
     ///

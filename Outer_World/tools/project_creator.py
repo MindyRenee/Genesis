@@ -742,7 +742,10 @@ def list_projects(data_dir: str) -> list[dict[str, Any]]:
 
     if projects_dir.is_dir():
         for child in sorted(projects_dir.iterdir()):
-            if not child.is_dir() or child.name == _ARCHIVE_DIR:
+            # Dot-dirs are never projects — names are [a-z0-9_]+. This
+            # also excludes tool droppings like .pytest_cache, which
+            # run_pytest leaves beside the project it verified.
+            if not child.is_dir() or child.name == _ARCHIVE_DIR or child.name.startswith("."):
                 continue
             file_count = sum(1 for f in child.rglob("*") if f.is_file())
             projects.append(

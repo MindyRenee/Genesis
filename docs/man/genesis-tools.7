@@ -4,7 +4,7 @@ genesis-tools \- the tool layer of the Genesis mind: her workstation
 .SH SYNOPSIS
 .nf
 \fBOuter_World.tools.framework\fR        \fITool\fR, \fIToolResult\fR, \fIToolRegistry\fR
-\fBOuter_World.tools.hid\fR              virtual keyboard and pointer via uinput
+\fBOuter_World.tools.hid\fR              software keyboard and pointer via uinput
 \fBOuter_World.workstation.environment\fR  \fIOuterEnvironment\fR \(em where her acts land
 .fi
 .SH DESCRIPTION
@@ -63,10 +63,10 @@ persistent long-horizon workbench whose claims can only be marked
 verified through the oracle. \fBconcept_lookup\fR queries her own
 concept network.
 
-.SS Hands \(em the virtual HID
+.SS Hands \(em the software HID
 \fBhid_status\fR, \fBkey_press\fR, \fBtype_text\fR,
 \fBmouse_move\fR, \fBmouse_goto\fR, \fBmouse_click\fR, and
-\fBmouse_scroll\fR drive a virtual keyboard and pointer created on
+\fBmouse_scroll\fR drive a software keyboard and pointer created on
 /dev/uinput through \fIevdev\fR (the \fBhid\fR extra). The events
 are kernel-level \(em applications cannot tell them from a
 person's. Access comes from the udev rule in
@@ -120,7 +120,7 @@ for \fBrun_privileged\fR.
 The registry, the builtins, and \fBrun_privileged\fR.
 .TP
 .I Outer_World/tools/hid.py
-The virtual keyboard and pointer.
+The software keyboard and pointer.
 .TP
 .I scripts/genesis-uinput.rules
 The udev rule that makes /dev/uinput hers.

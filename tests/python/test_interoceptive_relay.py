@@ -21,7 +21,7 @@ from genesis_client.protocol import (
     SENSOR_FAN,
     SENSOR_TEMPERATURE,
 )
-from genesis_client.types import BodyState, SensorPresence
+from genesis_client.types import BodyState, FieldProbeSignature, SensorPresence
 
 FULL_PRESENCE = SensorPresence(mask=SENSOR_CPUIDLE | SENSOR_TEMPERATURE | SENSOR_FAN)
 
@@ -222,3 +222,112 @@ class TestResilience:
         out = relay.relay(make_body(stress_load=0.8), FULL_PRESENCE)
         assert dict(calls["impulses"]).get(CHEM_NOREPINEPHRINE, 0.0) > 0
         assert out["impulses"]
+
+
+def _field_sig(**over) -> FieldProbeSignature:
+    base: dict[str, Any] = {
+        "throughput_bands": (0.125,) * 10,
+        "jitter_bands": (0.0,) * 10,
+        "throughput_mean": 2e7,
+        "jitter_cv": 0.3,
+        "pstate_rate": 0.0,
+        "irq_rate": 1000.0,
+        "carrier_freq": 0.0,
+        "samples_ok": True,
+    }
+    base.update(over)
+    return FieldProbeSignature(**base)
+
+
+def _settle(relay, sig=None, n: int = 3) -> None:
+    """Feed the adaptive baseline so the next sample is judged against it."""
+    for _ in range(n):
+        relay.relay_field(sig or _field_sig())
+
+
+class TestFieldArm:
+    """The substrate field takes the same NTS route as BodyState —
+    chemistry consumes real physics directly. The read is surprise
+    under an adaptive baseline (LC-NE unexpected uncertainty), not
+    absolute thresholds: first sightings seed the baseline, sustained
+    levels habituate."""
+
+    def test_quiet_substrate_sends_nothing(self):
+        relay, calls = make_relay()
+        _settle(relay)
+        out = relay.relay_field(_field_sig())
+        assert calls["impulses"] == []
+        assert out["threat_cues"] == []
+
+    def test_unwarmed_ring_is_an_absent_channel(self):
+        relay, calls = make_relay()
+        out = relay.relay_field(_field_sig(samples_ok=False, jitter_cv=5.0))
+        assert calls["impulses"] == []
+        assert out["threat_cues"] == []
+
+    def test_first_sighting_seeds_the_baseline_quietly(self):
+        relay, calls = make_relay()
+        out = relay.relay_field(_field_sig(jitter_cv=5.0))
+        assert calls["impulses"] == [], "no baseline yet — no surprise claimed"
+        assert out["threat_cues"] == []
+
+    def test_scheduling_turbulence_alerts_and_reaches_the_low_road(self):
+        relay, calls = make_relay()
+        _settle(relay)
+        out = relay.relay_field(_field_sig(jitter_cv=1.5))
+        assert "body:scheduling_turbulence" in out["threat_cues"]
+        assert calls["cues"], "substrate storm must reach the CeA low road"
+        sent = dict(calls["impulses"])
+        assert sent[CHEM_NOREPINEPHRINE] > 0
+
+    def test_interrupt_storm_is_sympathetic_load(self):
+        relay, calls = make_relay()
+        _settle(relay)
+        out = relay.relay_field(_field_sig(irq_rate=9000.0))
+        assert "body:interrupt_storm" in out["threat_cues"]
+        assert dict(calls["impulses"])[CHEM_NOREPINEPHRINE] > 0
+
+    def test_spectral_reshape_is_surprising_at_constant_energy(self):
+        relay, calls = make_relay()
+        flat = (0.125,) * 10
+        _settle(relay, _field_sig(throughput_bands=flat))
+        spiked = (0.9,) + (0.069,) * 9  # same order of total, moved bands
+        relay.relay_field(_field_sig(throughput_bands=spiked))
+        assert dict(calls["impulses"]).get(CHEM_NOREPINEPHRINE, 0.0) > 0
+
+    def test_habituation_stops_the_phasic_drive(self):
+        relay, calls = make_relay()
+        _settle(relay)
+        relay.relay_field(_field_sig(jitter_cv=1.5))
+        assert dict(calls["impulses"]).get(CHEM_NOREPINEPHRINE, 0.0) > 0
+        # The baseline has absorbed the new level — the same reading
+        # is no longer surprising (NE habituation to a predicted
+        # stimulus).
+        relay._field_mu["jitter_cv"] = 1.5
+        relay._field_var["jitter_cv"] = 1e-4
+        calls["impulses"].clear()
+        out = relay.relay_field(_field_sig(jitter_cv=1.5))
+        assert dict(calls["impulses"]).get(CHEM_NOREPINEPHRINE, 0.0) == 0.0
+        assert "body:scheduling_turbulence" not in out["threat_cues"]
+
+    def test_sustained_work_drives_the_wake_systems(self):
+        relay, calls = make_relay()
+        busy = _field_sig(throughput_bands=(0.5,) * 10)
+        for _ in range(30):
+            relay.relay_field(busy)
+        sent = dict(calls["impulses"])
+        assert sent[CHEM_OREXIN] > 0
+        assert sent[CHEM_HISTAMINE] > 0
+        all_cues = [c for cues, _, _ in calls["cues"] for c in cues]
+        assert "body:interrupt_storm" not in all_cues
+
+    def test_impulses_self_scale_by_live_level(self):
+        full, calls_full = make_relay(levels={"norepinephrine": 0.95})
+        empty, calls_empty = make_relay(levels={"norepinephrine": 0.05})
+        _settle(full)
+        _settle(empty)
+        full.relay_field(_field_sig(jitter_cv=1.5))
+        empty.relay_field(_field_sig(jitter_cv=1.5))
+        ne_full = dict(calls_full["impulses"]).get(CHEM_NOREPINEPHRINE, 0.0)
+        ne_empty = dict(calls_empty["impulses"]).get(CHEM_NOREPINEPHRINE, 0.0)
+        assert 0.0 < ne_full < ne_empty

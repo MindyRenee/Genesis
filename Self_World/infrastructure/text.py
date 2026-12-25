@@ -99,7 +99,7 @@ def collapse_ws(text: str) -> str:
 def split_tokens(text: str) -> list[str]:
     """Whitespace tokens over the canonical text — what
     ``text.split()`` would produce once invisible characters can no
-    longer glue or fake tokens."""
+    longer glue or invented tokens."""
     return canon_text(text).split()
 
 

@@ -14,7 +14,7 @@ from brain_waves import BrainWave, BrainWaveState
 from frontal_lobe.prefrontal import CognitiveState
 from limbic_system.emotion import EmotionalState
 from memory import MemoryContext
-from occipital_lobe.perception import Intent, Perception, QuestionType
+from perception import Intent, Perception, QuestionType
 from self.metacognitive_model import (
     CognitiveProcessModel,
     MetacognitiveFeedback,

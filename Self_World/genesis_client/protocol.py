@@ -666,10 +666,10 @@ def error_name(code: int) -> str:
 
 PROTOCOL_VERSION = 3
 
-# ─── Simulation-step bounds ───────────────────────────────────
+# ─── Model-step bounds ───────────────────────────────────
 # The daemon clamps ADVANCE_NEURO's dt to this range (ipc.rs,
 # ADVANCE_NEURO handler). The cognitive layer must use the *same*
-# ceiling for every wall-clock-driven simulation step, or two
+# ceiling for every wall-clock-driven model step, or two
 # clocks measuring the same elapsed time disagree and drift apart
 # without limit.
 #

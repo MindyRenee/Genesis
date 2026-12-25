@@ -1,54 +1,44 @@
-"""Vision for Genesis — interprets the optic nerve's shared-memory feed.
+"""Vision — looking through the afferent nerves at the mathematical eye.
 
-This module is the bridge between the raw camera feed (the body's
-optic nerve, read through ``optic_nerve``) and
-Genesis's cognitive experience. It produces a structured scene percept
-— color, objects, faces, lighting, and spatial layout as data — that
-the language engine composes its report from.
+The eye itself is Rust: ``genesis_body.Eye`` is the ``eye-rs`` port
+vendored in ``Self_World/src/self_/vision`` — dioptric optics,
+accommodation, pupil, neural retina, eye movements, and the
+closed-loop ``Eye``. This module is the words-side percept
+built on top of it: the same ``Vision``/``VisionScene`` contract the
+perception pipeline has always exposed, now sourced from the eye's
+observables plus the recognizers that live downstream of it —
 
-The pipeline:
+    optic nerve frame (shared memory)
+        │
+        ▼
+    genesis_body.Eye.perceive_rgb24   pupil, gaze, lid, luminance,
+        │                            regime, focus, ganglion peaks
+        ▼
+    color analysis + IT objects + FFA faces   (recognizers unchanged)
+        │
+        ▼
+    MSTd two-view geometry + MT optic flow     (parietal_lobe)
+        │
+        ▼
+    VisionScene — structured percept data for the language engine
 
-    nerve frame (shared memory)
-        |
-        v
-    thalamic relay gate     -> the body's GET_OPTIC_STATE relay_gain;
-        |                      NREM/REM blocks transmission at the
-        |                      thalamus — a look through a closed gate
-        |                      is a blind look (status "gated")
-        v
-    Eye optics              -> the body's own aperture (pupil_mm):
-        |                      retinal irradiance gain + depth-of-field
-        |                      blur applied before the receptors
-        v
-    Illumination (Retinex)  -> I = ρ·E split: the illuminant map, its
-        |                      gradient (light direction), shadow
-        |                      candidates, and the von Kries-adapted
-        |                      image every cortical stage analyses
-        v
-    Color analysis          -> spatial color regions, lighting, mood
-        |
-        v
-    Object recognition (IT) -> what things are, where they are
-        |
-        v
-    Face recognition (FFA)  -> who is present
-        |
-        v
-    V1 sparse coding        -> edges, contours, gamma (sublayer)
-        |
-        v
-    Vision.see()            -> VisionScene (structured percept data)
-        |                      + memory store
-        |                      + concept network learning
-        |                      + neurochemical modulation
-        |                      + brain wave gamma update
-        v
-    caller -> language engine -> "I see Alice in warm light; there's
-     a blue cup on the right and a laptop in the center."
+What the old occipital pipeline contributed and where it went:
 
-The module emits perception, not prose: ``VisionScene`` carries the
-scene's structure as data, and its report is composed downstream by
-the language engine — it doesn't recite a template.
+- Eye optics / phototransduction / accommodation — the Rust eye
+  (``self_/vision``) runs the same mathematics in closed loop.
+- V1 sparse coding — gone with the occipital package; scene
+  structure now reads from the eye's ganglion observables and the
+  recognizers.
+- V4/VTC/VisualCortex — the learned ventral stream lives in
+  ``visual_cortex.py``: the eye's ganglion maps go through the Rust
+  cortical form stage (``genesis_body.Eye.ventral_features``) into
+  VTC → MTL concept binding.
+- Face/object recognition — unchanged, relocated: faces in
+  ``perception.recognition`` (YuNet + SFace), objects in
+  ``temporal_lobe.object_recognition``.
+- MSTd epipolar geometry, MT optic flow, egocentric spacetime —
+  unchanged, relocated to ``parietal_lobe`` (the dorsal stream's
+  anatomical home).
 """
 
 from __future__ import annotations
@@ -58,6 +48,7 @@ import math
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -80,22 +71,20 @@ from genesis_client.protocol import (
 )
 from genesis_client.swallow import note_swallowed
 from infrastructure.config import default_data_dir
+from parietal_lobe.epipolar import EpipolarProcessor, TwoViewReport
+from parietal_lobe.motion import MotionField, MotionProcessor
+from perception.recognition import FaceRecognizer
 from temporal_lobe import DetectedObject, ObjectRecognizer
 from temporal_lobe.concepts import RelationType
 
-from occipital_lobe import V1Model, VisualField
-from occipital_lobe.v1 import name_color
-
-from ..epipolar import EpipolarProcessor, TwoViewReport
-from . import illumination, optics
-from .phototransduction import PhototransductionCascade, PhototransductionState
-from .recognition import FaceRecognizer
+try:
+    import genesis_body as _body
+except Exception:  # noqa: BLE001 — the eye is optional; text-only degrades
+    _body = None
 
 if TYPE_CHECKING:
     from limbic_system.emotion import EmotionalState
-
-    from occipital_lobe.motion import MotionField, MotionProcessor
-    from occipital_lobe.visual_spacetime import VisualSpacetimeBridge
+    from parietal_lobe.visual_spacetime import VisualSpacetimeBridge
 
 logger = logging.getLogger(__name__)
 
@@ -139,6 +128,10 @@ _REENCODE_SALIENCE = 0.7
 # life of the process. A positive probe stays cached: the eye existed.
 _OPTIC_REPROBE_S = 2.0
 
+# Nominal frame interval the eye integrates at when the caller doesn't
+# track one — 30 fps, the cadence the afferent nerves publish at.
+_DEFAULT_FRAME_DT = 1.0 / 30.0
+
 
 @dataclass
 class VisionScene:
@@ -172,6 +165,10 @@ class VisionScene:
     # Eyelid transmission during this look — 1.0 open, ~0.5 drowsy.
     # The retinal image was already dimmed by it.
     lid: float = 1.0
+    # The eye's own read of the light field — photometric regime and
+    # scene luminance as the retina measured them.
+    visual_regime: str = ""
+    scene_luminance: float = 0.0
     # Illumination decomposition — the light field this look was seen
     # under. ``illuminant`` names the light's colour; shadow_* the
     # share of the field reading as shadow and where its mass sits.
@@ -194,9 +191,6 @@ class VisionScene:
     # is what lets the report say where the colours are, not just that
     # one exists.
     color_regions: dict[str, str] = field(default_factory=dict)
-    # How many V1 features came from opponent-colour channels rather
-    # than luminance — structure only colour vision can see.
-    chromatic_features: int = 0
     # Dorsal stream (MSTd): the two-view epipolar geometry between this
     # look and the last one — self-motion, heading, and parallax depth
     # as data. "still" | "turn" | "travel" | "unresolved", empty when
@@ -206,9 +200,10 @@ class VisionScene:
     view_motion_deg: float = 0.0  # rotation between the looks, degrees
     near_structure: str = ""  # region of strongest parallax: left/center/right
     movers: int = 0  # independently-moving tracked structure
-    # Phototransduction cascade state — enzymatic dynamics of cone signaling.
-    # None when the cascade is not active (e.g., no camera or gated).
-    phototransduction: PhototransductionState | None = None
+    # Phototransduction cascade state — the eye's own enzymatic model
+    # runs inside ``genesis_body.Eye``; the scene carries no separate
+    # reading. Kept as a slot for callers that inspect it.
+    phototransduction: object | None = None
     # Dorsal stream (LIP): where the priority map selected attention
     # to land this look — {"x", "y", "salience", "feature"} in
     # frame pixels. None when no dorsal callback is wired.
@@ -228,7 +223,6 @@ class VisionScene:
             "structured": self.highly_structured,
             "salience": self.salience,
             "regions": dict(self.color_regions),
-            "chromatic_features": self.chromatic_features,
             "view_motion": self.view_motion,
             "view_direction": self.view_direction,
             "view_motion_deg": self.view_motion_deg,
@@ -276,24 +270,19 @@ class VisionScene:
 class Vision:
     """Look through the optic nerve and produce a structured scene percept.
 
-    Uses the V1Model (V1 sparse-coding model) to extract structured
-    visual percepts -- edges, orientations, contours, and gamma power --
-    rather than just dominant color. The occipital subsystem's interaction
-    matrix M is plastic: what it sees reshapes how it sees the next
-    thing.
+    The transduction is the mathematical eye — ``genesis_body.Eye``
+    (the ``eye-rs`` port: optics, accommodation, pupil, retina, eye
+    movements). What the frame *means* is assembled here from the
+    recognizers downstream of the eye: object recognition (IT), face
+    recognition (FFA), two-view geometry (MSTd), and optic flow (MT)
+    feeding the parietal priority map.
 
-    When object recognition models are available, it also identifies
-    *what* things are — its "inferotemporal cortex" (IT). This is the
-    ventral "what" pathway: it doesn't just see edges and colors, it
-    sees objects — chairs, laptops, cups, books.
-
-    When face recognition models are available, it also detects and
-    identifies people in the frame — its "fusiform face area" (FFA).
-    This is higher-order visual processing beyond V1: it doesn't just
-    see shapes and colors, it sees *who* is there.
+    When ``genesis_body`` is not built, the eye stage is skipped and
+    the scene still assembles from the recognizers — a dimmer but
+    honest percept.
     """
 
-    def __init__(self, occipital: V1Model | None = None) -> None:
+    def __init__(self) -> None:
         """Initialize the vision system."""
         self._available: bool | None = None
         self._optic_probe_at = 0.0
@@ -306,10 +295,17 @@ class Vision:
         # unrelated scenes. (The epipolar and motion stages key their
         # histories the same way.)
         self._scene_prev: dict[str, dict] = {}
-        # The occipital subsystem -- its primary visual cortex (V1).
-        # Created lazily on first use so we don't pay the Gabor
-        # dictionary construction cost if there's no camera.
-        self._occipital: V1Model | None = occipital
+        # The mathematical eye — one per named afferent, lazily
+        # created on first use so we don't pay its construction cost
+        # if there's no camera. The closed-loop state (retinal
+        # persistence, gaze, pupil) is only meaningful between
+        # consecutive frames of the same scene stream: sharing one
+        # eye across nerves would difference unrelated scenes in the
+        # motion channel and carry one scene's gaze into another.
+        self._eyes: dict[str, object] = {}
+        # Per-nerve wall-clock of the last perceived frame — the eye's
+        # integration step ``dt``.
+        self._eye_last: dict[str, float] = {}
         self._on_gamma: Callable[[float], None] | None = None
         # Calibrated bridge to the shared self/inner/outer causal
         # workspace, attached by the caller via
@@ -330,7 +326,7 @@ class Vision:
         # visual drive (salience × relay gain). The brain wave system
         # uses it for alpha blocking (the Berger effect): retinal
         # input reaching cortex suppresses occipital alpha whether
-        # or not the look produced V1 features.
+        # or not the look produced structure.
         self._on_sight: Callable[[float], None] | None = None
         # Object recognition — its "inferotemporal cortex" (IT).
         # Lazily created on first use. Detects and identifies objects.
@@ -359,28 +355,29 @@ class Vision:
         # layer-6 feedback onto the thalamic relay.
         self._optic_engagement = 0.0
         self._optic_engagement_at = 0.0
-        # Phototransduction cascade — enzymatic model of cone signaling.
-        # Lazily created on first use. Simulates the enzyme kinetics that
-        # convert photon absorption into electrical signals.
-        self._phototransduction: PhototransductionCascade | None = None
         # Dorsal stream — MT/V5 optic flow per named nerve (two afferents
         # keep separate frame histories, like the epipolar stages) and
-        # the callback that hands V1+MT output to the parietal priority
-        # map. Projected in by Mind; occipital never imports parietal.
+        # the callback that hands the neural signals to the parietal
+        # priority map. Projected in by Mind; vision never imports
+        # parietal beyond the shared estimator modules.
         self._motions: dict[str, MotionProcessor] = {}
         self._on_dorsal: Callable | None = None
 
+    # ── Wiring ─────────────────────────────────────────────────────
+
     def set_gamma_callback(self, callback: Callable[[float], None]) -> None:
-        """Register a callback for V1 gamma power updates.
+        """Register a callback for visual-gain updates.
 
         The brain wave system uses this to modulate occipital gamma
-        synchrony based on what it actually sees.
+        synchrony based on what it actually sees. The drive is the
+        scene's salience — the attended-structure signal the eye's
+        ganglion output stands behind.
         """
         self._on_gamma = callback
 
     def set_visual_spacetime_bridge(self, bridge) -> None:
         """Connect a calibrated VisualSpacetimeBridge to this visual cortex."""
-        from occipital_lobe.visual_spacetime import VisualSpacetimeBridge
+        from parietal_lobe.visual_spacetime import VisualSpacetimeBridge
 
         if not isinstance(bridge, VisualSpacetimeBridge):
             raise TypeError("bridge must be a VisualSpacetimeBridge")
@@ -391,21 +388,66 @@ class Vision:
 
         Carries the visual drive — scene salience scaled by the
         thalamic relay gain the body reported for that look. Unlike
-        the gamma feed (which needs V1 features), this fires whenever
-        light reached cortex: alpha dropout needs only that input
-        arrived.
+        the gamma feed (which needs attended structure), this fires
+        whenever light reached cortex: alpha dropout needs only that
+        input arrived.
         """
         self._on_sight = callback
 
     def set_dorsal_callback(self, callback: Callable | None) -> None:
         """Register the dorsal-stream sink for each analyzed look.
 
-        Called as ``callback(rgb, v1_field, motion_field, objects)``
-        after V1 sparse coding — the parietal priority map lives on
-        the other side of this projection. Whatever it returns (the
-        attended location, typically) lands on the scene.
+        Called as ``callback(rgb, field, motion_field, objects)``
+        after the eye has perceived the frame — ``field`` is ``None``
+        now that the V1 sparse-coding stage is gone; the parietal
+        priority map reads the frame, the optic flow, and the
+        recognized objects. Whatever it returns (the attended
+        location, typically) lands on the scene.
         """
         self._on_dorsal = callback
+
+    # ── Sublayers ──────────────────────────────────────────────────
+
+    def _get_eye(self, nerve: str = "optic"):
+        """Get or lazily create the mathematical eye for this afferent."""
+        eye = self._eyes.get(nerve)
+        if eye is None and _body is not None and hasattr(_body, "Eye"):
+            try:
+                eye = _body.Eye(42)
+            except Exception as e:  # noqa: BLE001
+                note_swallowed("vision._get_eye", e)
+                eye = False
+            self._eyes[nerve] = eye
+        return eye or None
+
+    def _perceive_eye(self, rgb: np.ndarray, nerve: str) -> dict | None:
+        """Run one frame through the mathematical eye.
+
+        Returns the eye's ``FrameState`` dict, or ``None`` when the
+        extension isn't built or the frame isn't a plain RGB24 image.
+        The eye integrates at the look cadence — ``dt`` is the wall
+        time since this nerve's last perceived frame.
+        """
+        eye = self._get_eye(nerve)
+        if eye is None or rgb.ndim != 3 or rgb.shape[2] != 3:
+            return None
+        now = time.monotonic()
+        last = self._eye_last.get(nerve, 0.0)
+        dt = now - last if last > 0.0 else _DEFAULT_FRAME_DT
+        self._eye_last[nerve] = now
+        dt = min(max(dt, 1.0 / 240.0), 1.0)
+        try:
+            h, w = rgb.shape[:2]
+            data = np.ascontiguousarray(rgb, dtype=np.uint8)
+            # look() is the cortical readout — FrameState plus the
+            # Retinex illumination split (illuminant, light direction,
+            # shadow candidates). perceive_rgb24 is the raw fallback.
+            if hasattr(eye, "look"):
+                return eye.look(w, h, data.tobytes(), dt, 1.0)
+            return eye.perceive_rgb24(w, h, data.tobytes(), dt, 1.0)
+        except Exception as e:  # noqa: BLE001
+            note_swallowed("vision._perceive_eye", e)
+            return None
 
     def _motion_field(self, rgb: np.ndarray, nerve: str) -> MotionField | None:
         """MT/V5 optic flow between this look and the nerve's last one.
@@ -418,15 +460,12 @@ class Vision:
             return None
         processor = self._motions.get(nerve)
         if processor is None:
-            from occipital_lobe.motion import MotionProcessor
-
             processor = self._motions[nerve] = MotionProcessor()
         return processor.process(rgb)
 
     def _dorsal_attention(
         self,
         rgb: np.ndarray,
-        field: VisualField | None,
         objects: list,
         nerve: str,
     ) -> dict | None:
@@ -436,7 +475,7 @@ class Vision:
         build: optic flow between consecutive frames feeds the
         priority map's dynamic channel, which selects where
         attention lands next. The callback (projected in by Mind)
-        owns the map itself — occipital only supplies the neural
+        owns the map itself — vision only supplies the neural
         signals. Returns the attended location for the scene, or
         ``None`` when no dorsal sink is wired.
         """
@@ -444,9 +483,9 @@ class Vision:
             return None
         try:
             motion = self._motion_field(rgb, nerve)
-            attended = self._on_dorsal(rgb, field, motion, objects)
+            attended = self._on_dorsal(rgb, None, motion, objects)
         except Exception as e:  # noqa: BLE001
-            note_swallowed("occipital_lobe.perception.vision.dorsal", e)
+            note_swallowed("vision._dorsal_attention", e)
             return None
         if attended is None:
             return None
@@ -490,17 +529,11 @@ class Vision:
             self._available = False
         except Exception as e:  # noqa: BLE001
             note_swallowed(
-                "occipital_lobe.perception.vision.is_available",
+                "vision.is_available",
                 e,
             )
             self._available = False
         return self._available
-
-    def _get_occipital(self) -> V1Model:
-        """Get or lazily create the occipital subsystem."""
-        if self._occipital is None:
-            self._occipital = V1Model(seed=42)
-        return self._occipital
 
     def _get_face_recognizer(self) -> FaceRecognizer | None:
         """Get or lazily create the face recognizer.
@@ -539,32 +572,6 @@ class Vision:
             self._epipolars[nerve] = EpipolarProcessor()
         return self._epipolars[nerve]
 
-    def _get_phototransduction(self) -> PhototransductionCascade:
-        """Get or lazily create the phototransduction cascade model."""
-        if self._phototransduction is None:
-            self._phototransduction = PhototransductionCascade()
-        return self._phototransduction
-
-    def _run_phototransduction(self, brightness: float) -> PhototransductionState:
-        """Run the phototransduction cascade for one visual frame.
-
-        Simulates the enzymatic cascade that converts photon absorption
-        into electrical signals in cone photoreceptors. The brightness
-        value from the frame is used as the light input to the cascade.
-
-        Args:
-            brightness: Normalized brightness (0-1) from the frame
-
-        Returns:
-            The phototransduction state after integration
-        """
-        cascade = self._get_phototransduction()
-        # Step the cascade with the current brightness as light input
-        # Integrate for 10 ms to capture the fast dynamics
-        for _ in range(10):
-            cascade.step(brightness)
-        return cascade.state
-
     def _two_view_geometry(self, rgb, nerve: str = "optic") -> TwoViewReport | None:
         """Relate this look to the last one — self-motion and depth.
 
@@ -574,10 +581,12 @@ class Vision:
             return self._get_epipolar(nerve).process(rgb)
         except Exception as e:  # noqa: BLE001
             note_swallowed(
-                "occipital_lobe.perception.vision._two_view_geometry",
+                "vision._two_view_geometry",
                 e,
             )
             return None
+
+    # ── Public percept API ─────────────────────────────────────────
 
     def get_face_recognizer(self) -> FaceRecognizer | None:
         """Public access to the face recognizer for registration."""
@@ -629,7 +638,7 @@ class Vision:
                 objects = obj_recognizer.detect_objects(rgb)
             except Exception as e:  # noqa: BLE001
                 note_swallowed(
-                    "occipital_lobe.perception.vision._recognize_objects",
+                    "vision._recognize_objects",
                     e,
                 )
         self._last_objects = [o.name for o in objects]
@@ -660,32 +669,14 @@ class Vision:
                         person_keys.append(f.person_key)
             except Exception as e:  # noqa: BLE001
                 note_swallowed(
-                    "occipital_lobe.perception.vision._recognize_faces",
+                    "vision._recognize_faces",
                     e,
                 )
         self._last_faces = face_names
         self._last_person_keys = person_keys
         return face_names, n_unknown_faces
 
-    def _run_v1_sparse_coding(self, rgb):
-        """Run V1 sparse coding as a sublayer (edges, contours, gamma).
-
-        V1 runs on every look — it is the ventral stream's own input,
-        processed in parallel with IT object recognition, not replaced
-        by it. Skipping it on object-rich frames starved the gamma
-        feed, chromatic features, and contour learning exactly when
-        the scene was busiest. Downsample only — sparse coding is
-        expensive.
-        """
-        h, _w = rgb.shape[:2]
-        if h > 240:
-            rgb_small = rgb[::4, ::4]
-        elif h > 120:
-            rgb_small = rgb[::2, ::2]
-        else:
-            rgb_small = rgb
-        subsystem = self._get_occipital()
-        return subsystem.process(rgb_small, learn=True)
+    # ── The look ───────────────────────────────────────────────────
 
     def see(
         self,
@@ -699,14 +690,15 @@ class Vision:
         """Look through an afferent nerve and return the structured scene.
 
         This runs the full visual pipeline:
-        1. Capture a frame from the nerve (shared memory)
-        2. Convert to RGB if needed
-        3. Analyze color, lighting, and spatial layout
-        4. Detect and identify objects (IT cortex)
-        5. Detect and identify faces (FFA)
-        6. Run V1 sparse coding as a sublayer (edges, gamma)
-        7. Package the percept as a VisionScene
-        8. Wire into memory, concept network, neurochemistry, brain waves
+        1. Read the thalamic gate — a closed gate is a blind look
+        2. Capture a frame from the nerve (shared memory)
+        3. Convert to RGB if needed
+        4. Run the mathematical eye over the frame (``genesis_body.Eye``)
+        5. Analyze color, lighting, and spatial layout
+        6. Detect and identify objects (IT cortex) and faces (FFA)
+        7. Relate this look to the last (MSTd two-view geometry)
+        8. Package the percept as a VisionScene
+        9. Wire into memory, concept network, neurochemistry, brain waves
 
         ``facing`` selects the orientation this look reports through —
         ``None`` (default) follows ``self.facing``; ``"without"`` looks
@@ -743,7 +735,7 @@ class Vision:
             if frame.ndim == 3 and frame.shape[2] == 3:
                 rgb = frame
             elif frame.ndim == 3 and frame.shape[2] == 2:
-                rgb = _yuyv_to_rgb(frame)
+                rgb = yuyv_to_rgb(frame)
             else:
                 return VisionScene(status="unprocessed", relay_gate=relay_gate, nerve=nerve)
 
@@ -765,7 +757,7 @@ class Vision:
             return scene
         except Exception as e:  # noqa: BLE001
             note_swallowed(
-                "occipital_lobe.perception.vision.see",
+                "vision.see",
                 e,
             )
             return VisionScene(status="unprocessed")
@@ -804,7 +796,7 @@ class Vision:
                 optic = client.get_optic_state()
             except Exception as e:  # noqa: BLE001
                 note_swallowed(
-                    "occipital_lobe.perception.vision.see",
+                    "vision.see",
                     e,
                 )
                 optic = None
@@ -832,8 +824,8 @@ class Vision:
         facing: str,
         nerve: str = "optic",
     ) -> VisionScene:
-        """The cortical pipeline on one captured frame: optics,
-        illumination, recognition, packaging, integration."""
+        """The perceptual pipeline on one captured frame: the eye,
+        recognition, geometry, packaging, integration."""
         # ── Facing orientation — out at the world, in as a mirror,
         # or tipped to a pole ─────────────────────────────────────
         # Looking out ("without", default): the capture already reads
@@ -846,39 +838,46 @@ class Vision:
         # Whatever orientation this look takes holds for everything
         # downstream: regions, directions and motion share it.
         if facing == "within":
-            rgb = optics.mirror_view(rgb)
+            view_rgb = mirror_view(rgb)
+        else:
+            view_rgb = rgb
 
-        # ── Eye optics — the aperture the body set ─────────────
-        # The pupil the body integrated (light reflex + LC tone)
-        # decides what reaches the receptors: retinal irradiance
-        # scales with aperture area, and depth of field narrows as
-        # it opens — the defocus blur lands on the retinal image
-        # before anything cortical sees it.
-        optical = optics.apply(rgb, pupil_mm, focus_m, lid)
-        rgb = optical.frame
+        # ── The eye — transduction in closed loop ────────────────
+        # The mathematical eye (genesis_body.Eye) integrates the
+        # frame through its own optics, accommodation, pupil, and
+        # retina — the FrameState carries what the body did not
+        # already report: gaze, regime, luminance, focus quality.
+        # The body's ciliary report is a command the mathematical
+        # eye mirrors — same lens, same distance. `focus_m` here is
+        # the optic gate's reading; None means infinity or unreported,
+        # which leaves the eye's own lens where it was.
+        if focus_m is not None and focus_m > 0.0:
+            eye = self._get_eye(nerve)
+            if eye is not None:
+                try:
+                    eye.set_focus_distance(float(focus_m))
+                except Exception as e:  # noqa: BLE001
+                    note_swallowed("vision._focus_eye", e)
 
-        # ── Illumination — light and surface, separated ────────
-        # The Retinex split: the illuminant map drives the light
-        # direction and the shadow read; its chromaticity drives
-        # the von Kries cone-class gain whose adapted image every
-        # cortical stage analyses. Colour names now belong to
-        # surfaces — a shadowed yellow wall is yellow, not brown.
-        illum = illumination.analyze(rgb)
-        rgb = illum.frame
+        eye_state = self._perceive_eye(rgb, nerve)
+        if eye_state is not None:
+            if pupil_mm <= 0.0:
+                pupil_mm = _finite_or(eye_state.get("pupil_mm"), pupil_mm)
+            if focus_m is None:
+                # The eye's own ciliary proprioception — the object
+                # distance its lens power is actually focused on
+                # (infinity reads as None: relaxed is not a distance).
+                fm = _finite_or(eye_state.get("focus_m"), 0.0)
+                if 0.0 < fm < 1.0e6:
+                    focus_m = fm
+            lid = _finite_or(eye_state.get("lid_transmission"), lid)
 
         # ── Color and lighting analysis (full resolution) ──────
-        color_info = _analyze_color_and_light(rgb)
-
-        # ── Phototransduction cascade (enzymatic model) ─────────
-        # The cones receive retinal illuminance — scene luminance
-        # through the aperture — not the scene's own brightness.
-        pt_state = self._run_phototransduction(
-            optics.retinal_irradiance(color_info.brightness, pupil_mm)
-        )
+        color_info = _analyze_color_and_light(view_rgb)
 
         # ── Snapshot this nerve's last look's signatures ─────────
         # Change detection diffs against the previous look *through
-        # this same afferent* — the IT/FFA stages refresh their
+        # this same afferent* — the recognizers refresh their
         # seen-trackers as a side effect of running, and the public
         # last-seen getters stay global (the most recent look on any
         # nerve is what "last saw" means), but "did anything change"
@@ -890,7 +889,7 @@ class Vision:
         prev_light = prev_sig.get("light")
 
         # ── Object recognition (IT cortex) ─────────────────────
-        objects, object_colors = self._recognize_objects(rgb)
+        objects, object_colors = self._recognize_objects(view_rgb)
 
         # ── Face recognition (FFA) ─────────────────────────────
         # Identity is handedness-independent, but the detector and
@@ -898,18 +897,14 @@ class Vision:
         # the looking-out frame is the canonical view. Registration
         # and matching always run on it so a mirrored look can't
         # flip who she knows; only her *report* carries the facing
-        # orientation. (Un-mirroring the adapted frame is exact:
-        # von Kries gain is per-pixel and the illuminant map
-        # mirrors with its input.)
-        faces_rgb = optics.mirror_view(rgb) if facing == "within" else rgb
+        # orientation. (Un-mirroring the view is exact: the frame is
+        # a pure axis flip.)
+        faces_rgb = mirror_view(view_rgb) if facing == "within" else view_rgb
         face_names, n_unknown_faces = self._recognize_faces(faces_rgb)
-
-        # ── V1 sparse coding (sublayer: edges, gamma) ──────────
-        field = self._run_v1_sparse_coding(rgb)
 
         # ── MSTd (dorsal stream): two-view geometry of this look
         # against the last — self-motion, heading, parallax depth
-        two_view = self._two_view_geometry(rgb, nerve)
+        two_view = self._two_view_geometry(view_rgb, nerve)
         if two_view is not None:
             # The report carries this look's facing orientation — the
             # workspace needs it so a mirrored look's directions land
@@ -922,7 +917,19 @@ class Vision:
                 # the responsibility of the explicitly calibrated bridge.
                 self._visual_spacetime_bridge.publish(two_view, time_s=time.monotonic())
             except Exception as error:  # noqa: BLE001 — causal telemetry must not blind vision
-                note_swallowed("occipital_lobe.perception.vision.visual_spacetime", error)
+                note_swallowed("vision.visual_spacetime", error)
+
+        # ── Retinex illumination — the eye's light/surface split ──
+        # look() carries the occipital_lobe::illumination fields;
+        # adapt them to the attribute interface _build_scene reads.
+        illum = None
+        if eye_state is not None and "illuminant_name" in eye_state:
+            illum = SimpleNamespace(
+                illuminant_name=str(eye_state.get("illuminant_name", "") or ""),
+                shadow_fraction=float(eye_state.get("shadow_fraction", 0.0) or 0.0),
+                shadow_direction=str(eye_state.get("shadow_direction", "") or ""),
+                light_direction=str(eye_state.get("light_direction", "") or ""),
+            )
 
         # ── Package the structured scene percept ────────────────
         scene = _build_scene(
@@ -931,17 +938,19 @@ class Vision:
             object_colors,
             face_names,
             n_unknown_faces,
-            field,
+            None,
             two_view,
             illum,
         )
         scene.relay_gate = relay_gate
-        scene.pupil_mm = optical.pupil_mm
-        scene.focus_m = optical.focus_m
-        scene.lid = optical.lid
-        scene.phototransduction = pt_state
-        # Dorsal stream: V1 field + optic flow → parietal priority map.
-        scene.attended = self._dorsal_attention(rgb, field, objects, nerve)
+        scene.pupil_mm = pupil_mm
+        scene.focus_m = focus_m
+        scene.lid = lid
+        if eye_state is not None:
+            scene.visual_regime = str(eye_state.get("visual_regime", "") or "")
+            scene.scene_luminance = _finite_or(eye_state.get("scene_luminance"), 0.0)
+        # Dorsal stream: optic flow → parietal priority map.
+        scene.attended = self._dorsal_attention(view_rgb, objects, nerve)
 
         self._integrate_scene(
             scene,
@@ -952,7 +961,6 @@ class Vision:
             prev_faces,
             prev_color,
             prev_light,
-            field,
             network,
             client,
             emotion,
@@ -981,7 +989,6 @@ class Vision:
         prev_faces: list[str],
         prev_color: str | None,
         prev_light: str | None,
-        field,
         network,
         client,
         emotion: EmotionalState | None,
@@ -990,9 +997,9 @@ class Vision:
         """Wire the built scene into memory, chemistry, and brain waves.
 
         Runs change detection, salience, concept-network learning,
-        neurochemical modulation, episodic encoding, and the V1 gamma
-        feed. ``prev_*`` are this nerve's prior-look signatures — the
-        recognizers already refreshed the global last-seen trackers,
+        neurochemical modulation, episodic encoding, and the visual
+        gain feed. ``prev_*`` are this nerve's prior-look signatures —
+        the recognizers already refreshed the global last-seen trackers,
         so the change detector compares against the per-nerve
         snapshot, never a list a recognizer just overwrote. Mutates
         the scene (salience).
@@ -1012,7 +1019,6 @@ class Vision:
         mean_saturation = color_info.mean_saturation
         salience = self._compute_salience(
             color_info,
-            field,
             objects,
             face_names,
             two_view,
@@ -1025,7 +1031,6 @@ class Vision:
                 color_info.dominant_color,
                 color_info.light_level,
                 salience,
-                field,
                 color_info.regions,
             )
             if objects:
@@ -1037,7 +1042,7 @@ class Vision:
         # ── Alpha blocking — visual input suppresses occipital alpha ──
         # The Berger effect: input through the retinogeniculate path
         # desynchronises posterior alpha. It fires on every analyzed
-        # look — features or not — scaled by the relay gain the body
+        # look — structure or not — scaled by the relay gain the body
         # reported, since a half-open gate passes half the drive.
         if self._on_sight is not None:
             gate = scene.relay_gate if scene.relay_gate is not None else 1.0
@@ -1045,7 +1050,7 @@ class Vision:
                 self._on_sight(salience * gate)
             except Exception as e:  # noqa: BLE001
                 note_swallowed(
-                    "occipital_lobe.perception.vision.see",
+                    "vision._integrate_scene",
                     e,
                 )
 
@@ -1069,13 +1074,12 @@ class Vision:
                     mean_saturation,
                     salience,
                     changed,
-                    field,
                     objects,
                     face_names,
                 )
             except Exception as e:  # noqa: BLE001
                 note_swallowed(
-                    "occipital_lobe.perception.vision._integrate_scene",
+                    "vision._integrate_scene",
                     e,
                 )
 
@@ -1090,15 +1094,20 @@ class Vision:
         if client is not None and (changed or salience >= _REENCODE_SALIENCE):
             _store_vision_event(client, emotion, scene.memory_text(), salience)
 
-        # ── Feed V1 gamma to brain waves ───────────────────────
-        if field is not None and self._on_gamma is not None and field.gamma_power > 0:
-            try:
-                self._on_gamma(field.gamma_power)
-            except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "occipital_lobe.perception.vision.see",
-                    e,
-                )
+        # ── Feed visual gain to brain waves ────────────────────
+        # The gamma-band drive is the scene's attended structure —
+        # faces, objects, and motion all raise it; a blank wall
+        # leaves it dark.
+        if self._on_gamma is not None:
+            gamma_power = min(1.0, salience)
+            if gamma_power > 0:
+                try:
+                    self._on_gamma(gamma_power)
+                except Exception as e:  # noqa: BLE001
+                    note_swallowed(
+                        "vision._integrate_scene",
+                        e,
+                    )
 
     def corticothalamic_gain(self) -> float:
         """The mind's engagement gain back onto the thalamic relay —
@@ -1123,19 +1132,17 @@ class Vision:
     def _compute_salience(
         self,
         color_info,
-        field,
         objects: list,
         face_names: list[str],
         two_view: TwoViewReport | None = None,
     ) -> float:
-        """Compute overall scene salience from color, V1, objects, and faces."""
+        """Compute overall scene salience from color, objects, and faces."""
         mean_saturation = _finite_or(color_info.mean_saturation, 0.0)
-        v1_salience = _finite_or(field.salience if field is not None else 0.0, 0.0)
         color_salience = _finite_or(
             0.25 + 0.35 * _finite_or(color_info.brightness, 0.0) + 0.4 * mean_saturation,
             0.0,
         )
-        salience = max(v1_salience, color_salience)
+        salience = color_salience
         if two_view is not None and two_view.moved:
             # A shifted view is inherently attended — the organism moved
             # or the world did; either way the scene is not the same one.
@@ -1159,12 +1166,11 @@ class Vision:
         mean_saturation: float,
         salience: float,
         changed: bool,
-        field,
         objects: list,
         face_names: list[str],
     ) -> None:
         """Send neurochemical impulses based on the visual scene."""
-        gamma_val = field.gamma_power if field is not None else 0.0
+        gamma_val = min(1.0, salience)
         _modulate_chemistry(
             client,
             color_info.brightness,
@@ -1179,7 +1185,7 @@ class Vision:
                 client.neuro_impulse(CHEM_ACETYLCHOLINE, 0.02)  # attentional focus
             except Exception as e:  # noqa: BLE001
                 note_swallowed(
-                    "occipital_lobe.perception.vision._modulate_vision_chemistry",
+                    "vision._modulate_vision_chemistry",
                     e,
                 )
         if face_names:
@@ -1188,12 +1194,34 @@ class Vision:
                 client.neuro_impulse(CHEM_DOPAMINE, 0.02)  # recognition reward
             except Exception as e:  # noqa: BLE001
                 note_swallowed(
-                    "occipital_lobe.perception.vision._modulate_vision_chemistry",
+                    "vision._modulate_vision_chemistry",
                     e,
                 )
 
 
-def _yuyv_to_rgb(yuyv: np.ndarray) -> np.ndarray:
+# ═══════════════════════════════════════════════════════════════════════
+# Frame helpers
+# ═══════════════════════════════════════════════════════════════════════
+
+
+def mirror_view(frame: np.ndarray) -> np.ndarray:
+    """Flip the frame across the vertical axis — the mirror view.
+
+    Applied at presentation when the look faces in: the raw capture
+    reads the way she looks *out* at the world; the mirror is the view
+    someone facing her holds — upright, left-right swapped. Everything
+    downstream (colour regions, object positions, two-view motion)
+    then lives in that frame, so what she reports carries the facing
+    view's handedness. Returns a contiguous copy — downstream OpenCV
+    paths do not all accept the negative stride of a bare ``[:, ::-1]``
+    view.
+    """
+    if frame.ndim < 2 or frame.shape[1] == 0:
+        return frame
+    return np.ascontiguousarray(frame[:, ::-1])
+
+
+def yuyv_to_rgb(yuyv: np.ndarray) -> np.ndarray:
     """Vectorized YUYV -> RGB conversion (YUV 4:2:2)."""
     flat = yuyv.reshape(-1).astype(np.int32)
     y0 = flat[0::4] - 16
@@ -1216,6 +1244,59 @@ def _yuyv_to_rgb(yuyv: np.ndarray) -> np.ndarray:
     rgb[:, 0::2, :] = rgb0
     rgb[:, 1::2, :] = rgb1
     return rgb
+
+
+# ═══════════════════════════════════════════════════════════════════════
+# Color naming
+# ═══════════════════════════════════════════════════════════════════════
+
+
+def name_color(hue: float, sat: float, val: float) -> str:
+    """Full-palette colour name from hue (deg), saturation, value ∈ [0,1].
+
+    Hue alone cannot tell orange from brown, yellow from beige, or
+    red from pink — those differ in lightness, not wavelength. This
+    names the colours a trichromat actually distinguishes: the
+    saturated hue band plus black, white, gray, brown, beige, olive,
+    and pink.
+    """
+    if val < 0.10:
+        return "black"
+    if sat < 0.14:
+        return "white" if val > 0.75 else "gray"
+    # Brown is dark, desaturated orange — same hue, different lightness.
+    if 15 <= hue < 70 and val < 0.45 and sat < 0.75:
+        return "brown"
+    # Beige is the pale mirror of brown — cream, tan, khaki, skin
+    # tones: warm hue, modest saturation, mid-high value.
+    if 20 <= hue < 60 and sat < 0.5 and val >= 0.5:
+        return "beige"
+    # Olive is dark, muted yellow-green — a leaf in shadow.
+    if 60 <= hue < 95 and val < 0.5:
+        return "olive"
+    # Pink is pale, unsaturated red/magenta.
+    if sat < 0.5 and val > 0.55 and (hue < 20 or hue >= 300):
+        return "pink"
+    return _name_hue(hue)
+
+
+def _name_hue(hue: float) -> str:
+    """Map hue in degrees to a coarse colour name."""
+    if hue < 15 or hue >= 345:
+        return "red"
+    if hue < 45:
+        return "orange"
+    if hue < 65:
+        return "yellow"
+    if hue < 150:
+        return "green"
+    if hue < 200:
+        return "cyan"
+    if hue < 260:
+        return "blue"
+    if hue < 300:
+        return "violet"
+    return "magenta"
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -1444,7 +1525,7 @@ def _object_colors(rgb: np.ndarray, objects: list[DetectedObject]) -> dict[str, 
 
 
 # ═══════════════════════════════════════════════════════════════════════
-# Scene description composition
+# Scene composition
 # ═══════════════════════════════════════════════════════════════════════
 
 
@@ -1454,9 +1535,9 @@ def _build_scene(
     object_colors: dict[str, str],
     face_names: list[str],
     n_unknown_faces: int,
-    field: VisualField | None = None,
+    field=None,
     two_view: TwoViewReport | None = None,
-    illum: illumination.Illumination | None = None,
+    illum=None,
 ) -> VisionScene:
     """Package the percept as structured data for the language engine.
 
@@ -1489,16 +1570,12 @@ def _build_scene(
             )
 
     # ── Light direction ──────────────────────────────────────
-    # With an illuminant decomposition the direction is the light
-    # field's own gradient — surface colours can't vote. The
-    # region-luminance heuristic remains only for callers that never
-    # decomposed the light (it would still call a shadowed saturated
-    # wall "brighter" than a lit gray one — the heuristic is the
-    # documented approximation, the illuminant is the truth).
-    if illum is not None:
-        light_direction = illum.light_direction
-    else:
-        light_direction = ""
+    # The Retinex illuminant gradient is the real estimate — the
+    # bright side of the light field, not of the surfaces. The
+    # region-luminance heuristic remains the fallback when the eye
+    # didn't run.
+    light_direction = "" if illum is None else illum.light_direction
+    if not light_direction:
         rb = color_info.region_brightness
         if "left" in rb and "right" in rb:
             diff = rb["left"] - rb["right"]
@@ -1515,12 +1592,11 @@ def _build_scene(
         n_unknown_faces=n_unknown_faces,
         objects=obj_entries,
         light_direction=light_direction,
-        illuminant=illum.illuminant_name if illum is not None else "",
-        shadow_fraction=illum.shadow_fraction if illum is not None else 0.0,
-        shadow_direction=illum.shadow_direction if illum is not None else "",
-        highly_structured=field is not None and field.contour_count() > 5,
+        illuminant="" if illum is None else illum.illuminant_name,
+        shadow_fraction=0.0 if illum is None else illum.shadow_fraction,
+        shadow_direction="" if illum is None else illum.shadow_direction,
+        highly_structured=False,
         color_regions=dict(color_info.regions),
-        chromatic_features=field.chromatic_features if field is not None else 0,
         view_motion=two_view.kind if two_view else "",
         view_direction=two_view.direction if two_view else "",
         view_motion_deg=two_view.rotation_deg if two_view else 0.0,
@@ -1534,13 +1610,10 @@ def _learn_scene(
     color: str,
     light: str,
     salience: float,
-    field: VisualField | None = None,
     regions: dict[str, str] | None = None,
 ) -> None:
     """Add scene concepts and relations to the semantic network.
 
-    When a VisualField is available (from the occipital subsystem), also
-    learns V1-specific concepts: edges, orientations, contours.
     Region colours (the blue left, the brown centre) are learned too —
     spatial colour is a different percept from a single dominant hue.
     """
@@ -1566,50 +1639,6 @@ def _learn_scene(
                 region_color,
                 RelationType.RELATED_TO,
                 weight=w * 0.5,
-                origin="sensory",
-            )
-
-    # V1-specific learning: edges, contours, gamma.
-    if field is not None and field.feature_count() > 0:
-        network.add_concept("edge", origin="sensory")
-        network.add_concept("contour", origin="sensory")
-        network.add_concept("orientation", origin="sensory")
-        network.add_edge(
-            "vision",
-            "edge",
-            RelationType.CREATES,
-            weight=w * 0.6,
-            origin="sensory",
-        )
-        network.add_edge(
-            "edge",
-            "contour",
-            RelationType.RELATED_TO,
-            weight=w * 0.5,
-            origin="sensory",
-        )
-        network.add_edge(
-            "edge",
-            "orientation",
-            RelationType.RELATED_TO,
-            weight=w * 0.4,
-            origin="sensory",
-        )
-        if field.contour_count() > 0:
-            network.add_edge(
-                "contour",
-                "shape",
-                RelationType.RELATED_TO,
-                weight=w * 0.5,
-                origin="sensory",
-            )
-        if field.gamma_power > 0.3:
-            network.add_concept("gamma", origin="sensory")
-            network.add_edge(
-                "vision",
-                "gamma",
-                RelationType.RELATED_TO,
-                weight=w * 0.4,
                 origin="sensory",
             )
 
@@ -1787,18 +1816,18 @@ def _modulate_chemistry(
 ) -> None:
     """Push neurochemicals so vision changes emotion and brain-wave state.
 
-    V1 gamma power adds an extra acetylcholine boost -- gamma synchrony
-    is associated with cortical gain and attentional focus.
+    The visual-gain drive adds an extra acetylcholine boost — attended
+    structure is the binding signal from active features.
     """
     # Acetylcholine: visual attention and cortical gain.
-    # Boosted by V1 gamma -- the binding signal from active features.
+    # Boosted by the gain signal — the binding read of attended structure.
     ach_impulse = 0.05 + salience * 0.15 + gamma * 0.08
     client.neuro_impulse(CHEM_ACETYLCHOLINE, ach_impulse)
     # Norepinephrine: novelty / "what changed in the visual field?"
     if changed:
         client.neuro_impulse(CHEM_NOREPINEPHRINE, 0.08 + salience * 0.1)
     # Dopamine: a bright, saturated world is inherently rewarding.
-    # V1 contour detection is also rewarding -- structure feels good.
+    # Attended structure is also rewarding — structure feels good.
     if color_v > 0.5 and mean_saturation > 0.15:
         client.neuro_impulse(CHEM_DOPAMINE, 0.04 * color_v)
     if gamma > 0.4:
@@ -1823,7 +1852,7 @@ def _store_vision_event(
         )
     except Exception as e:  # noqa: BLE001
         note_swallowed(
-            "occipital_lobe.perception.vision._store_vision_event",
+            "vision._store_vision_event",
             e,
         )
 

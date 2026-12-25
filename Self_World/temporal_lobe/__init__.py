@@ -406,10 +406,10 @@ ganglia. This subsystem documents the hippocampal components as
 temporal subsystem functions.
 
 The MTL bridge (temporal_lobe/mtl_bridge.py, projected through
-occipital_lobe) is anatomically temporal but
+the visual pipeline) is anatomically temporal but
 functionally part of the ventral visual stream. It's documented
-in both places — the occipital subsystem describes its role in the
-visual pipeline, and this subsystem describes its anatomical location.
+in both places — vision describes its role in the
+pipeline, and this subsystem describes its anatomical location.
 
 
 ════════════════════════════════════════════════════════════════════════
@@ -529,7 +529,7 @@ Top-level modules referenced by this subsystem (multi-subsystem):
     mtl_bridge.py
         MemoryBridge — the VTC -> concept embedding projection.
         Owned here: the medial temporal lobe is the ventral
-        "what" stream's endpoint. ``occipital_lobe`` imports it
+        "what" stream's endpoint. ``vision`` reaches it
         across the boundary rather than duplicating it.
 
 Modules homed in or used by this subsystem:
@@ -563,7 +563,7 @@ Modules homed in or used by this subsystem:
         classification (what kind of speech act, what kind of
         question) — Wernicke's-side parsing. FaceRecognizer —
         YuNet detection + SFace 128-d embeddings; the fusiform face
-        area (occipitotemporal; also used by occipital_lobe).
+        area (occipitotemporal; also used by vision).
 
     (Wernicke's side of language) figurative.py, statistical_learner.py,
                 semantic_grounding.py, base.py, morphology.py
@@ -626,7 +626,7 @@ from __future__ import annotations
 # Internal modules — the auditory cortex (A1) and inferotemporal
 # object recognition (the ventral "what" stream's endpoint). These
 # are genuinely temporal-subsystem code, so they stay eager —
-# occipital_lobe/perception/vision.py's `from temporal_lobe import
+# vision.py's `from temporal_lobe import
 # DetectedObject` resolves them directly.
 from .auditory import AuditoryCortex as AuditoryCortex
 from .auditory import SoundEvent as SoundEvent

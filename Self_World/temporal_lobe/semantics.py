@@ -29,7 +29,7 @@ Two Fregean distinctions are load-bearing:
   semantic rules alone settle — "bachelors are unmarried" holds in
   every world consistent with the postulates, no observation
   needed. ``analytic`` tests a formula against a postulate set;
-  what they cannot settle is synthetic — left to the world, which
+  what they cannot settle is contingent — left to the world, which
   is exactly where correspondence takes over.
 """
 
@@ -131,7 +131,7 @@ def analytic(
     """Truth by convention — f is analytic under the meaning
     postulates iff they entail it: the semantic rules alone settle
     the question, no world required. What they leave open is
-    synthetic — settled, if at all, by what is the case."""
+    contingent — settled, if at all, by what is the case."""
     return entails(postulates, f)
 
 
@@ -141,14 +141,14 @@ def analytic_status(
 ) -> str:
     """The three-way Carnapian verdict: the postulates settle f
     (analytic), settle ¬f (contradictory — analytically false), or
-    stay silent (synthetic)."""
+    stay silent (contingent)."""
     if entails(postulates, f):
         return "analytic"
     from frontal_lobe.reasoning.logic import not_
 
     if entails(postulates, not_(f)):
         return "contradictory"
-    return "synthetic"
+    return "contingent"
 
 
 __all__ = [

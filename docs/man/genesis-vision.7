@@ -63,35 +63,79 @@ is adjusted through
 .B SET_OPTIC_GAIN
 within bounded limits and cannot reopen a gate closed by sleep
 state.
+.SS Mathematical eye model
+The crate also carries the eye as pure mathematics in
+.IR Self_World/src/self_/vision ,
+a Rust port of the standalone
+.IR eye-rs
+crate (itself a port of the Python
+.IR eye
+package — same models, same verified defaults). The module covers
+schematic-eye optics, accommodation, the pupil light reflex, the
+neural retina, eye movements, color-opponent processing, and a
+closed-loop
+.B Eye
+that perceives scene objects or live RGB frames. It is exposed to
+Python as
+.B genesis_body.Eye
+when the extension is built with the
+.B python
+feature. This model is the eye's mathematics; the live afferent path
+above (retina capture, optic nerve, daemon ocular state, and the
+mind-side perception pipeline) is unchanged.
 .SS Retinal and cortical processing
-The mind-side pathway in
-.I Self_World/occipital_lobe/perception/
-processes the captured frame in stages:
+The eye's mathematics run in
+.IR Self_World/src/self_/vision :
 .IP \(bu 2
-.B Optics
-applies the modeled mirror view when requested, eyelid
-attenuation, and pupil/focus-dependent blur.
+.B Transduction
+resizes the frame to the retinal grid, applies dioptric optics,
+accommodation, the pupil light reflex, eyelid transmission, and the
+stateful photoreceptor cascade (visual pigment, PDE, cGMP, calcium
+feedback, photocurrent).
+.IP \(bu 2
+.B Afferents
+produce the retinogeniculate signal set — luminance
+center-surround, L−M and S−(L+M) color-opponent ganglion maps, the
+transduced bipolar image, scotopic rod response, and
+direction-selective motion energy — retained per frame as the
+cortex's input. Cortex never sees pixels; it sees these maps.
 .IP \(bu 2
 .B Illumination
-uses a Retinex-style luminance decomposition to estimate
-illuminant, reflectance, light direction, and shadows. A partial
-von Kries chromatic adaptation is applied to the RGB image
-(adaptation strength 0.8; per-channel gains clamped to 0.5--2.0).
-This corrects estimated color cast; it does not increase sensor
-exposure or reconstruct detail lost in darkness, clipping, or blur.
+.B Eye.look()
+runs a Retinex-style luminance decomposition
+(.I occipital_lobe::illumination
+in Rust) to estimate illuminant, light direction, and shadow
+candidates, with partial von Kries chromatic adaptation (strength
+0.8; per-channel gains clamped to 0.5--2.0). This corrects estimated
+color cast; it does not increase sensor exposure or reconstruct
+detail lost in darkness, clipping, or blur.
 .IP \(bu 2
-.B Phototransduction
-runs a stateful mathematical cone-response cascade, including
-visual-pigment and PDE activation, cGMP, calcium feedback, and
-photocurrent. The brightness input is derived from the processed
-image and modeled pupil irradiance.
+.B Cortical form analysis
+.B Eye.ventral_features()
+runs the V1→V4 stage
+(.I occipital_lobe::cortex
+in Rust): oriented Gabor quadrature energy over the ganglion maps,
+pooled into a fixed-length position × channel × orientation
+descriptor — the innate, experience-expectant front end.
 .IP \(bu 2
-.B Cortical perception
-extracts color and regional color, objects, faces, V1 sparse
-features, and two-view motion/parallax information. Structured
-scene data is integrated with salience, memory, and other cognitive
-pathways; the pipeline does not reduce the full image to the
-daemon's scalar channels.
+.B Learned ventral stream
+.IR Self_World/visual_cortex.py
+projects the descriptor through incremental PCA
+(.I temporal_lobe.vtc
+) into a view-invariant representation, and the medial-temporal
+bridge (.I temporal_lobe.mtl_bridge
+) binds it to concept embeddings in one shot — the
+experience-dependent "what" pathway, preserving the bidirectional
+predictive loop (.B VisualCortex.imagine
+).
+.IP \(bu 2
+.B Recognition and geometry
+run mind-side in Python: object recognition
+(.I temporal_lobe
+), face recognition (.I perception.recognition
+), epipolar two-view geometry, optic flow, and egocentric
+spacetime (.I parietal_lobe
+— the dorsal "where" stream).
 .SS Brightness and image quality
 The scene reports a brightness measure derived from the HSV value
 channel. This is a measurement, not a camera brightness control.
@@ -106,7 +150,7 @@ blur, small faces, occlusion, and low resolution can also reduce
 recognition performance.
 .SS Face detection and identity
 Face recognition is an optional mind-side faculty implemented in
-.I Self_World/occipital_lobe/perception/recognition.py
+.I Self_World/perception/recognition.py
 using OpenCV YuNet for detection and SFace for 128-dimensional
 face embeddings. Detection and identity matching are separate:
 detecting a face does not establish who the person is.
@@ -193,9 +237,14 @@ Daemon diagnostics, including the optic-nerve reader.
 .I $DATA_DIR/retina.log
 Retina capture diagnostics — the retina always owns the camera.
 .TP
-.I Self_World/occipital_lobe/perception/
-Mind-side optical, illumination, phototransduction, and recognition
-faculties.
+.I Self_World/src/self_/vision/ and Self_World/src/occipital_lobe/
+The eye's mathematics (optics, transduction, afferents, motion)
+plus the cortical readout — Retinex illumination, V1→V4 form
+analysis, and the scene percept.
+.TP
+.I Self_World/visual_cortex.py
+The learned ventral stream: VTC feature space and the MTL
+concept bridge.
 .TP
 .I Self_World/body/sight/optic_nerve.py
 Mind-side reader of the canonical frame mapping.

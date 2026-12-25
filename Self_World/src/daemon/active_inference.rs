@@ -238,7 +238,7 @@
 //! ## Policy evaluation
 //!
 //! For each policy, the system:
-//! 1. Simulates applying the policy's impulses to the current state
+//! 1. Rolls the state forward applying the policy's impulses
 //! 2. Predicts the resulting next state using the generative model
 //! 3. Computes expected free energy (distance from homeostatic target
 //!    + model uncertainty)
@@ -2460,7 +2460,7 @@ impl ActiveInferenceEngine {
     /// expected free energy.
     ///
     /// For each policy:
-    /// 1. Simulate applying the policy's impulses to the current state
+    /// 1. Roll the state forward applying the policy's impulses
     /// 2. Predict the resulting next state using the generative model
     /// 3. Compute expected free energy (distance from homeostatic
     ///    baseline + model uncertainty)
@@ -2654,9 +2654,7 @@ impl ActiveInferenceEngine {
             }
         } else {
             // Fallback: uniform distribution
-            for w in &mut weights {
-                *w = 1.0 / NUM_POLICIES as f32;
-            }
+            weights.fill(1.0 / NUM_POLICIES as f32);
         }
 
         // Select: sample from the softmax distribution.
@@ -3543,7 +3541,7 @@ impl Default for ActiveInferenceEngine {
 ///
 /// Applying this factor makes the authored magnitudes mean what they
 /// read as — small nudges expressed as intended displacements — and
-/// makes the effect identical per simulated second at any tick rate.
+/// makes the effect identical per model second at any tick rate.
 pub fn impulse_offset_to_rate(params: &NeuroTickParams) -> f32 {
     let dt = crate::state::sanitize::finite_clamp(params.dt, 0.001, 10.0);
     let dt_scale = dt / crate::state::neurochemical::DT;
@@ -3579,7 +3577,7 @@ pub fn apply_inference_feedback(
         let id = crate::state::neurochemical::NeurochemicalId::from_u8(chem_id);
         // `magnitude` is an intended displacement, not a rate. Convert
         // it against the substrate's measured gain so it displaces the
-        // level by roughly what it says, identically per simulated
+        // level by roughly what it says, identically per model
         // second at any tick rate. See `impulse_offset_to_rate_scale`.
         neuro.apply_impulse(id, magnitude * offset_to_rate, now_ms);
     }

@@ -581,7 +581,7 @@ class InteroceptionSystem:
         self._last_views: tuple[Any, ...] = ()
         self._last_modules: tuple[Any, ...] = ()
         # Observed user-turn response latency. Interoception must not
-        # benchmark a synthetic operation and call that responsiveness.
+        # benchmark a canned operation and call that responsiveness.
         self._response_latency_ms: float | None = None
         self._last_response_latency_ms: float | None = None
         # The authoritative chemical vector, pushed from the
@@ -1018,7 +1018,7 @@ class InteroceptionSystem:
         """Record an observed user-turn response latency in milliseconds.
 
         The sample comes from the actual request/response lifecycle, not
-        from a synthetic benchmark. An EWMA preserves recent overload
+        from a canned benchmark. An EWMA preserves recent overload
         while preventing one transient turn from dominating interoception.
         """
         if not isinstance(latency_ms, int | float) or not math.isfinite(latency_ms):
@@ -2855,9 +2855,9 @@ class EmotionalRegulator:
             energy_reserve: The body's fuel gauge when a battery is
                 actually present. The reserve
                 IS the measurement — ``glucose_equivalent`` mirrors it
-                directly rather than drifting a synthetic estimate.
+                directly rather than drifting a modeled estimate.
                 None means no battery channel: the reserve keeps its
-                synthetic depletion/restoration dynamics.
+                modeled depletion/restoration dynamics.
 
         Returns:
             The updated MetabolicState.
@@ -2878,11 +2878,11 @@ class EmotionalRegulator:
 
         if energy_reserve is not None:
             # The battery is the reserve. The mind's fuel gauge reads
-            # the body's own measurement, not a synthetic drift —
+            # the body's own measurement, not a modeled drift —
             # charging refills it, discharging drains it.
             self._metabolic_state.glucose_equivalent = _finite_or(energy_reserve, 0.0)
         else:
-            # No fuel gauge on this body — keep the synthetic dynamics.
+            # No fuel gauge on this body — keep the modeled dynamics.
             glucose_depletion = activity_level * 0.005 * dt
             glucose_restoration = (1.0 - activity_level) * 0.003 * dt
             self._metabolic_state.glucose_equivalent = _finite_or(

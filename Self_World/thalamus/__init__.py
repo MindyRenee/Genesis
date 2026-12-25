@@ -164,7 +164,7 @@ Modules:
     (thalamus/) brain_waves.py — the thalamocortical rhythm layer
 
     BrainWave, BrainWaveState, assess_brain_waves
-        A synthetic whole-brain band model, not a thalamic source
+        A modeled whole-brain band model, not a thalamic source
         model. Sigma spindles are thalamocortical; cortical slow waves
         and hippocampal theta/gamma coupling have distinct generators.
     GammaSynchrony, compute_gamma_synchrony

@@ -8,7 +8,7 @@ exposes imagery operations to an agent's general decision procedure
 commitments, each grounded in the literature:
 
 - **Imagery reuses perceptual-motor machinery offline.** Imagined
-  transforms are actions simulated on the depictive buffer —
+  transforms are actions carried out on the depictive buffer —
   motor-imagery analog (Jeannerod 2001; Caligiore et al. 2013) — and
   the generative direction of predictive coding: higher levels
   synthesize the low-level representation a transform would produce

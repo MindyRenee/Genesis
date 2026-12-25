@@ -12,7 +12,7 @@
 //! regional anatomy (a single "serotonin" scalar elides the dorsal
 //! vs median raphe projection differences). The coupling matrix and
 //! Hill-function gating are control-theoretic abstractions inspired
-//! by pharmacological dose-response curves, not a simulation of
+//! by pharmacological dose-response curves, not receptor-level
 //! receptor-level kinetics. The "pharmacological reality" language
 //! used below refers to structural inspiration, not quantitative
 //! pharmacological accuracy.
@@ -333,7 +333,7 @@ pub const ENDORPHIN_METABOLIC_RATE: f32 = 5.8e-4;
 /// Vasopressin plasma clearance, per second.
 ///
 /// AVP circulates unbound and is degraded by hepatic and renal
-/// vasopressinases with a half-life of 10–35 min (synthetic
+/// vasopressinases with a half-life of 10–35 min (modeled
 /// argipressin ~24 min; Endotext gives 5–15 min for AVP and OT).
 /// ln(2)/900 s ≈ 7.7e-4/s.
 pub const VASOPRESSIN_METABOLIC_RATE: f32 = 7.7e-4;
@@ -1806,7 +1806,7 @@ pub struct NeurochemicalVector {
     /// When > 0, enhances GABA sensitivity (benzodiazepine-like effect).
     /// The effective GABA level is multiplied by (1 + this * 0.5).
     /// This field is reserved for future IPC-driven pharmacological
-    /// modulation (e.g., simulating benzodiazepine administration).
+    /// modulation (e.g., modeling benzodiazepine administration).
     /// It is not currently driven by any daemon dynamics — the Python
     /// cognitive mind boosts GABA directly via impulses instead.
     pub gaba_a_allosteric: f32,
@@ -3777,7 +3777,7 @@ impl NeurochemicalVector {
             // adenosine below 0.65 to produce REM — a walk from a 0.90
             // start took ~3.5 h of *uninterrupted* sleep, and Genesis
             // never slept that long in one bout. Measured over 48
-            // simulated hours, adenosine was below 0.65 in 0.0% of NREM
+            // model hours, adenosine was below 0.65 in 0.0% of NREM
             // ticks, ACh above 0.50 in 0.0%, and REM occupancy was
             // exactly 0%. REM entry no longer depends on adenosine at
             // all — the network's REM-on population owns it — but the

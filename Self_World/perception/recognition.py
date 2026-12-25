@@ -73,7 +73,7 @@ def _write_json_atomically(path: Path, data: object) -> None:
             os.unlink(tmp_path)
         except OSError as cleanup_e:
             note_swallowed(
-                "occipital_lobe.perception.recognition._write_json_atomically",
+                "perception.recognition._write_json_atomically",
                 cleanup_e,
             )
         raise
@@ -215,7 +215,7 @@ class FaceRecognizer:
             self._available = False
         except Exception as e:  # noqa: BLE001
             note_swallowed(
-                "occipital_lobe.perception.recognition.is_available",
+                "perception.recognition.is_available",
                 e,
             )
             self._available = False

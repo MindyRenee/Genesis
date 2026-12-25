@@ -658,7 +658,7 @@ class TestOwnSourceBoundary:
 
     def test_cognitive_submodule_allowed(self):
         """Test cognitive submodule allowed."""
-        assert SelfImprovement._is_own_source("Self_World/occipital_lobe/perception/core.py")
+        assert SelfImprovement._is_own_source("Self_World/perception/core.py")
 
     def test_client_submodule_allowed(self):
         """Test client submodule allowed."""

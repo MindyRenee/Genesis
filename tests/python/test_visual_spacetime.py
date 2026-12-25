@@ -1,8 +1,8 @@
 """Tests for the calibrated visual causal bridge."""
 
 import pytest
-from occipital_lobe.epipolar import TwoViewReport
-from occipital_lobe.visual_spacetime import VisualSpacetimeBridge, egocentric_projection
+from parietal_lobe.epipolar import TwoViewReport
+from parietal_lobe.visual_spacetime import VisualSpacetimeBridge, egocentric_projection
 from temporal_lobe.light_cones import WorldDomain
 from temporal_lobe.spacetime_workspace import SpacetimeWorkspace
 

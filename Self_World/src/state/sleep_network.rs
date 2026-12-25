@@ -233,7 +233,7 @@ pub fn deriv_with_afference(
 /// The built-in photoperiod — the world's fallback light signal when
 /// no retinal measurement exists. 500 lux during the 14 h light
 /// period, else 0. The source runs light from minute 600 of each
-/// simulated day (10:00–24:00); here t is anchored to the local wall
+/// model day (10:00–24:00); here t is anchored to the local wall
 /// clock, so the window is phase-shifted to 07:00–21:00 — a 14 h
 /// photoperiod, preserved — so that the entrained sleep episode
 /// (~22:11–05:50) falls inside the neurochemical circadian's

@@ -1,4 +1,4 @@
-"""Image loading and resizing utilities for the occipital subsystem."""
+"""Image loading and resizing utilities."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ def load_image(path: str | Path) -> np.ndarray | None:
         return np.array(img, dtype=np.uint8)
     except Exception as e:  # noqa: BLE001
         note_swallowed(
-            "occipital_lobe.image_utils.load_image",
+            "infrastructure.image_utils.load_image",
             e,
         )
         return None
@@ -58,7 +58,7 @@ def decode_image_bytes(data: bytes) -> np.ndarray | None:
         return np.array(img, dtype=np.uint8)
     except Exception as e:  # noqa: BLE001
         note_swallowed(
-            "occipital_lobe.image_utils.decode_image_bytes",
+            "infrastructure.image_utils.decode_image_bytes",
             e,
         )
         return None

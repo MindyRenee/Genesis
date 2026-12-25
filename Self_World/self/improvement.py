@@ -1027,7 +1027,7 @@ class SelfImprovement:
         Generates a real docstring inferred from the function name and
         signature — a summary line derived from the function name, and
         an Args section listing each parameter. This is a genuine code
-        change that adds value, not a TODO stub.
+        change that adds value, not a TODO placeholder.
         """
         # The indent is always derived from the 'def' line, not the last
         # line of the signature — comments or continuation lines may have

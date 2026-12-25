@@ -219,7 +219,7 @@ def test_missing_camera_is_not_tallied_as_an_error() -> None:
     respectively.
     """
     from genesis_client import swallow
-    from occipital_lobe.perception.vision import Vision
+    from vision import Vision
 
     class _Vision:
         def __init__(self) -> None:
@@ -229,14 +229,14 @@ def test_missing_camera_is_not_tallied_as_an_error() -> None:
         # absent camera does.
         is_available = Vision.is_available  # type: ignore[assignment,misc]
 
-    import occipital_lobe.perception.vision as vision_mod
+    import vision as vision_mod
 
     def _no_frame(copy: bool = True, name: str | None = None):
         raise FileNotFoundError(2, "No such file or directory")
 
     original = vision_mod.latest_frame
     vision_mod.latest_frame = _no_frame
-    site = "occipital_lobe.perception.vision.is_available"
+    site = "vision.is_available"
     before = swallow.swallow_count(site)
     try:
         vis = _Vision()

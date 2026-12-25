@@ -156,7 +156,7 @@ class VTCFeatureSpace:
                 self._components = eigenvectors[:, :k].T  # (k, d)
             except np.linalg.LinAlgError as e:
                 note_swallowed(
-                    "occipital_lobe.vtc._update_pca",
+                    "temporal_lobe.vtc._update_pca",
                     e,
                 )
 
@@ -198,7 +198,7 @@ class VTCFeatureSpace:
             return True
         except Exception as e:  # noqa: BLE001
             note_swallowed(
-                "occipital_lobe.vtc.load",
+                "temporal_lobe.vtc.load",
                 e,
             )
             return False

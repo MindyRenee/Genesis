@@ -32,7 +32,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from limbic_system.emotion import EmotionalState
-from occipital_lobe.perception import Perception, QuestionType
+from perception import Perception, QuestionType
 from temporal_lobe.base import Language, Thought
 
 from frontal_lobe.reasoning import Stance

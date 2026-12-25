@@ -40,7 +40,6 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from genesis_client.types import PlasticityProfile
-    from occipital_lobe import VisualCortex
     from temporal_lobe.concepts import EmbeddingStore
 
 from basal_ganglia.td import TDLearner
@@ -225,7 +224,7 @@ _PROGRAMMING_KEYWORDS: frozenset[str] = frozenset(
         "observer pattern",
         "singleton",
         "dependency injection",
-        "mock object",
+        "placeholder object",
         "unit test",
         "integration test",
         "code coverage",
@@ -702,7 +701,7 @@ class AutonomousLearner:
         # Visual cortex — optionally attached by Mind after creation.
         # Used to learn visual-concept associations from images
         # encountered during Wikipedia article learning.
-        self.visual_cortex: VisualCortex | None = None
+        self.visual_cortex: Any | None = None
 
     def _init_callbacks(
         self,
@@ -2610,7 +2609,7 @@ class AutonomousLearner:
         Runs inline after text learning; it is bounded work, not a helper.
         """
         try:
-            from occipital_lobe import decode_image_bytes, resize_for_vision
+            from perception import decode_image_bytes, resize_for_vision
             from tools.source_registry import wikipedia_lead_image
 
             # Fetch the article's lead image

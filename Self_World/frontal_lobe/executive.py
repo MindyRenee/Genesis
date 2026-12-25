@@ -8,12 +8,12 @@ cortex (PFC) neuroscience.
 
 # Three executive functions
 
-1. **Planning** — Look-ahead simulation of possible actions and their
+1. **Planning** — Look-ahead rollout of possible actions and their
    outcomes. The PFC (particularly dorsolateral PFC, DLPFC) supports
-   planning by maintaining goals in working memory and simulating
+   planning by maintaining goals in working memory and envisioning
    future states (Schacter et al., 2012; Hassabis & Maguire, 2009).
    This is "episodic future thinking" — the ability to mentally
-   simulate possible futures to guide current action.
+   envision possible futures to guide current action.
 
 2. **Response inhibition** — Suppressing impulsive or prepotent
    responses. The right inferior frontal gyrus (rIFG) and pre-supplementary
@@ -83,9 +83,9 @@ class TaskState(Enum):
 
 @dataclass(slots=True)
 class ActionPlan:
-    """A plan — a sequence of simulated actions with predicted outcomes.
+    """A plan — a sequence of candidate actions with predicted outcomes.
 
-        Planning involves simulating possible actions and their consequences
+        Planning involves envisioning possible actions and their consequences
         before executing them. Each plan contains:
         - A sequence of steps (actions to take)
         - Predicted outcomes for each step
@@ -238,7 +238,7 @@ class ExecutiveFunction:
 
     # Planning
 
-    ``plan(goal, possible_actions, outcome_predictor)`` simulates
+    ``plan(goal, possible_actions, outcome_predictor)`` rolls forward
     possible action sequences and their outcomes, then selects the
     plan with the highest expected value. The outcome predictor is
     a callable that, given an action, returns a predicted outcome
@@ -276,7 +276,7 @@ class ExecutiveFunction:
                 (as a fraction, e.g., 0.3 = 30% slower). Default 0.3.
             switch_accuracy_cost: Accuracy decrease on task switch
                 (0..1). Default 0.15.
-            planning_depth: How many steps ahead to simulate in planning.
+            planning_depth: How many steps ahead to roll out in planning.
                 Default 3. Higher = deeper planning but slower.
         """
         self.inhibition_threshold = inhibition_threshold
@@ -310,10 +310,10 @@ class ExecutiveFunction:
         possible_actions: list[str],
         outcome_predictor: Callable[[str], tuple[str, float] | str] | None = None,
     ) -> ActionPlan:
-        """Simulate possible actions and select the best plan.
+        """Roll out possible actions and select the best plan.
 
-        Given a goal and a set of possible actions, this simulates
-        action sequences up to ``planning_depth`` steps, predicts
+        Given a goal and a set of possible actions, this rolls
+        action sequences forward up to ``planning_depth`` steps, predicts
         outcomes, and selects the plan with the highest expected value.
 
         The outcome predictor is a callable that takes an action string
@@ -353,26 +353,26 @@ class ExecutiveFunction:
         # layer owns search and value aggregation; the caller owns the
         # world model.
         for action in possible_actions:
-            plan = self._simulate_action_plan(action, possible_actions, outcome_predictor, goal)
+            plan = self._rollout_action_plan(action, possible_actions, outcome_predictor, goal)
             if plan.expected_value > best_plan.expected_value:
                 best_plan = plan
 
         self._current_plan = best_plan
         return best_plan
 
-    def _simulate_action_plan(
+    def _rollout_action_plan(
         self,
         action: str,
         possible_actions: list[str],
         outcome_predictor: Callable[[str], tuple[str, float] | str],
         goal: str,
     ) -> ActionPlan:
-        """Simulate a single action sequence forward and return the plan."""
+        """Roll a single action sequence forward and return the plan."""
         steps = [action]
         outcomes: list[str] = []
         value = 0.0
 
-        # Simulate forward
+        # Roll forward
         current_actions = possible_actions
         for depth in range(self.planning_depth):
             if not current_actions:

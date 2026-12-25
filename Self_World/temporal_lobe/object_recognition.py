@@ -196,7 +196,7 @@ class ObjectRecognizer:
         """
         self._net: object | None = None
         # cv2.dnn.Net is not thread-safe — see the note on
-        # FaceRecognizer._infer_lock in occipital_lobe.perception.
+        # FaceRecognizer._infer_lock in perception.recognition.
         self._available: bool | None = None
 
     def is_available(self) -> bool:

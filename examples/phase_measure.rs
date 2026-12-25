@@ -1,13 +1,13 @@
 //! Measures the learned phase model against the neurochemical
-//! classifier over a no-input simulation.
+//! classifier over a no-input model run.
 //!
 //! Runs the coupled neurochemistry at its 100 ms integration step with
 //! no external input, samples the eighteen effective levels every 10
-//! simulated seconds, fits a regime model to the samples, and reports
+//! model seconds, fits a regime model to the samples, and reports
 //! how the regimes line up with the classifier's `emergent_phase`.
 //!
 //! Usage: `cargo run --release --example phase_measure -- [hours]`
-//! (default 48 simulated hours).
+//! (default 48 model hours).
 
 use genesis::state::MentalPhase;
 use genesis::state::neurochemical::NeurochemicalVector;
@@ -37,7 +37,7 @@ fn main() {
         }
     }
 
-    println!("simulated {hours} h, {} samples", points.len());
+    println!("model {hours} h, {} samples", points.len());
     println!("classifier occupancy:");
     for (p, n) in occupancy.iter().enumerate().filter(|(_, n)| **n > 0) {
         let name = MentalPhase::from_u8(p as u8).label();

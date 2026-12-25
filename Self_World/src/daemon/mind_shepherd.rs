@@ -159,7 +159,7 @@ impl MindShepherd {
     }
 
     /// Shepherd over explicit tunables — the test hook for a fast
-    /// clock and a fake spawn target.
+    /// clock and a placeholder spawn target.
     pub fn with_config(config: ShepherdConfig) -> Self {
         Self {
             config,

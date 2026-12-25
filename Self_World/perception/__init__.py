@@ -1,41 +1,35 @@
-"""Perception bundle — core perception, intent, and face recognition.
+"""Perception — understanding what arrives: text intent, sound, and faces.
 
 This package bundles Genesis's perceptual subsystems into a coherent
 unit. Consumers import from here rather than individual modules.
 
 Subsystems:
     Perception, Intent, QuestionType — core perception and intent
-        classification
+        classification of what the user says
     IntegratedPerception — integrated perception pipeline
     perceive, compute_intent_probabilities — perception functions
     FaceRecognizer, DetectedFace, KnownFace — face recognition
+    AmbientListener, contains_wake_word, strip_wake_word — the ears
 
-The occipital subsystem (V1, V4, VTC, MTL bridge, VisualCortex) has been
-extracted to ``occipital_lobe``. The visual cortex
-classes are re-exported here for backward compatibility.
+The visual front end lives in ``vision`` (the mathematical eye from
+``genesis_body`` plus the afferent nerves); the dorsal where-stream
+estimators live in ``parietal_lobe``.
 """
 
 from __future__ import annotations
 
-# Backward-compat re-exports of the occipital/temporal visual names
-# (see module docstring) — bound before the internal modules so any
-# mid-init resolution still finds them.
-from temporal_lobe.mtl_bridge import MemoryBridge, TrainingExample
-from temporal_lobe.vtc import VTCFeatureSpace
-
-from occipital_lobe import (
-    V1Model,
-    V4Model,
-    VisualContour,
-    VisualCortex,
-    VisualFeature,
-    VisualField,
-    VisualPercept,
+from infrastructure.image_utils import (
     decode_image_bytes,
     load_image,
     resize_for_vision,
 )
 
+# Re-exports of the temporal visual-memory names consumers reached
+# through this package — the modules themselves are unchanged.
+from temporal_lobe.mtl_bridge import MemoryBridge, TrainingExample
+from temporal_lobe.vtc import VTCFeatureSpace
+
+from .ambient import AmbientListener, contains_wake_word, strip_wake_word
 from .core import (
     IntegratedPerception,
     Intent,
@@ -51,6 +45,7 @@ from .core import (
 from .recognition import DetectedFace, FaceRecognizer, KnownFace
 
 __all__ = [
+    "AmbientListener",
     "DetectedFace",
     "FaceRecognizer",
     "IntegratedPerception",
@@ -64,17 +59,12 @@ __all__ = [
     "QuestionType",
     "SensoryModality",
     "TrainingExample",
-    "V1Model",
-    "V4Model",
     "VTCFeatureSpace",
-    "VisualContour",
-    "VisualCortex",
-    "VisualFeature",
-    "VisualField",
-    "VisualPercept",
     "compute_intent_probabilities",
+    "contains_wake_word",
     "decode_image_bytes",
     "load_image",
     "perceive",
     "resize_for_vision",
+    "strip_wake_word",
 ]

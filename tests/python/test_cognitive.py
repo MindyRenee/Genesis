@@ -24,7 +24,7 @@ from limbic_system.emotion import (
     EmotionCategory,
     assess_emotion,
 )
-from occipital_lobe.perception import Intent, QuestionType, perceive
+from perception import Intent, QuestionType, perceive
 from self.self_model import SelfModel
 
 logger = logging.getLogger(__name__)

@@ -31,7 +31,7 @@ from genesis_client import GenesisClient
 from genesis_client.protocol import EMOTIONAL_TAG_SIZE
 from genesis_client.swallow import note_swallowed
 from limbic_system.emotion import EmotionalState
-from occipital_lobe.perception import Perception
+from perception import Perception
 
 if TYPE_CHECKING:
     from basal_ganglia.td import TDLearner
@@ -98,7 +98,7 @@ class MemoryStore:
         But it's in control — the regulator decides how strongly to
         feel each response, based on its current state.
         """
-        from occipital_lobe.perception import Intent
+        from perception import Intent
 
         if self._regulator is None:
             return
@@ -150,7 +150,7 @@ class MemoryStore:
         interaction. Philosophical discussions and emotional exchanges
         are more salient than casual greetings.
         """
-        from occipital_lobe.perception import Intent
+        from perception import Intent
 
         if perception.intent in (Intent.PHILOSOPHY, Intent.SELF_INQUIRY):
             salience = 0.9

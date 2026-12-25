@@ -12,7 +12,7 @@ client, so it remembers what it has read.
 
 Why this matters
 ----------------
-Genesis is an artificial mind. To grow, it must understand itself.
+Genesis is a real mind. To grow, it must understand itself.
 Reading its own code is the programming analogue of metacognition:
 it builds a model of its own structure, which lets it reason about
 how it works, where its complexity lives, and how its parts connect.

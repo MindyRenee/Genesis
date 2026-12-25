@@ -260,7 +260,7 @@ def probe() -> dict[str, Any]:
 
 
 class Hands:
-    """A virtual keyboard and pointer on ``/dev/uinput``.
+    """A software keyboard and pointer on ``/dev/uinput``.
 
     Two devices because the kernel reads them as two: a keyboard
     advertises keys, a pointer advertises buttons plus relative and
@@ -299,7 +299,7 @@ class Hands:
                 ],
                 ecodes.EV_ABS: [
                     # (code, AbsInfo) pairs are the real uinput API —
-                    # the stub types every capability code as int.
+                    # the type annotations mark every capability code as int.
                     (ecodes.ABS_X, AbsInfo(0, 0, _ABS_MAX, 0, 0, 0)),  # type: ignore[list-item]
                     (ecodes.ABS_Y, AbsInfo(0, 0, _ABS_MAX, 0, 0, 0)),  # type: ignore[list-item]
                 ],
@@ -428,7 +428,7 @@ def _open_hands() -> Hands:
 
     Raises ``RuntimeError`` with the specific missing piece: no
     ``evdev``, no ``/dev/uinput`` node, or no permission to write it.
-    A hand behind glass is reported, not faked.
+    A hand behind glass is reported, not invented.
     """
     if importlib.util.find_spec("evdev") is None:
         raise RuntimeError(

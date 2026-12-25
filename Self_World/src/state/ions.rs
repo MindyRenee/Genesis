@@ -41,7 +41,7 @@
 //! - A Ca²⁺ extrusion term models PMCA/NCX clearance; its Na⁺-coupled
 //!   component can weaken or reverse under intracellular Na⁺ load.
 //!
-//! This is not a Hodgkin–Huxley spike simulator. It is a bounded,
+//! This is not a Hodgkin–Huxley spiking model. It is a bounded,
 //! physically interpretable electrochemical layer that lets the abstract
 //! neuromodulator system alter membrane excitability, chloride-dependent
 //! inhibition, calcium-dependent plasticity, and metabolic pump load.

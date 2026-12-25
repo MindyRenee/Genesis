@@ -3,7 +3,7 @@
 Modules that provide storage, configuration, reporting, and reference
 services to the whole system but are not brain anatomy. These live
 outside the lobe packages (frontal_lobe, parietal_lobe, temporal_lobe,
-occipital_lobe) and the subcortical packages (brainstem, limbic_system,
+vision) and the subcortical packages (brainstem, limbic_system,
 thalamus, cerebellum, basal_ganglia).
 
     persistence.py           State save/restore across restarts.

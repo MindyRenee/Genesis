@@ -1,110 +1,390 @@
-//! `genesis_body` — the PyO3 bridge.
+//! Python extension module — the Rust side of the fold.
 //!
-//! The mind holds the body's organs in-process through this module:
-//! `genesis_body.VisionSystem` is the same `self_::vision::VisionSystem`
-//! the daemon would step — same code, same dynamics — so the Python
-//! side drives the eye with real frames and reads real observables
-//! without a wire round-trip. The module only exists when the crate
-//! is built `--features python`; the daemon path is unaffected.
+//! Built as a cdylib when the `python` feature is enabled:
+//! `cargo build --release --features python` produces `libgenesis.so`,
+//! installed as `genesis_body.so` beside the interpreter. From Python:
+//! `import genesis_body`.
+//!
+//! `genesis_body.Eye` is the mathematical eye from
+//! [`crate::self_::vision`] — the `eye-rs` port — exposed for
+//! scene and live-frame perception. `hand_dial` is the drawing
+//! hand's channel-pressure warp from [`crate::parietal_lobe::hand`].
 
+use ndarray::Array3;
+use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
 
-use crate::self_::vision::{RadianceField, VisionSystem};
+use crate::parietal_lobe::hand;
+use crate::self_::vision::eye::{Eye, Frame, FrameState, SceneObject, StepState};
 
-/// The assembled eye: optics → retina → V1 → gaze, stepped by Python.
-#[pyclass(name = "VisionSystem")]
-pub struct PyVision {
-    inner: VisionSystem,
-    width: usize,
-    height: usize,
+/// One dial position: a uniform sample warped by channel pressure.
+///
+/// `uniform` is the hand's own sample in [0, 1) — the dial's neutral
+/// resting place before feeling and rhythm lean on it. The live
+/// channel values, untouched, sum to a pressure `P`, and the
+/// pressure warps the dial's axis: the position is
+/// `uniform ^ e^{−tanh P}`. See `parietal_lobe/hand.py` for the
+/// derivation in words.
+#[pyfunction]
+fn hand_dial(uniform: f64, channels: Vec<f64>) -> f64 {
+    hand::dial(uniform, &channels)
+}
+
+/// The mathematical eye — optics, accommodation, pupil, retina,
+/// eye movements, color, and the closed-loop `Eye`.
+#[pyclass(name = "Eye")]
+pub struct PyEye {
+    inner: Eye,
 }
 
 #[pymethods]
-impl PyVision {
-    /// A retinotopic field of `width × height` loci.
+impl PyEye {
     #[new]
-    fn new(width: usize, height: usize) -> Self {
+    fn new(seed: u64) -> Self {
         Self {
-            inner: VisionSystem::new(width, height),
-            width,
-            height,
+            inner: Eye::new(seed),
         }
-    }
-
-    /// One afferent step over a packed RGB24 frame (`width*height*3`
-    /// bytes). Returns the tick's observables as a dict: ocular state,
-    /// ganglion/cortical planes, mean luminance, fixation point.
-    fn step<'py>(&mut self, py: Python<'py>, rgb24: &[u8], dt: f64) -> PyResult<Py<PyDict>> {
-        if rgb24.len() != self.width * self.height * 3 {
-            return Err(pyo3::exceptions::PyValueError::new_err(format!(
-                "expected {} bytes of RGB24, got {}",
-                self.width * self.height * 3,
-                rgb24.len()
-            )));
-        }
-        let field = RadianceField::from_rgb24(self.width, self.height, rgb24);
-        output_dict(py, self.inner.step(&field, dt))
-    }
-
-    /// Step with no incident light — the dark-adapted eye. This is
-    /// the "no camera" case: the organ still runs, it just sees
-    /// nothing (a real biological state, not a synthetic frame).
-    fn step_dark<'py>(&mut self, py: Python<'py>, dt: f64) -> PyResult<Py<PyDict>> {
-        let field = RadianceField::dark(self.width, self.height);
-        output_dict(py, self.inner.step(&field, dt))
-    }
-
-    /// Voluntary lid set-point ∈ [0,1] — sleep drops it toward ~0.15.
-    #[setter]
-    fn set_lid_set_point(&mut self, v: f64) {
-        self.inner.lid.set_point = v.clamp(0.0, 1.0);
-    }
-
-    /// Sympathetic (norepinephrine) drive ∈ [0,1] for pupillary dilation.
-    #[setter]
-    fn set_ne_drive(&mut self, v: f64) {
-        self.inner.ne_drive = v.clamp(0.0, 1.0);
-    }
-
-    /// Ciliary accommodation — defocus σ in pixels; 0 is sharp.
-    #[setter]
-    fn set_defocus_sigma(&mut self, v: f64) {
-        self.inner.defocus_sigma = v.max(0.0);
     }
 
     #[getter]
-    fn gaze(&self) -> (f64, f64) {
-        (self.inner.gaze.x, self.inner.gaze.y)
+    fn t(&self) -> f64 {
+        self.inner.t
+    }
+
+    #[getter]
+    fn pupil_mm(&self) -> f64 {
+        self.inner.pupil_mm
+    }
+
+    #[getter]
+    fn lens_power_d(&self) -> f64 {
+        self.inner.lens_power
+    }
+
+    #[getter]
+    fn gaze_az_deg(&self) -> f64 {
+        self.inner.gaze_az
+    }
+
+    #[getter]
+    fn gaze_el_deg(&self) -> f64 {
+        self.inner.gaze_el
+    }
+
+    /// Clear frame-to-frame state — for streams of unrelated stills
+    /// (offline images) where motion between "consecutive" frames is
+    /// meaningless. Optical and oculomotor state persist.
+    fn reset(&mut self) {
+        self.inner.reset_scene_state();
+    }
+
+    /// Queue a saccade toward (azimuth, elevation) in degrees.
+    fn set_attention(&mut self, az_deg: f64, el_deg: f64) {
+        self.inner.set_attention(az_deg, el_deg);
+    }
+
+    fn clear_attention(&mut self) {
+        self.inner.clear_attention();
+    }
+
+    /// Drive the lens toward an object distance in metres — the
+    /// voluntary accommodation channel mirroring the body's ciliary
+    /// report. Non-finite or non-positive values relax to infinity.
+    /// Slews on the eye's own accommodation tau.
+    fn set_focus_distance(&mut self, meters: f64) {
+        self.inner.set_focus_distance(meters);
+    }
+
+    /// Release the voluntary focus request — scene-driven
+    /// accommodation (`step_scene`) or rest resumes.
+    fn clear_focus(&mut self) {
+        self.inner.clear_focus();
+    }
+
+    /// The explicit focus target in metres, if any (`inf` = relaxed).
+    #[getter]
+    fn focus_target_m(&self) -> Option<f64> {
+        self.inner.focus_target
+    }
+
+    /// Advance the eye on a scene.
+    ///
+    /// `objects` is a list of `(x, y, z, intensity, size_deg)` tuples in
+    /// meters/degrees; `dt` is the timestep in seconds.
+    fn step_scene<'py>(
+        &mut self,
+        py: Python<'py>,
+        objects: Vec<(f64, f64, f64, f64, f64)>,
+        dt: f64,
+    ) -> PyResult<Bound<'py, PyDict>> {
+        let scene: Vec<SceneObject> = objects
+            .into_iter()
+            .map(|(x, y, z, intensity, size_deg)| SceneObject::new(x, y, z, intensity, size_deg))
+            .collect();
+        let out = self.inner.step(&scene, dt);
+        let dict = step_state_dict(py, &out)?;
+        dict.set_item("focus_m", self.inner.focused_distance())?;
+        Ok(dict)
+    }
+
+    /// Perceive one RGB24 frame (width*height*3 bytes, R,G,B order).
+    ///
+    /// The frame is converted to the eye's BGR float convention, run
+    /// through the closed-loop perception pipeline, and returned as a
+    /// state dict. `dt` is the frame interval in seconds;
+    /// `photometric_scale` rescales scene luminance before the pupil
+    /// and phototransduction stages (1.0 = as captured).
+    fn perceive_rgb24<'py>(
+        &mut self,
+        py: Python<'py>,
+        width: usize,
+        height: usize,
+        rgb24: &[u8],
+        dt: f64,
+        photometric_scale: f64,
+    ) -> PyResult<Bound<'py, PyDict>> {
+        let bgr = rgb24_to_bgr(width, height, rgb24)?;
+        let frame = Frame::Color(&bgr);
+        let out = self
+            .inner
+            .perceive_frame(&frame, dt, photometric_scale, None);
+        let dict = frame_state_dict(py, &out)?;
+        dict.set_item("focus_m", self.inner.focused_distance())?;
+        Ok(dict)
+    }
+
+    /// Look through the eye at one RGB24 frame and return the full
+    /// scene percept — the eye's `FrameState` plus the occipital
+    /// readout (`occipital_lobe::percept::summarize`): regime,
+    /// luminance, surface colour, spatial colour regions, salience,
+    /// and the eye's oculomotor state.
+    ///
+    /// Same arguments as `perceive_rgb24`; the dict additionally
+    /// carries `light_level`, `dominant_color`, `warmth`, `regions`,
+    /// `region_brightness`, `brightness`, `mean_saturation`,
+    /// `frame_std`, `highly_structured`, `salience`, `lens_power_d`,
+    /// `focus_score`, `focus_quality_rel`, `detected`, `dark_boost`,
+    /// and the ganglion peaks. The Retinex split runs too:
+    /// `illuminant`, `illuminant_name`, `light_direction`,
+    /// `light_vector`, `shadow_fraction`, `shadow_direction`. Identity
+    /// (faces/objects) and ego-motion are downstream concerns — this
+    /// is the cortical readout.
+    fn look<'py>(
+        &mut self,
+        py: Python<'py>,
+        width: usize,
+        height: usize,
+        rgb24: &[u8],
+        dt: f64,
+        photometric_scale: f64,
+    ) -> PyResult<Bound<'py, PyDict>> {
+        let bgr = rgb24_to_bgr(width, height, rgb24)?;
+        let frame = Frame::Color(&bgr);
+        let out = self
+            .inner
+            .perceive_frame(&frame, dt, photometric_scale, None);
+        let dict = frame_state_dict(py, &out)?;
+        dict.set_item("focus_m", self.inner.focused_distance())?;
+
+        // Retinex: light/surface split of the retinal image, before
+        // the cortical readout — colour constancy, computed the way
+        // the retina computes it.
+        let illum = crate::occipital_lobe::illumination::analyze_rgb24(rgb24, width, height);
+        dict.set_item("illuminant", illum.illuminant.to_vec())?;
+        dict.set_item("illuminant_name", illum.illuminant_name.as_str())?;
+        dict.set_item("light_direction", illum.light_direction.as_str())?;
+        dict.set_item(
+            "light_vector",
+            vec![illum.light_vector.0, illum.light_vector.1],
+        )?;
+        dict.set_item("shadow_fraction", illum.shadow_fraction)?;
+        dict.set_item("shadow_direction", illum.shadow_direction.as_str())?;
+        dict.set_item("illuminant_confidence", illum.confidence)?;
+
+        let percept = crate::occipital_lobe::percept::summarize(
+            rgb24,
+            width,
+            height,
+            &out,
+            self.inner.lens_power,
+        );
+        scene_percept_dict(py, &percept, &dict)
+    }
+
+    /// The V4-like ventral descriptor for the most recent frame —
+    /// oriented Gabor energy over the eye's retained ganglion maps,
+    /// pooled into [`VENTRAL_FEATURE_DIM`](crate::occipital_lobe::VENTRAL_FEATURE_DIM)
+    /// floats. This is the input the learned cortical stages
+    /// (VTC → MTL) consume; it is a separate call because the
+    /// oriented filtering is the expensive stage and most looks
+    /// never reach it.
+    fn ventral_features(&self) -> Vec<f32> {
+        self.inner
+            .last_afferents
+            .as_ref()
+            .map(crate::occipital_lobe::ventral_features)
+            .unwrap_or_default()
+    }
+
+    /// The canonical test scene as `(x, y, z, intensity, size_deg)` tuples.
+    #[staticmethod]
+    fn standard_scene() -> Vec<(f64, f64, f64, f64, f64)> {
+        crate::self_::vision::eye::standard_scene()
+            .iter()
+            .map(|o| (o.x, o.y, o.z, o.intensity, o.size_deg))
+            .collect()
     }
 }
 
-/// One dial position — `parietal_lobe::hand::dial` over the live
-/// channel values. The values arrive untouched: no weights, no
-/// projection — the pressure is their raw sum.
-#[pyfunction]
-fn hand_dial(uniform: f64, channels: Vec<f64>) -> f64 {
-    crate::parietal_lobe::hand::dial(uniform, &channels)
+/// Validate an RGB24 frame and convert it to the eye's BGR float
+/// convention (H,W,3 in [0,1]).
+fn rgb24_to_bgr(width: usize, height: usize, rgb24: &[u8]) -> PyResult<Array3<f64>> {
+    if width == 0 || height == 0 {
+        return Err(PyValueError::new_err("width and height must be positive"));
+    }
+    let expected = width
+        .checked_mul(height)
+        .and_then(|n| n.checked_mul(3))
+        .ok_or_else(|| PyValueError::new_err("frame dimensions overflow"))?;
+    if rgb24.len() != expected {
+        return Err(PyValueError::new_err(format!(
+            "rgb24 length {} does not match {}x{}x3 = {}",
+            rgb24.len(),
+            width,
+            height,
+            expected
+        )));
+    }
+    let mut bgr = Array3::<f64>::zeros((height, width, 3));
+    for y in 0..height {
+        for x in 0..width {
+            let i = (y * width + x) * 3;
+            bgr[[y, x, 0]] = f64::from(rgb24[i + 2]) / 255.0;
+            bgr[[y, x, 1]] = f64::from(rgb24[i + 1]) / 255.0;
+            bgr[[y, x, 2]] = f64::from(rgb24[i]) / 255.0;
+        }
+    }
+    Ok(bgr)
 }
 
-fn output_dict(py: Python<'_>, out: crate::self_::vision::VisionOutput) -> PyResult<Py<PyDict>> {
-    let d = PyDict::new(py);
-    d.set_item("mean_luminance", out.mean_luminance)?;
-    d.set_item("lid", out.ocular.lid)?;
-    d.set_item("pupil_mm", out.ocular.pupil_mm)?;
-    d.set_item("irradiance_gain", out.ocular.irradiance_gain)?;
-    d.set_item("defocus_sigma", out.ocular.defocus_sigma)?;
-    d.set_item("gaze", out.gaze)?;
-    d.set_item("dog", out.dog)?;
-    d.set_item("ganglion_on", out.ganglion_on)?;
-    d.set_item("ganglion_off", out.ganglion_off)?;
-    d.set_item("cortical", out.cortical)?;
-    Ok(d.unbind())
+/// Merge the occipital scene readout into the eye's frame-state dict.
+fn scene_percept_dict<'py>(
+    py: Python<'py>,
+    percept: &crate::occipital_lobe::percept::ScenePercept,
+    dict: &Bound<'py, PyDict>,
+) -> PyResult<Bound<'py, PyDict>> {
+    // Occipital readout keys — the FrameState fields (regime,
+    // luminance, pupil, gaze, lid, focus, ganglion peaks, motion)
+    // are already in `dict` from `frame_state_dict`.
+    dict.set_item("light_level", percept.light_level.as_str())?;
+    dict.set_item("dominant_color", percept.dominant_color.as_str())?;
+    dict.set_item("warmth", percept.warmth.as_str())?;
+    dict.set_item("brightness", percept.brightness)?;
+    dict.set_item("mean_saturation", percept.mean_saturation)?;
+    dict.set_item("frame_std", percept.frame_std)?;
+    dict.set_item("highly_structured", percept.highly_structured)?;
+    dict.set_item("salience", percept.salience)?;
+    dict.set_item("lens_power_d", percept.lens_power_d)?;
+    dict.set_item("motion_dominant_dir_deg", percept.motion_dominant_dir_deg)?;
+
+    let regions = PyDict::new(py);
+    let region_brightness = PyDict::new(py);
+    for (k, v) in &percept.regions {
+        regions.set_item(k.as_str(), v.as_str())?;
+    }
+    for (k, v) in &percept.region_brightness {
+        region_brightness.set_item(k.as_str(), *v)?;
+    }
+    dict.set_item("regions", regions)?;
+    dict.set_item("region_brightness", region_brightness)?;
+    Ok(dict.clone())
 }
 
+fn set_motion(
+    dict: &Bound<'_, PyDict>,
+    motion: crate::self_::vision::eye::MotionOut,
+) -> PyResult<()> {
+    let m = PyDict::new(dict.py());
+    m.set_item("energy_mean", motion.energy_mean)?;
+    m.set_item("energy_max", motion.energy_max)?;
+    m.set_item("flow_u_px_s", motion.flow_u_px_s)?;
+    m.set_item("flow_v_px_s", motion.flow_v_px_s)?;
+    m.set_item("dominant_dir_deg", motion.dominant_dir_deg)?;
+    dict.set_item("motion", m)
+}
+
+fn frame_state_dict<'py>(py: Python<'py>, out: &FrameState) -> PyResult<Bound<'py, PyDict>> {
+    let dict = PyDict::new(py);
+    dict.set_item("t", out.t)?;
+    dict.set_item("pupil_mm", out.pupil_mm)?;
+    dict.set_item("gaze_az_deg", out.gaze_az_deg)?;
+    dict.set_item("gaze_el_deg", out.gaze_el_deg)?;
+    dict.set_item("lid_transmission", out.lid_transmission)?;
+    dict.set_item("lid_blinking", out.lid_blinking)?;
+    dict.set_item("scene_luminance", out.scene_luminance)?;
+    dict.set_item("visual_regime", out.visual_regime.as_str())?;
+    dict.set_item("dark_boost", out.dark_boost)?;
+    dict.set_item("hw_exposure", out.hw_exposure)?;
+    dict.set_item("focus_score", out.focus_score)?;
+    dict.set_item("focus_quality_rel", out.focus_quality_rel)?;
+    dict.set_item("hw_sharpness", out.hw_sharpness)?;
+    dict.set_item("rg_ganglion_peak", out.rg_ganglion_peak)?;
+    dict.set_item("by_ganglion_peak", out.by_ganglion_peak)?;
+    dict.set_item("peak_rate", out.peak_rate)?;
+    dict.set_item("detected", out.detected)?;
+    set_motion(&dict, out.motion)?;
+    dict.set_item("ganglion_mean", out.ganglion_mean)?;
+    Ok(dict)
+}
+
+fn step_state_dict<'py>(py: Python<'py>, out: &StepState) -> PyResult<Bound<'py, PyDict>> {
+    let dict = PyDict::new(py);
+    dict.set_item("t", out.t)?;
+    dict.set_item("pupil_mm", out.pupil_mm)?;
+    dict.set_item("lens_power_d", out.lens_power_d)?;
+    dict.set_item("gaze_az_deg", out.gaze_az_deg)?;
+    dict.set_item("gaze_el_deg", out.gaze_el_deg)?;
+    dict.set_item("gaze_torsion_deg", out.gaze_torsion_deg)?;
+    dict.set_item("saccade_active", out.saccade_active)?;
+    dict.set_item("saccade_pending", out.saccade_pending)?;
+    dict.set_item("attended_x", out.attended_x)?;
+    dict.set_item("attended_y", out.attended_y)?;
+    dict.set_item("attended_z", out.attended_z)?;
+    dict.set_item("attended_intensity", out.attended_intensity)?;
+    dict.set_item("defocus_attended_d", out.defocus_attended_d)?;
+    dict.set_item("attended_blur_deg", out.attended_blur_deg)?;
+    dict.set_item("lid_transmission", out.lid_transmission)?;
+    dict.set_item("lid_blinking", out.lid_blinking)?;
+    dict.set_item("in_focus", out.in_focus)?;
+    dict.set_item("focus_quality", out.focus_quality)?;
+    dict.set_item("attended_rg", out.attended_rg)?;
+    dict.set_item("attended_by", out.attended_by)?;
+    dict.set_item("attended_lms", out.attended_lms.as_slice())?;
+    dict.set_item("attended_l", out.attended_l)?;
+    dict.set_item("attended_m", out.attended_m)?;
+    dict.set_item("attended_s", out.attended_s)?;
+    dict.set_item("attended_rod", out.attended_rod)?;
+    dict.set_item("attended_lum", out.attended_lum)?;
+    dict.set_item("visual_regime", out.visual_regime.as_str())?;
+    dict.set_item("scene_luminance", out.scene_luminance)?;
+    dict.set_item("rg_ganglion_peak", out.rg_ganglion_peak)?;
+    dict.set_item("by_ganglion_peak", out.by_ganglion_peak)?;
+    dict.set_item("scotopic_response", out.scotopic_response)?;
+    dict.set_item("cone_suppression_peak", out.cone_suppression_peak)?;
+    dict.set_item("rod_suppression_peak", out.rod_suppression_peak)?;
+    set_motion(&dict, out.motion)?;
+    dict.set_item("peak_rate", out.peak_rate)?;
+    dict.set_item("photocurrent_mean", out.photocurrent_mean)?;
+    dict.set_item("detected", out.detected)?;
+    dict.set_item("ganglion_mean", out.ganglion_mean)?;
+    Ok(dict)
+}
+
+/// The `genesis_body` module.
 #[pymodule]
 fn genesis_body(m: &Bound<'_, PyModule>) -> PyResult<()> {
-    m.add_class::<PyVision>()?;
     m.add_function(wrap_pyfunction!(hand_dial, m)?)?;
+    m.add_class::<PyEye>()?;
     Ok(())
 }

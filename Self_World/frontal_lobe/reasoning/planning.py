@@ -48,7 +48,7 @@ across turns. This replaces the reactive goal pursuit with planned
 goal achievement.
 
 The engine also uses ``CounterfactualReasoning`` for plan
-evaluation — simulating "what if this step were skipped?" to assess
+evaluation — asking "what if this step were skipped?" to assess
 each step's necessity — and the ``ProblemSolver`` for step
 execution.
 """

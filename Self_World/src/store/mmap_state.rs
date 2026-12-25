@@ -268,7 +268,7 @@ impl MmapState {
         // later) so the fd remains valid. FILE_SIZE is a small constant.
         unsafe {
             if ftruncate(fd, mapped_len() as i64) != 0 {
-                // This call created the file. Leaving a zero-filled stub
+                // This call created the file. Leaving a zero-filled placeholder
                 // behind would make every subsequent `open_or_create`
                 // fail with `BadMagic` until it was deleted by hand —
                 // turning one transient error into a permanent manual
@@ -334,7 +334,7 @@ impl MmapState {
             unsafe {
                 munmap(ptr as *mut c_void, mapped_len());
             }
-            // See above: unlink the stub this call created.
+            // See above: unlink the placeholder this call created.
             let _ = std::fs::remove_file(path);
             return Err(e);
         }

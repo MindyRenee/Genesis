@@ -130,7 +130,6 @@ _DIR_MODULE = {
     "memory": MODULE_MEMORY,
     "concepts": MODULE_MEMORY,
     "perception": MODULE_SENSORY,
-    "occipital_lobe": MODULE_SENSORY,
     "temporal_lobe": MODULE_SENSORY,
     "parietal_lobe": MODULE_SENSORY,
     "thalamus": MODULE_ATTENTION,  # relay/gate — attention switching
@@ -244,6 +243,8 @@ _FILE_MODULE = {
     "turn.py": MODULE_METACOGNITION,
     "user_profile.py": MODULE_METACOGNITION,
     "voice.py": MODULE_LANGUAGE,
+    "vision.py": MODULE_SENSORY,  # the mathematical eye + scene readout
+    "visual_cortex.py": MODULE_SENSORY,  # the learned ventral stream
     "vocabulary.py": MODULE_LANGUAGE,
     "volition.py": MODULE_INTENTION,
     "_wake.py": MODULE_METACOGNITION,

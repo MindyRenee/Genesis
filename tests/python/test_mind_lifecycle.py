@@ -553,7 +553,7 @@ def test_curiosity_filtering_in_teaching_mode():
         frontal.teaching_topic = "neuroscience"
 
         # Test the lesson topic helper
-        from occipital_lobe.perception import Intent, Perception, QuestionType
+        from perception import Intent, Perception, QuestionType
 
         perception = Perception(
             raw_text="Tell me about neurons",

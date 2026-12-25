@@ -22,7 +22,7 @@ import re
 from typing import TYPE_CHECKING
 
 from limbic_system.emotion import EmotionalState
-from occipital_lobe.perception import Perception
+from perception import Perception
 
 if TYPE_CHECKING:
     from temporal_lobe.concepts import ConceptNetwork

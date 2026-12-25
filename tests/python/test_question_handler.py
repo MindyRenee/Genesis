@@ -15,9 +15,9 @@ from frontal_lobe.question_handler import (
 from frontal_lobe.reasoning import Judge
 from limbic_system.emotion import EmotionalState
 from memory.memory import MemoryContext
-from occipital_lobe.perception import Intent, Perception, QuestionType
 from parietal_lobe.correspondence import CorrespondenceLedger
 from parietal_lobe.situation_model import SituationModel
+from perception import Intent, Perception, QuestionType
 from self.composer import SelfComposer
 from self.self_model import SelfModel
 from temporal_lobe.base import Thought

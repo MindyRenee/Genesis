@@ -35,7 +35,7 @@ from genesis_client.types import InferenceSummary
 from limbic_system.curiosity import Curiosity
 from limbic_system.emotional_regulator import EmotionalRegulator
 from mind import Mind
-from occipital_lobe.perception import Intent, Perception, QuestionType
+from perception import Intent, Perception, QuestionType
 from temporal_lobe.concepts import ConceptNetwork, RelationType
 
 logger = logging.getLogger(__name__)

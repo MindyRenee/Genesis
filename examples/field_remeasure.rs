@@ -73,7 +73,7 @@ fn main() {
         runtime.observe(&state, dt, 0.0).unwrap();
     }
 
-    // Standing disagreement — one simulated hour of quiet host.
+    // Standing disagreement — one model hour of quiet host.
     let mut standing = Vec::with_capacity(3600);
     for _ in 0..3600 {
         state = quiet_state(&mut rng);

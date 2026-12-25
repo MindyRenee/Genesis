@@ -54,14 +54,25 @@ default = []
 # installed as genesis_body.so beside the interpreter).
 python = ["dep:pyo3"]
 
-# Versions float — "*" is cargo's bare-name form. No pins, no bounds,
-# no lockfile (Cargo.lock is gitignored — see CONTRIBUTING.md).
+# Versions float — "*" is cargo's bare-name form. No pins, no lockfile
+# (Cargo.lock is gitignored — see CONTRIBUTING.md). The bounded
+# exceptions are v4l (the 0.14 line) and rand/rand_distr (0.10/0.6):
+# rand 0.10 is the first release whose Rng/RngExt split compiles under
+# edition 2024 (`gen` is a keyword there), and rand_distr 0.6 is its
+# matching distribution crate.
 [dependencies]
 flate2 = "*"
 pyo3 = { version = "*", optional = true, features = ["extension-module"] }
 libc = "*"
+ndarray = "*"
+nalgebra = "*"
+num-complex = "*"
 proc-macro2 = { version = "*", features = ["span-locations"] }
 quote = "*"
+rand = "0.10"
+rand_distr = "0.6"
+rustfft = "*"
+serde = { version = "*", features = ["derive"] }
 shared_memory = "*"
 syn = { version = "*", features = ["full", "parsing", "printing", "visit"] }
 v4l = "0.14"

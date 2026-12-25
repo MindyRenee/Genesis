@@ -1717,7 +1717,7 @@ impl LtmStore {
 
         // The forgetting gate. The bundle distance has no natural
         // similarity scale, so the cue strength is normalized against
-        // this query's own spread: the best candidate simulates
+        // this query's own spread: the best candidate reaches
         // sim = 1 (a perfect cue), the worst sim = 0. A degenerate
         // spread (max 0 or non-finite) means every candidate is
         // equidistant — a uniform perfect cue, and the gate still

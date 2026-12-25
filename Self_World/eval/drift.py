@@ -56,7 +56,7 @@ _SANITY_CIRCADIAN_TOL = {
     # basal forebrain's A1 suppression sags the cholinergic setpoint
     # as sleep pressure builds over a long unstimulated settle
     # (state::basal_forebrain), which is the designed physiology, not
-    # a broken substrate. A ~0.14 sag over ~17 min of simulated waking
+    # a broken substrate. A ~0.14 sag over ~17 min of waking in the model
     # must not read as failure.
     "acetylcholine": 0.22,
 }

@@ -219,7 +219,7 @@ class UserAffectEstimate:
 
         text = message.lower()
         # Canonical whitespace tokens — invisible characters can
-        # neither fake a word count nor glue words together.
+        # neither invent a word count nor glue words together.
         word_count = len(split_tokens(text))
 
         # ── Valence: VADER-style lexicon-based sentiment ──

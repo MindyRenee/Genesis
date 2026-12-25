@@ -423,7 +423,7 @@ class ConceptNetwork(
         # Consecutive edge-log compaction failures, for throttled
         # reporting. See sync_edge_log.
         self._compact_failures = 0
-        # Virtual similarity layer: callable (concept_id) ->
+        # Derived similarity layer: callable (concept_id) ->
         # list[(neighbor_id, score)], queried lazily by
         # ``get_associations`` only — never on the hot paths
         # (spread_activation, has_neighbors).
@@ -700,7 +700,7 @@ class ConceptNetwork(
                 self._compact_failures = 0
 
     def attach_similarity_provider(self, provider: Any) -> None:
-        """Attach the virtual similarity layer for derivable associations.
+        """Attach the derived similarity layer for derivable associations.
 
         ``provider`` is a callable ``(concept_id) -> list[(id, score)]``
         — typically bound to the embedding store's
@@ -714,7 +714,7 @@ class ConceptNetwork(
         self,
         concept: str,
         relation: RelationType | None = None,
-        k_virtual: int = 8,
+        k_derived: int = 8,
     ) -> list[Neighbor]:
         """Return provenance-tagged associations for a concept.
 
@@ -726,7 +726,7 @@ class ConceptNetwork(
         - ``exact`` — canonical logged edges (earned facts)
         - ``holographic`` — cold-tier compressed typed associations
           (lossy; score is a similarity, not an edge weight)
-        - ``embedding`` — virtual neighbors computed live from the
+        - ``embedding`` — derived neighbors computed live from the
           similarity field (relation ``None``; never persisted)
 
         Callers that reason about knowledge should price by
@@ -747,7 +747,7 @@ class ConceptNetwork(
                 neighbors.append(Neighbor(target, rel, sim, "holographic"))
         if self._similarity_provider is not None and relation in (None, RelationType.SIMILAR_TO):
             try:
-                for target, score in self._similarity_provider(cid)[:k_virtual]:
+                for target, score in self._similarity_provider(cid)[:k_derived]:
                     neighbors.append(Neighbor(target, None, float(score), "embedding"))
             except Exception:  # noqa: BLE001
                 logger.debug("similarity provider failed for %r", cid)

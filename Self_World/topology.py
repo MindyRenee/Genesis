@@ -147,7 +147,6 @@ MIND_ONLY: tuple[str, ...] = (
     "frontal_lobe",
     "hypothalamus",
     "insula",
-    "occipital_lobe",
     "parietal_lobe",
     "temporal_lobe",
     "worlds",

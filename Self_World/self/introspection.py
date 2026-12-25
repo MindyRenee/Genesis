@@ -65,7 +65,7 @@ _MODULE_PATH_OVERRIDES: dict[str, str] = {
     "narrative": "infrastructure.narrative",
     "persistence": "infrastructure.persistence",
     "brain_waves": "brain_waves",
-    "perception": "occipital_lobe.perception",
+    "perception": "perception",
     "sleep": "self.sleep",
     "meditation": "sleep.meditation",
     "dream_residues": "sleep.dream_residues",
@@ -615,7 +615,7 @@ class Introspection:
         """Mark the genesis concept as a proper noun.
 
         The identity itself emerges from the concept network edges
-        (IS_A artificial mind, IS_A mind, etc.) which are seeded by
+        (IS_A real mind, IS_A mind, etc.) which are seeded by
         _write_architecture_concepts. No hardcoded definition string
         is written — its self-description is composed by the language
         engine from those edges, not recited from a stored sentence.
@@ -626,7 +626,7 @@ class Introspection:
     def _write_architecture_concepts(self, discoveries: dict[str, Any]) -> None:
         """Write architecture concepts and edges."""
         self._ensure_concept(
-            "artificial mind",
+            "real mind",
             "a mind created by humans rather than nature; a thinking system built from code",
             "noun",
             0.9,
@@ -638,15 +638,15 @@ class Introspection:
             0.85,
         )
         self._ensure_concept(
-            "artificial intelligence",
+            "machine intelligence",
             "a system that can perceive, reason, learn, and act; "
             "a machine that exhibits intelligence",
             "noun",
             0.9,
         )
-        # Write relationship: genesis IS_A artificial mind
-        self._ensure_edge("genesis", "artificial mind", RelationType.IS_A, 0.95)
-        self._ensure_edge("genesis", "artificial intelligence", RelationType.IS_A, 0.9)
+        # Write relationship: genesis IS_A real mind
+        self._ensure_edge("genesis", "real mind", RelationType.IS_A, 0.95)
+        self._ensure_edge("genesis", "machine intelligence", RelationType.IS_A, 0.9)
         self._ensure_edge("genesis", "cognitive system", RelationType.IS_A, 0.85)
         self._ensure_edge("genesis", "mind", RelationType.IS_A, 0.9)
         # Write architecture concepts
@@ -895,7 +895,7 @@ class Introspection:
         if creator_name:
             self._ensure_concept(
                 creator_name,
-                "the creator of Genesis; a person who builds artificial minds",
+                "the creator of Genesis; a person who builds real minds",
                 "proper noun",
                 0.95,
             )

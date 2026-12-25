@@ -200,7 +200,7 @@ under the aperture constraint — which is exactly the input LIP's
 saliency map and the sensorimotor areas need: where things move and
 how fast, not what they are.
 
-In Genesis: occipital_lobe/motion.py MotionProcessor implements this
+In Genesis: parietal_lobe/motion.py MotionProcessor implements this
 occipitotemporal computation, producing MotionField (per-cell flow)
 and grouped MotionRegions projected to parietal attention.
 

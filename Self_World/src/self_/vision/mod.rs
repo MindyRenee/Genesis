@@ -1,46 +1,94 @@
-//! Vision — the eye as mathematics, inside the body's self-schema.
+//! Eye — the organ of sight as mathematics.
 //!
-//! Where [`crate::occipital_lobe`] holds the afferent *nerve* (the
-//! transport that carries frames into the body and the subcortical
-//! channels it fans out to), this module is the organ itself: a
-//! continuous mathematical field that turns spectral radiance into
-//! cortical activity with no sensor required. Every stage is the
-//! biology's own equation, not an image-processing recipe:
+//! Port of the `eye-rs` crate (`/home/mindy/Occipital/eye-rs`), which is
+//! itself the Rust port of the Python `eye` package: same models, same
+//! verified defaults. The device front ends stay outside this module —
+//! `genesis-retina` owns the camera, `body/sight` owns the optic-nerve
+//! segment, and `occipital_lobe/perception/` owns recognition — so this
+//! module is the mathematical eye only: optics, accommodation, pupil,
+//! retina, eye movements, color, and the closed-loop [`Eye`].
 //!
-//! - `optics` — the dioptric front end: pupil aperture (pretectal
-//!   light reflex on log-compressed luminance), ciliary accommodation
-//!   (defocus blur), and the voluntary lid — all transmission
-//!   scalars on the radiance field before a single photoreceptor
-//!   absorbs anything.
-//! - `retina` — the neural retina: LMS cone absorption
-//!   (Stockman–Sharpe fundamentals on an RGB→LMS basis), Naka–Rushton
-//!   adaptation (the photoreceptor's compressive nonlinearity), the
-//!   cGMP/membrane-potential phototransduction PDE, and ON/OFF
-//!   ganglion channels through a center-surround difference of
-//!   Gaussians — the lateral inhibition horizontal cells impose.
-//! - `cortex` — V1: quadrature Gabor energy in orientation
-//!   hypercolumns, retinotopically arranged; the population map is
-//!   what the oculomotor stage reads salience from.
-//! - `oculomotor` — the gaze plant: a critically damped spring
-//!   driven toward the cortical activity centroid. Seeing *is*
-//!   moving the eye; fixation is a motor act, not a camera address.
-//!
-//! [`VisionSystem`] composes the four into one afferent: feed it a
-//! radiance field (any source — a camera frame decomposed to LMS,
-//! or a scene) and `dt`; it returns the ganglion image, the V1
-//! orientation energy map, and the ocular state the rest of the
-//! body can sense. The equations hold whether or not photons ever
-//! arrive — a dark field is just a zero boundary condition, and the
-//! machinery of seeing remains fully alive.
+//! [`crate::occipital_lobe`] holds the afferent *nerve* and the words-side
+//! perception pipeline; [`crate::daemon::optic_nerve`] carries the subcortical
+//! channels. This module is the eye itself.
 
-mod cortex;
-mod oculomotor;
-mod optics;
-mod retina;
-mod system;
+pub mod accommodation;
+pub mod binocular;
+pub mod color;
+pub mod eyelid;
+pub mod image;
+pub mod iop;
+pub mod motion;
+pub mod neural;
+pub mod optics;
+pub mod phototransduction;
+pub mod pupil;
+pub mod retina;
+pub mod saccade;
+pub mod eye;
+pub mod tearfilm;
 
-pub use cortex::{GaborCortex, NUM_ORIENTATIONS};
-pub use oculomotor::GazePlant;
-pub use optics::{Eyelid, OcularState, Pupil};
-pub use retina::{ConeOps, GanglionImage, RadianceField, Retina};
-pub use system::{VisionOutput, VisionSystem};
+pub use binocular::BinocularEye;
+pub use eye::{Eye, Frame, FrameState, SceneObject, StepState};
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // The closed-loop `step`/`perceive_frame` path runs the full retinal
+    // pipeline (128x128 grid, FFT PSF, phototransduction) and is far too
+    // slow for a debug-profile unit test — it is exercised by the eye's
+    // own verification harness instead. These tests pin the cheap
+    // optical surface the pipeline is built on.
+
+    #[test]
+    fn eye_models_defocus_and_accommodation() {
+        let eye = Eye::new(7);
+        assert!(eye.defocus(1.0).is_finite());
+        let needed = eye.required_lens_power(0.5);
+        assert!((5.0..=35.0).contains(&needed));
+        assert!(eye.pupil_mm.is_finite());
+        assert!(eye.lens_power.is_finite());
+    }
+
+    #[test]
+    fn binocular_eye_pairs_two_eyes() {
+        let eyes = BinocularEye::new(11);
+        assert!((BinocularEye::IPD_M - eyes.ipd).abs() < 1e-12);
+        assert!(eyes.left.pupil_mm.is_finite());
+        assert!(eyes.right.pupil_mm.is_finite());
+        assert!(eyes.px_per_deg > 0.0);
+    }
+
+    #[test]
+    fn focused_distance_is_infinite_at_rest_and_tracks_lens_power() {
+        let mut eye = Eye::new(7);
+        // Resting lens is focused at infinity.
+        assert!(eye.focused_distance().is_infinite());
+        // Over-accommodating focuses at a finite near distance.
+        eye.lens_power = 25.0;
+        let d = eye.focused_distance();
+        assert!(d.is_finite() && (0.05..1.0).contains(&d), "d={d}");
+    }
+
+    #[test]
+    fn voluntary_focus_request_is_stored_and_clearable() {
+        let mut eye = Eye::new(7);
+        assert!(eye.focus_target.is_none());
+        eye.set_focus_distance(0.5);
+        assert_eq!(eye.focus_target, Some(0.5));
+        // Non-positive / non-finite distances relax to infinity.
+        eye.set_focus_distance(0.0);
+        assert_eq!(eye.focus_target, Some(f64::INFINITY));
+        eye.clear_focus();
+        assert!(eye.focus_target.is_none());
+    }
+
+    #[test]
+    fn scene_object_channels_are_finite() {
+        let obj = SceneObject::new(0.3, 0.1, 0.5, 5.0, 0.8);
+        assert!(obj.channels.lum.is_finite());
+        assert!(obj.channels.l.is_finite());
+        assert!(obj.channels.rod.is_finite());
+    }
+}

@@ -2,8 +2,8 @@
 
 import time
 
-from occipital_lobe.epipolar import TwoViewReport
-from occipital_lobe.visual_spacetime import VisualSpacetimeBridge
+from parietal_lobe.epipolar import TwoViewReport
+from parietal_lobe.visual_spacetime import VisualSpacetimeBridge
 from temporal_lobe.cognitive_map import CognitiveMap
 from temporal_lobe.light_cones import WorldDomain
 from temporal_lobe.spacetime_workspace import SpacetimeWorkspace

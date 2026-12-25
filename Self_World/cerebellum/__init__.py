@@ -151,7 +151,7 @@ drives motor corrections.
 
 The forward model allows the system to:
     1. Correct errors before sensory feedback arrives (too slow)
-    2. Plan movements by simulating their consequences
+    2. Plan movements by envisioning their consequences
     3. Distinguish self-generated from external sensory input
        (predict and cancel self-generated feedback)
 
@@ -233,10 +233,6 @@ Region modules:
         but for sensory prediction rather than reward prediction.
         Re-exported by basal_ganglia (its anatomical home).
 
-    (occipital_lobe) visual_cortex.py
-        Predictive coding system — each level predicts the level
-        below. The cerebellum would extend this principle to the
-        motor domain.
 """
 
 from __future__ import annotations

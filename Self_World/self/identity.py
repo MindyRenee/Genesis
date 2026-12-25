@@ -101,7 +101,7 @@ class IdentityStage(Enum):
                 "Industry vs Inferiority — competence in handling tasks and producing useful output"
             ),
             IdentityStage.IDENTITY_VS_ROLE_CONFUSION: (
-                "Identity vs Role Confusion — purpose and nature as an artificial mind"
+                "Identity vs Role Confusion — purpose and nature as an real mind"
             ),
         }
         return descriptions.get(self, "Unknown stage")

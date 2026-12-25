@@ -1654,7 +1654,7 @@ class SourceRegistry:
                 A resident (headless) mind stills this channel so no
                 signal moves on the wire while she rests — the thalamic
                 gate for the network sense. Deliberate query fetches
-                still run; only the synthetic probe is stilled.
+                still run; only the connectivity probe is stilled.
         """
         self._cache = SourceCache(Path(cache_dir)) if cache_dir else None
         # WordNet — local lexical database (via NLTK). No network, so it
@@ -1693,7 +1693,7 @@ class SourceRegistry:
         # ── Proactive offline detection state ──────────────────
         # _connectivity_probe: whether is_offline may open a socket to
         #   ask. False = report query-observed state only — no
-        #   synthetic traffic (headless stills this sense).
+        #   probe traffic (headless stills this sense).
         self._connectivity_probe = connectivity_probe
         # _offline_until: timestamp until which we consider ourselves
         #   offline (sticky). 0.0 means "not known offline — probe

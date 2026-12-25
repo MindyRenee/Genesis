@@ -119,8 +119,8 @@ from memory import (
 )
 from infrastructure.narrative import Narrator, TemporalLinkType
 from user_profile import UserProfile
-from occipital_lobe.perception import Intent, Perception, perceive
-from occipital_lobe.perception.core import is_plausible_name
+from perception import Intent, Perception, perceive
+from perception.core import is_plausible_name
 from frontal_lobe.reasoning import (
     DecisionResult,
     DriftDiffusionModel,
@@ -1944,7 +1944,7 @@ class FrontalLobe:
     def _build_meta_emotion(self) -> EmotionalState:
         """Read Genesis's current substrate state for fast meta routes.
 
-        Meta-cognitive routes must not substitute a synthetic neutral state
+        Meta-cognitive routes must not substitute a default neutral state
         for Genesis's actual interoceptive state. Prefer the latest summary,
         refreshing it from the daemon when possible. A connection failure may
         use the last known state; only when no state has ever been observed do
@@ -6356,7 +6356,7 @@ class FrontalLobe:
     ) -> CognitiveState:
         """Build a minimal CognitiveState for a question-answer turn."""
         # Build a minimal cognitive state
-        from occipital_lobe.perception import QuestionType as _QT
+        from perception import QuestionType as _QT
 
         return CognitiveState(
             perception=Perception(

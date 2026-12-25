@@ -50,7 +50,7 @@ implemented dynamics are:
 with delays τ_a = 300 s (pituitary, about 5 minutes) and τ_c = 600 s
 (adrenal, about 10 minutes), gate threshold θ = ``hpa_hormone_gate``,
 and the feedback gains ``k`` scaled by 0.01 as implemented. The delays
-make the response lag its trigger: in simulation, cortisol first rises
+make the response lag its trigger: in the model, cortisol first rises
 about 16 minutes after onset and peaks about 27 minutes after it, the
 range measured for human cortisol responses to psychosocial stress
 (peak ~38 min in the TSST meta-analysis, Frontiers in Neuroendocrinology

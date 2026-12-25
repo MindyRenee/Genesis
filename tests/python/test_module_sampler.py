@@ -84,7 +84,7 @@ def test_region_directory_attribution():
         (("memory", "procedural.py"), MODULE_MEMORY),
         (("frontal_lobe", "autonomous.py"), MODULE_INTENTION),
         (("temporal_lobe", "morphology.py"), MODULE_LANGUAGE),
-        (("occipital_lobe", "color.py"), MODULE_SENSORY),
+        (("perception", "core.py"), MODULE_SENSORY),
         (("parietal_lobe", "agency.py"), MODULE_SENSORY),
         (("thalamus", "relay.py"), MODULE_ATTENTION),
         (("limbic_system", "amygdala.py"), MODULE_EMOTION),
@@ -116,7 +116,7 @@ def test_nested_subsystem_directories():
     the immediate directory names the module's home."""
     assert _module_of_filename(_region("frontal_lobe", "reasoning", "logic.py")) == MODULE_REASONING
     assert (
-        _module_of_filename(_region("occipital_lobe", "perception", "vision.py")) == MODULE_SENSORY
+        _module_of_filename(_region("parietal_lobe", "spatial", "solver.py")) == MODULE_SENSORY
     )
     assert _module_of_filename(_region("temporal_lobe", "concepts", "network.py")) == MODULE_MEMORY
 

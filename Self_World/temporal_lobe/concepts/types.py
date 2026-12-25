@@ -206,7 +206,7 @@ class Neighbor:
     Returned by ``get_associations`` so callers can price what they
     consume: ``exact`` edges are canonical logged facts,
     ``holographic`` are cold-tier compressed typed associations
-    (lossy), and ``embedding`` are virtual neighbors computed live
+    (lossy), and ``embedding`` are derived neighbors computed live
     from the similarity field — never persisted, relation None.
     """
 

@@ -13,7 +13,7 @@ writer may observe a torn frame — the consumers pool statistics over
 subsampled pixels, so a transient artifact averages out.
 
 This is the afferent wire only — it delivers pixels. What the pixels
-*mean* lives in the visual cortex (``occipital_lobe/perception/vision.py``),
+*mean* lives in the visual cortex (``vision.py``),
 which is the words side.
 """
 

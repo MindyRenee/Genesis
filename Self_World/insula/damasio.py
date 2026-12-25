@@ -11,8 +11,8 @@ nucleus) and insular integration of interoceptive afferents (Damasio,
 the "interoception" is a readout of an internal state vector. The
 "as-if body loop" described below is a simplified linear blend of
 neurochemical levels used to modulate current state, not a full
-somatic simulation with simulated body changes feeding back through
-simulated afferents. The three-tier hierarchy is a structural
+somatic model with modeled body changes feeding back through
+modeled afferents. The three-tier hierarchy is a structural
 analogue of Damasio's framework, not a claim of mechanistic
 equivalence. References to autonomics nuclei and insular cortex below
 describe the biology that inspired the design, not components
@@ -475,7 +475,7 @@ class AutobiographicalSelf:
 
     The autobiographical self can also modulate the proto-self through
     emotional recall — remembering a past event changes current
-    neurochemistry (Damasio's "as-if" loop, where the brain simulates
+    neurochemistry (Damasio's "as-if" loop, where the brain models
     the body state associated with a remembered emotion).
     """
 
@@ -824,7 +824,7 @@ class DamasioSelfHierarchy:
         return self.autobiographical_self.get_identity_summary()
 
     def as_if_loop(self, memory_valence: float, memory_arousal: float) -> None:
-        """Simulate the "as-if" loop — emotional recall modulates proto-self.
+        """Run the "as-if" loop — emotional recall modulates proto-self.
 
         When remembering a past emotional event, the brain partially
         re-activates the associated body state (Damasio, 1994). This

@@ -84,8 +84,8 @@ def test_synthetic_is_what_convention_leaves_open():
     """What the postulates don't settle is synthetic — left to the
     world, where correspondence takes over."""
     postulates = [parse("bachelor -> unmarried")]
-    assert analytic_status(atom("rich"), postulates) == "synthetic"
-    assert analytic_status(not_(atom("unmarried")), postulates) == "synthetic"
+    assert analytic_status(atom("rich"), postulates) == "contingent"
+    assert analytic_status(not_(atom("unmarried")), postulates) == "contingent"
 
 
 def test_contradictory_is_analytically_false():

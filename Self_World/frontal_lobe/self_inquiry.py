@@ -33,7 +33,7 @@ from typing import TYPE_CHECKING, Any
 
 from genesis_client.swallow import note_swallowed
 from limbic_system.emotion import EmotionalState
-from occipital_lobe.perception import Perception
+from perception import Perception
 from temporal_lobe.base import Language, Thought
 
 logger = logging.getLogger(__name__)

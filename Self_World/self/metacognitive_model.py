@@ -26,7 +26,7 @@ The model is a stack of levels, each predicting the level below:
 - **Level N**: predicts level N-1's prediction error.
 
 The model models itself modeling the system. The recursion is real,
-not faked with fixed multiplicative discounts: each level is a
+not approximated with fixed multiplicative discounts: each level is a
 learned linear predictor that adapts via the delta rule, and each
 level's prediction error is the training signal for the level above.
 
@@ -481,7 +481,7 @@ def _extract_features(
 
     # Intent one-hot (19 dims). We use the Intent enum values in a
     # fixed order. The Perception.intent is an Intent enum.
-    from occipital_lobe.perception import Intent
+    from perception import Intent
 
     intent_order = list(Intent)
     perception = state.perception

@@ -455,10 +455,10 @@ REPLAY_COMPRESSION = 20.0
 # routing different replay queues based on state. Currently omitted for
 # simplicity, but the architecture supports this extension.
 #
-# Sleep spindle simulation (Communications Biology, 2025):
+# Sleep spindle model (Communications Biology, 2025):
 # Recent work shows N2 sleep spindles form spiral waves that predict
 # memory consolidation. Genesis currently treats N2 as a consolidation
-# window without simulating individual spindle events. Spindle events
+# window without modeling individual spindle events. Spindle events
 # could be added as discrete events during N2 that boost consolidation
 # intensity for tagged memories, but this is not required for basic
 # functionality.

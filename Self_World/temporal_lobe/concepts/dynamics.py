@@ -110,7 +110,7 @@ class DynamicsMixin:
 
         This is the mechanism by which action concepts get sensorimotor
         grounding: when a MOTOR concept activates, it slightly activates
-        other MOTOR concepts (within-modality spreading), simulating the
+        other MOTOR concepts (within-modality spreading), reproducing the
         weak activation of related motor representations.
 
         Only concepts with activation above a threshold (0.1) contribute

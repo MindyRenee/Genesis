@@ -605,7 +605,7 @@ class Proposition:
             needed by plants" — subject is the patient, the AGENT
             role holds the "by"-phrase).
         verb_found: False when no verb could be identified and the
-            whole clause was stored as the subject with a stub "is"
+            whole clause was stored as the subject with a placeholder "is"
             predicate — the signature of a failed parse. The
             self-monitor uses this for its inner-loop check.
         embedded: A nested proposition for a complement clause ("John
@@ -1738,7 +1738,7 @@ class Comprehension:
     ) -> Proposition:
         """Extract a proposition from "there is/are X" expletives.
 
-        "there" is a dummy subject — the real theme is the
+        "there" is an expletive subject — the real theme is the
         post-copular NP: "there is a cat on the mat" →
         subject="a cat", LOCATION="the mat".
         """

@@ -68,7 +68,7 @@ from enum import Enum
 from typing import Any
 
 from limbic_system.sentiment import analyze_sentiment
-from occipital_lobe.perception.core import is_plausible_name
+from perception.core import is_plausible_name
 
 __all__ = [
     "AttributedModel",

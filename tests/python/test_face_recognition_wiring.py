@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from occipital_lobe.perception import vision as vision_mod
-from occipital_lobe.perception.vision import Vision
+import vision as vision_mod
+from vision import Vision
 
 
 def test_vision_initializes_face_recognizer_with_canonical_data_dir(

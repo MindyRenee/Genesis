@@ -104,7 +104,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from occipital_lobe.perception import Perception
+    from perception import Perception
 
 __all__ = [
     "Prediction",
@@ -1090,7 +1090,7 @@ class PredictiveCodingLayer:
         """
         if perceive_fn is None:
             # Import here to avoid a circular import at module load.
-            from occipital_lobe.perception import perceive as _perceive
+            from perception import perceive as _perceive
 
             perceive_fn = _perceive
 

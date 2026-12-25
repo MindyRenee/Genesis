@@ -65,6 +65,8 @@ pattern when the mind's lease expires.
 from __future__ import annotations
 
 import logging
+import math
+import time
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 
@@ -76,7 +78,7 @@ from genesis_client.protocol import (
 )
 
 if TYPE_CHECKING:
-    from genesis_client.types import BodyState, SensorPresence
+    from genesis_client.types import BodyState, FieldProbeSignature, SensorPresence
 
 logger = logging.getLogger(__name__)
 
@@ -87,6 +89,34 @@ _EPSILON = 1e-6
 def _intensity(x: float, lo: float, span: float) -> float:
     """Signal strength scaled over a rising threshold band."""
     return (x - lo) / span
+
+
+# ── Field-afference adaptive baseline ─────────────────────────────
+#
+# The substrate signature is interpreted the way the LC-NE system
+# actually reads afference: not by absolute thresholds but by
+# *unexpected uncertainty* — divergence of the incoming signal from
+# its own recent expectation (Yu & Dayan 2005; Aston-Jones & Cohen
+# 2005 adaptive gain). Each scalar channel keeps an EMA mean and
+# variance; a sample's surprise is its Gaussian negative
+# log-likelihood under that baseline, ½z². Sustained elevations
+# habituate as the baseline absorbs them — NE phasic bursts are for
+# the unpredicted, and they habituate when the stimulus loses
+# predictive value. Spectral *shape* changes are scored by
+# KL(p_t ‖ p_{t−1}) over the band distribution — the same Bayesian
+# surprise formalism the LC active-inference model uses (PLOS Comp
+# Biol 2019, state-action prediction error).
+#
+# Orexin/histamine follow the homeostatic wake-pressure picture
+# (Borbély two-process; orexin flip-flop models): sustained
+# substrate work is a slow demand signal, integrated here with a
+# long time constant before it becomes tonic drive.
+
+_FIELD_BASELINE_TAU_S = 60.0  # expected level adapts over ~a minute
+_FIELD_VAR_TAU_S = 120.0  # variance estimate slower still
+_FIELD_WORK_TAU_S = 300.0  # wake-pressure demand integrates slowly
+_FIELD_SURPRISE_CAP = 8.0  # nats ceiling per channel per sample
+_FIELD_Z_CUE = 4.0  # |z| beyond this is a reported event (~p 6e-5)
 
 
 class InteroceptiveRelay:
@@ -113,6 +143,12 @@ class InteroceptiveRelay:
         self._neuro_impulse = neuro_impulse
         self._get_levels = get_levels
         self._condition_cues = condition_cues
+        # Adaptive field baseline — lazily seeded on first signature.
+        self._field_mu: dict[str, float] = {}
+        self._field_var: dict[str, float] = {}
+        self._field_spectra: dict[str, list[float]] = {}
+        self._field_work = 0.0
+        self._field_prev_t: float | None = None
 
     # ── live level machinery ─────────────────────────────────────
 
@@ -169,6 +205,147 @@ class InteroceptiveRelay:
         # PBN→CeA: all active threat channels, one aversive US.
         net_aversive = self._threat(threats, -peak)
 
+        return {
+            "threat_cues": threats,
+            "threat_peak": peak,
+            "net_aversive": net_aversive,
+            "impulses": sent,
+        }
+
+    # ── field afference: surprise, not thresholds ────────────────
+
+    def _field_dt(self) -> float:
+        """Seconds since the last field sample, clamped to a sane band."""
+        now = time.monotonic()
+        prev = self._field_prev_t
+        self._field_prev_t = now
+        if prev is None:
+            return 1.0
+        return min(max(now - prev, 0.05), 30.0)
+
+    def _field_channel(self, name: str, x: float, dt: float) -> tuple[float, float]:
+        """Gaussian surprise of ``x`` under its adaptive baseline.
+
+        Returns ``(surprise, z)`` — surprise is ½z² capped at
+        ``_FIELD_SURPRISE_CAP``; z is the signed standardized
+        deviation, kept for cue gating. The baseline is then updated
+        toward the observation, so a sustained level stops being
+        surprising — the habituation the LC shows when a stimulus
+        loses predictive value.
+        """
+        mu = self._field_mu.get(name)
+        var = self._field_var.get(name)
+        if mu is None or var is None or not math.isfinite(x):
+            if math.isfinite(x):
+                self._field_mu[name] = x
+                self._field_var[name] = (0.1 * abs(x) + 1e-6) ** 2
+            return 0.0, 0.0
+        sigma = math.sqrt(max(var, (0.1 * abs(mu)) ** 2, 1e-12))
+        z = (x - mu) / sigma
+        surprise = min(0.5 * z * z, _FIELD_SURPRISE_CAP)
+        a_mu = 1.0 - math.exp(-dt / _FIELD_BASELINE_TAU_S)
+        a_var = 1.0 - math.exp(-dt / _FIELD_VAR_TAU_S)
+        self._field_mu[name] = mu + a_mu * (x - mu)
+        self._field_var[name] = max(var + a_var * ((x - mu) ** 2 - var), 1e-12)
+        return surprise, z
+
+    @staticmethod
+    def _spectral_surprise(prev: list[float] | None, bands) -> tuple[list[float], float]:
+        """KL(p_t ‖ p_{t−1}) over a band's normalized energy spectrum.
+
+        Band energies are baseline-relative level measures; their
+        *shape* is the pattern. A rhythm that keeps its total energy
+        but moves between bands is still surprising — the same
+        Bayesian-surprise read the LC active-inference model gives
+        state-action prediction error.
+        """
+        eps = 1e-3
+        if not all(math.isfinite(b) for b in bands):
+            # A non-finite sample is no reading — keep the previous
+            # spectrum and claim no surprise, never a NaN baseline.
+            return (prev if prev is not None else [1.0 / len(bands)] * len(bands)), 0.0
+        total = sum(bands) + eps * len(bands)
+        p = [(b + eps) / total for b in bands]
+        if prev is None:
+            return p, 0.0
+        kl = sum(pi * math.log(pi / qi) for pi, qi in zip(p, prev, strict=True))
+        return p, max(kl, 0.0)
+
+    def relay_field(self, sig: FieldProbeSignature) -> dict:
+        """NTS/PBN arm for the substrate field — the die's own dynamics.
+
+        The field-probe signature is afference from the body she runs
+        on: real measured substrate events, not modeled state. It is
+        read the way the LC-NE system reads afference — *unexpected
+        uncertainty* (Yu & Dayan 2005): each channel's surprise is its
+        deviation from its own adaptive baseline (½z²), spectral shape
+        changes add KL divergence, and the summed surprise drives a
+        bounded phasic NE pulse (``tanh`` — the saturating burst
+        nonlinearity). Events past ``_FIELD_Z_CUE`` standard
+        deviations reach the CeA low road as threat cues. Orexin and
+        histamine carry sustained substrate work as a slow
+        homeostatic demand — wake-pressure, not event response.
+
+        The radio channels are exteroceptive — the room's weather, not
+        her body — and stay out of this arm. Quiet substrate is not
+        rest evidence (idle is not sleep), so this arm only ever
+        pushes positive.
+        """
+        empty = {"threat_cues": [], "threat_peak": 0.0, "net_aversive": 0.0, "impulses": []}
+        if not sig.samples_ok:
+            return empty
+        levels = self._levels()
+        sent: list[tuple[int, float]] = []
+        threats: list[str] = []
+        peak = 0.0
+        dt = self._field_dt()
+
+        # Per-channel Gaussian surprise — unpredicted change, in
+        # either direction, is what the LC reports.
+        s_jitter, z_jitter = self._field_channel("jitter_cv", sig.jitter_cv, dt)
+        s_irq, z_irq = self._field_channel("irq_rate", sig.irq_rate, dt)
+        s_pstate, _ = self._field_channel("pstate_rate", sig.pstate_rate, dt)
+
+        # Spectral shape surprise — KL between successive normalized
+        # band distributions, for throughput and jitter alike.
+        s_spec = 0.0
+        for key, bands in (("throughput", sig.throughput_bands), ("jitter", sig.jitter_bands)):
+            if bands:
+                p, kl = self._spectral_surprise(self._field_spectra.get(key), bands)
+                self._field_spectra[key] = p
+                s_spec += kl
+
+        # Phasic NE — bounded saturating drive on total surprise.
+        surprise = 1.5 * s_jitter + 1.0 * s_irq + 0.7 * s_pstate + 2.0 * s_spec
+        if surprise > 0.0:
+            self._push(CHEM_NOREPINEPHRINE, 0.004 * math.tanh(surprise), levels, sent)
+
+        # Threat cues — only for channels whose deviation is a
+        # reported event, not merely elevated.
+        if abs(z_jitter) > _FIELD_Z_CUE:
+            threats.append("body:scheduling_turbulence")
+            peak = max(peak, min(1.0, abs(z_jitter) / 8.0))
+        if abs(z_irq) > _FIELD_Z_CUE:
+            threats.append("body:interrupt_storm")
+            peak = max(peak, min(1.0, abs(z_irq) / 8.0))
+
+        # Tonic wake systems — sustained substrate work, integrated
+        # on the homeostatic timescale. Band energies are
+        # baseline-relative (≈0.125 typical); elevation above that is
+        # her own busy signal.
+        work = 0.0
+        for bands in (sig.throughput_bands, sig.power_bands or ()):
+            if bands:
+                mean_e = sum(bands) / len(bands)
+                if math.isfinite(mean_e):
+                    work = max(work, min(max((mean_e - 0.125) / 0.25, 0.0), 1.0))
+        a_work = 1.0 - math.exp(-dt / _FIELD_WORK_TAU_S)
+        self._field_work += a_work * (work - self._field_work)
+        if self._field_work > 1e-3:
+            self._push(CHEM_OREXIN, 0.002 * self._field_work, levels, sent)
+            self._push(CHEM_HISTAMINE, 0.001 * self._field_work, levels, sent)
+
+        net_aversive = self._threat(threats, -peak)
         return {
             "threat_cues": threats,
             "threat_peak": peak,

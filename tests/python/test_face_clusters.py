@@ -9,7 +9,7 @@ cv2 models, no daemon.
 """
 
 import numpy as np
-from occipital_lobe.perception.recognition import FaceRecognizer
+from perception.recognition import FaceRecognizer
 
 
 def _unit_embedding(seed: int) -> np.ndarray:

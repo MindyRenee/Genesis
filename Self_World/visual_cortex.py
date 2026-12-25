@@ -1,8 +1,32 @@
-"""Visual cortex — full hierarchical predictive coding system.
+"""Visual cortex — the learned "what" stream, restored on neural signals.
 
-Orchestrates V1 -> V4 -> VTC -> MTL bridge into a complete visual
-cortex with bidirectional predictive coding. See
-vision/__init__.py for the full mathematical foundation.
+The pipeline mirrors the ventral hierarchy, with the division of labor
+biology actually uses:
+
+    eye (genesis_body.Eye, Rust)
+      └─ afferents: ganglion / rg / by / bipolar / rod / motion maps
+    occipital_lobe::cortex (Rust, ``Eye.ventral_features``)
+      └─ V1→V4: oriented Gabor energy → position × channel ×
+         orientation descriptor (the innate, experience-expectant stage)
+    VTCFeatureSpace (temporal_lobe.vtc)
+      └─ incremental PCA → 32-dim view-invariant descriptor
+    MemoryBridge (temporal_lobe.mtl_bridge)
+      └─ one-shot ridge binding VTC → concept embeddings (MTL)
+    ConceptNetwork / EmbeddingStore
+      └─ the semantic memory the bridge binds into
+
+What changed from the retired Python occipital package: V1 sparse
+coding and V4 dictionary learning are gone — the Rust cortical stage
+replaced them with the standard computational model (oriented
+quadrature filtering + pooling) computed on the eye's actual
+retinogeniculate signals rather than on pixels. The learned,
+experience-dependent stages — VTC and the MTL bridge — are unchanged
+code that was always the memory half of the system.
+
+The predictive loop is preserved: ``see`` compares the current VTC
+vector against the top-down prediction generated for the last
+recognized concept, and ``imagine`` runs concept → VTC for the
+generative direction.
 """
 
 from __future__ import annotations
@@ -16,22 +40,30 @@ from genesis_client.swallow import note_swallowed
 from temporal_lobe.mtl_bridge import MemoryBridge
 from temporal_lobe.vtc import VTCFeatureSpace
 
-from .v1 import V1Model, _extract_patches, _to_grayscale, _whiten_patches
-from .v4 import V4Model
+try:
+    import genesis_body as _body
+except Exception:  # noqa: BLE001 — the eye is optional; degrade silently
+    _body = None
 
 if TYPE_CHECKING:
     from temporal_lobe.concepts import ConceptNetwork, EmbeddingStore
 
 logger = logging.getLogger(__name__)
 
+#: V4-descriptor length produced by ``occipital_lobe::cortex`` —
+#: 8×8 macrocells × 6 afferent channels × 4 orientations.
+VENTRAL_FEATURE_DIM = 8 * 8 * 6 * 4
+
 
 @dataclass
 class VisualPercept:
-    """A complete visual percept from the full hierarchy.
+    """A complete visual percept from the cortical hierarchy.
 
     This is what Genesis cognitively experiences when it sees
-    something — the result of the full V1→V4→VTC→MTL pipeline
-    plus the predictive coding errors at each level.
+    something — the result of the eye's afferents through the Rust
+    V1→V4 stage, the VTC invariant descriptor, and the MTL
+    recognition, plus the predictive error against the top-down
+    prediction.
     """
 
     # Recognized concept (if any)
@@ -41,25 +73,19 @@ class VisualPercept:
     # Top-k concept matches
     candidates: list[tuple[str, float]] = field(default_factory=list)
 
-    # V1 field (from occipital subsystem)
+    # Scene readout from the eye's look()
     v1_summary: str = ""
     dominant_color: str = ""
     brightness: float = 0.0
-    gamma_power: float = 0.0
+    illuminant: str = ""
 
-    # V4 mid-level features
-    v4_activity: float = 0.0  # mean V4 activation strength
-    n_v4_units: int = 0
-
-    # VTC feature vector
+    # VTC invariant descriptor
     vtc_vector: np.ndarray | None = None
 
-    # Prediction errors at each level
-    v1_prediction_error: float = 0.0
-    v4_prediction_error: float = 0.0
+    # Predictive coding error: ||vtc - predicted_vtc||
     vtc_prediction_error: float = 0.0
 
-    # Overall surprise (sum of prediction errors)
+    # Overall surprise — prediction error plus recognition failure
     surprise: float = 0.0
 
     # Whether this was a novel experience (high surprise, no recognition)
@@ -77,55 +103,49 @@ class VisualPercept:
 
 
 class VisualCortex:
-    """Full hierarchical predictive coding visual system.
+    """The learned ventral stream: eye afferents → VTC → MTL.
 
-    Combines V1 (occipital subsystem), V4, VTC, and MTL bridge into a
-    complete visual cortex with bidirectional predictive coding.
-
-    The system is designed to be pre-trained on natural images
-    (unsupervised V1+V4 dictionary learning) and then taught specific
-    concepts through labeled examples.
+    The front-end (transduction, afferent maps, oriented form
+    analysis) is the mathematical eye and the Rust occipital stage;
+    this class owns the plastic half — the VTC feature space and the
+    medial-temporal bridge that binds visual descriptors to concepts
+    in one shot.
 
     Usage:
-        cortex = VisualCortex(occipital, embeddings, network)
-        percept = cortex.see(image_array)  # recognize
-        cortex.teach(image_array, "tree")  # teach
+        cortex = VisualCortex(embeddings, network)
+        percept = cortex.see(image_array)      # recognize
+        cortex.learn_from_image(image, "tree") # bind concept
+        vtc = cortex.imagine("tree")           # top-down generate
     """
 
     def __init__(
         self,
-        occipital: V1Model,
         embeddings: EmbeddingStore | None = None,
         network: ConceptNetwork | None = None,
-        v4_n_features: int = 64,
+        eye=None,
         vtc_n_components: int = 32,
         embedding_dim: int = 193,
     ) -> None:
         """Initialize the visual cortex.
 
         Args:
-            occipital: the V1 occipital subsystem (already initialized).
             embeddings: concept embedding store (for MTL bridge).
             network: concept network (for concept lookup).
-            v4_n_features: number of V4 dictionary elements.
+            eye: a ``genesis_body.Eye`` to perceive through. When
+                ``None`` one is created lazily — a dedicated eye for
+                offline images (e.g. Wikipedia lead images), which is
+                the same transduction she applies to the world.
             vtc_n_components: number of VTC PCA components.
             embedding_dim: dimensionality of concept embeddings.
         """
-        self.occipital = occipital
         self.embeddings = embeddings
         self.network = network
+        self._eye = eye
+        self._eye_failed = eye is None and _body is None
 
-        # V4 — mid-level features
-        self.v4 = V4Model(
-            n_v1_features=occipital.n_features,
-            n_features=v4_n_features,
-            color_dims=12,
-            seed=42,
-        )
-
-        # VTC — axis-based feature space
+        # VTC — the learned invariant "what" representation
         self.vtc = VTCFeatureSpace(
-            input_dim=v4_n_features,
+            input_dim=VENTRAL_FEATURE_DIM,
             n_components=vtc_n_components,
         )
 
@@ -135,64 +155,93 @@ class VisualCortex:
             embedding_dim=embedding_dim,
         )
 
-        # Predictive coding state: previous prediction at each level
-        self._v1_prediction: np.ndarray | None = None
-        self._v4_prediction: np.ndarray | None = None
+        # Top-down prediction state: the VTC vector predicted for the
+        # last recognized concept — the generative comparison target.
         self._vtc_prediction: np.ndarray | None = None
 
         # Load persisted state
         self._load_all()
+
+    # ── The eye ────────────────────────────────────────────────
+
+    def _get_eye(self):
+        """Get or lazily create the mathematical eye."""
+        if self._eye is None and not self._eye_failed:
+            if _body is not None and hasattr(_body, "Eye"):
+                try:
+                    self._eye = _body.Eye(42)
+                except Exception as e:  # noqa: BLE001
+                    note_swallowed("visual_cortex._get_eye", e)
+                    self._eye_failed = True
+            else:
+                self._eye_failed = True
+        return self._eye
+
+    def _ventral_features(self, frame: np.ndarray) -> tuple[dict, np.ndarray | None]:
+        """Run one frame through the eye and return (look, features).
+
+        ``look`` is the eye's full cortical readout dict (scene
+        percept + Retinex illumination); ``features`` is the V4-like
+        descriptor from the retained ganglion maps — the input VTC
+        consumes. Returns ``(look, None)`` when the eye isn't built.
+        """
+        eye = self._get_eye()
+        if eye is None or frame.ndim != 3 or frame.shape[2] != 3:
+            return {}, None
+        try:
+            h, w = frame.shape[:2]
+            data = np.ascontiguousarray(frame, dtype=np.uint8)
+            # Each call is a different still — the eye's frame-to-frame
+            # state (retinal persistence, gaze deltas) would otherwise
+            # difference unrelated images in the motion channel.
+            reset = getattr(eye, "reset", None)
+            if reset is not None:
+                reset()
+            look = eye.look(w, h, data.tobytes(), 1.0 / 30.0, 1.0)
+            feats = np.asarray(eye.ventral_features(), dtype=np.float64)
+            if feats.size != VENTRAL_FEATURE_DIM:
+                return look, None
+            return look, feats
+        except Exception as e:  # noqa: BLE001
+            note_swallowed("visual_cortex._ventral_features", e)
+            return {}, None
+
+    # ── Seeing ─────────────────────────────────────────────────
 
     def see(
         self,
         frame: np.ndarray,
         learn: bool = True,
     ) -> VisualPercept:
-        """Process an image through the full visual hierarchy.
+        """Process an image through the cortical hierarchy.
 
         Args:
             frame: H×W×3 uint8 RGB image.
-            learn: if True, update V4 dictionary and VTC PCA.
+            learn: if True, update the VTC PCA basis.
 
         Returns:
-            VisualPercept with recognition result and prediction errors.
+            VisualPercept with recognition result and prediction error.
         """
-        # ── V1: occipital subsystem ─────────────────────────────────
-        v1_field = self.occipital.process(frame, learn=learn)
-
-        # Extract V1 latents for V4 input
-        # We need to re-extract the latents in grid form
-        gray = _to_grayscale(frame)
-        patches, grid = _extract_patches(gray, self.occipital.patch_size)
-        if patches.size == 0:
+        look, feats = self._ventral_features(frame)
+        if feats is None:
             return VisualPercept(
                 v1_summary="The view is too small to resolve.",
                 is_novel=True,
             )
-        X = _whiten_patches(patches)
-        Z1 = self.occipital._infer_latents(X)
 
-        # Determine grid shape
-        n_rows = max(r for _, _, r, _ in grid) + 1
-        n_cols = max(c for _, _, _, c in grid) + 1
+        # VTC: project the V4-like descriptor into invariant space.
+        # process() expects (n_units, n_features); a single descriptor
+        # is one "unit" — its mean over axis 0 is itself.
+        vtc_vector = self.vtc.process(feats.reshape(1, -1), learn=learn)
 
-        # ── V4: mid-level features ──────────────────────────────
-        Z4 = self.v4.process(Z1, (n_rows, n_cols), frame=frame, learn=learn)
-
-        # ── VTC: feature space ──────────────────────────────────
-        vtc_vector = self.vtc.process(Z4, learn=learn)
-
-        # ── MTL: concept recognition ────────────────────────────
+        # MTL: concept recognition
         concept, confidence = self.mtl.recognize(vtc_vector)
         candidates = self.mtl.recognize_all(vtc_vector, k=5)
 
-        # ── Predictive coding errors ────────────────────────────
-        # Compare bottom-up signals with top-down predictions
-        v1_error = self._compute_v1_error(Z1)
-        v4_error = self._compute_v4_error(Z4)
+        # Predictive coding: compare against the top-down prediction
+        # for the previously recognized concept, then update the
+        # prediction from this recognition (concept → VTC).
         vtc_error = self._compute_vtc_error(vtc_vector)
-
-        # Update predictions for next time (top-down generative path)
         if concept and confidence > 0.3 and self.embeddings is not None:
             concept_vec = self.embeddings.get_concept_vector(concept)
             if concept_vec is not None:
@@ -200,25 +249,18 @@ class VisualCortex:
                 if predicted_vtc is not None:
                     self._vtc_prediction = predicted_vtc
 
-        surprise = v1_error + v4_error + vtc_error
+        surprise = vtc_error + (0.5 if (confidence < 0.3 or concept is None) else 0.0)
         is_novel = surprise > 0.5 and (confidence < 0.3 or concept is None)
-
-        # V4 activity summary
-        v4_activity = float(Z4.mean()) if Z4.size > 0 else 0.0
 
         return VisualPercept(
             concept=concept,
             confidence=confidence,
             candidates=candidates,
-            v1_summary=v1_field.summary,
-            dominant_color=v1_field.dominant_color,
-            brightness=v1_field.brightness,
-            gamma_power=v1_field.gamma_power,
-            v4_activity=v4_activity,
-            n_v4_units=Z4.shape[0],
+            v1_summary=str(look.get("visual_regime", "") or ""),
+            dominant_color=str(look.get("dominant_color", "") or ""),
+            brightness=float(look.get("scene_luminance", 0.0) or 0.0),
+            illuminant=str(look.get("illuminant_name", "") or ""),
             vtc_vector=vtc_vector,
-            v1_prediction_error=v1_error,
-            v4_prediction_error=v4_error,
             vtc_prediction_error=vtc_error,
             surprise=surprise,
             is_novel=is_novel,
@@ -233,8 +275,9 @@ class VisualCortex:
 
         This is called automatically when Genesis encounters an image
         while learning (e.g., the lead image of a Wikipedia article
-        about "tree"). The image is processed through V1→V4→VTC and
-        the resulting feature vector is associated with the concept.
+        about "tree"). The image goes through the eye — transduction,
+        afferent maps, cortical form analysis — and the resulting VTC
+        descriptor is associated with the concept in one shot.
 
         Args:
             frame: H×W×3 uint8 RGB image.
@@ -253,8 +296,8 @@ class VisualCortex:
             logger.debug(f"Cannot learn visual association — no embedding for '{concept_name}'")
             return False
 
-        # Process image through V1→V4→VTC (with learning enabled so
-        # the feature extractors also adapt to this image)
+        # Process image through the eye → VTC (learning enabled so
+        # the feature space adapts to this image too)
         percept = self.see(frame, learn=True)
         if percept.vtc_vector is None:
             logger.debug("Cannot learn visual association — VTC vector is None")
@@ -298,12 +341,12 @@ class VisualCortex:
         return self.mtl.generate(concept_vec)
 
     def pretrain(self, frames: list[np.ndarray], n_iters: int = 1) -> None:
-        """Pre-train V1 and V4 dictionaries on a set of natural images.
+        """Adapt the VTC feature space on a set of natural images.
 
-        This is unsupervised learning — the dictionaries learn from
-        natural image statistics without any labels. This gives the
-        visual system a foundation before teaching specific concepts,
-        mirroring how the human visual system develops before language.
+        Unsupervised — the PCA basis learns the principal variations
+        of the cortical descriptors, giving the system a foundation
+        before teaching specific concepts, mirroring how the visual
+        system refines its feature space through experience.
 
         Args:
             frames: list of H×W×3 uint8 RGB images.
@@ -320,36 +363,10 @@ class VisualCortex:
         self._save_all()
         logger.info("Pre-training complete")
 
-    # ── Predictive coding error computation ────────────────────
-
-    def _compute_v1_error(self, z1: np.ndarray) -> float:
-        """Compute V1 prediction error.
-
-        If we have a top-down prediction (from previous recognition),
-        compare it to the actual V1 activations. Otherwise, the error
-        is the novelty of the current activations (how different from
-        zero — i.e., how much structure V1 found).
-        """
-        if self._v1_prediction is not None and self._v1_prediction.shape == z1.shape:
-            diff = z1 - self._v1_prediction
-            return float(np.linalg.norm(diff) / max(z1.shape[0], 1))
-        else:
-            # No prediction — error is the activation magnitude
-            return float(np.linalg.norm(z1) / max(z1.shape[0], 1)) * 0.1
-
-    def _compute_v4_error(self, z4: np.ndarray) -> float:
-        """Compute V4 prediction error."""
-        if self._v4_prediction is not None and z4.size > 0:
-            if self._v4_prediction.shape[0] == z4.shape[1]:
-                predicted = np.tile(self._v4_prediction, (z4.shape[0], 1))
-                diff = z4 - predicted
-                return float(np.linalg.norm(diff) / max(z4.shape[0], 1))
-        if z4.size > 0:
-            return float(z4.mean()) * 0.1
-        return 0.0
+    # ── Predictive coding error ────────────────────────────────
 
     def _compute_vtc_error(self, vtc: np.ndarray) -> float:
-        """Compute VTC prediction error."""
+        """Compute VTC prediction error against the top-down prediction."""
         if self._vtc_prediction is not None and self._vtc_prediction.shape == vtc.shape:
             diff = vtc - self._vtc_prediction
             return float(np.linalg.norm(diff))
@@ -360,24 +377,21 @@ class VisualCortex:
     def _save_all(self) -> None:
         """Save all components to disk."""
         try:
-            self.v4.save()
             self.vtc.save()
             self.mtl.save()
         except Exception as e:  # noqa: BLE001
             note_swallowed(
-                "occipital_lobe.visual_cortex._save_all",
+                "visual_cortex._save_all",
                 e,
             )
 
     def _load_all(self) -> None:
         """Load all components from disk."""
-        v4_loaded = self.v4.load()
         vtc_loaded = self.vtc.load()
         mtl_loaded = self.mtl.load()
-        if v4_loaded or vtc_loaded or mtl_loaded:
+        if vtc_loaded or mtl_loaded:
             logger.info(
-                f"Visual cortex loaded: V4={'yes' if v4_loaded else 'no'} "
-                f"VTC={'yes' if vtc_loaded else 'no'} "
+                f"Visual cortex loaded: VTC={'yes' if vtc_loaded else 'no'} "
                 f"MTL={'yes' if mtl_loaded else 'no'} "
                 f"({self.mtl.n_examples} teaching examples, "
                 f"{self.mtl.n_concepts} concepts)"
@@ -392,7 +406,6 @@ class VisualCortex:
     def status(self) -> dict:
         """Return status summary for CLI/debugging."""
         return {
-            "v4_samples_seen": self.v4._samples_seen,
             "vtc_samples": self.vtc._n_samples,
             "vtc_has_pca": self.vtc._components is not None,
             "mtl_examples": self.mtl.n_examples,

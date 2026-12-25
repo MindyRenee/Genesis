@@ -49,7 +49,7 @@ def _palette_hsv() -> tuple[tuple[float, float, float], ...]:
     if _PALETTE_HSV is None:
         import colorsys
 
-        from occipital_lobe.v1 import name_color
+        from vision import name_color
 
         _PALETTE_HSV = tuple(colorsys.rgb_to_hsv(*(c / 255 for c in rgb)) for rgb in PALETTE)
         _COLOR_NAMES = tuple(name_color(h * 360, s, v) for h, s, v in _PALETTE_HSV)
@@ -59,7 +59,7 @@ def _palette_hsv() -> tuple[tuple[float, float, float], ...]:
 def color_name(index: int) -> str:
     """The perceptual name of a palette index (0–15).
 
-    Goes index → RGB (the official palette) → HSV → her V1
+    Goes index → RGB (the official palette) → HSV → her vision
     ``name_color``, so the board's colour numbers arrive in the same
     vocabulary her retina gives the real world — "red", "blue",
     "yellow" — not bare indices she cannot place.
@@ -81,8 +81,8 @@ def see_scene(grid: Grid) -> str:
     index — so the statistics are computed exactly rather than through
     the camera's histogram estimator (whose 30° hue bins smear red
     into orange at band edges). The thresholds and hue bands mirror
-    ``_analyze_color_and_light``/``_color_warmth`` in her occipital
-    lobe, and every name still comes from her V1 ``name_color``, so a
+    ``_analyze_color_and_light``/``_color_warmth`` in ``vision``,
+    and every name still comes from her ``name_color``, so a
     board scene reads exactly like a camera scene:
     ``scene | dim warm red | regions: center=red,...``.
     """

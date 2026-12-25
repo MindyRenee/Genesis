@@ -985,7 +985,7 @@ def factor_text(text: str) -> AlgebraResult:
     for cand in candidates:
         r = float(cand)
         while max(remaining, default=0) >= 1 and abs(eval_poly(r)) < 1e-9:
-            # Synthetic division — deflate by (x - r); missing degrees
+            # Polynomial deflation — deflate by (x - r); missing degrees
             # carry a zero coefficient through the chain.
             new: dict[int, float] = {}
             carry = 0.0

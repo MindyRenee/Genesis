@@ -2365,7 +2365,7 @@ class PatternWeights:
                 os.unlink(tmp_path)
             except OSError as oe:
                 note_swallowed(
-                    "occipital_lobe.perception.core.save_weights",
+                    "perception.core.save_weights",
                     oe,
                 )
             raise
@@ -2467,7 +2467,7 @@ def _get_prototype_vectors(embeddings) -> dict[Intent, list[np.ndarray]]:
     except TypeError as e:
         # duck-typed stores that can't be weak-referenced just skip caching
         note_swallowed(
-            "occipital_lobe.perception.core._get_prototype_vectors",
+            "perception.core._get_prototype_vectors",
             e,
         )
     return vectors

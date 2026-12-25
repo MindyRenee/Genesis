@@ -103,12 +103,12 @@ Executive Function (planning, inhibition, task-switching)
 
 Planning (DLPFC):
 
-Planning involves simulating possible action sequences and their
+Planning involves rolling forward possible action sequences and their
 outcomes before executing them. This is "episodic future thinking"
 (Schacter et al., 2012).
 
     For each possible action a:
-        simulate forward: state_0 -> a_1 -> state_1 -> ... -> state_n
+        roll forward: state_0 -> a_1 -> state_1 -> ... -> state_n
         value(a) = sum_t  gamma^t * R(state_t)
 
     best_action = argmax_a  value(a)
@@ -119,7 +119,7 @@ outcomes before executing them. This is "episodic future thinking"
         state_t = predicted state at step t
 
 In Genesis: executive.py ExecutiveFunction.plan() implements greedy
-forward simulation up to planning_depth steps, with a discount
+forward rollout up to planning_depth steps, with a discount
 factor (0.7^depth) on future value.
 
 Response Inhibition (rIFG, pre-SMA):
@@ -549,7 +549,7 @@ level and are referenced by this subsystem.
         (memory retrieval).
         DriftDiffusionModel — evidence accumulation. Frontoparietal.
         DecisionMaker — value-based choice. OFC/vmPFC.
-        Planner — forward simulation. DLPFC.
+        Planner — forward rollout. DLPFC.
         TheoryOfMind — modeling others. mPFC + TPJ (temporal).
         ProblemSolver — means-ends analysis. DLPFC.
         CriticalThinking — argument evaluation. DLPFC.

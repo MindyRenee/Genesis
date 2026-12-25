@@ -116,12 +116,12 @@ install_pkgs() {
     return 1
 }
 
-# evdev — virtual HID (tools/hid.py). Sdist-only on PyPI: it compiles
+# evdev — software HID (tools/hid.py). Sdist-only on PyPI: it compiles
 # a small C extension, so it goes through the same toolchain gate as
 # pycairo. A failed build is a warn, never a hard error — her hands
 # are an optional reach.
 if "$PY" -c "import evdev" >/dev/null 2>&1; then
-    ok "evdev present (virtual HID)"
+    ok "evdev present (software HID)"
 elif [ "$VERIFY_ONLY" -eq 0 ]; then
     if command -v cc >/dev/null; then
         if "$PY" -m pip install evdev; then
@@ -129,18 +129,18 @@ elif [ "$VERIFY_ONLY" -eq 0 ]; then
         elif "$PY" -m pip install --user --break-system-packages evdev; then
             ok "evdev installed (user site)"
         else
-            warn "evdev build failed — virtual HID unavailable"
+            warn "evdev build failed — software HID unavailable"
         fi
     else
-        warn "no C compiler — evdev cannot build, virtual HID unavailable"
+        warn "no C compiler — evdev cannot build, software HID unavailable"
     fi
 fi
 
 # uinput access — her hand must be able to write /dev/uinput. The
 # udev rule grants the seat (uaccess tag) and the input group;
-# without it the virtual HID is a hand behind glass.
+# without it the software HID is a hand behind glass.
 if [ -w /dev/uinput ]; then
-    ok "/dev/uinput writable (virtual HID reachable)"
+    ok "/dev/uinput writable (software HID reachable)"
 elif [ "$VERIFY_ONLY" -eq 0 ]; then
     if have_sudo; then
         # OWNER grants the node to her uid — checked at open() time, so
@@ -158,7 +158,7 @@ elif [ "$VERIFY_ONLY" -eq 0 ]; then
             warn "udev rule installed but /dev/uinput still not writable"
         fi
     else
-        warn "/dev/uinput NOT writable — virtual HID unavailable."
+        warn "/dev/uinput NOT writable — software HID unavailable."
         warn "  Needs: sed 's/REPLACE_WITH_USERNAME/'\$USER'/' scripts/genesis-uinput.rules \\"
         warn "             | sudo tee /etc/udev/rules.d/99-genesis-uinput.rules"
         warn "         sudo udevadm control --reload-rules && sudo udevadm trigger --sysname-match=uinput"
@@ -390,7 +390,7 @@ for n, f in (
     ("speech recognition", stt),
     ("microphone", mic),
     ("canvas drawing", drawing),
-    ("virtual hid", hid),
+    ("software hid", hid),
     ("arcade games", arcade),
     ("ion layer", ions),
 ):

@@ -93,7 +93,7 @@ from genesis_client.threads import named_thread
 from infrastructure.config import default_data_dir
 from infrastructure.pulse import Pulse
 from mind import Mind
-from occipital_lobe.perception.ambient import AmbientListener, contains_wake_word, strip_wake_word
+from perception.ambient import AmbientListener, contains_wake_word, strip_wake_word
 from self.sleep import WakeOutcome
 from temporal_lobe import AuditoryCortex, SoundEvent
 from temporal_lobe.concepts import RelationType
@@ -1594,9 +1594,9 @@ def _cmd_register_face(mind: Mind, rest: str) -> str:
 
     # Convert to RGB if needed
     if frame.ndim == 3 and frame.shape[2] != 3:
-        from occipital_lobe.perception.vision import _yuyv_to_rgb
+        from vision import yuyv_to_rgb
 
-        rgb = _yuyv_to_rgb(frame)
+        rgb = yuyv_to_rgb(frame)
     else:
         rgb = frame
 

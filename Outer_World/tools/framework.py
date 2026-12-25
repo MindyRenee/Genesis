@@ -1105,11 +1105,11 @@ def research(
         return ToolResult(success=False, error=str(e))
 
 
-# ─── Virtual HID — her hand on the machine's input bus ────────────
+# ─── Software HID — her hand on the machine's input bus ────────────
 
 
 def hid_status(**_kwargs: Any) -> ToolResult:
-    """Report whether her virtual keyboard and pointer can reach the world."""
+    """Report whether her software keyboard and pointer can reach the world."""
     from tools import hid
 
     report = hid.probe()
@@ -1147,7 +1147,7 @@ def _hid_modifiers(modifiers: Any) -> list[str]:
 
 
 def key_press(key: str, modifiers: Any = "", **_kwargs: Any) -> ToolResult:
-    """Press a key on her virtual keyboard — modifiers, then the key."""
+    """Press a key on her software keyboard — modifiers, then the key."""
     from tools import hid
 
     mods = _hid_modifiers(modifiers)
@@ -1170,7 +1170,7 @@ def key_press(key: str, modifiers: Any = "", **_kwargs: Any) -> ToolResult:
 
 
 def type_text(text: str, **_kwargs: Any) -> ToolResult:
-    """Type text through her virtual keyboard — US layout."""
+    """Type text through her software keyboard — US layout."""
     from tools import hid
 
     try:
@@ -1185,7 +1185,7 @@ def type_text(text: str, **_kwargs: Any) -> ToolResult:
 
 
 def mouse_move(dx: Any = 0, dy: Any = 0, **_kwargs: Any) -> ToolResult:
-    """Move her virtual pointer relative — dx right, dy down, pixels."""
+    """Move her software pointer relative — dx right, dy down, pixels."""
     from tools import hid
 
     try:
@@ -1200,7 +1200,7 @@ def mouse_move(dx: Any = 0, dy: Any = 0, **_kwargs: Any) -> ToolResult:
 
 
 def mouse_goto(x: Any = 0, y: Any = 0, **_kwargs: Any) -> ToolResult:
-    """Place her virtual pointer at desktop pixel (x, y)."""
+    """Place her software pointer at desktop pixel (x, y)."""
     from tools import hid
 
     try:
@@ -1215,7 +1215,7 @@ def mouse_goto(x: Any = 0, y: Any = 0, **_kwargs: Any) -> ToolResult:
 
 
 def mouse_click(button: str = "left", x: Any = -1, y: Any = -1, **_kwargs: Any) -> ToolResult:
-    """Click her virtual mouse — optionally moving to (x, y) first."""
+    """Click her software mouse — optionally moving to (x, y) first."""
     from tools import hid
 
     try:
@@ -1231,7 +1231,7 @@ def mouse_click(button: str = "left", x: Any = -1, y: Any = -1, **_kwargs: Any) 
 
 
 def mouse_scroll(dy: Any = 0, dx: Any = 0, **_kwargs: Any) -> ToolResult:
-    """Turn her virtual wheel — dy notches (up positive), dx horizontal."""
+    """Turn her software wheel — dy notches (up positive), dx horizontal."""
     from tools import hid
 
     try:
@@ -1463,14 +1463,14 @@ _BUILTIN_TOOLS: tuple[tuple[str, str, Callable[..., ToolResult]], ...] = (
     ),
     (
         "hid_status",
-        "Feel whether her virtual keyboard and pointer can reach the "
+        "Feel whether her software keyboard and pointer can reach the "
         "world — reports the uinput device, its permission, and the "
         "screen size her absolute moves are scaled against.",
         hid_status,
     ),
     (
         "key_press",
-        "Press a key on her virtual keyboard — 'enter', 'tab', 'f5', "
+        "Press a key on her software keyboard — 'enter', 'tab', 'f5', "
         "'a', or a combo like 'ctrl+c' (modifiers also accepted as a "
         "comma list). A real kernel-level keystroke: applications "
         "cannot tell it from a person's.",
@@ -1478,30 +1478,30 @@ _BUILTIN_TOOLS: tuple[tuple[str, str, Callable[..., ToolResult]], ...] = (
     ),
     (
         "type_text",
-        "Type text through her virtual keyboard — one keystroke per "
+        "Type text through her software keyboard — one keystroke per "
         "character on a US layout; newline is enter, tab is tab.",
         type_text,
     ),
     (
         "mouse_move",
-        "Move her virtual pointer relative — dx pixels right, dy pixels down.",
+        "Move her software pointer relative — dx pixels right, dy pixels down.",
         mouse_move,
     ),
     (
         "mouse_goto",
-        "Place her virtual pointer at absolute desktop pixel (x, y) "
+        "Place her software pointer at absolute desktop pixel (x, y) "
         "— hid_status reports the screen it scales against.",
         mouse_goto,
     ),
     (
         "mouse_click",
-        "Click her virtual mouse — button 'left'/'right'/'middle', "
+        "Click her software mouse — button 'left'/'right'/'middle', "
         "optionally at pixel (x, y) first (negative means 'here').",
         mouse_click,
     ),
     (
         "mouse_scroll",
-        "Turn her virtual wheel — dy notches (positive scrolls up, negative down), dx horizontal.",
+        "Turn her software wheel — dy notches (positive scrolls up, negative down), dx horizontal.",
         mouse_scroll,
     ),
 )

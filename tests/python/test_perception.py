@@ -8,7 +8,7 @@ import tempfile
 import numpy as np
 import pytest
 from limbic_system.emotion import EmotionalState
-from occipital_lobe.perception import (
+from perception import (
     IntegratedPerception,
     MemoryBridge,
     MultisensoryInput,
@@ -16,17 +16,12 @@ from occipital_lobe.perception import (
     PatternWeights,
     QuestionType,
     SensoryModality,
-    V1Model,
-    V4Model,
-    VisualCortex,
-    VisualFeature,
-    VisualPercept,
     VTCFeatureSpace,
     decode_image_bytes,
     load_image,
     resize_for_vision,
 )
-from occipital_lobe.perception.core import (
+from perception.core import (
     Intent,
     Perception,
     _classify_intent,
@@ -37,8 +32,6 @@ from occipital_lobe.perception.core import (
     _extract_topics,
     perceive,
 )
-from occipital_lobe.perception.vision import ColorInfo, _build_scene, _learn_objects
-from occipital_lobe.v1 import _build_summary
 from self.self_model import PersonalityTraits
 from temporal_lobe import (
     COCO_CLASSES,
@@ -47,6 +40,7 @@ from temporal_lobe import (
 )
 from temporal_lobe.concepts import ConceptNetwork
 from temporal_lobe.vocabulary import Vocabulary
+from vision import ColorInfo, _build_scene, _learn_objects
 
 logger = logging.getLogger(__name__)
 
@@ -1095,322 +1089,6 @@ class TestLearnObjects:
         assert left_concept.id in target_ids
 
 
-# ─── Improved V1 summary ───────────────────────────────────────────────
-
-
-class TestBuildSummary:
-    """Test the improved _build_summary with spatial layout."""
-
-    def test_no_features(self) -> None:
-        """Empty feature list should produce formless message."""
-        summary = _build_summary(0, 0, "gray", 0.5, 0.0)
-        assert "formless" in summary
-
-    def test_with_features_includes_layout(self) -> None:
-        """Summary with features should include spatial layout."""
-        features = [
-            VisualFeature(
-                y=10.0,
-                x=10.0,
-                row=0,
-                col=0,
-                orientation=0.0,
-                scale=4.0,
-                phase=0.0,
-                strength=0.5,
-                feature_index=0,
-            ),
-            VisualFeature(
-                y=10.0,
-                x=20.0,
-                row=0,
-                col=1,
-                orientation=0.1,
-                scale=4.0,
-                phase=0.0,
-                strength=0.4,
-                feature_index=1,
-            ),
-        ]
-        summary = _build_summary(
-            2,
-            0,
-            "gray",
-            0.5,
-            0.3,
-            features=features,
-        )
-        # Should mention spatial layout
-        assert "concentrated" in summary or "structure" in summary
-        # Should mention orientation
-        assert "vertical" in summary or "horizontal" in summary or "diagonal" in summary
-
-    def test_with_features_includes_gamma(self) -> None:
-        """Summary should always include gamma value."""
-        features = [
-            VisualFeature(
-                y=10.0,
-                x=10.0,
-                row=0,
-                col=0,
-                orientation=0.0,
-                scale=4.0,
-                phase=0.0,
-                strength=0.5,
-                feature_index=0,
-            ),
-        ]
-        summary = _build_summary(1, 0, "gray", 0.5, 0.42, features=features)
-        assert "gamma" in summary
-        assert "0.42" in summary
-
-    def test_without_features_falls_back_to_contours(self) -> None:
-        """Without features, should fall back to contour count."""
-        summary = _build_summary(5, 3, "blue", 0.6, 0.5)
-        assert "3 edge arrangement" in summary
-
-    def test_left_concentration(self) -> None:
-        """Features concentrated on the left should be described as such."""
-        features = [
-            VisualFeature(
-                y=100.0,
-                x=10.0,
-                row=5,
-                col=0,
-                orientation=1.5,
-                scale=4.0,
-                phase=0.0,
-                strength=0.5,
-                feature_index=0,
-            ),
-            VisualFeature(
-                y=100.0,
-                x=20.0,
-                row=5,
-                col=1,
-                orientation=1.6,
-                scale=4.0,
-                phase=0.0,
-                strength=0.4,
-                feature_index=1,
-            ),
-            VisualFeature(
-                y=100.0,
-                x=30.0,
-                row=5,
-                col=2,
-                orientation=1.5,
-                scale=4.0,
-                phase=0.0,
-                strength=0.3,
-                feature_index=2,
-            ),
-            # A far-right feature to establish the frame width
-            VisualFeature(
-                y=100.0,
-                x=300.0,
-                row=5,
-                col=30,
-                orientation=1.5,
-                scale=4.0,
-                phase=0.0,
-                strength=0.1,
-                feature_index=3,
-            ),
-        ]
-        summary = _build_summary(4, 0, "gray", 0.5, 0.3, features=features)
-        # mean_x = (10+20+30+300)/4 = 90, max_x = 300
-        # norm_x = 90/301 = 0.30 → left
-        assert "left" in summary
-
-
-# ─── V1Model integration ─────────────────────────────────────────
-
-
-class TestV1ModelSummary:
-    """Test that the occipital lobe produces richer summaries."""
-
-    def test_process_returns_rich_summary(self) -> None:
-        """Processing a structured frame should return a rich summary."""
-        lobe = V1Model(seed=42)
-        # Create a frame with a vertical edge and some texture so
-        # patches straddling the boundary have detectable structure.
-        frame = np.zeros((120, 160, 3), dtype=np.uint8)
-        frame[:, :80] = 50  # dark left half
-        frame[:, 80:] = 200  # bright right half
-        # Add some noise so patches have internal structure
-        rng = np.random.default_rng(42)
-        noise = rng.integers(-20, 20, frame.shape)
-        frame = np.clip(
-            frame.astype(np.int16) + noise,
-            0,
-            255,
-        ).astype(np.uint8)
-        field = lobe.process(frame, learn=False)
-        # The summary should include spatial or orientation info
-        assert len(field.summary) > 20
-        # If features were found, gamma should be mentioned
-        if field.feature_count() > 0:
-            assert "gamma" in field.summary
-
-    def test_process_blank_frame(self) -> None:
-        """A blank frame should produce a formless or minimal summary."""
-        lobe = V1Model(seed=42)
-        frame = np.full((120, 160, 3), 128, dtype=np.uint8)
-        field = lobe.process(frame, learn=False)
-        # Blank frame should have few or no features
-        assert isinstance(field.summary, str)
-
-
-# ======================================================================
-# From tests/test_visual_cortex.py
-# ======================================================================
-
-
-@pytest.fixture
-def occipital():
-    """A small occipital lobe for testing."""
-    return V1Model(
-        patch_size=8,
-        orientations=4,
-        scales=2,
-        phases=2,
-        seed=42,
-    )
-
-
-@pytest.fixture
-def sample_image():
-    """A 64×64×3 RGB image with some structure (gradients + shapes)."""
-    rng = np.random.default_rng(42)
-    img = np.zeros((64, 64, 3), dtype=np.uint8)
-    # Add a gradient
-    for i in range(64):
-        img[i, :, 0] = i * 4  # red gradient
-    # Add a green square
-    img[16:48, 16:48, 1] = 200
-    # Add some noise
-    img = np.clip(img + rng.integers(0, 20, (64, 64, 3)), 0, 255).astype(np.uint8)
-    return img
-
-
-@pytest.fixture
-def green_image():
-    """A solid green image."""
-    img = np.zeros((64, 64, 3), dtype=np.uint8)
-    img[:, :, 1] = 200  # green channel
-    return img
-
-
-@pytest.fixture
-def blue_image():
-    """A solid blue image."""
-    img = np.zeros((64, 64, 3), dtype=np.uint8)
-    img[:, :, 2] = 200  # blue channel
-    return img
-
-
-# ── V4 Tests ──────────────────────────────────────────────────────
-
-
-class TestV4Model:
-    """Tests for v 4 lobe."""
-
-    def test_initialization(self):
-        """V4 should initialize with correct dimensions."""
-        v4 = V4Model(n_v1_features=16, n_features=32, color_dims=12, seed=42)
-        assert v4.n_features == 32
-        assert v4.input_dim == 16 * 4 + 12  # n_v1 * pool² + color
-        assert v4.phi4.shape == (v4.input_dim, 32)
-
-    def test_process_returns_correct_shape(self, occipital, sample_image):
-        """V4 should return latents with the right number of features."""
-        from occipital_lobe.v1 import (
-            _extract_patches,
-            _to_grayscale,
-            _whiten_patches,
-        )
-
-        gray = _to_grayscale(sample_image)
-        patches, grid = _extract_patches(gray, occipital.patch_size)
-        X = _whiten_patches(patches)
-        Z1 = occipital._infer_latents(X)
-
-        n_rows = max(r for _, _, r, _ in grid) + 1
-        n_cols = max(c for _, _, _, c in grid) + 1
-
-        v4 = V4Model(n_v1_features=occipital.n_features, n_features=32, seed=42)
-        Z4 = v4.process(Z1, (n_rows, n_cols), frame=sample_image, learn=False)
-
-        assert Z4.shape[1] == 32
-        # Should have fewer V4 units than V1 patches (pooled 2×2)
-        assert Z4.shape[0] <= Z1.shape[0]
-
-    def test_dictionary_learning(self, occipital, sample_image):
-        """V4 dictionary should change after processing images."""
-        from occipital_lobe.v1 import (
-            _extract_patches,
-            _to_grayscale,
-            _whiten_patches,
-        )
-
-        gray = _to_grayscale(sample_image)
-        patches, grid = _extract_patches(gray, occipital.patch_size)
-        X = _whiten_patches(patches)
-        Z1 = occipital._infer_latents(X)
-        n_rows = max(r for _, _, r, _ in grid) + 1
-        n_cols = max(c for _, _, _, c in grid) + 1
-
-        v4 = V4Model(n_v1_features=occipital.n_features, n_features=32, seed=42)
-        phi_before = v4.phi4.copy()
-
-        # Process multiple times to allow learning
-        for _ in range(5):
-            v4.process(Z1, (n_rows, n_cols), frame=sample_image, learn=True)
-
-        # Dictionary should have changed
-        assert not np.allclose(phi_before, v4.phi4)
-        assert v4._samples_seen > 0
-
-    def test_color_integration(self, occipital, green_image, blue_image):
-        """V4 should produce different activations for different colors."""
-        from occipital_lobe.v1 import (
-            _extract_patches,
-            _to_grayscale,
-            _whiten_patches,
-        )
-
-        v4 = V4Model(n_v1_features=occipital.n_features, n_features=32, seed=42)
-
-        results = {}
-        for name, img in [("green", green_image), ("blue", blue_image)]:
-            gray = _to_grayscale(img)
-            patches, grid = _extract_patches(gray, occipital.patch_size)
-            X = _whiten_patches(patches)
-            Z1 = occipital._infer_latents(X)
-            n_rows = max(r for _, _, r, _ in grid) + 1
-            n_cols = max(c for _, _, _, c in grid) + 1
-            Z4 = v4.process(Z1, (n_rows, n_cols), frame=img, learn=False)
-            results[name] = Z4.mean(axis=0) if Z4.size > 0 else np.zeros(32)
-
-        # Different colors should produce different V4 activations
-        assert not np.allclose(results["green"], results["blue"])
-
-    def test_save_load(self, tmp_path):
-        """V4 should save and load correctly."""
-        v4 = V4Model(n_v1_features=16, n_features=32, seed=42)
-        v4._samples_seen = 100
-
-        path = tmp_path / "v4.npz"
-        v4.save(path)
-        assert path.exists()
-
-        v4_loaded = V4Model(n_v1_features=16, n_features=32, seed=99)
-        assert v4_loaded.load(path)
-        assert v4_loaded._samples_seen == 100
-        assert np.allclose(v4_loaded.phi4, v4.phi4)
-
-
 # ── VTC Tests ─────────────────────────────────────────────────────
 
 
@@ -1542,51 +1220,6 @@ class TestMemoryBridge:
         assert mtl_loaded.W is not None
 
 
-# ── Visual Cortex (full pipeline) Tests ───────────────────────────
-
-
-class TestVisualCortex:
-    """Tests for visual cortex."""
-
-    def test_see_returns_percept(self, occipital, sample_image):
-        """VisualCortex.see should return a VisualPercept."""
-        cortex = VisualCortex(occipital, embeddings=None, network=None)
-        percept = cortex.see(sample_image, learn=False)
-
-        assert isinstance(percept, VisualPercept)
-        assert percept.v1_summary != ""
-        assert percept.vtc_vector is not None
-        assert percept.vtc_vector.shape == (32,)
-
-    def test_see_different_images_different_vtc(self, occipital, green_image, blue_image):
-        """Different images should produce different VTC vectors."""
-        cortex = VisualCortex(occipital, embeddings=None, network=None)
-        p1 = cortex.see(green_image, learn=False)
-        p2 = cortex.see(blue_image, learn=False)
-        assert not np.allclose(p1.vtc_vector, p2.vtc_vector)
-
-    def test_unrecognized_without_training(self, occipital, sample_image):
-        """Without any training, recognition should return None."""
-        cortex = VisualCortex(occipital, embeddings=None, network=None)
-        percept = cortex.see(sample_image, learn=False)
-        assert percept.concept is None
-        assert percept.confidence == 0.0
-
-    def test_status(self, occipital, sample_image):
-        """Status should report the visual cortex state."""
-        cortex = VisualCortex(occipital, embeddings=None, network=None)
-        cortex.see(sample_image, learn=True)
-        status = cortex.status()
-        assert "v4_samples_seen" in status
-        assert "vtc_samples" in status
-        assert "mtl_examples" in status
-
-    def test_imagine_without_training(self, occipital):
-        """Imagine should return None without training."""
-        cortex = VisualCortex(occipital, embeddings=None, network=None)
-        assert cortex.imagine("tree") is None
-
-
 # ── Image Utility Tests ───────────────────────────────────────────
 
 
@@ -1648,90 +1281,6 @@ class TestImageUtils:
         assert result.shape[2] == 3
 
 
-# ─── Chromatic vision (opponent channels) ───────────────────────────
-
-
-class TestChromaticVision:
-    """V1's opponent-colour channels — the red-green (L−M) and
-    blue-yellow (S−(L+M)) streams that give her real colour vision.
-
-    A chromatic boundary at near-equal luminance still produces
-    oriented features through the opponent channels — the
-    double-opponent complement of real V1.
-    """
-
-    @staticmethod
-    def _boundary_frame(left: tuple, right: tuple, boundary: int = 36) -> np.ndarray:
-        """A 64×64 frame with a hard vertical colour boundary at a
-        column that lands *inside* patch interiors (patches tile every
-        8 px, so a boundary at 32 would sit between patches)."""
-        frame = np.zeros((64, 64, 3), dtype=np.uint8)
-        frame[:, :boundary] = left
-        frame[:, boundary:] = right
-        return frame
-
-    @staticmethod
-    def _channel_counts(field) -> dict[str, int]:
-        counts: dict[str, int] = {"lum": 0, "rg": 0, "by": 0}
-        for f in field.features:
-            counts[f.channel] = counts.get(f.channel, 0) + 1
-        return counts
-
-    def test_chromatic_boundary_fires_opponent_channels(self) -> None:
-        """A red|green edge produces opponent-channel features."""
-        v1 = V1Model(seed=42, orientations=4, scales=2, phases=2, patch_size=8)
-        frame = self._boundary_frame((160, 80, 60), (80, 176, 60))
-        field = v1.process(frame, learn=False)
-        counts = self._channel_counts(field)
-        assert field.chromatic_features > 0
-        assert counts["rg"] > 0, "red-green edge should drive the L−M channel"
-        assert field.chromatic_features == counts["rg"] + counts["by"]
-
-    def test_achromatic_world_yields_no_chromatic_features(self) -> None:
-        """A grayscale frame drives zero opponent response — the chroma
-        gate must not threshold noise into phantom colour."""
-        v1 = V1Model(seed=42, orientations=4, scales=2, phases=2, patch_size=8)
-        gray = np.tile(np.linspace(0, 255, 64).astype(np.uint8)[None, :, None], (64, 1, 3))
-        field = v1.process(gray, learn=False)
-        assert field.chromatic_features == 0
-        assert all(f.channel == "lum" for f in field.features)
-
-    def test_contour_color_attribution(self) -> None:
-        """A contour spanning a colour boundary names the colours on it."""
-        v1 = V1Model(seed=42, orientations=4, scales=2, phases=2, patch_size=8)
-        frame = self._boundary_frame((160, 80, 60), (80, 176, 60))
-        field = v1.process(frame, learn=False)
-        assert field.contours, "a colour edge should group into a contour"
-        colors = [c.color for c in field.contours]
-        assert any(c for c in colors), "contours should carry colour names"
-        # The boundary contour sits between the two sides — its name
-        # should reference warm (red/orange/brown) or cool (green) hues.
-        joined = " ".join(colors)
-        warm = ("red" in joined) or ("orange" in joined) or ("brown" in joined)
-        cool = "green" in joined
-        assert warm or cool, f"contour colours should be meaningful: {colors}"
-
-    def test_p_pathway_consumes_k_blue_yellow(self) -> None:
-        """The LGN koniocellular signal feeds V1's blue-yellow channel."""
-        from occipital_lobe.lgn import LGNRelay
-
-        v1 = V1Model(seed=42, orientations=4, scales=2, phases=2, patch_size=8)
-        lgn = LGNRelay()
-        frame = self._boundary_frame((60, 80, 200), (200, 200, 60))
-        lgn_out = lgn.process(frame)
-        # The K signal is signed — the yellow half must not be clipped.
-        assert lgn_out.k_blue_yellow.min() < 0
-        field = v1.process_p_pathway(lgn_out.p_color, learn=False, k_by=lgn_out.k_blue_yellow)
-        assert field.chromatic_features > 0
-
-    def test_p_pathway_without_k_falls_back_to_rgb(self) -> None:
-        """Without the LGN signal, blue-yellow is computed from P colour."""
-        v1 = V1Model(seed=42, orientations=4, scales=2, phases=2, patch_size=8)
-        frame = self._boundary_frame((60, 80, 200), (200, 200, 60)).astype(np.float32) / 255.0
-        field = v1.process_p_pathway(frame, learn=False)
-        assert field.chromatic_features > 0
-
-
 class TestColourPalette:
     """The full-palette namer — lightness and saturation distinguish
     what hue alone cannot (brown vs orange, pink vs red, black vs dark)."""
@@ -1753,7 +1302,7 @@ class TestColourPalette:
         ],
     )
     def test_name_color(self, hue: float, sat: float, val: float, expected: str) -> None:
-        from occipital_lobe.v1 import name_color
+        from vision import name_color
 
         assert name_color(hue, sat, val) == expected
 

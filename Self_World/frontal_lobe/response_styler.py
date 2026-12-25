@@ -25,7 +25,7 @@ from typing import TYPE_CHECKING, Any
 
 from infrastructure.text import is_blank
 from limbic_system.emotion import EmotionalState
-from occipital_lobe.perception import Perception
+from perception import Perception
 from temporal_lobe.base import Language, Thought
 
 if TYPE_CHECKING:

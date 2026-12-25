@@ -27,7 +27,7 @@ from genesis_client.protocol import (
 from genesis_client.types import NeuroSummary
 from limbic_system.emotion import EmotionalState, assess_emotion
 from limbic_system.emotional_regulator import EmotionalRegulator
-from occipital_lobe.perception import Intent, perceive
+from perception import Intent, perceive
 
 # ─── Helpers ────────────────────────────────────────────────────────
 

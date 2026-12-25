@@ -20,7 +20,7 @@ from insula.damasio import (
 )
 from limbic_system.emotion import EmotionalState
 from memory import MemoryContext
-from occipital_lobe.perception import Intent, Perception, QuestionType
+from perception import Intent, Perception, QuestionType
 from self.assessment import AnswerAssessment, CapabilityProfile, KnowledgeAssessment, SelfAssessment
 from self.composer import SelfComposer
 from self.reflection import (

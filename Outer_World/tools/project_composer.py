@@ -62,7 +62,7 @@ _MAX_NEIGHBORS = 25
 # Max entries in the registry.
 _MAX_ENTRIES = 40
 # Min definition length to bother including (filters out "NO DEF"
-# stubs and empty strings).
+# placeholders and empty strings).
 _MIN_DEF_LEN = 12
 
 

@@ -37,8 +37,6 @@ def _finite_or(value: object, default: float) -> float:
 
 
 if TYPE_CHECKING:
-    from occipital_lobe.v1 import VisualField
-
     from .motion import MotionField
 
 # The map runs at a fixed coarse resolution regardless of frame size —
@@ -164,7 +162,7 @@ class SaliencyMap:
     def _feature_maps(
         self,
         rgb: np.ndarray,
-        v1: VisualField | None,
+        v1: object | None,
         motion: MotionField | None,
     ) -> dict[str, np.ndarray]:
         """Build bottom-up intensity, color, orientation, and motion maps."""
@@ -229,7 +227,7 @@ class SaliencyMap:
     def compute(
         self,
         rgb: np.ndarray,
-        v1: VisualField | None = None,
+        v1: object | None = None,
         motion: MotionField | None = None,
     ) -> SaliencyResult:
         """Build the combined priority map for one frame."""

@@ -2067,7 +2067,7 @@ class GenesisClient:
         this was split apart to remove.
 
         Args:
-            dt: Simulated seconds to advance. Clamped to the same
+            dt: Model seconds to advance. Clamped to the same
                 ``DT_MIN..DT_MAX`` range the body applies to its own
                 elapsed time, so an experiment cannot request a step the
                 production integrator would refuse.

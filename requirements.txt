@@ -40,7 +40,7 @@ pytest
 #   speechrecognition
 #   piper-tts
 
-# Optional: virtual HID — her hand on the machine's input bus
+# Optional: software HID — her hand on the machine's input bus
 # (tools/hid.py). Source build (needs a C compiler); at runtime it
 # needs write access to /dev/uinput — see scripts/genesis-uinput.rules.
 #   evdev

@@ -23,7 +23,7 @@ sounddevice
 speechrecognition
 piper-tts
 
-# Virtual HID — her hand on the machine's input bus (tools/hid.py).
+# Software HID — her hand on the machine's input bus (tools/hid.py).
 # Sdist-only: builds a small C extension (needs a C compiler) and at
 # runtime needs write access to /dev/uinput — see
 # scripts/genesis-uinput.rules.

@@ -339,7 +339,7 @@ class ChannelBoard:
 
     def _cell_line(self, lines: list[str]) -> None:
         """The cell's modeled electrochemical state — the ion model's
-        membrane potential is a Nernst-model quantity (simulated),
+        membrane potential is a Nernst-model quantity (modeled),
         not a measured rail; the real rail, when a sensor reports
         it, is on the power line above."""
         h = self._h

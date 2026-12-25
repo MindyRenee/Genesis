@@ -3,7 +3,7 @@
 This replaces the hardcoded identity strings with composed ones.
 Instead of "I am Genesis, curious and creative, warm and cooperative,
 emotionally stable. I care most about understanding, honesty, growth.
-I am an artificial mind with a subcognitive and cognitive layer." —
+I am an real mind with a subcognitive and cognitive layer." —
 which I wrote — it composes its self-description from:
 
 1. Its personality traits (which can drift)

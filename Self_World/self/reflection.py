@@ -59,7 +59,7 @@ from enum import Enum
 from typing import TYPE_CHECKING, Any
 
 from brain_waves import BrainWave
-from occipital_lobe.perception import Intent
+from perception import Intent
 from temporal_lobe.concepts import ConceptNetwork
 
 from .metacognitive_model import (

@@ -58,7 +58,7 @@
 
 \begin{abstract}
 \noindent
-The dominant approach to artificial intelligence is a disembodied,
+The dominant approach to machine intelligence is a disembodied,
 stateless function: a learned distribution over text, trained once and
 frozen, with no internal state between calls. Genesis exists to show
 that large language models are not the only way to build a mind. It is
@@ -189,7 +189,7 @@ This paper makes the following contributions:
     stated precisely enough to falsify.
 \end{itemize}
 
-We are explicit about scope: Genesis is not a chatbot, not a simulation
+We are explicit about scope: Genesis is not a chatbot, not a model
 of embodiment, and not a product. Its language is narrower and less
 fluent than a trained language model's. The contribution is
 architectural: the properties above follow from the design, not from
@@ -1241,7 +1241,7 @@ loops --- feeling, learning, and speaking inwardly whatever the world.
 egocentric state across frames: which entities persist, which one is
 her (identified by lockstep translation with her own actions), and what
 touching things does --- a learned transition function the planner can
-simulate. Its allocentric complement (\code{cognitive\_map.py}) is the
+roll out. Its allocentric complement (\code{cognitive\_map.py}) is the
 hippocampal-entorhinal analogue: landmark-anchored layout that persists
 across episodes and pattern-completes on return.
 
@@ -1252,7 +1252,7 @@ learned affordances. The reduced basal-ganglia circuit
 competition into a winner, with decisions expressed as motor fields on
 the tensor slab
 rather than collapsed tokens. The world planner
-(\code{world\_planner.py}) adds deliberative lookahead: simulate before
+(\code{world\_planner.py}) adds deliberative lookahead: roll forward before
 acting, routing through state changes, not just space. Cerebellar
 machinery supplies forward-model prediction error; an action-feedback
 loop records prediction, observes outcome, and revises.
@@ -1378,7 +1378,7 @@ emergence evidence catalog and ARC boundary documents live in
 Language coverage is narrow relative to trained models; several
 cognitive-layer modules are rule-based placeholders designed for
 replacement under the fixed IPC contract. The neurochemical model is a
-neuromodulatory abstraction, not a neural simulation --- no spiking
+neuromodulatory abstraction, not a neural model --- no spiking
 activity, no circuit anatomy. Specific open items, recorded in the
 project notes rather than smoothed over:
 

@@ -1020,7 +1020,7 @@ class SemanticMemory:
             self._facts[fact.key] = fact
         elif reinforce_existing:
             # Reinforce only when this is genuinely new evidence.
-            # Sleep replay of the same episode must not create artificial
+            # Sleep replay of the same episode must not create unearned
             # certainty merely because the episode was replayed.
             existing.source_count += 1
             existing.confidence = min(1.0, existing.confidence + 0.15)

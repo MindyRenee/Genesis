@@ -322,7 +322,7 @@ def test_ambient_start_refuses_second_worker_while_predecessor_alive(
     still-living old loop."""
     import threading
 
-    from occipital_lobe.perception.ambient import AmbientListener
+    from perception.ambient import AmbientListener
 
     monkeypatch.setattr(AmbientListener, "_START_JOIN_TIMEOUT_S", 0.05)
     listener = AmbientListener(callback=lambda t: None)

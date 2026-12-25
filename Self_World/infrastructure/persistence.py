@@ -1108,7 +1108,7 @@ def restore_self_model(self_model: SelfModel, data: dict[str, Any]) -> None:
     # the self-healing boundary: a bad capture cannot persist across
     # restarts even if it is written.
     _PERSON_KEYS = {"user_name", "current_speaker", "creator_name"}
-    from occipital_lobe.perception.core import is_plausible_name
+    from perception.core import is_plausible_name
 
     self_model.self_knowledge.clear()
     for entry in data.get("self_knowledge", []):

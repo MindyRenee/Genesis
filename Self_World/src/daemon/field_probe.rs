@@ -2,7 +2,7 @@
 //!
 //! Genesis's brain-wave model (`Inner_World/brain_waves.py`) is a
 //! coupled oscillator: real phase and amplitude state, but driven
-//! entirely by *simulated* quantities — neurochemical targets and
+//! entirely by *modeled* quantities — neurochemical targets and
 //! top-down cognitive drive. This module closes one direction of the
 //! gap: it measures the machine's actual physical dynamics and hands
 //! them to the mind as band energies, so the oscillator's wave state
@@ -472,7 +472,7 @@ impl Channel {
     /// Least-squares linear detrend in place — fit `x[i] ≈ a + b·i`
     /// and subtract. A DC level can't leak into any nonzero bin,
     /// but a *ramp* leaks into all of them: the slowest substrate
-    /// drifts (thermal, governor) otherwise fake band energy
+    /// drifts (thermal, governor) otherwise spurious band energy
     /// everywhere.
     fn detrend_inplace(samples: &mut [f32]) {
         let n = samples.len();

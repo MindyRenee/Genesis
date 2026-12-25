@@ -114,8 +114,8 @@ pub fn summarize(xs: &[f64]) -> Option<StatSummary> {
         variance: m2,
         standard_deviation: sd,
         interquartile_range: q3 - q1,
-        skewness: (m2 > 0.0).then(|| m3 / m2.powf(1.5)),
-        kurtosis: (m2 > 0.0).then(|| m4 / (m2 * m2)),
+        skewness: (m2 > 0.0).then_some(m3 / m2.powf(1.5)),
+        kurtosis: (m2 > 0.0).then_some(m4 / (m2 * m2)),
         standard_error: sd / n.sqrt(),
     })
 }

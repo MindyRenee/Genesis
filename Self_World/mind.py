@@ -56,11 +56,10 @@ from infrastructure.paths import code_root
 from journal import CognitiveJournal, set_active
 from limbic_system.limbic import LimbicSystem
 from memory import MemorySystem
-from occipital_lobe.occipital import OccipitalLobe
-from occipital_lobe.perception import FaceRecognizer
-from occipital_lobe.visual_spacetime import VisualSpacetimeBridge, egocentric_projection
 from parietal_lobe.parietal import ParietalLobe
 from parietal_lobe.system_monitor import SystemMonitor
+from parietal_lobe.visual_spacetime import VisualSpacetimeBridge, egocentric_projection
+from perception import FaceRecognizer
 from self.identity import DevelopmentalTracker, EmergentIdentity, EmergentIdentitySource
 from self.improvement import HeuristicExperiment, SelfImprovement
 from self.latent_geometry import SelfLatentSpaceArchitecture
@@ -72,6 +71,8 @@ from thalamus.relay import Thalamus
 from tools.code_learner import CodeLearner
 from tools.explorer import Explorer, default_allowed_roots
 from user_profile import UserProfile
+from vision import Vision
+from visual_cortex import VisualCortex
 from workstation.environment import OuterEnvironment
 
 if TYPE_CHECKING:
@@ -384,7 +385,7 @@ class Mind(
         # here after both are initialized.
         if hasattr(self.brain.frontal, "embeddings") and self.brain.frontal.embeddings is not None:
             self.language.set_embeddings(self.brain.frontal.embeddings)
-            # Wire the embedding field as the network's virtual
+            # Wire the embedding field as the network's derived
             # similarity layer: derivable associations are computed
             # from the latent space at query time (get_associations),
             # never stored as edges.
@@ -807,30 +808,25 @@ class Mind(
         return not self._is_sleeping
 
     def _init_vision_systems(self) -> None:
-        """Initialize vision, visual cortex, and wire them to the learner.
+        """Initialize vision and wire it to the learner and brain waves.
 
-        Vision — the shared-memory optic nerve and what it makes of it.
-        The occipital subsystem (V1) is wired in here. V1 gamma power
-        feeds back into neurochemistry (acetylcholine boost), which
-        the brain wave system picks up when it assesses gamma synchrony.
-        Face recognition (its "fusiform face area") is integrated
-        into vision.see() — it doesn't just see shapes, it sees who.
+        Vision — the shared-memory optic nerve, the mathematical eye
+        (``genesis_body.Eye``, the eye-rs port), and what the frame
+        makes of it: object and face recognition, two-view geometry,
+        and the parietal priority map. Visual gain feeds back into
+        neurochemistry (acetylcholine boost) and the brain wave
+        system's occipital gamma. Face recognition (its "fusiform
+        face area") is integrated into vision.see() — it doesn't just
+        see shapes, it sees who.
 
-        Visual cortex — the full hierarchical predictive coding
-        visual system (V1→V4→VTC→MTL). V1 is the occipital subsystem
-        (shared with vision.py). V4, VTC, and the MTL bridge are
-        built on top. It learns visual-concept associations
-        naturally — when it reads a Wikipedia article about "tree",
-        it also sees the article's lead image and associates the
-        visual features with the concept. No manual teaching.
+        The learned ventral stream (VTC → MTL visual-concept
+        association) is wired as ``self.visual_cortex`` — see
+        ``visual_cortex.py``.
         """
-        # Occipital lobe — the ventral visual stream owns V1 and
-        # the V4/VTC association cortex.
-        self.brain.occipital = OccipitalLobe()
-        self.vision = self.brain.occipital.vision
+        self.vision = Vision()
         self.vision.set_gamma_callback(self._on_v1_gamma)
         self.vision.set_sight_callback(self._on_sight)
-        # Dorsal stream: V1+MT output → parietal priority map — the
+        # Dorsal stream: optic flow → parietal priority map — the
         # where-pathway that picks where each look's attention lands.
         self.vision.set_dorsal_callback(self._on_dorsal_stream)
         # Wire the face recognizer to its data directory so known
@@ -847,12 +843,16 @@ class Mind(
             )
         )
 
-        self.visual_cortex = self.brain.occipital.grow_cortex(
+        # V4/VTC association cortex — the learned ventral stream.
+        # The eye's afferents go through the Rust cortical form stage
+        # (``genesis_body.Eye.ventral_features``) into VTC → MTL, which
+        # bind visual descriptors to concept embeddings in one shot.
+        # It perceives through its own eye — offline images (e.g.
+        # Wikipedia lead images) must not perturb her live gaze.
+        self.visual_cortex = VisualCortex(
             embeddings=self.brain.frontal.embeddings,
             network=self.brain.frontal.network,
         )
-        # Wire the visual cortex to the learner so it can learn from
-        # images encountered during Wikipedia article learning.
         self.learner.visual_cortex = self.visual_cortex
         # Wire the autonomous learner to the cognition engine so
         # _get_recent_learning() can access Wikipedia/GitHub topics.

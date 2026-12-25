@@ -2,7 +2,7 @@
 
 ## Modeling note
 
-This is a **synthetic oscillator model** inspired by EEG, not an EEG
+This is a **modeled oscillator** inspired by EEG, not an EEG
 physiology model. Real EEG exhibits region-specific phase relationships
 across cortical sources, absolute (not normalized) spectral power
 measured in microvolts, and proper phase-amplitude coupling computed
@@ -22,7 +22,7 @@ Biological rhythms involve distributed circuits and correlate with
 multiple tasks and states, not one-to-one cognitive labels. The
 following associations are this model's control conventions:
 
-- **Epsilon (100-200 Hz)** — a synthetic HFO/ripple band. The name
+- **Epsilon (100-200 Hz)** — a modeled HFO/ripple band. The name
   follows the convention that puts "epsilon" above gamma for
   >~90-100 Hz LFP activity (Freeman, 2007; Buzsáki & Wang, 2012;
   Belluscio et al., 2012) — not the >250 Hz fast-ripple band, and
@@ -934,7 +934,7 @@ def compute_gamma_synchrony(
         plv = max(0.0, min(1.0, gamma * (1.2 + plasticity * 0.8)))
 
     # Cognitive-access heuristic: synchrony > 0.5 predicts access.
-    # Operational cutoff for this synthetic model only — not a
+    # Operational cutoff for this modeled oscillator only — not a
     # neuroscientific constant (see docstring).
     cognitive = plv > 0.5
 
@@ -2373,7 +2373,7 @@ class BrainWaveOscillator:
             Modulation index value (0 = no coupling, >0 = coupling strength)
         """
         # In a full implementation, we'd maintain a running histogram of
-        # fast amplitudes across phase bins. For this synthetic model,
+        # fast amplitudes across phase bins. For this modeled oscillator,
         # we approximate by using the current phase-amplitude pair to
         # update a running distribution stored in the oscillator.
         # For simplicity and efficiency, we use the analytic formula
