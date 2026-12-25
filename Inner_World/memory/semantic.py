@@ -53,6 +53,7 @@ import logging
 import math
 import re
 import time
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
@@ -64,6 +65,24 @@ if TYPE_CHECKING:  # pragma: no cover — import only for type checkers
 logger = logging.getLogger(__name__)
 
 __all__ = ["Fact", "Schema", "SemanticMemory"]
+
+
+def _snapshot[T](fn: Callable[[], Iterable[T]], attempts: int = 8) -> list[T]:
+    """Materialize a collection that other threads may be mutating.
+
+    ``to_dict`` can run on the autosave/shutdown thread while fact
+    extraction or schema formation mutates ``_facts``/``_schemas``;
+    iterating a live dict view raises ``RuntimeError``. Bounded retry
+    yields a consistent point-in-time copy. Mirrors the helper in
+    ``memory.py``/``persistence.py`` (kept local to avoid a circular
+    import).
+    """
+    for _ in range(attempts - 1):
+        try:
+            return list(fn())
+        except RuntimeError:
+            continue
+    return list(fn())
 
 
 # ─── Pre-compiled regex patterns for fact extraction ──────────────────
@@ -727,20 +746,9 @@ class SemanticMemory:
                         last_reinforced=now_ms,
                     )
                 )
-
-        # "X is opposite of Y" / "X contrasts with Y"
-        for m in _OPPOSITE_RE.finditer(clause):
-            subj, obj = _normalise_pair(m.group(1), m.group(2))
-            if subj and obj:
-                facts.append(
-                    Fact(
-                        subject=subj,
-                        relation="opposite_of",
-                        object=obj,
-                        extracted_at=now_ms,
-                        last_reinforced=now_ms,
-                    )
-                )
+        # NOTE: "opposite_of" is extracted by _extract_contradiction_facts
+        # — running _OPPOSITE_RE here too produced a duplicate fact on
+        # every clause (deduped downstream by key, but wasted work).
 
     def _extract_is_a_facts(self, clause: str, now_ms: int, facts: list[Fact]) -> None:
         """Extract is_a facts (indefinite, plural, relational) from the clause."""
@@ -972,8 +980,8 @@ class SemanticMemory:
                     )
                 )
 
-        # "we live with Y" → relates_to(family, Y). Only takes the
-        # first name from a list ("Junior, Carol, and the dogs").
+        # "we live with Y" → relates_to(family, Y). Each name in a
+        # list ("Junior, Carol, and the dogs") becomes its own fact.
         for m in _LIVES_WITH_RE.finditer(clause):
             companion = _strip_article(m.group(1).strip().lower())
             # Split on "and" / "," to get individual names
@@ -1189,6 +1197,14 @@ class SemanticMemory:
                 schema.functions.add(obj)
             elif rel == "relates_to":
                 schema.relations.setdefault("relates_to", set()).add(obj)
+            else:
+                # Every other typed relation (depends_on, similar_to,
+                # prevents, harms, leads_to, part_of subject-side,
+                # emerges_from, contradicts, opposite_of, ...) is a
+                # relationship the schema should carry — keyed by its
+                # relation name so describe() and callers see the full
+                # picture, not just is_a/relates_to.
+                schema.relations.setdefault(rel, set()).add(obj)
 
         # Count the observation batch once, not once per fact.
         if instance_increment > 0:
@@ -1219,10 +1235,14 @@ class SemanticMemory:
         terms = {w.lower() for w in _WORD_RE.findall(query) if w.lower()}
         if not terms:
             return []
+        # Word-boundary matching: a bare substring test lets "cat"
+        # match "category" and "art" match "heart". Boundaries keep
+        # retrieval to whole words.
+        term_res = [regex.compile(r"\b" + regex.escape(t) + r"\b") for t in terms]
         results: list[Fact] = []
         for fact in self._facts.values():
             blob = f"{fact.subject} {fact.relation} {fact.object}".lower()
-            if any(t in blob for t in terms):
+            if any(t.search(blob) for t in term_res):
                 results.append(fact)
         # Boost confidence for facts about primed concepts (semantic
         # priming from cognitive content).
@@ -1283,7 +1303,7 @@ class SemanticMemory:
                     "extracted_at": f.extracted_at,
                     "last_reinforced": f.last_reinforced,
                 }
-                for f in self._facts.values()
+                for f in _snapshot(self._facts.values)
             ],
             "schemas": [
                 {
@@ -1297,7 +1317,7 @@ class SemanticMemory:
                     "created_at": s.created_at,
                     "last_updated": s.last_updated,
                 }
-                for s in self._schemas.values()
+                for s in _snapshot(self._schemas.values)
             ],
             "facts_extracted": self.facts_extracted,
             "schemas_formed": self.schemas_formed,
@@ -1380,9 +1400,18 @@ class SemanticMemory:
             except (TypeError, ValueError) as e:
                 logger.warning(f"skipping malformed persisted schema: {e}")
 
-        self.facts_extracted = int(data.get("facts_extracted", restored))
-        self.schemas_formed = int(data.get("schemas_formed", len(self._schemas)))
-        self.consolidations = int(data.get("consolidations", 0))
+        # Counters are untrusted persisted data too — a malformed value
+        # must not abort restore (this path is contractually
+        # never-throw).
+        for attr, default in (
+            ("facts_extracted", restored),
+            ("schemas_formed", len(self._schemas)),
+            ("consolidations", 0),
+        ):
+            try:
+                setattr(self, attr, int(data.get(attr, default)))
+            except (TypeError, ValueError):
+                setattr(self, attr, default)
         # Priming is intentionally not restored.
         self._primed_concepts = {}
         if restored:

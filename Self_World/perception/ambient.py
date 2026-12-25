@@ -36,11 +36,13 @@ import logging
 import queue
 import re
 import threading
+import time
 from collections import deque
 from collections.abc import Callable
 from typing import Any
 
 from genesis_client.threads import call_on_named_thread, named_thread
+from infrastructure.audio_devices import capture_device
 
 __all__ = ["AmbientListener", "contains_wake_word", "strip_wake_word"]
 
@@ -281,12 +283,33 @@ class AmbientListener:
                     blocksize=1024,
                     dtype="int16",
                     channels=1,
+                    device=capture_device(),
                     callback=audio_callback,
                 )
                 s.start()
                 return s
 
-            stream = call_on_named_thread("ambient-io", _open_capture, comm="g-ambient-io")
+            # The capture device can be transiently unavailable at
+            # startup — PipeWire resuming a suspended source, another
+            # client holding the mic, a device re-enumeration. Retry
+            # the open rather than losing her ears for the session.
+            # Only PortAudioError is retried; anything else is a real
+            # bug and still crashes loudly below.
+            stream = None
+            for attempt in range(60):  # ~5 min at 5 s intervals
+                if not self._running:
+                    return
+                try:
+                    stream = call_on_named_thread("ambient-io", _open_capture, comm="g-ambient-io")
+                    break
+                except sd.PortAudioError as e:
+                    if attempt % 12 == 0:
+                        logger.warning(f"ambient listener: mic unavailable ({e}); retrying")
+                    time.sleep(5.0)
+            if stream is None:
+                logger.error("ambient listener: mic never came available")
+                self._running = False
+                return
             try:
                 while self._running:
                     # Check for final results from Vosk's VAD

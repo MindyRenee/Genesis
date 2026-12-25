@@ -23,6 +23,7 @@ from collections import deque
 
 import numpy as np
 import sounddevice as sd
+from infrastructure.audio_devices import capture_device
 
 
 def _out(*args: object) -> None:
@@ -110,7 +111,14 @@ def _arm(label: str, emit: bool) -> dict[str, float | str | int]:
     t0 = time.perf_counter()
     while not ready[0] and time.perf_counter() - t0 < 3:
         time.sleep(0.01)
-    with sd.InputStream(samplerate=FS, channels=1, blocksize=BLOCK, callback=cb, dtype="float32"):
+    with sd.InputStream(
+        samplerate=FS,
+        channels=1,
+        blocksize=BLOCK,
+        callback=cb,
+        dtype="float32",
+        device=capture_device(),
+    ):
         time.sleep(TRIAL_SEC)
     th.join()
 

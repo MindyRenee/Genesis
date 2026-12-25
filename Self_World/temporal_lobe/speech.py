@@ -32,6 +32,7 @@ from pathlib import Path
 from typing import Any
 
 from genesis_client.threads import call_on_named_thread, named_thread
+from infrastructure.audio_devices import capture_device
 from infrastructure.config import VOSK_MODEL_NAME, vosk_model_dir
 from infrastructure.text import is_blank
 from infrastructure.text import sentences as _sentences
@@ -700,6 +701,7 @@ class VoiceInput:
                 blocksize=1024,
                 dtype="int16",
                 channels=1,
+                device=capture_device(),
                 callback=callback,
             )
             s.start()

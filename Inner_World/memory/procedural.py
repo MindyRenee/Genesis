@@ -75,6 +75,7 @@ References:
 
 from __future__ import annotations
 
+import math
 import time
 from dataclasses import dataclass, field
 from typing import Any
@@ -165,8 +166,13 @@ class SkillStrategy:
         practiced approach.
         """
         a = _STRATEGY_EMA_RATE
+        # A single non-finite observation would poison the EMA
+        # permanently — (1-a)*NaN + a*x stays NaN forever — silently
+        # degrading every future habit bias. Fall back to neutral.
+        confidence = _finite_or(confidence, 0.5)
+        band = _finite_or(length_band, 1.0)
         self.avg_confidence = (1 - a) * self.avg_confidence + a * confidence
-        self.avg_length_band = (1 - a) * self.avg_length_band + a * length_band
+        self.avg_length_band = (1 - a) * self.avg_length_band + a * band
         self.success_rate = (1 - a) * self.success_rate + a * (1.0 if success else 0.0)
         if success:
             self.cognitive_route = cognitive_route or self.cognitive_route
@@ -186,11 +192,11 @@ class SkillStrategy:
     def from_dict(cls, data: dict[str, Any]) -> SkillStrategy:
         """Deserialize from a dict (backward-compatible with missing keys)."""
         return cls(
-            cognitive_route=data.get("cognitive_route", ""),
-            emotional_tone=data.get("emotional_tone", "neutral"),
-            avg_confidence=data.get("avg_confidence", 0.5),
-            avg_length_band=data.get("avg_length_band", 1.0),
-            success_rate=data.get("success_rate", 0.5),
+            cognitive_route=str(data.get("cognitive_route", "") or ""),
+            emotional_tone=str(data.get("emotional_tone", "neutral") or "neutral"),
+            avg_confidence=_finite_or(data.get("avg_confidence", 0.5), 0.5),
+            avg_length_band=_finite_or(data.get("avg_length_band", 1.0), 1.0),
+            success_rate=_finite_or(data.get("success_rate", 0.5), 0.5),
         )
 
 
@@ -351,6 +357,15 @@ class Skill:
             length_band=round(self.strategy.avg_length_band) if weight > 0.3 else -1,
             weight=weight,
         )
+
+
+def _finite_or(value: float, default: float) -> float:
+    """Return finite floats; malformed/non-finite inputs use ``default``."""
+    try:
+        result = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return default
+    return result if math.isfinite(result) else default
 
 
 # ─── Procedural memory system ─────────────────────────────────────────

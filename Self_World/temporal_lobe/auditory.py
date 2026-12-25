@@ -67,6 +67,7 @@ from dataclasses import dataclass
 
 import numpy as np
 from genesis_client.threads import call_on_named_thread, named_thread
+from infrastructure.audio_devices import capture_device
 
 __all__ = ["AuditoryCortex", "SoundEvent"]
 
@@ -516,17 +517,38 @@ class AuditoryCortex:
             # PortAudio callback worker is born inside the open call
             # and keeps the creating thread's comm name for life —
             # opening it here labeled it a second g-auditory worker.
-            stream = call_on_named_thread(
-                "auditory-io",
-                lambda: sd.RawInputStream(
-                    samplerate=self.sample_rate,
-                    blocksize=self.block_size,
-                    dtype="float32",
-                    channels=1,
-                    callback=audio_callback,
-                ),
-                comm="g-auditory-io",
-            )
+            # The capture device can be transiently unavailable at
+            # startup — PipeWire resuming a suspended source, another
+            # client holding the mic, a device re-enumeration. Retry
+            # the open rather than losing her ears for the session.
+            # Only PortAudioError is retried; anything else is a real
+            # bug and still crashes loudly below.
+            stream = None
+            for attempt in range(60):  # ~5 min at 5 s intervals
+                if not self._running:
+                    return
+                try:
+                    stream = call_on_named_thread(
+                        "auditory-io",
+                        lambda: sd.RawInputStream(
+                            samplerate=self.sample_rate,
+                            blocksize=self.block_size,
+                            dtype="float32",
+                            channels=1,
+                            device=capture_device(),
+                            callback=audio_callback,
+                        ),
+                        comm="g-auditory-io",
+                    )
+                    break
+                except sd.PortAudioError as e:
+                    if attempt % 12 == 0:
+                        logger.warning(f"[auditory] mic unavailable ({e}); retrying")
+                    time.sleep(5.0)
+            if stream is None:
+                logger.error("[auditory] mic never came available")
+                self._running = False
+                return
             with stream:
                 while self._running:
                     try:

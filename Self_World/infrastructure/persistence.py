@@ -27,9 +27,10 @@ Using a single file keeps it simple. The file is written atomically
 
 # Performance
 
-Uses ``orjson`` (Rust-backed JSON library) when available for 6x
-faster serialization. Falls back to stdlib ``json`` if orjson is
-not installed.
+State is serialized with stdlib ``json``. ``orjson`` was removed:
+its C extension carried unfixable memory-safety advisories
+(``uv audit``), and the cost is paid once per autosave, not per
+operation.
 """
 
 from __future__ import annotations
@@ -44,13 +45,6 @@ import zlib
 from collections import deque
 from collections.abc import Callable, Iterable
 from typing import TYPE_CHECKING, Any, cast
-
-try:
-    import orjson
-
-    _HAS_ORJSON = True
-except ImportError:
-    _HAS_ORJSON = False
 
 from basal_ganglia.td import TDLearner, TDTransition
 from cerebellum.predictive import PredictiveCodingLayer
@@ -308,12 +302,9 @@ def _atomic_write_state(data_dir: str, state: dict[str, Any]) -> None:
     os.makedirs(data_dir, mode=0o700, exist_ok=True)
     path = os.path.join(data_dir, "cognitive_state.json")
 
-    # Serialize with orjson (6x faster) or stdlib fallback
+    # Serialize with stdlib json
     try:
-        if _HAS_ORJSON:
-            data_bytes = orjson.dumps(state, default=str)
-        else:
-            data_bytes = json.dumps(state, default=str).encode("utf-8")
+        data_bytes = json.dumps(state, default=str).encode("utf-8")
     except TypeError as e:
         # ``default=str`` coerces values only — a non-str dict key
         # anywhere in the tree fails the whole save with an opaque
@@ -516,7 +507,7 @@ def load_state(data_dir: str) -> dict[str, Any] | None:
         # Auto-detect gzip by magic bytes (0x1f 0x8b)
         if raw[:2] == _GZIP_MAGIC:
             raw = gzip.decompress(raw)
-        data = orjson.loads(raw) if _HAS_ORJSON else json.loads(raw)
+        data = json.loads(raw)
         if not isinstance(data, dict):
             raise ValueError("saved state must be an object")
         if type(data.get("version", 1)) is not int or data.get("version", 1) not in (1, 2):
@@ -1237,6 +1228,12 @@ def restore_procedural_memory(procedural_memory: ProceduralMemory, data: dict[st
     procedural_memory._skills.clear()
     procedural_memory._trigger_index.clear()
     for s_data in data.get("skills", []):
+        # One malformed entry must not abort the whole restore.
+        try:
+            name = str(s_data["name"])
+            trigger_condition = str(s_data["trigger_condition"])
+        except (KeyError, TypeError):
+            continue
         # Restore strategy: use the new dict format if present, else
         # create a default strategy (backward compat with old saves
         # that stored a ``response`` string instead of a strategy).
@@ -1249,24 +1246,36 @@ def restore_procedural_memory(procedural_memory: ProceduralMemory, data: dict[st
         else:
             strategy = SkillStrategy()
 
-        skill = Skill(
-            name=s_data["name"],
-            trigger_condition=s_data["trigger_condition"],
-            strategy=strategy,
-            strength=_finite_or(s_data.get("strength", 0.2), 0.2),
-            practice_count=s_data.get("practice_count", 0),
-            last_practiced=s_data.get("last_practiced", 0),
-            success_count=s_data.get("success_count", 0),
-            failure_count=s_data.get("failure_count", 0),
-            created_at=s_data.get("created_at", 0),
-        )
+        try:
+            skill = Skill(
+                name=name,
+                trigger_condition=trigger_condition,
+                strategy=strategy,
+                strength=max(
+                    0.0,
+                    min(1.0, _finite_or(s_data.get("strength", 0.2), 0.2)),
+                ),
+                practice_count=max(0, int(s_data.get("practice_count", 0))),
+                last_practiced=int(s_data.get("last_practiced", 0)),
+                success_count=max(0, int(s_data.get("success_count", 0))),
+                failure_count=max(0, int(s_data.get("failure_count", 0))),
+                created_at=int(s_data.get("created_at", 0)),
+            )
+        except (TypeError, ValueError, OverflowError):
+            continue
         procedural_memory._skills[skill.name] = skill
         # Rebuild trigger index
         key = skill.trigger_condition.lower()
         procedural_memory._trigger_index.setdefault(key, []).append(skill.name)
-    procedural_memory.skills_learned = data.get("skills_learned", 0)
-    procedural_memory.habits_formed = data.get("habits_formed", 0)
-    procedural_memory.executions = data.get("executions", 0)
+    for attr in (
+        "skills_learned",
+        "habits_formed",
+        "executions",
+    ):
+        try:
+            setattr(procedural_memory, attr, int(data.get(attr, 0)))
+        except (TypeError, ValueError):
+            continue
 
 
 def restore_task_competence(task_competence: TaskCompetence, data: dict[str, Any]) -> None:

@@ -32,6 +32,8 @@ import os
 from collections import deque
 from typing import Any
 
+from infrastructure.audio_devices import capture_device
+
 _SAMPLE_RATE = 16000
 _BLOCK = 1024
 # Emission bands (Hz): ~300 fan/motor region, 2 kHz and 5 kHz
@@ -66,6 +68,7 @@ class _FieldAudio:
             channels=1,
             blocksize=_BLOCK,
             dtype="float32",
+            device=capture_device(),
             callback=self._on_block,
         )
         self._stream.start()
