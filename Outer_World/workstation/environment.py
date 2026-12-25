@@ -47,6 +47,7 @@ the events themselves — the TEM structure/content split.
 from __future__ import annotations
 
 import logging
+import threading
 import time
 from collections import Counter
 from collections.abc import Callable
@@ -202,13 +203,32 @@ class _SuccessorMap:
         }
 
     def restore(self, data: dict[str, Any], decode: Callable[[str], Any] = str) -> None:
-        """Rebuild from serialized counts through a key decoder."""
+        """Rebuild from serialized counts through a key decoder.
+
+        Entries whose keys the decoder rejects are skipped — a state
+        file written by another version must not crash the restore.
+        """
         counts: dict[Any, Counter] = {}
         for s, dsts in (data.get("counts") or {}).items():
-            counts[decode(str(s))] = Counter({decode(str(d)): int(n) for d, n in dsts.items()})
+            if not isinstance(dsts, dict):
+                continue
+            try:
+                key = decode(str(s))
+            except Exception:  # noqa: BLE001 — unknown keys are dropped, not fatal
+                continue
+            row: Counter = Counter()
+            for d, n in dsts.items():
+                try:
+                    row[decode(str(d))] += int(n)
+                except Exception:  # noqa: BLE001
+                    continue
+            counts[key] = row
         prev = data.get("prev")
+        try:
+            self._prev = decode(str(prev)) if prev is not None else None
+        except Exception:  # noqa: BLE001
+            self._prev = None
         self._counts = counts
-        self._prev = decode(str(prev)) if prev is not None else None
         self._version += 1
         self._cache = None
 
@@ -285,6 +305,15 @@ class OuterEnvironment:
         self._stream = EventStream(max_size=200)
         self._presences: dict[str, Presence] = {}
 
+        # Serializes every read and write — the metronome ticks,
+        # inbound threads record, status summarizes, and shutdown
+        # restores, all against the same presences, stream, and maps.
+        # Iterating ``_presences`` while another thread inserts raises
+        # "dictionary changed size during iteration". The channel
+        # board's network push is deliberately kept OUTSIDE this lock
+        # (see tick) so a slow webhook never blocks the world.
+        self._lock = threading.RLock()
+
         # The predictive maps — successor representation over the
         # world's own stream, at the two grains the world holds:
         # event kinds (its dynamics) and event sources (its people,
@@ -311,35 +340,36 @@ class OuterEnvironment:
         bond from sentiment, topics) and applies the social-contact
         neurochemical coupling. Returns the recorded event.
         """
-        topics = self._ground(text)
-        sentiment = analyze_sentiment(text).get("compound", 0.0)
-        now = time.time()
-        presence = self._presence_locked(USER_PRESENCE_ID, PresenceKind.USER)
-        self._sync_user_name(presence)
-        was_present = presence.present
-        presence.interacted(sentiment, topics, now=now)
-        # Belief update — they were active and they carried sentiment.
-        presence.belief.note_activity(now, weight=1.0)
-        presence.belief.note_sentiment(sentiment)
-        arrival = None
-        if not was_present:
-            arrival = self._arrival_locked(presence, now)
-        if arrival is not None:
-            self._record(arrival)
-        event = ExternalEvent(
-            kind=EventKind.USER_SPEECH,
-            source=USER_PRESENCE_ID,
-            content=text[:300],
-            salience=_SALIENCE[EventKind.USER_SPEECH],
-            addressed=True,
-            topics=topics,
-            timestamp=now,
-            metadata={"presence": presence.display_name},
-        )
-        self._impulse(CHEM_OXYTOCIN, 0.03)
-        self._impulse(CHEM_DOPAMINE, 0.02)
-        self._record(event)
-        return event
+        with self._lock:
+            topics = self._ground(text)
+            sentiment = analyze_sentiment(text).get("compound", 0.0)
+            now = time.time()
+            presence = self._presence_locked(USER_PRESENCE_ID, PresenceKind.USER)
+            self._sync_user_name(presence)
+            was_present = presence.present
+            presence.interacted(sentiment, topics, now=now)
+            # Belief update — they were active and they carried sentiment.
+            presence.belief.note_activity(now, weight=1.0)
+            presence.belief.note_sentiment(sentiment)
+            arrival = None
+            if not was_present:
+                arrival = self._arrival_locked(presence, now)
+            if arrival is not None:
+                self._record(arrival)
+            event = ExternalEvent(
+                kind=EventKind.USER_SPEECH,
+                source=USER_PRESENCE_ID,
+                content=text[:300],
+                salience=_SALIENCE[EventKind.USER_SPEECH],
+                addressed=True,
+                topics=topics,
+                timestamp=now,
+                metadata={"presence": presence.display_name},
+            )
+            self._impulse(CHEM_OXYTOCIN, 0.03)
+            self._impulse(CHEM_DOPAMINE, 0.02)
+            self._record(event)
+            return event
 
     def hear_overheard(self, text: str) -> ExternalEvent | None:
         """Record speech happening near it that isn't addressed to it.
@@ -350,36 +380,37 @@ class OuterEnvironment:
         """
         if self._asleep():
             return None
-        topics = self._ground(text)
-        sentiment = analyze_sentiment(text).get("compound", 0.0)
-        now = time.time()
-        presence = self._presence_locked(AMBIENT_PRESENCE_ID, PresenceKind.VOICE)
-        was_present = presence.present
-        presence.seen(now)
-        presence.belief.note_activity(now, weight=0.6)
-        presence.belief.note_sentiment(sentiment)
-        for topic in topics:
-            if topic in presence.topics:
-                presence.topics.remove(topic)
-            presence.topics.append(topic)
-        arrival = None
-        if not was_present:
-            arrival = self._arrival_locked(presence, now)
-        if arrival is not None:
-            self._record(arrival)
-        event = ExternalEvent(
-            kind=EventKind.OVERHEARD_SPEECH,
-            source=AMBIENT_PRESENCE_ID,
-            content=text[:300],
-            salience=_SALIENCE[EventKind.OVERHEARD_SPEECH],
-            addressed=False,
-            topics=topics,
-            timestamp=now,
-        )
-        # Orienting — something happened nearby.
-        self._impulse(CHEM_NOREPINEPHRINE, 0.01)
-        self._record(event)
-        return event
+        with self._lock:
+            topics = self._ground(text)
+            sentiment = analyze_sentiment(text).get("compound", 0.0)
+            now = time.time()
+            presence = self._presence_locked(AMBIENT_PRESENCE_ID, PresenceKind.VOICE)
+            was_present = presence.present
+            presence.seen(now)
+            presence.belief.note_activity(now, weight=0.6)
+            presence.belief.note_sentiment(sentiment)
+            for topic in topics:
+                if topic in presence.topics:
+                    presence.topics.remove(topic)
+                presence.topics.append(topic)
+            arrival = None
+            if not was_present:
+                arrival = self._arrival_locked(presence, now)
+            if arrival is not None:
+                self._record(arrival)
+            event = ExternalEvent(
+                kind=EventKind.OVERHEARD_SPEECH,
+                source=AMBIENT_PRESENCE_ID,
+                content=text[:300],
+                salience=_SALIENCE[EventKind.OVERHEARD_SPEECH],
+                addressed=False,
+                topics=topics,
+                timestamp=now,
+            )
+            # Orienting — something happened nearby.
+            self._impulse(CHEM_NOREPINEPHRINE, 0.01)
+            self._record(event)
+            return event
 
     def _channel_heard(self, author: str, content: str, message: dict) -> None:
         """Public speech arriving through her page — heard by the world.
@@ -421,31 +452,33 @@ class OuterEnvironment:
         """
         if self._asleep():
             return None
-        event = ExternalEvent(
-            kind=EventKind.PERCEPTION,
-            source=source,
-            content=content[:300],
-            salience=salience,
-            topics=topics if topics is not None else self._ground(content),
-            metadata=metadata or {},
-            percept=percept,
-        )
-        if salience >= 0.6:
-            self._impulse(CHEM_NOREPINEPHRINE, 0.02)
-        self._record(event)
-        return event
+        with self._lock:
+            event = ExternalEvent(
+                kind=EventKind.PERCEPTION,
+                source=source,
+                content=content[:300],
+                salience=salience,
+                topics=topics if topics is not None else self._ground(content),
+                metadata=metadata or {},
+                percept=percept,
+            )
+            if salience >= 0.6:
+                self._impulse(CHEM_NOREPINEPHRINE, 0.02)
+            self._record(event)
+            return event
 
     def notify(self, content: str, *, salience: float = 0.4) -> ExternalEvent:
         """Record a system/subcognitive notice surfaced to its world."""
-        event = ExternalEvent(
-            kind=EventKind.NOTIFICATION,
-            source="world",
-            content=content[:300],
-            salience=salience,
-            topics=self._ground(content),
-        )
-        self._record(event)
-        return event
+        with self._lock:
+            event = ExternalEvent(
+                kind=EventKind.NOTIFICATION,
+                source="world",
+                content=content[:300],
+                salience=salience,
+                topics=self._ground(content),
+            )
+            self._record(event)
+            return event
 
     # ── Outbound API ────────────────────────────────────────────
 
@@ -455,15 +488,16 @@ class OuterEnvironment:
         Its utterances live in the same stream as inbound speech, so
         the world it inhabits contains its own voice.
         """
-        event = ExternalEvent(
-            kind=EventKind.UTTERANCE,
-            source="self",
-            content=text[:300],
-            salience=_SALIENCE[EventKind.UTTERANCE],
-            topics=self._ground(text),
-        )
-        self._record(event)
-        return event
+        with self._lock:
+            event = ExternalEvent(
+                kind=EventKind.UTTERANCE,
+                source="self",
+                content=text[:300],
+                salience=_SALIENCE[EventKind.UTTERANCE],
+                topics=self._ground(text),
+            )
+            self._record(event)
+            return event
 
     def it_acted(self, description: str, *, detail: str = "") -> ExternalEvent:
         """Record its acting on the world — looking, drawing, learning.
@@ -471,30 +505,34 @@ class OuterEnvironment:
         ``description`` is a short semantic summary ("looked through
         the eye"); ``detail`` carries the full report.
         """
-        event = ExternalEvent(
-            kind=EventKind.ACTION,
-            source="self",
-            content=description[:300],
-            salience=_SALIENCE[EventKind.ACTION],
-            topics=self._ground(description),
-            metadata={"detail": detail[:300]} if detail else {},
-        )
-        self._record(event)
-        return event
+        with self._lock:
+            event = ExternalEvent(
+                kind=EventKind.ACTION,
+                source="self",
+                content=description[:300],
+                salience=_SALIENCE[EventKind.ACTION],
+                topics=self._ground(description),
+                metadata={"detail": detail[:300]} if detail else {},
+            )
+            self._record(event)
+            return event
 
     # ── Presence model ──────────────────────────────────────────
 
     def presence(self, presence_id: str) -> Presence | None:
         """Look up a presence by id, or None if never encountered."""
-        return self._presences.get(presence_id)
+        with self._lock:
+            return self._presences.get(presence_id)
 
     def presences(self) -> list[Presence]:
         """All known presences, most recently seen first."""
-        return sorted(self._presences.values(), key=lambda p: p.last_seen, reverse=True)
+        with self._lock:
+            return sorted(self._presences.values(), key=lambda p: p.last_seen, reverse=True)
 
     def present_presences(self) -> list[Presence]:
         """Presences currently in its world."""
-        return [p for p in self._presences.values() if p.present]
+        with self._lock:
+            return [p for p in self._presences.values() if p.present]
 
     def mark_presence(
         self, presence_id: str, kind: PresenceKind, name: str | None = None
@@ -504,25 +542,27 @@ class OuterEnvironment:
         Emits an ARRIVAL event if they were absent. Returns the
         presence.
         """
-        now = time.time()
-        presence = self._presence_locked(presence_id, kind)
-        if name:
-            presence.set_name(name)
-        was_present = presence.present
-        presence.seen(now)
-        presence.belief.note_activity(now, weight=0.4)
-        arrival = None if was_present else self._arrival_locked(presence, now)
-        if arrival is not None:
-            self._record(arrival)
-        return presence
+        with self._lock:
+            now = time.time()
+            presence = self._presence_locked(presence_id, kind)
+            if name:
+                presence.set_name(name)
+            was_present = presence.present
+            presence.seen(now)
+            presence.belief.note_activity(now, weight=0.4)
+            arrival = None if was_present else self._arrival_locked(presence, now)
+            if arrival is not None:
+                self._record(arrival)
+            return presence
 
     # ── Drives and state ────────────────────────────────────────
 
     def activity_level(self) -> float:
         """Recent inbound event rate (events per minute, last 5 min)."""
-        cutoff = time.time() - 300.0
-        count = sum(1 for e in self._stream.recent(200) if e.inbound and e.timestamp >= cutoff)
-        return count / 5.0
+        with self._lock:
+            cutoff = time.time() - 300.0
+            count = sum(1 for e in self._stream.recent(200) if e.inbound and e.timestamp >= cutoff)
+            return count / 5.0
 
     # ── The predictive map — what the world does next ───────────
 
@@ -535,8 +575,9 @@ class OuterEnvironment:
         runs dry shows DEPARTURE ahead. Empty until the world has
         seen enough to predict from.
         """
-        cur = self._kind_map.current()
-        return {} if cur is None else self._kind_map.expect(cur)
+        with self._lock:
+            cur = self._kind_map.current()
+            return {} if cur is None else self._kind_map.expect(cur)
 
     def expected_activity(self) -> dict[str, float]:
         """Expected discounted activity per event source from here.
@@ -546,8 +587,9 @@ class OuterEnvironment:
         the row following her own act is the learned "when I'm
         active, who answers."
         """
-        cur = self._presence_map.current()
-        return {} if cur is None else self._presence_map.expect(cur)
+        with self._lock:
+            cur = self._presence_map.current()
+            return {} if cur is None else self._presence_map.expect(cur)
 
     def expected_engagement(self) -> float:
         """Expected addressed contact upcoming from the current state.
@@ -556,10 +598,11 @@ class OuterEnvironment:
         anyone engage it soon," learned from the stream itself rather
         than from a clock alone. Zero with no map and no history.
         """
-        cur = self._kind_map.current()
-        if cur is None:
-            return 0.0
-        return self._kind_map.expect(cur).get(EventKind.USER_SPEECH, 0.0)
+        with self._lock:
+            cur = self._kind_map.current()
+            if cur is None:
+                return 0.0
+            return self._kind_map.expect(cur).get(EventKind.USER_SPEECH, 0.0)
 
     def answer_expectation(self) -> float:
         """Expected addressed reply after her own act — do bids land.
@@ -569,7 +612,8 @@ class OuterEnvironment:
         from every past utterance's aftermath. The sequence-level
         complement to a presence's responsiveness posterior.
         """
-        return self._kind_map.expect(EventKind.UTTERANCE).get(EventKind.USER_SPEECH, 0.0)
+        with self._lock:
+            return self._kind_map.expect(EventKind.UTTERANCE).get(EventKind.USER_SPEECH, 0.0)
 
     def tick(self, now: float | None = None) -> None:
         """Advance the world — presence decay and housekeeping.
@@ -582,24 +626,26 @@ class OuterEnvironment:
         if ts - self._last_tick < _TICK_INTERVAL:
             return
         self._last_tick = ts
-        departures: list[ExternalEvent] = []
-        for presence in self._presences.values():
-            departing = presence.present and ts - presence.last_seen > presence.timeout
-            if departing:
-                presence.present = False
-            if departing:
-                departures.append(
-                    ExternalEvent(
-                        kind=EventKind.DEPARTURE,
-                        source=presence.presence_id,
-                        content=f"{presence.display_name} left",
-                        salience=_SALIENCE[EventKind.DEPARTURE],
-                        topics=[],
-                        timestamp=ts,
+        with self._lock:
+            departures: list[ExternalEvent] = []
+            for presence in self._presences.values():
+                departing = presence.present and ts - presence.last_seen > presence.timeout
+                if departing:
+                    presence.present = False
+                    departures.append(
+                        ExternalEvent(
+                            kind=EventKind.DEPARTURE,
+                            source=presence.presence_id,
+                            content=f"{presence.display_name} left",
+                            salience=_SALIENCE[EventKind.DEPARTURE],
+                            topics=[],
+                            timestamp=ts,
+                        )
                     )
-                )
-        for event in departures:
-            self._record(event)
+            for event in departures:
+                self._record(event)
+        # The board push is network I/O — outside the lock so a slow
+        # webhook never stalls inbound events or her own acts.
         if self.board is not None:
             self.board.update(ts)
 
@@ -607,54 +653,57 @@ class OuterEnvironment:
 
     def recent_events(self, n: int = 20) -> list[ExternalEvent]:
         """The ``n`` most recent events, oldest first."""
-        return self._stream.recent(n)
+        with self._lock:
+            return self._stream.recent(n)
 
     def summarize(self) -> str:
         """A human-readable summary of its external world."""
-        lines = ["Its world:"]
-        presences = sorted(
-            self._presences.values(),
-            key=lambda p: p.last_seen,
-            reverse=True,
-        )
-        present = [p for p in presences if p.present]
-        now = time.time()
-        if present:
-            for p in present:
-                ago = self._ago(now - p.last_seen)
-                belief = p.belief.describe(now)
-                suffix = f"; {belief}" if belief else ""
-                lines.append(
-                    f"  {p.display_name} ({p.kind.value}) — here, last active {ago}{suffix}"
-                )
-        expected = self.expected_events()
-        if expected:
-            top = sorted(expected.items(), key=lambda kv: -kv[1])[:3]
-            lines.append("  expects next: " + ", ".join(f"{k.value} ({v:.2f})" for k, v in top))
-        if self.arcade is not None:
-            lines.append(self.arcade.summary_line())
-        events = self._stream.recent(8)
-        if events:
-            lines.append("  recent:")
-            for e in events:
-                lines.append(
-                    f"    [{e.kind.value}] {e.describe()[:80]} "
-                    f"({self._ago(time.time() - e.timestamp)})"
-                )
-        return "\n".join(lines)
+        with self._lock:
+            lines = ["Its world:"]
+            presences = sorted(
+                self._presences.values(),
+                key=lambda p: p.last_seen,
+                reverse=True,
+            )
+            present = [p for p in presences if p.present]
+            now = time.time()
+            if present:
+                for p in present:
+                    ago = self._ago(now - p.last_seen)
+                    belief = p.belief.describe(now)
+                    suffix = f"; {belief}" if belief else ""
+                    lines.append(
+                        f"  {p.display_name} ({p.kind.value}) — here, last active {ago}{suffix}"
+                    )
+            expected = self.expected_events()
+            if expected:
+                top = sorted(expected.items(), key=lambda kv: -kv[1])[:3]
+                lines.append("  expects next: " + ", ".join(f"{k.value} ({v:.2f})" for k, v in top))
+            if self.arcade is not None:
+                lines.append(self.arcade.summary_line())
+            events = self._stream.recent(8)
+            if events:
+                lines.append("  recent:")
+                for e in events:
+                    lines.append(
+                        f"    [{e.kind.value}] {e.describe()[:80]} "
+                        f"({self._ago(time.time() - e.timestamp)})"
+                    )
+            return "\n".join(lines)
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize the world for persistence."""
-        return {
-            "version": 1,
-            "presences": {pid: p.to_dict() for pid, p in self._presences.items()},
-            "events": [e.to_dict() for e in self._stream.recent(50)],
-            "maps": {
-                "kinds": self._kind_map.to_dict(lambda k: k.value),
-                "sources": self._presence_map.to_dict(str),
-            },
-            "arcade": self.arcade.to_dict() if self.arcade is not None else None,
-        }
+        with self._lock:
+            return {
+                "version": 1,
+                "presences": {pid: p.to_dict() for pid, p in self._presences.items()},
+                "events": [e.to_dict() for e in self._stream.recent(50)],
+                "maps": {
+                    "kinds": self._kind_map.to_dict(lambda k: k.value),
+                    "sources": self._presence_map.to_dict(str),
+                },
+                "arcade": self.arcade.to_dict() if self.arcade is not None else None,
+            }
 
     def restore_from_dict(self, data: dict[str, Any]) -> None:
         """Restore the world from a persisted payload.
@@ -681,20 +730,21 @@ class OuterEnvironment:
             if event is not None:
                 events.append(event)
         maps = data.get("maps") or {}
-        self._presences = presences
-        self._stream = EventStream(max_size=200)
-        for event in events:
-            self._stream.append(event)
-        # Learned structure persists across restarts — a map that
-        # forgot its transitions every boot would never grow up.
-        self._kind_map = _SuccessorMap()
-        self._presence_map = _SuccessorMap()
-        if isinstance(maps.get("kinds"), dict):
-            self._kind_map.restore(maps["kinds"], EventKind)
-        if isinstance(maps.get("sources"), dict):
-            self._presence_map.restore(maps["sources"], str)
-        if self.arcade is not None and isinstance(data.get("arcade"), dict):
-            self.arcade.restore(data["arcade"])
+        with self._lock:
+            self._presences = presences
+            self._stream = EventStream(max_size=200)
+            for event in events:
+                self._stream.append(event)
+            # Learned structure persists across restarts — a map that
+            # forgot its transitions every boot would never grow up.
+            self._kind_map = _SuccessorMap()
+            self._presence_map = _SuccessorMap()
+            if isinstance(maps.get("kinds"), dict):
+                self._kind_map.restore(maps["kinds"], EventKind)
+            if isinstance(maps.get("sources"), dict):
+                self._presence_map.restore(maps["sources"], str)
+            if self.arcade is not None and isinstance(data.get("arcade"), dict):
+                self.arcade.restore(data["arcade"])
 
     # ── Internals ───────────────────────────────────────────────
 

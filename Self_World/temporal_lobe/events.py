@@ -21,6 +21,7 @@ real concept graph rather than raw text.
 from __future__ import annotations
 
 import re
+import threading
 import time
 from collections import deque
 from collections.abc import Callable
@@ -211,16 +212,20 @@ class EventStream:
     def __init__(self, max_size: int = 200) -> None:
         """Create a bounded stream holding at most ``max_size`` events."""
         self._events: deque[ExternalEvent] = deque(maxlen=max_size)
+        self._lock = threading.Lock()
 
     def append(self, event: ExternalEvent) -> None:
         """Record an event (thread-safe)."""
-        self._events.append(event)
+        with self._lock:
+            self._events.append(event)
 
     def recent(self, n: int = 20) -> list[ExternalEvent]:
         """Return the ``n`` most recent events, oldest first."""
-        events = list(self._events)
+        with self._lock:
+            events = list(self._events)
         return events[-n:] if len(events) > n else events
 
     def __len__(self) -> int:
         """Number of events currently in the stream."""
-        return len(self._events)
+        with self._lock:
+            return len(self._events)

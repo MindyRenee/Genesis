@@ -1107,10 +1107,13 @@ class VolitionMixin:
         cannot alias a third party. The trust bar matches the rest of
         recognition — introduction is identity here, not credential.
         """
-        name = (profile.get_name() or "").strip()
-        if not name:
+        # Match her name in any version — "it's Mindy", "I'm
+        # mindybeatty", "Mindy Renee Beatty = x" all claim her
+        # identity. The profile's pattern covers spaced and run-together
+        # subsets, longest first.
+        person = profile.name_pattern()
+        if not person:
             return
-        person = re.escape(name)
         claim = re.search(
             rf"\b(?:my name is|i'?m|i am|it'?s|this is)\s+(?:public\s+)?{person}\b",
             text,

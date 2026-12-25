@@ -866,8 +866,9 @@ class SelfInquiryHandler:
         person = self._self_model.self_knowledge.get(
             "current_speaker", ""
         ) or self._self_model.self_knowledge.get("user_name", "")
-        profile_name = self._user_profile.get_name() if self._user_profile is not None else ""
-        bonded = bool(person) and bool(profile_name) and person.lower() == profile_name.lower()
+        bonded = (
+            bool(person) and self._user_profile is not None and self._user_profile.is_user(person)
+        )
         bond = float(self._self_model.self_knowledge.get("bond", 0.0) or 0.0) if bonded else 0.0
 
         fragments: list[tuple[str, str]] = []

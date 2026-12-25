@@ -6942,11 +6942,10 @@ class FrontalLobe:
         name is the one her profile keeps the turn belongs to the
         person her bond has grown with. Attachment, not authority.
         """
-        profile_name = self.user_profile.get_name() if self.user_profile is not None else None
-        if not profile_name:
+        if self.user_profile is None:
             return False
         speaker = self._current_speaker()
-        return bool(speaker) and speaker.lower() == profile_name.lower()
+        return bool(speaker) and self.user_profile.is_user(speaker)
 
     def _update_boundary(self, emotion: EmotionalState, treatment: float = 0.0) -> None:
         """Update the boundary-strain accumulator.

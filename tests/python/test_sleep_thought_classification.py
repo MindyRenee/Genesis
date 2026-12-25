@@ -407,6 +407,23 @@ def test_ordinary_waking_thought_is_a_learning_target() -> None:
         assert t.is_learning_target() is True, trigger
 
 
+def test_speech_bound_intents_are_addressed() -> None:
+    """Thoughts she means to be heard mark the latent signal addressed.
+
+    The question queue bypasses the thought record entirely, so the
+    intents that actually reach ``_record_thought`` are distress and
+    expression — both speech-bound. Internal musing stays unaddressed.
+    """
+    for intent in ("question", "distress", "expression"):
+        t = _thought("spontaneous")
+        t.intent = intent
+        assert t.is_addressed() is True, intent
+    for intent in (None, "reflect"):
+        t = _thought("spontaneous")
+        t.intent = intent
+        assert t.is_addressed() is False, intent
+
+
 def test_broadcast_carries_the_explicit_learning_flag() -> None:
     """The consumer needs the learning answer, not the sleep answer.
 

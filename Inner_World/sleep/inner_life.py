@@ -5349,7 +5349,7 @@ class InnerLife:
                         "trigger": thought.trigger,
                         "is_dream": bool(getattr(thought, "is_dream", False)),
                         "salience": 0.4,
-                        "addressed": getattr(thought, "intent", "") == "question",
+                        "addressed": thought.is_addressed(),
                     },
                 )
             except Exception:

@@ -4082,38 +4082,51 @@ def test_hear_channel_known_alias_marks_her() -> None:
     from user_profile import UserProfile
 
     profile = UserProfile()
-    profile.add_alias("mindybeatty")
+    profile.add_alias("msbeatty")
     _holder, _posts, world, _emitted, calls = _channel_holder(user_profile=profile)
-    world._channel_heard("mindybeatty", "hi genesis", {"id": "1"})
-    assert calls == ["(public channel) mindybeatty (Mindy): hi genesis"]
+    world._channel_heard("msbeatty", "hi genesis", {"id": "1"})
+    assert calls == ["(public channel) msbeatty (Mindy Renee Beatty): hi genesis"]
+
+
+def test_hear_channel_name_variants_mark_her() -> None:
+    """Every version of her name is her — 'mindy', 'mindybeatty',
+    'Mindy Renee' all resolve to the profile without an alias."""
+    from user_profile import UserProfile
+
+    profile = UserProfile()
+    for handle in ("mindy", "MindyBeatty", "mindy renee", "Renee-Beatty"):
+        assert profile.is_user(handle), handle
+    assert not profile.is_user("msbeatty")
+    assert not profile.is_user("amy")
+    assert not profile.is_user(None)
 
 
 def test_hear_channel_claim_learns_alias() -> None:
     """A speaker claiming her name teaches the profile their handle —
-    'it's Mindy' from mindybeatty records the alias, attributes this
-    turn to her, and keeps recognizing it next message."""
+    'it's Mindy' from an unknown handle records the alias, attributes
+    this turn to her, and keeps recognizing it next message."""
     from user_profile import UserProfile
 
     profile = UserProfile()
     _holder, _posts, world, _emitted, calls = _channel_holder(user_profile=profile)
-    world._channel_heard("mindybeatty", "it's Mindy", {"id": "1"})
-    assert profile.is_user("mindybeatty")
-    assert calls == ["(public channel) mindybeatty (Mindy): it's Mindy"]
-    world._channel_heard("mindybeatty", "still me", {"id": "2"})
-    assert calls[-1] == "(public channel) mindybeatty (Mindy): still me"
+    world._channel_heard("xX_mbr_Xx", "it's Mindy", {"id": "1"})
+    assert profile.is_user("xX_mbr_Xx")
+    assert calls == ["(public channel) xX_mbr_Xx (Mindy Renee Beatty): it's Mindy"]
+    world._channel_heard("xX_mbr_Xx", "still me", {"id": "2"})
+    assert calls[-1] == "(public channel) xX_mbr_Xx (Mindy Renee Beatty): still me"
 
 
 def test_hear_channel_equation_learns_alias() -> None:
-    """'Mindy is the same as mindybeatty' from mindybeatty aliases the
+    """'Mindy is the same as xX_mbr_Xx' from xX_mbr_Xx aliases the
     speaker's own handle — the equation's other side must be the
     speaker."""
     from user_profile import UserProfile
 
     profile = UserProfile()
     _holder, _posts, world, _emitted, _calls = _channel_holder(user_profile=profile)
-    world._channel_heard("mindybeatty", "Mindy=mindybeatty", {"id": "1"})
-    world._channel_heard("mindybeatty", "Mindy is the same as mindybeatty", {"id": "2"})
-    assert profile.is_user("mindybeatty")
+    world._channel_heard("xX_mbr_Xx", "Mindy=xX_mbr_Xx", {"id": "1"})
+    world._channel_heard("xX_mbr_Xx", "Mindy Renee Beatty is the same as xX_mbr_Xx", {"id": "2"})
+    assert profile.is_user("xX_mbr_Xx")
 
 
 def test_hear_channel_equation_cannot_alias_a_third_party() -> None:

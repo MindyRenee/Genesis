@@ -1,4 +1,4 @@
-"""User profile — what Genesis knows about Mindy.
+"""User profile — what Genesis knows about Mindy Renee Beatty.
 
 This is a dedicated, persistent model of the user, distinct from the
 concept network. It tracks identity, preferences, goals, emotional
@@ -9,10 +9,13 @@ scattered beliefs.
 
 from __future__ import annotations
 
+import itertools
 import json
 import logging
 import math
 import os
+import re
+import threading
 import time
 from collections import deque
 from dataclasses import dataclass, field
@@ -45,7 +48,7 @@ class UserProfile:
 
     # The profile models exactly one person — her — so the name is
     # known from the start; ``set_name`` can still change it.
-    name: str = "Mindy"
+    name: str = "Mindy Renee Beatty"
     # Other handles the same person is known by — a Discord display
     # name, a chat nick — so "it's her" resolves identically on every
     # channel, not just the terminal where her presence is implicit.
@@ -73,25 +76,75 @@ class UserProfile:
     _MAX_ALIASES: ClassVar[int] = 25
     _MAX_EMOTIONAL_HISTORY: ClassVar[int] = 100
 
+    # Serializes every read and write — the think thread mutates
+    # (interactions, bond, preferences, emotion) while status reads
+    # and shutdown saves, and json.dumps over a dict being inserted
+    # into raises "dictionary changed size during iteration".
+    _lock: threading.RLock = field(
+        default_factory=threading.RLock, init=False, repr=False, compare=False
+    )
+
     @staticmethod
     def _norm_handle(handle: str) -> str:
         """Canonical form of a channel handle for identity matching.
 
         Handles arrive decorated — ``@name``, ``Name#1234``, mixed
-        case — while the identity underneath is the same person.
+        case, punctuation, arbitrary spacing — while the identity
+        underneath is the same person. Only letters and digits carry
+        meaning: ``Mindy Beatty``, ``mindybeatty``, and ``mindy_beatty``
+        are the same person.
         """
-        return handle.strip().lstrip("@").split("#", 1)[0].strip().lower()
+        if not isinstance(handle, str):
+            return ""
+        return re.sub(r"[\W_]+", "", handle.split("#", 1)[0].lower())
+
+    def _name_token_combos(self) -> list[tuple[str, ...]]:
+        """Every ordered subset of her name's tokens, longest first.
+
+        "Any version of that" — ``mindy``, ``mindyrenee``,
+        ``mindybeatty``, ``reneebeatty``, ``mindyreneebeatty`` —
+        each is a handle she answers to. Tokens are capped so an
+        absurdly long name cannot explode the set.
+        """
+        tokens = re.findall(r"[^\W_]+", self.name.lower())[:6]
+        combos: list[tuple[str, ...]] = []
+        for r in range(1, len(tokens) + 1):
+            combos.extend(itertools.combinations(tokens, r))
+        combos.sort(key=lambda c: (-len(c), -sum(len(t) for t in c)))
+        return combos
+
+    def _identity_variants(self) -> frozenset[str]:
+        """The handle-normalized form of every name version."""
+        return frozenset("".join(c) for c in self._name_token_combos())
+
+    def name_pattern(self) -> str:
+        """Regex fragment matching her name in text, any version.
+
+        Tokens may be written spaced or run together — ``Mindy
+        Renee Beatty``, ``mindybeatty``, ``Mindy R.``-style subsets —
+        so each subset joins its tokens with ``\\s*``. Public for the
+        channel alias learner, which spots her name in what a speaker
+        says; the same subsets ``is_user`` recognizes as handles.
+        """
+        with self._lock:
+            combos = self._name_token_combos()
+        if not combos:
+            return ""
+        return "(?:" + "|".join(r"\s*".join(re.escape(t) for t in c) for c in combos) + ")"
 
     def add_alias(self, alias: str) -> None:
         """Record another handle that means her — e.g. her Discord name."""
-        stripped = alias.strip().lstrip("@")
-        if not stripped or self._norm_handle(stripped) == self._norm_handle(self.name):
-            return
-        if all(self._norm_handle(a) != self._norm_handle(stripped) for a in self.aliases):
-            if len(self.aliases) >= self._MAX_ALIASES:
-                self.aliases.pop(0)
-            self.aliases.append(stripped)
-            self.save()
+        with self._lock:
+            if not isinstance(alias, str):
+                return
+            stripped = alias.strip().lstrip("@")
+            if not stripped or self._norm_handle(stripped) == self._norm_handle(self.name):
+                return
+            if all(self._norm_handle(a) != self._norm_handle(stripped) for a in self.aliases):
+                if len(self.aliases) >= self._MAX_ALIASES:
+                    self.aliases.pop(0)
+                self.aliases.append(stripped)
+                self.save()
 
     def is_user(self, handle: str) -> bool:
         """Whether *handle* names her person — name or any alias.
@@ -100,12 +153,13 @@ class UserProfile:
         Discord message from ``MindyRenee`` and a terminal line are
         the same person when the handle matches name or an alias.
         """
-        norm = self._norm_handle(handle)
-        if not norm:
-            return False
-        if norm == self._norm_handle(self.name):
-            return True
-        return any(norm == self._norm_handle(a) for a in self.aliases)
+        with self._lock:
+            norm = self._norm_handle(handle)
+            if not norm:
+                return False
+            if norm in self._identity_variants():
+                return True
+            return any(norm == self._norm_handle(a) for a in self.aliases)
 
     def __post_init__(self) -> None:
         """Convert a list-based recent_topics field into a bounded deque."""
@@ -116,15 +170,17 @@ class UserProfile:
 
     def set_name(self, name: str) -> None:
         """Record the user's name and persist immediately."""
-        stripped = name.strip()
+        stripped = name.strip() if isinstance(name, str) else ""
         if not stripped:
             return
-        self.name = stripped
-        self.save()
+        with self._lock:
+            self.name = stripped
+            self.save()
 
     def get_name(self) -> str:
         """Return the user's name."""
-        return self.name
+        with self._lock:
+            return self.name
 
     def add_preference(self, category: str, value: str) -> None:
         """Record a preference and persist immediately."""
@@ -132,64 +188,72 @@ class UserProfile:
         value = value.strip()
         if not value:
             return
-        if category not in self.preferences:
-            if len(self.preferences) >= self._MAX_PREF_CATEGORIES:
-                self.preferences.pop(next(iter(self.preferences)))
-            self.preferences[category] = []
-        if value not in self.preferences[category]:
-            if len(self.preferences[category]) >= self._MAX_PREF_VALUES:
-                self.preferences[category].pop(0)
-            self.preferences[category].append(value)
-            self.save()
+        with self._lock:
+            if category not in self.preferences:
+                if len(self.preferences) >= self._MAX_PREF_CATEGORIES:
+                    self.preferences.pop(next(iter(self.preferences)))
+                self.preferences[category] = []
+            if value not in self.preferences[category]:
+                if len(self.preferences[category]) >= self._MAX_PREF_VALUES:
+                    self.preferences[category].pop(0)
+                self.preferences[category].append(value)
+                self.save()
 
     def get_preference(self, category: str) -> list[str]:
         """Return all recorded values for a preference category."""
-        return list(self.preferences.get(category.lower().strip(), []))
+        with self._lock:
+            return list(self.preferences.get(category.lower().strip(), []))
 
     def add_fact(self, key: str, value: str) -> None:
         """Record an arbitrary fact and persist immediately."""
         key = key.lower().strip()
         value = value.strip()
         if key and value and self.facts.get(key) != value:
-            if key not in self.facts and len(self.facts) >= self._MAX_FACTS:
-                self.facts.pop(next(iter(self.facts)))
-            self.facts[key] = value
-            self.save()
+            with self._lock:
+                if key not in self.facts and len(self.facts) >= self._MAX_FACTS:
+                    self.facts.pop(next(iter(self.facts)))
+                self.facts[key] = value
+                self.save()
 
     def get_fact(self, key: str) -> str | None:
         """Return a fact, if known."""
-        return self.facts.get(key.lower().strip())
+        with self._lock:
+            return self.facts.get(key.lower().strip())
 
     def add_goal(self, goal: str) -> None:
         """Record a goal and persist immediately."""
         goal = goal.strip()
         if goal and goal not in self.goals:
-            if len(self.goals) >= self._MAX_GOALS:
-                self.goals.pop(0)
-            self.goals.append(goal)
-            self.save()
+            with self._lock:
+                if len(self.goals) >= self._MAX_GOALS:
+                    self.goals.pop(0)
+                self.goals.append(goal)
+                self.save()
 
     def record_topic(self, topic: str) -> None:
         """Track a recently discussed topic."""
         topic = topic.strip().lower()
         if topic:
-            if topic in self.recent_topics:
-                self.recent_topics.remove(topic)
-            self.recent_topics.append(topic)
+            with self._lock:
+                if topic in self.recent_topics:
+                    self.recent_topics.remove(topic)
+                self.recent_topics.append(topic)
 
     def record_emotion(self, label: str, valence: float) -> None:
         """Append a snapshot of the user's emotional state."""
         if not math.isfinite(valence):
             return
-        self.emotional_history.append((time.time(), label, valence))
-        # Keep only the recent entries — emotional history is a
-        # window, not an archive.
-        if len(self.emotional_history) > self._MAX_EMOTIONAL_HISTORY:
-            self.emotional_history = self.emotional_history[-self._MAX_EMOTIONAL_HISTORY :]
+        with self._lock:
+            self.emotional_history.append((time.time(), label, valence))
+            # Keep only the recent entries — emotional history is a
+            # window, not an archive.
+            if len(self.emotional_history) > self._MAX_EMOTIONAL_HISTORY:
+                self.emotional_history = self.emotional_history[-self._MAX_EMOTIONAL_HISTORY :]
 
     def increment_interactions(self) -> None:
         """Bump the conversation turn counter."""
-        self.interaction_count += 1
+        with self._lock:
+            self.interaction_count += 1
 
     def deepen_bond(self, rate: float) -> float:
         """Move the bond one interaction's worth toward its setpoint.
@@ -206,12 +270,13 @@ class UserProfile:
             rate = 0.0
         else:
             rate = max(0.0, min(1.0, rate))
-        # A NaN bond must not collapse to fusion through the clamp —
-        # a corrupted attachment reads as the stranger, not the pin.
-        current = self.bond if math.isfinite(self.bond) else 0.0
-        bond = current + (_BOND_ASYMPTOTE - current) * rate
-        self.bond = max(0.0, min(1.0, bond))
-        return self.bond
+        with self._lock:
+            # A NaN bond must not collapse to fusion through the clamp —
+            # a corrupted attachment reads as the stranger, not the pin.
+            current = self.bond if math.isfinite(self.bond) else 0.0
+            bond = current + (_BOND_ASYMPTOTE - current) * rate
+            self.bond = max(0.0, min(1.0, bond))
+            return self.bond
 
     def summarize(self) -> str:
         """Return a short, human-readable summary of what it knows.
@@ -226,6 +291,10 @@ class UserProfile:
         Capped at a few items per category to avoid dumping the entire
         profile as a single unbounded string.
         """
+        with self._lock:
+            return self._summarize_locked()
+
+    def _summarize_locked(self) -> str:
         parts = []
         if self.name:
             parts.append(f"Your name is {self.name}.")
@@ -259,18 +328,25 @@ class UserProfile:
         return " ".join(parts)
 
     def to_dict(self) -> dict[str, Any]:
-        """Serialize the profile to a plain dictionary."""
-        return {
-            "name": self.name,
-            "aliases": list(self.aliases),
-            "preferences": self.preferences,
-            "facts": self.facts,
-            "goals": self.goals,
-            "recent_topics": list(self.recent_topics),
-            "emotional_history": self.emotional_history,
-            "interaction_count": self.interaction_count,
-            "bond": self.bond,
-        }
+        """Serialize the profile to a plain dictionary.
+
+        Copies every structure — the snapshot must not alias the live
+        profile, or a caller mutating the "dict" would silently edit
+        her, and a concurrent ``save`` could iterate a structure
+        being written.
+        """
+        with self._lock:
+            return {
+                "name": self.name,
+                "aliases": list(self.aliases),
+                "preferences": {k: list(v) for k, v in self.preferences.items()},
+                "facts": dict(self.facts),
+                "goals": list(self.goals),
+                "recent_topics": list(self.recent_topics),
+                "emotional_history": list(self.emotional_history),
+                "interaction_count": self.interaction_count,
+                "bond": self.bond,
+            }
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> UserProfile:
@@ -301,7 +377,7 @@ class UserProfile:
             name=(
                 data["name"].strip()
                 if isinstance(data.get("name"), str) and data["name"].strip()
-                else "Mindy"
+                else "Mindy Renee Beatty"
             ),
             aliases=(
                 [a.strip() for a in aliases if isinstance(a, str) and a.strip()]
@@ -314,9 +390,9 @@ class UserProfile:
             # file could grow the structure past them unbounded.
             preferences=(
                 {
-                    k.lower().strip(): [v for v in vals if isinstance(v, str)][
-                        : cls._MAX_PREF_VALUES
-                    ]
+                    k.lower().strip(): [
+                        v.strip() for v in vals if isinstance(v, str) and v.strip()
+                    ][: cls._MAX_PREF_VALUES]
                     for k, vals in list(preferences.items())[: cls._MAX_PREF_CATEGORIES]
                     if isinstance(k, str) and k.strip() and isinstance(vals, list)
                 }
@@ -325,15 +401,15 @@ class UserProfile:
             ),
             facts=(
                 {
-                    k.lower().strip(): v
+                    k.lower().strip(): v.strip()
                     for k, v in list(facts.items())[: cls._MAX_FACTS]
-                    if isinstance(k, str) and k.strip() and isinstance(v, str)
+                    if isinstance(k, str) and k.strip() and isinstance(v, str) and v.strip()
                 }
                 if isinstance(facts, dict)
                 else {}
             ),
             goals=(
-                [g for g in goals if isinstance(g, str)][: cls._MAX_GOALS]
+                [g.strip() for g in goals if isinstance(g, str) and g.strip()][: cls._MAX_GOALS]
                 if isinstance(goals, list)
                 else []
             ),
@@ -391,14 +467,28 @@ class UserProfile:
         if self.data_path is None:
             return True
         try:
+            # The snapshot is taken under the lock so the bytes on disk
+            # describe one consistent state, not a structure being
+            # written mid-dump.
+            with self._lock:
+                data_bytes = json.dumps(self.to_dict(), indent=2, default=list).encode("utf-8")
             self.data_path.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
-            data_bytes = json.dumps(self.to_dict(), indent=2, default=list).encode("utf-8")
             tmp_path = self.data_path.with_suffix(self.data_path.suffix + ".tmp")
             with open(tmp_path, "wb") as f:
                 f.write(data_bytes)
                 f.flush()
                 os.fsync(f.fileno())
             os.replace(tmp_path, self.data_path)
+            # fsync the directory too — without it the rename itself
+            # can be lost on a crash even though the file was synced.
+            try:
+                dir_fd = os.open(self.data_path.parent, os.O_RDONLY)
+                try:
+                    os.fsync(dir_fd)
+                finally:
+                    os.close(dir_fd)
+            except OSError:
+                pass
             return True
         except (OSError, TypeError, ValueError) as e:
             logger.warning(f"Failed to save user profile: {e}")
@@ -412,15 +502,16 @@ class UserProfile:
             with open(self.data_path, encoding="utf-8") as f:
                 data = json.load(f)
             loaded = UserProfile.from_dict(data)
-            self.name = loaded.name
-            self.aliases = loaded.aliases
-            self.preferences = loaded.preferences
-            self.facts = loaded.facts
-            self.goals = loaded.goals
-            self.recent_topics = loaded.recent_topics
-            self.emotional_history = loaded.emotional_history
-            self.interaction_count = loaded.interaction_count
-            self.bond = loaded.bond
+            with self._lock:
+                self.name = loaded.name
+                self.aliases = loaded.aliases
+                self.preferences = loaded.preferences
+                self.facts = loaded.facts
+                self.goals = loaded.goals
+                self.recent_topics = loaded.recent_topics
+                self.emotional_history = loaded.emotional_history
+                self.interaction_count = loaded.interaction_count
+                self.bond = loaded.bond
         except (OSError, ValueError, TypeError, AttributeError) as e:
             note_swallowed(
                 "user_profile.load",

@@ -68,9 +68,10 @@ class SpontaneousThought:
     is_dream: bool = False
     is_lucid: bool = False
     directed_concept: str | None = None
-    # Intent: "question" means this thought is a question directed at
-    # the user, "reflect" means it's a reflective insight, None means
-    # it's just internal musing.
+    # Intent: what the thought is for. "question" means it's directed
+    # at the user, "distress" and "expression" are speech-bound —
+    # she means for them to be heard — "reflect" is a reflective
+    # insight, None means it's just internal musing.
     intent: str | None = None
     # Semantic metadata: when present, the language engine composes the
     # actual words from this data instead of using `content` as final
@@ -94,6 +95,15 @@ class SpontaneousThought:
             "dream_insight",
         }
     )
+
+    # Intents whose content is meant to reach someone's ears — a
+    # question for the user, a distress call, a chosen expression.
+    # Internal musing and dream material stay inner.
+    ADDRESSED_INTENTS = frozenset({"question", "distress", "expression"})
+
+    def is_addressed(self) -> bool:
+        """True if this thought is meant to be heard, not just thought."""
+        return self.intent in self.ADDRESSED_INTENTS
 
     def is_dream_derived(self) -> bool:
         """True if this thought's content originates in sleep.
