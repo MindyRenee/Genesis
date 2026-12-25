@@ -132,6 +132,9 @@ pub struct Eye {
     pub blink: BlinkGenerator,
     pub t: f64,
     prev_signal: Option<Array2<f64>>,
+    /// Photoreceptor gain the stored `prev_signal` was computed under —
+    /// motion is only meaningful between frames in the same gain domain.
+    prev_gain: Option<f64>,
     prev_gaze: Option<(f64, f64)>,
     pub px_per_deg: f64,
     pub tremor_sigma_deg: f64,
@@ -152,9 +155,6 @@ pub struct Eye {
     /// muscle is driven to. `None` = no override: scene attention
     /// (`step`) or rest (`perceive_frame`) holds the lens.
     pub focus_target: Option<f64>,
-    /// camera calibration: pixels per degree of visual angle (nominal;
-    /// refine with checkerboard calibration)
-    pub cam_px_per_deg: f64,
 }
 
 pub const F_POST_M: f64 = 0.017;
@@ -205,6 +205,7 @@ impl Eye {
             blink: BlinkGenerator::new(0.25, 0.08, 0.15, 0.02, seed),
             t: 0.0,
             prev_signal: None,
+            prev_gain: None,
             prev_gaze: None,
             px_per_deg,
             tremor_sigma_deg: 0.003,
@@ -218,7 +219,6 @@ impl Eye {
             last_afferents: None,
             attention: None,
             focus_target: None,
-            cam_px_per_deg: 640.0 / 65.0, // ~65 deg HFOV nominal guess
         }
     }
 
@@ -448,6 +448,7 @@ impl Eye {
     /// and optical state (pupil, lens, blink) are bodily and persist.
     pub fn reset_scene_state(&mut self) {
         self.prev_signal = None;
+        self.prev_gain = None;
         self.prev_gaze = None;
         self.sac = None;
         self.pending = None;
@@ -622,11 +623,16 @@ impl Eye {
             "mesopic"
         };
 
-        // 9. motion with corollary discharge
+        // 9. motion with corollary discharge — only between frames
+        // transduced under the same gain, or the brightness-constancy
+        // assumption is comparing apples to oranges.
         let mut motion_out = MotionOut::default();
         let mut motion_map: Option<Array2<f64>> = None;
+        let same_gain = self
+            .prev_gain
+            .is_some_and(|pg| pg > 0.0 && (self.photon_gain / pg - 1.0).abs() < 0.05);
         if let Some(prev) = &self.prev_signal {
-            if lid > 0.5 {
+            if lid > 0.5 && same_gain {
                 let k = self.px_per_deg;
                 let prev_aligned = image::shift_bilinear(prev, -k * del_, k * daz);
                 let (u, v) = motion::lucas_kanade_flow(&prev_aligned, &suppression, dt, 1.5);
@@ -661,6 +667,7 @@ impl Eye {
         }
         if lid > 0.5 {
             self.prev_signal = Some(suppression.clone());
+            self.prev_gain = Some(self.photon_gain);
         }
 
         // 10. neural code + gaze readout
@@ -840,8 +847,14 @@ impl Eye {
         }
         let mut motion_out = MotionOut::default();
         let mut motion_map: Option<Array2<f64>> = None;
+        // Dark adaptation moves `gain` continuously — only compare
+        // frames transduced under the same gain, else the
+        // brightness-constancy assumption reads adaptation as motion.
+        let same_gain = self
+            .prev_gain
+            .is_some_and(|pg| pg > 0.0 && (gain / pg - 1.0).abs() < 0.05);
         if let Some(prev) = &self.prev_signal {
-            if lid > 0.5 {
+            if lid > 0.5 && same_gain {
                 let k = self.px_per_deg;
                 let prev_aligned = image::shift_bilinear(prev, -k * del_, k * daz);
                 let (u, v) = motion::lucas_kanade_flow(&prev_aligned, &suppression, dt, 1.5);
@@ -876,6 +889,7 @@ impl Eye {
         }
         if lid > 0.5 {
             self.prev_signal = Some(suppression.clone());
+            self.prev_gain = Some(gain);
         }
 
         // color-opponent ganglion maps (proper LMS opponent images) —
@@ -896,7 +910,11 @@ impl Eye {
         // focus metric: variance of Laplacian = no-reference sharpness
         let lap = image::laplace(&suppression);
         let sharp = image::variance(&lap.view());
-        self.best_sharp = self.best_sharp.max(sharp);
+        // Leaky best: the reference decays with a ~30 s time constant so
+        // one historically sharp frame cannot pin focus_quality_rel low
+        // for the rest of the session, while genuine improvements still
+        // raise it immediately.
+        self.best_sharp = (self.best_sharp * (-dt / 30.0).exp()).max(sharp);
         let focus_quality = if self.best_sharp > 0.0 {
             sharp / self.best_sharp
         } else {

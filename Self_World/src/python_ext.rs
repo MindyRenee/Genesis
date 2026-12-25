@@ -276,15 +276,17 @@ fn rgb24_to_bgr(width: usize, height: usize, rgb24: &[u8]) -> PyResult<Array3<f6
             expected
         )));
     }
-    let mut bgr = Array3::<f64>::zeros((height, width, 3));
-    for y in 0..height {
-        for x in 0..width {
-            let i = (y * width + x) * 3;
-            bgr[[y, x, 0]] = f64::from(rgb24[i + 2]) / 255.0;
-            bgr[[y, x, 1]] = f64::from(rgb24[i + 1]) / 255.0;
-            bgr[[y, x, 2]] = f64::from(rgb24[i]) / 255.0;
-        }
+    // Flat-vec build: per-pixel ndarray indexing costs a bounds check
+    // and stride computation per channel on ~1M-pixel frames.
+    let mut data = vec![0.0f64; width * height * 3];
+    for (i, px) in rgb24.chunks_exact(3).enumerate() {
+        let o = i * 3;
+        data[o] = f64::from(px[2]) / 255.0;
+        data[o + 1] = f64::from(px[1]) / 255.0;
+        data[o + 2] = f64::from(px[0]) / 255.0;
     }
+    let bgr = Array3::from_shape_vec((height, width, 3), data)
+        .map_err(|e| PyValueError::new_err(e.to_string()))?;
     Ok(bgr)
 }
 

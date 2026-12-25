@@ -25,6 +25,16 @@ pub fn dog_kernel(sigma_c: f64, sigma_s: f64, size: usize) -> Array2<f64> {
     })
 }
 
+/// Linear DoG filter — center Gaussian minus surround Gaussian.
+///
+/// Each Gaussian is separable, so this is four 1-D passes instead of
+/// one O(K²) 2-D convolution: ~5-8x cheaper at retinal scales, and
+/// `image::gaussian_filter` already carries the ±4σ truncate and the
+/// symmetric boundary the kernel form used.
+fn dog_filter(img: &Array2<f64>, sigma_c: f64, sigma_s: f64) -> Array2<f64> {
+    &image::gaussian_filter(img, sigma_c) - &image::gaussian_filter(img, sigma_s)
+}
+
 /// Center-surround filtering + rectifying nonlinearity (ganglion-like).
 pub fn receptive_field_response(
     img: &Array2<f64>,
@@ -32,9 +42,8 @@ pub fn receptive_field_response(
     sigma_s: f64,
     threshold: f64,
 ) -> Array2<f64> {
-    let k = dog_kernel(sigma_c, sigma_s, 31);
-    let lin = image::convolve2d_symm(img, &k);
-    lin.mapv(|v| (v - threshold).max(0.0))
+    dog_filter(img, sigma_c, sigma_s)
+        .mapv(|v| (v - threshold).max(0.0))
 }
 
 /// 1/f^beta procedural 'natural' image via spectral filtering.
@@ -66,10 +75,14 @@ pub fn natural_image_1f(size: usize, beta: f64, seed: u64) -> Array2<f64> {
     let img = Array2::from_shape_fn((size, size), |(y, x)| real[y * size + x]);
     let min = img.iter().cloned().fold(f64::INFINITY, f64::min);
     let max = img.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
-    img.mapv(|v| (v - min) / (max - min))
+    let range = max - min;
+    if range <= 0.0 {
+        return Array2::zeros((size, size));
+    }
+    img.mapv(|v| (v - min) / range)
 }
 
-/// DoG whitening; output has flattened spatial spectrum.
+/// DoG center-surround with rectifying nonlinearity (ganglion-like).
 pub fn whitening_filter(img: &Array2<f64>, sigma_c: f64, sigma_s: f64) -> Array2<f64> {
     receptive_field_response(img, sigma_c, sigma_s, 0.0)
 }
@@ -148,13 +161,12 @@ impl PopulationRF {
 
     /// Population response vector to a stimulus image.
     pub fn respond(&self, image: &Array2<f64>) -> Vec<f64> {
-        let k = dog_kernel(self.sigma_c, self.sigma_s, 31);
-        let filt = image::convolve2d_symm(image, &k);
+        let filt = dog_filter(image, self.sigma_c, self.sigma_s);
         self.centers
             .iter()
             .map(|&(cx, cy)| {
-                let ix = cx.round().clamp(0.0, (self.field - 1) as f64) as usize;
-                let iy = cy.round().clamp(0.0, (self.field - 1) as f64) as usize;
+                let ix = cx.round().clamp(0.0, (filt.ncols() - 1) as f64) as usize;
+                let iy = cy.round().clamp(0.0, (filt.nrows() - 1) as f64) as usize;
                 filt[[iy, ix]].max(0.0)
             })
             .collect()
