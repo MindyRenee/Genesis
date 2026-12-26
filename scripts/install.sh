@@ -6,7 +6,10 @@
 #   scripts/install.sh --uninstall   remove the install (her data stays)
 #
 # Layout:
-#   ~/.local/lib/genesis/venv/    python env — world roots via .pth
+#   $REPO/.venv/                 THE python env — world roots via .pth.
+#       One environment for dev runs, tests, and the service: the
+#       checkout's .venv is canonical (every tool discovers it there),
+#       so they can never drift onto different deps.
 #   ~/.local/lib/genesis/venv/bin/genesis-daemon
 #   ~/.local/bin/genesis          PATH-visible launcher
 #   ~/.config/genesis/agent.env   deployed environment (Discord webhook, etc.)
@@ -21,7 +24,7 @@ set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 INSTALL_HOME="${GENESIS_INSTALL_HOME:-$HOME/.local/lib/genesis}"
-VENV="$INSTALL_HOME/venv"
+VENV="$REPO/.venv"
 USER_BIN="$HOME/.local/bin"
 CONF_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 AGENT_CONF="$CONF_HOME/genesis"
@@ -62,7 +65,9 @@ if [ "$uninstall" -eq 1 ]; then
             rm -f "$MAN_HOME/man$section/$(basename "$page")"
         done
     fi
-    rm -rf "$VENV"
+    # The venv is the checkout's shared dev+runtime environment —
+    # uninstall removes what install.sh placed in it, not the env.
+    rm -f "$VENV/bin/genesis-daemon" "$VENV/bin/genesis-retina"
     rmdir "$INSTALL_HOME" "$AGENT_CONF" 2>/dev/null || true
     say "Done. Her state remains at ${GENESIS_DATA_DIR:-$HOME/.local/share/genesis}."
     exit 0

@@ -166,7 +166,7 @@ _ROOT_FILE_MODULE: dict[str, int] = {}
 for _root_name, _root_mod in (
     ("mind", MODULE_METACOGNITION),  # the assembled organ
     ("turn", MODULE_METACOGNITION),  # one turn across regions — orchestration
-    ("genesis_cli", MODULE_METACOGNITION),  # launcher / rebirth shepherd
+    ("genesis_cli", MODULE_METACOGNITION),  # launcher / body rebirth watcher
     ("commitment", MODULE_INTENTION),  # boundary machinery — volition's digitizer
     ("discord.feed", MODULE_SENSORY),  # the public channel — an ear
 ):

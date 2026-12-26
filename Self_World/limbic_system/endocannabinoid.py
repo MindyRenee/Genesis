@@ -37,10 +37,12 @@ The baseline reflects tonic retrograde signaling.
 RECEPTOR ADAPTATION MULTIPLIER
 ════════════════════════════════════════════════════════════════════════
 
-    multiplier = 0.8
+    multiplier = 1.0
 
-CB1 receptor trafficking is moderate — slightly slower than the
-baseline reference (glutamate at 1.0×).
+CB1/CB2 receptor adaptation runs at the baseline reference rate
+(same as glutamate's AMPA/NMDA). Retrograde CB1 signaling is
+regulated mainly through on-demand ligand availability rather
+than receptor trafficking.
 
 
 ════════════════════════════════════════════════════════════════════════
@@ -143,7 +145,7 @@ CIRCADIAN MODULATION
 BRAIN WAVE COUPLING
 ════════════════════════════════════════════════════════════════════════
 
-    Endocannabinoid -> theta/alpha (relaxation, retrograde feedback)
+    Endocannabinoid -> theta (relaxation, retrograde feedback)
 
 
 ════════════════════════════════════════════════════════════════════════
@@ -179,9 +181,10 @@ Python modules that read eCB:
       chemicals feed the state vector)
     - limbic_system/emotional_regulator.py: homeostatic regulation
     - Inner_World/brain_waves.py: theta-band gain
-      (_ECB_THETA_GAIN = 0.5 above baseline) and a term in the
-      gamma E/I computation
-    - src/daemon: coupling matrix and arousal equation
+      (_ECB_THETA_GAIN = 0.5 above baseline; eCB is not part of
+      the gamma E/I computation)
+    - src/state/neurochemical.rs: coupling matrix, activity-dependent
+      synthesis, and the vesicular/impulse pathway
 
 Typical impulse scenarios:
     - Cooling body: +0.02 (emotional_regulator)

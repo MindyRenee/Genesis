@@ -419,6 +419,7 @@ __all__ = [
     "curiosity",
     "emotion",
     "emotional_regulator",
+    "endocannabinoid",
     "endorphin",
     "feeling_reporter",
     "limbic",

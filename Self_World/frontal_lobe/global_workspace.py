@@ -74,7 +74,7 @@ with two internal state variables:
 The net input to population ``i`` during a settle substep is::
 
     net_i = input_i
-          + recurrence · Σ_j w_ij · a_j          (AMPA recurrence)
+          + Σ_j [recurrence·c_ij − lateral·(1−c_ij)] · a_j   (AMPA + lateral)
           + reverberation · h_i                  (NMDA, ignited only)
           + local_recurrence · a_i               (pending items only)
           - inhibition · G                       (GABA, shared pool)
@@ -250,15 +250,18 @@ class GlobalWorkspace:
         settle_steps: int = 8,
         settle_dt: float = 0.025,
         recurrence: float = 1.1,
+        lateral_inhibition: float = 0.4,
+        input_gain: float = 1.0,
         inhibition: float = 0.9,
-        reverberation: float = 1.4,
+        reverberation: float = 0.6,
         sigmoid_theta: float = 0.55,
         sigmoid_gain: float = 6.0,
         tau_excitatory: float = 0.05,
         tau_inhibitory: float = 0.10,
-        tau_reverberation: float = 0.4,
+        tau_reverberation: float = 0.8,
         tau_input: float = 0.15,
         local_recurrence: float = 0.5,
+        ignition_reverberation: float = 0.15,
         noise: float = 0.02,
         seed: int = 0,
         coupling_rate: float = 0.10,
@@ -286,6 +289,13 @@ class GlobalWorkspace:
             recurrence: AMPA-like recurrent excitation per unit of
                 topic coherence. Long-range connections are
                 glutamatergic — excitatory only. Default 1.1.
+            lateral_inhibition: GABAergic lateral inhibition between
+                topic-incoherent assemblies, per unit of disjointness.
+                This is the winner-take-all mechanism: coherent
+                assemblies excite, incoherent ones suppress through
+                shared interneuron pools. Default 1.0.
+            input_gain: Weight of the AMPA-like feedforward drive.
+                Bottom-up drive is what triggers ignition. Default 1.0.
             inhibition: GABAergic gain of the shared inhibitory pool.
                 Default 0.9.
             reverberation: NMDA-like slow self-reverberation gain for
@@ -303,6 +313,10 @@ class GlobalWorkspace:
             local_recurrence: Weak self-excitation sustaining pending
                 (subliminal) activity without workspace access.
                 Default 0.5.
+            ignition_reverberation: Fraction of the settled rate
+                assigned to the NMDA current at the moment of
+                ignition — the partial depolarization that lets the
+                slow current begin flowing. Default 0.3.
             noise: Std-dev of Gaussian noise added to each net input
                 during settle — ignition near threshold is
                 probabilistic. Default 0.02.
@@ -328,6 +342,8 @@ class GlobalWorkspace:
         self.settle_steps = settle_steps
         self.settle_dt = settle_dt
         self.recurrence = recurrence
+        self.lateral_inhibition = lateral_inhibition
+        self.input_gain = input_gain
         self.inhibition = inhibition
         self.reverberation = reverberation
         self.sigmoid_theta = sigmoid_theta
@@ -337,6 +353,7 @@ class GlobalWorkspace:
         self.tau_reverberation = tau_reverberation
         self.tau_input = tau_input
         self.local_recurrence = local_recurrence
+        self.ignition_reverberation = ignition_reverberation
         self.noise = noise
         self._rng = random.Random(seed)
         self.coupling_rate = coupling_rate
@@ -545,10 +562,15 @@ class GlobalWorkspace:
             if ignited:
                 self._items.append(candidate)
                 just_ignited.add(id(candidate))
-                # Ignition triggers the NMDA surge — the assembly is
-                # now depolarized enough for its slow reverberation
-                # current to engage (Mg²⁺ block relieved).
-                candidate.reverberation = max(candidate.reverberation, candidate.activation)
+                # Ignition partially engages the NMDA reverberation —
+                # the assembly is depolarized enough for its slow
+                # current to begin flowing (Mg²⁺ block relieved), but
+                # the current charges gradually over subsequent
+                # settles rather than appearing fully formed.
+                candidate.reverberation = max(
+                    candidate.reverberation,
+                    candidate.activation * self.ignition_reverberation,
+                )
                 if activation < effective_threshold:
                     recurrent_ignitions.add(id(candidate))
                 self._broadcast_count += 1
@@ -562,7 +584,9 @@ class GlobalWorkspace:
             for p in self._pending:
                 if p.activation >= effective_threshold:
                     self._items.append(p)
-                    p.reverberation = max(p.reverberation, p.activation)
+                    p.reverberation = max(
+                        p.reverberation, p.activation * self.ignition_reverberation
+                    )
                     just_ignited.add(id(p))
                     recurrent_ignitions.add(id(p))
                     self._broadcast_count += 1
@@ -665,9 +689,11 @@ class GlobalWorkspace:
         - ``input``: AMPA-like feedforward drive (workspace items and
           the candidate only — pending items are driven by local
           recurrence, not by a fresh volley).
-        - AMPA recurrence: ``recurrence · coherence_ij · a_j``,
-          excitatory only. Pending presynaptic partners contribute
-          at ``pending_influence``.
+        - AMPA recurrence: ``recurrence · coherence_ij · a_j`` —
+          glutamatergic, excitatory only — opposed by lateral
+          inhibition ``-lateral_inhibition · (1 - coherence_ij) · a_j``
+          through shared interneuron pools. Pending presynaptic
+          partners contribute at ``pending_influence``.
         - NMDA reverberation: ``reverberation · h_i`` for sustained
           (ignited) assemblies only — the voltage-gated slow current.
         - Local recurrence: ``local_recurrence · a_i`` for pending
@@ -679,13 +705,19 @@ class GlobalWorkspace:
         for j, other in enumerate(competitors):
             if other is item:
                 continue
-            coupling = self.recurrence * self._coherence(item, other)
+            coherence = self._coherence(item, other)
+            # Pair weight decomposes into an AMPA-like excitatory
+            # channel (∝ coherence) and a GABA-like lateral-inhibitory
+            # channel (∝ disjointness) — the winner-take-all mechanism.
+            weight = self.recurrence * coherence - self.lateral_inhibition * (
+                1.0 - coherence
+            )
             influence = (
                 1.0
                 if id(other) in workspace_ids or other is candidate
                 else self.pending_influence
             )
-            exc += coupling * activations[j] * influence
+            exc += weight * activations[j] * influence
         net = exc - self.inhibition * inhibition_level
         if item_id in sustained_ids:
             net += self.reverberation * item.reverberation
@@ -694,7 +726,7 @@ class GlobalWorkspace:
             # recurrent circuits sustain the subliminal trace.
             net += self.local_recurrence * item.activation
         else:
-            net += item.input
+            net += self.input_gain * item.input
         if self.noise > 0.0:
             net += self._rng.gauss(0.0, self.noise)
         return net
@@ -909,7 +941,7 @@ class GlobalWorkspace:
                     g_target - self._inhibition_level
                 )
                 net = (
-                    item.input
+                    self.input_gain * item.input
                     + self.reverberation * item.reverberation
                     - self.inhibition * self._inhibition_level
                 )
@@ -939,8 +971,12 @@ class GlobalWorkspace:
         for j, other in enumerate(survivors):
             if j == index:
                 continue
-            exc += self.recurrence * self._coherence(item, other) * activations[j]
-        net = item.input + exc
+            coherence = self._coherence(item, other)
+            weight = self.recurrence * coherence - self.lateral_inhibition * (
+                1.0 - coherence
+            )
+            exc += weight * activations[j]
+        net = self.input_gain * item.input + exc
         net += self.reverberation * item.reverberation
         net -= self.inhibition * self._inhibition_level
         return net

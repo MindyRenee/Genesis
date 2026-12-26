@@ -65,9 +65,7 @@ cognitive mind. Useful for diagnostics.
 .B --stop
 Stop the running session for this data dir (same staged teardown as
 .BR genesis " \fB--stop\fR):"
-write
-.I mind.suppress
-(the absence is authored), then SIGINT the CLI, then SIGTERM the
+SIGINT the CLI, then SIGTERM the
 daemon and the retina, each with its own grace period. Once every
 stage has exited the leftover PID files and
 \fIgenesis.sock\fR are swept.
@@ -336,13 +334,14 @@ to target this exact process.
 PID files for the body and the eye; the daemon's also feeds the
 rebirth watcher's liveness checks.
 .TP
-.IR $DATA_DIR/retina.log ", " daemon.log ", " mind.log
-The three process logs: the eye's, the body's (rotated at 5 MB
-with two compressed backups), and a shepherd-spawned mind's.
+.IR $DATA_DIR/retina.log ", " daemon.log
+The two process logs: the eye's, and the body's (rotated at 5 MB
+with two compressed backups).
 .TP
-.IR $DATA_DIR/mind.suppress ", " mind.session
-The body's goodbye sentinel and the mind's own session marker —
-together they let an unclean stop be told from a clean one.
+.I $DATA_DIR/mind.session
+The mind's own session marker — together with the body's
+continuity sentinels it lets an unclean stop be told from a clean
+one.
 .TP
 .IR $DATA_DIR/continuity.json ", " continuity.seen
 The body's boot sentinel and the watermark of boots she has

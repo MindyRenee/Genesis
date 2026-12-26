@@ -4203,20 +4203,7 @@ class FrontalLobe:
             recent_topics.extend(t.topics)
         # Use heapq.nlargest to avoid materializing a full list copy
         # of all concepts — only the top 20 by activation are needed.
-        # Snapshot the concepts dict first: the autonomous learner runs
-        # in a background thread and can add concepts between ticks,
-        # which would raise "dictionary changed size during iteration".
-        concepts_snapshot = self.network.iter_concepts()
-        active_items = heapq.nlargest(
-            20,
-            (
-                (concept.activation, name)
-                for name, concept in concepts_snapshot
-                if (concept.activation or 0.0) > 0.3
-            ),
-            key=lambda x: x[0],
-        )
-        active_concepts = [name for _, name in active_items]
+        active_concepts = self._active_concept_names(20)
 
         pre_input_emotion = self._build_meta_emotion()
         prediction_context = PredictionContext(
@@ -4227,6 +4214,25 @@ class FrontalLobe:
             time_of_day=time.localtime().tm_hour,
         )
         return self.predictive_coding.predict(prediction_context), recent_turns
+
+    def _active_concept_names(self, limit: int) -> list[str]:
+        """Top-``limit`` concept-network names by activation.
+
+        Snapshot the concepts dict first: the autonomous learner runs
+        in a background thread and can add concepts between ticks,
+        which would raise "dictionary changed size during iteration".
+        """
+        concepts_snapshot = self.network.iter_concepts()
+        active_items = heapq.nlargest(
+            limit,
+            (
+                (concept.activation, name)
+                for name, concept in concepts_snapshot
+                if (concept.activation or 0.0) > 0.3
+            ),
+            key=lambda x: x[0],
+        )
+        return [name for _, name in active_items]
 
     def _store_metaphor_understanding(self, metaphor, interpretation: str) -> None:
         """Store a metaphor interpretation in the concept network.
@@ -4327,8 +4333,20 @@ class FrontalLobe:
         self._recognize_speaker(user_input)
 
         # ── 1.6 Predictive coding — compute prediction error AFTER perceiving ──
-        prediction_error = self.predictive_coding.compute_error(prediction, perception)
-        self.predictive_coding.learn_from_error(prediction_error, perception)
+        # Level 1 is scored against the concept assembly the input
+        # actually activated (top active network nodes), not the raw
+        # topic words — that is the representational level the concept
+        # co-occurrence model predicts.
+        observed_concepts = self._active_concept_names(8)
+        prediction_error = self.predictive_coding.compute_error(
+            prediction, perception, actual_concepts=observed_concepts
+        )
+        self.predictive_coding.learn_from_error(
+            prediction_error,
+            perception,
+            prediction=prediction,
+            actual_concepts=observed_concepts,
+        )
         # High prediction error triggers NE (attention) + DA (novelty)
         # via the on_neuro_impulse callback wired in __init__.
 

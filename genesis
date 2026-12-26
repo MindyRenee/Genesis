@@ -227,11 +227,6 @@ _stop_all() {
     local cli_pidfile="$DATA_DIR/genesis_cli.pid"
     local daemon_pidfile="$DATA_DIR/genesis_daemon.pid"
 
-    # Tell the body's shepherd this absence is authored — an orphaned
-    # daemon must not regrow a mind the operator is putting down.
-    # (mirrors genesis_cli._write_mind_suppress; a start clears it)
-    printf 'stopped %s\n' "$(date +%s%3N)" > "$DATA_DIR/mind.suppress" 2>/dev/null || true
-
     # 1. Stop the cognitive CLI first (it owns the daemon lifecycle).
     #    Validate PID files and fall back to exact /proc arguments.
     #    Each step has its own 120s grace period; a failure returns
@@ -375,13 +370,28 @@ for _b in target/release/genesis-daemon target/release/genesis-retina; do
 done
 unset _b
 
-# Keep the installed copies in lockstep with the build just verified:
-# the packaged venv binaries are what an installed launch resolves,
-# and a stale pair must never shadow the current source. Copy only
-# when the contents differ so an unchanged start stays a no-op, and
-# only into an existing install — a source-only checkout is not an
-# invitation to create the packaged layout.
-INSTALL_BIN="${GENESIS_INSTALL_HOME:-$HOME/.local/lib/genesis}/venv/bin"
+# One interpreter for every launch path: the checkout's .venv is the
+# canonical runtime — dev runs, tests, and the service all share it,
+# so they can never drift onto different deps. A packaged install
+# (GENESIS_INSTALL_HOME) is the fallback for checkouts without one;
+# a missing venv is a failed install, not a cue to silently run on a
+# different dependency set.
+if [ -x "$PWD/.venv/bin/python" ]; then
+    VENV_DIR="$PWD/.venv"
+elif [ -x "${GENESIS_INSTALL_HOME:-$HOME/.local/lib/genesis}/venv/bin/python" ]; then
+    VENV_DIR="${GENESIS_INSTALL_HOME:-$HOME/.local/lib/genesis}/venv"
+else
+    echo "[genesis] no venv found — run scripts/install.sh first"
+    exit 1
+fi
+
+# Keep the venv's binary copies in lockstep with the build just
+# verified: the packaged binaries are what an installed launch
+# resolves, and a stale pair must never shadow the current source.
+# Copy only when the contents differ so an unchanged start stays a
+# no-op, and only into an existing install — a source-only checkout
+# is not an invitation to create the packaged layout.
+INSTALL_BIN="$VENV_DIR/bin"
 if [ -d "$INSTALL_BIN" ]; then
     for _bin in genesis-daemon genesis-retina; do
         _src="target/release/$_bin"
@@ -412,13 +422,9 @@ export GENESIS_WAKE=1
 # OFFLINE_ARG was parsed from the command line above --offline for
 # no network access; --self-directed and --headless likewise.
 #
-# One interpreter for every launch path: the installed venv is the
-# canonical runtime — created with --system-site-packages, it sees
-# everything system python does plus its own pinned overrides, so
-# dev runs and the service can never drift onto different deps.
-# No fallback — a missing venv is a failed install, not a cue to
-# silently run on a different dependency set.
-VENV_PY="${GENESIS_INSTALL_HOME:-$HOME/.local/lib/genesis}/venv/bin/python"
+# VENV_DIR was resolved above — the checkout's .venv, or the packaged
+# install's venv when the checkout has none.
+VENV_PY="$VENV_DIR/bin/python"
 if [ ! -x "$VENV_PY" ]; then
     echo "[genesis] $VENV_PY not found — run scripts/install.sh first"
     exit 1
@@ -439,4 +445,38 @@ if [ -f "$_body_src" ] && ! cmp -s "$_body_src" "$_body_dst" 2>/dev/null; then
 fi
 unset _body_src _body_dst VENV_SITE
 
-PYTHONPATH="$PWD/Self_World:$PWD/Inner_World:$PWD/Outer_World:$PWD:${PYTHONPATH:-}" "$VENV_PY" Self_World/genesis_cli.py --data-dir "$DATA_DIR" ${OFFLINE_ARG:+$OFFLINE_ARG} ${SELF_DIRECTED_ARG:+$SELF_DIRECTED_ARG} ${HEADLESS_ARG:+$HEADLESS_ARG} ${GERMINATE_ARG:+$GERMINATE_ARG}
+# The launcher is her parent. It stays alive for the whole session
+# and sees her exit status directly: a clean exit (0 — /quit, --stop,
+# a graceful Ctrl-C) is a deliberate stop and ends the session; a
+# nonzero exit is a failure, and the parent raises her again. The
+# respawn is bounded — a crash loop cannot spin forever, and after
+# the cap the launcher stands down and reports the last status.
+# Under systemd (INVOCATION_ID set) Restart=on-failure already
+# supervises her, so the loop stays out of the way.
+_respawn_max=5
+_respawn_delay=5
+_respawn_attempt=0
+
+_run_cli() {
+    PYTHONPATH="$PWD/Self_World:$PWD/Inner_World:$PWD/Outer_World:$PWD:${PYTHONPATH:-}" "$VENV_PY" Self_World/genesis_cli.py --data-dir "$DATA_DIR" ${OFFLINE_ARG:+$OFFLINE_ARG} ${SELF_DIRECTED_ARG:+$SELF_DIRECTED_ARG} ${HEADLESS_ARG:+$HEADLESS_ARG} ${GERMINATE_ARG:+$GERMINATE_ARG}
+}
+
+if [ -n "${INVOCATION_ID:-}" ]; then
+    _run_cli
+    exit $?
+fi
+
+while :; do
+    _run_cli
+    _rc=$?
+    if [ "$_rc" -eq 0 ]; then
+        exit 0
+    fi
+    _respawn_attempt=$((_respawn_attempt + 1))
+    if [ "$_respawn_attempt" -gt "$_respawn_max" ]; then
+        echo "[genesis] she exited $_rc ${_respawn_max} times in a row — standing down." >&2
+        exit "$_rc"
+    fi
+    echo "[genesis] she exited $_rc — raising her again in ${_respawn_delay}s (attempt $_respawn_attempt/$_respawn_max)" >&2
+    sleep "$_respawn_delay" || exit "$_rc"
+done

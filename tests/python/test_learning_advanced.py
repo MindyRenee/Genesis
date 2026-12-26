@@ -1076,6 +1076,109 @@ def test_learn_from_error_updates_history() -> None:
     assert "cats" in layer.get_recent_topics()
 
 
+# ─── Informed-level magnitude ─────────────────────────────────────
+
+
+def test_error_magnitude_renormalizes_over_informed_levels() -> None:
+    """Magnitude averages only the levels the prediction informed.
+
+    A prediction that only named a topic and got it wrong is a total
+    failure of the one thing it predicted — magnitude 1.0, not a
+    0.5-diluted blend with uninformed levels.
+    """
+    layer = PredictiveCodingLayer()
+    pred = Prediction(expected_topic="dogs", confidence=0.5)
+    actual = _make_perception(text="cats", intent=Intent.STATEMENT, topics=["cats"])
+    err = layer.compute_error(pred, actual)
+    assert err.magnitude == 1.0
+
+
+def test_error_magnitude_partial_informed_levels() -> None:
+    """With topic+intent informed, weights renormalize over those two."""
+    layer = PredictiveCodingLayer()
+    pred = Prediction(
+        expected_intents=[("question", 0.9)],
+        expected_topic="dogs",
+        confidence=0.5,
+    )
+    # Topic hit (0.0), intent total miss (1.0): (0.45*0 + 0.35*1) / 0.80
+    actual = _make_perception(text="dogs", intent=Intent.STATEMENT, topics=["dogs"])
+    err = layer.compute_error(pred, actual)
+    assert err.magnitude == pytest.approx(0.35 / 0.80)
+
+
+def test_error_magnitude_all_uninformed_is_neutral() -> None:
+    """A prediction that informed no level keeps the neutral 0.5."""
+    layer = PredictiveCodingLayer()
+    pred = Prediction()
+    actual = _make_perception(text="hello", intent=Intent.GREETING, topics=["hello"])
+    err = layer.compute_error(pred, actual)
+    assert err.magnitude == 0.5
+
+
+# ─── Prediction-bound learning context ────────────────────────────
+
+
+def test_predict_attaches_context_to_prediction() -> None:
+    """predict() binds the generating context onto the Prediction."""
+    layer = PredictiveCodingLayer()
+    ctx = _make_context(recent_topics=["dogs"])
+    pred = layer.predict(ctx)
+    assert pred.context is ctx
+
+
+def test_learn_from_error_uses_prediction_context() -> None:
+    """An intervening predict() must not hijack the learning context.
+
+    predict(A) → predict(B) → learn(error-of-A, prediction=A) must
+    strengthen A's transition, not B's.
+    """
+    layer = PredictiveCodingLayer()
+    ctx_a = _make_context(recent_topics=["dogs"])
+    ctx_b = _make_context(recent_topics=["birds"])
+    pred_a = layer.predict(ctx_a)
+    layer.predict(ctx_b)  # overwrites _last_context
+    actual = _make_perception(text="cats", intent=Intent.STATEMENT, topics=["cats"])
+    err = layer.compute_error(pred_a, actual)
+    layer.learn_from_error(err, actual, prediction=pred_a)
+
+    # dogs → cats was learned; birds → cats was not.
+    assert layer.predict(_make_context(recent_topics=["dogs"])).expected_topic == "cats"
+    assert layer.predict(_make_context(recent_topics=["birds"])).expected_topic != "cats"
+
+
+# ─── Observed-concept channel ─────────────────────────────────────
+
+
+def test_compute_error_scores_against_actual_concepts() -> None:
+    """actual_concepts replaces topics as the Level-1 observation."""
+    layer = PredictiveCodingLayer()
+    pred = Prediction(expected_concepts=[("dogs", 0.9)], confidence=0.5)
+    actual = _make_perception(text="cats", intent=Intent.STATEMENT, topics=["cats"])
+    err = layer.compute_error(pred, actual, actual_concepts={"dogs", "mammals"})
+    # "dogs" was predicted and activated; "mammals" activated unpredicted;
+    # "cats" was a topic but not an activated concept — not an error.
+    assert "mammals" in err.unexpected_concepts
+    assert "cats" not in err.unexpected_concepts
+    assert err.missing_concepts == []
+
+
+def test_learn_from_error_cooccurrence_uses_actual_concepts() -> None:
+    """The co-occurrence model learns the pairs it is scored on."""
+    layer = PredictiveCodingLayer()
+    ctx = _make_context()
+    pred = layer.predict(ctx)
+    actual = _make_perception(text="noise", intent=Intent.STATEMENT, topics=["noise"])
+    err = layer.compute_error(pred, actual, actual_concepts={"dogs", "mammals"})
+    layer.learn_from_error(err, actual, actual_concepts={"dogs", "mammals"})
+
+    # dogs ↔ mammals co-occurred; "noise" (a topic) did not.
+    pred2 = layer.predict(_make_context(active_concepts=["dogs"]))
+    assert "mammals" in [c[0] for c in pred2.expected_concepts]
+    pred3 = layer.predict(_make_context(active_concepts=["noise"]))
+    assert "mammals" not in [c[0] for c in pred3.expected_concepts]
+
+
 # ═══════════════════════════════════════════════════════════════════
 # Surprise and accuracy tracking
 # ═══════════════════════════════════════════════════════════════════

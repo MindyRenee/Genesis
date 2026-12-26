@@ -270,15 +270,6 @@ Linux V4L2 capture device, honoured by
 .BR genesis-retina (1)
 \(em the sole carrier of the eye. Default
 .IR /dev/video0 .
-.TP
-.B GENESIS_MIND_CMD
-Override for the command the mind shepherd spawns when a living
-mind is lost; unset, it discovers the organism's own entry point.
-.TP
-.B GENESIS_INSTALL_HOME
-Override for the packaged install root the shepherd searches for
-an entry point (default
-.IR ~/.local/lib/genesis ).
 .SH FILES
 .TP
 .I $DATA_DIR/core_state.bin
@@ -299,14 +290,6 @@ start on the same data dir.
 .TP
 .I $DATA_DIR/genesis_daemon.pid
 PID file written for the launcher.
-.TP
-.I $DATA_DIR/mind.suppress
-The mind's goodbye sentinel: present means the last mind left
-intentionally and the shepherd stays solitary; absent after a
-crash, which is the loss it answers by regrowing a mind.
-.TP
-.I $DATA_DIR/mind.log
-Stdout/stderr of a shepherd-spawned mind.
 .TP
 .I $DATA_DIR/continuity.json ", " continuity.seen ", " mind.session
 The boot and session sentinels: an unclosed marker records an

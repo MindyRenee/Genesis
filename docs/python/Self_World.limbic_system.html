@@ -57,7 +57,7 @@ Pipeline:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;Fast,&nbsp;pre-cognitive&nbsp;evaluation<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;Produces:&nbsp;EmotionalState&nbsp;(category,&nbsp;valence,&nbsp;arousal)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;v<br>
-&nbsp;&nbsp;&nbsp;&nbsp;[Insula]&nbsp;(self/damasio.py&nbsp;—&nbsp;ProtoSelf)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;[Insula]&nbsp;(insula/damasio.py&nbsp;—&nbsp;ProtoSelf)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;Reads&nbsp;body/neurochemical&nbsp;state&nbsp;(interoception)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;Produces:&nbsp;ProtoSelfState&nbsp;(arousal,&nbsp;valence,&nbsp;tone,&nbsp;plasticity)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;v<br>
@@ -165,7 +165,7 @@ that&nbsp;the&nbsp;core&nbsp;self&nbsp;monitors&nbsp;for&nbsp;changes.&nbsp;When
 (e.g.,&nbsp;cortisol&nbsp;spikes),&nbsp;the&nbsp;core&nbsp;self&nbsp;registers&nbsp;the&nbsp;change&nbsp;as&nbsp;a<br>
 "feeling&nbsp;episode"&nbsp;—&nbsp;the&nbsp;moment&nbsp;of&nbsp;"something&nbsp;is&nbsp;happening&nbsp;to&nbsp;me."<br>
 &nbsp;<br>
-In&nbsp;Genesis:&nbsp;self/damasio.py&nbsp;ProtoSelf&nbsp;and&nbsp;ProtoSelfState&nbsp;implement<br>
+In&nbsp;Genesis:&nbsp;insula/damasio.py&nbsp;ProtoSelf&nbsp;and&nbsp;ProtoSelfState&nbsp;implement<br>
 this.&nbsp;The&nbsp;proto-self&nbsp;reads&nbsp;from&nbsp;neurochemistry&nbsp;(via&nbsp;the&nbsp;daemon's<br>
 shared&nbsp;memory)&nbsp;and&nbsp;computes&nbsp;the&nbsp;derived&nbsp;axes.&nbsp;The&nbsp;core&nbsp;self<br>
 (CoreSelf)&nbsp;monitors&nbsp;the&nbsp;proto-self&nbsp;for&nbsp;changes&nbsp;and&nbsp;records<br>
@@ -248,7 +248,7 @@ biasing&nbsp;choice&nbsp;toward&nbsp;emotionally&nbsp;positive&nbsp;options.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;rational_value(a)&nbsp;=&nbsp;computed&nbsp;rational&nbsp;value<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;alpha&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;=&nbsp;weight&nbsp;on&nbsp;emotional&nbsp;vs&nbsp;rational<br>
 &nbsp;<br>
-In&nbsp;Genesis:&nbsp;self/damasio.py&nbsp;implements&nbsp;the&nbsp;"as-if&nbsp;body&nbsp;loop"&nbsp;as&nbsp;a<br>
+In&nbsp;Genesis:&nbsp;insula/damasio.py&nbsp;implements&nbsp;the&nbsp;"as-if&nbsp;body&nbsp;loop"&nbsp;as&nbsp;a<br>
 linear&nbsp;blend&nbsp;of&nbsp;neurochemical&nbsp;levels&nbsp;that&nbsp;modulates&nbsp;current&nbsp;state.<br>
 The&nbsp;DamasioSelfHierarchy&nbsp;integrates&nbsp;proto-self&nbsp;(body&nbsp;state)&nbsp;with<br>
 core&nbsp;self&nbsp;(emotional&nbsp;awareness)&nbsp;and&nbsp;autobiographical&nbsp;self<br>
@@ -353,7 +353,7 @@ referenced&nbsp;by&nbsp;this&nbsp;subsystem.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;minimizing&nbsp;free&nbsp;energy&nbsp;over&nbsp;what&nbsp;the&nbsp;user's&nbsp;words&nbsp;imply<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;about&nbsp;its&nbsp;own&nbsp;standing.&nbsp;Insula-style&nbsp;appraisal.<br>
 &nbsp;<br>
-&nbsp;&nbsp;&nbsp;&nbsp;(self/)&nbsp;damasio.py<br>
+&nbsp;&nbsp;&nbsp;&nbsp;(insula/)&nbsp;damasio.py<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;DamasioSelfHierarchy&nbsp;—&nbsp;proto-self&nbsp;(body&nbsp;state/interoception),<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;core&nbsp;self&nbsp;(emotional&nbsp;awareness),&nbsp;autobiographical&nbsp;self<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(identity).&nbsp;The&nbsp;proto-self&nbsp;is&nbsp;limbic&nbsp;(insula/hypothalamus),<br>
@@ -411,11 +411,29 @@ multi-subsystem&nbsp;subsystems&nbsp;stay&nbsp;at&nbsp;the&nbsp;top&nbsp;level&n
 <tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
 <td class="singlecolumn"><table><tr><td class="multicolumn"><a href="Self_World.limbic_system.amygdala.html">amygdala</a><br>
 <a href="Self_World.limbic_system.curiosity.html">curiosity</a><br>
-</td><td class="multicolumn"><a href="Self_World.limbic_system.emotion.html">emotion</a><br>
-<a href="Self_World.limbic_system.emotional_regulator.html">emotional_regulator</a><br>
-</td><td class="multicolumn"><a href="Self_World.limbic_system.endorphin.html">endorphin</a><br>
-<a href="Self_World.limbic_system.feeling_reporter.html">feeling_reporter</a><br>
-</td><td class="multicolumn"><a href="Self_World.limbic_system.limbic.html">limbic</a><br>
+<a href="Self_World.limbic_system.emotion.html">emotion</a><br>
+</td><td class="multicolumn"><a href="Self_World.limbic_system.emotional_regulator.html">emotional_regulator</a><br>
+<a href="Self_World.limbic_system.endocannabinoid.html">endocannabinoid</a><br>
+<a href="Self_World.limbic_system.endorphin.html">endorphin</a><br>
+</td><td class="multicolumn"><a href="Self_World.limbic_system.feeling_reporter.html">feeling_reporter</a><br>
+<a href="Self_World.limbic_system.limbic.html">limbic</a><br>
 <a href="Self_World.limbic_system.sentiment.html">sentiment</a><br>
-</td></tr></table></td></tr></table>
+</td><td class="multicolumn"></td></tr></table></td></tr></table><p>
+<table class="section">
+<tr class="decor functions-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Functions</strong></td></tr>
+    
+<tr><td class="decor functions-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><dl><dt><a name="-__getattr__"><strong>__getattr__</strong></a>(name: 'str') -&gt; 'ModuleType'</dt><dd><span class="code">Resolve&nbsp;``pkg.module``&nbsp;on&nbsp;first&nbsp;access.<br>
+&nbsp;<br>
+Self_World&nbsp;modules&nbsp;sit&nbsp;inside&nbsp;import&nbsp;cycles,&nbsp;so&nbsp;members&nbsp;load<br>
+lazily:&nbsp;``import&nbsp;pkg``&nbsp;stays&nbsp;cheap&nbsp;and&nbsp;``pkg.module``&nbsp;binds&nbsp;the<br>
+real&nbsp;submodule&nbsp;only&nbsp;when&nbsp;something&nbsp;asks&nbsp;for&nbsp;it.</span></dd></dl>
+</td></tr></table><p>
+<table class="section">
+<tr class="decor data-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Data</strong></td></tr>
+    
+<tr><td class="decor data-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><strong>__all__</strong> = ['amygdala', 'curiosity', 'emotion', 'emotional_regulator', 'endocannabinoid', 'endorphin', 'feeling_reporter', 'limbic', 'sentiment']</td></tr></table>
 </body></html>

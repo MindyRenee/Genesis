@@ -162,7 +162,7 @@ drives&nbsp;motor&nbsp;corrections.<br>
 &nbsp;<br>
 The&nbsp;forward&nbsp;model&nbsp;allows&nbsp;the&nbsp;system&nbsp;to:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;1.&nbsp;Correct&nbsp;errors&nbsp;before&nbsp;sensory&nbsp;feedback&nbsp;arrives&nbsp;(too&nbsp;slow)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;2.&nbsp;Plan&nbsp;movements&nbsp;by&nbsp;simulating&nbsp;their&nbsp;consequences<br>
+&nbsp;&nbsp;&nbsp;&nbsp;2.&nbsp;Plan&nbsp;movements&nbsp;by&nbsp;envisioning&nbsp;their&nbsp;consequences<br>
 &nbsp;&nbsp;&nbsp;&nbsp;3.&nbsp;Distinguish&nbsp;self-generated&nbsp;from&nbsp;external&nbsp;sensory&nbsp;input<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(predict&nbsp;and&nbsp;cancel&nbsp;self-generated&nbsp;feedback)<br>
 &nbsp;<br>
@@ -242,12 +242,7 @@ Region&nbsp;modules:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;learning.&nbsp;The&nbsp;cerebellum&nbsp;uses&nbsp;the&nbsp;same&nbsp;mathematical<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;framework&nbsp;(eligibility&nbsp;traces&nbsp;+&nbsp;error-driven&nbsp;plasticity)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;but&nbsp;for&nbsp;sensory&nbsp;prediction&nbsp;rather&nbsp;than&nbsp;reward&nbsp;prediction.<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Re-exported&nbsp;by&nbsp;basal_ganglia&nbsp;(its&nbsp;anatomical&nbsp;home).<br>
-&nbsp;<br>
-&nbsp;&nbsp;&nbsp;&nbsp;(occipital_lobe)&nbsp;visual_cortex.py<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Predictive&nbsp;coding&nbsp;system&nbsp;—&nbsp;each&nbsp;level&nbsp;predicts&nbsp;the&nbsp;level<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;below.&nbsp;The&nbsp;cerebellum&nbsp;would&nbsp;extend&nbsp;this&nbsp;principle&nbsp;to&nbsp;the<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;motor&nbsp;domain.</span></p>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Re-exported&nbsp;by&nbsp;basal_ganglia&nbsp;(its&nbsp;anatomical&nbsp;home).</span></p>
 <p>
 <table class="section">
 <tr class="decor pkg-content-decor heading-text">
@@ -255,8 +250,24 @@ Region&nbsp;modules:<br>
     
 <tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
 <td class="singlecolumn"><table><tr><td class="multicolumn"><a href="Self_World.cerebellum.cerebellum.html">cerebellum</a><br>
-</td><td class="multicolumn"><a href="Self_World.cerebellum.endocannabinoid.html">endocannabinoid</a><br>
 </td><td class="multicolumn"><a href="Self_World.cerebellum.motor.html">motor</a><br>
 </td><td class="multicolumn"><a href="Self_World.cerebellum.predictive.html">predictive</a><br>
-</td></tr></table></td></tr></table>
+</td><td class="multicolumn"></td></tr></table></td></tr></table><p>
+<table class="section">
+<tr class="decor functions-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Functions</strong></td></tr>
+    
+<tr><td class="decor functions-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><dl><dt><a name="-__getattr__"><strong>__getattr__</strong></a>(name: 'str') -&gt; 'ModuleType'</dt><dd><span class="code">Resolve&nbsp;``pkg.module``&nbsp;on&nbsp;first&nbsp;access.<br>
+&nbsp;<br>
+Self_World&nbsp;modules&nbsp;sit&nbsp;inside&nbsp;import&nbsp;cycles,&nbsp;so&nbsp;members&nbsp;load<br>
+lazily:&nbsp;``import&nbsp;pkg``&nbsp;stays&nbsp;cheap&nbsp;and&nbsp;``pkg.module``&nbsp;binds&nbsp;the<br>
+real&nbsp;submodule&nbsp;only&nbsp;when&nbsp;something&nbsp;asks&nbsp;for&nbsp;it.</span></dd></dl>
+</td></tr></table><p>
+<table class="section">
+<tr class="decor data-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Data</strong></td></tr>
+    
+<tr><td class="decor data-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><strong>__all__</strong> = ['cerebellum', 'motor', 'predictive']</td></tr></table>
 </body></html>

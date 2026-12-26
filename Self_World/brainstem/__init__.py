@@ -221,7 +221,7 @@ region:
     9      Histamine         hypothalamus/histamine          0.30
     10     Adenosine         basal_forebrain/adenosine       0.20
     11     BDNF              temporal_lobe/bdnf              0.45
-    12     Endocannabinoid   cerebellum/endocannabinoid      0.25
+    12     Endocannabinoid   limbic_system/endocannabinoid   0.25
     13     Vasopressin       hypothalamus/vasopressin        0.20
     14     CRH               hypothalamus/crh                0.00
     15     Orexin            hypothalamus/orexin             0.30

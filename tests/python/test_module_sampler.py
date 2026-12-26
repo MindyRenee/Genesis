@@ -169,7 +169,7 @@ def test_support_packages_attributed():
 def test_root_modules_attributed():
     """Organism-level modules beside the region tree resolve to their
     own pins — the assembled organ, the turn orchestration, the CLI
-    shepherd, the boundary machinery."""
+    launcher, the boundary machinery."""
     assert _module_of_filename(_root_module("mind")) == MODULE_METACOGNITION
     assert _module_of_filename(_root_module("turn")) == MODULE_METACOGNITION
     assert _module_of_filename(_root_module("genesis_cli")) == MODULE_METACOGNITION

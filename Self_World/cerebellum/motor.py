@@ -31,8 +31,10 @@ logger = logging.getLogger(__name__)
 
 _CHEM_NOREPINEPHRINE = 2
 
-# Surprise strong enough to orient toward — same operating point as
-# the semantic layer's phasic-NE gate.
+# Surprise strong enough to orient toward. Deliberately higher than
+# the sensory layer's phasic-NE gate (predictive.py, 0.4): reafferent
+# misses are frequent — every imperfect step produces one — so only
+# a genuinely violated motor expectation earns the orienting burst.
 _MOTOR_NE_THRESHOLD = 0.7
 # An action whose running error sits above this has a stale forward
 # model — worth re-babbling even though it nominally has trials.

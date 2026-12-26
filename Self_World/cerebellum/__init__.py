@@ -257,7 +257,6 @@ def __getattr__(name: str) -> ModuleType:
 
 __all__ = [
     "cerebellum",
-    "endocannabinoid",
     "motor",
     "predictive",
 ]

@@ -3,26 +3,48 @@
 This package bundles Genesis's reasoning subsystems into a coherent
 unit. Consumers import from here rather than individual modules.
 
-Subsystems:
-    Reasoner, ReasoningType, ReasoningResult, ReasoningStrategy —
-        core reasoning engine
-    Analogizer, AnalogyPair, AnalogyInsight — cross-domain structure
-        mapping (finds connections humans haven't seen)
-    ProblemSolver, Problem, Solution, SolutionStep, GoalType —
-        means-ends analysis problem-solving engine
-    TaskCompetence, TaskSchema, TaskSignature, LearnedSkill —
-        domain-general task recognition, transition learning, and skill reuse
-    CriticalThinker, CriticalAssessment, AssessmentRecommendation —
-        epistemic evaluation of claims (evidence quality, source
-        credibility, disconfirmation search, fallacy detection)
-    ProbabilisticReasoning, BetaDistribution — probabilistic reasoning
-    TemporalReasoning, TemporalRelation, TimeInterval — temporal reasoning
-    CounterfactualReasoning — counterfactual reasoning
-    MetaReasoning — meta-level reasoning
-    DriftDiffusionModel, DecisionResult, EvidenceAccumulator —
-        drift diffusion decision-making
-    TheoryOfMind, KnowledgeLevel, UserBelief, UserModel —
-        theory of mind
+Core engines:
+    reasoner.py — Reasoner, ReasoningType, ReasoningResult,
+        ReasoningStrategy, ReasoningGraph, ReasoningRecord, plus
+        ProbabilisticReasoning/BetaDistribution, TemporalReasoning,
+        CounterfactualReasoning, and MetaReasoning
+    problem_solving.py — ProblemSolver, Problem, Solution,
+        SolutionStep, GoalType (means-ends analysis)
+    planning.py — Planner, Plan, PlanStep, PlanStatus, PlanStepStatus
+    decision.py — DecisionMaker, CandidateAction, ActionType,
+        DecisionOutcome, ResourceState
+    drift_diffusion.py — DriftDiffusionModel, DecisionResult,
+        EvidenceAccumulator (sequential-sampling decisions)
+    competence.py — TaskCompetence, TaskSchema, TaskSignature,
+        LearnedSkill, TaskContext, EffectPrediction, and friends
+        (domain-general task recognition and skill reuse)
+
+Knowledge and evaluation:
+    logic.py — formula AST, deduction, satisfiability, syllogisms
+    modal.py — possible worlds, counterparts, supervenience,
+        recombination, Humean mosaic
+    causation.py — StructuralModel, causes, depends
+    blending.py — conceptual blending (Space, align, blend)
+    induction.py — ExampleInductor, TransformRule, PairStore,
+        AbstractLevel, RuleStatus
+    hypotheses.py — HypothesisLedger, Hypothesis, HYPOTHESIS_CAP
+    critical_thinking.py — CriticalThinker, CriticalAssessment,
+        AssessmentRecommendation, EvidenceItem
+    belief_revision.py — BeliefRevision, RevisionRecord
+    judgment.py — Judge, Judgment, Stance
+    foundations.py — Foundations, Audit, audit
+    convention.py — ConventionReport, is_convention, ConventionAgent
+    analogy.py — Analogizer, AnalogyPair, AnalogyInsight
+        (cross-domain structure mapping)
+    theory_of_mind.py — TheoryOfMind, UserModel, UserBelief,
+        KnowledgeLevel, AttributedModel
+
+Path-imported, not re-exported:
+    math_reasoning.py — try_math and the symbolic/computational
+        math engine. Imported lazily by prefrontal so the package
+        stays cheap to load.
+    method_library.py — MethodLibrary/Method, DreamCoder-style
+        sleep-mined strategies. Currently dormant (no live caller).
 """
 
 from __future__ import annotations

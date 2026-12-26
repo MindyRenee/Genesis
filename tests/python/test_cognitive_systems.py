@@ -774,7 +774,10 @@ def test_gw_broadcast_activation_capped() -> None:
     gw = GlobalWorkspace(ignition_threshold=0.7)
     gw.broadcast("hello", "perception", 2.0)
     items = gw.items
-    assert items[0].activation == 1.0
+    # Rate model: the sigmoid transfer asymptotes below 1.0, so a
+    # maximal drive settles near — not exactly at — the ceiling.
+    assert items[0].activation <= 1.0
+    assert items[0].activation > 0.9
 
 
 # ═══════════════════════════════════════════════════════════════════
@@ -1404,9 +1407,10 @@ def test_gw_integration_single_item() -> None:
     """Integration is small for a single item (no cross-module content)."""
     gw = GlobalWorkspace(ignition_threshold=0.5)
     gw.broadcast("hello", "perception", 0.8, metadata={"topics": ["cats"]})
-    # Single item: activation * 0.2
+    # Single item: settled firing rate * 0.2 (the rate model maps
+    # broadcast drive to a settled rate, so activation != 0.8)
     assert 0.0 < gw.integration < 0.3
-    assert gw.integration == pytest.approx(0.8 * 0.2)
+    assert gw.integration == pytest.approx(gw.items[0].activation * 0.2)
 
 
 def test_gw_integration_high_when_coherent_diverse() -> None:

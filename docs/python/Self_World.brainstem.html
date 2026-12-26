@@ -29,12 +29,12 @@ Key&nbsp;functions:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;PGO&nbsp;wave&nbsp;generation&nbsp;(ponto-geniculo-occipital&nbsp;bursts&nbsp;that<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;drive&nbsp;dream&nbsp;imagery)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;Neuromodulator&nbsp;sourcing&nbsp;(the&nbsp;nuclei&nbsp;that&nbsp;produce&nbsp;the<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;projections&nbsp;modeled&nbsp;in&nbsp;``neurochemical/``)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;projections&nbsp;behind&nbsp;the&nbsp;chemical&nbsp;state&nbsp;vector)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;Parasomnias&nbsp;(arousal-system&nbsp;boundary&nbsp;failures&nbsp;—&nbsp;acting&nbsp;out<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;dreams,&nbsp;sleep&nbsp;talking)<br>
 &nbsp;<br>
-Neuromodulator&nbsp;source&nbsp;nuclei&nbsp;(the&nbsp;factories&nbsp;behind<br>
-``neurochemical/``):<br>
+Neuromodulator&nbsp;source&nbsp;nuclei&nbsp;(the&nbsp;factories&nbsp;behind&nbsp;the&nbsp;chemical<br>
+state&nbsp;vector,&nbsp;``src/state/neurochemical.rs``):<br>
 &nbsp;<br>
 &nbsp;&nbsp;&nbsp;&nbsp;Nucleus&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Chemical&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Projected&nbsp;to<br>
 &nbsp;&nbsp;&nbsp;&nbsp;-----------------------------&nbsp;&nbsp;--------------&nbsp;&nbsp;------------------<br>
@@ -80,8 +80,8 @@ where&nbsp;the&nbsp;firing-rate&nbsp;response&nbsp;is&nbsp;the&nbsp;sigmoid<br>
 &nbsp;&nbsp;&nbsp;&nbsp;D&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;circadian&nbsp;+&nbsp;homeostatic&nbsp;sleep&nbsp;drive&nbsp;afferent&nbsp;to&nbsp;VLPO<br>
 &nbsp;&nbsp;&nbsp;&nbsp;ν_orx&nbsp;&nbsp;&nbsp;orexinergic&nbsp;(lateral&nbsp;hypothalamus)&nbsp;excitation&nbsp;onto&nbsp;MA&nbsp;—<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;the&nbsp;stabilizer.&nbsp;Loss&nbsp;of&nbsp;orexin&nbsp;shrinks&nbsp;the&nbsp;hysteresis<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;loop:&nbsp;the&nbsp;model&nbsp;falls&nbsp;through&nbsp;the&nbsp;switch&nbsp;repeatedly,<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;reproducing&nbsp;narcolepsy&nbsp;(Fulcher&nbsp;et&nbsp;al.&nbsp;2014).<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;loop:&nbsp;the&nbsp;model&nbsp;falls&nbsp;through&nbsp;the&nbsp;switch&nbsp;repeatedly&nbsp;—<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;the&nbsp;loss-of-stabilizer&nbsp;regime&nbsp;(Fulcher&nbsp;et&nbsp;al.&nbsp;2014).<br>
 &nbsp;<br>
 Model&nbsp;behaviors&nbsp;replicated:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;Hysteresis:&nbsp;a&nbsp;bistable&nbsp;region&nbsp;where&nbsp;wake&nbsp;and&nbsp;sleep&nbsp;coexist;<br>
@@ -232,7 +232,7 @@ region:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;9&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Histamine&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;hypothalamus/histamine&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;0.30<br>
 &nbsp;&nbsp;&nbsp;&nbsp;10&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Adenosine&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;basal_forebrain/adenosine&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;0.20<br>
 &nbsp;&nbsp;&nbsp;&nbsp;11&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;BDNF&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;temporal_lobe/bdnf&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;0.45<br>
-&nbsp;&nbsp;&nbsp;&nbsp;12&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Endocannabinoid&nbsp;&nbsp;&nbsp;cerebellum/endocannabinoid&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;0.25<br>
+&nbsp;&nbsp;&nbsp;&nbsp;12&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Endocannabinoid&nbsp;&nbsp;&nbsp;limbic_system/endocannabinoid&nbsp;&nbsp;&nbsp;0.25<br>
 &nbsp;&nbsp;&nbsp;&nbsp;13&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Vasopressin&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;hypothalamus/vasopressin&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;0.20<br>
 &nbsp;&nbsp;&nbsp;&nbsp;14&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;CRH&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;hypothalamus/crh&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;0.00<br>
 &nbsp;&nbsp;&nbsp;&nbsp;15&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Orexin&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;hypothalamus/orexin&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;0.30<br>
@@ -366,5 +366,22 @@ corrective&nbsp;impulses&nbsp;—&nbsp;the&nbsp;Python-side&nbsp;homeostatic&nbs
 <a href="Self_World.brainstem.norepinephrine.html">norepinephrine</a><br>
 </td><td class="multicolumn"><a href="Self_World.brainstem.serotonin.html">serotonin</a><br>
 <a href="Self_World.brainstem.thresholds.html">thresholds</a><br>
-</td></tr></table></td></tr></table>
+</td></tr></table></td></tr></table><p>
+<table class="section">
+<tr class="decor functions-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Functions</strong></td></tr>
+    
+<tr><td class="decor functions-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><dl><dt><a name="-__getattr__"><strong>__getattr__</strong></a>(name: 'str') -&gt; 'ModuleType'</dt><dd><span class="code">Resolve&nbsp;``pkg.module``&nbsp;on&nbsp;first&nbsp;access.<br>
+&nbsp;<br>
+Self_World&nbsp;modules&nbsp;sit&nbsp;inside&nbsp;import&nbsp;cycles,&nbsp;so&nbsp;members&nbsp;load<br>
+lazily:&nbsp;``import&nbsp;pkg``&nbsp;stays&nbsp;cheap&nbsp;and&nbsp;``pkg.module``&nbsp;binds&nbsp;the<br>
+real&nbsp;submodule&nbsp;only&nbsp;when&nbsp;something&nbsp;asks&nbsp;for&nbsp;it.</span></dd></dl>
+</td></tr></table><p>
+<table class="section">
+<tr class="decor data-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Data</strong></td></tr>
+    
+<tr><td class="decor data-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><strong>__all__</strong> = ['active_inference', 'architecture', 'brainstem', 'cpufreq', 'electrochemistry', 'epinephrine', 'heart', 'interoceptive_relay', 'lifecycle', 'metronome', 'module_sampler', 'norepinephrine', 'serotonin', 'thresholds']</td></tr></table>
 </body></html>
