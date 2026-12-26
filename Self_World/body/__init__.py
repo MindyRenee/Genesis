@@ -36,5 +36,4 @@ def __getattr__(name: str) -> ModuleType:
 
 __all__ = [
     "hearing",
-    "sight",
 ]

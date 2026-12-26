@@ -371,7 +371,7 @@ class ActiveInferenceReader:
         # ── Cognitive effort ──
         # Free energy → effort. High free energy = the system is
         # working hard to maintain its predictions.
-        cognitive_effort = signals.free_energy
+        cognitive_effort = max(0.0, min(1.0, signals.free_energy))
 
         # ── Self-confidence ──
         # Precision → confidence. High precision = the model trusts
@@ -395,14 +395,14 @@ class ActiveInferenceReader:
                     precision * (1.0 - self._ACH_UNCERTAINTY_GAIN * (ach - self._ACH_BASELINE)),
                 ),
             )
-        self_confidence = precision * signals.model_maturity
+        self_confidence = max(0.0, min(1.0, precision * signals.model_maturity))
 
         # ── Social presence ──
         # Attunement → social presence. High attunement = Genesis is
         # strongly coupled to the user and should project social presence.
         # Modulated by synchrony — being in sync amplifies presence.
         synchrony_boost = max(0.0, signals.dyadic_synchrony) * 0.3
-        social_presence = min(1.0, signals.attunement + synchrony_boost)
+        social_presence = max(0.0, min(1.0, signals.attunement + synchrony_boost))
 
         # ── Needs recovery ──
         needs_recovery = signals.allostasis_load > 0.5

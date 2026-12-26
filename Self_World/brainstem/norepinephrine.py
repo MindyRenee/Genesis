@@ -64,7 +64,8 @@ ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
     ADN  -> NE : 0.00   (no direct coupling)
     ECB  -> NE : 0.00   (no direct coupling)
     VP   -> NE : 0.00   (no direct coupling)
-    CRH  -> NE : 0.00   (no direct coupling)
+    CRH  -> NE : +0.10  (CRH directly activates locus coeruleus NA neurons
+                         during stress; Valentino & Van Bockstaele, 2008.)
 
 ════════════════════════════════════════════════════════════════════════
 COUPLING: HOW NOREPINEPHRINE AFFECTS OTHERS (matrix column 2)

@@ -43,6 +43,7 @@ def __getattr__(name: str) -> ModuleType:
 __all__ = [
     "_npz_io",
     "config",
+    "cpufreq",
     "image_utils",
     "maintenance_policy",
     "narrative",

@@ -361,7 +361,6 @@ __all__ = [
     "active_inference",
     "architecture",
     "brainstem",
-    "cpufreq",
     "electrochemistry",
     "epinephrine",
     "heart",

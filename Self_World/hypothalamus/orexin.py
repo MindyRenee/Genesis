@@ -106,12 +106,14 @@ COUPLING: HOW OREXIN AFFECTS OTHERS (matrix column 15)
     OX  -> EPI:  +0.10  (sympathetic activation.)
     OX  -> MEL:  -0.10  (melatonin pushes the sleep-wake switch toward sleep (reciprocal: OX
                         suppresses MEL).)
-    OX  -> SRT:  0.00   (no direct coupling)
+    OX  -> SRT:  +0.10  (orexin excites dorsal raphe 5-HT neurons via OX1R/OX2R;
+                        Liu et al., 2002; Brown et al., 2002.)
     OX  -> CORT:  0.00   (no direct coupling)
     OX  -> OXY:  0.00   (no direct coupling)
     OX  -> END:  0.00   (no direct coupling)
     OX  -> BDNF:  0.00   (no direct coupling)
-    OX  -> ECB:  0.00   (no direct coupling)
+    OX  -> ECB:  +0.10  (orexin Gq/11-coupled receptors trigger eCB release;
+                        Haj-Dahmane & Shen, 2005.)
     OX  -> VP :  0.00   (no direct coupling)
     OX  -> CRH:  0.00   (no direct coupling)
 

@@ -49,13 +49,6 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
-from body.sight.optic_nerve import (
-    NAME as _OPTIC_NERVE_NAME,
-)
-from body.sight.optic_nerve import (
-    OpticNerve,
-    latest_frame,
-)
 from genesis_client.protocol import (
     CHEM_ACETYLCHOLINE,
     CHEM_DOPAMINE,
@@ -66,6 +59,13 @@ from genesis_client.protocol import (
 from infrastructure.config import default_data_dir
 from parietal_lobe.epipolar import EpipolarProcessor, TwoViewReport
 from parietal_lobe.motion import MotionField, MotionProcessor
+from src.occipital_lobe.sight.optic_nerve import (
+    NAME as _OPTIC_NERVE_NAME,
+)
+from src.occipital_lobe.sight.optic_nerve import (
+    OpticNerve,
+    latest_frame,
+)
 from temporal_lobe import DetectedObject, ObjectRecognizer
 from temporal_lobe.concepts import RelationType
 from temporal_lobe.recognition import FaceRecognizer

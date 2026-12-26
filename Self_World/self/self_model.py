@@ -1255,18 +1255,11 @@ class SelfModel:
         # Sense memory footprint — how much space it takes up
         try:
             import resource
-            import sys
 
-            # ru_maxrss is in KB on Linux, bytes on macOS. The old
-            # heuristic (max_rss > 10_000_000 → bytes) misclassified
-            # large Linux processes (>9.5 GB) as macOS and small macOS
-            # processes (<10 MB) as Linux. Use sys.platform instead.
+            # ru_maxrss is in KB on Linux.
             max_rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
             if max_rss > 0:
-                if sys.platform == "darwin":
-                    body.memory_footprint_mb = max_rss / (1024 * 1024)
-                else:
-                    body.memory_footprint_mb = max_rss / 1024
+                body.memory_footprint_mb = max_rss / 1024
         except (OSError, AttributeError, ImportError) as e:
             logger.debug(f"self.self_model.sense_body: {e!r}")
 

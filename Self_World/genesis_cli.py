@@ -1529,7 +1529,7 @@ def _cmd_register_face(mind: Mind, rest: str) -> str:
         return f"\n  genesis> {result}\n"
 
     # Capture a frame and register
-    from body.sight.optic_nerve import latest_frame
+    from src.occipital_lobe.sight.optic_nerve import latest_frame
 
     frame = latest_frame(copy=True)
     if frame is None:

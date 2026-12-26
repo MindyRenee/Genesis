@@ -40,7 +40,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
-from brainstem.cpufreq import CpuSpeed
+from infrastructure.cpufreq import CpuSpeed
 
 logger = logging.getLogger(__name__)
 
@@ -626,7 +626,7 @@ class SystemMonitor:
         window the global cpu_percent uses — so "her burn" and "the
         machine's burn" are always directly comparable.
         """
-        hz = os.sysconf("SC_CLK_TCK") if hasattr(os, "sysconf") else 100
+        hz = os.sysconf("SC_CLK_TCK")
         j1 = self._read_self_jiffies()
         if j1 is None:
             return 0.0

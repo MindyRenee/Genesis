@@ -1538,10 +1538,15 @@ pub const DEFAULT_COUPLING_MATRIX: CouplingMatrix = [
     // BDNF→SRT (+0.10): the antidepressant positive feedback — SSRIs
     //   raise SRT → raise BDNF → raise SRT. Bounded by homeostatic forces.
     // CORT→SRT (-0.10): chronic stress depletes serotonin.
+    // ECB→SRT (+0.10): CB1 activation in the dorsal raphe nucleus
+    //   enhances 5-HT neuron firing (Gobbi et al., 2005;
+    //   Haj-Dahmane & Shen, 2011).
+    // OX→SRT (+0.10): orexin excites dorsal raphe 5-HT neurons via
+    //   OX1R/OX2R (Liu et al., 2002; Brown et al., 2002).
     // All other couplings weak (0.10) — volume transmission.
     [
-        -0.10, 0.00, 0.10, 0.00, -0.10, 0.10, -0.10, 0.10, 0.10, 0.00, 0.00, 0.10, 0.00, 0.00,
-        0.00, 0.00, 0.00, 0.00,
+        -0.10, 0.00, 0.10, 0.00, -0.10, 0.10, -0.10, 0.10, 0.10, 0.00, 0.00, 0.10, 0.10, 0.00,
+        0.00, 0.10, 0.00, 0.00,
     ],
     // NE  →  how others affect norepinephrine
     // GABA→NE (-0.10): GABAergic inhibition of locus coeruleus.
@@ -1550,9 +1555,11 @@ pub const DEFAULT_COUPLING_MATRIX: CouplingMatrix = [
     // OXY→NE (-0.10): social bonding calms noradrenergic arousal.
     // END→NE (-0.10): endorphin calming effect.
     // MEL→NE (-0.10): sleep suppression of noradrenergic arousal.
+    // CRH→NE (+0.10): CRH directly activates locus coeruleus NA
+    //   neurons during stress (Valentino & Van Bockstaele, 2008).
     [
         0.10, -0.10, 0.00, 0.10, -0.10, 0.10, 0.00, -0.10, -0.10, 0.10, 0.00, 0.10, 0.00, 0.00,
-        0.00, 0.10, 0.10, -0.10,
+        0.10, 0.10, 0.10, -0.10,
     ],
     // ACh →  how others affect acetylcholine
     // GABA→ACh (-0.10): inhibition of cholinergic basal forebrain.
@@ -1655,11 +1662,12 @@ pub const DEFAULT_COUPLING_MATRIX: CouplingMatrix = [
     ],
     // ECB → how others affect endocannabinoids
     // Endocannabinoids are synthesized on demand from postsynaptic
-    // activity. DA (reward), GABA/GLU (neural activity), and cortisol
-    // (stress dampening) all stimulate ECB release.
+    // activity. DA (reward), GABA/GLU (neural activity), cortisol
+    // (stress dampening), and OX (Gq/11-coupled orexin receptors;
+    // Haj-Dahmane & Shen, 2005) all stimulate ECB release.
     [
         0.10, 0.00, 0.00, 0.00, 0.10, 0.10, 0.10, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00,
-        0.00, 0.00, 0.00,
+        0.10, 0.00, 0.00,
     ],
     // VP → how others affect vasopressin
     // OXY→VP (+0.10): reciprocal social neuropeptide bonding.

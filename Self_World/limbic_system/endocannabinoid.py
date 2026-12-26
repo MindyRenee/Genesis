@@ -53,13 +53,15 @@ Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END, HIST,
 ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
     Endocannabinoids are synthesized on demand from postsynaptic activity.
-    DA (reward), GABA/GLU (neural activity), and cortisol (stress
-    dampening) all stimulate ECB release.
+    DA (reward), GABA/GLU (neural activity), cortisol (stress
+    dampening), and OX (Gq/11-coupled orexin receptors; Haj-Dahmane &
+    Shen, 2005) all stimulate ECB release.
 
     DA   -> ECB: +0.10  (weak volume transmission.)
     GABA -> ECB: +0.10  (weak volume transmission.)
     GLU  -> ECB: +0.10  (weak volume transmission.)
-    CORT -> ECB: +0.10  (weak volume transmission.)
+    CORT -> ECB: +0.10  (rapid non-genomic HPA feedback; Evanson et al., 2010.)
+    OX   -> ECB: +0.10  (orexin Gq/11-driven release; Haj-Dahmane & Shen, 2005.)
     SRT  -> ECB: 0.00   (no direct coupling)
     NE   -> ECB: 0.00   (no direct coupling)
     ACh  -> ECB: 0.00   (no direct coupling)
@@ -70,7 +72,6 @@ ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
     BDNF -> ECB: 0.00   (no direct coupling)
     VP   -> ECB: 0.00   (no direct coupling)
     CRH  -> ECB: 0.00   (no direct coupling)
-    OX   -> ECB: 0.00   (no direct coupling)
     EPI  -> ECB: 0.00   (no direct coupling)
     MEL  -> ECB: 0.00   (no direct coupling)
 
@@ -79,12 +80,13 @@ COUPLING: HOW ENDOCANNABINOID AFFECTS OTHERS (matrix column 12)
 ════════════════════════════════════════════════════════════════════════
 
     ECB -> DA :  +0.10  (weak volume transmission.)
-    ECB -> GABA:  -0.10  (depolarization-induced suppression of inhibition (DSI).)
-    ECB -> GLU:  -0.10  (depolarization-induced suppression of excitation (DSE).)
+    ECB -> SRT:  +0.10  (CB1 activation in dorsal raphe enhances 5-HT firing;
+                         Gobbi et al., 2005; Haj-Dahmane & Shen, 2011.)
+    ECB -> GABA:  -0.10  (depolarization-induced suppression of inhibition (DSI) and eCB-LTD.)
+    ECB -> GLU:  -0.10  (depolarization-induced suppression of excitation (DSE) and eCB-LTD.)
     ECB -> CORT:  -0.10  (stress dampening — ECB suppresses cortisol.)
     ECB -> CRH:  -0.10  (stress reduction — ECB suppresses CRH.)
     ECB -> OX :  -0.10  (stress reduction — ECB suppresses orexin.)
-    ECB -> SRT:  0.00   (no direct coupling)
     ECB -> NE :  0.00   (no direct coupling)
     ECB -> ACh:  0.00   (no direct coupling)
     ECB -> OXY:  0.00   (no direct coupling)

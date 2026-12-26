@@ -32,7 +32,6 @@ undo, and there is a single call that undoes all of it.
 from __future__ import annotations
 
 import os
-import shutil
 import subprocess
 from dataclasses import dataclass
 
@@ -122,7 +121,7 @@ class CpuSpeed:
         highest = _as_int(_read(f"{_CPUFS}/scaling_max_freq") or "0") // 1000
         boost = _read(f"{_CPUFS}/boost") or "unknown"
         cores_total = os.cpu_count() or 1
-        cores_mine = len(os.sched_getaffinity(self.pid)) if _affinity_supported() else cores_total
+        cores_mine = len(os.sched_getaffinity(self.pid))
         io_class = "unknown"
         ok, out = _run(["ionice", "-p", str(self.pid)])
         if ok and out:
@@ -196,10 +195,10 @@ class CpuSpeed:
                 return SpeedResult(
                     False,
                     "change speed",
-                    f"{'; '.join([*applied, failed])}",
+                    "; ".join([*applied, failed]),
                 )
 
-        return SpeedResult(True, "change speed", f"{'; '.join(applied)}.")
+        return SpeedResult(True, "change speed", "; ".join(applied))
 
     def release(self) -> str:
         """Undo everything she has applied to her own scheduling.
@@ -211,11 +210,10 @@ class CpuSpeed:
             A short description of what was released.
         """
         released: list[str] = []
-        if _affinity_supported():
-            every = ",".join(str(c) for c in range(os.cpu_count() or 1))
-            ok, _ = _run(["taskset", "-pc", every, str(self.pid)])
-            if ok:
-                released.append("all cores")
+        every = ",".join(str(c) for c in range(os.cpu_count() or 1))
+        ok, _ = _run(["taskset", "-pc", every, str(self.pid)])
+        if ok:
+            released.append("all cores")
         ok, _ = _run(["ionice", "-c", "2", "-n", "4", "-p", str(self.pid)])
         if ok:
             released.append("normal disk I/O")
@@ -229,8 +227,3 @@ def _as_int(text: str) -> int:
         return int(text)
     except (TypeError, ValueError):
         return 0
-
-
-def _affinity_supported() -> bool:
-    """Whether this platform exposes CPU affinity control."""
-    return hasattr(os, "sched_getaffinity") and shutil.which("taskset") is not None

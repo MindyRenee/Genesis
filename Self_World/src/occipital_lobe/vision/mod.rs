@@ -3,7 +3,7 @@
 //! Port of the `eye-rs` crate (`/home/mindy/Occipital/eye-rs`), which is
 //! itself the Rust port of the Python `eye` package: same models, same
 //! verified defaults. The device front ends stay outside this module —
-//! `genesis-retina` owns the camera, `body/sight` owns the optic-nerve
+//! `genesis-retina` owns the camera, `occipital_lobe/sight` owns the optic-nerve
 //! segment, and the temporal/perceptual modules own recognition — so
 //! this module is the mathematical eye only: optics, accommodation,
 //! pupil, retina, eye movements, color, and the closed-loop [`Eye`].

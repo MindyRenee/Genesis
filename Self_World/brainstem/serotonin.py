@@ -72,10 +72,12 @@ ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
     ACh  -> SRT: 0.00   (no direct coupling)
     HIST -> SRT: 0.00   (no direct coupling)
     ADN  -> SRT: 0.00   (no direct coupling)
-    ECB  -> SRT: 0.00   (no direct coupling)
+    ECB  -> SRT: +0.10  (CB1 activation in dorsal raphe enhances 5-HT firing;
+                         Gobbi et al., 2005; Haj-Dahmane & Shen, 2011.)
     VP   -> SRT: 0.00   (no direct coupling)
     CRH  -> SRT: 0.00   (no direct coupling)
-    OX   -> SRT: 0.00   (no direct coupling)
+    OX   -> SRT: +0.10  (orexin excites dorsal raphe 5-HT neurons via OX1R/OX2R;
+                         Liu et al., 2002; Brown et al., 2002.)
     EPI  -> SRT: 0.00   (no direct coupling)
     MEL  -> SRT: 0.00   (no direct coupling)
 
