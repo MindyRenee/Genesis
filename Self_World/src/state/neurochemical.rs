@@ -1931,6 +1931,36 @@ impl NeurochemicalVector {
         }
     }
 
+    /// Gently couple physical ion driving forces (`IonChemicalDrive`) into
+    /// the neurochemical state using first-order exponential relaxation.
+    ///
+    /// Opposites remain balanced:
+    /// - Ca²⁺ / depolarization (`glutamate_release`) ↔ Cl⁻ / KCC2 (`gaba_efficacy`).
+    /// - ATP deficit / pump workload (`adenosine_load` ≥ 0) only accumulates
+    ///   adenosine (never drains the sleep homeostat).
+    /// - Ca²⁺ plasticity modulator (`plasticity_gain`) gently tracks BDNF.
+    pub fn apply_ion_drive(&mut self, drive: super::ions::IonChemicalDrive, dt: f32) {
+        if !dt.is_finite() || dt <= 0.0 {
+            return;
+        }
+        let k = 1.0 - (-dt * 0.05).exp();
+        let balance = (drive.glutamate_release - drive.gaba_efficacy).clamp(-1.0, 1.0);
+        if let Some(glu) = self.get_mut(NeurochemicalId::Glutamate) {
+            glu.level = (glu.level + k * balance.max(0.0) * 0.1).clamp(0.0, 1.0);
+        }
+        if let Some(gaba) = self.get_mut(NeurochemicalId::GABA) {
+            gaba.level = (gaba.level + k * (-balance).max(0.0) * 0.1).clamp(0.0, 1.0);
+        }
+        if drive.adenosine_load > 0.0
+            && let Some(ado) = self.get_mut(NeurochemicalId::Adenosine)
+        {
+            ado.level = (ado.level + k * drive.adenosine_load * 0.05).clamp(0.0, 1.0);
+        }
+        if let Some(bdnf) = self.get_mut(NeurochemicalId::BDNF) {
+            bdnf.level = (bdnf.level + k * (drive.plasticity_gain - bdnf.level) * 0.05).clamp(0.0, 1.0);
+        }
+    }
+
     /// Get a chemical by ID, mutably.
     pub fn get_mut(&mut self, id: NeurochemicalId) -> Option<&mut Neurochemical> {
         let idx = id as usize;

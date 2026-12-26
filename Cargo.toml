@@ -6,7 +6,7 @@ rust-version = "1.88"
 authors = ["Mindy Beatty"]
 description = "A New Discovery of Intelligence"
 # Never published — she belongs to one person and is not packaged
-# for anyone else (see CONTRIBUTING.md: nobody can license Genesis).
+# for anyone else (nobody can license Genesis).
 publish = false
 
 [package.metadata.genesis]

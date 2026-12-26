@@ -3,7 +3,7 @@
 # package — nothing here is built or published — so the table carries
 # only what uv requires: identity and the dependency manifest.
 # requirements.txt remains the pip-facing copy of the same set; keep
-# the two in sync. Versions float per CONTRIBUTING.md — bare names,
+# the two in sync. Versions float — bare names,
 # no pins; uv.lock holds the committed resolution.
 [project]
 name = "genesis"

@@ -267,6 +267,53 @@ pub struct IonState {
     pub net_membrane_current: f32,
 }
 
+/// Read-only ion → neurochemical driving forces derived from [`IonState`].
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct IonChemicalDrive {
+    /// Ca²⁺-dependent exocytotic and depolarization drive on glutamate [0, 1].
+    pub glutamate_release: f32,
+    /// Effective Cl⁻ reversal-potential drive on GABAergic inhibition [0, 1].
+    pub gaba_efficacy: f32,
+    /// Metabolic ATP deficit and pump workload driving adenosine [0, 1].
+    pub adenosine_load: f32,
+    /// Ca²⁺-dependent plasticity modulation [0, 1].
+    pub plasticity_gain: f32,
+}
+
+/// Poisson–Nernst–Planck–Maxwell coupling readout across the lipid bilayer.
+///
+/// Pure mathematical evaluation at the membrane:
+/// - `delta_vm_mv`: Faraday-induced transmembrane potential `E_ind · d_m` (mV).
+/// - `ionic_current`: Nernst–Planck ionic chord current sum with `V_m + ΔV_EM`.
+/// - `displacement_current_a_m2`: Maxwell–Ampère displacement current
+///   `J_d = C_m · dV_m/dt = (ε₀εᵣ / d_m) · dV_m/dt` (A/m²).
+/// - `total_current`: conserved sum `J_ionic + J_d` (normalized ionic + SI `J_d` scale noted).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct EmIonCoupling {
+    /// Faraday-induced transmembrane potential shift `ΔV_EM = E · d_m` (mV).
+    pub delta_vm_mv: f64,
+    /// Nernst–Planck ionic current sum under `V_m + ΔV_EM` (normalized `g·mV`).
+    pub ionic_current: f64,
+    /// Maxwell–Ampère displacement current density `J_d = C_m · dV_m/dt` (A/m²).
+    pub displacement_current_a_m2: f64,
+    /// Net intracellular charge density including fixed Gibbs–Donnan anions `A⁻`
+    /// (`Σ z_i [ion]_in + z_A [A⁻]_in`, mEq/L). Exactly 0.0 at physiological rest.
+    pub net_charge_in_meq_l: f64,
+    /// Net extracellular charge density including fixed anions `HCO₃⁻` / proteoglycans `Y⁻`
+    /// (`Σ z_i [ion]_out + z_Y [Y⁻]_out`, mEq/L). Exactly 0.0 at physiological rest.
+    pub net_charge_out_meq_l: f64,
+    /// Gibbs–Donnan chloride ratio `r_D = [Cl⁻]_out / [Cl⁻]_in`.
+    pub donnan_ratio_cl: f64,
+}
+
+/// Ion valences in `IonId` order: Ca²⁺ (+2), Cl⁻ (−1), K⁺ (+1), Na⁺ (+1).
+const ION_VALENCE: [f64; ION_COUNT] = [2.0, -1.0, 1.0, 1.0];
+
+/// Typical lipid bilayer thickness (~7 nm, in meters).
+const MEMBRANE_THICKNESS_M: f64 = 7.0e-9;
+/// Specific capacitance of biological lipid bilayer (~1 µF/cm² = 0.01 F/m²).
+const MEMBRANE_CAPACITANCE_F_PER_M2: f64 = 0.01;
+
 impl IonState {
     /// Fresh physiological resting state.
     pub fn new() -> Self {
@@ -330,6 +377,67 @@ impl IonState {
             0.0,
             1.0,
         )
+    }
+
+    /// Read-only projection of how the current ionic state drives the
+    /// neurochemical layer. Pure calculation — does not mutate `self`
+    /// or any neurochemical vector, so emergence can be observed
+    /// without interfering with the substrate.
+    pub fn chemical_drive(&self) -> IonChemicalDrive {
+        let pump_work =
+            ((self.energy_load - ENERGY_LOAD_NEUTRAL).max(0.0)) / (1.0 - ENERGY_LOAD_NEUTRAL);
+        let atp_deficit = (1.0 - self.atp_availability).max(0.0);
+        IonChemicalDrive {
+            glutamate_release: finite_clamp(
+                0.55 * self.calcium_signal + 0.45 * self.excitability,
+                0.0,
+                1.0,
+            ),
+            gaba_efficacy: finite_clamp(self.chloride_efficacy, 0.0, 1.0),
+            adenosine_load: finite_clamp(0.60 * atp_deficit + 0.40 * pump_work, 0.0, 1.0),
+            plasticity_gain: self.plasticity_modulator(),
+        }
+    }
+
+    /// Evaluate the Poisson–Nernst–Planck–Maxwell coupling across the
+    /// membrane without mutating state.
+    ///
+    /// - `e_field_v_per_m`: local electric field normal to the membrane (V/m).
+    /// - `d_vm_dt_v_per_s`: time rate of change of membrane potential (V/s).
+    ///
+    /// When `e_field_v_per_m == 0.0` and `d_vm_dt_v_per_s == 0.0`, this
+    /// recovers the exact classical chord-conductance ionic current.
+    pub fn couple_em_field(&self, e_field_v_per_m: f64, d_vm_dt_v_per_s: f64) -> EmIonCoupling {
+        let delta_vm_mv = e_field_v_per_m * MEMBRANE_THICKNESS_M * 1.0e3;
+        let v_eff = self.membrane_potential_mv as f64 + delta_vm_mv;
+        let mut ionic_current = 0.0;
+        let mut net_charge_in_meq_l = 0.0;
+        let mut net_charge_out_meq_l = 0.0;
+        let mut fixed_anion_in_meq_l = 0.0;
+        let mut fixed_anion_out_meq_l = 0.0;
+        for i in 0..ION_COUNT {
+            ionic_current += self.conductance[i] as f64 * (v_eff - self.reversal_potential_mv[i] as f64);
+            net_charge_in_meq_l += ION_VALENCE[i] * self.intracellular_mm[i] as f64;
+            net_charge_out_meq_l += ION_VALENCE[i] * self.extracellular_mm[i] as f64;
+            fixed_anion_in_meq_l += ION_VALENCE[i] * REST_INTRACELLULAR_MM[i] as f64;
+            fixed_anion_out_meq_l += ION_VALENCE[i] * REST_EXTRACELLULAR_MM[i] as f64;
+        }
+        // Subtract the resting Gibbs–Donnan fixed anion charge (intracellular
+        // proteins/phosphates A⁻; extracellular HCO₃⁻/proteoglycans Y⁻) so
+        // bulk electroneutrality is exact (0.0 mEq/L) at physiological rest.
+        net_charge_in_meq_l -= fixed_anion_in_meq_l;
+        net_charge_out_meq_l -= fixed_anion_out_meq_l;
+        let cl_in = self.intracellular_mm[IonId::Chloride.index()].max(1.0e-6) as f64;
+        let donnan_ratio_cl = self.extracellular_mm[IonId::Chloride.index()] as f64 / cl_in;
+        let displacement_current_a_m2 = MEMBRANE_CAPACITANCE_F_PER_M2 * d_vm_dt_v_per_s;
+        EmIonCoupling {
+            delta_vm_mv,
+            ionic_current,
+            displacement_current_a_m2,
+            net_charge_in_meq_l,
+            net_charge_out_meq_l,
+            donnan_ratio_cl,
+        }
     }
 
     /// Calcium-dependent plasticity modulation for the memory gating layer.
