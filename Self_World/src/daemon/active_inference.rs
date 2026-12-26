@@ -3481,11 +3481,8 @@ impl ActiveInferenceEngine {
             if file.read_exact(&mut rest_bytes).is_err() {
                 return Self::new();
             }
-            engine.rest_baseline.level = crate::state::sanitize::finite_clamp(
-                f32::from_le_bytes(rest_bytes),
-                0.0,
-                1.0,
-            );
+            engine.rest_baseline.level =
+                crate::state::sanitize::finite_clamp(f32::from_le_bytes(rest_bytes), 0.0, 1.0);
         }
 
         engine

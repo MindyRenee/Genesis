@@ -3689,12 +3689,7 @@ class AllostaticLoadTracker:
             load -= self.RECOVERY_RATE * recovery_efficiency * dt
         else:
             recovery_efficiency = 1.0 - 0.5 * min(1.0, max(0.0, load))
-            load -= (
-                self.RECOVERY_RATE
-                * recovery_efficiency
-                * self.BAND_RECOVERY_FACTOR
-                * dt
-            )
+            load -= self.RECOVERY_RATE * recovery_efficiency * self.BAND_RECOVERY_FACTOR * dt
         self._state.allostatic_load = min(1.0, max(0.0, _finite_or(load, 0.0)))
 
     def _integrate_fallback(self, cortisol_level: float, dt: float) -> None:

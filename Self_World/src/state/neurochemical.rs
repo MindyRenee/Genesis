@@ -528,8 +528,7 @@ pub(crate) fn cortisol_stress_fraction(cort: f32) -> f32 {
         // post-restart trough sit under CORTISOL_RESTING_LEVEL, and
         // an unfloored fraction let that sub-rest reading cancel
         // genuine catecholamine elevation in the allostatic burden.
-        ((cort - CORTISOL_RESTING_LEVEL) / (CORTISOL_PEAK_LEVEL - CORTISOL_RESTING_LEVEL))
-            .max(0.0),
+        ((cort - CORTISOL_RESTING_LEVEL) / (CORTISOL_PEAK_LEVEL - CORTISOL_RESTING_LEVEL)).max(0.0),
         0.0,
     )
 }
