@@ -2293,6 +2293,17 @@ impl TickLoop {
             };
             super::cpufreq::publish_control_state(&control);
 
+            // Platform power profile — the coarsest thermal lever,
+            // driven by the same neurochemistry with the thermal cap
+            // overriding. Applied on change only: power-profiles-
+            // daemon is a D-Bus call, not a sysfs write.
+            let power_profile = super::cpufreq::derive_power_profile(
+                &snap.neurochemicals.effective_levels,
+                thermally_capped,
+                self.last_body_state.cpu_temp_c,
+            );
+            super::cpufreq::apply_power_profile(power_profile);
+
             // Update manifest heartbeat, and supply the two manifest
             // fields that had no producer. `mem_usage_mb` (and the
             // `total_mem_mb` derived from it) was structurally zero, so

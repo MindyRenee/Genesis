@@ -98,7 +98,11 @@ not a measurement.
 speeds the CPU up, GABA slows it down, melatonin selects powersave;
 ACh raises scheduling priority; the plasticity gate sets the I/O
 priority class; CPU temp caps the max frequency regardless of
-dopamine (autonomic fatigue). Privileged levers (governor, RTC wake
+dopamine (autonomic fatigue). The platform power profile
+(\fBpowerprofilesctl\fR, no privilege needed) follows the same
+arousal derivation, with the thermal cap or a fever-hot body forcing
+\fBpower\-saver\fR; it is applied only on change and restored to its
+prior value on shutdown. Privileged levers (governor, RTC wake
 alarm) invoke
 .BR "sudo \-n"
 directly under the NOPASSWD grant from the

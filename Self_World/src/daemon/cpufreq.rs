@@ -502,6 +502,9 @@ pub struct HardwareSnapshot {
     pub max_freq_khz: u32,
     /// Turbo-gate value before Genesis took over (`None` = no gate).
     pub boost: Option<bool>,
+    /// power-profiles-daemon profile before Genesis took over
+    /// ("" when the daemon is absent — nothing to restore).
+    pub power_profile: String,
 }
 
 static HARDWARE_SNAPSHOT: Free<HardwareSnapshot> = Free::new();
@@ -528,6 +531,7 @@ pub fn capture_hardware_state() {
             boost: read_sysfs_u32(&format!("{CPU}/boost"))
                 .or_else(|| read_sysfs_u32(&format!("{CPU}/cpb")))
                 .map(|v| v != 0),
+            power_profile: read_power_profile(),
         }
     });
 }
@@ -588,6 +592,12 @@ pub fn restore_hardware_state() -> bool {
         && !set_boost(enabled)
     {
         ok = false;
+    }
+    // The platform profile is a desktop convenience setting, not a
+    // safety policy — restore it when it differs, but only when the
+    // daemon was actually there to read one at capture time.
+    if !snap.power_profile.is_empty() && snap.power_profile != read_power_profile() {
+        ok &= set_power_profile(&snap.power_profile);
     }
     ok
 }
@@ -1200,6 +1210,40 @@ pub fn set_epp(epp: &str) -> bool {
     sudo_sh(&script, &cause)
 }
 
+/// Sanitized neuromodulator signals shared by the EPP and power-profile
+/// derivations: `(melatonin, arousal)`.
+///
+/// Arousal combines the monoamines the same way `derive_epp` documents:
+/// dopamine pushes up, GABA/adenosine/CRH push down.
+fn arousal_signals(effective_levels: &[f32; 18]) -> (f32, f32) {
+    let da = crate::state::sanitize::finite_or(
+        effective_levels[NeurochemicalId::Dopamine as usize],
+        0.0,
+    );
+    let gaba = crate::state::sanitize::finite_clamp(
+        effective_levels[NeurochemicalId::GABA as usize],
+        0.0,
+        2.0,
+    );
+    let mel = crate::state::sanitize::finite_clamp(
+        effective_levels[NeurochemicalId::Melatonin as usize],
+        0.0,
+        2.0,
+    );
+    let adn = crate::state::sanitize::finite_clamp(
+        effective_levels[NeurochemicalId::Adenosine as usize],
+        0.0,
+        2.0,
+    );
+    let crh = crate::state::sanitize::finite_clamp(
+        effective_levels[NeurochemicalId::CRH as usize],
+        0.0,
+        2.0,
+    );
+    let arousal = (da * 0.40) - (gaba * 0.25 + adn * 0.20 + crh * 0.15);
+    (mel, arousal)
+}
+
 /// Derive the desired EPP profile from neurochemical levels.
 ///
 /// The mapping is grounded in the neurobiology:
@@ -1229,41 +1273,15 @@ pub fn derive_epp(effective_levels: &[f32; 18]) -> String {
         return String::new();
     }
 
-    // Sanitize inputs — consistent with derive_policy.
-    let da = crate::state::sanitize::finite_or(
-        effective_levels[NeurochemicalId::Dopamine as usize],
-        0.0,
-    );
-    let gaba = crate::state::sanitize::finite_clamp(
-        effective_levels[NeurochemicalId::GABA as usize],
-        0.0,
-        2.0,
-    );
-    let mel = crate::state::sanitize::finite_clamp(
-        effective_levels[NeurochemicalId::Melatonin as usize],
-        0.0,
-        2.0,
-    );
-    let adn = crate::state::sanitize::finite_clamp(
-        effective_levels[NeurochemicalId::Adenosine as usize],
-        0.0,
-        2.0,
-    );
-    let crh = crate::state::sanitize::finite_clamp(
-        effective_levels[NeurochemicalId::CRH as usize],
-        0.0,
-        2.0,
-    );
+    let (mel, arousal) = arousal_signals(effective_levels);
 
     // Sleep mode: melatonin high → power (minimum V/F)
     if mel > 0.5 {
         return pick_epp(&profiles, &["power", "balance_power", "default"]);
     }
 
-    // Arousal: dopamine pushes toward performance, GABA/adenosine/
-    // CRH push toward power saving. (CRH, not cortisol: the stress
-    // signal enters at the top of the HPA axis — see interoception.)
-    let arousal = (da * 0.40) - (gaba * 0.25 + adn * 0.20 + crh * 0.15);
+    // CRH, not cortisol: the stress signal enters at the top of the HPA
+    // axis — see interoception. Arousal comes from `arousal_signals`.
     // Map arousal [-0.6, 0.4] to EPP profiles:
     //   arousal > 0.15  → "performance"
     //   arousal > 0.0   → "balance_performance"
@@ -1306,6 +1324,125 @@ fn pick_epp(available: &[String], preferred: &[&str]) -> String {
     // Fallback: return the first available profile (or empty if
     // none — though we already checked profiles is non-empty).
     available.first().cloned().unwrap_or_default()
+}
+
+// ─── Platform power profile (power-profiles-daemon) ────────────
+//
+// The desktop power profile is the coarsest thermal lever available:
+// power-profiles-daemon sets platform_profile *and* EPP together,
+// which raw per-policy EPP writes cannot. She drives it the same way
+// she drives everything else — neurochemistry proposes, the thermal
+// cap overrides — but through `powerprofilesctl`, the session's own
+// interface: no sudo, and the setting is one the desktop itself
+// understands (and its own UI can show).
+//
+// This is also the fix for the failure mode that pinned this machine
+// at EPP=performance: a host-level profile left in performance mode
+// keeps every core at boost clocks at idle. With the profile under
+// her control, a hot body can always ask for the cold envelope.
+
+/// power-profiles-daemon profile names (distinct from the sysfs EPP
+/// names — "power-saver" here, "power" there).
+const VALID_POWER_PROFILE: &[&str] = &["power-saver", "balanced", "performance"];
+
+static POWERPROFILECTL: Free<Option<std::path::PathBuf>> = Free::new();
+
+fn powerprofilesctl() -> Option<&'static std::path::PathBuf> {
+    POWERPROFILECTL
+        .get_or_init(|| {
+            let out = std::process::Command::new("which")
+                .arg("powerprofilesctl")
+                .output()
+                .ok()?;
+            let path = String::from_utf8_lossy(&out.stdout).trim().to_string();
+            (out.status.success() && !path.is_empty()).then(|| std::path::PathBuf::from(path))
+        })
+        .as_ref()
+}
+
+/// The active power-profiles-daemon profile, or "" when the daemon or
+/// the tool is absent.
+pub fn read_power_profile() -> String {
+    let Some(bin) = powerprofilesctl() else {
+        return String::new();
+    };
+    std::process::Command::new(bin)
+        .arg("get")
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+        .unwrap_or_default()
+}
+
+/// Set the platform power profile. Returns true only when the daemon
+/// reports the requested profile afterwards — a silent no-op is worse
+/// than an honest false.
+pub fn set_power_profile(profile: &str) -> bool {
+    let cause = failure_cause("set_power_profile");
+    if !VALID_POWER_PROFILE.contains(&profile) {
+        report_failure(&cause, &format!("invalid power profile '{profile}'"));
+        return false;
+    }
+    let Some(bin) = powerprofilesctl() else {
+        report_failure(
+            "power-profile-unsupported",
+            "powerprofilesctl not found on PATH; no platform profile control",
+        );
+        return false;
+    };
+    let applied = std::process::Command::new(bin)
+        .args(["set", profile])
+        .output()
+        .map(|o| o.status.success())
+        .unwrap_or(false);
+    applied && read_power_profile() == profile
+}
+
+/// Desired platform power profile from neurochemistry and thermal
+/// state.
+///
+/// The thermal cap overrides everything: a capped or fever-hot body
+/// asks for the minimum envelope regardless of arousal — the
+/// homeostatic reflex that was missing while the host sat pinned at
+/// EPP=performance. Otherwise the same arousal signal that drives
+/// `derive_epp` maps onto the desktop's three profiles.
+pub fn derive_power_profile(
+    effective_levels: &[f32; 18],
+    thermally_capped: bool,
+    temp_c: f32,
+) -> &'static str {
+    if thermally_capped || !temp_c.is_finite() || temp_c >= 85.0 {
+        return "power-saver";
+    }
+    let (mel, arousal) = arousal_signals(effective_levels);
+    if mel > 0.5 {
+        return "power-saver";
+    }
+    if arousal > 0.15 {
+        "performance"
+    } else if arousal > -0.2 {
+        "balanced"
+    } else {
+        "power-saver"
+    }
+}
+
+/// Apply the derived power profile, but only on change —
+/// power-profiles-daemon is a D-Bus call, not a cheap sysfs write,
+/// so re-asserting the same profile every body-control refresh would
+/// be pure chatter.
+pub fn apply_power_profile(profile: &str) {
+    static LAST: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+    let Ok(mut last) = LAST.lock() else {
+        return;
+    };
+    if last.as_deref() == Some(profile) {
+        return;
+    }
+    if set_power_profile(profile) {
+        *last = Some(profile.to_string());
+    }
 }
 
 // ─── Turbo (boost) gate ───────────────────────────────────────
@@ -2112,5 +2249,36 @@ mod tests {
             .ok()
             .and_then(|s| s.parse::<u32>().ok());
         assert_eq!(cognitive_pid(), env);
+    }
+
+    #[test]
+    fn test_derive_power_profile_thermal_cap_wins() {
+        // A hot body asks for the minimum envelope regardless of how
+        // aroused the chemistry is — the homeostatic reflex.
+        let mut levels = [0.0f32; 18];
+        levels[NeurochemicalId::Dopamine as usize] = 1.5;
+        assert_eq!(derive_power_profile(&levels, true, 50.0), "power-saver");
+        assert_eq!(derive_power_profile(&levels, false, 90.0), "power-saver");
+        assert_eq!(derive_power_profile(&levels, false, f32::NAN), "power-saver");
+    }
+
+    #[test]
+    fn test_derive_power_profile_arousal_mapping() {
+        let mut levels = [0.0f32; 18];
+        // Engaged: high dopamine, no inhibitors → performance.
+        levels[NeurochemicalId::Dopamine as usize] = 1.0;
+        assert_eq!(derive_power_profile(&levels, false, 50.0), "performance");
+        // Asleep: melatonin overrides even arousal.
+        levels[NeurochemicalId::Melatonin as usize] = 0.8;
+        assert_eq!(derive_power_profile(&levels, false, 50.0), "power-saver");
+        // Tired: adenosine/GABA pull arousal down → power-saver.
+        let mut tired = [0.0f32; 18];
+        tired[NeurochemicalId::Adenosine as usize] = 1.0;
+        tired[NeurochemicalId::GABA as usize] = 1.0;
+        assert_eq!(derive_power_profile(&tired, false, 50.0), "power-saver");
+        // Mid arousal (barely positive dopamine) → balanced.
+        let mut calm = [0.0f32; 18];
+        calm[NeurochemicalId::Dopamine as usize] = 0.3;
+        assert_eq!(derive_power_profile(&calm, false, 50.0), "balanced");
     }
 }

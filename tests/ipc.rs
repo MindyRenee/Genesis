@@ -1391,6 +1391,14 @@ fn test_get_body_state() {
         suspend_caps: 3, // mem sleep + RTC wakealarm
         rest: 0.3,       // moderate idle residency under load
         temp_trend: 0.05,
+        thermal_valid: true,
+        thermal_forecast_c: 43.0,
+        thermal_temp_rate: -0.02,
+        thermal_ambient_c: 38.0,
+        thermal_power_w: 9.5,
+        thermal_tau_s: 140.0,
+        thermal_t85_s: f32::MAX,
+        thermal_t95_s: f32::MAX,
         // Empty — the daemon sends structured fields; the cognitive
         // mind's language engine composes the description.
         description: String::new(),
@@ -1524,6 +1532,14 @@ fn test_get_body_state() {
         suspend_caps: 3,
         rest: 0.6, // light load — the body mostly idles
         temp_trend: 0.0,
+        thermal_valid: true,
+        thermal_forecast_c: 44.5,
+        thermal_temp_rate: 0.01,
+        thermal_ambient_c: 40.0,
+        thermal_power_w: 11.0,
+        thermal_tau_s: 135.0,
+        thermal_t85_s: f32::MAX,
+        thermal_t95_s: f32::MAX,
         // Empty — the daemon sends structured fields; the cognitive
         // mind's language engine composes the description.
         description: String::new(),
@@ -1601,6 +1617,14 @@ fn test_get_body_state() {
         suspend_caps: 3,
         rest: 0.0, // the body is working, not resting
         temp_trend: 0.0,
+        thermal_valid: true,
+        thermal_forecast_c: 78.0,
+        thermal_temp_rate: 0.08,
+        thermal_ambient_c: 42.0,
+        thermal_power_w: 38.0,
+        thermal_tau_s: 120.0,
+        thermal_t85_s: 87.5,
+        thermal_t95_s: 212.0,
         // Empty — the cognitive mind's language engine composes the
         // description from the structured fields, not the daemon.
         description: String::new(),
@@ -1709,6 +1733,14 @@ fn test_get_body_state() {
         suspend_caps: 3,
         rest: 0.0,
         temp_trend: 0.0,
+        thermal_valid: false,
+        thermal_forecast_c: 0.0,
+        thermal_temp_rate: 0.0,
+        thermal_ambient_c: 0.0,
+        thermal_power_w: 0.0,
+        thermal_tau_s: 0.0,
+        thermal_t85_s: f32::MAX,
+        thermal_t95_s: f32::MAX,
         description: String::new(),
     };
     publish_body_state(&no_rapl);
