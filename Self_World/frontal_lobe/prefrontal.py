@@ -6845,6 +6845,20 @@ class FrontalLobe:
             if self.client is not None:
                 reward_pulse = min(0.15, 0.02 * (inference.new_edges + inference.new_definitions))
                 self.client.neuro_impulse(0, reward_pulse)
+            # Feed learning directly into the self-model so openness drifts from growth.
+            if getattr(self, "self_model", None) is not None:
+                emo_val = float(getattr(emotion, "valence", 0.0)) if emotion is not None else 0.0
+                stress = (
+                    float(core.chemicals.get("cortisol", 0.0))
+                    if core is not None and core.chemicals
+                    else 0.0
+                )
+                self.self_model.drift_personality(
+                    emotional_valence=emo_val,
+                    learning_occurred=True,
+                    social_engagement=0.0,
+                    stress_level=stress,
+                )
         if inference and inference.contradictions_found > 0 and self.client is not None:
             # Small negative dopamine dip for detected knowledge contradiction.
             self.client.neuro_impulse(0, -min(0.1, 0.02 * inference.contradictions_found))
