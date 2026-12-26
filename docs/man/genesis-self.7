@@ -9,6 +9,11 @@ genesis-self \- self-model, introspection, and verified self-improvement
 \fBself.man_review\fR        her own manual waits for her say
 \fBself.introspection\fR     looking at her own cognitive process
 \fBself.reflection\fR        the record of thought and insight
+\fBself.psychoanalysis\fR, \fBmetacognitive_model\fR,
+\fBcognitive_trajectory\fR, \fBlatent_geometry\fR,
+\fBpersonal_latent_spacetime\fR, \fBassessment\fR, \fBlearning\fR,
+\fBcomposer\fR, \fBidentity\fR, \fBsleep\fR   the rest of the self/
+package
 .fi
 .SH DESCRIPTION
 Genesis's self is a structured identity, not a prompt: personality
@@ -27,14 +32,23 @@ which runs py_compile, a module-import check, and pytest for Python
 edits (cargo test for Rust) against the live tree with the edit
 applied and a
 .I .pre_experiment
-backup parked beside the file. Pass and the change stays, the
-proposal marked applied; fail and the file is restored, the proposal
-rejected with notes teaching what to do differently. A
+backup parked beside the file. The whole gate is serialized by a
+flock on
+.IR $ROOT/.verify.lock
+\(em
+.I GENESIS_VERIFY_LOCK_WAIT_S
+bounds the wait; Rust verifies carry a longer timeout. Pass and the
+change stays, the proposal marked applied; fail and the file is
+restored, the proposal rejected with notes teaching what to do
+differently. A
 .I .in_flight
 marker during the verify window lets the next boot reconcile an
-experiment that died mid-gate. Rust experiments are rate-limited;
-proposals unrun for seven days are self-triaged as withdrawn. The
-human
+experiment that died mid-gate. Experiments may touch only
+\fISelf_World\fR Python and \fISelf_World/src\fR Rust. Rust
+experiments are rate-limited; proposals unrun for seven days are
+self-triaged as withdrawn, as are proposals whose target file no
+longer exists, and a cap evicts terminal proposals first when the
+queue grows too deep. The human
 .BR /accept " and " /reject
 commands are an override, not a gate.
 .SS Man page review
@@ -77,6 +91,9 @@ Man-page changes awaiting her say.
 .TP
 .I scripts/verify_change.sh
 The verification gate.
+.TP
+.I $DATA_DIR/experiments/
+The scratch sandbox proposals verify inside.
 .SH SEE ALSO
 .BR genesis (1),
 .BR genesis-cli (1),

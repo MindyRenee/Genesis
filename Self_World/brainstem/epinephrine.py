@@ -51,15 +51,15 @@ COUPLING: HOW OTHERS AFFECT EPINEPHRINE (matrix row 16)
 Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END, HIST,
 ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
-    NE   -> EPI: +0.05  (sympathetic chain.)
+    NE   -> EPI: +0.10  (sympathetic chain.)
     ACh  -> EPI: +0.10  (preganglionic cholinergic stimulation of adrenal medulla — the strongest
                         coupling for EPI.)
-    GABA -> EPI: -0.05  (weak volume transmission.)
-    GLU  -> EPI: +0.05  (weak volume transmission.)
-    CORT -> EPI: +0.05  (PNMT enzyme induction.)
-    VP   -> EPI: +0.05  (weak volume transmission.)
-    CRH  -> EPI: +0.05  (sympathetic stress pathway.)
-    OX   -> EPI: +0.05  (sympathetic activation.)
+    GABA -> EPI: -0.10  (weak volume transmission.)
+    GLU  -> EPI: +0.10  (weak volume transmission.)
+    CORT -> EPI: +0.10  (PNMT enzyme induction.)
+    VP   -> EPI: +0.10  (weak volume transmission.)
+    CRH  -> EPI: +0.10  (sympathetic stress pathway.)
+    OX   -> EPI: +0.10  (sympathetic activation.)
     DA   -> EPI: 0.00   (no direct coupling)
     SRT  -> EPI: 0.00   (no direct coupling)
     OXY  -> EPI: 0.00   (no direct coupling)
@@ -74,11 +74,12 @@ ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 COUPLING: HOW EPINEPHRINE AFFECTS OTHERS (matrix column 16)
 ════════════════════════════════════════════════════════════════════════
 
-    EPI -> NE :  +0.05  (sympathetic chain.)
-    EPI -> GABA:  -0.05  (weak volume transmission.)
-    EPI -> GLU:  +0.05  (weak volume transmission.)
-    EPI -> VP :  +0.05  (sympathetic co-activation.)
-    EPI -> OX :  +0.05  (weak volume transmission.)
+    EPI -> NE :  +0.10  (sympathetic chain.)
+    EPI -> GABA:  -0.10  (weak volume transmission.)
+    EPI -> GLU:  +0.10  (weak volume transmission.)
+    EPI -> VP :  +0.10  (sympathetic co-activation.)
+    EPI -> OX :  -0.10  (alpha-2-adrenoceptor hyperpolarization —
+                         adrenaline inhibits orexin neurons like NE/DA.)
     EPI -> DA :  0.00   (no direct coupling)
     EPI -> SRT:  0.00   (no direct coupling)
     EPI -> ACh:  0.00   (no direct coupling)
@@ -137,19 +138,32 @@ Arousal equation:
 APPLICATION IN GENESIS
 ════════════════════════════════════════════════════════════════════════
 
-Maximum impulse magnitude: 0.3
-(Moderate — epinephrine is a fast stress hormone)
+There is no per-chemical impulse clamp: ``neuro_impulse`` delivers
+the magnitude the sender asks for (attenuated by the vesicular
+release pool, clipped only by the level velocity limit and the
+global [0, 1] level clamp — cortisol and NE carry tighter dedicated
+caps (0.80 / 0.90), epinephrine does not). Epinephrine is not a
+hypothalamic peptide, so the wave→chemical transduction channel
+does not drive it.
 
 Python modules that send epinephrine impulses:
-    - (Currently no direct Python impulses — epinephrine is driven
-      by ACh stimulation in the Rust dynamics)
+    - brainstem/lifecycle.py: +0.05·scale on lifecycle events
+    - brainstem/heart.py: +0.05 palpitation alongside the NE
+      palpitation on arrhythmia onset
+    - (Otherwise driven through the coupling matrix — NE, ACh, and
+      CRH excite it — plus its circulating-pool metabolic decay,
+      EPINEPHRINE_METABOLIC_RATE = 4.6e-3/s)
 
 Python modules that read epinephrine:
-    - emotional_regulator.py: homeostatic regulation
-    - emotion.py: maps to EmotionalState (arousal, stress)
+    - limbic_system/emotion.py: maps to EmotionalState (all 18
+      chemicals feed the state vector; EPI weight 0.10 in arousal)
+    - limbic_system/emotional_regulator.py: homeostatic regulation
+    - src/daemon/consolidation.rs: consolidation gate (epi·0.10
+      term in the arousal-weighted sum)
 
 Typical impulse scenarios:
-    - (No direct impulses — driven by ACh/NE in Rust dynamics)
+    - Lifecycle event: +0.05·scale (brainstem/lifecycle.py)
+    - Palpitation: +0.05 (brainstem/heart.py)
 """
 
 from __future__ import annotations
@@ -174,10 +188,8 @@ class Epinephrine:
     receptor_adaptation_multiplier: float = 1.1
     receptor_subtypes: tuple[str, str] = ("alpha-AR", "beta-AR")
     receptor_subtype_balance: tuple[float, float] = (0.5, 0.5)
-    max_impulse: float = 0.3
     origin: tuple[str, ...] = ("adrenal medulla",)
     projections: tuple[str, ...] = ("bloodstream",)
     receptors: tuple[str, ...] = ("alpha-1", "alpha-2", "beta-1", "beta-2")
-    brain_waves: tuple[str, ...] = ("beta",)
     circadian_modifier: str = "1.0 (no circadian modulation)"
     role: str = "fast stress arousal, sympathetic activation, fight-or-flight"

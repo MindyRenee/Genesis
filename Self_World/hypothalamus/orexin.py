@@ -39,14 +39,15 @@ DEFAULT BASELINE
 
 Picomolar. Wake stabilization. Orexin is the key stabilizer of the
 sleep-wake flip-flop — it excites histamine and NE to maintain
-wakefulness. Loss of orexin neurons causes narcolepsy.
+wakefulness. Its loss destabilizes the flip-flop: the wake side
+loses its stabilizer.
 
 
 ════════════════════════════════════════════════════════════════════════
 RECEPTOR ADAPTATION MULTIPLIER
 ════════════════════════════════════════════════════════════════════════
 
-    multiplier = 0.8
+    multiplier = 0.9
 
 Orexin receptor trafficking is moderate — slightly slower than the
 baseline reference (glutamate at 1.0×).
@@ -59,18 +60,22 @@ COUPLING: HOW OTHERS AFFECT OREXIN (matrix row 15)
 Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END, HIST,
 ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
-    SRT  -> OX : -0.05  (serotonin promotes sleep onset.)
-    NE   -> OX : +0.05  (weak volume transmission.)
-    ACh  -> OX : +0.05  (weak volume transmission.)
+    SRT  -> OX : -0.10  (serotonin promotes sleep onset.)
+    NE   -> OX : -0.10  (alpha-2-adrenoceptor hyperpolarization —
+                         the catecholamines inhibit orexin neurons;
+                         Li & van den Pol, J Neurosci 2005.)
+    ACh  -> OX : +0.10  (weak volume transmission.)
     GABA -> OX : -0.10  (VLPO sleep-promoting neurons inhibit orexin.)
-    GLU  -> OX : +0.05  (weak volume transmission.)
-    HIST -> OX : +0.05  (weak volume transmission.)
+    GLU  -> OX : +0.10  (weak volume transmission.)
+    HIST -> OX : 0.00  (no measurable effect — orexin excites the
+                        TMN via OX2R, not the reverse.)
     ADN  -> OX : -0.10  (sleep pressure inhibits orexin (the sleep switch).)
-    ECB  -> OX : -0.05  (stress reduction.)
-    VP   -> OX : +0.05  (weak volume transmission.)
-    EPI  -> OX : +0.05  (weak volume transmission.)
-    MEL  -> OX : -0.05  (melatonin pushes the sleep-wake switch toward sleep.)
-    DA   -> OX : 0.00   (dopamine does not directly promote orexin
+    ECB  -> OX : -0.10  (stress reduction.)
+    VP   -> OX : +0.10  (weak volume transmission.)
+    EPI  -> OX : -0.10  (alpha-2-adrenoceptor hyperpolarization —
+                         adrenaline inhibits orexin neurons like NE/DA.)
+    MEL  -> OX : -0.10  (melatonin pushes the sleep-wake switch toward sleep.)
+    DA   -> OX : -0.10   (dopamine does not directly promote orexin
     — the DA->OX->DA positive feedback loop caused runaway
     overstimulation. Orexin is driven by metabolic state, not reward.)
     CORT -> OX : 0.00   (no direct coupling)
@@ -83,20 +88,23 @@ ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 COUPLING: HOW OREXIN AFFECTS OTHERS (matrix column 15)
 ════════════════════════════════════════════════════════════════════════
 
-    OX  -> DA :  +0.05  (weak volume transmission.)
-    OX  -> NE :  +0.05  (arousal mutual excitation.)
-    OX  -> ACh:  +0.05  (orexin-driven cortical activation.)
-    OX  -> GABA:  -0.05  (weak volume transmission.)
-    OX  -> GLU:  +0.05  (weak volume transmission.)
-    OX  -> HIST:  +0.05  (orexin excites histamine — wake-stabilization circuit.)
+    OX  -> DA :  +0.10  (weak volume transmission.)
+    OX  -> NE :  +0.10  (orexin excites the locus coeruleus — the
+                         return NE->OX leg is alpha-2 inhibition, so
+                         the loop is negative feedback, not mutual
+                         excitation.)
+    OX  -> ACh:  +0.10  (orexin-driven cortical activation.)
+    OX  -> GABA:  -0.10  (weak volume transmission.)
+    OX  -> GLU:  +0.10  (weak volume transmission.)
+    OX  -> HIST:  +0.10  (orexin excites histamine — wake-stabilization circuit.)
     OX  -> ADN:  0.00   (no direct coupling — adenosine is a metabolic
                         byproduct of neural activity; orexin-driven
                         arousal *builds* it, it does not suppress it.
                         Orexin counteracts adenosine's *effect* at the
                         receiving arousal neurons — the flip-flop fight
                         is downstream, not on the metabolite.)
-    OX  -> EPI:  +0.05  (sympathetic activation.)
-    OX  -> MEL:  -0.05  (melatonin pushes the sleep-wake switch toward sleep (reciprocal: OX
+    OX  -> EPI:  +0.10  (sympathetic activation.)
+    OX  -> MEL:  -0.10  (melatonin pushes the sleep-wake switch toward sleep (reciprocal: OX
                         suppresses MEL).)
     OX  -> SRT:  0.00   (no direct coupling)
     OX  -> CORT:  0.00   (no direct coupling)
@@ -111,21 +119,19 @@ COUPLING: HOW OREXIN AFFECTS OTHERS (matrix column 15)
 SPECIAL DYNAMICS
 ════════════════════════════════════════════════════════════════════════
 
-Narcolepsy modeling:
-    When orexin is very low (<0.10), the sleep-wake flip-flop
-    becomes unstable — the system can suddenly transition to sleep
-    without sufficient adenosine buildup. This models narcolepsy/
-    cataplexy, where loss of orexin neurons causes sudden sleep
-    attacks.
+Network-driven release:
+    Orexin is not impulse-driven the way the monoamines are — the
+    sleep-wake network owns its level. Each tick it relaxes toward
+    ``OX_FROM_LC * lc`` (the locus-coeruleus wake population's
+    orexinergic tone): high while the LC runs, near-silent in NREM
+    and REM.
 
-    Orexin normally stabilizes the flip-flop by exciting histamine
-    and NE. Without orexin, histamine drops rapidly, causing sudden
-    sleep transitions even when adenosine is not high enough to
-    trigger normal sleep.
-
-    if orexin_level < 0.10:
-        narcolepsy_force = (0.10 - orexin_level) * 0.05 * dt_scale
-        histamine_level -= narcolepsy_force
+Loss-of-stabilizer dynamics:
+    Below its 0.30 resting baseline, orexin weakens the LC wake
+    side of the flip-flop in sleep_network.rs — the wake
+    population's hold shrinks and the system can fold toward sleep
+    without the usual sleep-pressure buildup. This is the same
+    stabilizer physics, not a separate mechanism.
 
 
 ════════════════════════════════════════════════════════════════════════
@@ -133,13 +139,9 @@ MATHEMATICAL FORMULAS
 ════════════════════════════════════════════════════════════════════════
 
 Homeostatic force, effective level, coupling force, vesicular pool,
-tonic/phasic, receptor adaptation, baseline adaptation: same
-general formulas as dopamine.py.
-
-Narcolepsy force (applied to histamine when orexin is low):
-    if orexin_level < 0.10:
-        narcolepsy_force = (0.10 - orexin_level) * 0.05 * dt_scale
-        histamine_level -= narcolepsy_force
+tonic/phasic, receptor adaptation, baseline adaptation, and the
+network-driven release target: same general formulas as
+dopamine.py.
 
 
 ════════════════════════════════════════════════════════════════════════
@@ -174,36 +176,56 @@ Sleep-state role:
     adenosine/histamine barrier for entering NREM) is retired: the
     sleep-wake network owns the stages, and orexin is driven by the
     network (OX_FROM_LC * lc) — high while the LC runs, near-silent
-    in sleep. Low orexin still feeds the narcolepsy mechanism below
-    and lowers the Alert gates.
+    in sleep. Below-baseline orexin weakens the LC wake side in the
+    sleep network and relaxes the Alert gates.
 
 Alert phase:
     OX > 0.20 (enter) / 0.15 (stay) required for alertness; orexin
     also lowers the NE/HIST enter thresholds (wake stabilizer)
-
-Narcolepsy:
-    OX < 0.10 -> sudden sleep transitions (cataplexy)
 
 
 ════════════════════════════════════════════════════════════════════════
 APPLICATION IN GENESIS
 ════════════════════════════════════════════════════════════════════════
 
-Maximum impulse magnitude: 0.1
-(Conservative — orexin is potent for wake stabilization)
+max_impulse: 0.1 — the wave→chemical transduction channel's
+per-beat authority cap (``hypothalamus/transduction.py`` emits at
+most ``max_impulse * DRIVE_RATE`` = 0.02 of signed impulse per
+beat for this peptide). It is NOT a general impulse clamp:
+``neuro_impulse`` itself applies no per-chemical magnitude clamp —
+impulses are attenuated by the vesicular release pool and bounded
+by the level velocity limit and the global [0, 1] level clamp.
 
 Python modules that send orexin impulses:
-    - emotional_regulator.py: drowsiness (negative), calming
-    - transduction.py: wave-driven release (beta band power)
+    - limbic_system/emotional_regulator.py: −0.02 calming
+      overstimulation (with GABA/GLU/NE/HIST reductions — channeling
+      arousal, not suppressing affect); −0.02·scale calming
+      cascade
+    - self/sleep.py: +0.10 on wake, −0.10 on sleep onset
+    - hypothalamus/transduction.py: wave-driven release (beta band
+      power, wave_sign = +1)
+    - src/state/neurochemical.rs: network-driven release
+      (OX_FROM_LC · lc) — the LC wake population's orexinergic
+      tone
 
 Python modules that read orexin:
-    - emotion.py: maps to EmotionalState (arousal)
-    - emotional_regulator.py: homeostatic regulation
-    - sleep/ (Python): sleep timing, wake stabilization
+    - limbic_system/emotion.py: maps to EmotionalState (arousal —
+      OX weight 0.20, tied-largest arousal promoter)
+    - limbic_system/emotional_regulator.py: homeostatic regulation,
+      _EXCITED_ARM arousal composite
+    - src/state/sleep_network.rs: wake-stabilizer input to the
+      flip-flop — below-baseline orexin weakens the LC wake side
+      (the loss-of-stabilizer signature)
+    - src/state/neurochemical.rs: consolidation gate
+      (orexin·0.20 term), coupling matrix, arousal equation
+    - src/eval/baseline.py: expected-level drift check
 
 Typical impulse scenarios:
-    - Calming: -0.02 (emotional_regulator)
-    - Drowsiness: -0.02 (emotional_regulator)
+    - Calming overstimulation: −0.02 (emotional_regulator)
+    - Calming cascade: −0.02·scale (emotional_regulator)
+    - Wake/sleep transitions: ±0.10 (self/sleep.py)
+    - Beta-band dominance: wave-driven, capped at 0.02/beat
+      (transduction.py)
 """
 
 from __future__ import annotations
@@ -235,5 +257,4 @@ class Orexin:
     brain_waves: tuple[str, ...] = ("beta",)
     wave_sign: float = 1.0
     circadian_modifier: str = "1.0 (no circadian modulation)"
-    role: str = "wake stabilization, flip-flop stabilizer, narcolepsy modeling"
-    narcolepsy_threshold: float = 0.10
+    role: str = "wake stabilization, flip-flop stabilizer"

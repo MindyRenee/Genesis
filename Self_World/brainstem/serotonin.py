@@ -60,13 +60,13 @@ COUPLING: HOW OTHERS AFFECT SEROTONIN (matrix row 1)
 Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END, HIST,
 ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
-    DA   -> SRT: -0.05  (weak volume transmission.)
-    NE   -> SRT: +0.05  (weak volume transmission.)
-    GABA -> SRT: -0.05  (weak volume transmission.)
-    GLU  -> SRT: +0.05  (weak volume transmission.)
+    DA   -> SRT: -0.10  (weak volume transmission.)
+    NE   -> SRT: +0.10  (weak volume transmission.)
+    GABA -> SRT: -0.10  (weak volume transmission.)
+    GLU  -> SRT: +0.10  (weak volume transmission.)
     CORT -> SRT: -0.10  (chronic stress depletes serotonin.)
-    OXY  -> SRT: +0.05  (weak volume transmission.)
-    END  -> SRT: +0.05  (weak volume transmission.)
+    OXY  -> SRT: +0.10  (weak volume transmission.)
+    END  -> SRT: +0.10  (weak volume transmission.)
     BDNF -> SRT: +0.10  (the antidepressant positive feedback — SSRIs raise SRT -> raise BDNF -> .
                         raise SRT. Bounded by homeostatic forces.)
     ACh  -> SRT: 0.00   (no direct coupling)
@@ -83,23 +83,27 @@ ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 COUPLING: HOW SEROTONIN AFFECTS OTHERS (matrix column 1)
 ════════════════════════════════════════════════════════════════════════
 
-    SRT -> DA :  -0.05  (weak volume transmission (default region); region-specific:
+    SRT -> DA :  -0.10  (weak volume transmission (default region); region-specific:
     -0.025 default, -0.20 striatum, +0.15 PFC.)
-    SRT -> NE :  -0.05  (weak volume transmission.)
-    SRT -> GABA:  +0.05  (weak volume transmission.)
-    SRT -> GLU:  -0.05  (weak volume transmission.)
-    SRT -> CORT:  -0.10  (serotonin suppresses cortisol.)
-    SRT -> OXY:  +0.05  (weak volume transmission.)
-    SRT -> END:  +0.05  (weak volume transmission.)
-    SRT -> HIST:  -0.05  (serotonin promotes sleep onset.)
+    SRT -> NE :  -0.10  (weak volume transmission.)
+    SRT -> GABA:  +0.10  (weak volume transmission.)
+    SRT -> GLU:  -0.10  (weak volume transmission.)
+    SRT -> CORT:  0.00  (no direct coupling — 5-HT activates the HPA
+                         axis via 5-HT2C on PVN CRH neurons; it is
+                         not a cortisol brake.)
+    SRT -> OXY:  +0.10  (weak volume transmission.)
+    SRT -> END:  +0.10  (weak volume transmission.)
+    SRT -> HIST:  -0.10  (serotonin promotes sleep onset.)
     SRT -> BDNF:  +0.10  (the antidepressant mechanism — SSRIs raise SRT -> raise BDNF -> .
                          neuroplasticity -> depression recovery.)
-    SRT -> OX :  -0.05  (serotonin promotes sleep onset.)
+    SRT -> OX :  -0.10  (serotonin promotes sleep onset.)
     SRT -> ACh:  0.00   (no direct coupling)
     SRT -> ADN:  0.00   (no direct coupling)
     SRT -> ECB:  0.00   (no direct coupling)
     SRT -> VP :  0.00   (no direct coupling)
-    SRT -> CRH:  0.00   (no direct coupling)
+    SRT -> CRH:  +0.10   (5-HT2C depolarizes PVN CRH neurons —
+                         ~half of CRH neurons coexpress the receptor;
+                         Heisler et al., J Neurosci 2007.)
     SRT -> EPI:  0.00   (no direct coupling)
     SRT -> MEL:  0.00   (no direct coupling)
 
@@ -209,26 +213,46 @@ BDNF/plasticity:
 APPLICATION IN GENESIS
 ════════════════════════════════════════════════════════════════════════
 
-Maximum impulse magnitude: 0.05
-(Gentle modulation — 0.01-0.03 is typical, Belmaker & Agam, 2008)
+There is no per-chemical impulse clamp: ``neuro_impulse`` delivers
+the magnitude the sender asks for (attenuated by the vesicular
+release pool, clipped only by the level velocity limit and the
+global [0, 1] level clamp — cortisol and NE carry tighter dedicated
+caps (0.80 / 0.90), serotonin does not). Serotonin is not one of the
+hypothalamic peptides, so the wave→chemical transduction channel
+does not drive it either.
 
 Python modules that send serotonin impulses:
-    - limbic_system/emotional_regulator.py: comfort, pleasure, social
-      bonding, motivation, stress reduction
-    - frontal_lobe/autonomous.py: learning satisfaction
+    - limbic_system/emotional_regulator.py: comfort, pleasure,
+      social warmth/bonding, motivation, overwhelm/stress resets,
+      plasticity and hidden-stress restoration (BDNF co-boost),
+      valence maintenance
+    - Inner_World/sleep/meditation.py: +0.08 settling, +0.03
+    - Outer_World/games/arcade.py: +0.04 on game win
 
 Python modules that read serotonin:
-    - limbic_system/emotion.py: maps to EmotionalState (valence, mood)
-    - limbic_system/emotional_regulator.py: homeostatic regulation
-    - self/damasio.py: proto-self state (tone)
-    - memory/memory.py: consolidation weight
-    - thalamus/brain_waves.py: alpha baseline
+    - limbic_system/emotion.py: maps to EmotionalState (all 18
+      chemicals feed the state vector)
+    - limbic_system/emotional_regulator.py: homeostatic regulation,
+      valence/alertness maintenance
+    - Inner_World/memory/memory.py: carried in the 12-wide emotional
+      tag vector; the consolidation weight itself is computed in
+      Rust (state/memory.rs update_gating)
+    - Inner_World/brain_waves.py: suppresses the gamma band gain
+      (5-HT narrows gamma)
+    - src/daemon: coupling matrix, arousal equation, memory gating,
+      active-inference precision
 
 Typical impulse scenarios:
-    - Comfort: +0.03 (limbic_system/emotional_regulator)
-    - Pleasure: +pleasure (limbic_system/emotional_regulator)
-    - Social bonding: +0.02 (limbic_system/emotional_regulator)
-    - Stress reduction: +0.01 (limbic_system/emotional_regulator)
+    - Comfort: +0.03·comfort_dampening (emotional_regulator)
+    - Pleasure: +pleasure (emotional_regulator)
+    - Overwhelm reset: +0.3·social_modulation, raw (emotional_regulator)
+    - Stress reset: +0.2·social_modulation, raw (emotional_regulator)
+    - Motivation: +motivation·0.3 (emotional_regulator)
+    - Plasticity restoration: +0.05 / +0.02 raw, paired with BDNF
+      (emotional_regulator)
+    - Valence maintenance: +0.01 (emotional_regulator)
+    - Meditation settle: +0.08, +0.03 (Inner_World/sleep/meditation.py)
+    - Game win: +0.04 (Outer_World/games/arcade.py)
 """
 
 from __future__ import annotations
@@ -253,7 +277,6 @@ class Serotonin:
     receptor_adaptation_multiplier: float = 0.9
     receptor_subtypes: tuple[str, str] = ("5-HT1A", "5-HT2A")
     receptor_subtype_balance: tuple[float, float] = (0.50, 0.50)
-    max_impulse: float = 0.05
     origin: tuple[str, ...] = ("dorsal raphe", "median raphe")
     projections: tuple[str, ...] = (
         "cortex",
@@ -274,6 +297,5 @@ class Serotonin:
         "5-HT6",
         "5-HT7",
     )
-    brain_waves: tuple[str, ...] = ("alpha",)
     circadian_modifier: str = "1.0 - 0.10 * melatonin_factor"
     role: str = "mood stability, wellbeing, BDNF expression, sleep"

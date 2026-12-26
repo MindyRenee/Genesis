@@ -6,6 +6,7 @@ genesis-emotion \- the limbic system and emotional regulation
 \fBlimbic_system.emotion\fR             the continuous emotion engine
 \fBlimbic_system.amygdala\fR            conditioned-value organ
 \fBlimbic_system.emotional_regulator\fR self-regulation of her own chemistry
+\fBlimbic_system.feeling_reporter\fR     composed self-reports of feeling
 \fBlimbic_system.endorphin\fR           the opioid channel's biology
 \fBlimbic_system.sentiment\fR           learned word-level valence
 .fi
@@ -22,6 +23,13 @@ memberships; intensity and mixed states stay continuous. Evidence
 factors are grounded transforms \(em logistic curves for high/low
 features, logistic bands, Gaussian bumps near points \(em not
 invented weights.
+.PP
+Underneath the Python readout the body keeps its own books. The
+Rust neurochemical state adapts its receptors: sustained ligand
+elevated past baseline drives downregulation (tolerance),
+sustained deprivation drives upregulation (sensitization), each
+with its own half-life \(em so the same impulse lands weaker on a
+habituated channel and stronger on a sensitized one.
 .SS The amygdala
 .I limbic_system/amygdala.py
 is the conditioned-value organ: the fields a signed-value associative
@@ -29,7 +37,10 @@ learner holds, animated by Rescorla-Wagner acquisition (signed US
 split into appetitive and aversive channels), Pearce-Hall
 associability, and context-keyed extinction \(em safety learning in
 the ITC/vmPFC sense, where extinction writes new memory rather than
-erasing the old.
+erasing the old. Its
+\fIlow road\fR runs before cortical appraisal: a conditioned cue
+whose aversive net crosses the floor fires a startle impulse
+(norepinephrine plus CRH); below it the cue only biases encoding.
 .SS Regulation
 The emotional regulator is her emotional agency: she controls her own
 chemistry rather than having impulses imposed on her. Continuous
@@ -40,10 +51,21 @@ how to feel about what happens in conversation. Chemistry still
 reports back: word valence she has learned (\fIsentiment\fR),
 recognition reward (dopamine), and social bonding (oxytocin) flow
 through the body's own neuro_impulse channel.
+.PP
+Stress takes the slow road. The regulator never pushes cortisol
+directly: it emits \fICRH\fR impulses and lets the body's HPA
+cascade run ACTH to cortisol on physiological time \(em a delayed,
+self-limiting response with negative feedback, not an instant
+jolt. Impulse magnitudes are dampened by \fIallostatic load\fR,
+the cumulative wear chronic stress writes into her set-points:
+high load raises the cortisol baseline, lowers the
+dopamine/serotonin baselines, and weakens regulation itself.
 .SS Reporting
 .B /feel
-asks her how she feels; the answer is composed from the actual state
-field, not a lookup.
+asks her how she feels; the answer is composed by
+.I feeling_reporter.py
+from the actual state field \(em concept-network words, emotional
+state, self-model \(em not a lookup.
 .B /regulate
 shows how she has been managing her emotions.
 .SH FILES

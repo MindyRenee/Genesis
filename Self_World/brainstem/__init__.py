@@ -69,8 +69,8 @@ where the firing-rate response is the sigmoid
     D       circadian + homeostatic sleep drive afferent to VLPO
     ν_orx   orexinergic (lateral hypothalamus) excitation onto MA —
             the stabilizer. Loss of orexin shrinks the hysteresis
-            loop: the model falls through the switch repeatedly,
-            reproducing narcolepsy (Fulcher et al. 2014).
+            loop: the model falls through the switch repeatedly —
+            the loss-of-stabilizer regime (Fulcher et al. 2014).
 
 Model behaviors replicated:
     - Hysteresis: a bistable region where wake and sleep coexist;

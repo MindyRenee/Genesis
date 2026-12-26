@@ -46,7 +46,7 @@ Pipeline:
         |   Fast, pre-cognitive evaluation
         |   Produces: EmotionalState (category, valence, arousal)
         v
-    [Insula] (self/damasio.py — ProtoSelf)
+    [Insula] (insula/damasio.py — ProtoSelf)
         |   Reads body/neurochemical state (interoception)
         |   Produces: ProtoSelfState (arousal, valence, tone, plasticity)
         v
@@ -154,7 +154,7 @@ that the core self monitors for changes. When the proto-self changes
 (e.g., cortisol spikes), the core self registers the change as a
 "feeling episode" — the moment of "something is happening to me."
 
-In Genesis: self/damasio.py ProtoSelf and ProtoSelfState implement
+In Genesis: insula/damasio.py ProtoSelf and ProtoSelfState implement
 this. The proto-self reads from neurochemistry (via the daemon's
 shared memory) and computes the derived axes. The core self
 (CoreSelf) monitors the proto-self for changes and records
@@ -237,7 +237,7 @@ biasing choice toward emotionally positive options.
         rational_value(a) = computed rational value
         alpha              = weight on emotional vs rational
 
-In Genesis: self/damasio.py implements the "as-if body loop" as a
+In Genesis: insula/damasio.py implements the "as-if body loop" as a
 linear blend of neurochemical levels that modulates current state.
 The DamasioSelfHierarchy integrates proto-self (body state) with
 core self (emotional awareness) and autobiographical self
@@ -342,7 +342,7 @@ referenced by this subsystem.
         minimizing free energy over what the user's words imply
         about its own standing. Insula-style appraisal.
 
-    (self/) damasio.py
+    (insula/) damasio.py
         DamasioSelfHierarchy — proto-self (body state/interoception),
         core self (emotional awareness), autobiographical self
         (identity). The proto-self is limbic (insula/hypothalamus),

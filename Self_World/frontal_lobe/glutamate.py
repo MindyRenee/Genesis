@@ -48,23 +48,23 @@ COUPLING: HOW OTHERS AFFECT GLUTAMATE (matrix row 5)
 Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END, HIST,
 ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
-    DA   -> GLU: +0.05  (weak volume transmission.)
-    SRT  -> GLU: -0.05  (weak volume transmission.)
-    NE   -> GLU: +0.05  (weak volume transmission.)
-    ACh  -> GLU: +0.05  (weak volume transmission.)
+    DA   -> GLU: +0.10  (weak volume transmission.)
+    SRT  -> GLU: -0.10  (weak volume transmission.)
+    NE   -> GLU: +0.10  (weak volume transmission.)
+    ACh  -> GLU: +0.10  (weak volume transmission.)
     GABA -> GLU: -0.30  (THE primary inhibitory brake. Strongest
                         coupling in the matrix. GABA is the brain's
                         main mechanism for controlling glutamatergic
                         excitation. Glutamate is ~1000x more
                         concentrated than monoamines.)
-    OXY  -> GLU: -0.05  (weak volume transmission.)
-    END  -> GLU: -0.05  (weak volume transmission.)
-    HIST -> GLU: +0.05  (weak volume transmission.)
-    BDNF -> GLU: +0.05  (weak volume transmission.)
-    ECB  -> GLU: -0.05  (weak volume transmission.)
-    OX   -> GLU: +0.05  (weak volume transmission.)
-    EPI  -> GLU: +0.05  (weak volume transmission.)
-    MEL  -> GLU: -0.05  (weak volume transmission.)
+    OXY  -> GLU: -0.10  (weak volume transmission.)
+    END  -> GLU: -0.10  (weak volume transmission.)
+    HIST -> GLU: +0.10  (weak volume transmission.)
+    BDNF -> GLU: +0.10  (weak volume transmission.)
+    ECB  -> GLU: -0.10  (weak volume transmission.)
+    OX   -> GLU: +0.10  (weak volume transmission.)
+    EPI  -> GLU: +0.10  (weak volume transmission.)
+    MEL  -> GLU: -0.10  (weak volume transmission.)
     CORT -> GLU: 0.00   (no direct coupling)
     ADN  -> GLU: 0.00   (no direct coupling)
     VP   -> GLU: 0.00   (no direct coupling)
@@ -74,19 +74,19 @@ ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 COUPLING: HOW GLUTAMATE AFFECTS OTHERS (matrix column 5)
 ════════════════════════════════════════════════════════════════════════
 
-    GLU -> DA :  +0.05  (VTA glutamate input drives DA.)
-    GLU -> SRT:  +0.05  (weak volume transmission.)
-    GLU -> NE :  +0.05  (weak volume transmission.)
-    GLU -> ACh:  +0.05  (weak volume transmission.)
+    GLU -> DA :  +0.10  (VTA glutamate input drives DA.)
+    GLU -> SRT:  +0.10  (weak volume transmission.)
+    GLU -> NE :  +0.10  (weak volume transmission.)
+    GLU -> ACh:  +0.10  (weak volume transmission.)
     GLU -> GABA:  +0.10  (activity-driven feedback inhibition — when
     GLU rises, it drives GABAergic interneurons to fire, providing automatic gain control.
                          This is the core E/I balance mechanism.)
-    GLU -> END:  -0.05  (weak volume transmission.)
-    GLU -> HIST:  +0.05  (weak volume transmission.)
-    GLU -> BDNF:  +0.05  (trophic support.)
-    GLU -> ECB:  +0.05  (neural activity stimulates eCB synthesis.)
-    GLU -> OX :  +0.05  (weak volume transmission.)
-    GLU -> EPI:  +0.05  (weak volume transmission.)
+    GLU -> END:  -0.10  (weak volume transmission.)
+    GLU -> HIST:  +0.10  (weak volume transmission.)
+    GLU -> BDNF:  +0.10  (trophic support.)
+    GLU -> ECB:  +0.10  (neural activity stimulates eCB synthesis.)
+    GLU -> OX :  +0.10  (weak volume transmission.)
+    GLU -> EPI:  +0.10  (weak volume transmission.)
     GLU -> CORT:  0.00   (no direct coupling)
     GLU -> OXY:  0.00   (no direct coupling)
     GLU -> ADN:  0.00   (no direct coupling)
@@ -156,20 +156,35 @@ Valence equation:
 APPLICATION IN GENESIS
 ════════════════════════════════════════════════════════════════════════
 
-Maximum impulse magnitude: 0.3
-(Conservative — excess glutamate is excitotoxic)
+There is no per-chemical impulse clamp: ``neuro_impulse`` delivers
+the magnitude the sender asks for (attenuated by the vesicular
+release pool, clipped only by the level velocity limit and the
+global [0, 1] level clamp). Glutamate is not one of the
+hypothalamic peptides, so the wave→chemical transduction channel
+does not drive it.
 
 Python modules that send glutamate impulses:
-    - emotional_regulator.py: calming (negative), stress reduction
+    - limbic_system/emotional_regulator.py: −0.04 calming
+      overstimulation (positive-valence high arousal — top-down
+      executive calming), −0.02·scale in the calming cascade
 
 Python modules that read glutamate:
-    - emotion.py: maps to EmotionalState (arousal, agitation)
-    - emotional_regulator.py: homeostatic regulation
-    - brain_waves.py: gamma baseline
+    - limbic_system/emotion.py: maps to EmotionalState (glu_excess
+      > 0.70 contributes −0.15 valence — the excitotoxicity-
+      adjacent agitation term)
+    - limbic_system/emotional_regulator.py: homeostatic regulation,
+      _EXCITED_ARM arousal composite
+    - Inner_World/brain_waves.py: glutamate level feeds the gamma
+      band E/I computation (excitatory drive term)
+    - Inner_World/sleep/inner_life.py: carried in the emotional tag
+      vector
+    - src/state/neurochemical.rs: valence/arousal equations, GABA
+      disinhibition coupling (high GABA + high ACh → small positive
+      GLU coupling), coupling matrix
 
 Typical impulse scenarios:
-    - Calming: -0.04 (emotional_regulator)
-    - Stress reduction: -0.04 (emotional_regulator)
+    - Calming overstimulation: −0.04 (emotional_regulator)
+    - Calming cascade: −0.02·scale (emotional_regulator)
 """
 
 from __future__ import annotations
@@ -194,10 +209,8 @@ class Glutamate:
     receptor_adaptation_multiplier: float = 1.0
     receptor_subtypes: tuple[str, str] = ("NMDA", "AMPA")
     receptor_subtype_balance: tuple[float, float] = (1.0, 1.0)
-    max_impulse: float = 0.3
     origin: tuple[str, ...] = ("cortical pyramidal neurons", "relay")
     projections: tuple[str, ...] = ("throughout brain",)
     receptors: tuple[str, ...] = ("NMDA", "AMPA", "kainate", "mGluR1-8")
-    brain_waves: tuple[str, ...] = ("gamma",)
     circadian_modifier: str = "1.0 (no circadian modulation)"
     role: str = "primary excitation, E/I balance, cortical activity"

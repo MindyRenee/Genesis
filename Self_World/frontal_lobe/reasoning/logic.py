@@ -18,7 +18,8 @@ logic function:
 - **Categorical / syllogistic — region semantics**: three terms
   partition a world into eight Venn regions; a model is the pattern
   of inhabited regions. "All A are B" empties A∧¬B; "Some A are B"
-  inhabits A∧B. Validity is checked over all 256 patterns.
+  inhabits A∧B. Validity is checked over all 255 non-empty
+  inhabitance patterns (the empty world houses no SOME claim).
 
 - **Belief revision — AGM**: expansion ``K + p``, contraction
   ``K ÷ p``, revision ``K * p = (K ÷ ¬p) + p`` (the Levi identity).

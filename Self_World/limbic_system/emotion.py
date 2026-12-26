@@ -2,7 +2,7 @@
 
 The daemon produces the raw substrate: the 18-channel neurochemical
 vector, the arousal/valence/plasticity axes, the emergent phase, and
-(via ``thalamus/brain_waves.py``) ten coupled oscillators spanning
+(via ``Inner_World/brain_waves.py``) ten coupled oscillators spanning
 0.1–200 Hz. The emotion engine reads all of it and computes, for each
 structural category, a continuous **membership** — a number in [0, 1]
 saying how much the current state resembles that category's region of

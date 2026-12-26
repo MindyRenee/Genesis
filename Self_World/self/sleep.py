@@ -1555,7 +1555,7 @@ class SleepMixin:
         - GABA +0.10: VLPO's own transmitter — the sleep population's
           drive is GABAergic.
         - Orexin -0.10: withdraw the switch's stabilizer (orexin loss
-          is the narcolepsy signature — the wake side destabilizes).
+          is the orexin-loss signature — the wake side destabilizes).
         - Histamine -0.10: withdraw wake-center tone.
         - Norepinephrine -0.05: drop systemic arousal.
 

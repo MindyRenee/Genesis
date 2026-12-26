@@ -47,10 +47,10 @@ COUPLING: HOW OTHERS AFFECT VASOPRESSIN (matrix row 13)
 Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END, HIST,
 ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
-    DA   -> VP : +0.05  (weak volume transmission.)
-    CORT -> VP : +0.05  (stress activates vasopressin (HPA co-activation).)
+    DA   -> VP : +0.10  (weak volume transmission.)
+    CORT -> VP : +0.10  (stress activates vasopressin (HPA co-activation).)
     OXY  -> VP : +0.10  (reciprocal social neuropeptide bonding.)
-    EPI  -> VP : +0.05  (sympathetic co-activation.)
+    EPI  -> VP : +0.10  (sympathetic co-activation.)
     SRT  -> VP : 0.00   (no direct coupling)
     NE   -> VP : 0.00   (no direct coupling)
     ACh  -> VP : 0.00   (no direct coupling)
@@ -69,9 +69,9 @@ ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 COUPLING: HOW VASOPRESSIN AFFECTS OTHERS (matrix column 13)
 ════════════════════════════════════════════════════════════════════════
 
-    VP  -> OXY:  +0.05  (reciprocal social neuropeptide bonding.)
-    VP  -> OX :  +0.05  (weak volume transmission.)
-    VP  -> EPI:  +0.05  (sympathetic co-activation.)
+    VP  -> OXY:  +0.10  (reciprocal social neuropeptide bonding.)
+    VP  -> OX :  +0.10  (weak volume transmission.)
+    VP  -> EPI:  +0.10  (sympathetic co-activation.)
     VP  -> DA :  0.00   (no direct coupling)
     VP  -> SRT:  0.00   (no direct coupling)
     VP  -> NE :  0.00   (no direct coupling)
@@ -130,18 +130,31 @@ is social and modulatory.
 APPLICATION IN GENESIS
 ════════════════════════════════════════════════════════════════════════
 
-Maximum impulse magnitude: 0.05
-(Conservative — neuropeptides have narrow effective ranges)
+max_impulse: 0.05 — the wave→chemical transduction channel's
+per-beat authority cap (``hypothalamus/transduction.py`` emits at
+most ``max_impulse * DRIVE_RATE`` = 0.01 of signed impulse per
+beat for this peptide). It is NOT a general impulse clamp:
+``neuro_impulse`` itself applies no per-chemical magnitude clamp —
+impulses are attenuated by the vesicular release pool and bounded
+by the level velocity limit and the global [0, 1] level clamp.
 
 Python modules that send vasopressin impulses:
-    - transduction.py: wave-driven release (alpha band power)
-    - (Also scaffolded for future social behavior modeling)
+    - hypothalamus/transduction.py: wave-driven release (alpha
+      band power, wave_sign = +1) — the only current driver; the
+      chemical is scaffolded for future social behavior modeling
 
 Python modules that read vasopressin:
-    - emotional_regulator.py: homeostatic regulation
+    - limbic_system/emotion.py: maps to EmotionalState (all 18
+      chemicals feed the state vector)
+    - limbic_system/emotional_regulator.py: homeostatic regulation
+    - src/state/neurochemical.rs: circulating-pool metabolic decay
+      (VASOPRESSIN_METABOLIC_RATE), coupling matrix
 
 Typical impulse scenarios:
-    - (No direct impulses — scaffolded for future use)
+    - Alpha-band dominance: wave-driven, capped at 0.01/beat
+      (transduction.py)
+    - (No direct behavioral impulses yet — scaffolded for future
+      use)
 """
 
 from __future__ import annotations

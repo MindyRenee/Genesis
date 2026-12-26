@@ -51,14 +51,14 @@ COUPLING: HOW OTHERS AFFECT ENDORPHIN (matrix row 8)
 Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END, HIST,
 ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
-    DA   -> END: +0.05  (weak volume transmission.)
-    SRT  -> END: +0.05  (weak volume transmission.)
-    NE   -> END: -0.05  (weak volume transmission.)
-    GABA -> END: +0.05  (relaxation promotes endorphin.)
-    GLU  -> END: -0.05  (excitatory drive reduces endorphin.)
+    DA   -> END: +0.10  (weak volume transmission.)
+    SRT  -> END: +0.10  (weak volume transmission.)
+    NE   -> END: -0.10  (weak volume transmission.)
+    GABA -> END: +0.10  (relaxation promotes endorphin.)
+    GLU  -> END: -0.10  (excitatory drive reduces endorphin.)
     CORT -> END: -0.10  (stress suppresses endogenous opioids.)
-    OXY  -> END: +0.05  (opioid-oxytocin interaction (weak).)
-    BDNF -> END: +0.05  (weak volume transmission.)
+    OXY  -> END: +0.10  (opioid-oxytocin interaction (weak).)
+    BDNF -> END: +0.10  (weak volume transmission.)
     ACh  -> END: 0.00   (no direct coupling)
     HIST -> END: 0.00   (no direct coupling)
     ADN  -> END: 0.00   (no direct coupling)
@@ -76,14 +76,14 @@ COUPLING: HOW ENDORPHIN AFFECTS OTHERS (matrix column 8)
     END -> DA :  +0.10  (endorphin disinhibition of DA — mu-opioid
     -> GABA interneuron -> DA disinhibition. Strongest positive
     coupling for DA, appropriate for runner's high.)
-    END -> SRT:  +0.05  (weak volume transmission.)
-    END -> NE :  -0.05  (endorphin calming effect.)
+    END -> SRT:  +0.10  (weak volume transmission.)
+    END -> NE :  -0.10  (endorphin calming effect.)
     END -> GABA:  +0.10  (endorphin promotes GABA — analgesic relaxation.)
-    END -> GLU:  -0.05  (excitatory drive reduces endorphin.)
+    END -> GLU:  -0.10  (excitatory drive reduces endorphin.)
     END -> CORT:  -0.10  (endorphin suppresses cortisol — stress analgesia.)
-    END -> OXY:  +0.05  (opioid-oxytocin interaction (weak).)
-    END -> HIST:  -0.05  (weak volume transmission.)
-    END -> BDNF:  +0.05  (trophic support.)
+    END -> OXY:  +0.10  (opioid-oxytocin interaction (weak).)
+    END -> HIST:  -0.10  (weak volume transmission.)
+    END -> BDNF:  +0.10  (trophic support.)
     END -> ACh:  0.00   (no direct coupling)
     END -> ADN:  0.00   (no direct coupling)
     END -> ECB:  0.00   (no direct coupling)
@@ -138,19 +138,29 @@ Valence equation:
 APPLICATION IN GENESIS
 ════════════════════════════════════════════════════════════════════════
 
-Maximum impulse magnitude: 0.05
-(Conservative — neuropeptides have narrow effective ranges)
+There is no per-chemical impulse clamp: ``neuro_impulse`` delivers
+the magnitude the sender asks for (attenuated by the vesicular
+release pool, clipped only by the level velocity limit and the
+global [0, 1] level clamp). Endorphin is not one of the
+hypothalamic peptides, so the wave→chemical transduction channel
+does not drive it.
 
 Python modules that send endorphin impulses:
-    - emotional_regulator.py: satisfaction, pleasure, comfort
+    - limbic_system/emotional_regulator.py: satisfaction, comfort
+    - Outer_World/games/arcade.py: +0.05 on game win, +0.03 on
+      score milestones
 
 Python modules that read endorphin:
-    - emotion.py: maps to EmotionalState (valence, pleasure)
-    - emotional_regulator.py: homeostatic regulation
+    - limbic_system/emotion.py: maps to EmotionalState (valence,
+      pleasure — END weight 0.15)
+    - limbic_system/emotional_regulator.py: homeostatic regulation
+    - src/daemon: coupling matrix and arousal equation
 
 Typical impulse scenarios:
     - Satisfaction: +satisfaction (emotional_regulator)
-    - Comfort: +0.015 (emotional_regulator)
+    - Comfort: +0.015·comfort_dampening (emotional_regulator)
+    - Game win: +0.05; score milestone: +0.03
+      (Outer_World/games/arcade.py)
 """
 
 from __future__ import annotations
@@ -175,10 +185,8 @@ class Endorphin:
     receptor_adaptation_multiplier: float = 0.9
     receptor_subtypes: tuple[str, str] = ("MOR", "DOR")
     receptor_subtype_balance: tuple[float, float] = (1.0, 1.0)
-    max_impulse: float = 0.05
     origin: tuple[str, ...] = ("hypothalamus (arcuate)", "pituitary")
     projections: tuple[str, ...] = ("throughout brain (volume transmission)",)
     receptors: tuple[str, ...] = ("MOR", "DOR", "KOR")
-    brain_waves: tuple[str, ...] = ("alpha", "theta")
     circadian_modifier: str = "1.0 (no circadian modulation)"
     role: str = "euphoria, pleasure, pain modulation, runner's high"

@@ -48,11 +48,13 @@ Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END, HIST,
 ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
     Melatonin is primarily driven by the circadian oscillator (SCN).
-    Wake-promoting signals suppress melatonin: NE, cortisol, orexin.
+    Wake-promoting signals suppress melatonin: cortisol, orexin.
+    (NE is 0.00 — pinealocyte NE is the obligate melatonin drive,
+    a different pool from the LC arousal NE this scalar carries.)
 
-    NE   -> MEL: -0.05  (weak volume transmission.)
-    CORT -> MEL: -0.05  (weak volume transmission.)
-    OX   -> MEL: -0.05  (weak volume transmission.)
+    NE   -> MEL: 0.00  (no direct coupling — see note above.)
+    CORT -> MEL: -0.10  (weak volume transmission.)
+    OX   -> MEL: -0.10  (weak volume transmission.)
     DA   -> MEL: 0.00   (no direct coupling)
     SRT  -> MEL: 0.00   (no direct coupling)
     ACh  -> MEL: 0.00   (no direct coupling)
@@ -72,13 +74,13 @@ ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 COUPLING: HOW MELATONIN AFFECTS OTHERS (matrix column 17)
 ════════════════════════════════════════════════════════════════════════
 
-    MEL -> DA :  -0.05  (sleep suppression of dopaminergic arousal.)
-    MEL -> NE :  -0.05  (sleep suppression of noradrenergic arousal.)
-    MEL -> ACh:  -0.05  (sleep suppression of cholinergic arousal.)
-    MEL -> GABA:  +0.05  (sleep facilitation.)
-    MEL -> GLU:  -0.05  (sleep suppression of cortical arousal.)
+    MEL -> DA :  -0.10  (sleep suppression of dopaminergic arousal.)
+    MEL -> NE :  -0.10  (sleep suppression of noradrenergic arousal.)
+    MEL -> ACh:  -0.10  (sleep suppression of cholinergic arousal.)
+    MEL -> GABA:  +0.10  (sleep facilitation.)
+    MEL -> GLU:  -0.10  (sleep suppression of cortical arousal.)
     MEL -> HIST:  -0.10  (sleep suppression of wake center.)
-    MEL -> OX :  -0.05  (melatonin pushes the sleep-wake switch toward sleep.)
+    MEL -> OX :  -0.10  (melatonin pushes the sleep-wake switch toward sleep.)
     MEL -> SRT:  0.00   (no direct coupling)
     MEL -> CORT:  0.00   (no direct coupling)
     MEL -> OXY:  0.00   (no direct coupling)
@@ -209,20 +211,42 @@ Alert phase:
 APPLICATION IN GENESIS
 ════════════════════════════════════════════════════════════════════════
 
-Maximum impulse magnitude: 0.1
-(Conservative — melatonin is a hormone with slow clearance)
+max_impulse: 0.1 — the wave→chemical transduction channel's
+per-beat authority cap (``hypothalamus/transduction.py`` emits at
+most ``max_impulse * DRIVE_RATE`` = 0.02 of signed impulse per
+beat for this peptide). It is NOT a general impulse clamp:
+``neuro_impulse`` itself applies no per-chemical magnitude clamp —
+impulses are attenuated by the vesicular release pool and bounded
+by the level velocity limit and the global [0, 1] level clamp.
 
 Python modules that send melatonin impulses:
-    - transduction.py: wave-driven release (delta band power)
-    - (Also driven by the circadian oscillator in the Rust dynamics)
+    - self/sleep.py: +0.10 on sleep onset, −0.10 on wake
+    - hypothalamus/transduction.py: wave-driven release (delta
+      band power, wave_sign = +1)
+    - src/state/neurochemical.rs: pineal secretion model driven by
+      the circadian oscillator (phase-locked night window,
+      MELATONIN_SECRETION_RATE approach to peak_level 0.80)
 
 Python modules that read melatonin:
-    - emotional_regulator.py: homeostatic regulation
-    - emotion.py: maps to EmotionalState (drowsiness, sleep)
-    - sleep/ (Python): sleep timing, circadian phase
+    - self/sleep.py: circadian wake-rescue — melatonin ≥
+      WAKE_RESCUE_MELATONIN (0.30) reads as deep-night drive and
+      blocks non-user-initiated forced wake; sleep timing and
+      circadian phase reporting
+    - limbic_system/emotion.py: maps to EmotionalState (drowsiness,
+      sleep)
+    - limbic_system/emotional_regulator.py: homeostatic regulation
+    - src/state/neurochemical.rs: alert-phase gate (MEL < 0.30
+      enter / 0.40+h stay)
+    - src/daemon/cpufreq.rs: high melatonin → powersave, minimum
+      CPU frequency
+    - src/eval/drift.py: circadian-drift check on the melatonin
+      baseline
 
 Typical impulse scenarios:
-    - (No direct impulses — driven by circadian oscillator in Rust)
+    - Sleep onset: +0.10; wake: −0.10 (self/sleep.py)
+    - Delta-band dominance: wave-driven, capped at 0.02/beat
+      (transduction.py)
+    - Circadian night window: pineal secretion approach in Rust
 """
 
 from __future__ import annotations

@@ -50,15 +50,36 @@ growing auto-generated bridge edges, which dominated serialized state
 and regenerated every sleep cycle. The concept network can query it
 for associations beyond exact edges.
 .SS Tiers
-Working memory is capped; the disk is not. Concepts that fade from
-working memory spill into the
-.B archive
-\(em a cold-storage tier preserving typed associations with their own
-scope \(em and are recalled by SimHash similarity when the active set
-has no answer (\fBFIND_SIMILAR_ARCHIVED\fR, \fBUNARCHIVE_EPISODE\fR,
-\fBSEARCH_ARCHIVED\fR on the daemon wire).
+Working memory is capped; the disk is not. Two archives catch what
+fades, and they are different organs:
+.IP \(bu 2
+The
+.B concept archive
+\(em
+.IR concept_archive.db ,
+a SQLite store the mind writes. Concepts that fade from working
+memory spill here preserving typed associations with their own
+scope, and are recalled by concept-ID or alias lookup when the
+active set has no answer.
+.IP \(bu 2
+The
+.B episode archive
+\(em a tier inside
+.IR ltm_store ,
+not a separate file. Sleep compression retires low-salience
+episodes into it; they leave every associative index but stay
+retrievable by SimHash similarity when the active set has no
+answer (\fBFIND_SIMILAR_ARCHIVED\fR, \fBUNARCHIVE_EPISODE\fR,
+\fBSEARCH_ARCHIVED\fR on the daemon wire). Episodes can also carry
+the meta-memory flag \(em association traces and dream insights,
+excluded from real-episode recall.
 .SS The body's persistence
-The daemon owns the durable stores in the data dir:
+The daemon owns the durable body stores in the data dir:
+.TP
+.I core_state.bin
+The memory-mapped
+.B CoreState
+\(em schema v5, the organism's continuous body state.
 .TP
 .I ltm_store.dat " / " ltm_store.meta
 Long-term episodic memory \(em append-only record bodies with a
@@ -70,17 +91,31 @@ The SDR trace and bundle overlays layered on the same store.
 .I stm_ring.bin
 The short-term ring buffer \(em recent experience before
 consolidation.
+.PP
+The mind owns its own durable stores beside them:
+.TP
+.I cognitive_state.json
+The mind's entire serialized state \(em concept network, inner
+life, sleep position \(em saved on shutdown and by autosave.
 .TP
 .I edge_log.jsonl
 The canonical relationship log described above.
 .TP
 .I holographic_graph.npz
 The serialized associative store.
+.TP
+.I concept_archive.db
+The cold-storage concept tier described above.
 .PP
-Two utility binaries,
-.BR genesis-merge-ltm " and " genesis-merge-stm ,
-fold one incarnation's stores into another \(em they exist so a mind
-rescued off a dead machine can rejoin a living one, memory intact.
+Utility binaries fold one incarnation's stores into another so a
+mind rescued off a dead machine can rejoin a living one, memory
+intact:
+.BR genesis-merge-ltm " and " genesis-merge-stm
+for the body stores,
+.B genesis-consolidate-stm
+for ring-buffer consolidation, and
+.I scripts/merge_incarnation_stores.py
+for the mind-side stores (concept archive plus edge-log replay).
 .SS The cognitive subsystems
 .IR Inner_World/memory
 holds the biologically-grounded layers the graph alone does not
@@ -94,8 +129,17 @@ decay is a mechanism, not a leak.
 .I $DATA_DIR/edge_log.jsonl
 Canonical edge log \(em the single source of truth for relationships.
 .TP
+.I $DATA_DIR/concept_archive.db
+The mind's cold-storage concept tier.
+.TP
+.I $DATA_DIR/cognitive_state.json
+The mind's serialized state.
+.TP
+.I $DATA_DIR/core_state.bin
+The body's mmap'd state.
+.TP
 .I $DATA_DIR/ltm_store.* , $DATA_DIR/stm_ring.bin , $DATA_DIR/holographic_graph.npz
-The body's persistence.
+The body's and the associative stores' persistence.
 .SH SEE ALSO
 .BR genesis (1),
 .BR genesis-cli (1),

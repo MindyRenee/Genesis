@@ -136,7 +136,8 @@ Network-driven release (sleep):
                    + ACH_FROM_LC * lc * (1 - a1_suppression(adn))
                                 * uncertainty_drive(alpha)
                    + ACH_FROM_REM * rem
-        level relaxes toward target: level -> target - exp(-rate) * (target - level)
+        level relaxes toward target:
+        level -> ach_target - exp(-0.001 * dt_scale) * (ach_target - level)
 
     The LC term is gated twice: A1 occupancy on the wake-active
     basal-forebrain population (the somnogenic adenosine signal
@@ -155,10 +156,12 @@ Network-driven release (sleep):
     (noradrenergic, serotonergic) are silenced.
 
     While network-driven, the main loop skips ACh entirely (continue)
-    so the homeostatic/coupling forces don't fight the release
-    target. ACh is one of six network-driven chemicals (with SRT,
-    NE, GABA, histamine, orexin) — the skip applies whenever
-    network_levels are present, not only during sleep.
+    so the homeostatic/coupling forces — and the AChE excess decay —
+    don't fight the release target; the level relaxes toward
+    `release_target` instead. ACh is one of six network-driven
+    chemicals (with SRT, NE, GABA, histamine, orexin) — the skip
+    applies whenever network_levels are present, not only during
+    sleep.
 
 GABA disinhibition:
     When GABA is very high (>0.8) AND ACh is high (>0.6), GABA
@@ -190,7 +193,8 @@ Network release target (network-driven states):
                + ACH_FROM_LC * lc * (1 - a1_suppression(adn))
                             * uncertainty_drive(alpha)
                + ACH_FROM_REM * rem
-    level -> ach_target - exp(-rate * dt_scale) * (ach_target - level)
+    level -> ach_target - exp(-0.001 * dt_scale) * (ach_target - level)
+    (rate = 0.001 * dt_scale per tick — a ~100 s time constant)
     steady states: NREM 0.34, waking 0.58, REM 0.77
 
 
@@ -209,8 +213,13 @@ rebound during sleep.
 BRAIN WAVE COUPLING
 ════════════════════════════════════════════════════════════════════════
 
-    Acetylcholine -> gamma (cortical activation, attention)
-    High ACh + high DA -> gamma (active processing)
+No direct ACh -> band coupling exists. ACh reaches the oscillators
+only through the arousal equation (weight 0.15 above): high arousal +
+high plasticity set the gamma target (integration/binding), so
+cholineric tone supports gamma indirectly. The per-band chemical
+gains in Inner_World/brain_waves.py read glutamate, GABA,
+norepinephrine, serotonin, endocannabinoid, and phasic dopamine —
+not acetylcholine.
 
 
 ════════════════════════════════════════════════════════════════════════
@@ -246,26 +255,68 @@ APPLICATION IN GENESIS
 
 No magnitude clamp:
     Impulses carry no per-chemical magnitude cap — the substrate
-    bounds impulse *velocity* (±1) and sanitizes the level, but the
-    delivered dose itself is unclamped.
+    sanitizes the magnitude (NaN -> 0), bounds impulse *velocity*
+    (±1), attenuates positive doses by the vesicular pool
+    (delivered = magnitude * pool, pool in [0, 1]), and sanitizes
+    the level; the dose itself is uncapped.
 
 Python modules that send ACh impulses:
-    - emotional_regulator.py: engagement, wakefulness, curiosity,
-      drowsiness reduction
+    - limbic_system/emotional_regulator.py: engagement, curiosity,
+      drowsy resistance, alertness maintenance, amygdala valence path
+    - mind.py: _on_v1_gamma — V1 gamma power -> cortical ACh feedback
+    - vision.py: visual attention/gain drive on looks
+    - frontal_lobe/prefrontal.py: _on_workspace_ignition — ACh tag
+      marking ignited content for encoding (suppressed in NREM,
+      allowed in REM)
+    - Inner_World/sleep/inner_life.py: thinking cost (+0.02 per
+      thought, gated on alertness < 0.8)
+    - daemon active_inference policy repertoire (Rust): "focus"
+      +0.03, "explore" +0.02
 
 Python modules that read ACh:
-    - emotion.py: maps to EmotionalState (arousal)
-    - emotional_regulator.py: homeostatic regulation
-    - memory/memory.py: encoding weight (attention to memory)
-    - brain_waves.py: gamma baseline
+    - limbic_system/emotion.py: emotional field term (e.g. the
+      CURIOUS region's "acetylcholine" feature)
+    - limbic_system/emotional_regulator.py: homeostatic regulation
+    - limbic_system/curiosity.py: epistemic curiosity typed to ACh
+    - basal_ganglia/td.py + frontal_lobe/prefrontal.py: ACh sets the
+      TD learning rate alpha
+    - brainstem/active_inference.py + frontal_lobe/prefrontal.py:
+      ACh -> sensory precision gain on prediction errors
+    - self/self_model.py: present-moment awareness
+    - brainstem/architecture.py: sleep-depth target (-0.14 * ACh)
+    - self/sleep.py: _read_sleep_chemistry
+    - temporal_lobe/concepts/dynamics.py: ACh focuses activation
+      (winner-take-all sharpening)
+    - Inner_World/sleep/inner_life.py: REM/dream-stage detection,
+      per-chemical surprise
+    - Inner_World/memory/working.py + memory.py: ACh rides the
+      emotional tag vector (index 3) into memory gating
+
+Rust-side consumers (src/):
+    - state/memory.rs update_gating: encoding weight +0.3*ACh,
+      consolidation +0.4*ACh, retrieval ACh+SRT-CORT — the
+      Hasselmo encode/retrieve switch
+    - daemon/active_inference.rs: ach_sensory_gain divides the
+      observation variance (Yu & Dayan 2005 efferent)
+    - daemon/cpufreq.rs: ACh -> raise CPU min frequency ("focused")
+    - state/ions.rs: 0.05*ACh in synaptic cation conductance
+    - daemon/consolidation.rs + state/core_state.rs: emotional tag
+      and snapshot carry ACh
 
 Typical impulse scenarios (emotional_regulator.py):
-    - Engagement: +engagement * 0.6
-    - Curiosity: +novelty * 0.7
+    - Engagement: engagement = 0.04 * dampening; ACh = engagement * 0.6
+    - Curiosity/learning: novelty * 0.7
     - Drowsy (resisting sleep): +0.06, with histamine +0.04 and
       NE +0.02 — alerting transmitters, never adenosine
     - Low alertness maintenance: +0.02
     - Amygdala valence path: +0.005 * net_a (when below threshold)
+
+Other senders' magnitudes:
+    - vision.py visual drive: 0.05 + salience*0.15 + gamma*0.08
+    - mind.py V1 gamma: gamma_power * 0.2
+    - prefrontal ignition tag: (0.008 + margin*0.012) * scale
+    - inner_life thinking cost: +0.02 (alertness < 0.8)
+    - inference policies: focus +0.03, explore +0.02
 """
 
 from __future__ import annotations
@@ -300,7 +351,6 @@ class Acetylcholine:
         "autonomics REM-on",
     )
     receptors: tuple[str, ...] = ("nicotinic", "M1", "M2", "M3", "M4", "M5")
-    brain_waves: tuple[str, ...] = ("gamma",)
     circadian_modifier: str = "1.0 (no circadian modulation)"
     role: str = "attention, focus, cortical arousal, memory encoding, REM"
     degradation_rate: float = 0.03

@@ -35,7 +35,7 @@ suppresses it below baseline, blocking learning.
 RECEPTOR ADAPTATION MULTIPLIER
 ════════════════════════════════════════════════════════════════════════
 
-    multiplier = 0.5
+    multiplier = 0.3
 
 TrkB receptor turnover is slow — neurotrophin receptors adapt
 much slower than the baseline reference (glutamate at 1.0×).
@@ -48,16 +48,16 @@ COUPLING: HOW OTHERS AFFECT BDNF (matrix row 11)
 Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END, HIST,
 ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
-    DA   -> BDNF: +0.05  (weak volume transmission.)
+    DA   -> BDNF: +0.10  (weak volume transmission.)
     SRT  -> BDNF: +0.10  (the antidepressant mechanism — serotonin is the strongest BDNF supporter.
                          SSRIs raise SRT -> raise BDNF -> neuroplasticity -> depression recovery.)
-    NE   -> BDNF: +0.05  (weak volume transmission.)
-    ACh  -> BDNF: +0.05  (weak volume transmission.)
-    GLU  -> BDNF: +0.05  (weak volume transmission.)
+    NE   -> BDNF: +0.10  (weak volume transmission.)
+    ACh  -> BDNF: +0.10  (weak volume transmission.)
+    GLU  -> BDNF: +0.10  (weak volume transmission.)
     CORT -> BDNF: -0.20  (chronic stress suppresses BDNF — THE key mechanism by which stress
                          impairs learning and memory.)
-    OXY  -> BDNF: +0.05  (weak volume transmission.)
-    END  -> BDNF: +0.05  (weak volume transmission.)
+    OXY  -> BDNF: +0.10  (weak volume transmission.)
+    END  -> BDNF: +0.10  (weak volume transmission.)
     GABA -> BDNF: 0.00   (no direct coupling)
     HIST -> BDNF: 0.00   (no direct coupling)
     ADN  -> BDNF: 0.00   (no direct coupling)
@@ -72,16 +72,16 @@ ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 COUPLING: HOW BDNF AFFECTS OTHERS (matrix column 11)
 ════════════════════════════════════════════════════════════════════════
 
-    BDNF -> DA :  +0.05  (trophic support.)
+    BDNF -> DA :  +0.10  (trophic support.)
     BDNF -> SRT:  +0.10  (the antidepressant positive feedback — SSRIs raise SRT -> raise BDNF -> .
                          raise SRT. Bounded by homeostatic forces.)
-    BDNF -> NE :  +0.05  (trophic support.)
-    BDNF -> ACh:  +0.05  (trophic support.)
-    BDNF -> GABA:  +0.05  (trophic support.)
-    BDNF -> GLU:  +0.05  (trophic support.)
-    BDNF -> CORT:  -0.05  (BDNF suppresses cortisol (weak).)
-    BDNF -> OXY:  +0.05  (trophic support.)
-    BDNF -> END:  +0.05  (trophic support.)
+    BDNF -> NE :  +0.10  (trophic support.)
+    BDNF -> ACh:  +0.10  (trophic support.)
+    BDNF -> GABA:  +0.10  (trophic support.)
+    BDNF -> GLU:  +0.10  (trophic support.)
+    BDNF -> CORT:  -0.10  (BDNF suppresses cortisol (weak).)
+    BDNF -> OXY:  +0.10  (trophic support.)
+    BDNF -> END:  +0.10  (trophic support.)
     BDNF -> HIST:  0.00   (no direct coupling)
     BDNF -> ADN:  0.00   (no direct coupling)
     BDNF -> ECB:  0.00   (no direct coupling)
@@ -122,10 +122,11 @@ tonic/phasic, receptor adaptation, baseline adaptation: same
 general formulas as dopamine.py.
 
 BDNF recovery after stress:
-    if cort_level < 0.3 and bdnf_level < bdnf_baseline:
+    if cort_level < 0.06 and bdnf_level < bdnf_baseline:
         recovery = srt_level * bdnf_recovery_rate * dt_scale
         bdnf_level += recovery
-    where bdnf_recovery_rate = 0.001 (default)
+    where bdnf_recovery_rate = 0.001 (NeuroTickParams default;
+    the vector's schema-reserved field carries 0.005)
 
 
 ════════════════════════════════════════════════════════════════════════
@@ -139,7 +140,11 @@ CIRCADIAN MODULATION
 BRAIN WAVE COUPLING
 ════════════════════════════════════════════════════════════════════════
 
-    BDNF -> gamma (plasticity, learning)
+No direct BDNF -> band coupling exists. BDNF reaches the oscillators
+only through plasticity_gate -> the NeuroSummary plasticity term ->
+the gamma target (high plasticity supports integration), so
+neurotrophic tone supports gamma indirectly. The per-band chemical
+gains in Inner_World/brain_waves.py do not read BDNF.
 
 
 ════════════════════════════════════════════════════════════════════════
@@ -147,13 +152,20 @@ ROLE IN EMERGENT PHASES
 ════════════════════════════════════════════════════════════════════════
 
 Plasticity gate:
-    plasticity_gate = BDNF * (1 - CORT * 0.5)
-    (clamped to [0, 1])
+    plasticity_gate = bdnf_eff * corticosteroid_ltp_facilitation(cort)
 
-    BDNF promotes plasticity, cortisol suppresses it. This is the
-    structural basis of why chronic stress impairs learning:
-    cortisol suppresses BDNF -> suppresses plasticity_gate ->
-    prevents new memory formation.
+    The cortisol term is the MR/GR inverted-U (Diamond et al., 1992;
+    de Kloet et al., 1999), not a linear suppression:
+
+        mr = c / (c + 0.002)                     (MR occupancy, c = max(cort, 0.02))
+        gr = c² / (c² + 0.0036)                  (GR occupancy, Hill n = 2)
+        facilitation = mr * (1 - gr) / 0.83      (normalized to ~1 at optimum)
+
+    Resting cortisol sits at the optimum — mineralocorticoid receptors
+    saturated, glucocorticoid receptors only ~10% occupied. Supra-peak
+    GR recruitment degrades plasticity asymptotically, never a hard
+    cutoff. (The older BDNF * (1 - CORT * 0.5) form was retired: it
+    could not express the inverted-U and misread the cortisol scale.)
 
 Metaplasticity gating:
     The coupling matrix self-modifies only when plasticity_gate >
@@ -167,28 +179,47 @@ Metaplasticity gating:
 APPLICATION IN GENESIS
 ════════════════════════════════════════════════════════════════════════
 
-Maximum impulse magnitude: 0.05
-(Physiological boosts are 0.02-0.05; larger boosts trigger
-receptor downregulation, Lu et al., 2014)
+No magnitude clamp:
+    Impulses carry no per-chemical magnitude cap — the substrate
+    sanitizes the magnitude (NaN -> 0), bounds impulse *velocity*
+    (±1), attenuates positive doses by the vesicular pool
+    (delivered = magnitude * pool, pool in [0, 1]), and sanitizes
+    the level; the dose itself is uncapped.
 
 Python modules that send BDNF impulses:
-    - limbic_system/emotional_regulator.py: learning, comfort, social
-      bonding, stress reduction
+    - limbic_system/emotional_regulator.py only: plasticity
+      maintenance (+0.10 low / +0.04 moderate), hidden-stress
+      correction (+0.08), overwhelm (+0.2 * social_modulation),
+      stress recovery (+0.15 * social_modulation), sleep support
+      (+0.02) — all raw or dampened impulses
 
 Python modules that read BDNF:
-    - limbic_system/emotion.py: maps to EmotionalState (plasticity)
+    - limbic_system/emotion.py: plasticity_gate -> EmotionalState
+      .plasticity
     - limbic_system/emotional_regulator.py: homeostatic regulation
-    - memory/memory.py: plasticity gate (encoding weight)
-    - temporal_lobe/plasticity.py, temporal_lobe/stdp.py:
-      Hebbian/STDP plasticity
+      off emotion.plasticity
+    - frontal_lobe/prefrontal.py: emotion.plasticity gates behavior
+    - Inner_World/memory/working.py + memory.py: plasticity term
+      in capacity gating; BDNF rides the emotional tag vector
+    - Inner_World/sleep/inner_life.py: "bdnf" in the neuromodulatory
+      self-model names
 
-Typical impulse scenarios:
-    - Learning: +0.02 (limbic_system/emotional_regulator)
-    - Comfort: +0.08 (limbic_system/emotional_regulator)
-    - Social bonding: +0.15 * social_modulation
-      (limbic_system/emotional_regulator)
-    - Stress reduction: +0.10 (limbic_system/emotional_regulator,
-      raw impulse)
+Rust-side consumers (src/):
+    - state/neurochemical.rs: plasticity_gate = bdnf_eff *
+      corticosteroid_ltp_facilitation(cort)
+    - state/memory.rs update_gating: BDNF recovery boost after
+      stress clears (srt_level * bdnf_recovery_rate * dt)
+    - daemon/consolidation.rs + state/core_state.rs: emotional tag
+      and snapshot carry BDNF
+
+Typical impulse scenarios (emotional_regulator.py):
+    - Low plasticity: +0.10 BDNF + 0.05 SRT (raw impulse)
+    - Moderate plasticity: +0.04 BDNF + 0.02 SRT (raw impulse)
+    - Hidden stress (neutral valence, high cortisol): +0.08 BDNF
+      alongside cortisol -0.20 (raw impulse)
+    - Overwhelmed: +0.2 * social_modulation (raw impulse)
+    - Stressed: +0.15 * social_modulation (raw impulse)
+    - Sleeping: +0.02 (dampened impulse)
 """
 
 from __future__ import annotations
@@ -213,11 +244,9 @@ class BDNF:
     receptor_adaptation_multiplier: float = 0.3
     receptor_subtypes: tuple[str, str] = ("TrkB", "p75NTR")
     receptor_subtype_balance: tuple[float, float] = (1.0, 1.0)
-    max_impulse: float = 0.05
     origin: tuple[str, ...] = ("throughout brain", "hippocampus", "cortex", "amygdala")
     projections: tuple[str, ...] = ("local paracrine/autocrine",)
     receptors: tuple[str, ...] = ("TrkB", "p75NTR")
-    brain_waves: tuple[str, ...] = ("gamma",)
     circadian_modifier: str = "1.0 (no circadian modulation)"
     role: str = "plasticity gate, neurogenesis, synaptic strengthening"
     recovery_rate: float = 0.001

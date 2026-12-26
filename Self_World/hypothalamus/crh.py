@@ -54,12 +54,14 @@ ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
     regulator) and the HPA cascade.
     Only suppressive feedback: GABA, cortisol (negative feedback), oxytocin, ECB.
 
-    GABA -> CRH: -0.05  (weak volume transmission.)
+    GABA -> CRH: -0.10  (weak volume transmission.)
     CORT -> CRH: -0.10  (weak volume transmission.)
-    OXY  -> CRH: -0.05  (weak volume transmission.)
-    ECB  -> CRH: -0.05  (weak volume transmission.)
+    OXY  -> CRH: -0.10  (weak volume transmission.)
+    ECB  -> CRH: -0.10  (weak volume transmission.)
     DA   -> CRH: 0.00   (no direct coupling)
-    SRT  -> CRH: 0.00   (no direct coupling)
+    SRT  -> CRH: +0.10   (5-HT2C depolarizes PVN CRH neurons;
+                         deviation-gated — only elevated serotonergic
+                         drive engages it.)
     NE   -> CRH: 0.00   (no direct coupling)
     ACh  -> CRH: 0.00   (no direct coupling)
     GLU  -> CRH: 0.00   (no direct coupling)
@@ -76,7 +78,7 @@ ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 COUPLING: HOW CRH AFFECTS OTHERS (matrix column 14)
 ════════════════════════════════════════════════════════════════════════
 
-    CRH -> EPI:  +0.05  (sympathetic stress pathway.)
+    CRH -> EPI:  +0.10  (sympathetic stress pathway.)
     CRH -> DA :  0.00   (no direct coupling)
     CRH -> SRT:  0.00   (no direct coupling)
     CRH -> NE :  0.00   (no direct coupling)
@@ -173,18 +175,40 @@ which then drives stress/overwhelmed phases.
 APPLICATION IN GENESIS
 ════════════════════════════════════════════════════════════════════════
 
-Maximum impulse magnitude: 0.1
-(Conservative — CRH is the HPA initiator, potent at low levels)
+max_impulse: 0.1 — the wave→chemical transduction channel's
+per-beat authority cap (``hypothalamus/transduction.py`` emits at
+most ``max_impulse * DRIVE_RATE`` = 0.02 of signed impulse per
+beat for this peptide). It is NOT a general impulse clamp:
+``neuro_impulse`` itself applies no per-chemical magnitude clamp —
+impulses are attenuated by the vesicular release pool and bounded
+by the level velocity limit and the global [0, 1] level clamp.
 
 Python modules that send CRH impulses:
-    - emotional_regulator.py: stress (via _raw_impulse)
-    - transduction.py: wave-driven release (beta band power)
+    - limbic_system/emotional_regulator.py: amygdala conditioning
+      distress → +0.01·net_aversive (paired with the NE burst,
+      deliberately entering at the top of the HPA axis rather than
+      cortisol directly); HPA-axis readback → +crh_output·0.01 raw
+      impulse when crh_level passes the output gate
+    - hypothalamus/transduction.py: wave-driven release (beta band
+      power, wave_sign = +1)
 
 Python modules that read CRH:
-    - emotional_regulator.py: homeostatic regulation
+    - limbic_system/emotion.py: maps to EmotionalState (all 18
+      chemicals feed the state vector)
+    - limbic_system/emotional_regulator.py: homeostatic regulation,
+      _STRESS_ARM arousal composite, crh_level readback
+    - src/state/neurochemical.rs: HPA cascade — CRH drives ACTH
+      production (acth_target = (crh·0.8 + 0.05·circadian)·
+      maturation, first-order approach), cortisol feeds back
+      negatively onto CRH
+    - src/daemon: coupling matrix, arousal equation
 
 Typical impulse scenarios:
-    - Stress: +crh_output * 0.01 (emotional_regulator, raw impulse)
+    - Amygdala distress: +0.01·net_aversive (emotional_regulator)
+    - HPA readback: +crh_output·0.01 raw, gated on
+      cortisol_output_gate (emotional_regulator)
+    - Beta-band dominance: wave-driven, capped at 0.02/beat
+      (transduction.py)
 """
 
 from __future__ import annotations

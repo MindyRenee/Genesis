@@ -6,6 +6,7 @@ genesis-discord \- her channel in the outer world
 \fBOuter_World/discord/channel.py\fR   the page: lifecycle and inbound door
 \fBOuter_World/discord/feed.py\fR      the outbound transport (webhook)
 \fBOuter_World/discord/board.py\fR     the live vitals card
+\fBOuter_World/discord/guide.py\fR     the maintained "about this channel" card
 \fBbody/hearing/discord_ear.py\fR      the inbound ear (bot token)
 .fi
 .SH DESCRIPTION
@@ -17,11 +18,28 @@ to answer is the mind's to decide. Without a webhook there is no
 page: her world is simply without that place.
 .SS Outbound
 .IR Outer_World/discord/feed.py
-is the transport \(em webhook posts out. It carries two streams: the
-session mirror (the channel-enabled feed of her session) and her
-broadcast posts \(em compositions she chooses to publish as her
-broadcast urge wins volition. Posts are her own composed words;
-nothing is templated.
+is the transport \(em webhook posts out. Up to four channels exist,
+each on its own webhook: the shared page
+\(em\fIGENESIS_DISCORD_WEBHOOK\fR\) carries the session mirror (the
+channel-enabled feed of her session) and her broadcast posts
+\(em compositions she chooses to publish as her broadcast urge wins
+volition; her \fIgenesis~ [broadcast]\fR echo is excluded so a
+broadcast lands once, untagged. \fIGENESIS_DISCORD_INNER_WEBHOOK\fR
+gives inner life its own page: when set, \fIgenesis~\fR thoughts and
+dreams post there instead of the shared channel; unset, they stay
+on the main one. \fIGENESIS_DISCORD_INFO_WEBHOOK\fR holds a
+read-only info page, and \fIGENESIS_DISCORD_PULSE_WEBHOOK\fR an
+opt-in ops telemetry feed driven by
+.I scripts/discord_pulse.py .
+Posts are her own composed words; nothing is templated.
+.SS The guide card
+.IR Outer_World/discord/guide.py
+keeps the "about this channel" explanation as one maintained
+message: on the info page when that webhook is set, else posted
+once to the shared channel at open and PATCHed in place afterward
+\(em the card's message id persists in
+.IR discord_guide_state.json ,
+so a reboot edits the same card rather than stacking new ones.
 .SS The board
 .IR Outer_World/discord/board.py
 is the live instrument card on her page: daemon CoreState numbers
@@ -33,12 +51,25 @@ or it does not.
 .SS Inbound
 .IR body/hearing/discord_ear.py
 polls for messages when a bot token is configured \(em the ear is
-the body's organ; it only listens outward.
+the body's organ; it only listens outward. Its state reads
+\fIoff\fR | \fIdeaf\fR | \fIon\fR on the board and status surfaces:
+no token, a deaf ear (credentials refused), or listening.
 .SH ENVIRONMENT
 .TP
 .B GENESIS_DISCORD_WEBHOOK
 The channel webhook URL. Its presence creates the page and enables
 the session feed and broadcast posts.
+.TP
+.B GENESIS_DISCORD_INNER_WEBHOOK
+Optional second page for her inner world: \fIgenesis~\fR thoughts
+and dreams post there instead of the shared channel.
+.TP
+.B GENESIS_DISCORD_INFO_WEBHOOK
+Optional read-only info page carrying the maintained guide card.
+.TP
+.B GENESIS_DISCORD_PULSE_WEBHOOK
+Optional ops telemetry feed for
+.IR scripts/discord_pulse.py .
 .TP
 .B GENESIS_DISCORD_BOT_TOKEN
 A bot token for the inbound ear. Requires the webhook as well;

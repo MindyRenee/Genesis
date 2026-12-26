@@ -47,14 +47,14 @@ COUPLING: HOW OTHERS AFFECT HISTAMINE (matrix row 9)
 Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END, HIST,
 ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
-    DA   -> HIST: +0.05  (weak volume transmission.)
-    SRT  -> HIST: -0.05  (weak volume transmission.)
-    NE   -> HIST: +0.05  (weak volume transmission.)
-    ACh  -> HIST: +0.05  (weak volume transmission.)
+    DA   -> HIST: +0.10  (weak volume transmission.)
+    SRT  -> HIST: -0.10  (weak volume transmission.)
+    NE   -> HIST: +0.10  (weak volume transmission.)
+    ACh  -> HIST: +0.10  (weak volume transmission.)
     GABA -> HIST: -0.10  (inhibition of histaminergic tuberomammillary nucleus.)
-    GLU  -> HIST: +0.05  (weak volume transmission.)
-    END  -> HIST: -0.05  (weak volume transmission.)
-    OX   -> HIST: +0.05  (weak volume transmission.)
+    GLU  -> HIST: +0.10  (weak volume transmission.)
+    END  -> HIST: -0.10  (weak volume transmission.)
+    OX   -> HIST: +0.10  (weak volume transmission.)
     MEL  -> HIST: -0.10  (sleep suppression of wake center.)
     CORT -> HIST: 0.00   (no direct coupling)
     OXY  -> HIST: 0.00   (no direct coupling)
@@ -69,12 +69,13 @@ ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 COUPLING: HOW HISTAMINE AFFECTS OTHERS (matrix column 9)
 ════════════════════════════════════════════════════════════════════════
 
-    HIST -> DA :  +0.05  (weak volume transmission.)
-    HIST -> NE :  +0.05  (arousal mutual excitation.)
-    HIST -> ACh:  +0.05  (weak volume transmission.)
-    HIST -> GABA:  -0.05  (weak volume transmission.)
-    HIST -> GLU:  +0.05  (weak volume transmission.)
-    HIST -> OX :  +0.05  (arousal mutual excitation.)
+    HIST -> DA :  +0.10  (weak volume transmission.)
+    HIST -> NE :  +0.10  (arousal mutual excitation.)
+    HIST -> ACh:  +0.10  (weak volume transmission.)
+    HIST -> GABA:  -0.10  (weak volume transmission.)
+    HIST -> GLU:  +0.10  (weak volume transmission.)
+    HIST -> OX :  0.00  (no measurable effect — orexin excites the
+                         TMN via OX2R, not the reverse; SLEEP 2019.)
     HIST -> SRT:  0.00   (no direct coupling)
     HIST -> CORT:  0.00   (no direct coupling)
     HIST -> OXY:  0.00   (no direct coupling)
@@ -91,15 +92,14 @@ COUPLING: HOW HISTAMINE AFFECTS OTHERS (matrix column 9)
 SPECIAL DYNAMICS
 ════════════════════════════════════════════════════════════════════════
 
-Narcolepsy modeling:
-    When orexin is very low (<0.10), the sleep-wake flip-flop
-    becomes unstable. Without orexin, histamine drops rapidly,
-    causing sudden sleep transitions (cataplexy/sleep attack) even
-    when adenosine is not high enough to trigger normal sleep.
-
-    if orexin_level < 0.10:
-        narcolepsy_force = (0.10 - orexin_level) * 0.05 * dt_scale
-        histamine_level -= narcolepsy_force
+Wake-dependence:
+    Histamine's level is network-driven — each tick it relaxes
+    toward ``HIST_FROM_LC * lc`` (the LC wake population's
+    histaminergic tone), near-silent in NREM and REM, ~0.30 while
+    waking. When orexin falls below baseline the LC wake side
+    itself weakens in sleep_network.rs, so histamine's release
+    target drops with it — the stabilizer loss propagates through
+    the network, not through a dedicated force.
 
 
 ════════════════════════════════════════════════════════════════════════
@@ -109,11 +109,6 @@ MATHEMATICAL FORMULAS
 Homeostatic force, effective level, coupling force, vesicular pool,
 tonic/phasic, receptor adaptation, baseline adaptation: same
 general formulas as dopamine.py.
-
-Narcolepsy force:
-    if orexin_level < 0.10:
-        narcolepsy_force = (0.10 - orexin_level) * 0.05 * dt_scale
-        histamine_level -= narcolepsy_force
 
 
 ════════════════════════════════════════════════════════════════════════
@@ -158,21 +153,40 @@ Alert phase:
 APPLICATION IN GENESIS
 ════════════════════════════════════════════════════════════════════════
 
-Maximum impulse magnitude: 0.1
-(Conservative — histamine is potent for wakefulness)
+max_impulse: 0.1 — the wave→chemical transduction channel's
+per-beat authority cap (``hypothalamus/transduction.py`` emits at
+most ``max_impulse * DRIVE_RATE`` = 0.02 of signed impulse per
+beat for this peptide). It is NOT a general impulse clamp:
+``neuro_impulse`` itself applies no per-chemical magnitude clamp —
+impulses are attenuated by the vesicular release pool and bounded
+by the level velocity limit and the global [0, 1] level clamp.
 
 Python modules that send histamine impulses:
-    - emotional_regulator.py: wakefulness, drowsiness (negative)
-    - transduction.py: wave-driven release (beta band power)
+    - limbic_system/emotional_regulator.py: +0.04 drowsiness
+      wake-nudge (with ACh +0.06, NE +0.02); −0.02 calming
+      overstimulation; −0.02·scale calming cascade
+    - self/sleep.py: +0.10 on wake, −0.10 on sleep onset
+    - hypothalamus/transduction.py: wave-driven release (beta band
+      power, wave_sign = +1)
+    - src/state/neurochemical.rs: network-driven release
+      (HIST_FROM_LC · lc) — near-silent in NREM and REM, ~0.30 in
+      waking
 
 Python modules that read histamine:
-    - emotion.py: maps to EmotionalState (arousal)
-    - emotional_regulator.py: homeostatic regulation
-    - brain_waves.py: beta baseline
+    - limbic_system/emotion.py: maps to EmotionalState (arousal —
+      HIST weight 0.15)
+    - limbic_system/emotional_regulator.py: homeostatic regulation,
+      _EXCITED_ARM arousal composite
+    - src/state/neurochemical.rs: alert-phase gates (HIST > 0.34
+      enter / 0.32 stay), arousal equation
+    - src/eval/drift.py: circadian-drift check on the histamine
+      baseline
 
 Typical impulse scenarios:
-    - Wakefulness: +0.04 (emotional_regulator)
-    - Drowsiness: -0.02 (emotional_regulator)
+    - Drowsiness wake-nudge: +0.04 (emotional_regulator)
+    - Calming overstimulation: −0.02 (emotional_regulator)
+    - Calming cascade: −0.02·scale (emotional_regulator)
+    - Wake/sleep transitions: ±0.10 (self/sleep.py)
 """
 
 from __future__ import annotations
@@ -204,4 +218,4 @@ class Histamine:
     brain_waves: tuple[str, ...] = ("beta",)
     wave_sign: float = 1.0
     circadian_modifier: str = "1.0 + 0.20 * sin(2π * (phase - 0.25))"
-    role: str = "wakefulness, arousal maintenance, narcolepsy modeling"
+    role: str = "wakefulness, arousal maintenance"

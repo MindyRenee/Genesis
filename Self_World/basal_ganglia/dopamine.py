@@ -256,8 +256,12 @@ noon (phase 0.5).
 BRAIN WAVE COUPLING
 ════════════════════════════════════════════════════════════════════════
 
-    Dopamine -> theta/gamma (reward encoding, memory formation)
-    High dopamine + high ACh -> gamma (active processing)
+Tonic dopamine has no direct -> band coupling. The one real
+dopaminergic oscillator term is phasic: Inner_World/brain_waves.py
+reads summary.dopamine_phasic (not the tonic level) as a broadband
+gamma gain (_PHASIC_DA_GAMMA_GAIN = 0.5, elevating gamma for
+minutes after a reward signal). There is no dopamine -> theta
+term and no dopamine+ACh -> gamma interaction term.
 
 
 ════════════════════════════════════════════════════════════════════════
@@ -343,6 +347,5 @@ class Dopamine:
         "dorsal striatum",
     )
     receptors: tuple[str, ...] = ("D1", "D2", "D3", "D4", "D5")
-    brain_waves: tuple[str, ...] = ("theta", "gamma")
     circadian_modifier: str = "1.0 + 0.15 * sin(2π * (phase - 0.25))"
     role: str = "reward prediction error, motivation, motor control"

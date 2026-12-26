@@ -31,6 +31,17 @@ No
 each step is explicit so arithmetic errors are traceable the way a
 person's slips are.
 .PP
+Beside the number cortex sit the wider faculties, one file per
+domain: algebra (expression trees that simplify, expand, factor,
+solve), calculus, trigonometry, linear algebra, abstract algebra,
+real and complex analysis, number theory, topology, geometry,
+discrete mathematics, combinatorics \(em and the three pillars,
+axioms, proof, and the sympy-backed
+.I symbolic
+oracle the research workbench verifies claims against. Each has a
+.B looks_like_*
+classifier the facade dispatches on.
+.PP
 .B statistics.py
 describes collections rather than single quantities \(em where a
 sample's center is, how widely it scatters, and what shape it has.
@@ -57,7 +68,13 @@ smoothly connects the classical cases; Lehmer's ladder recovers
 arithmetic, geometric, harmonic, and contraharmonic at integer and
 half-integer
 .IR p .
-.IR median ,
+These three are called directly on two values \(em they are not
+members of
+.BR MEAN_KINDS ,
+nor is
+.IR trimmed_mean
+\(em it takes a data list and a trim proportion as its own call.
+.I median ,
 .IR mode ,
 .IR midrange ,
 and
@@ -84,9 +101,9 @@ Raw and central
 .IR skewness
 (tail direction),
 .I kurtosis
-(tail weight, with an
-.I excess
-convention so the normal reads 0), and
+(tail weight — raw by default so the normal reads 3;
+.I excess=True
+shifts it so the normal reads 0), and
 .IR standard_error .
 .I sampling_means
 draws the empirical sampling distribution of the mean \(em the
@@ -96,7 +113,9 @@ central limit theorem demonstrated on the data rather than asserted.
 .B ParietalMath
 The facade the rest of the mind talks to:
 .BR looks_like_math () " and " looks_like_statistics ()
-classify a question;
+classify a question, joined by a
+.B looks_like_*
+classifier per domain above;
 .BR evaluate () " computes arithmetic;"
 .BR mean ( values ", " kind ", " p )
 dispatches over

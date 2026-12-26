@@ -83,8 +83,6 @@
 //! - **Vesicular pool depletion**: impulses deplete the vesicular pool,
 //!   causing synaptic depression when the pool is low. Synthesis and
 //!   reuptake slowly replenish it.
-//! - **Narcolepsy modeling**: low orexin (<0.10) causes sudden
-//!   histamine drops, modeling cataplexy/sleep attacks.
 //! - **Improved valence equation**: adds NE, endorphin, glutamate
 //!   excess, and DA×SRT nonlinear synergy terms.
 //! - **Improved arousal equation**: adds orexin and epinephrine,

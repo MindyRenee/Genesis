@@ -96,7 +96,7 @@ const MU: f64 = 0.23;
 // baselines (the neurochemical defaults, `Orexin => 0.30`,
 // `Histamine => 0.30`), so resting chemistry adds nothing and the
 // source model is preserved at rest; *below*-baseline orexin weakens
-// the wake side, the loss-of-stabilizer signature of narcolepsy.
+// the wake side, the loss-of-stabilizer signature of orexin loss.
 const OXIN_REST: f64 = 0.30;
 const HTM_REST: f64 = 0.30;
 const GOXIN_LC: f64 = 1.2;
@@ -833,7 +833,7 @@ mod tests {
         );
     }
 
-    /// The narcolepsy signature, and the reason the coupling is signed:
+    /// The orexin-loss signature, and the reason the coupling is signed:
     /// orexin *below* its resting baseline weakens the LC wake side —
     /// the loss-of-stabilizer instability, not a silent floor.
     #[test]
@@ -1279,7 +1279,7 @@ mod tests {
         assert!(rows.iter().filter(|r| !r.2).all(|r| r.1 == 0.0));
     }
 
-    /// And the narcolepsy mirror: losing the orexin stabilizer shrinks
+    /// And the loss-of-stabilizer mirror: losing the orexin stabilizer shrinks
     /// the wake side's hold — the band shifts toward sleep.
     #[test]
     fn orexin_loss_pulls_the_fold_in() {

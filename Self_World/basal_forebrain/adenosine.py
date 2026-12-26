@@ -212,7 +212,12 @@ sleep), not by baseline modulation.
 BRAIN WAVE COUPLING
 ════════════════════════════════════════════════════════════════════════
 
-    Adenosine -> delta/theta (sleep pressure, drowsiness)
+No direct adenosine -> band coupling exists. Adenosine reaches the
+oscillators through Process S: sleep_network.rs maps the level to
+the homeostat drive (h_from_adenosine — rising pressure above the
+0.20 resting baseline), and the sleep architecture that homeostat
+selects is what produces delta/theta dominance. The per-band
+chemical gains in Inner_World/brain_waves.py do not read adenosine.
 
 
 ════════════════════════════════════════════════════════════════════════
@@ -310,7 +315,6 @@ class Adenosine:
     origin: tuple[str, ...] = ("throughout brain (ATP byproduct)",)
     projections: tuple[str, ...] = ("throughout brain (volume transmission)",)
     receptors: tuple[str, ...] = ("A1", "A2A")
-    brain_waves: tuple[str, ...] = ("delta", "theta")
     circadian_modifier: str = "1.0 (no circadian modulation)"
     role: str = "sleep pressure, Process S, glymphatic clearance"
     accumulation_rate: float = 0.055  # per hour (biological default, tau = 18.2 h)

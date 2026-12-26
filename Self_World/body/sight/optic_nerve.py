@@ -159,8 +159,7 @@ def latest_frame(copy: bool = True, name: str = NAME) -> np.ndarray | None:
     lifetime of the view.
 
     ``name`` selects the nerve segment — the default is the body's own
-    eye; ``SCREEN_NAME`` reads the screen-capture nerve when a relay
-    feeds it.
+    eye; any other published name reads that afferent's frames.
 
     Returns ``None`` if the nerve segment is absent or no frame has
     ever been published.

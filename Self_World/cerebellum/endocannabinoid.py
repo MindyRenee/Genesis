@@ -54,10 +54,10 @@ ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
     DA (reward), GABA/GLU (neural activity), and cortisol (stress
     dampening) all stimulate ECB release.
 
-    DA   -> ECB: +0.05  (weak volume transmission.)
-    GABA -> ECB: +0.05  (weak volume transmission.)
-    GLU  -> ECB: +0.05  (weak volume transmission.)
-    CORT -> ECB: +0.05  (weak volume transmission.)
+    DA   -> ECB: +0.10  (weak volume transmission.)
+    GABA -> ECB: +0.10  (weak volume transmission.)
+    GLU  -> ECB: +0.10  (weak volume transmission.)
+    CORT -> ECB: +0.10  (weak volume transmission.)
     SRT  -> ECB: 0.00   (no direct coupling)
     NE   -> ECB: 0.00   (no direct coupling)
     ACh  -> ECB: 0.00   (no direct coupling)
@@ -76,12 +76,12 @@ ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 COUPLING: HOW ENDOCANNABINOID AFFECTS OTHERS (matrix column 12)
 ════════════════════════════════════════════════════════════════════════
 
-    ECB -> DA :  +0.05  (weak volume transmission.)
-    ECB -> GABA:  -0.05  (depolarization-induced suppression of inhibition (DSI).)
-    ECB -> GLU:  -0.05  (depolarization-induced suppression of excitation (DSE).)
-    ECB -> CORT:  -0.05  (stress dampening — ECB suppresses cortisol.)
-    ECB -> CRH:  -0.05  (stress reduction — ECB suppresses CRH.)
-    ECB -> OX :  -0.05  (stress reduction — ECB suppresses orexin.)
+    ECB -> DA :  +0.10  (weak volume transmission.)
+    ECB -> GABA:  -0.10  (depolarization-induced suppression of inhibition (DSI).)
+    ECB -> GLU:  -0.10  (depolarization-induced suppression of excitation (DSE).)
+    ECB -> CORT:  -0.10  (stress dampening — ECB suppresses cortisol.)
+    ECB -> CRH:  -0.10  (stress reduction — ECB suppresses CRH.)
+    ECB -> OX :  -0.10  (stress reduction — ECB suppresses orexin.)
     ECB -> SRT:  0.00   (no direct coupling)
     ECB -> NE :  0.00   (no direct coupling)
     ECB -> ACh:  0.00   (no direct coupling)
@@ -159,19 +159,33 @@ neural activity, indirectly supporting all phases.
 APPLICATION IN GENESIS
 ════════════════════════════════════════════════════════════════════════
 
-Maximum impulse magnitude: 0.05
-(Conservative — eCB is on-demand synthesized, not stored)
+There is no per-chemical impulse clamp: ``neuro_impulse`` delivers
+the magnitude the sender asks for (attenuated by the vesicular
+release pool, clipped only by the level velocity limit and the
+global [0, 1] level clamp). Endocannabinoid is not one of the
+hypothalamic peptides, so the wave→chemical transduction channel
+does not drive it.
 
 Python modules that send eCB impulses:
-    - (Currently no direct Python impulses — eCB is driven by
-      activity-dependent synthesis in the Rust dynamics)
+    - limbic_system/emotional_regulator.py: +0.02 when body
+      temperature is falling (temp_trend < −0.15, a settling
+      signal); +0.03·scale in the calming cascade
+    - src/state/neurochemical.rs: on-demand synthesis coupled to
+      neural activity (activity_coupling = 0.01) — the retrograde
+      feedback the origin field describes
 
 Python modules that read eCB:
-    - emotional_regulator.py: homeostatic regulation
-    - emotion.py: maps to EmotionalState (relaxation)
+    - limbic_system/emotion.py: maps to EmotionalState (all 18
+      chemicals feed the state vector)
+    - limbic_system/emotional_regulator.py: homeostatic regulation
+    - Inner_World/brain_waves.py: theta-band gain
+      (_ECB_THETA_GAIN = 0.5 above baseline) and a term in the
+      gamma E/I computation
+    - src/daemon: coupling matrix and arousal equation
 
 Typical impulse scenarios:
-    - (No direct impulses — driven by GLU/GABA activity in Rust)
+    - Cooling body: +0.02 (emotional_regulator)
+    - Calming cascade: +0.03·scale (emotional_regulator)
 """
 
 from __future__ import annotations
@@ -196,11 +210,9 @@ class Endocannabinoid:
     receptor_adaptation_multiplier: float = 1.0
     receptor_subtypes: tuple[str, str] = ("CB1", "CB2")
     receptor_subtype_balance: tuple[float, float] = (1.0, 1.0)
-    max_impulse: float = 0.05
     origin: tuple[str, ...] = ("postsynaptic neurons (on-demand)",)
     projections: tuple[str, ...] = ("retrograde (postsynaptic -> presynaptic)",)
     receptors: tuple[str, ...] = ("CB1", "CB2")
-    brain_waves: tuple[str, ...] = ("theta", "alpha")
     circadian_modifier: str = "1.0 (no circadian modulation)"
     role: str = "retrograde signaling, DSI/DSE, activity feedback"
     activity_coupling: float = 0.01

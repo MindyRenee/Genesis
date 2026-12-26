@@ -1006,7 +1006,7 @@ def test_sleep_aid_emits_correct_impulses():
 
 def test_sleep_aid_pushes_strongly_toward_sleep():
     """The cascade must withdraw the switch's stabilizer: orexin is
-    the wake side's latch (its loss is the narcolepsy signature), so a
+    the wake side's latch (its loss is the orexin-loss signature), so a
     sleep attempt pulls it below baseline, not nudges it."""
     from genesis_client.protocol import CHEM_OREXIN
 

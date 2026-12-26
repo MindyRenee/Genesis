@@ -1469,7 +1469,9 @@ impl Neurochemical {
 /// - Vasopressin synergizes with oxytocin and stimulates cortisol
 /// - CRH triggers cortisol release (HPA axis upstream)
 /// - Cortisol negatively feeds back to CRH
-/// - Orexin mutually excites histamine and promotes arousal (NE, DA, ACh)
+/// - Orexin excites histamine, NE, DA, and ACh (wake promotion);
+///   the catecholamine return legs are alpha-2 inhibition, so the
+///   arousal loop is negative feedback, not mutual excitation
 /// - Orexin is inhibited by adenosine and GABA (sleep pressure)
 /// - Epinephrine is stimulated by sympathetic activity (NE, ACh, CRH)
 /// - Epinephrine promotes cardiovascular arousal (cortisol, NE)
@@ -2266,8 +2268,10 @@ impl NeurochemicalVector {
         // The brain's sleep-wake system is a bistable flip-flop:
         // - Arousal promoters (orexin, histamine, NE, DA, ACh, EPI) push UP
         // - Sleep promoters (GABA, adenosine) push DOWN
-        // - Orexin is the key stabilizer of the flip-flop (mutual excitation
-        //   with histamine and NE, mutual inhibition with sleep promoters)
+        // - Orexin is the key stabilizer of the flip-flop (excites
+        //   histamine and NE; the catecholamine return legs inhibit
+        //   it, and sleep promoters — GABA, adenosine, melatonin —
+        //   oppose it)
         //
         // The bistable property means the system tends to be either fully
         // awake or fully asleep, with rapid transitions between states.
@@ -2889,9 +2893,6 @@ impl NeurochemicalVector {
     /// - **Vesicular pool depletion**: impulses deplete the vesicular
     ///   pool, reducing the effect of subsequent impulses (synaptic
     ///   depression). Synthesis and reuptake slowly replenish the pool.
-    /// - **Narcolepsy modeling**: when orexin is very low (<0.10),
-    ///   histamine gets an extra downward force, modeling the sudden
-    ///   sleep transitions (cataplexy) seen in narcolepsy.
     pub fn tick_with_params(&mut self, params: &NeuroTickParams) {
         // ─── Circuit breaker: sanitize all chemical fields ───────
         //
@@ -4163,29 +4164,6 @@ impl NeurochemicalVector {
             chem.vesicular_pool += chem.level * 0.0005 * dt_scale;
             chem.vesicular_pool =
                 crate::state::sanitize::finite_clamp(chem.vesicular_pool, 0.0, 1.0);
-        }
-
-        // Narcolepsy modeling: when orexin is very low (<0.10), the
-        // sleep-wake flip-flop becomes unstable — the system can
-        // suddenly transition to sleep without sufficient adenosine
-        // buildup. This models narcolepsy/cataplexy, where loss of
-        // orexin neurons causes sudden sleep attacks.
-        //
-        // Orexin normally stabilizes the flip-flop by exciting
-        // histamine and NE. Without orexin, histamine drops rapidly,
-        // causing sudden sleep transitions even when adenosine is
-        // not high enough to trigger normal sleep.
-        let orexin_level = self.chemicals[NeurochemicalId::Orexin as usize].level;
-        if orexin_level < 0.10 {
-            // Sudden histamine drop (cataplexy/sleep attack)
-            let narcolepsy_force = (0.10 - orexin_level) * 0.05 * dt_scale;
-            self.chemicals[NeurochemicalId::Histamine as usize].level -= narcolepsy_force;
-            self.chemicals[NeurochemicalId::Histamine as usize].level =
-                crate::state::sanitize::finite_clamp(
-                    self.chemicals[NeurochemicalId::Histamine as usize].level,
-                    0.0,
-                    1.0,
-                );
         }
 
         // Hard clamps on cortisol and NE to prevent runaway stress/arousal.

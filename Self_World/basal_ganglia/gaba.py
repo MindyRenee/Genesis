@@ -169,7 +169,13 @@ promoter weight 0.25) and the VLPO inhibition of orexin.
 BRAIN WAVE COUPLING
 ════════════════════════════════════════════════════════════════════════
 
-    GABA -> alpha/beta (inhibition, rhythm stabilization)
+No direct GABA -> alpha/beta coupling exists. GABA reaches the
+oscillators two real ways: (1) Inner_World/brain_waves.py reads the
+GABA level into the gamma band's E/I computation
+(sqrt(GLUTAMATE·GABA) — inhibitory drive on gamma), and (2) the
+sleep_promoters equation (GABA·0.25 weight) lets GABAergic tone
+push the arousal/sleep balance toward the NREM architecture that
+generates alpha/delta.
 
 
 ════════════════════════════════════════════════════════════════════════
@@ -204,7 +210,8 @@ Python modules that send GABA impulses:
 Python modules that read GABA:
     - emotion.py: maps to EmotionalState (arousal reduction)
     - emotional_regulator.py: homeostatic regulation
-    - Inner_World/brain_waves.py: alpha/beta baseline
+    - Inner_World/brain_waves.py: GABA level feeds the gamma band
+      E/I computation (inhibitory drive term, sqrt(GLU·GABA))
 
 Typical impulse scenarios (emotional_regulator.py):
     - Anxious / interoceptive stress: +0.03
@@ -240,6 +247,5 @@ class GABA:
     origin: tuple[str, ...] = ("inhibitory interneurons", "VLPO")
     projections: tuple[str, ...] = ("throughout brain",)
     receptors: tuple[str, ...] = ("GABA-A", "GABA-B")
-    brain_waves: tuple[str, ...] = ("alpha", "beta")
     circadian_modifier: str = "1.0 (no circadian modulation)"
     role: str = "primary inhibition, E/I balance, anxiety reduction, sleep"

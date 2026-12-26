@@ -48,18 +48,18 @@ COUPLING: HOW OTHERS AFFECT NOREPINEPHRINE (matrix row 2)
 Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END, HIST,
 ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
-    DA   -> NE : +0.05  (weak volume transmission.)
-    SRT  -> NE : -0.05  (weak volume transmission.)
-    ACh  -> NE : +0.05  (weak volume transmission.)
+    DA   -> NE : +0.10  (weak volume transmission.)
+    SRT  -> NE : -0.10  (weak volume transmission.)
+    ACh  -> NE : +0.10  (weak volume transmission.)
     GABA -> NE : -0.10  (GABAergic inhibition of locus coeruleus.)
-    GLU  -> NE : +0.05  (weak volume transmission.)
-    OXY  -> NE : -0.05  (social bonding calms noradrenergic arousal.)
-    END  -> NE : -0.05  (endorphin calming effect.)
-    HIST -> NE : +0.05  (weak volume transmission.)
-    BDNF -> NE : +0.05  (weak volume transmission.)
-    OX   -> NE : +0.05  (weak volume transmission.)
-    EPI  -> NE : +0.05  (weak volume transmission.)
-    MEL  -> NE : -0.05  (sleep suppression of noradrenergic arousal.)
+    GLU  -> NE : +0.10  (weak volume transmission.)
+    OXY  -> NE : -0.10  (social bonding calms noradrenergic arousal.)
+    END  -> NE : -0.10  (endorphin calming effect.)
+    HIST -> NE : +0.10  (weak volume transmission.)
+    BDNF -> NE : +0.10  (weak volume transmission.)
+    OX   -> NE : +0.10  (weak volume transmission.)
+    EPI  -> NE : +0.10  (weak volume transmission.)
+    MEL  -> NE : -0.10  (sleep suppression of noradrenergic arousal.)
     CORT -> NE : 0.00   (no direct coupling)
     ADN  -> NE : 0.00   (no direct coupling)
     ECB  -> NE : 0.00   (no direct coupling)
@@ -70,18 +70,25 @@ ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 COUPLING: HOW NOREPINEPHRINE AFFECTS OTHERS (matrix column 2)
 ════════════════════════════════════════════════════════════════════════
 
-    NE  -> DA :  +0.05  (weak volume transmission.)
-    NE  -> SRT:  +0.05  (weak volume transmission.)
-    NE  -> ACh:  +0.05  (weak volume transmission.)
-    NE  -> GABA:  -0.05  (weak volume transmission.)
-    NE  -> GLU:  +0.05  (weak volume transmission.)
-    NE  -> OXY:  -0.05  (social bonding calms noradrenergic arousal.)
-    NE  -> END:  -0.05  (endorphin calming effect.)
-    NE  -> HIST:  +0.05  (arousal mutual excitation — parallel arousal systems, kept weak.)
-    NE  -> BDNF:  +0.05  (trophic support.)
-    NE  -> OX :  +0.05  (arousal mutual excitation.)
-    NE  -> EPI:  +0.05  (sympathetic chain.)
-    NE  -> MEL:  -0.05  (sleep suppression of noradrenergic arousal.)
+    NE  -> DA :  +0.10  (weak volume transmission.)
+    NE  -> SRT:  +0.10  (weak volume transmission.)
+    NE  -> ACh:  +0.10  (weak volume transmission.)
+    NE  -> GABA:  -0.10  (weak volume transmission.)
+    NE  -> GLU:  +0.10  (weak volume transmission.)
+    NE  -> OXY:  -0.10  (social bonding calms noradrenergic arousal.)
+    NE  -> END:  -0.10  (endorphin calming effect.)
+    NE  -> HIST:  +0.10  (arousal mutual excitation — parallel arousal systems, kept weak.)
+    NE  -> BDNF:  +0.10  (trophic support.)
+    NE  -> OX :  -0.10  (NE hyperpolarizes orexin neurons via
+                         alpha-2-adrenoceptors — the arousal loop is
+                         negative feedback, not mutual excitation:
+                         orexin excites the LC, LC NE inhibits orexin.
+                         Li & van den Pol, J Neurosci 2005.)
+    NE  -> EPI:  +0.10  (sympathetic chain.)
+    NE  -> MEL:  0.00  (no direct coupling — pinealocyte NE is the
+                         obligate melatonin drive, but this NE scalar
+                         is locus-coeruleus arousal NE, a different
+                         pool; the SCN envelope already carries it.)
     NE  -> CORT:  0.00   (no direct coupling)
     NE  -> ADN:  0.00   (no direct coupling)
     NE  -> ECB:  0.00   (no direct coupling)
@@ -175,29 +182,60 @@ Flow phase:
 APPLICATION IN GENESIS
 ════════════════════════════════════════════════════════════════════════
 
-Maximum impulse magnitude: 1.0
-(NE has the highest max impulse — full reset (-1.0) for stress
-breaks the positive feedback loop. HPA axis negative feedback has
-gain ~1.0 in the linear region, de Quervain et al., 2009.)
+There is no per-chemical impulse clamp: ``neuro_impulse`` delivers
+the magnitude the sender asks for (attenuated by the vesicular
+release pool, clipped only by the level velocity limit and the
+``ne_max`` = 0.90 dedicated cap (the ``hard_clamp_max`` field below
+mirrors it). The −1.0 stress resets below are raw
+impulses — they drive the level far below baseline on purpose,
+breaking the CORT↔NE positive feedback loop so homeostasis
+restores both from below (de Quervain et al., 2009). Norepinephrine
+is not a hypothalamic peptide, so the wave→chemical transduction
+channel does not drive it.
 
 Python modules that send NE impulses:
-    - emotional_regulator.py: motivation, stress reduction, calming,
-      social comfort, drowsiness
-    - interoception (Rust): CPU load, I/O activity -> NE (active data
-      work)
+    - limbic_system/emotional_regulator.py: motivation, comfort,
+      calming, drowsiness wake-nudge, overwhelm/stress resets
+    - src/daemon/interoception.rs: sustained CPU/I/O load → NE
+      (effort); excessive load → CRH + NE (stress); verified deep
+      rest withdraws NE
+    - self/sleep.py: +0.05 on wake, −0.05 on sleep onset
+    - frontal_lobe/prefrontal.py: workspace ignition
+      ((0.010 + margin·0.020)·scale, alertness-gated), exclusion
+      surprise LC burst (0.02 + bits·0.005, NREM-silent),
+      cognitive surprise·0.02
+    - frontal_lobe/conversation.py: +0.1 entering question-answer
+      mode (alert, attentive posture)
+    - cerebellum/predictive.py: prediction-error orienting
+      (0.02 + (mag − threshold)·0.06 above threshold)
+    - cerebellum/motor.py: forward-model miss
+      (0.02 + (mag − threshold)·0.06 above threshold)
+    - brainstem/lifecycle.py: +0.06·scale lifecycle events
+    - brainstem/heart.py: +0.05 palpitation on arrhythmia onset
 
 Python modules that read NE:
-    - emotion.py: maps to EmotionalState (arousal)
-    - emotional_regulator.py: homeostatic regulation
-    - self/damasio.py: proto-self state (arousal)
-    - brain_waves.py: beta baseline
+    - limbic_system/emotion.py: maps to EmotionalState (arousal)
+    - limbic_system/emotional_regulator.py: homeostatic regulation
+    - Inner_World/brain_waves.py: NE gain on the gamma band
+      (attentional gamma), not a beta baseline
+    - src/state/memory.rs: encoding gate (NE·0.3 term) and
+      consolidation/retrieval weights
+    - src/daemon: coupling matrix, arousal equation, active
+      inference, cpufreq policy
 
 Typical impulse scenarios:
-    - Motivation: +motivation * 0.6 (emotional_regulator)
-    - Calming: -0.03 (emotional_regulator)
-    - Social comfort: -0.05 (emotional_regulator)
-    - Drowsiness: -0.03 (emotional_regulator)
-    - Stress reset: -1.0 (emotional_regulator, raw impulse)
+    - Motivation: +motivation·0.6 (emotional_regulator)
+    - Comfort: −0.03·comfort_dampening dampened, −0.05·… raw
+      (emotional_regulator)
+    - Calming scale: −0.03·scale (emotional_regulator)
+    - Drowsiness wake-nudge: +0.02 (emotional_regulator);
+      sleep.py sends +0.05 on wake, −0.05 on sleep
+    - Overwhelm/stress reset: −1.0 raw (emotional_regulator)
+    - Palpitation: +0.05 (brainstem/heart.py)
+    - LC phasic burst on excluded outcome: 0.02–0.05
+      (frontal_lobe/prefrontal.py)
+    - Metacognitive orienting: surprise·0.02, alertness-gated
+      (frontal_lobe/prefrontal.py)
 """
 
 from __future__ import annotations
@@ -222,7 +260,6 @@ class Norepinephrine:
     receptor_adaptation_multiplier: float = 1.1
     receptor_subtypes: tuple[str, str] = ("alpha-AR", "beta-AR")
     receptor_subtype_balance: tuple[float, float] = (1.0, 1.0)
-    max_impulse: float = 1.0
     origin: tuple[str, ...] = ("locus coeruleus",)
     projections: tuple[str, ...] = (
         "cortex",
@@ -231,7 +268,6 @@ class Norepinephrine:
         "spinal cord",
     )
     receptors: tuple[str, ...] = ("alpha-1", "alpha-2", "beta-1", "beta-2")
-    brain_waves: tuple[str, ...] = ("beta",)
     circadian_modifier: str = "1.0 (no circadian modulation)"
     role: str = "arousal, vigilance, active data work"
     hard_clamp_max: float = 0.90

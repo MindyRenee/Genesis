@@ -1784,9 +1784,8 @@ class EmotionalRegulator:
         1. **Homeostatic maintenance** (always runs, except during
            sleep): prevents neurochemical drift between interactions.
            The coupling matrix creates slow drift — cortisol suppresses
-           BDNF (-0.40 coupling), GABA pushes up adenosine (+0.10) —
-           and the homeostatic rate (0.005) is too slow to counteract
-           this alone. Without active maintenance, Genesis drifts into
+           BDNF (-0.20 coupling) — and the homeostatic rate (0.005)
+           is too slow to counteract this alone. Without active maintenance, Genesis drifts into
            low-plasticity or drowsy states even when nothing is
            happening. This layer is like a healthy autonomic nervous
            system — constant, gentle corrections that keep the system
@@ -1922,9 +1921,9 @@ class EmotionalRegulator:
         if not is_sleeping:
             # Plasticity maintenance — keep BDNF above the learning
             # threshold. Chronic mild cortisol suppresses BDNF via the
-            # -0.40 coupling, and without active correction, BDNF
+            # -0.20 coupling, and without active correction, BDNF
             # crashes before cortisol normalises. Serotonin promotes
-            # BDNF (+0.30 coupling), so we boost both.
+            # BDNF (+0.10 coupling), so we boost both.
             #
             # Use _raw_impulse for BDNF/serotonin restoration — these
             # are recovery impulses that need to work even when
