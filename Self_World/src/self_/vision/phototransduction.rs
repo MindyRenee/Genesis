@@ -81,11 +81,24 @@ impl Phototransduction {
         flash_start: f64,
         flash_duration: f64,
     ) -> FlashResponse {
+        if t.is_empty() {
+            return FlashResponse {
+                t: Vec::new(),
+                r_star: Vec::new(),
+                g_star: Vec::new(),
+                pde_star: Vec::new(),
+                cgmp: Vec::new(),
+                current: Vec::new(),
+            };
+        }
         let c_g_dark = self.k_syn / self.k_leak;
         let mut y = [0.0, 0.0, 0.0, c_g_dark];
         let dt = if t.len() > 1 { t[1] - t[0] } else { 0.001 };
         // resolve flash edges: cap step at duration/5 like Python max_step
         let h = dt.min(flash_duration / 5.0).min(0.02);
+        // A zero/negative flash duration (or degenerate sampling) must
+        // not stall the integrator — ti would never advance.
+        let h = if h.is_finite() && h > 0.0 { h } else { 0.001 };
         let mut r_star = Vec::with_capacity(t.len());
         let mut g_star = Vec::with_capacity(t.len());
         let mut pde_star = Vec::with_capacity(t.len());
@@ -276,3 +289,41 @@ impl SuppressionLut {
 
 #[allow(dead_code)]
 fn _unused(_: Array1<f64>) {}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A zero-duration flash must not stall the integrator: the step
+    /// cap `duration/5` collapses to 0 and `ti` would never advance.
+    #[test]
+    fn respond_survives_zero_flash_duration() {
+        let pt = Phototransduction::new();
+        let t: Vec<f64> = (0..100).map(|i| i as f64 * 0.001).collect();
+        let out = pt.respond(&t, 1.0, 0.01, 0.0);
+        assert_eq!(out.t.len(), t.len());
+        assert_eq!(out.cgmp.len(), t.len());
+        assert!(out.cgmp.iter().all(|c| c.is_finite()));
+    }
+
+    #[test]
+    fn respond_survives_empty_time_base() {
+        let pt = Phototransduction::new();
+        let out = pt.respond(&[], 1.0, 0.0, 0.01);
+        assert!(out.t.is_empty() && out.cgmp.is_empty());
+    }
+
+    #[test]
+    fn lut_matches_exact_steady_state() {
+        let pt = Phototransduction::new();
+        let lut = pt.build_lut(256);
+        for &light in &[0.0, 1e-6, 1e-3, 0.1, 1.0, 10.0, 1e4] {
+            let exact = pt.steady_state_current_exact(light);
+            let approx = lut.current(light);
+            assert!(
+                (exact - approx).abs() < 0.01,
+                "light={light}: lut={approx} exact={exact}"
+            );
+        }
+    }
+}

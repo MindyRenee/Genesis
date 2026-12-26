@@ -493,7 +493,11 @@ impl Eye {
             let sigma_deg = (sigma_m / F_POST_M).to_degrees();
             sigmas.push((sigma_px, sigma_deg));
 
-            let s_eff = sigma_px.hypot(obj.size_deg / 0.157);
+            // The object's own angular extent, in retinal pixels —
+            // degrees through the same px_per_deg the gaze projection
+            // uses. (A stale deg-per-pixel constant from the port's
+            // original grid made every extended source ~4x too wide.)
+            let s_eff = sigma_px.hypot(obj.size_deg * self.px_per_deg);
             if px >= 0.0 && px < g as f64 && py >= 0.0 && py < g as f64 {
                 let r = (4.0 * s_eff).ceil() as isize + 1;
                 let (cx, cy) = (px as isize, py as isize);
@@ -1152,6 +1156,44 @@ mod tests {
         // The unnormalized difference L−M would have scaled 20×
         // (0.1 → 2.0); the normalized ratio stays inside (−1, 1).
         assert!(dim.0.abs() < 1.0, "rg={}", dim.0);
+    }
+
+    /// The extended-source term of the retinal spot must be in
+    /// retinal pixels: a 4° object spans ~6.3 px on the 128-px grid
+    /// (px_per_deg ≈ 1.58). The port's stale deg-per-pixel constant
+    /// (~0.157, a different grid's scale) made it ~25 px — every
+    /// object ~4x too wide. Measure the spot's intensity-weighted
+    /// width; it must come out near the px_per_deg prediction.
+    #[test]
+    fn object_extent_uses_retinal_pixel_scale() {
+        let eye = Eye::new(1);
+        let objs = vec![SceneObject::new(0.0, 0.0, 1.0, 10.0, 4.0)];
+        let (img, _, _, _) = eye.retinal_image(&objs);
+        let (h, w) = img.dim();
+        let mut sw = 0.0;
+        let mut sx = 0.0;
+        let mut sx2 = 0.0;
+        for y in 0..h {
+            for x in 0..w {
+                let v = img[[y, x]];
+                sw += v;
+                sx += v * x as f64;
+                sx2 += v * x as f64 * x as f64;
+            }
+        }
+        assert!(sw > 0.0, "object should cast a spot");
+        let mean = sx / sw;
+        let var = (sx2 / sw - mean * mean).max(0.0);
+        let std_px = var.sqrt();
+        // s_eff = hypot(optical sigma, size_deg * px_per_deg) — the
+        // object term alone is ~6.3 px, so the marginal width must be
+        // well under the buggy ~25 px the stale constant produced.
+        let size_px = 4.0 * eye.px_per_deg;
+        assert!(
+            std_px < size_px * 2.5,
+            "spot width {std_px:.1}px implies the stale ~4x oversize"
+        );
+        assert!(std_px > 1.0, "spot should be resolved, got {std_px}");
     }
 
     #[test]
