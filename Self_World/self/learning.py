@@ -1891,7 +1891,7 @@ class SelfDirectedLearner:
         Gracefully no-ops when WordNet/NLTK is unavailable.
         """
         try:
-            from infrastructure.wordnet_dictionary import lookup_word
+            from temporal_lobe.wordnet_dictionary import lookup_word
         except ImportError:
             return False
 

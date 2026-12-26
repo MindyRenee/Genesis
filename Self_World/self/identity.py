@@ -32,7 +32,7 @@ from typing import TYPE_CHECKING, Any
 from temporal_lobe.concepts import ConceptNetwork
 
 if TYPE_CHECKING:
-    from infrastructure.narrative import Narrator
+    from self.narrative import Narrator
 
 __all__ = [
     "DevelopmentalTracker",

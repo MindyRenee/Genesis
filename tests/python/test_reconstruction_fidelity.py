@@ -1,7 +1,7 @@
 """Regression tests for reconstruction fidelity across cognitive transforms."""
 
 import numpy as np
-from infrastructure.vq_codebook import VQCodebook
+from temporal_lobe.concepts.vq_codebook import VQCodebook
 from temporal_lobe.mtl_bridge import MemoryBridge
 
 

@@ -4,7 +4,7 @@ import os
 
 import numpy as np
 import pytest
-from infrastructure.vq_codebook import VQCodebook
+from temporal_lobe.concepts.vq_codebook import VQCodebook
 
 
 @pytest.fixture

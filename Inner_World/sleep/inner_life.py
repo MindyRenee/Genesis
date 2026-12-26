@@ -51,7 +51,7 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from genesis_client import NeuroSummary
-    from parietal_lobe.system_monitor import SystemMonitor
+    from insula.system_monitor import SystemMonitor
 
 from brain_waves import (  # canonical definition — avoids threshold drift
     SleepStage,
@@ -378,16 +378,6 @@ class InnerLife:
         self._last_thought_time = 0.0
         self._thought_count = 0
 
-        # Locks for shared deques accessed from the metronome and
-        # external callers (main thread, learner state).
-        # Without these, concurrent append/popleft can corrupt the deque
-        # or lose/duplicate entries.
-        #
-        # LOCK ORDER (deadlock prevention): these locks are LEAF-LEVEL —
-        # never hold one while acquiring another. If nesting is ever
-        # required, acquire in this declaration order (thoughts >
-        # stimuli > emotional_memories > agency_topics > dream_residues).
-
     def _init_drive_state(self) -> None:
         """Initialize cooldown, social drive, curiosity drive, and chain deadlines.
 
@@ -696,13 +686,15 @@ class InnerLife:
         thinking rather than dreaming", which is the question the merged
         counter could not.
         """
-        return sum(1 for t in self._thoughts if not getattr(t, "is_dream", False))
+        all_thoughts = list(self._thoughts)
+        return sum(1 for t in all_thoughts if not getattr(t, "is_dream", False))
 
     @property
     def recent_dreams(self) -> list[SpontaneousThought]:
         """The retained dreams, newest last. A filtered view, not a copy
         of a separate store — there is only one deque."""
-        return [t for t in self._thoughts if getattr(t, "is_dream", False)]
+        all_thoughts = list(self._thoughts)
+        return [t for t in all_thoughts if getattr(t, "is_dream", False)]
 
     @property
     def recent_thoughts(self) -> list[SpontaneousThought]:
@@ -5562,9 +5554,10 @@ class InnerLife:
         should call this to get topics that emerged from its actual
         thinking, giving its genuine agency over what it learns.
         """
-        if self._agency_topics:
+        try:
             return self._agency_topics.popleft()
-        return None
+        except IndexError:
+            return None
 
     @property
     def dream_residues(self) -> list[str]:
@@ -5596,16 +5589,17 @@ class InnerLife:
         Returns None if no residues remain. These should be used to
         generate dream-reflection thoughts, not learning targets.
         """
-        if self._dream_residues:
+        try:
             return self._dream_residues.popleft()
-        return None
+        except IndexError:
+            return None
 
     def describe_recent_thoughts(self, n: int = 5) -> str:
         """Human-readable description of recent thoughts."""
-        if not self._thoughts:
-            return "no spontaneous thoughts yet"
         # Convert to list for slicing (deque doesn't support negative slices)
         all_thoughts = list(self._thoughts)
+        if not all_thoughts:
+            return "no spontaneous thoughts yet"
         # n <= 0 must yield no rows: all_thoughts[-0:] is the whole
         # list, and negative n slices from the wrong end. For n >=
         # len the tail slice already returns everything.

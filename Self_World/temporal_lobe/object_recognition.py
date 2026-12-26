@@ -197,7 +197,7 @@ class ObjectRecognizer:
         """
         self._net: object | None = None
         # cv2.dnn.Net is not thread-safe — see the note on
-        # FaceRecognizer._infer_lock in perception.recognition.
+        # FaceRecognizer._infer_lock in temporal_lobe.recognition.
         self._infer_lock = threading.RLock()
         self._available: bool | None = None
 

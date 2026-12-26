@@ -29,7 +29,7 @@ Cortex reads those maps, never pixels:
   energy (``occipital_lobe::cortex``), then incremental PCA and ridge
   binding in ``visual_cortex.py`` (VTC → MTL)
 - recognizers — objects in ``temporal_lobe`` (IT), faces in
-  ``perception.recognition`` (FFA: YuNet + SFace)
+  ``temporal_lobe.recognition`` (FFA: YuNet + SFace)
 - dorsal "where" stream — MSTd two-view epipolar geometry and MT
   optic flow in ``parietal_lobe``, feeding the parietal priority map
 
@@ -66,9 +66,9 @@ from genesis_client.protocol import (
 from infrastructure.config import default_data_dir
 from parietal_lobe.epipolar import EpipolarProcessor, TwoViewReport
 from parietal_lobe.motion import MotionField, MotionProcessor
-from perception.recognition import FaceRecognizer
 from temporal_lobe import DetectedObject, ObjectRecognizer
 from temporal_lobe.concepts import RelationType
+from temporal_lobe.recognition import FaceRecognizer
 
 try:
     _body: Any = __import__("genesis_body")

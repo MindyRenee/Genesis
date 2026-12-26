@@ -80,6 +80,7 @@ from memory import (
 )
 from self.improvement import SelfImprovement
 from self.learning import LearningEvent, SelfDirectedLearner
+from self.narrative import LifeChapter, LifeEvent, Narrator
 from self.reflection import ErrorMonitor, Insight, PredictionError, Reflection
 from self.self_model import PersonalityTraits, SelfModel
 from temporal_lobe.cognitive_map import CognitiveMap
@@ -94,8 +95,6 @@ from temporal_lobe.concepts import (
 )
 from temporal_lobe.plasticity import HebbianPlasticity
 from temporal_lobe.synapses import SynapticStore
-
-from .narrative import LifeChapter, LifeEvent, Narrator
 
 logger = logging.getLogger(__name__)
 
@@ -1027,7 +1026,7 @@ def restore_narrative(narrative: Narrator, data: dict[str, Any]) -> None:
     # Backward compat: older saves don't have this key — the default
     # life script from __init__ is kept.
     if "life_script" in data:
-        from .narrative import Milestone
+        from self.narrative import Milestone
 
         restored_milestones = []
         raw_milestones = data["life_script"]
@@ -1053,7 +1052,7 @@ def restore_narrative(narrative: Narrator, data: dict[str, Any]) -> None:
     # Restore temporal / causal links.
     # Backward compat: older saves don't have this key.
     if "temporal_links" in data:
-        from .narrative import TemporalLink, TemporalLinkType
+        from self.narrative import TemporalLink, TemporalLinkType
 
         known_ids = {e.id for e in narrative.events}
         raw_links = data["temporal_links"]
@@ -1149,7 +1148,7 @@ def _restore_hierarchy(narrative: Narrator, data: dict[str, Any]) -> None:
     hierarchy = data.get("hierarchy")
     if not isinstance(hierarchy, dict):
         # Missing or malformed — rebuild from restored events/chapters.
-        from .narrative import AutobiographicalLevel
+        from self.narrative import AutobiographicalLevel
 
         for event in narrative.events:
             narrative.add_to_hierarchy(event, AutobiographicalLevel.EVENT_SPECIFIC)
@@ -1157,7 +1156,7 @@ def _restore_hierarchy(narrative: Narrator, data: dict[str, Any]) -> None:
             narrative.add_to_hierarchy(chapter, AutobiographicalLevel.LIFETIME_PERIOD)
         return
 
-    from .narrative import AutobiographicalLevel, HierarchyNode
+    from self.narrative import AutobiographicalLevel, HierarchyNode
 
     for level_str, nodes_data in hierarchy.items():
         try:

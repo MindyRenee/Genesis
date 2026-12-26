@@ -74,7 +74,7 @@ from genesis_client.protocol import (
 
 from thalamus.relay import KIND_HEARD, KIND_SPOKE, Thalamus
 
-# The order of the imports below is defensive. ``infrastructure.narrative``
+# The order of the imports below is defensive. ``self.narrative``
 # and several language modules (``frontal_lobe/generator.py``,
 # ``temporal_lobe/vocabulary.py``) do ``from self import X`` at module
 # level, and ``self`` reaches back into the tree — a
@@ -116,7 +116,7 @@ from memory import (
     SemanticMemory,
     SpacedRepetitionScheduler,
 )
-from infrastructure.narrative import Narrator, TemporalLinkType
+from self.narrative import Narrator, TemporalLinkType
 from user_profile import UserProfile
 from perception import Intent, Perception, perceive
 from perception.core import is_plausible_name
@@ -162,7 +162,7 @@ if TYPE_CHECKING:
     from frontal_lobe.autonomous import AutonomousLearner
     from frontal_lobe.reasoning import UserModel
     from self.assessment import AnswerAssessment
-    from parietal_lobe.system_monitor import SystemMonitor
+    from insula.system_monitor import SystemMonitor
 
 logger = logging.getLogger(__name__)
 

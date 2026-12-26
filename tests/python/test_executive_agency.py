@@ -47,7 +47,7 @@ def test_executive_completes_grounded_success() -> None:
 
 
 def test_acting_loop_registers_with_existing_executive() -> None:
-    from parietal_lobe.agency import ActingLoop
+    from frontal_lobe.agency import ActingLoop
     from tools.framework import ToolRegistry
 
     class CountingExecutive(ExecutiveFunction):
@@ -113,7 +113,7 @@ def test_executive_round_trips_persistent_intentions() -> None:
 
 def test_acting_loop_arbitrates_existing_objective(tmp_path) -> None:
     """A stronger unfinished objective is selected over a fresh probe."""
-    from parietal_lobe.agency import ActingLoop, Intention
+    from frontal_lobe.agency import ActingLoop, Intention
 
     executive = ExecutiveFunction()
     prior = executive.form_intention(

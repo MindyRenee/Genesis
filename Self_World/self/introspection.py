@@ -62,7 +62,7 @@ _MODULE_PATH_OVERRIDES: dict[str, str] = {
     "question_composer": "frontal_lobe.question_composer",
     "emotion": "limbic_system.emotion",
     "emotional_regulator": "limbic_system.emotional_regulator",
-    "narrative": "infrastructure.narrative",
+    "narrative": "self.narrative",
     "persistence": "infrastructure.persistence",
     "brain_waves": "brain_waves",
     "perception": "perception",

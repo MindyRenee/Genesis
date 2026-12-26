@@ -1170,13 +1170,13 @@ class LifecycleMixin:
         # only after the commit below lands.
         self._staged_repair_reports: list[dict] = []
 
-        from infrastructure.narrative import Narrator
         from infrastructure.persistence import (
             restore_narrative,
             restore_network,
             restore_reflection,
             restore_self_model,
         )
+        from self.narrative import Narrator
 
         staged_network = None
         dictionary_concepts: list[dict[str, Any]] = []

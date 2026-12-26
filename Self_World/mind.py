@@ -59,11 +59,11 @@ from genesis_client.protocol import CHEM_ACETYLCHOLINE
 from growth_ledger import GrowthLedger
 from infrastructure.config import MindConfig
 from infrastructure.paths import code_root
+from insula.system_monitor import SystemMonitor
 from journal import CognitiveJournal, set_active
 from limbic_system.limbic import LimbicSystem
 from memory import MemorySystem
 from parietal_lobe.parietal import ParietalLobe
-from parietal_lobe.system_monitor import SystemMonitor
 from parietal_lobe.visual_spacetime import VisualSpacetimeBridge, egocentric_projection
 from perception import FaceRecognizer
 from self.identity import DevelopmentalTracker, EmergentIdentity, EmergentIdentitySource
@@ -470,7 +470,7 @@ class Mind(
         # effectors, and the results come back as memories, world
         # events, and neurochemistry. world/self callbacks are lazy —
         # self.world doesn't exist until _init_identity.
-        from parietal_lobe.agency import ActingLoop
+        from frontal_lobe.agency import ActingLoop
 
         self.agency = ActingLoop(
             network=self.brain.frontal.network,

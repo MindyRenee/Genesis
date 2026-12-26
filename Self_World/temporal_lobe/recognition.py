@@ -73,7 +73,7 @@ def _write_json_atomically(path: Path, data: object) -> None:
         try:
             os.unlink(tmp_path)
         except OSError as cleanup_e:
-            logger.debug(f"perception.recognition._write_json_atomically: {cleanup_e!r}")
+            logger.debug(f"temporal_lobe.recognition._write_json_atomically: {cleanup_e!r}")
         raise
 
 
@@ -214,7 +214,7 @@ class FaceRecognizer:
                 logger.debug("face recognition unavailable: %s", e)
                 self._available = False
             except Exception as e:  # noqa: BLE001
-                logger.debug(f"perception.recognition.is_available: {e!r}")
+                logger.debug(f"temporal_lobe.recognition.is_available: {e!r}")
                 self._available = False
             return self._available
 

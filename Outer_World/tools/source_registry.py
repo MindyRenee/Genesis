@@ -142,7 +142,7 @@ class WordNetSource:
         if not word or " " in word:
             return None
         try:
-            from infrastructure.wordnet_dictionary import lookup_word
+            from temporal_lobe.wordnet_dictionary import lookup_word
         except ImportError:
             return None
 

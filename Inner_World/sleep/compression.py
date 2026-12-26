@@ -102,8 +102,8 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
 from genesis_client.types import EPISODE_FLAG_META as _EPISODE_FLAG_META
-from infrastructure.vq_codebook import VQCodebook
 from temporal_lobe.concepts import HolographicGraph
+from temporal_lobe.concepts.vq_codebook import VQCodebook
 
 __all__ = ["SleepCompressor"]
 

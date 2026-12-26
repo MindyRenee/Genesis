@@ -4,8 +4,8 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+from frontal_lobe.agency import _TOOL_SCOPES, ActingLoop, ActingResult, Intention
 from limbic_system.curiosity import Question
-from parietal_lobe.agency import _TOOL_SCOPES, ActingLoop, ActingResult, Intention
 from temporal_lobe.concepts import ConceptNetwork
 from tools.framework import ToolRegistry, read_file
 

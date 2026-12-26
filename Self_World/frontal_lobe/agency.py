@@ -67,20 +67,21 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from frontal_lobe.executive import ExecutiveFunction, ExecutiveIntention
 from genesis_client.protocol import CHEM_DOPAMINE
 from infrastructure.paths import code_root
 from infrastructure.text import is_blank
+from parietal_lobe import hand
 from temporal_lobe.concepts import is_world_concept, strip_sense_suffix
 from tools.framework import ToolRegistry, ToolResult, get_tools
 
-from parietal_lobe import hand
+from frontal_lobe.executive import ExecutiveFunction, ExecutiveIntention
 
 if TYPE_CHECKING:
-    from frontal_lobe.autonomous import AutonomousLearner
     from limbic_system.curiosity import Curiosity, Question
     from limbic_system.emotion import EmotionalState
     from temporal_lobe.concepts import ConceptNetwork
+
+    from frontal_lobe.autonomous import AutonomousLearner
 
 __all__ = ["ActingLoop", "ActingResult", "Intention", "StepOutcome"]
 
@@ -378,7 +379,7 @@ class ActingLoop:
         try:
             self._handlers[intention.kind](intention, result)
         except Exception as e:  # noqa: BLE001
-            logger.debug(f"parietal_lobe.agency.act_once: {e!r}")
+            logger.debug(f"frontal_lobe.agency.act_once: {e!r}")
         self._finish(result)
         return result
 
@@ -395,7 +396,7 @@ class ActingLoop:
         try:
             self._execute_draw(intention, result)
         except Exception as e:  # noqa: BLE001
-            logger.debug(f"parietal_lobe.agency.draw_once: {e!r}")
+            logger.debug(f"frontal_lobe.agency.draw_once: {e!r}")
         self._finish(result)
         return result
 
@@ -410,7 +411,7 @@ class ActingLoop:
             try:
                 topic = self.get_agency_topic()
             except Exception as e:  # noqa: BLE001
-                logger.debug(f"parietal_lobe.agency.propose: {e!r}")
+                logger.debug(f"frontal_lobe.agency.propose: {e!r}")
                 topic = None
             if topic and not self._recently_acted(_LEARN, topic):
                 return self._register_intention(Intention(_LEARN, topic, "agency"))
@@ -521,7 +522,7 @@ class ActingLoop:
                 max_questions=3,
             )
         except Exception as e:  # noqa: BLE001
-            logger.debug(f"parietal_lobe.agency._curiosity_question: {e!r}")
+            logger.debug(f"frontal_lobe.agency._curiosity_question: {e!r}")
             return None
         for q in questions:
             if getattr(q, "should_ask", False):
@@ -613,7 +614,7 @@ class ActingLoop:
                             break
                         self.learner.lookup_topic_sync(queued)
             except Exception as e:  # noqa: BLE001
-                logger.debug(f"parietal_lobe.agency._execute_learn: {e!r}")
+                logger.debug(f"frontal_lobe.agency._execute_learn: {e!r}")
 
         if self.offline or edges >= 2:
             result.success = bool(result.discoveries)
@@ -643,7 +644,7 @@ class ActingLoop:
         try:
             learned = self.network.learn_from_text(content)
         except Exception as e:  # noqa: BLE001
-            logger.debug(f"parietal_lobe.agency._execute_learn: {e!r}")
+            logger.debug(f"frontal_lobe.agency._execute_learn: {e!r}")
             learned = []
         result.discoveries.append(
             f"read about '{topic}' ({page.data.get('title', '?')}); "
@@ -653,7 +654,7 @@ class ActingLoop:
             try:
                 self.curiosity.mark_resolved(intention.target)
             except Exception as e:  # noqa: BLE001
-                logger.debug(f"parietal_lobe.agency._execute_learn: {e!r}")
+                logger.debug(f"frontal_lobe.agency._execute_learn: {e!r}")
         result.success = True
 
     def _execute_inspect(self, intention: Intention, result: ActingResult) -> None:
@@ -723,7 +724,7 @@ class ActingLoop:
             try:
                 learned = self.network.learn_from_text(page.output)
             except Exception as e:  # noqa: BLE001
-                logger.debug(f"parietal_lobe.agency._execute_explore: {e!r}")
+                logger.debug(f"frontal_lobe.agency._execute_explore: {e!r}")
                 learned = []
             result.discoveries.append(f"read {name} ({len(learned)} relationships learned)")
             self._mark_acted(_EXPLORE, f"{intention.target}/{name}")
@@ -943,7 +944,7 @@ class ActingLoop:
         try:
             return self.tools.run(tool, **kwargs)
         except Exception as e:  # noqa: BLE001
-            logger.debug(f"parietal_lobe.agency._run_tool: {e!r}")
+            logger.debug(f"frontal_lobe.agency._run_tool: {e!r}")
             return None
 
     def _scope_root(self, scope: str) -> str:
@@ -1061,7 +1062,7 @@ class ActingLoop:
                 if powers:
                     channels.extend(float(v) for v in powers.values())
             except Exception as e:  # noqa: BLE001
-                logger.debug(f"parietal_lobe.agency._channels: {e!r}")
+                logger.debug(f"frontal_lobe.agency._channels: {e!r}")
         return channels
 
     def _execute_draw(self, intention: Intention, result: ActingResult) -> None:
@@ -1086,7 +1087,7 @@ class ActingLoop:
             try:
                 emotion = self.get_emotion()
             except Exception as e:  # noqa: BLE001
-                logger.debug(f"parietal_lobe.agency._execute_draw: {e!r}")
+                logger.debug(f"frontal_lobe.agency._execute_draw: {e!r}")
         felt = [
             float(getattr(emotion, "valence", 0.0) or 0.0),
             float(getattr(emotion, "arousal", 0.5) or 0.5),
@@ -1103,7 +1104,7 @@ class ActingLoop:
             try:
                 subject = self.get_agency_topic()
             except Exception as e:  # noqa: BLE001
-                logger.debug(f"parietal_lobe.agency._execute_draw: {e!r}")
+                logger.debug(f"frontal_lobe.agency._execute_draw: {e!r}")
 
         ch = self._channels(felt)
         w = 180 + int(d(ch) * 1220)
@@ -1241,7 +1242,7 @@ class ActingLoop:
                         reason=summary,
                     )
             except Exception as e:  # noqa: BLE001
-                logger.debug(f"parietal_lobe.agency._finish: {e!r}")
+                logger.debug(f"frontal_lobe.agency._finish: {e!r}")
 
         self._write_field_note(result)
 
@@ -1249,22 +1250,22 @@ class ActingLoop:
             try:
                 self.on_live_thought("act", summary)
             except Exception as e:  # noqa: BLE001
-                logger.debug(f"parietal_lobe.agency._finish: {e!r}")
+                logger.debug(f"frontal_lobe.agency._finish: {e!r}")
         if self.on_event is not None:
             try:
                 self.on_event(f"acted on {intention.kind} '{intention.target}'")
             except Exception as e:  # noqa: BLE001
-                logger.debug(f"parietal_lobe.agency._finish: {e!r}")
+                logger.debug(f"frontal_lobe.agency._finish: {e!r}")
         if result.success and self.on_store_memory is not None:
             try:
                 self.on_store_memory(summary, 0.55)
             except Exception as e:  # noqa: BLE001
-                logger.debug(f"parietal_lobe.agency._finish: {e!r}")
+                logger.debug(f"frontal_lobe.agency._finish: {e!r}")
         if result.success and self.on_neuro_impulse is not None:
             try:
                 self.on_neuro_impulse(CHEM_DOPAMINE, 0.12)
             except Exception as e:  # noqa: BLE001
-                logger.debug(f"parietal_lobe.agency._finish: {e!r}")
+                logger.debug(f"frontal_lobe.agency._finish: {e!r}")
 
     def _write_field_note(self, result: ActingResult) -> None:
         """Append a line to its own field-notes file in the sandbox.
@@ -1295,7 +1296,7 @@ class ActingLoop:
                 project_root=self._scratch,
             )
         except Exception as e:  # noqa: BLE001
-            logger.debug(f"parietal_lobe.agency._write_field_note: {e!r}")
+            logger.debug(f"frontal_lobe.agency._write_field_note: {e!r}")
 
     def _use_outside_budget(self, tool: str) -> str:
         """Read the current notes file (helper for _write_field_note)."""

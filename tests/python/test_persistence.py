@@ -11,7 +11,6 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from infrastructure.narrative import Narrator
 from infrastructure.persistence import (
     load_state,
     restore_narrative,
@@ -24,6 +23,7 @@ from infrastructure.persistence import (
     save_state,
 )
 from self.learning import SelfDirectedLearner
+from self.narrative import Narrator
 from self.reflection import Insight, Reflection
 from self.self_model import PersonalityTraits, SelfModel
 from temporal_lobe.concepts import ConceptNetwork, RelationType

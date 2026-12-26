@@ -27,6 +27,7 @@ from infrastructure.image_utils import (
 # Re-exports of the temporal visual-memory names consumers reached
 # through this package — the modules themselves are unchanged.
 from temporal_lobe.mtl_bridge import MemoryBridge, TrainingExample
+from temporal_lobe.recognition import DetectedFace, FaceRecognizer, KnownFace
 from temporal_lobe.vtc import VTCFeatureSpace
 
 from .ambient import AmbientListener, contains_wake_word, strip_wake_word
@@ -42,7 +43,6 @@ from .core import (
     compute_intent_probabilities,
     perceive,
 )
-from .recognition import DetectedFace, FaceRecognizer, KnownFace
 
 __all__ = [
     "AmbientListener",

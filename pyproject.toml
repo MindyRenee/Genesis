@@ -4,7 +4,7 @@
 # only what uv requires: identity and the dependency manifest.
 # requirements.txt remains the pip-facing copy of the same set; keep
 # the two in sync. Versions float per CONTRIBUTING.md — bare names,
-# no pins; uv.lock (local, gitignored) holds the resolution.
+# no pins; uv.lock holds the committed resolution.
 [project]
 name = "genesis"
 version = "0.2.0"
@@ -103,7 +103,7 @@ ignore = ["RUF001", "RUF002", "RUF003"]
 
 [tool.ruff.lint.per-file-ignores]
 # prefrontal.py enters the self -> perception -> language -> self cycle, so the
-# position of `infrastructure.narrative` relative to `self` decides
+# position of `self.narrative` relative to `self` decides
 # whether `self` is fully bound when language/generator.py
 # imports SelfModel from it. Sorting the block breaks every import in the
 # package. The order is documented inline and guarded by test_import_order.py.

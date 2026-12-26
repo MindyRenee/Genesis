@@ -111,8 +111,8 @@ def _finite_or(value: float, default: float) -> float:
 
 
 if TYPE_CHECKING:
-    from infrastructure.narrative import Narrator
     from limbic_system.emotion import EmotionalState
+    from self.narrative import Narrator
 
 __all__ = [
     "AutobiographicalSelf",

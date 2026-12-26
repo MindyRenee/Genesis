@@ -1330,7 +1330,7 @@ class QuestionHandler:
         if " " in topic:
             return None
         try:
-            from infrastructure.wordnet_dictionary import lookup_definition
+            from temporal_lobe.wordnet_dictionary import lookup_definition
         except ImportError:
             return None
         definition = lookup_definition(topic)

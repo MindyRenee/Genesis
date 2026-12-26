@@ -663,8 +663,8 @@ def test_narrative_delta_suppresses_recording():
     """Delta state suppresses narrative event recording."""
     import time
 
-    from infrastructure.narrative import Narrator
     from limbic_system.emotion import EmotionalState
+    from self.narrative import Narrator
     from self.self_model import SelfModel
     from temporal_lobe.concepts import ConceptNetwork
 

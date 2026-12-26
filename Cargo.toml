@@ -10,8 +10,7 @@ description = "A New Discovery of Intelligence"
 publish = false
 
 [package.metadata.genesis]
-# Provenance marker — one letter of the creator lattice (see
-# PROVENANCE.md).
+# Provenance marker — one letter of the creator lattice.
 marker-g13 = "0x47530D4953F3310A"
 
 # The crate lives inside the self world: Self_World/src/ is the
@@ -56,8 +55,8 @@ default = []
 # installed as genesis_body.so beside the interpreter).
 python = ["dep:pyo3"]
 
-# Versions float — "*" is cargo's bare-name form. No pins, no lockfile
-# (Cargo.lock is gitignored — see CONTRIBUTING.md). The bounded
+# Versions float — "*" is cargo's bare-name form. `Cargo.lock` is
+# committed to pin the resolved dependency tree. The bounded
 # exceptions are v4l (the 0.14 line) and rand/rand_distr (0.10/0.6):
 # rand 0.10 is the first release whose Rng/RngExt split compiles under
 # edition 2024 (`gen` is a keyword there), and rand_distr 0.6 is its

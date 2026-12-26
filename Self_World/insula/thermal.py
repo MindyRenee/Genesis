@@ -149,7 +149,6 @@ def sense(client: GenesisClient | None = None) -> ThermalSense | None:
     own = client is None
     if own:
         from genesis_client import GenesisClient
-
         from infrastructure.config import default_data_dir
 
         client = GenesisClient(str(default_data_dir() / "genesis.sock"))

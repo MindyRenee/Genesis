@@ -33,7 +33,6 @@ from brainstem.architecture import (
     SynapticDownscaler,
 )
 from frontal_lobe.reasoning import Reasoner
-from infrastructure.narrative import Narrator
 from infrastructure.persistence import (
     load_state,
     restore_sleep_cycle,
@@ -41,6 +40,7 @@ from infrastructure.persistence import (
     serialize_sleep_state,
 )
 from limbic_system.curiosity import Curiosity
+from self.narrative import Narrator
 from self.reflection import Reflection
 from self.self_model import SelfModel
 from sleep.inner_life import InnerLife

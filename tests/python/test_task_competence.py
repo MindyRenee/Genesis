@@ -6,12 +6,12 @@ from frontal_lobe.reasoning import (
     TaskCompetence,
     TaskContext,
 )
-from infrastructure.narrative import Narrator
 from infrastructure.persistence import (
     load_state,
     restore_task_competence,
     save_state,
 )
+from self.narrative import Narrator
 from self.reflection import Reflection
 from self.self_model import SelfModel
 from temporal_lobe.concepts import ConceptNetwork
