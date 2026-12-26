@@ -38,8 +38,6 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from genesis_client.protocol import (
-    CHEM_EPINEPHRINE,
-    CHEM_HISTAMINE,
     CHEM_NOREPINEPHRINE,
     CHEM_OREXIN,
 )
@@ -207,10 +205,9 @@ class Heart:
         running = st.rate_hz > 0.0
         arrhythmic = running and st.lock is not None and st.lock < _LOCK_FLOOR
         if arrhythmic and not st.arrhythmic and self._neuro_impulse is not None:
-            # The substrate stopped keeping time — a skipped-beat
-            # feeling, delivered through the body's own channel.
+            # Primary LC-NE afferent signal for arrhythmia onset;
+            # sympathetic epinephrine follows via the coupling matrix.
             self._neuro_impulse(CHEM_NOREPINEPHRINE, _PALPITATION)
-            self._neuro_impulse(CHEM_EPINEPHRINE, _PALPITATION)
         st.arrhythmic = arrhythmic
 
     def arm_hypnagogic(self) -> bool:
@@ -255,12 +252,12 @@ class Heart:
             return
         a = min(1.0, max(0.0, self._arousal()))
         if a > _KEEP_CEIL:
-            # Floating back to wake — a sleep-side release nudge.
+            # Floating back to wake — withdraw orexin; histamine follows
+            # via the daemon's coupling matrix.
             self._neuro_impulse(CHEM_OREXIN, -_KEEPER_NUDGE)
-            self._neuro_impulse(CHEM_HISTAMINE, -_KEEPER_NUDGE)
             self._next_nudge_at = now + _KEEPER_REFRACT_S
         elif a < _KEEP_FLOOR:
-            # Slipping deep — a wake-side catch.
+            # Slipping deep — reinforce orexin; histamine follows via
+            # the daemon's coupling matrix.
             self._neuro_impulse(CHEM_OREXIN, _KEEPER_NUDGE)
-            self._neuro_impulse(CHEM_HISTAMINE, _KEEPER_NUDGE)
             self._next_nudge_at = now + _KEEPER_REFRACT_S

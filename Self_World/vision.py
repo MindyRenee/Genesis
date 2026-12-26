@@ -1298,13 +1298,11 @@ class Vision:
         if objects:
             try:
                 client.neuro_impulse(CHEM_DOPAMINE, 0.03)  # recognition reward
-                client.neuro_impulse(CHEM_ACETYLCHOLINE, 0.02)  # attentional focus
             except Exception as e:  # noqa: BLE001
                 logger.debug(f"vision._modulate_vision_chemistry: {e!r}")
         if face_names:
             try:
                 client.neuro_impulse(CHEM_OXYTOCIN, 0.03)  # social bonding
-                client.neuro_impulse(CHEM_DOPAMINE, 0.02)  # recognition reward
             except Exception as e:  # noqa: BLE001
                 logger.debug(f"vision._modulate_vision_chemistry: {e!r}")
 

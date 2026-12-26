@@ -11,8 +11,6 @@ import time
 from typing import TYPE_CHECKING, Any, cast
 
 from genesis_client.protocol import (
-    CHEM_CRH,
-    CHEM_EPINEPHRINE,
     CHEM_NOREPINEPHRINE,
     MODULE_LANGUAGE,
     MODULE_MEMORY,
@@ -495,9 +493,9 @@ class LifecycleMixin:
         """
         scale = min(1.0, 0.5 + (dark_ms or 0) / 3_600_000.0 * 0.05)
         try:
+            # Primary acute LC-NE startle signal; sympathetic EPI and
+            # PVN CRH follow via the daemon's coupling matrix.
             self.client.neuro_impulse(CHEM_NOREPINEPHRINE, 0.06 * scale)
-            self.client.neuro_impulse(CHEM_EPINEPHRINE, 0.05 * scale)
-            self.client.neuro_impulse(CHEM_CRH, 0.03 * scale)
         except (OSError, ConnectionError, AttributeError) as e:
             logger.debug(f"mind.lifecycle._feel_discontinuity: {e!r}")
 

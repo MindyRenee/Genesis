@@ -47,11 +47,9 @@ from typing import Any
 
 from genesis_client.protocol import (
     CHEM_ACETYLCHOLINE,
-    CHEM_CORTISOL,
     CHEM_DOPAMINE,
     CHEM_ENDORPHIN,
     CHEM_NOREPINEPHRINE,
-    CHEM_SEROTONIN,
 )
 from infrastructure.config import default_data_dir
 from journal import record_event
@@ -356,14 +354,12 @@ class Arcade:
         if after.won:
             memory.wins += 1
             self._impulse(CHEM_ENDORPHIN, 0.05)
-            self._impulse(CHEM_SEROTONIN, 0.04)
             record_event(
                 "arcade_win", f"won {session.game_id}", game=session.game_id, moves=memory.moves
             )
             self._say(f"I won {session.game_id}!")
         if after.over:
             memory.game_overs += 1
-            self._impulse(CHEM_CORTISOL, 0.02)
             self._impulse(CHEM_NOREPINEPHRINE, 0.02)
             record_event(
                 "arcade_game_over", f"game over in {session.game_id}", game=session.game_id

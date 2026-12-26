@@ -754,7 +754,7 @@ level and are referenced by this subsystem.
         the concept network's potential landscape; word order is the
         order of traversal.
 
-    (tools/) agency.py
+    agency.py (in this package)
         ActingLoop — open-ended tool use driven by volition: forms an
         intention from current cognitive state (a curiosity question,
         a topic from its train of thought, a place it hasn't looked),
@@ -786,9 +786,9 @@ level and are referenced by this subsystem.
         has its own Voice.
 
 This subsystem documents the frontal components of these multi-subsystem
-systems. Frontal-specific modules live in this package; the shared
-multi-subsystem subsystems (memory/, reasoning/, self/, tools/) stay
-at the top level beside the regions.
+systems. Frontal-specific modules live in this package (including
+``reasoning/`` and ``agency.py``); the shared multi-subsystem subsystems
+(memory/, self/, tools/) stay at the top level beside the regions.
 """
 
 from __future__ import annotations

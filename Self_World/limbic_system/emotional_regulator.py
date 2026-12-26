@@ -1990,44 +1990,27 @@ class EmotionalRegulator:
         # intervention and make the overwhelmed branch unreachable for
         # the normal affective-space representation.
         if emotion.label == "overwhelmed":
-            self._raw_impulse(CHEM_CORTISOL, -1.0)
-            self._raw_impulse(CHEM_NOREPINEPHRINE, -1.0)
-            self._raw_impulse(CHEM_GABA, 0.5 * self._social_modulation)
-            self._raw_impulse(CHEM_SEROTONIN, 0.3 * self._social_modulation)
-            self._raw_impulse(CHEM_BDNF, 0.2 * self._social_modulation)
+            # Primary inhibitory + serotonergic override; downstream
+            # HPA (CRH/cortisol), NE, and BDNF shifts propagate through
+            # the daemon's 18x18 coupling matrix.
+            x = max(0.0, self._social_modulation)
+            hill = (x * x) / (0.25 + x * x)
+            self._raw_impulse(CHEM_GABA, 0.5 * hill)
+            self._raw_impulse(CHEM_SEROTONIN, 0.3 * hill)
             actions.append("reducing overwhelm")
             self._last_cause = "overwhelm"
 
-        # If stressed → active calming, targeting the feedback loops
+        # If stressed → active calming via primary inhibitory tone;
+        # downstream HPA (CRH/ACTH/cortisol), NE, and BDNF shifts
+        # propagate through the daemon's 18x18 coupling matrix.
         elif emotion.label == "stressed" or (
             emotion.arousal > self.config.high_arousal_threshold
             and emotion.valence < self.config.negative_valence_threshold
         ):
-            # Break the stress feedback loop:
-            # CORT→NE→CORT is a positive feedback loop. The only way
-            # to break it is to crash BOTH chemicals below baseline
-            # simultaneously. When both are below baseline, their
-            # coupling forces become negative (they pull each other
-            # down further), and homeostasis gently restores them
-            # to baseline from below. This is like a deep breath —
-            # a conscious override that resets the stress system.
-            #
-            # ALL impulses use _raw_impulse (not dampened by allostatic
-            # load). Allostatic load dampens normal regulation, but this
-            # is an emergency override — the equivalent of a forced deep
-            # breath that overrides the HPA axis. Without raw impulses
-            # for the calming chemicals too, chronic stress creates a
-            # vicious cycle: high cortisol → high allostatic load →
-            # dampened GABA/serotonin impulses → can't calm down →
-            # cortisol stays high. The calming chemicals need to get
-            # through even when allostatic load is high.
-            self._raw_impulse(CHEM_CORTISOL, -1.0)
-            self._raw_impulse(CHEM_NOREPINEPHRINE, -1.0)
-            self._raw_impulse(CHEM_GABA, 0.3 * self._social_modulation)
-            self._raw_impulse(CHEM_SEROTONIN, 0.2 * self._social_modulation)
-            # BDNF is suppressed by chronic stress — boost it during
-            # recovery to restore plasticity and learning ability.
-            self._raw_impulse(CHEM_BDNF, 0.15 * self._social_modulation)
+            x = max(0.0, self._social_modulation)
+            hill = (x * x) / (0.25 + x * x)
+            self._raw_impulse(CHEM_GABA, 0.3 * hill)
+            self._raw_impulse(CHEM_SEROTONIN, 0.2 * hill)
             actions.append("calming myself")
             self._last_cause = "stress_cortisol"
 
@@ -2060,29 +2043,18 @@ class EmotionalRegulator:
             and emotion.valence < self.config.mild_negative_valence_threshold
             and emotion.caution > self.config.high_caution_threshold
         ):
+            # Primary inhibitory drive; HPA suppression propagates
+            # through the daemon's coupling matrix.
             self._impulse(CHEM_GABA, 0.03)
-            self._impulse(CHEM_CORTISOL, -0.02)
             actions.append("easing anxiety")
             self._last_cause = "anxiety"
 
         # If overstimulated (high arousal, positive or neutral valence)
-        # → gentle top-down calming. This is the prefrontal cortex
-        # exerting executive control over the arousal system. She's
-        # not stressed — she's excited — but too much arousal impairs
-        # focus and learning. She calms herself by boosting GABA
-        # (inhibition) and slightly reducing the arousal chemicals
-        # (NE, histamine, orexin, glutamate) while preserving the
-        # positive affect (dopamine, serotonin). This is like taking a
-        # deep breath when excited — not suppressing the joy, just
-        # channeling the energy. Glutamate is targeted because it's
-        # the main excitatory neurotransmitter — when it runs high,
-        # everything else follows.
+        # → top-down PFC inhibitory control (GABA). Downstream arousal
+        # chemicals (glutamate, NE, histamine, orexin) attenuate via
+        # the daemon's 18x18 coupling matrix.
         elif emotion.arousal > self.config.high_arousal_threshold and emotion.valence >= 0.0:
             self._impulse(CHEM_GABA, 0.04)
-            self._impulse(CHEM_GLUTAMATE, -0.04)
-            self._impulse(CHEM_NOREPINEPHRINE, -0.03)
-            self._impulse(CHEM_HISTAMINE, -0.02)
-            self._impulse(CHEM_OREXIN, -0.02)
             actions.append("calming my overstimulation")
             self._last_cause = "overstimulated"
 
@@ -2149,9 +2121,9 @@ class EmotionalRegulator:
         # action threshold, the combined stress level may be high
         # enough to warrant active regulation.
         if state.stress_level > self.config.stress_regulation_threshold:
-            self._impulse(CHEM_CORTISOL, -0.05)
+            # Primary inhibitory drive; downstream cortisol/serotonin
+            # shifts propagate through the daemon's coupling matrix.
             self._impulse(CHEM_GABA, 0.03)
-            self._impulse(CHEM_SEROTONIN, 0.02)
             actions.append("regulating stress from my body's signals")
             if self._last_cause is None:
                 self._last_cause = "interoception_regulation"
@@ -2402,18 +2374,17 @@ class EmotionalRegulator:
         # load doesn't prevent comfort from working. Social support
         # (oxytocin) should be able to break the stress cycle even
         # when self-regulation is impaired.
-        if emotion.label in ("stressed", "overwhelmed", "anxious"):
-            self._raw_impulse(CHEM_CORTISOL, -0.10 * comfort_dampening)
-            self._raw_impulse(CHEM_NOREPINEPHRINE, -0.05 * comfort_dampening)
-        else:
-            self._impulse(CHEM_CORTISOL, -0.05 * comfort_dampening)
-            self._impulse(CHEM_NOREPINEPHRINE, -0.03 * comfort_dampening)
-        # Calming and bonding
-        self._impulse(CHEM_GABA, 0.04 * comfort_dampening)
-        self._impulse(CHEM_OXYTOCIN, 0.05 * comfort_dampening)
-        self._impulse(CHEM_SEROTONIN, 0.03 * comfort_dampening)
-        # Mild endorphin — comfort feels good
-        self._impulse(CHEM_ENDORPHIN, 0.015 * comfort_dampening)
+        # Primary social-buffering inputs with Hill-function receptor
+        # saturation (n=2, EC50=0.5): g(x) = x^2 / (EC50^2 + x^2).
+        # Downstream HPA suppression (pituitary_gain = 1 + k_AVP*avp_dev
+        # - OXYTOCIN_HPA_ATTENUATION*oxy_dev; Heinrichs et al. 2003,
+        # Neumann et al. 2000, Smith & Wang 2014) runs in the daemon
+        # (`src/state/neurochemical.rs`).
+        x = max(0.0, comfort_dampening)
+        ec50_sq = 0.25  # EC50 = 0.5
+        hill = (x * x) / (ec50_sq + x * x)
+        self._raw_impulse(CHEM_OXYTOCIN, 0.08 * hill)
+        self._raw_impulse(CHEM_ENDORPHIN, 0.025 * hill)
         return "comforted"
 
     def _apply_correction_response(self, dampening: float) -> str:
@@ -2591,7 +2562,7 @@ class EmotionalRegulator:
             fields={
                 "ok": True,
                 "status": "completed",
-                "level": _finite_or(max(0.0, min(1.0, before + amount)), before),
+                "level": _finite_or(before + amount, before),
                 "delta": amount,
             },
             observed=False,
@@ -2800,13 +2771,12 @@ class EmotionalRegulator:
         scale = _finite_or(intensity, 0.0)
         if scale <= 0.0:
             return
-        self._impulse(CHEM_GABA, 0.04 * scale)
-        self._impulse(CHEM_SEROTONIN, 0.03 * scale)
-        self._impulse(CHEM_ENDOCANNABINOID, 0.03 * scale)
-        self._impulse(CHEM_NOREPINEPHRINE, -0.03 * scale)
-        self._impulse(CHEM_GLUTAMATE, -0.02 * scale)
-        self._impulse(CHEM_OREXIN, -0.02 * scale)
-        self._impulse(CHEM_HISTAMINE, -0.02 * scale)
+        # Primary vagal inhibitory/serotonergic tone with Hill
+        # saturation (n=2, EC50=0.5); downstream arousal shifts
+        # propagate through the daemon's 18x18 coupling matrix.
+        hill = (scale * scale) / (0.25 + scale * scale)
+        self._impulse(CHEM_GABA, 0.05 * hill)
+        self._impulse(CHEM_SEROTONIN, 0.04 * hill)
 
     # ─── Metabolic modeling ───────────────────────────────────────
 

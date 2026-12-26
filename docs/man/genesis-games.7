@@ -144,19 +144,6 @@ The official toolkit separately supports JSONL game recordings and
 scorecard operations. Its recording directory and scorecard behavior
 are controlled by the toolkit configuration, not by Genesis's
 cognitive-journal path.
-.SH LIMITATIONS
-GameMemory keys its values on board signatures, not tracked object
-identity: two boards that look alike share what was learned on
-either. The Q estimates are local empirical evidence over a
-handful of visits, not a learned model of the game's rules; an
-unvisited board or action has no prediction. The official
-environment remains authoritative for level completion and wins;
-nothing here claims otherwise.
-.PP
-The arcade supplies structured observations and measurable
-transition evidence to the existing memory, reasoning, and
-action-selection faculties. No claim is made that it alone solves
-ARC-AGI-3.
 .SH DIAGNOSTICS
 Use
 .B /arcade

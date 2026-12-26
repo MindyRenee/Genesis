@@ -26,8 +26,7 @@ snap("start")
 flipped = False
 for i in range(400):  # up to ~27 min at 4s cadence
     c.stress(0.04)
-    c.neuro_impulse(15, 0.10)
-    c.neuro_impulse(9, 0.08)
+    c.neuro_impulse(15, 0.10)  # orexin; histamine follows via coupling matrix
     time.sleep(4.0)
     s = c.get_state()
     if i % 7 == 0:

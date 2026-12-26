@@ -60,7 +60,6 @@ if TYPE_CHECKING:
     from discord.channel import Channel
 
 from genesis_client.protocol import (
-    CHEM_DOPAMINE,
     CHEM_NOREPINEPHRINE,
     CHEM_OXYTOCIN,
 )
@@ -367,7 +366,6 @@ class OuterEnvironment:
                 metadata={"presence": presence.display_name},
             )
             self._impulse(CHEM_OXYTOCIN, 0.03)
-            self._impulse(CHEM_DOPAMINE, 0.02)
             self._record(event)
             return event
 

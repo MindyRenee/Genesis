@@ -36,11 +36,8 @@ from brainstem.thresholds import (
 from commitment import CommitmentBoundary
 from genesis_client.protocol import (
     CHEM_CORTISOL,
-    CHEM_DOPAMINE,
     CHEM_GABA,
-    CHEM_HISTAMINE,
     CHEM_MELATONIN,
-    CHEM_NOREPINEPHRINE,
     CHEM_OREXIN,
     PHASE_NAMES,
     PHASE_NREM,
@@ -1498,11 +1495,10 @@ class SleepMixin:
         `_last_wake_attempt` records a successful send — the sync
         checks bracket the cascade's switch window from it.
         """
+        # Primary wake-stabilizer drive (lateral hypothalamic orexin,
+        # Saper et al. 2005); TMN histamine, LC NE, DA, and melatonin
+        # suppression follow via the daemon's coupling matrix.
         self._learner_neuro_impulse(CHEM_OREXIN, 0.10)
-        self._learner_neuro_impulse(CHEM_HISTAMINE, 0.10)
-        self._learner_neuro_impulse(CHEM_NOREPINEPHRINE, 0.05)
-        self._learner_neuro_impulse(CHEM_DOPAMINE, 0.05)
-        self._learner_neuro_impulse(CHEM_MELATONIN, -0.10)
         self._last_wake_attempt = time.time()
         self._last_sleep_attempt = 0.0
 
@@ -1529,11 +1525,11 @@ class SleepMixin:
         adenosine (Process S) and the circadian phase weigh it. The
         sync checks follow the body's phase either way.
         """
+        # Primary sleep-onset drives: pineal melatonin (circadian night
+        # signal) and VLPO GABA (inhibitory sleep drive). Orexin,
+        # histamine, and NE withdraw via the daemon's coupling matrix.
         self._learner_neuro_impulse(CHEM_MELATONIN, 0.10)
         self._learner_neuro_impulse(CHEM_GABA, 0.10)
-        self._learner_neuro_impulse(CHEM_OREXIN, -0.10)
-        self._learner_neuro_impulse(CHEM_HISTAMINE, -0.10)
-        self._learner_neuro_impulse(CHEM_NOREPINEPHRINE, -0.05)
         self._last_sleep_attempt = time.time()
         self._last_wake_attempt = 0.0
 

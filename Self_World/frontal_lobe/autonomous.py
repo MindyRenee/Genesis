@@ -2729,8 +2729,7 @@ class AutonomousLearner:
         if surprise > 0.5 and self._on_neuro_impulse:
             try:
                 magnitude = 0.02 + surprise * 0.03
-                self._on_neuro_impulse(2, magnitude)
-                self._on_neuro_impulse(CHEM_DOPAMINE, surprise * 0.02)
+                self._on_neuro_impulse(2, magnitude)  # LC-NE surprise signal
                 self._emit(
                     "learning",
                     f"surprise: {topic} (surprise={surprise:.2f})",

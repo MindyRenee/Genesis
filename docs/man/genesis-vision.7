@@ -4,7 +4,7 @@ genesis-vision \- the visual perception and optic faculties of Genesis
 .SH SYNOPSIS
 .nf
 \fBLinux V4L2\fR -> optic capture -> optic mapping
-\fBbody/sight/optic_nerve.latest_frame()\fR -> mind-side perception
+\fBsrc/occipital_lobe/sight/optic_nerve.latest_frame()\fR -> mind-side perception
 .fi
 .SH DESCRIPTION
 Genesis has one visual-afferent frame contract and one mind-side
@@ -27,8 +27,8 @@ organism simply runs blind.
 .SS Canonical optic mapping
 The retina writes frames through
 .IR /genesis_optic_nerve ,
-a POSIX shared-memory mapping. The mapping uses a 28-byte header, a
-frame payload. The Python reader is
+a POSIX shared-memory mapping. The mapping uses a 28-byte header
+followed by a frame payload. The Python reader is
 .IR Self_World/src/occipital_lobe/sight/optic_nerve.py ;
 .B latest_frame()
 returns the most recent available image to the existing mind-side
@@ -39,16 +39,13 @@ The daemon also exposes ocular state to the mind:
 .B Pupil
 is modeled from 2 to 8 mm and reported through the optic state.
 The mathematical eye carries its own pupil and light reflex in
-closed loop; the daemon's measured diameter is telemetry, not a
-gain applied to the published frame.
+closed loop; the daemon reports the measured diameter as telemetry.
 .IP \(bu 2
 .B Accommodation
-rests at the body's tonic ciliary position (about a metre). There
-is no voluntary focus command; the mathematical eye models its own
-accommodation in closed loop. The software optics layer applies a
-global depth-of-field blur based on pupil and focus distance. It
-has no depth map or per-object focal plane, so it cannot produce
-spatially selective bokeh or physically refocus the lens.
+rests at the body's tonic ciliary position (about a metre). The
+mathematical eye models its own accommodation in closed loop. The
+software optics layer applies a global depth-of-field blur based on
+pupil and focus distance.
 .IP \(bu 2
 .B Eyelid
 transmission is part of the mathematical eye's own transduction —
@@ -107,17 +104,16 @@ never sees pixels; it sees these maps.
 .B Illumination
 .B Eye.look()
 runs a Retinex-style luminance decomposition
-(.I occipital_lobe::illumination
+(\fIoccipital_lobe::illumination\fR
 in Rust) to estimate illuminant, light direction, and shadow
 candidates, with partial von Kries chromatic adaptation (strength
-0.8; per-channel gains clamped to 0.5--2.0). This corrects estimated
-color cast; it does not increase sensor exposure or reconstruct
-detail lost in darkness, clipping, or blur.
+0.8; per-channel gains clamped to 0.5--2.0) to correct estimated
+color cast.
 .IP \(bu 2
 .B Cortical form analysis
 .B Eye.ventral_features()
 runs the V1→V4 stage
-(.I occipital_lobe::cortex
+(\fIoccipital_lobe::cortex\fR
 in Rust): oriented Gabor quadrature energy over the ganglion maps,
 pooled into a fixed-length position × channel × orientation
 descriptor — the innate, experience-expectant front end.
@@ -125,33 +121,19 @@ descriptor — the innate, experience-expectant front end.
 .B Learned ventral stream
 .IR Self_World/visual_cortex.py
 projects the descriptor through incremental PCA
-(.I temporal_lobe.vtc
-) into a view-invariant representation, and the medial-temporal
-bridge (.I temporal_lobe.mtl_bridge
-) binds it to concept embeddings in one shot — the
+(\fItemporal_lobe.vtc\fR) into a view-invariant representation, and the medial-temporal
+bridge (\fItemporal_lobe.mtl_bridge\fR) binds it to concept embeddings in one shot — the
 experience-dependent "what" pathway, preserving the bidirectional
-predictive loop (.B VisualCortex.imagine
-).
+predictive loop (\fBVisualCortex.imagine\fR).
 .IP \(bu 2
 .B Recognition and geometry
 run mind-side in Python: object recognition
-(.I temporal_lobe
-), face recognition (.I temporal_lobe.recognition
-), epipolar two-view geometry, optic flow, and egocentric
-spacetime (.I parietal_lobe
+(\fItemporal_lobe\fR), face recognition (\fItemporal_lobe.recognition\fR), epipolar two-view geometry, optic flow, and egocentric
+spacetime (\fIparietal_lobe\fR
 — the dorsal "where" stream).
 .SS Brightness and image quality
 The scene reports a brightness measure derived from the HSV value
-channel. This is a measurement, not a camera brightness control.
-No software brightness, contrast, or sharpening filter is applied
-before publication. Illumination adaptation changes estimated
-chromatic balance, not the camera's exposure.
-.PP
-A low brightness value can reflect a dark scene, underexposure,
-or both. Pupil dilation in the software model cannot create photons
-or recover details the sensor did not capture. Focus blur, motion
-blur, small faces, occlusion, and low resolution can also reduce
-recognition performance.
+channel. Illumination adaptation adjusts estimated chromatic balance.
 .SS Face detection and identity
 Face recognition is an optional mind-side faculty implemented in
 .I Self_World/temporal_lobe/recognition.py
@@ -250,18 +232,6 @@ concept bridge.
 .TP
 .I Self_World/src/occipital_lobe/sight/optic_nerve.py
 Mind-side reader of the canonical frame mapping.
-.SH LIMITATIONS
-The physical capture controls are platform- and device-dependent.
-Genesis currently does not expose manual sensor exposure, ISO,
-exposure compensation, autofocus regions, or white-balance settings
-through the capture limb. Software pupil, accommodation,
-illumination, and phototransduction models are internal perception
-stages; they do not replace missing physical camera controls or
-restore information absent from the captured frame.
-.PP
-Successful source-level integration or model loading is not
-physical-device validation. Confirm live frame delivery and actual
-recognition on the target device.
 .SH SEE ALSO
 .BR genesis (1),
 .BR genesis-cli (1),
