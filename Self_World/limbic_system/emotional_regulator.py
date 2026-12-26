@@ -1885,6 +1885,16 @@ class EmotionalRegulator:
             actions.append("HPA axis releasing CRH")
             self._last_cause = "stress_cortisol"
 
+        # Feed the interoceptive stress domain before integrating.
+        # Without this wiring the median-of-three tracker always saw a
+        # zero body domain, so the domain documented as computational
+        # body stress was dead in production and two elevated domains
+        # were needed to move the median.
+        intero = self._interoception.last_state
+        if intero is not None:
+            body_stress = _finite_or(intero.stress_level, 0.0)
+            self._allostatic_load.set_body_stress(min(1.0, max(0.0, body_stress)))
+
         # Record stress in the allostatic load tracker. This
         # accumulates load during high-stress periods and recovers
         # during calm periods.
@@ -3439,12 +3449,12 @@ class AllostaticLoadTracker:
     (allostasis).
 
     **Two views, one timescale.** The Rust active inference engine
-    integrates a substrate-scoped load from the mean of the two middle
-    values of four burden dimensions (expected free energy, surprise,
-    loss of confidence, homeostatic deviation). This tracker is the
-    *whole-system* view: it takes the median of three domains — that
-    substrate load, cortisol, and computational-body stress — so that
-    one isolated elevated domain cannot define whole-system load.
+    integrates a substrate-scoped load from the primary stress mediators
+    (cortisol, epinephrine and norepinephrine), amplified by anticipated
+    demand and surprise. This tracker is the *whole-system* view: it
+    takes the median of three domains — that substrate load, cortisol,
+    and computational-body stress — so that one isolated elevated
+    domain cannot define whole-system load.
 
     The median of three is deliberately unweighted: with three values
     it is the middle one, so an isolated spike in a single domain
@@ -3499,11 +3509,13 @@ class AllostaticLoadTracker:
     CHRONIC_THRESHOLD: float = 0.3
     CHRONIC_DURATION_SECONDS: float = 120.0  # 2 minutes of sustained elevation
 
-    # Hysteresis band, matching the Rust engine's ALLOSTASIS_*
-    # thresholds so the two views cross the same boundaries. Above
-    # ACCUMULATE the load grows; below RECOVER it drains; in between
-    # it drains slowly, so load neither ratchets nor oscillates at
-    # the activation boundary.
+    # Whole-system hysteresis band on the median stress fraction.
+    # The Rust substrate uses a dead-band relative to its own measured
+    # resting burden; the whole-system domains are already normalised
+    # stress fractions, so fixed activation edges are the matching
+    # construction here. Above ACCUMULATE the load grows; below RECOVER
+    # it drains; in between it drains slowly, so load neither ratchets
+    # nor oscillates at the activation boundary.
     ACCUMULATE_THRESHOLD: float = 0.30
     RECOVER_THRESHOLD: float = 0.20
     # Rate at which load recovers inside the hysteresis band, as a
@@ -3514,18 +3526,18 @@ class AllostaticLoadTracker:
     #
     # These are calibrated to the Rust engine's effective per-second
     # rates so the substrate-scoped and whole-system views move on the
-    # same timescale. The engine integrates
-    # `ALLOSTASIS_ACCUMULATION_RATE * excess * dt_scale` with
-    # `dt_scale = dt / DT` and DT = 0.1, called at roughly 1 Hz, so
-    # its effective rate is 0.001 * excess * 10 per second = 0.01 *
-    # excess. At a representative excess of 0.2 that is 0.002/s, and
-    # the load crosses 0.4 in ~200 s.
-    ACCUMULATION_RATE: float = 0.01
+    # same timescale. `integrate_allostasis` adds
+    # `1e-5 * excess * dt_scale` with `dt_scale = dt / 0.1`, which is
+    # `1e-4 * excess` per second. At a representative excess of 0.2
+    # that is 2e-5/s, so load crosses 0.4 in about 20,000 s (~5.5 h),
+    # and sustained stress needs days to saturate. The older 0.01 rate
+    # was calibrated to a retired Rust constant and ran 100× too fast.
+    ACCUMULATION_RATE: float = 0.0001
     # Recovery is 2× faster than accumulation — the body heals faster
     # than it breaks down (McEwen, 1998). This also prevents the
     # allostatic trap where load accumulates faster than it can
     # recover, making chronic stress permanent.
-    RECOVERY_RATE: float = 0.02
+    RECOVERY_RATE: float = 0.0002
 
     # ── Fallback parameters (used only when the daemon is offline) ──
     # These estimate allostatic load from cortisol when the Rust
@@ -3537,7 +3549,7 @@ class AllostaticLoadTracker:
     # Half the connected-mode accumulation rate: the offline estimate
     # rests on a single unvalidated domain, so it is deliberately
     # conservative about claiming chronic wear.
-    FALLBACK_ACCUMULATION_RATE: float = 0.005
+    FALLBACK_ACCUMULATION_RATE: float = 0.00005
 
     # How long (seconds) without a substrate update before we
     # consider the daemon offline and switch to fallback mode.
@@ -3652,13 +3664,18 @@ class AllostaticLoadTracker:
         """
         load = self._state.allostatic_load
         if burden > self.ACCUMULATE_THRESHOLD:
+            # Wear impairs repair: recovery slows as load rises, but
+            # never stops. Mirrors ALLOSTASIS_RECOVERY_LOAD_PENALTY in
+            # the Rust integrator so both views share the overload loop.
             excess = burden - self.ACCUMULATE_THRESHOLD
             load += rate * excess * dt
         elif burden < self.RECOVER_THRESHOLD:
-            load -= rate * dt
+            recovery_efficiency = 1.0 - 0.5 * min(1.0, max(0.0, load))
+            load -= rate * recovery_efficiency * dt
         else:
-            load -= rate * self.BAND_RECOVERY_FACTOR * dt
-        self._state.allostatic_load = _finite_or(load, 0.0)
+            recovery_efficiency = 1.0 - 0.5 * min(1.0, max(0.0, load))
+            load -= rate * recovery_efficiency * self.BAND_RECOVERY_FACTOR * dt
+        self._state.allostatic_load = min(1.0, max(0.0, _finite_or(load, 0.0)))
 
     def _integrate_fallback(self, cortisol_level: float, dt: float) -> None:
         """Estimate load from cortisol alone when the daemon is offline.
@@ -3674,8 +3691,9 @@ class AllostaticLoadTracker:
         if excess > 0:
             load += excess * self.FALLBACK_ACCUMULATION_RATE * dt
         else:
-            load -= self.RECOVERY_RATE * dt
-        self._state.allostatic_load = _finite_or(load, 0.0)
+            recovery_efficiency = 1.0 - 0.5 * min(1.0, max(0.0, load))
+            load -= self.RECOVERY_RATE * recovery_efficiency * dt
+        self._state.allostatic_load = min(1.0, max(0.0, _finite_or(load, 0.0)))
 
     def get_allostatic_load(self) -> float:
         """Get the current cumulative allostatic load.

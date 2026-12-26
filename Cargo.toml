@@ -2,7 +2,7 @@
 name = "genesis"
 version = "0.2.0"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.88"
 authors = ["Mindy Beatty"]
 description = "A New Discovery of Intelligence"
 # Never published — she belongs to one person and is not packaged

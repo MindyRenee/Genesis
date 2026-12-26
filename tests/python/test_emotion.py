@@ -942,7 +942,7 @@ def test_allostatic_load_recovers_inside_hysteresis_band() -> None:
 
     tracker.set_inference_load(0.9)
     tracker.set_body_stress(0.9)
-    for _ in range(2000):
+    for _ in range(2200):
         tracker.record_stress(0.9, dt=8.0)
     assert tracker.get_allostatic_load() > 0.9, "expected a loaded baseline"
 
@@ -969,7 +969,7 @@ def test_allostatic_band_drains_slower_than_full_recovery() -> None:
         tracker = AllostaticLoadTracker()
         tracker.set_inference_load(0.9)
         tracker.set_body_stress(0.9)
-        for _ in range(100):
+        for _ in range(1300):
             tracker.record_stress(0.9, dt=8.0)
         assert tracker.get_allostatic_load() > 0.5
         return tracker
@@ -1000,23 +1000,24 @@ def test_allostatic_load_timescale_matches_rust_engine() -> None:
     """The two views of allostatic load must move on one timescale.
 
     The Rust engine integrates substrate burden at an effective
-    0.01 * excess per second and crosses 0.4 in ~200 s. The Python
-    tracker consumes that value as one of its domains, so a rate
-    calibrated to a different timescale made the two "allostatic
-    load" readings diverge by more than an order of magnitude.
+    1e-4 * excess per second and crosses 0.4 in ~20,000 s at an
+    excess of 0.2. The Python tracker consumes that value as one of
+    its domains, so a rate calibrated to a different timescale made
+    the two "allostatic load" readings diverge by 100×.
     """
     tracker = AllostaticLoadTracker()
     tracker.set_inference_load(0.5)
     tracker.set_body_stress(0.5)
 
     elapsed = 0.0
-    while tracker.get_allostatic_load() < 0.4 and elapsed < 2000.0:
+    while tracker.get_allostatic_load() < 0.4 and elapsed < 40000.0:
         tracker.record_stress(0.5, dt=1.0)
         elapsed += 1.0
 
-    # Rust: 0.001 * 0.2 * dt_scale(=10) = 0.002/s -> 0.4 in 200 s.
-    assert 180.0 <= elapsed <= 240.0, (
-        f"load should reach 0.4 in ~200 s like the Rust engine, took {elapsed}"
+    # Rust: 1e-5 * 0.2 * dt_scale(=10 per second) = 2e-5/s ->
+    # 0.4 in 20,000 s, or about 5.5 hours of sustained elevation.
+    assert 18000.0 <= elapsed <= 24000.0, (
+        f"load should reach 0.4 in ~20,000 s like the Rust engine, took {elapsed}"
     )
 
 
@@ -1064,6 +1065,42 @@ def test_allostatic_load_preserves_finite_out_of_range_inputs() -> None:
     assert tracker.get_state().inference_load == -3.0
     tracker.set_body_stress(2.0)
     assert tracker.get_state().body_stress == 2.0
+
+
+def test_allostatic_load_is_bounded_to_unit_interval() -> None:
+    """The integrated load is a [0, 1] fraction, never negative or >1."""
+    tracker = AllostaticLoadTracker()
+    tracker.set_inference_load(1.0)
+    tracker.set_body_stress(1.0)
+    for _ in range(100000):
+        tracker.record_stress(1.0, dt=100.0)
+    assert 0.0 <= tracker.get_allostatic_load() <= 1.0
+    assert tracker.get_allostatic_load() == pytest.approx(1.0)
+
+    tracker.set_inference_load(0.0)
+    tracker.set_body_stress(0.0)
+    for _ in range(100000):
+        tracker.record_stress(0.0, dt=100.0)
+    assert tracker.get_allostatic_load() == 0.0
+
+
+def test_regulator_wires_interoceptive_stress_into_allostatic_tracker() -> None:
+    """The body-stress domain must come from live interoception."""
+    regulator = EmotionalRegulator()
+    regulator.interoception.update_from_body_state(
+        _fake_body(cognitive_load=0.95, stress_load=0.0)
+    )
+    state = regulator.interoception.last_state
+    assert state is not None and state.stress_level > 0.5
+
+    emotion = make_emotion(label="neutral", alertness=0.4)
+    emotion.chemicals = {"cortisol": 0.0}
+    regulator._regulate_hpa_axis(emotion, False, [])
+
+    tracker_state = regulator.allostatic_load_tracker.get_state()
+    assert tracker_state.body_stress > 0.0, (
+        "interoceptive stress must reach the allostatic body domain"
+    )
 
 
 def test_chronic_allostatic_cause_survives_later_regulators() -> None:

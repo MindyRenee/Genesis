@@ -182,15 +182,27 @@
 //! ```text
 //! burden  = mediator elevation (2*cortisol + epi + 0.5*norepinephrine,
 //!           each normalised over its resting level)
-//!         * context amplifier (bounded, from expected-fe and surprise EMAs)
+//!         * context amplifier (bounded, from forecast demand and surprise EMA)
+//!
+//! demand  = clamp(fast_ema + LEAD * (fast_ema - slow_ema), 0, 1)
+//! context = min(1 + 0.5*demand + 0.5*surprise, 1.5)
+//! burden  = clamp(mediator_elevation * context, 0, 1)
 //!
 //! if burden > rest + deadband:  load += RATE * (burden - rest - deadband) * dt_scale
-//! elif burden < rest - deadband: load -= RECOVERY * depth * dt_scale
+//! elif burden < rest - deadband:
+//!     load -= RECOVERY * depth * (1 - PENALTY * load) * dt_scale
 //! else:                         load unchanged (neutral variation)
 //! ```
 //!
+//! `demand` is a two-timescale forecast, not the current free-energy
+//! level: the fast and slow EMAs differ while demand is changing, so
+//! a rising challenge is priced before it fully arrives and a falling
+//! one is discounted early. Recovery is slower at high load, modelling
+//! the allostatic-overload loop in which worn effectors need more
+//! drive and recover less efficiently (McEwen & Stellar, 1993).
+//!
 //! Per McEwen the mediators *are* cortisol, epinephrine and
-//! norepinephrine; anticipated demand (expected free energy) and
+//! norepinephrine; anticipated demand (the demand forecast) and
 //! unexpectedness (surprise) are circumstances that drive the axis,
 //! not mediators in their own right, so they enter only through a
 //! bounded multiplicative amplifier — context can never manufacture
@@ -376,9 +388,16 @@ const PRECISION_REFERENCE_VAR: f32 = 0.0004;
 /// surprise; higher = more reactive to recent surprise.
 const SURPRISE_EMA_DECAY: f32 = 0.15;
 
-/// The EMA decay rate for expected free energy prediction. This
-/// tracks the trend of surprise to predict future surprise.
+/// Fast EMA decay for the demand level (about 10 nominal ticks).
 const EXPECTED_FE_DECAY: f32 = 0.1;
+/// Slow EMA decay for the demand level (about 100 nominal ticks).
+/// The difference between the two EMAs is the trend term of the
+/// anticipatory forecast.
+const DEMAND_SLOW_DECAY: f32 = 0.01;
+/// Forecast lead in nominal ticks. Two ticks of trend anticipate
+/// roughly one second ahead at 5 Hz without letting a single spike
+/// dominate the forecast.
+const DEMAND_FORECAST_LEAD: f32 = 2.0;
 
 // Context-amplifier gains. These scale the *cost* of stress already
 // present; they cannot create burden on their own (see the amplifier
@@ -503,6 +522,15 @@ const ALLOSTASIS_ACCUMULATION_RATE: f32 = 0.00001;
 /// make a transient spike erase genuine accumulated wear.
 const ALLOSTASIS_RECOVERY_RATE: f32 = 0.00002;
 
+/// Fraction of recovery efficiency lost at full allostatic load.
+///
+/// Wear impairs the repair machinery. At load 0 recovery runs at the
+/// full `ALLOSTASIS_RECOVERY_RATE`; at load 1 it runs at half speed.
+/// This keeps recovery possible at every load (no permanent trap)
+/// while reproducing the overload loop in which heavily worn systems
+/// shed load more slowly.
+const ALLOSTASIS_RECOVERY_LOAD_PENALTY: f32 = 0.5;
+
 /// Advance allostatic load by one step under the hysteresis band.
 ///
 /// Pure function of the current load, the multisignal burden, and the
@@ -574,7 +602,12 @@ fn integrate_allostasis(load: f32, burden: f32, rest: f32, dt_scale: f32) -> f32
         // erased twenty-five ticks of accrued wear and load could
         // never build at all.
         let depth = (rest - deadband - burden).max(0.0);
-        load - ALLOSTASIS_RECOVERY_RATE * depth * dt_scale
+        // Worn effectors recover less efficiently. The penalty is
+        // bounded so recovery never vanishes and the allostatic trap
+        // remains escapable once the stressor ends.
+        let load_clamped = crate::state::sanitize::finite_clamp(load, 0.0, 1.0);
+        let recovery_efficiency = 1.0 - ALLOSTASIS_RECOVERY_LOAD_PENALTY * load_clamped;
+        load - ALLOSTASIS_RECOVERY_RATE * depth * recovery_efficiency * dt_scale
     } else {
         // Inside the dead-band around rest: no change. This is the
         // neutral region for ordinary physiological variation.
@@ -969,8 +1002,10 @@ pub struct InferenceResult {
     /// Monotonic normalized excess Gaussian VFE, [0, 1].
     pub free_energy: f32,
     pub variational_free_energy_nats: f32,
-    /// EMA of recent regulatory demand, not a future VFE forecast, [0, 1].
+    /// Fast EMA of recent regulatory demand, [0, 1].
     pub expected_free_energy: f32,
+    /// Anticipatory demand forecast from the fast/slow EMA trend, [0, 1].
+    pub demand_forecast: f32,
     /// The updated allostatic load, [0, 1].
     pub allostasis_load: f32,
     /// The updated precision, [0, 1].
@@ -1090,9 +1125,12 @@ pub struct ActiveInferenceEngine {
     surprise_var_ema: f32,
     /// The EMA of surprise over recent ticks [0, 1].
     surprise_ema: f32,
-    /// The EMA of expected free energy [0, 1]. This tracks the trend
-    /// of free energy to predict future free energy.
+    /// Fast EMA of regulatory demand [0, 1].
     expected_fe_ema: f32,
+    /// Slow EMA of regulatory demand, the reference for the trend term.
+    demand_slow_ema: f32,
+    /// Anticipatory demand forecast (fast EMA plus leading trend).
+    demand_forecast: f32,
     /// The accumulated allostatic load [0, 1].
     allostasis_load: f32,
     /// Tracked resting burden, the reference load is measured against.
@@ -1206,6 +1244,8 @@ impl ActiveInferenceEngine {
             surprise_var_ema: 0.0,
             surprise_ema: 0.0,
             expected_fe_ema: 0.0,
+            demand_slow_ema: 0.0,
+            demand_forecast: 0.0,
             allostasis_load: 0.0,
             rest_baseline: RestBaseline::new(REST_BURDEN_INITIAL),
             tick_count: 0,
@@ -1349,6 +1389,13 @@ impl ActiveInferenceEngine {
         if !self.expected_fe_ema.is_finite() {
             self.expected_fe_ema = 0.0;
         }
+        // Demand forecast trackers: reset to zero if corrupted.
+        if !self.demand_slow_ema.is_finite() {
+            self.demand_slow_ema = 0.0;
+        }
+        if !self.demand_forecast.is_finite() {
+            self.demand_forecast = 0.0;
+        }
         // Allostatic load: reset to 0.0 (no accumulated strain).
         if !self.allostasis_load.is_finite() {
             self.allostasis_load = 0.0;
@@ -1490,6 +1537,7 @@ impl ActiveInferenceEngine {
             free_energy: 0.0,
             variational_free_energy_nats: 0.0,
             expected_free_energy: 0.0,
+            demand_forecast: self.demand_forecast,
             allostasis_load: self.allostasis_load,
             precision: self.precision,
             da_prediction_error: 0.0,
@@ -1981,16 +2029,30 @@ impl ActiveInferenceEngine {
         result.free_energy = free_energy;
         self.last_free_energy = free_energy;
 
-        // Step 7: Update expected free energy (trend of surprise).
-        // This predicts whether surprise will increase or decrease.
-        // If surprise > expected_fe, the trend is upward (expect more
-        // surprise). If surprise < expected_fe, the trend is downward.
-        // Use dt_scale for time-invariance. Clamp alpha to [0, 1]
-        // to prevent EMA extrapolation for large dt (see Step 5).
+        // Step 7: Track demand at two timescales and forecast its trend.
+        //
+        // A single EMA is retrospective: it reports what demand has been,
+        // not what it is about to be. Allostasis is predictive regulation,
+        // so the control signal is a Holt-style leading forecast: when the
+        // fast EMA rises above the slow EMA, demand is increasing and the
+        // forecast leads the level; when it falls below, the forecast
+        // discounts the recovering level early. Both alphas are clamped
+        // to [0, 1] so a long tick cannot extrapolate an EMA.
         let fe_alpha = crate::state::sanitize::finite_clamp(EXPECTED_FE_DECAY * dt_scale, 0.0, 1.0);
         self.expected_fe_ema = self.expected_fe_ema * (1.0 - fe_alpha) + free_energy * fe_alpha;
         self.expected_fe_ema = crate::state::sanitize::finite_clamp(self.expected_fe_ema, 0.0, 1.0);
+        let slow_alpha =
+            crate::state::sanitize::finite_clamp(DEMAND_SLOW_DECAY * dt_scale, 0.0, 1.0);
+        self.demand_slow_ema = self.demand_slow_ema * (1.0 - slow_alpha) + free_energy * slow_alpha;
+        self.demand_slow_ema = crate::state::sanitize::finite_clamp(self.demand_slow_ema, 0.0, 1.0);
+        let demand_trend = self.expected_fe_ema - self.demand_slow_ema;
+        self.demand_forecast = crate::state::sanitize::finite_clamp(
+            self.expected_fe_ema + DEMAND_FORECAST_LEAD * demand_trend,
+            0.0,
+            1.0,
+        );
         result.expected_free_energy = self.expected_fe_ema;
+        result.demand_forecast = self.demand_forecast;
 
         // Step 8: Allostatic load — the price of adaptation.
         //
@@ -2107,10 +2169,12 @@ impl ActiveInferenceEngine {
         // stress that is already present, but must never manufacture
         // burden from nothing. An unbounded term here would reintroduce
         // exactly the failure measured above, where an unbounded
-        // demand signal could outscore real physiological wear.
+        // demand signal could outscore real physiological wear. The
+        // anticipated-demand term is the forecast, not the trailing EMA,
+        // so the cost rises before a developing challenge arrives.
         let context = 1.0
             + CONTEXT_GAIN_EXPECTED_FE
-                * crate::state::sanitize::finite_clamp(self.expected_fe_ema, 0.0, 1.0)
+                * crate::state::sanitize::finite_clamp(self.demand_forecast, 0.0, 1.0)
             + CONTEXT_GAIN_SURPRISE
                 * crate::state::sanitize::finite_clamp(self.surprise_ema, 0.0, 1.0);
         let context = context.min(CONTEXT_GAIN_MAX);
@@ -2859,6 +2923,11 @@ impl ActiveInferenceEngine {
         self.allostasis_load
     }
 
+    /// Get the anticipatory demand forecast [0, 1].
+    pub fn demand_forecast(&self) -> f32 {
+        self.demand_forecast
+    }
+
     /// Get the model maturity.
     pub fn model_maturity(&self) -> f32 {
         self.model_maturity
@@ -2902,9 +2971,9 @@ impl ActiveInferenceEngine {
 
     /// Persist the generative model to disk.
     ///
-    /// The model file format (version 5):
+    /// The model file format (version 6):
     /// - 4 bytes: magic "AIFE"
-    /// - 4 bytes: version (u32) = 5
+    /// - 4 bytes: version (u32) = 6
     /// - 18×18×4 bytes: transition matrix A (row-major f32)
     /// - 18×4 bytes: bias vector (f32)
     /// - 4 bytes: precision (f32)
@@ -2921,8 +2990,13 @@ impl ActiveInferenceEngine {
     /// - 18×4 bytes: last_action vector (f32) \[v3\]
     /// - 4 bytes: surprise_var_ema (f32) \[v4\]
     /// - 4 bytes: maturity_error_ema (f32) \[v4\]
+    /// - 18×4 bytes: preferred vector (f32) \[v5\]
+    /// - 4 bytes: preference_precision (f32) \[v5\]
+    /// - 4 bytes: demand_slow_ema (f32) \[v6\]
+    /// - 4 bytes: demand_forecast (f32) \[v6\]
     ///
-    /// Total: 3068 bytes (v5, including the 18-element preference vector)
+    /// Total: 3080 bytes (v6, including the preference vector and the
+    /// anticipatory demand forecast trackers)
     /// Move her preference toward states she actually fares well in.
     ///
     /// The seed is the genetic defaults, but those are what her
@@ -3016,7 +3090,7 @@ impl ActiveInferenceEngine {
 
         // Magic + version
         file.write_all(b"AIFE")?;
-        file.write_all(&5u32.to_le_bytes())?;
+        file.write_all(&6u32.to_le_bytes())?;
 
         // Transition matrix (row-major)
         for row in self.transition_matrix.iter().take(DIM) {
@@ -3078,6 +3152,12 @@ impl ActiveInferenceEngine {
         }
         file.write_all(&self.preference_precision.to_le_bytes())?;
 
+        // Anticipatory demand trackers (v6). The forecast must survive
+        // restarts, otherwise every restart resets the trend reference
+        // and briefly misreads a stable body as a rising challenge.
+        file.write_all(&self.demand_slow_ema.to_le_bytes())?;
+        file.write_all(&self.demand_forecast.to_le_bytes())?;
+
         file.sync_all()?;
 
         // Drop the file handle before rename (Windows requires this,
@@ -3116,11 +3196,12 @@ impl ActiveInferenceEngine {
             return Self::new();
         }
         let version = u32::from_le_bytes(version_bytes);
-        // Every version the writer can emit, including 5 (which added
-        // the preference vector). A whitelist that omits a version the
-        // writer produces does not fail loudly — `load` silently returns
-        // a fresh engine, so the model looks like it was never saved.
-        if !(1..=5).contains(&version) {
+        // Every version the writer can emit, including 6 (which added
+        // the anticipatory demand trackers). A whitelist that omits a
+        // version the writer produces does not fail loudly — `load`
+        // silently returns a fresh engine, so the model looks like it
+        // was never saved.
+        if !(1..=6).contains(&version) {
             return Self::new();
         }
 
@@ -3352,6 +3433,23 @@ impl ActiveInferenceEngine {
             }
             engine.preference_precision =
                 crate::state::sanitize::finite_clamp(f32::from_le_bytes(bytes), 0.0, 1.0);
+        }
+
+        // ─── Anticipatory demand trackers (v6+) ────────────────
+        // Older files keep the zero defaults from new(); the first
+        // cycles rebuild the slow reference from fresh observations.
+        if version >= 6 {
+            let mut slow_bytes = [0u8; 4];
+            let mut forecast_bytes = [0u8; 4];
+            if file.read_exact(&mut slow_bytes).is_err()
+                || file.read_exact(&mut forecast_bytes).is_err()
+            {
+                return Self::new();
+            }
+            engine.demand_slow_ema =
+                crate::state::sanitize::finite_clamp(f32::from_le_bytes(slow_bytes), 0.0, 1.0);
+            engine.demand_forecast =
+                crate::state::sanitize::finite_clamp(f32::from_le_bytes(forecast_bytes), 0.0, 1.0);
         }
 
         engine
@@ -3955,6 +4053,34 @@ mod tests {
         assert!(
             down < up,
             "recovery must be faster than accumulation: {up} -> {down}"
+        );
+    }
+
+    #[test]
+    fn test_high_allostatic_load_slows_recovery() {
+        // Allostatic overload impairs repair. With the same depth below
+        // rest, a heavily worn system must shed less load per tick than
+        // a lightly worn one — but recovery must not stop outright.
+        let rest = 0.15;
+        let db = rest * REST_DEADBAND_FRACTION;
+        let burden = rest - db - 0.10;
+        let low_start = 0.10;
+        let high_start = 0.90;
+        let low_after = integrate_allostasis(low_start, burden, rest, 1.0);
+        let high_after = integrate_allostasis(high_start, burden, rest, 1.0);
+        let low_drop = low_start - low_after;
+        let high_drop = high_start - high_after;
+        assert!(
+            low_drop > 0.0,
+            "light load must recover: {low_start} -> {low_after}"
+        );
+        assert!(
+            high_drop > 0.0,
+            "heavy load must still recover (no permanent trap): {high_start} -> {high_after}"
+        );
+        assert!(
+            low_drop > high_drop,
+            "worn effectors must recover more slowly: low_drop={low_drop}, high_drop={high_drop}"
         );
     }
 

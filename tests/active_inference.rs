@@ -436,6 +436,39 @@ fn test_allostatic_load_recovery_faster_than_accumulation() {
     );
 }
 
+#[test]
+fn test_anticipatory_forecast_leads_rising_demand() {
+    // A trailing EMA can only react. The allostatic forecast must rise
+    // above the resting level while demand is developing, and relax
+    // again after the challenge ends.
+    let mut engine = ActiveInferenceEngine::new();
+    let rest = [0.5f32; NEUROCHEMICAL_COUNT];
+    for _ in 0..10 {
+        engine.cycle(&rest, &rest, 0.1, &rest);
+    }
+    let baseline = engine.demand_forecast();
+
+    for t in 0..20 {
+        let mut post = rest;
+        post[0] = if t % 2 == 0 { 0.9 } else { 0.1 };
+        engine.cycle(&rest, &post, 0.1, &rest);
+    }
+    let developing = engine.demand_forecast();
+    assert!(
+        developing > baseline + 0.05 && developing <= 1.0,
+        "rising demand should raise the forecast: baseline={baseline}, developing={developing}"
+    );
+
+    for _ in 0..200 {
+        engine.cycle(&rest, &rest, 0.1, &rest);
+    }
+    let relaxed = engine.demand_forecast();
+    assert!(
+        relaxed < developing,
+        "the forecast should relax after the challenge: developing={developing}, relaxed={relaxed}"
+    );
+}
+
 // ─── Dopamine prediction error ────────────────────────────────
 
 #[test]
@@ -543,6 +576,7 @@ fn test_engine_save_load_round_trip() {
 
     let precision_before = engine.precision();
     let surprise_before = engine.signals().surprise_ema;
+    let forecast_before = engine.demand_forecast();
     let tick_count_before = engine.tick_count();
 
     // Save
@@ -573,6 +607,12 @@ fn test_engine_save_load_round_trip() {
         loaded.tick_count(),
         tick_count_before,
         "tick_count should match after load"
+    );
+    assert!(
+        (loaded.demand_forecast() - forecast_before).abs() < 1e-6,
+        "demand forecast should match after load: before={}, after={}",
+        forecast_before,
+        loaded.demand_forecast()
     );
 
     // Clean up
