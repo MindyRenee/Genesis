@@ -89,18 +89,28 @@ const MU: f64 = 0.23;
 // the brain's own arousal chemistry, not an exogenous drive: orexin
 // neurons project most densely onto the LC (Hagan et al. 1999, PNAS
 // 96:10911) and are the switch's stabilizer — Saper's flip-flop has
-// orexin reinforcing the monoaminergic wake populations, never VLPO
-// (VLPO neurons lack orexin receptors). Histaminergic TMN neurons
-// activate LC and are themselves silenced by VLPO during sleep — the
-// secondary wake-side input. Both are measured against their resting
-// baselines (the neurochemical defaults, `Orexin => 0.30`,
-// `Histamine => 0.30`), so resting chemistry adds nothing and the
-// source model is preserved at rest; *below*-baseline orexin weakens
-// the wake side, the loss-of-stabilizer signature of orexin loss.
+// orexin reinforcing the monoaminergic wake populations, and De Luca
+// et al. (2022, Nat. Commun. 13:4163) showed orexin also inhibits the
+// VLPO sleep population directly, so it stabilizes *both* basins.
+// Histaminergic TMN neurons activate LC and are themselves silenced
+// by VLPO during sleep — the secondary wake-side input. Both are
+// measured against their resting baselines (the neurochemical
+// defaults, `Orexin => 0.30`, `Histamine => 0.30`), so resting
+// chemistry adds nothing and the source model is preserved at rest;
+// *below*-baseline orexin weakens the wake side and releases the
+// sleep side, the loss-of-stabilizer signature of orexin loss.
 const OXIN_REST: f64 = 0.30;
 const HTM_REST: f64 = 0.30;
 const GOXIN_LC: f64 = 1.2;
 const GHTM_LC: f64 = 0.8;
+// Orexin's indirect route: inhibition of VLPO, which disinhibits LC
+// through the GABA pool. The VLPO→GABA→LC chain amplifies ~3.5× per
+// unit gain (the ALPHA_VLPO = 0.2 sigmoid is steep), so GOX_VLPO =
+// 0.25 makes this route shift the sleep-pressure bifurcation boundary
+// by roughly half what the direct orexin→LC leg does — the projection
+// is real but anatomically subordinate to the massive
+// orexin→monoaminergic one.
+const GOX_VLPO: f64 = 0.25;
 
 /// Firing rate of LC (wake) below which the source counts sleep onset.
 pub const SLEEP_THRESHOLD: f64 = 4.0;
@@ -195,7 +205,7 @@ pub fn deriv_with_afference(
         + GCORT_LC * hpa
         + GOXIN_LC * (oxin - OXIN_REST)
         + GHTM_LC * (htm - HTM_REST);
-    let vlpo_input = -GNE_VLPO * c_ne - GSCN_VLPO * c_scn;
+    let vlpo_input = -GNE_VLPO * c_ne - GSCN_VLPO * c_scn - GOX_VLPO * (oxin - OXIN_REST);
     let r_input = GACH_R * c_ach - GNE_R * c_ne + GSCN_R * c_scn - GGABA_R * c_gaba;
     let beta_vlpo = K2 * h + K1;
 
@@ -459,7 +469,7 @@ fn switch_map(f_lc: f64, h: f64, x: &State, hpa: f64, oxin: f64, htm: f64) -> f6
     let c_scn = (x[3] / GAMMA_SCN).tanh();
     let c_ach = (x[2] / GAMMA_ACH_R).tanh();
     let beta_vlpo = K2 * h + K1;
-    let vlpo_input = -GNE_VLPO * c_ne - GSCN_VLPO * c_scn;
+    let vlpo_input = -GNE_VLPO * c_ne - GSCN_VLPO * c_scn - GOX_VLPO * (oxin - OXIN_REST);
     let f_vlpo = sigmoid(vlpo_input, MAX_VLPO, beta_vlpo, ALPHA_VLPO);
     let c_gaba = (f_vlpo / GAMMA_GABA).tanh();
     let lc_input = GACH_LC * c_ach + GSCN_LC * c_scn - GGABA_LC * c_gaba

@@ -128,10 +128,13 @@ Network-driven release:
 
 Loss-of-stabilizer dynamics:
     Below its 0.30 resting baseline, orexin weakens the LC wake
-    side of the flip-flop in sleep_network.rs — the wake
-    population's hold shrinks and the system can fold toward sleep
-    without the usual sleep-pressure buildup. This is the same
-    stabilizer physics, not a separate mechanism.
+    side of the flip-flop in sleep_network.rs (GOXIN_LC) *and*
+    releases the VLPO sleep side (GOX_VLPO — orexin inhibits the
+    sleep population directly, De Luca et al. 2022). The wake
+    population's hold shrinks while sleep's grip strengthens, so
+    the system can fold toward sleep without the usual
+    sleep-pressure buildup. This is the same stabilizer physics,
+    not a separate mechanism.
 
 
 ════════════════════════════════════════════════════════════════════════
@@ -176,8 +179,9 @@ Sleep-state role:
     adenosine/histamine barrier for entering NREM) is retired: the
     sleep-wake network owns the stages, and orexin is driven by the
     network (OX_FROM_LC * lc) — high while the LC runs, near-silent
-    in sleep. Below-baseline orexin weakens the LC wake side in the
-    sleep network and relaxes the Alert gates.
+    in sleep. Below-baseline orexin weakens the LC wake side and
+    disinhibits VLPO in the sleep network, and relaxes the Alert
+    gates.
 
 Alert phase:
     OX > 0.20 (enter) / 0.15 (stay) required for alertness; orexin
@@ -213,9 +217,10 @@ Python modules that read orexin:
       OX weight 0.20, tied-largest arousal promoter)
     - limbic_system/emotional_regulator.py: homeostatic regulation,
       _EXCITED_ARM arousal composite
-    - src/state/sleep_network.rs: wake-stabilizer input to the
+    - src/state/sleep_network.rs: stabilizer inputs to the
       flip-flop — below-baseline orexin weakens the LC wake side
-      (the loss-of-stabilizer signature)
+      (GOXIN_LC) and releases the VLPO sleep side (GOX_VLPO), the
+      loss-of-stabilizer signature
     - src/state/neurochemical.rs: consolidation gate
       (orexin·0.20 term), coupling matrix, arousal equation
     - src/eval/baseline.py: expected-level drift check
