@@ -131,7 +131,7 @@ from frontal_lobe.reasoning import (
     TheoryOfMind,
 )
 from insula.damasio import DamasioSelfHierarchy
-from self.reflection import (
+from reflection import (
     ErrorMonitor,
     Insight,
     MetacognitiveStrategy,
@@ -1002,7 +1002,7 @@ class FrontalLobe:
         # cognitive counterpart to the Rust active inference engine
         # (which predicts neurochemistry). Together they form a
         # three-level strange loop: substrate → content → process.
-        from self.cognitive_trajectory import CognitiveTrajectoryModel
+        from cognitive_trajectory import CognitiveTrajectoryModel
 
         self.cognitive_trajectory = CognitiveTrajectoryModel()
 
@@ -4004,7 +4004,14 @@ class FrontalLobe:
         self._think_hebbian_and_procedural(perception, emotion, thought)
         td_rpe = self._think_stdp_spaced_td(perception, emotion, thought, prediction_error)
         state.td_rpe = td_rpe
-        self._think_self_directed_learning(learning_events, perception, comprehension_result)
+        self._think_self_directed_learning(
+            learning_events,
+            perception,
+            comprehension_result,
+            emotion=emotion,
+            thought=thought,
+            prediction_error=prediction_error,
+        )
 
         # Proactive hypothesis: occasionally surface a testable thought
         # generated from an active learning goal. Skip for social
@@ -6774,6 +6781,9 @@ class FrontalLobe:
         learning_events: list,
         perception: Perception,
         comprehension_result: ComprehensionResult,
+        emotion=None,
+        thought=None,
+        prediction_error=None,
     ) -> None:
         """Run self-directed learning inference and update comprehension entities."""
         # ── 16. Self-directed learning: run inference cycle ──
@@ -6803,8 +6813,24 @@ class FrontalLobe:
         if not self.self_learner.paused and (
             (learning_events and perception.intent not in social_intents) or has_correction
         ):
+            core = self._last_core_state
+            cognition = (
+                {
+                    "confidence": float(thought.confidence) if thought is not None else 0.5,
+                    "prediction_error": (
+                        float(prediction_error.magnitude) if prediction_error is not None else 0.0
+                    ),
+                }
+                if (thought is not None or prediction_error is not None)
+                else None
+            )
             inference = self.self_learner.run_inference_cycle(
-                force=True, brain_waves=self.language.current_brain_waves
+                force=True,
+                brain_waves=self.language.current_brain_waves,
+                chemicals=core.chemicals if core is not None else None,
+                emotion=emotion,
+                memory=self.memory,
+                cognition=cognition,
             )
         else:
             inference = None
@@ -6815,6 +6841,13 @@ class FrontalLobe:
                 f"+{inference.new_definitions} definitions, "
                 f"strengthened {inference.strengthened} connections"
             )
+            # Small positive dopamine impulse for successful knowledge integration.
+            if self.client is not None:
+                reward_pulse = min(0.15, 0.02 * (inference.new_edges + inference.new_definitions))
+                self.client.neuro_impulse(0, reward_pulse)
+        if inference and inference.contradictions_found > 0 and self.client is not None:
+            # Small negative dopamine dip for detected knowledge contradiction.
+            self.client.neuro_impulse(0, -min(0.1, 0.02 * inference.contradictions_found))
 
         # ── Reconcile metacognitive state with new knowledge ──
         # When learning events occur, invalidate the cached confidence

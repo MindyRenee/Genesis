@@ -22,9 +22,9 @@ from infrastructure.persistence import (
     restore_synapses,
     save_state,
 )
+from reflection import Insight, Reflection
 from self.learning import SelfDirectedLearner
 from self.narrative import Narrator
-from self.reflection import Insight, Reflection
 from self.self_model import PersonalityTraits, SelfModel
 from temporal_lobe.concepts import ConceptNetwork, RelationType
 from temporal_lobe.synapses import SynapticStore
@@ -996,7 +996,7 @@ def test_restore_attractor_replaces_patterns_and_missing_weights():
 def test_restore_error_monitor_replaces_stale_monitoring_state():
     """Error history, last error, and channel demand are replace-on-restore."""
     from infrastructure.persistence import restore_error_monitor
-    from self.reflection import ErrorMonitor
+    from reflection import ErrorMonitor
 
     monitor = ErrorMonitor()
     monitor.record_prediction("yes", "no")

@@ -59,12 +59,11 @@ from enum import Enum
 from typing import TYPE_CHECKING, Any
 
 from brain_waves import BrainWave
-from perception import Intent
-from temporal_lobe.concepts import ConceptNetwork
-
-from .metacognitive_model import (
+from metacognitive_model import (
     CognitiveProcessModel,
 )
+from perception import Intent
+from temporal_lobe.concepts import ConceptNetwork
 
 if TYPE_CHECKING:
     from frontal_lobe.prefrontal import CognitiveState
@@ -173,8 +172,14 @@ class Reflection:
         self._repetition_window.append(state.thought.intent)
         # deque(maxlen=10) handles pruning automatically
 
-    def _run_deep_reflection_checks(self, state: CognitiveState, response: str) -> list[Insight]:
-        """Run the deep reflection checks (mood, learning, gaps, honesty).
+    def _run_deep_reflection_checks(
+        self,
+        state: CognitiveState,
+        response: str,
+        memory: Any = None,
+        chemicals: dict[str, float] | None = None,
+    ) -> list[Insight]:
+        """Run the deep reflection checks (mood, learning, gaps, honesty, memory, interoception).
 
         These run only when not in delta (deep rest) — they are the
         metacognitive scrutiny that requires active processing.
@@ -196,12 +201,25 @@ class Reflection:
         insight = self._check_honesty(state, response)
         if insight:
             new_insights.append(insight)
+        # 7. Metamemory — check episodic/autobiographical memory continuity
+        if memory is not None:
+            insight = self._check_memory(state, memory)
+            if insight:
+                new_insights.append(insight)
+        # 8. Interoception (anterior insula analog) — notice chemical/body state
+        if chemicals is not None:
+            insight = self._check_interoception(state, chemicals)
+            if insight:
+                new_insights.append(insight)
         return new_insights
 
     def reflect(
         self,
         state: CognitiveState,
         response: str,
+        *,
+        memory: Any = None,
+        chemicals: dict[str, float] | None = None,
     ) -> list[Insight]:
         """Reflect on a completed interaction.
 
@@ -271,7 +289,9 @@ class Reflection:
             self.metacognitive_model.update(state, new_insights, meta_prediction)
             return new_insights
 
-        new_insights.extend(self._run_deep_reflection_checks(state, response))
+        new_insights.extend(
+            self._run_deep_reflection_checks(state, response, memory=memory, chemicals=chemicals)
+        )
 
         # Store insights
         self.insights.extend(new_insights)
@@ -490,6 +510,60 @@ class Reflection:
                         action="express emotions I actually feel",
                     )
 
+        return None
+
+    def _check_memory(self, state: CognitiveState, memory: Any) -> Insight | None:
+        """Metamemory check — monitor episodic/autobiographical continuity."""
+        recent_eps = None
+        get_recent = getattr(memory, "get_recent_episodes", None)
+        if callable(get_recent):
+            recent_eps = get_recent(5)
+        elif hasattr(memory, "recent_episodes"):
+            recent_eps = memory.recent_episodes
+        if recent_eps is None:
+            return None
+        if not recent_eps and state.perception.topics:
+            topic = state.perception.topics[0]
+            return Insight(
+                type="gap",
+                content=f"no recent episodic memory for '{topic}'",
+                confidence=0.6,
+                actionable=True,
+                action=f"consolidate experience about {topic}",
+            )
+        return None
+
+    def _check_interoception(
+        self, state: CognitiveState, chemicals: dict[str, float]
+    ) -> Insight | None:
+        """Anterior insula analog — integrate ascending chemical/body state."""
+        cortisol = float(chemicals.get("cortisol", 0.2))
+        adenosine = float(chemicals.get("adenosine", 0.2))
+        serotonin = float(chemicals.get("serotonin", 0.5))
+        if cortisol > 0.65:
+            return Insight(
+                type="mood",
+                content=f"elevated stress signal (cortisol={cortisol:.2f})",
+                confidence=0.8,
+                actionable=True,
+                action="regulate stress and slow down reasoning",
+            )
+        if adenosine > 0.7:
+            return Insight(
+                type="mood",
+                content=f"high fatigue signal (adenosine={adenosine:.2f})",
+                confidence=0.8,
+                actionable=True,
+                action="prioritize rest and consolidation",
+            )
+        if serotonin < 0.25:
+            return Insight(
+                type="mood",
+                content=f"low mood stability (serotonin={serotonin:.2f})",
+                confidence=0.7,
+                actionable=True,
+                action="maintain gentle pacing and self-care",
+            )
         return None
 
     def _suggest_better(self, intent: Intent) -> str:
@@ -1164,6 +1238,8 @@ class ErrorMonitor:
         self._last_error = None
         self.error_count = 0
         self.cumulative_error_signal = 0.0
+        for channel in self._channel_demand:
+            self._channel_demand[channel] = 0.0
         for channel in self._channel_demand:
             self._channel_demand[channel] = 0.0
 

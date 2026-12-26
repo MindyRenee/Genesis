@@ -3369,7 +3369,15 @@ class SelfDirectedLearner:
     # Full learning cycle — run all inference mechanisms
     # ═══════════════════════════════════════════════════════════════
 
-    def run_inference_cycle(self, force: bool = False, brain_waves=None) -> InferenceResult:
+    def run_inference_cycle(
+        self,
+        force: bool = False,
+        brain_waves=None,
+        chemicals: dict[str, float] | None = None,
+        emotion=None,
+        memory=None,
+        cognition: dict[str, float] | None = None,
+    ) -> InferenceResult:
         """Run a full inference cycle.
 
         This is called after interactions to let Genesis improve its
@@ -3386,11 +3394,23 @@ class SelfDirectedLearner:
 
         Args:
             force: Bypass the cooldown timer.
-            brain_waves: Optional BrainWaveState. When provided,
-                gamma-dominant states boost analogical inference
-                (gamma = binding, remote association; Jung-Beeman et
-                al., 2004), and delta-dominant states skip inference
-                entirely (deep rest, not encoding mode).
+            brain_waves: Optional BrainWaveState. Modulates inference
+                budgets across canonical bands (delta skips inference,
+                theta boosts consolidation/study, beta1-3 boost focused
+                transitive reasoning, alpha narrows analogical transfer,
+                gamma boosts remote analogical binding).
+            chemicals: Optional mapping of neuromodulator levels
+                (acetylcholine, dopamine, norepinephrine, cortisol)
+                that modulate learning plasticity and inference scope.
+            emotion: Optional emotional state (with ``arousal`` and
+                ``valence`` attributes). Emotionally salient states
+                boost definition synthesis and self-study consolidation.
+            memory: Optional memory system reference for consolidation
+                context.
+            cognition: Optional mapping of cognitive signals
+                (``confidence``, ``prediction_error``). High surprise
+                (prediction error) broadens transitive/analogical
+                inference; low confidence increases self-study priority.
         """
         now = time.time()
         if not force and (now - self._last_inference_time) < _INFERENCE_COOLDOWN_SECONDS:
@@ -3403,6 +3423,81 @@ class SelfDirectedLearner:
             if brain_waves.dominant == BrainWave.DELTA:
                 return InferenceResult()
 
+        transitive_max = 30
+        defs_max = 20
+        analogical_max = 15
+        study_max = 10
+
+        # Brain-wave modulation across canonical bands.
+        if brain_waves is not None:
+            if brain_waves.dominant == BrainWave.GAMMA:
+                analogical_max = int(analogical_max * (1.0 + 0.4 * brain_waves.integration))
+            elif brain_waves.dominant == BrainWave.ALPHA:
+                analogical_max = int(analogical_max * 0.6)
+            elif brain_waves.dominant == BrainWave.THETA:
+                scale = 1.0 + 0.3 * brain_waves.integration
+                transitive_max = int(transitive_max * scale)
+                study_max = int(study_max * scale)
+            elif brain_waves.dominant in (BrainWave.BETA1, BrainWave.BETA2, BrainWave.BETA3):
+                transitive_max = int(transitive_max * (1.0 + 0.25 * brain_waves.focus))
+
+        # Neuromodulator (chemical) modulation:
+        # - ACh (encoding/attention) scales transitive, definition, and study budgets
+        # - DA (salience/reward) scales analogical transfer
+        # - NE (arousal) applies a gentle Yerkes–Dodson scaling to transitive inference
+        # - Cortisol (stress) suppresses expansive analogical transfer
+        if chemicals is not None:
+            ach = float(chemicals.get("acetylcholine", 0.35))
+            da = float(chemicals.get("dopamine", 0.35))
+            ne = float(chemicals.get("norepinephrine", 0.35))
+            cortisol = float(chemicals.get("cortisol", 0.2))
+
+            ach_scale = 0.7 + 0.9 * max(0.0, min(1.0, ach))
+            da_scale = 0.7 + 0.9 * max(0.0, min(1.0, da))
+            ne_clamped = max(0.0, min(1.0, ne))
+            ne_scale = 1.0 - 0.5 * (ne_clamped - 0.45) ** 2
+            stress_scale = max(0.5, 1.0 - 0.5 * max(0.0, min(1.0, cortisol)))
+
+            transitive_max = max(5, int(transitive_max * ach_scale * ne_scale))
+            defs_max = max(5, int(defs_max * ach_scale))
+            analogical_max = max(3, int(analogical_max * da_scale * stress_scale))
+            study_max = max(3, int(study_max * ach_scale))
+
+        # Emotional salience modulation (BLA → hippocampus/PFC consolidation):
+        # arousing or strongly valenced experiences are prioritized.
+        if emotion is not None:
+            arousal = max(0.0, min(1.0, float(getattr(emotion, "arousal", 0.3))))
+            valence = max(-1.0, min(1.0, float(getattr(emotion, "valence", 0.0))))
+            salience_scale = 1.0 + 0.35 * arousal + 0.15 * abs(valence)
+            defs_max = max(5, int(defs_max * salience_scale))
+            study_max = max(3, int(study_max * salience_scale))
+
+        # Cognitive modulation (prediction error / confidence):
+        # high surprise broadens inference; low confidence boosts self-study.
+        if cognition is not None:
+            surprise = max(0.0, min(1.0, float(cognition.get("prediction_error", 0.0))))
+            confidence = max(0.0, min(1.0, float(cognition.get("confidence", 0.5))))
+            surprise_scale = 1.0 + 0.4 * surprise
+            uncertainty_scale = 1.0 + 0.35 * (1.0 - confidence)
+            transitive_max = max(5, int(transitive_max * surprise_scale))
+            analogical_max = max(3, int(analogical_max * surprise_scale))
+            study_max = max(3, int(study_max * uncertainty_scale))
+
+        # Memory replay: queue concepts from recent episodes for self-study
+        # consolidation when the memory system exposes them.
+        if memory is not None:
+            recent_eps = None
+            get_recent = getattr(memory, "get_recent_episodes", None)
+            if callable(get_recent):
+                recent_eps = get_recent(5)
+            elif hasattr(memory, "recent_episodes"):
+                recent_eps = memory.recent_episodes
+            if recent_eps:
+                for ep in recent_eps:
+                    for concept in getattr(ep, "concepts", ()) or ():
+                        if isinstance(concept, str) and concept:
+                            self.queue_study_target(concept)
+
         combined = InferenceResult()
 
         # 1. Genus extraction — parse definitions for IS_A relations.
@@ -3414,32 +3509,20 @@ class SelfDirectedLearner:
         combined.events.extend(genus.events)
 
         # 2. Transitive inference — close IS_A/PART_OF/DEPENDS_ON/ENABLES
-        transitive = self.infer_transitive(max_inferences=30)
+        transitive = self.infer_transitive(max_inferences=transitive_max)
         combined.new_edges += transitive.new_edges
         combined.contradictions_found += transitive.contradictions_found
         combined.events.extend(transitive.events)
 
-        defs = self.synthesize_definitions(max_definitions=20)
+        defs = self.synthesize_definitions(max_definitions=defs_max)
         combined.new_definitions += defs.new_definitions
         combined.events.extend(defs.events)
-
-        # Brain-wave-modulated analogical inference.
-        # Gamma-dominant states boost analogical inference — gamma is
-        # the binding signal for remote associations (Jung-Beeman et
-        # al., 2004). High integration drive means more distant
-        # concepts can be connected.
-        analogical_max = 15
-        if brain_waves is not None:
-            if brain_waves.dominant == BrainWave.GAMMA:
-                analogical_max = int(analogical_max * (1.0 + 0.4 * brain_waves.integration))
-            elif brain_waves.dominant == BrainWave.ALPHA:
-                analogical_max = int(analogical_max * 0.6)
 
         analogical = self.infer_analogical(max_inferences=analogical_max)
         combined.new_edges += analogical.new_edges
         combined.events.extend(analogical.events)
 
-        study = self.self_study(max_concepts=10)
+        study = self.self_study(max_concepts=study_max)
         combined.new_edges += study.new_edges
         combined.strengthened += study.strengthened
         combined.new_definitions += study.new_definitions

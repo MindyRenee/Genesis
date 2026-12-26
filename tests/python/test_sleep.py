@@ -40,8 +40,8 @@ from infrastructure.persistence import (
     serialize_sleep_state,
 )
 from limbic_system.curiosity import Curiosity
+from reflection import Reflection
 from self.narrative import Narrator
-from self.reflection import Reflection
 from self.self_model import SelfModel
 from sleep.inner_life import InnerLife
 from temporal_lobe.concepts import ConceptNetwork, RelationType

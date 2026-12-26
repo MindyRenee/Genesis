@@ -20,7 +20,7 @@ import time
 import pytest
 from frontal_lobe.reasoning import Reasoner
 from limbic_system.curiosity import Curiosity
-from self.reflection import Reflection
+from reflection import Reflection
 from sleep.inner_life import InnerLife
 from temporal_lobe.concepts import ConceptNetwork, RelationType
 from thoughts import SpontaneousThought

@@ -88,9 +88,9 @@ from limbic_system.emotion import (
     POSITIVE_VALENCE,
     EmotionalState,
 )
+from reflection import Insight, Reflection
 from temporal_lobe.concepts import ConceptNetwork, RelationType
 
-from .reflection import Insight, Reflection
 from .self_model import SelfModel
 
 __all__ = ["SelfComposer"]

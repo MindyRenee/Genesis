@@ -11,7 +11,7 @@ from frontal_lobe.reasoning import Reasoner
 from genesis_client.protocol import CHEM_OXYTOCIN
 from limbic_system.curiosity import Curiosity
 from parietal_lobe.belief import Beta, PresenceBelief
-from self.reflection import Reflection
+from reflection import Reflection
 from sleep.inner_life import InnerLife
 from temporal_lobe.concepts import ConceptNetwork
 from temporal_lobe.events import (

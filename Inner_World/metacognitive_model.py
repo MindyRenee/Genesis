@@ -113,8 +113,7 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from frontal_lobe.prefrontal import CognitiveState
-
-    from .reflection import Insight
+    from reflection import Insight
 
 __all__ = [
     "CognitiveProcessModel",
@@ -945,7 +944,7 @@ class CognitiveProcessModel:
         for ld in levels_data:
             lvl = _MetacognitiveLevel(
                 level=ld.get("level", len(self._levels)),
-                weights=ld.get("weights", [[0.0] * NUM_FEATURES] * NUM_TARGETS),
+                weights=ld.get("weights", [[0.0] * NUM_FEATURES for _ in range(NUM_TARGETS)]),
                 bias=ld.get("bias", [0.5] * NUM_TARGETS),
                 precision=max(MIN_PRECISION, min(1.0, ld.get("precision", BASE_PRECISION))),
                 surprise_ema=max(0.0, min(1.0, ld.get("surprise_ema", 0.0))),

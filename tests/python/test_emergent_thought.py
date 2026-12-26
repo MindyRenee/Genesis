@@ -27,7 +27,7 @@ from frontal_lobe.reasoning import Reasoner
 from frontal_lobe.reasoning.reasoner import ReasoningType
 from limbic_system.curiosity import Curiosity
 from limbic_system.emotion import EmotionalState
-from self.reflection import Reflection
+from reflection import Reflection
 from sleep.inner_life import InnerLife
 from temporal_lobe.concepts import ConceptNetwork, RelationType
 

@@ -11,8 +11,8 @@ from infrastructure.persistence import (
     restore_task_competence,
     save_state,
 )
+from reflection import Reflection
 from self.narrative import Narrator
-from self.reflection import Reflection
 from self.self_model import SelfModel
 from temporal_lobe.concepts import ConceptNetwork
 

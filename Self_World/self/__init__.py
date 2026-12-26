@@ -58,7 +58,6 @@ def __getattr__(name: str) -> ModuleType:
 
 __all__ = [
     "assessment",
-    "cognitive_trajectory",
     "composer",
     "identity",
     "improvement",
@@ -67,11 +66,9 @@ __all__ = [
     "learning",
     "man_pages",
     "man_review",
-    "metacognitive_model",
     "personal_latent_spacetime",
     "proposals",
     "psychoanalysis",
-    "reflection",
     "self_model",
     "sleep",
 ]

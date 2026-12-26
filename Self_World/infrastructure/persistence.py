@@ -78,10 +78,10 @@ from memory import (
     SkillStrategy,
     SpacedRepetitionScheduler,
 )
+from reflection import ErrorMonitor, Insight, PredictionError, Reflection
 from self.improvement import SelfImprovement
 from self.learning import LearningEvent, SelfDirectedLearner
 from self.narrative import LifeChapter, LifeEvent, Narrator
-from self.reflection import ErrorMonitor, Insight, PredictionError, Reflection
 from self.self_model import PersonalityTraits, SelfModel
 from temporal_lobe.cognitive_map import CognitiveMap
 from temporal_lobe.concepts import (
@@ -120,7 +120,7 @@ if TYPE_CHECKING:
     # Several self modules import from persistence at module level, so we
     # use TYPE_CHECKING to avoid a circular import. The actual classes
     # are imported lazily inside the functions that need them.
-    from self.cognitive_trajectory import CognitiveTrajectoryModel
+    from cognitive_trajectory import CognitiveTrajectoryModel
     from self.identity import DevelopmentalTracker, EmergentIdentity, EmergentIdentitySource
 
 

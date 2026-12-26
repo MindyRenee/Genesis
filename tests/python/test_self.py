@@ -21,15 +21,15 @@ from insula.damasio import (
 from limbic_system.emotion import EmotionalState
 from memory import MemoryContext
 from perception import Intent, Perception, QuestionType
-from self.assessment import AnswerAssessment, CapabilityProfile, KnowledgeAssessment, SelfAssessment
-from self.composer import SelfComposer
-from self.reflection import (
+from reflection import (
     ErrorMonitor,
     Insight,
     MetacognitiveStrategy,
     PredictionError,
     Reflection,
 )
+from self.assessment import AnswerAssessment, CapabilityProfile, KnowledgeAssessment, SelfAssessment
+from self.composer import SelfComposer
 from self.self_model import PersonalityTraits, SelfModel
 from temporal_lobe.base import Thought
 from temporal_lobe.concepts import ConceptNetwork, RelationType

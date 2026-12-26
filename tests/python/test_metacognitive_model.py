@@ -14,13 +14,13 @@ from brain_waves import BrainWave, BrainWaveState
 from frontal_lobe.prefrontal import CognitiveState
 from limbic_system.emotion import EmotionalState
 from memory import MemoryContext
-from perception import Intent, Perception, QuestionType
-from self.metacognitive_model import (
+from metacognitive_model import (
     CognitiveProcessModel,
     MetacognitiveFeedback,
     MetacognitivePrediction,
 )
-from self.reflection import Insight, Reflection
+from perception import Intent, Perception, QuestionType
+from reflection import Insight, Reflection
 from temporal_lobe.base import Thought
 from temporal_lobe.concepts import ConceptNetwork
 
@@ -210,7 +210,7 @@ def test_spawn_level_on_sustained_surprise() -> None:
     predict this, so its surprise stays high, and after enough cycles
     a new level should spawn.
     """
-    from self.metacognitive_model import SPAWN_PERSISTENCE
+    from metacognitive_model import SPAWN_PERSISTENCE
 
     model = CognitiveProcessModel()
     state = _make_state()
@@ -239,7 +239,7 @@ def test_prune_level_on_sustained_predictability() -> None:
     outcomes very consistent. The spawned level should eventually
     be pruned because it's no longer adding information.
     """
-    from self.metacognitive_model import PRUNE_MIN_AGE
+    from metacognitive_model import PRUNE_MIN_AGE
 
     model = CognitiveProcessModel()
     state = _make_state()
@@ -271,7 +271,7 @@ def test_prune_level_on_sustained_predictability() -> None:
 
 def test_depth_never_exceeds_max() -> None:
     """The model never exceeds MAX_LEVELS."""
-    from self.metacognitive_model import MAX_LEVELS
+    from metacognitive_model import MAX_LEVELS
 
     model = CognitiveProcessModel()
     state = _make_state()

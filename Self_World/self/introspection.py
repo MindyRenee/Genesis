@@ -70,9 +70,9 @@ _MODULE_PATH_OVERRIDES: dict[str, str] = {
     "meditation": "sleep.meditation",
     "dream_residues": "sleep.dream_residues",
     "reasoning": "frontal_lobe.reasoning",
-    "reflection": "self.reflection",
-    "metacognitive_model": "self.metacognitive_model",
-    "cognitive_trajectory": "self.cognitive_trajectory",
+    "reflection": "reflection",
+    "metacognitive_model": "metacognitive_model",
+    "cognitive_trajectory": "cognitive_trajectory",
 }
 
 # Seed mapping from Big Five personality dimensions to the concept
@@ -240,12 +240,10 @@ class Introspection:
         discoveries["module_descriptions"] = {m: module_descriptions[m] for m in existing_modules}
 
         # Discover its subcognitive daemon
-        # Check if the daemon binary exists. The project root is three
-        # levels above this file (self → python → project root),
-        # matching the layout used by genesis_cli's
-        # _find_daemon_binary (Path(SCRIPT_DIR).parent / "target" / ...).
+        # Check if the daemon binary exists. The project root is two
+        # levels above this file's directory (self → Self_World → project root).
         package_dir = os.path.dirname(__file__)
-        project_root = os.path.dirname(os.path.dirname(os.path.dirname(package_dir)))
+        project_root = os.path.dirname(os.path.dirname(package_dir))
         daemon_paths = [
             os.path.join(project_root, "target", "release", "genesis-daemon"),
             os.path.join(project_root, "target", "debug", "genesis-daemon"),

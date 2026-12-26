@@ -40,11 +40,11 @@ logger = logging.getLogger(__name__)
 if TYPE_CHECKING:
     from limbic_system.feeling_reporter import FeelingReporter
     from memory import MemoryContext, MemorySystem
+    from reflection import Reflection
     from self.assessment import SelfAssessment
     from self.composer import SelfComposer
     from self.learning import SelfDirectedLearner
     from self.narrative import Narrator
-    from self.reflection import Reflection
     from self.self_model import SelfModel
     from temporal_lobe.concepts import ConceptNetwork, NetworkTopology
     from thought_composer import ThoughtComposer

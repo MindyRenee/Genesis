@@ -243,13 +243,12 @@ class CognitiveTrajectoryModel:
         for pred_topic, pred_activation in self._predicted_topics.items():
             if pred_topic not in self._transition_weights:
                 self._transition_weights[pred_topic] = {}
-            for actual_topic, actual_activation in actual_topics.items():
-                error = actual_activation - self._predicted_topics.get(actual_topic, 0.0)
+            for topic in all_topics:
+                actual_activation = actual_topics.get(topic, 0.0)
+                error = actual_activation - self._predicted_topics.get(topic, 0.0)
                 update = lr * error * pred_activation
-                current = self._transition_weights[pred_topic].get(actual_topic, 0.0)
-                self._transition_weights[pred_topic][actual_topic] = max(
-                    -1.0, min(1.0, current + update)
-                )
+                current = self._transition_weights[pred_topic].get(topic, 0.0)
+                self._transition_weights[pred_topic][topic] = max(-1.0, min(1.0, current + update))
 
         self._cycle_count += 1
 
@@ -304,7 +303,7 @@ class CognitiveTrajectoryModel:
                 pruned[topic] = clamped
 
         self._predicted_topics = pruned
-        return pruned
+        return dict(pruned)
 
     @property
     def surprise_ema(self) -> float:
