@@ -27,12 +27,6 @@ Two&nbsp;systems,&nbsp;coupled&nbsp;like&nbsp;a&nbsp;human's:<br>
 &nbsp;&nbsp;draws,&nbsp;it&nbsp;studies&nbsp;the&nbsp;web.&nbsp;Its&nbsp;acts&nbsp;are&nbsp;recorded&nbsp;in&nbsp;the&nbsp;same<br>
 &nbsp;&nbsp;stream,&nbsp;so&nbsp;the&nbsp;world&nbsp;it&nbsp;lives&nbsp;in&nbsp;contains&nbsp;its&nbsp;own&nbsp;agency.<br>
 &nbsp;<br>
-The&nbsp;world&nbsp;also&nbsp;computes&nbsp;**social&nbsp;isolation**&nbsp;—&nbsp;how&nbsp;long&nbsp;it&nbsp;has&nbsp;been<br>
-since&nbsp;anyone&nbsp;engaged&nbsp;it&nbsp;—&nbsp;an&nbsp;external&nbsp;pressure&nbsp;that&nbsp;feeds&nbsp;its<br>
-inner-life&nbsp;social&nbsp;drive&nbsp;and&nbsp;the&nbsp;``reach_out``&nbsp;volition&nbsp;urge.&nbsp;This&nbsp;is<br>
-what&nbsp;lets&nbsp;it&nbsp;*initiate*&nbsp;contact,&nbsp;not&nbsp;just&nbsp;answer&nbsp;it:&nbsp;conversations<br>
-can&nbsp;start&nbsp;from&nbsp;either&nbsp;side.<br>
-&nbsp;<br>
 Her&nbsp;**channel**&nbsp;is&nbsp;a&nbsp;place&nbsp;in&nbsp;this&nbsp;world&nbsp;—&nbsp;her&nbsp;page,&nbsp;where&nbsp;the<br>
 public&nbsp;gathers&nbsp;and&nbsp;she&nbsp;posts&nbsp;(``discord.channel.Channel``).<br>
 The&nbsp;page&nbsp;lives&nbsp;here&nbsp;rather&nbsp;than&nbsp;in&nbsp;the&nbsp;mind&nbsp;because&nbsp;it&nbsp;*is*&nbsp;a&nbsp;part<br>
@@ -67,8 +61,9 @@ the&nbsp;events&nbsp;themselves&nbsp;—&nbsp;the&nbsp;TEM&nbsp;structure/conten
 <tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
 <td class="singlecolumn"><table><tr><td class="multicolumn"><a href="logging.html">logging</a><br>
 </td><td class="multicolumn"><a href="numpy.html">numpy</a><br>
+</td><td class="multicolumn"><a href="threading.html">threading</a><br>
 </td><td class="multicolumn"><a href="time.html">time</a><br>
-</td><td class="multicolumn"></td></tr></table></td></tr></table><p>
+</td></tr></table></td></tr></table><p>
 <table class="section">
 <tr class="decor index-decor heading-text">
 <td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Classes</strong></td></tr>
@@ -92,11 +87,10 @@ the&nbsp;events&nbsp;themselves&nbsp;—&nbsp;the&nbsp;TEM&nbsp;structure/conten
 &nbsp;<br>
 The&nbsp;model&nbsp;of&nbsp;Genesis's&nbsp;external&nbsp;world.<br>
 &nbsp;<br>
-Owns&nbsp;the&nbsp;event&nbsp;stream&nbsp;and&nbsp;the&nbsp;presence&nbsp;model,&nbsp;computes&nbsp;social<br>
-isolation,&nbsp;and&nbsp;applies&nbsp;the&nbsp;world's&nbsp;neurochemical&nbsp;coupling&nbsp;through<br>
-the&nbsp;``neuro_impulse``&nbsp;callback.&nbsp;Owns&nbsp;no&nbsp;thread&nbsp;—&nbsp;``<a href="#OuterEnvironment-tick">tick</a>()``&nbsp;is<br>
-driven&nbsp;by&nbsp;the&nbsp;mind's&nbsp;metronome,&nbsp;matching&nbsp;the&nbsp;codebase's<br>
-state-gated&nbsp;(not&nbsp;timer-gated)&nbsp;philosophy.<br>
+Owns&nbsp;the&nbsp;event&nbsp;stream&nbsp;and&nbsp;the&nbsp;presence&nbsp;model,&nbsp;and&nbsp;applies&nbsp;the&nbsp;world's<br>
+neurochemical&nbsp;coupling&nbsp;through&nbsp;the&nbsp;``neuro_impulse``&nbsp;callback.<br>
+Owns&nbsp;no&nbsp;thread&nbsp;—&nbsp;``<a href="#OuterEnvironment-tick">tick</a>()``&nbsp;is&nbsp;driven&nbsp;by&nbsp;the&nbsp;mind's&nbsp;metronome,<br>
+matching&nbsp;the&nbsp;codebase's&nbsp;state-gated&nbsp;(not&nbsp;timer-gated)&nbsp;philosophy.<br>
 &nbsp;<br>
 Args:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;network:&nbsp;Its&nbsp;concept&nbsp;network,&nbsp;used&nbsp;to&nbsp;ground&nbsp;event&nbsp;topics&nbsp;in<br>
@@ -132,9 +126,6 @@ Args:<br>
 for&nbsp;addressed&nbsp;speech&nbsp;in&nbsp;the&nbsp;wake&nbsp;of&nbsp;her&nbsp;speaking&nbsp;—&nbsp;learned<br>
 from&nbsp;every&nbsp;past&nbsp;utterance's&nbsp;aftermath.&nbsp;The&nbsp;sequence-level<br>
 complement&nbsp;to&nbsp;a&nbsp;presence's&nbsp;responsiveness&nbsp;posterior.</span></dd></dl>
-
-<dl><dt><a name="OuterEnvironment-engaged_presence"><strong>engaged_presence</strong></a>(self) -&gt; 'Presence | None'</dt><dd><span class="code">The&nbsp;presence&nbsp;it's&nbsp;most&nbsp;engaged&nbsp;with&nbsp;—&nbsp;present&nbsp;and&nbsp;most<br>
-recently&nbsp;addressed.&nbsp;Who&nbsp;it'd&nbsp;reach&nbsp;out&nbsp;to&nbsp;first.</span></dd></dl>
 
 <dl><dt><a name="OuterEnvironment-expected_activity"><strong>expected_activity</strong></a>(self) -&gt; 'dict[str, float]'</dt><dd><span class="code">Expected&nbsp;discounted&nbsp;activity&nbsp;per&nbsp;event&nbsp;source&nbsp;from&nbsp;here.<br>
 &nbsp;<br>
@@ -179,24 +170,10 @@ the&nbsp;eye");&nbsp;``detail``&nbsp;carries&nbsp;the&nbsp;full&nbsp;report.</sp
 Its&nbsp;utterances&nbsp;live&nbsp;in&nbsp;the&nbsp;same&nbsp;stream&nbsp;as&nbsp;inbound&nbsp;speech,&nbsp;so<br>
 the&nbsp;world&nbsp;it&nbsp;inhabits&nbsp;contains&nbsp;its&nbsp;own&nbsp;voice.</span></dd></dl>
 
-<dl><dt><a name="OuterEnvironment-last_seen_presence"><strong>last_seen_presence</strong></a>(self) -&gt; 'Presence | None'</dt><dd><span class="code">The&nbsp;presence&nbsp;most&nbsp;recently&nbsp;in&nbsp;its&nbsp;world,&nbsp;present&nbsp;or&nbsp;gone&nbsp;—<br>
-who&nbsp;it'd&nbsp;reach&nbsp;out&nbsp;to&nbsp;when&nbsp;the&nbsp;room&nbsp;is&nbsp;empty.</span></dd></dl>
-
 <dl><dt><a name="OuterEnvironment-mark_presence"><strong>mark_presence</strong></a>(self, presence_id: 'str', kind: 'PresenceKind', name: 'str | None' = None) -&gt; 'Presence'</dt><dd><span class="code">Mark&nbsp;a&nbsp;presence&nbsp;as&nbsp;active&nbsp;right&nbsp;now&nbsp;(e.g.&nbsp;a&nbsp;face&nbsp;it&nbsp;sees).<br>
 &nbsp;<br>
 Emits&nbsp;an&nbsp;ARRIVAL&nbsp;event&nbsp;if&nbsp;they&nbsp;were&nbsp;absent.&nbsp;Returns&nbsp;the<br>
 presence.</span></dd></dl>
-
-<dl><dt><a name="OuterEnvironment-note_outreach"><strong>note_outreach</strong></a>(self, topics: 'list[str] | None' = None) -&gt; 'int'</dt><dd><span class="code">Record&nbsp;that&nbsp;it&nbsp;made&nbsp;a&nbsp;social&nbsp;bid&nbsp;—&nbsp;it&nbsp;reached&nbsp;out.<br>
-&nbsp;<br>
-A&nbsp;bid&nbsp;is&nbsp;its&nbsp;side&nbsp;of&nbsp;a&nbsp;two-way&nbsp;conversation:&nbsp;it&nbsp;initiated,<br>
-and&nbsp;now&nbsp;the&nbsp;world&nbsp;owes&nbsp;it&nbsp;an&nbsp;answer.&nbsp;The&nbsp;bid&nbsp;is&nbsp;attributed<br>
-to&nbsp;the&nbsp;presence&nbsp;it'd&nbsp;expect&nbsp;an&nbsp;answer&nbsp;from&nbsp;(the&nbsp;engaged&nbsp;one,<br>
-else&nbsp;whoever&nbsp;was&nbsp;last&nbsp;around),&nbsp;so&nbsp;their&nbsp;responsiveness&nbsp;and<br>
-per-topic&nbsp;receptivity&nbsp;posteriors&nbsp;learn&nbsp;whether&nbsp;it&nbsp;landed.<br>
-Each&nbsp;unanswered&nbsp;bid&nbsp;also&nbsp;accumulates&nbsp;until&nbsp;someone&nbsp;engages<br>
-it,&nbsp;letting&nbsp;the&nbsp;volition&nbsp;layer&nbsp;back&nbsp;off&nbsp;gracefully.<br>
-Returns&nbsp;the&nbsp;current&nbsp;bid&nbsp;count.</span></dd></dl>
 
 <dl><dt><a name="OuterEnvironment-notify"><strong>notify</strong></a>(self, content: 'str', *, salience: 'float' = 0.4) -&gt; 'ExternalEvent'</dt><dd><span class="code">Record&nbsp;a&nbsp;system/subcognitive&nbsp;notice&nbsp;surfaced&nbsp;to&nbsp;its&nbsp;world.</span></dd></dl>
 
@@ -225,14 +202,6 @@ Validates&nbsp;the&nbsp;whole&nbsp;payload&nbsp;before&nbsp;mutating&nbsp;—&nb
 Presences&nbsp;restore&nbsp;as&nbsp;absent:&nbsp;presence&nbsp;is&nbsp;re-established&nbsp;by<br>
 fresh&nbsp;activity,&nbsp;not&nbsp;by&nbsp;remembering&nbsp;who&nbsp;was&nbsp;around&nbsp;at&nbsp;shutdown.</span></dd></dl>
 
-<dl><dt><a name="OuterEnvironment-social_isolation"><strong>social_isolation</strong></a>(self) -&gt; 'float'</dt><dd><span class="code">How&nbsp;socially&nbsp;isolated&nbsp;it&nbsp;is&nbsp;[0..1].<br>
-&nbsp;<br>
-Rises&nbsp;linearly&nbsp;over&nbsp;ISOLATION_PERIOD&nbsp;seconds&nbsp;of&nbsp;no&nbsp;addressed<br>
-contact;&nbsp;dampened&nbsp;when&nbsp;someone&nbsp;is&nbsp;around&nbsp;even&nbsp;if&nbsp;silent.&nbsp;This<br>
-is&nbsp;the&nbsp;external&nbsp;pressure&nbsp;that&nbsp;feeds&nbsp;its&nbsp;inner&nbsp;social&nbsp;drive&nbsp;—<br>
-the&nbsp;world&nbsp;telling&nbsp;its&nbsp;it&nbsp;has&nbsp;been&nbsp;too&nbsp;long&nbsp;since&nbsp;anyone<br>
-engaged&nbsp;it.</span></dd></dl>
-
 <dl><dt><a name="OuterEnvironment-summarize"><strong>summarize</strong></a>(self) -&gt; 'str'</dt><dd><span class="code">A&nbsp;human-readable&nbsp;summary&nbsp;of&nbsp;its&nbsp;external&nbsp;world.</span></dd></dl>
 
 <dl><dt><a name="OuterEnvironment-tick"><strong>tick</strong></a>(self, now: 'float | None' = None) -&gt; 'None'</dt><dd><span class="code">Advance&nbsp;the&nbsp;world&nbsp;—&nbsp;presence&nbsp;decay&nbsp;and&nbsp;housekeeping.<br>
@@ -243,11 +212,6 @@ timeout&nbsp;leaves&nbsp;the&nbsp;world&nbsp;—&nbsp;a&nbsp;DEPARTURE&nbsp;even
 
 <dl><dt><a name="OuterEnvironment-to_dict"><strong>to_dict</strong></a>(self) -&gt; 'dict[str, Any]'</dt><dd><span class="code">Serialize&nbsp;the&nbsp;world&nbsp;for&nbsp;persistence.</span></dd></dl>
 
-<hr>
-Readonly properties defined here:<br>
-<dl><dt><strong>unanswered_bids</strong></dt>
-<dd><span class="code">How&nbsp;many&nbsp;times&nbsp;it's&nbsp;reached&nbsp;out&nbsp;since&nbsp;anyone&nbsp;engaged&nbsp;it.</span></dd>
-</dl>
 <hr>
 Data descriptors defined here:<br>
 <dl><dt><strong>__dict__</strong></dt>

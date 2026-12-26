@@ -45,7 +45,8 @@ Recent&nbsp;findings&nbsp;(2024-2025):<br>
 <dt class="heading-text"><a href="builtins.html#object">builtins.object</a>
 </dt><dd>
 <dl>
-<dt class="heading-text"><a href="Self_World.brainstem.architecture.html#HippocampalReplay">HippocampalReplay</a>
+<dt class="heading-text"><a href="Self_World.brainstem.architecture.html#ChemistrySleepTracker">ChemistrySleepTracker</a>
+</dt><dt class="heading-text"><a href="Self_World.brainstem.architecture.html#HippocampalReplay">HippocampalReplay</a>
 </dt><dt class="heading-text"><a href="Self_World.brainstem.architecture.html#ReplayItem">ReplayItem</a>
 </dt><dt class="heading-text"><a href="Self_World.brainstem.architecture.html#SleepCycleTracker">SleepCycleTracker</a>
 </dt><dt class="heading-text"><a href="Self_World.brainstem.architecture.html#SynapticDownscaler">SynapticDownscaler</a>
@@ -53,6 +54,82 @@ Recent&nbsp;findings&nbsp;(2024-2025):<br>
 </dd>
 </dl>
  <p>
+<table class="section">
+<tr class="decor title-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><a name="ChemistrySleepTracker">class <strong>ChemistrySleepTracker</strong></a>(<a href="builtins.html#object">builtins.object</a>)</td></tr>
+    
+<tr><td class="decor title-decor" rowspan=2><span class="code">&nbsp;&nbsp;&nbsp;</span></td>
+<td class="decor title-decor" colspan=2><span class="code"><a href="#ChemistrySleepTracker">ChemistrySleepTracker</a>(nap:&nbsp;'bool'&nbsp;=&nbsp;False)&nbsp;-&amp;gt;&nbsp;'None'<br>
+&nbsp;<br>
+Sleep&nbsp;staging&nbsp;observed&nbsp;from&nbsp;the&nbsp;body's&nbsp;measured&nbsp;chemistry.<br>
+&nbsp;<br>
+Companion&nbsp;to&nbsp;:class:`<a href="#SleepCycleTracker">SleepCycleTracker</a>`&nbsp;—&nbsp;same&nbsp;public&nbsp;surface&nbsp;for<br>
+consumers&nbsp;(``current_stage``,&nbsp;``cycles_completed``,&nbsp;``cycle_number``,<br>
+``nap_complete``,&nbsp;``time_in_stage``,&nbsp;``time_in_cycle``,<br>
+``stage_progress``,&nbsp;``cycle_progress``,&nbsp;``describe``,&nbsp;``reset``)&nbsp;but<br>
+driven&nbsp;by&nbsp;*observed*&nbsp;state&nbsp;instead&nbsp;of&nbsp;a&nbsp;fixed-duration&nbsp;clock:<br>
+&nbsp;<br>
+-&nbsp;``phase``&nbsp;comes&nbsp;from&nbsp;the&nbsp;daemon's&nbsp;sleep-wake&nbsp;network&nbsp;—&nbsp;"rem"<br>
+&nbsp;&nbsp;means&nbsp;its&nbsp;REM-on&nbsp;population&nbsp;fired&nbsp;(the&nbsp;same&nbsp;biology&nbsp;Rust<br>
+&nbsp;&nbsp;integrates),&nbsp;so&nbsp;REM&nbsp;timing&nbsp;is&nbsp;never&nbsp;re-invented&nbsp;here.<br>
+-&nbsp;NREM&nbsp;depth&nbsp;(N1/N2/N3)&nbsp;is&nbsp;derived&nbsp;from&nbsp;measured&nbsp;neuromodulators<br>
+&nbsp;&nbsp;via&nbsp;a&nbsp;leaky-integrated&nbsp;depth&nbsp;propensity&nbsp;with&nbsp;hysteresis&nbsp;—<br>
+&nbsp;&nbsp;Process&nbsp;S&nbsp;discharge&nbsp;gives&nbsp;the&nbsp;across-night&nbsp;N3→N2→N1&nbsp;lightening<br>
+&nbsp;&nbsp;for&nbsp;free.<br>
+-&nbsp;``cycles_completed``&nbsp;counts&nbsp;observed&nbsp;REM&nbsp;episodes&nbsp;(REM→NREM<br>
+&nbsp;&nbsp;transitions),&nbsp;not&nbsp;clock&nbsp;slots.<br>
+-&nbsp;``nap_complete``&nbsp;fires&nbsp;after&nbsp;~20&nbsp;minutes&nbsp;of&nbsp;observed&nbsp;light<br>
+&nbsp;&nbsp;sleep,&nbsp;matching&nbsp;the&nbsp;old&nbsp;N1+N2&nbsp;nap&nbsp;length.<br>
+&nbsp;<br>
+Call&nbsp;:meth:`observe`&nbsp;once&nbsp;per&nbsp;metronome&nbsp;tick&nbsp;while&nbsp;asleep.<br>&nbsp;</span></td></tr>
+<tr><td>&nbsp;</td>
+<td class="singlecolumn">Methods defined here:<br>
+<dl><dt><a name="ChemistrySleepTracker-__init__"><strong>__init__</strong></a>(self, nap: 'bool' = False) -&gt; 'None'</dt><dd><span class="code">Initialize&nbsp;self.&nbsp;&nbsp;See&nbsp;help(type(self))&nbsp;for&nbsp;accurate&nbsp;signature.</span></dd></dl>
+
+<dl><dt><a name="ChemistrySleepTracker-describe"><strong>describe</strong></a>(self) -&gt; 'str'</dt><dd><span class="code">Human-readable&nbsp;description&nbsp;of&nbsp;the&nbsp;observed&nbsp;state.</span></dd></dl>
+
+<dl><dt><a name="ChemistrySleepTracker-observe"><strong>observe</strong></a>(self, *, phase: 'str', arousal: 'float', sleep_pressure: 'float', chemicals: 'dict[str, float] | None', dt: 'float', nrem_depth: 'float | None' = None) -&gt; 'SleepStage'</dt><dd><span class="code">Advance&nbsp;the&nbsp;tracker&nbsp;by&nbsp;*dt*&nbsp;seconds&nbsp;of&nbsp;observed&nbsp;state.<br>
+&nbsp;<br>
+Args:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;phase:&nbsp;The&nbsp;daemon's&nbsp;phase&nbsp;name&nbsp;("nrem",&nbsp;"rem",&nbsp;"sleeping",<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;or&nbsp;anything&nbsp;else&nbsp;—&nbsp;treated&nbsp;as&nbsp;the&nbsp;lightest&nbsp;stage).<br>
+&nbsp;&nbsp;&nbsp;&nbsp;arousal:&nbsp;The&nbsp;summary's&nbsp;arousal&nbsp;level&nbsp;[0,&nbsp;1].<br>
+&nbsp;&nbsp;&nbsp;&nbsp;sleep_pressure:&nbsp;The&nbsp;home's&nbsp;Process-S&nbsp;discharge&nbsp;gauge<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(``CoreState.sleep_pressure``,&nbsp;h/H_MAX)&nbsp;[0,&nbsp;1].<br>
+&nbsp;&nbsp;&nbsp;&nbsp;chemicals:&nbsp;Effective&nbsp;chemical&nbsp;levels&nbsp;(``CoreState.chemicals``)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;or&nbsp;None&nbsp;when&nbsp;the&nbsp;body&nbsp;can't&nbsp;be&nbsp;read&nbsp;—&nbsp;the&nbsp;depth&nbsp;target<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;then&nbsp;falls&nbsp;back&nbsp;to&nbsp;arousal&nbsp;bands.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;dt:&nbsp;Elapsed&nbsp;seconds&nbsp;since&nbsp;the&nbsp;previous&nbsp;observation.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;nrem_depth:&nbsp;The&nbsp;daemon's&nbsp;own&nbsp;NREM-depth&nbsp;propensity<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(``CoreState.nrem_depth``,&nbsp;snapshot&nbsp;v2+)&nbsp;—&nbsp;a&nbsp;continuous<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;readout&nbsp;of&nbsp;the&nbsp;sleep&nbsp;network's&nbsp;ODE&nbsp;state.&nbsp;When&nbsp;present<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;it&nbsp;*is*&nbsp;the&nbsp;depth&nbsp;score;&nbsp;the&nbsp;chemical&nbsp;computation&nbsp;below<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;is&nbsp;only&nbsp;the&nbsp;fallback&nbsp;for&nbsp;v1&nbsp;daemons&nbsp;and&nbsp;tests.<br>
+&nbsp;<br>
+Returns&nbsp;the&nbsp;(possibly&nbsp;nap-capped)&nbsp;current&nbsp;stage.</span></dd></dl>
+
+<dl><dt><a name="ChemistrySleepTracker-reset"><strong>reset</strong></a>(self) -&gt; 'None'</dt><dd><span class="code">Reset&nbsp;episode&nbsp;state,&nbsp;keeping&nbsp;the&nbsp;cumulative&nbsp;cycle&nbsp;count.</span></dd></dl>
+
+<hr>
+Readonly properties defined here:<br>
+<dl><dt><strong>cycle_progress</strong></dt>
+<dd><span class="code">Fraction&nbsp;of&nbsp;a&nbsp;*typical*&nbsp;cycle&nbsp;elapsed.</span></dd>
+</dl>
+<dl><dt><strong>nap_complete</strong></dt>
+<dd><span class="code">Whether&nbsp;the&nbsp;nap's&nbsp;light&nbsp;cycle&nbsp;has&nbsp;completed&nbsp;(~20&nbsp;min&nbsp;N1+N2).</span></dd>
+</dl>
+<dl><dt><strong>stage_progress</strong></dt>
+<dd><span class="code">Fraction&nbsp;of&nbsp;a&nbsp;*typical*&nbsp;dwell&nbsp;elapsed&nbsp;in&nbsp;the&nbsp;current&nbsp;stage.</span></dd>
+</dl>
+<hr>
+Data descriptors defined here:<br>
+<dl><dt><strong>__dict__</strong></dt>
+<dd><span class="code">dictionary&nbsp;for&nbsp;instance&nbsp;variables</span></dd>
+</dl>
+<dl><dt><strong>__weakref__</strong></dt>
+<dd><span class="code">list&nbsp;of&nbsp;weak&nbsp;references&nbsp;to&nbsp;the&nbsp;object</span></dd>
+</dl>
+</td></tr></table> <p>
 <table class="section">
 <tr class="decor title-decor heading-text">
 <td class="section-title" colspan=3>&nbsp;<br><a name="HippocampalReplay">class <strong>HippocampalReplay</strong></a>(<a href="builtins.html#object">builtins.object</a>)</td></tr>
@@ -393,6 +470,6 @@ Data and other attributes defined here:<br>
     
 <tr><td class="decor data-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
 <td class="singlecolumn"><strong>REPLAY_COMPRESSION</strong> = 20.0<br>
-<strong>__all__</strong> = ['REPLAY_COMPRESSION', 'HippocampalReplay', 'ReplayItem', 'SleepCycleTracker', 'SynapticDownscaler']<br>
-<strong>__annotations__</strong> = {'_CYCLE_STAGES': 'tuple[SleepStage, ...]', '_SHY_WEIGHT_FLOOR': 'float'}</td></tr></table>
+<strong>__all__</strong> = ['REPLAY_COMPRESSION', 'ChemistrySleepTracker', 'HippocampalReplay', 'ReplayItem', 'SleepCycleTracker', 'SynapticDownscaler']<br>
+<strong>__annotations__</strong> = {'_CYCLE_STAGES': 'tuple[SleepStage, ...]', '_MIN_STAGE_DWELL': 'dict[SleepStage, float]', '_N1_ENTER': 'float', '_N1_EXIT': 'float', '_N3_ENTER': 'float', '_N3_EXIT': 'float', '_NAP_LIGHT_SECONDS': 'float', '_ONSET_N1_DEPTH_ESCAPE': 'float', '_ONSET_N1_SECONDS': 'float', '_POST_REM_GRACE_SECONDS': 'float', ...}</td></tr></table>
 </body></html>

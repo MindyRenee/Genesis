@@ -61,7 +61,7 @@ implemented&nbsp;dynamics&nbsp;are:<br>
 with&nbsp;delays&nbsp;τ_a&nbsp;=&nbsp;300&nbsp;s&nbsp;(pituitary,&nbsp;about&nbsp;5&nbsp;minutes)&nbsp;and&nbsp;τ_c&nbsp;=&nbsp;600&nbsp;s<br>
 (adrenal,&nbsp;about&nbsp;10&nbsp;minutes),&nbsp;gate&nbsp;threshold&nbsp;θ&nbsp;=&nbsp;``hpa_hormone_gate``,<br>
 and&nbsp;the&nbsp;feedback&nbsp;gains&nbsp;``k``&nbsp;scaled&nbsp;by&nbsp;0.01&nbsp;as&nbsp;implemented.&nbsp;The&nbsp;delays<br>
-make&nbsp;the&nbsp;response&nbsp;lag&nbsp;its&nbsp;trigger:&nbsp;in&nbsp;simulation,&nbsp;cortisol&nbsp;first&nbsp;rises<br>
+make&nbsp;the&nbsp;response&nbsp;lag&nbsp;its&nbsp;trigger:&nbsp;in&nbsp;the&nbsp;model,&nbsp;cortisol&nbsp;first&nbsp;rises<br>
 about&nbsp;16&nbsp;minutes&nbsp;after&nbsp;onset&nbsp;and&nbsp;peaks&nbsp;about&nbsp;27&nbsp;minutes&nbsp;after&nbsp;it,&nbsp;the<br>
 range&nbsp;measured&nbsp;for&nbsp;human&nbsp;cortisol&nbsp;responses&nbsp;to&nbsp;psychosocial&nbsp;stress<br>
 (peak&nbsp;~38&nbsp;min&nbsp;in&nbsp;the&nbsp;TSST&nbsp;meta-analysis,&nbsp;Frontiers&nbsp;in&nbsp;Neuroendocrinology<br>
@@ -102,18 +102,18 @@ HOMES<br>
 Stress&nbsp;and&nbsp;allostasis&nbsp;(shared&nbsp;with&nbsp;``limbic_system``):&nbsp;the&nbsp;HPA<br>
 cascade&nbsp;and&nbsp;the&nbsp;load&nbsp;tracker.<br>
 &nbsp;<br>
-Neuroendocrine&nbsp;and&nbsp;neuromodulator&nbsp;outputs&nbsp;(shared&nbsp;with<br>
-``neurochemical/``,&nbsp;whose&nbsp;files&nbsp;stay&nbsp;at&nbsp;top&nbsp;level&nbsp;because&nbsp;the&nbsp;hormone<br>
-systems&nbsp;are&nbsp;distributed):&nbsp;CRH,&nbsp;cortisol,&nbsp;vasopressin,&nbsp;oxytocin,<br>
-orexin,&nbsp;histamine,&nbsp;melatonin,&nbsp;endorphin.<br>
+Neuroendocrine&nbsp;and&nbsp;neuromodulator&nbsp;outputs&nbsp;(the&nbsp;chemical&nbsp;state&nbsp;vector<br>
+is&nbsp;shared&nbsp;in&nbsp;``src/state/neurochemical.rs``;&nbsp;the&nbsp;hormone&nbsp;systems&nbsp;are<br>
+distributed&nbsp;across&nbsp;the&nbsp;regional&nbsp;packages):&nbsp;CRH,&nbsp;cortisol,&nbsp;vasopressin,<br>
+oxytocin,&nbsp;orexin,&nbsp;histamine,&nbsp;melatonin,&nbsp;endorphin.<br>
 &nbsp;<br>
 The&nbsp;sleep-wake&nbsp;circuit's&nbsp;hypothalamic&nbsp;half&nbsp;(shared&nbsp;with<br>
 ``brainstem``,&nbsp;which&nbsp;runs&nbsp;the&nbsp;switch):&nbsp;the&nbsp;VLPO/orexin/SCN&nbsp;side&nbsp;of<br>
 the&nbsp;flip-flop&nbsp;and&nbsp;the&nbsp;orexin-timescale&nbsp;sleep&nbsp;inertia&nbsp;that&nbsp;follows<br>
 the&nbsp;wake&nbsp;transition.&nbsp;The&nbsp;VLPO's&nbsp;sleep-promoting&nbsp;output&nbsp;is&nbsp;GABAergic<br>
-(with&nbsp;galanin);&nbsp;the&nbsp;GABA&nbsp;chemical&nbsp;model&nbsp;itself&nbsp;stays&nbsp;shared&nbsp;in<br>
-``neurochemical/``&nbsp;because&nbsp;inhibitory&nbsp;interneurons&nbsp;are&nbsp;ubiquitous&nbsp;—<br>
-only&nbsp;the&nbsp;region-specific&nbsp;nuclei&nbsp;are&nbsp;homed&nbsp;here.</span></p>
+(with&nbsp;galanin);&nbsp;the&nbsp;GABA&nbsp;chemical&nbsp;descriptor&nbsp;itself&nbsp;stays&nbsp;shared&nbsp;in<br>
+``basal_ganglia/gaba.py``&nbsp;because&nbsp;inhibitory&nbsp;interneurons&nbsp;are<br>
+ubiquitous&nbsp;—&nbsp;only&nbsp;the&nbsp;region-specific&nbsp;nuclei&nbsp;are&nbsp;homed&nbsp;here.</span></p>
 <p>
 <table class="section">
 <tr class="decor pkg-content-decor heading-text">
@@ -128,5 +128,22 @@ only&nbsp;the&nbsp;region-specific&nbsp;nuclei&nbsp;are&nbsp;homed&nbsp;here.</s
 <a href="Self_World.hypothalamus.oxytocin.html">oxytocin</a><br>
 </td><td class="multicolumn"><a href="Self_World.hypothalamus.transduction.html">transduction</a><br>
 <a href="Self_World.hypothalamus.vasopressin.html">vasopressin</a><br>
-</td></tr></table></td></tr></table>
+</td></tr></table></td></tr></table><p>
+<table class="section">
+<tr class="decor functions-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Functions</strong></td></tr>
+    
+<tr><td class="decor functions-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><dl><dt><a name="-__getattr__"><strong>__getattr__</strong></a>(name: 'str') -&gt; 'ModuleType'</dt><dd><span class="code">Resolve&nbsp;``pkg.module``&nbsp;on&nbsp;first&nbsp;access.<br>
+&nbsp;<br>
+Self_World&nbsp;modules&nbsp;sit&nbsp;inside&nbsp;import&nbsp;cycles,&nbsp;so&nbsp;members&nbsp;load<br>
+lazily:&nbsp;``import&nbsp;pkg``&nbsp;stays&nbsp;cheap&nbsp;and&nbsp;``pkg.module``&nbsp;binds&nbsp;the<br>
+real&nbsp;submodule&nbsp;only&nbsp;when&nbsp;something&nbsp;asks&nbsp;for&nbsp;it.</span></dd></dl>
+</td></tr></table><p>
+<table class="section">
+<tr class="decor data-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Data</strong></td></tr>
+    
+<tr><td class="decor data-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><strong>__all__</strong> = ['cortisol', 'crh', 'histamine', 'melatonin', 'orexin', 'oxytocin', 'transduction', 'vasopressin']</td></tr></table>
 </body></html>

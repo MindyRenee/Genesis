@@ -14,10 +14,8 @@
 ``optic_nerve``&nbsp;is&nbsp;the&nbsp;mind's&nbsp;end&nbsp;of&nbsp;the&nbsp;body's&nbsp;optic&nbsp;nerve:&nbsp;the<br>
 retina&nbsp;(``genesis-retina``,&nbsp;the&nbsp;camera's&nbsp;sole&nbsp;carrier)&nbsp;writes&nbsp;raw<br>
 frames&nbsp;into&nbsp;a&nbsp;shared-memory&nbsp;segment&nbsp;and&nbsp;this&nbsp;module&nbsp;wraps&nbsp;them<br>
-zero-copy&nbsp;for&nbsp;the&nbsp;LGN.<br>
-``optic_relay``&nbsp;publishes&nbsp;an&nbsp;X&nbsp;display&nbsp;into&nbsp;a&nbsp;second&nbsp;nerve-style<br>
-segment&nbsp;—&nbsp;her&nbsp;screen&nbsp;eye.&nbsp;Processing&nbsp;begins&nbsp;downstream,&nbsp;in<br>
-``occipital_lobe``.</span></p>
+zero-copy&nbsp;for&nbsp;the&nbsp;cortex-side&nbsp;readers.&nbsp;Processing&nbsp;begins<br>
+downstream,&nbsp;in&nbsp;``vision``.</span></p>
 <p>
 <table class="section">
 <tr class="decor pkg-content-decor heading-text">
@@ -25,6 +23,22 @@ segment&nbsp;—&nbsp;her&nbsp;screen&nbsp;eye.&nbsp;Processing&nbsp;begins&nbsp
     
 <tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
 <td class="singlecolumn"><table><tr><td class="multicolumn"><a href="Self_World.body.sight.optic_nerve.html">optic_nerve</a><br>
-</td><td class="multicolumn"><a href="Self_World.body.sight.optic_relay.html">optic_relay</a><br>
-</td><td class="multicolumn"></td><td class="multicolumn"></td></tr></table></td></tr></table>
+</td><td class="multicolumn"></td><td class="multicolumn"></td><td class="multicolumn"></td></tr></table></td></tr></table><p>
+<table class="section">
+<tr class="decor functions-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Functions</strong></td></tr>
+    
+<tr><td class="decor functions-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><dl><dt><a name="-__getattr__"><strong>__getattr__</strong></a>(name: 'str') -&gt; 'ModuleType'</dt><dd><span class="code">Resolve&nbsp;``pkg.module``&nbsp;on&nbsp;first&nbsp;access.<br>
+&nbsp;<br>
+Self_World&nbsp;modules&nbsp;sit&nbsp;inside&nbsp;import&nbsp;cycles,&nbsp;so&nbsp;members&nbsp;load<br>
+lazily:&nbsp;``import&nbsp;pkg``&nbsp;stays&nbsp;cheap&nbsp;and&nbsp;``pkg.module``&nbsp;binds&nbsp;the<br>
+real&nbsp;submodule&nbsp;only&nbsp;when&nbsp;something&nbsp;asks&nbsp;for&nbsp;it.</span></dd></dl>
+</td></tr></table><p>
+<table class="section">
+<tr class="decor data-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Data</strong></td></tr>
+    
+<tr><td class="decor data-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><strong>__all__</strong> = ['optic_nerve']</td></tr></table>
 </body></html>

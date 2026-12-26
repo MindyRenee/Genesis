@@ -59,23 +59,27 @@ COUPLING:&nbsp;HOW&nbsp;OTHERS&nbsp;AFFECT&nbsp;<a href="#GABA">GABA</a>&nbsp;(m
 Index&nbsp;order:&nbsp;DA,&nbsp;SRT,&nbsp;NE,&nbsp;ACh,&nbsp;<a href="#GABA">GABA</a>,&nbsp;GLU,&nbsp;CORT,&nbsp;OXY,&nbsp;END,&nbsp;HIST,<br>
 ADN,&nbsp;BDNF,&nbsp;ECB,&nbsp;VP,&nbsp;CRH,&nbsp;OX,&nbsp;EPI,&nbsp;MEL<br>
 &nbsp;<br>
-&nbsp;&nbsp;&nbsp;&nbsp;DA&nbsp;&nbsp;&nbsp;-&gt;&nbsp;<a href="#GABA">GABA</a>:&nbsp;-0.05&nbsp;&nbsp;(weak&nbsp;volume&nbsp;transmission.)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;SRT&nbsp;&nbsp;-&gt;&nbsp;<a href="#GABA">GABA</a>:&nbsp;+0.05&nbsp;&nbsp;(weak&nbsp;volume&nbsp;transmission.)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;NE&nbsp;&nbsp;&nbsp;-&gt;&nbsp;<a href="#GABA">GABA</a>:&nbsp;-0.05&nbsp;&nbsp;(weak&nbsp;volume&nbsp;transmission.)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;ACh&nbsp;&nbsp;-&gt;&nbsp;<a href="#GABA">GABA</a>:&nbsp;-0.05&nbsp;&nbsp;(weak&nbsp;volume&nbsp;transmission.)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;Diffuse&nbsp;tier&nbsp;is&nbsp;±0.10&nbsp;throughout&nbsp;(the&nbsp;matrix-wide&nbsp;volume-<br>
+&nbsp;&nbsp;&nbsp;&nbsp;transmission&nbsp;strength&nbsp;—&nbsp;see&nbsp;the&nbsp;coupling&nbsp;matrix&nbsp;header&nbsp;in<br>
+&nbsp;&nbsp;&nbsp;&nbsp;neurochemical.rs).<br>
+&nbsp;<br>
 &nbsp;&nbsp;&nbsp;&nbsp;GLU&nbsp;&nbsp;-&gt;&nbsp;<a href="#GABA">GABA</a>:&nbsp;+0.10&nbsp;&nbsp;(activity-driven&nbsp;feedback&nbsp;inhibition&nbsp;—&nbsp;when<br>
 &nbsp;&nbsp;&nbsp;&nbsp;GLU&nbsp;rises,&nbsp;it&nbsp;drives&nbsp;GABAergic&nbsp;interneurons&nbsp;to&nbsp;fire,&nbsp;providing&nbsp;automatic&nbsp;gain&nbsp;control.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;This&nbsp;is&nbsp;the&nbsp;core&nbsp;E/I&nbsp;balance&nbsp;mechanism.)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;CORT&nbsp;-&gt;&nbsp;<a href="#GABA">GABA</a>:&nbsp;-0.10&nbsp;&nbsp;(stress&nbsp;disinhibition&nbsp;(cortisol&nbsp;suppresses&nbsp;<a href="#GABA">GABA</a>).)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;OXY&nbsp;&nbsp;-&gt;&nbsp;<a href="#GABA">GABA</a>:&nbsp;+0.05&nbsp;&nbsp;(weak&nbsp;volume&nbsp;transmission.)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;END&nbsp;&nbsp;-&gt;&nbsp;<a href="#GABA">GABA</a>:&nbsp;+0.10&nbsp;&nbsp;(endorphin&nbsp;promotes&nbsp;<a href="#GABA">GABA</a>&nbsp;(analgesic&nbsp;relaxation).)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;HIST&nbsp;-&gt;&nbsp;<a href="#GABA">GABA</a>:&nbsp;-0.05&nbsp;&nbsp;(weak&nbsp;volume&nbsp;transmission.)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;ADN&nbsp;&nbsp;-&gt;&nbsp;<a href="#GABA">GABA</a>:&nbsp;+0.05&nbsp;&nbsp;(sleep&nbsp;pressure&nbsp;promotes&nbsp;inhibition.)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;BDNF&nbsp;-&gt;&nbsp;<a href="#GABA">GABA</a>:&nbsp;+0.05&nbsp;&nbsp;(weak&nbsp;volume&nbsp;transmission.)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;ECB&nbsp;&nbsp;-&gt;&nbsp;<a href="#GABA">GABA</a>:&nbsp;-0.05&nbsp;&nbsp;(depolarization-induced&nbsp;suppression&nbsp;of&nbsp;inhibition.)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;OX&nbsp;&nbsp;&nbsp;-&gt;&nbsp;<a href="#GABA">GABA</a>:&nbsp;-0.05&nbsp;&nbsp;(weak&nbsp;volume&nbsp;transmission.)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;EPI&nbsp;&nbsp;-&gt;&nbsp;<a href="#GABA">GABA</a>:&nbsp;-0.05&nbsp;&nbsp;(weak&nbsp;volume&nbsp;transmission.)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;MEL&nbsp;&nbsp;-&gt;&nbsp;<a href="#GABA">GABA</a>:&nbsp;+0.05&nbsp;&nbsp;(sleep&nbsp;facilitation.)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;ADN&nbsp;&nbsp;-&gt;&nbsp;<a href="#GABA">GABA</a>:&nbsp;+0.10&nbsp;&nbsp;(sleep&nbsp;pressure&nbsp;promotes&nbsp;inhibition.)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;MEL&nbsp;&nbsp;-&gt;&nbsp;<a href="#GABA">GABA</a>:&nbsp;+0.10&nbsp;&nbsp;(sleep&nbsp;facilitation.)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;ECB&nbsp;&nbsp;-&gt;&nbsp;<a href="#GABA">GABA</a>:&nbsp;-0.10&nbsp;&nbsp;(depolarization-induced&nbsp;suppression&nbsp;of&nbsp;inhibition.)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;DA&nbsp;&nbsp;&nbsp;-&gt;&nbsp;<a href="#GABA">GABA</a>:&nbsp;-0.10&nbsp;&nbsp;(weak&nbsp;volume&nbsp;transmission.)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;SRT&nbsp;&nbsp;-&gt;&nbsp;<a href="#GABA">GABA</a>:&nbsp;+0.10&nbsp;&nbsp;(weak&nbsp;volume&nbsp;transmission.)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;NE&nbsp;&nbsp;&nbsp;-&gt;&nbsp;<a href="#GABA">GABA</a>:&nbsp;-0.10&nbsp;&nbsp;(weak&nbsp;volume&nbsp;transmission.)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;ACh&nbsp;&nbsp;-&gt;&nbsp;<a href="#GABA">GABA</a>:&nbsp;-0.10&nbsp;&nbsp;(weak&nbsp;volume&nbsp;transmission.)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;OXY&nbsp;&nbsp;-&gt;&nbsp;<a href="#GABA">GABA</a>:&nbsp;+0.10&nbsp;&nbsp;(weak&nbsp;volume&nbsp;transmission.)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;HIST&nbsp;-&gt;&nbsp;<a href="#GABA">GABA</a>:&nbsp;-0.10&nbsp;&nbsp;(weak&nbsp;volume&nbsp;transmission.)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;BDNF&nbsp;-&gt;&nbsp;<a href="#GABA">GABA</a>:&nbsp;+0.10&nbsp;&nbsp;(weak&nbsp;volume&nbsp;transmission.)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;OX&nbsp;&nbsp;&nbsp;-&gt;&nbsp;<a href="#GABA">GABA</a>:&nbsp;-0.10&nbsp;&nbsp;(weak&nbsp;volume&nbsp;transmission.)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;EPI&nbsp;&nbsp;-&gt;&nbsp;<a href="#GABA">GABA</a>:&nbsp;-0.10&nbsp;&nbsp;(weak&nbsp;volume&nbsp;transmission.)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;VP&nbsp;&nbsp;&nbsp;-&gt;&nbsp;<a href="#GABA">GABA</a>:&nbsp;0.00&nbsp;&nbsp;&nbsp;(no&nbsp;direct&nbsp;coupling)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;CRH&nbsp;&nbsp;-&gt;&nbsp;<a href="#GABA">GABA</a>:&nbsp;0.00&nbsp;&nbsp;&nbsp;(no&nbsp;direct&nbsp;coupling)<br>
 &nbsp;<br>
@@ -84,19 +88,20 @@ COUPLING:&nbsp;HOW&nbsp;<a href="#GABA">GABA</a>&nbsp;AFFECTS&nbsp;OTHERS&nbsp;(
 ════════════════════════════════════════════════════════════════════════<br>
 &nbsp;<br>
 &nbsp;&nbsp;&nbsp;&nbsp;<a href="#GABA">GABA</a>&nbsp;-&gt;&nbsp;DA&nbsp;:&nbsp;&nbsp;-0.10&nbsp;&nbsp;(GABAergic&nbsp;inhibition&nbsp;of&nbsp;VTA&nbsp;DA&nbsp;neurons.)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;<a href="#GABA">GABA</a>&nbsp;-&gt;&nbsp;SRT:&nbsp;&nbsp;-0.05&nbsp;&nbsp;(weak&nbsp;volume&nbsp;transmission.)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<a href="#GABA">GABA</a>&nbsp;-&gt;&nbsp;SRT:&nbsp;&nbsp;-0.10&nbsp;&nbsp;(weak&nbsp;volume&nbsp;transmission.)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;<a href="#GABA">GABA</a>&nbsp;-&gt;&nbsp;NE&nbsp;:&nbsp;&nbsp;-0.10&nbsp;&nbsp;(GABAergic&nbsp;inhibition&nbsp;of&nbsp;locus&nbsp;coeruleus.)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;<a href="#GABA">GABA</a>&nbsp;-&gt;&nbsp;ACh:&nbsp;&nbsp;-0.10&nbsp;&nbsp;(inhibition&nbsp;of&nbsp;cholinergic&nbsp;basal&nbsp;forebrain.)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;<a href="#GABA">GABA</a>&nbsp;-&gt;&nbsp;GLU:&nbsp;&nbsp;-0.30&nbsp;&nbsp;(THE&nbsp;primary&nbsp;inhibitory&nbsp;brake.&nbsp;Strongest&nbsp;coupling&nbsp;in&nbsp;the&nbsp;matrix.)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;<a href="#GABA">GABA</a>&nbsp;-&gt;&nbsp;CORT:&nbsp;&nbsp;-0.15&nbsp;&nbsp;(<a href="#GABA">GABA</a>&nbsp;suppresses&nbsp;cortisol&nbsp;—&nbsp;strongest&nbsp;suppressive&nbsp;coupling&nbsp;for&nbsp;cortisol.)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;<a href="#GABA">GABA</a>&nbsp;-&gt;&nbsp;OXY:&nbsp;&nbsp;+0.05&nbsp;&nbsp;(weak&nbsp;volume&nbsp;transmission.)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;<a href="#GABA">GABA</a>&nbsp;-&gt;&nbsp;END:&nbsp;&nbsp;+0.05&nbsp;&nbsp;(relaxation&nbsp;promotes&nbsp;endorphin.)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<a href="#GABA">GABA</a>&nbsp;-&gt;&nbsp;OXY:&nbsp;&nbsp;+0.10&nbsp;&nbsp;(weak&nbsp;volume&nbsp;transmission.)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<a href="#GABA">GABA</a>&nbsp;-&gt;&nbsp;END:&nbsp;&nbsp;+0.10&nbsp;&nbsp;(relaxation&nbsp;promotes&nbsp;endorphin.)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;<a href="#GABA">GABA</a>&nbsp;-&gt;&nbsp;HIST:&nbsp;&nbsp;-0.10&nbsp;&nbsp;(inhibition&nbsp;of&nbsp;histaminergic&nbsp;tuberomammillary&nbsp;nucleus.)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;<a href="#GABA">GABA</a>&nbsp;-&gt;&nbsp;ADN:&nbsp;&nbsp;+0.05&nbsp;&nbsp;(sleep&nbsp;pressure&nbsp;promotes&nbsp;inhibition.)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;<a href="#GABA">GABA</a>&nbsp;-&gt;&nbsp;ECB:&nbsp;&nbsp;+0.05&nbsp;&nbsp;(neural&nbsp;activity&nbsp;stimulates&nbsp;eCB&nbsp;synthesis.)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;<a href="#GABA">GABA</a>&nbsp;-&gt;&nbsp;CRH:&nbsp;&nbsp;-0.05&nbsp;&nbsp;(<a href="#GABA">GABA</a>&nbsp;suppresses&nbsp;CRH.)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<a href="#GABA">GABA</a>&nbsp;-&gt;&nbsp;ADN:&nbsp;&nbsp;0.00&nbsp;&nbsp;&nbsp;(no&nbsp;direct&nbsp;coupling&nbsp;—&nbsp;adenosine's&nbsp;row&nbsp;is&nbsp;all<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;zeros;&nbsp;its&nbsp;level&nbsp;is&nbsp;owned&nbsp;by&nbsp;Process&nbsp;S)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<a href="#GABA">GABA</a>&nbsp;-&gt;&nbsp;ECB:&nbsp;&nbsp;+0.10&nbsp;&nbsp;(neural&nbsp;activity&nbsp;stimulates&nbsp;eCB&nbsp;synthesis.)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<a href="#GABA">GABA</a>&nbsp;-&gt;&nbsp;CRH:&nbsp;&nbsp;-0.10&nbsp;&nbsp;(<a href="#GABA">GABA</a>&nbsp;suppresses&nbsp;CRH.)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;<a href="#GABA">GABA</a>&nbsp;-&gt;&nbsp;OX&nbsp;:&nbsp;&nbsp;-0.10&nbsp;&nbsp;(VLPO&nbsp;sleep-promoting&nbsp;neurons&nbsp;inhibit&nbsp;orexin.)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;<a href="#GABA">GABA</a>&nbsp;-&gt;&nbsp;EPI:&nbsp;&nbsp;-0.05&nbsp;&nbsp;(weak&nbsp;volume&nbsp;transmission.)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<a href="#GABA">GABA</a>&nbsp;-&gt;&nbsp;EPI:&nbsp;&nbsp;-0.10&nbsp;&nbsp;(weak&nbsp;volume&nbsp;transmission.)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;<a href="#GABA">GABA</a>&nbsp;-&gt;&nbsp;BDNF:&nbsp;&nbsp;0.00&nbsp;&nbsp;&nbsp;(no&nbsp;direct&nbsp;coupling)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;<a href="#GABA">GABA</a>&nbsp;-&gt;&nbsp;VP&nbsp;:&nbsp;&nbsp;0.00&nbsp;&nbsp;&nbsp;(no&nbsp;direct&nbsp;coupling)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;<a href="#GABA">GABA</a>&nbsp;-&gt;&nbsp;MEL:&nbsp;&nbsp;0.00&nbsp;&nbsp;&nbsp;(no&nbsp;direct&nbsp;coupling)<br>
@@ -111,12 +116,24 @@ Allosteric&nbsp;modulation&nbsp;(<a href="#GABA">GABA</a>-A):<br>
 &nbsp;&nbsp;&nbsp;&nbsp;enhancement&nbsp;of&nbsp;<a href="#GABA">GABA</a>-A&nbsp;sensitivity.<br>
 &nbsp;<br>
 &nbsp;&nbsp;&nbsp;&nbsp;effective&nbsp;=&nbsp;base&nbsp;*&nbsp;(1&nbsp;+&nbsp;gaba_a_allosteric&nbsp;*&nbsp;0.5)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;(clamped&nbsp;to&nbsp;[0,&nbsp;2])<br>
+&nbsp;&nbsp;&nbsp;&nbsp;(non-finite&nbsp;results&nbsp;fall&nbsp;back&nbsp;to&nbsp;base&nbsp;—&nbsp;there&nbsp;is&nbsp;NO&nbsp;range&nbsp;clamp)<br>
 &nbsp;<br>
 &nbsp;&nbsp;&nbsp;&nbsp;This&nbsp;field&nbsp;is&nbsp;reserved&nbsp;for&nbsp;future&nbsp;IPC-driven&nbsp;pharmacological<br>
 &nbsp;&nbsp;&nbsp;&nbsp;modulation.&nbsp;It&nbsp;is&nbsp;not&nbsp;currently&nbsp;driven&nbsp;by&nbsp;any&nbsp;daemon&nbsp;dynamics&nbsp;—<br>
 &nbsp;&nbsp;&nbsp;&nbsp;the&nbsp;Python&nbsp;cognitive&nbsp;mind&nbsp;boosts&nbsp;<a href="#GABA">GABA</a>&nbsp;directly&nbsp;via&nbsp;impulses<br>
 &nbsp;&nbsp;&nbsp;&nbsp;instead.<br>
+&nbsp;<br>
+Network-driven&nbsp;release&nbsp;(sleep):<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<a href="#GABA">GABA</a>&nbsp;is&nbsp;one&nbsp;of&nbsp;six&nbsp;network-driven&nbsp;chemicals.&nbsp;When&nbsp;the&nbsp;sleep-wake<br>
+&nbsp;&nbsp;&nbsp;&nbsp;network&nbsp;is&nbsp;running,&nbsp;the&nbsp;generic&nbsp;loop&nbsp;skips&nbsp;it&nbsp;and&nbsp;<a href="#GABA">GABA</a>&nbsp;relaxes<br>
+&nbsp;&nbsp;&nbsp;&nbsp;toward&nbsp;a&nbsp;target&nbsp;composed&nbsp;from&nbsp;the&nbsp;network's&nbsp;populations:<br>
+&nbsp;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;gaba_target&nbsp;=&nbsp;GABA_BASE&nbsp;+&nbsp;GABA_FROM_VLPO&nbsp;*&nbsp;vlpo&nbsp;*&nbsp;(1&nbsp;-&nbsp;rem)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;GABA_FROM_REM&nbsp;*&nbsp;rem<br>
+&nbsp;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;The&nbsp;VLPO&nbsp;(ventrolateral&nbsp;preoptic)&nbsp;population&nbsp;drives&nbsp;<a href="#GABA">GABA</a>&nbsp;up&nbsp;in<br>
+&nbsp;&nbsp;&nbsp;&nbsp;NREM;&nbsp;the&nbsp;REM-on&nbsp;population&nbsp;suppresses&nbsp;it&nbsp;—&nbsp;the&nbsp;sleep-promoting<br>
+&nbsp;&nbsp;&nbsp;&nbsp;half&nbsp;of&nbsp;the&nbsp;flip-flop&nbsp;this&nbsp;chemical&nbsp;feeds.<br>
 &nbsp;<br>
 <a href="#GABA">GABA</a>&nbsp;disinhibition:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;When&nbsp;<a href="#GABA">GABA</a>&nbsp;is&nbsp;very&nbsp;high&nbsp;(&gt;0.8)&nbsp;AND&nbsp;ACh&nbsp;is&nbsp;high&nbsp;(&gt;0.6),&nbsp;<a href="#GABA">GABA</a><br>
@@ -140,7 +157,7 @@ dopamine.py.<br>
 Effective&nbsp;level&nbsp;(with&nbsp;allosteric&nbsp;modulation):<br>
 &nbsp;&nbsp;&nbsp;&nbsp;base&nbsp;=&nbsp;subtype_effective_level()<br>
 &nbsp;&nbsp;&nbsp;&nbsp;effective&nbsp;=&nbsp;base&nbsp;*&nbsp;(1&nbsp;+&nbsp;gaba_a_allosteric&nbsp;*&nbsp;0.5)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;(clamped&nbsp;to&nbsp;[0,&nbsp;2])<br>
+&nbsp;&nbsp;&nbsp;&nbsp;(non-finite&nbsp;results&nbsp;fall&nbsp;back&nbsp;to&nbsp;base&nbsp;—&nbsp;no&nbsp;range&nbsp;clamp)<br>
 &nbsp;<br>
 <a href="#GABA">GABA</a>&nbsp;disinhibition:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;if&nbsp;gaba_eff&nbsp;&gt;&nbsp;0.8&nbsp;and&nbsp;ach_eff&nbsp;&gt;&nbsp;0.6:<br>
@@ -163,7 +180,13 @@ promoter&nbsp;weight&nbsp;0.25)&nbsp;and&nbsp;the&nbsp;VLPO&nbsp;inhibition&nbsp
 BRAIN&nbsp;WAVE&nbsp;COUPLING<br>
 ════════════════════════════════════════════════════════════════════════<br>
 &nbsp;<br>
-&nbsp;&nbsp;&nbsp;&nbsp;<a href="#GABA">GABA</a>&nbsp;-&gt;&nbsp;alpha/beta&nbsp;(inhibition,&nbsp;rhythm&nbsp;stabilization)<br>
+No&nbsp;direct&nbsp;<a href="#GABA">GABA</a>&nbsp;-&gt;&nbsp;alpha/beta&nbsp;coupling&nbsp;exists.&nbsp;<a href="#GABA">GABA</a>&nbsp;reaches&nbsp;the<br>
+oscillators&nbsp;two&nbsp;real&nbsp;ways:&nbsp;(1)&nbsp;Inner_World/brain_waves.py&nbsp;reads&nbsp;the<br>
+<a href="#GABA">GABA</a>&nbsp;level&nbsp;into&nbsp;the&nbsp;gamma&nbsp;band's&nbsp;E/I&nbsp;computation<br>
+(sqrt(GLUTAMATE·<a href="#GABA">GABA</a>)&nbsp;—&nbsp;inhibitory&nbsp;drive&nbsp;on&nbsp;gamma),&nbsp;and&nbsp;(2)&nbsp;the<br>
+sleep_promoters&nbsp;equation&nbsp;(<a href="#GABA">GABA</a>·0.25&nbsp;weight)&nbsp;lets&nbsp;GABAergic&nbsp;tone<br>
+push&nbsp;the&nbsp;arousal/sleep&nbsp;balance&nbsp;toward&nbsp;the&nbsp;NREM&nbsp;architecture&nbsp;that<br>
+generates&nbsp;alpha/delta.<br>
 &nbsp;<br>
 &nbsp;<br>
 ════════════════════════════════════════════════════════════════════════<br>
@@ -186,25 +209,28 @@ Alert&nbsp;phase:<br>
 APPLICATION&nbsp;IN&nbsp;GENESIS<br>
 ════════════════════════════════════════════════════════════════════════<br>
 &nbsp;<br>
-Maximum&nbsp;impulse&nbsp;magnitude:&nbsp;0.5<br>
-(Moderate&nbsp;anxiolytic&nbsp;doses&nbsp;are&nbsp;0.3-0.5;&nbsp;higher&nbsp;doses&nbsp;cause<br>
-sedation,&nbsp;Nestler&nbsp;et&nbsp;al.,&nbsp;2008)<br>
+No&nbsp;magnitude&nbsp;clamp:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;Impulses&nbsp;carry&nbsp;no&nbsp;per-chemical&nbsp;magnitude&nbsp;cap&nbsp;—&nbsp;the&nbsp;substrate<br>
+&nbsp;&nbsp;&nbsp;&nbsp;bounds&nbsp;impulse&nbsp;*velocity*&nbsp;(±1)&nbsp;and&nbsp;sanitizes&nbsp;the&nbsp;level,&nbsp;but&nbsp;the<br>
+&nbsp;&nbsp;&nbsp;&nbsp;delivered&nbsp;dose&nbsp;itself&nbsp;is&nbsp;unclamped.<br>
 &nbsp;<br>
 Python&nbsp;modules&nbsp;that&nbsp;send&nbsp;<a href="#GABA">GABA</a>&nbsp;impulses:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;emotional_regulator.py:&nbsp;calming,&nbsp;comfort,&nbsp;stress&nbsp;reduction,<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;sleep&nbsp;preparation,&nbsp;social&nbsp;bonding<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;sleep&nbsp;preparation,&nbsp;social&nbsp;bonding,&nbsp;overwhelm/anxiolytic&nbsp;paths<br>
 &nbsp;<br>
 Python&nbsp;modules&nbsp;that&nbsp;read&nbsp;<a href="#GABA">GABA</a>:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;emotion.py:&nbsp;maps&nbsp;to&nbsp;EmotionalState&nbsp;(arousal&nbsp;reduction)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;emotional_regulator.py:&nbsp;homeostatic&nbsp;regulation<br>
-&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;brain_waves.py:&nbsp;alpha/beta&nbsp;baseline<br>
+&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;Inner_World/brain_waves.py:&nbsp;<a href="#GABA">GABA</a>&nbsp;level&nbsp;feeds&nbsp;the&nbsp;gamma&nbsp;band<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;E/I&nbsp;computation&nbsp;(inhibitory&nbsp;drive&nbsp;term,&nbsp;sqrt(GLU·<a href="#GABA">GABA</a>))<br>
 &nbsp;<br>
-Typical&nbsp;impulse&nbsp;scenarios:<br>
-&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;Calming:&nbsp;+0.03&nbsp;(emotional_regulator)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;Comfort:&nbsp;+0.04&nbsp;(emotional_regulator)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;Social&nbsp;bonding:&nbsp;+0.3&nbsp;*&nbsp;social_modulation&nbsp;(emotional_regulator)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;Stress&nbsp;reset:&nbsp;+0.5&nbsp;*&nbsp;social_modulation&nbsp;(emotional_regulator)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;Sleep&nbsp;preparation:&nbsp;+0.04&nbsp;(emotional_regulator)</span></p>
+Typical&nbsp;impulse&nbsp;scenarios&nbsp;(emotional_regulator.py):<br>
+&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;Anxious&nbsp;/&nbsp;interoceptive&nbsp;stress:&nbsp;+0.03<br>
+&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;Overstimulated&nbsp;calming:&nbsp;+0.04<br>
+&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;Comfort:&nbsp;+0.04&nbsp;*&nbsp;comfort_dampening<br>
+&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;Social&nbsp;bonding:&nbsp;+0.3&nbsp;*&nbsp;social_modulation<br>
+&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;Overwhelm&nbsp;reset:&nbsp;+0.5&nbsp;*&nbsp;social_modulation<br>
+&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;Hidden-stress&nbsp;self-regulation:&nbsp;+0.10&nbsp;(raw&nbsp;impulse)</span></p>
 <p>
 <table class="section">
 <tr class="decor index-decor heading-text">
@@ -225,7 +251,7 @@ Typical&nbsp;impulse&nbsp;scenarios:<br>
 <td class="section-title" colspan=3>&nbsp;<br><a name="GABA">class <strong>GABA</strong></a>(<a href="builtins.html#object">builtins.object</a>)</td></tr>
     
 <tr><td class="decor title-decor" rowspan=2><span class="code">&nbsp;&nbsp;&nbsp;</span></td>
-<td class="decor title-decor" colspan=2><span class="code"><a href="#GABA">GABA</a>(index:&nbsp;'int'&nbsp;=&nbsp;4,&nbsp;name:&nbsp;'str'&nbsp;=&nbsp;'gaba',&nbsp;baseline:&nbsp;'float'&nbsp;=&nbsp;0.5,&nbsp;receptor_adaptation_multiplier:&nbsp;'float'&nbsp;=&nbsp;0.9,&nbsp;receptor_subtypes:&nbsp;'tuple[str,&nbsp;str]'&nbsp;=&nbsp;('<a href="#GABA">GABA</a>-A',&nbsp;'<a href="#GABA">GABA</a>-B'),&nbsp;receptor_subtype_balance:&nbsp;'tuple[float,&nbsp;float]'&nbsp;=&nbsp;(1.0,&nbsp;1.0),&nbsp;max_impulse:&nbsp;'float'&nbsp;=&nbsp;0.5,&nbsp;origin:&nbsp;'tuple[str,&nbsp;...]'&nbsp;=&nbsp;('inhibitory&nbsp;interneurons',&nbsp;'VLPO'),&nbsp;projections:&nbsp;'tuple[str,&nbsp;...]'&nbsp;=&nbsp;('throughout&nbsp;brain',),&nbsp;receptors:&nbsp;'tuple[str,&nbsp;...]'&nbsp;=&nbsp;('<a href="#GABA">GABA</a>-A',&nbsp;'<a href="#GABA">GABA</a>-B'),&nbsp;brain_waves:&nbsp;'tuple[str,&nbsp;...]'&nbsp;=&nbsp;('alpha',&nbsp;'beta'),&nbsp;circadian_modifier:&nbsp;'str'&nbsp;=&nbsp;'1.0&nbsp;(no&nbsp;circadian&nbsp;modulation)',&nbsp;role:&nbsp;'str'&nbsp;=&nbsp;'primary&nbsp;inhibition,&nbsp;E/I&nbsp;balance,&nbsp;anxiety&nbsp;reduction,&nbsp;sleep')&nbsp;-&amp;gt;&nbsp;None<br>
+<td class="decor title-decor" colspan=2><span class="code"><a href="#GABA">GABA</a>(index:&nbsp;'int'&nbsp;=&nbsp;4,&nbsp;name:&nbsp;'str'&nbsp;=&nbsp;'gaba',&nbsp;baseline:&nbsp;'float'&nbsp;=&nbsp;0.5,&nbsp;receptor_adaptation_multiplier:&nbsp;'float'&nbsp;=&nbsp;0.9,&nbsp;receptor_subtypes:&nbsp;'tuple[str,&nbsp;str]'&nbsp;=&nbsp;('<a href="#GABA">GABA</a>-A',&nbsp;'<a href="#GABA">GABA</a>-B'),&nbsp;receptor_subtype_balance:&nbsp;'tuple[float,&nbsp;float]'&nbsp;=&nbsp;(1.0,&nbsp;1.0),&nbsp;origin:&nbsp;'tuple[str,&nbsp;...]'&nbsp;=&nbsp;('inhibitory&nbsp;interneurons',&nbsp;'VLPO'),&nbsp;projections:&nbsp;'tuple[str,&nbsp;...]'&nbsp;=&nbsp;('throughout&nbsp;brain',),&nbsp;receptors:&nbsp;'tuple[str,&nbsp;...]'&nbsp;=&nbsp;('<a href="#GABA">GABA</a>-A',&nbsp;'<a href="#GABA">GABA</a>-B'),&nbsp;circadian_modifier:&nbsp;'str'&nbsp;=&nbsp;'1.0&nbsp;(no&nbsp;circadian&nbsp;modulation)',&nbsp;role:&nbsp;'str'&nbsp;=&nbsp;'primary&nbsp;inhibition,&nbsp;E/I&nbsp;balance,&nbsp;anxiety&nbsp;reduction,&nbsp;sleep')&nbsp;-&amp;gt;&nbsp;None<br>
 &nbsp;<br>
 <a href="#GABA">GABA</a>&nbsp;—&nbsp;primary&nbsp;inhibitory&nbsp;neurotransmitter.<br>
 &nbsp;<br>
@@ -243,7 +269,7 @@ All&nbsp;values&nbsp;synchronized&nbsp;with&nbsp;src/state/neurochemical.rs.<br>
 
 <dl><dt><a name="GABA-__hash__"><strong>__hash__</strong></a>(self)</dt><dd><span class="code">Return&nbsp;hash(self).</span></dd></dl>
 
-<dl><dt><a name="GABA-__init__"><strong>__init__</strong></a>(self, index: 'int' = 4, name: 'str' = 'gaba', baseline: 'float' = 0.5, receptor_adaptation_multiplier: 'float' = 0.9, receptor_subtypes: 'tuple[str, str]' = ('GABA-A', 'GABA-B'), receptor_subtype_balance: 'tuple[float, float]' = (1.0, 1.0), max_impulse: 'float' = 0.5, origin: 'tuple[str, ...]' = ('inhibitory interneurons', 'VLPO'), projections: 'tuple[str, ...]' = ('throughout brain',), receptors: 'tuple[str, ...]' = ('GABA-A', 'GABA-B'), brain_waves: 'tuple[str, ...]' = ('alpha', 'beta'), circadian_modifier: 'str' = '1.0 (no circadian modulation)', role: 'str' = 'primary inhibition, E/I balance, anxiety reduction, sleep') -&gt; None</dt><dd><span class="code">Initialize&nbsp;self.&nbsp;&nbsp;See&nbsp;help(type(self))&nbsp;for&nbsp;accurate&nbsp;signature.</span></dd></dl>
+<dl><dt><a name="GABA-__init__"><strong>__init__</strong></a>(self, index: 'int' = 4, name: 'str' = 'gaba', baseline: 'float' = 0.5, receptor_adaptation_multiplier: 'float' = 0.9, receptor_subtypes: 'tuple[str, str]' = ('GABA-A', 'GABA-B'), receptor_subtype_balance: 'tuple[float, float]' = (1.0, 1.0), origin: 'tuple[str, ...]' = ('inhibitory interneurons', 'VLPO'), projections: 'tuple[str, ...]' = ('throughout brain',), receptors: 'tuple[str, ...]' = ('GABA-A', 'GABA-B'), circadian_modifier: 'str' = '1.0 (no circadian modulation)', role: 'str' = 'primary inhibition, E/I balance, anxiety reduction, sleep') -&gt; None</dt><dd><span class="code">Initialize&nbsp;self.&nbsp;&nbsp;See&nbsp;help(type(self))&nbsp;for&nbsp;accurate&nbsp;signature.</span></dd></dl>
 
 <dl><dt><a name="GABA-__repr__"><strong>__repr__</strong></a>(self)</dt><dd><span class="code">Return&nbsp;repr(self).</span></dd></dl>
 
@@ -255,13 +281,9 @@ All&nbsp;values&nbsp;synchronized&nbsp;with&nbsp;src/state/neurochemical.rs.<br>
 Data descriptors defined here:<br>
 <dl><dt><strong>baseline</strong></dt>
 </dl>
-<dl><dt><strong>brain_waves</strong></dt>
-</dl>
 <dl><dt><strong>circadian_modifier</strong></dt>
 </dl>
 <dl><dt><strong>index</strong></dt>
-</dl>
-<dl><dt><strong>max_impulse</strong></dt>
 </dl>
 <dl><dt><strong>name</strong></dt>
 </dl>
@@ -281,13 +303,13 @@ Data descriptors defined here:<br>
 </dl>
 <hr>
 Data and other attributes defined here:<br>
-<dl><dt><strong>__annotations__</strong> = {'baseline': 'float', 'brain_waves': 'tuple[str, ...]', 'circadian_modifier': 'str', 'index': 'int', 'max_impulse': 'float', 'name': 'str', 'origin': 'tuple[str, ...]', 'projections': 'tuple[str, ...]', 'receptor_adaptation_multiplier': 'float', 'receptor_subtype_balance': 'tuple[float, float]', ...}</dl>
+<dl><dt><strong>__annotations__</strong> = {'baseline': 'float', 'circadian_modifier': 'str', 'index': 'int', 'name': 'str', 'origin': 'tuple[str, ...]', 'projections': 'tuple[str, ...]', 'receptor_adaptation_multiplier': 'float', 'receptor_subtype_balance': 'tuple[float, float]', 'receptor_subtypes': 'tuple[str, str]', 'receptors': 'tuple[str, ...]', ...}</dl>
 
-<dl><dt><strong>__dataclass_fields__</strong> = {'baseline': Field(name='baseline',type='float',default=0.5,d...appingproxy({}),kw_only=False,_field_type=_FIELD), 'brain_waves': Field(name='brain_waves',type='tuple[str, ...]',...appingproxy({}),kw_only=False,_field_type=_FIELD), 'circadian_modifier': Field(name='circadian_modifier',type='str',defau...appingproxy({}),kw_only=False,_field_type=_FIELD), 'index': Field(name='index',type='int',default=4,default_...appingproxy({}),kw_only=False,_field_type=_FIELD), 'max_impulse': Field(name='max_impulse',type='float',default=0....appingproxy({}),kw_only=False,_field_type=_FIELD), 'name': Field(name='name',type='str',default='gaba',defa...appingproxy({}),kw_only=False,_field_type=_FIELD), 'origin': Field(name='origin',type='tuple[str, ...]',defau...appingproxy({}),kw_only=False,_field_type=_FIELD), 'projections': Field(name='projections',type='tuple[str, ...]',...appingproxy({}),kw_only=False,_field_type=_FIELD), 'receptor_adaptation_multiplier': Field(name='receptor_adaptation_multiplier',type...appingproxy({}),kw_only=False,_field_type=_FIELD), 'receptor_subtype_balance': Field(name='receptor_subtype_balance',type='tupl...appingproxy({}),kw_only=False,_field_type=_FIELD), ...}</dl>
+<dl><dt><strong>__dataclass_fields__</strong> = {'baseline': Field(name='baseline',type='float',default=0.5,d...appingproxy({}),kw_only=False,_field_type=_FIELD), 'circadian_modifier': Field(name='circadian_modifier',type='str',defau...appingproxy({}),kw_only=False,_field_type=_FIELD), 'index': Field(name='index',type='int',default=4,default_...appingproxy({}),kw_only=False,_field_type=_FIELD), 'name': Field(name='name',type='str',default='gaba',defa...appingproxy({}),kw_only=False,_field_type=_FIELD), 'origin': Field(name='origin',type='tuple[str, ...]',defau...appingproxy({}),kw_only=False,_field_type=_FIELD), 'projections': Field(name='projections',type='tuple[str, ...]',...appingproxy({}),kw_only=False,_field_type=_FIELD), 'receptor_adaptation_multiplier': Field(name='receptor_adaptation_multiplier',type...appingproxy({}),kw_only=False,_field_type=_FIELD), 'receptor_subtype_balance': Field(name='receptor_subtype_balance',type='tupl...appingproxy({}),kw_only=False,_field_type=_FIELD), 'receptor_subtypes': Field(name='receptor_subtypes',type='tuple[str, ...appingproxy({}),kw_only=False,_field_type=_FIELD), 'receptors': Field(name='receptors',type='tuple[str, ...]',de...appingproxy({}),kw_only=False,_field_type=_FIELD), ...}</dl>
 
 <dl><dt><strong>__dataclass_params__</strong> = _DataclassParams(init=True,repr=True,eq=True,ord...True,kw_only=False,slots=True,weakref_slot=False)</dl>
 
-<dl><dt><strong>__match_args__</strong> = ('index', 'name', 'baseline', 'receptor_adaptation_multiplier', 'receptor_subtypes', 'receptor_subtype_balance', 'max_impulse', 'origin', 'projections', 'receptors', 'brain_waves', 'circadian_modifier', 'role')</dl>
+<dl><dt><strong>__match_args__</strong> = ('index', 'name', 'baseline', 'receptor_adaptation_multiplier', 'receptor_subtypes', 'receptor_subtype_balance', 'origin', 'projections', 'receptors', 'circadian_modifier', 'role')</dl>
 
 </td></tr></table></td></tr></table><p>
 <table class="section">

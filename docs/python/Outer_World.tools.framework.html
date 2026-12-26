@@ -148,49 +148,10 @@ Returns&nbsp;a&nbsp;JSON-safe&nbsp;summary&nbsp;in&nbsp;``data["analysis"]``:&nb
 symbols,&nbsp;call&nbsp;edges,&nbsp;cyclomatic&nbsp;complexity,&nbsp;imports.&nbsp;When<br>
 ``symbol``&nbsp;is&nbsp;given,&nbsp;``data["impact"]``&nbsp;reports&nbsp;the&nbsp;transitive<br>
 dependents&nbsp;—&nbsp;the&nbsp;change-propagation&nbsp;surface.</span></dd></dl>
- <dl><dt><a name="-browser_ask_human"><strong>browser_ask_human</strong></a>(url: 'str', timeout: 'int' = 120) -&gt; 'ToolResult'</dt><dd><span class="code">Show&nbsp;a&nbsp;page&nbsp;on&nbsp;the&nbsp;owner's&nbsp;screen&nbsp;and&nbsp;wait&nbsp;for&nbsp;them&nbsp;to&nbsp;clear<br>
-its&nbsp;human&nbsp;check&nbsp;—&nbsp;captcha,&nbsp;consent&nbsp;wall,&nbsp;"verify&nbsp;you&nbsp;are&nbsp;human".<br>
-&nbsp;<br>
-The&nbsp;headless&nbsp;browser&nbsp;yields&nbsp;the&nbsp;shared&nbsp;profile,&nbsp;the&nbsp;visible<br>
-window&nbsp;carries&nbsp;her&nbsp;sign-in,&nbsp;and&nbsp;whatever&nbsp;the&nbsp;person&nbsp;clears<br>
-persists&nbsp;profile-side&nbsp;—&nbsp;headless&nbsp;fetches&nbsp;inherit&nbsp;the&nbsp;clearance.</span></dd></dl>
- <dl><dt><a name="-browser_back"><strong>browser_back</strong></a>() -&gt; 'ToolResult'</dt><dd><span class="code">Back&nbsp;one&nbsp;history&nbsp;entry&nbsp;in&nbsp;her&nbsp;tab;&nbsp;returns&nbsp;the&nbsp;page&nbsp;she&nbsp;lands&nbsp;on.</span></dd></dl>
- <dl><dt><a name="-browser_click"><strong>browser_click</strong></a>(x: 'float' = -1, y: 'float' = -1, text: 'str' = '', selector: 'str' = '') -&gt; 'ToolResult'</dt><dd><span class="code">Click&nbsp;in&nbsp;her&nbsp;tab&nbsp;—&nbsp;at&nbsp;``x,y``&nbsp;page&nbsp;coordinates,&nbsp;a&nbsp;CSS<br>
-``selector``,&nbsp;or&nbsp;the&nbsp;element&nbsp;whose&nbsp;visible&nbsp;text&nbsp;contains&nbsp;``text``.<br>
-Clicks&nbsp;can&nbsp;navigate;&nbsp;the&nbsp;landing&nbsp;URL&nbsp;is&nbsp;safety-checked&nbsp;too.</span></dd></dl>
- <dl><dt><a name="-browser_close"><strong>browser_close</strong></a>() -&gt; 'ToolResult'</dt><dd><span class="code">Close&nbsp;her&nbsp;shared&nbsp;web&nbsp;browser&nbsp;—&nbsp;hers&nbsp;to&nbsp;put&nbsp;away&nbsp;when&nbsp;done.<br>
-&nbsp;<br>
-``web_search``&nbsp;and&nbsp;``web_fetch``&nbsp;share&nbsp;one&nbsp;browser&nbsp;that&nbsp;stays<br>
-open&nbsp;between&nbsp;calls:&nbsp;pages,&nbsp;cookies,&nbsp;and&nbsp;site&nbsp;state&nbsp;persist&nbsp;as<br>
-her&nbsp;memory&nbsp;of&nbsp;the&nbsp;web.&nbsp;But&nbsp;an&nbsp;open&nbsp;browser&nbsp;holds&nbsp;a&nbsp;whole<br>
-process&nbsp;and&nbsp;its&nbsp;profile&nbsp;for&nbsp;the&nbsp;rest&nbsp;of&nbsp;the&nbsp;session&nbsp;—&nbsp;memory<br>
-and&nbsp;a&nbsp;CPU&nbsp;baseline&nbsp;she&nbsp;is&nbsp;paying&nbsp;for&nbsp;whether&nbsp;she&nbsp;reads&nbsp;or&nbsp;not.<br>
-Nothing&nbsp;closes&nbsp;it&nbsp;for&nbsp;her&nbsp;while&nbsp;the&nbsp;session&nbsp;lives;&nbsp;closing&nbsp;is<br>
-her&nbsp;responsibility,&nbsp;like&nbsp;putting&nbsp;a&nbsp;tool&nbsp;back&nbsp;on&nbsp;the&nbsp;shelf.<br>
-&nbsp;<br>
-Closing&nbsp;asks&nbsp;the&nbsp;browser&nbsp;to&nbsp;stop&nbsp;—&nbsp;it&nbsp;flushes&nbsp;history&nbsp;and&nbsp;site<br>
-state&nbsp;to&nbsp;the&nbsp;profile&nbsp;first,&nbsp;so&nbsp;nothing&nbsp;she&nbsp;learned&nbsp;is&nbsp;lost.<br>
-Reversible:&nbsp;the&nbsp;next&nbsp;search&nbsp;or&nbsp;fetch&nbsp;opens&nbsp;a&nbsp;fresh&nbsp;one.</span></dd></dl>
- <dl><dt><a name="-browser_key"><strong>browser_key</strong></a>(key: 'str') -&gt; 'ToolResult'</dt><dd><span class="code">Press&nbsp;one&nbsp;named&nbsp;key&nbsp;in&nbsp;her&nbsp;tab&nbsp;—&nbsp;enter,&nbsp;tab,&nbsp;escape,&nbsp;backspace,<br>
-delete,&nbsp;space,&nbsp;the&nbsp;arrows,&nbsp;home,&nbsp;end,&nbsp;pageup,&nbsp;pagedown.&nbsp;The&nbsp;keys<br>
-a&nbsp;click&nbsp;can't&nbsp;reach:&nbsp;Enter&nbsp;submits,&nbsp;Tab&nbsp;moves&nbsp;focus.</span></dd></dl>
- <dl><dt><a name="-browser_open"><strong>browser_open</strong></a>(url: 'str') -&gt; 'ToolResult'</dt><dd><span class="code">Open&nbsp;a&nbsp;URL&nbsp;in&nbsp;her&nbsp;browser&nbsp;tab.<br>
-&nbsp;<br>
-Returns&nbsp;the&nbsp;page's&nbsp;title,&nbsp;landed&nbsp;URL,&nbsp;and&nbsp;interactive&nbsp;elements<br>
-(links,&nbsp;buttons,&nbsp;inputs&nbsp;with&nbsp;click&nbsp;coordinates)&nbsp;—&nbsp;the&nbsp;controls<br>
-browser_click&nbsp;and&nbsp;browser_type&nbsp;act&nbsp;on.&nbsp;Same&nbsp;content&nbsp;rules&nbsp;as<br>
-web_fetch:&nbsp;adult/malware&nbsp;URLs&nbsp;and&nbsp;private&nbsp;addresses&nbsp;are&nbsp;refused.</span></dd></dl>
- <dl><dt><a name="-browser_read"><strong>browser_read</strong></a>() -&gt; 'ToolResult'</dt><dd><span class="code">Read&nbsp;the&nbsp;tab's&nbsp;current&nbsp;state&nbsp;—&nbsp;title,&nbsp;URL,&nbsp;interactive&nbsp;elements.</span></dd></dl>
- <dl><dt><a name="-browser_scroll"><strong>browser_scroll</strong></a>(dy: 'int' = 600) -&gt; 'ToolResult'</dt><dd><span class="code">Scroll&nbsp;her&nbsp;tab&nbsp;—&nbsp;positive&nbsp;down,&nbsp;negative&nbsp;up.</span></dd></dl>
- <dl><dt><a name="-browser_type"><strong>browser_type</strong></a>(text: 'str', x: 'float' = -1, y: 'float' = -1, target: 'str' = '', selector: 'str' = '') -&gt; 'ToolResult'</dt><dd><span class="code">Type&nbsp;``text``&nbsp;in&nbsp;her&nbsp;tab&nbsp;—&nbsp;into&nbsp;the&nbsp;focused&nbsp;element,&nbsp;or&nbsp;into<br>
-the&nbsp;element&nbsp;found&nbsp;by&nbsp;``x,y``/``selector``/visible&nbsp;``target``&nbsp;text<br>
-(clicked&nbsp;first&nbsp;to&nbsp;focus&nbsp;it).</span></dd></dl>
  <dl><dt><a name="-compile_python_file"><strong>compile_python_file</strong></a>(path: 'str', project_root: 'str' = '.') -&gt; 'ToolResult'</dt><dd><span class="code">Compile&nbsp;a&nbsp;Python&nbsp;source&nbsp;file&nbsp;under&nbsp;`project_root`&nbsp;without&nbsp;executing&nbsp;it.</span></dd></dl>
  <dl><dt><a name="-concept_lookup"><strong>concept_lookup</strong></a>(concept: 'str', network: 'Any') -&gt; 'ToolResult'</dt><dd><span class="code">Look&nbsp;up&nbsp;a&nbsp;concept&nbsp;in&nbsp;the&nbsp;knowledge&nbsp;network&nbsp;and&nbsp;summarise&nbsp;it.</span></dd></dl>
  <dl><dt><a name="-delete_file"><strong>delete_file</strong></a>(path: 'str', project_root: 'str' = '.') -&gt; 'ToolResult'</dt><dd><span class="code">Delete&nbsp;a&nbsp;file&nbsp;under&nbsp;`project_root`.&nbsp;Refuses&nbsp;to&nbsp;delete&nbsp;directories.</span></dd></dl>
  <dl><dt><a name="-get_tools"><strong>get_tools</strong></a>() -&gt; 'ToolRegistry'</dt><dd><span class="code">Return&nbsp;the&nbsp;shared&nbsp;tool&nbsp;registry.</span></dd></dl>
- <dl><dt><a name="-hid_status"><strong>hid_status</strong></a>(**_kwargs: 'Any') -&gt; 'ToolResult'</dt><dd><span class="code">Report&nbsp;whether&nbsp;her&nbsp;virtual&nbsp;keyboard&nbsp;and&nbsp;pointer&nbsp;can&nbsp;reach&nbsp;the&nbsp;world.</span></dd></dl>
- <dl><dt><a name="-key_press"><strong>key_press</strong></a>(key: 'str', modifiers: 'Any' = '', **_kwargs: 'Any') -&gt; 'ToolResult'</dt><dd><span class="code">Press&nbsp;a&nbsp;key&nbsp;on&nbsp;her&nbsp;virtual&nbsp;keyboard&nbsp;—&nbsp;modifiers,&nbsp;then&nbsp;the&nbsp;key.</span></dd></dl>
  <dl><dt><a name="-list_dir"><strong>list_dir</strong></a>(path: 'str' = '.', project_root: 'str' = '.') -&gt; 'ToolResult'</dt><dd><span class="code">List&nbsp;the&nbsp;contents&nbsp;of&nbsp;a&nbsp;directory&nbsp;under&nbsp;`project_root`.</span></dd></dl>
  <dl><dt><a name="-make_dir"><strong>make_dir</strong></a>(path: 'str', project_root: 'str' = '.') -&gt; 'ToolResult'</dt><dd><span class="code">Create&nbsp;a&nbsp;directory&nbsp;under&nbsp;`project_root`,&nbsp;including&nbsp;parents.</span></dd></dl>
  <dl><dt><a name="-man_page"><strong>man_page</strong></a>(page: 'str', section: 'str | None' = None) -&gt; 'ToolResult'</dt><dd><span class="code">Read&nbsp;a&nbsp;local&nbsp;manual&nbsp;page&nbsp;—&nbsp;the&nbsp;same&nbsp;text&nbsp;``man&nbsp;&lt;name&gt;``&nbsp;shows.<br>
@@ -200,10 +161,6 @@ returned&nbsp;data&nbsp;carries&nbsp;the&nbsp;page&nbsp;title,&nbsp;its&nbsp;``m
 NAME-section&nbsp;summary,&nbsp;and&nbsp;the&nbsp;rendered&nbsp;text&nbsp;(capped&nbsp;by&nbsp;the<br>
 source)&nbsp;—&nbsp;enough&nbsp;for&nbsp;her&nbsp;to&nbsp;answer&nbsp;from&nbsp;the&nbsp;manual&nbsp;or&nbsp;read&nbsp;the<br>
 page&nbsp;into&nbsp;her&nbsp;network&nbsp;the&nbsp;way&nbsp;she&nbsp;does&nbsp;when&nbsp;learning.</span></dd></dl>
- <dl><dt><a name="-mouse_click"><strong>mouse_click</strong></a>(button: 'str' = 'left', x: 'Any' = -1, y: 'Any' = -1, **_kwargs: 'Any') -&gt; 'ToolResult'</dt><dd><span class="code">Click&nbsp;her&nbsp;virtual&nbsp;mouse&nbsp;—&nbsp;optionally&nbsp;moving&nbsp;to&nbsp;(x,&nbsp;y)&nbsp;first.</span></dd></dl>
- <dl><dt><a name="-mouse_goto"><strong>mouse_goto</strong></a>(x: 'Any' = 0, y: 'Any' = 0, **_kwargs: 'Any') -&gt; 'ToolResult'</dt><dd><span class="code">Place&nbsp;her&nbsp;virtual&nbsp;pointer&nbsp;at&nbsp;desktop&nbsp;pixel&nbsp;(x,&nbsp;y).</span></dd></dl>
- <dl><dt><a name="-mouse_move"><strong>mouse_move</strong></a>(dx: 'Any' = 0, dy: 'Any' = 0, **_kwargs: 'Any') -&gt; 'ToolResult'</dt><dd><span class="code">Move&nbsp;her&nbsp;virtual&nbsp;pointer&nbsp;relative&nbsp;—&nbsp;dx&nbsp;right,&nbsp;dy&nbsp;down,&nbsp;pixels.</span></dd></dl>
- <dl><dt><a name="-mouse_scroll"><strong>mouse_scroll</strong></a>(dy: 'Any' = 0, dx: 'Any' = 0, **_kwargs: 'Any') -&gt; 'ToolResult'</dt><dd><span class="code">Turn&nbsp;her&nbsp;virtual&nbsp;wheel&nbsp;—&nbsp;dy&nbsp;notches&nbsp;(up&nbsp;positive),&nbsp;dx&nbsp;horizontal.</span></dd></dl>
  <dl><dt><a name="-move_file"><strong>move_file</strong></a>(src: 'str', dst: 'str', project_root: 'str' = '.') -&gt; 'ToolResult'</dt><dd><span class="code">Move&nbsp;or&nbsp;rename&nbsp;a&nbsp;file&nbsp;within&nbsp;`project_root`.</span></dd></dl>
  <dl><dt><a name="-read_file"><strong>read_file</strong></a>(path: 'str', offset: 'int' = 0, limit: 'int' = 200, project_root: 'str' = '.') -&gt; 'ToolResult'</dt><dd><span class="code">Read&nbsp;part&nbsp;of&nbsp;a&nbsp;file&nbsp;—&nbsp;no&nbsp;file&nbsp;type&nbsp;refused,&nbsp;nothing&nbsp;sealed.<br>
 &nbsp;<br>
@@ -269,7 +226,6 @@ the&nbsp;idle&nbsp;class;&nbsp;``fast``&nbsp;restores&nbsp;every&nbsp;core&nbsp;
 nothing&nbsp;here&nbsp;is&nbsp;a&nbsp;one-way&nbsp;door&nbsp;(``nice``&nbsp;is&nbsp;deliberately&nbsp;absent:<br>
 unprivileged&nbsp;she&nbsp;could&nbsp;raise&nbsp;her&nbsp;niceness&nbsp;but&nbsp;never&nbsp;lower&nbsp;it&nbsp;again).</span></dd></dl>
  <dl><dt><a name="-symbolic_math"><strong>symbolic_math</strong></a>(operation: 'str', expression: 'str', variable: 'str' = 'x', point: 'str' = '0', order: 'int' = 0, lower: 'str' = '', upper: 'str' = '') -&gt; 'ToolResult'</dt><dd><span class="code">Run&nbsp;one&nbsp;exact&nbsp;symbolic&nbsp;operation&nbsp;via&nbsp;the&nbsp;parietal&nbsp;CAS&nbsp;faculty.</span></dd></dl>
- <dl><dt><a name="-type_text"><strong>type_text</strong></a>(text: 'str', **_kwargs: 'Any') -&gt; 'ToolResult'</dt><dd><span class="code">Type&nbsp;text&nbsp;through&nbsp;her&nbsp;virtual&nbsp;keyboard&nbsp;—&nbsp;US&nbsp;layout.</span></dd></dl>
  <dl><dt><a name="-verify_equality"><strong>verify_equality</strong></a>(lhs: 'str', rhs: 'str') -&gt; 'ToolResult'</dt><dd><span class="code">Ask&nbsp;the&nbsp;symbolic&nbsp;oracle&nbsp;whether&nbsp;two&nbsp;expressions&nbsp;are&nbsp;exactly&nbsp;equal.</span></dd></dl>
  <dl><dt><a name="-web_fetch"><strong>web_fetch</strong></a>(url: 'str') -&gt; 'ToolResult'</dt><dd><span class="code">Fetch&nbsp;a&nbsp;web&nbsp;page&nbsp;and&nbsp;extract&nbsp;its&nbsp;readable&nbsp;text.<br>
 &nbsp;<br>
@@ -287,7 +243,7 @@ Convenience&nbsp;over&nbsp;``web_search``&nbsp;+&nbsp;``web_fetch``:&nbsp;runs&n
 then&nbsp;fetches&nbsp;the&nbsp;first&nbsp;result&nbsp;that&nbsp;passes&nbsp;the&nbsp;content&nbsp;filter.<br>
 Returns&nbsp;the&nbsp;page&nbsp;content,&nbsp;title,&nbsp;and&nbsp;source&nbsp;URL.&nbsp;Read-only&nbsp;—&nbsp;no<br>
 data&nbsp;is&nbsp;sent&nbsp;beyond&nbsp;the&nbsp;search&nbsp;query&nbsp;itself.</span></dd></dl>
- <dl><dt><a name="-web_search"><strong>web_search</strong></a>(query: 'str', limit: 'int' = 5) -&gt; 'ToolResult'</dt><dd><span class="code">Search&nbsp;the&nbsp;web&nbsp;through&nbsp;her&nbsp;real&nbsp;browser&nbsp;for&nbsp;a&nbsp;query.<br>
+ <dl><dt><a name="-web_search"><strong>web_search</strong></a>(query: 'str', limit: 'int' = 5) -&gt; 'ToolResult'</dt><dd><span class="code">Search&nbsp;the&nbsp;web&nbsp;over&nbsp;plain&nbsp;HTTP&nbsp;for&nbsp;a&nbsp;query.<br>
 &nbsp;<br>
 Returns&nbsp;up&nbsp;to&nbsp;``limit``&nbsp;result&nbsp;URLs,&nbsp;filtered&nbsp;through&nbsp;the<br>
 adult/malware&nbsp;content&nbsp;blocklist.&nbsp;Read-only&nbsp;—&nbsp;no&nbsp;data&nbsp;is&nbsp;sent<br>

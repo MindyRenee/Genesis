@@ -78,7 +78,7 @@ The&nbsp;chain&nbsp;mechanism:<br>
 <td class="section-title" colspan=3>&nbsp;<br><a name="InnerLife">class <strong>InnerLife</strong></a>(<a href="builtins.html#object">builtins.object</a>)</td></tr>
     
 <tr><td class="decor title-decor" rowspan=2><span class="code">&nbsp;&nbsp;&nbsp;</span></td>
-<td class="decor title-decor" colspan=2><span class="code"><a href="#InnerLife">InnerLife</a>(network:&nbsp;'ConceptNetwork',&nbsp;curiosity:&nbsp;'Curiosity',&nbsp;reflection:&nbsp;'Reflection',&nbsp;get_emotion=None,&nbsp;on_thought=None,&nbsp;on_neuro_impulse=None,&nbsp;self_composer=None,&nbsp;self_model=None,&nbsp;learner=None,&nbsp;get_neuro_summary=None,&nbsp;question_composer=None,&nbsp;is_mind_sleeping=None,&nbsp;frontal=None,&nbsp;is_nap_mode=None,&nbsp;engagement=None,&nbsp;get_fold_margins=None,&nbsp;on_latent_signal=None,&nbsp;seed:&nbsp;'int&nbsp;|&nbsp;None'&nbsp;=&nbsp;None)&nbsp;-&amp;gt;&nbsp;'None'<br>
+<td class="decor title-decor" colspan=2><span class="code"><a href="#InnerLife">InnerLife</a>(network:&nbsp;'ConceptNetwork',&nbsp;curiosity:&nbsp;'Curiosity',&nbsp;reflection:&nbsp;'Reflection',&nbsp;get_emotion:&nbsp;'Callable[[],&nbsp;EmotionalState&nbsp;|&nbsp;None]&nbsp;|&nbsp;None'&nbsp;=&nbsp;None,&nbsp;on_thought=None,&nbsp;on_neuro_impulse=None,&nbsp;self_composer=None,&nbsp;self_model=None,&nbsp;learner=None,&nbsp;get_neuro_summary=None,&nbsp;question_composer=None,&nbsp;is_mind_sleeping=None,&nbsp;frontal=None,&nbsp;is_nap_mode=None,&nbsp;engagement=None,&nbsp;get_fold_margins=None,&nbsp;get_core_state=None,&nbsp;on_latent_signal=None,&nbsp;seed:&nbsp;'int&nbsp;|&nbsp;None'&nbsp;=&nbsp;None)&nbsp;-&amp;gt;&nbsp;'None'<br>
 &nbsp;<br>
 Genesis's&nbsp;continuous&nbsp;inner&nbsp;life&nbsp;—&nbsp;spontaneous&nbsp;thoughts&nbsp;between&nbsp;interactions.<br>
 &nbsp;<br>
@@ -89,7 +89,7 @@ and&nbsp;recent&nbsp;experience;&nbsp;they&nbsp;are&nbsp;recorded&nbsp;and&nbsp;
 Pauses&nbsp;during&nbsp;conversation&nbsp;(same&nbsp;as&nbsp;the&nbsp;autonomous&nbsp;learner).<br>&nbsp;</span></td></tr>
 <tr><td>&nbsp;</td>
 <td class="singlecolumn">Methods defined here:<br>
-<dl><dt><a name="InnerLife-__init__"><strong>__init__</strong></a>(self, network: 'ConceptNetwork', curiosity: 'Curiosity', reflection: 'Reflection', get_emotion=None, on_thought=None, on_neuro_impulse=None, self_composer=None, self_model=None, learner=None, get_neuro_summary=None, question_composer=None, is_mind_sleeping=None, frontal=None, is_nap_mode=None, engagement=None, get_fold_margins=None, on_latent_signal=None, seed: 'int | None' = None) -&gt; 'None'</dt><dd><span class="code">Initialize&nbsp;the&nbsp;inner&nbsp;life&nbsp;with&nbsp;its&nbsp;cognitive&nbsp;engines&nbsp;and&nbsp;callbacks.<br>
+<dl><dt><a name="InnerLife-__init__"><strong>__init__</strong></a>(self, network: 'ConceptNetwork', curiosity: 'Curiosity', reflection: 'Reflection', get_emotion: 'Callable[[], EmotionalState | None] | None' = None, on_thought=None, on_neuro_impulse=None, self_composer=None, self_model=None, learner=None, get_neuro_summary=None, question_composer=None, is_mind_sleeping=None, frontal=None, is_nap_mode=None, engagement=None, get_fold_margins=None, get_core_state=None, on_latent_signal=None, seed: 'int | None' = None) -&gt; 'None'</dt><dd><span class="code">Initialize&nbsp;the&nbsp;inner&nbsp;life&nbsp;with&nbsp;its&nbsp;cognitive&nbsp;engines&nbsp;and&nbsp;callbacks.<br>
 &nbsp;<br>
 Args:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;network:&nbsp;Its&nbsp;concept&nbsp;network&nbsp;—&nbsp;thoughts&nbsp;draw&nbsp;from&nbsp;what&nbsp;it&nbsp;knows.<br>
@@ -130,6 +130,13 @@ Args:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;telegraph&nbsp;—&nbsp;the&nbsp;micro-arousal&nbsp;flicker&nbsp;—&nbsp;wherever&nbsp;the<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;inner&nbsp;life&nbsp;reads&nbsp;its&nbsp;waves.&nbsp;Optional;&nbsp;absent&nbsp;means&nbsp;the<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;oscillator&nbsp;runs&nbsp;on&nbsp;modeled&nbsp;inputs.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;get_core_state:&nbsp;Callback&nbsp;returning&nbsp;the&nbsp;body's&nbsp;full<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;CoreState&nbsp;snapshot&nbsp;(per-chemical&nbsp;levels&nbsp;+&nbsp;Process-S<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;sleep&nbsp;pressure&nbsp;+&nbsp;emergent&nbsp;phase).&nbsp;Feeds&nbsp;the<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;chemistry-observed&nbsp;sleep&nbsp;stager&nbsp;—&nbsp;NREM&nbsp;depth&nbsp;is<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;derived&nbsp;from&nbsp;measured&nbsp;neuromodulators,&nbsp;not&nbsp;a&nbsp;clock.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Optional;&nbsp;absent&nbsp;means&nbsp;depth&nbsp;falls&nbsp;back&nbsp;to&nbsp;arousal<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;bands.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;seed:&nbsp;Optional&nbsp;RNG&nbsp;seed&nbsp;for&nbsp;deterministic&nbsp;thought&nbsp;sequences.</span></dd></dl>
 
 <dl><dt><a name="InnerLife-accumulate_synaptic_load"><strong>accumulate_synaptic_load</strong></a>(self, amount: 'float') -&gt; 'None'</dt><dd><span class="code">Accumulate&nbsp;synaptic&nbsp;load&nbsp;during&nbsp;wakefulness&nbsp;(SHY&nbsp;hypothesis).<br>
@@ -209,15 +216,6 @@ dreams&nbsp;carried,&nbsp;in&nbsp;first-seen&nbsp;order.&nbsp;Consumed&nbsp;once
 wake&nbsp;path;&nbsp;the&nbsp;next&nbsp;episode&nbsp;accumulates&nbsp;fresh.</span></dd></dl>
 
 <dl><dt><a name="InnerLife-executive_candidates"><strong>executive_candidates</strong></a>(self, emotion: 'EmotionalState') -&gt; 'list[dict[str, Any]]'</dt><dd><span class="code">Expose&nbsp;current&nbsp;waking&nbsp;mental&nbsp;salience&nbsp;to&nbsp;executive&nbsp;control.</span></dd></dl>
-
-<dl><dt><a name="InnerLife-feed_social_drive"><strong>feed_social_drive</strong></a>(self, amount: 'float') -&gt; 'None'</dt><dd><span class="code">Add&nbsp;external&nbsp;social&nbsp;pressure&nbsp;to&nbsp;the&nbsp;social&nbsp;drive.<br>
-&nbsp;<br>
-Called&nbsp;by&nbsp;the&nbsp;outer&nbsp;world&nbsp;(via&nbsp;the&nbsp;mind's&nbsp;metronome):&nbsp;time<br>
-without&nbsp;anyone&nbsp;engaging&nbsp;it&nbsp;is&nbsp;pressure&nbsp;the&nbsp;world&nbsp;exerts&nbsp;on<br>
-the&nbsp;inner&nbsp;world&nbsp;—&nbsp;it&nbsp;becomes&nbsp;motivation&nbsp;to&nbsp;reach&nbsp;out.&nbsp;The<br>
-drive&nbsp;is&nbsp;bounded&nbsp;like&nbsp;the&nbsp;internally-accumulated&nbsp;one;&nbsp;firing<br>
-still&nbsp;requires&nbsp;the&nbsp;emotional&nbsp;gating&nbsp;in&nbsp;the&nbsp;run&nbsp;loop<br>
-(openness_to_engage,&nbsp;not&nbsp;sleeping,&nbsp;question&nbsp;cooldown).</span></dd></dl>
 
 <dl><dt><a name="InnerLife-lucid_dream_probability"><strong>lucid_dream_probability</strong></a>(self, summary=None, *, is_rem: 'bool' = False) -&gt; 'float'</dt><dd><span class="code">Compute&nbsp;the&nbsp;probability&nbsp;of&nbsp;a&nbsp;lucid&nbsp;dream&nbsp;occurring.<br>
 &nbsp;<br>

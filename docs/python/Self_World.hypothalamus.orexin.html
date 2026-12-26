@@ -50,14 +50,15 @@ DEFAULT&nbsp;BASELINE<br>
 &nbsp;<br>
 Picomolar.&nbsp;Wake&nbsp;stabilization.&nbsp;<a href="#Orexin">Orexin</a>&nbsp;is&nbsp;the&nbsp;key&nbsp;stabilizer&nbsp;of&nbsp;the<br>
 sleep-wake&nbsp;flip-flop&nbsp;—&nbsp;it&nbsp;excites&nbsp;histamine&nbsp;and&nbsp;NE&nbsp;to&nbsp;maintain<br>
-wakefulness.&nbsp;Loss&nbsp;of&nbsp;orexin&nbsp;neurons&nbsp;causes&nbsp;narcolepsy.<br>
+wakefulness.&nbsp;Its&nbsp;loss&nbsp;destabilizes&nbsp;the&nbsp;flip-flop:&nbsp;the&nbsp;wake&nbsp;side<br>
+loses&nbsp;its&nbsp;stabilizer.<br>
 &nbsp;<br>
 &nbsp;<br>
 ════════════════════════════════════════════════════════════════════════<br>
 RECEPTOR&nbsp;ADAPTATION&nbsp;MULTIPLIER<br>
 ════════════════════════════════════════════════════════════════════════<br>
 &nbsp;<br>
-&nbsp;&nbsp;&nbsp;&nbsp;multiplier&nbsp;=&nbsp;0.8<br>
+&nbsp;&nbsp;&nbsp;&nbsp;multiplier&nbsp;=&nbsp;0.9<br>
 &nbsp;<br>
 <a href="#Orexin">Orexin</a>&nbsp;receptor&nbsp;trafficking&nbsp;is&nbsp;moderate&nbsp;—&nbsp;slightly&nbsp;slower&nbsp;than&nbsp;the<br>
 baseline&nbsp;reference&nbsp;(glutamate&nbsp;at&nbsp;1.0×).<br>
@@ -70,18 +71,22 @@ COUPLING:&nbsp;HOW&nbsp;OTHERS&nbsp;AFFECT&nbsp;OREXIN&nbsp;(matrix&nbsp;row&nbs
 Index&nbsp;order:&nbsp;DA,&nbsp;SRT,&nbsp;NE,&nbsp;ACh,&nbsp;GABA,&nbsp;GLU,&nbsp;CORT,&nbsp;OXY,&nbsp;END,&nbsp;HIST,<br>
 ADN,&nbsp;BDNF,&nbsp;ECB,&nbsp;VP,&nbsp;CRH,&nbsp;OX,&nbsp;EPI,&nbsp;MEL<br>
 &nbsp;<br>
-&nbsp;&nbsp;&nbsp;&nbsp;SRT&nbsp;&nbsp;-&gt;&nbsp;OX&nbsp;:&nbsp;-0.05&nbsp;&nbsp;(serotonin&nbsp;promotes&nbsp;sleep&nbsp;onset.)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;NE&nbsp;&nbsp;&nbsp;-&gt;&nbsp;OX&nbsp;:&nbsp;+0.05&nbsp;&nbsp;(weak&nbsp;volume&nbsp;transmission.)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;ACh&nbsp;&nbsp;-&gt;&nbsp;OX&nbsp;:&nbsp;+0.05&nbsp;&nbsp;(weak&nbsp;volume&nbsp;transmission.)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;SRT&nbsp;&nbsp;-&gt;&nbsp;OX&nbsp;:&nbsp;-0.10&nbsp;&nbsp;(serotonin&nbsp;promotes&nbsp;sleep&nbsp;onset.)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;NE&nbsp;&nbsp;&nbsp;-&gt;&nbsp;OX&nbsp;:&nbsp;-0.10&nbsp;&nbsp;(alpha-2-adrenoceptor&nbsp;hyperpolarization&nbsp;—<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;the&nbsp;catecholamines&nbsp;inhibit&nbsp;orexin&nbsp;neurons;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Li&nbsp;&amp;&nbsp;van&nbsp;den&nbsp;Pol,&nbsp;J&nbsp;Neurosci&nbsp;2005.)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;ACh&nbsp;&nbsp;-&gt;&nbsp;OX&nbsp;:&nbsp;+0.10&nbsp;&nbsp;(weak&nbsp;volume&nbsp;transmission.)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;GABA&nbsp;-&gt;&nbsp;OX&nbsp;:&nbsp;-0.10&nbsp;&nbsp;(VLPO&nbsp;sleep-promoting&nbsp;neurons&nbsp;inhibit&nbsp;orexin.)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;GLU&nbsp;&nbsp;-&gt;&nbsp;OX&nbsp;:&nbsp;+0.05&nbsp;&nbsp;(weak&nbsp;volume&nbsp;transmission.)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;HIST&nbsp;-&gt;&nbsp;OX&nbsp;:&nbsp;+0.05&nbsp;&nbsp;(weak&nbsp;volume&nbsp;transmission.)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;GLU&nbsp;&nbsp;-&gt;&nbsp;OX&nbsp;:&nbsp;+0.10&nbsp;&nbsp;(weak&nbsp;volume&nbsp;transmission.)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;HIST&nbsp;-&gt;&nbsp;OX&nbsp;:&nbsp;0.00&nbsp;&nbsp;(no&nbsp;measurable&nbsp;effect&nbsp;—&nbsp;orexin&nbsp;excites&nbsp;the<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;TMN&nbsp;via&nbsp;OX2R,&nbsp;not&nbsp;the&nbsp;reverse.)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;ADN&nbsp;&nbsp;-&gt;&nbsp;OX&nbsp;:&nbsp;-0.10&nbsp;&nbsp;(sleep&nbsp;pressure&nbsp;inhibits&nbsp;orexin&nbsp;(the&nbsp;sleep&nbsp;switch).)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;ECB&nbsp;&nbsp;-&gt;&nbsp;OX&nbsp;:&nbsp;-0.05&nbsp;&nbsp;(stress&nbsp;reduction.)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;VP&nbsp;&nbsp;&nbsp;-&gt;&nbsp;OX&nbsp;:&nbsp;+0.05&nbsp;&nbsp;(weak&nbsp;volume&nbsp;transmission.)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;EPI&nbsp;&nbsp;-&gt;&nbsp;OX&nbsp;:&nbsp;+0.05&nbsp;&nbsp;(weak&nbsp;volume&nbsp;transmission.)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;MEL&nbsp;&nbsp;-&gt;&nbsp;OX&nbsp;:&nbsp;-0.05&nbsp;&nbsp;(melatonin&nbsp;pushes&nbsp;the&nbsp;sleep-wake&nbsp;switch&nbsp;toward&nbsp;sleep.)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;DA&nbsp;&nbsp;&nbsp;-&gt;&nbsp;OX&nbsp;:&nbsp;0.00&nbsp;&nbsp;&nbsp;(dopamine&nbsp;does&nbsp;not&nbsp;directly&nbsp;promote&nbsp;orexin<br>
+&nbsp;&nbsp;&nbsp;&nbsp;ECB&nbsp;&nbsp;-&gt;&nbsp;OX&nbsp;:&nbsp;-0.10&nbsp;&nbsp;(stress&nbsp;reduction.)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;VP&nbsp;&nbsp;&nbsp;-&gt;&nbsp;OX&nbsp;:&nbsp;+0.10&nbsp;&nbsp;(weak&nbsp;volume&nbsp;transmission.)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;EPI&nbsp;&nbsp;-&gt;&nbsp;OX&nbsp;:&nbsp;-0.10&nbsp;&nbsp;(alpha-2-adrenoceptor&nbsp;hyperpolarization&nbsp;—<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;adrenaline&nbsp;inhibits&nbsp;orexin&nbsp;neurons&nbsp;like&nbsp;NE/DA.)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;MEL&nbsp;&nbsp;-&gt;&nbsp;OX&nbsp;:&nbsp;-0.10&nbsp;&nbsp;(melatonin&nbsp;pushes&nbsp;the&nbsp;sleep-wake&nbsp;switch&nbsp;toward&nbsp;sleep.)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;DA&nbsp;&nbsp;&nbsp;-&gt;&nbsp;OX&nbsp;:&nbsp;-0.10&nbsp;&nbsp;&nbsp;(dopamine&nbsp;does&nbsp;not&nbsp;directly&nbsp;promote&nbsp;orexin<br>
 &nbsp;&nbsp;&nbsp;&nbsp;—&nbsp;the&nbsp;DA-&gt;OX-&gt;DA&nbsp;positive&nbsp;feedback&nbsp;loop&nbsp;caused&nbsp;runaway<br>
 &nbsp;&nbsp;&nbsp;&nbsp;overstimulation.&nbsp;<a href="#Orexin">Orexin</a>&nbsp;is&nbsp;driven&nbsp;by&nbsp;metabolic&nbsp;state,&nbsp;not&nbsp;reward.)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;CORT&nbsp;-&gt;&nbsp;OX&nbsp;:&nbsp;0.00&nbsp;&nbsp;&nbsp;(no&nbsp;direct&nbsp;coupling)<br>
@@ -94,20 +99,23 @@ ADN,&nbsp;BDNF,&nbsp;ECB,&nbsp;VP,&nbsp;CRH,&nbsp;OX,&nbsp;EPI,&nbsp;MEL<br>
 COUPLING:&nbsp;HOW&nbsp;OREXIN&nbsp;AFFECTS&nbsp;OTHERS&nbsp;(matrix&nbsp;column&nbsp;15)<br>
 ════════════════════════════════════════════════════════════════════════<br>
 &nbsp;<br>
-&nbsp;&nbsp;&nbsp;&nbsp;OX&nbsp;&nbsp;-&gt;&nbsp;DA&nbsp;:&nbsp;&nbsp;+0.05&nbsp;&nbsp;(weak&nbsp;volume&nbsp;transmission.)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;OX&nbsp;&nbsp;-&gt;&nbsp;NE&nbsp;:&nbsp;&nbsp;+0.05&nbsp;&nbsp;(arousal&nbsp;mutual&nbsp;excitation.)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;OX&nbsp;&nbsp;-&gt;&nbsp;ACh:&nbsp;&nbsp;+0.05&nbsp;&nbsp;(orexin-driven&nbsp;cortical&nbsp;activation.)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;OX&nbsp;&nbsp;-&gt;&nbsp;GABA:&nbsp;&nbsp;-0.05&nbsp;&nbsp;(weak&nbsp;volume&nbsp;transmission.)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;OX&nbsp;&nbsp;-&gt;&nbsp;GLU:&nbsp;&nbsp;+0.05&nbsp;&nbsp;(weak&nbsp;volume&nbsp;transmission.)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;OX&nbsp;&nbsp;-&gt;&nbsp;HIST:&nbsp;&nbsp;+0.05&nbsp;&nbsp;(orexin&nbsp;excites&nbsp;histamine&nbsp;—&nbsp;wake-stabilization&nbsp;circuit.)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;OX&nbsp;&nbsp;-&gt;&nbsp;DA&nbsp;:&nbsp;&nbsp;+0.10&nbsp;&nbsp;(weak&nbsp;volume&nbsp;transmission.)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;OX&nbsp;&nbsp;-&gt;&nbsp;NE&nbsp;:&nbsp;&nbsp;+0.10&nbsp;&nbsp;(orexin&nbsp;excites&nbsp;the&nbsp;locus&nbsp;coeruleus&nbsp;—&nbsp;the<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;return&nbsp;NE-&gt;OX&nbsp;leg&nbsp;is&nbsp;alpha-2&nbsp;inhibition,&nbsp;so<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;the&nbsp;loop&nbsp;is&nbsp;negative&nbsp;feedback,&nbsp;not&nbsp;mutual<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;excitation.)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;OX&nbsp;&nbsp;-&gt;&nbsp;ACh:&nbsp;&nbsp;+0.10&nbsp;&nbsp;(orexin-driven&nbsp;cortical&nbsp;activation.)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;OX&nbsp;&nbsp;-&gt;&nbsp;GABA:&nbsp;&nbsp;-0.10&nbsp;&nbsp;(weak&nbsp;volume&nbsp;transmission.)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;OX&nbsp;&nbsp;-&gt;&nbsp;GLU:&nbsp;&nbsp;+0.10&nbsp;&nbsp;(weak&nbsp;volume&nbsp;transmission.)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;OX&nbsp;&nbsp;-&gt;&nbsp;HIST:&nbsp;&nbsp;+0.10&nbsp;&nbsp;(orexin&nbsp;excites&nbsp;histamine&nbsp;—&nbsp;wake-stabilization&nbsp;circuit.)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;OX&nbsp;&nbsp;-&gt;&nbsp;ADN:&nbsp;&nbsp;0.00&nbsp;&nbsp;&nbsp;(no&nbsp;direct&nbsp;coupling&nbsp;—&nbsp;adenosine&nbsp;is&nbsp;a&nbsp;metabolic<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;byproduct&nbsp;of&nbsp;neural&nbsp;activity;&nbsp;orexin-driven<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;arousal&nbsp;*builds*&nbsp;it,&nbsp;it&nbsp;does&nbsp;not&nbsp;suppress&nbsp;it.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a href="#Orexin">Orexin</a>&nbsp;counteracts&nbsp;adenosine's&nbsp;*effect*&nbsp;at&nbsp;the<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;receiving&nbsp;arousal&nbsp;neurons&nbsp;—&nbsp;the&nbsp;flip-flop&nbsp;fight<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;is&nbsp;downstream,&nbsp;not&nbsp;on&nbsp;the&nbsp;metabolite.)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;OX&nbsp;&nbsp;-&gt;&nbsp;EPI:&nbsp;&nbsp;+0.05&nbsp;&nbsp;(sympathetic&nbsp;activation.)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;OX&nbsp;&nbsp;-&gt;&nbsp;MEL:&nbsp;&nbsp;-0.05&nbsp;&nbsp;(melatonin&nbsp;pushes&nbsp;the&nbsp;sleep-wake&nbsp;switch&nbsp;toward&nbsp;sleep&nbsp;(reciprocal:&nbsp;OX<br>
+&nbsp;&nbsp;&nbsp;&nbsp;OX&nbsp;&nbsp;-&gt;&nbsp;EPI:&nbsp;&nbsp;+0.10&nbsp;&nbsp;(sympathetic&nbsp;activation.)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;OX&nbsp;&nbsp;-&gt;&nbsp;MEL:&nbsp;&nbsp;-0.10&nbsp;&nbsp;(melatonin&nbsp;pushes&nbsp;the&nbsp;sleep-wake&nbsp;switch&nbsp;toward&nbsp;sleep&nbsp;(reciprocal:&nbsp;OX<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;suppresses&nbsp;MEL).)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;OX&nbsp;&nbsp;-&gt;&nbsp;SRT:&nbsp;&nbsp;0.00&nbsp;&nbsp;&nbsp;(no&nbsp;direct&nbsp;coupling)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;OX&nbsp;&nbsp;-&gt;&nbsp;CORT:&nbsp;&nbsp;0.00&nbsp;&nbsp;&nbsp;(no&nbsp;direct&nbsp;coupling)<br>
@@ -122,21 +130,22 @@ COUPLING:&nbsp;HOW&nbsp;OREXIN&nbsp;AFFECTS&nbsp;OTHERS&nbsp;(matrix&nbsp;column
 SPECIAL&nbsp;DYNAMICS<br>
 ════════════════════════════════════════════════════════════════════════<br>
 &nbsp;<br>
-Narcolepsy&nbsp;modeling:<br>
-&nbsp;&nbsp;&nbsp;&nbsp;When&nbsp;orexin&nbsp;is&nbsp;very&nbsp;low&nbsp;(&lt;0.10),&nbsp;the&nbsp;sleep-wake&nbsp;flip-flop<br>
-&nbsp;&nbsp;&nbsp;&nbsp;becomes&nbsp;unstable&nbsp;—&nbsp;the&nbsp;system&nbsp;can&nbsp;suddenly&nbsp;transition&nbsp;to&nbsp;sleep<br>
-&nbsp;&nbsp;&nbsp;&nbsp;without&nbsp;sufficient&nbsp;adenosine&nbsp;buildup.&nbsp;This&nbsp;models&nbsp;narcolepsy/<br>
-&nbsp;&nbsp;&nbsp;&nbsp;cataplexy,&nbsp;where&nbsp;loss&nbsp;of&nbsp;orexin&nbsp;neurons&nbsp;causes&nbsp;sudden&nbsp;sleep<br>
-&nbsp;&nbsp;&nbsp;&nbsp;attacks.<br>
+Network-driven&nbsp;release:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<a href="#Orexin">Orexin</a>&nbsp;is&nbsp;not&nbsp;impulse-driven&nbsp;the&nbsp;way&nbsp;the&nbsp;monoamines&nbsp;are&nbsp;—&nbsp;the<br>
+&nbsp;&nbsp;&nbsp;&nbsp;sleep-wake&nbsp;network&nbsp;owns&nbsp;its&nbsp;level.&nbsp;Each&nbsp;tick&nbsp;it&nbsp;relaxes&nbsp;toward<br>
+&nbsp;&nbsp;&nbsp;&nbsp;``OX_FROM_LC&nbsp;*&nbsp;lc``&nbsp;(the&nbsp;locus-coeruleus&nbsp;wake&nbsp;population's<br>
+&nbsp;&nbsp;&nbsp;&nbsp;orexinergic&nbsp;tone):&nbsp;high&nbsp;while&nbsp;the&nbsp;LC&nbsp;runs,&nbsp;near-silent&nbsp;in&nbsp;NREM<br>
+&nbsp;&nbsp;&nbsp;&nbsp;and&nbsp;REM.<br>
 &nbsp;<br>
-&nbsp;&nbsp;&nbsp;&nbsp;<a href="#Orexin">Orexin</a>&nbsp;normally&nbsp;stabilizes&nbsp;the&nbsp;flip-flop&nbsp;by&nbsp;exciting&nbsp;histamine<br>
-&nbsp;&nbsp;&nbsp;&nbsp;and&nbsp;NE.&nbsp;Without&nbsp;orexin,&nbsp;histamine&nbsp;drops&nbsp;rapidly,&nbsp;causing&nbsp;sudden<br>
-&nbsp;&nbsp;&nbsp;&nbsp;sleep&nbsp;transitions&nbsp;even&nbsp;when&nbsp;adenosine&nbsp;is&nbsp;not&nbsp;high&nbsp;enough&nbsp;to<br>
-&nbsp;&nbsp;&nbsp;&nbsp;trigger&nbsp;normal&nbsp;sleep.<br>
-&nbsp;<br>
-&nbsp;&nbsp;&nbsp;&nbsp;if&nbsp;orexin_level&nbsp;&lt;&nbsp;0.10:<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;narcolepsy_force&nbsp;=&nbsp;(0.10&nbsp;-&nbsp;orexin_level)&nbsp;*&nbsp;0.05&nbsp;*&nbsp;dt_scale<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;histamine_level&nbsp;-=&nbsp;narcolepsy_force<br>
+Loss-of-stabilizer&nbsp;dynamics:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;Below&nbsp;its&nbsp;0.30&nbsp;resting&nbsp;baseline,&nbsp;orexin&nbsp;weakens&nbsp;the&nbsp;LC&nbsp;wake<br>
+&nbsp;&nbsp;&nbsp;&nbsp;side&nbsp;of&nbsp;the&nbsp;flip-flop&nbsp;in&nbsp;sleep_network.rs&nbsp;(GOXIN_LC)&nbsp;*and*<br>
+&nbsp;&nbsp;&nbsp;&nbsp;releases&nbsp;the&nbsp;VLPO&nbsp;sleep&nbsp;side&nbsp;(GOX_VLPO&nbsp;—&nbsp;orexin&nbsp;inhibits&nbsp;the<br>
+&nbsp;&nbsp;&nbsp;&nbsp;sleep&nbsp;population&nbsp;directly,&nbsp;De&nbsp;Luca&nbsp;et&nbsp;al.&nbsp;2022).&nbsp;The&nbsp;wake<br>
+&nbsp;&nbsp;&nbsp;&nbsp;population's&nbsp;hold&nbsp;shrinks&nbsp;while&nbsp;sleep's&nbsp;grip&nbsp;strengthens,&nbsp;so<br>
+&nbsp;&nbsp;&nbsp;&nbsp;the&nbsp;system&nbsp;can&nbsp;fold&nbsp;toward&nbsp;sleep&nbsp;without&nbsp;the&nbsp;usual<br>
+&nbsp;&nbsp;&nbsp;&nbsp;sleep-pressure&nbsp;buildup.&nbsp;This&nbsp;is&nbsp;the&nbsp;same&nbsp;stabilizer&nbsp;physics,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;not&nbsp;a&nbsp;separate&nbsp;mechanism.<br>
 &nbsp;<br>
 &nbsp;<br>
 ════════════════════════════════════════════════════════════════════════<br>
@@ -144,13 +153,9 @@ MATHEMATICAL&nbsp;FORMULAS<br>
 ════════════════════════════════════════════════════════════════════════<br>
 &nbsp;<br>
 Homeostatic&nbsp;force,&nbsp;effective&nbsp;level,&nbsp;coupling&nbsp;force,&nbsp;vesicular&nbsp;pool,<br>
-tonic/phasic,&nbsp;receptor&nbsp;adaptation,&nbsp;baseline&nbsp;adaptation:&nbsp;same<br>
-general&nbsp;formulas&nbsp;as&nbsp;dopamine.py.<br>
-&nbsp;<br>
-Narcolepsy&nbsp;force&nbsp;(applied&nbsp;to&nbsp;histamine&nbsp;when&nbsp;orexin&nbsp;is&nbsp;low):<br>
-&nbsp;&nbsp;&nbsp;&nbsp;if&nbsp;orexin_level&nbsp;&lt;&nbsp;0.10:<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;narcolepsy_force&nbsp;=&nbsp;(0.10&nbsp;-&nbsp;orexin_level)&nbsp;*&nbsp;0.05&nbsp;*&nbsp;dt_scale<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;histamine_level&nbsp;-=&nbsp;narcolepsy_force<br>
+tonic/phasic,&nbsp;receptor&nbsp;adaptation,&nbsp;baseline&nbsp;adaptation,&nbsp;and&nbsp;the<br>
+network-driven&nbsp;release&nbsp;target:&nbsp;same&nbsp;general&nbsp;formulas&nbsp;as<br>
+dopamine.py.<br>
 &nbsp;<br>
 &nbsp;<br>
 ════════════════════════════════════════════════════════════════════════<br>
@@ -185,36 +190,58 @@ Sleep-state&nbsp;role:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;adenosine/histamine&nbsp;barrier&nbsp;for&nbsp;entering&nbsp;NREM)&nbsp;is&nbsp;retired:&nbsp;the<br>
 &nbsp;&nbsp;&nbsp;&nbsp;sleep-wake&nbsp;network&nbsp;owns&nbsp;the&nbsp;stages,&nbsp;and&nbsp;orexin&nbsp;is&nbsp;driven&nbsp;by&nbsp;the<br>
 &nbsp;&nbsp;&nbsp;&nbsp;network&nbsp;(OX_FROM_LC&nbsp;*&nbsp;lc)&nbsp;—&nbsp;high&nbsp;while&nbsp;the&nbsp;LC&nbsp;runs,&nbsp;near-silent<br>
-&nbsp;&nbsp;&nbsp;&nbsp;in&nbsp;sleep.&nbsp;Low&nbsp;orexin&nbsp;still&nbsp;feeds&nbsp;the&nbsp;narcolepsy&nbsp;mechanism&nbsp;below<br>
-&nbsp;&nbsp;&nbsp;&nbsp;and&nbsp;lowers&nbsp;the&nbsp;Alert&nbsp;gates.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;in&nbsp;sleep.&nbsp;Below-baseline&nbsp;orexin&nbsp;weakens&nbsp;the&nbsp;LC&nbsp;wake&nbsp;side&nbsp;and<br>
+&nbsp;&nbsp;&nbsp;&nbsp;disinhibits&nbsp;VLPO&nbsp;in&nbsp;the&nbsp;sleep&nbsp;network,&nbsp;and&nbsp;relaxes&nbsp;the&nbsp;Alert<br>
+&nbsp;&nbsp;&nbsp;&nbsp;gates.<br>
 &nbsp;<br>
 Alert&nbsp;phase:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;OX&nbsp;&gt;&nbsp;0.20&nbsp;(enter)&nbsp;/&nbsp;0.15&nbsp;(stay)&nbsp;required&nbsp;for&nbsp;alertness;&nbsp;orexin<br>
 &nbsp;&nbsp;&nbsp;&nbsp;also&nbsp;lowers&nbsp;the&nbsp;NE/HIST&nbsp;enter&nbsp;thresholds&nbsp;(wake&nbsp;stabilizer)<br>
-&nbsp;<br>
-Narcolepsy:<br>
-&nbsp;&nbsp;&nbsp;&nbsp;OX&nbsp;&lt;&nbsp;0.10&nbsp;-&gt;&nbsp;sudden&nbsp;sleep&nbsp;transitions&nbsp;(cataplexy)<br>
 &nbsp;<br>
 &nbsp;<br>
 ════════════════════════════════════════════════════════════════════════<br>
 APPLICATION&nbsp;IN&nbsp;GENESIS<br>
 ════════════════════════════════════════════════════════════════════════<br>
 &nbsp;<br>
-Maximum&nbsp;impulse&nbsp;magnitude:&nbsp;0.1<br>
-(Conservative&nbsp;—&nbsp;orexin&nbsp;is&nbsp;potent&nbsp;for&nbsp;wake&nbsp;stabilization)<br>
+max_impulse:&nbsp;0.1&nbsp;—&nbsp;the&nbsp;wave→chemical&nbsp;transduction&nbsp;channel's<br>
+per-beat&nbsp;authority&nbsp;cap&nbsp;(``hypothalamus/transduction.py``&nbsp;emits&nbsp;at<br>
+most&nbsp;``max_impulse&nbsp;*&nbsp;DRIVE_RATE``&nbsp;=&nbsp;0.02&nbsp;of&nbsp;signed&nbsp;impulse&nbsp;per<br>
+beat&nbsp;for&nbsp;this&nbsp;peptide).&nbsp;It&nbsp;is&nbsp;NOT&nbsp;a&nbsp;general&nbsp;impulse&nbsp;clamp:<br>
+``neuro_impulse``&nbsp;itself&nbsp;applies&nbsp;no&nbsp;per-chemical&nbsp;magnitude&nbsp;clamp&nbsp;—<br>
+impulses&nbsp;are&nbsp;attenuated&nbsp;by&nbsp;the&nbsp;vesicular&nbsp;release&nbsp;pool&nbsp;and&nbsp;bounded<br>
+by&nbsp;the&nbsp;level&nbsp;velocity&nbsp;limit&nbsp;and&nbsp;the&nbsp;global&nbsp;[0,&nbsp;1]&nbsp;level&nbsp;clamp.<br>
 &nbsp;<br>
 Python&nbsp;modules&nbsp;that&nbsp;send&nbsp;orexin&nbsp;impulses:<br>
-&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;emotional_regulator.py:&nbsp;drowsiness&nbsp;(negative),&nbsp;calming<br>
-&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;transduction.py:&nbsp;wave-driven&nbsp;release&nbsp;(beta&nbsp;band&nbsp;power)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;limbic_system/emotional_regulator.py:&nbsp;−0.02&nbsp;calming<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;overstimulation&nbsp;(with&nbsp;GABA/GLU/NE/HIST&nbsp;reductions&nbsp;—&nbsp;channeling<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;arousal,&nbsp;not&nbsp;suppressing&nbsp;affect);&nbsp;−0.02·scale&nbsp;calming<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;cascade<br>
+&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;self/sleep.py:&nbsp;+0.10&nbsp;on&nbsp;wake,&nbsp;−0.10&nbsp;on&nbsp;sleep&nbsp;onset<br>
+&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;hypothalamus/transduction.py:&nbsp;wave-driven&nbsp;release&nbsp;(beta&nbsp;band<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;power,&nbsp;wave_sign&nbsp;=&nbsp;+1)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;src/state/neurochemical.rs:&nbsp;network-driven&nbsp;release<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(OX_FROM_LC&nbsp;·&nbsp;lc)&nbsp;—&nbsp;the&nbsp;LC&nbsp;wake&nbsp;population's&nbsp;orexinergic<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;tone<br>
 &nbsp;<br>
 Python&nbsp;modules&nbsp;that&nbsp;read&nbsp;orexin:<br>
-&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;emotion.py:&nbsp;maps&nbsp;to&nbsp;EmotionalState&nbsp;(arousal)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;emotional_regulator.py:&nbsp;homeostatic&nbsp;regulation<br>
-&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;sleep/&nbsp;(Python):&nbsp;sleep&nbsp;timing,&nbsp;wake&nbsp;stabilization<br>
+&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;limbic_system/emotion.py:&nbsp;maps&nbsp;to&nbsp;EmotionalState&nbsp;(arousal&nbsp;—<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;OX&nbsp;weight&nbsp;0.20,&nbsp;tied-largest&nbsp;arousal&nbsp;promoter)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;limbic_system/emotional_regulator.py:&nbsp;homeostatic&nbsp;regulation,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;_EXCITED_ARM&nbsp;arousal&nbsp;composite<br>
+&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;src/state/sleep_network.rs:&nbsp;stabilizer&nbsp;inputs&nbsp;to&nbsp;the<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;flip-flop&nbsp;—&nbsp;below-baseline&nbsp;orexin&nbsp;weakens&nbsp;the&nbsp;LC&nbsp;wake&nbsp;side<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(GOXIN_LC)&nbsp;and&nbsp;releases&nbsp;the&nbsp;VLPO&nbsp;sleep&nbsp;side&nbsp;(GOX_VLPO),&nbsp;the<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;loss-of-stabilizer&nbsp;signature<br>
+&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;src/state/neurochemical.rs:&nbsp;consolidation&nbsp;gate<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(orexin·0.20&nbsp;term),&nbsp;coupling&nbsp;matrix,&nbsp;arousal&nbsp;equation<br>
+&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;src/eval/baseline.py:&nbsp;expected-level&nbsp;drift&nbsp;check<br>
 &nbsp;<br>
 Typical&nbsp;impulse&nbsp;scenarios:<br>
-&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;Calming:&nbsp;-0.02&nbsp;(emotional_regulator)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;Drowsiness:&nbsp;-0.02&nbsp;(emotional_regulator)</span></p>
+&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;Calming&nbsp;overstimulation:&nbsp;−0.02&nbsp;(emotional_regulator)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;Calming&nbsp;cascade:&nbsp;−0.02·scale&nbsp;(emotional_regulator)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;Wake/sleep&nbsp;transitions:&nbsp;±0.10&nbsp;(self/sleep.py)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;Beta-band&nbsp;dominance:&nbsp;wave-driven,&nbsp;capped&nbsp;at&nbsp;0.02/beat<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(transduction.py)</span></p>
 <p>
 <table class="section">
 <tr class="decor index-decor heading-text">
@@ -235,7 +262,7 @@ Typical&nbsp;impulse&nbsp;scenarios:<br>
 <td class="section-title" colspan=3>&nbsp;<br><a name="Orexin">class <strong>Orexin</strong></a>(<a href="builtins.html#object">builtins.object</a>)</td></tr>
     
 <tr><td class="decor title-decor" rowspan=2><span class="code">&nbsp;&nbsp;&nbsp;</span></td>
-<td class="decor title-decor" colspan=2><span class="code"><a href="#Orexin">Orexin</a>(index:&nbsp;'int'&nbsp;=&nbsp;15,&nbsp;name:&nbsp;'str'&nbsp;=&nbsp;'orexin',&nbsp;baseline:&nbsp;'float'&nbsp;=&nbsp;0.3,&nbsp;receptor_adaptation_multiplier:&nbsp;'float'&nbsp;=&nbsp;0.9,&nbsp;receptor_subtypes:&nbsp;'tuple[str,&nbsp;str]'&nbsp;=&nbsp;('OX1R',&nbsp;'OX2R'),&nbsp;receptor_subtype_balance:&nbsp;'tuple[float,&nbsp;float]'&nbsp;=&nbsp;(0.5,&nbsp;0.5),&nbsp;max_impulse:&nbsp;'float'&nbsp;=&nbsp;0.1,&nbsp;origin:&nbsp;'tuple[str,&nbsp;...]'&nbsp;=&nbsp;('lateral&nbsp;hypothalamus',&nbsp;'perifornical&nbsp;area'),&nbsp;projections:&nbsp;'tuple[str,&nbsp;...]'&nbsp;=&nbsp;('locus&nbsp;coeruleus',&nbsp;'raphe',&nbsp;'TMN',&nbsp;'VTA',&nbsp;'throughout&nbsp;brain'),&nbsp;receptors:&nbsp;'tuple[str,&nbsp;...]'&nbsp;=&nbsp;('OX1R',&nbsp;'OX2R'),&nbsp;brain_waves:&nbsp;'tuple[str,&nbsp;...]'&nbsp;=&nbsp;('beta',),&nbsp;wave_sign:&nbsp;'float'&nbsp;=&nbsp;1.0,&nbsp;circadian_modifier:&nbsp;'str'&nbsp;=&nbsp;'1.0&nbsp;(no&nbsp;circadian&nbsp;modulation)',&nbsp;role:&nbsp;'str'&nbsp;=&nbsp;'wake&nbsp;stabilization,&nbsp;flip-flop&nbsp;stabilizer,&nbsp;narcolepsy&nbsp;modeling',&nbsp;narcolepsy_threshold:&nbsp;'float'&nbsp;=&nbsp;0.1)&nbsp;-&amp;gt;&nbsp;None<br>
+<td class="decor title-decor" colspan=2><span class="code"><a href="#Orexin">Orexin</a>(index:&nbsp;'int'&nbsp;=&nbsp;15,&nbsp;name:&nbsp;'str'&nbsp;=&nbsp;'orexin',&nbsp;baseline:&nbsp;'float'&nbsp;=&nbsp;0.3,&nbsp;receptor_adaptation_multiplier:&nbsp;'float'&nbsp;=&nbsp;0.9,&nbsp;receptor_subtypes:&nbsp;'tuple[str,&nbsp;str]'&nbsp;=&nbsp;('OX1R',&nbsp;'OX2R'),&nbsp;receptor_subtype_balance:&nbsp;'tuple[float,&nbsp;float]'&nbsp;=&nbsp;(0.5,&nbsp;0.5),&nbsp;max_impulse:&nbsp;'float'&nbsp;=&nbsp;0.1,&nbsp;origin:&nbsp;'tuple[str,&nbsp;...]'&nbsp;=&nbsp;('lateral&nbsp;hypothalamus',&nbsp;'perifornical&nbsp;area'),&nbsp;projections:&nbsp;'tuple[str,&nbsp;...]'&nbsp;=&nbsp;('locus&nbsp;coeruleus',&nbsp;'raphe',&nbsp;'TMN',&nbsp;'VTA',&nbsp;'throughout&nbsp;brain'),&nbsp;receptors:&nbsp;'tuple[str,&nbsp;...]'&nbsp;=&nbsp;('OX1R',&nbsp;'OX2R'),&nbsp;brain_waves:&nbsp;'tuple[str,&nbsp;...]'&nbsp;=&nbsp;('beta',),&nbsp;wave_sign:&nbsp;'float'&nbsp;=&nbsp;1.0,&nbsp;circadian_modifier:&nbsp;'str'&nbsp;=&nbsp;'1.0&nbsp;(no&nbsp;circadian&nbsp;modulation)',&nbsp;role:&nbsp;'str'&nbsp;=&nbsp;'wake&nbsp;stabilization,&nbsp;flip-flop&nbsp;stabilizer')&nbsp;-&amp;gt;&nbsp;None<br>
 &nbsp;<br>
 <a href="#Orexin">Orexin</a>&nbsp;—&nbsp;wake&nbsp;stabilization;&nbsp;bistable&nbsp;flip-flop&nbsp;stabilizer.<br>
 &nbsp;<br>
@@ -253,7 +280,7 @@ All&nbsp;values&nbsp;synchronized&nbsp;with&nbsp;src/state/neurochemical.rs.<br>
 
 <dl><dt><a name="Orexin-__hash__"><strong>__hash__</strong></a>(self)</dt><dd><span class="code">Return&nbsp;hash(self).</span></dd></dl>
 
-<dl><dt><a name="Orexin-__init__"><strong>__init__</strong></a>(self, index: 'int' = 15, name: 'str' = 'orexin', baseline: 'float' = 0.3, receptor_adaptation_multiplier: 'float' = 0.9, receptor_subtypes: 'tuple[str, str]' = ('OX1R', 'OX2R'), receptor_subtype_balance: 'tuple[float, float]' = (0.5, 0.5), max_impulse: 'float' = 0.1, origin: 'tuple[str, ...]' = ('lateral hypothalamus', 'perifornical area'), projections: 'tuple[str, ...]' = ('locus coeruleus', 'raphe', 'TMN', 'VTA', 'throughout brain'), receptors: 'tuple[str, ...]' = ('OX1R', 'OX2R'), brain_waves: 'tuple[str, ...]' = ('beta',), wave_sign: 'float' = 1.0, circadian_modifier: 'str' = '1.0 (no circadian modulation)', role: 'str' = 'wake stabilization, flip-flop stabilizer, narcolepsy modeling', narcolepsy_threshold: 'float' = 0.1) -&gt; None</dt><dd><span class="code">Initialize&nbsp;self.&nbsp;&nbsp;See&nbsp;help(type(self))&nbsp;for&nbsp;accurate&nbsp;signature.</span></dd></dl>
+<dl><dt><a name="Orexin-__init__"><strong>__init__</strong></a>(self, index: 'int' = 15, name: 'str' = 'orexin', baseline: 'float' = 0.3, receptor_adaptation_multiplier: 'float' = 0.9, receptor_subtypes: 'tuple[str, str]' = ('OX1R', 'OX2R'), receptor_subtype_balance: 'tuple[float, float]' = (0.5, 0.5), max_impulse: 'float' = 0.1, origin: 'tuple[str, ...]' = ('lateral hypothalamus', 'perifornical area'), projections: 'tuple[str, ...]' = ('locus coeruleus', 'raphe', 'TMN', 'VTA', 'throughout brain'), receptors: 'tuple[str, ...]' = ('OX1R', 'OX2R'), brain_waves: 'tuple[str, ...]' = ('beta',), wave_sign: 'float' = 1.0, circadian_modifier: 'str' = '1.0 (no circadian modulation)', role: 'str' = 'wake stabilization, flip-flop stabilizer') -&gt; None</dt><dd><span class="code">Initialize&nbsp;self.&nbsp;&nbsp;See&nbsp;help(type(self))&nbsp;for&nbsp;accurate&nbsp;signature.</span></dd></dl>
 
 <dl><dt><a name="Orexin-__repr__"><strong>__repr__</strong></a>(self)</dt><dd><span class="code">Return&nbsp;repr(self).</span></dd></dl>
 
@@ -275,8 +302,6 @@ Data descriptors defined here:<br>
 </dl>
 <dl><dt><strong>name</strong></dt>
 </dl>
-<dl><dt><strong>narcolepsy_threshold</strong></dt>
-</dl>
 <dl><dt><strong>origin</strong></dt>
 </dl>
 <dl><dt><strong>projections</strong></dt>
@@ -295,13 +320,13 @@ Data descriptors defined here:<br>
 </dl>
 <hr>
 Data and other attributes defined here:<br>
-<dl><dt><strong>__annotations__</strong> = {'baseline': 'float', 'brain_waves': 'tuple[str, ...]', 'circadian_modifier': 'str', 'index': 'int', 'max_impulse': 'float', 'name': 'str', 'narcolepsy_threshold': 'float', 'origin': 'tuple[str, ...]', 'projections': 'tuple[str, ...]', 'receptor_adaptation_multiplier': 'float', ...}</dl>
+<dl><dt><strong>__annotations__</strong> = {'baseline': 'float', 'brain_waves': 'tuple[str, ...]', 'circadian_modifier': 'str', 'index': 'int', 'max_impulse': 'float', 'name': 'str', 'origin': 'tuple[str, ...]', 'projections': 'tuple[str, ...]', 'receptor_adaptation_multiplier': 'float', 'receptor_subtype_balance': 'tuple[float, float]', ...}</dl>
 
-<dl><dt><strong>__dataclass_fields__</strong> = {'baseline': Field(name='baseline',type='float',default=0.3,d...appingproxy({}),kw_only=False,_field_type=_FIELD), 'brain_waves': Field(name='brain_waves',type='tuple[str, ...]',...appingproxy({}),kw_only=False,_field_type=_FIELD), 'circadian_modifier': Field(name='circadian_modifier',type='str',defau...appingproxy({}),kw_only=False,_field_type=_FIELD), 'index': Field(name='index',type='int',default=15,default...appingproxy({}),kw_only=False,_field_type=_FIELD), 'max_impulse': Field(name='max_impulse',type='float',default=0....appingproxy({}),kw_only=False,_field_type=_FIELD), 'name': Field(name='name',type='str',default='orexin',de...appingproxy({}),kw_only=False,_field_type=_FIELD), 'narcolepsy_threshold': Field(name='narcolepsy_threshold',type='float',d...appingproxy({}),kw_only=False,_field_type=_FIELD), 'origin': Field(name='origin',type='tuple[str, ...]',defau...appingproxy({}),kw_only=False,_field_type=_FIELD), 'projections': Field(name='projections',type='tuple[str, ...]',...appingproxy({}),kw_only=False,_field_type=_FIELD), 'receptor_adaptation_multiplier': Field(name='receptor_adaptation_multiplier',type...appingproxy({}),kw_only=False,_field_type=_FIELD), ...}</dl>
+<dl><dt><strong>__dataclass_fields__</strong> = {'baseline': Field(name='baseline',type='float',default=0.3,d...appingproxy({}),kw_only=False,_field_type=_FIELD), 'brain_waves': Field(name='brain_waves',type='tuple[str, ...]',...appingproxy({}),kw_only=False,_field_type=_FIELD), 'circadian_modifier': Field(name='circadian_modifier',type='str',defau...appingproxy({}),kw_only=False,_field_type=_FIELD), 'index': Field(name='index',type='int',default=15,default...appingproxy({}),kw_only=False,_field_type=_FIELD), 'max_impulse': Field(name='max_impulse',type='float',default=0....appingproxy({}),kw_only=False,_field_type=_FIELD), 'name': Field(name='name',type='str',default='orexin',de...appingproxy({}),kw_only=False,_field_type=_FIELD), 'origin': Field(name='origin',type='tuple[str, ...]',defau...appingproxy({}),kw_only=False,_field_type=_FIELD), 'projections': Field(name='projections',type='tuple[str, ...]',...appingproxy({}),kw_only=False,_field_type=_FIELD), 'receptor_adaptation_multiplier': Field(name='receptor_adaptation_multiplier',type...appingproxy({}),kw_only=False,_field_type=_FIELD), 'receptor_subtype_balance': Field(name='receptor_subtype_balance',type='tupl...appingproxy({}),kw_only=False,_field_type=_FIELD), ...}</dl>
 
 <dl><dt><strong>__dataclass_params__</strong> = _DataclassParams(init=True,repr=True,eq=True,ord...True,kw_only=False,slots=True,weakref_slot=False)</dl>
 
-<dl><dt><strong>__match_args__</strong> = ('index', 'name', 'baseline', 'receptor_adaptation_multiplier', 'receptor_subtypes', 'receptor_subtype_balance', 'max_impulse', 'origin', 'projections', 'receptors', 'brain_waves', 'wave_sign', 'circadian_modifier', 'role', 'narcolepsy_threshold')</dl>
+<dl><dt><strong>__match_args__</strong> = ('index', 'name', 'baseline', 'receptor_adaptation_multiplier', 'receptor_subtypes', 'receptor_subtype_balance', 'max_impulse', 'origin', 'projections', 'receptors', 'brain_waves', 'wave_sign', 'circadian_modifier', 'role')</dl>
 
 </td></tr></table></td></tr></table><p>
 <table class="section">

@@ -257,9 +257,9 @@ channel&nbsp;is&nbsp;configured.</span></dd>
 Data and other attributes defined here:<br>
 <dl><dt><strong>CONVERSATION_FOCUS_SECONDS</strong> = 100.0</dl>
 
-<dl><dt><strong>WAKE_VOLITION_DELAYS</strong> = {'act': 45.0, 'create': 60.0, 'draw': 30.0, 'improve': 90.0, 'introspect': 30.0, 'learn': 30.0, 'look': 20.0, 'meditate': 0.0, 'play': 60.0, 'reach_out': 20.0, ...}</dl>
+<dl><dt><strong>WAKE_VOLITION_DELAYS</strong> = {'act': 45.0, 'create': 60.0, 'draw': 30.0, 'improve': 90.0, 'introspect': 30.0, 'learn': 30.0, 'look': 20.0, 'meditate': 0.0, 'play': 60.0, 'safeguard': 10.0, ...}</dl>
 
-<dl><dt><strong>__annotations__</strong> = {'CONVERSATION_FOCUS_SECONDS': 'float', 'WAKE_VOLITION_DELAYS': 'ClassVar[dict[str, float]]', '_LID_OPEN': 'ClassVar[float]', '_LID_REST': 'ClassVar[float]', '_REACH_OUT_MAX_BIDS': 'ClassVar[int]', '_SELF_COMMANDS': 'ClassVar[dict[str, str]]', 'inner_life': 'InnerLife', 'learner': 'AutonomousLearner', 'world': 'OuterEnvironment'}</dl>
+<dl><dt><strong>__annotations__</strong> = {'CONVERSATION_FOCUS_SECONDS': 'float', 'WAKE_VOLITION_DELAYS': 'ClassVar[dict[str, float]]', '_LID_OPEN': 'ClassVar[float]', '_LID_REST': 'ClassVar[float]', '_SELF_COMMANDS': 'ClassVar[dict[str, str]]', 'inner_life': 'InnerLife', 'learner': 'AutonomousLearner', 'world': 'OuterEnvironment'}</dl>
 
 <hr>
 Methods inherited from <a href="brainstem.lifecycle.html#LifecycleMixin">brainstem.lifecycle.LifecycleMixin</a>:<br>
@@ -623,17 +623,22 @@ It&nbsp;has&nbsp;full&nbsp;autonomy&nbsp;over&nbsp;its&nbsp;project&nbsp;lifecyc
 compresses&nbsp;the&nbsp;project&nbsp;into&nbsp;the&nbsp;archive&nbsp;directory&nbsp;and&nbsp;removes<br>
 the&nbsp;expanded&nbsp;files.</span></dd></dl>
 
-<dl><dt><a name="Mind-create_project"><strong>create_project</strong></a>(self, description: 'str')</dt><dd><span class="code">Create&nbsp;a&nbsp;Python&nbsp;project&nbsp;from&nbsp;a&nbsp;description.<br>
+<dl><dt><a name="Mind-create_project"><strong>create_project</strong></a>(self, description: 'str', *, channels: 'list[float] | None' = None)</dt><dd><span class="code">Create&nbsp;a&nbsp;Python&nbsp;project&nbsp;from&nbsp;a&nbsp;description,&nbsp;shaped&nbsp;by&nbsp;her&nbsp;state.<br>
 &nbsp;<br>
 Composes&nbsp;a&nbsp;real,&nbsp;queryable&nbsp;knowledge-base&nbsp;module&nbsp;from&nbsp;its<br>
-concept&nbsp;network&nbsp;—&nbsp;not&nbsp;a&nbsp;``print()``&nbsp;scaffold.&nbsp;It&nbsp;gathers<br>
-what&nbsp;it&nbsp;knows&nbsp;about&nbsp;the&nbsp;topic&nbsp;(concepts,&nbsp;definitions,&nbsp;typed<br>
-edges)&nbsp;and&nbsp;composes&nbsp;a&nbsp;working&nbsp;Python&nbsp;module&nbsp;that&nbsp;encodes&nbsp;that<br>
-knowledge,&nbsp;with&nbsp;matching&nbsp;tests.&nbsp;Falls&nbsp;back&nbsp;to&nbsp;a&nbsp;minimal<br>
-scaffold&nbsp;if&nbsp;it&nbsp;doesn't&nbsp;know&nbsp;enough&nbsp;about&nbsp;the&nbsp;topic.<br>
+concept&nbsp;network&nbsp;—&nbsp;not&nbsp;a&nbsp;``print()``&nbsp;scaffold.&nbsp;The&nbsp;project's<br>
+breadth&nbsp;dials&nbsp;are&nbsp;sampled&nbsp;uniformly&nbsp;and&nbsp;warped&nbsp;by&nbsp;her&nbsp;live<br>
+channels&nbsp;(``_project_channels``):&nbsp;valence,&nbsp;arousal,&nbsp;the<br>
+neurochemical&nbsp;levels,&nbsp;and&nbsp;every&nbsp;brain-wave&nbsp;band&nbsp;power.&nbsp;The<br>
+pressure&nbsp;chooses&nbsp;how&nbsp;many&nbsp;knowledge&nbsp;entries&nbsp;and&nbsp;typed<br>
+relations&nbsp;the&nbsp;project&nbsp;carries;&nbsp;the&nbsp;frontal&nbsp;creative&nbsp;act<br>
+decides&nbsp;the&nbsp;shape,&nbsp;the&nbsp;workstation&nbsp;writes&nbsp;and&nbsp;verifies&nbsp;it.<br>
 &nbsp;<br>
 Args:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;description:&nbsp;A&nbsp;natural-language&nbsp;description&nbsp;/&nbsp;topic.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;channels:&nbsp;Optional&nbsp;channel&nbsp;readings&nbsp;for&nbsp;tests&nbsp;or&nbsp;offline<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;runs;&nbsp;when&nbsp;omitted&nbsp;the&nbsp;live&nbsp;chemical/wave&nbsp;channels&nbsp;are<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;read&nbsp;from&nbsp;her&nbsp;body.<br>
 &nbsp;<br>
 Returns:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;A&nbsp;ProjectResult&nbsp;describing&nbsp;what&nbsp;was&nbsp;created.</span></dd></dl>

@@ -1,0 +1,524 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `Self_World/src/self_/vision/color.rs`."><title>color.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../../static.files/rustdoc-020b02a2.css"><meta name="rustdoc-vars" data-root-path="../../../../" data-static-root-path="../../../../static.files/" data-current-crate="genesis" data-themes="" data-resource-suffix="" data-rustdoc-version="1.101.0 (4fe83d837 2026-12-22)" data-channel="1.101.0" data-search-js="search-835b9732.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-9b351432.js" ><script src="../../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../../static.files/src-script-813739b1.js"></script><script defer src="../../../../src-files.js"></script><script defer src="../../../../static.files/main-b2682d9c.js"></script><noscript><link rel="stylesheet" href="../../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">genesis/self_/vision/</div>color.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! Color vision: measured cone fundamentals, CIE photopic/scotopic
+<a href=#2 id=2 data-nosnippet>2</a>//! luminous efficiency, and opponent channels.
+<a href=#3 id=3 data-nosnippet>3</a>
+<a href=#4 id=4 data-nosnippet>4</a></span><span class="kw">use </span>ndarray::{Array2, Array3};
+<a href=#5 id=5 data-nosnippet>5</a>
+<a href=#6 id=6 data-nosnippet>6</a><span class="kw">pub const </span>WAVELENGTHS: (f64, f64, f64) = (<span class="number">380.0</span>, <span class="number">781.0</span>, <span class="number">5.0</span>); <span class="comment">// start, stop, step
+<a href=#7 id=7 data-nosnippet>7</a>
+<a href=#8 id=8 data-nosnippet>8</a></span><span class="kw">pub fn </span>wavelength_grid() -&gt; Vec&lt;f64&gt; {
+<a href=#9 id=9 data-nosnippet>9</a>    <span class="kw">let </span>(a, b, s) = WAVELENGTHS;
+<a href=#10 id=10 data-nosnippet>10</a>    <span class="kw">let </span>n = ((b - a) / s).ceil() <span class="kw">as </span>usize;
+<a href=#11 id=11 data-nosnippet>11</a>    (<span class="number">0</span>..n).map(|i| a + i <span class="kw">as </span>f64 * s).collect()
+<a href=#12 id=12 data-nosnippet>12</a>}
+<a href=#13 id=13 data-nosnippet>13</a>
+<a href=#14 id=14 data-nosnippet>14</a><span class="comment">// CIE 2015 2-degree colour-matching functions, 380-785 nm in 5 nm steps.
+<a href=#15 id=15 data-nosnippet>15</a>// Columns are wavelength, x-bar, y-bar (= V(lambda)), z-bar.
+<a href=#16 id=16 data-nosnippet>16</a></span><span class="kw">const </span>CIE_2015_XYZ_2DEG_5NM: [(f64, f64, f64, f64); <span class="number">82</span>] = [
+<a href=#17 id=17 data-nosnippet>17</a>    (<span class="number">380.0</span>, <span class="number">0.0</span>, <span class="number">0.0</span>, <span class="number">0.0</span>),
+<a href=#18 id=18 data-nosnippet>18</a>    (<span class="number">385.0</span>, <span class="number">0.0</span>, <span class="number">0.0</span>, <span class="number">0.0</span>),
+<a href=#19 id=19 data-nosnippet>19</a>    (<span class="number">390.0</span>, <span class="number">0.00377</span>, <span class="number">0.000415</span>, <span class="number">0.0185</span>),
+<a href=#20 id=20 data-nosnippet>20</a>    (<span class="number">395.0</span>, <span class="number">0.00938</span>, <span class="number">0.00106</span>, <span class="number">0.0461</span>),
+<a href=#21 id=21 data-nosnippet>21</a>    (<span class="number">400.0</span>, <span class="number">0.0221</span>, <span class="number">0.00245</span>, <span class="number">0.11</span>),
+<a href=#22 id=22 data-nosnippet>22</a>    (<span class="number">405.0</span>, <span class="number">0.0474</span>, <span class="number">0.00497</span>, <span class="number">0.237</span>),
+<a href=#23 id=23 data-nosnippet>23</a>    (<span class="number">410.0</span>, <span class="number">0.0895</span>, <span class="number">0.00908</span>, <span class="number">0.451</span>),
+<a href=#24 id=24 data-nosnippet>24</a>    (<span class="number">415.0</span>, <span class="number">0.145</span>, <span class="number">0.0143</span>, <span class="number">0.738</span>),
+<a href=#25 id=25 data-nosnippet>25</a>    (<span class="number">420.0</span>, <span class="number">0.204</span>, <span class="number">0.0203</span>, <span class="number">1.05</span>),
+<a href=#26 id=26 data-nosnippet>26</a>    (<span class="number">425.0</span>, <span class="number">0.249</span>, <span class="number">0.0261</span>, <span class="number">1.31</span>),
+<a href=#27 id=27 data-nosnippet>27</a>    (<span class="number">430.0</span>, <span class="number">0.292</span>, <span class="number">0.0332</span>, <span class="number">1.55</span>),
+<a href=#28 id=28 data-nosnippet>28</a>    (<span class="number">435.0</span>, <span class="number">0.323</span>, <span class="number">0.0416</span>, <span class="number">1.75</span>),
+<a href=#29 id=29 data-nosnippet>29</a>    (<span class="number">440.0</span>, <span class="number">0.348</span>, <span class="number">0.0503</span>, <span class="number">1.92</span>),
+<a href=#30 id=30 data-nosnippet>30</a>    (<span class="number">445.0</span>, <span class="number">0.342</span>, <span class="number">0.0574</span>, <span class="number">1.92</span>),
+<a href=#31 id=31 data-nosnippet>31</a>    (<span class="number">450.0</span>, <span class="number">0.322</span>, <span class="number">0.0647</span>, <span class="number">1.85</span>),
+<a href=#32 id=32 data-nosnippet>32</a>    (<span class="number">455.0</span>, <span class="number">0.283</span>, <span class="number">0.0724</span>, <span class="number">1.66</span>),
+<a href=#33 id=33 data-nosnippet>33</a>    (<span class="number">460.0</span>, <span class="number">0.249</span>, <span class="number">0.0851</span>, <span class="number">1.52</span>),
+<a href=#34 id=34 data-nosnippet>34</a>    (<span class="number">465.0</span>, <span class="number">0.222</span>, <span class="number">0.106</span>, <span class="number">1.43</span>),
+<a href=#35 id=35 data-nosnippet>35</a>    (<span class="number">470.0</span>, <span class="number">0.181</span>, <span class="number">0.13</span>, <span class="number">1.25</span>),
+<a href=#36 id=36 data-nosnippet>36</a>    (<span class="number">475.0</span>, <span class="number">0.129</span>, <span class="number">0.154</span>, <span class="number">0.999</span>),
+<a href=#37 id=37 data-nosnippet>37</a>    (<span class="number">480.0</span>, <span class="number">0.0818</span>, <span class="number">0.179</span>, <span class="number">0.755</span>),
+<a href=#38 id=38 data-nosnippet>38</a>    (<span class="number">485.0</span>, <span class="number">0.046</span>, <span class="number">0.206</span>, <span class="number">0.562</span>),
+<a href=#39 id=39 data-nosnippet>39</a>    (<span class="number">490.0</span>, <span class="number">0.0208</span>, <span class="number">0.238</span>, <span class="number">0.41</span>),
+<a href=#40 id=40 data-nosnippet>40</a>    (<span class="number">495.0</span>, <span class="number">0.0071</span>, <span class="number">0.285</span>, <span class="number">0.311</span>),
+<a href=#41 id=41 data-nosnippet>41</a>    (<span class="number">500.0</span>, <span class="number">0.00246</span>, <span class="number">0.348</span>, <span class="number">0.238</span>),
+<a href=#42 id=42 data-nosnippet>42</a>    (<span class="number">505.0</span>, <span class="number">0.00365</span>, <span class="number">0.428</span>, <span class="number">0.172</span>),
+<a href=#43 id=43 data-nosnippet>43</a>    (<span class="number">510.0</span>, <span class="number">0.0156</span>, <span class="number">0.52</span>, <span class="number">0.118</span>),
+<a href=#44 id=44 data-nosnippet>44</a>    (<span class="number">515.0</span>, <span class="number">0.0432</span>, <span class="number">0.621</span>, <span class="number">0.0828</span>),
+<a href=#45 id=45 data-nosnippet>45</a>    (<span class="number">520.0</span>, <span class="number">0.0796</span>, <span class="number">0.718</span>, <span class="number">0.0565</span>),
+<a href=#46 id=46 data-nosnippet>46</a>    (<span class="number">525.0</span>, <span class="number">0.127</span>, <span class="number">0.795</span>, <span class="number">0.0375</span>),
+<a href=#47 id=47 data-nosnippet>47</a>    (<span class="number">530.0</span>, <span class="number">0.182</span>, <span class="number">0.858</span>, <span class="number">0.0244</span>),
+<a href=#48 id=48 data-nosnippet>48</a>    (<span class="number">535.0</span>, <span class="number">0.241</span>, <span class="number">0.907</span>, <span class="number">0.0157</span>),
+<a href=#49 id=49 data-nosnippet>49</a>    (<span class="number">540.0</span>, <span class="number">0.31</span>, <span class="number">0.954</span>, <span class="number">0.00985</span>),
+<a href=#50 id=50 data-nosnippet>50</a>    (<span class="number">545.0</span>, <span class="number">0.38</span>, <span class="number">0.981</span>, <span class="number">0.00613</span>),
+<a href=#51 id=51 data-nosnippet>51</a>    (<span class="number">550.0</span>, <span class="number">0.449</span>, <span class="number">0.989</span>, <span class="number">0.00379</span>),
+<a href=#52 id=52 data-nosnippet>52</a>    (<span class="number">555.0</span>, <span class="number">0.528</span>, <span class="number">0.999</span>, <span class="number">0.00233</span>),
+<a href=#53 id=53 data-nosnippet>53</a>    (<span class="number">560.0</span>, <span class="number">0.613</span>, <span class="number">0.997</span>, <span class="number">0.00143</span>),
+<a href=#54 id=54 data-nosnippet>54</a>    (<span class="number">565.0</span>, <span class="number">0.702</span>, <span class="number">0.99</span>, <span class="number">0.000882</span>),
+<a href=#55 id=55 data-nosnippet>55</a>    (<span class="number">570.0</span>, <span class="number">0.797</span>, <span class="number">0.973</span>, <span class="number">0.000545</span>),
+<a href=#56 id=56 data-nosnippet>56</a>    (<span class="number">575.0</span>, <span class="number">0.885</span>, <span class="number">0.942</span>, <span class="number">0.000339</span>),
+<a href=#57 id=57 data-nosnippet>57</a>    (<span class="number">580.0</span>, <span class="number">0.964</span>, <span class="number">0.896</span>, <span class="number">0.000212</span>),
+<a href=#58 id=58 data-nosnippet>58</a>    (<span class="number">585.0</span>, <span class="number">1.05</span>, <span class="number">0.859</span>, <span class="number">0.000134</span>),
+<a href=#59 id=59 data-nosnippet>59</a>    (<span class="number">590.0</span>, <span class="number">1.11</span>, <span class="number">0.812</span>, <span class="number">8.49e-05</span>),
+<a href=#60 id=60 data-nosnippet>60</a>    (<span class="number">595.0</span>, <span class="number">1.14</span>, <span class="number">0.754</span>, <span class="number">5.46e-05</span>),
+<a href=#61 id=61 data-nosnippet>61</a>    (<span class="number">600.0</span>, <span class="number">1.15</span>, <span class="number">0.692</span>, <span class="number">3.55e-05</span>),
+<a href=#62 id=62 data-nosnippet>62</a>    (<span class="number">605.0</span>, <span class="number">1.13</span>, <span class="number">0.627</span>, <span class="number">2.33e-05</span>),
+<a href=#63 id=63 data-nosnippet>63</a>    (<span class="number">610.0</span>, <span class="number">1.08</span>, <span class="number">0.558</span>, <span class="number">1.55e-05</span>),
+<a href=#64 id=64 data-nosnippet>64</a>    (<span class="number">615.0</span>, <span class="number">1.01</span>, <span class="number">0.49</span>, <span class="number">1.05e-05</span>),
+<a href=#65 id=65 data-nosnippet>65</a>    (<span class="number">620.0</span>, <span class="number">0.914</span>, <span class="number">0.423</span>, <span class="number">0.0</span>),
+<a href=#66 id=66 data-nosnippet>66</a>    (<span class="number">625.0</span>, <span class="number">0.814</span>, <span class="number">0.361</span>, <span class="number">0.0</span>),
+<a href=#67 id=67 data-nosnippet>67</a>    (<span class="number">630.0</span>, <span class="number">0.692</span>, <span class="number">0.298</span>, <span class="number">0.0</span>),
+<a href=#68 id=68 data-nosnippet>68</a>    (<span class="number">635.0</span>, <span class="number">0.576</span>, <span class="number">0.242</span>, <span class="number">0.0</span>),
+<a href=#69 id=69 data-nosnippet>69</a>    (<span class="number">640.0</span>, <span class="number">0.473</span>, <span class="number">0.194</span>, <span class="number">0.0</span>),
+<a href=#70 id=70 data-nosnippet>70</a>    (<span class="number">645.0</span>, <span class="number">0.384</span>, <span class="number">0.155</span>, <span class="number">0.0</span>),
+<a href=#71 id=71 data-nosnippet>71</a>    (<span class="number">650.0</span>, <span class="number">0.3</span>, <span class="number">0.119</span>, <span class="number">0.0</span>),
+<a href=#72 id=72 data-nosnippet>72</a>    (<span class="number">655.0</span>, <span class="number">0.228</span>, <span class="number">0.0898</span>, <span class="number">0.0</span>),
+<a href=#73 id=73 data-nosnippet>73</a>    (<span class="number">660.0</span>, <span class="number">0.171</span>, <span class="number">0.0667</span>, <span class="number">0.0</span>),
+<a href=#74 id=74 data-nosnippet>74</a>    (<span class="number">665.0</span>, <span class="number">0.126</span>, <span class="number">0.049</span>, <span class="number">0.0</span>),
+<a href=#75 id=75 data-nosnippet>75</a>    (<span class="number">670.0</span>, <span class="number">0.0922</span>, <span class="number">0.0356</span>, <span class="number">0.0</span>),
+<a href=#76 id=76 data-nosnippet>76</a>    (<span class="number">675.0</span>, <span class="number">0.0664</span>, <span class="number">0.0255</span>, <span class="number">0.0</span>),
+<a href=#77 id=77 data-nosnippet>77</a>    (<span class="number">680.0</span>, <span class="number">0.0471</span>, <span class="number">0.0181</span>, <span class="number">0.0</span>),
+<a href=#78 id=78 data-nosnippet>78</a>    (<span class="number">685.0</span>, <span class="number">0.0329</span>, <span class="number">0.0126</span>, <span class="number">0.0</span>),
+<a href=#79 id=79 data-nosnippet>79</a>    (<span class="number">690.0</span>, <span class="number">0.0226</span>, <span class="number">0.00866</span>, <span class="number">0.0</span>),
+<a href=#80 id=80 data-nosnippet>80</a>    (<span class="number">695.0</span>, <span class="number">0.0158</span>, <span class="number">0.00603</span>, <span class="number">0.0</span>),
+<a href=#81 id=81 data-nosnippet>81</a>    (<span class="number">700.0</span>, <span class="number">0.011</span>, <span class="number">0.0042</span>, <span class="number">0.0</span>),
+<a href=#82 id=82 data-nosnippet>82</a>    (<span class="number">705.0</span>, <span class="number">0.00761</span>, <span class="number">0.00291</span>, <span class="number">0.0</span>),
+<a href=#83 id=83 data-nosnippet>83</a>    (<span class="number">710.0</span>, <span class="number">0.00521</span>, <span class="number">0.002</span>, <span class="number">0.0</span>),
+<a href=#84 id=84 data-nosnippet>84</a>    (<span class="number">715.0</span>, <span class="number">0.00357</span>, <span class="number">0.00137</span>, <span class="number">0.0</span>),
+<a href=#85 id=85 data-nosnippet>85</a>    (<span class="number">720.0</span>, <span class="number">0.00246</span>, <span class="number">0.000945</span>, <span class="number">0.0</span>),
+<a href=#86 id=86 data-nosnippet>86</a>    (<span class="number">725.0</span>, <span class="number">0.0017</span>, <span class="number">0.000654</span>, <span class="number">0.0</span>),
+<a href=#87 id=87 data-nosnippet>87</a>    (<span class="number">730.0</span>, <span class="number">0.00119</span>, <span class="number">0.000456</span>, <span class="number">0.0</span>),
+<a href=#88 id=88 data-nosnippet>88</a>    (<span class="number">735.0</span>, <span class="number">0.000827</span>, <span class="number">0.000318</span>, <span class="number">0.0</span>),
+<a href=#89 id=89 data-nosnippet>89</a>    (<span class="number">740.0</span>, <span class="number">0.000576</span>, <span class="number">0.000222</span>, <span class="number">0.0</span>),
+<a href=#90 id=90 data-nosnippet>90</a>    (<span class="number">745.0</span>, <span class="number">0.000406</span>, <span class="number">0.000157</span>, <span class="number">0.0</span>),
+<a href=#91 id=91 data-nosnippet>91</a>    (<span class="number">750.0</span>, <span class="number">0.000286</span>, <span class="number">0.00011</span>, <span class="number">0.0</span>),
+<a href=#92 id=92 data-nosnippet>92</a>    (<span class="number">755.0</span>, <span class="number">0.000202</span>, <span class="number">7.83e-05</span>, <span class="number">0.0</span>),
+<a href=#93 id=93 data-nosnippet>93</a>    (<span class="number">760.0</span>, <span class="number">0.000144</span>, <span class="number">5.58e-05</span>, <span class="number">0.0</span>),
+<a href=#94 id=94 data-nosnippet>94</a>    (<span class="number">765.0</span>, <span class="number">0.000102</span>, <span class="number">3.98e-05</span>, <span class="number">0.0</span>),
+<a href=#95 id=95 data-nosnippet>95</a>    (<span class="number">770.0</span>, <span class="number">7.35e-05</span>, <span class="number">2.86e-05</span>, <span class="number">0.0</span>),
+<a href=#96 id=96 data-nosnippet>96</a>    (<span class="number">775.0</span>, <span class="number">5.26e-05</span>, <span class="number">2.05e-05</span>, <span class="number">0.0</span>),
+<a href=#97 id=97 data-nosnippet>97</a>    (<span class="number">780.0</span>, <span class="number">3.81e-05</span>, <span class="number">1.49e-05</span>, <span class="number">0.0</span>),
+<a href=#98 id=98 data-nosnippet>98</a>    (<span class="number">785.0</span>, <span class="number">2.76e-05</span>, <span class="number">1.08e-05</span>, <span class="number">0.0</span>),
+<a href=#99 id=99 data-nosnippet>99</a>];
+<a href=#100 id=100 data-nosnippet>100</a>
+<a href=#101 id=101 data-nosnippet>101</a><span class="comment">// Stockman &amp; Sharpe (1999/2000) 2-degree cone fundamentals, 380-785 nm in
+<a href=#102 id=102 data-nosnippet>102</a>// 5 nm steps. Columns are wavelength, L, M, S.
+<a href=#103 id=103 data-nosnippet>103</a></span><span class="kw">const </span>LMS_STOCKMAN_SHARPE_2DEG_5NM: [(f64, f64, f64, f64); <span class="number">82</span>] = [
+<a href=#104 id=104 data-nosnippet>104</a>    (<span class="number">380.0</span>, <span class="number">0.0</span>, <span class="number">0.0</span>, <span class="number">0.0</span>),
+<a href=#105 id=105 data-nosnippet>105</a>    (<span class="number">385.0</span>, <span class="number">0.0</span>, <span class="number">0.0</span>, <span class="number">0.0</span>),
+<a href=#106 id=106 data-nosnippet>106</a>    (<span class="number">390.0</span>, <span class="number">0.000415003</span>, <span class="number">0.000368349</span>, <span class="number">0.00954729</span>),
+<a href=#107 id=107 data-nosnippet>107</a>    (<span class="number">395.0</span>, <span class="number">0.00105192</span>, <span class="number">0.000958658</span>, <span class="number">0.023825</span>),
+<a href=#108 id=108 data-nosnippet>108</a>    (<span class="number">400.0</span>, <span class="number">0.00240836</span>, <span class="number">0.00226991</span>, <span class="number">0.0566498</span>),
+<a href=#109 id=109 data-nosnippet>109</a>    (<span class="number">405.0</span>, <span class="number">0.00483339</span>, <span class="number">0.0047001</span>, <span class="number">0.122451</span>),
+<a href=#110 id=110 data-nosnippet>110</a>    (<span class="number">410.0</span>, <span class="number">0.00872127</span>, <span class="number">0.00879369</span>, <span class="number">0.233008</span>),
+<a href=#111 id=111 data-nosnippet>111</a>    (<span class="number">415.0</span>, <span class="number">0.0133837</span>, <span class="number">0.0145277</span>, <span class="number">0.381363</span>),
+<a href=#112 id=112 data-nosnippet>112</a>    (<span class="number">420.0</span>, <span class="number">0.018448</span>, <span class="number">0.0216649</span>, <span class="number">0.543618</span>),
+<a href=#113 id=113 data-nosnippet>113</a>    (<span class="number">425.0</span>, <span class="number">0.0229317</span>, <span class="number">0.0295714</span>, <span class="number">0.674474</span>),
+<a href=#114 id=114 data-nosnippet>114</a>    (<span class="number">430.0</span>, <span class="number">0.0281877</span>, <span class="number">0.0394566</span>, <span class="number">0.802555</span>),
+<a href=#115 id=115 data-nosnippet>115</a>    (<span class="number">435.0</span>, <span class="number">0.0341054</span>, <span class="number">0.0518199</span>, <span class="number">0.903573</span>),
+<a href=#116 id=116 data-nosnippet>116</a>    (<span class="number">440.0</span>, <span class="number">0.0402563</span>, <span class="number">0.0647782</span>, <span class="number">0.99102</span>),
+<a href=#117 id=117 data-nosnippet>117</a>    (<span class="number">445.0</span>, <span class="number">0.044938</span>, <span class="number">0.0758812</span>, <span class="number">0.991515</span>),
+<a href=#118 id=118 data-nosnippet>118</a>    (<span class="number">450.0</span>, <span class="number">0.0498639</span>, <span class="number">0.0870524</span>, <span class="number">0.955393</span>),
+<a href=#119 id=119 data-nosnippet>119</a>    (<span class="number">455.0</span>, <span class="number">0.0553418</span>, <span class="number">0.0981934</span>, <span class="number">0.86024</span>),
+<a href=#120 id=120 data-nosnippet>120</a>    (<span class="number">460.0</span>, <span class="number">0.0647164</span>, <span class="number">0.116272</span>, <span class="number">0.786704</span>),
+<a href=#121 id=121 data-nosnippet>121</a>    (<span class="number">465.0</span>, <span class="number">0.0806894</span>, <span class="number">0.144541</span>, <span class="number">0.738268</span>),
+<a href=#122 id=122 data-nosnippet>122</a>    (<span class="number">470.0</span>, <span class="number">0.0994755</span>, <span class="number">0.175893</span>, <span class="number">0.646359</span>),
+<a href=#123 id=123 data-nosnippet>123</a>    (<span class="number">475.0</span>, <span class="number">0.118802</span>, <span class="number">0.205398</span>, <span class="number">0.516411</span>),
+<a href=#124 id=124 data-nosnippet>124</a>    (<span class="number">480.0</span>, <span class="number">0.140145</span>, <span class="number">0.235754</span>, <span class="number">0.390333</span>),
+<a href=#125 id=125 data-nosnippet>125</a>    (<span class="number">485.0</span>, <span class="number">0.163952</span>, <span class="number">0.268063</span>, <span class="number">0.290322</span>),
+<a href=#126 id=126 data-nosnippet>126</a>    (<span class="number">490.0</span>, <span class="number">0.191556</span>, <span class="number">0.30363</span>, <span class="number">0.211867</span>),
+<a href=#127 id=127 data-nosnippet>127</a>    (<span class="number">495.0</span>, <span class="number">0.232926</span>, <span class="number">0.357061</span>, <span class="number">0.160526</span>),
+<a href=#128 id=128 data-nosnippet>128</a>    (<span class="number">500.0</span>, <span class="number">0.288959</span>, <span class="number">0.427764</span>, <span class="number">0.122839</span>),
+<a href=#129 id=129 data-nosnippet>129</a>    (<span class="number">505.0</span>, <span class="number">0.359716</span>, <span class="number">0.515587</span>, <span class="number">0.0888965</span>),
+<a href=#130 id=130 data-nosnippet>130</a>    (<span class="number">510.0</span>, <span class="number">0.443683</span>, <span class="number">0.61552</span>, <span class="number">0.060821</span>),
+<a href=#131 id=131 data-nosnippet>131</a>    (<span class="number">515.0</span>, <span class="number">0.536494</span>, <span class="number">0.719154</span>, <span class="number">0.0428123</span>),
+<a href=#132 id=132 data-nosnippet>132</a>    (<span class="number">520.0</span>, <span class="number">0.628561</span>, <span class="number">0.81661</span>, <span class="number">0.0292033</span>),
+<a href=#133 id=133 data-nosnippet>133</a>    (<span class="number">525.0</span>, <span class="number">0.70472</span>, <span class="number">0.88555</span>, <span class="number">0.0193912</span>),
+<a href=#134 id=134 data-nosnippet>134</a>    (<span class="number">530.0</span>, <span class="number">0.77063</span>, <span class="number">0.935687</span>, <span class="number">0.0126013</span>),
+<a href=#135 id=135 data-nosnippet>135</a>    (<span class="number">535.0</span>, <span class="number">0.825711</span>, <span class="number">0.968858</span>, <span class="number">0.00809453</span>),
+<a href=#136 id=136 data-nosnippet>136</a>    (<span class="number">540.0</span>, <span class="number">0.881011</span>, <span class="number">0.995217</span>, <span class="number">0.005089</span>),
+<a href=#137 id=137 data-nosnippet>137</a>    (<span class="number">545.0</span>, <span class="number">0.919067</span>, <span class="number">0.997193</span>, <span class="number">0.00316893</span>),
+<a href=#138 id=138 data-nosnippet>138</a>    (<span class="number">550.0</span>, <span class="number">0.940198</span>, <span class="number">0.977193</span>, <span class="number">0.00195896</span>),
+<a href=#139 id=139 data-nosnippet>139</a>    (<span class="number">555.0</span>, <span class="number">0.965733</span>, <span class="number">0.956583</span>, <span class="number">0.00120277</span>),
+<a href=#140 id=140 data-nosnippet>140</a>    (<span class="number">560.0</span>, <span class="number">0.981445</span>, <span class="number">0.91775</span>, <span class="number">0.000740174</span>),
+<a href=#141 id=141 data-nosnippet>141</a>    (<span class="number">565.0</span>, <span class="number">0.994486</span>, <span class="number">0.873205</span>, <span class="number">0.000455979</span>),
+<a href=#142 id=142 data-nosnippet>142</a>    (<span class="number">570.0</span>, <span class="number">0.999993</span>, <span class="number">0.813509</span>, <span class="number">0.0002818</span>),
+<a href=#143 id=143 data-nosnippet>143</a>    (<span class="number">575.0</span>, <span class="number">0.99231</span>, <span class="number">0.740291</span>, <span class="number">0.000175039</span>),
+<a href=#144 id=144 data-nosnippet>144</a>    (<span class="number">580.0</span>, <span class="number">0.969429</span>, <span class="number">0.653274</span>, <span class="number">0.000109454</span>),
+<a href=#145 id=145 data-nosnippet>145</a>    (<span class="number">585.0</span>, <span class="number">0.955602</span>, <span class="number">0.572597</span>, <span class="number">6.89991e-05</span>),
+<a href=#146 id=146 data-nosnippet>146</a>    (<span class="number">590.0</span>, <span class="number">0.927673</span>, <span class="number">0.492599</span>, <span class="number">4.39024e-05</span>),
+<a href=#147 id=147 data-nosnippet>147</a>    (<span class="number">595.0</span>, <span class="number">0.885969</span>, <span class="number">0.411246</span>, <span class="number">2.82228e-05</span>),
+<a href=#148 id=148 data-nosnippet>148</a>    (<span class="number">600.0</span>, <span class="number">0.833982</span>, <span class="number">0.334429</span>, <span class="number">1.83459e-05</span>),
+<a href=#149 id=149 data-nosnippet>149</a>    (<span class="number">605.0</span>, <span class="number">0.775103</span>, <span class="number">0.264872</span>, <span class="number">1.20667e-05</span>),
+<a href=#150 id=150 data-nosnippet>150</a>    (<span class="number">610.0</span>, <span class="number">0.705713</span>, <span class="number">0.205273</span>, <span class="number">8.03488e-06</span>),
+<a href=#151 id=151 data-nosnippet>151</a>    (<span class="number">615.0</span>, <span class="number">0.630773</span>, <span class="number">0.156243</span>, <span class="number">5.41843e-06</span>),
+<a href=#152 id=152 data-nosnippet>152</a>    (<span class="number">620.0</span>, <span class="number">0.554224</span>, <span class="number">0.116641</span>, <span class="number">0.0</span>),
+<a href=#153 id=153 data-nosnippet>153</a>    (<span class="number">625.0</span>, <span class="number">0.479941</span>, <span class="number">0.0855872</span>, <span class="number">0.0</span>),
+<a href=#154 id=154 data-nosnippet>154</a>    (<span class="number">630.0</span>, <span class="number">0.400711</span>, <span class="number">0.062112</span>, <span class="number">0.0</span>),
+<a href=#155 id=155 data-nosnippet>155</a>    (<span class="number">635.0</span>, <span class="number">0.327864</span>, <span class="number">0.0444879</span>, <span class="number">0.0</span>),
+<a href=#156 id=156 data-nosnippet>156</a>    (<span class="number">640.0</span>, <span class="number">0.265784</span>, <span class="number">0.0314282</span>, <span class="number">0.0</span>),
+<a href=#157 id=157 data-nosnippet>157</a>    (<span class="number">645.0</span>, <span class="number">0.213284</span>, <span class="number">0.0218037</span>, <span class="number">0.0</span>),
+<a href=#158 id=158 data-nosnippet>158</a>    (<span class="number">650.0</span>, <span class="number">0.165141</span>, <span class="number">0.015448</span>, <span class="number">0.0</span>),
+<a href=#159 id=159 data-nosnippet>159</a>    (<span class="number">655.0</span>, <span class="number">0.124749</span>, <span class="number">0.010712</span>, <span class="number">0.0</span>),
+<a href=#160 id=160 data-nosnippet>160</a>    (<span class="number">660.0</span>, <span class="number">0.0930085</span>, <span class="number">0.00730255</span>, <span class="number">0.0</span>),
+<a href=#161 id=161 data-nosnippet>161</a>    (<span class="number">665.0</span>, <span class="number">0.06851</span>, <span class="number">0.00497179</span>, <span class="number">0.0</span>),
+<a href=#162 id=162 data-nosnippet>162</a>    (<span class="number">670.0</span>, <span class="number">0.0498661</span>, <span class="number">0.00343667</span>, <span class="number">0.0</span>),
+<a href=#163 id=163 data-nosnippet>163</a>    (<span class="number">675.0</span>, <span class="number">0.0358233</span>, <span class="number">0.00237617</span>, <span class="number">0.0</span>),
+<a href=#164 id=164 data-nosnippet>164</a>    (<span class="number">680.0</span>, <span class="number">0.025379</span>, <span class="number">0.00163734</span>, <span class="number">0.0</span>),
+<a href=#165 id=165 data-nosnippet>165</a>    (<span class="number">685.0</span>, <span class="number">0.0177201</span>, <span class="number">0.00112128</span>, <span class="number">0.0</span>),
+<a href=#166 id=166 data-nosnippet>166</a>    (<span class="number">690.0</span>, <span class="number">0.0121701</span>, <span class="number">0.000761051</span>, <span class="number">0.0</span>),
+<a href=#167 id=167 data-nosnippet>167</a>    (<span class="number">695.0</span>, <span class="number">0.0084717</span>, <span class="number">0.000525457</span>, <span class="number">0.0</span>),
+<a href=#168 id=168 data-nosnippet>168</a>    (<span class="number">700.0</span>, <span class="number">0.00589749</span>, <span class="number">0.000365317</span>, <span class="number">0.0</span>),
+<a href=#169 id=169 data-nosnippet>169</a>    (<span class="number">705.0</span>, <span class="number">0.00409129</span>, <span class="number">0.000253417</span>, <span class="number">0.0</span>),
+<a href=#170 id=170 data-nosnippet>170</a>    (<span class="number">710.0</span>, <span class="number">0.00280447</span>, <span class="number">0.000174402</span>, <span class="number">0.0</span>),
+<a href=#171 id=171 data-nosnippet>171</a>    (<span class="number">715.0</span>, <span class="number">0.00192058</span>, <span class="number">0.000120608</span>, <span class="number">0.0</span>),
+<a href=#172 id=172 data-nosnippet>172</a>    (<span class="number">720.0</span>, <span class="number">0.00132687</span>, <span class="number">8.41716e-05</span>, <span class="number">0.0</span>),
+<a href=#173 id=173 data-nosnippet>173</a>    (<span class="number">725.0</span>, <span class="number">0.000917777</span>, <span class="number">5.89349e-05</span>, <span class="number">0.0</span>),
+<a href=#174 id=174 data-nosnippet>174</a>    (<span class="number">730.0</span>, <span class="number">0.000639373</span>, <span class="number">4.16049e-05</span>, <span class="number">0.0</span>),
+<a href=#175 id=175 data-nosnippet>175</a>    (<span class="number">735.0</span>, <span class="number">0.000446035</span>, <span class="number">2.94354e-05</span>, <span class="number">0.0</span>),
+<a href=#176 id=176 data-nosnippet>176</a>    (<span class="number">740.0</span>, <span class="number">0.000310869</span>, <span class="number">2.0886e-05</span>, <span class="number">0.0</span>),
+<a href=#177 id=177 data-nosnippet>177</a>    (<span class="number">745.0</span>, <span class="number">0.000219329</span>, <span class="number">1.50458e-05</span>, <span class="number">0.0</span>),
+<a href=#178 id=178 data-nosnippet>178</a>    (<span class="number">750.0</span>, <span class="number">0.000154549</span>, <span class="number">1.082e-05</span>, <span class="number">0.0</span>),
+<a href=#179 id=179 data-nosnippet>179</a>    (<span class="number">755.0</span>, <span class="number">0.000109508</span>, <span class="number">7.82271e-06</span>, <span class="number">0.0</span>),
+<a href=#180 id=180 data-nosnippet>180</a>    (<span class="number">760.0</span>, <span class="number">7.79912e-05</span>, <span class="number">5.69093e-06</span>, <span class="number">0.0</span>),
+<a href=#181 id=181 data-nosnippet>181</a>    (<span class="number">765.0</span>, <span class="number">5.56264e-05</span>, <span class="number">4.13998e-06</span>, <span class="number">0.0</span>),
+<a href=#182 id=182 data-nosnippet>182</a>    (<span class="number">770.0</span>, <span class="number">3.99295e-05</span>, <span class="number">3.02683e-06</span>, <span class="number">0.0</span>),
+<a href=#183 id=183 data-nosnippet>183</a>    (<span class="number">775.0</span>, <span class="number">2.86163e-05</span>, <span class="number">2.211e-06</span>, <span class="number">0.0</span>),
+<a href=#184 id=184 data-nosnippet>184</a>    (<span class="number">780.0</span>, <span class="number">2.07321e-05</span>, <span class="number">1.63433e-06</span>, <span class="number">0.0</span>),
+<a href=#185 id=185 data-nosnippet>185</a>    (<span class="number">785.0</span>, <span class="number">1.50432e-05</span>, <span class="number">1.21054e-06</span>, <span class="number">0.0</span>),
+<a href=#186 id=186 data-nosnippet>186</a>];
+<a href=#187 id=187 data-nosnippet>187</a>
+<a href=#188 id=188 data-nosnippet>188</a><span class="comment">// CIE 1951 scotopic luminous efficiency V'(lambda), 380-780 nm in 5 nm
+<a href=#189 id=189 data-nosnippet>189</a>// steps, peak 1.0 at 507 nm.
+<a href=#190 id=190 data-nosnippet>190</a></span><span class="kw">const </span>SCOTOPIC_V_PRIME_5NM: [f64; <span class="number">81</span>] = [
+<a href=#191 id=191 data-nosnippet>191</a>    <span class="number">5.89e-4</span>, <span class="number">1.108e-3</span>, <span class="number">2.209e-3</span>, <span class="number">4.53e-3</span>, <span class="number">9.29e-3</span>, <span class="number">1.852e-2</span>, <span class="number">3.484e-2</span>, <span class="number">6.04e-2</span>, <span class="number">9.66e-2</span>, <span class="number">0.1436</span>,
+<a href=#192 id=192 data-nosnippet>192</a>    <span class="number">0.1998</span>, <span class="number">0.2625</span>, <span class="number">0.3281</span>, <span class="number">0.3931</span>, <span class="number">0.455</span>, <span class="number">0.513</span>, <span class="number">0.567</span>, <span class="number">0.62</span>, <span class="number">0.676</span>, <span class="number">0.734</span>, <span class="number">0.793</span>, <span class="number">0.851</span>, <span class="number">0.904</span>,
+<a href=#193 id=193 data-nosnippet>193</a>    <span class="number">0.949</span>, <span class="number">0.982</span>, <span class="number">0.998</span>, <span class="number">0.997</span>, <span class="number">0.975</span>, <span class="number">0.935</span>, <span class="number">0.88</span>, <span class="number">0.811</span>, <span class="number">0.733</span>, <span class="number">0.65</span>, <span class="number">0.564</span>, <span class="number">0.481</span>, <span class="number">0.402</span>,
+<a href=#194 id=194 data-nosnippet>194</a>    <span class="number">0.3288</span>, <span class="number">0.2639</span>, <span class="number">0.2076</span>, <span class="number">0.1602</span>, <span class="number">0.1212</span>, <span class="number">8.99e-2</span>, <span class="number">6.55e-2</span>, <span class="number">4.69e-2</span>, <span class="number">3.315e-2</span>, <span class="number">2.312e-2</span>,
+<a href=#195 id=195 data-nosnippet>195</a>    <span class="number">1.593e-2</span>, <span class="number">1.088e-2</span>, <span class="number">7.37e-3</span>, <span class="number">4.97e-3</span>, <span class="number">3.335e-3</span>, <span class="number">2.235e-3</span>, <span class="number">1.497e-3</span>, <span class="number">1.005e-3</span>, <span class="number">6.77e-4</span>, <span class="number">4.59e-4</span>,
+<a href=#196 id=196 data-nosnippet>196</a>    <span class="number">3.129e-4</span>, <span class="number">2.146e-4</span>, <span class="number">1.48e-4</span>, <span class="number">1.026e-4</span>, <span class="number">7.15e-5</span>, <span class="number">5.01e-5</span>, <span class="number">3.533e-5</span>, <span class="number">2.501e-5</span>, <span class="number">1.78e-5</span>, <span class="number">1.273e-5</span>,
+<a href=#197 id=197 data-nosnippet>197</a>    <span class="number">9.14e-6</span>, <span class="number">6.6e-6</span>, <span class="number">4.78e-6</span>, <span class="number">3.482e-6</span>, <span class="number">2.546e-6</span>, <span class="number">1.87e-6</span>, <span class="number">1.379e-6</span>, <span class="number">1.022e-6</span>, <span class="number">7.6e-7</span>, <span class="number">5.67e-7</span>,
+<a href=#198 id=198 data-nosnippet>198</a>    <span class="number">4.25e-7</span>, <span class="number">3.2e-7</span>, <span class="number">2.41e-7</span>, <span class="number">1.83e-7</span>, <span class="number">1.39e-7</span>,
+<a href=#199 id=199 data-nosnippet>199</a>];
+<a href=#200 id=200 data-nosnippet>200</a>
+<a href=#201 id=201 data-nosnippet>201</a><span class="kw">const </span>TABLE_START_NM: f64 = <span class="number">380.0</span>;
+<a href=#202 id=202 data-nosnippet>202</a><span class="kw">const </span>TABLE_STEP_NM: f64 = <span class="number">5.0</span>;
+<a href=#203 id=203 data-nosnippet>203</a>
+<a href=#204 id=204 data-nosnippet>204</a><span class="kw">fn </span>interp_spectral_table(table: <span class="kw-2">&amp;</span>[(f64, f64, f64, f64)], nm: f64) -&gt; (f64, f64, f64) {
+<a href=#205 id=205 data-nosnippet>205</a>    <span class="kw">let </span>first = table[<span class="number">0</span>];
+<a href=#206 id=206 data-nosnippet>206</a>    <span class="kw">let </span>last = table[table.len() - <span class="number">1</span>];
+<a href=#207 id=207 data-nosnippet>207</a>    <span class="kw">if </span>nm &lt;= first.<span class="number">0 </span>{
+<a href=#208 id=208 data-nosnippet>208</a>        <span class="kw">return </span>(first.<span class="number">1</span>, first.<span class="number">2</span>, first.<span class="number">3</span>);
+<a href=#209 id=209 data-nosnippet>209</a>    }
+<a href=#210 id=210 data-nosnippet>210</a>    <span class="kw">if </span>nm &gt;= last.<span class="number">0 </span>{
+<a href=#211 id=211 data-nosnippet>211</a>        <span class="kw">return </span>(last.<span class="number">1</span>, last.<span class="number">2</span>, last.<span class="number">3</span>);
+<a href=#212 id=212 data-nosnippet>212</a>    }
+<a href=#213 id=213 data-nosnippet>213</a>    <span class="kw">let </span><span class="kw-2">mut </span>i = <span class="number">0</span>;
+<a href=#214 id=214 data-nosnippet>214</a>    <span class="kw">while </span>table[i + <span class="number">1</span>].<span class="number">0 </span>&lt; nm {
+<a href=#215 id=215 data-nosnippet>215</a>        i += <span class="number">1</span>;
+<a href=#216 id=216 data-nosnippet>216</a>    }
+<a href=#217 id=217 data-nosnippet>217</a>    <span class="kw">let </span>(w0, a0, b0, c0) = table[i];
+<a href=#218 id=218 data-nosnippet>218</a>    <span class="kw">let </span>(w1, a1, b1, c1) = table[i + <span class="number">1</span>];
+<a href=#219 id=219 data-nosnippet>219</a>    <span class="kw">let </span>t = (nm - w0) / (w1 - w0);
+<a href=#220 id=220 data-nosnippet>220</a>    (a0 + t * (a1 - a0), b0 + t * (b1 - b0), c0 + t * (c1 - c0))
+<a href=#221 id=221 data-nosnippet>221</a>}
+<a href=#222 id=222 data-nosnippet>222</a>
+<a href=#223 id=223 data-nosnippet>223</a><span class="kw">fn </span>interp_v_prime(nm: f64) -&gt; f64 {
+<a href=#224 id=224 data-nosnippet>224</a>    <span class="kw">let </span>x = (nm - TABLE_START_NM) / TABLE_STEP_NM;
+<a href=#225 id=225 data-nosnippet>225</a>    <span class="kw">let </span>last = (SCOTOPIC_V_PRIME_5NM.len() - <span class="number">1</span>) <span class="kw">as </span>f64;
+<a href=#226 id=226 data-nosnippet>226</a>    <span class="kw">if </span>!(<span class="number">0.0</span>..=last).contains(<span class="kw-2">&amp;</span>x) {
+<a href=#227 id=227 data-nosnippet>227</a>        <span class="kw">return </span><span class="number">0.0</span>;
+<a href=#228 id=228 data-nosnippet>228</a>    }
+<a href=#229 id=229 data-nosnippet>229</a>    <span class="kw">let </span>i = (x.floor() <span class="kw">as </span>usize).min(SCOTOPIC_V_PRIME_5NM.len() - <span class="number">2</span>);
+<a href=#230 id=230 data-nosnippet>230</a>    <span class="kw">let </span>t = x - i <span class="kw">as </span>f64;
+<a href=#231 id=231 data-nosnippet>231</a>    SCOTOPIC_V_PRIME_5NM[i] + t * (SCOTOPIC_V_PRIME_5NM[i + <span class="number">1</span>] - SCOTOPIC_V_PRIME_5NM[i])
+<a href=#232 id=232 data-nosnippet>232</a>}
+<a href=#233 id=233 data-nosnippet>233</a>
+<a href=#234 id=234 data-nosnippet>234</a><span class="doccomment">/// Cone spectral sensitivities (Stockman-Sharpe 2-degree fundamentals).
+<a href=#235 id=235 data-nosnippet>235</a>/// Returns [L; M; S] each sampled on wl_nm.
+<a href=#236 id=236 data-nosnippet>236</a></span><span class="kw">pub fn </span>lms_fundamentals(wl_nm: <span class="kw-2">&amp;</span>[f64]) -&gt; [Vec&lt;f64&gt;; <span class="number">3</span>] {
+<a href=#237 id=237 data-nosnippet>237</a>    <span class="kw">let </span><span class="kw-2">mut </span>l = Vec::with_capacity(wl_nm.len());
+<a href=#238 id=238 data-nosnippet>238</a>    <span class="kw">let </span><span class="kw-2">mut </span>m = Vec::with_capacity(wl_nm.len());
+<a href=#239 id=239 data-nosnippet>239</a>    <span class="kw">let </span><span class="kw-2">mut </span>s = Vec::with_capacity(wl_nm.len());
+<a href=#240 id=240 data-nosnippet>240</a>    <span class="kw">for </span><span class="kw-2">&amp;</span>w <span class="kw">in </span>wl_nm {
+<a href=#241 id=241 data-nosnippet>241</a>        <span class="kw">let </span>(l_, m_, s_) = interp_spectral_table(<span class="kw-2">&amp;</span>LMS_STOCKMAN_SHARPE_2DEG_5NM, w);
+<a href=#242 id=242 data-nosnippet>242</a>        l.push(l_);
+<a href=#243 id=243 data-nosnippet>243</a>        m.push(m_);
+<a href=#244 id=244 data-nosnippet>244</a>        s.push(s_);
+<a href=#245 id=245 data-nosnippet>245</a>    }
+<a href=#246 id=246 data-nosnippet>246</a>    [l, m, s]
+<a href=#247 id=247 data-nosnippet>247</a>}
+<a href=#248 id=248 data-nosnippet>248</a>
+<a href=#249 id=249 data-nosnippet>249</a><span class="kw">pub fn </span>spectrum_to_lms(spectrum: <span class="kw-2">&amp;</span>[f64], wl_nm: <span class="kw-2">&amp;</span>[f64]) -&gt; [f64; <span class="number">3</span>] {
+<a href=#250 id=250 data-nosnippet>250</a>    <span class="kw">let </span>f = lms_fundamentals(wl_nm);
+<a href=#251 id=251 data-nosnippet>251</a>    <span class="kw">let </span>dl = <span class="kw">if </span>wl_nm.len() &gt; <span class="number">1 </span>{
+<a href=#252 id=252 data-nosnippet>252</a>        wl_nm[<span class="number">1</span>] - wl_nm[<span class="number">0</span>]
+<a href=#253 id=253 data-nosnippet>253</a>    } <span class="kw">else </span>{
+<a href=#254 id=254 data-nosnippet>254</a>        <span class="number">1.0
+<a href=#255 id=255 data-nosnippet>255</a>    </span>};
+<a href=#256 id=256 data-nosnippet>256</a>    <span class="kw">let </span><span class="kw-2">mut </span>out = [<span class="number">0.0</span>; <span class="number">3</span>];
+<a href=#257 id=257 data-nosnippet>257</a>    <span class="kw">for </span>c <span class="kw">in </span><span class="number">0</span>..<span class="number">3 </span>{
+<a href=#258 id=258 data-nosnippet>258</a>        out[c] = f[c].iter().zip(spectrum).map(|(<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b)| a * b).sum::&lt;f64&gt;() * dl;
+<a href=#259 id=259 data-nosnippet>259</a>    }
+<a href=#260 id=260 data-nosnippet>260</a>    out
+<a href=#261 id=261 data-nosnippet>261</a>}
+<a href=#262 id=262 data-nosnippet>262</a>
+<a href=#263 id=263 data-nosnippet>263</a><span class="doccomment">/// CIE photopic luminous efficiency V(lambda), the y-bar colour-matching
+<a href=#264 id=264 data-nosnippet>264</a>/// function, peak 1.0 at 555 nm.
+<a href=#265 id=265 data-nosnippet>265</a></span><span class="kw">pub fn </span>photopic_vlambda(wl_nm: <span class="kw-2">&amp;</span>[f64]) -&gt; Vec&lt;f64&gt; {
+<a href=#266 id=266 data-nosnippet>266</a>    wl_nm
+<a href=#267 id=267 data-nosnippet>267</a>        .iter()
+<a href=#268 id=268 data-nosnippet>268</a>        .map(|<span class="kw-2">&amp;</span>w| interp_spectral_table(<span class="kw-2">&amp;</span>CIE_2015_XYZ_2DEG_5NM, w).<span class="number">1</span>)
+<a href=#269 id=269 data-nosnippet>269</a>        .collect()
+<a href=#270 id=270 data-nosnippet>270</a>}
+<a href=#271 id=271 data-nosnippet>271</a>
+<a href=#272 id=272 data-nosnippet>272</a><span class="doccomment">/// CIE scotopic luminous efficiency V'(lambda), peak 1.0 at 507 nm.
+<a href=#273 id=273 data-nosnippet>273</a></span><span class="kw">pub fn </span>scotopic_vlambda(wl_nm: <span class="kw-2">&amp;</span>[f64]) -&gt; Vec&lt;f64&gt; {
+<a href=#274 id=274 data-nosnippet>274</a>    wl_nm.iter().map(|<span class="kw-2">&amp;</span>w| interp_v_prime(w)).collect()
+<a href=#275 id=275 data-nosnippet>275</a>}
+<a href=#276 id=276 data-nosnippet>276</a>
+<a href=#277 id=277 data-nosnippet>277</a><span class="doccomment">/// Full spectral analysis: cone catches, rod catch, photopic luminance.
+<a href=#278 id=278 data-nosnippet>278</a></span><span class="attr">#[derive(Clone, Copy, Debug, Default)]
+<a href=#279 id=279 data-nosnippet>279</a></span><span class="kw">pub struct </span>Channels {
+<a href=#280 id=280 data-nosnippet>280</a>    <span class="kw">pub </span>l: f64,
+<a href=#281 id=281 data-nosnippet>281</a>    <span class="kw">pub </span>m: f64,
+<a href=#282 id=282 data-nosnippet>282</a>    <span class="kw">pub </span>s: f64,
+<a href=#283 id=283 data-nosnippet>283</a>    <span class="kw">pub </span>rod: f64,
+<a href=#284 id=284 data-nosnippet>284</a>    <span class="kw">pub </span>lum: f64,
+<a href=#285 id=285 data-nosnippet>285</a>}
+<a href=#286 id=286 data-nosnippet>286</a>
+<a href=#287 id=287 data-nosnippet>287</a><span class="kw">pub fn </span>spectrum_channels(spectrum: <span class="kw-2">&amp;</span>[f64], wl_nm: <span class="kw-2">&amp;</span>[f64]) -&gt; Channels {
+<a href=#288 id=288 data-nosnippet>288</a>    <span class="kw">let </span>f = lms_fundamentals(wl_nm);
+<a href=#289 id=289 data-nosnippet>289</a>    <span class="kw">let </span>dl = <span class="kw">if </span>wl_nm.len() &gt; <span class="number">1 </span>{
+<a href=#290 id=290 data-nosnippet>290</a>        wl_nm[<span class="number">1</span>] - wl_nm[<span class="number">0</span>]
+<a href=#291 id=291 data-nosnippet>291</a>    } <span class="kw">else </span>{
+<a href=#292 id=292 data-nosnippet>292</a>        <span class="number">1.0
+<a href=#293 id=293 data-nosnippet>293</a>    </span>};
+<a href=#294 id=294 data-nosnippet>294</a>    <span class="kw">let </span><span class="kw-2">mut </span>out = Channels::default();
+<a href=#295 id=295 data-nosnippet>295</a>    <span class="kw">for </span>(c, fc) <span class="kw">in </span>f.iter().enumerate() {
+<a href=#296 id=296 data-nosnippet>296</a>        <span class="kw">let </span>v = fc.iter().zip(spectrum).map(|(<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b)| a * b).sum::&lt;f64&gt;() * dl;
+<a href=#297 id=297 data-nosnippet>297</a>        <span class="kw">match </span>c {
+<a href=#298 id=298 data-nosnippet>298</a>            <span class="number">0 </span>=&gt; out.l = v,
+<a href=#299 id=299 data-nosnippet>299</a>            <span class="number">1 </span>=&gt; out.m = v,
+<a href=#300 id=300 data-nosnippet>300</a>            <span class="kw">_ </span>=&gt; out.s = v,
+<a href=#301 id=301 data-nosnippet>301</a>        }
+<a href=#302 id=302 data-nosnippet>302</a>    }
+<a href=#303 id=303 data-nosnippet>303</a>    <span class="kw">let </span>sv = scotopic_vlambda(wl_nm);
+<a href=#304 id=304 data-nosnippet>304</a>    <span class="kw">let </span>pv = photopic_vlambda(wl_nm);
+<a href=#305 id=305 data-nosnippet>305</a>    out.rod = sv.iter().zip(spectrum).map(|(<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b)| a * b).sum::&lt;f64&gt;() * dl;
+<a href=#306 id=306 data-nosnippet>306</a>    out.lum = pv.iter().zip(spectrum).map(|(<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b)| a * b).sum::&lt;f64&gt;() * dl;
+<a href=#307 id=307 data-nosnippet>307</a>    out
+<a href=#308 id=308 data-nosnippet>308</a>}
+<a href=#309 id=309 data-nosnippet>309</a>
+<a href=#310 id=310 data-nosnippet>310</a><span class="comment">// ------------------------------------------------------------- RGB path
+<a href=#311 id=311 data-nosnippet>311</a>
+<a href=#312 id=312 data-nosnippet>312</a></span><span class="kw">pub const </span>SRGB_TO_XYZ: [[f64; <span class="number">3</span>]; <span class="number">3</span>] = [
+<a href=#313 id=313 data-nosnippet>313</a>    [<span class="number">0.4124564</span>, <span class="number">0.3575761</span>, <span class="number">0.1804375</span>],
+<a href=#314 id=314 data-nosnippet>314</a>    [<span class="number">0.2126729</span>, <span class="number">0.7151522</span>, <span class="number">0.0721750</span>],
+<a href=#315 id=315 data-nosnippet>315</a>    [<span class="number">0.0193339</span>, <span class="number">0.1191920</span>, <span class="number">0.9503041</span>],
+<a href=#316 id=316 data-nosnippet>316</a>];
+<a href=#317 id=317 data-nosnippet>317</a><span class="kw">pub const </span>CAT02_LMS: [[f64; <span class="number">3</span>]; <span class="number">3</span>] = [
+<a href=#318 id=318 data-nosnippet>318</a>    [<span class="number">0.7328</span>, <span class="number">0.4296</span>, -<span class="number">0.1624</span>],
+<a href=#319 id=319 data-nosnippet>319</a>    [-<span class="number">0.7036</span>, <span class="number">1.6975</span>, <span class="number">0.0061</span>],
+<a href=#320 id=320 data-nosnippet>320</a>    [<span class="number">0.0030</span>, <span class="number">0.0136</span>, <span class="number">0.9834</span>],
+<a href=#321 id=321 data-nosnippet>321</a>];
+<a href=#322 id=322 data-nosnippet>322</a>
+<a href=#323 id=323 data-nosnippet>323</a><span class="kw">fn </span>mat_vec(m: <span class="kw-2">&amp;</span>[[f64; <span class="number">3</span>]; <span class="number">3</span>], v: [f64; <span class="number">3</span>]) -&gt; [f64; <span class="number">3</span>] {
+<a href=#324 id=324 data-nosnippet>324</a>    <span class="kw">let </span><span class="kw-2">mut </span>out = [<span class="number">0.0</span>; <span class="number">3</span>];
+<a href=#325 id=325 data-nosnippet>325</a>    <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..<span class="number">3 </span>{
+<a href=#326 id=326 data-nosnippet>326</a>        out[i] = m[i][<span class="number">0</span>] * v[<span class="number">0</span>] + m[i][<span class="number">1</span>] * v[<span class="number">1</span>] + m[i][<span class="number">2</span>] * v[<span class="number">2</span>];
+<a href=#327 id=327 data-nosnippet>327</a>    }
+<a href=#328 id=328 data-nosnippet>328</a>    out
+<a href=#329 id=329 data-nosnippet>329</a>}
+<a href=#330 id=330 data-nosnippet>330</a>
+<a href=#331 id=331 data-nosnippet>331</a><span class="kw">pub fn </span>srgb_to_xyz(rgb: [f64; <span class="number">3</span>]) -&gt; [f64; <span class="number">3</span>] {
+<a href=#332 id=332 data-nosnippet>332</a>    mat_vec(<span class="kw-2">&amp;</span>SRGB_TO_XYZ, rgb)
+<a href=#333 id=333 data-nosnippet>333</a>}
+<a href=#334 id=334 data-nosnippet>334</a>
+<a href=#335 id=335 data-nosnippet>335</a><span class="kw">pub fn </span>srgb_decode(rgb: [f64; <span class="number">3</span>]) -&gt; [f64; <span class="number">3</span>] {
+<a href=#336 id=336 data-nosnippet>336</a>    rgb.map(|c| {
+<a href=#337 id=337 data-nosnippet>337</a>        <span class="kw">if </span>c &lt;= <span class="number">0.04045 </span>{
+<a href=#338 id=338 data-nosnippet>338</a>            c / <span class="number">12.92
+<a href=#339 id=339 data-nosnippet>339</a>        </span>} <span class="kw">else </span>{
+<a href=#340 id=340 data-nosnippet>340</a>            ((c + <span class="number">0.055</span>) / <span class="number">1.055</span>).powf(<span class="number">2.4</span>)
+<a href=#341 id=341 data-nosnippet>341</a>        }
+<a href=#342 id=342 data-nosnippet>342</a>    })
+<a href=#343 id=343 data-nosnippet>343</a>}
+<a href=#344 id=344 data-nosnippet>344</a>
+<a href=#345 id=345 data-nosnippet>345</a><span class="kw">pub fn </span>xyz_to_lms(xyz: [f64; <span class="number">3</span>]) -&gt; [f64; <span class="number">3</span>] {
+<a href=#346 id=346 data-nosnippet>346</a>    mat_vec(<span class="kw-2">&amp;</span>CAT02_LMS, xyz)
+<a href=#347 id=347 data-nosnippet>347</a>}
+<a href=#348 id=348 data-nosnippet>348</a>
+<a href=#349 id=349 data-nosnippet>349</a><span class="kw">pub fn </span>rgb_to_lms(rgb: [f64; <span class="number">3</span>]) -&gt; [f64; <span class="number">3</span>] {
+<a href=#350 id=350 data-nosnippet>350</a>    xyz_to_lms(srgb_to_xyz(srgb_decode(rgb)))
+<a href=#351 id=351 data-nosnippet>351</a>}
+<a href=#352 id=352 data-nosnippet>352</a>
+<a href=#353 id=353 data-nosnippet>353</a><span class="doccomment">/// sRGB -&gt; channel weights {L,M,S,rod,lum} consistent with spectral path.
+<a href=#354 id=354 data-nosnippet>354</a></span><span class="kw">pub fn </span>rgb_channels(rgb: [f64; <span class="number">3</span>]) -&gt; Channels {
+<a href=#355 id=355 data-nosnippet>355</a>    <span class="kw">let </span>lms = rgb_to_lms(rgb);
+<a href=#356 id=356 data-nosnippet>356</a>    <span class="kw">let </span>xyz = srgb_to_xyz(srgb_decode(rgb));
+<a href=#357 id=357 data-nosnippet>357</a>    <span class="kw">let </span>lum = xyz[<span class="number">1</span>];
+<a href=#358 id=358 data-nosnippet>358</a>    <span class="kw">let </span>s_frac = lms[<span class="number">2</span>] / lms.iter().sum::&lt;f64&gt;().max(<span class="number">1e-12</span>);
+<a href=#359 id=359 data-nosnippet>359</a>    <span class="kw">let </span>rod = lum * (<span class="number">0.4 </span>+ <span class="number">1.2 </span>* s_frac).clamp(<span class="number">0.0</span>, <span class="number">1.5</span>);
+<a href=#360 id=360 data-nosnippet>360</a>    Channels {
+<a href=#361 id=361 data-nosnippet>361</a>        l: lms[<span class="number">0</span>],
+<a href=#362 id=362 data-nosnippet>362</a>        m: lms[<span class="number">1</span>],
+<a href=#363 id=363 data-nosnippet>363</a>        s: lms[<span class="number">2</span>],
+<a href=#364 id=364 data-nosnippet>364</a>        rod,
+<a href=#365 id=365 data-nosnippet>365</a>        lum,
+<a href=#366 id=366 data-nosnippet>366</a>    }
+<a href=#367 id=367 data-nosnippet>367</a>}
+<a href=#368 id=368 data-nosnippet>368</a>
+<a href=#369 id=369 data-nosnippet>369</a><span class="doccomment">/// Achromatic channel weights for a neutral (D65-like) source at `lum`.
+<a href=#370 id=370 data-nosnippet>370</a></span><span class="kw">pub fn </span>neutral_channels(lum: f64) -&gt; Channels {
+<a href=#371 id=371 data-nosnippet>371</a>    <span class="kw">let </span><span class="kw-2">mut </span>ch = rgb_channels([<span class="number">1.0</span>, <span class="number">1.0</span>, <span class="number">1.0</span>]);
+<a href=#372 id=372 data-nosnippet>372</a>    <span class="kw">let </span>scale = lum / ch.lum.max(<span class="number">1e-12</span>);
+<a href=#373 id=373 data-nosnippet>373</a>    ch.l <span class="kw-2">*</span>= scale;
+<a href=#374 id=374 data-nosnippet>374</a>    ch.m <span class="kw-2">*</span>= scale;
+<a href=#375 id=375 data-nosnippet>375</a>    ch.s <span class="kw-2">*</span>= scale;
+<a href=#376 id=376 data-nosnippet>376</a>    ch.rod <span class="kw-2">*</span>= scale;
+<a href=#377 id=377 data-nosnippet>377</a>    ch.lum <span class="kw-2">*</span>= scale;
+<a href=#378 id=378 data-nosnippet>378</a>    ch
+<a href=#379 id=379 data-nosnippet>379</a>}
+<a href=#380 id=380 data-nosnippet>380</a>
+<a href=#381 id=381 data-nosnippet>381</a><span class="doccomment">/// Planckian locus spectrum (relative units).
+<a href=#382 id=382 data-nosnippet>382</a></span><span class="kw">pub fn </span>blackbody_spectrum(temp_k: f64, wl_nm: <span class="kw-2">&amp;</span>[f64]) -&gt; Vec&lt;f64&gt; {
+<a href=#383 id=383 data-nosnippet>383</a>    <span class="kw">let </span>c1 = <span class="number">3.7418e-16</span>;
+<a href=#384 id=384 data-nosnippet>384</a>    <span class="kw">let </span>c2 = <span class="number">1.4388e-2</span>;
+<a href=#385 id=385 data-nosnippet>385</a>    wl_nm
+<a href=#386 id=386 data-nosnippet>386</a>        .iter()
+<a href=#387 id=387 data-nosnippet>387</a>        .map(|<span class="kw-2">&amp;</span>w| {
+<a href=#388 id=388 data-nosnippet>388</a>            <span class="kw">let </span>wl = w * <span class="number">1e-9</span>;
+<a href=#389 id=389 data-nosnippet>389</a>            c1 / wl.powi(<span class="number">5</span>) / ((c2 / (wl * temp_k)).exp() - <span class="number">1.0</span>)
+<a href=#390 id=390 data-nosnippet>390</a>        })
+<a href=#391 id=391 data-nosnippet>391</a>        .collect()
+<a href=#392 id=392 data-nosnippet>392</a>}
+<a href=#393 id=393 data-nosnippet>393</a>
+<a href=#394 id=394 data-nosnippet>394</a><span class="kw">pub fn </span>equal_energy_spectrum(wl_nm: <span class="kw-2">&amp;</span>[f64]) -&gt; Vec&lt;f64&gt; {
+<a href=#395 id=395 data-nosnippet>395</a>    <span class="macro">vec!</span>[<span class="number">1.0</span>; wl_nm.len()]
+<a href=#396 id=396 data-nosnippet>396</a>}
+<a href=#397 id=397 data-nosnippet>397</a>
+<a href=#398 id=398 data-nosnippet>398</a><span class="comment">// -------------------------------------------------------- opponent stage
+<a href=#399 id=399 data-nosnippet>399</a>
+<a href=#400 id=400 data-nosnippet>400</a></span><span class="attr">#[derive(Clone, Copy, Debug)]
+<a href=#401 id=401 data-nosnippet>401</a></span><span class="kw">pub struct </span>Opponent {
+<a href=#402 id=402 data-nosnippet>402</a>    <span class="kw">pub </span>luminance: f64,
+<a href=#403 id=403 data-nosnippet>403</a>    <span class="kw">pub </span>red_green: f64,
+<a href=#404 id=404 data-nosnippet>404</a>    <span class="kw">pub </span>blue_yellow: f64,
+<a href=#405 id=405 data-nosnippet>405</a>    <span class="kw">pub </span>rg_reliable: bool,
+<a href=#406 id=406 data-nosnippet>406</a>    <span class="kw">pub </span>lms: [f64; <span class="number">3</span>],
+<a href=#407 id=407 data-nosnippet>407</a>}
+<a href=#408 id=408 data-nosnippet>408</a>
+<a href=#409 id=409 data-nosnippet>409</a><span class="kw">pub fn </span>opponent_channels(lms: [f64; <span class="number">3</span>]) -&gt; Opponent {
+<a href=#410 id=410 data-nosnippet>410</a>    <span class="kw">let </span>[l, m, s] = lms;
+<a href=#411 id=411 data-nosnippet>411</a>    <span class="kw">let </span>ach = l + m;
+<a href=#412 id=412 data-nosnippet>412</a>    <span class="kw">let </span>total = l + m + s;
+<a href=#413 id=413 data-nosnippet>413</a>    <span class="kw">let </span>rg_reliable = ach &gt; <span class="number">0.05 </span>* total.max(<span class="number">1e-12</span>);
+<a href=#414 id=414 data-nosnippet>414</a>    <span class="kw">let </span>rg_weight = (ach / (<span class="number">0.3 </span>* total).max(<span class="number">1e-12</span>)).clamp(<span class="number">0.0</span>, <span class="number">1.0</span>);
+<a href=#415 id=415 data-nosnippet>415</a>    Opponent {
+<a href=#416 id=416 data-nosnippet>416</a>        luminance: ach,
+<a href=#417 id=417 data-nosnippet>417</a>        red_green: (l - m) / ach.max(<span class="number">1e-12</span>) * rg_weight,
+<a href=#418 id=418 data-nosnippet>418</a>        blue_yellow: (s - <span class="number">0.5 </span>* ach) / total.max(<span class="number">1e-12</span>),
+<a href=#419 id=419 data-nosnippet>419</a>        rg_reliable,
+<a href=#420 id=420 data-nosnippet>420</a>        lms,
+<a href=#421 id=421 data-nosnippet>421</a>    }
+<a href=#422 id=422 data-nosnippet>422</a>}
+<a href=#423 id=423 data-nosnippet>423</a>
+<a href=#424 id=424 data-nosnippet>424</a><span class="doccomment">/// Diagonal (von Kries) chromatic adaptation.
+<a href=#425 id=425 data-nosnippet>425</a></span><span class="kw">pub fn </span>von_kries(lms: [f64; <span class="number">3</span>], white_lms: [f64; <span class="number">3</span>]) -&gt; [f64; <span class="number">3</span>] {
+<a href=#426 id=426 data-nosnippet>426</a>    <span class="kw">let </span>mean = white_lms.iter().sum::&lt;f64&gt;() / <span class="number">3.0</span>;
+<a href=#427 id=427 data-nosnippet>427</a>    <span class="kw">let </span><span class="kw-2">mut </span>out = [<span class="number">0.0</span>; <span class="number">3</span>];
+<a href=#428 id=428 data-nosnippet>428</a>    <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..<span class="number">3 </span>{
+<a href=#429 id=429 data-nosnippet>429</a>        out[i] = lms[i] * mean / white_lms[i].max(<span class="number">1e-12</span>);
+<a href=#430 id=430 data-nosnippet>430</a>    }
+<a href=#431 id=431 data-nosnippet>431</a>    out
+<a href=#432 id=432 data-nosnippet>432</a>}
+<a href=#433 id=433 data-nosnippet>433</a>
+<a href=#434 id=434 data-nosnippet>434</a><span class="doccomment">/// Proper colorimetry for a webcam BGR frame -&gt; (rg, by, lum) images.
+<a href=#435 id=435 data-nosnippet>435</a>/// bgr01: (H, W, 3) float in \[0,1\], BGR order.
+<a href=#436 id=436 data-nosnippet>436</a></span><span class="kw">pub fn </span>image_to_opp(bgr01: <span class="kw-2">&amp;</span>Array3&lt;f64&gt;) -&gt; (Array2&lt;f64&gt;, Array2&lt;f64&gt;, Array2&lt;f64&gt;) {
+<a href=#437 id=437 data-nosnippet>437</a>    <span class="kw">let </span>(h, w, <span class="kw">_</span>) = bgr01.dim();
+<a href=#438 id=438 data-nosnippet>438</a>    <span class="kw">let </span><span class="kw-2">mut </span>lms_sum = [<span class="number">0.0f64</span>; <span class="number">3</span>];
+<a href=#439 id=439 data-nosnippet>439</a>    <span class="comment">// pass 1: decode to LMS per pixel, accumulate gray-world illuminant
+<a href=#440 id=440 data-nosnippet>440</a>    </span><span class="kw">let </span><span class="kw-2">mut </span>lms_img = Array3::&lt;f64&gt;::zeros((h, w, <span class="number">3</span>));
+<a href=#441 id=441 data-nosnippet>441</a>    <span class="kw">for </span>y <span class="kw">in </span><span class="number">0</span>..h {
+<a href=#442 id=442 data-nosnippet>442</a>        <span class="kw">for </span>x <span class="kw">in </span><span class="number">0</span>..w {
+<a href=#443 id=443 data-nosnippet>443</a>            <span class="kw">let </span>b = bgr01[[y, x, <span class="number">0</span>]];
+<a href=#444 id=444 data-nosnippet>444</a>            <span class="kw">let </span>g = bgr01[[y, x, <span class="number">1</span>]];
+<a href=#445 id=445 data-nosnippet>445</a>            <span class="kw">let </span>r = bgr01[[y, x, <span class="number">2</span>]];
+<a href=#446 id=446 data-nosnippet>446</a>            <span class="kw">let </span>lin = srgb_decode([r, g, b]);
+<a href=#447 id=447 data-nosnippet>447</a>            <span class="kw">let </span>xyz = srgb_to_xyz(lin);
+<a href=#448 id=448 data-nosnippet>448</a>            <span class="kw">let </span>lms = xyz_to_lms(xyz);
+<a href=#449 id=449 data-nosnippet>449</a>            <span class="kw">for </span>c <span class="kw">in </span><span class="number">0</span>..<span class="number">3 </span>{
+<a href=#450 id=450 data-nosnippet>450</a>                lms_img[[y, x, c]] = lms[c];
+<a href=#451 id=451 data-nosnippet>451</a>                lms_sum[c] += lms[c];
+<a href=#452 id=452 data-nosnippet>452</a>            }
+<a href=#453 id=453 data-nosnippet>453</a>        }
+<a href=#454 id=454 data-nosnippet>454</a>    }
+<a href=#455 id=455 data-nosnippet>455</a>    <span class="kw">let </span>n = (h * w) <span class="kw">as </span>f64;
+<a href=#456 id=456 data-nosnippet>456</a>    <span class="kw">let </span>white = [lms_sum[<span class="number">0</span>] / n, lms_sum[<span class="number">1</span>] / n, lms_sum[<span class="number">2</span>] / n];
+<a href=#457 id=457 data-nosnippet>457</a>    <span class="kw">let </span>wmean = white.iter().sum::&lt;f64&gt;() / <span class="number">3.0</span>;
+<a href=#458 id=458 data-nosnippet>458</a>    <span class="kw">let </span>gains = [
+<a href=#459 id=459 data-nosnippet>459</a>        wmean / white[<span class="number">0</span>].max(<span class="number">1e-9</span>),
+<a href=#460 id=460 data-nosnippet>460</a>        wmean / white[<span class="number">1</span>].max(<span class="number">1e-9</span>),
+<a href=#461 id=461 data-nosnippet>461</a>        wmean / white[<span class="number">2</span>].max(<span class="number">1e-9</span>),
+<a href=#462 id=462 data-nosnippet>462</a>    ];
+<a href=#463 id=463 data-nosnippet>463</a>    <span class="kw">let </span>eps = <span class="number">1e-6</span>;
+<a href=#464 id=464 data-nosnippet>464</a>    <span class="kw">let </span><span class="kw-2">mut </span>rg = Array2::zeros((h, w));
+<a href=#465 id=465 data-nosnippet>465</a>    <span class="kw">let </span><span class="kw-2">mut </span>by = Array2::zeros((h, w));
+<a href=#466 id=466 data-nosnippet>466</a>    <span class="kw">let </span><span class="kw-2">mut </span>lum = Array2::zeros((h, w));
+<a href=#467 id=467 data-nosnippet>467</a>    <span class="kw">for </span>y <span class="kw">in </span><span class="number">0</span>..h {
+<a href=#468 id=468 data-nosnippet>468</a>        <span class="kw">for </span>x <span class="kw">in </span><span class="number">0</span>..w {
+<a href=#469 id=469 data-nosnippet>469</a>            <span class="kw">let </span>l = lms_img[[y, x, <span class="number">0</span>]] * gains[<span class="number">0</span>];
+<a href=#470 id=470 data-nosnippet>470</a>            <span class="kw">let </span>m = lms_img[[y, x, <span class="number">1</span>]] * gains[<span class="number">1</span>];
+<a href=#471 id=471 data-nosnippet>471</a>            <span class="kw">let </span>s = lms_img[[y, x, <span class="number">2</span>]] * gains[<span class="number">2</span>];
+<a href=#472 id=472 data-nosnippet>472</a>            <span class="kw">let </span>ach = l + m;
+<a href=#473 id=473 data-nosnippet>473</a>            <span class="kw">let </span>tot = ach + s + eps;
+<a href=#474 id=474 data-nosnippet>474</a>            rg[[y, x]] = (l - m) / (ach + eps);
+<a href=#475 id=475 data-nosnippet>475</a>            by[[y, x]] = (s - <span class="number">0.5 </span>* ach) / tot;
+<a href=#476 id=476 data-nosnippet>476</a>            lum[[y, x]] = ach;
+<a href=#477 id=477 data-nosnippet>477</a>        }
+<a href=#478 id=478 data-nosnippet>478</a>    }
+<a href=#479 id=479 data-nosnippet>479</a>    (rg, by, lum)
+<a href=#480 id=480 data-nosnippet>480</a>}
+<a href=#481 id=481 data-nosnippet>481</a>
+<a href=#482 id=482 data-nosnippet>482</a><span class="doccomment">/// Full chain: sRGB -&gt; LMS -&gt; (optional von Kries) -&gt; opponent coords.
+<a href=#483 id=483 data-nosnippet>483</a></span><span class="kw">pub fn </span>perceived_color(rgb: [f64; <span class="number">3</span>], illuminant_rgb: [f64; <span class="number">3</span>]) -&gt; Opponent {
+<a href=#484 id=484 data-nosnippet>484</a>    <span class="kw">let </span>lms = rgb_to_lms(rgb);
+<a href=#485 id=485 data-nosnippet>485</a>    <span class="kw">let </span>lms_w = rgb_to_lms(illuminant_rgb);
+<a href=#486 id=486 data-nosnippet>486</a>    opponent_channels(von_kries(lms, lms_w))
+<a href=#487 id=487 data-nosnippet>487</a>}
+<a href=#488 id=488 data-nosnippet>488</a>
+<a href=#489 id=489 data-nosnippet>489</a><span class="attr">#[cfg(test)]
+<a href=#490 id=490 data-nosnippet>490</a></span><span class="kw">mod </span>tests {
+<a href=#491 id=491 data-nosnippet>491</a>    <span class="kw">use super</span>::<span class="kw-2">*</span>;
+<a href=#492 id=492 data-nosnippet>492</a>
+<a href=#493 id=493 data-nosnippet>493</a>    <span class="attr">#[test]
+<a href=#494 id=494 data-nosnippet>494</a>    </span><span class="kw">fn </span>wavelength_grid_covers_the_visible_range() {
+<a href=#495 id=495 data-nosnippet>495</a>        <span class="kw">let </span>wl = wavelength_grid();
+<a href=#496 id=496 data-nosnippet>496</a>        <span class="macro">assert_eq!</span>(wl.len(), <span class="number">81</span>);
+<a href=#497 id=497 data-nosnippet>497</a>        <span class="macro">assert!</span>((wl[<span class="number">0</span>] - <span class="number">380.0</span>).abs() &lt; <span class="number">1e-9</span>);
+<a href=#498 id=498 data-nosnippet>498</a>        <span class="macro">assert!</span>((wl[<span class="number">80</span>] - <span class="number">780.0</span>).abs() &lt; <span class="number">1e-9</span>);
+<a href=#499 id=499 data-nosnippet>499</a>    }
+<a href=#500 id=500 data-nosnippet>500</a>
+<a href=#501 id=501 data-nosnippet>501</a>    <span class="attr">#[test]
+<a href=#502 id=502 data-nosnippet>502</a>    </span><span class="kw">fn </span>photopic_and_scotopic_peaks_land_where_they_should() {
+<a href=#503 id=503 data-nosnippet>503</a>        <span class="kw">let </span>wl = wavelength_grid();
+<a href=#504 id=504 data-nosnippet>504</a>        <span class="kw">let </span>pv = photopic_vlambda(<span class="kw-2">&amp;</span>wl);
+<a href=#505 id=505 data-nosnippet>505</a>        <span class="kw">let </span>sv = scotopic_vlambda(<span class="kw-2">&amp;</span>wl);
+<a href=#506 id=506 data-nosnippet>506</a>        <span class="kw">let </span>pmax = pv.iter().cloned().fold(<span class="number">0.0f64</span>, f64::max);
+<a href=#507 id=507 data-nosnippet>507</a>        <span class="kw">let </span>smax = sv.iter().cloned().fold(<span class="number">0.0f64</span>, f64::max);
+<a href=#508 id=508 data-nosnippet>508</a>        <span class="kw">let </span>pidx = pv.iter().position(|v| <span class="kw-2">*</span>v == pmax).unwrap();
+<a href=#509 id=509 data-nosnippet>509</a>        <span class="kw">let </span>sidx = sv.iter().position(|v| <span class="kw-2">*</span>v == smax).unwrap();
+<a href=#510 id=510 data-nosnippet>510</a>        <span class="macro">assert!</span>((wl[pidx] - <span class="number">555.0</span>).abs() &lt; <span class="number">1e-9</span>);
+<a href=#511 id=511 data-nosnippet>511</a>        <span class="macro">assert!</span>((<span class="number">500.0</span>..=<span class="number">510.0</span>).contains(<span class="kw-2">&amp;</span>wl[sidx]));
+<a href=#512 id=512 data-nosnippet>512</a>        <span class="macro">assert!</span>(smax &gt; <span class="number">0.99</span>);
+<a href=#513 id=513 data-nosnippet>513</a>    }
+<a href=#514 id=514 data-nosnippet>514</a>
+<a href=#515 id=515 data-nosnippet>515</a>    <span class="attr">#[test]
+<a href=#516 id=516 data-nosnippet>516</a>    </span><span class="kw">fn </span>lms_fundamentals_have_the_right_hue_order() {
+<a href=#517 id=517 data-nosnippet>517</a>        <span class="kw">let </span>wl = <span class="macro">vec!</span>[<span class="number">445.0</span>, <span class="number">555.0</span>, <span class="number">570.0</span>];
+<a href=#518 id=518 data-nosnippet>518</a>        <span class="kw">let </span>[l, m, s] = lms_fundamentals(<span class="kw-2">&amp;</span>wl);
+<a href=#519 id=519 data-nosnippet>519</a>        <span class="macro">assert!</span>(s[<span class="number">0</span>] &gt; l[<span class="number">0</span>] &amp;&amp; s[<span class="number">0</span>] &gt; m[<span class="number">0</span>]);
+<a href=#520 id=520 data-nosnippet>520</a>        <span class="macro">assert!</span>(l[<span class="number">2</span>] &gt; s[<span class="number">2</span>]);
+<a href=#521 id=521 data-nosnippet>521</a>        <span class="macro">assert!</span>(m[<span class="number">1</span>] &gt; s[<span class="number">1</span>]);
+<a href=#522 id=522 data-nosnippet>522</a>    }
+<a href=#523 id=523 data-nosnippet>523</a>}
+</code></pre></div></section></main></body></html>

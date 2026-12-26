@@ -40,7 +40,7 @@ Two&nbsp;Fregean&nbsp;distinctions&nbsp;are&nbsp;load-bearing:<br>
 &nbsp;&nbsp;semantic&nbsp;rules&nbsp;alone&nbsp;settle&nbsp;—&nbsp;"bachelors&nbsp;are&nbsp;unmarried"&nbsp;holds&nbsp;in<br>
 &nbsp;&nbsp;every&nbsp;world&nbsp;consistent&nbsp;with&nbsp;the&nbsp;postulates,&nbsp;no&nbsp;observation<br>
 &nbsp;&nbsp;needed.&nbsp;``analytic``&nbsp;tests&nbsp;a&nbsp;formula&nbsp;against&nbsp;a&nbsp;postulate&nbsp;set;<br>
-&nbsp;&nbsp;what&nbsp;they&nbsp;cannot&nbsp;settle&nbsp;is&nbsp;synthetic&nbsp;—&nbsp;left&nbsp;to&nbsp;the&nbsp;world,&nbsp;which<br>
+&nbsp;&nbsp;what&nbsp;they&nbsp;cannot&nbsp;settle&nbsp;is&nbsp;contingent&nbsp;—&nbsp;left&nbsp;to&nbsp;the&nbsp;world,&nbsp;which<br>
 &nbsp;&nbsp;is&nbsp;exactly&nbsp;where&nbsp;correspondence&nbsp;takes&nbsp;over.</span></p>
 <p>
 <table class="section">
@@ -122,10 +122,10 @@ Data and other attributes defined here:<br>
 <td class="singlecolumn"><dl><dt><a name="-analytic"><strong>analytic</strong></a>(f: 'Formula', postulates: 'Iterable[Formula]') -&gt; 'bool'</dt><dd><span class="code">Truth&nbsp;by&nbsp;convention&nbsp;—&nbsp;f&nbsp;is&nbsp;analytic&nbsp;under&nbsp;the&nbsp;meaning<br>
 postulates&nbsp;iff&nbsp;they&nbsp;entail&nbsp;it:&nbsp;the&nbsp;semantic&nbsp;rules&nbsp;alone&nbsp;settle<br>
 the&nbsp;question,&nbsp;no&nbsp;world&nbsp;required.&nbsp;What&nbsp;they&nbsp;leave&nbsp;open&nbsp;is<br>
-synthetic&nbsp;—&nbsp;settled,&nbsp;if&nbsp;at&nbsp;all,&nbsp;by&nbsp;what&nbsp;is&nbsp;the&nbsp;case.</span></dd></dl>
+contingent&nbsp;—&nbsp;settled,&nbsp;if&nbsp;at&nbsp;all,&nbsp;by&nbsp;what&nbsp;is&nbsp;the&nbsp;case.</span></dd></dl>
  <dl><dt><a name="-analytic_status"><strong>analytic_status</strong></a>(f: 'Formula', postulates: 'Iterable[Formula]') -&gt; 'str'</dt><dd><span class="code">The&nbsp;three-way&nbsp;Carnapian&nbsp;verdict:&nbsp;the&nbsp;postulates&nbsp;settle&nbsp;f<br>
 (analytic),&nbsp;settle&nbsp;¬f&nbsp;(contradictory&nbsp;—&nbsp;analytically&nbsp;false),&nbsp;or<br>
-stay&nbsp;silent&nbsp;(synthetic).</span></dd></dl>
+stay&nbsp;silent&nbsp;(contingent).</span></dd></dl>
  <dl><dt><a name="-synthesize"><strong>synthesize</strong></a>(prop: 'Proposition') -&gt; 'Sense'</dt><dd><span class="code">Compose&nbsp;the&nbsp;sense&nbsp;of&nbsp;a&nbsp;proposition&nbsp;—&nbsp;recursively,&nbsp;embedding<br>
 first&nbsp;(complement&nbsp;clauses&nbsp;contribute&nbsp;their&nbsp;sense,&nbsp;obliquely),<br>
 then&nbsp;saturating&nbsp;the&nbsp;matrix&nbsp;predicate's&nbsp;open&nbsp;places.</span></dd></dl>

@@ -417,10 +417,10 @@ ganglia.&nbsp;This&nbsp;subsystem&nbsp;documents&nbsp;the&nbsp;hippocampal&nbsp;
 temporal&nbsp;subsystem&nbsp;functions.<br>
 &nbsp;<br>
 The&nbsp;MTL&nbsp;bridge&nbsp;(temporal_lobe/mtl_bridge.py,&nbsp;projected&nbsp;through<br>
-occipital_lobe)&nbsp;is&nbsp;anatomically&nbsp;temporal&nbsp;but<br>
+the&nbsp;visual&nbsp;pipeline)&nbsp;is&nbsp;anatomically&nbsp;temporal&nbsp;but<br>
 functionally&nbsp;part&nbsp;of&nbsp;the&nbsp;ventral&nbsp;visual&nbsp;stream.&nbsp;It's&nbsp;documented<br>
-in&nbsp;both&nbsp;places&nbsp;—&nbsp;the&nbsp;occipital&nbsp;subsystem&nbsp;describes&nbsp;its&nbsp;role&nbsp;in&nbsp;the<br>
-visual&nbsp;pipeline,&nbsp;and&nbsp;this&nbsp;subsystem&nbsp;describes&nbsp;its&nbsp;anatomical&nbsp;location.<br>
+in&nbsp;both&nbsp;places&nbsp;—&nbsp;vision&nbsp;describes&nbsp;its&nbsp;role&nbsp;in&nbsp;the<br>
+pipeline,&nbsp;and&nbsp;this&nbsp;subsystem&nbsp;describes&nbsp;its&nbsp;anatomical&nbsp;location.<br>
 &nbsp;<br>
 &nbsp;<br>
 ════════════════════════════════════════════════════════════════════════<br>
@@ -540,7 +540,7 @@ Top-level&nbsp;modules&nbsp;referenced&nbsp;by&nbsp;this&nbsp;subsystem&nbsp;(mu
 &nbsp;&nbsp;&nbsp;&nbsp;mtl_bridge.py<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a href="#MemoryBridge">MemoryBridge</a>&nbsp;—&nbsp;the&nbsp;VTC&nbsp;-&gt;&nbsp;concept&nbsp;embedding&nbsp;projection.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Owned&nbsp;here:&nbsp;the&nbsp;medial&nbsp;temporal&nbsp;lobe&nbsp;is&nbsp;the&nbsp;ventral<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"what"&nbsp;stream's&nbsp;endpoint.&nbsp;``occipital_lobe``&nbsp;imports&nbsp;it<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"what"&nbsp;stream's&nbsp;endpoint.&nbsp;``vision``&nbsp;reaches&nbsp;it<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;across&nbsp;the&nbsp;boundary&nbsp;rather&nbsp;than&nbsp;duplicating&nbsp;it.<br>
 &nbsp;<br>
 Modules&nbsp;homed&nbsp;in&nbsp;or&nbsp;used&nbsp;by&nbsp;this&nbsp;subsystem:<br>
@@ -574,7 +574,7 @@ Modules&nbsp;homed&nbsp;in&nbsp;or&nbsp;used&nbsp;by&nbsp;this&nbsp;subsystem:<b
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;classification&nbsp;(what&nbsp;kind&nbsp;of&nbsp;speech&nbsp;act,&nbsp;what&nbsp;kind&nbsp;of<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;question)&nbsp;—&nbsp;Wernicke's-side&nbsp;parsing.&nbsp;FaceRecognizer&nbsp;—<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;YuNet&nbsp;detection&nbsp;+&nbsp;SFace&nbsp;128-d&nbsp;embeddings;&nbsp;the&nbsp;fusiform&nbsp;face<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;area&nbsp;(occipitotemporal;&nbsp;also&nbsp;used&nbsp;by&nbsp;occipital_lobe).<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;area&nbsp;(occipitotemporal;&nbsp;also&nbsp;used&nbsp;by&nbsp;vision).<br>
 &nbsp;<br>
 &nbsp;&nbsp;&nbsp;&nbsp;(Wernicke's&nbsp;side&nbsp;of&nbsp;language)&nbsp;figurative.py,&nbsp;statistical_learner.py,<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;semantic_grounding.py,&nbsp;base.py,&nbsp;morphology.py<br>

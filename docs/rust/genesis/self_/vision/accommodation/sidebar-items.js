@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["demand_sinusoid","demand_step"],"struct":["AccommodationSystem","AccommodationTrace","History"]};

@@ -19,12 +19,12 @@ cortex&nbsp;(PFC)&nbsp;neuroscience.<br>
 &nbsp;<br>
 #&nbsp;Three&nbsp;executive&nbsp;functions<br>
 &nbsp;<br>
-1.&nbsp;**Planning**&nbsp;—&nbsp;Look-ahead&nbsp;simulation&nbsp;of&nbsp;possible&nbsp;actions&nbsp;and&nbsp;their<br>
+1.&nbsp;**Planning**&nbsp;—&nbsp;Look-ahead&nbsp;rollout&nbsp;of&nbsp;possible&nbsp;actions&nbsp;and&nbsp;their<br>
 &nbsp;&nbsp;&nbsp;outcomes.&nbsp;The&nbsp;PFC&nbsp;(particularly&nbsp;dorsolateral&nbsp;PFC,&nbsp;DLPFC)&nbsp;supports<br>
-&nbsp;&nbsp;&nbsp;planning&nbsp;by&nbsp;maintaining&nbsp;goals&nbsp;in&nbsp;working&nbsp;memory&nbsp;and&nbsp;simulating<br>
+&nbsp;&nbsp;&nbsp;planning&nbsp;by&nbsp;maintaining&nbsp;goals&nbsp;in&nbsp;working&nbsp;memory&nbsp;and&nbsp;envisioning<br>
 &nbsp;&nbsp;&nbsp;future&nbsp;states&nbsp;(Schacter&nbsp;et&nbsp;al.,&nbsp;2012;&nbsp;Hassabis&nbsp;&amp;&nbsp;Maguire,&nbsp;2009).<br>
 &nbsp;&nbsp;&nbsp;This&nbsp;is&nbsp;"episodic&nbsp;future&nbsp;thinking"&nbsp;—&nbsp;the&nbsp;ability&nbsp;to&nbsp;mentally<br>
-&nbsp;&nbsp;&nbsp;simulate&nbsp;possible&nbsp;futures&nbsp;to&nbsp;guide&nbsp;current&nbsp;action.<br>
+&nbsp;&nbsp;&nbsp;envision&nbsp;possible&nbsp;futures&nbsp;to&nbsp;guide&nbsp;current&nbsp;action.<br>
 &nbsp;<br>
 2.&nbsp;**Response&nbsp;inhibition**&nbsp;—&nbsp;Suppressing&nbsp;impulsive&nbsp;or&nbsp;prepotent<br>
 &nbsp;&nbsp;&nbsp;responses.&nbsp;The&nbsp;right&nbsp;inferior&nbsp;frontal&nbsp;gyrus&nbsp;(rIFG)&nbsp;and&nbsp;pre-supplementary<br>
@@ -93,9 +93,9 @@ References:<br>
 <tr><td class="decor title-decor" rowspan=2><span class="code">&nbsp;&nbsp;&nbsp;</span></td>
 <td class="decor title-decor" colspan=2><span class="code"><a href="#ActionPlan">ActionPlan</a>(steps:&nbsp;'list[str]'&nbsp;=&nbsp;&amp;lt;factory&amp;gt;,&nbsp;predicted_outcomes:&nbsp;'list[str]'&nbsp;=&nbsp;&amp;lt;factory&amp;gt;,&nbsp;expected_value:&nbsp;'float'&nbsp;=&nbsp;0.0,&nbsp;confidence:&nbsp;'float'&nbsp;=&nbsp;0.5,&nbsp;goal:&nbsp;'str'&nbsp;=&nbsp;'',&nbsp;created_at:&nbsp;'int'&nbsp;=&nbsp;&amp;lt;factory&amp;gt;)&nbsp;-&amp;gt;&nbsp;None<br>
 &nbsp;<br>
-A&nbsp;plan&nbsp;—&nbsp;a&nbsp;sequence&nbsp;of&nbsp;simulated&nbsp;actions&nbsp;with&nbsp;predicted&nbsp;outcomes.<br>
+A&nbsp;plan&nbsp;—&nbsp;a&nbsp;sequence&nbsp;of&nbsp;candidate&nbsp;actions&nbsp;with&nbsp;predicted&nbsp;outcomes.<br>
 &nbsp;<br>
-&nbsp;&nbsp;&nbsp;&nbsp;Planning&nbsp;involves&nbsp;simulating&nbsp;possible&nbsp;actions&nbsp;and&nbsp;their&nbsp;consequences<br>
+&nbsp;&nbsp;&nbsp;&nbsp;Planning&nbsp;involves&nbsp;envisioning&nbsp;possible&nbsp;actions&nbsp;and&nbsp;their&nbsp;consequences<br>
 &nbsp;&nbsp;&nbsp;&nbsp;before&nbsp;executing&nbsp;them.&nbsp;Each&nbsp;plan&nbsp;contains:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;A&nbsp;sequence&nbsp;of&nbsp;steps&nbsp;(actions&nbsp;to&nbsp;take)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;Predicted&nbsp;outcomes&nbsp;for&nbsp;each&nbsp;step<br>
@@ -158,7 +158,7 @@ cognitive&nbsp;processes.<br>
 &nbsp;<br>
 #&nbsp;Planning<br>
 &nbsp;<br>
-``<a href="#ExecutiveFunction-plan">plan</a>(goal,&nbsp;possible_actions,&nbsp;outcome_predictor)``&nbsp;simulates<br>
+``<a href="#ExecutiveFunction-plan">plan</a>(goal,&nbsp;possible_actions,&nbsp;outcome_predictor)``&nbsp;rolls&nbsp;forward<br>
 possible&nbsp;action&nbsp;sequences&nbsp;and&nbsp;their&nbsp;outcomes,&nbsp;then&nbsp;selects&nbsp;the<br>
 plan&nbsp;with&nbsp;the&nbsp;highest&nbsp;expected&nbsp;value.&nbsp;The&nbsp;outcome&nbsp;predictor&nbsp;is<br>
 a&nbsp;callable&nbsp;that,&nbsp;given&nbsp;an&nbsp;action,&nbsp;returns&nbsp;a&nbsp;predicted&nbsp;outcome<br>
@@ -189,7 +189,7 @@ Args:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(as&nbsp;a&nbsp;fraction,&nbsp;e.g.,&nbsp;0.3&nbsp;=&nbsp;30%&nbsp;slower).&nbsp;Default&nbsp;0.3.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;switch_accuracy_cost:&nbsp;Accuracy&nbsp;decrease&nbsp;on&nbsp;task&nbsp;switch<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(0..1).&nbsp;Default&nbsp;0.15.<br>
-&nbsp;&nbsp;&nbsp;&nbsp;planning_depth:&nbsp;How&nbsp;many&nbsp;steps&nbsp;ahead&nbsp;to&nbsp;simulate&nbsp;in&nbsp;planning.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;planning_depth:&nbsp;How&nbsp;many&nbsp;steps&nbsp;ahead&nbsp;to&nbsp;roll&nbsp;out&nbsp;in&nbsp;planning.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Default&nbsp;3.&nbsp;Higher&nbsp;=&nbsp;deeper&nbsp;planning&nbsp;but&nbsp;slower.</span></dd></dl>
 
 <dl><dt><a name="ExecutiveFunction-clear"><strong>clear</strong></a>(self) -&gt; 'None'</dt><dd><span class="code">Clear&nbsp;all&nbsp;tasks&nbsp;and&nbsp;plans.</span></dd></dl>
@@ -235,10 +235,10 @@ Updates&nbsp;the&nbsp;intention's&nbsp;own&nbsp;attempt&nbsp;record&nbsp;and&nbs
 reliability&nbsp;of&nbsp;its&nbsp;kind,&nbsp;so&nbsp;later&nbsp;arbitration&nbsp;is&nbsp;biased&nbsp;by<br>
 observed&nbsp;outcomes&nbsp;rather&nbsp;than&nbsp;by&nbsp;declared&nbsp;confidence&nbsp;alone.</span></dd></dl>
 
-<dl><dt><a name="ExecutiveFunction-plan"><strong>plan</strong></a>(self, goal: 'str', possible_actions: 'list[str]', outcome_predictor: 'Callable[[str], tuple[str, float] | str] | None' = None) -&gt; 'ActionPlan'</dt><dd><span class="code">Simulate&nbsp;possible&nbsp;actions&nbsp;and&nbsp;select&nbsp;the&nbsp;best&nbsp;plan.<br>
+<dl><dt><a name="ExecutiveFunction-plan"><strong>plan</strong></a>(self, goal: 'str', possible_actions: 'list[str]', outcome_predictor: 'Callable[[str], tuple[str, float] | str] | None' = None) -&gt; 'ActionPlan'</dt><dd><span class="code">Roll&nbsp;out&nbsp;possible&nbsp;actions&nbsp;and&nbsp;select&nbsp;the&nbsp;best&nbsp;plan.<br>
 &nbsp;<br>
-Given&nbsp;a&nbsp;goal&nbsp;and&nbsp;a&nbsp;set&nbsp;of&nbsp;possible&nbsp;actions,&nbsp;this&nbsp;simulates<br>
-action&nbsp;sequences&nbsp;up&nbsp;to&nbsp;``planning_depth``&nbsp;steps,&nbsp;predicts<br>
+Given&nbsp;a&nbsp;goal&nbsp;and&nbsp;a&nbsp;set&nbsp;of&nbsp;possible&nbsp;actions,&nbsp;this&nbsp;rolls<br>
+action&nbsp;sequences&nbsp;forward&nbsp;up&nbsp;to&nbsp;``planning_depth``&nbsp;steps,&nbsp;predicts<br>
 outcomes,&nbsp;and&nbsp;selects&nbsp;the&nbsp;plan&nbsp;with&nbsp;the&nbsp;highest&nbsp;expected&nbsp;value.<br>
 &nbsp;<br>
 The&nbsp;outcome&nbsp;predictor&nbsp;is&nbsp;a&nbsp;callable&nbsp;that&nbsp;takes&nbsp;an&nbsp;action&nbsp;string<br>

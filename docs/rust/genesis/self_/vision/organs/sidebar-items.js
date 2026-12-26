@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["ORGANS"],"fn":["anatomy","candidates","move_organ","normalize_ctrl_name","open_eye","read_dials","resolve_organ","set_dial","write_dial"],"struct":["Dial"]};

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["add_gaussian_spot","bilinear","conv_axis","convolve2d_symm","fft2","fft2_complex","fft2_inplace","fftshift","gaussian_filter","gradient","ifft2","laplace","resize_bilinear","shift_bilinear","subview","symm_idx","variance"]};

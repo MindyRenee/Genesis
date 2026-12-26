@@ -204,7 +204,11 @@ Data and other attributes defined here:<br>
 <td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Functions</strong></td></tr>
     
 <tr><td class="decor functions-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
-<td class="singlecolumn"><dl><dt><a name="-base_level"><strong>base_level</strong></a>(access_count: 'int', encoded_age_days: 'float', last_access_age_days: 'float', salience: 'float') -&gt; 'float'</dt><dd><span class="code">Base-level&nbsp;activation&nbsp;B&nbsp;=&nbsp;ln&nbsp;M&nbsp;+&nbsp;w_s·salience.</span></dd></dl>
+<td class="singlecolumn"><dl><dt><a name="-accessibility_score"><strong>accessibility_score</strong></a>(base: 'float', cue_similarity: 'float', episode_id: 'int', query_hash: 'int', dopamine: 'float') -&gt; 'float'</dt><dd><span class="code">B_i&nbsp;+&nbsp;w_cue·sim&nbsp;+&nbsp;s·χ&nbsp;−&nbsp;τ_eff&nbsp;—&nbsp;positive&nbsp;means&nbsp;the&nbsp;cue&nbsp;reaches.</span></dd></dl>
+ <dl><dt><a name="-activation_noise"><strong>activation_noise</strong></a>(episode_id: 'int', query_hash: 'int') -&gt; 'float'</dt><dd><span class="code">Deterministic&nbsp;χ&nbsp;∈&nbsp;(−1,&nbsp;1)&nbsp;—&nbsp;the&nbsp;same&nbsp;SplitMix64&nbsp;finalizer&nbsp;the<br>
+Rust&nbsp;side&nbsp;runs,&nbsp;so&nbsp;a&nbsp;given&nbsp;cue&nbsp;at&nbsp;a&nbsp;given&nbsp;moment&nbsp;surfaces&nbsp;a<br>
+memory&nbsp;or&nbsp;doesn't,&nbsp;reproducibly.</span></dd></dl>
+ <dl><dt><a name="-base_level"><strong>base_level</strong></a>(access_count: 'int', encoded_age_days: 'float', last_access_age_days: 'float', salience: 'float') -&gt; 'float'</dt><dd><span class="code">Base-level&nbsp;activation&nbsp;B&nbsp;=&nbsp;ln&nbsp;M&nbsp;+&nbsp;w_s·salience.</span></dd></dl>
  <dl><dt><a name="-days_until_forgotten"><strong>days_until_forgotten</strong></a>(access_count: 'int', salience: 'float', current_age_days: 'float') -&gt; 'float'</dt><dd><span class="code">Days&nbsp;until&nbsp;an&nbsp;unrehearsed&nbsp;memory&nbsp;crosses&nbsp;the&nbsp;forget&nbsp;bound.<br>
 &nbsp;<br>
 Solves&nbsp;B(a)&nbsp;=&nbsp;FORGET_BOUND&nbsp;for&nbsp;the&nbsp;age&nbsp;a&nbsp;at&nbsp;which&nbsp;the&nbsp;trace<br>
@@ -213,6 +217,9 @@ mass&nbsp;falls&nbsp;to&nbsp;the&nbsp;boundary,&nbsp;with&nbsp;a_first&nbsp;≈&
 Returns&nbsp;the&nbsp;remaining&nbsp;runway;&nbsp;negative&nbsp;means&nbsp;already&nbsp;gone.</span></dd></dl>
  <dl><dt><a name="-effective_threshold"><strong>effective_threshold</strong></a>(dopamine: 'float') -&gt; 'float'</dt><dd><span class="code">The&nbsp;dopamine-shifted&nbsp;boundary&nbsp;τ_eff&nbsp;=&nbsp;τ₀&nbsp;−&nbsp;g·(DA&nbsp;−&nbsp;DA₀).</span></dd></dl>
  <dl><dt><a name="-forgetting_state"><strong>forgetting_state</strong></a>(access_count: 'int', encoded_age_days: 'float', last_access_age_days: 'float', salience: 'float') -&gt; 'ForgettingState'</dt><dd><span class="code">Where&nbsp;a&nbsp;memory&nbsp;stands&nbsp;—&nbsp;its&nbsp;activation&nbsp;and&nbsp;its&nbsp;horizon.</span></dd></dl>
+ <dl><dt><a name="-is_accessible"><strong>is_accessible</strong></a>(base: 'float', cue_similarity: 'float', episode_id: 'int', query_hash: 'int', dopamine: 'float') -&gt; 'bool'</dt><dd><span class="code">Whether&nbsp;the&nbsp;forgetting&nbsp;gate&nbsp;lets&nbsp;this&nbsp;cue&nbsp;through.</span></dd></dl>
+ <dl><dt><a name="-should_forget"><strong>should_forget</strong></a>(base: 'float', age_first_days: 'float') -&gt; 'bool'</dt><dd><span class="code">Substrate-dead:&nbsp;below&nbsp;the&nbsp;bound&nbsp;even&nbsp;a&nbsp;maximal&nbsp;cue&nbsp;cannot<br>
+reach,&nbsp;and&nbsp;older&nbsp;than&nbsp;the&nbsp;age&nbsp;floor&nbsp;—&nbsp;the&nbsp;release&nbsp;verdict.</span></dd></dl>
  <dl><dt><a name="-trace_mass"><strong>trace_mass</strong></a>(access_count: 'int', age_first_days: 'float', age_last_days: 'float') -&gt; 'float'</dt><dd><span class="code">Total&nbsp;surviving&nbsp;trace&nbsp;mass&nbsp;—&nbsp;the&nbsp;better&nbsp;of&nbsp;two&nbsp;estimators.<br>
 &nbsp;<br>
 Only&nbsp;the&nbsp;count&nbsp;and&nbsp;the&nbsp;two&nbsp;endpoint&nbsp;ages&nbsp;persist,&nbsp;so&nbsp;the&nbsp;interior<br>

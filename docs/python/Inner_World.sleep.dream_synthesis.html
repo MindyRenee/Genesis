@@ -211,7 +211,10 @@ Usage::<br>
 <td class="singlecolumn">Methods defined here:<br>
 <dl><dt><a name="DreamSynthesis-__init__"><strong>__init__</strong></a>(self, network: 'ConceptNetwork') -&gt; 'None'</dt><dd><span class="code">Initialize&nbsp;the&nbsp;engine&nbsp;with&nbsp;a&nbsp;concept&nbsp;network&nbsp;and&nbsp;empty&nbsp;insight&nbsp;tracking.</span></dd></dl>
 
-<dl><dt><a name="DreamSynthesis-restore_from_dict"><strong>restore_from_dict</strong></a>(self, data: 'dict[str, Any]') -&gt; 'None'</dt><dd><span class="code">Restore&nbsp;state&nbsp;from&nbsp;persistence.</span></dd></dl>
+<dl><dt><a name="DreamSynthesis-restore_from_dict"><strong>restore_from_dict</strong></a>(self, data: 'dict[str, Any]') -&gt; 'None'</dt><dd><span class="code">Restore&nbsp;state&nbsp;from&nbsp;persistence.<br>
+&nbsp;<br>
+Malformed&nbsp;entries&nbsp;are&nbsp;skipped&nbsp;rather&nbsp;than&nbsp;aborting&nbsp;the&nbsp;whole<br>
+restore&nbsp;—&nbsp;same&nbsp;policy&nbsp;as&nbsp;the&nbsp;other&nbsp;persisted&nbsp;subsystems.</span></dd></dl>
 
 <dl><dt><a name="DreamSynthesis-review_pending_proposals"><strong>review_pending_proposals</strong></a>(self, reasoning_engine: 'Reasoner | None' = None) -&gt; 'list[DreamValidationResult]'</dt><dd><span class="code">Review&nbsp;all&nbsp;pending&nbsp;dream-synthesis&nbsp;edges.<br>
 &nbsp;<br>
@@ -255,8 +258,9 @@ dropped.&nbsp;Otherwise&nbsp;it&nbsp;remains&nbsp;hypothetical.<br>
 &nbsp;<br>
 Args:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;proposals:&nbsp;The&nbsp;dream&nbsp;proposals&nbsp;to&nbsp;validate.<br>
-&nbsp;&nbsp;&nbsp;&nbsp;reasoning_engine:&nbsp;Optional&nbsp;reasoning&nbsp;engine&nbsp;for&nbsp;deeper<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;validation.&nbsp;If&nbsp;None,&nbsp;uses&nbsp;structural&nbsp;checks&nbsp;only.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;reasoning_engine:&nbsp;Reserved&nbsp;for&nbsp;deeper&nbsp;abductive&nbsp;validation;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;currently&nbsp;unused&nbsp;—&nbsp;validation&nbsp;is&nbsp;structural&nbsp;only<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;regardless&nbsp;of&nbsp;whether&nbsp;an&nbsp;engine&nbsp;is&nbsp;supplied.<br>
 &nbsp;<br>
 Returns:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;List&nbsp;of&nbsp;validation&nbsp;results.</span></dd></dl>

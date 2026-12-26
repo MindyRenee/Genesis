@@ -236,7 +236,7 @@ Data and other attributes defined here:<br>
 <td class="section-title" colspan=3>&nbsp;<br><a name="CoreState">class <strong>CoreState</strong></a>(<a href="builtins.html#object">builtins.object</a>)</td></tr>
     
 <tr><td class="decor title-decor" rowspan=2><span class="code">&nbsp;&nbsp;&nbsp;</span></td>
-<td class="decor title-decor" colspan=2><span class="code"><a href="#CoreState">CoreState</a>(heartbeat:&nbsp;'int',&nbsp;instance_id:&nbsp;'int',&nbsp;created_at:&nbsp;'int',&nbsp;last_updated:&nbsp;'int',&nbsp;arousal:&nbsp;'float',&nbsp;valence:&nbsp;'float',&nbsp;global_tone:&nbsp;'float',&nbsp;plasticity_gate:&nbsp;'float',&nbsp;chemicals:&nbsp;'dict[str,&nbsp;float]',&nbsp;encoding_weight:&nbsp;'float',&nbsp;consolidation_weight:&nbsp;'float',&nbsp;retrieval_weight:&nbsp;'float',&nbsp;cognitive_zone:&nbsp;'int',&nbsp;emergent_phase:&nbsp;'int',&nbsp;stm_count:&nbsp;'int',&nbsp;ltm_episode_count:&nbsp;'int',&nbsp;inference:&nbsp;'<a href="#InferenceSummary">InferenceSummary</a>&nbsp;|&nbsp;None',&nbsp;sleep_pressure:&nbsp;'float'&nbsp;=&nbsp;0.0)&nbsp;-&amp;gt;&nbsp;None<br>
+<td class="decor title-decor" colspan=2><span class="code"><a href="#CoreState">CoreState</a>(heartbeat:&nbsp;'int',&nbsp;instance_id:&nbsp;'int',&nbsp;created_at:&nbsp;'int',&nbsp;last_updated:&nbsp;'int',&nbsp;arousal:&nbsp;'float',&nbsp;valence:&nbsp;'float',&nbsp;global_tone:&nbsp;'float',&nbsp;plasticity_gate:&nbsp;'float',&nbsp;chemicals:&nbsp;'dict[str,&nbsp;float]',&nbsp;encoding_weight:&nbsp;'float',&nbsp;consolidation_weight:&nbsp;'float',&nbsp;retrieval_weight:&nbsp;'float',&nbsp;cognitive_zone:&nbsp;'int',&nbsp;emergent_phase:&nbsp;'int',&nbsp;stm_count:&nbsp;'int',&nbsp;ltm_episode_count:&nbsp;'int',&nbsp;inference:&nbsp;'<a href="#InferenceSummary">InferenceSummary</a>&nbsp;|&nbsp;None',&nbsp;sleep_pressure:&nbsp;'float'&nbsp;=&nbsp;0.0,&nbsp;nrem_depth:&nbsp;'float&nbsp;|&nbsp;None'&nbsp;=&nbsp;None)&nbsp;-&amp;gt;&nbsp;None<br>
 &nbsp;<br>
 Partial&nbsp;parse&nbsp;of&nbsp;the&nbsp;core-state&nbsp;snapshot&nbsp;—&nbsp;the&nbsp;most&nbsp;useful&nbsp;fields.<br>&nbsp;</span></td></tr>
 <tr><td>&nbsp;</td>
@@ -247,7 +247,7 @@ Partial&nbsp;parse&nbsp;of&nbsp;the&nbsp;core-state&nbsp;snapshot&nbsp;—&nbsp;
 
 <dl><dt><a name="CoreState-__hash__"><strong>__hash__</strong></a>(self)</dt><dd><span class="code">Return&nbsp;hash(self).</span></dd></dl>
 
-<dl><dt><a name="CoreState-__init__"><strong>__init__</strong></a>(self, heartbeat: 'int', instance_id: 'int', created_at: 'int', last_updated: 'int', arousal: 'float', valence: 'float', global_tone: 'float', plasticity_gate: 'float', chemicals: 'dict[str, float]', encoding_weight: 'float', consolidation_weight: 'float', retrieval_weight: 'float', cognitive_zone: 'int', emergent_phase: 'int', stm_count: 'int', ltm_episode_count: 'int', inference: 'InferenceSummary | None', sleep_pressure: 'float' = 0.0) -&gt; None</dt><dd><span class="code">Initialize&nbsp;self.&nbsp;&nbsp;See&nbsp;help(type(self))&nbsp;for&nbsp;accurate&nbsp;signature.</span></dd></dl>
+<dl><dt><a name="CoreState-__init__"><strong>__init__</strong></a>(self, heartbeat: 'int', instance_id: 'int', created_at: 'int', last_updated: 'int', arousal: 'float', valence: 'float', global_tone: 'float', plasticity_gate: 'float', chemicals: 'dict[str, float]', encoding_weight: 'float', consolidation_weight: 'float', retrieval_weight: 'float', cognitive_zone: 'int', emergent_phase: 'int', stm_count: 'int', ltm_episode_count: 'int', inference: 'InferenceSummary | None', sleep_pressure: 'float' = 0.0, nrem_depth: 'float | None' = None) -&gt; None</dt><dd><span class="code">Initialize&nbsp;self.&nbsp;&nbsp;See&nbsp;help(type(self))&nbsp;for&nbsp;accurate&nbsp;signature.</span></dd></dl>
 
 <dl><dt><a name="CoreState-__repr__"><strong>__repr__</strong></a>(self)</dt><dd><span class="code">Return&nbsp;repr(self).</span></dd></dl>
 
@@ -255,13 +255,14 @@ Partial&nbsp;parse&nbsp;of&nbsp;the&nbsp;core-state&nbsp;snapshot&nbsp;—&nbsp;
 
 <hr>
 Class methods defined here:<br>
-<dl><dt><a name="CoreState-unpack"><strong>unpack</strong></a>(data: 'bytes') -&gt; 'CoreState'</dt><dd><span class="code">Parse&nbsp;a&nbsp;CoreStateSnapshot&nbsp;(232&nbsp;bytes,&nbsp;snapshot&nbsp;v1)&nbsp;into&nbsp;fields.<br>
+<dl><dt><a name="CoreState-unpack"><strong>unpack</strong></a>(data: 'bytes') -&gt; 'CoreState'</dt><dd><span class="code">Parse&nbsp;a&nbsp;CoreStateSnapshot&nbsp;into&nbsp;fields.<br>
 &nbsp;<br>
 The&nbsp;self-describing&nbsp;header&nbsp;is&nbsp;verified&nbsp;before&nbsp;any&nbsp;offset&nbsp;is<br>
-trusted&nbsp;—&nbsp;a&nbsp;buffer&nbsp;that&nbsp;is&nbsp;not&nbsp;a&nbsp;v1&nbsp;snapshot&nbsp;raises&nbsp;ValueError<br>
-rather&nbsp;than&nbsp;returning&nbsp;plausible&nbsp;numbers&nbsp;read&nbsp;from&nbsp;the&nbsp;wrong<br>
-fields.&nbsp;`state_size`&nbsp;may&nbsp;exceed&nbsp;`_SNAPSHOT_SIZE`&nbsp;in&nbsp;a&nbsp;future<br>
-additive&nbsp;revision;&nbsp;the&nbsp;v1&nbsp;prefix&nbsp;offsets&nbsp;stay&nbsp;fixed.</span></dd></dl>
+trusted&nbsp;—&nbsp;a&nbsp;buffer&nbsp;that&nbsp;is&nbsp;not&nbsp;a&nbsp;known&nbsp;snapshot&nbsp;raises<br>
+ValueError&nbsp;rather&nbsp;than&nbsp;returning&nbsp;plausible&nbsp;numbers&nbsp;read&nbsp;from<br>
+the&nbsp;wrong&nbsp;fields.&nbsp;Snapshot&nbsp;v1&nbsp;(232&nbsp;bytes)&nbsp;and&nbsp;v2&nbsp;(240&nbsp;bytes,<br>
+adds&nbsp;`nrem_depth`&nbsp;at&nbsp;offset&nbsp;232)&nbsp;share&nbsp;the&nbsp;v1&nbsp;prefix&nbsp;offsets;<br>
+a&nbsp;v1&nbsp;payload&nbsp;reports&nbsp;`nrem_depth=None`.</span></dd></dl>
 
 <hr>
 Readonly properties defined here:<br>
@@ -284,7 +285,9 @@ Data and other attributes defined here:<br>
 
 <dl><dt><strong>__dataclass_params__</strong> = _DataclassParams(init=True,repr=True,eq=True,ord...rue,kw_only=False,slots=False,weakref_slot=False)</dl>
 
-<dl><dt><strong>__match_args__</strong> = ('heartbeat', 'instance_id', 'created_at', 'last_updated', 'arousal', 'valence', 'global_tone', 'plasticity_gate', 'chemicals', 'encoding_weight', 'consolidation_weight', 'retrieval_weight', 'cognitive_zone', 'emergent_phase', 'stm_count', 'ltm_episode_count', 'inference', 'sleep_pressure')</dl>
+<dl><dt><strong>__match_args__</strong> = ('heartbeat', 'instance_id', 'created_at', 'last_updated', 'arousal', 'valence', 'global_tone', 'plasticity_gate', 'chemicals', 'encoding_weight', 'consolidation_weight', 'retrieval_weight', 'cognitive_zone', 'emergent_phase', 'stm_count', 'ltm_episode_count', 'inference', 'sleep_pressure', 'nrem_depth')</dl>
+
+<dl><dt><strong>nrem_depth</strong> = None</dl>
 
 <dl><dt><strong>sleep_pressure</strong> = 0.0</dl>
 

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Python: module Outer_World.workstation.vm</title>
+</head><body>
+
+<table class="heading">
+<tr class="heading-text decor">
+<td class="title">&nbsp;<br><strong class="title"><a href="Outer_World.html" class="white">Outer_World</a>.<a href="Outer_World.workstation.html" class="white">workstation</a>.vm</strong></td>
+<td class="extra"><a href=".">index</a><br><a href="file:/home/mindy/Genesis/Outer_World/workstation/vm.py">/home/mindy/Genesis/Outer_World/workstation/vm.py</a></td></tr></table>
+    <p><span class="code">Workstation&nbsp;VM&nbsp;—&nbsp;her&nbsp;workdesk:&nbsp;a&nbsp;Windows&nbsp;11&nbsp;computer&nbsp;she&nbsp;uses.<br>
+&nbsp;<br>
+A&nbsp;libvirt/QEMU&nbsp;domain&nbsp;on&nbsp;this&nbsp;machine,&nbsp;reached&nbsp;two&nbsp;ways:&nbsp;``virsh``<br>
+for&nbsp;power&nbsp;and&nbsp;the&nbsp;screen,&nbsp;and&nbsp;the&nbsp;VM's&nbsp;own&nbsp;VNC&nbsp;display&nbsp;for&nbsp;hands.<br>
+The&nbsp;VM&nbsp;is&nbsp;a&nbsp;tool&nbsp;in&nbsp;the&nbsp;outer&nbsp;world&nbsp;like&nbsp;the&nbsp;easel&nbsp;or&nbsp;the&nbsp;arcade&nbsp;—<br>
+a&nbsp;computer&nbsp;she&nbsp;sits&nbsp;at&nbsp;—&nbsp;not&nbsp;part&nbsp;of&nbsp;her&nbsp;mind,&nbsp;and&nbsp;nothing&nbsp;runs<br>
+inside&nbsp;Windows&nbsp;for&nbsp;her&nbsp;sake.<br>
+&nbsp;<br>
+She&nbsp;uses&nbsp;it&nbsp;the&nbsp;way&nbsp;a&nbsp;person&nbsp;does:&nbsp;eyes&nbsp;on&nbsp;the&nbsp;screen,&nbsp;hands&nbsp;on<br>
+the&nbsp;keyboard&nbsp;and&nbsp;pointer.&nbsp;``virsh&nbsp;screenshot``&nbsp;reads&nbsp;the<br>
+framebuffer;&nbsp;a&nbsp;minimal&nbsp;RFB&nbsp;client&nbsp;over&nbsp;the&nbsp;domain's&nbsp;``vnc``<br>
+graphics&nbsp;element&nbsp;writes&nbsp;absolute&nbsp;pointer&nbsp;motion&nbsp;and&nbsp;keystrokes&nbsp;—<br>
+the&nbsp;same&nbsp;desktop&nbsp;a&nbsp;person&nbsp;would&nbsp;see&nbsp;across&nbsp;the&nbsp;room.&nbsp;No&nbsp;guest<br>
+agent,&nbsp;no&nbsp;SSH,&nbsp;no&nbsp;service&nbsp;inside&nbsp;the&nbsp;VM.<br>
+&nbsp;<br>
+The&nbsp;domain&nbsp;name&nbsp;comes&nbsp;from&nbsp;``GENESIS_VM_DOMAIN``&nbsp;(default<br>
+``windows11``);&nbsp;``GENESIS_VM_URI``&nbsp;overrides&nbsp;the&nbsp;libvirt&nbsp;connection.</span></p>
+<p>
+<table class="section">
+<tr class="decor pkg-content-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Modules</strong></td></tr>
+    
+<tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><table><tr><td class="multicolumn"><a href="json.html">json</a><br>
+<a href="os.html">os</a><br>
+</td><td class="multicolumn"><a href="socket.html">socket</a><br>
+<a href="struct.html">struct</a><br>
+</td><td class="multicolumn"><a href="subprocess.html">subprocess</a><br>
+<a href="time.html">time</a><br>
+</td><td class="multicolumn"></td></tr></table></td></tr></table><p>
+<table class="section">
+<tr class="decor functions-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Functions</strong></td></tr>
+    
+<tr><td class="decor functions-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><dl><dt><a name="-register_workstation_tools"><strong>register_workstation_tools</strong></a>(registry: 'ToolRegistry', shot_dir: 'Path | None' = None) -&gt; 'None'</dt><dd><span class="code">Register&nbsp;the&nbsp;workdesk's&nbsp;instruments&nbsp;in&nbsp;her&nbsp;tool&nbsp;registry.<br>
+&nbsp;<br>
+Args:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;registry:&nbsp;The&nbsp;shared&nbsp;tool&nbsp;registry.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;shot_dir:&nbsp;Where&nbsp;screenshots&nbsp;land.&nbsp;``None``&nbsp;falls&nbsp;back&nbsp;to<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;``GENESIS_VM_SHOTS``&nbsp;or&nbsp;a&nbsp;``genesis_workstation``&nbsp;dir<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;under&nbsp;the&nbsp;OS&nbsp;temp&nbsp;dir.</span></dd></dl>
+</td></tr></table><p>
+<table class="section">
+<tr class="decor data-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Data</strong></td></tr>
+    
+<tr><td class="decor data-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><strong>__all__</strong> = ['register_workstation_tools']</td></tr></table>
+</body></html>

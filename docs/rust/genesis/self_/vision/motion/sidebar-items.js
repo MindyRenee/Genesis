@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["direction_selective_response","lucas_kanade_flow","motion_energy","prep"]};

@@ -62,6 +62,8 @@ A&nbsp;thought&nbsp;that&nbsp;arose&nbsp;on&nbsp;its&nbsp;own,&nbsp;not&nbsp;in&
 
 <dl><dt><a name="SpontaneousThought-describe"><strong>describe</strong></a>(self) -&gt; 'str'</dt><dd><span class="code">Return&nbsp;a&nbsp;human-readable&nbsp;summary&nbsp;of&nbsp;the&nbsp;thought.</span></dd></dl>
 
+<dl><dt><a name="SpontaneousThought-is_addressed"><strong>is_addressed</strong></a>(self) -&gt; 'bool'</dt><dd><span class="code">True&nbsp;if&nbsp;this&nbsp;thought&nbsp;is&nbsp;meant&nbsp;to&nbsp;be&nbsp;heard,&nbsp;not&nbsp;just&nbsp;thought.</span></dd></dl>
+
 <dl><dt><a name="SpontaneousThought-is_dream_derived"><strong>is_dream_derived</strong></a>(self) -&gt; 'bool'</dt><dd><span class="code">True&nbsp;if&nbsp;this&nbsp;thought's&nbsp;content&nbsp;originates&nbsp;in&nbsp;sleep.<br>
 &nbsp;<br>
 This&nbsp;is&nbsp;*not*&nbsp;the&nbsp;same&nbsp;question&nbsp;as&nbsp;:attr:`is_dream`,&nbsp;which&nbsp;means<br>
@@ -114,6 +116,8 @@ Data descriptors defined here:<br>
 </dl>
 <hr>
 Data and other attributes defined here:<br>
+<dl><dt><strong>ADDRESSED_INTENTS</strong> = frozenset({'distress', 'expression', 'question'})</dl>
+
 <dl><dt><strong>DREAM_DERIVED_TRIGGERS</strong> = frozenset({'dream', 'dream-reflection', 'dream_insight', 'lucid-dream', 'nrem-dream', 'rem-dream'})</dl>
 
 <dl><dt><strong>__annotations__</strong> = {'chain_id': 'int', 'chain_position': 'int', 'content': 'str', 'directed_concept': 'str | None', 'insight': 'Insight | None', 'intent': 'str | None', 'is_dream': 'bool', 'is_lucid': 'bool', 'metadata': 'dict | None', 'timestamp': 'int', ...}</dl>

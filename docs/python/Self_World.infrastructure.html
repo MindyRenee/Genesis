@@ -14,7 +14,7 @@
 Modules&nbsp;that&nbsp;provide&nbsp;storage,&nbsp;configuration,&nbsp;reporting,&nbsp;and&nbsp;reference<br>
 services&nbsp;to&nbsp;the&nbsp;whole&nbsp;system&nbsp;but&nbsp;are&nbsp;not&nbsp;brain&nbsp;anatomy.&nbsp;These&nbsp;live<br>
 outside&nbsp;the&nbsp;lobe&nbsp;packages&nbsp;(frontal_lobe,&nbsp;parietal_lobe,&nbsp;temporal_lobe,<br>
-occipital_lobe)&nbsp;and&nbsp;the&nbsp;subcortical&nbsp;packages&nbsp;(brainstem,&nbsp;limbic_system,<br>
+vision)&nbsp;and&nbsp;the&nbsp;subcortical&nbsp;packages&nbsp;(brainstem,&nbsp;limbic_system,<br>
 thalamus,&nbsp;cerebellum,&nbsp;basal_ganglia).<br>
 &nbsp;<br>
 &nbsp;&nbsp;&nbsp;&nbsp;persistence.py&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;State&nbsp;save/restore&nbsp;across&nbsp;restarts.<br>
@@ -36,16 +36,35 @@ their&nbsp;worlds'&nbsp;roots&nbsp;as&nbsp;top-level&nbsp;modules,&nbsp;not&nbsp
     
 <tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
 <td class="singlecolumn"><table><tr><td class="multicolumn"><a href="Self_World.infrastructure._npz_io.html">_npz_io</a><br>
+<a href="Self_World.infrastructure.audio_devices.html">audio_devices</a><br>
 <a href="Self_World.infrastructure.config.html">config</a><br>
-<a href="Self_World.infrastructure.maintenance_policy.html">maintenance_policy</a><br>
-</td><td class="multicolumn"><a href="Self_World.infrastructure.narrative.html">narrative</a><br>
+<a href="Self_World.infrastructure.image_utils.html">image_utils</a><br>
+</td><td class="multicolumn"><a href="Self_World.infrastructure.maintenance_policy.html">maintenance_policy</a><br>
+<a href="Self_World.infrastructure.narrative.html">narrative</a><br>
 <a href="Self_World.infrastructure.net.html">net</a><br>
 <a href="Self_World.infrastructure.notifications.html">notifications</a><br>
 </td><td class="multicolumn"><a href="Self_World.infrastructure.paths.html">paths</a><br>
 <a href="Self_World.infrastructure.persistence.html">persistence</a><br>
 <a href="Self_World.infrastructure.pulse.html">pulse</a><br>
-</td><td class="multicolumn"><a href="Self_World.infrastructure.text.html">text</a><br>
-<a href="Self_World.infrastructure.vq_codebook.html">vq_codebook</a><br>
+<a href="Self_World.infrastructure.text.html">text</a><br>
+</td><td class="multicolumn"><a href="Self_World.infrastructure.vq_codebook.html">vq_codebook</a><br>
 <a href="Self_World.infrastructure.wordnet_dictionary.html">wordnet_dictionary</a><br>
-</td></tr></table></td></tr></table>
+</td></tr></table></td></tr></table><p>
+<table class="section">
+<tr class="decor functions-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Functions</strong></td></tr>
+    
+<tr><td class="decor functions-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><dl><dt><a name="-__getattr__"><strong>__getattr__</strong></a>(name: 'str') -&gt; 'ModuleType'</dt><dd><span class="code">Resolve&nbsp;``pkg.module``&nbsp;on&nbsp;first&nbsp;access.<br>
+&nbsp;<br>
+Self_World&nbsp;modules&nbsp;sit&nbsp;inside&nbsp;import&nbsp;cycles,&nbsp;so&nbsp;members&nbsp;load<br>
+lazily:&nbsp;``import&nbsp;pkg``&nbsp;stays&nbsp;cheap&nbsp;and&nbsp;``pkg.module``&nbsp;binds&nbsp;the<br>
+real&nbsp;submodule&nbsp;only&nbsp;when&nbsp;something&nbsp;asks&nbsp;for&nbsp;it.</span></dd></dl>
+</td></tr></table><p>
+<table class="section">
+<tr class="decor data-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Data</strong></td></tr>
+    
+<tr><td class="decor data-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><strong>__all__</strong> = ['_npz_io', 'config', 'image_utils', 'maintenance_policy', 'narrative', 'net', 'notifications', 'paths', 'persistence', 'pulse', 'text', 'vq_codebook', 'wordnet_dictionary']</td></tr></table>
 </body></html>

@@ -1,47 +1,97 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `Self_World/src/self_/vision/mod.rs`."><title>mod.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../../../" data-static-root-path="../../../../static.files/" data-current-crate="genesis" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../../static.files/src-script-813739b1.js"></script><script defer src="../../../../src-files.js"></script><script defer src="../../../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">genesis/self_/vision/</div>mod.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-2"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! Vision — the eye as mathematics, inside the body's self-schema.
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `Self_World/src/self_/vision/mod.rs`."><title>mod.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../../static.files/rustdoc-020b02a2.css"><meta name="rustdoc-vars" data-root-path="../../../../" data-static-root-path="../../../../static.files/" data-current-crate="genesis" data-themes="" data-resource-suffix="" data-rustdoc-version="1.101.0 (4fe83d837 2026-12-22)" data-channel="1.101.0" data-search-js="search-835b9732.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-9b351432.js" ><script src="../../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../../static.files/src-script-813739b1.js"></script><script defer src="../../../../src-files.js"></script><script defer src="../../../../static.files/main-b2682d9c.js"></script><noscript><link rel="stylesheet" href="../../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">genesis/self_/vision/</div>mod.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-2"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! Eye — the organ of sight as mathematics.
 <a href=#2 id=2 data-nosnippet>2</a>//!
-<a href=#3 id=3 data-nosnippet>3</a>//! Where [`crate::occipital_lobe`] holds the afferent *nerve* (the
-<a href=#4 id=4 data-nosnippet>4</a>//! transport that carries frames into the body and the subcortical
-<a href=#5 id=5 data-nosnippet>5</a>//! channels it fans out to), this module is the organ itself: a
-<a href=#6 id=6 data-nosnippet>6</a>//! continuous mathematical field that turns spectral radiance into
-<a href=#7 id=7 data-nosnippet>7</a>//! cortical activity with no sensor required. Every stage is the
-<a href=#8 id=8 data-nosnippet>8</a>//! biology's own equation, not an image-processing recipe:
-<a href=#9 id=9 data-nosnippet>9</a>//!
-<a href=#10 id=10 data-nosnippet>10</a>//! - `optics` — the dioptric front end: pupil aperture (pretectal
-<a href=#11 id=11 data-nosnippet>11</a>//!   light reflex on log-compressed luminance), ciliary accommodation
-<a href=#12 id=12 data-nosnippet>12</a>//!   (defocus blur), and the voluntary lid — all transmission
-<a href=#13 id=13 data-nosnippet>13</a>//!   scalars on the radiance field before a single photoreceptor
-<a href=#14 id=14 data-nosnippet>14</a>//!   absorbs anything.
-<a href=#15 id=15 data-nosnippet>15</a>//! - `retina` — the neural retina: LMS cone absorption
-<a href=#16 id=16 data-nosnippet>16</a>//!   (Stockman–Sharpe fundamentals on an RGB→LMS basis), Naka–Rushton
-<a href=#17 id=17 data-nosnippet>17</a>//!   adaptation (the photoreceptor's compressive nonlinearity), the
-<a href=#18 id=18 data-nosnippet>18</a>//!   cGMP/membrane-potential phototransduction PDE, and ON/OFF
-<a href=#19 id=19 data-nosnippet>19</a>//!   ganglion channels through a center-surround difference of
-<a href=#20 id=20 data-nosnippet>20</a>//!   Gaussians — the lateral inhibition horizontal cells impose.
-<a href=#21 id=21 data-nosnippet>21</a>//! - `cortex` — V1: quadrature Gabor energy in orientation
-<a href=#22 id=22 data-nosnippet>22</a>//!   hypercolumns, retinotopically arranged; the population map is
-<a href=#23 id=23 data-nosnippet>23</a>//!   what the oculomotor stage reads salience from.
-<a href=#24 id=24 data-nosnippet>24</a>//! - `oculomotor` — the gaze plant: a critically damped spring
-<a href=#25 id=25 data-nosnippet>25</a>//!   driven toward the cortical activity centroid. Seeing *is*
-<a href=#26 id=26 data-nosnippet>26</a>//!   moving the eye; fixation is a motor act, not a camera address.
-<a href=#27 id=27 data-nosnippet>27</a>//!
-<a href=#28 id=28 data-nosnippet>28</a>//! [`VisionSystem`] composes the four into one afferent: feed it a
-<a href=#29 id=29 data-nosnippet>29</a>//! radiance field (any source — a camera frame decomposed to LMS,
-<a href=#30 id=30 data-nosnippet>30</a>//! or a scene) and `dt`; it returns the ganglion image, the V1
-<a href=#31 id=31 data-nosnippet>31</a>//! orientation energy map, and the ocular state the rest of the
-<a href=#32 id=32 data-nosnippet>32</a>//! body can sense. The equations hold whether or not photons ever
-<a href=#33 id=33 data-nosnippet>33</a>//! arrive — a dark field is just a zero boundary condition, and the
-<a href=#34 id=34 data-nosnippet>34</a>//! machinery of seeing remains fully alive.
+<a href=#3 id=3 data-nosnippet>3</a>//! Port of the `eye-rs` crate (`/home/mindy/Occipital/eye-rs`), which is
+<a href=#4 id=4 data-nosnippet>4</a>//! itself the Rust port of the Python `eye` package: same models, same
+<a href=#5 id=5 data-nosnippet>5</a>//! verified defaults. The device front ends stay outside this module —
+<a href=#6 id=6 data-nosnippet>6</a>//! `genesis-retina` owns the camera, `body/sight` owns the optic-nerve
+<a href=#7 id=7 data-nosnippet>7</a>//! segment, and the temporal/perceptual modules own recognition — so
+<a href=#8 id=8 data-nosnippet>8</a>//! this module is the mathematical eye only: optics, accommodation,
+<a href=#9 id=9 data-nosnippet>9</a>//! pupil, retina, eye movements, color, and the closed-loop [`Eye`].
+<a href=#10 id=10 data-nosnippet>10</a>//!
+<a href=#11 id=11 data-nosnippet>11</a>//! [`crate::occipital_lobe`] holds the cortical readout (Retinex
+<a href=#12 id=12 data-nosnippet>12</a>//! illumination, V1→V4 form analysis, and the scene percept);
+<a href=#13 id=13 data-nosnippet>13</a>//! [`crate::daemon::optic_nerve`] carries the subcortical channels.
+<a href=#14 id=14 data-nosnippet>14</a>//! This module is the eye itself.
+<a href=#15 id=15 data-nosnippet>15</a>
+<a href=#16 id=16 data-nosnippet>16</a></span><span class="kw">pub mod </span>accommodation;
+<a href=#17 id=17 data-nosnippet>17</a><span class="kw">pub mod </span>binocular;
+<a href=#18 id=18 data-nosnippet>18</a><span class="kw">pub mod </span>color;
+<a href=#19 id=19 data-nosnippet>19</a><span class="kw">pub mod </span>eye;
+<a href=#20 id=20 data-nosnippet>20</a><span class="kw">pub mod </span>eyelid;
+<a href=#21 id=21 data-nosnippet>21</a><span class="kw">pub mod </span>image;
+<a href=#22 id=22 data-nosnippet>22</a><span class="kw">pub mod </span>iop;
+<a href=#23 id=23 data-nosnippet>23</a><span class="kw">pub mod </span>motion;
+<a href=#24 id=24 data-nosnippet>24</a><span class="kw">pub mod </span>neural;
+<a href=#25 id=25 data-nosnippet>25</a><span class="kw">pub mod </span>optics;
+<a href=#26 id=26 data-nosnippet>26</a><span class="kw">pub mod </span>organs;
+<a href=#27 id=27 data-nosnippet>27</a><span class="kw">pub mod </span>phototransduction;
+<a href=#28 id=28 data-nosnippet>28</a><span class="kw">pub mod </span>pupil;
+<a href=#29 id=29 data-nosnippet>29</a><span class="kw">pub mod </span>retina;
+<a href=#30 id=30 data-nosnippet>30</a><span class="kw">pub mod </span>saccade;
+<a href=#31 id=31 data-nosnippet>31</a><span class="kw">pub mod </span>tearfilm;
+<a href=#32 id=32 data-nosnippet>32</a>
+<a href=#33 id=33 data-nosnippet>33</a><span class="kw">pub use </span>binocular::BinocularEye;
+<a href=#34 id=34 data-nosnippet>34</a><span class="kw">pub use </span>eye::{Eye, Frame, FrameState, SceneObject, StepState};
 <a href=#35 id=35 data-nosnippet>35</a>
-<a href=#36 id=36 data-nosnippet>36</a></span><span class="kw">mod </span>cortex;
-<a href=#37 id=37 data-nosnippet>37</a><span class="kw">mod </span>oculomotor;
-<a href=#38 id=38 data-nosnippet>38</a><span class="kw">mod </span>optics;
-<a href=#39 id=39 data-nosnippet>39</a><span class="kw">mod </span>retina;
-<a href=#40 id=40 data-nosnippet>40</a><span class="kw">mod </span>system;
-<a href=#41 id=41 data-nosnippet>41</a>
-<a href=#42 id=42 data-nosnippet>42</a><span class="kw">pub use </span>cortex::{GaborCortex, NUM_ORIENTATIONS};
-<a href=#43 id=43 data-nosnippet>43</a><span class="kw">pub use </span>oculomotor::GazePlant;
-<a href=#44 id=44 data-nosnippet>44</a><span class="kw">pub use </span>optics::{Eyelid, OcularState, Pupil};
-<a href=#45 id=45 data-nosnippet>45</a><span class="kw">pub use </span>retina::{ConeOps, GanglionImage, RadianceField, Retina};
-<a href=#46 id=46 data-nosnippet>46</a><span class="kw">pub use </span>system::{VisionOutput, VisionSystem};
+<a href=#36 id=36 data-nosnippet>36</a><span class="attr">#[cfg(test)]
+<a href=#37 id=37 data-nosnippet>37</a></span><span class="kw">mod </span>tests {
+<a href=#38 id=38 data-nosnippet>38</a>    <span class="kw">use super</span>::<span class="kw-2">*</span>;
+<a href=#39 id=39 data-nosnippet>39</a>
+<a href=#40 id=40 data-nosnippet>40</a>    <span class="comment">// The closed-loop `step`/`perceive_frame` path runs the full retinal
+<a href=#41 id=41 data-nosnippet>41</a>    // cascade (128x128 grid, FFT PSF, phototransduction) and is far too
+<a href=#42 id=42 data-nosnippet>42</a>    // slow for a debug-profile unit test — it is exercised by the eye's
+<a href=#43 id=43 data-nosnippet>43</a>    // own verification harness instead. These tests pin the cheap
+<a href=#44 id=44 data-nosnippet>44</a>    // optical surface the eye is built on.
+<a href=#45 id=45 data-nosnippet>45</a>
+<a href=#46 id=46 data-nosnippet>46</a>    </span><span class="attr">#[test]
+<a href=#47 id=47 data-nosnippet>47</a>    </span><span class="kw">fn </span>eye_models_defocus_and_accommodation() {
+<a href=#48 id=48 data-nosnippet>48</a>        <span class="kw">let </span>eye = Eye::new(<span class="number">7</span>);
+<a href=#49 id=49 data-nosnippet>49</a>        <span class="macro">assert!</span>(eye.defocus(<span class="number">1.0</span>).is_finite());
+<a href=#50 id=50 data-nosnippet>50</a>        <span class="kw">let </span>needed = eye.required_lens_power(<span class="number">0.5</span>);
+<a href=#51 id=51 data-nosnippet>51</a>        <span class="macro">assert!</span>((<span class="number">5.0</span>..=<span class="number">35.0</span>).contains(<span class="kw-2">&amp;</span>needed));
+<a href=#52 id=52 data-nosnippet>52</a>        <span class="macro">assert!</span>(eye.pupil_mm.is_finite());
+<a href=#53 id=53 data-nosnippet>53</a>        <span class="macro">assert!</span>(eye.lens_power.is_finite());
+<a href=#54 id=54 data-nosnippet>54</a>    }
+<a href=#55 id=55 data-nosnippet>55</a>
+<a href=#56 id=56 data-nosnippet>56</a>    <span class="attr">#[test]
+<a href=#57 id=57 data-nosnippet>57</a>    </span><span class="kw">fn </span>binocular_eye_pairs_two_eyes() {
+<a href=#58 id=58 data-nosnippet>58</a>        <span class="kw">let </span>eyes = BinocularEye::new(<span class="number">11</span>);
+<a href=#59 id=59 data-nosnippet>59</a>        <span class="macro">assert!</span>((BinocularEye::IPD_M - eyes.ipd).abs() &lt; <span class="number">1e-12</span>);
+<a href=#60 id=60 data-nosnippet>60</a>        <span class="macro">assert!</span>(eyes.left.pupil_mm.is_finite());
+<a href=#61 id=61 data-nosnippet>61</a>        <span class="macro">assert!</span>(eyes.right.pupil_mm.is_finite());
+<a href=#62 id=62 data-nosnippet>62</a>        <span class="macro">assert!</span>(eyes.px_per_deg &gt; <span class="number">0.0</span>);
+<a href=#63 id=63 data-nosnippet>63</a>    }
+<a href=#64 id=64 data-nosnippet>64</a>
+<a href=#65 id=65 data-nosnippet>65</a>    <span class="attr">#[test]
+<a href=#66 id=66 data-nosnippet>66</a>    </span><span class="kw">fn </span>focused_distance_is_infinite_at_rest_and_tracks_lens_power() {
+<a href=#67 id=67 data-nosnippet>67</a>        <span class="kw">let </span><span class="kw-2">mut </span>eye = Eye::new(<span class="number">7</span>);
+<a href=#68 id=68 data-nosnippet>68</a>        <span class="comment">// Resting lens is focused at infinity.
+<a href=#69 id=69 data-nosnippet>69</a>        </span><span class="macro">assert!</span>(eye.focused_distance().is_infinite());
+<a href=#70 id=70 data-nosnippet>70</a>        <span class="comment">// Over-accommodating focuses at a finite near distance.
+<a href=#71 id=71 data-nosnippet>71</a>        </span>eye.lens_power = <span class="number">25.0</span>;
+<a href=#72 id=72 data-nosnippet>72</a>        <span class="kw">let </span>d = eye.focused_distance();
+<a href=#73 id=73 data-nosnippet>73</a>        <span class="macro">assert!</span>(d.is_finite() &amp;&amp; (<span class="number">0.05</span>..<span class="number">1.0</span>).contains(<span class="kw-2">&amp;</span>d), <span class="string">"d={d}"</span>);
+<a href=#74 id=74 data-nosnippet>74</a>    }
+<a href=#75 id=75 data-nosnippet>75</a>
+<a href=#76 id=76 data-nosnippet>76</a>    <span class="attr">#[test]
+<a href=#77 id=77 data-nosnippet>77</a>    </span><span class="kw">fn </span>voluntary_focus_request_is_stored_and_clearable() {
+<a href=#78 id=78 data-nosnippet>78</a>        <span class="kw">let </span><span class="kw-2">mut </span>eye = Eye::new(<span class="number">7</span>);
+<a href=#79 id=79 data-nosnippet>79</a>        <span class="macro">assert!</span>(eye.focus_target.is_none());
+<a href=#80 id=80 data-nosnippet>80</a>        eye.set_focus_distance(<span class="number">0.5</span>);
+<a href=#81 id=81 data-nosnippet>81</a>        <span class="macro">assert_eq!</span>(eye.focus_target, <span class="prelude-val">Some</span>(<span class="number">0.5</span>));
+<a href=#82 id=82 data-nosnippet>82</a>        <span class="comment">// Non-positive / non-finite distances relax to infinity.
+<a href=#83 id=83 data-nosnippet>83</a>        </span>eye.set_focus_distance(<span class="number">0.0</span>);
+<a href=#84 id=84 data-nosnippet>84</a>        <span class="macro">assert_eq!</span>(eye.focus_target, <span class="prelude-val">Some</span>(f64::INFINITY));
+<a href=#85 id=85 data-nosnippet>85</a>        eye.clear_focus();
+<a href=#86 id=86 data-nosnippet>86</a>        <span class="macro">assert!</span>(eye.focus_target.is_none());
+<a href=#87 id=87 data-nosnippet>87</a>    }
+<a href=#88 id=88 data-nosnippet>88</a>
+<a href=#89 id=89 data-nosnippet>89</a>    <span class="attr">#[test]
+<a href=#90 id=90 data-nosnippet>90</a>    </span><span class="kw">fn </span>scene_object_channels_are_finite() {
+<a href=#91 id=91 data-nosnippet>91</a>        <span class="kw">let </span>obj = SceneObject::new(<span class="number">0.3</span>, <span class="number">0.1</span>, <span class="number">0.5</span>, <span class="number">5.0</span>, <span class="number">0.8</span>);
+<a href=#92 id=92 data-nosnippet>92</a>        <span class="macro">assert!</span>(obj.channels.lum.is_finite());
+<a href=#93 id=93 data-nosnippet>93</a>        <span class="macro">assert!</span>(obj.channels.l.is_finite());
+<a href=#94 id=94 data-nosnippet>94</a>        <span class="macro">assert!</span>(obj.channels.rod.is_finite());
+<a href=#95 id=95 data-nosnippet>95</a>    }
+<a href=#96 id=96 data-nosnippet>96</a>}
 </code></pre></div></section></main></body></html>

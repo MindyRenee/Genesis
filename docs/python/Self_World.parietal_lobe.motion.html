@@ -9,12 +9,30 @@
 <tr class="heading-text decor">
 <td class="title">&nbsp;<br><strong class="title"><a href="Self_World.html" class="white">Self_World</a>.<a href="Self_World.parietal_lobe.html" class="white">parietal_lobe</a>.motion</strong></td>
 <td class="extra"><a href=".">index</a><br><a href="file:/home/mindy/Genesis/Self_World/parietal_lobe/motion.py">/home/mindy/Genesis/Self_World/parietal_lobe/motion.py</a></td></tr></table>
-    <p><span class="code">Compatibility&nbsp;projection&nbsp;of&nbsp;occipitotemporal&nbsp;MT/V5&nbsp;into&nbsp;the&nbsp;dorsal&nbsp;stream.<br>
+    <p><span class="code">MT/V5&nbsp;—&nbsp;occipitotemporal&nbsp;motion&nbsp;processing&nbsp;feeding&nbsp;the&nbsp;dorsal&nbsp;stream.<br>
 &nbsp;<br>
-The&nbsp;motion&nbsp;estimator&nbsp;is&nbsp;defined&nbsp;in&nbsp;``occipital_lobe.motion``.&nbsp;Parietal<br>
-attention&nbsp;and&nbsp;sensorimotor&nbsp;systems&nbsp;consume&nbsp;its&nbsp;output;&nbsp;they&nbsp;do&nbsp;not<br>
-contain&nbsp;MT/V5&nbsp;itself.</span></p>
+Middle&nbsp;temporal&nbsp;area:&nbsp;takes&nbsp;two&nbsp;consecutive&nbsp;luminance&nbsp;frames&nbsp;and<br>
+produces&nbsp;a&nbsp;motion&nbsp;field&nbsp;—&nbsp;per-cell&nbsp;normal&nbsp;flow&nbsp;(direction,&nbsp;speed)&nbsp;plus<br>
+the&nbsp;moving&nbsp;regions&nbsp;those&nbsp;cells&nbsp;group&nbsp;into.&nbsp;This&nbsp;is&nbsp;the&nbsp;input&nbsp;LIP's<br>
+saliency&nbsp;map&nbsp;and&nbsp;the&nbsp;sensorimotor&nbsp;areas&nbsp;need:&nbsp;*where*&nbsp;things&nbsp;move&nbsp;and<br>
+*how&nbsp;fast*,&nbsp;not&nbsp;what&nbsp;they&nbsp;are.<br>
+&nbsp;<br>
+The&nbsp;estimator&nbsp;is&nbsp;the&nbsp;constant-brightness&nbsp;approximation<br>
+&nbsp;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;Ix&nbsp;*&nbsp;u&nbsp;+&nbsp;Iy&nbsp;*&nbsp;v&nbsp;+&nbsp;It&nbsp;=&nbsp;0<br>
+&nbsp;<br>
+solved&nbsp;per&nbsp;coarse&nbsp;cell&nbsp;by&nbsp;least&nbsp;squares&nbsp;over&nbsp;its&nbsp;pixels&nbsp;(a&nbsp;small,<br>
+local&nbsp;Lucas–Kanade).&nbsp;Cells&nbsp;without&nbsp;enough&nbsp;gradient&nbsp;or&nbsp;change&nbsp;get&nbsp;no<br>
+flow&nbsp;—&nbsp;a&nbsp;blank&nbsp;wall&nbsp;reports&nbsp;stillness,&nbsp;not&nbsp;noise.</span></p>
 <p>
+<table class="section">
+<tr class="decor pkg-content-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Modules</strong></td></tr>
+    
+<tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><table><tr><td class="multicolumn"><a href="math.html">math</a><br>
+</td><td class="multicolumn"><a href="numpy.html">numpy</a><br>
+</td><td class="multicolumn"></td><td class="multicolumn"></td></tr></table></td></tr></table><p>
 <table class="section">
 <tr class="decor index-decor heading-text">
 <td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Classes</strong></td></tr>
@@ -24,10 +42,10 @@ contain&nbsp;MT/V5&nbsp;itself.</span></p>
 <dt class="heading-text"><a href="builtins.html#object">builtins.object</a>
 </dt><dd>
 <dl>
-<dt class="heading-text"><a href="occipital_lobe.motion.html#MotionCell">occipital_lobe.motion.MotionCell</a>
-</dt><dt class="heading-text"><a href="occipital_lobe.motion.html#MotionField">occipital_lobe.motion.MotionField</a>
-</dt><dt class="heading-text"><a href="occipital_lobe.motion.html#MotionProcessor">occipital_lobe.motion.MotionProcessor</a>
-</dt><dt class="heading-text"><a href="occipital_lobe.motion.html#MotionRegion">occipital_lobe.motion.MotionRegion</a>
+<dt class="heading-text"><a href="Self_World.parietal_lobe.motion.html#MotionCell">MotionCell</a>
+</dt><dt class="heading-text"><a href="Self_World.parietal_lobe.motion.html#MotionField">MotionField</a>
+</dt><dt class="heading-text"><a href="Self_World.parietal_lobe.motion.html#MotionProcessor">MotionProcessor</a>
+</dt><dt class="heading-text"><a href="Self_World.parietal_lobe.motion.html#MotionRegion">MotionRegion</a>
 </dt></dl>
 </dd>
 </dl>
@@ -193,11 +211,5 @@ Data and other attributes defined here:<br>
 
 <dl><dt><strong>__match_args__</strong> = ('cells', 'y', 'x', 'u', 'v', 'speed')</dl>
 
-</td></tr></table></td></tr></table><p>
-<table class="section">
-<tr class="decor data-decor heading-text">
-<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Data</strong></td></tr>
-    
-<tr><td class="decor data-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
-<td class="singlecolumn"><strong>__all__</strong> = ['MotionCell', 'MotionField', 'MotionProcessor', 'MotionRegion']</td></tr></table>
+</td></tr></table></td></tr></table>
 </body></html>

@@ -41,10 +41,12 @@ MATHEMATICAL&nbsp;FOUNDATION:&nbsp;ADENOSINE&nbsp;AS&nbsp;PROCESS&nbsp;S<br>
 &nbsp;<br>
 In&nbsp;the&nbsp;two-process&nbsp;model&nbsp;(Borbély,&nbsp;1982;&nbsp;documented&nbsp;under<br>
 ``hypothalamus/``&nbsp;where&nbsp;the&nbsp;circadian&nbsp;half&nbsp;lives),&nbsp;homeostatic<br>
-pressure&nbsp;S&nbsp;accumulates&nbsp;during&nbsp;wake&nbsp;and&nbsp;dissipates&nbsp;during&nbsp;sleep:<br>
+pressure&nbsp;S&nbsp;accumulates&nbsp;during&nbsp;wake&nbsp;and&nbsp;dissipates&nbsp;during&nbsp;sleep.<br>
+Genesis&nbsp;implements&nbsp;both&nbsp;directions&nbsp;as&nbsp;exponentials&nbsp;toward<br>
+asymptotes&nbsp;(Daan,&nbsp;Beersma&nbsp;&amp;&nbsp;Borbély,&nbsp;1984):<br>
 &nbsp;<br>
-&nbsp;&nbsp;&nbsp;&nbsp;dS/dt&nbsp;=&nbsp;+r_wake&nbsp;&nbsp;&nbsp;(awake)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;dS/dt&nbsp;=&nbsp;-S&nbsp;/&nbsp;τ_sleep&nbsp;&nbsp;(asleep)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;S(t+dt)&nbsp;=&nbsp;U&nbsp;−&nbsp;exp(−r′·dt)·(U&nbsp;−&nbsp;S(t))&nbsp;&nbsp;&nbsp;(awake,&nbsp;U&nbsp;=&nbsp;0.95)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;S(t+dt)&nbsp;=&nbsp;L&nbsp;+&nbsp;exp(−dt/χ_s)·(S(t)&nbsp;−&nbsp;L)&nbsp;&nbsp;(asleep,&nbsp;L&nbsp;=&nbsp;0.20,&nbsp;χ_s&nbsp;=&nbsp;4.2&nbsp;h)<br>
 &nbsp;<br>
 The&nbsp;molecular&nbsp;correlate&nbsp;of&nbsp;the&nbsp;wake&nbsp;side&nbsp;is&nbsp;adenosine,&nbsp;the&nbsp;ATP<br>
 byproduct.&nbsp;Extracellular&nbsp;adenosine&nbsp;in&nbsp;the&nbsp;basal&nbsp;forebrain&nbsp;rises&nbsp;with<br>
@@ -56,7 +58,7 @@ Basheer&nbsp;et&nbsp;al.,&nbsp;2004).&nbsp;The&nbsp;mechanism&nbsp;is&nbsp;A1-me
 the&nbsp;region's&nbsp;wake-active&nbsp;neurons&nbsp;—&nbsp;the&nbsp;sleep&nbsp;signal&nbsp;literally<br>
 silences&nbsp;the&nbsp;arousal&nbsp;output&nbsp;that&nbsp;this&nbsp;same&nbsp;region&nbsp;produces.<br>
 &nbsp;<br>
-The&nbsp;honest&nbsp;caveat,&nbsp;kept&nbsp;current&nbsp;as&nbsp;of&nbsp;October&nbsp;2026:&nbsp;lesioning&nbsp;the<br>
+The&nbsp;honest&nbsp;caveat,&nbsp;kept&nbsp;current&nbsp;as&nbsp;of&nbsp;December&nbsp;2026:&nbsp;lesioning&nbsp;the<br>
 basal-forebrain&nbsp;cholinergic&nbsp;neurons&nbsp;abolishes&nbsp;the&nbsp;local&nbsp;adenosine<br>
 rise&nbsp;but&nbsp;does&nbsp;NOT&nbsp;abolish&nbsp;sleep&nbsp;drive&nbsp;(Blanco-Centurion&nbsp;et&nbsp;al.,<br>
 J.&nbsp;Neurosci.&nbsp;2006),&nbsp;and&nbsp;conditional&nbsp;A1R&nbsp;knockouts&nbsp;retain&nbsp;much&nbsp;of<br>
@@ -66,11 +68,18 @@ distributed,&nbsp;largely&nbsp;astrocytic&nbsp;signal&nbsp;—&nbsp;the&nbsp;bas
 canonical&nbsp;measurement&nbsp;site,&nbsp;not&nbsp;the&nbsp;sole&nbsp;locus.&nbsp;What&nbsp;this&nbsp;region<br>
 owns&nbsp;is&nbsp;the&nbsp;site-of-action&nbsp;role,&nbsp;not&nbsp;an&nbsp;exclusivity&nbsp;claim.<br>
 &nbsp;<br>
-In&nbsp;Genesis:&nbsp;``neurochemical/adenosine.py``&nbsp;is&nbsp;the&nbsp;chemical&nbsp;model;<br>
-the&nbsp;daemon&nbsp;integrates&nbsp;its&nbsp;level&nbsp;with&nbsp;wake&nbsp;time&nbsp;and&nbsp;the&nbsp;sleep-wake<br>
-network's&nbsp;homeostat&nbsp;reads&nbsp;it&nbsp;for&nbsp;onset&nbsp;—&nbsp;the&nbsp;signal&nbsp;is&nbsp;homed&nbsp;here;<br>
-the&nbsp;mind's&nbsp;voluntary&nbsp;half&nbsp;is&nbsp;the&nbsp;self-sleep&nbsp;urge&nbsp;floor<br>
-(``SLEEP_URGE_ADENOSINE_FLOOR``&nbsp;in&nbsp;``brainstem/thresholds.py``).<br>
+In&nbsp;Genesis:&nbsp;``adenosine.py``&nbsp;in&nbsp;this&nbsp;package&nbsp;is&nbsp;the&nbsp;chemical<br>
+descriptor,&nbsp;synchronized&nbsp;with&nbsp;``src/state/neurochemical.rs``&nbsp;(the<br>
+18-chemical&nbsp;state&nbsp;vector)&nbsp;and&nbsp;``src/state/basal_forebrain.rs``&nbsp;(the<br>
+A1&nbsp;site-of-action&nbsp;mechanism&nbsp;—&nbsp;the&nbsp;math&nbsp;lives&nbsp;on&nbsp;the&nbsp;Rust&nbsp;side,&nbsp;the<br>
+words&nbsp;here).&nbsp;The&nbsp;daemon&nbsp;integrates&nbsp;its&nbsp;level&nbsp;with&nbsp;wake&nbsp;time,&nbsp;gated<br>
+by&nbsp;the&nbsp;sleep-wake&nbsp;network's&nbsp;stage;&nbsp;the&nbsp;phase&nbsp;classifier&nbsp;reads&nbsp;it&nbsp;for<br>
+Drowsy,&nbsp;and&nbsp;the&nbsp;A1&nbsp;mechanism&nbsp;reads&nbsp;it&nbsp;to&nbsp;suppress&nbsp;this&nbsp;region's&nbsp;ACh.<br>
+Sleep&nbsp;*onset*&nbsp;itself&nbsp;is&nbsp;the&nbsp;network's&nbsp;LC&nbsp;firing&nbsp;below&nbsp;4&nbsp;Hz&nbsp;—<br>
+adenosine&nbsp;is&nbsp;the&nbsp;pressure&nbsp;signal,&nbsp;not&nbsp;the&nbsp;gate.&nbsp;The&nbsp;mind's&nbsp;voluntary<br>
+half&nbsp;is&nbsp;the&nbsp;self-sleep&nbsp;urge&nbsp;floor<br>
+(``SLEEP_URGE_ADENOSINE_FLOOR``&nbsp;in&nbsp;``brainstem/thresholds.py``,<br>
+consumed&nbsp;by&nbsp;``basal_ganglia/volition.py``).<br>
 &nbsp;<br>
 &nbsp;<br>
 ════════════════════════════════════════════════════════════════════════<br>
@@ -83,16 +92,19 @@ the&nbsp;known&nbsp;unreliability&nbsp;of&nbsp;prior&nbsp;knowledge&nbsp;in&nbsp
 they&nbsp;propose&nbsp;acetylcholine&nbsp;as&nbsp;its&nbsp;signal.&nbsp;Unexpected&nbsp;uncertainty&nbsp;is&nbsp;a<br>
 change&nbsp;in&nbsp;the&nbsp;environment,&nbsp;and&nbsp;they&nbsp;propose&nbsp;norepinephrine&nbsp;as&nbsp;its<br>
 signal.&nbsp;Acetylcholine&nbsp;therefore&nbsp;sets&nbsp;how&nbsp;strongly&nbsp;a&nbsp;learner&nbsp;relies&nbsp;on<br>
-its&nbsp;prior&nbsp;against&nbsp;new&nbsp;evidence.&nbsp;The&nbsp;implemented&nbsp;model&nbsp;in<br>
-``neurochemical.acetylcholine``&nbsp;covers&nbsp;the&nbsp;attention&nbsp;and&nbsp;encoding&nbsp;roles<br>
-described&nbsp;in&nbsp;its&nbsp;own&nbsp;module&nbsp;docstring;&nbsp;its&nbsp;equations&nbsp;live&nbsp;there.<br>
+its&nbsp;prior&nbsp;against&nbsp;new&nbsp;evidence.&nbsp;The&nbsp;descriptor&nbsp;in<br>
+``acetylcholine.py``&nbsp;covers&nbsp;the&nbsp;attention&nbsp;and&nbsp;encoding&nbsp;roles<br>
+described&nbsp;in&nbsp;its&nbsp;own&nbsp;module&nbsp;docstring;&nbsp;its&nbsp;parameters&nbsp;are&nbsp;synchronized<br>
+with&nbsp;``src/state/neurochemical.rs``&nbsp;and&nbsp;``src/state/basal_forebrain.rs``<br>
+(the&nbsp;region's&nbsp;release&nbsp;equation,&nbsp;A1&nbsp;inhibition,&nbsp;and&nbsp;uncertainty&nbsp;drive).<br>
 &nbsp;<br>
 ════════════════════════════════════════════════════════════════════════<br>
 HOMES<br>
 ════════════════════════════════════════════════════════════════════════<br>
 &nbsp;<br>
-Cortical&nbsp;and&nbsp;hippocampal&nbsp;acetylcholine&nbsp;(shared&nbsp;with&nbsp;``neurochemical/``<br>
-and&nbsp;``brainstem``,&nbsp;whose&nbsp;PPT/LDT&nbsp;nuclei&nbsp;feed&nbsp;the&nbsp;thalamic&nbsp;branch):<br>
+Cortical&nbsp;and&nbsp;hippocampal&nbsp;acetylcholine&nbsp;(the&nbsp;chemical&nbsp;itself&nbsp;is&nbsp;shared<br>
+state&nbsp;in&nbsp;``src/state/neurochemical.rs``;&nbsp;``brainstem``&nbsp;owns&nbsp;the<br>
+PPT/LDT&nbsp;Ch5/Ch6&nbsp;nuclei&nbsp;that&nbsp;feed&nbsp;the&nbsp;thalamic&nbsp;branch):<br>
 the&nbsp;acetylcholine&nbsp;system.<br>
 &nbsp;<br>
 The&nbsp;homeostatic&nbsp;sleep&nbsp;signal&nbsp;(homed&nbsp;here&nbsp;alone):&nbsp;adenosine,&nbsp;the<br>
@@ -106,5 +118,22 @@ region's&nbsp;wake-active&nbsp;neurons.</span></p>
 <tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
 <td class="singlecolumn"><table><tr><td class="multicolumn"><a href="Self_World.basal_forebrain.acetylcholine.html">acetylcholine</a><br>
 </td><td class="multicolumn"><a href="Self_World.basal_forebrain.adenosine.html">adenosine</a><br>
-</td><td class="multicolumn"></td><td class="multicolumn"></td></tr></table></td></tr></table>
+</td><td class="multicolumn"></td><td class="multicolumn"></td></tr></table></td></tr></table><p>
+<table class="section">
+<tr class="decor functions-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Functions</strong></td></tr>
+    
+<tr><td class="decor functions-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><dl><dt><a name="-__getattr__"><strong>__getattr__</strong></a>(name: 'str') -&gt; 'ModuleType'</dt><dd><span class="code">Resolve&nbsp;``pkg.module``&nbsp;on&nbsp;first&nbsp;access.<br>
+&nbsp;<br>
+Self_World&nbsp;modules&nbsp;sit&nbsp;inside&nbsp;import&nbsp;cycles,&nbsp;so&nbsp;members&nbsp;load<br>
+lazily:&nbsp;``import&nbsp;pkg``&nbsp;stays&nbsp;cheap&nbsp;and&nbsp;``pkg.module``&nbsp;binds&nbsp;the<br>
+real&nbsp;submodule&nbsp;only&nbsp;when&nbsp;something&nbsp;asks&nbsp;for&nbsp;it.</span></dd></dl>
+</td></tr></table><p>
+<table class="section">
+<tr class="decor data-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Data</strong></td></tr>
+    
+<tr><td class="decor data-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><strong>__all__</strong> = ['acetylcholine', 'adenosine']</td></tr></table>
 </body></html>

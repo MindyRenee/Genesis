@@ -37,7 +37,7 @@ The&nbsp;model&nbsp;is&nbsp;a&nbsp;stack&nbsp;of&nbsp;levels,&nbsp;each&nbsp;pre
 -&nbsp;**Level&nbsp;N**:&nbsp;predicts&nbsp;level&nbsp;N-1's&nbsp;prediction&nbsp;error.<br>
 &nbsp;<br>
 The&nbsp;model&nbsp;models&nbsp;itself&nbsp;modeling&nbsp;the&nbsp;system.&nbsp;The&nbsp;recursion&nbsp;is&nbsp;real,<br>
-not&nbsp;faked&nbsp;with&nbsp;fixed&nbsp;multiplicative&nbsp;discounts:&nbsp;each&nbsp;level&nbsp;is&nbsp;a<br>
+not&nbsp;approximated&nbsp;with&nbsp;fixed&nbsp;multiplicative&nbsp;discounts:&nbsp;each&nbsp;level&nbsp;is&nbsp;a<br>
 learned&nbsp;linear&nbsp;predictor&nbsp;that&nbsp;adapts&nbsp;via&nbsp;the&nbsp;delta&nbsp;rule,&nbsp;and&nbsp;each<br>
 level's&nbsp;prediction&nbsp;error&nbsp;is&nbsp;the&nbsp;training&nbsp;signal&nbsp;for&nbsp;the&nbsp;level&nbsp;above.<br>
 &nbsp;<br>

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["CHANNELS","CORTICAL_GRID","FEATURE_DIM","FFT_N","LAMBDAS","MACROCELLS","ORIENTATIONS","POOL_SIGMA"],"fn":["channels","features","fft_filter","gabor_kernel","image_spectrum","kernel_spectra","kernel_spectrum","oriented_energy","to_cortical"]};

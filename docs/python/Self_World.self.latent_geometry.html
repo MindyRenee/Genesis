@@ -102,7 +102,7 @@ Data and other attributes defined here:<br>
 <td class="section-title" colspan=3>&nbsp;<br><a name="AutopoieticSymplecticFlow">class <strong>AutopoieticSymplecticFlow</strong></a>(<a href="builtins.html#object">builtins.object</a>)</td></tr>
     
 <tr><td class="decor title-decor" rowspan=2><span class="code">&nbsp;&nbsp;&nbsp;</span></td>
-<td class="decor title-decor" colspan=2><span class="code"><a href="#AutopoieticSymplecticFlow">AutopoieticSymplecticFlow</a>(dim:&nbsp;'int',&nbsp;stiffness:&nbsp;'float'&nbsp;=&nbsp;1.0,&nbsp;_J:&nbsp;'FloatArray'&nbsp;=&nbsp;None,&nbsp;_A:&nbsp;'FloatArray'&nbsp;=&nbsp;None)&nbsp;-&amp;gt;&nbsp;None<br>
+<td class="decor title-decor" colspan=2><span class="code"><a href="#AutopoieticSymplecticFlow">AutopoieticSymplecticFlow</a>(dim:&nbsp;'int',&nbsp;stiffness:&nbsp;'float'&nbsp;=&nbsp;1.0)&nbsp;-&amp;gt;&nbsp;None<br>
 &nbsp;<br>
 Advance&nbsp;a&nbsp;canonical&nbsp;linear&nbsp;Hamiltonian&nbsp;system&nbsp;with&nbsp;a&nbsp;symplectic&nbsp;step.<br>
 &nbsp;<br>
@@ -115,7 +115,7 @@ mechanism.<br>&nbsp;</span></td></tr>
 <td class="singlecolumn">Methods defined here:<br>
 <dl><dt><a name="AutopoieticSymplecticFlow-__eq__"><strong>__eq__</strong></a>(self, other)</dt><dd><span class="code">Return&nbsp;self==value.</span></dd></dl>
 
-<dl><dt><a name="AutopoieticSymplecticFlow-__init__"><strong>__init__</strong></a>(self, dim: 'int', stiffness: 'float' = 1.0, _J: 'FloatArray' = None, _A: 'FloatArray' = None) -&gt; None</dt><dd><span class="code">Initialize&nbsp;self.&nbsp;&nbsp;See&nbsp;help(type(self))&nbsp;for&nbsp;accurate&nbsp;signature.</span></dd></dl>
+<dl><dt><a name="AutopoieticSymplecticFlow-__init__"><strong>__init__</strong></a>(self, dim: 'int', stiffness: 'float' = 1.0) -&gt; None</dt><dd><span class="code">Initialize&nbsp;self.&nbsp;&nbsp;See&nbsp;help(type(self))&nbsp;for&nbsp;accurate&nbsp;signature.</span></dd></dl>
 
 <dl><dt><a name="AutopoieticSymplecticFlow-__post_init__"><strong>__post_init__</strong></a>(self) -&gt; 'None'</dt></dl>
 
@@ -133,13 +133,13 @@ Data descriptors defined here:<br>
 Data and other attributes defined here:<br>
 <dl><dt><strong>__annotations__</strong> = {'_A': 'FloatArray', '_J': 'FloatArray', 'dim': 'int', 'stiffness': 'float'}</dl>
 
-<dl><dt><strong>__dataclass_fields__</strong> = {'_A': Field(name='_A',type='FloatArray',default=None,d...appingproxy({}),kw_only=False,_field_type=_FIELD), '_J': Field(name='_J',type='FloatArray',default=None,d...appingproxy({}),kw_only=False,_field_type=_FIELD), 'dim': Field(name='dim',type='int',default=&lt;dataclasses...appingproxy({}),kw_only=False,_field_type=_FIELD), 'stiffness': Field(name='stiffness',type='float',default=1.0,...appingproxy({}),kw_only=False,_field_type=_FIELD)}</dl>
+<dl><dt><strong>__dataclass_fields__</strong> = {'_A': Field(name='_A',type='FloatArray',default=&lt;datac...appingproxy({}),kw_only=False,_field_type=_FIELD), '_J': Field(name='_J',type='FloatArray',default=&lt;datac...appingproxy({}),kw_only=False,_field_type=_FIELD), 'dim': Field(name='dim',type='int',default=&lt;dataclasses...appingproxy({}),kw_only=False,_field_type=_FIELD), 'stiffness': Field(name='stiffness',type='float',default=1.0,...appingproxy({}),kw_only=False,_field_type=_FIELD)}</dl>
 
 <dl><dt><strong>__dataclass_params__</strong> = _DataclassParams(init=True,repr=True,eq=True,ord...True,kw_only=False,slots=True,weakref_slot=False)</dl>
 
 <dl><dt><strong>__hash__</strong> = None</dl>
 
-<dl><dt><strong>__match_args__</strong> = ('dim', 'stiffness', '_J', '_A')</dl>
+<dl><dt><strong>__match_args__</strong> = ('dim', 'stiffness')</dl>
 
 </td></tr></table> <p>
 <table class="section">
@@ -147,7 +147,7 @@ Data and other attributes defined here:<br>
 <td class="section-title" colspan=3>&nbsp;<br><a name="GrassmannianSubspaceModule">class <strong>GrassmannianSubspaceModule</strong></a>(<a href="builtins.html#object">builtins.object</a>)</td></tr>
     
 <tr><td class="decor title-decor" rowspan=2><span class="code">&nbsp;&nbsp;&nbsp;</span></td>
-<td class="decor title-decor" colspan=2><span class="code"><a href="#GrassmannianSubspaceModule">GrassmannianSubspaceModule</a>(latent_dim:&nbsp;'int',&nbsp;subspace_dim:&nbsp;'int',&nbsp;_basis:&nbsp;'FloatArray'&nbsp;=&nbsp;None,&nbsp;_projector:&nbsp;'FloatArray'&nbsp;=&nbsp;None)&nbsp;-&amp;gt;&nbsp;None<br>
+<td class="decor title-decor" colspan=2><span class="code"><a href="#GrassmannianSubspaceModule">GrassmannianSubspaceModule</a>(latent_dim:&nbsp;'int',&nbsp;subspace_dim:&nbsp;'int')&nbsp;-&amp;gt;&nbsp;None<br>
 &nbsp;<br>
 Project&nbsp;states&nbsp;onto&nbsp;a&nbsp;fixed&nbsp;k-dimensional&nbsp;subspace&nbsp;of&nbsp;Rⁿ.<br>
 &nbsp;<br>
@@ -157,7 +157,7 @@ A&nbsp;projector&nbsp;is&nbsp;symmetric&nbsp;and&nbsp;idempotent&nbsp;up&nbsp;to
 <td class="singlecolumn">Methods defined here:<br>
 <dl><dt><a name="GrassmannianSubspaceModule-__eq__"><strong>__eq__</strong></a>(self, other)</dt><dd><span class="code">Return&nbsp;self==value.</span></dd></dl>
 
-<dl><dt><a name="GrassmannianSubspaceModule-__init__"><strong>__init__</strong></a>(self, latent_dim: 'int', subspace_dim: 'int', _basis: 'FloatArray' = None, _projector: 'FloatArray' = None) -&gt; None</dt><dd><span class="code">Initialize&nbsp;self.&nbsp;&nbsp;See&nbsp;help(type(self))&nbsp;for&nbsp;accurate&nbsp;signature.</span></dd></dl>
+<dl><dt><a name="GrassmannianSubspaceModule-__init__"><strong>__init__</strong></a>(self, latent_dim: 'int', subspace_dim: 'int') -&gt; None</dt><dd><span class="code">Initialize&nbsp;self.&nbsp;&nbsp;See&nbsp;help(type(self))&nbsp;for&nbsp;accurate&nbsp;signature.</span></dd></dl>
 
 <dl><dt><a name="GrassmannianSubspaceModule-__post_init__"><strong>__post_init__</strong></a>(self) -&gt; 'None'</dt></dl>
 
@@ -175,13 +175,13 @@ Data descriptors defined here:<br>
 Data and other attributes defined here:<br>
 <dl><dt><strong>__annotations__</strong> = {'_basis': 'FloatArray', '_projector': 'FloatArray', 'latent_dim': 'int', 'subspace_dim': 'int'}</dl>
 
-<dl><dt><strong>__dataclass_fields__</strong> = {'_basis': Field(name='_basis',type='FloatArray',default=No...appingproxy({}),kw_only=False,_field_type=_FIELD), '_projector': Field(name='_projector',type='FloatArray',defaul...appingproxy({}),kw_only=False,_field_type=_FIELD), 'latent_dim': Field(name='latent_dim',type='int',default=&lt;data...appingproxy({}),kw_only=False,_field_type=_FIELD), 'subspace_dim': Field(name='subspace_dim',type='int',default=&lt;da...appingproxy({}),kw_only=False,_field_type=_FIELD)}</dl>
+<dl><dt><strong>__dataclass_fields__</strong> = {'_basis': Field(name='_basis',type='FloatArray',default=&lt;d...appingproxy({}),kw_only=False,_field_type=_FIELD), '_projector': Field(name='_projector',type='FloatArray',defaul...appingproxy({}),kw_only=False,_field_type=_FIELD), 'latent_dim': Field(name='latent_dim',type='int',default=&lt;data...appingproxy({}),kw_only=False,_field_type=_FIELD), 'subspace_dim': Field(name='subspace_dim',type='int',default=&lt;da...appingproxy({}),kw_only=False,_field_type=_FIELD)}</dl>
 
 <dl><dt><strong>__dataclass_params__</strong> = _DataclassParams(init=True,repr=True,eq=True,ord...True,kw_only=False,slots=True,weakref_slot=False)</dl>
 
 <dl><dt><strong>__hash__</strong> = None</dl>
 
-<dl><dt><strong>__match_args__</strong> = ('latent_dim', 'subspace_dim', '_basis', '_projector')</dl>
+<dl><dt><strong>__match_args__</strong> = ('latent_dim', 'subspace_dim')</dl>
 
 </td></tr></table> <p>
 <table class="section">

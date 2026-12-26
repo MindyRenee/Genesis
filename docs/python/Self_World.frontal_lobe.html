@@ -114,12 +114,12 @@ Executive&nbsp;Function&nbsp;(planning,&nbsp;inhibition,&nbsp;task-switching)<br
 &nbsp;<br>
 Planning&nbsp;(DLPFC):<br>
 &nbsp;<br>
-Planning&nbsp;involves&nbsp;simulating&nbsp;possible&nbsp;action&nbsp;sequences&nbsp;and&nbsp;their<br>
+Planning&nbsp;involves&nbsp;rolling&nbsp;forward&nbsp;possible&nbsp;action&nbsp;sequences&nbsp;and&nbsp;their<br>
 outcomes&nbsp;before&nbsp;executing&nbsp;them.&nbsp;This&nbsp;is&nbsp;"episodic&nbsp;future&nbsp;thinking"<br>
 (Schacter&nbsp;et&nbsp;al.,&nbsp;2012).<br>
 &nbsp;<br>
 &nbsp;&nbsp;&nbsp;&nbsp;For&nbsp;each&nbsp;possible&nbsp;action&nbsp;a:<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;simulate&nbsp;forward:&nbsp;state_0&nbsp;-&gt;&nbsp;a_1&nbsp;-&gt;&nbsp;state_1&nbsp;-&gt;&nbsp;...&nbsp;-&gt;&nbsp;state_n<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;roll&nbsp;forward:&nbsp;state_0&nbsp;-&gt;&nbsp;a_1&nbsp;-&gt;&nbsp;state_1&nbsp;-&gt;&nbsp;...&nbsp;-&gt;&nbsp;state_n<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;value(a)&nbsp;=&nbsp;sum_t&nbsp;&nbsp;gamma^t&nbsp;*&nbsp;R(state_t)<br>
 &nbsp;<br>
 &nbsp;&nbsp;&nbsp;&nbsp;best_action&nbsp;=&nbsp;argmax_a&nbsp;&nbsp;value(a)<br>
@@ -130,7 +130,7 @@ outcomes&nbsp;before&nbsp;executing&nbsp;them.&nbsp;This&nbsp;is&nbsp;"episodic&
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;state_t&nbsp;=&nbsp;predicted&nbsp;state&nbsp;at&nbsp;step&nbsp;t<br>
 &nbsp;<br>
 In&nbsp;Genesis:&nbsp;executive.py&nbsp;ExecutiveFunction.plan()&nbsp;implements&nbsp;greedy<br>
-forward&nbsp;simulation&nbsp;up&nbsp;to&nbsp;planning_depth&nbsp;steps,&nbsp;with&nbsp;a&nbsp;discount<br>
+forward&nbsp;rollout&nbsp;up&nbsp;to&nbsp;planning_depth&nbsp;steps,&nbsp;with&nbsp;a&nbsp;discount<br>
 factor&nbsp;(0.7^depth)&nbsp;on&nbsp;future&nbsp;value.<br>
 &nbsp;<br>
 Response&nbsp;Inhibition&nbsp;(rIFG,&nbsp;pre-SMA):<br>
@@ -560,7 +560,7 @@ level&nbsp;and&nbsp;are&nbsp;referenced&nbsp;by&nbsp;this&nbsp;subsystem.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(memory&nbsp;retrieval).<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;DriftDiffusionModel&nbsp;—&nbsp;evidence&nbsp;accumulation.&nbsp;Frontoparietal.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;DecisionMaker&nbsp;—&nbsp;value-based&nbsp;choice.&nbsp;OFC/vmPFC.<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Planner&nbsp;—&nbsp;forward&nbsp;simulation.&nbsp;DLPFC.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Planner&nbsp;—&nbsp;forward&nbsp;rollout.&nbsp;DLPFC.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;TheoryOfMind&nbsp;—&nbsp;modeling&nbsp;others.&nbsp;mPFC&nbsp;+&nbsp;TPJ&nbsp;(temporal).<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;ProblemSolver&nbsp;—&nbsp;means-ends&nbsp;analysis.&nbsp;DLPFC.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;CriticalThinking&nbsp;—&nbsp;argument&nbsp;evaluation.&nbsp;DLPFC.<br>
@@ -650,12 +650,12 @@ level&nbsp;and&nbsp;are&nbsp;referenced&nbsp;by&nbsp;this&nbsp;subsystem.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;every&nbsp;sheet,&nbsp;color,&nbsp;preset,&nbsp;and&nbsp;path&nbsp;is&nbsp;her&nbsp;call.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Multi-subsystem.<br>
 &nbsp;<br>
-&nbsp;&nbsp;&nbsp;&nbsp;(tools/)&nbsp;project_composer.py<br>
+&nbsp;&nbsp;&nbsp;&nbsp;(workstation/)&nbsp;project_composer.py<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;ProjectComposer&nbsp;—&nbsp;composes&nbsp;real&nbsp;Python&nbsp;from&nbsp;Genesis's&nbsp;concept<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;network.&nbsp;Creative&nbsp;code&nbsp;generation.&nbsp;Prefrontal&nbsp;creative<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;function&nbsp;+&nbsp;temporal&nbsp;language&nbsp;+&nbsp;motor&nbsp;output.<br>
 &nbsp;<br>
-&nbsp;&nbsp;&nbsp;&nbsp;(tools/)&nbsp;project_creator.py<br>
+&nbsp;&nbsp;&nbsp;&nbsp;(workstation/)&nbsp;project_creator.py<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;ProjectCreator&nbsp;—&nbsp;scaffolds&nbsp;and&nbsp;writes&nbsp;Python&nbsp;projects.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Creative&nbsp;capability.&nbsp;Prefrontal&nbsp;planning&nbsp;+&nbsp;temporal&nbsp;knowledge<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;+&nbsp;motor&nbsp;output.<br>
@@ -778,12 +778,16 @@ level&nbsp;and&nbsp;are&nbsp;referenced&nbsp;by&nbsp;this&nbsp;subsystem.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;stages,&nbsp;their&nbsp;resolution,&nbsp;and&nbsp;the&nbsp;tracker&nbsp;that&nbsp;records&nbsp;the<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;development.&nbsp;The&nbsp;autobiographical&nbsp;self's&nbsp;growth&nbsp;curve.<br>
 &nbsp;<br>
-&nbsp;&nbsp;&nbsp;&nbsp;(tools/)&nbsp;source_registry.py,&nbsp;web_search.py,&nbsp;code_analysis.py<br>
+&nbsp;&nbsp;&nbsp;&nbsp;(tools/)&nbsp;source_registry.py,&nbsp;code_analysis.py<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;The&nbsp;remaining&nbsp;tool&nbsp;capabilities:&nbsp;SourceRegistry&nbsp;(the&nbsp;knowledge<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;sources&nbsp;it&nbsp;learns&nbsp;from&nbsp;—&nbsp;WordNet,&nbsp;Wikipedia,&nbsp;man&nbsp;pages),<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;web_search&nbsp;(read-only&nbsp;search&nbsp;and&nbsp;fetch),&nbsp;and&nbsp;code_analysis<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(static&nbsp;analysis&nbsp;of&nbsp;Python&nbsp;source&nbsp;—&nbsp;symbols,&nbsp;call&nbsp;edges,<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;impact).&nbsp;Prefrontal&nbsp;tool&nbsp;use,&nbsp;the&nbsp;mind-world&nbsp;interface.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;sources&nbsp;it&nbsp;learns&nbsp;from&nbsp;—&nbsp;WordNet,&nbsp;Wikipedia,&nbsp;man&nbsp;pages),&nbsp;and<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;code_analysis&nbsp;(static&nbsp;analysis&nbsp;of&nbsp;Python&nbsp;source&nbsp;—&nbsp;symbols,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;call&nbsp;edges,&nbsp;impact).&nbsp;Prefrontal&nbsp;tool&nbsp;use,&nbsp;the&nbsp;mind-world<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;interface.<br>
+&nbsp;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;(workstation/)&nbsp;web_search.py<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Read-only&nbsp;web&nbsp;search&nbsp;and&nbsp;page&nbsp;fetching&nbsp;—&nbsp;the&nbsp;outer&nbsp;world's<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;instruments,&nbsp;called&nbsp;through&nbsp;the&nbsp;tool&nbsp;registry.<br>
 &nbsp;<br>
 &nbsp;&nbsp;&nbsp;&nbsp;(Broca's&nbsp;side&nbsp;of&nbsp;language,&nbsp;in&nbsp;this&nbsp;package)&nbsp;voice.py<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Voice&nbsp;—&nbsp;the&nbsp;identity-expressive&nbsp;style&nbsp;layer&nbsp;between&nbsp;the<br>
@@ -831,5 +835,23 @@ at&nbsp;the&nbsp;top&nbsp;level&nbsp;beside&nbsp;the&nbsp;regions.</span></p>
 <a href="Self_World.frontal_lobe.status.html">status</a><br>
 <a href="Self_World.frontal_lobe.voice.html">voice</a><br>
 <a href="Self_World.frontal_lobe.volition.html">volition</a><br>
-</td></tr></table></td></tr></table>
+</td></tr></table></td></tr></table><p>
+<table class="section">
+<tr class="decor functions-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Functions</strong></td></tr>
+    
+<tr><td class="decor functions-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><dl><dt><a name="-__getattr__"><strong>__getattr__</strong></a>(name: 'str') -&gt; 'ModuleType'</dt><dd><span class="code">Resolve&nbsp;``pkg.module``&nbsp;on&nbsp;first&nbsp;access.<br>
+&nbsp;<br>
+These&nbsp;packages&nbsp;sit&nbsp;inside&nbsp;import&nbsp;cycles&nbsp;(self&nbsp;-&gt;&nbsp;perception&nbsp;-&gt;<br>
+temporal_lobe&nbsp;-&gt;&nbsp;self),&nbsp;so&nbsp;members&nbsp;load&nbsp;lazily:&nbsp;``import&nbsp;pkg``<br>
+stays&nbsp;cheap&nbsp;and&nbsp;``pkg.module``&nbsp;binds&nbsp;the&nbsp;real&nbsp;submodule&nbsp;only&nbsp;when<br>
+something&nbsp;asks&nbsp;for&nbsp;it,&nbsp;after&nbsp;the&nbsp;cycle&nbsp;has&nbsp;settled.</span></dd></dl>
+</td></tr></table><p>
+<table class="section">
+<tr class="decor data-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Data</strong></td></tr>
+    
+<tr><td class="decor data-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><strong>__all__</strong> = ['answer_composer', 'autonomous', 'code_tools', 'conversation', 'dlpfc', 'exclusion', 'executive', 'flow', 'generator', 'global_workspace', 'glutamate', 'grammar', 'graph_walk', 'meta_cognitive_router', 'painting', 'pragmatics', 'prefrontal', 'projects', 'prosody', 'question_composer', ...]</td></tr></table>
 </body></html>

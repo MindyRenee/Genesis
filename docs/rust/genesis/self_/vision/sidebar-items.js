@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"constant":["NUM_ORIENTATIONS"],"mod":["cortex","oculomotor","optics","retina","system"],"struct":["ConeOps","Eyelid","GaborCortex","GanglionImage","GazePlant","OcularState","Pupil","RadianceField","Retina","VisionOutput","VisionSystem"]};
+window.SIDEBAR_ITEMS = {"mod":["accommodation","binocular","color","eye","eyelid","image","iop","motion","neural","optics","organs","phototransduction","pupil","retina","saccade","tearfilm"]};

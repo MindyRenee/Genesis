@@ -501,7 +501,7 @@ sleep&nbsp;compression&nbsp;migrates&nbsp;them&nbsp;out&nbsp;of&nbsp;the&nbsp;ex
 Args:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;hgraph:&nbsp;A&nbsp;``<a href="#HolographicGraph">HolographicGraph</a>``&nbsp;instance.</span></dd></dl>
 
-<dl><dt><a name="ConceptNetwork-attach_similarity_provider"><strong>attach_similarity_provider</strong></a>(self, provider: 'Any') -&gt; 'None'</dt><dd><span class="code">Attach&nbsp;the&nbsp;virtual&nbsp;similarity&nbsp;layer&nbsp;for&nbsp;derivable&nbsp;associations.<br>
+<dl><dt><a name="ConceptNetwork-attach_similarity_provider"><strong>attach_similarity_provider</strong></a>(self, provider: 'Any') -&gt; 'None'</dt><dd><span class="code">Attach&nbsp;the&nbsp;derived&nbsp;similarity&nbsp;layer&nbsp;for&nbsp;derivable&nbsp;associations.<br>
 &nbsp;<br>
 ``provider``&nbsp;is&nbsp;a&nbsp;callable&nbsp;``(concept_id)&nbsp;-&gt;&nbsp;list[(id,&nbsp;score)]``<br>
 —&nbsp;typically&nbsp;bound&nbsp;to&nbsp;the&nbsp;embedding&nbsp;store's<br>
@@ -721,7 +721,7 @@ compatibility.&nbsp;If&nbsp;Genesis&nbsp;has&nbsp;not&nbsp;learned&nbsp;any&nbsp
 valence&nbsp;state,&nbsp;returns&nbsp;an&nbsp;empty&nbsp;list&nbsp;—&nbsp;it&nbsp;cannot&nbsp;describe<br>
 that&nbsp;state&nbsp;in&nbsp;words&nbsp;yet.</span></dd></dl>
 
-<dl><dt><a name="ConceptNetwork-get_associations"><strong>get_associations</strong></a>(self, concept: 'str', relation: 'RelationType | None' = None, k_virtual: 'int' = 8) -&gt; 'list[Neighbor]'</dt><dd><span class="code">Return&nbsp;provenance-tagged&nbsp;associations&nbsp;for&nbsp;a&nbsp;concept.<br>
+<dl><dt><a name="ConceptNetwork-get_associations"><strong>get_associations</strong></a>(self, concept: 'str', relation: 'RelationType | None' = None, k_derived: 'int' = 8) -&gt; 'list[Neighbor]'</dt><dd><span class="code">Return&nbsp;provenance-tagged&nbsp;associations&nbsp;for&nbsp;a&nbsp;concept.<br>
 &nbsp;<br>
 Unlike&nbsp;:meth:`get_neighbors`&nbsp;—&nbsp;which&nbsp;returns&nbsp;untyped&nbsp;tuples<br>
 mixing&nbsp;exact&nbsp;edges&nbsp;and&nbsp;holographic&nbsp;similarity&nbsp;scores&nbsp;—&nbsp;this<br>
@@ -731,7 +731,7 @@ association&nbsp;came&nbsp;from:<br>
 -&nbsp;``exact``&nbsp;—&nbsp;canonical&nbsp;logged&nbsp;edges&nbsp;(earned&nbsp;facts)<br>
 -&nbsp;``holographic``&nbsp;—&nbsp;cold-tier&nbsp;compressed&nbsp;typed&nbsp;associations<br>
 &nbsp;&nbsp;(lossy;&nbsp;score&nbsp;is&nbsp;a&nbsp;similarity,&nbsp;not&nbsp;an&nbsp;edge&nbsp;weight)<br>
--&nbsp;``embedding``&nbsp;—&nbsp;virtual&nbsp;neighbors&nbsp;computed&nbsp;live&nbsp;from&nbsp;the<br>
+-&nbsp;``embedding``&nbsp;—&nbsp;derived&nbsp;neighbors&nbsp;computed&nbsp;live&nbsp;from&nbsp;the<br>
 &nbsp;&nbsp;similarity&nbsp;field&nbsp;(relation&nbsp;``None``;&nbsp;never&nbsp;persisted)<br>
 &nbsp;<br>
 Callers&nbsp;that&nbsp;reason&nbsp;about&nbsp;knowledge&nbsp;should&nbsp;price&nbsp;by<br>
@@ -1469,7 +1469,7 @@ visual&nbsp;concepts,&nbsp;one&nbsp;motor&nbsp;concept&nbsp;primes&nbsp;other&nb
 &nbsp;<br>
 This&nbsp;is&nbsp;the&nbsp;mechanism&nbsp;by&nbsp;which&nbsp;action&nbsp;concepts&nbsp;get&nbsp;sensorimotor<br>
 grounding:&nbsp;when&nbsp;a&nbsp;MOTOR&nbsp;concept&nbsp;activates,&nbsp;it&nbsp;slightly&nbsp;activates<br>
-other&nbsp;MOTOR&nbsp;concepts&nbsp;(within-modality&nbsp;spreading),&nbsp;simulating&nbsp;the<br>
+other&nbsp;MOTOR&nbsp;concepts&nbsp;(within-modality&nbsp;spreading),&nbsp;reproducing&nbsp;the<br>
 weak&nbsp;activation&nbsp;of&nbsp;related&nbsp;motor&nbsp;representations.<br>
 &nbsp;<br>
 Only&nbsp;concepts&nbsp;with&nbsp;activation&nbsp;above&nbsp;a&nbsp;threshold&nbsp;(0.1)&nbsp;contribute<br>

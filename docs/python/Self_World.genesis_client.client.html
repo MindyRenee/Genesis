@@ -149,7 +149,7 @@ it&nbsp;would&nbsp;put&nbsp;two&nbsp;clocks&nbsp;on&nbsp;the&nbsp;body&nbsp;agai
 this&nbsp;was&nbsp;split&nbsp;apart&nbsp;to&nbsp;remove.<br>
 &nbsp;<br>
 Args:<br>
-&nbsp;&nbsp;&nbsp;&nbsp;dt:&nbsp;Simulated&nbsp;seconds&nbsp;to&nbsp;advance.&nbsp;Clamped&nbsp;to&nbsp;the&nbsp;same<br>
+&nbsp;&nbsp;&nbsp;&nbsp;dt:&nbsp;Model&nbsp;seconds&nbsp;to&nbsp;advance.&nbsp;Clamped&nbsp;to&nbsp;the&nbsp;same<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;``DT_MIN..DT_MAX``&nbsp;range&nbsp;the&nbsp;body&nbsp;applies&nbsp;to&nbsp;its&nbsp;own<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;elapsed&nbsp;time,&nbsp;so&nbsp;an&nbsp;experiment&nbsp;cannot&nbsp;request&nbsp;a&nbsp;step&nbsp;the<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;production&nbsp;integrator&nbsp;would&nbsp;refuse.<br>
@@ -225,6 +225,14 @@ Raises:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;ProtocolError:&nbsp;If&nbsp;the&nbsp;daemon's&nbsp;protocol&nbsp;version&nbsp;doesn't&nbsp;match.</span></dd></dl>
 
 <dl><dt><a name="GenesisClient-consolidate"><strong>consolidate</strong></a>(self, *, timeout: 'float | None' = None) -&gt; 'int'</dt><dd><span class="code">Consolidate&nbsp;STM&nbsp;→&nbsp;LTM.&nbsp;Returns&nbsp;episodes&nbsp;promoted.</span></dd></dl>
+
+<dl><dt><a name="GenesisClient-daemon_reachable"><strong>daemon_reachable</strong></a>(self) -&gt; 'bool'</dt><dd><span class="code">Whether&nbsp;the&nbsp;daemon's&nbsp;socket&nbsp;file&nbsp;exists.<br>
+&nbsp;<br>
+Existence&nbsp;does&nbsp;not&nbsp;prove&nbsp;the&nbsp;daemon&nbsp;is&nbsp;alive&nbsp;—&nbsp;a&nbsp;stale&nbsp;file<br>
+survives&nbsp;a&nbsp;crash&nbsp;—&nbsp;but&nbsp;a&nbsp;missing&nbsp;file&nbsp;proves&nbsp;it&nbsp;is&nbsp;gone,&nbsp;which<br>
+is&nbsp;the&nbsp;check&nbsp;teardown&nbsp;needs&nbsp;before&nbsp;writing&nbsp;status&nbsp;into&nbsp;the<br>
+void.&nbsp;Same&nbsp;condition&nbsp;:meth:`_open_channel`&nbsp;uses&nbsp;to&nbsp;raise<br>
+``DaemonNotRunning``.</span></dd></dl>
 
 <dl><dt><a name="GenesisClient-delete_episode"><strong>delete_episode</strong></a>(self, episode_id: 'int', *, timeout: 'float | None' = None) -&gt; 'bool'</dt><dd><span class="code">Delete&nbsp;an&nbsp;episode&nbsp;from&nbsp;LTM&nbsp;—&nbsp;real&nbsp;forgetting.<br>
 &nbsp;<br>
@@ -493,7 +501,8 @@ evidence&nbsp;about&nbsp;the&nbsp;machine.</span></dd></dl>
 
 <dl><dt><a name="GenesisClient-get_state"><strong>get_state</strong></a>(self, *, timeout: 'float | None' = None) -&gt; 'CoreState'</dt><dd><span class="code">Get&nbsp;the&nbsp;core-state&nbsp;snapshot&nbsp;—&nbsp;the&nbsp;mind's&nbsp;wire&nbsp;contract.<br>
 &nbsp;<br>
-`GET_STATE_SNAPSHOT`&nbsp;returns&nbsp;a&nbsp;`CoreStateSnapshot`&nbsp;(232&nbsp;bytes):<br>
+`GET_STATE_SNAPSHOT`&nbsp;returns&nbsp;a&nbsp;`CoreStateSnapshot`&nbsp;(versioned,<br>
+self-describing):<br>
 a&nbsp;self-describing,&nbsp;versioned&nbsp;DTO&nbsp;the&nbsp;daemon&nbsp;projects<br>
 field-by-field&nbsp;from&nbsp;`GenesisCoreState`.&nbsp;The&nbsp;mind&nbsp;never&nbsp;mirrors<br>
 the&nbsp;brain's&nbsp;byte&nbsp;layout,&nbsp;so&nbsp;a&nbsp;brain-schema&nbsp;change&nbsp;cannot<br>
@@ -697,18 +706,6 @@ and&nbsp;depth&nbsp;returns&nbsp;to&nbsp;the&nbsp;static&nbsp;set-point.<br>
 &nbsp;<br>
 Returns&nbsp;``False``&nbsp;when&nbsp;the&nbsp;probe&nbsp;isn't&nbsp;running&nbsp;or&nbsp;the&nbsp;daemon<br>
 predates&nbsp;the&nbsp;command&nbsp;—&nbsp;an&nbsp;absent&nbsp;channel,&nbsp;never&nbsp;silent.</span></dd></dl>
-
-<dl><dt><a name="GenesisClient-set_focus"><strong>set_focus</strong></a>(self, meters: 'float', *, timeout: 'float | None' = None) -&gt; 'bool'</dt><dd><span class="code">Accommodation&nbsp;—&nbsp;the&nbsp;mind's&nbsp;focus&nbsp;request&nbsp;in&nbsp;metres.<br>
-&nbsp;<br>
-The&nbsp;body&nbsp;converts&nbsp;the&nbsp;distance&nbsp;to&nbsp;the&nbsp;ciliary&nbsp;drive<br>
-(``1/m``&nbsp;dioptres,&nbsp;clamped&nbsp;to&nbsp;0..6&nbsp;—&nbsp;infinity&nbsp;out&nbsp;to&nbsp;a&nbsp;~17&nbsp;cm<br>
-near&nbsp;point)&nbsp;and&nbsp;slews&nbsp;toward&nbsp;it&nbsp;on&nbsp;the&nbsp;advance&nbsp;clock,&nbsp;pulling<br>
-in&nbsp;faster&nbsp;than&nbsp;it&nbsp;releases.&nbsp;``meters&nbsp;&lt;=&nbsp;0``&nbsp;or&nbsp;non-finite<br>
-relaxes&nbsp;the&nbsp;eye&nbsp;to&nbsp;infinity.&nbsp;Monocular:&nbsp;the&nbsp;ciliary&nbsp;servo<br>
-only&nbsp;—&nbsp;no&nbsp;vergence&nbsp;exists&nbsp;to&nbsp;request.<br>
-&nbsp;<br>
-Returns&nbsp;``False``&nbsp;when&nbsp;the&nbsp;daemon&nbsp;predates&nbsp;the&nbsp;command&nbsp;—&nbsp;an<br>
-absent&nbsp;channel,&nbsp;never&nbsp;silent.</span></dd></dl>
 
 <dl><dt><a name="GenesisClient-set_lid"><strong>set_lid</strong></a>(self, openness: 'float', *, timeout: 'float | None' = None) -&gt; 'bool'</dt><dd><span class="code">Voluntary&nbsp;eyelid&nbsp;—&nbsp;the&nbsp;orbicularis&nbsp;oculi&nbsp;the&nbsp;hardware&nbsp;lacks.<br>
 &nbsp;<br>
@@ -982,7 +979,6 @@ Data descriptors defined here:<br>
 <strong>SET_COGNITIVE_PID</strong> = 56<br>
 <strong>SET_FIELD_CARRIER</strong> = 49<br>
 <strong>SET_FIELD_PULSE</strong> = 63<br>
-<strong>SET_FOCUS</strong> = 54<br>
 <strong>SET_LID</strong> = 57<br>
 <strong>SET_OPTIC_GAIN</strong> = 53<br>
 <strong>SET_POLICY_AUTHORITY</strong> = 35<br>

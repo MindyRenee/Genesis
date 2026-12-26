@@ -163,7 +163,7 @@ Data and other attributes defined here:<br>
 <tr><td class="decor functions-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
 <td class="singlecolumn"><dl><dt><a name="-color_name"><strong>color_name</strong></a>(index: 'int') -&gt; 'str'</dt><dd><span class="code">The&nbsp;perceptual&nbsp;name&nbsp;of&nbsp;a&nbsp;palette&nbsp;index&nbsp;(0–15).<br>
 &nbsp;<br>
-Goes&nbsp;index&nbsp;→&nbsp;RGB&nbsp;(the&nbsp;official&nbsp;palette)&nbsp;→&nbsp;HSV&nbsp;→&nbsp;her&nbsp;V1<br>
+Goes&nbsp;index&nbsp;→&nbsp;RGB&nbsp;(the&nbsp;official&nbsp;palette)&nbsp;→&nbsp;HSV&nbsp;→&nbsp;her&nbsp;vision<br>
 ``name_color``,&nbsp;so&nbsp;the&nbsp;board's&nbsp;colour&nbsp;numbers&nbsp;arrive&nbsp;in&nbsp;the&nbsp;same<br>
 vocabulary&nbsp;her&nbsp;retina&nbsp;gives&nbsp;the&nbsp;real&nbsp;world&nbsp;—&nbsp;"red",&nbsp;"blue",<br>
 "yellow"&nbsp;—&nbsp;not&nbsp;bare&nbsp;indices&nbsp;she&nbsp;cannot&nbsp;place.</span></dd></dl>
@@ -177,8 +177,8 @@ The&nbsp;board's&nbsp;colours&nbsp;are&nbsp;*exact*&nbsp;—&nbsp;every&nbsp;cel
 index&nbsp;—&nbsp;so&nbsp;the&nbsp;statistics&nbsp;are&nbsp;computed&nbsp;exactly&nbsp;rather&nbsp;than&nbsp;through<br>
 the&nbsp;camera's&nbsp;histogram&nbsp;estimator&nbsp;(whose&nbsp;30°&nbsp;hue&nbsp;bins&nbsp;smear&nbsp;red<br>
 into&nbsp;orange&nbsp;at&nbsp;band&nbsp;edges).&nbsp;The&nbsp;thresholds&nbsp;and&nbsp;hue&nbsp;bands&nbsp;mirror<br>
-``_analyze_color_and_light``/``_color_warmth``&nbsp;in&nbsp;her&nbsp;occipital<br>
-lobe,&nbsp;and&nbsp;every&nbsp;name&nbsp;still&nbsp;comes&nbsp;from&nbsp;her&nbsp;V1&nbsp;``name_color``,&nbsp;so&nbsp;a<br>
+``_analyze_color_and_light``/``_color_warmth``&nbsp;in&nbsp;``vision``,<br>
+and&nbsp;every&nbsp;name&nbsp;still&nbsp;comes&nbsp;from&nbsp;her&nbsp;``name_color``,&nbsp;so&nbsp;a<br>
 board&nbsp;scene&nbsp;reads&nbsp;exactly&nbsp;like&nbsp;a&nbsp;camera&nbsp;scene:<br>
 ``scene&nbsp;|&nbsp;dim&nbsp;warm&nbsp;red&nbsp;|&nbsp;regions:&nbsp;center=red,...``.</span></dd></dl>
  <dl><dt><a name="-see_text"><strong>see_text</strong></a>(grid: 'Grid') -&gt; 'str'</dt><dd><span class="code">Render&nbsp;the&nbsp;board&nbsp;as&nbsp;text:&nbsp;one&nbsp;hex&nbsp;digit&nbsp;per&nbsp;cell,&nbsp;one&nbsp;line&nbsp;per&nbsp;row.</span></dd></dl>

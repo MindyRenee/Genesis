@@ -175,6 +175,9 @@ norm&nbsp;(which&nbsp;is&nbsp;not&nbsp;generally&nbsp;ultrametric).&nbsp;Stored&
 
 <dl><dt><a name="UltrametricEpisodicMemorySpace-distance"><strong>distance</strong></a>(self, left: 'Any', right: 'Any') -&gt; 'float'</dt><dd><span class="code">Tree&nbsp;distance:&nbsp;zero&nbsp;for&nbsp;identical&nbsp;leaves,&nbsp;otherwise&nbsp;2^-LCP.</span></dd></dl>
 
+<dl><dt><a name="UltrametricEpisodicMemorySpace-encode"><strong>encode</strong></a>(self, vector: 'Any') -&gt; 'tuple[int, ...]'</dt><dd><span class="code">Quantized&nbsp;prefix&nbsp;code&nbsp;for&nbsp;*vector*&nbsp;—&nbsp;the&nbsp;public&nbsp;face&nbsp;of&nbsp;the<br>
+hierarchical&nbsp;encoding&nbsp;used&nbsp;by&nbsp;``distance``/``add``/``nearest``.</span></dd></dl>
+
 <dl><dt><a name="UltrametricEpisodicMemorySpace-nearest"><strong>nearest</strong></a>(self, vector: 'Any', limit: 'int' = 5) -&gt; 'list[dict[str, Any]]'</dt></dl>
 
 <dl><dt><a name="UltrametricEpisodicMemorySpace-restore"><strong>restore</strong></a>(self, data: 'dict[str, Any]') -&gt; 'None'</dt></dl>

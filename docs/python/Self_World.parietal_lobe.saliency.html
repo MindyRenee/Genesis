@@ -116,7 +116,7 @@ locking&nbsp;forever&nbsp;on&nbsp;the&nbsp;most&nbsp;salient&nbsp;spot.<br>&nbsp
 
 <dl><dt><a name="SaliencyMap-clear_goal_bias"><strong>clear_goal_bias</strong></a>(self) -&gt; 'None'</dt><dd><span class="code">Remove&nbsp;the&nbsp;current&nbsp;top-down&nbsp;location&nbsp;bias.</span></dd></dl>
 
-<dl><dt><a name="SaliencyMap-compute"><strong>compute</strong></a>(self, rgb: 'np.ndarray', v1: 'VisualField | None' = None, motion: 'MotionField | None' = None) -&gt; 'SaliencyResult'</dt><dd><span class="code">Build&nbsp;the&nbsp;combined&nbsp;priority&nbsp;map&nbsp;for&nbsp;one&nbsp;frame.</span></dd></dl>
+<dl><dt><a name="SaliencyMap-compute"><strong>compute</strong></a>(self, rgb: 'np.ndarray', v1: 'object | None' = None, motion: 'MotionField | None' = None) -&gt; 'SaliencyResult'</dt><dd><span class="code">Build&nbsp;the&nbsp;combined&nbsp;priority&nbsp;map&nbsp;for&nbsp;one&nbsp;frame.</span></dd></dl>
 
 <dl><dt><a name="SaliencyMap-set_goal_bias"><strong>set_goal_bias</strong></a>(self, y: 'float', x: 'float', radius: 'float' = 4.0) -&gt; 'None'</dt><dd><span class="code">Bias&nbsp;the&nbsp;map&nbsp;toward&nbsp;a&nbsp;normalized&nbsp;``(y,&nbsp;x)``&nbsp;location.<br>
 &nbsp;<br>

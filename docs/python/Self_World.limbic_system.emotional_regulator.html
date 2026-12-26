@@ -89,12 +89,12 @@ over&nbsp;time&nbsp;and&nbsp;is&nbsp;maladaptive.&nbsp;It&nbsp;reflects&nbsp;the
 (allostasis).<br>
 &nbsp;<br>
 **Two&nbsp;views,&nbsp;one&nbsp;timescale.**&nbsp;The&nbsp;Rust&nbsp;active&nbsp;inference&nbsp;engine<br>
-integrates&nbsp;a&nbsp;substrate-scoped&nbsp;load&nbsp;from&nbsp;the&nbsp;mean&nbsp;of&nbsp;the&nbsp;two&nbsp;middle<br>
-values&nbsp;of&nbsp;four&nbsp;burden&nbsp;dimensions&nbsp;(expected&nbsp;free&nbsp;energy,&nbsp;surprise,<br>
-loss&nbsp;of&nbsp;confidence,&nbsp;homeostatic&nbsp;deviation).&nbsp;This&nbsp;tracker&nbsp;is&nbsp;the<br>
-*whole-system*&nbsp;view:&nbsp;it&nbsp;takes&nbsp;the&nbsp;median&nbsp;of&nbsp;three&nbsp;domains&nbsp;—&nbsp;that<br>
-substrate&nbsp;load,&nbsp;cortisol,&nbsp;and&nbsp;computational-body&nbsp;stress&nbsp;—&nbsp;so&nbsp;that<br>
-one&nbsp;isolated&nbsp;elevated&nbsp;domain&nbsp;cannot&nbsp;define&nbsp;whole-system&nbsp;load.<br>
+integrates&nbsp;a&nbsp;substrate-scoped&nbsp;load&nbsp;from&nbsp;the&nbsp;primary&nbsp;stress&nbsp;mediators<br>
+(cortisol,&nbsp;epinephrine&nbsp;and&nbsp;norepinephrine),&nbsp;amplified&nbsp;by&nbsp;anticipated<br>
+demand&nbsp;and&nbsp;surprise.&nbsp;This&nbsp;tracker&nbsp;is&nbsp;the&nbsp;*whole-system*&nbsp;view:&nbsp;it<br>
+takes&nbsp;the&nbsp;median&nbsp;of&nbsp;three&nbsp;domains&nbsp;—&nbsp;that&nbsp;substrate&nbsp;load,&nbsp;cortisol,<br>
+and&nbsp;computational-body&nbsp;stress&nbsp;—&nbsp;so&nbsp;that&nbsp;one&nbsp;isolated&nbsp;elevated<br>
+domain&nbsp;cannot&nbsp;define&nbsp;whole-system&nbsp;load.<br>
 &nbsp;<br>
 The&nbsp;median&nbsp;of&nbsp;three&nbsp;is&nbsp;deliberately&nbsp;unweighted:&nbsp;with&nbsp;three&nbsp;values<br>
 it&nbsp;is&nbsp;the&nbsp;middle&nbsp;one,&nbsp;so&nbsp;an&nbsp;isolated&nbsp;spike&nbsp;in&nbsp;a&nbsp;single&nbsp;domain<br>
@@ -207,7 +207,7 @@ Data descriptors defined here:<br>
 Data and other attributes defined here:<br>
 <dl><dt><strong>ACCUMULATE_THRESHOLD</strong> = 0.3</dl>
 
-<dl><dt><strong>ACCUMULATION_RATE</strong> = 0.01</dl>
+<dl><dt><strong>ACCUMULATION_RATE</strong> = 0.0001</dl>
 
 <dl><dt><strong>BAND_RECOVERY_FACTOR</strong> = 0.25</dl>
 
@@ -215,11 +215,11 @@ Data and other attributes defined here:<br>
 
 <dl><dt><strong>CHRONIC_THRESHOLD</strong> = 0.3</dl>
 
-<dl><dt><strong>FALLBACK_ACCUMULATION_RATE</strong> = 0.005</dl>
+<dl><dt><strong>FALLBACK_ACCUMULATION_RATE</strong> = 5e-05</dl>
 
 <dl><dt><strong>FALLBACK_CORTISOL_BASELINE</strong> = 0.1</dl>
 
-<dl><dt><strong>RECOVERY_RATE</strong> = 0.02</dl>
+<dl><dt><strong>RECOVERY_RATE</strong> = 0.0002</dl>
 
 <dl><dt><strong>RECOVER_THRESHOLD</strong> = 0.2</dl>
 
@@ -526,9 +526,9 @@ Args:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;energy_reserve:&nbsp;The&nbsp;body's&nbsp;fuel&nbsp;gauge&nbsp;when&nbsp;a&nbsp;battery&nbsp;is<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;actually&nbsp;present.&nbsp;The&nbsp;reserve<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;IS&nbsp;the&nbsp;measurement&nbsp;—&nbsp;``glucose_equivalent``&nbsp;mirrors&nbsp;it<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;directly&nbsp;rather&nbsp;than&nbsp;drifting&nbsp;a&nbsp;synthetic&nbsp;estimate.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;directly&nbsp;rather&nbsp;than&nbsp;drifting&nbsp;a&nbsp;modeled&nbsp;estimate.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;None&nbsp;means&nbsp;no&nbsp;battery&nbsp;channel:&nbsp;the&nbsp;reserve&nbsp;keeps&nbsp;its<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;synthetic&nbsp;depletion/restoration&nbsp;dynamics.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;modeled&nbsp;depletion/restoration&nbsp;dynamics.<br>
 &nbsp;<br>
 Returns:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;The&nbsp;updated&nbsp;<a href="#MetabolicState">MetabolicState</a>.</span></dd></dl>
@@ -1057,7 +1057,7 @@ Args:<br>
 <dl><dt><a name="InteroceptionSystem-record_response_latency"><strong>record_response_latency</strong></a>(self, latency_ms: 'float') -&gt; 'None'</dt><dd><span class="code">Record&nbsp;an&nbsp;observed&nbsp;user-turn&nbsp;response&nbsp;latency&nbsp;in&nbsp;milliseconds.<br>
 &nbsp;<br>
 The&nbsp;sample&nbsp;comes&nbsp;from&nbsp;the&nbsp;actual&nbsp;request/response&nbsp;lifecycle,&nbsp;not<br>
-from&nbsp;a&nbsp;synthetic&nbsp;benchmark.&nbsp;An&nbsp;EWMA&nbsp;preserves&nbsp;recent&nbsp;overload<br>
+from&nbsp;a&nbsp;canned&nbsp;benchmark.&nbsp;An&nbsp;EWMA&nbsp;preserves&nbsp;recent&nbsp;overload<br>
 while&nbsp;preventing&nbsp;one&nbsp;transient&nbsp;turn&nbsp;from&nbsp;dominating&nbsp;interoception.</span></dd></dl>
 
 <dl><dt><a name="InteroceptionSystem-sense_internal_state"><strong>sense_internal_state</strong></a>(self) -&gt; 'InternalState'</dt><dd><span class="code">Sense&nbsp;the&nbsp;current&nbsp;internal&nbsp;computational&nbsp;state.<br>

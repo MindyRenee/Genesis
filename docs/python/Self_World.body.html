@@ -14,9 +14,8 @@
 The&nbsp;lobes&nbsp;above&nbsp;process&nbsp;what&nbsp;arrives;&nbsp;the&nbsp;organs&nbsp;here&nbsp;are&nbsp;what&nbsp;it<br>
 arrives&nbsp;*through*.&nbsp;Each&nbsp;sense&nbsp;lives&nbsp;in&nbsp;its&nbsp;own&nbsp;folder:<br>
 &nbsp;<br>
-&nbsp;&nbsp;&nbsp;&nbsp;sight/&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;the&nbsp;eye&nbsp;—&nbsp;optic&nbsp;nerve&nbsp;(the&nbsp;camera&nbsp;feed&nbsp;the&nbsp;daemon<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;publishes)&nbsp;and&nbsp;optic&nbsp;relay&nbsp;(the&nbsp;screen-capture&nbsp;nerve,<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;her&nbsp;second&nbsp;eye).<br>
+&nbsp;&nbsp;&nbsp;&nbsp;sight/&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;the&nbsp;eye&nbsp;—&nbsp;the&nbsp;optic&nbsp;nerve,&nbsp;the&nbsp;camera&nbsp;feed&nbsp;the<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;retina&nbsp;publishes.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;hearing/&nbsp;&nbsp;&nbsp;&nbsp;the&nbsp;ear&nbsp;—&nbsp;the&nbsp;listener&nbsp;that&nbsp;hears&nbsp;the&nbsp;public&nbsp;on&nbsp;her<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Discord&nbsp;page.<br>
 &nbsp;<br>
@@ -32,5 +31,22 @@ themselves&nbsp;are&nbsp;hers.</span></p>
 <tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
 <td class="singlecolumn"><table><tr><td class="multicolumn"><a href="Self_World.body.hearing.html"><strong>hearing</strong>&nbsp;(package)</a><br>
 </td><td class="multicolumn"><a href="Self_World.body.sight.html"><strong>sight</strong>&nbsp;(package)</a><br>
-</td><td class="multicolumn"></td><td class="multicolumn"></td></tr></table></td></tr></table>
+</td><td class="multicolumn"></td><td class="multicolumn"></td></tr></table></td></tr></table><p>
+<table class="section">
+<tr class="decor functions-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Functions</strong></td></tr>
+    
+<tr><td class="decor functions-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><dl><dt><a name="-__getattr__"><strong>__getattr__</strong></a>(name: 'str') -&gt; 'ModuleType'</dt><dd><span class="code">Resolve&nbsp;``pkg.module``&nbsp;on&nbsp;first&nbsp;access.<br>
+&nbsp;<br>
+Self_World&nbsp;modules&nbsp;sit&nbsp;inside&nbsp;import&nbsp;cycles,&nbsp;so&nbsp;members&nbsp;load<br>
+lazily:&nbsp;``import&nbsp;pkg``&nbsp;stays&nbsp;cheap&nbsp;and&nbsp;``pkg.module``&nbsp;binds&nbsp;the<br>
+real&nbsp;submodule&nbsp;only&nbsp;when&nbsp;something&nbsp;asks&nbsp;for&nbsp;it.</span></dd></dl>
+</td></tr></table><p>
+<table class="section">
+<tr class="decor data-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Data</strong></td></tr>
+    
+<tr><td class="decor data-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><strong>__all__</strong> = ['hearing', 'sight']</td></tr></table>
 </body></html>

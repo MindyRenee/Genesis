@@ -1,2 +1,2 @@
-window.ALL_CRATES = ["genesis","genesis_daemon","genesis_merge_ltm","genesis_merge_stm","genesis_retina"];
-//{"start":21,"fragment_lengths":[9,17,20,20,17]}
+window.ALL_CRATES = [{"c":"genesis"},{"c":"genesis_consolidate_stm"},{"c":"genesis_daemon"},{"c":"genesis_dump_state"},{"c":"genesis_merge_ltm"},{"c":"genesis_merge_stm"},{"c":"genesis_retina"}];
+//{"start":21,"fragment_lengths":[15,32,23,27,26,26,23]}

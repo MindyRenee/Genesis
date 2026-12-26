@@ -1,0 +1,92 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `Self_World/src/bin/genesis-dump-state.rs`."><title>genesis-dump-state.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-020b02a2.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="genesis_dump_state" data-themes="" data-resource-suffix="" data-rustdoc-version="1.101.0 (4fe83d837 2026-12-22)" data-channel="1.101.0" data-search-js="search-835b9732.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-9b351432.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="../../static.files/src-script-813739b1.js"></script><script defer src="../../src-files.js"></script><script defer src="../../static.files/main-b2682d9c.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">genesis_dump_state/</div>genesis-dump-state.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-2"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! genesis-dump-state — decode a core_state.bin into a JSON snapshot.
+<a href=#2 id=2 data-nosnippet>2</a>//!
+<a href=#3 id=3 data-nosnippet>3</a>//! One-shot forensic reader for the v5 line: opens a state file with
+<a href=#4 id=4 data-nosnippet>4</a>//! this crate's own `MmapState` (the code that wrote it decodes it,
+<a href=#5 id=5 data-nosnippet>5</a>//! never hand-reinterpreted), then prints the body's neurochemistry,
+<a href=#6 id=6 data-nosnippet>6</a>//! inference signals (including the dyadic bond), zones, and memory
+<a href=#7 id=7 data-nosnippet>7</a>//! pointers as self-describing JSON.
+<a href=#8 id=8 data-nosnippet>8</a>//!
+<a href=#9 id=9 data-nosnippet>9</a>//! Usage: genesis-dump-state &lt;path-to-core_state.bin&gt; [out.json]
+<a href=#10 id=10 data-nosnippet>10</a>
+<a href=#11 id=11 data-nosnippet>11</a></span><span class="kw">use </span>std::env;
+<a href=#12 id=12 data-nosnippet>12</a><span class="kw">use </span>std::fs;
+<a href=#13 id=13 data-nosnippet>13</a><span class="kw">use </span>std::process::ExitCode;
+<a href=#14 id=14 data-nosnippet>14</a>
+<a href=#15 id=15 data-nosnippet>15</a><span class="kw">use </span>genesis::state::neurochemical::NeurochemicalId;
+<a href=#16 id=16 data-nosnippet>16</a><span class="kw">use </span>genesis::store::MmapState;
+<a href=#17 id=17 data-nosnippet>17</a>
+<a href=#18 id=18 data-nosnippet>18</a><span class="kw">fn </span>main() -&gt; ExitCode {
+<a href=#19 id=19 data-nosnippet>19</a>    <span class="kw">let </span>args: Vec&lt;String&gt; = env::args().collect();
+<a href=#20 id=20 data-nosnippet>20</a>    <span class="kw">if </span>args.len() &lt; <span class="number">2 </span>{
+<a href=#21 id=21 data-nosnippet>21</a>        <span class="macro">eprintln!</span>(<span class="string">"usage: {} &lt;core_state.bin&gt; [out.json]"</span>, args[<span class="number">0</span>]);
+<a href=#22 id=22 data-nosnippet>22</a>        <span class="kw">return </span>ExitCode::from(<span class="number">2</span>);
+<a href=#23 id=23 data-nosnippet>23</a>    }
+<a href=#24 id=24 data-nosnippet>24</a>    <span class="kw">let </span>path = <span class="kw-2">&amp;</span>args[<span class="number">1</span>];
+<a href=#25 id=25 data-nosnippet>25</a>
+<a href=#26 id=26 data-nosnippet>26</a>    <span class="kw">let </span>mmap = <span class="kw">match </span>MmapState::open(path) {
+<a href=#27 id=27 data-nosnippet>27</a>        <span class="prelude-val">Ok</span>(m) =&gt; m,
+<a href=#28 id=28 data-nosnippet>28</a>        <span class="prelude-val">Err</span>(e) =&gt; {
+<a href=#29 id=29 data-nosnippet>29</a>            <span class="macro">eprintln!</span>(<span class="string">"cannot open {path}: {e}"</span>);
+<a href=#30 id=30 data-nosnippet>30</a>            <span class="kw">return </span>ExitCode::FAILURE;
+<a href=#31 id=31 data-nosnippet>31</a>        }
+<a href=#32 id=32 data-nosnippet>32</a>    };
+<a href=#33 id=33 data-nosnippet>33</a>    <span class="kw">let </span>s = mmap.read();
+<a href=#34 id=34 data-nosnippet>34</a>
+<a href=#35 id=35 data-nosnippet>35</a>    <span class="kw">let </span>h = <span class="kw-2">&amp;</span>s.header;
+<a href=#36 id=36 data-nosnippet>36</a>    <span class="kw">let </span>n = <span class="kw-2">&amp;</span>s.neurochemicals;
+<a href=#37 id=37 data-nosnippet>37</a>    <span class="kw">let </span>sig = <span class="kw-2">&amp;</span>s.inference_signals;
+<a href=#38 id=38 data-nosnippet>38</a>    <span class="kw">let </span>z = <span class="kw-2">&amp;</span>s.zones;
+<a href=#39 id=39 data-nosnippet>39</a>    <span class="kw">let </span>m = <span class="kw-2">&amp;</span>s.memory;
+<a href=#40 id=40 data-nosnippet>40</a>
+<a href=#41 id=41 data-nosnippet>41</a>    <span class="kw">let </span><span class="kw-2">mut </span>out = String::new();
+<a href=#42 id=42 data-nosnippet>42</a>    out.push_str(<span class="string">"{\n"</span>);
+<a href=#43 id=43 data-nosnippet>43</a>    out.push_str(<span class="kw-2">&amp;</span><span class="macro">format!</span>(
+<a href=#44 id=44 data-nosnippet>44</a>        <span class="string">"  \"schema_version\": {},\n  \"state_size\": {},\n  \"created_at_ms\": {},\n  \"last_updated_ms\": {},\n  \"heartbeat\": {},\n  \"instance_id\": {},\n"</span>,
+<a href=#45 id=45 data-nosnippet>45</a>        h.version, h.state_size, h.created_at, h.last_updated, h.heartbeat, h.instance_id
+<a href=#46 id=46 data-nosnippet>46</a>    ));
+<a href=#47 id=47 data-nosnippet>47</a>    out.push_str(<span class="string">"  \"neurochemicals\": {\n    \"effective_levels\": {"</span>);
+<a href=#48 id=48 data-nosnippet>48</a>    <span class="kw">for </span>(i, id) <span class="kw">in </span>NeurochemicalId::all().iter().enumerate() {
+<a href=#49 id=49 data-nosnippet>49</a>        <span class="kw">if </span>i &gt; <span class="number">0 </span>{
+<a href=#50 id=50 data-nosnippet>50</a>            out.push(<span class="string">','</span>);
+<a href=#51 id=51 data-nosnippet>51</a>        }
+<a href=#52 id=52 data-nosnippet>52</a>        out.push_str(<span class="kw-2">&amp;</span><span class="macro">format!</span>(<span class="string">"\"{}\": {:.6}"</span>, id.name(), n.effective_levels[i]));
+<a href=#53 id=53 data-nosnippet>53</a>    }
+<a href=#54 id=54 data-nosnippet>54</a>    out.push_str(<span class="string">"    },\n"</span>);
+<a href=#55 id=55 data-nosnippet>55</a>    out.push_str(<span class="kw-2">&amp;</span><span class="macro">format!</span>(
+<a href=#56 id=56 data-nosnippet>56</a>        <span class="string">"    \"arousal\": {:.6}, \"valence\": {:.6}, \"global_tone\": {:.6}, \"plasticity_gate\": {:.6}\n  }},\n"</span>,
+<a href=#57 id=57 data-nosnippet>57</a>        n.arousal, n.valence, n.global_tone, n.plasticity_gate
+<a href=#58 id=58 data-nosnippet>58</a>    ));
+<a href=#59 id=59 data-nosnippet>59</a>    out.push_str(<span class="string">"  \"inference_signals\": {\n"</span>);
+<a href=#60 id=60 data-nosnippet>60</a>    out.push_str(<span class="kw-2">&amp;</span><span class="macro">format!</span>(
+<a href=#61 id=61 data-nosnippet>61</a>        <span class="string">"    \"surprise_ema\": {:.6}, \"free_energy\": {:.6}, \"expected_free_energy\": {:.6}, \"allostasis_load\": {:.6},\n    \"precision\": {:.6}, \"attunement\": {:.6}, \"dyadic_synchrony\": {:.6},\n    \"user_valence\": {:.6}, \"user_arousal\": {:.6}, \"user_engagement\": {:.6},\n    \"prediction_error_dopamine\": {:.6}, \"prediction_error_cortisol\": {:.6}, \"prediction_error_serotonin\": {:.6},\n    \"model_maturity\": {:.6}, \"inference_tick_count\": {}, \"policy_authority\": {:.6}\n  }},\n"</span>,
+<a href=#62 id=62 data-nosnippet>62</a>        sig.surprise_ema, sig.free_energy, sig.expected_free_energy, sig.allostasis_load,
+<a href=#63 id=63 data-nosnippet>63</a>        sig.precision, sig.attunement, sig.dyadic_synchrony,
+<a href=#64 id=64 data-nosnippet>64</a>        sig.user_valence, sig.user_arousal, sig.user_engagement,
+<a href=#65 id=65 data-nosnippet>65</a>        sig.prediction_error_dopamine, sig.prediction_error_cortisol, sig.prediction_error_serotonin,
+<a href=#66 id=66 data-nosnippet>66</a>        sig.model_maturity, sig.inference_tick_count, sig.policy_authority
+<a href=#67 id=67 data-nosnippet>67</a>    ));
+<a href=#68 id=68 data-nosnippet>68</a>    out.push_str(<span class="kw-2">&amp;</span><span class="macro">format!</span>(
+<a href=#69 id=69 data-nosnippet>69</a>        <span class="string">"  \"zones\": {{\"cognitive_zone\": \"{}\", \"zone_duration_ms\": {}, \"zone_entered_at\": {}, \"subcognitive_task_count\": {}}},\n"</span>,
+<a href=#70 id=70 data-nosnippet>70</a>        z.zone().label(),
+<a href=#71 id=71 data-nosnippet>71</a>        z.zone_duration_ms,
+<a href=#72 id=72 data-nosnippet>72</a>        z.zone_entered_at,
+<a href=#73 id=73 data-nosnippet>73</a>        z.subcognitive_task_count
+<a href=#74 id=74 data-nosnippet>74</a>    ));
+<a href=#75 id=75 data-nosnippet>75</a>    out.push_str(<span class="kw-2">&amp;</span><span class="macro">format!</span>(
+<a href=#76 id=76 data-nosnippet>76</a>        <span class="string">"  \"memory\": {{\"stm_count\": {}, \"stm_capacity\": {}, \"ltm_episode_count\": {}, \"ltm_last_consolidated\": {}, \"encoding_weight\": {:.6}, \"consolidation_weight\": {:.6}, \"retrieval_weight\": {:.6}}}\n}}\n"</span>,
+<a href=#77 id=77 data-nosnippet>77</a>        m.stm_count, m.stm_capacity, m.ltm_episode_count, m.ltm_last_consolidated,
+<a href=#78 id=78 data-nosnippet>78</a>        m.encoding_weight, m.consolidation_weight, m.retrieval_weight
+<a href=#79 id=79 data-nosnippet>79</a>    ));
+<a href=#80 id=80 data-nosnippet>80</a>
+<a href=#81 id=81 data-nosnippet>81</a>    <span class="kw">if </span>args.len() &gt; <span class="number">2 </span>{
+<a href=#82 id=82 data-nosnippet>82</a>        fs::write(<span class="kw-2">&amp;</span>args[<span class="number">2</span>], <span class="kw-2">&amp;</span>out).unwrap_or_else(|e| {
+<a href=#83 id=83 data-nosnippet>83</a>            <span class="macro">eprintln!</span>(<span class="string">"write {}: {e}"</span>, args[<span class="number">2</span>]);
+<a href=#84 id=84 data-nosnippet>84</a>            std::process::exit(<span class="number">1</span>);
+<a href=#85 id=85 data-nosnippet>85</a>        });
+<a href=#86 id=86 data-nosnippet>86</a>        <span class="macro">eprintln!</span>(<span class="string">"wrote {}"</span>, args[<span class="number">2</span>]);
+<a href=#87 id=87 data-nosnippet>87</a>    } <span class="kw">else </span>{
+<a href=#88 id=88 data-nosnippet>88</a>        <span class="macro">print!</span>(<span class="string">"{out}"</span>);
+<a href=#89 id=89 data-nosnippet>89</a>    }
+<a href=#90 id=90 data-nosnippet>90</a>    ExitCode::SUCCESS
+<a href=#91 id=91 data-nosnippet>91</a>}
+</code></pre></div></section></main></body></html>

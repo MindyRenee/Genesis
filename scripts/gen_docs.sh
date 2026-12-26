@@ -38,12 +38,14 @@ export PYTHONPATH="$PWD/Self_World:$PWD/Inner_World:$PWD/Outer_World:$PWD${PYTHO
 echo "==> Python: pydoc -> $PY_OUT"
 rm -rf "$PY_OUT"
 mkdir -p "$PY_OUT"
-# Every .py under the three worlds becomes a dotted module name.
-# __init__.py documents its package, __main__.py is skipped.
+# Every .py under the three worlds (plus the top-level eval/ harness)
+# becomes a dotted module name. __init__.py documents its package,
+# __main__.py is skipped.
 cd "$PY_OUT"
-find ../../Self_World ../../Inner_World ../../Outer_World \
+find ../../Self_World ../../Inner_World ../../Outer_World ../../eval \
     -name '__pycache__' -prune -o -name '*.py' -print \
-    | sed -E -e 's,.*(Self_World|Inner_World|Outer_World)/,\1/,' \
+    | sed -E -e 's,\.\./\.\./eval/,eval/,' \
+          -e 's,.*(Self_World|Inner_World|Outer_World)/,\1/,' \
           -e 's/\.py$//' -e 's|/|.|g' -e 's/\.__init__$//' -e '/__main__$/d' \
     | sort -u \
     | xargs -P"$(nproc)" -I{} sh -c \

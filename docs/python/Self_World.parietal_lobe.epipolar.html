@@ -9,13 +9,80 @@
 <tr class="heading-text decor">
 <td class="title">&nbsp;<br><strong class="title"><a href="Self_World.html" class="white">Self_World</a>.<a href="Self_World.parietal_lobe.html" class="white">parietal_lobe</a>.epipolar</strong></td>
 <td class="extra"><a href=".">index</a><br><a href="file:/home/mindy/Genesis/Self_World/parietal_lobe/epipolar.py">/home/mindy/Genesis/Self_World/parietal_lobe/epipolar.py</a></td></tr></table>
-    <p><span class="code">Projection&nbsp;of&nbsp;MSTd&nbsp;two-view&nbsp;geometry&nbsp;into&nbsp;the&nbsp;dorsal&nbsp;stream.<br>
+    <p><span class="code">MSTd&nbsp;—&nbsp;two-view&nbsp;(epipolar)&nbsp;geometry&nbsp;of&nbsp;successive&nbsp;looks.<br>
 &nbsp;<br>
-The&nbsp;estimator&nbsp;is&nbsp;defined&nbsp;in&nbsp;``occipital_lobe.epipolar``&nbsp;—&nbsp;the&nbsp;MSTd<br>
-stage&nbsp;sits&nbsp;anatomically&nbsp;at&nbsp;the&nbsp;occipitotemporal&nbsp;border&nbsp;and&nbsp;feeds<br>
-parietal.&nbsp;Spatial&nbsp;attention,&nbsp;the&nbsp;world&nbsp;model,&nbsp;and&nbsp;the&nbsp;sensorimotor<br>
-systems&nbsp;consume&nbsp;its&nbsp;<a href="#TwoViewReport">TwoViewReport</a>;&nbsp;they&nbsp;do&nbsp;not&nbsp;contain&nbsp;MSTd&nbsp;itself.</span></p>
+The&nbsp;dorsal&nbsp;stream&nbsp;continues&nbsp;past&nbsp;MT/V5&nbsp;into&nbsp;the&nbsp;medial&nbsp;superior<br>
+temporal&nbsp;area.&nbsp;Its&nbsp;dorsal&nbsp;division&nbsp;(MSTd)&nbsp;integrates&nbsp;wide-field<br>
+retinal&nbsp;flow&nbsp;into&nbsp;*self-motion*:&nbsp;heading&nbsp;—&nbsp;the&nbsp;focus&nbsp;of&nbsp;expansion&nbsp;—<br>
+and&nbsp;rotation,&nbsp;and&nbsp;it&nbsp;reads&nbsp;scene&nbsp;depth&nbsp;out&nbsp;of&nbsp;motion&nbsp;parallax.&nbsp;MSTd<br>
+neurons&nbsp;carry&nbsp;heading&nbsp;signals&nbsp;that&nbsp;predict&nbsp;perceptual&nbsp;judgments<br>
+(Britten&nbsp;&amp;&nbsp;van&nbsp;Wezel&nbsp;1998;&nbsp;Gu&nbsp;et&nbsp;al.&nbsp;2006),&nbsp;and&nbsp;structure&nbsp;that<br>
+violates&nbsp;the&nbsp;observer's&nbsp;own&nbsp;optic&nbsp;flow&nbsp;pops&nbsp;out&nbsp;there&nbsp;as&nbsp;an<br>
+independently&nbsp;moving&nbsp;<a href="builtins.html#object">object</a>&nbsp;(Logan&nbsp;&amp;&nbsp;Duffy&nbsp;2006).<br>
+&nbsp;<br>
+Genesis&nbsp;has&nbsp;one&nbsp;eye&nbsp;—&nbsp;a&nbsp;monocular&nbsp;camera&nbsp;—&nbsp;so&nbsp;it&nbsp;has&nbsp;no&nbsp;binocular<br>
+baseline.&nbsp;But&nbsp;epipolar&nbsp;geometry&nbsp;is&nbsp;not&nbsp;about&nbsp;two&nbsp;eyes;&nbsp;it&nbsp;is&nbsp;about<br>
+two&nbsp;*views*.&nbsp;Every&nbsp;time&nbsp;the&nbsp;eye&nbsp;opens,&nbsp;the&nbsp;camera&nbsp;takes&nbsp;a&nbsp;view;&nbsp;two<br>
+successive&nbsp;looks&nbsp;are&nbsp;related&nbsp;by&nbsp;the&nbsp;same&nbsp;constraint&nbsp;that&nbsp;relates&nbsp;a<br>
+left&nbsp;and&nbsp;a&nbsp;right&nbsp;eye:<br>
+&nbsp;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;x'ᵀ&nbsp;F&nbsp;x&nbsp;=&nbsp;0<br>
+&nbsp;<br>
+where&nbsp;x,&nbsp;x'&nbsp;are&nbsp;the&nbsp;same&nbsp;world&nbsp;point&nbsp;seen&nbsp;in&nbsp;the&nbsp;two&nbsp;views.&nbsp;The<br>
+baseline&nbsp;is&nbsp;not&nbsp;interpupillary&nbsp;distance&nbsp;—&nbsp;it&nbsp;is&nbsp;*whatever&nbsp;moved*<br>
+between&nbsp;the&nbsp;looks:&nbsp;the&nbsp;body&nbsp;shifting,&nbsp;the&nbsp;head&nbsp;turning,&nbsp;the&nbsp;world<br>
+moving.&nbsp;When&nbsp;nothing&nbsp;moved,&nbsp;the&nbsp;constraint&nbsp;degenerates&nbsp;and&nbsp;the<br>
+honest&nbsp;percept&nbsp;is&nbsp;stillness&nbsp;—&nbsp;a&nbsp;stationary&nbsp;eye&nbsp;on&nbsp;a&nbsp;stationary&nbsp;scene<br>
+produces&nbsp;no&nbsp;parallax.&nbsp;That&nbsp;is&nbsp;the&nbsp;biology&nbsp;too:&nbsp;without&nbsp;microsaccade<br>
+or&nbsp;head&nbsp;motion&nbsp;there&nbsp;is&nbsp;no&nbsp;parallax&nbsp;depth,&nbsp;only&nbsp;the&nbsp;flow&nbsp;field.<br>
+&nbsp;<br>
+Pipeline&nbsp;per&nbsp;look:<br>
+&nbsp;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;luminance&nbsp;frame<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;▼<br>
+&nbsp;&nbsp;&nbsp;&nbsp;[corners]&nbsp;&nbsp;Shi–Tomasi&nbsp;—&nbsp;trackable&nbsp;texture&nbsp;(min&nbsp;eigenvalue&nbsp;of&nbsp;the<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;structure&nbsp;tensor),&nbsp;grid-suppressed&nbsp;into&nbsp;an&nbsp;even&nbsp;spread<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;▼<br>
+&nbsp;&nbsp;&nbsp;&nbsp;[KLT]&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;pyramidal&nbsp;Lucas–Kanade&nbsp;—&nbsp;each&nbsp;corner&nbsp;followed&nbsp;into&nbsp;the<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;new&nbsp;view;&nbsp;drops&nbsp;points&nbsp;that&nbsp;left&nbsp;the&nbsp;frame&nbsp;or&nbsp;smeared<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;▼<br>
+&nbsp;&nbsp;&nbsp;&nbsp;[F]&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;normalized&nbsp;8-point&nbsp;(Hartley&nbsp;1997)&nbsp;inside&nbsp;RANSAC,&nbsp;scored<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;by&nbsp;Sampson&nbsp;distance&nbsp;—&nbsp;the&nbsp;rank-2&nbsp;epipolar&nbsp;model&nbsp;of&nbsp;the<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;pair&nbsp;of&nbsp;views<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;▼<br>
+&nbsp;&nbsp;&nbsp;&nbsp;[E]&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;calibrated&nbsp;8-point&nbsp;through&nbsp;K⁻¹,&nbsp;projected&nbsp;onto&nbsp;the<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;essential&nbsp;manifold&nbsp;(singular&nbsp;values&nbsp;snapped&nbsp;to&nbsp;1,1,0)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;▼<br>
+&nbsp;&nbsp;&nbsp;&nbsp;[R,&nbsp;t]&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;SVD&nbsp;decomposition&nbsp;→&nbsp;4&nbsp;candidate&nbsp;poses&nbsp;→&nbsp;cheirality:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;triangulate&nbsp;the&nbsp;inliers&nbsp;and&nbsp;keep&nbsp;the&nbsp;pose&nbsp;that&nbsp;puts<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;the&nbsp;world&nbsp;in&nbsp;front&nbsp;of&nbsp;both&nbsp;views<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;▼<br>
+&nbsp;&nbsp;&nbsp;&nbsp;[depth]&nbsp;&nbsp;&nbsp;&nbsp;DLT&nbsp;triangulation&nbsp;→&nbsp;relative&nbsp;depth&nbsp;(up&nbsp;to&nbsp;scale&nbsp;—&nbsp;a<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;monocular&nbsp;view&nbsp;cannot&nbsp;fix&nbsp;the&nbsp;baseline&nbsp;length)&nbsp;and<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;motion&nbsp;parallax:&nbsp;nearer&nbsp;structure&nbsp;sweeps&nbsp;further<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;▼<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<a href="#TwoViewReport">TwoViewReport</a>&nbsp;—&nbsp;self-motion,&nbsp;heading,&nbsp;depth&nbsp;and&nbsp;independent&nbsp;movers<br>
+&nbsp;<br>
+The&nbsp;pure-rotation&nbsp;degenerate&nbsp;case&nbsp;is&nbsp;real:&nbsp;a&nbsp;look&nbsp;that&nbsp;differs&nbsp;from<br>
+the&nbsp;last&nbsp;only&nbsp;by&nbsp;a&nbsp;turn&nbsp;carries&nbsp;no&nbsp;translation&nbsp;baseline,&nbsp;E&nbsp;collapses,<br>
+and&nbsp;the&nbsp;two&nbsp;views&nbsp;are&nbsp;related&nbsp;by&nbsp;a&nbsp;homography&nbsp;instead.&nbsp;MSTd's&nbsp;own<br>
+rotation-selective&nbsp;cells&nbsp;handle&nbsp;exactly&nbsp;this&nbsp;—&nbsp;here&nbsp;a&nbsp;RANSAC<br>
+homography&nbsp;fit&nbsp;is&nbsp;the&nbsp;fallback&nbsp;model,&nbsp;and&nbsp;its&nbsp;rotation&nbsp;is&nbsp;recovered<br>
+from&nbsp;K⁻¹HK.<br>
+&nbsp;<br>
+Everything&nbsp;is&nbsp;NumPy&nbsp;—&nbsp;the&nbsp;same&nbsp;constraint&nbsp;as&nbsp;the&nbsp;rest&nbsp;of&nbsp;the<br>
+occipital&nbsp;lobe.&nbsp;The&nbsp;geometry&nbsp;is&nbsp;the&nbsp;percept;&nbsp;what&nbsp;it&nbsp;means&nbsp;is&nbsp;left<br>
+to&nbsp;the&nbsp;rest&nbsp;of&nbsp;the&nbsp;mind.</span></p>
 <p>
+<table class="section">
+<tr class="decor pkg-content-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Modules</strong></td></tr>
+    
+<tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><table><tr><td class="multicolumn"><a href="math.html">math</a><br>
+</td><td class="multicolumn"><a href="numpy.html">numpy</a><br>
+</td><td class="multicolumn"></td><td class="multicolumn"></td></tr></table></td></tr></table><p>
 <table class="section">
 <tr class="decor index-decor heading-text">
 <td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Classes</strong></td></tr>
@@ -25,8 +92,8 @@ systems&nbsp;consume&nbsp;its&nbsp;<a href="#TwoViewReport">TwoViewReport</a>;&n
 <dt class="heading-text"><a href="builtins.html#object">builtins.object</a>
 </dt><dd>
 <dl>
-<dt class="heading-text"><a href="occipital_lobe.epipolar.html#EpipolarProcessor">occipital_lobe.epipolar.EpipolarProcessor</a>
-</dt><dt class="heading-text"><a href="occipital_lobe.epipolar.html#TwoViewReport">occipital_lobe.epipolar.TwoViewReport</a>
+<dt class="heading-text"><a href="Self_World.parietal_lobe.epipolar.html#EpipolarProcessor">EpipolarProcessor</a>
+</dt><dt class="heading-text"><a href="Self_World.parietal_lobe.epipolar.html#TwoViewReport">TwoViewReport</a>
 </dt></dl>
 </dd>
 </dl>
@@ -153,9 +220,127 @@ Data and other attributes defined here:<br>
 
 </td></tr></table></td></tr></table><p>
 <table class="section">
+<tr class="decor functions-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Functions</strong></td></tr>
+    
+<tr><td class="decor functions-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><dl><dt><a name="-algebraic_residual"><strong>algebraic_residual</strong></a>(f: 'np.ndarray', p1: 'np.ndarray', p2: 'np.ndarray') -&gt; 'np.ndarray'</dt><dd><span class="code">The&nbsp;raw&nbsp;epipolar&nbsp;residual&nbsp;x'ᵀFx&nbsp;per&nbsp;correspondence.<br>
+&nbsp;<br>
+Cheapest&nbsp;of&nbsp;the&nbsp;loss&nbsp;functions&nbsp;—&nbsp;but&nbsp;it&nbsp;is&nbsp;an&nbsp;algebraic&nbsp;quantity,<br>
+not&nbsp;a&nbsp;distance:&nbsp;it&nbsp;scales&nbsp;with&nbsp;the&nbsp;magnitude&nbsp;of&nbsp;Fx,&nbsp;so&nbsp;a&nbsp;bad&nbsp;match<br>
+can&nbsp;score&nbsp;small&nbsp;and&nbsp;a&nbsp;good&nbsp;one&nbsp;large.&nbsp;Useful&nbsp;as&nbsp;a&nbsp;diagnostic;&nbsp;the<br>
+estimation&nbsp;gates&nbsp;on&nbsp;geometric&nbsp;losses&nbsp;instead.</span></dd></dl>
+ <dl><dt><a name="-camera_matrix"><strong>camera_matrix</strong></a>(h: 'int', w: 'int', focal: 'float | None' = None) -&gt; 'np.ndarray'</dt><dd><span class="code">Pinhole&nbsp;intrinsics&nbsp;for&nbsp;an&nbsp;uncalibrated&nbsp;eye.<br>
+&nbsp;<br>
+Focal&nbsp;length&nbsp;defaults&nbsp;to&nbsp;the&nbsp;long&nbsp;axis&nbsp;—&nbsp;the&nbsp;standard<br>
+wide-angle-webcam&nbsp;guess.&nbsp;The&nbsp;exact&nbsp;value&nbsp;only&nbsp;warps&nbsp;the&nbsp;metric<br>
+scale&nbsp;of&nbsp;E's&nbsp;decomposition,&nbsp;not&nbsp;the&nbsp;epipolar&nbsp;constraint&nbsp;itself.</span></dd></dl>
+ <dl><dt><a name="-decompose_essential"><strong>decompose_essential</strong></a>(e: 'np.ndarray') -&gt; 'list[tuple[np.ndarray, np.ndarray]]'</dt><dd><span class="code">E&nbsp;→&nbsp;the&nbsp;four&nbsp;candidate&nbsp;(R,&nbsp;t)&nbsp;poses.<br>
+&nbsp;<br>
+E&nbsp;=&nbsp;[t]×R&nbsp;=&nbsp;U&nbsp;diag(1,1,0)&nbsp;Vᵀ&nbsp;gives&nbsp;R&nbsp;∈&nbsp;{UWVᵀ,&nbsp;UWᵀVᵀ}&nbsp;and<br>
+t&nbsp;=&nbsp;±u₃.&nbsp;Only&nbsp;one&nbsp;of&nbsp;the&nbsp;four&nbsp;puts&nbsp;the&nbsp;world&nbsp;in&nbsp;front&nbsp;of&nbsp;both<br>
+views&nbsp;—&nbsp;that&nbsp;is&nbsp;what&nbsp;recover_pose's&nbsp;cheirality&nbsp;check&nbsp;selects.</span></dd></dl>
+ <dl><dt><a name="-detect_corners"><strong>detect_corners</strong></a>(gray: 'np.ndarray', n_max: 'int' = 200, cell: 'int' = 16) -&gt; 'np.ndarray'</dt><dd><span class="code">Shi–Tomasi&nbsp;corners&nbsp;—&nbsp;the&nbsp;points&nbsp;LK&nbsp;can&nbsp;actually&nbsp;follow.<br>
+&nbsp;<br>
+Cornerness&nbsp;is&nbsp;the&nbsp;smaller&nbsp;eigenvalue&nbsp;of&nbsp;the&nbsp;windowed&nbsp;structure<br>
+tensor;&nbsp;one&nbsp;strongest&nbsp;corner&nbsp;survives&nbsp;per&nbsp;*cell*-px&nbsp;grid&nbsp;cell&nbsp;so<br>
+the&nbsp;field&nbsp;spreads&nbsp;across&nbsp;the&nbsp;whole&nbsp;view&nbsp;instead&nbsp;of&nbsp;clustering&nbsp;on<br>
+the&nbsp;highest-contrast&nbsp;texture.&nbsp;Returns&nbsp;an&nbsp;(N,&nbsp;2)&nbsp;array&nbsp;of&nbsp;(y,&nbsp;x)<br>
+centers&nbsp;ordered&nbsp;by&nbsp;cornerness.</span></dd></dl>
+ <dl><dt><a name="-eight_point"><strong>eight_point</strong></a>(p1: 'np.ndarray', p2: 'np.ndarray') -&gt; 'np.ndarray'</dt><dd><span class="code">Normalized&nbsp;8-point&nbsp;estimate&nbsp;of&nbsp;F&nbsp;from&nbsp;correspondences.<br>
+&nbsp;<br>
+Each&nbsp;pair&nbsp;contributes&nbsp;one&nbsp;row&nbsp;x'⊗x&nbsp;to&nbsp;the&nbsp;system&nbsp;A·f&nbsp;=&nbsp;0;&nbsp;f&nbsp;is&nbsp;the<br>
+smallest&nbsp;right&nbsp;singular&nbsp;vector.&nbsp;The&nbsp;result&nbsp;is&nbsp;projected&nbsp;to&nbsp;rank&nbsp;2&nbsp;—<br>
+a&nbsp;full-rank&nbsp;F&nbsp;has&nbsp;no&nbsp;epipole&nbsp;and&nbsp;its&nbsp;lines&nbsp;never&nbsp;concur,&nbsp;so&nbsp;the<br>
+constraint&nbsp;has&nbsp;to&nbsp;be&nbsp;enforced,&nbsp;not&nbsp;assumed.</span></dd></dl>
+ <dl><dt><a name="-epipolar_lines"><strong>epipolar_lines</strong></a>(f: 'np.ndarray', pts: 'np.ndarray', second: 'bool' = True) -&gt; 'np.ndarray'</dt><dd><span class="code">Epipolar&nbsp;line&nbsp;coefficients&nbsp;for&nbsp;*pts*&nbsp;in&nbsp;the&nbsp;other&nbsp;view.<br>
+&nbsp;<br>
+``second=True``&nbsp;→&nbsp;l'&nbsp;=&nbsp;F&nbsp;x&nbsp;(lines&nbsp;in&nbsp;the&nbsp;second&nbsp;image);<br>
+``second=False``&nbsp;→&nbsp;l&nbsp;=&nbsp;Fᵀ&nbsp;x'&nbsp;(lines&nbsp;in&nbsp;the&nbsp;first).</span></dd></dl>
+ <dl><dt><a name="-epipoles"><strong>epipoles</strong></a>(f: 'np.ndarray') -&gt; 'tuple[np.ndarray, np.ndarray]'</dt><dd><span class="code">The&nbsp;two&nbsp;epipoles&nbsp;(e1,&nbsp;e2)&nbsp;in&nbsp;homogeneous&nbsp;coordinates.<br>
+&nbsp;<br>
+e1&nbsp;is&nbsp;the&nbsp;projection&nbsp;of&nbsp;the&nbsp;second&nbsp;view's&nbsp;eye&nbsp;into&nbsp;the&nbsp;first<br>
+view&nbsp;—&nbsp;the&nbsp;right&nbsp;null&nbsp;vector&nbsp;of&nbsp;F.&nbsp;e2,&nbsp;the&nbsp;left&nbsp;null&nbsp;vector,&nbsp;is<br>
+where&nbsp;the&nbsp;first&nbsp;eye&nbsp;appears&nbsp;in&nbsp;the&nbsp;second&nbsp;view.&nbsp;For&nbsp;a&nbsp;travelling<br>
+eye&nbsp;the&nbsp;epipole&nbsp;is&nbsp;the&nbsp;focus&nbsp;of&nbsp;expansion:&nbsp;the&nbsp;heading,&nbsp;rendered<br>
+on&nbsp;the&nbsp;retina.</span></dd></dl>
+ <dl><dt><a name="-essential_from_fundamental"><strong>essential_from_fundamental</strong></a>(f: 'np.ndarray', k: 'np.ndarray') -&gt; 'np.ndarray'</dt><dd><span class="code">E&nbsp;=&nbsp;Kᵀ&nbsp;F&nbsp;K&nbsp;—&nbsp;lift&nbsp;the&nbsp;pixel-space&nbsp;constraint&nbsp;into&nbsp;calibrated<br>
+(metric)&nbsp;space,&nbsp;where&nbsp;it&nbsp;factors&nbsp;as&nbsp;[t]×R.</span></dd></dl>
+ <dl><dt><a name="-estimate_essential"><strong>estimate_essential</strong></a>(p1: 'np.ndarray', p2: 'np.ndarray', k: 'np.ndarray', thresh: 'float' = 1.5, iters: 'int' = 512, rng: 'np.random.Generator | None' = None) -&gt; 'tuple[np.ndarray | None, np.ndarray]'</dt><dd><span class="code">RANSAC&nbsp;8-point&nbsp;in&nbsp;calibrated&nbsp;coordinates&nbsp;→&nbsp;(E,&nbsp;inlier&nbsp;mask).<br>
+&nbsp;<br>
+Points&nbsp;are&nbsp;lifted&nbsp;through&nbsp;K⁻¹&nbsp;first,&nbsp;so&nbsp;the&nbsp;estimate&nbsp;solves<br>
+x̂'ᵀ&nbsp;E&nbsp;x̂&nbsp;=&nbsp;0&nbsp;directly&nbsp;and&nbsp;the&nbsp;fit&nbsp;is&nbsp;snapped&nbsp;back&nbsp;onto&nbsp;the<br>
+essential&nbsp;manifold&nbsp;after&nbsp;every&nbsp;solve.&nbsp;The&nbsp;Sampson&nbsp;threshold&nbsp;is<br>
+rescaled&nbsp;by&nbsp;the&nbsp;focal&nbsp;length&nbsp;—&nbsp;a&nbsp;pixel-space&nbsp;gate&nbsp;expressed&nbsp;in<br>
+normalized&nbsp;units.</span></dd></dl>
+ <dl><dt><a name="-estimate_fundamental"><strong>estimate_fundamental</strong></a>(p1: 'np.ndarray', p2: 'np.ndarray', thresh: 'float' = 1.5, iters: 'int' = 512, rng: 'np.random.Generator | None' = None) -&gt; 'tuple[np.ndarray | None, np.ndarray]'</dt><dd><span class="code">RANSAC&nbsp;+&nbsp;normalized&nbsp;8-point&nbsp;→&nbsp;(F,&nbsp;inlier&nbsp;mask).<br>
+&nbsp;<br>
+The&nbsp;inlier&nbsp;mask&nbsp;is&nbsp;the&nbsp;model's&nbsp;own&nbsp;account&nbsp;of&nbsp;which&nbsp;tracks&nbsp;the<br>
+two-view&nbsp;geometry&nbsp;explained;&nbsp;rejected&nbsp;tracks&nbsp;are&nbsp;either&nbsp;failed<br>
+follows&nbsp;or&nbsp;things&nbsp;that&nbsp;moved&nbsp;on&nbsp;their&nbsp;own.</span></dd></dl>
+ <dl><dt><a name="-estimate_homography"><strong>estimate_homography</strong></a>(p1: 'np.ndarray', p2: 'np.ndarray', thresh: 'float' = 3.0, iters: 'int' = 512, rng: 'np.random.Generator | None' = None) -&gt; 'tuple[np.ndarray | None, np.ndarray]'</dt><dd><span class="code">RANSAC&nbsp;4-point&nbsp;DLT&nbsp;homography&nbsp;—&nbsp;the&nbsp;pure-rotation&nbsp;fallback.<br>
+&nbsp;<br>
+When&nbsp;the&nbsp;baseline&nbsp;collapses&nbsp;to&nbsp;a&nbsp;turn,&nbsp;the&nbsp;two&nbsp;views&nbsp;are&nbsp;related<br>
+by&nbsp;H&nbsp;=&nbsp;K&nbsp;R&nbsp;K⁻¹&nbsp;(a&nbsp;rotation&nbsp;produces&nbsp;no&nbsp;parallax&nbsp;for&nbsp;E&nbsp;to&nbsp;work<br>
+with).&nbsp;Scored&nbsp;by&nbsp;symmetric&nbsp;transfer&nbsp;error&nbsp;in&nbsp;pixels.</span></dd></dl>
+ <dl><dt><a name="-huber"><strong>huber</strong></a>(sq_err: 'np.ndarray', k: 'float' = 1.5) -&gt; 'np.ndarray'</dt><dd><span class="code">Huber&nbsp;robust&nbsp;loss&nbsp;of&nbsp;squared&nbsp;errors:&nbsp;quadratic&nbsp;inside&nbsp;k²,<br>
+linear&nbsp;beyond&nbsp;—&nbsp;inliers&nbsp;shape&nbsp;the&nbsp;fit,&nbsp;outliers&nbsp;stop&nbsp;pulling.</span></dd></dl>
+ <dl><dt><a name="-normalize_points"><strong>normalize_points</strong></a>(pts: 'np.ndarray') -&gt; 'tuple[np.ndarray, np.ndarray]'</dt><dd><span class="code">Hartley&nbsp;isotropic&nbsp;normalization:&nbsp;centroid&nbsp;at&nbsp;the&nbsp;origin,&nbsp;mean<br>
+distance&nbsp;√2.&nbsp;The&nbsp;8-point&nbsp;system&nbsp;is&nbsp;hopelessly&nbsp;ill-conditioned&nbsp;in<br>
+raw&nbsp;pixel&nbsp;units;&nbsp;this&nbsp;is&nbsp;what&nbsp;makes&nbsp;it&nbsp;usable.</span></dd></dl>
+ <dl><dt><a name="-project_to_essential"><strong>project_to_essential</strong></a>(e: 'np.ndarray') -&gt; 'np.ndarray'</dt><dd><span class="code">Snap&nbsp;a&nbsp;matrix&nbsp;onto&nbsp;the&nbsp;essential&nbsp;manifold:&nbsp;singular&nbsp;values<br>
+(σ,&nbsp;σ,&nbsp;0).&nbsp;Any&nbsp;E&nbsp;estimated&nbsp;from&nbsp;noisy&nbsp;data&nbsp;drifts&nbsp;off&nbsp;the<br>
+manifold;&nbsp;this&nbsp;is&nbsp;the&nbsp;closest&nbsp;point&nbsp;back&nbsp;on&nbsp;it.</span></dd></dl>
+ <dl><dt><a name="-recover_pose"><strong>recover_pose</strong></a>(e: 'np.ndarray', p1: 'np.ndarray', p2: 'np.ndarray') -&gt; 'tuple[np.ndarray, np.ndarray, np.ndarray]'</dt><dd><span class="code">Pick&nbsp;the&nbsp;one&nbsp;physically&nbsp;possible&nbsp;pose&nbsp;out&nbsp;of&nbsp;E's&nbsp;four.<br>
+&nbsp;<br>
+For&nbsp;each&nbsp;candidate&nbsp;(R,&nbsp;t)&nbsp;the&nbsp;points&nbsp;are&nbsp;triangulated;&nbsp;the&nbsp;pose<br>
+that&nbsp;puts&nbsp;the&nbsp;most&nbsp;scene&nbsp;structure&nbsp;in&nbsp;front&nbsp;of&nbsp;both&nbsp;views&nbsp;wins&nbsp;—<br>
+the&nbsp;cheirality&nbsp;constraint.&nbsp;Returns&nbsp;(R,&nbsp;t_unit,&nbsp;in-front&nbsp;mask).<br>
+t&nbsp;is&nbsp;a&nbsp;direction&nbsp;only:&nbsp;a&nbsp;monocular&nbsp;pair&nbsp;fixes&nbsp;the&nbsp;baseline<br>
+direction,&nbsp;never&nbsp;its&nbsp;length.</span></dd></dl>
+ <dl><dt><a name="-refine_pose"><strong>refine_pose</strong></a>(r: 'np.ndarray', t: 'np.ndarray', p1: 'np.ndarray', p2: 'np.ndarray', iters: 'int' = 12) -&gt; 'tuple[np.ndarray, np.ndarray]'</dt><dd><span class="code">Levenberg&nbsp;polish&nbsp;of&nbsp;a&nbsp;decomposed&nbsp;pose&nbsp;on&nbsp;the&nbsp;inliers.<br>
+&nbsp;<br>
+The&nbsp;8-point&nbsp;estimate&nbsp;is&nbsp;algebraic&nbsp;—&nbsp;it&nbsp;minimizes&nbsp;a&nbsp;residual&nbsp;that<br>
+is&nbsp;not&nbsp;a&nbsp;distance.&nbsp;Here&nbsp;the&nbsp;pose&nbsp;is&nbsp;refined&nbsp;directly&nbsp;on&nbsp;the<br>
+Sampson&nbsp;error,&nbsp;parametrized&nbsp;in&nbsp;the&nbsp;essential&nbsp;manifold's&nbsp;five<br>
+degrees&nbsp;of&nbsp;freedom:&nbsp;the&nbsp;rotation&nbsp;vector&nbsp;of&nbsp;R&nbsp;plus&nbsp;the&nbsp;tangent<br>
+plane&nbsp;of&nbsp;the&nbsp;unit&nbsp;heading&nbsp;t.&nbsp;Gauss–Newton&nbsp;on&nbsp;sqrt(Sampson)&nbsp;with<br>
+a&nbsp;finite-difference&nbsp;Jacobian&nbsp;—&nbsp;five&nbsp;extra&nbsp;residual&nbsp;evaluations<br>
+per&nbsp;step,&nbsp;cheap&nbsp;at&nbsp;inlier&nbsp;counts.</span></dd></dl>
+ <dl><dt><a name="-rotation_from_homography"><strong>rotation_from_homography</strong></a>(h: 'np.ndarray', k: 'np.ndarray') -&gt; 'np.ndarray'</dt><dd><span class="code">Extract&nbsp;R&nbsp;from&nbsp;H&nbsp;=&nbsp;K&nbsp;R&nbsp;K⁻¹&nbsp;—&nbsp;uncalibrate,&nbsp;normalize&nbsp;the&nbsp;scale,<br>
+then&nbsp;orthogonalize&nbsp;back&nbsp;to&nbsp;the&nbsp;nearest&nbsp;rotation.</span></dd></dl>
+ <dl><dt><a name="-sampson_sq"><strong>sampson_sq</strong></a>(f: 'np.ndarray', p1: 'np.ndarray', p2: 'np.ndarray') -&gt; 'np.ndarray'</dt><dd><span class="code">Squared&nbsp;Sampson&nbsp;distance&nbsp;—&nbsp;the&nbsp;first-order&nbsp;geometric&nbsp;error&nbsp;of&nbsp;a<br>
+correspondence&nbsp;against&nbsp;F.&nbsp;Numerator:&nbsp;the&nbsp;algebraic&nbsp;residual<br>
+(x'ᵀFx)².&nbsp;Denominator:&nbsp;the&nbsp;squared&nbsp;gradient&nbsp;of&nbsp;that&nbsp;residual<br>
+w.r.t.&nbsp;the&nbsp;two&nbsp;image&nbsp;points,&nbsp;which&nbsp;rescales&nbsp;it&nbsp;into&nbsp;squared-pixel<br>
+units&nbsp;so&nbsp;a&nbsp;RANSAC&nbsp;threshold&nbsp;means&nbsp;what&nbsp;it&nbsp;says.&nbsp;This&nbsp;is&nbsp;the&nbsp;loss<br>
+OpenCV's&nbsp;RANSAC&nbsp;uses&nbsp;under&nbsp;the&nbsp;hood.</span></dd></dl>
+ <dl><dt><a name="-symmetric_epipolar_sq"><strong>symmetric_epipolar_sq</strong></a>(f: 'np.ndarray', p1: 'np.ndarray', p2: 'np.ndarray') -&gt; 'np.ndarray'</dt><dd><span class="code">Squared&nbsp;symmetric&nbsp;epipolar&nbsp;distance:&nbsp;d(x',&nbsp;Fx)²&nbsp;+&nbsp;d(x,&nbsp;Fᵀx')²&nbsp;—<br>
+the&nbsp;point-to-line&nbsp;distance&nbsp;in&nbsp;each&nbsp;view,&nbsp;summed.&nbsp;A&nbsp;true&nbsp;geometric<br>
+loss&nbsp;in&nbsp;squared-pixel&nbsp;units.</span></dd></dl>
+ <dl><dt><a name="-track_points"><strong>track_points</strong></a>(prev: 'np.ndarray', curr: 'np.ndarray', pts: 'np.ndarray', win: 'int' = 9, levels: 'int' = 3, iters: 'int' = 15) -&gt; 'tuple[np.ndarray, np.ndarray, np.ndarray]'</dt><dd><span class="code">Pyramidal&nbsp;Lucas–Kanade:&nbsp;follow&nbsp;*pts*&nbsp;from&nbsp;*prev*&nbsp;into&nbsp;*curr*.<br>
+&nbsp;<br>
+Per&nbsp;point,&nbsp;a&nbsp;translation-only&nbsp;warp&nbsp;refined&nbsp;Gauss–Newton&nbsp;style&nbsp;—<br>
+the&nbsp;same&nbsp;constant-brightness&nbsp;least&nbsp;squares&nbsp;MT&nbsp;runs,&nbsp;here&nbsp;on&nbsp;a<br>
+tracked&nbsp;patch&nbsp;instead&nbsp;of&nbsp;a&nbsp;fixed&nbsp;cell.&nbsp;*pts*&nbsp;are&nbsp;(y,&nbsp;x).<br>
+&nbsp;<br>
+Returns&nbsp;(tracked_pts,&nbsp;ok,&nbsp;resid):&nbsp;the&nbsp;new&nbsp;(y,&nbsp;x)&nbsp;positions,&nbsp;which<br>
+tracks&nbsp;survived&nbsp;(in-frame&nbsp;and&nbsp;converged),&nbsp;and&nbsp;each&nbsp;track's&nbsp;mean<br>
+absolute&nbsp;patch&nbsp;residual&nbsp;—&nbsp;how&nbsp;faithfully&nbsp;the&nbsp;texture&nbsp;carried&nbsp;over.</span></dd></dl>
+ <dl><dt><a name="-transfer_error_sq"><strong>transfer_error_sq</strong></a>(h: 'np.ndarray', p1: 'np.ndarray', p2: 'np.ndarray') -&gt; 'np.ndarray'</dt><dd><span class="code">Squared&nbsp;symmetric&nbsp;transfer&nbsp;error&nbsp;under&nbsp;H:&nbsp;|Hp−p'|²&nbsp;+&nbsp;|H⁻¹p'−p|²&nbsp;—<br>
+the&nbsp;geometric&nbsp;loss&nbsp;for&nbsp;a&nbsp;homography,&nbsp;in&nbsp;squared&nbsp;pixels.</span></dd></dl>
+ <dl><dt><a name="-triangulate"><strong>triangulate</strong></a>(p_1: 'np.ndarray', p_2: 'np.ndarray', x1: 'np.ndarray', x2: 'np.ndarray') -&gt; 'tuple[np.ndarray, np.ndarray]'</dt><dd><span class="code">DLT&nbsp;triangulation:&nbsp;correspondences&nbsp;→&nbsp;3D&nbsp;points.<br>
+&nbsp;<br>
+For&nbsp;each&nbsp;pair,&nbsp;the&nbsp;two&nbsp;projection&nbsp;rays&nbsp;are&nbsp;re-expressed&nbsp;as&nbsp;linear<br>
+constraints&nbsp;on&nbsp;X&nbsp;(x&nbsp;×&nbsp;PX&nbsp;=&nbsp;0);&nbsp;the&nbsp;point&nbsp;is&nbsp;the&nbsp;smallest&nbsp;singular<br>
+vector&nbsp;of&nbsp;the&nbsp;stacked&nbsp;4×4&nbsp;system.&nbsp;Returns&nbsp;(N,&nbsp;3)&nbsp;points&nbsp;and&nbsp;the<br>
+mask&nbsp;of&nbsp;points&nbsp;sitting&nbsp;in&nbsp;front&nbsp;of&nbsp;*both*&nbsp;cameras&nbsp;—&nbsp;the<br>
+cheirality&nbsp;test.</span></dd></dl>
+</td></tr></table><p>
+<table class="section">
 <tr class="decor data-decor heading-text">
 <td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Data</strong></td></tr>
     
 <tr><td class="decor data-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
-<td class="singlecolumn"><strong>__all__</strong> = ['EpipolarProcessor', 'TwoViewReport']</td></tr></table>
+<td class="singlecolumn"><strong>__all__</strong> = ['EpipolarProcessor', 'TwoViewReport', 'algebraic_residual', 'camera_matrix', 'decompose_essential', 'detect_corners', 'eight_point', 'epipolar_lines', 'epipoles', 'essential_from_fundamental', 'estimate_essential', 'estimate_fundamental', 'estimate_homography', 'huber', 'normalize_points', 'project_to_essential', 'recover_pose', 'refine_pose', 'rotation_from_homography', 'sampson_sq', ...]</td></tr></table>
 </body></html>

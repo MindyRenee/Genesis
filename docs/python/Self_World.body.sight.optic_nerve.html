@@ -24,7 +24,7 @@ writer&nbsp;may&nbsp;observe&nbsp;a&nbsp;torn&nbsp;frame&nbsp;—&nbsp;the&nbsp;
 subsampled&nbsp;pixels,&nbsp;so&nbsp;a&nbsp;transient&nbsp;artifact&nbsp;averages&nbsp;out.<br>
 &nbsp;<br>
 This&nbsp;is&nbsp;the&nbsp;afferent&nbsp;wire&nbsp;only&nbsp;—&nbsp;it&nbsp;delivers&nbsp;pixels.&nbsp;What&nbsp;the&nbsp;pixels<br>
-*mean*&nbsp;lives&nbsp;in&nbsp;the&nbsp;visual&nbsp;cortex&nbsp;(``occipital_lobe/perception/vision.py``),<br>
+*mean*&nbsp;lives&nbsp;in&nbsp;the&nbsp;visual&nbsp;cortex&nbsp;(``vision.py``),<br>
 which&nbsp;is&nbsp;the&nbsp;words&nbsp;side.</span></p>
 <p>
 <table class="section">
@@ -105,8 +105,7 @@ construct&nbsp;an&nbsp;``<a href="#OpticNerve">OpticNerve</a>``&nbsp;directly&nb
 lifetime&nbsp;of&nbsp;the&nbsp;view.<br>
 &nbsp;<br>
 ``name``&nbsp;selects&nbsp;the&nbsp;nerve&nbsp;segment&nbsp;—&nbsp;the&nbsp;default&nbsp;is&nbsp;the&nbsp;body's&nbsp;own<br>
-eye;&nbsp;``SCREEN_NAME``&nbsp;reads&nbsp;the&nbsp;screen-capture&nbsp;nerve&nbsp;when&nbsp;a&nbsp;relay<br>
-feeds&nbsp;it.<br>
+eye;&nbsp;any&nbsp;other&nbsp;published&nbsp;name&nbsp;reads&nbsp;that&nbsp;afferent's&nbsp;frames.<br>
 &nbsp;<br>
 Returns&nbsp;``None``&nbsp;if&nbsp;the&nbsp;nerve&nbsp;segment&nbsp;is&nbsp;absent&nbsp;or&nbsp;no&nbsp;frame&nbsp;has<br>
 ever&nbsp;been&nbsp;published.</span></dd></dl>
@@ -117,6 +116,5 @@ ever&nbsp;been&nbsp;published.</span></dd></dl>
     
 <tr><td class="decor data-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
 <td class="singlecolumn"><strong>HEADER</strong> = 28<br>
-<strong>NAME</strong> = 'genesis_optic_nerve'<br>
-<strong>SCREEN_NAME</strong> = 'genesis_screen_nerve'</td></tr></table>
+<strong>NAME</strong> = 'genesis_optic_nerve'</td></tr></table>
 </body></html>

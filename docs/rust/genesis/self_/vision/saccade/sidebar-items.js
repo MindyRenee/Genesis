@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["exponential_unit","listing_torsion","main_sequence","pulse_step","saccade_latency","saccade_trajectory","scanpath_levy","standard_normal"],"struct":["SaccadeTrajectory"]};

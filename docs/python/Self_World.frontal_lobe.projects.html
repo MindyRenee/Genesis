@@ -9,15 +9,29 @@
 <tr class="heading-text decor">
 <td class="title">&nbsp;<br><strong class="title"><a href="Self_World.html" class="white">Self_World</a>.<a href="Self_World.frontal_lobe.html" class="white">frontal_lobe</a>.projects</strong></td>
 <td class="extra"><a href=".">index</a><br><a href="file:/home/mindy/Genesis/Self_World/frontal_lobe/projects.py">/home/mindy/Genesis/Self_World/frontal_lobe/projects.py</a></td></tr></table>
-    <p><span class="code">Mind&nbsp;projects&nbsp;—&nbsp;project&nbsp;creation,&nbsp;management,&nbsp;and&nbsp;notes.</span></p>
+    <p><span class="code">Mind&nbsp;projects&nbsp;—&nbsp;biological&nbsp;project&nbsp;creation,&nbsp;management,&nbsp;and&nbsp;notes.<br>
+&nbsp;<br>
+Project&nbsp;creation&nbsp;is&nbsp;a&nbsp;frontal&nbsp;creative&nbsp;act,&nbsp;not&nbsp;a&nbsp;wrapper&nbsp;around&nbsp;the<br>
+workstation.&nbsp;Her&nbsp;chemistry&nbsp;and&nbsp;brain&nbsp;rhythm&nbsp;reach&nbsp;the&nbsp;creator&nbsp;as&nbsp;raw<br>
+channels:&nbsp;valence&nbsp;and&nbsp;arousal&nbsp;written&nbsp;by&nbsp;the&nbsp;neurochemistry,&nbsp;the<br>
+measured&nbsp;chemical&nbsp;levels&nbsp;themselves,&nbsp;and&nbsp;each&nbsp;live&nbsp;band&nbsp;power.&nbsp;The<br>
+channels&nbsp;sum&nbsp;to&nbsp;one&nbsp;pressure&nbsp;and&nbsp;warp&nbsp;the&nbsp;project's&nbsp;shape&nbsp;dials&nbsp;—&nbsp;how<br>
+much&nbsp;of&nbsp;what&nbsp;she&nbsp;knows&nbsp;the&nbsp;project&nbsp;embeds,&nbsp;and&nbsp;how&nbsp;densely&nbsp;it&nbsp;links<br>
+it&nbsp;—&nbsp;through&nbsp;the&nbsp;same&nbsp;``uniform&nbsp;^&nbsp;exp(-tanh&nbsp;P)``&nbsp;law&nbsp;her&nbsp;drawing&nbsp;hand<br>
+uses&nbsp;(``parietal_lobe.hand``).&nbsp;No&nbsp;channel&nbsp;is&nbsp;weighted&nbsp;or&nbsp;named,&nbsp;and<br>
+silent&nbsp;channels&nbsp;leave&nbsp;the&nbsp;dials&nbsp;at&nbsp;rest.&nbsp;The&nbsp;workstation&nbsp;only&nbsp;carries<br>
+out&nbsp;the&nbsp;result&nbsp;on&nbsp;disk.</span></p>
 <p>
 <table class="section">
 <tr class="decor pkg-content-decor heading-text">
 <td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Modules</strong></td></tr>
     
 <tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
-<td class="singlecolumn"><table><tr><td class="multicolumn"><a href="logging.html">logging</a><br>
-</td><td class="multicolumn"></td><td class="multicolumn"></td><td class="multicolumn"></td></tr></table></td></tr></table><p>
+<td class="singlecolumn"><table><tr><td class="multicolumn"><a href="parietal_lobe.hand.html">parietal_lobe.hand</a><br>
+</td><td class="multicolumn"><a href="logging.html">logging</a><br>
+</td><td class="multicolumn"><a href="math.html">math</a><br>
+</td><td class="multicolumn"><a href="random.html">random</a><br>
+</td></tr></table></td></tr></table><p>
 <table class="section">
 <tr class="decor index-decor heading-text">
 <td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Classes</strong></td></tr>
@@ -63,17 +77,22 @@ It&nbsp;has&nbsp;full&nbsp;autonomy&nbsp;over&nbsp;its&nbsp;project&nbsp;lifecyc
 compresses&nbsp;the&nbsp;project&nbsp;into&nbsp;the&nbsp;archive&nbsp;directory&nbsp;and&nbsp;removes<br>
 the&nbsp;expanded&nbsp;files.</span></dd></dl>
 
-<dl><dt><a name="ProjectsMixin-create_project"><strong>create_project</strong></a>(self, description: 'str')</dt><dd><span class="code">Create&nbsp;a&nbsp;Python&nbsp;project&nbsp;from&nbsp;a&nbsp;description.<br>
+<dl><dt><a name="ProjectsMixin-create_project"><strong>create_project</strong></a>(self, description: 'str', *, channels: 'list[float] | None' = None)</dt><dd><span class="code">Create&nbsp;a&nbsp;Python&nbsp;project&nbsp;from&nbsp;a&nbsp;description,&nbsp;shaped&nbsp;by&nbsp;her&nbsp;state.<br>
 &nbsp;<br>
 Composes&nbsp;a&nbsp;real,&nbsp;queryable&nbsp;knowledge-base&nbsp;module&nbsp;from&nbsp;its<br>
-concept&nbsp;network&nbsp;—&nbsp;not&nbsp;a&nbsp;``print()``&nbsp;scaffold.&nbsp;It&nbsp;gathers<br>
-what&nbsp;it&nbsp;knows&nbsp;about&nbsp;the&nbsp;topic&nbsp;(concepts,&nbsp;definitions,&nbsp;typed<br>
-edges)&nbsp;and&nbsp;composes&nbsp;a&nbsp;working&nbsp;Python&nbsp;module&nbsp;that&nbsp;encodes&nbsp;that<br>
-knowledge,&nbsp;with&nbsp;matching&nbsp;tests.&nbsp;Falls&nbsp;back&nbsp;to&nbsp;a&nbsp;minimal<br>
-scaffold&nbsp;if&nbsp;it&nbsp;doesn't&nbsp;know&nbsp;enough&nbsp;about&nbsp;the&nbsp;topic.<br>
+concept&nbsp;network&nbsp;—&nbsp;not&nbsp;a&nbsp;``print()``&nbsp;scaffold.&nbsp;The&nbsp;project's<br>
+breadth&nbsp;dials&nbsp;are&nbsp;sampled&nbsp;uniformly&nbsp;and&nbsp;warped&nbsp;by&nbsp;her&nbsp;live<br>
+channels&nbsp;(``_project_channels``):&nbsp;valence,&nbsp;arousal,&nbsp;the<br>
+neurochemical&nbsp;levels,&nbsp;and&nbsp;every&nbsp;brain-wave&nbsp;band&nbsp;power.&nbsp;The<br>
+pressure&nbsp;chooses&nbsp;how&nbsp;many&nbsp;knowledge&nbsp;entries&nbsp;and&nbsp;typed<br>
+relations&nbsp;the&nbsp;project&nbsp;carries;&nbsp;the&nbsp;frontal&nbsp;creative&nbsp;act<br>
+decides&nbsp;the&nbsp;shape,&nbsp;the&nbsp;workstation&nbsp;writes&nbsp;and&nbsp;verifies&nbsp;it.<br>
 &nbsp;<br>
 Args:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;description:&nbsp;A&nbsp;natural-language&nbsp;description&nbsp;/&nbsp;topic.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;channels:&nbsp;Optional&nbsp;channel&nbsp;readings&nbsp;for&nbsp;tests&nbsp;or&nbsp;offline<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;runs;&nbsp;when&nbsp;omitted&nbsp;the&nbsp;live&nbsp;chemical/wave&nbsp;channels&nbsp;are<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;read&nbsp;from&nbsp;her&nbsp;body.<br>
 &nbsp;<br>
 Returns:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;A&nbsp;ProjectResult&nbsp;describing&nbsp;what&nbsp;was&nbsp;created.</span></dd></dl>

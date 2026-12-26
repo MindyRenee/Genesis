@@ -1,5 +1,5 @@
 (function() {
-    const implementors = Object.fromEntries([["genesis",[["impl <a class=\"trait\" href=\"https://doc.rust-lang.org/1.100.1/core/convert/trait.From.html\" title=\"trait core::convert::From\">From</a>&lt;&amp;<a class=\"struct\" href=\"genesis/state/core_state/struct.GenesisCoreState.html\" title=\"struct genesis::state::core_state::GenesisCoreState\">GenesisCoreState</a>&gt; for <a class=\"struct\" href=\"genesis/state/snapshot/struct.CoreStateSnapshot.html\" title=\"struct genesis::state::snapshot::CoreStateSnapshot\">CoreStateSnapshot</a>",0]]]]);
+    const implementors = Object.fromEntries([["genesis",[["impl <a class=\"trait\" href=\"https://doc.rust-lang.org/1.101.0/core/convert/trait.From.html\" title=\"trait core::convert::From\">From</a>&lt;&amp;<a class=\"struct\" href=\"genesis/state/core_state/struct.GenesisCoreState.html\" title=\"struct genesis::state::core_state::GenesisCoreState\">GenesisCoreState</a>&gt; for <a class=\"struct\" href=\"genesis/state/snapshot/struct.CoreStateSnapshot.html\" title=\"struct genesis::state::snapshot::CoreStateSnapshot\">CoreStateSnapshot</a>",0]]]]);
     if (window.register_implementors) {
         window.register_implementors(implementors);
     } else {

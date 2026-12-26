@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["CorrType"],"fn":["decode_feature","decode_gaze","efficient_coding_filters","information_limiting_analysis"],"struct":["NeuralPopulation"]};

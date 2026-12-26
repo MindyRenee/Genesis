@@ -1490,7 +1490,6 @@ impl ActiveInferenceEngine {
             // canonical example of one, so the seed is the genetic
             // defaults — but it is a seed, not a fixed goal, and
             // `adapt_preference` moves it as she learns.
-            let _ = &baselines;
             target[i] = effective_coordinate(i, self.preferred[i]);
         }
         // Validate dt at the dynamics boundary. The IPC handler clamps
@@ -2133,18 +2132,31 @@ impl ActiveInferenceEngine {
         // is also frequent and unexpected — which is precisely
         // Sapolsky's "frequent activation".
         let mut burden = {
-            // Resting reference for the stress axis: the genetic
-            // defaults, so "elevated" means elevated relative to a
-            // baseline rather than to wherever she currently is.
-            // Using the current level would reintroduce the
-            // circularity the preference change removed.
+            // Resting reference for the stress axis: her adapted
+            // homeostatic baselines, so "elevated" means elevated
+            // relative to the set-point her physiology actually
+            // regulates around — not the genetic seed. The genetic
+            // defaults made the measure depend on constants her
+            // development had already moved past: measured live, her
+            // effective norepinephrine sits at 0.26 against a genetic
+            // rest of 0.30, so the NE term could never register and a
+            // third of the axis was dead. This is the same
+            // effective-minus-baseline convention the HPA step uses
+            // for vasopressin and oxytocin. The adapted baseline is a
+            // slow set-point, not the instantaneous level, so it does
+            // not reintroduce the circularity the preference change
+            // removed.
+            //
+            // Cortisol keeps its measured resting constant instead:
+            // its baseline field is excluded from adaptation (the
+            // axis rests at a circadian/production equilibrium, not a
+            // learned set-point), and CORTISOL_RESTING_LEVEL is that
+            // equilibrium's floor.
             let cort = crate::state::neurochemical::NeurochemicalId::Cortisol as usize;
             let epi = crate::state::neurochemical::NeurochemicalId::Epinephrine as usize;
             let nore = crate::state::neurochemical::NeurochemicalId::Norepinephrine as usize;
-            let epi_rest =
-                crate::state::neurochemical::NeurochemicalId::Epinephrine.default_baseline();
-            let nore_rest =
-                crate::state::neurochemical::NeurochemicalId::Norepinephrine.default_baseline();
+            let epi_rest = baselines[epi];
+            let nore_rest = baselines[nore];
             // Each is an elevation over its resting level, normalised by
             // the range available above it. Cortisol rests at zero and
             // is the most load-bearing mediator, so it is weighted
@@ -2971,9 +2983,9 @@ impl ActiveInferenceEngine {
 
     /// Persist the generative model to disk.
     ///
-    /// The model file format (version 6):
+    /// The model file format (version 7):
     /// - 4 bytes: magic "AIFE"
-    /// - 4 bytes: version (u32) = 6
+    /// - 4 bytes: version (u32) = 7
     /// - 18×18×4 bytes: transition matrix A (row-major f32)
     /// - 18×4 bytes: bias vector (f32)
     /// - 4 bytes: precision (f32)
@@ -2994,9 +3006,11 @@ impl ActiveInferenceEngine {
     /// - 4 bytes: preference_precision (f32) \[v5\]
     /// - 4 bytes: demand_slow_ema (f32) \[v6\]
     /// - 4 bytes: demand_forecast (f32) \[v6\]
+    /// - 4 bytes: rest_baseline level (f32) \[v7\]
     ///
-    /// Total: 3080 bytes (v6, including the preference vector and the
-    /// anticipatory demand forecast trackers)
+    /// Total: 3084 bytes (v7, including the preference vector, the
+    /// anticipatory demand forecast trackers, and the resting-burden
+    /// reference the load dead-band is measured against)
     /// Move her preference toward states she actually fares well in.
     ///
     /// The seed is the genetic defaults, but those are what her
@@ -3090,7 +3104,7 @@ impl ActiveInferenceEngine {
 
         // Magic + version
         file.write_all(b"AIFE")?;
-        file.write_all(&6u32.to_le_bytes())?;
+        file.write_all(&7u32.to_le_bytes())?;
 
         // Transition matrix (row-major)
         for row in self.transition_matrix.iter().take(DIM) {
@@ -3158,6 +3172,13 @@ impl ActiveInferenceEngine {
         file.write_all(&self.demand_slow_ema.to_le_bytes())?;
         file.write_all(&self.demand_forecast.to_le_bytes())?;
 
+        // Resting-burden reference (v7). Without it every restart
+        // resets the dead-band's reference to REST_BURDEN_INITIAL
+        // while the accumulated load persists, so for the tracker's
+        // ~167-minute time constant the load is measured against a
+        // stale rest level.
+        file.write_all(&self.rest_baseline.level().to_le_bytes())?;
+
         file.sync_all()?;
 
         // Drop the file handle before rename (Windows requires this,
@@ -3196,12 +3217,12 @@ impl ActiveInferenceEngine {
             return Self::new();
         }
         let version = u32::from_le_bytes(version_bytes);
-        // Every version the writer can emit, including 6 (which added
-        // the anticipatory demand trackers). A whitelist that omits a
+        // Every version the writer can emit, including 7 (which added
+        // the resting-burden reference). A whitelist that omits a
         // version the writer produces does not fail loudly — `load`
         // silently returns a fresh engine, so the model looks like it
         // was never saved.
-        if !(1..=6).contains(&version) {
+        if !(1..=7).contains(&version) {
             return Self::new();
         }
 
@@ -3450,6 +3471,21 @@ impl ActiveInferenceEngine {
                 crate::state::sanitize::finite_clamp(f32::from_le_bytes(slow_bytes), 0.0, 1.0);
             engine.demand_forecast =
                 crate::state::sanitize::finite_clamp(f32::from_le_bytes(forecast_bytes), 0.0, 1.0);
+        }
+
+        // ─── Resting-burden reference (v7+) ─────────────────────
+        // Older files keep the REST_BURDEN_INITIAL default from new();
+        // the tracker re-converges over its ~167-minute time constant.
+        if version >= 7 {
+            let mut rest_bytes = [0u8; 4];
+            if file.read_exact(&mut rest_bytes).is_err() {
+                return Self::new();
+            }
+            engine.rest_baseline.level = crate::state::sanitize::finite_clamp(
+                f32::from_le_bytes(rest_bytes),
+                0.0,
+                1.0,
+            );
         }
 
         engine

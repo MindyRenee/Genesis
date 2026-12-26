@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Python: module Self_World.infrastructure.audio_devices</title>
+</head><body>
+
+<table class="heading">
+<tr class="heading-text decor">
+<td class="title">&nbsp;<br><strong class="title"><a href="Self_World.html" class="white">Self_World</a>.<a href="Self_World.infrastructure.html" class="white">infrastructure</a>.audio_devices</strong></td>
+<td class="extra"><a href=".">index</a><br><a href="file:/home/mindy/Genesis/Self_World/infrastructure/audio_devices.py">/home/mindy/Genesis/Self_World/infrastructure/audio_devices.py</a></td></tr></table>
+    <p><span class="code">Audio&nbsp;device&nbsp;selection&nbsp;for&nbsp;capture&nbsp;streams.<br>
+&nbsp;<br>
+PortAudio's&nbsp;ALSA&nbsp;``default``&nbsp;device&nbsp;maps&nbsp;to&nbsp;the&nbsp;hardware&nbsp;capture&nbsp;node,<br>
+which&nbsp;is&nbsp;exclusive&nbsp;on&nbsp;many&nbsp;systems&nbsp;(ALSA&nbsp;has&nbsp;no&nbsp;dmix&nbsp;equivalent&nbsp;for<br>
+capture):&nbsp;two&nbsp;simultaneous&nbsp;``RawInputStream``&nbsp;clients&nbsp;race,&nbsp;and&nbsp;the<br>
+loser&nbsp;gets&nbsp;``paDeviceUnavailable``.&nbsp;The&nbsp;PulseAudio/PipeWire&nbsp;device<br>
+does&nbsp;software&nbsp;mixing,&nbsp;so&nbsp;every&nbsp;listener&nbsp;can&nbsp;hold&nbsp;its&nbsp;own&nbsp;stream.<br>
+&nbsp;<br>
+``capture_device``&nbsp;prefers&nbsp;a&nbsp;pulse/pipewire&nbsp;input&nbsp;device&nbsp;and&nbsp;falls<br>
+back&nbsp;to&nbsp;``None``&nbsp;—&nbsp;the&nbsp;system&nbsp;default&nbsp;—&nbsp;when&nbsp;none&nbsp;exists,&nbsp;preserving<br>
+the&nbsp;old&nbsp;behaviour&nbsp;on&nbsp;non-PipeWire&nbsp;systems.</span></p>
+<p>
+<table class="section">
+<tr class="decor pkg-content-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Modules</strong></td></tr>
+    
+<tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><table><tr><td class="multicolumn"><a href="functools.html">functools</a><br>
+</td><td class="multicolumn"><a href="logging.html">logging</a><br>
+</td><td class="multicolumn"></td><td class="multicolumn"></td></tr></table></td></tr></table><p>
+<table class="section">
+<tr class="decor functions-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Functions</strong></td></tr>
+    
+<tr><td class="decor functions-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><dl><dt><a name="-capture_device"><strong>capture_device</strong></a>() -&gt; 'int | None'</dt><dd><span class="code">PortAudio&nbsp;device&nbsp;index&nbsp;for&nbsp;shared&nbsp;capture,&nbsp;or&nbsp;``None``.<br>
+&nbsp;<br>
+Queries&nbsp;``sounddevice``&nbsp;once&nbsp;and&nbsp;caches&nbsp;the&nbsp;result&nbsp;—&nbsp;the&nbsp;device<br>
+list&nbsp;is&nbsp;stable&nbsp;for&nbsp;the&nbsp;life&nbsp;of&nbsp;the&nbsp;process,&nbsp;and&nbsp;every&nbsp;stream&nbsp;open<br>
+would&nbsp;otherwise&nbsp;pay&nbsp;the&nbsp;query&nbsp;cost.&nbsp;Returns&nbsp;``None``&nbsp;when&nbsp;no<br>
+mixed&nbsp;endpoint&nbsp;exists&nbsp;(caller&nbsp;then&nbsp;uses&nbsp;the&nbsp;system&nbsp;default)&nbsp;or<br>
+when&nbsp;sounddevice&nbsp;itself&nbsp;is&nbsp;unavailable.</span></dd></dl>
+</td></tr></table><p>
+<table class="section">
+<tr class="decor data-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Data</strong></td></tr>
+    
+<tr><td class="decor data-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><strong>logger</strong> = &lt;Logger Self_World.infrastructure.audio_devices (WARNING)&gt;</td></tr></table>
+</body></html>

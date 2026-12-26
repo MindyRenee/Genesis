@@ -9,7 +9,7 @@
 <tr class="heading-text decor">
 <td class="title">&nbsp;<br><strong class="title"><a href="Outer_World.html" class="white">Outer_World</a>.user_profile</strong></td>
 <td class="extra"><a href=".">index</a><br><a href="file:/home/mindy/Genesis/Outer_World/user_profile.py">/home/mindy/Genesis/Outer_World/user_profile.py</a></td></tr></table>
-    <p><span class="code">User&nbsp;profile&nbsp;—&nbsp;what&nbsp;Genesis&nbsp;knows&nbsp;about&nbsp;Mindy.<br>
+    <p><span class="code">User&nbsp;profile&nbsp;—&nbsp;what&nbsp;Genesis&nbsp;knows&nbsp;about&nbsp;Mindy&nbsp;Renee&nbsp;Beatty.<br>
 &nbsp;<br>
 This&nbsp;is&nbsp;a&nbsp;dedicated,&nbsp;persistent&nbsp;model&nbsp;of&nbsp;the&nbsp;user,&nbsp;distinct&nbsp;from&nbsp;the<br>
 concept&nbsp;network.&nbsp;It&nbsp;tracks&nbsp;identity,&nbsp;preferences,&nbsp;goals,&nbsp;emotional<br>
@@ -22,12 +22,15 @@ scattered&nbsp;beliefs.</span></p>
 <td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Modules</strong></td></tr>
     
 <tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
-<td class="singlecolumn"><table><tr><td class="multicolumn"><a href="json.html">json</a><br>
-<a href="logging.html">logging</a><br>
-</td><td class="multicolumn"><a href="math.html">math</a><br>
-<a href="os.html">os</a><br>
-</td><td class="multicolumn"><a href="time.html">time</a><br>
-</td><td class="multicolumn"></td></tr></table></td></tr></table><p>
+<td class="singlecolumn"><table><tr><td class="multicolumn"><a href="itertools.html">itertools</a><br>
+<a href="json.html">json</a><br>
+</td><td class="multicolumn"><a href="logging.html">logging</a><br>
+<a href="math.html">math</a><br>
+</td><td class="multicolumn"><a href="os.html">os</a><br>
+<a href="re.html">re</a><br>
+</td><td class="multicolumn"><a href="threading.html">threading</a><br>
+<a href="time.html">time</a><br>
+</td></tr></table></td></tr></table><p>
 <table class="section">
 <tr class="decor index-decor heading-text">
 <td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Classes</strong></td></tr>
@@ -47,14 +50,14 @@ scattered&nbsp;beliefs.</span></p>
 <td class="section-title" colspan=3>&nbsp;<br><a name="UserProfile">class <strong>UserProfile</strong></a>(<a href="builtins.html#object">builtins.object</a>)</td></tr>
     
 <tr><td class="decor title-decor" rowspan=2><span class="code">&nbsp;&nbsp;&nbsp;</span></td>
-<td class="decor title-decor" colspan=2><span class="code"><a href="#UserProfile">UserProfile</a>(name:&nbsp;'str'&nbsp;=&nbsp;'Mindy',&nbsp;aliases:&nbsp;'list[str]'&nbsp;=&nbsp;&amp;lt;factory&amp;gt;,&nbsp;preferences:&nbsp;'dict[str,&nbsp;list[str]]'&nbsp;=&nbsp;&amp;lt;factory&amp;gt;,&nbsp;facts:&nbsp;'dict[str,&nbsp;str]'&nbsp;=&nbsp;&amp;lt;factory&amp;gt;,&nbsp;goals:&nbsp;'list[str]'&nbsp;=&nbsp;&amp;lt;factory&amp;gt;,&nbsp;recent_topics:&nbsp;'deque[str]'&nbsp;=&nbsp;&amp;lt;factory&amp;gt;,&nbsp;emotional_history:&nbsp;'list[tuple[float,&nbsp;str,&nbsp;float]]'&nbsp;=&nbsp;&amp;lt;factory&amp;gt;,&nbsp;interaction_count:&nbsp;'int'&nbsp;=&nbsp;0,&nbsp;bond:&nbsp;'float'&nbsp;=&nbsp;0.0,&nbsp;data_path:&nbsp;'Path&nbsp;|&nbsp;None'&nbsp;=&nbsp;None)&nbsp;-&amp;gt;&nbsp;None<br>
+<td class="decor title-decor" colspan=2><span class="code"><a href="#UserProfile">UserProfile</a>(name:&nbsp;'str'&nbsp;=&nbsp;'Mindy&nbsp;Renee&nbsp;Beatty',&nbsp;aliases:&nbsp;'list[str]'&nbsp;=&nbsp;&amp;lt;factory&amp;gt;,&nbsp;preferences:&nbsp;'dict[str,&nbsp;list[str]]'&nbsp;=&nbsp;&amp;lt;factory&amp;gt;,&nbsp;facts:&nbsp;'dict[str,&nbsp;str]'&nbsp;=&nbsp;&amp;lt;factory&amp;gt;,&nbsp;goals:&nbsp;'list[str]'&nbsp;=&nbsp;&amp;lt;factory&amp;gt;,&nbsp;recent_topics:&nbsp;'deque[str]'&nbsp;=&nbsp;&amp;lt;factory&amp;gt;,&nbsp;emotional_history:&nbsp;'list[tuple[float,&nbsp;str,&nbsp;float]]'&nbsp;=&nbsp;&amp;lt;factory&amp;gt;,&nbsp;interaction_count:&nbsp;'int'&nbsp;=&nbsp;0,&nbsp;bond:&nbsp;'float'&nbsp;=&nbsp;0.0,&nbsp;data_path:&nbsp;'Path&nbsp;|&nbsp;None'&nbsp;=&nbsp;None)&nbsp;-&amp;gt;&nbsp;None<br>
 &nbsp;<br>
 A&nbsp;structured,&nbsp;persistent&nbsp;model&nbsp;of&nbsp;the&nbsp;human&nbsp;user.<br>&nbsp;</span></td></tr>
 <tr><td>&nbsp;</td>
 <td class="singlecolumn">Methods defined here:<br>
 <dl><dt><a name="UserProfile-__eq__"><strong>__eq__</strong></a>(self, other)</dt><dd><span class="code">Return&nbsp;self==value.</span></dd></dl>
 
-<dl><dt><a name="UserProfile-__init__"><strong>__init__</strong></a>(self, name: 'str' = 'Mindy', aliases: 'list[str]' = &lt;factory&gt;, preferences: 'dict[str, list[str]]' = &lt;factory&gt;, facts: 'dict[str, str]' = &lt;factory&gt;, goals: 'list[str]' = &lt;factory&gt;, recent_topics: 'deque[str]' = &lt;factory&gt;, emotional_history: 'list[tuple[float, str, float]]' = &lt;factory&gt;, interaction_count: 'int' = 0, bond: 'float' = 0.0, data_path: 'Path | None' = None) -&gt; None</dt><dd><span class="code">Initialize&nbsp;self.&nbsp;&nbsp;See&nbsp;help(type(self))&nbsp;for&nbsp;accurate&nbsp;signature.</span></dd></dl>
+<dl><dt><a name="UserProfile-__init__"><strong>__init__</strong></a>(self, name: 'str' = 'Mindy Renee Beatty', aliases: 'list[str]' = &lt;factory&gt;, preferences: 'dict[str, list[str]]' = &lt;factory&gt;, facts: 'dict[str, str]' = &lt;factory&gt;, goals: 'list[str]' = &lt;factory&gt;, recent_topics: 'deque[str]' = &lt;factory&gt;, emotional_history: 'list[tuple[float, str, float]]' = &lt;factory&gt;, interaction_count: 'int' = 0, bond: 'float' = 0.0, data_path: 'Path | None' = None) -&gt; None</dt><dd><span class="code">Initialize&nbsp;self.&nbsp;&nbsp;See&nbsp;help(type(self))&nbsp;for&nbsp;accurate&nbsp;signature.</span></dd></dl>
 
 <dl><dt><a name="UserProfile-__post_init__"><strong>__post_init__</strong></a>(self) -&gt; 'None'</dt><dd><span class="code">Convert&nbsp;a&nbsp;list-based&nbsp;recent_topics&nbsp;field&nbsp;into&nbsp;a&nbsp;bounded&nbsp;deque.</span></dd></dl>
 
@@ -94,6 +97,14 @@ the&nbsp;same&nbsp;person&nbsp;when&nbsp;the&nbsp;handle&nbsp;matches&nbsp;name&
 
 <dl><dt><a name="UserProfile-load"><strong>load</strong></a>(self) -&gt; 'None'</dt><dd><span class="code">Load&nbsp;from&nbsp;disk,&nbsp;if&nbsp;a&nbsp;data&nbsp;path&nbsp;was&nbsp;set&nbsp;and&nbsp;the&nbsp;file&nbsp;exists.</span></dd></dl>
 
+<dl><dt><a name="UserProfile-name_pattern"><strong>name_pattern</strong></a>(self) -&gt; 'str'</dt><dd><span class="code">Regex&nbsp;fragment&nbsp;matching&nbsp;her&nbsp;name&nbsp;in&nbsp;text,&nbsp;any&nbsp;version.<br>
+&nbsp;<br>
+Tokens&nbsp;may&nbsp;be&nbsp;written&nbsp;spaced&nbsp;or&nbsp;run&nbsp;together&nbsp;—&nbsp;``Mindy<br>
+Renee&nbsp;Beatty``,&nbsp;``mindybeatty``,&nbsp;``Mindy&nbsp;R.``-style&nbsp;subsets&nbsp;—<br>
+so&nbsp;each&nbsp;subset&nbsp;joins&nbsp;its&nbsp;tokens&nbsp;with&nbsp;``\s*``.&nbsp;Public&nbsp;for&nbsp;the<br>
+channel&nbsp;alias&nbsp;learner,&nbsp;which&nbsp;spots&nbsp;her&nbsp;name&nbsp;in&nbsp;what&nbsp;a&nbsp;speaker<br>
+says;&nbsp;the&nbsp;same&nbsp;subsets&nbsp;``is_user``&nbsp;recognizes&nbsp;as&nbsp;handles.</span></dd></dl>
+
 <dl><dt><a name="UserProfile-record_emotion"><strong>record_emotion</strong></a>(self, label: 'str', valence: 'float') -&gt; 'None'</dt><dd><span class="code">Append&nbsp;a&nbsp;snapshot&nbsp;of&nbsp;the&nbsp;user's&nbsp;emotional&nbsp;state.</span></dd></dl>
 
 <dl><dt><a name="UserProfile-record_topic"><strong>record_topic</strong></a>(self, topic: 'str') -&gt; 'None'</dt><dd><span class="code">Track&nbsp;a&nbsp;recently&nbsp;discussed&nbsp;topic.</span></dd></dl>
@@ -118,7 +129,12 @@ language&nbsp;express&nbsp;it&nbsp;—&nbsp;never&nbsp;a&nbsp;quoted&nbsp;number
 Capped&nbsp;at&nbsp;a&nbsp;few&nbsp;items&nbsp;per&nbsp;category&nbsp;to&nbsp;avoid&nbsp;dumping&nbsp;the&nbsp;entire<br>
 profile&nbsp;as&nbsp;a&nbsp;single&nbsp;unbounded&nbsp;string.</span></dd></dl>
 
-<dl><dt><a name="UserProfile-to_dict"><strong>to_dict</strong></a>(self) -&gt; 'dict[str, Any]'</dt><dd><span class="code">Serialize&nbsp;the&nbsp;profile&nbsp;to&nbsp;a&nbsp;plain&nbsp;dictionary.</span></dd></dl>
+<dl><dt><a name="UserProfile-to_dict"><strong>to_dict</strong></a>(self) -&gt; 'dict[str, Any]'</dt><dd><span class="code">Serialize&nbsp;the&nbsp;profile&nbsp;to&nbsp;a&nbsp;plain&nbsp;dictionary.<br>
+&nbsp;<br>
+Copies&nbsp;every&nbsp;structure&nbsp;—&nbsp;the&nbsp;snapshot&nbsp;must&nbsp;not&nbsp;alias&nbsp;the&nbsp;live<br>
+profile,&nbsp;or&nbsp;a&nbsp;caller&nbsp;mutating&nbsp;the&nbsp;"dict"&nbsp;would&nbsp;silently&nbsp;edit<br>
+her,&nbsp;and&nbsp;a&nbsp;concurrent&nbsp;``save``&nbsp;could&nbsp;iterate&nbsp;a&nbsp;structure<br>
+being&nbsp;written.</span></dd></dl>
 
 <hr>
 Class methods defined here:<br>
@@ -152,9 +168,9 @@ Data descriptors defined here:<br>
 </dl>
 <hr>
 Data and other attributes defined here:<br>
-<dl><dt><strong>__annotations__</strong> = {'_MAX_ALIASES': 'ClassVar[int]', '_MAX_EMOTIONAL_HISTORY': 'ClassVar[int]', '_MAX_FACTS': 'ClassVar[int]', '_MAX_GOALS': 'ClassVar[int]', '_MAX_PREF_CATEGORIES': 'ClassVar[int]', '_MAX_PREF_VALUES': 'ClassVar[int]', 'aliases': 'list[str]', 'bond': 'float', 'data_path': 'Path | None', 'emotional_history': 'list[tuple[float, str, float]]', ...}</dl>
+<dl><dt><strong>__annotations__</strong> = {'_MAX_ALIASES': 'ClassVar[int]', '_MAX_EMOTIONAL_HISTORY': 'ClassVar[int]', '_MAX_FACTS': 'ClassVar[int]', '_MAX_GOALS': 'ClassVar[int]', '_MAX_PREF_CATEGORIES': 'ClassVar[int]', '_MAX_PREF_VALUES': 'ClassVar[int]', '_lock': 'threading.RLock', 'aliases': 'list[str]', 'bond': 'float', 'data_path': 'Path | None', ...}</dl>
 
-<dl><dt><strong>__dataclass_fields__</strong> = {'_MAX_ALIASES': Field(name='_MAX_ALIASES',type='ClassVar[int]',d...t at 0x7683cf934ec0&gt;,_field_type=_FIELD_CLASSVAR), '_MAX_EMOTIONAL_HISTORY': Field(name='_MAX_EMOTIONAL_HISTORY',type='ClassV...t at 0x7683cf934ec0&gt;,_field_type=_FIELD_CLASSVAR), '_MAX_FACTS': Field(name='_MAX_FACTS',type='ClassVar[int]',def...t at 0x7683cf934ec0&gt;,_field_type=_FIELD_CLASSVAR), '_MAX_GOALS': Field(name='_MAX_GOALS',type='ClassVar[int]',def...t at 0x7683cf934ec0&gt;,_field_type=_FIELD_CLASSVAR), '_MAX_PREF_CATEGORIES': Field(name='_MAX_PREF_CATEGORIES',type='ClassVar...t at 0x7683cf934ec0&gt;,_field_type=_FIELD_CLASSVAR), '_MAX_PREF_VALUES': Field(name='_MAX_PREF_VALUES',type='ClassVar[int...t at 0x7683cf934ec0&gt;,_field_type=_FIELD_CLASSVAR), 'aliases': Field(name='aliases',type='list[str]',default=&lt;d...appingproxy({}),kw_only=False,_field_type=_FIELD), 'bond': Field(name='bond',type='float',default=0.0,defau...appingproxy({}),kw_only=False,_field_type=_FIELD), 'data_path': Field(name='data_path',type='Path | None',defaul...appingproxy({}),kw_only=False,_field_type=_FIELD), 'emotional_history': Field(name='emotional_history',type='list[tuple[...appingproxy({}),kw_only=False,_field_type=_FIELD), ...}</dl>
+<dl><dt><strong>__dataclass_fields__</strong> = {'_MAX_ALIASES': Field(name='_MAX_ALIASES',type='ClassVar[int]',d...t at 0x7a67c05353a0&gt;,_field_type=_FIELD_CLASSVAR), '_MAX_EMOTIONAL_HISTORY': Field(name='_MAX_EMOTIONAL_HISTORY',type='ClassV...t at 0x7a67c05353a0&gt;,_field_type=_FIELD_CLASSVAR), '_MAX_FACTS': Field(name='_MAX_FACTS',type='ClassVar[int]',def...t at 0x7a67c05353a0&gt;,_field_type=_FIELD_CLASSVAR), '_MAX_GOALS': Field(name='_MAX_GOALS',type='ClassVar[int]',def...t at 0x7a67c05353a0&gt;,_field_type=_FIELD_CLASSVAR), '_MAX_PREF_CATEGORIES': Field(name='_MAX_PREF_CATEGORIES',type='ClassVar...t at 0x7a67c05353a0&gt;,_field_type=_FIELD_CLASSVAR), '_MAX_PREF_VALUES': Field(name='_MAX_PREF_VALUES',type='ClassVar[int...t at 0x7a67c05353a0&gt;,_field_type=_FIELD_CLASSVAR), '_lock': Field(name='_lock',type='threading.RLock',defaul...appingproxy({}),kw_only=False,_field_type=_FIELD), 'aliases': Field(name='aliases',type='list[str]',default=&lt;d...appingproxy({}),kw_only=False,_field_type=_FIELD), 'bond': Field(name='bond',type='float',default=0.0,defau...appingproxy({}),kw_only=False,_field_type=_FIELD), 'data_path': Field(name='data_path',type='Path | None',defaul...appingproxy({}),kw_only=False,_field_type=_FIELD), ...}</dl>
 
 <dl><dt><strong>__dataclass_params__</strong> = _DataclassParams(init=True,repr=True,eq=True,ord...True,kw_only=False,slots=True,weakref_slot=False)</dl>
 

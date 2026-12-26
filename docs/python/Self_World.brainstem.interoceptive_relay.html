@@ -78,7 +78,9 @@ pattern&nbsp;when&nbsp;the&nbsp;mind's&nbsp;lease&nbsp;expires.</span></p>
     
 <tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
 <td class="singlecolumn"><table><tr><td class="multicolumn"><a href="logging.html">logging</a><br>
-</td><td class="multicolumn"></td><td class="multicolumn"></td><td class="multicolumn"></td></tr></table></td></tr></table><p>
+</td><td class="multicolumn"><a href="math.html">math</a><br>
+</td><td class="multicolumn"><a href="time.html">time</a><br>
+</td><td class="multicolumn"></td></tr></table></td></tr></table><p>
 <table class="section">
 <tr class="decor index-decor heading-text">
 <td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Classes</strong></td></tr>
@@ -121,6 +123,25 @@ regulator's&nbsp;``condition_cues``.<br>&nbsp;</span></td></tr>
 Returns&nbsp;a&nbsp;small&nbsp;summary&nbsp;(threat&nbsp;peak,&nbsp;cues&nbsp;forwarded,&nbsp;impulses<br>
 sent)&nbsp;for&nbsp;the&nbsp;caller's&nbsp;observability&nbsp;—&nbsp;the&nbsp;same&nbsp;shape&nbsp;the<br>
 daemon's&nbsp;spec&nbsp;produces.</span></dd></dl>
+
+<dl><dt><a name="InteroceptiveRelay-relay_field"><strong>relay_field</strong></a>(self, sig: 'FieldProbeSignature') -&gt; 'dict'</dt><dd><span class="code">NTS/PBN&nbsp;arm&nbsp;for&nbsp;the&nbsp;substrate&nbsp;field&nbsp;—&nbsp;the&nbsp;die's&nbsp;own&nbsp;dynamics.<br>
+&nbsp;<br>
+The&nbsp;field-probe&nbsp;signature&nbsp;is&nbsp;afference&nbsp;from&nbsp;the&nbsp;body&nbsp;she&nbsp;runs<br>
+on:&nbsp;real&nbsp;measured&nbsp;substrate&nbsp;events,&nbsp;not&nbsp;modeled&nbsp;state.&nbsp;It&nbsp;is<br>
+read&nbsp;the&nbsp;way&nbsp;the&nbsp;LC-NE&nbsp;system&nbsp;reads&nbsp;afference&nbsp;—&nbsp;*unexpected<br>
+uncertainty*&nbsp;(Yu&nbsp;&amp;&nbsp;Dayan&nbsp;2005):&nbsp;each&nbsp;channel's&nbsp;surprise&nbsp;is&nbsp;its<br>
+deviation&nbsp;from&nbsp;its&nbsp;own&nbsp;adaptive&nbsp;baseline&nbsp;(½z²),&nbsp;spectral&nbsp;shape<br>
+changes&nbsp;add&nbsp;KL&nbsp;divergence,&nbsp;and&nbsp;the&nbsp;summed&nbsp;surprise&nbsp;drives&nbsp;a<br>
+bounded&nbsp;phasic&nbsp;NE&nbsp;pulse&nbsp;(``tanh``&nbsp;—&nbsp;the&nbsp;saturating&nbsp;burst<br>
+nonlinearity).&nbsp;Events&nbsp;past&nbsp;``_FIELD_Z_CUE``&nbsp;standard<br>
+deviations&nbsp;reach&nbsp;the&nbsp;CeA&nbsp;low&nbsp;road&nbsp;as&nbsp;threat&nbsp;cues.&nbsp;Orexin&nbsp;and<br>
+histamine&nbsp;carry&nbsp;sustained&nbsp;substrate&nbsp;work&nbsp;as&nbsp;a&nbsp;slow<br>
+homeostatic&nbsp;demand&nbsp;—&nbsp;wake-pressure,&nbsp;not&nbsp;event&nbsp;response.<br>
+&nbsp;<br>
+The&nbsp;radio&nbsp;channels&nbsp;are&nbsp;exteroceptive&nbsp;—&nbsp;the&nbsp;room's&nbsp;weather,&nbsp;not<br>
+her&nbsp;body&nbsp;—&nbsp;and&nbsp;stay&nbsp;out&nbsp;of&nbsp;this&nbsp;arm.&nbsp;Quiet&nbsp;substrate&nbsp;is&nbsp;not<br>
+rest&nbsp;evidence&nbsp;(idle&nbsp;is&nbsp;not&nbsp;sleep),&nbsp;so&nbsp;this&nbsp;arm&nbsp;only&nbsp;ever<br>
+pushes&nbsp;positive.</span></dd></dl>
 
 <hr>
 Data descriptors defined here:<br>

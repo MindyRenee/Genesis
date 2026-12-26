@@ -1,157 +1,223 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `Self_World/src/self_/vision/optics.rs`."><title>optics.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../../static.files/rustdoc-203241e4.css"><meta name="rustdoc-vars" data-root-path="../../../../" data-static-root-path="../../../../static.files/" data-current-crate="genesis" data-themes="" data-resource-suffix="" data-rustdoc-version="1.100.1 (20ddd0171 2026-11-25)" data-channel="1.100.1" data-search-js="search-b167f383.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../../static.files/src-script-813739b1.js"></script><script defer src="../../../../src-files.js"></script><script defer src="../../../../static.files/main-1814ead3.js"></script><noscript><link rel="stylesheet" href="../../../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">genesis/self_/vision/</div>optics.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! Ocular optics — the eye's front end before transduction.
-<a href=#2 id=2 data-nosnippet>2</a>//!
-<a href=#3 id=3 data-nosnippet>3</a>//! Three transmission modulators, each its own dynamics:
-<a href=#4 id=4 data-nosnippet>4</a>//!
-<a href=#5 id=5 data-nosnippet>5</a>//! - The **lids** (`Eyelid`): a voluntary orbicularis oculi held at a
-<a href=#6 id=6 data-nosnippet>6</a>//!   commanded aperture, plus the blink — a brief palpebral closure
-<a href=#7 id=7 data-nosnippet>7</a>//!   the brainstem schedules. The blink is a Gaussian dip in
-<a href=#8 id=8 data-nosnippet>8</a>//!   transmission (~120 ms to close, ~240 ms total), not a step:
-<a href=#9 id=9 data-nosnippet>9</a>//!   real closure sweeps the cornea and the retinal illuminance
-<a href=#10 id=10 data-nosnippet>10</a>//!   follows the lid's area, not a switch.
-<a href=#11 id=11 data-nosnippet>11</a>//! - The **pupil** (`Pupil`): the pretectal light reflex — log-
-<a href=#12 id=12 data-nosnippet>12</a>//!   compressive constriction on retinal illuminance, so the
-<a href=#13 id=13 data-nosnippet>13</a>//!   aperture tracks the log of the light, not the light. Steady
-<a href=#14 id=14 data-nosnippet>14</a>//!   state solves `sphincter = dilator + k·log(L)`; integration is
-<a href=#15 id=15 data-nosnippet>15</a>//!   first-order toward it at the iris muscle's own rate.
-<a href=#16 id=16 data-nosnippet>16</a>//! - **Accommodation** folds in as defocus: the lens state reports a
-<a href=#17 id=17 data-nosnippet>17</a>//!   blur radius so whatever samples the field can convolve at the
-<a href=#18 id=18 data-nosnippet>18</a>//!   PSF the ciliary body actually set.
-<a href=#19 id=19 data-nosnippet>19</a>
-<a href=#20 id=20 data-nosnippet>20</a>/// Lid aperture: 1.0 fully open, 0.0 fully closed.
-<a href=#21 id=21 data-nosnippet>21</a>///
-<a href=#22 id=22 data-nosnippet>22</a>/// The voluntary set-point is the mind's (sleep drops it to ~0.15,
-<a href=#23 id=23 data-nosnippet>23</a>/// waking opens it); the blink is a transient occlusion riding on
-<a href=#24 id=24 data-nosnippet>24</a>/// top — the lid can never transmit more than its set-point allows.
-<a href=#25 id=25 data-nosnippet>25</a></span><span class="attr">#[derive(Clone, Debug)]
-<a href=#26 id=26 data-nosnippet>26</a></span><span class="kw">pub struct </span>Eyelid {
-<a href=#27 id=27 data-nosnippet>27</a>    <span class="doccomment">/// Commanded aperture, [0, 1]. Voluntary — held until changed.
-<a href=#28 id=28 data-nosnippet>28</a>    </span><span class="kw">pub </span>set_point: f64,
-<a href=#29 id=29 data-nosnippet>29</a>    <span class="doccomment">/// Scheduled blink interval in seconds.
-<a href=#30 id=30 data-nosnippet>30</a>    </span><span class="kw">pub </span>blink_period: f64,
-<a href=#31 id=31 data-nosnippet>31</a>    <span class="doccomment">/// Phase within the blink cycle, [0, blink_period).
-<a href=#32 id=32 data-nosnippet>32</a>    </span>phase: f64,
-<a href=#33 id=33 data-nosnippet>33</a>    <span class="doccomment">/// Time within an active blink, seconds; `None` when open.
-<a href=#34 id=34 data-nosnippet>34</a>    </span>blink_t: <span class="prelude-ty">Option</span>&lt;f64&gt;,
-<a href=#35 id=35 data-nosnippet>35</a>}
-<a href=#36 id=36 data-nosnippet>36</a>
-<a href=#37 id=37 data-nosnippet>37</a><span class="doccomment">/// One blink's Gaussian closure: total duration and depth.
-<a href=#38 id=38 data-nosnippet>38</a></span><span class="kw">const </span>BLINK_DURATION_S: f64 = <span class="number">0.24</span>;
-<a href=#39 id=39 data-nosnippet>39</a><span class="kw">const </span>BLINK_CENTER_S: f64 = <span class="number">0.12</span>;
-<a href=#40 id=40 data-nosnippet>40</a><span class="kw">const </span>BLINK_WIDTH_S: f64 = <span class="number">0.05</span>;
-<a href=#41 id=41 data-nosnippet>41</a><span class="kw">const </span>BLINK_DEPTH: f64 = <span class="number">0.97</span>;
-<a href=#42 id=42 data-nosnippet>42</a>
-<a href=#43 id=43 data-nosnippet>43</a><span class="kw">impl </span>Eyelid {
-<a href=#44 id=44 data-nosnippet>44</a>    <span class="kw">pub fn </span>new() -&gt; <span class="self">Self </span>{
-<a href=#45 id=45 data-nosnippet>45</a>        <span class="self">Self </span>{
-<a href=#46 id=46 data-nosnippet>46</a>            set_point: <span class="number">1.0</span>,
-<a href=#47 id=47 data-nosnippet>47</a>            blink_period: <span class="number">4.0</span>,
-<a href=#48 id=48 data-nosnippet>48</a>            phase: <span class="number">0.0</span>,
-<a href=#49 id=49 data-nosnippet>49</a>            blink_t: <span class="prelude-val">None</span>,
-<a href=#50 id=50 data-nosnippet>50</a>        }
-<a href=#51 id=51 data-nosnippet>51</a>    }
-<a href=#52 id=52 data-nosnippet>52</a>
-<a href=#53 id=53 data-nosnippet>53</a>    <span class="doccomment">/// Advance the lid. When the phase crosses the period a blink
-<a href=#54 id=54 data-nosnippet>54</a>    /// starts; inside one, transmission follows a Gaussian dip.
-<a href=#55 id=55 data-nosnippet>55</a>    </span><span class="kw">pub fn </span>step(<span class="kw-2">&amp;mut </span><span class="self">self</span>, dt: f64) {
-<a href=#56 id=56 data-nosnippet>56</a>        <span class="kw">if let </span><span class="prelude-val">Some</span>(t) = <span class="self">self</span>.blink_t {
-<a href=#57 id=57 data-nosnippet>57</a>            <span class="kw">let </span>t = t + dt;
-<a href=#58 id=58 data-nosnippet>58</a>            <span class="self">self</span>.blink_t = (t &lt; BLINK_DURATION_S).then_some(t);
-<a href=#59 id=59 data-nosnippet>59</a>        } <span class="kw">else </span>{
-<a href=#60 id=60 data-nosnippet>60</a>            <span class="self">self</span>.phase += dt;
-<a href=#61 id=61 data-nosnippet>61</a>            <span class="kw">if </span><span class="self">self</span>.phase &gt;= <span class="self">self</span>.blink_period {
-<a href=#62 id=62 data-nosnippet>62</a>                <span class="self">self</span>.phase -= <span class="self">self</span>.blink_period;
-<a href=#63 id=63 data-nosnippet>63</a>                <span class="self">self</span>.blink_t = <span class="prelude-val">Some</span>(<span class="number">0.0</span>);
-<a href=#64 id=64 data-nosnippet>64</a>            }
-<a href=#65 id=65 data-nosnippet>65</a>        }
-<a href=#66 id=66 data-nosnippet>66</a>    }
-<a href=#67 id=67 data-nosnippet>67</a>
-<a href=#68 id=68 data-nosnippet>68</a>    <span class="doccomment">/// Current transmission, [0, 1]: the set-point scaled down by any
-<a href=#69 id=69 data-nosnippet>69</a>    /// active blink's Gaussian occlusion.
-<a href=#70 id=70 data-nosnippet>70</a>    </span><span class="kw">pub fn </span>transmission(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; f64 {
-<a href=#71 id=71 data-nosnippet>71</a>        <span class="kw">let </span>open = <span class="self">self</span>.set_point.clamp(<span class="number">0.0</span>, <span class="number">1.0</span>);
-<a href=#72 id=72 data-nosnippet>72</a>        <span class="kw">match </span><span class="self">self</span>.blink_t {
-<a href=#73 id=73 data-nosnippet>73</a>            <span class="prelude-val">Some</span>(t) =&gt; {
-<a href=#74 id=74 data-nosnippet>74</a>                <span class="kw">let </span>dip =
-<a href=#75 id=75 data-nosnippet>75</a>                    BLINK_DEPTH * (-<span class="number">0.5 </span>* ((t - BLINK_CENTER_S) / BLINK_WIDTH_S).powi(<span class="number">2</span>)).exp();
-<a href=#76 id=76 data-nosnippet>76</a>                open * (<span class="number">1.0 </span>- dip)
-<a href=#77 id=77 data-nosnippet>77</a>            }
-<a href=#78 id=78 data-nosnippet>78</a>            <span class="prelude-val">None </span>=&gt; open,
-<a href=#79 id=79 data-nosnippet>79</a>        }
-<a href=#80 id=80 data-nosnippet>80</a>    }
-<a href=#81 id=81 data-nosnippet>81</a>}
-<a href=#82 id=82 data-nosnippet>82</a>
-<a href=#83 id=83 data-nosnippet>83</a><span class="kw">impl </span>Default <span class="kw">for </span>Eyelid {
-<a href=#84 id=84 data-nosnippet>84</a>    <span class="kw">fn </span>default() -&gt; <span class="self">Self </span>{
-<a href=#85 id=85 data-nosnippet>85</a>        <span class="self">Self</span>::new()
-<a href=#86 id=86 data-nosnippet>86</a>    }
-<a href=#87 id=87 data-nosnippet>87</a>}
-<a href=#88 id=88 data-nosnippet>88</a>
-<a href=#89 id=89 data-nosnippet>89</a><span class="doccomment">/// The iris aperture in millimetres, driven by the light reflex.
-<a href=#90 id=90 data-nosnippet>90</a>///
-<a href=#91 id=91 data-nosnippet>91</a>/// The reflex is logarithmic (Weber–Fechner at the sphincter):
-<a href=#92 id=92 data-nosnippet>92</a>/// the target diameter decreases with log luminance over the
-<a href=#93 id=93 data-nosnippet>93</a>/// mesopic–photopic range, bounded by the anatomy (~2 mm fully
-<a href=#94 id=94 data-nosnippet>94</a>/// constricted, ~8 mm fully dilated). A sympathetic component widens
-<a href=#95 id=95 data-nosnippet>95</a>/// the floor under arousal — carried in as `ne_drive`.
-<a href=#96 id=96 data-nosnippet>96</a></span><span class="attr">#[derive(Clone, Debug)]
-<a href=#97 id=97 data-nosnippet>97</a></span><span class="kw">pub struct </span>Pupil {
-<a href=#98 id=98 data-nosnippet>98</a>    <span class="doccomment">/// Diameter in mm.
-<a href=#99 id=99 data-nosnippet>99</a>    </span><span class="kw">pub </span>diameter_mm: f64,
-<a href=#100 id=100 data-nosnippet>100</a>}
-<a href=#101 id=101 data-nosnippet>101</a>
-<a href=#102 id=102 data-nosnippet>102</a><span class="doccomment">/// Anatomical bounds: maximally constricted to maximally dilated.
-<a href=#103 id=103 data-nosnippet>103</a></span><span class="kw">const </span>PUPIL_MIN_MM: f64 = <span class="number">2.0</span>;
-<a href=#104 id=104 data-nosnippet>104</a><span class="kw">const </span>PUPIL_MAX_MM: f64 = <span class="number">8.0</span>;
-<a href=#105 id=105 data-nosnippet>105</a><span class="doccomment">/// Iris muscle rate constant — the reflex settles over ~300 ms.
-<a href=#106 id=106 data-nosnippet>106</a></span><span class="kw">const </span>PUPIL_RATE: f64 = <span class="number">12.0</span>;
-<a href=#107 id=107 data-nosnippet>107</a>
-<a href=#108 id=108 data-nosnippet>108</a><span class="kw">impl </span>Pupil {
-<a href=#109 id=109 data-nosnippet>109</a>    <span class="kw">pub fn </span>new() -&gt; <span class="self">Self </span>{
-<a href=#110 id=110 data-nosnippet>110</a>        <span class="self">Self </span>{ diameter_mm: <span class="number">5.0 </span>}
-<a href=#111 id=111 data-nosnippet>111</a>    }
-<a href=#112 id=112 data-nosnippet>112</a>
-<a href=#113 id=113 data-nosnippet>113</a>    <span class="doccomment">/// Steady-state diameter for a mean luminance `lum` (≥0) and
-<a href=#114 id=114 data-nosnippet>114</a>    /// sympathetic drive `ne` ∈ `[0,1]`. Log-compressive:
-<a href=#115 id=115 data-nosnippet>115</a>    /// `d* = clamp(d_dark − k·log10(1+L), min, max)`, then the
-<a href=#116 id=116 data-nosnippet>116</a>    /// dilator adds up to its own millimetre at full drive.
-<a href=#117 id=117 data-nosnippet>117</a>    </span><span class="kw">fn </span>target(<span class="kw-2">&amp;</span><span class="self">self</span>, lum: f64, ne: f64) -&gt; f64 {
-<a href=#118 id=118 data-nosnippet>118</a>        <span class="kw">let </span>photopic = PUPIL_MAX_MM - <span class="number">2.2 </span>* (<span class="number">1.0 </span>+ lum.max(<span class="number">0.0</span>)).log10();
-<a href=#119 id=119 data-nosnippet>119</a>        <span class="kw">let </span>dilated = photopic + ne.clamp(<span class="number">0.0</span>, <span class="number">1.0</span>);
-<a href=#120 id=120 data-nosnippet>120</a>        dilated.clamp(PUPIL_MIN_MM, PUPIL_MAX_MM)
-<a href=#121 id=121 data-nosnippet>121</a>    }
-<a href=#122 id=122 data-nosnippet>122</a>
-<a href=#123 id=123 data-nosnippet>123</a>    <span class="doccomment">/// First-order approach to the reflex target.
-<a href=#124 id=124 data-nosnippet>124</a>    </span><span class="kw">pub fn </span>step(<span class="kw-2">&amp;mut </span><span class="self">self</span>, mean_luminance: f64, ne_drive: f64, dt: f64) {
-<a href=#125 id=125 data-nosnippet>125</a>        <span class="kw">let </span>target = <span class="self">self</span>.target(mean_luminance, ne_drive);
-<a href=#126 id=126 data-nosnippet>126</a>        <span class="self">self</span>.diameter_mm += (target - <span class="self">self</span>.diameter_mm) * (PUPIL_RATE * dt).min(<span class="number">1.0</span>);
-<a href=#127 id=127 data-nosnippet>127</a>        <span class="self">self</span>.diameter_mm = <span class="self">self</span>.diameter_mm.clamp(PUPIL_MIN_MM, PUPIL_MAX_MM);
-<a href=#128 id=128 data-nosnippet>128</a>    }
-<a href=#129 id=129 data-nosnippet>129</a>
-<a href=#130 id=130 data-nosnippet>130</a>    <span class="doccomment">/// Relative retinal irradiance multiplier: pupil *area* scales
-<a href=#131 id=131 data-nosnippet>131</a>    /// the light admitted, so the gain is quadratic in diameter,
-<a href=#132 id=132 data-nosnippet>132</a>    /// normalized so a 4 mm pupil transmits 1.
-<a href=#133 id=133 data-nosnippet>133</a>    </span><span class="kw">pub fn </span>irradiance_gain(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; f64 {
-<a href=#134 id=134 data-nosnippet>134</a>        (<span class="self">self</span>.diameter_mm / <span class="number">4.0</span>).powi(<span class="number">2</span>)
-<a href=#135 id=135 data-nosnippet>135</a>    }
-<a href=#136 id=136 data-nosnippet>136</a>}
-<a href=#137 id=137 data-nosnippet>137</a>
-<a href=#138 id=138 data-nosnippet>138</a><span class="kw">impl </span>Default <span class="kw">for </span>Pupil {
-<a href=#139 id=139 data-nosnippet>139</a>    <span class="kw">fn </span>default() -&gt; <span class="self">Self </span>{
-<a href=#140 id=140 data-nosnippet>140</a>        <span class="self">Self</span>::new()
-<a href=#141 id=141 data-nosnippet>141</a>    }
-<a href=#142 id=142 data-nosnippet>142</a>}
-<a href=#143 id=143 data-nosnippet>143</a>
-<a href=#144 id=144 data-nosnippet>144</a><span class="doccomment">/// The whole ocular front end at an instant: lid transmission,
-<a href=#145 id=145 data-nosnippet>145</a>/// pupil diameter, and the defocus the ciliary body dialed in.
-<a href=#146 id=146 data-nosnippet>146</a></span><span class="attr">#[derive(Clone, Copy, Debug)]
-<a href=#147 id=147 data-nosnippet>147</a></span><span class="kw">pub struct </span>OcularState {
-<a href=#148 id=148 data-nosnippet>148</a>    <span class="doccomment">/// Lid transmission scalar ∈ `[0,1]`.
-<a href=#149 id=149 data-nosnippet>149</a>    </span><span class="kw">pub </span>lid: f64,
-<a href=#150 id=150 data-nosnippet>150</a>    <span class="doccomment">/// Pupil diameter, mm.
-<a href=#151 id=151 data-nosnippet>151</a>    </span><span class="kw">pub </span>pupil_mm: f64,
-<a href=#152 id=152 data-nosnippet>152</a>    <span class="doccomment">/// Pupillary irradiance gain relative to a 4 mm pupil.
-<a href=#153 id=153 data-nosnippet>153</a>    </span><span class="kw">pub </span>irradiance_gain: f64,
-<a href=#154 id=154 data-nosnippet>154</a>    <span class="doccomment">/// Accommodation defocus, Gaussian σ in field pixels (0 = sharp).
-<a href=#155 id=155 data-nosnippet>155</a>    </span><span class="kw">pub </span>defocus_sigma: f64,
-<a href=#156 id=156 data-nosnippet>156</a>}
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `Self_World/src/self_/vision/optics.rs`."><title>optics.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../../static.files/rustdoc-020b02a2.css"><meta name="rustdoc-vars" data-root-path="../../../../" data-static-root-path="../../../../static.files/" data-current-crate="genesis" data-themes="" data-resource-suffix="" data-rustdoc-version="1.101.0 (4fe83d837 2026-12-22)" data-channel="1.101.0" data-search-js="search-835b9732.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-9b351432.js" ><script src="../../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../../static.files/src-script-813739b1.js"></script><script defer src="../../../../src-files.js"></script><script defer src="../../../../static.files/main-b2682d9c.js"></script><noscript><link rel="stylesheet" href="../../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">genesis/self_/vision/</div>optics.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! Paraxial (Gaussian) optics of the eye. Port of eye/optics.py.
+<a href=#2 id=2 data-nosnippet>2</a>//! Distances in meters; vergence/power in diopters.
+<a href=#3 id=3 data-nosnippet>3</a>
+<a href=#4 id=4 data-nosnippet>4</a></span><span class="kw">use </span>ndarray::Array2;
+<a href=#5 id=5 data-nosnippet>5</a>
+<a href=#6 id=6 data-nosnippet>6</a><span class="kw">pub const </span>AIR: f64 = <span class="number">1.000</span>;
+<a href=#7 id=7 data-nosnippet>7</a><span class="kw">pub const </span>AQUEOUS: f64 = <span class="number">1.336</span>;
+<a href=#8 id=8 data-nosnippet>8</a><span class="kw">pub const </span>LENS_INDEX: f64 = <span class="number">1.386</span>;
+<a href=#9 id=9 data-nosnippet>9</a><span class="kw">pub const </span>VITREOUS: f64 = <span class="number">1.336</span>;
+<a href=#10 id=10 data-nosnippet>10</a>
+<a href=#11 id=11 data-nosnippet>11</a><span class="doccomment">/// ('surface', F) or ('space', d, n)
+<a href=#12 id=12 data-nosnippet>12</a></span><span class="attr">#[derive(Clone, Copy, Debug)]
+<a href=#13 id=13 data-nosnippet>13</a></span><span class="kw">pub enum </span>Element {
+<a href=#14 id=14 data-nosnippet>14</a>    Surface(f64),
+<a href=#15 id=15 data-nosnippet>15</a>    Space(f64, f64),
+<a href=#16 id=16 data-nosnippet>16</a>}
+<a href=#17 id=17 data-nosnippet>17</a>
+<a href=#18 id=18 data-nosnippet>18</a><span class="doccomment">/// Dioptric power of a single refracting spherical surface.
+<a href=#19 id=19 data-nosnippet>19</a></span><span class="kw">pub fn </span>surface_power(n: f64, n_prime: f64, radius: f64) -&gt; f64 {
+<a href=#20 id=20 data-nosnippet>20</a>    (n_prime - n) / radius
+<a href=#21 id=21 data-nosnippet>21</a>}
+<a href=#22 id=22 data-nosnippet>22</a>
+<a href=#23 id=23 data-nosnippet>23</a><span class="doccomment">/// Vergence after translation through a medium of index n over d meters.
+<a href=#24 id=24 data-nosnippet>24</a></span><span class="kw">pub fn </span>propagate_vergence(l: f64, d: f64, n: f64) -&gt; f64 {
+<a href=#25 id=25 data-nosnippet>25</a>    l / (<span class="number">1.0 </span>- (d / n) * l)
+<a href=#26 id=26 data-nosnippet>26</a>}
+<a href=#27 id=27 data-nosnippet>27</a>
+<a href=#28 id=28 data-nosnippet>28</a><span class="doccomment">/// Trace vergence through the eye; returns (final vergence, trace).
+<a href=#29 id=29 data-nosnippet>29</a></span><span class="kw">pub fn </span>trace_vergence(elements: <span class="kw-2">&amp;</span>[Element], l0: f64) -&gt; (f64, Vec&lt;f64&gt;) {
+<a href=#30 id=30 data-nosnippet>30</a>    <span class="kw">let </span><span class="kw-2">mut </span>l = l0;
+<a href=#31 id=31 data-nosnippet>31</a>    <span class="kw">let </span><span class="kw-2">mut </span>trace = Vec::with_capacity(elements.len());
+<a href=#32 id=32 data-nosnippet>32</a>    <span class="kw">for </span>el <span class="kw">in </span>elements {
+<a href=#33 id=33 data-nosnippet>33</a>        l = <span class="kw">match </span><span class="kw-2">*</span>el {
+<a href=#34 id=34 data-nosnippet>34</a>            Element::Surface(f) =&gt; l + f,
+<a href=#35 id=35 data-nosnippet>35</a>            Element::Space(d, n) =&gt; propagate_vergence(l, d, n),
+<a href=#36 id=36 data-nosnippet>36</a>        };
+<a href=#37 id=37 data-nosnippet>37</a>        trace.push(l);
+<a href=#38 id=38 data-nosnippet>38</a>    }
+<a href=#39 id=39 data-nosnippet>39</a>    (l, trace)
+<a href=#40 id=40 data-nosnippet>40</a>}
+<a href=#41 id=41 data-nosnippet>41</a>
+<a href=#42 id=42 data-nosnippet>42</a><span class="comment">// ------------------------------------------------------------- ABCD matrices
+<a href=#43 id=43 data-nosnippet>43</a>
+<a href=#44 id=44 data-nosnippet>44</a></span><span class="kw">fn </span>mat_mul(a: <span class="kw-2">&amp;</span>[[f64; <span class="number">2</span>]; <span class="number">2</span>], b: <span class="kw-2">&amp;</span>[[f64; <span class="number">2</span>]; <span class="number">2</span>]) -&gt; [[f64; <span class="number">2</span>]; <span class="number">2</span>] {
+<a href=#45 id=45 data-nosnippet>45</a>    <span class="kw">let </span><span class="kw-2">mut </span>m = [[<span class="number">0.0</span>; <span class="number">2</span>]; <span class="number">2</span>];
+<a href=#46 id=46 data-nosnippet>46</a>    <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..<span class="number">2 </span>{
+<a href=#47 id=47 data-nosnippet>47</a>        <span class="kw">for </span>j <span class="kw">in </span><span class="number">0</span>..<span class="number">2 </span>{
+<a href=#48 id=48 data-nosnippet>48</a>            m[i][j] = a[i][<span class="number">0</span>] * b[<span class="number">0</span>][j] + a[i][<span class="number">1</span>] * b[<span class="number">1</span>][j];
+<a href=#49 id=49 data-nosnippet>49</a>        }
+<a href=#50 id=50 data-nosnippet>50</a>    }
+<a href=#51 id=51 data-nosnippet>51</a>    m
+<a href=#52 id=52 data-nosnippet>52</a>}
+<a href=#53 id=53 data-nosnippet>53</a>
+<a href=#54 id=54 data-nosnippet>54</a><span class="doccomment">/// Refraction at a thin surface of power F (diopters).
+<a href=#55 id=55 data-nosnippet>55</a></span><span class="kw">pub fn </span>refract_matrix(f: f64) -&gt; [[f64; <span class="number">2</span>]; <span class="number">2</span>] {
+<a href=#56 id=56 data-nosnippet>56</a>    [[<span class="number">1.0</span>, <span class="number">0.0</span>], [-f, <span class="number">1.0</span>]]
+<a href=#57 id=57 data-nosnippet>57</a>}
+<a href=#58 id=58 data-nosnippet>58</a>
+<a href=#59 id=59 data-nosnippet>59</a><span class="doccomment">/// Translation through a medium of index n over reduced distance d/n.
+<a href=#60 id=60 data-nosnippet>60</a></span><span class="kw">pub fn </span>translate_matrix(d: f64, n: f64) -&gt; [[f64; <span class="number">2</span>]; <span class="number">2</span>] {
+<a href=#61 id=61 data-nosnippet>61</a>    [[<span class="number">1.0</span>, d / n], [<span class="number">0.0</span>, <span class="number">1.0</span>]]
+<a href=#62 id=62 data-nosnippet>62</a>}
+<a href=#63 id=63 data-nosnippet>63</a>
+<a href=#64 id=64 data-nosnippet>64</a><span class="doccomment">/// Cascade elements into one ABCD matrix (M = E_n @ ... @ E_1).
+<a href=#65 id=65 data-nosnippet>65</a></span><span class="kw">pub fn </span>system_matrix(elements: <span class="kw-2">&amp;</span>[Element]) -&gt; [[f64; <span class="number">2</span>]; <span class="number">2</span>] {
+<a href=#66 id=66 data-nosnippet>66</a>    <span class="kw">let </span><span class="kw-2">mut </span>m = [[<span class="number">1.0</span>, <span class="number">0.0</span>], [<span class="number">0.0</span>, <span class="number">1.0</span>]];
+<a href=#67 id=67 data-nosnippet>67</a>    <span class="kw">for </span>el <span class="kw">in </span>elements {
+<a href=#68 id=68 data-nosnippet>68</a>        <span class="kw">let </span>e = <span class="kw">match </span><span class="kw-2">*</span>el {
+<a href=#69 id=69 data-nosnippet>69</a>            Element::Surface(f) =&gt; refract_matrix(f),
+<a href=#70 id=70 data-nosnippet>70</a>            Element::Space(d, n) =&gt; translate_matrix(d, n),
+<a href=#71 id=71 data-nosnippet>71</a>        };
+<a href=#72 id=72 data-nosnippet>72</a>        m = mat_mul(<span class="kw-2">&amp;</span>e, <span class="kw-2">&amp;</span>m);
+<a href=#73 id=73 data-nosnippet>73</a>    }
+<a href=#74 id=74 data-nosnippet>74</a>    m
+<a href=#75 id=75 data-nosnippet>75</a>}
+<a href=#76 id=76 data-nosnippet>76</a>
+<a href=#77 id=77 data-nosnippet>77</a><span class="doccomment">/// Back focal length in air (meters) for object at infinity.
+<a href=#78 id=78 data-nosnippet>78</a></span><span class="kw">pub fn </span>back_focal_length(elements: <span class="kw-2">&amp;</span>[Element]) -&gt; f64 {
+<a href=#79 id=79 data-nosnippet>79</a>    <span class="kw">let </span>m = system_matrix(elements);
+<a href=#80 id=80 data-nosnippet>80</a>    <span class="kw">let </span>c = m[<span class="number">1</span>][<span class="number">0</span>];
+<a href=#81 id=81 data-nosnippet>81</a>    <span class="kw">if </span>c != <span class="number">0.0 </span>{ -<span class="number">1.0 </span>/ c } <span class="kw">else </span>{ f64::INFINITY }
+<a href=#82 id=82 data-nosnippet>82</a>}
+<a href=#83 id=83 data-nosnippet>83</a>
+<a href=#84 id=84 data-nosnippet>84</a><span class="comment">// ---------------------------------------------------------- schematic eye
+<a href=#85 id=85 data-nosnippet>85</a>
+<a href=#86 id=86 data-nosnippet>86</a></span><span class="doccomment">/// Two-thin-lens schematic eye: cornea (F_c), crystalline lens (F_l,
+<a href=#87 id=87 data-nosnippet>87</a>/// variable = accommodation), vitreous to retina at axial length AL.
+<a href=#88 id=88 data-nosnippet>88</a></span><span class="kw">pub fn </span>schematic_eye(al: f64, lens_power: f64, cornea_power: f64) -&gt; Vec&lt;Element&gt; {
+<a href=#89 id=89 data-nosnippet>89</a>    <span class="kw">let </span>d_cornea_lens = <span class="number">0.0035</span>;
+<a href=#90 id=90 data-nosnippet>90</a>    <span class="kw">let </span>d_lens_retina = al - d_cornea_lens - <span class="number">0.0004</span>;
+<a href=#91 id=91 data-nosnippet>91</a>    <span class="macro">vec!</span>[
+<a href=#92 id=92 data-nosnippet>92</a>        Element::Surface(cornea_power),
+<a href=#93 id=93 data-nosnippet>93</a>        Element::Space(<span class="number">0.0035</span>, AQUEOUS),
+<a href=#94 id=94 data-nosnippet>94</a>        Element::Surface(lens_power),
+<a href=#95 id=95 data-nosnippet>95</a>        Element::Space(d_lens_retina, VITREOUS),
+<a href=#96 id=96 data-nosnippet>96</a>    ]
+<a href=#97 id=97 data-nosnippet>97</a>}
+<a href=#98 id=98 data-nosnippet>98</a>
+<a href=#99 id=99 data-nosnippet>99</a><span class="doccomment">/// Dioptric distance P_ax = n'/AL — power the eye 'needs'.
+<a href=#100 id=100 data-nosnippet>100</a></span><span class="kw">pub fn </span>axial_power(al: f64) -&gt; f64 {
+<a href=#101 id=101 data-nosnippet>101</a>    VITREOUS / al
+<a href=#102 id=102 data-nosnippet>102</a>}
+<a href=#103 id=103 data-nosnippet>103</a>
+<a href=#104 id=104 data-nosnippet>104</a><span class="doccomment">/// Total effective power of the schematic eye (diopters).
+<a href=#105 id=105 data-nosnippet>105</a></span><span class="kw">pub fn </span>total_eye_power(elements: <span class="kw-2">&amp;</span>[Element]) -&gt; f64 {
+<a href=#106 id=106 data-nosnippet>106</a>    -system_matrix(elements)[<span class="number">1</span>][<span class="number">0</span>]
+<a href=#107 id=107 data-nosnippet>107</a>}
+<a href=#108 id=108 data-nosnippet>108</a>
+<a href=#109 id=109 data-nosnippet>109</a><span class="doccomment">/// Refractive error in diopters (spherical equivalent) at object distance.
+<a href=#110 id=110 data-nosnippet>110</a></span><span class="kw">pub fn </span>refractive_error(al: f64, lens_power: f64, cornea_power: f64, object_distance: f64) -&gt; f64 {
+<a href=#111 id=111 data-nosnippet>111</a>    defocus_diopters(
+<a href=#112 id=112 data-nosnippet>112</a>        <span class="kw-2">&amp;</span>schematic_eye(al, lens_power, cornea_power),
+<a href=#113 id=113 data-nosnippet>113</a>        object_distance,
+<a href=#114 id=114 data-nosnippet>114</a>    )
+<a href=#115 id=115 data-nosnippet>115</a>}
+<a href=#116 id=116 data-nosnippet>116</a>
+<a href=#117 id=117 data-nosnippet>117</a><span class="doccomment">/// Residual defocus at the retina plane, in diopters.
+<a href=#118 id=118 data-nosnippet>118</a></span><span class="kw">pub fn </span>defocus_diopters(elements: <span class="kw-2">&amp;</span>[Element], object_distance: f64) -&gt; f64 {
+<a href=#119 id=119 data-nosnippet>119</a>    <span class="kw">let </span>l0 = <span class="kw">if </span>object_distance.is_infinite() {
+<a href=#120 id=120 data-nosnippet>120</a>        <span class="number">0.0
+<a href=#121 id=121 data-nosnippet>121</a>    </span>} <span class="kw">else </span>{
+<a href=#122 id=122 data-nosnippet>122</a>        -AIR / object_distance
+<a href=#123 id=123 data-nosnippet>123</a>    };
+<a href=#124 id=124 data-nosnippet>124</a>    <span class="kw">let </span>last = elements.last().copied().unwrap();
+<a href=#125 id=125 data-nosnippet>125</a>    <span class="kw">let </span>(d_last, n_last) = <span class="kw">match </span>last {
+<a href=#126 id=126 data-nosnippet>126</a>        Element::Space(d, n) <span class="kw">if </span>d != <span class="number">0.0 </span>=&gt; (d, n),
+<a href=#127 id=127 data-nosnippet>127</a>        <span class="kw">_ </span>=&gt; <span class="macro">panic!</span>(<span class="string">"elements must end with Space(d, n) to retina"</span>),
+<a href=#128 id=128 data-nosnippet>128</a>    };
+<a href=#129 id=129 data-nosnippet>129</a>    <span class="kw">let </span>(l_pre, <span class="kw">_</span>) = trace_vergence(<span class="kw-2">&amp;</span>elements[..elements.len() - <span class="number">1</span>], l0);
+<a href=#130 id=130 data-nosnippet>130</a>    l_pre - n_last / d_last
+<a href=#131 id=131 data-nosnippet>131</a>}
+<a href=#132 id=132 data-nosnippet>132</a>
+<a href=#133 id=133 data-nosnippet>133</a><span class="comment">// ------------------------------------------------------- depth of field
+<a href=#134 id=134 data-nosnippet>134</a>
+<a href=#135 id=135 data-nosnippet>135</a></span><span class="doccomment">/// Blur circle diameter (meters) on retina.
+<a href=#136 id=136 data-nosnippet>136</a></span><span class="kw">pub fn </span>geometric_blur(pupil_d: f64, defocus_m: f64, eye_power: f64) -&gt; f64 {
+<a href=#137 id=137 data-nosnippet>137</a>    pupil_d * defocus_m.abs() / eye_power
+<a href=#138 id=138 data-nosnippet>138</a>}
+<a href=#139 id=139 data-nosnippet>139</a>
+<a href=#140 id=140 data-nosnippet>140</a><span class="doccomment">/// Airy disk diameter ~ 2.44 * lambda * f_number.
+<a href=#141 id=141 data-nosnippet>141</a></span><span class="kw">pub fn </span>diffraction_spot(pupil_d: f64, wavelength: f64, eye_power: f64) -&gt; f64 {
+<a href=#142 id=142 data-nosnippet>142</a>    <span class="kw">let </span>f_number = <span class="number">1.0 </span>/ (eye_power * pupil_d);
+<a href=#143 id=143 data-nosnippet>143</a>    <span class="number">2.44 </span>* wavelength * f_number
+<a href=#144 id=144 data-nosnippet>144</a>}
+<a href=#145 id=145 data-nosnippet>145</a>
+<a href=#146 id=146 data-nosnippet>146</a><span class="doccomment">/// Depth of field around best focus (meters).
+<a href=#147 id=147 data-nosnippet>147</a>/// Returns (near_limit, far_limit); far is f64::INFINITY.
+<a href=#148 id=148 data-nosnippet>148</a></span><span class="kw">pub fn </span>depth_of_field(pupil_d: f64, max_blur_deg: f64, eye_power: f64, al: f64) -&gt; (f64, f64) {
+<a href=#149 id=149 data-nosnippet>149</a>    <span class="kw">let </span>blur_retina = (max_blur_deg.to_radians()).tan() * al;
+<a href=#150 id=150 data-nosnippet>150</a>    <span class="kw">let </span>d_tol = blur_retina * eye_power / pupil_d;
+<a href=#151 id=151 data-nosnippet>151</a>    (<span class="number">1.0 </span>/ d_tol, f64::INFINITY)
+<a href=#152 id=152 data-nosnippet>152</a>}
+<a href=#153 id=153 data-nosnippet>153</a>
+<a href=#154 id=154 data-nosnippet>154</a><span class="comment">// ------------------------------------------------------------ Zernike / PSF
+<a href=#155 id=155 data-nosnippet>155</a>
+<a href=#156 id=156 data-nosnippet>156</a></span><span class="doccomment">/// Zernike polynomial Z_n^m over unit pupil (rho in \[0,1\]).
+<a href=#157 id=157 data-nosnippet>157</a></span><span class="kw">pub fn </span>zernike_nm(n: usize, m: i32, rho: f64, theta: f64) -&gt; f64 {
+<a href=#158 id=158 data-nosnippet>158</a>    <span class="kw">let </span>am = m.unsigned_abs() <span class="kw">as </span>usize;
+<a href=#159 id=159 data-nosnippet>159</a>    <span class="kw">let </span><span class="kw-2">mut </span>r = <span class="number">0.0</span>;
+<a href=#160 id=160 data-nosnippet>160</a>    <span class="kw">for </span>k <span class="kw">in </span><span class="number">0</span>..=((n - am) / <span class="number">2</span>) {
+<a href=#161 id=161 data-nosnippet>161</a>        <span class="kw">let </span>num = (-<span class="number">1f64</span>).powi(k <span class="kw">as </span>i32) * factorial(n - k);
+<a href=#162 id=162 data-nosnippet>162</a>        <span class="kw">let </span>den = factorial(k) * factorial((n + am) / <span class="number">2 </span>- k) * factorial((n - am) / <span class="number">2 </span>- k);
+<a href=#163 id=163 data-nosnippet>163</a>        r += num / den * rho.powi((n - <span class="number">2 </span>* k) <span class="kw">as </span>i32);
+<a href=#164 id=164 data-nosnippet>164</a>    }
+<a href=#165 id=165 data-nosnippet>165</a>    <span class="kw">if </span>m &gt;= <span class="number">0 </span>{
+<a href=#166 id=166 data-nosnippet>166</a>        r * (m <span class="kw">as </span>f64 * theta).cos()
+<a href=#167 id=167 data-nosnippet>167</a>    } <span class="kw">else </span>{
+<a href=#168 id=168 data-nosnippet>168</a>        r * ((-m) <span class="kw">as </span>f64 * theta).sin()
+<a href=#169 id=169 data-nosnippet>169</a>    }
+<a href=#170 id=170 data-nosnippet>170</a>}
+<a href=#171 id=171 data-nosnippet>171</a>
+<a href=#172 id=172 data-nosnippet>172</a><span class="kw">fn </span>factorial(n: usize) -&gt; f64 {
+<a href=#173 id=173 data-nosnippet>173</a>    (<span class="number">1</span>..=n).map(|i| i <span class="kw">as </span>f64).product()
+<a href=#174 id=174 data-nosnippet>174</a>}
+<a href=#175 id=175 data-nosnippet>175</a>
+<a href=#176 id=176 data-nosnippet>176</a><span class="doccomment">/// Compute PSF from Zernike coefficients {(n,m): coeff_meters}.
+<a href=#177 id=177 data-nosnippet>177</a>/// Returns normalized PSF array (N x N) and grid coords.
+<a href=#178 id=178 data-nosnippet>178</a>/// Uses a direct DFT-free approach: FFT via naive O(N^4) is too slow,
+<a href=#179 id=179 data-nosnippet>179</a>/// so we compute the PSF by brute-force Fourier transform only for small N;
+<a href=#180 id=180 data-nosnippet>180</a>/// for production sizes this is a research tool, not the hot path.
+<a href=#181 id=181 data-nosnippet>181</a></span><span class="kw">pub fn </span>wavefront_psf(
+<a href=#182 id=182 data-nosnippet>182</a>    c_coeffs: <span class="kw-2">&amp;</span>[(usize, i32, f64)],
+<a href=#183 id=183 data-nosnippet>183</a>    pupil_d: usize,
+<a href=#184 id=184 data-nosnippet>184</a>    wavelength: f64,
+<a href=#185 id=185 data-nosnippet>185</a>    _eye_power: f64,
+<a href=#186 id=186 data-nosnippet>186</a>) -&gt; (Array2&lt;f64&gt;, (Vec&lt;f64&gt;, Vec&lt;f64&gt;)) {
+<a href=#187 id=187 data-nosnippet>187</a>    <span class="kw">use </span>num_complex::Complex;
+<a href=#188 id=188 data-nosnippet>188</a>    <span class="kw">let </span>n = pupil_d;
+<a href=#189 id=189 data-nosnippet>189</a>    <span class="kw">let </span>k = <span class="number">2.0 </span>* std::f64::consts::PI / wavelength;
+<a href=#190 id=190 data-nosnippet>190</a>    <span class="comment">// pupil function P on N x N grid over [-1,1]
+<a href=#191 id=191 data-nosnippet>191</a>    </span><span class="kw">let </span><span class="kw-2">mut </span>p = <span class="macro">vec!</span>[Complex::new(<span class="number">0.0</span>, <span class="number">0.0</span>); n * n];
+<a href=#192 id=192 data-nosnippet>192</a>    <span class="kw">let </span><span class="kw-2">mut </span>xs = <span class="macro">vec!</span>[<span class="number">0.0</span>; n];
+<a href=#193 id=193 data-nosnippet>193</a>    <span class="kw">let </span><span class="kw-2">mut </span>ys = <span class="macro">vec!</span>[<span class="number">0.0</span>; n];
+<a href=#194 id=194 data-nosnippet>194</a>    <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..n {
+<a href=#195 id=195 data-nosnippet>195</a>        <span class="kw">let </span>v = -<span class="number">1.0 </span>+ <span class="number">2.0 </span>* i <span class="kw">as </span>f64 / (n - <span class="number">1</span>) <span class="kw">as </span>f64;
+<a href=#196 id=196 data-nosnippet>196</a>        xs[i] = v;
+<a href=#197 id=197 data-nosnippet>197</a>        ys[i] = v;
+<a href=#198 id=198 data-nosnippet>198</a>    }
+<a href=#199 id=199 data-nosnippet>199</a>    <span class="kw">for </span>iy <span class="kw">in </span><span class="number">0</span>..n {
+<a href=#200 id=200 data-nosnippet>200</a>        <span class="kw">for </span>ix <span class="kw">in </span><span class="number">0</span>..n {
+<a href=#201 id=201 data-nosnippet>201</a>            <span class="kw">let </span>x = xs[ix];
+<a href=#202 id=202 data-nosnippet>202</a>            <span class="kw">let </span>y = ys[iy];
+<a href=#203 id=203 data-nosnippet>203</a>            <span class="kw">let </span>rho = (x * x + y * y).sqrt();
+<a href=#204 id=204 data-nosnippet>204</a>            <span class="kw">if </span>rho &gt; <span class="number">1.0 </span>{
+<a href=#205 id=205 data-nosnippet>205</a>                <span class="kw">continue</span>;
+<a href=#206 id=206 data-nosnippet>206</a>            }
+<a href=#207 id=207 data-nosnippet>207</a>            <span class="kw">let </span>theta = y.atan2(x);
+<a href=#208 id=208 data-nosnippet>208</a>            <span class="kw">let </span><span class="kw-2">mut </span>w = <span class="number">0.0</span>;
+<a href=#209 id=209 data-nosnippet>209</a>            <span class="kw">for </span><span class="kw-2">&amp;</span>(zn, zm, c) <span class="kw">in </span>c_coeffs {
+<a href=#210 id=210 data-nosnippet>210</a>                w += c * zernike_nm(zn, zm, rho, theta);
+<a href=#211 id=211 data-nosnippet>211</a>            }
+<a href=#212 id=212 data-nosnippet>212</a>            p[iy * n + ix] = Complex::from_polar(<span class="number">1.0</span>, k * w);
+<a href=#213 id=213 data-nosnippet>213</a>        }
+<a href=#214 id=214 data-nosnippet>214</a>    }
+<a href=#215 id=215 data-nosnippet>215</a>    <span class="comment">// PSF = |fftshift(fft2(P))|^2, normalized to unit sum
+<a href=#216 id=216 data-nosnippet>216</a>    </span><span class="kw">let </span>spec = <span class="kw">crate</span>::self_::vision::image::fft2_complex(<span class="kw-2">&amp;</span>p, n);
+<a href=#217 id=217 data-nosnippet>217</a>    <span class="kw">let </span>shifted = <span class="kw">crate</span>::self_::vision::image::fftshift(<span class="kw-2">&amp;</span>spec, n);
+<a href=#218 id=218 data-nosnippet>218</a>    <span class="kw">let </span>psf: Vec&lt;f64&gt; = shifted.iter().map(|c| c.norm_sqr()).collect();
+<a href=#219 id=219 data-nosnippet>219</a>    <span class="kw">let </span>total: f64 = psf.iter().sum();
+<a href=#220 id=220 data-nosnippet>220</a>    <span class="kw">let </span>psf_arr = Array2::from_shape_fn((n, n), |(y, x)| psf[y * n + x] / total);
+<a href=#221 id=221 data-nosnippet>221</a>    (psf_arr, (xs, ys))
+<a href=#222 id=222 data-nosnippet>222</a>}
 </code></pre></div></section></main></body></html>

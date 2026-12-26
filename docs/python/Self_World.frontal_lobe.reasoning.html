@@ -14,26 +14,48 @@
 This&nbsp;package&nbsp;bundles&nbsp;Genesis's&nbsp;reasoning&nbsp;subsystems&nbsp;into&nbsp;a&nbsp;coherent<br>
 unit.&nbsp;Consumers&nbsp;import&nbsp;from&nbsp;here&nbsp;rather&nbsp;than&nbsp;individual&nbsp;modules.<br>
 &nbsp;<br>
-Subsystems:<br>
-&nbsp;&nbsp;&nbsp;&nbsp;<a href="#Reasoner">Reasoner</a>,&nbsp;<a href="#ReasoningType">ReasoningType</a>,&nbsp;<a href="#ReasoningResult">ReasoningResult</a>,&nbsp;<a href="#ReasoningStrategy">ReasoningStrategy</a>&nbsp;—<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;core&nbsp;reasoning&nbsp;engine<br>
-&nbsp;&nbsp;&nbsp;&nbsp;<a href="#Analogizer">Analogizer</a>,&nbsp;<a href="#AnalogyPair">AnalogyPair</a>,&nbsp;<a href="#AnalogyInsight">AnalogyInsight</a>&nbsp;—&nbsp;cross-domain&nbsp;structure<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;mapping&nbsp;(finds&nbsp;connections&nbsp;humans&nbsp;haven't&nbsp;seen)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;<a href="#ProblemSolver">ProblemSolver</a>,&nbsp;<a href="#Problem">Problem</a>,&nbsp;<a href="#Solution">Solution</a>,&nbsp;<a href="#SolutionStep">SolutionStep</a>,&nbsp;<a href="#GoalType">GoalType</a>&nbsp;—<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;means-ends&nbsp;analysis&nbsp;problem-solving&nbsp;engine<br>
-&nbsp;&nbsp;&nbsp;&nbsp;<a href="#TaskCompetence">TaskCompetence</a>,&nbsp;<a href="#TaskSchema">TaskSchema</a>,&nbsp;<a href="#TaskSignature">TaskSignature</a>,&nbsp;<a href="#LearnedSkill">LearnedSkill</a>&nbsp;—<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;domain-general&nbsp;task&nbsp;recognition,&nbsp;transition&nbsp;learning,&nbsp;and&nbsp;skill&nbsp;reuse<br>
-&nbsp;&nbsp;&nbsp;&nbsp;<a href="#CriticalThinker">CriticalThinker</a>,&nbsp;<a href="#CriticalAssessment">CriticalAssessment</a>,&nbsp;<a href="#AssessmentRecommendation">AssessmentRecommendation</a>&nbsp;—<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;epistemic&nbsp;evaluation&nbsp;of&nbsp;claims&nbsp;(evidence&nbsp;quality,&nbsp;source<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;credibility,&nbsp;disconfirmation&nbsp;search,&nbsp;fallacy&nbsp;detection)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;<a href="#ProbabilisticReasoning">ProbabilisticReasoning</a>,&nbsp;<a href="#BetaDistribution">BetaDistribution</a>&nbsp;—&nbsp;probabilistic&nbsp;reasoning<br>
-&nbsp;&nbsp;&nbsp;&nbsp;<a href="#TemporalReasoning">TemporalReasoning</a>,&nbsp;<a href="#TemporalRelation">TemporalRelation</a>,&nbsp;<a href="#TimeInterval">TimeInterval</a>&nbsp;—&nbsp;temporal&nbsp;reasoning<br>
-&nbsp;&nbsp;&nbsp;&nbsp;<a href="#CounterfactualReasoning">CounterfactualReasoning</a>&nbsp;—&nbsp;counterfactual&nbsp;reasoning<br>
-&nbsp;&nbsp;&nbsp;&nbsp;<a href="#MetaReasoning">MetaReasoning</a>&nbsp;—&nbsp;meta-level&nbsp;reasoning<br>
-&nbsp;&nbsp;&nbsp;&nbsp;<a href="#DriftDiffusionModel">DriftDiffusionModel</a>,&nbsp;<a href="#DecisionResult">DecisionResult</a>,&nbsp;<a href="#EvidenceAccumulator">EvidenceAccumulator</a>&nbsp;—<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;drift&nbsp;diffusion&nbsp;decision-making<br>
-&nbsp;&nbsp;&nbsp;&nbsp;<a href="#TheoryOfMind">TheoryOfMind</a>,&nbsp;<a href="#KnowledgeLevel">KnowledgeLevel</a>,&nbsp;<a href="#UserBelief">UserBelief</a>,&nbsp;<a href="#UserModel">UserModel</a>&nbsp;—<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;theory&nbsp;of&nbsp;mind</span></p>
+Core&nbsp;engines:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;reasoner.py&nbsp;—&nbsp;<a href="#Reasoner">Reasoner</a>,&nbsp;<a href="#ReasoningType">ReasoningType</a>,&nbsp;<a href="#ReasoningResult">ReasoningResult</a>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a href="#ReasoningStrategy">ReasoningStrategy</a>,&nbsp;<a href="#ReasoningGraph">ReasoningGraph</a>,&nbsp;<a href="#ReasoningRecord">ReasoningRecord</a>,&nbsp;plus<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a href="#ProbabilisticReasoning">ProbabilisticReasoning</a>/<a href="#BetaDistribution">BetaDistribution</a>,&nbsp;<a href="#TemporalReasoning">TemporalReasoning</a>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a href="#CounterfactualReasoning">CounterfactualReasoning</a>,&nbsp;and&nbsp;<a href="#MetaReasoning">MetaReasoning</a><br>
+&nbsp;&nbsp;&nbsp;&nbsp;problem_solving.py&nbsp;—&nbsp;<a href="#ProblemSolver">ProblemSolver</a>,&nbsp;<a href="#Problem">Problem</a>,&nbsp;<a href="#Solution">Solution</a>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a href="#SolutionStep">SolutionStep</a>,&nbsp;<a href="#GoalType">GoalType</a>&nbsp;(means-ends&nbsp;analysis)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;planning.py&nbsp;—&nbsp;<a href="#Planner">Planner</a>,&nbsp;<a href="#Plan">Plan</a>,&nbsp;<a href="#PlanStep">PlanStep</a>,&nbsp;<a href="#PlanStatus">PlanStatus</a>,&nbsp;<a href="#PlanStepStatus">PlanStepStatus</a><br>
+&nbsp;&nbsp;&nbsp;&nbsp;decision.py&nbsp;—&nbsp;<a href="#DecisionMaker">DecisionMaker</a>,&nbsp;<a href="#CandidateAction">CandidateAction</a>,&nbsp;<a href="#ActionType">ActionType</a>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a href="#DecisionOutcome">DecisionOutcome</a>,&nbsp;<a href="#ResourceState">ResourceState</a><br>
+&nbsp;&nbsp;&nbsp;&nbsp;drift_diffusion.py&nbsp;—&nbsp;<a href="#DriftDiffusionModel">DriftDiffusionModel</a>,&nbsp;<a href="#DecisionResult">DecisionResult</a>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a href="#EvidenceAccumulator">EvidenceAccumulator</a>&nbsp;(sequential-sampling&nbsp;decisions)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;competence.py&nbsp;—&nbsp;<a href="#TaskCompetence">TaskCompetence</a>,&nbsp;<a href="#TaskSchema">TaskSchema</a>,&nbsp;<a href="#TaskSignature">TaskSignature</a>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a href="#LearnedSkill">LearnedSkill</a>,&nbsp;<a href="#TaskContext">TaskContext</a>,&nbsp;<a href="#EffectPrediction">EffectPrediction</a>,&nbsp;and&nbsp;friends<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(domain-general&nbsp;task&nbsp;recognition&nbsp;and&nbsp;skill&nbsp;reuse)<br>
+&nbsp;<br>
+Knowledge&nbsp;and&nbsp;evaluation:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;logic.py&nbsp;—&nbsp;formula&nbsp;AST,&nbsp;deduction,&nbsp;satisfiability,&nbsp;syllogisms<br>
+&nbsp;&nbsp;&nbsp;&nbsp;modal.py&nbsp;—&nbsp;possible&nbsp;worlds,&nbsp;counterparts,&nbsp;supervenience,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;recombination,&nbsp;Humean&nbsp;mosaic<br>
+&nbsp;&nbsp;&nbsp;&nbsp;causation.py&nbsp;—&nbsp;<a href="#StructuralModel">StructuralModel</a>,&nbsp;causes,&nbsp;depends<br>
+&nbsp;&nbsp;&nbsp;&nbsp;blending.py&nbsp;—&nbsp;conceptual&nbsp;blending&nbsp;(Space,&nbsp;align,&nbsp;blend)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;induction.py&nbsp;—&nbsp;<a href="#ExampleInductor">ExampleInductor</a>,&nbsp;<a href="#TransformRule">TransformRule</a>,&nbsp;<a href="#PairStore">PairStore</a>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a href="#AbstractLevel">AbstractLevel</a>,&nbsp;<a href="#RuleStatus">RuleStatus</a><br>
+&nbsp;&nbsp;&nbsp;&nbsp;hypotheses.py&nbsp;—&nbsp;<a href="#HypothesisLedger">HypothesisLedger</a>,&nbsp;<a href="#Hypothesis">Hypothesis</a>,&nbsp;HYPOTHESIS_CAP<br>
+&nbsp;&nbsp;&nbsp;&nbsp;critical_thinking.py&nbsp;—&nbsp;<a href="#CriticalThinker">CriticalThinker</a>,&nbsp;<a href="#CriticalAssessment">CriticalAssessment</a>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a href="#AssessmentRecommendation">AssessmentRecommendation</a>,&nbsp;<a href="#EvidenceItem">EvidenceItem</a><br>
+&nbsp;&nbsp;&nbsp;&nbsp;belief_revision.py&nbsp;—&nbsp;<a href="#BeliefRevision">BeliefRevision</a>,&nbsp;<a href="#RevisionRecord">RevisionRecord</a><br>
+&nbsp;&nbsp;&nbsp;&nbsp;judgment.py&nbsp;—&nbsp;<a href="#Judge">Judge</a>,&nbsp;<a href="#Judgment">Judgment</a>,&nbsp;<a href="#Stance">Stance</a><br>
+&nbsp;&nbsp;&nbsp;&nbsp;foundations.py&nbsp;—&nbsp;<a href="#Foundations">Foundations</a>,&nbsp;<a href="#Audit">Audit</a>,&nbsp;audit<br>
+&nbsp;&nbsp;&nbsp;&nbsp;convention.py&nbsp;—&nbsp;<a href="#ConventionReport">ConventionReport</a>,&nbsp;is_convention,&nbsp;<a href="#ConventionAgent">ConventionAgent</a><br>
+&nbsp;&nbsp;&nbsp;&nbsp;analogy.py&nbsp;—&nbsp;<a href="#Analogizer">Analogizer</a>,&nbsp;<a href="#AnalogyPair">AnalogyPair</a>,&nbsp;<a href="#AnalogyInsight">AnalogyInsight</a><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(cross-domain&nbsp;structure&nbsp;mapping)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;theory_of_mind.py&nbsp;—&nbsp;<a href="#TheoryOfMind">TheoryOfMind</a>,&nbsp;<a href="#UserModel">UserModel</a>,&nbsp;<a href="#UserBelief">UserBelief</a>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a href="#KnowledgeLevel">KnowledgeLevel</a>,&nbsp;<a href="#AttributedModel">AttributedModel</a><br>
+&nbsp;<br>
+Path-imported,&nbsp;not&nbsp;re-exported:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;math_reasoning.py&nbsp;—&nbsp;try_math&nbsp;and&nbsp;the&nbsp;symbolic/computational<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;math&nbsp;engine.&nbsp;Imported&nbsp;lazily&nbsp;by&nbsp;prefrontal&nbsp;so&nbsp;the&nbsp;package<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;stays&nbsp;cheap&nbsp;to&nbsp;load.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;method_library.py&nbsp;—&nbsp;MethodLibrary/Method,&nbsp;DreamCoder-style<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;sleep-mined&nbsp;strategies.&nbsp;Currently&nbsp;dormant&nbsp;(no&nbsp;live&nbsp;caller).</span></p>
 <p>
 <table class="section">
 <tr class="decor pkg-content-decor heading-text">
@@ -5453,6 +5475,7 @@ This&nbsp;is&nbsp;how&nbsp;modal&nbsp;knowledge&nbsp;transcends&nbsp;empirical&n
 recombined&nbsp;space&nbsp;contains&nbsp;worlds&nbsp;no&nbsp;experience&nbsp;could&nbsp;have<br>
 presented,&nbsp;yet&nbsp;consistency&nbsp;within&nbsp;it&nbsp;is&nbsp;knowable&nbsp;a&nbsp;priori&nbsp;—<br>
 the&nbsp;mind&nbsp;reaches&nbsp;the&nbsp;unobserved&nbsp;by&nbsp;construction,&nbsp;not&nbsp;perception.</span></dd></dl>
+ <dl><dt><a name="-consistent"><strong>consistent</strong></a>(kb: 'Iterable[Formula]') -&gt; 'bool'</dt></dl>
  <dl><dt><a name="-contingent"><strong>contingent</strong></a>(f: 'Formula', worlds: 'Iterable[World]') -&gt; 'bool'</dt><dd><span class="code">Both&nbsp;f&nbsp;and&nbsp;¬f&nbsp;are&nbsp;possible&nbsp;—&nbsp;true&nbsp;in&nbsp;some&nbsp;worlds,&nbsp;false&nbsp;in&nbsp;others.</span></dd></dl>
  <dl><dt><a name="-contract"><strong>contract</strong></a>(kb: 'Iterable[Formula]', p: 'Formula', entrenchment: 'Mapping[Formula, float] | None' = None) -&gt; 'BeliefSet'</dt><dd><span class="code">K&nbsp;÷&nbsp;p&nbsp;—&nbsp;remove&nbsp;beliefs&nbsp;until&nbsp;p&nbsp;is&nbsp;no&nbsp;longer&nbsp;entailed.<br>
 &nbsp;<br>

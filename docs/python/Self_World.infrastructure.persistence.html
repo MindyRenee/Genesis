@@ -38,9 +38,10 @@ Using&nbsp;a&nbsp;single&nbsp;file&nbsp;keeps&nbsp;it&nbsp;simple.&nbsp;The&nbsp
 &nbsp;<br>
 #&nbsp;Performance<br>
 &nbsp;<br>
-Uses&nbsp;``orjson``&nbsp;(Rust-backed&nbsp;JSON&nbsp;library)&nbsp;when&nbsp;available&nbsp;for&nbsp;6x<br>
-faster&nbsp;serialization.&nbsp;Falls&nbsp;back&nbsp;to&nbsp;stdlib&nbsp;``json``&nbsp;if&nbsp;orjson&nbsp;is<br>
-not&nbsp;installed.</span></p>
+State&nbsp;is&nbsp;serialized&nbsp;with&nbsp;stdlib&nbsp;``json``.&nbsp;``orjson``&nbsp;was&nbsp;removed:<br>
+its&nbsp;C&nbsp;extension&nbsp;carried&nbsp;unfixable&nbsp;memory-safety&nbsp;advisories<br>
+(``uv&nbsp;audit``),&nbsp;and&nbsp;the&nbsp;cost&nbsp;is&nbsp;paid&nbsp;once&nbsp;per&nbsp;autosave,&nbsp;not&nbsp;per<br>
+operation.</span></p>
 <p>
 <table class="section">
 <tr class="decor pkg-content-decor heading-text">
@@ -51,10 +52,9 @@ not&nbsp;installed.</span></p>
 <a href="json.html">json</a><br>
 </td><td class="multicolumn"><a href="logging.html">logging</a><br>
 <a href="math.html">math</a><br>
-</td><td class="multicolumn"><a href="orjson.html">orjson</a><br>
-<a href="os.html">os</a><br>
-</td><td class="multicolumn"><a href="tempfile.html">tempfile</a><br>
-<a href="zlib.html">zlib</a><br>
+</td><td class="multicolumn"><a href="os.html">os</a><br>
+<a href="tempfile.html">tempfile</a><br>
+</td><td class="multicolumn"><a href="zlib.html">zlib</a><br>
 </td></tr></table></td></tr></table><p>
 <table class="section">
 <tr class="decor functions-decor heading-text">
@@ -184,6 +184,7 @@ Args:<br>
 <td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Data</strong></td></tr>
     
 <tr><td class="decor data-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
-<td class="singlecolumn"><strong>TYPE_CHECKING</strong> = False<br>
+<td class="singlecolumn"><strong>EMOTIONAL_TAG_SIZE</strong> = 12<br>
+<strong>TYPE_CHECKING</strong> = False<br>
 <strong>logger</strong> = &lt;Logger Self_World.infrastructure.persistence (WARNING)&gt;</td></tr></table>
 </body></html>

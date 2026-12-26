@@ -141,7 +141,7 @@ DELEGATORS = {
     "scripts/discord_pulse.py": "default_data_dir",
     "scripts/restore_archived_dreams.py": "default_data_dir",
     "scripts/recover_pruned_concepts.py": "default_data_dir",
-    "Self_World/eval/abstraction_gradient.py": "default_data_dir",
+    "eval/abstraction_gradient.py": "default_data_dir",
     "scripts/setup_embeddings.py": "default_data_dir",
 }
 

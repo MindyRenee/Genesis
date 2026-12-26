@@ -211,7 +211,7 @@ under&nbsp;the&nbsp;aperture&nbsp;constraint&nbsp;—&nbsp;which&nbsp;is&nbsp;ex
 saliency&nbsp;map&nbsp;and&nbsp;the&nbsp;sensorimotor&nbsp;areas&nbsp;need:&nbsp;where&nbsp;things&nbsp;move&nbsp;and<br>
 how&nbsp;fast,&nbsp;not&nbsp;what&nbsp;they&nbsp;are.<br>
 &nbsp;<br>
-In&nbsp;Genesis:&nbsp;occipital_lobe/motion.py&nbsp;MotionProcessor&nbsp;implements&nbsp;this<br>
+In&nbsp;Genesis:&nbsp;parietal_lobe/motion.py&nbsp;MotionProcessor&nbsp;implements&nbsp;this<br>
 occipitotemporal&nbsp;computation,&nbsp;producing&nbsp;MotionField&nbsp;(per-cell&nbsp;flow)<br>
 and&nbsp;grouped&nbsp;MotionRegions&nbsp;projected&nbsp;to&nbsp;parietal&nbsp;attention.<br>
 &nbsp;<br>
@@ -464,5 +464,24 @@ Top-level&nbsp;modules&nbsp;used&nbsp;by&nbsp;this&nbsp;subsystem:<br>
 <a href="Self_World.parietal_lobe.structure.html">structure</a><br>
 <a href="Self_World.parietal_lobe.system_monitor.html">system_monitor</a><br>
 <a href="Self_World.parietal_lobe.transforms.html">transforms</a><br>
-</td></tr></table></td></tr></table>
+<a href="Self_World.parietal_lobe.visual_spacetime.html">visual_spacetime</a><br>
+</td></tr></table></td></tr></table><p>
+<table class="section">
+<tr class="decor functions-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Functions</strong></td></tr>
+    
+<tr><td class="decor functions-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><dl><dt><a name="-__getattr__"><strong>__getattr__</strong></a>(name: 'str') -&gt; 'ModuleType'</dt><dd><span class="code">Resolve&nbsp;``pkg.module``&nbsp;on&nbsp;first&nbsp;access.<br>
+&nbsp;<br>
+These&nbsp;packages&nbsp;sit&nbsp;inside&nbsp;import&nbsp;cycles&nbsp;(self&nbsp;-&gt;&nbsp;perception&nbsp;-&gt;<br>
+temporal_lobe&nbsp;-&gt;&nbsp;self),&nbsp;so&nbsp;members&nbsp;load&nbsp;lazily:&nbsp;``import&nbsp;pkg``<br>
+stays&nbsp;cheap&nbsp;and&nbsp;``pkg.module``&nbsp;binds&nbsp;the&nbsp;real&nbsp;submodule&nbsp;only&nbsp;when<br>
+something&nbsp;asks&nbsp;for&nbsp;it,&nbsp;after&nbsp;the&nbsp;cycle&nbsp;has&nbsp;settled.</span></dd></dl>
+</td></tr></table><p>
+<table class="section">
+<tr class="decor data-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Data</strong></td></tr>
+    
+<tr><td class="decor data-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><strong>__all__</strong> = ['abstract_reasoning', 'agency', 'attention', 'belief', 'correspondence', 'delta', 'epipolar', 'grid', 'grounding', 'hand', 'motion', 'parietal', 'saliency', 'scene', 'situation_model', 'spatial_imagery', 'strips', 'structure', 'system_monitor', 'transforms', ...]</td></tr></table>
 </body></html>

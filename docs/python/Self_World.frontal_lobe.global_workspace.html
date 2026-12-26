@@ -11,11 +11,14 @@
 <td class="extra"><a href=".">index</a><br><a href="file:/home/mindy/Genesis/Self_World/frontal_lobe/global_workspace.py">/home/mindy/Genesis/Self_World/frontal_lobe/global_workspace.py</a></td></tr></table>
     <p><span class="code">Global&nbsp;workspace&nbsp;—&nbsp;the&nbsp;brain's&nbsp;cognitive&nbsp;access&nbsp;broadcast&nbsp;system.<br>
 &nbsp;<br>
-Implements&nbsp;Dehaene&nbsp;&amp;&nbsp;Changeux's&nbsp;Global&nbsp;Workspace&nbsp;Theory&nbsp;(GWT).&nbsp;When<br>
-information&nbsp;in&nbsp;any&nbsp;specialized&nbsp;module&nbsp;reaches&nbsp;high&nbsp;activation&nbsp;(above<br>
-a&nbsp;threshold),&nbsp;it&nbsp;is&nbsp;"broadcast"&nbsp;to&nbsp;all&nbsp;other&nbsp;modules.&nbsp;This&nbsp;broadcast<br>
-is&nbsp;what&nbsp;makes&nbsp;information&nbsp;cognitively&nbsp;accessible&nbsp;—&nbsp;it&nbsp;becomes&nbsp;available<br>
-to&nbsp;all&nbsp;cognitive&nbsp;processes&nbsp;simultaneously.<br>
+Implements&nbsp;Dehaene&nbsp;&amp;&nbsp;Changeux's&nbsp;Global&nbsp;Workspace&nbsp;Theory&nbsp;(GWT)&nbsp;as&nbsp;a<br>
+rate-based&nbsp;neural-mass&nbsp;model&nbsp;in&nbsp;the&nbsp;tradition&nbsp;of&nbsp;Wilson&nbsp;&amp;&nbsp;Cowan<br>
+(1972)&nbsp;and&nbsp;the&nbsp;Dehaene&nbsp;group's&nbsp;GNW&nbsp;simulations&nbsp;(Dehaene&nbsp;et&nbsp;al.,<br>
+1998,&nbsp;2005;&nbsp;Dehaene&nbsp;&amp;&nbsp;Changeux,&nbsp;2011).&nbsp;Each&nbsp;workspace&nbsp;competitor&nbsp;is<br>
+a&nbsp;population&nbsp;of&nbsp;excitatory&nbsp;neurons&nbsp;with&nbsp;a&nbsp;sigmoidal&nbsp;rate-transfer<br>
+function;&nbsp;competition&nbsp;between&nbsp;populations&nbsp;is&nbsp;mediated&nbsp;by&nbsp;a&nbsp;shared<br>
+GABAergic&nbsp;inhibitory&nbsp;pool,&nbsp;and&nbsp;ignited&nbsp;assemblies&nbsp;are&nbsp;sustained&nbsp;by<br>
+slow&nbsp;NMDA-like&nbsp;reverberation.<br>
 &nbsp;<br>
 #&nbsp;Global&nbsp;Workspace&nbsp;Theory<br>
 &nbsp;<br>
@@ -37,9 +40,8 @@ Key&nbsp;properties:<br>
 &nbsp;<br>
 2.&nbsp;**Limited&nbsp;capacity**:&nbsp;Only&nbsp;3-4&nbsp;items&nbsp;can&nbsp;be&nbsp;simultaneously&nbsp;in&nbsp;the<br>
 &nbsp;&nbsp;&nbsp;workspace&nbsp;(Cowan's&nbsp;K≈4,&nbsp;Cowan&nbsp;2001).&nbsp;This&nbsp;is&nbsp;the&nbsp;"bottleneck"&nbsp;—<br>
-&nbsp;&nbsp;&nbsp;competing&nbsp;broadcasts&nbsp;inhibit&nbsp;each&nbsp;other,&nbsp;and&nbsp;only&nbsp;the&nbsp;strongest<br>
-&nbsp;&nbsp;&nbsp;survive.&nbsp;This&nbsp;matches&nbsp;the&nbsp;limited&nbsp;capacity&nbsp;of&nbsp;working&nbsp;memory&nbsp;and<br>
-&nbsp;&nbsp;&nbsp;cognitive&nbsp;awareness.<br>
+&nbsp;&nbsp;&nbsp;competing&nbsp;broadcasts&nbsp;inhibit&nbsp;each&nbsp;other&nbsp;through&nbsp;the&nbsp;shared<br>
+&nbsp;&nbsp;&nbsp;inhibitory&nbsp;pool,&nbsp;and&nbsp;only&nbsp;the&nbsp;strongest&nbsp;survive.<br>
 &nbsp;<br>
 3.&nbsp;**Cross-module&nbsp;integration**:&nbsp;Broadcasting&nbsp;enables&nbsp;integration<br>
 &nbsp;&nbsp;&nbsp;across&nbsp;modules&nbsp;that&nbsp;normally&nbsp;operate&nbsp;independently.&nbsp;A&nbsp;percept&nbsp;can<br>
@@ -47,24 +49,67 @@ Key&nbsp;properties:<br>
 &nbsp;&nbsp;&nbsp;motor&nbsp;plan&nbsp;—&nbsp;all&nbsp;because&nbsp;the&nbsp;percept&nbsp;was&nbsp;broadcast&nbsp;globally.<br>
 &nbsp;<br>
 4.&nbsp;**Competition**:&nbsp;Multiple&nbsp;modules&nbsp;may&nbsp;try&nbsp;to&nbsp;broadcast&nbsp;simultaneously.<br>
-&nbsp;&nbsp;&nbsp;The&nbsp;workspace&nbsp;selects&nbsp;the&nbsp;most&nbsp;activated&nbsp;items&nbsp;through&nbsp;a&nbsp;winner-take-all<br>
-&nbsp;&nbsp;&nbsp;process,&nbsp;modeling&nbsp;the&nbsp;global&nbsp;inhibition&nbsp;that&nbsp;prevents&nbsp;multiple<br>
-&nbsp;&nbsp;&nbsp;cognitive&nbsp;contents&nbsp;at&nbsp;once.<br>
+&nbsp;&nbsp;&nbsp;The&nbsp;workspace&nbsp;selects&nbsp;the&nbsp;most&nbsp;activated&nbsp;items&nbsp;through&nbsp;a<br>
+&nbsp;&nbsp;&nbsp;winner-take-all&nbsp;process&nbsp;implemented&nbsp;by&nbsp;GABAergic&nbsp;inhibition,&nbsp;not<br>
+&nbsp;&nbsp;&nbsp;by&nbsp;negative&nbsp;synapses&nbsp;—&nbsp;long-range&nbsp;cortico-cortical&nbsp;connections<br>
+&nbsp;&nbsp;&nbsp;are&nbsp;glutamatergic&nbsp;(excitatory)&nbsp;in&nbsp;biology;&nbsp;suppression&nbsp;is&nbsp;carried<br>
+&nbsp;&nbsp;&nbsp;by&nbsp;inhibition.<br>
 &nbsp;<br>
-5.&nbsp;**Recurrence**:&nbsp;Ignition&nbsp;is&nbsp;not&nbsp;a&nbsp;one-shot&nbsp;threshold&nbsp;crossing.&nbsp;In&nbsp;the<br>
-&nbsp;&nbsp;&nbsp;brain,&nbsp;cognitive&nbsp;access&nbsp;emerges&nbsp;from&nbsp;recurrent&nbsp;dynamics&nbsp;—&nbsp;feedforward<br>
-&nbsp;&nbsp;&nbsp;drive&nbsp;triggers&nbsp;the&nbsp;broadcast,&nbsp;then&nbsp;slow&nbsp;feedback&nbsp;(NMDA-like<br>
-&nbsp;&nbsp;&nbsp;reverberation)&nbsp;sustains&nbsp;the&nbsp;ignited&nbsp;assembly&nbsp;while&nbsp;competing<br>
-&nbsp;&nbsp;&nbsp;assemblies&nbsp;suppress&nbsp;each&nbsp;other&nbsp;through&nbsp;lateral&nbsp;inhibition<br>
-&nbsp;&nbsp;&nbsp;(Dehaene&nbsp;&amp;&nbsp;Changeux,&nbsp;2011;&nbsp;Wang,&nbsp;2001).&nbsp;The&nbsp;workspace&nbsp;models&nbsp;this<br>
-&nbsp;&nbsp;&nbsp;with&nbsp;a&nbsp;short&nbsp;recurrent&nbsp;settling&nbsp;phase&nbsp;on&nbsp;each&nbsp;broadcast:&nbsp;candidate<br>
-&nbsp;&nbsp;&nbsp;and&nbsp;incumbent&nbsp;items&nbsp;mutually&nbsp;excite&nbsp;when&nbsp;topic-coherent&nbsp;and<br>
-&nbsp;&nbsp;&nbsp;inhibit&nbsp;when&nbsp;incoherent,&nbsp;under&nbsp;divisive&nbsp;global&nbsp;inhibition&nbsp;that<br>
-&nbsp;&nbsp;&nbsp;enforces&nbsp;the&nbsp;capacity&nbsp;bottleneck.&nbsp;Incumbents&nbsp;receive&nbsp;a&nbsp;self-sustain<br>
-&nbsp;&nbsp;&nbsp;current,&nbsp;producing&nbsp;hysteresis&nbsp;—&nbsp;an&nbsp;ignited&nbsp;item&nbsp;resists&nbsp;being<br>
-&nbsp;&nbsp;&nbsp;displaced.&nbsp;Subliminal&nbsp;candidates&nbsp;that&nbsp;fail&nbsp;to&nbsp;ignite&nbsp;persist<br>
-&nbsp;&nbsp;&nbsp;briefly&nbsp;in&nbsp;a&nbsp;pending&nbsp;buffer&nbsp;and&nbsp;can&nbsp;co-ignite&nbsp;later&nbsp;if<br>
-&nbsp;&nbsp;&nbsp;coherent&nbsp;content&nbsp;arrives&nbsp;(coalition&nbsp;ignition).<br>
+5.&nbsp;**Recurrence&nbsp;and&nbsp;reverberation**:&nbsp;Ignition&nbsp;is&nbsp;not&nbsp;a&nbsp;one-shot<br>
+&nbsp;&nbsp;&nbsp;threshold&nbsp;crossing.&nbsp;In&nbsp;the&nbsp;GNW&nbsp;model,&nbsp;feedforward&nbsp;AMPA-mediated<br>
+&nbsp;&nbsp;&nbsp;drive&nbsp;triggers&nbsp;a&nbsp;fast&nbsp;recurrent&nbsp;response,&nbsp;after&nbsp;which&nbsp;slow<br>
+&nbsp;&nbsp;&nbsp;NMDA-mediated&nbsp;currents&nbsp;(voltage-gated:&nbsp;they&nbsp;require&nbsp;the&nbsp;assembly<br>
+&nbsp;&nbsp;&nbsp;to&nbsp;already&nbsp;be&nbsp;depolarized)&nbsp;sustain&nbsp;the&nbsp;ignited&nbsp;assembly&nbsp;while<br>
+&nbsp;&nbsp;&nbsp;competing&nbsp;assemblies&nbsp;are&nbsp;suppressed&nbsp;through&nbsp;inhibition<br>
+&nbsp;&nbsp;&nbsp;(Dehaene&nbsp;&amp;&nbsp;Changeux,&nbsp;2011;&nbsp;Wang,&nbsp;2001;&nbsp;Wong&nbsp;&amp;&nbsp;Wang,&nbsp;2006).<br>
+&nbsp;&nbsp;&nbsp;Ignition&nbsp;is&nbsp;also&nbsp;*stochastic*&nbsp;—&nbsp;near&nbsp;threshold,&nbsp;whether&nbsp;an<br>
+&nbsp;&nbsp;&nbsp;assembly&nbsp;ignites&nbsp;is&nbsp;probabilistic,&nbsp;modeled&nbsp;here&nbsp;with&nbsp;Gaussian<br>
+&nbsp;&nbsp;&nbsp;noise&nbsp;on&nbsp;the&nbsp;net&nbsp;input.<br>
+&nbsp;<br>
+#&nbsp;The&nbsp;rate&nbsp;model<br>
+&nbsp;<br>
+Each&nbsp;competitor&nbsp;``i``&nbsp;(workspace&nbsp;incumbents,&nbsp;the&nbsp;broadcast&nbsp;candidate,<br>
+and&nbsp;the&nbsp;pending&nbsp;pool)&nbsp;is&nbsp;a&nbsp;firing-rate&nbsp;variable&nbsp;``a_i&nbsp;∈&nbsp;[0,&nbsp;1]``<br>
+with&nbsp;two&nbsp;internal&nbsp;state&nbsp;variables:<br>
+&nbsp;<br>
+-&nbsp;``input_i``&nbsp;—&nbsp;the&nbsp;AMPA-like&nbsp;feedforward&nbsp;drive&nbsp;of&nbsp;the&nbsp;current<br>
+&nbsp;&nbsp;broadcast.&nbsp;Decays&nbsp;with&nbsp;``tau_input``;&nbsp;it&nbsp;is&nbsp;the&nbsp;only&nbsp;term&nbsp;that<br>
+&nbsp;&nbsp;distinguishes&nbsp;a&nbsp;fresh&nbsp;broadcast&nbsp;from&nbsp;established&nbsp;content.<br>
+-&nbsp;``reverberation_i``&nbsp;—&nbsp;an&nbsp;NMDA-like&nbsp;slow&nbsp;current:&nbsp;a&nbsp;low-pass&nbsp;of&nbsp;the<br>
+&nbsp;&nbsp;assembly's&nbsp;own&nbsp;rate,&nbsp;charged&nbsp;only&nbsp;while&nbsp;the&nbsp;assembly&nbsp;is&nbsp;ignited<br>
+&nbsp;&nbsp;(sustained).&nbsp;It&nbsp;decays&nbsp;with&nbsp;``tau_reverberation``&nbsp;and&nbsp;provides&nbsp;the<br>
+&nbsp;&nbsp;hysteresis&nbsp;that&nbsp;lets&nbsp;an&nbsp;ignited&nbsp;item&nbsp;resist&nbsp;displacement.&nbsp;Pending<br>
+&nbsp;&nbsp;(subliminal)&nbsp;items&nbsp;never&nbsp;reverberate&nbsp;—&nbsp;local&nbsp;recurrent&nbsp;activity<br>
+&nbsp;&nbsp;without&nbsp;workspace&nbsp;access.<br>
+&nbsp;<br>
+The&nbsp;net&nbsp;input&nbsp;to&nbsp;population&nbsp;``i``&nbsp;during&nbsp;a&nbsp;settle&nbsp;substep&nbsp;is::<br>
+&nbsp;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;net_i&nbsp;=&nbsp;input_i<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;+&nbsp;Σ_j&nbsp;[recurrence·c_ij&nbsp;−&nbsp;lateral·(1−c_ij)]&nbsp;·&nbsp;a_j&nbsp;&nbsp;&nbsp;(AMPA&nbsp;+&nbsp;lateral)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;+&nbsp;reverberation&nbsp;·&nbsp;h_i&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(NMDA,&nbsp;ignited&nbsp;only)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;+&nbsp;local_recurrence&nbsp;·&nbsp;a_i&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(pending&nbsp;items&nbsp;only)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;inhibition&nbsp;·&nbsp;G&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(GABA,&nbsp;shared&nbsp;pool)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;+&nbsp;noise<br>
+&nbsp;<br>
+where&nbsp;``w_ij``&nbsp;is&nbsp;topic&nbsp;coherence&nbsp;in&nbsp;[0,&nbsp;1]&nbsp;—&nbsp;purely&nbsp;excitatory,<br>
+never&nbsp;negative.&nbsp;Pending&nbsp;competitors&nbsp;contribute&nbsp;at<br>
+``pending_influence``&nbsp;weight.&nbsp;The&nbsp;transfer&nbsp;function&nbsp;is&nbsp;logistic::<br>
+&nbsp;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;S(net)&nbsp;=&nbsp;1&nbsp;/&nbsp;(1&nbsp;+&nbsp;exp(-gain&nbsp;·&nbsp;(net&nbsp;-&nbsp;theta)))<br>
+&nbsp;<br>
+and&nbsp;activation&nbsp;relaxes&nbsp;toward&nbsp;it&nbsp;with&nbsp;time&nbsp;constant<br>
+``tau_excitatory``.&nbsp;The&nbsp;inhibitory&nbsp;pool&nbsp;``G``&nbsp;is&nbsp;itself&nbsp;a&nbsp;rate<br>
+variable&nbsp;driven&nbsp;by&nbsp;total&nbsp;cognitive-pool&nbsp;activity&nbsp;and&nbsp;relaxing&nbsp;with<br>
+``tau_inhibitory``&nbsp;—&nbsp;the&nbsp;soft&nbsp;capacity&nbsp;bottleneck.<br>
+&nbsp;<br>
+Between&nbsp;broadcasts,&nbsp;``tick(dt)``&nbsp;applies&nbsp;the&nbsp;same&nbsp;computation&nbsp;as&nbsp;a<br>
+bounded&nbsp;per-tick&nbsp;drift&nbsp;(the&nbsp;metronome&nbsp;tick&nbsp;is&nbsp;a&nbsp;maintenance&nbsp;step&nbsp;in<br>
+seconds,&nbsp;not&nbsp;neural&nbsp;milliseconds):&nbsp;activation&nbsp;leaks&nbsp;at<br>
+``decay_rate``,&nbsp;inputs&nbsp;and&nbsp;reverberation&nbsp;currents&nbsp;decay&nbsp;with&nbsp;their<br>
+own&nbsp;time&nbsp;constants,&nbsp;and&nbsp;each&nbsp;item&nbsp;drifts&nbsp;toward&nbsp;its&nbsp;Wilson-Cowan<br>
+equilibrium&nbsp;at&nbsp;``coupling_rate``&nbsp;(capped&nbsp;by&nbsp;``max_coupling_delta``).<br>
+Items&nbsp;below&nbsp;the&nbsp;collapse&nbsp;floor&nbsp;are&nbsp;evicted&nbsp;—&nbsp;an&nbsp;assembly&nbsp;that&nbsp;has<br>
+fallen&nbsp;below&nbsp;~0.1&nbsp;firing&nbsp;rate&nbsp;is&nbsp;functionally&nbsp;silent.<br>
 &nbsp;<br>
 For&nbsp;Genesis,&nbsp;modules&nbsp;are&nbsp;the&nbsp;cognitive&nbsp;subsystems:&nbsp;perception,&nbsp;emotion,<br>
 memory,&nbsp;reasoning,&nbsp;self-model,&nbsp;narrative,&nbsp;etc.&nbsp;When&nbsp;any&nbsp;of&nbsp;these<br>
@@ -79,6 +124,9 @@ References:<br>
 -&nbsp;Cowan,&nbsp;N.&nbsp;(2001).&nbsp;The&nbsp;magical&nbsp;number&nbsp;4&nbsp;in&nbsp;short-term&nbsp;memory.<br>
 &nbsp;&nbsp;Behavioral&nbsp;and&nbsp;Brain&nbsp;Sciences.<br>
 -&nbsp;Sergent,&nbsp;C.,&nbsp;et&nbsp;al.&nbsp;(2005).&nbsp;Nature&nbsp;Neuroscience,&nbsp;8(10).<br>
+-&nbsp;Wilson,&nbsp;H.&nbsp;R.,&nbsp;&amp;&nbsp;Cowan,&nbsp;J.&nbsp;D.&nbsp;(1972).&nbsp;Excitatory&nbsp;and&nbsp;inhibitory<br>
+&nbsp;&nbsp;interactions&nbsp;in&nbsp;localized&nbsp;populations&nbsp;of&nbsp;model&nbsp;neurons.&nbsp;Biophysical<br>
+&nbsp;&nbsp;Journal,&nbsp;12(1).<br>
 -&nbsp;Wang,&nbsp;X.-J.&nbsp;(2001).&nbsp;Synaptic&nbsp;reverberation&nbsp;underlying&nbsp;mnemonic<br>
 &nbsp;&nbsp;persistent&nbsp;activity.&nbsp;Trends&nbsp;in&nbsp;Neurosciences.<br>
 -&nbsp;Wong,&nbsp;K.-F.,&nbsp;&amp;&nbsp;Wang,&nbsp;X.-J.&nbsp;(2006).&nbsp;A&nbsp;recurrent&nbsp;network&nbsp;mechanism&nbsp;of<br>
@@ -90,8 +138,11 @@ References:<br>
     
 <tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
 <td class="singlecolumn"><table><tr><td class="multicolumn"><a href="logging.html">logging</a><br>
+<a href="math.html">math</a><br>
+</td><td class="multicolumn"><a href="random.html">random</a><br>
+<a href="threading.html">threading</a><br>
 </td><td class="multicolumn"><a href="time.html">time</a><br>
-</td><td class="multicolumn"></td><td class="multicolumn"></td></tr></table></td></tr></table><p>
+</td><td class="multicolumn"></td></tr></table></td></tr></table><p>
 <table class="section">
 <tr class="decor index-decor heading-text">
 <td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Classes</strong></td></tr>
@@ -118,7 +169,7 @@ References:<br>
 <td class="section-title" colspan=3>&nbsp;<br><a name="GlobalWorkspace">class <strong>GlobalWorkspace</strong></a>(<a href="builtins.html#object">builtins.object</a>)</td></tr>
     
 <tr><td class="decor title-decor" rowspan=2><span class="code">&nbsp;&nbsp;&nbsp;</span></td>
-<td class="decor title-decor" colspan=2><span class="code"><a href="#GlobalWorkspace">GlobalWorkspace</a>(ignition_threshold:&nbsp;'float'&nbsp;=&nbsp;0.7,&nbsp;capacity:&nbsp;'int'&nbsp;=&nbsp;4,&nbsp;decay_rate:&nbsp;'float'&nbsp;=&nbsp;0.05,&nbsp;settle_steps:&nbsp;'int'&nbsp;=&nbsp;4,&nbsp;coherence_excitation:&nbsp;'float'&nbsp;=&nbsp;0.3,&nbsp;global_inhibition:&nbsp;'float'&nbsp;=&nbsp;0.3,&nbsp;sustain:&nbsp;'float'&nbsp;=&nbsp;0.35,&nbsp;coupling_rate:&nbsp;'float'&nbsp;=&nbsp;0.1,&nbsp;max_coupling_delta:&nbsp;'float'&nbsp;=&nbsp;0.15,&nbsp;pending_capacity:&nbsp;'int'&nbsp;=&nbsp;8,&nbsp;pending_ttl_s:&nbsp;'float'&nbsp;=&nbsp;120.0,&nbsp;pending_influence:&nbsp;'float'&nbsp;=&nbsp;0.5)&nbsp;-&amp;gt;&nbsp;'None'<br>
+<td class="decor title-decor" colspan=2><span class="code"><a href="#GlobalWorkspace">GlobalWorkspace</a>(ignition_threshold:&nbsp;'float'&nbsp;=&nbsp;0.7,&nbsp;capacity:&nbsp;'int'&nbsp;=&nbsp;4,&nbsp;decay_rate:&nbsp;'float'&nbsp;=&nbsp;0.05,&nbsp;settle_steps:&nbsp;'int'&nbsp;=&nbsp;8,&nbsp;settle_dt:&nbsp;'float'&nbsp;=&nbsp;0.025,&nbsp;recurrence:&nbsp;'float'&nbsp;=&nbsp;1.1,&nbsp;lateral_inhibition:&nbsp;'float'&nbsp;=&nbsp;0.4,&nbsp;input_gain:&nbsp;'float'&nbsp;=&nbsp;1.0,&nbsp;inhibition:&nbsp;'float'&nbsp;=&nbsp;0.9,&nbsp;reverberation:&nbsp;'float'&nbsp;=&nbsp;0.6,&nbsp;sigmoid_theta:&nbsp;'float'&nbsp;=&nbsp;0.55,&nbsp;sigmoid_gain:&nbsp;'float'&nbsp;=&nbsp;6.0,&nbsp;tau_excitatory:&nbsp;'float'&nbsp;=&nbsp;0.05,&nbsp;tau_inhibitory:&nbsp;'float'&nbsp;=&nbsp;0.1,&nbsp;tau_reverberation:&nbsp;'float'&nbsp;=&nbsp;0.8,&nbsp;tau_input:&nbsp;'float'&nbsp;=&nbsp;0.15,&nbsp;local_recurrence:&nbsp;'float'&nbsp;=&nbsp;0.5,&nbsp;ignition_reverberation:&nbsp;'float'&nbsp;=&nbsp;0.15,&nbsp;noise:&nbsp;'float'&nbsp;=&nbsp;0.02,&nbsp;seed:&nbsp;'int'&nbsp;=&nbsp;0,&nbsp;coupling_rate:&nbsp;'float'&nbsp;=&nbsp;0.1,&nbsp;max_coupling_delta:&nbsp;'float'&nbsp;=&nbsp;0.15,&nbsp;pending_capacity:&nbsp;'int'&nbsp;=&nbsp;8,&nbsp;pending_ttl_s:&nbsp;'float'&nbsp;=&nbsp;120.0,&nbsp;pending_influence:&nbsp;'float'&nbsp;=&nbsp;0.5)&nbsp;-&amp;gt;&nbsp;'None'<br>
 &nbsp;<br>
 The&nbsp;global&nbsp;workspace&nbsp;—&nbsp;cognitive&nbsp;access&nbsp;broadcast&nbsp;system.<br>
 &nbsp;<br>
@@ -142,10 +193,20 @@ When&nbsp;a&nbsp;module&nbsp;has&nbsp;highly-activated&nbsp;information,&nbsp;it
 &nbsp;<br>
 This&nbsp;enables&nbsp;cross-module&nbsp;integration:&nbsp;a&nbsp;percept&nbsp;broadcast&nbsp;to&nbsp;the<br>
 workspace&nbsp;is&nbsp;received&nbsp;by&nbsp;memory&nbsp;(triggering&nbsp;retrieval),&nbsp;emotion<br>
-(triggering&nbsp;affective&nbsp;response),&nbsp;and&nbsp;reasoning&nbsp;(triggering&nbsp;inference).<br>&nbsp;</span></td></tr>
+(triggering&nbsp;affective&nbsp;response),&nbsp;and&nbsp;reasoning&nbsp;(triggering&nbsp;inference).<br>
+&nbsp;<br>
+#&nbsp;Thread&nbsp;safety<br>
+&nbsp;<br>
+The&nbsp;workspace&nbsp;is&nbsp;accessed&nbsp;from&nbsp;both&nbsp;the&nbsp;cognition&nbsp;thread&nbsp;(during<br>
+think())&nbsp;and&nbsp;the&nbsp;inner-life/metronome&nbsp;thread&nbsp;(spontaneous<br>
+thoughts,&nbsp;tick,&nbsp;subliminal&nbsp;drain).&nbsp;``self.<strong>_lock</strong>``&nbsp;—&nbsp;an<br>
+``threading.RLock``&nbsp;—&nbsp;protects&nbsp;``_items``,&nbsp;``_pending``,<br>
+``_inhibition_level``,&nbsp;and&nbsp;``_broadcast_count``.&nbsp;Distribution&nbsp;to<br>
+modules&nbsp;and&nbsp;the&nbsp;``on_ignition``&nbsp;hook&nbsp;run&nbsp;*outside*&nbsp;the&nbsp;lock&nbsp;so&nbsp;a<br>
+slow&nbsp;or&nbsp;re-entrant&nbsp;module&nbsp;cannot&nbsp;deadlock&nbsp;the&nbsp;workspace.<br>&nbsp;</span></td></tr>
 <tr><td>&nbsp;</td>
 <td class="singlecolumn">Methods defined here:<br>
-<dl><dt><a name="GlobalWorkspace-__init__"><strong>__init__</strong></a>(self, ignition_threshold: 'float' = 0.7, capacity: 'int' = 4, decay_rate: 'float' = 0.05, settle_steps: 'int' = 4, coherence_excitation: 'float' = 0.3, global_inhibition: 'float' = 0.3, sustain: 'float' = 0.35, coupling_rate: 'float' = 0.1, max_coupling_delta: 'float' = 0.15, pending_capacity: 'int' = 8, pending_ttl_s: 'float' = 120.0, pending_influence: 'float' = 0.5) -&gt; 'None'</dt><dd><span class="code">Initialize&nbsp;the&nbsp;global&nbsp;workspace.<br>
+<dl><dt><a name="GlobalWorkspace-__init__"><strong>__init__</strong></a>(self, ignition_threshold: 'float' = 0.7, capacity: 'int' = 4, decay_rate: 'float' = 0.05, settle_steps: 'int' = 8, settle_dt: 'float' = 0.025, recurrence: 'float' = 1.1, lateral_inhibition: 'float' = 0.4, input_gain: 'float' = 1.0, inhibition: 'float' = 0.9, reverberation: 'float' = 0.6, sigmoid_theta: 'float' = 0.55, sigmoid_gain: 'float' = 6.0, tau_excitatory: 'float' = 0.05, tau_inhibitory: 'float' = 0.1, tau_reverberation: 'float' = 0.8, tau_input: 'float' = 0.15, local_recurrence: 'float' = 0.5, ignition_reverberation: 'float' = 0.15, noise: 'float' = 0.02, seed: 'int' = 0, coupling_rate: 'float' = 0.1, max_coupling_delta: 'float' = 0.15, pending_capacity: 'int' = 8, pending_ttl_s: 'float' = 120.0, pending_influence: 'float' = 0.5) -&gt; 'None'</dt><dd><span class="code">Initialize&nbsp;the&nbsp;global&nbsp;workspace.<br>
 &nbsp;<br>
 Args:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;ignition_threshold:&nbsp;Minimum&nbsp;activation&nbsp;for&nbsp;a&nbsp;broadcast&nbsp;to<br>
@@ -153,27 +214,54 @@ Args:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;information&nbsp;stays&nbsp;noncognitive&nbsp;(local&nbsp;processing&nbsp;only).<br>
 &nbsp;&nbsp;&nbsp;&nbsp;capacity:&nbsp;Maximum&nbsp;number&nbsp;of&nbsp;simultaneous&nbsp;items&nbsp;(Cowan's&nbsp;K).<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Default&nbsp;4.&nbsp;When&nbsp;exceeded,&nbsp;weakest&nbsp;items&nbsp;are&nbsp;evicted.<br>
-&nbsp;&nbsp;&nbsp;&nbsp;decay_rate:&nbsp;How&nbsp;much&nbsp;activation&nbsp;decays&nbsp;per&nbsp;tick.&nbsp;Default&nbsp;0.05.<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Items&nbsp;that&nbsp;aren't&nbsp;refreshed&nbsp;fade&nbsp;from&nbsp;cognition.<br>
-&nbsp;&nbsp;&nbsp;&nbsp;settle_steps:&nbsp;Recurrent&nbsp;iterations&nbsp;run&nbsp;on&nbsp;each&nbsp;broadcast&nbsp;to<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;let&nbsp;competition&nbsp;resolve.&nbsp;Default&nbsp;4&nbsp;—&nbsp;enough&nbsp;for&nbsp;the<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;coupled&nbsp;activations&nbsp;to&nbsp;approach&nbsp;equilibrium&nbsp;on&nbsp;small<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;competitor&nbsp;sets&nbsp;without&nbsp;measurable&nbsp;latency.<br>
-&nbsp;&nbsp;&nbsp;&nbsp;coherence_excitation:&nbsp;Strength&nbsp;of&nbsp;topic-coherence&nbsp;coupling<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;during&nbsp;settle.&nbsp;Items&nbsp;sharing&nbsp;topics&nbsp;excite;&nbsp;disjoint<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;items&nbsp;inhibit.&nbsp;Default&nbsp;0.30.<br>
-&nbsp;&nbsp;&nbsp;&nbsp;global_inhibition:&nbsp;Divisive&nbsp;inhibition&nbsp;from&nbsp;the&nbsp;total<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;activity&nbsp;of&nbsp;the&nbsp;competitor&nbsp;pool&nbsp;—&nbsp;the&nbsp;soft&nbsp;capacity<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;bottleneck.&nbsp;Default&nbsp;0.30.<br>
-&nbsp;&nbsp;&nbsp;&nbsp;sustain:&nbsp;Self-excitation&nbsp;current&nbsp;for&nbsp;items&nbsp;already&nbsp;in&nbsp;the<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;workspace&nbsp;during&nbsp;settle&nbsp;(incumbency&nbsp;advantage&nbsp;/<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;hysteresis).&nbsp;Default&nbsp;0.35.<br>
-&nbsp;&nbsp;&nbsp;&nbsp;coupling_rate:&nbsp;Per-tick&nbsp;coupling&nbsp;strength&nbsp;applied&nbsp;between<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;workspace&nbsp;items&nbsp;during&nbsp;<a href="#GlobalWorkspace-tick">tick</a>().&nbsp;Default&nbsp;0.10.<br>
-&nbsp;&nbsp;&nbsp;&nbsp;max_coupling_delta:&nbsp;Absolute&nbsp;cap&nbsp;on&nbsp;one&nbsp;tick's&nbsp;coupling<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;adjustment&nbsp;to&nbsp;a&nbsp;single&nbsp;item.&nbsp;Ticks&nbsp;can&nbsp;carry&nbsp;large&nbsp;dt,<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;so&nbsp;the&nbsp;recurrent&nbsp;step&nbsp;is&nbsp;clamped&nbsp;rather&nbsp;than&nbsp;scaled<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;linearly.&nbsp;Default&nbsp;0.15.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;decay_rate:&nbsp;Passive&nbsp;leak&nbsp;per&nbsp;second&nbsp;applied&nbsp;to&nbsp;activation<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;in&nbsp;<a href="#GlobalWorkspace-tick">tick</a>().&nbsp;Default&nbsp;0.05.&nbsp;Items&nbsp;that&nbsp;aren't&nbsp;refreshed<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;fade&nbsp;from&nbsp;cognition.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;settle_steps:&nbsp;Integration&nbsp;substeps&nbsp;run&nbsp;on&nbsp;each&nbsp;broadcast<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;to&nbsp;let&nbsp;the&nbsp;recurrent&nbsp;competition&nbsp;resolve.&nbsp;Default&nbsp;8.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;settle_dt:&nbsp;Simulated&nbsp;seconds&nbsp;per&nbsp;settle&nbsp;substep.&nbsp;Default<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;0.025&nbsp;—&nbsp;eight&nbsp;substeps&nbsp;≈&nbsp;200&nbsp;ms,&nbsp;the&nbsp;timescale&nbsp;of<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;cortical&nbsp;ignition&nbsp;(Dehaene&nbsp;&amp;&nbsp;Changeux,&nbsp;2011).<br>
+&nbsp;&nbsp;&nbsp;&nbsp;recurrence:&nbsp;AMPA-like&nbsp;recurrent&nbsp;excitation&nbsp;per&nbsp;unit&nbsp;of<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;topic&nbsp;coherence.&nbsp;Long-range&nbsp;connections&nbsp;are<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;glutamatergic&nbsp;—&nbsp;excitatory&nbsp;only.&nbsp;Default&nbsp;1.1.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;lateral_inhibition:&nbsp;GABAergic&nbsp;lateral&nbsp;inhibition&nbsp;between<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;topic-incoherent&nbsp;assemblies,&nbsp;per&nbsp;unit&nbsp;of&nbsp;disjointness.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;This&nbsp;is&nbsp;the&nbsp;winner-take-all&nbsp;mechanism:&nbsp;coherent<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;assemblies&nbsp;excite,&nbsp;incoherent&nbsp;ones&nbsp;suppress&nbsp;through<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;shared&nbsp;interneuron&nbsp;pools.&nbsp;Default&nbsp;1.0.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;input_gain:&nbsp;Weight&nbsp;of&nbsp;the&nbsp;AMPA-like&nbsp;feedforward&nbsp;drive.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Bottom-up&nbsp;drive&nbsp;is&nbsp;what&nbsp;triggers&nbsp;ignition.&nbsp;Default&nbsp;1.0.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;inhibition:&nbsp;GABAergic&nbsp;gain&nbsp;of&nbsp;the&nbsp;shared&nbsp;inhibitory&nbsp;pool.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Default&nbsp;0.9.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;reverberation:&nbsp;NMDA-like&nbsp;slow&nbsp;self-reverberation&nbsp;gain&nbsp;for<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;ignited&nbsp;assemblies.&nbsp;Default&nbsp;1.4.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;sigmoid_theta:&nbsp;Inflection&nbsp;point&nbsp;of&nbsp;the&nbsp;rate-transfer<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;function.&nbsp;Default&nbsp;0.55.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;sigmoid_gain:&nbsp;Steepness&nbsp;of&nbsp;the&nbsp;transfer&nbsp;function&nbsp;—&nbsp;the<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;all-or-none&nbsp;nonlinearity&nbsp;behind&nbsp;ignition.&nbsp;Default&nbsp;6.0.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;tau_excitatory:&nbsp;Rate&nbsp;relaxation&nbsp;time&nbsp;constant&nbsp;(s).<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Default&nbsp;0.05.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;tau_inhibitory:&nbsp;Inhibitory&nbsp;pool&nbsp;time&nbsp;constant&nbsp;(s).<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Default&nbsp;0.10.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;tau_reverberation:&nbsp;NMDA&nbsp;current&nbsp;decay&nbsp;(s).&nbsp;Default&nbsp;0.4.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;tau_input:&nbsp;Feedforward&nbsp;drive&nbsp;decay&nbsp;(s).&nbsp;Default&nbsp;0.15.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;local_recurrence:&nbsp;Weak&nbsp;self-excitation&nbsp;sustaining&nbsp;pending<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(subliminal)&nbsp;activity&nbsp;without&nbsp;workspace&nbsp;access.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Default&nbsp;0.5.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;ignition_reverberation:&nbsp;Fraction&nbsp;of&nbsp;the&nbsp;settled&nbsp;rate<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;assigned&nbsp;to&nbsp;the&nbsp;NMDA&nbsp;current&nbsp;at&nbsp;the&nbsp;moment&nbsp;of<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;ignition&nbsp;—&nbsp;the&nbsp;partial&nbsp;depolarization&nbsp;that&nbsp;lets&nbsp;the<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;slow&nbsp;current&nbsp;begin&nbsp;flowing.&nbsp;Default&nbsp;0.3.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;noise:&nbsp;Std-dev&nbsp;of&nbsp;Gaussian&nbsp;noise&nbsp;added&nbsp;to&nbsp;each&nbsp;net&nbsp;input<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;during&nbsp;settle&nbsp;—&nbsp;ignition&nbsp;near&nbsp;threshold&nbsp;is<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;probabilistic.&nbsp;Default&nbsp;0.02.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;seed:&nbsp;RNG&nbsp;seed&nbsp;for&nbsp;the&nbsp;noise.&nbsp;Default&nbsp;0&nbsp;(deterministic).<br>
+&nbsp;&nbsp;&nbsp;&nbsp;coupling_rate:&nbsp;Per-tick&nbsp;drift&nbsp;rate&nbsp;toward&nbsp;the<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Wilson-Cowan&nbsp;equilibrium&nbsp;in&nbsp;<a href="#GlobalWorkspace-tick">tick</a>().&nbsp;Default&nbsp;0.10.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;max_coupling_delta:&nbsp;Absolute&nbsp;cap&nbsp;on&nbsp;one&nbsp;tick's&nbsp;drift&nbsp;of&nbsp;a<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;single&nbsp;item.&nbsp;Ticks&nbsp;can&nbsp;carry&nbsp;large&nbsp;dt,&nbsp;so&nbsp;the&nbsp;step&nbsp;is<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;clamped.&nbsp;Default&nbsp;0.15.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;pending_capacity:&nbsp;Maximum&nbsp;size&nbsp;of&nbsp;the&nbsp;pending&nbsp;buffer<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(below-threshold&nbsp;broadcasts&nbsp;awaiting&nbsp;coalition).<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Default&nbsp;8.<br>
@@ -205,7 +293,10 @@ Args:<br>
 &nbsp;<br>
 Returns:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;True&nbsp;if&nbsp;the&nbsp;broadcast&nbsp;ignited&nbsp;(crossed&nbsp;threshold),&nbsp;False<br>
-&nbsp;&nbsp;&nbsp;&nbsp;if&nbsp;it&nbsp;was&nbsp;below&nbsp;threshold&nbsp;(remained&nbsp;noncognitive).</span></dd></dl>
+&nbsp;&nbsp;&nbsp;&nbsp;if&nbsp;it&nbsp;was&nbsp;below&nbsp;threshold&nbsp;(remained&nbsp;noncognitive).&nbsp;Note<br>
+&nbsp;&nbsp;&nbsp;&nbsp;this&nbsp;reports&nbsp;the&nbsp;*candidate's*&nbsp;ignition;&nbsp;pending&nbsp;items<br>
+&nbsp;&nbsp;&nbsp;&nbsp;that&nbsp;co-ignite&nbsp;during&nbsp;the&nbsp;same&nbsp;settle&nbsp;are&nbsp;broadcast&nbsp;and<br>
+&nbsp;&nbsp;&nbsp;&nbsp;counted&nbsp;but&nbsp;do&nbsp;not&nbsp;flip&nbsp;this&nbsp;return&nbsp;value.</span></dd></dl>
 
 <dl><dt><a name="GlobalWorkspace-clear"><strong>clear</strong></a>(self) -&gt; 'None'</dt><dd><span class="code">Clear&nbsp;all&nbsp;items&nbsp;from&nbsp;the&nbsp;workspace.</span></dd></dl>
 
@@ -244,17 +335,26 @@ are:&nbsp;information&nbsp;available&nbsp;to&nbsp;every&nbsp;region,&nbsp;not&nb
 
 <dl><dt><a name="GlobalWorkspace-tick"><strong>tick</strong></a>(self, dt: 'float' = 1.0) -&gt; 'list[WorkspaceItem]'</dt><dd><span class="code">Advance&nbsp;workspace&nbsp;dynamics&nbsp;by&nbsp;dt.<br>
 &nbsp;<br>
-Applies&nbsp;activation&nbsp;decay&nbsp;to&nbsp;all&nbsp;items,&nbsp;then&nbsp;one&nbsp;step&nbsp;of&nbsp;the<br>
-recurrent&nbsp;coupling&nbsp;—&nbsp;coherent&nbsp;items&nbsp;mutually&nbsp;sustain,&nbsp;incoherent<br>
-items&nbsp;suppress&nbsp;each&nbsp;other,&nbsp;and&nbsp;the&nbsp;shared&nbsp;inhibition&nbsp;pool&nbsp;makes<br>
-crowded&nbsp;workspaces&nbsp;decay&nbsp;faster.&nbsp;Pending&nbsp;items&nbsp;expire&nbsp;by&nbsp;TTL.<br>
+Applies,&nbsp;under&nbsp;the&nbsp;lock:<br>
+&nbsp;<br>
+-&nbsp;passive&nbsp;leak&nbsp;to&nbsp;activation&nbsp;at&nbsp;``decay_rate``&nbsp;per&nbsp;second<br>
+&nbsp;&nbsp;(the&nbsp;membrane&nbsp;leak&nbsp;—&nbsp;contents&nbsp;fade&nbsp;without&nbsp;refresh);<br>
+-&nbsp;decay&nbsp;of&nbsp;feedforward&nbsp;inputs&nbsp;(``tau_input``)&nbsp;and&nbsp;NMDA<br>
+&nbsp;&nbsp;reverberation&nbsp;currents&nbsp;(``tau_reverberation``);<br>
+-&nbsp;a&nbsp;gentle&nbsp;leak&nbsp;on&nbsp;pending&nbsp;(subliminal)&nbsp;traces;<br>
+-&nbsp;one&nbsp;bounded&nbsp;drift&nbsp;step&nbsp;toward&nbsp;each&nbsp;item's&nbsp;Wilson-Cowan<br>
+&nbsp;&nbsp;equilibrium&nbsp;—&nbsp;coherent&nbsp;items&nbsp;mutually&nbsp;sustain,&nbsp;incoherent<br>
+&nbsp;&nbsp;items&nbsp;are&nbsp;suppressed&nbsp;by&nbsp;the&nbsp;shared&nbsp;inhibitory&nbsp;pool,&nbsp;and&nbsp;the<br>
+&nbsp;&nbsp;crowded&nbsp;workspace&nbsp;decays&nbsp;faster;<br>
+-&nbsp;pending&nbsp;expiry&nbsp;by&nbsp;TTL.<br>
+&nbsp;<br>
 This&nbsp;models&nbsp;the&nbsp;transient&nbsp;nature&nbsp;of&nbsp;cognitive&nbsp;access&nbsp;—&nbsp;items<br>
 fade&nbsp;if&nbsp;not&nbsp;refreshed&nbsp;(sustained&nbsp;attention),&nbsp;and&nbsp;competition<br>
 between&nbsp;items&nbsp;unfolds&nbsp;continuously&nbsp;between&nbsp;broadcasts&nbsp;rather<br>
 than&nbsp;only&nbsp;at&nbsp;ignition&nbsp;time.<br>
 &nbsp;<br>
 Args:<br>
-&nbsp;&nbsp;&nbsp;&nbsp;dt:&nbsp;Time&nbsp;step.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;dt:&nbsp;Time&nbsp;step&nbsp;in&nbsp;seconds.<br>
 &nbsp;<br>
 Returns:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;List&nbsp;of&nbsp;items&nbsp;that&nbsp;were&nbsp;evicted&nbsp;due&nbsp;to&nbsp;decay.</span></dd></dl>
@@ -341,7 +441,7 @@ Data descriptors defined here:<br>
 <td class="section-title" colspan=3>&nbsp;<br><a name="WorkspaceItem">class <strong>WorkspaceItem</strong></a>(<a href="builtins.html#object">builtins.object</a>)</td></tr>
     
 <tr><td class="decor title-decor" rowspan=2><span class="code">&nbsp;&nbsp;&nbsp;</span></td>
-<td class="decor title-decor" colspan=2><span class="code"><a href="#WorkspaceItem">WorkspaceItem</a>(content:&nbsp;'Any',&nbsp;source:&nbsp;'str',&nbsp;activation:&nbsp;'float',&nbsp;timestamp:&nbsp;'int'&nbsp;=&nbsp;&amp;lt;factory&amp;gt;,&nbsp;metadata:&nbsp;'dict[str,&nbsp;Any]'&nbsp;=&nbsp;&amp;lt;factory&amp;gt;,&nbsp;refresh_count:&nbsp;'int'&nbsp;=&nbsp;0)&nbsp;-&amp;gt;&nbsp;None<br>
+<td class="decor title-decor" colspan=2><span class="code"><a href="#WorkspaceItem">WorkspaceItem</a>(content:&nbsp;'Any',&nbsp;source:&nbsp;'str',&nbsp;activation:&nbsp;'float',&nbsp;timestamp:&nbsp;'int'&nbsp;=&nbsp;&amp;lt;factory&amp;gt;,&nbsp;metadata:&nbsp;'dict[str,&nbsp;Any]'&nbsp;=&nbsp;&amp;lt;factory&amp;gt;,&nbsp;refresh_count:&nbsp;'int'&nbsp;=&nbsp;0,&nbsp;input:&nbsp;'float'&nbsp;=&nbsp;0.0,&nbsp;reverberation:&nbsp;'float'&nbsp;=&nbsp;0.0)&nbsp;-&amp;gt;&nbsp;None<br>
 &nbsp;<br>
 A&nbsp;single&nbsp;item&nbsp;in&nbsp;the&nbsp;global&nbsp;workspace.<br>
 &nbsp;<br>
@@ -349,17 +449,28 @@ An&nbsp;item&nbsp;represents&nbsp;a&nbsp;piece&nbsp;of&nbsp;information&nbsp;tha
 ignition&nbsp;threshold&nbsp;and&nbsp;been&nbsp;broadcast.&nbsp;It&nbsp;carries:<br>
 -&nbsp;The&nbsp;content&nbsp;(what&nbsp;was&nbsp;broadcast)<br>
 -&nbsp;The&nbsp;source&nbsp;module&nbsp;(where&nbsp;it&nbsp;came&nbsp;from)<br>
--&nbsp;The&nbsp;activation&nbsp;level&nbsp;(how&nbsp;strongly&nbsp;it&nbsp;ignited)<br>
+-&nbsp;The&nbsp;activation&nbsp;level&nbsp;(population&nbsp;firing&nbsp;rate,&nbsp;0..1)<br>
 -&nbsp;A&nbsp;timestamp&nbsp;(when&nbsp;it&nbsp;entered&nbsp;the&nbsp;workspace)<br>
 -&nbsp;Optional&nbsp;metadata<br>
 &nbsp;<br>
 Items&nbsp;decay&nbsp;over&nbsp;time&nbsp;—&nbsp;if&nbsp;not&nbsp;refreshed,&nbsp;they&nbsp;fall&nbsp;out&nbsp;of&nbsp;the<br>
-workspace,&nbsp;modeling&nbsp;the&nbsp;fleeting&nbsp;nature&nbsp;of&nbsp;cognitive&nbsp;access.<br>&nbsp;</span></td></tr>
+workspace,&nbsp;modeling&nbsp;the&nbsp;fleeting&nbsp;nature&nbsp;of&nbsp;cognitive&nbsp;access.<br>
+&nbsp;<br>
+Two&nbsp;dynamical&nbsp;state&nbsp;variables&nbsp;support&nbsp;the&nbsp;rate&nbsp;model:<br>
+&nbsp;<br>
+-&nbsp;``input``:&nbsp;the&nbsp;AMPA-like&nbsp;feedforward&nbsp;drive&nbsp;of&nbsp;the&nbsp;broadcast<br>
+&nbsp;&nbsp;that&nbsp;created&nbsp;(or&nbsp;last&nbsp;refreshed)&nbsp;this&nbsp;item.&nbsp;Decays&nbsp;with<br>
+&nbsp;&nbsp;``tau_input``;&nbsp;after&nbsp;it&nbsp;is&nbsp;gone,&nbsp;persistence&nbsp;depends&nbsp;entirely<br>
+&nbsp;&nbsp;on&nbsp;recurrent&nbsp;support.<br>
+-&nbsp;``reverberation``:&nbsp;the&nbsp;NMDA-like&nbsp;slow&nbsp;current&nbsp;—&nbsp;a&nbsp;low-pass&nbsp;of<br>
+&nbsp;&nbsp;the&nbsp;assembly's&nbsp;own&nbsp;firing&nbsp;rate,&nbsp;charged&nbsp;only&nbsp;while&nbsp;ignited.<br>
+&nbsp;&nbsp;Provides&nbsp;hysteresis&nbsp;against&nbsp;displacement;&nbsp;decays&nbsp;with<br>
+&nbsp;&nbsp;``tau_reverberation``.<br>&nbsp;</span></td></tr>
 <tr><td>&nbsp;</td>
 <td class="singlecolumn">Methods defined here:<br>
 <dl><dt><a name="WorkspaceItem-__eq__"><strong>__eq__</strong></a>(self, other)</dt><dd><span class="code">Return&nbsp;self==value.</span></dd></dl>
 
-<dl><dt><a name="WorkspaceItem-__init__"><strong>__init__</strong></a>(self, content: 'Any', source: 'str', activation: 'float', timestamp: 'int' = &lt;factory&gt;, metadata: 'dict[str, Any]' = &lt;factory&gt;, refresh_count: 'int' = 0) -&gt; None</dt><dd><span class="code">Initialize&nbsp;self.&nbsp;&nbsp;See&nbsp;help(type(self))&nbsp;for&nbsp;accurate&nbsp;signature.</span></dd></dl>
+<dl><dt><a name="WorkspaceItem-__init__"><strong>__init__</strong></a>(self, content: 'Any', source: 'str', activation: 'float', timestamp: 'int' = &lt;factory&gt;, metadata: 'dict[str, Any]' = &lt;factory&gt;, refresh_count: 'int' = 0, input: 'float' = 0.0, reverberation: 'float' = 0.0) -&gt; None</dt><dd><span class="code">Initialize&nbsp;self.&nbsp;&nbsp;See&nbsp;help(type(self))&nbsp;for&nbsp;accurate&nbsp;signature.</span></dd></dl>
 
 <dl><dt><a name="WorkspaceItem-__repr__"><strong>__repr__</strong></a>(self)</dt><dd><span class="code">Return&nbsp;repr(self).</span></dd></dl>
 
@@ -374,9 +485,13 @@ Data descriptors defined here:<br>
 </dl>
 <dl><dt><strong>content</strong></dt>
 </dl>
+<dl><dt><strong>input</strong></dt>
+</dl>
 <dl><dt><strong>metadata</strong></dt>
 </dl>
 <dl><dt><strong>refresh_count</strong></dt>
+</dl>
+<dl><dt><strong>reverberation</strong></dt>
 </dl>
 <dl><dt><strong>source</strong></dt>
 </dl>
@@ -384,15 +499,15 @@ Data descriptors defined here:<br>
 </dl>
 <hr>
 Data and other attributes defined here:<br>
-<dl><dt><strong>__annotations__</strong> = {'activation': 'float', 'content': 'Any', 'metadata': 'dict[str, Any]', 'refresh_count': 'int', 'source': 'str', 'timestamp': 'int'}</dl>
+<dl><dt><strong>__annotations__</strong> = {'activation': 'float', 'content': 'Any', 'input': 'float', 'metadata': 'dict[str, Any]', 'refresh_count': 'int', 'reverberation': 'float', 'source': 'str', 'timestamp': 'int'}</dl>
 
-<dl><dt><strong>__dataclass_fields__</strong> = {'activation': Field(name='activation',type='float',default=&lt;da...appingproxy({}),kw_only=False,_field_type=_FIELD), 'content': Field(name='content',type='Any',default=&lt;datacla...appingproxy({}),kw_only=False,_field_type=_FIELD), 'metadata': Field(name='metadata',type='dict[str, Any]',defa...appingproxy({}),kw_only=False,_field_type=_FIELD), 'refresh_count': Field(name='refresh_count',type='int',default=0,...appingproxy({}),kw_only=False,_field_type=_FIELD), 'source': Field(name='source',type='str',default=&lt;dataclas...appingproxy({}),kw_only=False,_field_type=_FIELD), 'timestamp': Field(name='timestamp',type='int',default=&lt;datac...appingproxy({}),kw_only=False,_field_type=_FIELD)}</dl>
+<dl><dt><strong>__dataclass_fields__</strong> = {'activation': Field(name='activation',type='float',default=&lt;da...appingproxy({}),kw_only=False,_field_type=_FIELD), 'content': Field(name='content',type='Any',default=&lt;datacla...appingproxy({}),kw_only=False,_field_type=_FIELD), 'input': Field(name='input',type='float',default=0.0,defa...appingproxy({}),kw_only=False,_field_type=_FIELD), 'metadata': Field(name='metadata',type='dict[str, Any]',defa...appingproxy({}),kw_only=False,_field_type=_FIELD), 'refresh_count': Field(name='refresh_count',type='int',default=0,...appingproxy({}),kw_only=False,_field_type=_FIELD), 'reverberation': Field(name='reverberation',type='float',default=...appingproxy({}),kw_only=False,_field_type=_FIELD), 'source': Field(name='source',type='str',default=&lt;dataclas...appingproxy({}),kw_only=False,_field_type=_FIELD), 'timestamp': Field(name='timestamp',type='int',default=&lt;datac...appingproxy({}),kw_only=False,_field_type=_FIELD)}</dl>
 
 <dl><dt><strong>__dataclass_params__</strong> = _DataclassParams(init=True,repr=True,eq=True,ord...True,kw_only=False,slots=True,weakref_slot=False)</dl>
 
 <dl><dt><strong>__hash__</strong> = None</dl>
 
-<dl><dt><strong>__match_args__</strong> = ('content', 'source', 'activation', 'timestamp', 'metadata', 'refresh_count')</dl>
+<dl><dt><strong>__match_args__</strong> = ('content', 'source', 'activation', 'timestamp', 'metadata', 'refresh_count', 'input', 'reverberation')</dl>
 
 </td></tr></table> <p>
 <table class="section">

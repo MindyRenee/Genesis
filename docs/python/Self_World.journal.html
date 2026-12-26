@@ -95,7 +95,7 @@ readable&nbsp;by&nbsp;``tail&nbsp;-f``&nbsp;and&nbsp;durable&nbsp;across&nbsp;pr
 
 <dl><dt><a name="CognitiveJournal-record"><strong>record</strong></a>(self, kind: 'str', content: 'str', **fields: 'object') -&gt; 'None'</dt><dd><span class="code">Append&nbsp;one&nbsp;event&nbsp;line.&nbsp;Never&nbsp;raises.</span></dd></dl>
 
-<dl><dt><a name="CognitiveJournal-record_error"><strong>record_error</strong></a>(self, site: 'str', exc: 'BaseException') -&gt; 'None'</dt><dd><span class="code">Append&nbsp;an&nbsp;error&nbsp;event&nbsp;for&nbsp;an&nbsp;exception&nbsp;a&nbsp;subsystem&nbsp;swallowed.</span></dd></dl>
+<dl><dt><a name="CognitiveJournal-record_error"><strong>record_error</strong></a>(self, site: 'str', exc: 'BaseException') -&gt; 'None'</dt><dd><span class="code">Append&nbsp;an&nbsp;error&nbsp;event&nbsp;for&nbsp;an&nbsp;exception&nbsp;a&nbsp;subsystem&nbsp;caught.</span></dd></dl>
 
 <dl><dt><a name="CognitiveJournal-tail"><strong>tail</strong></a>(self, n: 'int') -&gt; 'list[dict]'</dt><dd><span class="code">Return&nbsp;the&nbsp;last&nbsp;``n``&nbsp;journaled&nbsp;events,&nbsp;oldest&nbsp;first.<br>
 &nbsp;<br>
@@ -127,11 +127,11 @@ Data descriptors defined here:<br>
 <td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Functions</strong></td></tr>
     
 <tr><td class="decor functions-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
-<td class="singlecolumn"><dl><dt><a name="-record_error"><strong>record_error</strong></a>(site: 'str', exc: 'BaseException') -&gt; 'None'</dt><dd><span class="code">Record&nbsp;a&nbsp;swallowed&nbsp;exception&nbsp;to&nbsp;the&nbsp;active&nbsp;journal,&nbsp;if&nbsp;any.</span></dd></dl>
+<td class="singlecolumn"><dl><dt><a name="-record_error"><strong>record_error</strong></a>(site: 'str', exc: 'BaseException') -&gt; 'None'</dt><dd><span class="code">Record&nbsp;a&nbsp;caught&nbsp;exception&nbsp;to&nbsp;the&nbsp;active&nbsp;journal,&nbsp;if&nbsp;any.</span></dd></dl>
  <dl><dt><a name="-record_event"><strong>record_event</strong></a>(kind: 'str', content: 'str', **fields: 'object') -&gt; 'None'</dt><dd><span class="code">Record&nbsp;a&nbsp;state&nbsp;transition&nbsp;to&nbsp;the&nbsp;active&nbsp;journal,&nbsp;if&nbsp;any.<br>
 &nbsp;<br>
 The&nbsp;companion&nbsp;to&nbsp;:func:`record_error`&nbsp;for&nbsp;the&nbsp;other&nbsp;kind&nbsp;of<br>
-currently-invisible&nbsp;event:&nbsp;not&nbsp;a&nbsp;swallowed&nbsp;failure&nbsp;but&nbsp;an<br>
+currently-invisible&nbsp;event:&nbsp;not&nbsp;a&nbsp;caught&nbsp;failure&nbsp;but&nbsp;an<br>
 unrecorded&nbsp;*change*.&nbsp;Transitions&nbsp;matter&nbsp;precisely&nbsp;because&nbsp;nothing<br>
 else&nbsp;records&nbsp;them&nbsp;—&nbsp;a&nbsp;sleep&nbsp;that&nbsp;consolidates&nbsp;nothing&nbsp;still<br>
 happened,&nbsp;and&nbsp;without&nbsp;this&nbsp;the&nbsp;number&nbsp;and&nbsp;duration&nbsp;of&nbsp;sleep<br>

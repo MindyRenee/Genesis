@@ -22,8 +22,8 @@ nucleus)&nbsp;and&nbsp;insular&nbsp;integration&nbsp;of&nbsp;interoceptive&nbsp;
 the&nbsp;"interoception"&nbsp;is&nbsp;a&nbsp;readout&nbsp;of&nbsp;an&nbsp;internal&nbsp;state&nbsp;vector.&nbsp;The<br>
 "as-if&nbsp;body&nbsp;loop"&nbsp;described&nbsp;below&nbsp;is&nbsp;a&nbsp;simplified&nbsp;linear&nbsp;blend&nbsp;of<br>
 neurochemical&nbsp;levels&nbsp;used&nbsp;to&nbsp;modulate&nbsp;current&nbsp;state,&nbsp;not&nbsp;a&nbsp;full<br>
-somatic&nbsp;simulation&nbsp;with&nbsp;simulated&nbsp;body&nbsp;changes&nbsp;feeding&nbsp;back&nbsp;through<br>
-simulated&nbsp;afferents.&nbsp;The&nbsp;three-tier&nbsp;hierarchy&nbsp;is&nbsp;a&nbsp;structural<br>
+somatic&nbsp;model&nbsp;with&nbsp;modeled&nbsp;body&nbsp;changes&nbsp;feeding&nbsp;back&nbsp;through<br>
+modeled&nbsp;afferents.&nbsp;The&nbsp;three-tier&nbsp;hierarchy&nbsp;is&nbsp;a&nbsp;structural<br>
 analogue&nbsp;of&nbsp;Damasio's&nbsp;framework,&nbsp;not&nbsp;a&nbsp;claim&nbsp;of&nbsp;mechanistic<br>
 equivalence.&nbsp;References&nbsp;to&nbsp;autonomics&nbsp;nuclei&nbsp;and&nbsp;insular&nbsp;cortex&nbsp;below<br>
 describe&nbsp;the&nbsp;biology&nbsp;that&nbsp;inspired&nbsp;the&nbsp;design,&nbsp;not&nbsp;components<br>
@@ -137,7 +137,7 @@ narrative&nbsp;engine,&nbsp;which&nbsp;stores&nbsp;life&nbsp;events&nbsp;and&nbs
 &nbsp;<br>
 The&nbsp;autobiographical&nbsp;self&nbsp;can&nbsp;also&nbsp;modulate&nbsp;the&nbsp;proto-self&nbsp;through<br>
 emotional&nbsp;recall&nbsp;—&nbsp;remembering&nbsp;a&nbsp;past&nbsp;event&nbsp;changes&nbsp;current<br>
-neurochemistry&nbsp;(Damasio's&nbsp;"as-if"&nbsp;loop,&nbsp;where&nbsp;the&nbsp;brain&nbsp;simulates<br>
+neurochemistry&nbsp;(Damasio's&nbsp;"as-if"&nbsp;loop,&nbsp;where&nbsp;the&nbsp;brain&nbsp;models<br>
 the&nbsp;body&nbsp;state&nbsp;associated&nbsp;with&nbsp;a&nbsp;remembered&nbsp;emotion).<br>&nbsp;</span></td></tr>
 <tr><td>&nbsp;</td>
 <td class="singlecolumn">Methods defined here:<br>
@@ -388,7 +388,7 @@ Args:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;High&nbsp;=&nbsp;unified&nbsp;cognitive&nbsp;field;&nbsp;low&nbsp;=&nbsp;fragmented.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Defaults&nbsp;to&nbsp;0.5&nbsp;(neutral)&nbsp;when&nbsp;not&nbsp;provided.</span></dd></dl>
 
-<dl><dt><a name="DamasioSelfHierarchy-as_if_loop"><strong>as_if_loop</strong></a>(self, memory_valence: 'float', memory_arousal: 'float') -&gt; 'None'</dt><dd><span class="code">Simulate&nbsp;the&nbsp;"as-if"&nbsp;loop&nbsp;—&nbsp;emotional&nbsp;recall&nbsp;modulates&nbsp;proto-self.<br>
+<dl><dt><a name="DamasioSelfHierarchy-as_if_loop"><strong>as_if_loop</strong></a>(self, memory_valence: 'float', memory_arousal: 'float') -&gt; 'None'</dt><dd><span class="code">Run&nbsp;the&nbsp;"as-if"&nbsp;loop&nbsp;—&nbsp;emotional&nbsp;recall&nbsp;modulates&nbsp;proto-self.<br>
 &nbsp;<br>
 When&nbsp;remembering&nbsp;a&nbsp;past&nbsp;emotional&nbsp;event,&nbsp;the&nbsp;brain&nbsp;partially<br>
 re-activates&nbsp;the&nbsp;associated&nbsp;body&nbsp;state&nbsp;(Damasio,&nbsp;1994).&nbsp;This<br>

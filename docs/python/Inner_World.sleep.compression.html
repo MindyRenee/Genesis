@@ -107,9 +107,10 @@ but&nbsp;because&nbsp;it&nbsp;*compressed*.</span></p>
 <tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
 <td class="singlecolumn"><table><tr><td class="multicolumn"><a href="copy.html">copy</a><br>
 <a href="logging.html">logging</a><br>
-</td><td class="multicolumn"><a href="os.html">os</a><br>
-<a href="re.html">re</a><br>
-</td><td class="multicolumn"><a href="time.html">time</a><br>
+</td><td class="multicolumn"><a href="math.html">math</a><br>
+<a href="os.html">os</a><br>
+</td><td class="multicolumn"><a href="re.html">re</a><br>
+<a href="time.html">time</a><br>
 </td><td class="multicolumn"></td></tr></table></td></tr></table><p>
 <table class="section">
 <tr class="decor index-decor heading-text">
@@ -149,7 +150,7 @@ Loads&nbsp;(or&nbsp;creates)&nbsp;the&nbsp;VQ&nbsp;codebook&nbsp;and&nbsp;hologr
 scanning.&nbsp;All&nbsp;parameters&nbsp;have&nbsp;module-level&nbsp;defaults&nbsp;tuned&nbsp;for<br>
 long-running&nbsp;operation.</span></dd></dl>
 
-<dl><dt><a name="SleepCompressor-compress"><strong>compress</strong></a>(self, network: 'ConceptNetwork', embeddings: 'EmbeddingStore | None' = None, ltm_client: 'object | None' = None, consolidation_intensity: 'float' = 0.5, release_fn: 'Callable[[object], bool] | None' = None) -&gt; 'dict[str, int | float | str]'</dt><dd><span class="code">Run&nbsp;the&nbsp;full&nbsp;sleep&nbsp;compression&nbsp;pass&nbsp;in&nbsp;one&nbsp;call.<br>
+<dl><dt><a name="SleepCompressor-compress"><strong>compress</strong></a>(self, network: 'ConceptNetwork', embeddings: 'EmbeddingStore | None' = None, ltm_client: 'Any' = None, consolidation_intensity: 'float' = 0.5, release_fn: 'Callable[[object], bool] | None' = None) -&gt; 'dict[str, int | float | str]'</dt><dd><span class="code">Run&nbsp;the&nbsp;full&nbsp;sleep&nbsp;compression&nbsp;pass&nbsp;in&nbsp;one&nbsp;call.<br>
 &nbsp;<br>
 The&nbsp;whole&nbsp;step&nbsp;list&nbsp;pumped&nbsp;end-to-end&nbsp;—&nbsp;kept&nbsp;for&nbsp;callers&nbsp;that<br>
 genuinely&nbsp;want&nbsp;a&nbsp;monolithic&nbsp;pass&nbsp;(tests,&nbsp;maintenance).&nbsp;The<br>
@@ -175,11 +176,15 @@ Args:<br>
 Returns:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;Dict&nbsp;with&nbsp;compression&nbsp;statistics.<br>
 &nbsp;<br>
-Atomicity:&nbsp;The&nbsp;edge&nbsp;list&nbsp;is&nbsp;snapshotted&nbsp;before&nbsp;any&nbsp;mutations.<br>
-If&nbsp;any&nbsp;step&nbsp;fails,&nbsp;the&nbsp;snapshot&nbsp;is&nbsp;restored&nbsp;so&nbsp;the&nbsp;network&nbsp;is<br>
-unchanged&nbsp;—&nbsp;the&nbsp;next&nbsp;sleep&nbsp;cycle&nbsp;can&nbsp;try&nbsp;again.</span></dd></dl>
+Atomicity:&nbsp;The&nbsp;edge&nbsp;list&nbsp;is&nbsp;snapshotted&nbsp;before&nbsp;any&nbsp;mutations<br>
+and&nbsp;restored&nbsp;if&nbsp;a&nbsp;step&nbsp;fails&nbsp;—&nbsp;but&nbsp;that&nbsp;covers&nbsp;``network.edges``<br>
+only.&nbsp;Concept&nbsp;merges&nbsp;from&nbsp;the&nbsp;dedup&nbsp;phase,&nbsp;episodes&nbsp;already<br>
+archived,&nbsp;and&nbsp;holographic&nbsp;bindings&nbsp;are&nbsp;*not*&nbsp;rolled&nbsp;back&nbsp;(each<br>
+is&nbsp;individually&nbsp;durable&nbsp;or&nbsp;idempotent).&nbsp;This&nbsp;whole-pass&nbsp;form&nbsp;is<br>
+for&nbsp;tests&nbsp;and&nbsp;maintenance;&nbsp;the&nbsp;sleep&nbsp;loop's&nbsp;per-step<br>
+:meth:`compress_steps`&nbsp;path&nbsp;is&nbsp;the&nbsp;production&nbsp;route.</span></dd></dl>
 
-<dl><dt><a name="SleepCompressor-compress_steps"><strong>compress_steps</strong></a>(self, network: 'ConceptNetwork', embeddings: 'EmbeddingStore | None' = None, ltm_client: 'object | None' = None, release_fn: 'Callable[[object], bool] | None' = None) -&gt; 'list[tuple[str, Callable[[], dict[str, int | float]]]]'</dt><dd><span class="code">The&nbsp;compression&nbsp;pass&nbsp;as&nbsp;discrete&nbsp;safe&nbsp;steps.<br>
+<dl><dt><a name="SleepCompressor-compress_steps"><strong>compress_steps</strong></a>(self, network: 'ConceptNetwork', embeddings: 'EmbeddingStore | None' = None, ltm_client: 'Any' = None, release_fn: 'Callable[[object], bool] | None' = None) -&gt; 'list[tuple[str, Callable[[], dict[str, int | float]]]]'</dt><dd><span class="code">The&nbsp;compression&nbsp;pass&nbsp;as&nbsp;discrete&nbsp;safe&nbsp;steps.<br>
 &nbsp;<br>
 She&nbsp;runs&nbsp;one&nbsp;step&nbsp;per&nbsp;sleep&nbsp;tick,&nbsp;so&nbsp;the&nbsp;pass&nbsp;is&nbsp;spread<br>
 through&nbsp;the&nbsp;stage&nbsp;like&nbsp;real&nbsp;consolidation&nbsp;—&nbsp;thousands&nbsp;of<br>

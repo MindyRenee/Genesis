@@ -3608,9 +3608,21 @@ class AllostaticLoadTracker:
                 input counts as 0.0.
             dt: Elapsed time in seconds since the last sample.
         """
-        cortisol_level = _finite_or(
-            (_finite_or(cortisol_level, 0.0) - 0.02) / 0.06,
-            0.0,
+        # Express cortisol as a fraction of its reachable envelope
+        # (0.02 rest -> 0.08 peak), floored at 0. Below-rest readings —
+        # the circadian nadir and any post-restart trough sit under
+        # 0.02 — are zero stress, not negative stress: an unfloored
+        # fraction becomes the median's minimum and drags the
+        # whole-system burden toward the lower of the other domains.
+        cortisol_level = min(
+            1.0,
+            max(
+                0.0,
+                _finite_or(
+                    (_finite_or(cortisol_level, 0.0) - 0.02) / 0.06,
+                    0.0,
+                ),
+            ),
         )
         dt = _finite_or(dt, 0.0)
 
@@ -3654,8 +3666,8 @@ class AllostaticLoadTracker:
 
         Above :attr:`ACCUMULATE_THRESHOLD` the load grows in proportion
         to the excess; below :attr:`RECOVER_THRESHOLD` it drains at
-        ``rate``. Inside the band it drains at
-        ``rate * BAND_RECOVERY_FACTOR`` — the third branch is what
+        :attr:`RECOVERY_RATE`. Inside the band it drains at
+        ``RECOVERY_RATE * BAND_RECOVERY_FACTOR`` — the third branch is what
         keeps a load that has already accumulated from becoming
         permanent under sustained mild stress, which is the common
         case. Omitting it made the band a hard freeze: a load pinned
@@ -3670,11 +3682,19 @@ class AllostaticLoadTracker:
             excess = burden - self.ACCUMULATE_THRESHOLD
             load += rate * excess * dt
         elif burden < self.RECOVER_THRESHOLD:
+            # Drains at RECOVERY_RATE, not the accumulation `rate` —
+            # the body heals faster than it breaks down, and the
+            # fallback path already recovers at this speed.
             recovery_efficiency = 1.0 - 0.5 * min(1.0, max(0.0, load))
-            load -= rate * recovery_efficiency * dt
+            load -= self.RECOVERY_RATE * recovery_efficiency * dt
         else:
             recovery_efficiency = 1.0 - 0.5 * min(1.0, max(0.0, load))
-            load -= rate * recovery_efficiency * self.BAND_RECOVERY_FACTOR * dt
+            load -= (
+                self.RECOVERY_RATE
+                * recovery_efficiency
+                * self.BAND_RECOVERY_FACTOR
+                * dt
+            )
         self._state.allostatic_load = min(1.0, max(0.0, _finite_or(load, 0.0)))
 
     def _integrate_fallback(self, cortisol_level: float, dt: float) -> None:

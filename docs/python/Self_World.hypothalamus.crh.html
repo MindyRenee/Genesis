@@ -65,12 +65,14 @@ ADN,&nbsp;BDNF,&nbsp;ECB,&nbsp;VP,&nbsp;<a href="#CRH">CRH</a>,&nbsp;OX,&nbsp;EP
 &nbsp;&nbsp;&nbsp;&nbsp;regulator)&nbsp;and&nbsp;the&nbsp;HPA&nbsp;cascade.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;Only&nbsp;suppressive&nbsp;feedback:&nbsp;GABA,&nbsp;cortisol&nbsp;(negative&nbsp;feedback),&nbsp;oxytocin,&nbsp;ECB.<br>
 &nbsp;<br>
-&nbsp;&nbsp;&nbsp;&nbsp;GABA&nbsp;-&gt;&nbsp;<a href="#CRH">CRH</a>:&nbsp;-0.05&nbsp;&nbsp;(weak&nbsp;volume&nbsp;transmission.)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;GABA&nbsp;-&gt;&nbsp;<a href="#CRH">CRH</a>:&nbsp;-0.10&nbsp;&nbsp;(weak&nbsp;volume&nbsp;transmission.)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;CORT&nbsp;-&gt;&nbsp;<a href="#CRH">CRH</a>:&nbsp;-0.10&nbsp;&nbsp;(weak&nbsp;volume&nbsp;transmission.)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;OXY&nbsp;&nbsp;-&gt;&nbsp;<a href="#CRH">CRH</a>:&nbsp;-0.05&nbsp;&nbsp;(weak&nbsp;volume&nbsp;transmission.)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;ECB&nbsp;&nbsp;-&gt;&nbsp;<a href="#CRH">CRH</a>:&nbsp;-0.05&nbsp;&nbsp;(weak&nbsp;volume&nbsp;transmission.)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;OXY&nbsp;&nbsp;-&gt;&nbsp;<a href="#CRH">CRH</a>:&nbsp;-0.10&nbsp;&nbsp;(weak&nbsp;volume&nbsp;transmission.)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;ECB&nbsp;&nbsp;-&gt;&nbsp;<a href="#CRH">CRH</a>:&nbsp;-0.10&nbsp;&nbsp;(weak&nbsp;volume&nbsp;transmission.)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;DA&nbsp;&nbsp;&nbsp;-&gt;&nbsp;<a href="#CRH">CRH</a>:&nbsp;0.00&nbsp;&nbsp;&nbsp;(no&nbsp;direct&nbsp;coupling)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;SRT&nbsp;&nbsp;-&gt;&nbsp;<a href="#CRH">CRH</a>:&nbsp;0.00&nbsp;&nbsp;&nbsp;(no&nbsp;direct&nbsp;coupling)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;SRT&nbsp;&nbsp;-&gt;&nbsp;<a href="#CRH">CRH</a>:&nbsp;+0.10&nbsp;&nbsp;&nbsp;(5-HT2C&nbsp;depolarizes&nbsp;PVN&nbsp;<a href="#CRH">CRH</a>&nbsp;neurons;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;deviation-gated&nbsp;—&nbsp;only&nbsp;elevated&nbsp;serotonergic<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;drive&nbsp;engages&nbsp;it.)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;NE&nbsp;&nbsp;&nbsp;-&gt;&nbsp;<a href="#CRH">CRH</a>:&nbsp;0.00&nbsp;&nbsp;&nbsp;(no&nbsp;direct&nbsp;coupling)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;ACh&nbsp;&nbsp;-&gt;&nbsp;<a href="#CRH">CRH</a>:&nbsp;0.00&nbsp;&nbsp;&nbsp;(no&nbsp;direct&nbsp;coupling)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;GLU&nbsp;&nbsp;-&gt;&nbsp;<a href="#CRH">CRH</a>:&nbsp;0.00&nbsp;&nbsp;&nbsp;(no&nbsp;direct&nbsp;coupling)<br>
@@ -87,7 +89,7 @@ ADN,&nbsp;BDNF,&nbsp;ECB,&nbsp;VP,&nbsp;<a href="#CRH">CRH</a>,&nbsp;OX,&nbsp;EP
 COUPLING:&nbsp;HOW&nbsp;<a href="#CRH">CRH</a>&nbsp;AFFECTS&nbsp;OTHERS&nbsp;(matrix&nbsp;column&nbsp;14)<br>
 ════════════════════════════════════════════════════════════════════════<br>
 &nbsp;<br>
-&nbsp;&nbsp;&nbsp;&nbsp;<a href="#CRH">CRH</a>&nbsp;-&gt;&nbsp;EPI:&nbsp;&nbsp;+0.05&nbsp;&nbsp;(sympathetic&nbsp;stress&nbsp;pathway.)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<a href="#CRH">CRH</a>&nbsp;-&gt;&nbsp;EPI:&nbsp;&nbsp;+0.10&nbsp;&nbsp;(sympathetic&nbsp;stress&nbsp;pathway.)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;<a href="#CRH">CRH</a>&nbsp;-&gt;&nbsp;DA&nbsp;:&nbsp;&nbsp;0.00&nbsp;&nbsp;&nbsp;(no&nbsp;direct&nbsp;coupling)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;<a href="#CRH">CRH</a>&nbsp;-&gt;&nbsp;SRT:&nbsp;&nbsp;0.00&nbsp;&nbsp;&nbsp;(no&nbsp;direct&nbsp;coupling)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;<a href="#CRH">CRH</a>&nbsp;-&gt;&nbsp;NE&nbsp;:&nbsp;&nbsp;0.00&nbsp;&nbsp;&nbsp;(no&nbsp;direct&nbsp;coupling)<br>
@@ -184,18 +186,40 @@ which&nbsp;then&nbsp;drives&nbsp;stress/overwhelmed&nbsp;phases.<br>
 APPLICATION&nbsp;IN&nbsp;GENESIS<br>
 ════════════════════════════════════════════════════════════════════════<br>
 &nbsp;<br>
-Maximum&nbsp;impulse&nbsp;magnitude:&nbsp;0.1<br>
-(Conservative&nbsp;—&nbsp;<a href="#CRH">CRH</a>&nbsp;is&nbsp;the&nbsp;HPA&nbsp;initiator,&nbsp;potent&nbsp;at&nbsp;low&nbsp;levels)<br>
+max_impulse:&nbsp;0.1&nbsp;—&nbsp;the&nbsp;wave→chemical&nbsp;transduction&nbsp;channel's<br>
+per-beat&nbsp;authority&nbsp;cap&nbsp;(``hypothalamus/transduction.py``&nbsp;emits&nbsp;at<br>
+most&nbsp;``max_impulse&nbsp;*&nbsp;DRIVE_RATE``&nbsp;=&nbsp;0.02&nbsp;of&nbsp;signed&nbsp;impulse&nbsp;per<br>
+beat&nbsp;for&nbsp;this&nbsp;peptide).&nbsp;It&nbsp;is&nbsp;NOT&nbsp;a&nbsp;general&nbsp;impulse&nbsp;clamp:<br>
+``neuro_impulse``&nbsp;itself&nbsp;applies&nbsp;no&nbsp;per-chemical&nbsp;magnitude&nbsp;clamp&nbsp;—<br>
+impulses&nbsp;are&nbsp;attenuated&nbsp;by&nbsp;the&nbsp;vesicular&nbsp;release&nbsp;pool&nbsp;and&nbsp;bounded<br>
+by&nbsp;the&nbsp;level&nbsp;velocity&nbsp;limit&nbsp;and&nbsp;the&nbsp;global&nbsp;[0,&nbsp;1]&nbsp;level&nbsp;clamp.<br>
 &nbsp;<br>
 Python&nbsp;modules&nbsp;that&nbsp;send&nbsp;<a href="#CRH">CRH</a>&nbsp;impulses:<br>
-&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;emotional_regulator.py:&nbsp;stress&nbsp;(via&nbsp;_raw_impulse)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;transduction.py:&nbsp;wave-driven&nbsp;release&nbsp;(beta&nbsp;band&nbsp;power)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;limbic_system/emotional_regulator.py:&nbsp;amygdala&nbsp;conditioning<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;distress&nbsp;→&nbsp;+0.01·net_aversive&nbsp;(paired&nbsp;with&nbsp;the&nbsp;NE&nbsp;burst,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;deliberately&nbsp;entering&nbsp;at&nbsp;the&nbsp;top&nbsp;of&nbsp;the&nbsp;HPA&nbsp;axis&nbsp;rather&nbsp;than<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;cortisol&nbsp;directly);&nbsp;HPA-axis&nbsp;readback&nbsp;→&nbsp;+crh_output·0.01&nbsp;raw<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;impulse&nbsp;when&nbsp;crh_level&nbsp;passes&nbsp;the&nbsp;output&nbsp;gate<br>
+&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;hypothalamus/transduction.py:&nbsp;wave-driven&nbsp;release&nbsp;(beta&nbsp;band<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;power,&nbsp;wave_sign&nbsp;=&nbsp;+1)<br>
 &nbsp;<br>
 Python&nbsp;modules&nbsp;that&nbsp;read&nbsp;<a href="#CRH">CRH</a>:<br>
-&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;emotional_regulator.py:&nbsp;homeostatic&nbsp;regulation<br>
+&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;limbic_system/emotion.py:&nbsp;maps&nbsp;to&nbsp;EmotionalState&nbsp;(all&nbsp;18<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;chemicals&nbsp;feed&nbsp;the&nbsp;state&nbsp;vector)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;limbic_system/emotional_regulator.py:&nbsp;homeostatic&nbsp;regulation,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;_STRESS_ARM&nbsp;arousal&nbsp;composite,&nbsp;crh_level&nbsp;readback<br>
+&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;src/state/neurochemical.rs:&nbsp;HPA&nbsp;cascade&nbsp;—&nbsp;<a href="#CRH">CRH</a>&nbsp;drives&nbsp;ACTH<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;production&nbsp;(acth_target&nbsp;=&nbsp;(crh·0.8&nbsp;+&nbsp;0.05·circadian)·<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;maturation,&nbsp;first-order&nbsp;approach),&nbsp;cortisol&nbsp;feeds&nbsp;back<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;negatively&nbsp;onto&nbsp;<a href="#CRH">CRH</a><br>
+&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;src/daemon:&nbsp;coupling&nbsp;matrix,&nbsp;arousal&nbsp;equation<br>
 &nbsp;<br>
 Typical&nbsp;impulse&nbsp;scenarios:<br>
-&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;Stress:&nbsp;+crh_output&nbsp;*&nbsp;0.01&nbsp;(emotional_regulator,&nbsp;raw&nbsp;impulse)</span></p>
+&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;Amygdala&nbsp;distress:&nbsp;+0.01·net_aversive&nbsp;(emotional_regulator)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;HPA&nbsp;readback:&nbsp;+crh_output·0.01&nbsp;raw,&nbsp;gated&nbsp;on<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;cortisol_output_gate&nbsp;(emotional_regulator)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;Beta-band&nbsp;dominance:&nbsp;wave-driven,&nbsp;capped&nbsp;at&nbsp;0.02/beat<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(transduction.py)</span></p>
 <p>
 <table class="section">
 <tr class="decor index-decor heading-text">

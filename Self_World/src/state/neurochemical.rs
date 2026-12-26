@@ -523,7 +523,13 @@ pub const CORTISOL_PEAK_LEVEL: f32 = 0.08;
 #[inline]
 pub(crate) fn cortisol_stress_fraction(cort: f32) -> f32 {
     crate::state::sanitize::finite_or(
-        (cort - CORTISOL_RESTING_LEVEL) / (CORTISOL_PEAK_LEVEL - CORTISOL_RESTING_LEVEL),
+        // Floored at zero: cortisol below the resting level is not
+        // "negative stress". The circadian nadir (~0.011) and any
+        // post-restart trough sit under CORTISOL_RESTING_LEVEL, and
+        // an unfloored fraction let that sub-rest reading cancel
+        // genuine catecholamine elevation in the allostatic burden.
+        ((cort - CORTISOL_RESTING_LEVEL) / (CORTISOL_PEAK_LEVEL - CORTISOL_RESTING_LEVEL))
+            .max(0.0),
         0.0,
     )
 }

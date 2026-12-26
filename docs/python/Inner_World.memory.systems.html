@@ -455,7 +455,9 @@ concepts&nbsp;via&nbsp;the&nbsp;network's&nbsp;spreading&nbsp;activation.<br>
 &nbsp;<br>
 Args:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;concept_name:&nbsp;The&nbsp;concept&nbsp;to&nbsp;prime.<br>
-&nbsp;&nbsp;&nbsp;&nbsp;amount:&nbsp;Priming&nbsp;strength&nbsp;[0..1].</span></dd></dl>
+&nbsp;&nbsp;&nbsp;&nbsp;amount:&nbsp;Priming&nbsp;strength&nbsp;[0..1].&nbsp;Clamped&nbsp;—&nbsp;a&nbsp;negative<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;amount&nbsp;would&nbsp;drive&nbsp;the&nbsp;level&nbsp;below&nbsp;zero,&nbsp;outside&nbsp;the<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;documented&nbsp;range.</span></dd></dl>
 
 <hr>
 Readonly properties defined here:<br>
@@ -502,7 +504,8 @@ between&nbsp;updates.<br>&nbsp;</span></td></tr>
 &nbsp;<br>
 Args:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;concept_name:&nbsp;The&nbsp;concept&nbsp;to&nbsp;activate.<br>
-&nbsp;&nbsp;&nbsp;&nbsp;amount:&nbsp;Initial&nbsp;activation&nbsp;strength&nbsp;[0..1].<br>
+&nbsp;&nbsp;&nbsp;&nbsp;amount:&nbsp;Initial&nbsp;activation&nbsp;strength&nbsp;[0..1].&nbsp;Clamped&nbsp;—&nbsp;a<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;negative&nbsp;amount&nbsp;would&nbsp;drive&nbsp;the&nbsp;level&nbsp;below&nbsp;zero.<br>
 &nbsp;<br>
 Returns:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;Dict&nbsp;of&nbsp;all&nbsp;activated&nbsp;concepts&nbsp;and&nbsp;their&nbsp;levels&nbsp;after<br>

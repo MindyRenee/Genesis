@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["REGION_KEYS"],"fn":["describe_color","dominant_name","name_color","name_hue","rgb_to_hsv","summarize"],"struct":["ColorDesc","ColorStats","ScenePercept"]};

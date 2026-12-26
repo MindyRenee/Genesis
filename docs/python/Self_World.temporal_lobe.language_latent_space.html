@@ -26,10 +26,11 @@ NumPy&nbsp;only;&nbsp;no&nbsp;LLM,&nbsp;Torch,&nbsp;pretrained&nbsp;weights,&nbs
     
 <tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
 <td class="singlecolumn"><table><tr><td class="multicolumn"><a href="hashlib.html">hashlib</a><br>
-</td><td class="multicolumn"><a href="math.html">math</a><br>
+<a href="math.html">math</a><br>
 </td><td class="multicolumn"><a href="numpy.html">numpy</a><br>
-</td><td class="multicolumn"><a href="re.html">re</a><br>
-</td></tr></table></td></tr></table><p>
+<a href="re.html">re</a><br>
+</td><td class="multicolumn"><a href="threading.html">threading</a><br>
+</td><td class="multicolumn"></td></tr></table></td></tr></table><p>
 <table class="section">
 <tr class="decor index-decor heading-text">
 <td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Classes</strong></td></tr>
@@ -64,10 +65,7 @@ it&nbsp;is&nbsp;not&nbsp;asserted&nbsp;to&nbsp;be&nbsp;invariant&nbsp;under&nbsp
 
 <dl><dt><a name="LanguageLatentSpace-decode_last"><strong>decode_last</strong></a>(self) -&gt; 'str'</dt><dd><span class="code">Reversible&nbsp;ASCII&nbsp;round-trip&nbsp;of&nbsp;the&nbsp;most&nbsp;recently&nbsp;observed&nbsp;text.</span></dd></dl>
 
-<dl><dt><a name="LanguageLatentSpace-observe"><strong>observe</strong></a>(self, text: 'str', comprehension: 'Any', *, direction: 'str' = 'inbound') -&gt; 'dict[str, Any]'</dt><dd><span class="code">Update&nbsp;geometry&nbsp;from&nbsp;one&nbsp;parsed&nbsp;utterance.<br>
-&nbsp;<br>
-Direction&nbsp;separates&nbsp;received&nbsp;language&nbsp;from&nbsp;Genesis's&nbsp;generated&nbsp;output<br>
-without&nbsp;treating&nbsp;either&nbsp;direction&nbsp;as&nbsp;evidence&nbsp;of&nbsp;semantic&nbsp;correctness.</span></dd></dl>
+<dl><dt><a name="LanguageLatentSpace-observe"><strong>observe</strong></a>(self, text: 'str', comprehension: 'Any', *, direction: 'str' = 'inbound') -&gt; 'dict[str, Any]'</dt></dl>
 
 <dl><dt><a name="LanguageLatentSpace-restore"><strong>restore</strong></a>(self, data: 'dict[str, Any]') -&gt; 'None'</dt><dd><span class="code">Validate&nbsp;the&nbsp;entire&nbsp;checkpoint&nbsp;before&nbsp;mutating&nbsp;the&nbsp;live&nbsp;space.</span></dd></dl>
 
