@@ -1087,9 +1087,7 @@ def test_allostatic_load_is_bounded_to_unit_interval() -> None:
 def test_regulator_wires_interoceptive_stress_into_allostatic_tracker() -> None:
     """The body-stress domain must come from live interoception."""
     regulator = EmotionalRegulator()
-    regulator.interoception.update_from_body_state(
-        _fake_body(cognitive_load=0.95, stress_load=0.0)
-    )
+    regulator.interoception.update_from_body_state(_fake_body(cognitive_load=0.95, stress_load=0.0))
     state = regulator.interoception.last_state
     assert state is not None and state.stress_level > 0.5
 
