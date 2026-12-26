@@ -625,7 +625,7 @@ _RELATION_PATTERNS: tuple[_RelationPattern, ...] = (
         _INCLUDES_RE,
         RelationType.PART_OF,
         0.7,
-        "{obj} is part of {subj}",
+        "{subj} is part of {obj}",
         reversed=True,
     ),
     _RelationPattern(_TYPE_OF_RE, RelationType.IS_A, 0.75, "{subj} is a type of {obj}"),
@@ -695,7 +695,7 @@ _RELATION_PATTERNS: tuple[_RelationPattern, ...] = (
         _CREATED_BY_RE,
         RelationType.CREATES,
         0.7,
-        "{obj} creates {subj}",
+        "{subj} creates {obj}",
         reversed=True,
     ),
     _RelationPattern(_KNOWS_RE, RelationType.RELATED_TO, 0.55, "{subj} relates to {obj}"),
@@ -2519,7 +2519,7 @@ class SelfDirectedLearner:
         # already exist in the network. Record that we received a
         # correction even so — the weakening of inferred edges below
         # is still valuable.
-        if not facts:
+        if not facts and not clause_facts:
             events.append(
                 LearningEvent(
                     event_type="correction",
@@ -3440,6 +3440,7 @@ class SelfDirectedLearner:
         combined.events.extend(analogical.events)
 
         study = self.self_study(max_concepts=10)
+        combined.new_edges += study.new_edges
         combined.strengthened += study.strengthened
         combined.new_definitions += study.new_definitions
         combined.events.extend(study.events)
