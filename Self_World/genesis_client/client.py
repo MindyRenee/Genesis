@@ -305,13 +305,25 @@ class GenesisClient:
 
         Does NOT clear the cache — callers handle it.
         """
-        self._close(self._sock, "genesis_client.client._close_socket")
+        sock = self._sock
         self._sock = None
+        if sock is not None:
+            try:
+                self._all_socks.remove(sock)
+            except ValueError:
+                pass
+        self._close(sock, "genesis_client.client._close_socket")
 
     def _close_read_socket(self) -> None:
         """Close this thread's read-channel socket."""
-        self._close(self._read_sock, "genesis_client.client._close_read_socket")
+        sock = self._read_sock
         self._read_sock = None
+        if sock is not None:
+            try:
+                self._all_socks.remove(sock)
+            except ValueError:
+                pass
+        self._close(sock, "genesis_client.client._close_read_socket")
 
     def _open_channel(self) -> socket.socket:
         """Open one socket to the daemon and run the handshake.
