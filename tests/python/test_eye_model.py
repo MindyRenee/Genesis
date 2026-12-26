@@ -1,6 +1,6 @@
 """The mathematical eye — ``genesis_body.Eye``.
 
-The Rust ``self_::vision`` module is the ``eye-rs`` port: schematic-eye
+The Rust ``occipital_lobe::vision`` module is the ``eye-rs`` port: schematic-eye
 optics, accommodation, pupil, neural retina, eye movements, color, and
 the closed-loop ``Eye``. It reaches Python only when the
 ``genesis_body`` extension is built with the ``python`` feature, so

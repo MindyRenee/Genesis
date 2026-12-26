@@ -9,7 +9,7 @@ fn binds_colored_regions() {
     for i in 0..4 {
         g[3 * 8 + 4 + i] = 3;
     } // one block of color 3
-    let objs = genesis::daemon::gamma::GammaField::bind(&g, 8, 8, 0, 40);
+    let objs = genesis::occipital_lobe::gamma::GammaField::bind(&g, 8, 8, 0, 40);
     assert!(!objs.is_empty(), "should bind objects");
     let c5: Vec<_> = objs.iter().filter(|o| o.color == 5).collect();
     let c3: Vec<_> = objs.iter().filter(|o| o.color == 3).collect();

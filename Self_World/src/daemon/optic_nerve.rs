@@ -71,6 +71,7 @@ use v4l::frameinterval::{FrameInterval, FrameIntervalEnum};
 use v4l::framesize::FrameSizeEnum;
 use v4l::io::mmap::Stream as MmapStream;
 use v4l::io::traits::CaptureStream;
+use v4l::io::traits::Stream as _;
 use v4l::video::Capture;
 use v4l::video::capture::Parameters as CaptureParams;
 
@@ -377,9 +378,21 @@ impl OpticNerve {
         if self.shm.is_none() {
             match shared_memory::ShmemConf::new().os_id(&self.shm_name).open() {
                 Ok(s) => {
+                    // A same-named segment too small to hold the wire
+                    // header is not a nerve — the counter load and
+                    // header reads below would run past its mapping.
+                    // Treat it as absent and retry next sample.
+                    if s.len() < HEADER_SIZE {
+                        return;
+                    }
                     // The capture limb owns the segment's lifetime;
                     // we are a recipient, so unlinking is never ours
-                    // to do.
+                    // to do. A fresh mapping may belong to a new
+                    // generation of the eye whose frame counter
+                    // restarted at zero — resync `last_seq` so its
+                    // first frame cannot collide with a dead life's
+                    // sequence number and be skipped.
+                    self.last_seq = 0;
                     self.shm = Some(s);
                 }
                 Err(_) => return,
@@ -741,6 +754,12 @@ const EYE_STABLE_S: f64 = 60.0;
 /// the limb counts it a life ended and re-opens.
 const EYE_ERR_LIMIT: u32 = 30;
 
+/// Consecutive dequeue timeouts that declare the sensor stalled.
+/// Each timeout already waited out the bounded dequeue window (see
+/// `set_timeout` below), so a few in a row is several seconds of a
+/// sensor delivering nothing — the life ends and re-opens.
+const EYE_STALL_LIMIT: u32 = 3;
+
 /// How long `nerve_is_live` watches an existing segment's frame
 /// counter before deciding the nerve is already owned. A live eye
 /// publishes ~30 FPS; the window spans ~9 frames — enough to see
@@ -802,16 +821,12 @@ pub fn capture_limb(shm_name: &str, stop: &AtomicBool, owns_nerve: &AtomicBool) 
                      falling back to {camera_path}"
                 );
             }
-            let camera_index = camera_path
-                .strip_prefix("/dev/video")
-                .and_then(|s| s.parse::<usize>().ok())
-                .unwrap_or(0);
             let mut deaths = 0usize;
             while !stop.load(Ordering::Relaxed) {
                 if deaths >= EYE_BACKOFF_S.len() {
                     break;
                 }
-                let lived = eye_life(shm_name, camera_index, camera_path, stop, owns_nerve);
+                let lived = eye_life(shm_name, camera_path, stop, owns_nerve);
                 if stop.load(Ordering::Relaxed) {
                     return;
                 }
@@ -1084,19 +1099,21 @@ fn decode_mjpeg_frame(frame: &[u8], width: u32, height: u32) -> Option<Vec<u8>> 
 /// panic: this thread dying must never cost the body.
 fn eye_life(
     shm_name: &str,
-    camera_index: usize,
     camera_path: &str,
     stop: &AtomicBool,
     owns_nerve: &AtomicBool,
 ) -> f64 {
     let born = Instant::now();
 
-    // Open the V4L2 capture device. EBUSY is transient — a previous
-    // owner can still be releasing the device — so it gets a short
-    // retry window before the life is declared stillborn.
+    // Open the V4L2 capture device — the configured path verbatim, so
+    // a `GENESIS_CAMERA` naming a by-id symlink or any non-`videoN`
+    // node opens that device rather than silently falling back to
+    // index 0. EBUSY is transient — a previous owner can still be
+    // releasing the device — so it gets a short retry window before
+    // the life is declared stillborn.
     let mut dev = None;
     for _ in 0..10 {
-        match Device::new(camera_index) {
+        match Device::with_path(camera_path) {
             Ok(d) => {
                 dev = Some(d);
                 break;
@@ -1217,6 +1234,17 @@ fn eye_life(
         }
     };
 
+    // Bound the dequeue wait — the stop flag's heartbeat. Without a
+    // timeout `next()` polls forever: a sensor that stops delivering
+    // frames without erroring would hold SIGTERM hostage until the
+    // next frame (or never), and `genesis --stop` would wait out its
+    // whole grace period. Four frame intervals, floored at a second
+    // and capped at five, fires only on a genuine stall — never on a
+    // slow-but-live mode.
+    let dequeue_timeout =
+        Duration::from_secs_f64((fraction_seconds(interval) * 4.0).clamp(1.0, 5.0));
+    stream.set_timeout(dequeue_timeout);
+
     // The nerve is the rendezvous, not a birthright: never unlink a
     // segment another eye is still publishing into. A live counter
     // means the organ is already owned — stand down and let
@@ -1293,6 +1321,7 @@ fn eye_life(
     let target_dt = Duration::from_secs_f64(fraction_seconds(interval).max(1.0 / 30.0));
     let mut last_publish = Instant::now();
     let mut errors = 0u32;
+    let mut stalls = 0u32;
     let mut name_check = Instant::now();
     loop {
         if stop.load(Ordering::Relaxed) {
@@ -1319,15 +1348,33 @@ fn eye_life(
         let (buf, meta) = match stream.next() {
             Ok(frame) => {
                 errors = 0;
+                stalls = 0;
                 frame
             }
             Err(e) => {
                 if stop.load(Ordering::Relaxed) {
                     break;
                 }
-                // EINTR is transient (any signal can interrupt the
-                // dequeue); retry without logging or delay.
-                if e.raw_os_error() == Some(libc::EINTR) {
+                // A dequeue that timed out or was interrupted leaves
+                // the re-queued buffer sitting in the driver — calling
+                // `next()` again would QBUF it a second time (EINVAL)
+                // and the eye would declare a healthy camera lost.
+                // Restart the stream instead: STREAMOFF drains the
+                // driver queue and the next `next()` re-queues every
+                // buffer cleanly.
+                if e.kind() == std::io::ErrorKind::TimedOut
+                    || e.raw_os_error() == Some(libc::EINTR)
+                {
+                    if stream.stop().is_err() {
+                        break;
+                    }
+                    if e.kind() == std::io::ErrorKind::TimedOut {
+                        stalls += 1;
+                        if stalls >= EYE_STALL_LIMIT {
+                            eprintln!("[genesis] eye: sensor stalled — re-opening");
+                            break;
+                        }
+                    }
                     continue;
                 }
                 errors += 1;
@@ -1804,5 +1851,47 @@ mod tests {
             camera_candidates("/dev/video2"),
             vec!["/dev/video2", "/dev/video0"]
         );
+    }
+
+    #[test]
+    fn an_undersized_segment_is_not_a_nerve() {
+        // A same-named segment too small to hold the wire header must
+        // be treated as absent — reading its "header" would run past
+        // the mapping.
+        let name = format!("/genesis_optic_nerve_test_tiny_{}", std::process::id());
+        let seg = shared_memory::ShmemConf::new()
+            .os_id(&name)
+            .size(8)
+            .create()
+            .expect("create tiny shm");
+        let mut optic = OpticNerve::with_name(name.trim_start_matches('/'));
+        optic.sample(1_000);
+        let s = optic.state(1_000);
+        assert!(!s.eye_present && !s.frames_fresh);
+        drop(seg);
+    }
+
+    #[test]
+    fn a_reborn_nerve_is_seen_despite_sequence_collision() {
+        // The dead life's last consumed seq can equal the new life's
+        // first published seq — the reader must resync on attach or
+        // that frame (and freshness) is silently skipped.
+        let frame = [128u8].repeat(8 * 8 * 3);
+        let (seg, name) = fake_nerve("reborn", 8, 8, b"RGB3", &frame);
+        let mut optic = OpticNerve::with_name(&name);
+        optic.sample(1_000);
+        assert!(optic.state(1_000).frames_fresh);
+        // The eye dies; its owner drop unlinks the name. A new life
+        // creates a fresh segment whose counter restarts at 1 — the
+        // same seq this reader last consumed.
+        drop(seg);
+        let (seg2, _) = fake_nerve("reborn", 8, 8, b"RGB3", &frame);
+        // Past the fresh window the stale mapping is dropped and the
+        // name re-resolves to the new segment.
+        optic.sample(10_000);
+        let s = optic.state(10_000);
+        assert!(s.frames_fresh, "reborn eye's first frame was skipped");
+        assert_eq!(s.frame_seq, 1);
+        drop(seg2);
     }
 }

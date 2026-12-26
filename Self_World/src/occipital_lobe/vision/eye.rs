@@ -15,15 +15,15 @@ use rand::rngs::StdRng;
 use rand::{RngExt, SeedableRng};
 use serde::Serialize;
 
-use crate::self_::vision::color::{self, Channels, Opponent};
-use crate::self_::vision::eyelid::BlinkGenerator;
-use crate::self_::vision::image;
-use crate::self_::vision::motion;
-use crate::self_::vision::neural;
-use crate::self_::vision::optics::{self, Element};
-use crate::self_::vision::phototransduction::{Phototransduction, SuppressionLut};
-use crate::self_::vision::retina;
-use crate::self_::vision::saccade;
+use crate::occipital_lobe::vision::color::{self, Channels, Opponent};
+use crate::occipital_lobe::vision::eyelid::BlinkGenerator;
+use crate::occipital_lobe::vision::image;
+use crate::occipital_lobe::vision::motion;
+use crate::occipital_lobe::vision::neural;
+use crate::occipital_lobe::vision::optics::{self, Element};
+use crate::occipital_lobe::vision::phototransduction::{Phototransduction, SuppressionLut};
+use crate::occipital_lobe::vision::retina;
+use crate::occipital_lobe::vision::saccade;
 
 /// A point-like or extended object in the visual field.
 #[derive(Clone, Debug)]
@@ -86,7 +86,7 @@ impl SceneObject {
         }
     }
 
-    /// Head-relative azimuth/elevation (degrees) and distance.
+    /// Head-relative azimuth/elevation (degrees) and axial distance z.
     pub fn angles(&self) -> (f64, f64, f64) {
         (
             self.x.atan2(self.z).to_degrees(),
@@ -298,11 +298,14 @@ impl Eye {
     }
 
     fn attention_target<'a>(&self, objs: &'a [SceneObject]) -> Option<&'a SceneObject> {
-        objs.iter().filter(|o| o.z > 0.0).max_by(|a, b| {
-            let sa = a.intensity / (1.0 + 0.2 * a.z);
-            let sb = b.intensity / (1.0 + 0.2 * b.z);
-            sa.partial_cmp(&sb).unwrap()
-        })
+        objs.iter()
+            .filter(|o| o.z > 0.0)
+            .filter(|o| (o.intensity / (1.0 + 0.2 * o.z)).is_finite())
+            .max_by(|a, b| {
+                let sa = a.intensity / (1.0 + 0.2 * a.z);
+                let sb = b.intensity / (1.0 + 0.2 * b.z);
+                sa.total_cmp(&sb)
+            })
     }
 
     /// Fire pending saccades whose latency expired; advance executing
@@ -389,13 +392,13 @@ impl Eye {
         // near triad: accommodation also drives miosis (~0.5 mm over 4 D)
         let near = ((self.lens_power - self.lens_rest) / 4.0).clamp(0.0, 1.0);
         target = (target - 0.5 * near).clamp(1.2, 8.0);
-        self.pupil_mm += (dt / self.pupil_tau) * (target - self.pupil_mm);
+        self.pupil_mm += (dt / self.pupil_tau).min(1.0) * (target - self.pupil_mm);
         self.pupil_mm = self.pupil_mm.clamp(1.5, 8.0);
     }
 
     fn accommodation_step(&mut self, attended_distance: f64, dt: f64) {
         let p_needed = self.required_lens_power(attended_distance);
-        self.lens_power += (dt / self.acc_tau) * (p_needed - self.lens_power);
+        self.lens_power += (dt / self.acc_tau).min(1.0) * (p_needed - self.lens_power);
         self.lens_power = self.lens_power.clamp(5.0, 35.0);
     }
 
@@ -523,6 +526,9 @@ impl Eye {
     // ------------------------------------------------------------ step
     /// Advance the eye one timestep on a scene. Returns full state.
     pub fn step(&mut self, objects: &[SceneObject], dt: f64) -> StepState {
+        // NaN maps to 0 via f64::max; negative time would rewind t and
+        // inflate the sharpness reference in frame mode.
+        let dt = dt.max(0.0);
         self.t += dt;
 
         // 1. oculomotor
@@ -566,7 +572,7 @@ impl Eye {
             .min_by(|(_, a), (_, b)| {
                 let da = self.ang_dist(a.angles().0, a.angles().1);
                 let db = self.ang_dist(b.angles().0, b.angles().1);
-                da.partial_cmp(&db).unwrap()
+                da.total_cmp(&db)
             })
             .map(|(i, _)| i);
         let attended = attended_idx
@@ -574,9 +580,15 @@ impl Eye {
             .unwrap_or_else(|| SceneObject::with_color(0.0, 0.0, 1.0, 0.0, 0.5, None, None));
 
         // 5. accommodation toward attended slant range — an explicit
-        // focus request overrides the reflex
+        // focus request overrides the reflex; an empty scene relaxes
+        // the lens toward infinity rather than a phantom 1 m target.
         let att_slant = (attended.x.powi(2) + attended.y.powi(2) + attended.z.powi(2)).sqrt();
-        self.accommodation_step(self.focus_target.unwrap_or(att_slant), dt);
+        let acc_target = self.focus_target.unwrap_or(if attended_idx.is_some() {
+            att_slant
+        } else {
+            f64::INFINITY
+        });
+        self.accommodation_step(acc_target, dt);
 
         // 6. retinal images per channel + lid
         let (img0, sigmas, cone0, rod0) = self.retinal_image(objects);
@@ -638,7 +650,9 @@ impl Eye {
         if let Some(prev) = &self.prev_signal {
             if lid > 0.5 && same_gain {
                 let k = self.px_per_deg;
-                let prev_aligned = image::shift_bilinear(prev, -k * del_, k * daz);
+                // gaze (daz, del_) displaces the image by (-k*daz, +k*del_)
+                // on the retina — warp prev by that to cancel self-motion.
+                let prev_aligned = image::shift_bilinear(prev, k * del_, -k * daz);
                 let (u, v) = motion::lucas_kanade_flow(&prev_aligned, &suppression, dt, 1.5);
                 let speed_px = (u * u + v * v).sqrt() * dt;
                 let (e_map, d_map) = motion::motion_energy(
@@ -701,10 +715,14 @@ impl Eye {
             / img.len() as f64;
 
         // The afferent set cortex reads — retained, not just peaked.
+        // `rg_img`/`by_img` are the signed cone-opponent surface
+        // coordinates the DoG above bandpassed into chroma edges.
         self.last_afferents = Some(AfferentMaps {
             ganglion: gang.clone(),
             rg: gang_rg.clone(),
             by: gang_by.clone(),
+            opponent_rg: rg_img,
+            opponent_by: by_img,
             bipolar: suppression.clone(),
             rod: Some(gang_rod.clone()),
             motion: motion_map,
@@ -723,9 +741,10 @@ impl Eye {
             attended_y: attended.y,
             attended_z: attended.z,
             attended_intensity: attended.intensity,
-            defocus_attended_d: self.defocus(att_slant),
+            defocus_attended_d: self.defocus(acc_target),
             gaze_delta_deg: (daz, del_),
-            expected_slip_px: (self.px_per_deg * daz, self.px_per_deg * del_),
+            // retinal slip = image displacement = (-k*daz, +k*del_)
+            expected_slip_px: (-self.px_per_deg * daz, self.px_per_deg * del_),
             attended_blur_deg: att_sigma.1,
             lid_transmission: lid,
             lid_blinking: self.blink.blinking(),
@@ -764,6 +783,9 @@ impl Eye {
         photometric_scale: f64,
         mut device: Option<&mut dyn EyeDevice>,
     ) -> FrameState {
+        // NaN maps to 0 via f64::max; a negative dt would inflate
+        // best_sharp (exp(-dt/30) > 1) and pin focus_quality_rel low.
+        let dt = dt.max(0.0);
         // opponent-color maps only exist for the frame that carried
         // them — a Gray frame after a Color one must not reuse them
         self.pending_color = None;
@@ -860,7 +882,9 @@ impl Eye {
         if let Some(prev) = &self.prev_signal {
             if lid > 0.5 && same_gain {
                 let k = self.px_per_deg;
-                let prev_aligned = image::shift_bilinear(prev, -k * del_, k * daz);
+                // gaze (daz, del_) displaces the image by (-k*daz, +k*del_)
+                // on the retina — warp prev by that to cancel self-motion.
+                let prev_aligned = image::shift_bilinear(prev, k * del_, -k * daz);
                 let (u, v) = motion::lucas_kanade_flow(&prev_aligned, &suppression, dt, 1.5);
                 let speed_px = (u * u + v * v).sqrt() * dt;
                 let (e_map, d_map) = motion::motion_energy(
@@ -901,6 +925,10 @@ impl Eye {
         // the midget (rg) and koniocellular (by) afferents cortex reads.
         let mut rg_map = Array2::zeros((g, g));
         let mut by_map = Array2::zeros((g, g));
+        // The signed opponent coordinates themselves — the surface
+        // hue signal binding reads, retained un-bandpassed.
+        let mut opp_rg = Array2::zeros((g, g));
+        let mut opp_by = Array2::zeros((g, g));
         let (mut rg_peak, mut by_peak) = (0.0, 0.0);
         if let Some((rg_g, by_g)) = self.pending_color.take() {
             let rg_z = &(&rg_g * lid) * &suppression;
@@ -909,6 +937,8 @@ impl Eye {
             by_map = retina::receptive_field_response(&by_z, 1.0, 2.0, 0.0);
             rg_peak = rg_map.iter().cloned().fold(0.0f64, f64::max);
             by_peak = by_map.iter().cloned().fold(0.0f64, f64::max);
+            opp_rg = rg_g;
+            opp_by = by_g;
         }
 
         // focus metric: variance of Laplacian = no-reference sharpness
@@ -948,6 +978,8 @@ impl Eye {
             ganglion: gang.clone(),
             rg: rg_map,
             by: by_map,
+            opponent_rg: opp_rg,
+            opponent_by: opp_by,
             bipolar: suppression.clone(),
             rod: None,
             motion: motion_map,
@@ -970,7 +1002,7 @@ impl Eye {
             rg_ganglion_peak: rg_peak,
             by_ganglion_peak: by_peak,
             peak_rate,
-            detected: peak_rate > self.detection_thresh && lid > 0.3,
+            detected: peak_rate > self.detection_thresh && !sac_active && lid > 0.3,
             motion: motion_out,
             ganglion_mean: gang.mean().unwrap_or(0.0),
         }
@@ -1026,6 +1058,10 @@ fn bilinear3(a: &Array3<f64>, y: f64, x: f64, c: usize) -> f64 {
 /// - `ganglion` — luminance center-surround output (the P/M relay)
 /// - `rg` — L−M opponent-cell output (midget/parvocellular color)
 /// - `by` — S−(L+M) opponent-cell output (koniocellular blue-yellow)
+/// - `opponent_rg`, `opponent_by` — the signed cone-opponent surface
+///   coordinates *before* center-surround bandpass: the hue signal
+///   V1/V2 binding reads (the `rg`/`by` maps above are rectified
+///   chroma-edge detectors and carry no surface hue)
 /// - `bipolar` — the transduced image before center-surround
 /// - `rod` — scotopic channel, when the frame carried one
 /// - `motion` — direction-selective energy map, when a previous
@@ -1038,6 +1074,8 @@ pub struct AfferentMaps {
     pub ganglion: Array2<f64>,
     pub rg: Array2<f64>,
     pub by: Array2<f64>,
+    pub opponent_rg: Array2<f64>,
+    pub opponent_by: Array2<f64>,
     pub bipolar: Array2<f64>,
     pub rod: Option<Array2<f64>>,
     pub motion: Option<Array2<f64>>,
@@ -1194,6 +1232,65 @@ mod tests {
             "spot width {std_px:.1}px implies the stale ~4x oversize"
         );
         assert!(std_px > 1.0, "spot should be resolved, got {std_px}");
+    }
+
+    /// Corollary discharge: on a static scene a pure gaze shift moves
+    /// the image *opposite* the gaze on the retina (gaze right → image
+    /// left, gaze up → image down). Warping the previous frame by that
+    /// image displacement must cancel the self-motion; the port's sign
+    /// doubled it instead.
+    #[test]
+    fn gaze_shift_warp_uses_image_displacement_sign() {
+        let mut eye = Eye::new(3);
+        let objs = vec![SceneObject::new(0.2, 0.1, 2.0, 5.0, 0.5)];
+        eye.gaze_az = 0.0;
+        eye.gaze_el = 0.0;
+        let (prev, ..) = eye.retinal_image(&objs);
+        eye.gaze_az = 1.5;
+        eye.gaze_el = 0.8;
+        let (cur, ..) = eye.retinal_image(&objs);
+        let k = eye.px_per_deg;
+        // gaze (daz=+1.5, del_=+0.8) displaces content by dx=-k*daz,
+        // dy=+k*del_ — warp prev by exactly that to align with cur.
+        let aligned = image::shift_bilinear(&prev, k * 0.8, -k * 1.5);
+        let wrong = image::shift_bilinear(&prev, -k * 0.8, k * 1.5);
+        let err = |a: &Array2<f64>, b: &Array2<f64>| -> f64 {
+            a.iter().zip(b.iter()).map(|(u, v)| (u - v) * (u - v)).sum()
+        };
+        assert!(
+            err(&aligned, &cur) < err(&wrong, &cur),
+            "image-displacement warp should align better than its negation"
+        );
+    }
+
+    #[test]
+    fn empty_scene_relaxes_accommodation() {
+        let mut eye = Eye::new(5);
+        // Tiny accommodation tau: one step deadbeats to the target,
+        // keeping the test to a single (expensive) retinal cascade.
+        eye.acc_tau = 0.005;
+        eye.lens_power = 30.0; // over-accommodated
+        let _ = eye.step(&[], 0.016);
+        // With nothing to look at the lens goes to the infinity-focus
+        // power, not a phantom object at 1 m.
+        let target = eye.required_lens_power(f64::INFINITY);
+        assert!(
+            (eye.lens_power - target).abs() < 1e-6,
+            "lens {} should be at infinity focus {target}",
+            eye.lens_power
+        );
+    }
+
+    #[test]
+    fn nan_scene_objects_do_not_panic() {
+        let mut eye = Eye::new(9);
+        let objs = vec![
+            SceneObject::new(f64::NAN, 0.0, 2.0, 5.0, 0.5),
+            SceneObject::new(0.0, 0.0, 2.0, f64::NAN, 0.5),
+            SceneObject::new(0.1, 0.0, 2.0, 1.0, 0.5),
+        ];
+        let st = eye.step(&objs, 0.016);
+        assert!(st.t.is_finite());
     }
 
     #[test]

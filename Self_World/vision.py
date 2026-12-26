@@ -4,7 +4,7 @@ Sight here is not a data pipeline. It is one biological organ
 modelled as mathematics, read through the afferent nerves.
 
 The eye itself is Rust: ``genesis_body.Eye`` is the ``eye-rs`` port
-in ``Self_World/src/self_/vision``. Its parts are the physics and
+in ``Self_World/src/occipital_lobe/vision``. Its parts are the physics and
 physiology themselves:
 
 - schematic-eye paraxial optics — vergence tracing and ABCD matrices,
@@ -204,6 +204,12 @@ class VisionScene:
     n_unknown_faces: int = 0
     # Each entry: {"name": ..., "color": ... or "", "position": ...}
     objects: list[dict[str, str]] = field(default_factory=list)
+    # V1/V2 gamma-bound proto-objects — pre-recognition assemblies the
+    # binding stage grouped this look. Each entry: {"color", "position",
+    # "size", "coherence"} — candidate surfaces, not identified objects
+    # (``objects`` above is the recognizer's verdict; this is what
+    # cortex bound before anyone named it).
+    proto_objects: list[dict] = field(default_factory=list)
     light_direction: str = ""  # "left" / "right" / ""
     highly_structured: bool = False
     salience: float = 0.0
@@ -240,6 +246,7 @@ class VisionScene:
             "faces": list(self.faces),
             "n_unknown_faces": self.n_unknown_faces,
             "objects": [dict(o) for o in self.objects],
+            "proto_objects": [dict(o) for o in self.proto_objects],
             "light_direction": self.light_direction,
             "structured": self.highly_structured,
             "salience": self.salience,
@@ -500,6 +507,7 @@ class Vision:
         rgb: np.ndarray,
         objects: list,
         nerve: str,
+        proto_figures: list[dict] | None = None,
     ) -> dict | None:
         """MT → LIP: hand this look to the parietal priority map.
 
@@ -510,12 +518,19 @@ class Vision:
         owns the map itself — vision only supplies the neural
         signals. Returns the attended location for the scene, or
         ``None`` when no dorsal sink is wired.
+
+        ``proto_figures`` are this look's gamma-bound assemblies —
+        they fill the priority map's ``v1`` slot, the position-
+        tagged feature channel the old sparse-coding stage used to
+        feed. Binding output *is* the V1/V2 signal the map was
+        built to read.
         """
         if self._on_dorsal is None:
             return None
         try:
             motion = self._motion_field(rgb, nerve)
-            attended = self._on_dorsal(rgb, None, motion, objects)
+            v1 = _proto_v1_view(proto_figures)
+            attended = self._on_dorsal(rgb, v1, motion, objects)
         except Exception as e:  # noqa: BLE001
             logger.debug(f"vision._dorsal_attention: {e!r}")
             return None
@@ -527,6 +542,55 @@ class Vision:
             "salience": attended.salience,
             "feature": attended.feature,
         }
+
+    def _proto_figures(self, nerve: str, frame_shape) -> list[dict]:
+        """V1/V2 gamma-bound proto-objects from the last look's afferents.
+
+        ``genesis_body.Eye.proto_objects`` runs the Kuramoto binding on
+        the retained afferent maps — the same look ``_perceive_eye``
+        just fed, so call it on that nerve's eye only after a frame
+        arrived. Field-filling assemblies (a surface covering half the
+        binding grid or more) are the ground, not figures, and are
+        dropped. Returns normalized-centroid dicts the dorsal map and
+        the scene readout share; empty when the eye didn't run or bound
+        nothing.
+        """
+        eye = self._get_eye(nerve)
+        proto_fn = getattr(eye, "proto_objects", None) if eye is not None else None
+        if proto_fn is None:
+            return []
+        try:
+            protos = proto_fn()
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"vision._proto_figures: {e!r}")
+            return []
+        h, w = frame_shape[:2]
+        grid = 64.0  # occipital_lobe::cortex::CORTICAL_GRID
+        figures = []
+        for o in protos:
+            try:
+                size = int(o.get("size", 0))
+                if size <= 0 or size >= 0.5 * grid * grid:
+                    continue
+                row, col = o["centroid"]
+                cx = min(max(col / grid, 0.0), 1.0)
+                cy = min(max(row / grid, 0.0), 1.0)
+                figures.append(
+                    {
+                        "color": str(o.get("color_name", "") or ""),
+                        "color_index": int(o.get("color_index", 0)),
+                        "size": size,
+                        "coherence": _finite_or(o.get("coherence"), 0.0),
+                        "cx": cx,
+                        "cy": cy,
+                        "x": cx * w,
+                        "y": cy * h,
+                    }
+                )
+            except Exception as e:  # noqa: BLE001 — one bad assembly must not blind the look
+                logger.debug(f"vision._proto_figures entry: {e!r}")
+        figures.sort(key=lambda f: f["size"], reverse=True)
+        return figures[:8]
 
     def is_available(self, nerve: str = "optic") -> bool:
         """Return whether a live optic-nerve feed can be read.
@@ -897,6 +961,18 @@ class Vision:
         # eye ran.
         percept_rgb = _adapted_frame(eye_state, view_rgb)
 
+        # ── V1/V2 binding — gamma-coherent proto-objects ─────────
+        # The binding stage groups this look's afferents into
+        # pre-recognition assemblies: they feed the dorsal priority
+        # map's v1 slot, ride the scene as candidate surfaces, and
+        # count toward salience as bound structure. Same look, same
+        # afferents — a parallel faculty, not a pipeline stage.
+        proto_figures = (
+            self._proto_figures(nerve, percept_rgb.shape)
+            if eye_state is not None
+            else []
+        )
+
         # ── Color and lighting analysis ─────────────────────────
         color_info = _analyze_color_and_light(percept_rgb)
 
@@ -975,8 +1051,20 @@ class Vision:
             scene.visual_regime = str(eye_state.get("visual_regime", "") or "")
             scene.scene_luminance = _finite_or(eye_state.get("scene_luminance"), 0.0)
             scene.highly_structured = bool(eye_state.get("highly_structured", False))
-        # Dorsal stream: optic flow → parietal priority map.
-        scene.attended = self._dorsal_attention(percept_rgb, objects, nerve)
+        # Dorsal stream: optic flow → parietal priority map, with the
+        # bound proto-objects as its v1 feature input.
+        scene.attended = self._dorsal_attention(
+            percept_rgb, objects, nerve, proto_figures
+        )
+        scene.proto_objects = [
+            {
+                "color": f["color"],
+                "position": _figure_position(f["cx"], f["cy"]),
+                "size": f["size"],
+                "coherence": round(f["coherence"], 2),
+            }
+            for f in proto_figures
+        ]
 
         self._integrate_scene(
             scene,
@@ -991,6 +1079,7 @@ class Vision:
             client,
             emotion,
             two_view,
+            proto_figures,
         )
 
         # Record this look as the nerve's new baseline for the next
@@ -1019,6 +1108,7 @@ class Vision:
         client,
         emotion: EmotionalState | None,
         two_view: TwoViewReport | None = None,
+        proto_objects: list[dict] | None = None,
     ) -> None:
         """Wire the built scene into memory, chemistry, and brain waves.
 
@@ -1048,6 +1138,7 @@ class Vision:
             objects,
             face_names,
             two_view,
+            proto_objects,
         )
 
         # ── Wire into the concept network ──────────────────────
@@ -1152,6 +1243,7 @@ class Vision:
         objects: list,
         face_names: list[str],
         two_view: TwoViewReport | None = None,
+        proto_objects: list[dict] | None = None,
     ) -> float:
         """Compute overall scene salience from color, objects, and faces."""
         mean_saturation = _finite_or(color_info.mean_saturation, 0.0)
@@ -1164,6 +1256,17 @@ class Vision:
             # A shifted view is inherently attended — the organism moved
             # or the world did; either way the scene is not the same one.
             salience = max(salience, 0.45)
+        if proto_objects:
+            # Bound proto-objects are structure cortex actually
+            # segmented — pre-recognition, so they earn a middling term
+            # below recognized objects and faces, weighted by how
+            # coherently the assemblies locked.
+            n = min(len(proto_objects), 4)
+            mean_coh = sum(
+                _finite_or(o.get("coherence"), 0.0) for o in proto_objects
+            ) / max(len(proto_objects), 1)
+            structure = (0.30 + 0.07 * n) * min(1.0, mean_coh * 2.0)
+            salience = max(salience, min(0.55, structure))
         if objects:
             # Scale object salience by the largest object's area_ratio —
             # a large object dominating the frame is more salient than
@@ -1533,6 +1636,51 @@ def _object_colors(rgb: np.ndarray, objects: list[DetectedObject]) -> dict[str, 
         hue, sat, val = _rgb_to_hsv_vec(flat)
         colors[obj.name] = _dominant_color_name(hue, sat, val)
     return colors
+
+
+# ═══════════════════════════════════════════════════════════════════════
+# Proto-object readout helpers
+# ═══════════════════════════════════════════════════════════════════════
+
+
+def _proto_v1_view(proto_figures: list[dict] | None):
+    """Adapt gamma-bound proto-objects to the priority map's ``v1`` slot.
+
+    ``parietal.saliency`` reads ``v1.features`` — objects with ``x``,
+    ``y`` (frame pixels) and ``strength`` — and splats them into its
+    orientation channel. Each bound assembly contributes one feature
+    at its centroid, weighted by coherence and a saturating size term
+    so a large coherent figure outweighs a fragment. Returns ``None``
+    when nothing bound — the map then runs on intensity/color/motion
+    alone, exactly as before.
+    """
+    if not proto_figures:
+        return None
+    feats = [
+        SimpleNamespace(
+            x=f["x"],
+            y=f["y"],
+            strength=_finite_or(f.get("coherence"), 0.0)
+            * min(1.0, _finite_or(f.get("size"), 0.0) / 512.0),
+        )
+        for f in proto_figures
+    ]
+    return SimpleNamespace(features=feats)
+
+
+def _figure_position(cx: float, cy: float) -> str:
+    """Where a proto-object's centroid sits — the same thirds/halves
+    buckets ``DetectedObject.position_description`` reports, minus the
+    recognizer's identity."""
+    h_pos = "left" if cx < 0.33 else ("right" if cx > 0.66 else "center")
+    v_pos = "top" if cy < 0.33 else ("bottom" if cy > 0.66 else "middle")
+    if h_pos == "center" and v_pos == "middle":
+        return "in the center"
+    if h_pos == "center":
+        return f"in the {v_pos} center"
+    if v_pos == "middle":
+        return f"on the {h_pos}"
+    return f"in the {v_pos} {h_pos}"
 
 
 # ═══════════════════════════════════════════════════════════════════════

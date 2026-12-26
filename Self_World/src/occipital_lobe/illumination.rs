@@ -40,7 +40,7 @@
 use ndarray::Array2;
 
 use crate::occipital_lobe::percept::name_color;
-use crate::self_::vision::image;
+use crate::occipital_lobe::vision::image;
 
 /// The illuminant varies slowly across the field — the estimate is a
 /// low-pass luminance map at a fraction of the frame diagonal, the
@@ -300,6 +300,9 @@ fn von_kries(rgb24: &[u8], illuminant: [f64; 3], confidence: f64) -> Vec<u8> {
 /// light field is the side the light arrives from.
 fn light_direction(e_map: &Array2<f64>) -> (String, (f64, f64)) {
     let (h, w) = e_map.dim();
+    if w < 3 || h < 3 {
+        return (String::new(), (0.0, 0.0));
+    }
     let third_x = w / 3;
     let third_y = h / 2;
     let mut left = 0.0;
@@ -551,6 +554,15 @@ mod tests {
         let raw_r = f[0] as f64 / 255.0;
         let ad_r = ill.adapted_rgb24[0] as f64 / 255.0;
         assert!(ad_r <= raw_r + 1e-6, "adapted should not increase red");
+    }
+
+    #[test]
+    fn tiny_frame_reports_no_light_direction() {
+        // Below the 3-px minimum the thirds degenerate — no direction.
+        let f = solid_frame(2, 2, [200, 100, 50]);
+        let ill = analyze_rgb24(&f, 2, 2);
+        assert_eq!(ill.light_direction, "");
+        assert_eq!(ill.light_vector, (0.0, 0.0));
     }
 
     #[test]

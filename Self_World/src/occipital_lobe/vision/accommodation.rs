@@ -88,7 +88,7 @@ impl AccommodationSystem {
     fn lens_power_from_command(&mut self, u: f64, dt: f64) -> f64 {
         let target = (self.lens_rest + u * self.lens_max_add / 10.0)
             .clamp(self.lens_rest, self.lens_rest + self.lens_max_add);
-        let alpha = dt / self.tau_plant;
+        let alpha = (dt / self.tau_plant).min(1.0);
         self.p_lens += alpha * (target - self.p_lens);
         self.p_lens
     }
@@ -109,7 +109,9 @@ impl AccommodationSystem {
 
         for i in 0..n {
             let ti = t[i];
-            let dem = demand[i];
+            // Hold the final demand if the trace runs long — a short
+            // demand vector must not panic the controller.
+            let dem = demand.get(i).copied().or_else(|| demand.last().copied()).unwrap_or(0.0);
 
             // Smith predictor: correct error by model's prediction
             let p_lens_delayed = self.history.delayed(ti, self.tau_delay);
@@ -132,7 +134,7 @@ impl AccommodationSystem {
             u_out.push(u);
 
             // internal model: perfect copy of plant, same command
-            let alpha_m = dt / self.tau_plant;
+            let alpha_m = (dt / self.tau_plant).min(1.0);
             let target_m = (self.lens_rest + u * self.lens_max_add / 10.0)
                 .clamp(self.lens_rest, self.lens_rest + self.lens_max_add);
             self.p_model += alpha_m * (target_m - self.p_model);

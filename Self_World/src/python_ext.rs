@@ -6,7 +6,7 @@
 //! `import genesis_body`.
 //!
 //! `genesis_body.Eye` is the mathematical eye from
-//! [`crate::self_::vision`] — the `eye-rs` port — exposed for
+//! [`crate::occipital_lobe::vision`] — the `eye-rs` port — exposed for
 //! scene and live-frame perception. `hand_dial` is the drawing
 //! hand's channel-pressure warp from [`crate::parietal_lobe::hand`].
 
@@ -16,7 +16,7 @@ use pyo3::prelude::*;
 use pyo3::types::{PyBytes, PyDict};
 
 use crate::parietal_lobe::hand;
-use crate::self_::vision::eye::{Eye, Frame, FrameState, SceneObject, StepState};
+use crate::occipital_lobe::vision::eye::{Eye, Frame, FrameState, SceneObject, StepState};
 
 /// One dial position: a uniform sample warped by channel pressure.
 ///
@@ -231,26 +231,61 @@ impl PyEye {
             .unwrap_or_default()
     }
 
+    /// Bind the last perceived frame's afferents into gamma-coherent
+    /// proto-objects — the V1/V2 grouping stage, on demand like
+    /// `ventral_features` (the Kuramoto integration is the expensive
+    /// part; most looks never reach it).
+    ///
+    /// Returns a list of dicts: `color_index`, `color_name`, `size`,
+    /// `bbox` (rmin, cmin, rmax, cmax), `centroid` (row, col),
+    /// `coherence`, `phase` — all in the 64×64 binding-grid
+    /// coordinates (`occipital_lobe::cortex::CORTICAL_GRID`), not
+    /// camera pixels. Empty when no frame has been perceived.
+    fn proto_objects<'py>(&self, py: Python<'py>) -> PyResult<Vec<Bound<'py, PyDict>>> {
+        let objs = self
+            .inner
+            .last_afferents
+            .as_ref()
+            .map(crate::occipital_lobe::gamma::GammaField::bind_afferents)
+            .unwrap_or_default();
+        let mut out = Vec::with_capacity(objs.len());
+        for o in &objs {
+            let d = PyDict::new(py);
+            d.set_item("color_index", o.color)?;
+            d.set_item(
+                "color_name",
+                crate::occipital_lobe::gamma::palette_name(o.color),
+            )?;
+            d.set_item("size", o.size)?;
+            d.set_item("bbox", o.bbox)?;
+            d.set_item("centroid", o.centroid)?;
+            d.set_item("coherence", o.coherence)?;
+            d.set_item("phase", o.phase)?;
+            out.push(d);
+        }
+        Ok(out)
+    }
+
     /// Report the eye's own organs — what muscles it has and where
     /// they sit on this camera body.
     fn organ_anatomy(&self) -> PyResult<String> {
-        crate::self_::vision::organs::anatomy().map_err(PyRuntimeError::new_err)
+        crate::occipital_lobe::vision::organs::anatomy().map_err(PyRuntimeError::new_err)
     }
 
     /// Move one organ to a biological fraction 0–1 of its own range.
     fn move_organ(&mut self, organ: &str, fraction: f64) -> PyResult<String> {
-        crate::self_::vision::organs::move_organ(organ, fraction).map_err(PyRuntimeError::new_err)
+        crate::occipital_lobe::vision::organs::move_organ(organ, fraction).map_err(PyRuntimeError::new_err)
     }
 
     /// Turn a raw driver dial by its name.
     fn set_dial(&mut self, dial: &str, value: &str) -> PyResult<String> {
-        crate::self_::vision::organs::set_dial(dial, value).map_err(PyRuntimeError::new_err)
+        crate::occipital_lobe::vision::organs::set_dial(dial, value).map_err(PyRuntimeError::new_err)
     }
 
     /// The canonical test scene as `(x, y, z, intensity, size_deg)` tuples.
     #[staticmethod]
     fn standard_scene() -> Vec<(f64, f64, f64, f64, f64)> {
-        crate::self_::vision::eye::standard_scene()
+        crate::occipital_lobe::vision::eye::standard_scene()
             .iter()
             .map(|o| (o.x, o.y, o.z, o.intensity, o.size_deg))
             .collect()
@@ -325,7 +360,7 @@ fn scene_percept_dict<'py>(
 
 fn set_motion(
     dict: &Bound<'_, PyDict>,
-    motion: crate::self_::vision::eye::MotionOut,
+    motion: crate::occipital_lobe::vision::eye::MotionOut,
 ) -> PyResult<()> {
     let m = PyDict::new(dict.py());
     m.set_item("energy_mean", motion.energy_mean)?;

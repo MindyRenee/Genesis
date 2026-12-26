@@ -4,7 +4,7 @@
 
 use serde::Serialize;
 
-use crate::self_::vision::eye::{Eye, SceneObject};
+use crate::occipital_lobe::vision::eye::{Eye, SceneObject};
 
 pub struct BinocularEye {
     pub ipd: f64,
@@ -80,10 +80,11 @@ impl BinocularEye {
         let vergence = st_l.gaze_az_deg - st_r.gaze_az_deg;
         let version = 0.5 * (st_l.gaze_az_deg + st_r.gaze_az_deg);
 
-        // fixation distance from vergence: phi ~ IPD / Z_fix
+        // fixation distance from vergence: each eye toes in by phi/2,
+        // so z = (ipd/2) / tan(phi/2) for a midline fixation point.
         let phi = vergence.to_radians();
         let z_fix = if phi.abs() > 1e-4 {
-            self.ipd / phi.tan()
+            self.ipd / (2.0 * (phi / 2.0).tan())
         } else {
             f64::INFINITY
         };

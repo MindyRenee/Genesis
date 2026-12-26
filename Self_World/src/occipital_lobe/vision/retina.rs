@@ -8,7 +8,7 @@ use rand::SeedableRng;
 use rand::rngs::StdRng;
 use rand_distr::{Distribution, StandardNormal};
 
-use crate::self_::vision::image;
+use crate::occipital_lobe::vision::image;
 
 /// Linear DoG filter — center Gaussian minus surround Gaussian.
 ///

@@ -3,7 +3,7 @@
 
 use ndarray::Array2;
 
-use crate::self_::vision::image;
+use crate::occipital_lobe::vision::image;
 
 fn prep(img: &Array2<f64>, sigma: f64) -> Array2<f64> {
     let f = image::gaussian_filter(img, sigma);

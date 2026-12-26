@@ -62,7 +62,7 @@ impl PupilLightReflex {
             target = target.clamp(self.d_min, self.d_max);
             let delayed = buf[i % n_delay];
             buf[i % n_delay] = target;
-            let alpha = dt / self.tau_m;
+            let alpha = (dt / self.tau_m).min(1.0);
             d[i] = (d[i - 1] + alpha * (delayed - d[i - 1])).clamp(self.d_min, self.d_max);
         }
         d

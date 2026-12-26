@@ -8,10 +8,10 @@
 //! this module is the mathematical eye only: optics, accommodation,
 //! pupil, retina, eye movements, color, and the closed-loop [`Eye`].
 //!
-//! [`crate::occipital_lobe`] holds the cortical readout (Retinex
-//! illumination, V1→V4 form analysis, and the scene percept);
-//! [`crate::daemon::optic_nerve`] carries the subcortical channels.
-//! This module is the eye itself.
+//! The cortical readout lives alongside this module in
+//! [`crate::occipital_lobe`] (Retinex illumination, V1→V4 form
+//! analysis, and the scene percept); [`crate::daemon::optic_nerve`]
+//! carries the subcortical channels. This module is the eye itself.
 
 pub mod accommodation;
 pub mod binocular;

@@ -1,16 +1,16 @@
 //! Scene percept — the cortical readout of what the eye saw.
 //!
 //! The afferent architecture this sits on (the same one
-//! `daemon::optic_nerve` and `self_/vision` implement):
+//! `daemon::optic_nerve` and `occipital_lobe/vision` implement):
 //!
 //! ```text
-//! retina (self_/vision — photoreceptors → ganglion)
+//! retina (occipital_lobe/vision — photoreceptors → ganglion)
 //!   │  retinogeniculate: dLGN relay, TRN "guardian of the gateway"
 //!   │  (pupil, accommodation, lid, relay gain — daemon::optic_nerve)
 //!   │  retinotectal: superior colliculus — the eye's own orienting
-//!   │  loop (saccades toward attention — self_/vision::saccade)
+//!   │  loop (saccades toward attention — occipital_lobe/vision::saccade)
 //!   ▼
-//! V1 binding (daemon::gamma — Kuramoto proto-objects)
+//! V1 binding (`crate::occipital_lobe::gamma` — Kuramoto proto-objects)
 //!   ├─ ventral "what" → IT: objects, faces (recognizers downstream)
 //!   └─ dorsal "where" → MT/MSTd/LIP: motion, two-view geometry
 //!        (parietal_lobe — the where-stream estimators)
@@ -29,7 +29,7 @@
 
 use serde::Serialize;
 
-use crate::self_::vision::eye::FrameState;
+use crate::occipital_lobe::vision::eye::FrameState;
 
 /// The structured content of one glance — perception, not prose.
 ///
@@ -169,7 +169,7 @@ struct ColorDesc {
 
 /// One pixel's HSV (hue in degrees, s/v in [0,1]).
 #[inline]
-fn rgb_to_hsv(r: f64, g: f64, b: f64) -> (f64, f64, f64) {
+pub(crate) fn rgb_to_hsv(r: f64, g: f64, b: f64) -> (f64, f64, f64) {
     let mx = r.max(g).max(b);
     let mn = r.min(g).min(b);
     let d = mx - mn;

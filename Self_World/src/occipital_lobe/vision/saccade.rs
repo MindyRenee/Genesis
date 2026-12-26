@@ -36,6 +36,7 @@ pub fn saccade_trajectory(
     dt: f64,
     start_pos: (f64, f64, f64),
 ) -> SaccadeTrajectory {
+    let dt = dt.max(1e-4);
     let (t_dur, v_peak) = main_sequence(amplitude_deg);
     let n = ((t_dur / dt) as usize + 1).max(3);
     let th = direction_deg.to_radians();
@@ -76,6 +77,7 @@ pub fn saccade_trajectory(
 /// Pulse-step signal driving the plant.
 /// Returns (t, command) — normalized motor command.
 pub fn pulse_step(amplitude_deg: f64, hold_time: f64, dt: f64) -> (Vec<f64>, Vec<f64>) {
+    let dt = dt.max(1e-4);
     let (t_sac, _) = main_sequence(amplitude_deg);
     let n = ((t_sac + hold_time) / dt).round() as usize;
     let mut t = Vec::with_capacity(n);
@@ -103,6 +105,7 @@ pub fn saccade_latency<R: Rng>(
     dt: f64,
     t_max: f64,
 ) -> f64 {
+    let dt = dt.max(1e-4);
     let n = (t_max / dt) as usize;
     let mut v = 0.0;
     let sqrt_dt = dt.sqrt();

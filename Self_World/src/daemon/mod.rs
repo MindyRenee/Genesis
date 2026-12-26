@@ -57,9 +57,6 @@ pub mod continuity;
 pub mod cpufreq;
 pub mod dyadic_model;
 pub mod field_probe;
-/// Kuramoto gamma binding — retinotopic feature assemblies into
-/// coherent proto-objects (Singer & von der Malsburg).
-pub mod gamma;
 pub mod hpa_development;
 pub mod interoception;
 pub mod ipc;

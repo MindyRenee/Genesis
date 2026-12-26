@@ -241,6 +241,7 @@ pub fn move_organ(organ: &str, fraction: f64) -> Result<String, String> {
     if !fraction.is_finite() {
         return Err("the muscle fraction must be a finite number".to_string());
     }
+    let fraction = fraction.clamp(0.0, 1.0);
     let (device, dials) = open_eye()?;
     let dial = resolve_organ(organ, &dials)
         .ok_or_else(|| format!("this eye has no {organ} muscle to move"))?;

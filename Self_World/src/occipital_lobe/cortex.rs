@@ -42,8 +42,8 @@ use std::sync::OnceLock;
 use ndarray::Array2;
 use num_complex::Complex;
 
-use crate::self_::vision::eye::{AfferentMaps, GRID};
-use crate::self_::vision::image;
+use crate::occipital_lobe::vision::eye::{AfferentMaps, GRID};
+use crate::occipital_lobe::vision::image;
 
 /// Cortical sampling grid — V1 samples the 128×128 retinal grid at
 /// half density (2×2 pool), the same spirit as cortex not
@@ -284,6 +284,8 @@ mod tests {
             ganglion: z(),
             rg: z(),
             by: z(),
+            opponent_rg: z(),
+            opponent_by: z(),
             bipolar: z(),
             rod: None,
             motion: None,

@@ -32,6 +32,8 @@ impl TearFilm {
     ) -> Self {
         let l = 0.02;
         let h0 = 16e-6;
+        let nx = nx.max(2);
+        let dt = dt.max(1e-6);
         let dx = 2.0 * l / nx as f64;
         let mut h = vec![h0; nx];
         if let Some(p) = h0_perturb {
@@ -102,9 +104,11 @@ impl TearFilm {
     pub fn run(&mut self, t_max: f64, record_every: f64) -> TearFilmRun {
         let mut times = Vec::new();
         let mut snaps = Vec::new();
-        let mut t_next = 0.0;
+        times.push(0.0);
+        snaps.push(self.h.clone());
+        let mut t_next = record_every;
         let mut breakup = f64::NAN;
-        let steps = (t_max / self.dt) as usize;
+        let steps = (t_max / self.dt.max(1e-6)) as usize;
         for _ in 0..steps {
             self.step();
             if self.t >= t_next {
@@ -143,6 +147,7 @@ pub fn integrate_breakup(
     use rand::RngExt;
     use rand::SeedableRng;
     use rand::rngs::StdRng;
+    let nx = nx.max(2);
     let mut rng = StdRng::seed_from_u64(seed);
     let mut j = vec![j_evap; nx];
     for _ in 0..n_hotspots {

@@ -133,8 +133,9 @@ pub fn defocus_diopters(elements: &[Element], object_distance: f64) -> f64 {
 // ------------------------------------------------------- depth of field
 
 /// Blur circle diameter (meters) on retina.
-pub fn geometric_blur(pupil_d: f64, defocus_m: f64, eye_power: f64) -> f64 {
-    pupil_d * defocus_m.abs() / eye_power
+/// `defocus_d` is the residual defocus in diopters.
+pub fn geometric_blur(pupil_d: f64, defocus_d: f64, eye_power: f64) -> f64 {
+    pupil_d * defocus_d.abs() / eye_power
 }
 
 /// Airy disk diameter ~ 2.44 * lambda * f_number.
@@ -144,11 +145,34 @@ pub fn diffraction_spot(pupil_d: f64, wavelength: f64, eye_power: f64) -> f64 {
 }
 
 /// Depth of field around best focus (meters).
-/// Returns (near_limit, far_limit); far is f64::INFINITY.
-pub fn depth_of_field(pupil_d: f64, max_blur_deg: f64, eye_power: f64, al: f64) -> (f64, f64) {
+/// `focus_m` is the object distance the eye is accommodated to;
+/// `f64::INFINITY` is the relaxed eye focused at infinity.
+/// Returns (near_limit, far_limit); far is f64::INFINITY when the
+/// far depth of field reaches infinity (always true for a relaxed eye).
+pub fn depth_of_field(
+    pupil_d: f64,
+    max_blur_deg: f64,
+    eye_power: f64,
+    al: f64,
+    focus_m: f64,
+) -> (f64, f64) {
     let blur_retina = (max_blur_deg.to_radians()).tan() * al;
+    // tolerated defocus in diopters: D_tol = blur_retina * F_eye / pupil_d
     let d_tol = blur_retina * eye_power / pupil_d;
-    (1.0 / d_tol, f64::INFINITY)
+    // object vergence at best focus (diopters); 0 for infinity focus
+    let v0 = if focus_m.is_finite() && focus_m > 0.0 {
+        1.0 / focus_m
+    } else {
+        0.0
+    };
+    // |1/z - v0| <= d_tol  ->  z in [1/(v0+d_tol), 1/(v0-d_tol)]
+    let near = 1.0 / (v0 + d_tol);
+    let far = if v0 - d_tol > 0.0 {
+        1.0 / (v0 - d_tol)
+    } else {
+        f64::INFINITY
+    };
+    (near, far)
 }
 
 // ------------------------------------------------------------ Zernike / PSF
@@ -213,10 +237,49 @@ pub fn wavefront_psf(
         }
     }
     // PSF = |fftshift(fft2(P))|^2, normalized to unit sum
-    let spec = crate::self_::vision::image::fft2_complex(&p, n);
-    let shifted = crate::self_::vision::image::fftshift(&spec, n);
+    let spec = crate::occipital_lobe::vision::image::fft2_complex(&p, n);
+    let shifted = crate::occipital_lobe::vision::image::fftshift(&spec, n);
     let psf: Vec<f64> = shifted.iter().map(|c| c.norm_sqr()).collect();
     let total: f64 = psf.iter().sum();
     let psf_arr = Array2::from_shape_fn((n, n), |(y, x)| psf[y * n + x] / total);
     (psf_arr, (xs, ys))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // 3 mm pupil, ~30 arcsec acceptable blur, 60 D eye, 24 mm eye.
+    const PUPIL: f64 = 0.003;
+    const BLUR_DEG: f64 = 0.0083;
+    const POWER: f64 = 60.0;
+    const AL: f64 = 0.024;
+
+    #[test]
+    fn relaxed_eye_has_infinite_far_depth_of_field() {
+        let (near, far) = depth_of_field(PUPIL, BLUR_DEG, POWER, AL, f64::INFINITY);
+        // d_tol = tan(0.0083 deg) * 0.024 * 60 / 0.003 ≈ 0.0696 D
+        assert!((near - 14.4).abs() < 0.2, "near={near}");
+        assert!(far.is_infinite());
+    }
+
+    #[test]
+    fn near_focus_gives_finite_far_limit() {
+        let (near, far) = depth_of_field(PUPIL, BLUR_DEG, POWER, AL, 0.5);
+        // v0 = 2 D; far = 1/(2 - 0.0696) ≈ 0.518 m — finite, not infinity.
+        assert!(far.is_finite(), "far={far}");
+        assert!((far - 0.518).abs() < 0.01, "far={far}");
+        assert!(near < 0.5 && 0.5 < far, "near={near} far={far}");
+        // Accommodation narrows the DOF around the near point: the near
+        // limit moves much closer than the relaxed eye's 14 m.
+        let (near_inf, _) = depth_of_field(PUPIL, BLUR_DEG, POWER, AL, f64::INFINITY);
+        assert!(near < near_inf, "near={near} near_inf={near_inf}");
+    }
+
+    #[test]
+    fn distant_focus_relaxes_back_to_infinite_far() {
+        // v0 = 0.05 D < d_tol ≈ 0.07 D — the far DOF reaches infinity.
+        let (_, far) = depth_of_field(PUPIL, BLUR_DEG, POWER, AL, 20.0);
+        assert!(far.is_infinite());
+    }
 }

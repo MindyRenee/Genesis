@@ -13,10 +13,8 @@
 //!
 //! - `self_model` — the structured first-person summary of the
 //!   system's own state.
-//! - `vision` — the eye as mathematics: dioptric optics, accommodation,
-//!   pupil, neural retina, eye movements, color, and the closed-loop
-//!   `Eye`, composed from the `eye-rs` port.
-
-pub mod vision;
+//!
+//! The eye's mathematics lives in the occipital lobe — vision is
+//! cortical tissue.
 
 pub use crate::cognition::self_model;

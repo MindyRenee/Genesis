@@ -319,6 +319,21 @@ pub const CAT02_LMS: [[f64; 3]; 3] = [
     [-0.7036, 1.6975, 0.0061],
     [0.0030, 0.0136, 0.9834],
 ];
+/// Inverse of [`CAT02_LMS`] — CAT02 LMS back to CIE XYZ (D65).
+/// Computed as the exact inverse of the rounded forward matrix above
+/// (the published CAT02 inverse pairs with a more precise forward
+/// matrix and mis-recovers blues by ~30° of hue).
+pub const CAT02_LMS_TO_XYZ: [[f64; 3]; 3] = [
+    [1.0961238, -0.2788690, 0.1827452],
+    [0.4543690, 0.4735332, 0.0720978],
+    [-0.0096276, -0.0056980, 1.0153256],
+];
+/// Inverse of [`SRGB_TO_XYZ`] — CIE XYZ (D65) to linear sRGB.
+pub const XYZ_TO_SRGB: [[f64; 3]; 3] = [
+    [3.2404542, -1.5371385, -0.4985314],
+    [-0.9692660, 1.8760108, 0.0415560],
+    [0.0556434, -0.2040259, 1.0572252],
+];
 
 fn mat_vec(m: &[[f64; 3]; 3], v: [f64; 3]) -> [f64; 3] {
     let mut out = [0.0; 3];
@@ -348,6 +363,29 @@ pub fn xyz_to_lms(xyz: [f64; 3]) -> [f64; 3] {
 
 pub fn rgb_to_lms(rgb: [f64; 3]) -> [f64; 3] {
     xyz_to_lms(srgb_to_xyz(srgb_decode(rgb)))
+}
+
+/// CAT02 LMS → CIE XYZ — the inverse direction of [`xyz_to_lms`],
+/// for recovering a colour's position from cone-opponent signals.
+pub fn lms_to_xyz(lms: [f64; 3]) -> [f64; 3] {
+    mat_vec(&CAT02_LMS_TO_XYZ, lms)
+}
+
+/// CIE XYZ (D65) → linear sRGB — inverse of [`srgb_to_xyz`].
+pub fn xyz_to_srgb_linear(xyz: [f64; 3]) -> [f64; 3] {
+    mat_vec(&XYZ_TO_SRGB, xyz)
+}
+
+/// Linear sRGB → gamma-encoded sRGB, clamped into gamut.
+pub fn srgb_encode(lin: [f64; 3]) -> [f64; 3] {
+    lin.map(|c| {
+        let c = c.clamp(0.0, 1.0);
+        if c <= 0.0031308 {
+            12.92 * c
+        } else {
+            1.055 * c.powf(1.0 / 2.4) - 0.055
+        }
+    })
 }
 
 /// sRGB -> channel weights {L,M,S,rod,lum} consistent with spectral path.
