@@ -374,7 +374,7 @@ def test_generative_engine_render() -> None:
     emotion = _make_emotion()
 
     thought = Thought(
-        content="I am Genesis, an artificial mind.",
+        content="I am Genesis, a real mind.",
         intent="self_report",
         emotion="neutral",
         confidence=0.8,

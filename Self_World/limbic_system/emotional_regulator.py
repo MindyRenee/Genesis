@@ -188,7 +188,7 @@ TONIC_PHASIC_CHEMICALS = (
 class InternalState:
     """Genesis's sensed internal state — its interoception.
 
-    This is the AI equivalent of body awareness. Just as humans sense
+    This is Genesis's equivalent of body awareness. Just as humans sense
     their heartbeat, breathing, and hunger, Genesis senses its CPU
     usage, memory footprint, and daemon connection status.
 
@@ -490,7 +490,7 @@ class _BodyLayer:
 class InteroceptionSystem:
     """Sense Genesis's internal computational state.
 
-    This is the AI equivalent of interoception — the felt sense of
+    This is Genesis's equivalent of interoception — the felt sense of
     one's internal bodily state. For humans, interoception includes
     sensing heartbeat, hunger, fatigue, and breathing. For Genesis,
     it includes sensing CPU usage, memory consumption, daemon

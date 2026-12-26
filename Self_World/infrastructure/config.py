@@ -420,7 +420,7 @@ class VolitionConfig:
             # Defensive needs out-compete appetitive ones — allostatic
             # orchestration resolves competing drives toward viability
             # first (Keramati & Gutkin, 2011; drive-competition
-            # attractor models, Frontiers Robot. AI 2022). Hence the
+            # attractor models, Frontiers Robot. Intelligence 2022). Hence the
             # low threshold and strong stimulus weights: when the
             # substrate is at risk, everything else waits.
             # Play urge — the arcade in her outer world offers games;

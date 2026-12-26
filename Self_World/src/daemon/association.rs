@@ -33,7 +33,7 @@
 //! 5. If it finds a connection between two memories that weren't
 //!    previously linked, records it as a "dream insight"
 //!
-//! This is genuinely novel — no AI system does offline associative
+//! This is genuinely novel — no other intelligence does offline associative
 //! discovery. It's the computational equivalent of dreaming.
 
 use std::collections::HashSet;

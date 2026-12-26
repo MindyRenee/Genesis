@@ -45,7 +45,7 @@ MAX_TEXT_LENGTH = 50000  # don't process pages longer than this
 
 # Her HTTP identity is the machine's own — the same user-agent string
 # its real browser sends, version and all, so a page that answers the
-# owner's browser answers her. Announcing "Genesis-AI" invited bot
+# owner's browser answers her. Announcing the old bot user-agent invited bot
 # refusals the owner's browser never sees.
 _USER_AGENT = (
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "

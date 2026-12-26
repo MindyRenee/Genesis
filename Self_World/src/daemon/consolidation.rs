@@ -30,7 +30,7 @@
 //!
 //! # What's novel
 //!
-//! Standard AI memory systems either (a) keep everything forever (no
+//! Standard memory systems either (a) keep everything forever (no
 //! forgetting, no selectivity) or (b) use a fixed retention policy
 //! (FIFO, LRU). Genesis uses **emotionally-modulated consolidation**:
 //! the decision to keep or forget a memory depends on the system's

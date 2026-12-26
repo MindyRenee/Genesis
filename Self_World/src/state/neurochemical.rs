@@ -40,7 +40,7 @@
 //! downregulation (tolerance). Sustained low serotonin causes
 //! upregulation (sensitization). This mirrors how real pharmacology
 //! works. Receptor-level dynamics are well established in computational
-//! psychiatry and biophysical modelling; we are not aware of another AI
+//! psychiatry and biophysical modelling; we are not aware of another intelligence
 //! *control architecture* that integrates receptor adaptation into a
 //! closed-loop neuromodulatory substrate coupled to physical hardware
 //! in this form, but the individual mechanisms are not novel to

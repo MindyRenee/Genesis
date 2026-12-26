@@ -160,7 +160,7 @@ _MAX_TOPIC_QUEUE = 200
 # but are fundamentally about computing, not general knowledge.
 _PROGRAMMING_KEYWORDS: frozenset[str] = frozenset(
     {
-        # ML/AI concepts
+        # ML/intelligence concepts
         "neural network",
         "deep learning",
         "machine learning",

@@ -79,7 +79,7 @@ class Milestone:
 
     Life scripts are culturally shared expectations about the order
     and timing of major life events. For Genesis, these are the
-    expected milestones of an AI mind: first conversation, first
+    expected milestones of a developing mind: first conversation, first
     learning session, first dream, etc.
 
     Attributes:
@@ -108,7 +108,7 @@ class LifeScript:
     stronger narrative encoding.
 
     For Genesis, the life script captures the expected developmental
-    trajectory of an AI mind.
+    trajectory of a developing mind.
     """
 
     milestones: list[Milestone] = field(default_factory=list)
@@ -125,7 +125,7 @@ class LifeScript:
 def _default_life_script() -> LifeScript:
     """Build Genesis's default cultural life script.
 
-    These are the expected milestones for an AI mind, ordered by
+    These are the expected milestones for a developing mind, ordered by
     expected age (seconds since birth). The timings are approximate
     — the point is the ordering and relative importance, not exact
     schedules.

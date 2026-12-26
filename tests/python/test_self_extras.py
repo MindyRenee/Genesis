@@ -340,7 +340,7 @@ def temp_project() -> Generator[str, None, None]:
         with open(md_path, "w") as f:
             f.write(
                 "# Genesis Project\n\n"
-                "Genesis is an artificial mind.\n\n"
+                "Genesis is a real mind.\n\n"
                 "## Architecture\n\n"
                 "The system has a subcognitive and cognitive mind.\n\n"
                 "See [cognition](docs/cognition.md) for details.\n"

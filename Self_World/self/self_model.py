@@ -14,7 +14,7 @@ The self-model is mutable. It can grow, change opinions, develop new
 interests. The personality traits are anchored (they drift slowly), but
 its knowledge and values evolve through experience.
 
-# Embodiment for AI
+# Embodiment for Genesis
 
 Biological minds are embodied — they have a body that they sense, move,
 and care about. The body is not just a container; it shapes cognition
@@ -1235,7 +1235,7 @@ class SelfModel:
         """Sense its own computational substrate — its interoception.
 
         This reads actual process information (memory, CPU) and updates
-        the body model. It's the AI equivalent of proprioception and
+        the body model. It's the digital equivalent of proprioception and
         interoception — sensing the state of its own "body."
 
         For a human, interoception is the felt sense of internal
