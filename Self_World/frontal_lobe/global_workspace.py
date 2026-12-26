@@ -479,8 +479,8 @@ class GlobalWorkspace:
         """
         effective_threshold = self._effective_threshold(brain_waves)
         with self._lock:
-            to_distribute, ignited, just_ignited, recurrent_ignitions, modules = (
-                self._contend(content, source, activation, metadata, effective_threshold)
+            to_distribute, ignited, just_ignited, recurrent_ignitions, modules = self._contend(
+                content, source, activation, metadata, effective_threshold
             )
 
         # Distribute outside the lock to avoid holding it while
@@ -709,13 +709,9 @@ class GlobalWorkspace:
             # Pair weight decomposes into an AMPA-like excitatory
             # channel (∝ coherence) and a GABA-like lateral-inhibitory
             # channel (∝ disjointness) — the winner-take-all mechanism.
-            weight = self.recurrence * coherence - self.lateral_inhibition * (
-                1.0 - coherence
-            )
+            weight = self.recurrence * coherence - self.lateral_inhibition * (1.0 - coherence)
             influence = (
-                1.0
-                if id(other) in workspace_ids or other is candidate
-                else self.pending_influence
+                1.0 if id(other) in workspace_ids or other is candidate else self.pending_influence
             )
             exc += weight * activations[j] * influence
         net = exc - self.inhibition * inhibition_level
@@ -756,9 +752,7 @@ class GlobalWorkspace:
             if len(competitors) == 1:
                 item = competitors[0]
                 sustained = (
-                    {id(item)}
-                    if item is candidate and item.input >= effective_threshold
-                    else set()
+                    {id(item)} if item is candidate and item.input >= effective_threshold else set()
                 )
                 for _ in range(self.settle_steps):
                     net = self._net_input(
@@ -921,9 +915,7 @@ class GlobalWorkspace:
                     g_target - self._inhibition_level
                 )
                 for i, item in enumerate(surviving):
-                    net = self._net_input_drift(
-                        item, surviving, activations, workspace_ids, i
-                    )
+                    net = self._net_input_drift(item, surviving, activations, workspace_ids, i)
                     target = self._transfer(net)
                     delta = self.coupling_rate * scale * (target - item.activation)
                     delta = max(
@@ -972,9 +964,7 @@ class GlobalWorkspace:
             if j == index:
                 continue
             coherence = self._coherence(item, other)
-            weight = self.recurrence * coherence - self.lateral_inhibition * (
-                1.0 - coherence
-            )
+            weight = self.recurrence * coherence - self.lateral_inhibition * (1.0 - coherence)
             exc += weight * activations[j]
         net = self.input_gain * item.input + exc
         net += self.reverberation * item.reverberation

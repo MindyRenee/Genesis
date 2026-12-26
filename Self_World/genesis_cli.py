@@ -64,7 +64,9 @@ fires (a webhook can only post — it cannot read the channel).
 from __future__ import annotations
 
 import argparse
+import atexit
 import logging
+import logging.handlers
 import lzma
 import math
 import os
@@ -2499,6 +2501,249 @@ def _any_running(data_dir: str) -> bool:
     return False
 
 
+# ─── Error alarm ────────────────────────────────────────────────────
+# System and project errors get their own record and a desktop alarm.
+# Every WARNING-and-above record lands in errors.log (rotated); every
+# ERROR-and-above record also fires a libnotify notification, so a
+# failure can never pass silently. Notifications are throttled — a
+# crash burst must not become a notification storm — but the log
+# always keeps every record.
+#
+# Coverage is threefold: this process's logging records, her other
+# logs (daemon.log, retina.log — tailed for error-shaped lines), and
+# the machine's own journal (journalctl -p err, followed live).
+_ERROR_LOG_NAME = "errors.log"
+_ERROR_LOG_MAX_BYTES = 1_048_576
+_ERROR_LOG_BACKUPS = 2
+_ERROR_NOTIFY_MIN_INTERVAL_S = 10.0
+_ERROR_TAIL_INTERVAL_S = 2.0
+# Her process logs carry no severity levels — error-shaped lines are
+# recognised by keyword. Consecutive identical lines collapse to one
+# record: a repeating failure (a flaky decoder, a refused store) is
+# one error, not a flood.
+_ERROR_LINE_RE = re.compile(
+    r"fail|error|panic|unrecover|corrupt|denied|refused|warn", re.IGNORECASE
+)
+_ERROR_TAILED_LOGS = ("daemon.log", "retina.log")
+_JOURNAL_CMD = (
+    "journalctl",
+    "-p",
+    "err",
+    "-n",
+    "0",
+    "-f",
+    "--no-pager",
+    "-o",
+    "short-iso",
+)
+
+
+class _ErrorAlarmHandler(logging.Handler):
+    """Rotating error log plus a throttled desktop notification."""
+
+    def __init__(self, path: str) -> None:
+        super().__init__(level=logging.WARNING)
+        self._file = logging.handlers.RotatingFileHandler(
+            path,
+            maxBytes=_ERROR_LOG_MAX_BYTES,
+            backupCount=_ERROR_LOG_BACKUPS,
+            encoding="utf-8",
+        )
+        self._file.setFormatter(
+            logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s")
+        )
+        self._notifier = shutil.which("notify-send")
+        self._notify_lock = threading.Lock()
+        self._last_notify = 0.0
+
+    def emit(self, record: logging.LogRecord) -> None:
+        try:
+            self._file.emit(record)
+        except Exception:  # noqa: BLE001
+            self.handleError(record)
+        if record.levelno >= logging.ERROR:
+            self._notify(record)
+
+    def _notify(self, record: logging.LogRecord) -> None:
+        if not self._notifier:
+            return
+        now = time.monotonic()
+        with self._notify_lock:
+            if now - self._last_notify < _ERROR_NOTIFY_MIN_INTERVAL_S:
+                return
+            self._last_notify = now
+        summary = record.getMessage().splitlines()[0][:160]
+        stamp = time.strftime("%Y-%m-%d %H:%M:%S")
+        try:
+            subprocess.Popen(
+                [
+                    self._notifier,
+                    "-a",
+                    "Genesis",
+                    f"{stamp} {record.levelname}: {summary}",
+                ],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=True,
+            )
+        except OSError:
+            pass
+
+    def alarm(self, source: str, message: str) -> None:
+        """Record an error observed outside this process's logging."""
+        record = logging.LogRecord(source, logging.ERROR, "", 0, message, (), None)
+        self.emit(record)
+
+    def close(self) -> None:
+        try:
+            self._file.close()
+        finally:
+            super().close()
+
+
+class _ErrorLogTailer(threading.Thread):
+    """Tail her process logs for error-shaped lines.
+
+    daemon.log and retina.log are written by child processes through
+    file descriptors, so Python's logging never sees them. This
+    tailer polls for appended bytes, keeps partial lines buffered,
+    and reports each new error-shaped line once — consecutive
+    duplicates collapse.
+    """
+
+    def __init__(self, data_dir: str, alarm: _ErrorAlarmHandler) -> None:
+        super().__init__(name="error-log-tailer", daemon=True)
+        self._paths = [os.path.join(data_dir, name) for name in _ERROR_TAILED_LOGS]
+        self._alarm = alarm
+        self._offsets = dict.fromkeys(self._paths, 0)
+        self._partials: dict[str, bytes] = dict.fromkeys(self._paths, b"")
+        self._last_line: dict[str, str] = {}
+
+    def run(self) -> None:
+        # Start at EOF — the alarm reports live errors, not history.
+        for path in self._paths:
+            try:
+                self._offsets[path] = os.path.getsize(path)
+            except OSError:
+                pass
+        while True:
+            for path in self._paths:
+                try:
+                    self._drain(path)
+                except OSError:
+                    continue
+            time.sleep(_ERROR_TAIL_INTERVAL_S)
+
+    def _drain(self, path: str) -> None:
+        try:
+            size = os.path.getsize(path)
+        except OSError:
+            return
+        offset = self._offsets[path]
+        if size < offset:
+            # Rotated or truncated — start the new file over.
+            offset = 0
+            self._partials[path] = b""
+        if size == offset:
+            return
+        with open(path, "rb") as f:
+            f.seek(offset)
+            data = f.read()
+        self._offsets[path] = offset + len(data)
+        buf = self._partials[path] + data
+        *lines, self._partials[path] = buf.split(b"\n")
+        source = os.path.basename(path)
+        for raw in lines:
+            line = raw.decode("utf-8", errors="replace").strip()
+            if not line or not _ERROR_LINE_RE.search(line):
+                continue
+            if self._last_line.get(source) == line:
+                continue
+            self._last_line[source] = line
+            self._alarm.alarm(source, line[:300])
+
+
+class _JournalErrorWatcher(threading.Thread):
+    """Follow the system journal for err-and-above entries.
+
+    ``journalctl -p err -f`` streams each new error priority record;
+    every line is alarmed. If journalctl is unavailable or exits,
+    the watcher simply ends — the file tailer still covers her logs.
+    """
+
+    def __init__(self, alarm: _ErrorAlarmHandler) -> None:
+        super().__init__(name="journal-error-watcher", daemon=True)
+        self._alarm = alarm
+        self._proc: subprocess.Popen | None = None
+
+    def run(self) -> None:
+        if shutil.which("journalctl") is None:
+            return
+        try:
+            self._proc = subprocess.Popen(
+                list(_JOURNAL_CMD),
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                text=True,
+                errors="replace",
+            )
+        except OSError:
+            return
+        assert self._proc.stdout is not None
+        for line in self._proc.stdout:
+            line = line.strip()
+            if line:
+                self._alarm.alarm("journal", line[:300])
+
+    def close(self) -> None:
+        if self._proc is not None:
+            try:
+                self._proc.terminate()
+            except OSError:
+                pass
+
+
+def _install_error_alarm(data_dir: str) -> None:
+    """Attach the error alarm and its source watchers for this session.
+
+    Also routes uncaught exceptions — main-thread and worker-thread —
+    through the alarm before the interpreter reports them, so a crash
+    is a logged ERROR with a notification, not just a dead terminal.
+    """
+    handler = _ErrorAlarmHandler(os.path.join(data_dir, _ERROR_LOG_NAME))
+    logging.getLogger().addHandler(handler)
+    _ErrorLogTailer(data_dir, handler).start()
+    journal_watcher = _JournalErrorWatcher(handler)
+    journal_watcher.start()
+    atexit.register(journal_watcher.close)
+
+    prev_excepthook = sys.excepthook
+
+    def _excepthook(exc_type, exc, tb) -> None:
+        try:
+            logger.critical("uncaught exception", exc_info=(exc_type, exc, tb))
+        except Exception:  # noqa: BLE001
+            pass
+        prev_excepthook(exc_type, exc, tb)
+
+    sys.excepthook = _excepthook
+
+    prev_thread_hook = threading.excepthook
+
+    def _thread_excepthook(args: threading.ExceptHookArgs) -> None:
+        try:
+            logger.critical(
+                "uncaught exception in thread %s",
+                args.thread.name if args.thread else "?",
+                exc_info=(args.exc_type, args.exc_value, args.exc_traceback),
+            )
+        except Exception:  # noqa: BLE001
+            pass
+        prev_thread_hook(args)
+
+    threading.excepthook = _thread_excepthook
+
+
 def _stop_all(data_dir: str) -> int:
     """Stop every Genesis process for *data_dir* — the genesis teardown.
 
@@ -4019,6 +4264,10 @@ def main() -> int:
 
     # Owner-only: the dir contains the daemon's IPC socket and state.
     os.makedirs(data_dir, mode=0o700, exist_ok=True)
+
+    # The error alarm goes up before any child process starts, so a
+    # daemon or mind failure from the first tick is logged and alarmed.
+    _install_error_alarm(data_dir)
 
     # Write the CLI PID file so genesis --stop can target this exact
     # process instead of using broad pkill patterns.

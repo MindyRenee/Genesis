@@ -338,6 +338,14 @@ rebirth watcher's liveness checks.
 The two process logs: the eye's, and the body's (rotated at 5 MB
 with two compressed backups).
 .TP
+.I $DATA_DIR/errors.log
+Timestamped record of system and project errors: WARNING-and-above
+records from the mind's process, error-shaped lines tailed from
+\fIdaemon.log\fR and \fIretina.log\fR, and err-and-above journal
+entries, rotated at 1 MB. Each ERROR also fires a timestamped
+desktop notification (throttled to one per ten seconds) so failures
+cannot pass silently.
+.TP
 .I $DATA_DIR/mind.session
 The mind's own session marker — together with the body's
 continuity sentinels it lets an unclean stop be told from a clean
