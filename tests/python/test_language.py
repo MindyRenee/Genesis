@@ -992,6 +992,70 @@ def test_graph_walk_uses_relation_verbs() -> None:
     )
 
 
+# ─── Walk edge selection ───────────────────────────────────────
+
+
+def test_graph_walk_uses_generic_edges_when_no_typed_alternative() -> None:
+    """related_to/bridges are a fallback, not a ban: a node whose only
+    edges are generic still contributes a clause. (The old check read
+    the global results list, so generic edges were skipped at every
+    node once anything had been said.)"""
+    net = ConceptNetwork()
+    net.add_concept("drifter", confidence=0.6)
+    net.add_concept("wanderer", confidence=0.6)
+    net.add_edge("drifter", "wanderer", RelationType.RELATED_TO, weight=0.5)
+    gen = GraphWalkGenerator(
+        net, Voice(_make_personality_gw(), seed=42), _make_personality_gw(), seed=42
+    )
+    edges = gen._walk("drifter", 2, 2, _make_emotion_gw())
+    assert edges, "generic-only neighborhood should still yield clauses"
+
+
+def test_graph_walk_prefers_typed_over_generic_at_same_node() -> None:
+    """When a node offers both, the typed edge wins and the generic
+    one is skipped — generic is fallback, not equal partner."""
+    net = ConceptNetwork()
+    for c in ("hub", "typed_n", "generic_n"):
+        net.add_concept(c, confidence=0.7)
+    net.add_edge("hub", "typed_n", RelationType.CAUSES, weight=0.8)
+    net.add_edge("hub", "generic_n", RelationType.RELATED_TO, weight=0.8)
+    gen = GraphWalkGenerator(
+        net, Voice(_make_personality_gw(), seed=42), _make_personality_gw(), seed=42
+    )
+    edges = gen._walk("hub", 1, 3, _make_emotion_gw())
+    assert len(edges) == 1
+    assert edges[0][2] == "typed_n"
+
+
+# ─── Noise filtering ───────────────────────────────────────────
+
+
+def test_is_noisy_target_uses_canonical_classifier() -> None:
+    """_is_noisy_target delegates namespace/scaffold rejection to
+    is_world_concept — code namespaces, internal scaffolding, and
+    display-normalized scaffold spellings are all noise for speech."""
+    net = _make_network_with_concepts()
+    gen = GraphWalkGenerator(
+        net, Voice(_make_personality_gw(), seed=42), _make_personality_gw(), seed=42
+    )
+    for bad in (
+        "python:os.path",
+        "rust:state.neurochemical",
+        "man:genesis",
+        "wikipedia:Article",
+        "identity:genesis",
+        "skill:fold_laundry",
+        "goal:explore",
+        "domain:emotions",
+        "cat:emotion:joy",  # display-normalized scaffold spelling
+        "i_am_fragment",  # conversation fragment
+        "abc123",  # digits
+    ):
+        assert gen._is_noisy_target(bad), f"{bad!r} should be noisy"
+    for good in ("neural_network", "myth", "cognition"):
+        assert not gen._is_noisy_target(good), f"{good!r} should be speakable"
+
+
 # ─── Integration with GenerativeLanguage ─────────────────────────
 
 

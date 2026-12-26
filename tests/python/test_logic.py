@@ -108,6 +108,24 @@ def test_parse_implication_right_associative():
     assert f == implies(atom("a"), inner)
 
 
+def test_parse_arrow_without_spaces():
+    """ "a->b" must lex as a, ->, b — "-" is an atom character but a
+    "-" opening "->" is the operator, not part of the atom."""
+    assert P("a->b") == implies(atom("a"), atom("b"))
+    # precedence still applies without spaces: ∧ binds tighter than →
+    assert P("p->q & r") == implies(atom("p"), and_(atom("q"), atom("r")))
+    # …while a hyphenated atom still lexes whole
+    assert P("a-b -> c") == implies(atom("a-b"), atom("c"))
+
+
+def test_parse_rejects_operator_tokens_as_atoms():
+    """Operator/keyword tokens in operand position are malformed
+    formulas, not atoms named "&"/"->"/"and"."""
+    for text in ("(&)", "(->)", "(|)", "(==)", "(and)", "(or)", "a & (|)"):
+        with pytest.raises(ValueError):
+            P(text)
+
+
 def test_parse_iff_and_negation():
     assert P("a <-> ~b").evaluate({"a": True, "b": False})
     assert not P("a <-> ~b").evaluate({"a": True, "b": True})
@@ -264,6 +282,14 @@ def test_explain_rejects_inconsistent_explanans():
     assert out == frozenset({P("a")})
 
 
+def test_explain_candidate_count_is_bounded():
+    """The subset search is 2^n — beyond MAX_ATOMS candidates it must
+    fail loudly rather than hang (foundations.audit feeds it whole
+    belief sets)."""
+    with pytest.raises(ValueError, match="candidates exceeds"):
+        explain((), P("q"), [atom(f"c{i}") for i in range(MAX_ATOMS + 1)])
+
+
 # ---------------------------------------------------------------
 # Syllogisms — Venn-region semantics
 # ---------------------------------------------------------------
@@ -308,6 +334,25 @@ def test_illicit_middle_invalid():
     )
     assert not d.valid
     assert "inhabited_regions" in d.countermodel
+
+
+def test_syllogism_countermodel_reports_inhabited_regions():
+    """The countermodel must name the Venn regions that are inhabited —
+    each as the set of terms co-instantiated there — not derive them
+    from the wrong bits of the cell mask."""
+    d = syllogism(
+        Cat(Quantifier.ALL, "a", "b"),
+        Cat(Quantifier.ALL, "c", "b"),
+        Cat(Quantifier.ALL, "a", "c"),
+    )
+    assert not d.valid
+    regions = d.countermodel["inhabited_regions"]
+    # The world where only the a∧b cell lives refutes "All A are C":
+    # a holds, c does not, and every premise still holds.
+    assert regions == frozenset({frozenset({"a", "b"})})
+    # …and it really is a countermodel: premises hold, conclusion fails.
+    # (Re-check via region semantics: a∧¬c is inhabited.)
+    assert any("a" in region and "c" not in region for region in regions)
 
 
 def test_darapti_invalid_without_existential_import():

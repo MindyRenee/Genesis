@@ -2170,6 +2170,17 @@ class GenesisClient:
         daemon that predates ``task_id`` simply ignores the extra
         bytes.
 
+        The daemon parses the tail *positionally by payload length*:
+        bytes 2..6 are always cpu_share, 6..14 task_id, 14..18
+        error_code. The tail is cumulative — there is no way to send
+        ``error_code`` without also sending ``task_id`` (a 10-byte
+        payload's error bytes fall outside the daemon's 14..18 slice
+        and are silently dropped), and no way to send ``task_id`` or
+        ``error_code`` without ``cpu_share`` (the task_id bytes would
+        be misread as the share, the task_id itself truncated to
+        zero). Both combinations are rejected here rather than
+        corrupted on the wire.
+
         Returns:
             True if the status was updated successfully.
         """
@@ -2177,6 +2188,19 @@ class GenesisClient:
             raise ValueError(f"module_id must be 0-{MODULE_GUARDRAILS}, got {module_id}")
         if not (0 <= status <= MODULE_STATUS_ERROR):
             raise ValueError(f"status must be 0-{MODULE_STATUS_ERROR}, got {status}")
+        if cpu_share is None and (task_id is not None or error_code is not None):
+            raise ValueError(
+                "task_id/error_code cannot be sent without cpu_share: "
+                "the wire tail is positional and a short payload would "
+                "be misparsed (task_id silently zeroed)"
+            )
+        if error_code is not None and task_id is None:
+            raise ValueError(
+                "error_code cannot be sent without task_id: the wire "
+                "tail is positional and the daemon's error_code slice "
+                "starts at byte 14 — a share+error payload is silently "
+                "truncated to share-only"
+            )
         payload = bytearray([module_id & 0xFF, status & 0xFF])
         if cpu_share is not None:
             payload += struct.pack("<f", _finite_or(cpu_share, 0.0))

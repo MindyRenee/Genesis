@@ -258,23 +258,36 @@ _TOPLEVEL_FILE_MODULE = {
 }
 
 
+def _is_outside(path: str, base: str) -> bool:
+    """True when ``path`` is not inside ``base``.
+
+    ``relpath`` answers ".." for the base's parent and for every
+    ancestor above it — but a *sibling whose name begins with dots*
+    (``..cache/``, ``..hidden/x.py``) also relpaths to a string
+    starting with ".." while still being a legitimate in-tree file.
+    Only an exact ``..`` or a ``../`` prefix means outside.
+    """
+    rel = os.path.relpath(path, base)
+    return rel == os.pardir or rel.startswith(os.pardir + os.sep)
+
+
 def _module_of_filename(filename: str) -> int | None:
     """Resolve a code filename to a manifest module, or None."""
     rel = None
     for _wd in _WORLD_DIRS:
-        _candidate = os.path.relpath(filename, _wd)
-        if not _candidate.startswith(".."):
-            rel = _candidate
-            break
+        if _is_outside(filename, _wd):
+            continue
+        rel = os.path.relpath(filename, _wd)
+        break
     if rel is None:
         # Outside every world: the support packages and the
         # organism-level root modules, resolved by their own anchors.
         # They sit inside the worlds in a checkout and inside the
         # site root when installed, so they only reach this branch in
         # the checkout layout.
-        if _INFRA_DIR and not os.path.relpath(filename, _INFRA_DIR).startswith(".."):
+        if _INFRA_DIR and not _is_outside(filename, _INFRA_DIR):
             return _INFRA_FILE_MODULE.get(os.path.basename(filename), MODULE_METACOGNITION)
-        if _EVAL_DIR and not os.path.relpath(filename, _EVAL_DIR).startswith(".."):
+        if _EVAL_DIR and not _is_outside(filename, _EVAL_DIR):
             return MODULE_METACOGNITION
         return _ROOT_FILE_MODULE.get(os.path.abspath(filename))
     parts = rel.split(os.sep)
@@ -318,7 +331,7 @@ def _module_for_frame(frame) -> int | None:
     leaf_mod = _module_of_filename(filename)
     if leaf_mod is not None:
         return leaf_mod
-    if not os.path.relpath(filename, _CLIENT_DIR).startswith(".."):
+    if not _is_outside(filename, _CLIENT_DIR):
         # Leaf is inside the IPC client — the caller's subsystem owns it.
         f = frame.f_back
         while f is not None:
@@ -356,6 +369,10 @@ class ModuleSampler:
         if self._thread is not None and self._thread.is_alive():
             return
         self._stop.clear()
+        # A restart must not inherit the last run's leaf positions —
+        # a thread whose leaf happens to match a stale entry would be
+        # skipped as "parked" on the first tick after restart.
+        self._prev.clear()
         self._thread = named_thread("module-sampler", self._run, comm="g-sampler")
         self._thread.start()
 

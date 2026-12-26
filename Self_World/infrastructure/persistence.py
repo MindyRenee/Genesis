@@ -561,8 +561,12 @@ def _merge_duplicate_sense_suffixes(
     # Build definition lookup
     definitions: dict[str, str] = {}
     for c in concepts:
-        definition = c.get("properties", {}).get("definition", "")
-        definitions[c["id"]] = definition.strip().lower() if isinstance(definition, str) else ""
+        cid = c.get("id")
+        if not isinstance(cid, str):
+            continue
+        props = c.get("properties")
+        definition = props.get("definition", "") if isinstance(props, dict) else ""
+        definitions[cid] = definition.strip().lower() if isinstance(definition, str) else ""
 
     # Identify which #2 IDs are duplicates of their base
     sense_definitions: dict[str, set[str]] = {}
@@ -601,21 +605,29 @@ def _merge_duplicate_sense_suffixes(
         if base_c is None:
             continue
         # Merge: take the higher confidence, union aliases/columns,
-        # fill in empty definition from the non-empty one.
+        # fill in empty definition from the non-empty one. Malformed
+        # saves can carry non-list aliases/columns or a non-dict
+        # properties — normalize before merging so a bad entry cannot
+        # abort the whole restore.
+        for field in ("aliases", "columns"):
+            if not isinstance(base_c.get(field), list):
+                base_c[field] = []
+        if not isinstance(base_c.get("properties"), dict):
+            base_c["properties"] = {}
         base_c["confidence"] = max(
             _finite_or(base_c.get("confidence", 0.5), 0.5),
             _finite_or(dup_c.get("confidence", 0.5), 0.5),
         )
-        base_c.setdefault("aliases", [])
-        for a in dup_c.get("aliases", []):
+        dup_aliases = dup_c.get("aliases")
+        for a in dup_aliases if isinstance(dup_aliases, (list, tuple, set)) else []:
             if a not in base_c["aliases"]:
                 base_c["aliases"].append(a)
-        base_c.setdefault("columns", [])
-        for col in dup_c.get("columns", []):
+        dup_columns = dup_c.get("columns")
+        for col in dup_columns if isinstance(dup_columns, (list, tuple, set)) else []:
             if col not in base_c["columns"]:
                 base_c["columns"].append(col)
-        base_c.setdefault("properties", {})
-        dup_props = dup_c.get("properties", {})
+        dup_props = dup_c.get("properties")
+        dup_props = dup_props if isinstance(dup_props, dict) else {}
         base_def = base_c["properties"].get("definition", "")
         dup_def = dup_props.get("definition", "")
         if not base_def and dup_def:
@@ -626,7 +638,7 @@ def _merge_duplicate_sense_suffixes(
                 base_c["properties"][k] = v
 
     # Remove #2 concepts from the restore list
-    cleaned = [c for c in concepts if c["id"] not in dup2_ids]
+    cleaned = [c for c in concepts if c.get("id") not in dup2_ids]
     import logging
 
     logging.getLogger(__name__).info(
@@ -646,8 +658,15 @@ def restore_network(
     non-normalized IDs like "micro-animal") are compatible with
     the normalized ID scheme.
     """
-    concepts = data.get("concepts", [])
-    edges = data.get("edges", [])
+    raw_concepts = data.get("concepts", [])
+    raw_edges = data.get("edges", [])
+    # Non-dict entries would crash the merge/prune passes below before
+    # the per-entry guards in _restore_concepts/_restore_edges ever
+    # see them — drop them here.
+    concepts = (
+        [c for c in raw_concepts if isinstance(c, dict)] if isinstance(raw_concepts, list) else []
+    )
+    edges = [e for e in raw_edges if isinstance(e, dict)] if isinstance(raw_edges, list) else []
 
     if prune_dictionary:
         concepts = _prune_dictionary_concepts(concepts)
@@ -666,6 +685,21 @@ def _restore_concepts(
     from temporal_lobe.concepts import _normalize_id, strip_sense_suffix
 
     for c_data in concepts:
+        old_id = c_data.get("id")
+        if not isinstance(old_id, str):
+            continue  # one malformed entry must not abort the restore
+        # Malformed saves can carry aliases/columns/properties as the
+        # wrong type (a bare string iterates as characters). Normalize
+        # once here so both the merge and create paths stay safe.
+        raw_aliases = c_data.get("aliases", [])
+        aliases = set(raw_aliases) if isinstance(raw_aliases, (list, tuple, set)) else set()
+        raw_columns = c_data.get("columns", [])
+        columns = list(raw_columns) if isinstance(raw_columns, (list, tuple, set)) else []
+        raw_props = c_data.get("properties", {})
+        properties = dict(raw_props) if isinstance(raw_props, dict) else {}
+        origin = c_data.get("origin")
+        if not isinstance(origin, str):
+            origin = "conversation"
         # Restore category, falling back to UNKNOWN for older saves
         try:
             category = ConceptCategory(c_data.get("category", "unknown"))
@@ -677,7 +711,6 @@ def _restore_concepts(
         except ValueError:
             modality = ConceptModality.UNKNOWN
 
-        old_id = c_data["id"]
         new_id = _normalize_id(old_id)
         id_remap[old_id] = new_id
         confidence = _finite_or(c_data.get("confidence"), 0.5)
@@ -687,24 +720,24 @@ def _restore_concepts(
         # from seeding), merge rather than overwrite
         if new_id in network._concepts:
             existing = network._concepts[new_id]
-            existing.aliases |= set(c_data.get("aliases", []))
+            existing.aliases |= aliases
             existing.activation = max(_finite_or(existing.activation, 0.0), activation)
             network._mark_active(new_id)
             existing.confidence = max(_finite_or(existing.confidence, 0.5), confidence)
-            existing.columns |= set(c_data.get("columns", []))
-            existing.properties.update(c_data.get("properties", {}))
+            existing.columns |= set(columns)
+            existing.properties.update(properties)
         else:
             concept = Concept(
                 id=new_id,
-                aliases=set(c_data.get("aliases", [])),
+                aliases=aliases,
                 activation=activation,
                 confidence=confidence,
-                origin=c_data.get("origin", "conversation"),
-                columns=set(c_data.get("columns", [])),
+                origin=origin,
+                columns=set(columns),
                 created_at=c_data.get("created_at", 0),
                 review_count=c_data.get("review_count", 0),
                 last_reviewed=c_data.get("last_reviewed", 0),
-                properties=c_data.get("properties", {}),
+                properties=properties,
                 category=category,
                 is_animacy_detected=c_data.get("is_animacy_detected", False),
                 modality=modality,
@@ -717,11 +750,15 @@ def _restore_concepts(
             network._alias_map[new_id] = []
         if new_id not in network._alias_map[new_id]:
             network._alias_map[new_id].append(new_id)
-        aliases = set(c_data.get("aliases", []))
+        # Copy before adding the stripped base id — ``aliases`` is the
+        # set already handed to Concept, which must not gain it.
+        map_aliases = set(aliases)
         base_id = strip_sense_suffix(new_id)
         if base_id != new_id:
-            aliases.add(base_id)
-        for alias in aliases:
+            map_aliases.add(base_id)
+        for alias in map_aliases:
+            if not isinstance(alias, str):
+                continue
             alias_key = _normalize_id(alias)
             if alias_key not in network._alias_map:
                 network._alias_map[alias_key] = []
@@ -729,12 +766,14 @@ def _restore_concepts(
                 network._alias_map[alias_key].append(new_id)
 
         # Update column index
-        cols = c_data.get("columns", [])
+        cols = columns
         if not cols:
             from temporal_lobe.concepts import _column_of
 
-            cols = [_column_of(c_data.get("origin", "conversation"), new_id)]
+            cols = [_column_of(origin, new_id)]
         for col in cols:
+            if not isinstance(col, str):
+                continue
             network._column_index.setdefault(col, set()).add(new_id)
 
     # Invalidate the concept ID cache once after all concepts are restored
@@ -758,14 +797,20 @@ def _restore_edges(
 
     skipped_derivable = 0
     for e_data in edges:
+        if not isinstance(e_data, dict):
+            continue
+        raw_source = e_data.get("source")
+        raw_target = e_data.get("target")
+        if not isinstance(raw_source, str) or not isinstance(raw_target, str):
+            continue  # one malformed entry must not abort the restore
         try:
             relation = RelationType(e_data["relation"])
-        except ValueError:
+        except (KeyError, ValueError, TypeError):
             continue  # skip unknown relation types
 
         # Remap old IDs to normalized IDs
-        source = id_remap.get(e_data["source"], _normalize_id(e_data["source"]))
-        target = id_remap.get(e_data["target"], _normalize_id(e_data["target"]))
+        source = id_remap.get(raw_source, _normalize_id(raw_source))
+        target = id_remap.get(raw_target, _normalize_id(raw_target))
 
         # Skip edges that reference pruned concepts
         if source not in network._concepts or target not in network._concepts:
@@ -840,7 +885,19 @@ def restore_reflection(reflection: Reflection, data: dict[str, Any]) -> None:
             return "repeatedly"
         return content[:50].lower()
 
-    insight_data = list(data.get("insights", []))
+    raw_insights = data.get("insights", [])
+    # One malformed entry must not abort the whole restore — an
+    # insight needs at least a string content for the pattern dedup
+    # below and for Insight itself.
+    insight_data = (
+        [
+            i_data
+            for i_data in raw_insights
+            if isinstance(i_data, dict) and isinstance(i_data.get("content"), str)
+        ]
+        if isinstance(raw_insights, list)
+        else []
+    )
     latest_pattern_index = {
         _pattern_key(i_data): index
         for index, i_data in enumerate(insight_data)
@@ -851,7 +908,7 @@ def restore_reflection(reflection: Reflection, data: dict[str, Any]) -> None:
             continue
         reflection.insights.append(
             Insight(
-                type=i_data["type"],
+                type=i_data.get("type", ""),
                 content=i_data["content"],
                 confidence=_finite_or(i_data.get("confidence", 0.5), 0.5),
                 actionable=i_data.get("actionable", False),
@@ -860,11 +917,23 @@ def restore_reflection(reflection: Reflection, data: dict[str, Any]) -> None:
             )
         )
 
-    # Restore mood history
-    reflection._mood_history = deque((tuple(m) for m in data.get("mood_history", [])), maxlen=50)
+    # Restore mood history — keep only sequence entries; a scalar or
+    # string in the list would crash tuple() or unpack downstream.
+    raw_mood = data.get("mood_history", [])
+    mood_history = (
+        [tuple(m) for m in raw_mood if isinstance(m, (list, tuple))]
+        if isinstance(raw_mood, list)
+        else []
+    )
+    reflection._mood_history = deque(mood_history, maxlen=50)
 
     # Restore response patterns (keep last 50)
-    reflection._response_patterns = deque(data.get("response_patterns", [])[-50:], maxlen=50)
+    raw_patterns = data.get("response_patterns", [])
+    reflection._response_patterns = (
+        deque([p for p in raw_patterns if isinstance(p, dict)][-50:], maxlen=50)
+        if isinstance(raw_patterns, list)
+        else deque(maxlen=50)
+    )
 
     # Repetition window resets (it's about recent turns)
     reflection._repetition_window = deque(maxlen=10)
@@ -907,14 +976,23 @@ def restore_narrative(narrative: Narrator, data: dict[str, Any]) -> None:
     # Restore event counter so new events don't collide with restored
     # ones (e.g., restored event-5 + new event-1 = no collision).
     if "event_counter" in data:
-        narrative._event_counter = data["event_counter"]
+        try:
+            narrative._event_counter = int(data["event_counter"])
+        except (TypeError, ValueError):
+            logger.debug("restore_narrative: bad event_counter %r", data["event_counter"])
     else:
         # Backward compat: infer from restored event IDs.
         max_id = 0
-        for ch_data in data.get("chapters", []):
-            for ev_data in ch_data.get("events", []):
+        raw_chapters = data.get("chapters", [])
+        for ch_data in raw_chapters if isinstance(raw_chapters, list) else []:
+            if not isinstance(ch_data, dict):
+                continue
+            raw_events = ch_data.get("events", [])
+            for ev_data in raw_events if isinstance(raw_events, list) else []:
+                if not isinstance(ev_data, dict):
+                    continue
                 ev_id = ev_data.get("id", "")
-                if ev_id.startswith("event-"):
+                if isinstance(ev_id, str) and ev_id.startswith("event-"):
                     try:
                         num = int(ev_id[len("event-") :])
                         max_id = max(max_id, num)
@@ -923,13 +1001,19 @@ def restore_narrative(narrative: Narrator, data: dict[str, Any]) -> None:
         narrative._event_counter = max_id
 
     # Restore restructuring count (narrative therapy).
-    narrative.restructuring_count = data.get("restructuring_count", 0)
+    try:
+        narrative.restructuring_count = int(data.get("restructuring_count", 0))
+    except (TypeError, ValueError):
+        narrative.restructuring_count = 0
 
     # Restore chapters
     _restore_chapters(narrative, data)
 
     # Restore personality snapshots
-    for snap in data.get("personality_snapshots", []):
+    raw_snapshots = data.get("personality_snapshots", [])
+    for snap in raw_snapshots if isinstance(raw_snapshots, list) else []:
+        if not isinstance(snap, dict):
+            continue
         traits = PersonalityTraits(
             openness=_finite_or(snap.get("openness", 0.85), 0.85),
             conscientiousness=_finite_or(snap.get("conscientiousness", 0.70), 0.70),
@@ -937,7 +1021,7 @@ def restore_narrative(narrative: Narrator, data: dict[str, Any]) -> None:
             agreeableness=_finite_or(snap.get("agreeableness", 0.75), 0.75),
             neuroticism=_finite_or(snap.get("neuroticism", 0.40), 0.40),
         )
-        narrative._personality_snapshots.append((snap["timestamp"], traits))
+        narrative._personality_snapshots.append((snap.get("timestamp", 0), traits))
 
     # Restore life script milestones (preserves reached/reached_at).
     # Backward compat: older saves don't have this key — the default
@@ -946,7 +1030,10 @@ def restore_narrative(narrative: Narrator, data: dict[str, Any]) -> None:
         from .narrative import Milestone
 
         restored_milestones = []
-        for m_data in data["life_script"]:
+        raw_milestones = data["life_script"]
+        for m_data in raw_milestones if isinstance(raw_milestones, list) else []:
+            if not isinstance(m_data, dict) or "name" not in m_data or "expected_age" not in m_data:
+                continue
             restored_milestones.append(
                 Milestone(
                     name=m_data["name"],
@@ -969,14 +1056,17 @@ def restore_narrative(narrative: Narrator, data: dict[str, Any]) -> None:
         from .narrative import TemporalLink, TemporalLinkType
 
         known_ids = {e.id for e in narrative.events}
-        for link_data in data["temporal_links"]:
-            source = link_data["source_id"]
-            target = link_data["target_id"]
+        raw_links = data["temporal_links"]
+        for link_data in raw_links if isinstance(raw_links, list) else []:
+            if not isinstance(link_data, dict):
+                continue
+            source = link_data.get("source_id")
+            target = link_data.get("target_id")
             if source not in known_ids or target not in known_ids:
                 continue  # skip links to pruned/missing events
             try:
                 link_type = TemporalLinkType(link_data["link_type"])
-            except ValueError:
+            except (KeyError, ValueError, TypeError):
                 continue
             link = TemporalLink(
                 source_id=source,
@@ -996,28 +1086,42 @@ def restore_narrative(narrative: Narrator, data: dict[str, Any]) -> None:
 def _restore_chapters(narrative: Narrator, data: dict[str, Any]) -> None:
     """Restore chapters and events from saved data, and set the
     current chapter pointer."""
-    for ch_data in data.get("chapters", []):
-        chapter = LifeChapter(
-            title=ch_data["title"],
-            theme=ch_data["theme"],
-            start_time=ch_data["start_time"],
-            end_time=ch_data.get("end_time"),
-        )
-        # Restore events in this chapter
-        for ev_data in ch_data.get("events", []):
-            event = LifeEvent(
-                id=ev_data.get("id", f"event-{ev_data['timestamp']}"),
-                timestamp=ev_data["timestamp"],
-                summary=ev_data["summary"],
-                # significance is the reason text ("why it mattered"),
-                # not a score — str() keeps a legacy numeric save
-                # legible instead of dropping it for a default.
-                significance=str(ev_data.get("significance", "")),
-                emotion_at_time=ev_data["emotion_at_time"],
-                concepts_involved=ev_data.get("concepts_involved", []),
-                chapter=ev_data.get("chapter", chapter.title),
-                reinterpretation=ev_data.get("reinterpretation", ""),
+    raw_chapters = data.get("chapters", [])
+    for ch_data in raw_chapters if isinstance(raw_chapters, list) else []:
+        if not isinstance(ch_data, dict):
+            continue
+        # A chapter needs its title/theme/start to be meaningful —
+        # skip malformed ones rather than losing the whole restore.
+        try:
+            chapter = LifeChapter(
+                title=ch_data["title"],
+                theme=ch_data["theme"],
+                start_time=ch_data["start_time"],
+                end_time=ch_data.get("end_time"),
             )
+        except (KeyError, TypeError):
+            continue
+        # Restore events in this chapter
+        raw_events = ch_data.get("events", [])
+        for ev_data in raw_events if isinstance(raw_events, list) else []:
+            if not isinstance(ev_data, dict):
+                continue
+            try:
+                event = LifeEvent(
+                    id=ev_data.get("id") or f"event-{ev_data['timestamp']}",
+                    timestamp=ev_data["timestamp"],
+                    summary=ev_data["summary"],
+                    # significance is the reason text ("why it mattered"),
+                    # not a score — str() keeps a legacy numeric save
+                    # legible instead of dropping it for a default.
+                    significance=str(ev_data.get("significance", "")),
+                    emotion_at_time=ev_data["emotion_at_time"],
+                    concepts_involved=ev_data.get("concepts_involved", []),
+                    chapter=ev_data.get("chapter", chapter.title),
+                    reinterpretation=ev_data.get("reinterpretation", ""),
+                )
+            except (KeyError, TypeError):
+                continue
             chapter.events.append(event)
             narrative.events.append(event)
 
@@ -1042,8 +1146,9 @@ def _restore_hierarchy(narrative: Narrator, data: dict[str, Any]) -> None:
     Backward compat: if the save doesn't have a hierarchy key, the
     hierarchy is rebuilt from restored events and chapters.
     """
-    if "hierarchy" not in data:
-        # Rebuild hierarchy from restored events and chapters.
+    hierarchy = data.get("hierarchy")
+    if not isinstance(hierarchy, dict):
+        # Missing or malformed — rebuild from restored events/chapters.
         from .narrative import AutobiographicalLevel
 
         for event in narrative.events:
@@ -1054,17 +1159,20 @@ def _restore_hierarchy(narrative: Narrator, data: dict[str, Any]) -> None:
 
     from .narrative import AutobiographicalLevel, HierarchyNode
 
-    for level_str, nodes_data in data["hierarchy"].items():
+    for level_str, nodes_data in hierarchy.items():
         try:
             level = AutobiographicalLevel(level_str)
         except ValueError:
             continue
-        for node_data in nodes_data:
+        for node_data in nodes_data if isinstance(nodes_data, list) else []:
+            if not isinstance(node_data, dict) or "label" not in node_data:
+                continue
+            raw_children = node_data.get("children", [])
             node = HierarchyNode(
                 level=level,
                 label=node_data["label"],
                 event_id=node_data.get("event_id", ""),
-                children=list(node_data.get("children", [])),
+                children=list(raw_children) if isinstance(raw_children, list) else [],
             )
             narrative._hierarchy[level].append(node)
             if node.event_id:
@@ -1093,9 +1201,14 @@ def restore_self_model(self_model: SelfModel, data: dict[str, Any]) -> None:
     from perception.core import is_plausible_name
 
     self_model.self_knowledge.clear()
-    for entry in data.get("self_knowledge", []):
+    raw_entries = data.get("self_knowledge", [])
+    for entry in raw_entries if isinstance(raw_entries, list) else []:
+        if not isinstance(entry, dict) or "key" not in entry or "value" not in entry:
+            continue
         key = entry["key"]
         value = entry["value"]
+        if not isinstance(key, str):
+            continue
         if key in _PERSON_KEYS and isinstance(value, str):
             if value and not is_plausible_name(value):
                 logger.warning(
@@ -1127,36 +1240,47 @@ def restore_predictive_coding(
 
     sp = predictive_coding.smoothing_prior
 
-    def _to_inner_dict(d: dict[str, Any]) -> defaultdict:
+    def _to_inner_dict(d: Any) -> defaultdict:
         """Restore finite learned counts with the smoothing prior as default."""
+        if not isinstance(d, dict):
+            d = {}
         return defaultdict(
             lambda: sp,
             {k: _finite_or(v, sp) for k, v in d.items()},
         )
 
-    def _to_nested_dict(d: dict[str, Any]) -> defaultdict:
+    def _to_nested_dict(d: Any) -> defaultdict:
         """Convert a flat dict into a nested defaultdict with the smoothing prior as default."""
+        if not isinstance(d, dict):
+            d = {}
         return defaultdict(
             lambda: defaultdict(lambda: sp),
-            {k: _to_inner_dict(v) for k, v in d.items() if isinstance(v, dict)},
+            {k: _to_inner_dict(v) for k, v in d.items()},
         )
 
     predictive_coding._topic_transitions = _to_nested_dict(data.get("topic_transitions", {}))
     predictive_coding._intent_transitions = _to_nested_dict(data.get("intent_transitions", {}))
+    raw_marginal = data.get("intent_marginal", {})
     predictive_coding._intent_marginal = defaultdict(
         float,
-        {k: _finite_or(v, 0.0) for k, v in data.get("intent_marginal", {}).items()},
+        {k: _finite_or(v, 0.0) for k, v in raw_marginal.items()}
+        if isinstance(raw_marginal, dict)
+        else {},
     )
     predictive_coding._emotion_intents = _to_nested_dict(data.get("emotion_intents", {}))
     raw_hours = data.get("hour_intents", {})
-    predictive_coding._hour_intents = defaultdict(
-        lambda: defaultdict(lambda: sp),
-        {
-            int(k): _to_inner_dict(values)
-            for k, values in raw_hours.items()
-            if str(k).lstrip("-").isdigit() and isinstance(values, dict)
-        },
-    )
+    hour_intents: dict[int, Any] = {}
+    for k, values in raw_hours.items() if isinstance(raw_hours, dict) else []:
+        if not isinstance(values, dict):
+            continue
+        try:
+            # int() accepts forms lstrip("-").isdigit() misses ("--3"
+            # crashes int(); "+3" and " 3" are valid ints) — try it
+            # directly instead of pre-validating with isdigit.
+            hour_intents[int(k)] = _to_inner_dict(values)
+        except (TypeError, ValueError):
+            continue
+    predictive_coding._hour_intents = defaultdict(lambda: defaultdict(lambda: sp), hour_intents)
     predictive_coding._concept_cooccurrence = _to_nested_dict(data.get("concept_cooccurrence", {}))
     predictive_coding._surprise_ema = _finite_or(data.get("surprise_ema", 0.0), 0.0)
     predictive_coding._accuracy_ema = _finite_or(data.get("accuracy_ema", 1.0), 1.0)
@@ -1166,9 +1290,14 @@ def restore_predictive_coding(
 def restore_theory_of_mind(theory_of_mind: TheoryOfMind, data: dict[str, Any]) -> None:
     """Restore theory of mind (user model) from saved data."""
     model_data = data.get("model", {})
+    if not isinstance(model_data, dict):
+        model_data = {}
     model = UserModel()
-    # Restore beliefs
-    for b_data in model_data.get("beliefs", []):
+    # Restore beliefs — one malformed entry must not abort the restore.
+    raw_beliefs = model_data.get("beliefs", [])
+    for b_data in raw_beliefs if isinstance(raw_beliefs, list) else []:
+        if not isinstance(b_data, dict) or "concept" not in b_data or "value" not in b_data:
+            continue
         belief = UserBelief(
             concept=b_data["concept"],
             value=b_data["value"],
@@ -1177,9 +1306,11 @@ def restore_theory_of_mind(theory_of_mind: TheoryOfMind, data: dict[str, Any]) -
         )
         model.beliefs[belief.concept] = belief
     # Restore intentions
-    model.intentions = list(model_data.get("intentions", []))
+    raw_intentions = model_data.get("intentions", [])
+    model.intentions = list(raw_intentions) if isinstance(raw_intentions, list) else []
     # Restore knowledge levels
-    for k, v in model_data.get("knowledge", {}).items():
+    raw_knowledge = model_data.get("knowledge", {})
+    for k, v in raw_knowledge.items() if isinstance(raw_knowledge, dict) else []:
         try:
             model.knowledge[k] = KnowledgeLevel(v)
         except ValueError as e:
@@ -1192,8 +1323,9 @@ def restore_theory_of_mind(theory_of_mind: TheoryOfMind, data: dict[str, Any]) -
     model.expertise_level = _finite_or(model_data.get("expertise_level", 0.5), 0.5)
     model.name = model_data.get("name", "")
     model.interaction_count = model_data.get("interaction_count", 0)
-    model.asked_about = set(model_data.get("asked_about", []))
-    model.demonstrated_knowledge = set(model_data.get("demonstrated_knowledge", []))
+    for attr in ("asked_about", "demonstrated_knowledge"):
+        raw = model_data.get(attr, [])
+        setattr(model, attr, set(raw) if isinstance(raw, (list, tuple, set)) else set())
     # Reset the emotional state to neutral on restore. Emotional
     # valence is ephemeral — it reflects the user's mood in the
     # moment, not a persistent trait. Carrying over a negative
@@ -1205,7 +1337,8 @@ def restore_theory_of_mind(theory_of_mind: TheoryOfMind, data: dict[str, Any]) -
     model.emotional_state = "neutral"
     model.emotional_valence = 0.0
     theory_of_mind._model = model
-    theory_of_mind._concept_history = dict(data.get("concept_history", {}))
+    raw_history = data.get("concept_history", {})
+    theory_of_mind._concept_history = dict(raw_history) if isinstance(raw_history, dict) else {}
 
 
 def restore_procedural_memory(procedural_memory: ProceduralMemory, data: dict[str, Any]) -> None:
@@ -1229,7 +1362,10 @@ def restore_procedural_memory(procedural_memory: ProceduralMemory, data: dict[st
         # that stored a ``response`` string instead of a strategy).
         strategy_data = s_data.get("strategy")
         if strategy_data is not None and isinstance(strategy_data, dict):
-            strategy = SkillStrategy.from_dict(strategy_data)
+            try:
+                strategy = SkillStrategy.from_dict(strategy_data)
+            except (TypeError, ValueError, KeyError, AttributeError):
+                strategy = SkillStrategy()
             strategy.avg_confidence = _finite_or(strategy.avg_confidence, 0.5)
             strategy.avg_length_band = _finite_or(strategy.avg_length_band, 1.0)
             strategy.success_rate = _finite_or(strategy.success_rate, 0.5)
@@ -1270,7 +1406,21 @@ def restore_procedural_memory(procedural_memory: ProceduralMemory, data: dict[st
 
 def restore_task_competence(task_competence: TaskCompetence, data: dict[str, Any]) -> None:
     """Restore learned task schemas, affordances, and skills."""
-    restored = TaskCompetence.from_dict(data)
+    if not isinstance(data, dict):
+        return
+    # ``from_dict`` walks nested schema/skill mappings that a malformed
+    # save can break mid-iteration — keep only dict entries and treat
+    # a failed restore as "keep the staged defaults" rather than
+    # aborting every other subsystem's restore along with it.
+    clean = dict(data)
+    for key in ("schemas", "skills"):
+        raw = data.get(key, [])
+        clean[key] = [e for e in raw if isinstance(e, dict)] if isinstance(raw, list) else []
+    try:
+        restored = TaskCompetence.from_dict(clean)
+    except (TypeError, ValueError, KeyError, AttributeError) as e:
+        logger.warning(f"task competence restore failed ({e}); keeping defaults")
+        return
     task_competence.schemas = restored.schemas
     task_competence.skills = restored.skills
     task_competence.transition_count = restored.transition_count
@@ -1282,7 +1432,10 @@ def restore_spaced_repetition(
 ) -> None:
     """Restore spaced repetition scheduler from saved data."""
     spaced_repetition._records.clear()
-    for r_data in data.get("records", []):
+    raw_records = data.get("records", [])
+    for r_data in raw_records if isinstance(raw_records, list) else []:
+        if not isinstance(r_data, dict) or "concept" not in r_data:
+            continue
         record = ReviewRecord(
             concept=r_data["concept"],
             stability=_finite_or(r_data.get("stability", 86400.0), 86400.0),
@@ -1297,12 +1450,20 @@ def restore_spaced_repetition(
 
 def restore_td_learner(td_learner: TDLearner, data: dict[str, Any]) -> None:
     """Restore TD learner from saved data."""
-    td_learner._weights = {str(k): _finite_or(v, 0.0) for k, v in data.get("weights", {}).items()}
+    raw_weights = data.get("weights", {})
+    td_learner._weights = (
+        {str(k): _finite_or(v, 0.0) for k, v in raw_weights.items()}
+        if isinstance(raw_weights, dict)
+        else {}
+    )
     # Action-conditioned weights use a list representation because tuple
     # keys are not valid JSON object keys.
     td_learner._action_weights = {}
-    for item in data.get("action_weights", []):
+    raw_action_weights = data.get("action_weights", [])
+    for item in raw_action_weights if isinstance(raw_action_weights, list) else []:
         try:
+            if not isinstance(item, (list, tuple)) or len(item) != 3:
+                continue
             concept, action, weight = item
             td_learner._action_weights[(str(concept), str(action))] = _finite_or(weight, 0.0)
         except (TypeError, ValueError):
@@ -1310,11 +1471,19 @@ def restore_td_learner(td_learner: TDLearner, data: dict[str, Any]) -> None:
     # Restore transition history
     td_learner._history.clear()
     history = data.get("history", [])
-    for t_data in history[-td_learner._max_history :] if td_learner._max_history else []:
+    for t_data in (
+        history[-td_learner._max_history :]
+        if isinstance(history, list) and td_learner._max_history
+        else []
+    ):
+        if not isinstance(t_data, dict):
+            continue
+        raw_state = t_data.get("state", [])
+        raw_next = t_data.get("next_state", [])
         transition = TDTransition(
-            state=list(t_data.get("state", [])),
+            state=list(raw_state) if isinstance(raw_state, list) else [],
             reward=_finite_or(t_data.get("reward", 0.0), 0.0),
-            next_state=list(t_data.get("next_state", [])),
+            next_state=list(raw_next) if isinstance(raw_next, list) else [],
             rpe=_finite_or(t_data.get("rpe", 0.0), 0.0),
             timestamp=t_data.get("timestamp", 0),
         )
@@ -1328,11 +1497,14 @@ def restore_td_learner(td_learner: TDLearner, data: dict[str, Any]) -> None:
     td_learner.lam = _finite_or(data.get("lam", td_learner.lam), td_learner.lam)
     # Restore both legacy concept traces and action-conditioned traces.
     td_learner._traces = {}
-    traces = data.get("traces", {})
-    if isinstance(traces, dict):
-        td_learner._traces = {str(k): _finite_or(v, 0.0) for k, v in traces.items()}
-    for item in data.get("action_traces", []):
+    raw_traces = data.get("traces", {})
+    if isinstance(raw_traces, dict):
+        td_learner._traces = {str(k): _finite_or(v, 0.0) for k, v in raw_traces.items()}
+    raw_action_traces = data.get("action_traces", [])
+    for item in raw_action_traces if isinstance(raw_action_traces, list) else []:
         try:
+            if not isinstance(item, (list, tuple)) or len(item) != 3:
+                continue
             concept, action, value = item
             td_learner._traces[(str(concept), str(action))] = _finite_or(value, 0.0)
         except (TypeError, ValueError):
@@ -1398,32 +1570,58 @@ def restore_attractor(attractor: AttractorNetwork, data: dict[str, Any]) -> None
     # network keeps its current size; the weights check below then
     # resets the matrix rather than raising on the bad size itself.
     saved_size = data.get("size")
-    if (
-        isinstance(saved_size, int)
+    valid_size = (
+        saved_size
+        if isinstance(saved_size, int)
         and not isinstance(saved_size, bool)
         and 0 < saved_size <= 4096
-        and saved_size != attractor._size
-    ):
-        attractor._size = saved_size
+        else None
+    )
+
     # Restore weight matrix directly (if present). Guard the shape:
-    # a flat list or non-sequence would raise TypeError mid-restore.
+    # a flat list, ragged rows, or an absurd dimension would drive a
+    # huge allocation or crash range() mid-restore. A malformed matrix
+    # degrades to zeros — raising here would abort the restore of
+    # every other subsystem along with it, and the staged object's
+    # weights must not keep their pre-restore (stale live) values.
     weights = data.get("weights")
-    if isinstance(weights, list) and all(isinstance(row, list) for row in weights):
-        attractor._weights = [[_finite_or(value, 0.0) for value in row] for row in weights]
-        if len(attractor._weights) != attractor._size or any(
-            len(row) != attractor._size for row in attractor._weights
+    matrix: list[list[float]] | None = None
+    if isinstance(weights, list) and weights:
+        row_count = len(weights)
+        if row_count <= 4096 and all(
+            isinstance(row, list) and len(row) == row_count for row in weights
         ):
-            raise ValueError("attractor weight matrix does not match saved size")
+            matrix = [[_finite_or(value, 0.0) for value in row] for row in weights]
+
+    if valid_size is None and matrix is not None:
+        # The size field was absent or corrupt — a square matrix is
+        # the best available record of the network's actual size.
+        valid_size = len(matrix)
+
+    if valid_size is not None and valid_size != attractor._size:
+        attractor._size = valid_size
+
+    if matrix is not None and len(matrix) == attractor._size:
+        attractor._weights = matrix
     else:
+        if matrix is not None:
+            logger.warning(
+                "attractor weight matrix does not match saved size %d — resetting",
+                attractor._size,
+            )
         attractor._weights = [[0.0] * attractor._size for _ in range(attractor._size)]
     # Restore patterns
     attractor._patterns.clear()
-    for p_data in data.get("patterns", []):
+    raw_patterns = data.get("patterns", [])
+    for p_data in raw_patterns if isinstance(raw_patterns, list) else []:
         if not isinstance(p_data, dict) or not p_data.get("id"):
             continue
+        raw_vector = p_data.get("vector", [])
         pattern = AttractorPattern(
             id=str(p_data["id"]),
-            vector=[_finite_or(value, 0.0) for value in p_data.get("vector", [])],
+            vector=[_finite_or(value, 0.0) for value in raw_vector]
+            if isinstance(raw_vector, list)
+            else [],
             timestamp=int(_finite_or(p_data.get("timestamp"), 0.0)),
             retrieval_count=int(_finite_or(p_data.get("retrieval_count"), 0.0)),
         )
@@ -1455,8 +1653,12 @@ def restore_error_monitor(error_monitor: ErrorMonitor, data: dict[str, Any]) -> 
     error_monitor._caution_level = _finite_or(data.get("caution_level", 0.0), 0.0)
     error_monitor._errors.clear()
     error_monitor._last_error = None
-    # Restore error history
-    for e_data in data.get("errors", []):
+    # Restore error history — one malformed entry must not abort the
+    # whole restore.
+    raw_errors = data.get("errors", [])
+    for e_data in raw_errors if isinstance(raw_errors, list) else []:
+        if not isinstance(e_data, dict):
+            continue
         error = PredictionError(
             expected=e_data.get("expected", ""),
             actual=e_data.get("actual", ""),
@@ -1469,9 +1671,12 @@ def restore_error_monitor(error_monitor: ErrorMonitor, data: dict[str, Any]) -> 
         error_monitor._errors.append(error)
     error_monitor._last_error = error_monitor._errors[-1] if error_monitor._errors else None
     # Restore per-channel control demand (EVC payoff term)
-    error_monitor._channel_demand = {
-        str(k): _finite_or(v, 0.0) for k, v in data.get("channel_demand", {}).items()
-    }
+    raw_demand = data.get("channel_demand", {})
+    error_monitor._channel_demand = (
+        {str(k): _finite_or(v, 0.0) for k, v in raw_demand.items()}
+        if isinstance(raw_demand, dict)
+        else {}
+    )
     # Restore config (adjusted thresholds)
     if "caution_decay_rate" in data:
         error_monitor.caution_decay_rate = _finite_or(
@@ -1507,12 +1712,16 @@ def restore_emergent_identity(
     from self.identity import EmergentIdentitySource
 
     sources: list[EmergentIdentitySource] = []
-    for s_data in data.get("sources", []):
+    raw_sources = data.get("sources", [])
+    for s_data in raw_sources if isinstance(raw_sources, list) else []:
+        if not isinstance(s_data, dict):
+            continue
+        observations = s_data.get("observations", [])
         source = EmergentIdentitySource(
             name=s_data.get("name", ""),
             description=s_data.get("description", ""),
             weight=_finite_or(s_data.get("weight", 0.5), 0.5),
-            observations=list(s_data.get("observations", [])),
+            observations=list(observations) if isinstance(observations, (list, tuple)) else [],
         )
         sources.append(source)
     self_description = data.get("self_description", "")
@@ -1529,6 +1738,8 @@ def restore_emergent_identity(
 def restore_hpa_axis(hpa_axis: HPAAxis, data: dict[str, Any]) -> None:
     """Restore HPA axis cascade state from saved data."""
     state_data = data.get("state", data)
+    if not isinstance(state_data, dict):
+        state_data = {}
     hpa_axis._state = HPAState(
         crh_level=_finite_or(state_data.get("crh_level", 0.0), 0.0),
         acth_level=_finite_or(state_data.get("acth_level", 0.0), 0.0),
@@ -1566,6 +1777,8 @@ def restore_allostatic_load(allostatic_load: AllostaticLoadTracker, data: dict[s
     non-finite values are mapped to 0.0 at the persistence boundary.
     """
     state_data = data.get("state", data)
+    if not isinstance(state_data, dict):
+        state_data = {}
     allostatic_load._state = AllostaticState(
         allostatic_load=_finite_or(state_data.get("allostatic_load", 0.0), 0.0),
         is_chronic=bool(state_data.get("is_chronic", False)),
@@ -1590,16 +1803,23 @@ def restore_self_directed_learner(learner: SelfDirectedLearner, data: dict[str, 
     learner._total_conversation_facts = data.get("total_conversation_facts", 0)
     learner._total_corrections = data.get("total_corrections", 0)
     learner._total_definitions_synthesized = data.get("total_definitions_synthesized", 0)
-    learner._studied_concepts = dict(data.get("studied_concepts", {}))
+    raw_studied = data.get("studied_concepts", {})
+    learner._studied_concepts = dict(raw_studied) if isinstance(raw_studied, dict) else {}
     learner._last_inference_time = _finite_or(data.get("last_inference_time", 0.0), 0.0)
 
     # Restore learning log (capped at the deque's maxlen)
     learner._learning_log.clear()
-    for ev_data in data.get("learning_log", []):
+    raw_log = data.get("learning_log", [])
+    for ev_data in raw_log if isinstance(raw_log, list) else []:
+        if not isinstance(ev_data, dict):
+            continue
+        concepts_involved = ev_data.get("concepts_involved", [])
         event = LearningEvent(
             event_type=ev_data.get("event_type", ""),
             description=ev_data.get("description", ""),
-            concepts_involved=ev_data.get("concepts_involved", []),
+            concepts_involved=(
+                list(concepts_involved) if isinstance(concepts_involved, (list, tuple)) else []
+            ),
             confidence=_finite_or(ev_data.get("confidence", 0.5), 0.5),
             timestamp=ev_data.get("timestamp", 0),
         )
@@ -1922,8 +2142,9 @@ def _serialize_td_learner(td_learner: TDLearner) -> dict[str, Any]:
     return {
         "weights": dict(_snapshot(td_learner._weights.items)),
         "action_weights": [
-            [concept, action, weight]
-            for (concept, action), weight in _snapshot(td_learner._action_weights.items)
+            [key[0], key[1], weight]
+            for key, weight in _snapshot(td_learner._action_weights.items)
+            if isinstance(key, tuple) and len(key) == 2
         ],
         "history": [
             {
@@ -1944,12 +2165,12 @@ def _serialize_td_learner(td_learner: TDLearner) -> dict[str, Any]:
         "traces": {
             str(key): value
             for key, value in _snapshot(td_learner._traces.items)
-            if not isinstance(key, tuple)
+            if not (isinstance(key, tuple) and len(key) == 2)
         },
         "action_traces": [
             [key[0], key[1], value]
             for key, value in _snapshot(td_learner._traces.items)
-            if isinstance(key, tuple)
+            if isinstance(key, tuple) and len(key) == 2
         ],
     }
 
@@ -2188,19 +2409,30 @@ def restore_sleep_cycle(sleep_cycle: Any, data: dict[str, Any]) -> None:
     """
     from brain_waves import SleepStage
 
+    if not isinstance(data, dict):
+        return
     stage_str = data.get("current_stage", "n1")
     try:
         stage = SleepStage(stage_str)
-    except ValueError:
+    except (ValueError, TypeError):
         stage = SleepStage.N1
-    sleep_cycle.cycle_number = data.get("cycle_number", 1)
+    try:
+        sleep_cycle.cycle_number = int(data.get("cycle_number", 1))
+    except (TypeError, ValueError):
+        sleep_cycle.cycle_number = 1
     sleep_cycle.current_stage = stage
     # _stage_slot exists only on the legacy clock tracker.
     if hasattr(sleep_cycle, "_stage_slot"):
-        sleep_cycle._stage_slot = data.get("stage_slot", 0)
-    sleep_cycle.time_in_stage = data.get("time_in_stage", 0.0)
-    sleep_cycle.time_in_cycle = data.get("time_in_cycle", 0.0)
-    sleep_cycle.cycles_completed = data.get("cycles_completed", 0)
+        try:
+            sleep_cycle._stage_slot = int(data.get("stage_slot", 0))
+        except (TypeError, ValueError):
+            sleep_cycle._stage_slot = 0
+    sleep_cycle.time_in_stage = _finite_or(data.get("time_in_stage", 0.0), 0.0)
+    sleep_cycle.time_in_cycle = _finite_or(data.get("time_in_cycle", 0.0), 0.0)
+    try:
+        sleep_cycle.cycles_completed = int(data.get("cycles_completed", 0))
+    except (TypeError, ValueError):
+        sleep_cycle.cycles_completed = 0
     # The chemistry stager's depth propensity, when present.
     depth = data.get("depth")
     if depth is not None and hasattr(sleep_cycle, "_depth"):

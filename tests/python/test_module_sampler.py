@@ -349,3 +349,28 @@ def test_sampler_thread_lifecycle():
     sampler.stop()
     assert not first.is_alive()
     time.sleep(0)  # let the thread fully exit
+
+
+def test_restart_clears_parked_tracking():
+    """A restart must not inherit leaf positions — a stale ``_prev``
+    entry matching a live thread's current leaf would skip its first
+    post-restart credit as "parked"."""
+    sampler = ModuleSampler(lambda m, s: None)
+    sampler._prev[12345] = (999, 0)
+    sampler.start()
+    assert sampler._prev == {}
+    sampler.stop()
+
+
+def test_dot_prefixed_sibling_is_not_outside():
+    """``relpath`` yields "..cache/x.py" for a dot-named sibling
+    inside the tree — startswith("..") would misfile it as outside.
+    Only an exact ".." or "../" prefix means outside."""
+    from brainstem.module_sampler import _is_outside
+
+    world = "/repo/Self_World"
+    assert _is_outside("/repo/Self_World/brainstem/x.py", world) is False
+    assert _is_outside("/repo/Self_World/..cache/x.py", world) is False
+    assert _is_outside("/repo/Inner_World/x.py", world) is True
+    assert _is_outside("/repo/..hidden/x.py", world) is True
+    assert _is_outside(world, world) is False

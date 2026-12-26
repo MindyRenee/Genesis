@@ -62,6 +62,7 @@ from infrastructure.text import is_blank
 from limbic_system.emotion import EmotionalState
 from self.self_model import PersonalityTraits
 from temporal_lobe.base import Thought
+from temporal_lobe.concepts.classify import is_world_concept
 from temporal_lobe.morphology import (
     agree_verb_phrase,
     copula,
@@ -678,6 +679,12 @@ class GraphWalkGenerator:
         and unseen neighbors to ``next_frontier``, stopping at
         ``_MAX_TOTAL_CLAUSES``.
         """
+        # Generic edges are a fallback, not a ban: skip them only when
+        # this node also offers a typed edge. (The old check read the
+        # *global* results list, so once any clause existed anywhere
+        # in the walk, generic edges were skipped at every node —
+        # including nodes whose only edges were generic.)
+        has_typed = any(e.relation.value not in _GENERIC_RELATIONS for e, _, _ in top_edges)
         for edge, neighbor, is_incoming in top_edges:
             if len(results) >= _MAX_TOTAL_CLAUSES:
                 break
@@ -687,8 +694,7 @@ class GraphWalkGenerator:
             rel_key = edge.relation.value
             if rel_key in _CODE_RELATIONS:
                 continue
-            if rel_key in _GENERIC_RELATIONS and len(results) > 0:
-                # Only use generic edges if we have nothing better
+            if rel_key in _GENERIC_RELATIONS and has_typed:
                 continue
 
             # Skip code concepts and noisy targets — these
@@ -1271,15 +1277,29 @@ class GraphWalkGenerator:
     def _is_noisy_target(self, target: str) -> bool:
         """Return True if a target concept is too code/noisy for speech.
 
-        Filters out code concepts (python:, rust:, code:), module paths,
-        and programming language names that produce garbled output when
-        composed into natural language sentences. Also filters garbled
-        concept names (no vowels, sentence fragments) and concepts with
-        no definition and no edges (garbage from scrapes).
+        Filters out code concepts (python:, rust:, man:, wikipedia:,
+        wordnet:, code:), internal scaffolding (_cat:, identity:,
+        skill:, goal:, domain:, …), module paths, and programming
+        language names that produce garbled output when composed into
+        natural language sentences. Also filters garbled concept names
+        (no vowels, sentence fragments) and concepts with no
+        definition and no edges (garbage from scrapes).
+
+        Namespace and scaffold rejection is delegated to
+        ``is_world_concept`` — the canonical classifier, which knows
+        the code namespaces (``python:``, ``rust:``, ``man:``,
+        ``wikipedia:``, ``wordnet:``, ``code:``) and internal
+        scaffolding (``_cat:``, ``identity:``, ``skill:``, ``goal:``,
+        ``domain:``, display-normalized scaffold spellings, …) apart
+        from world knowledge. The remaining ``:``/``.`` rule still
+        applies on top: every namespaced id in the network today is
+        code or scaffolding, and ``_display_name`` has no prefix
+        stripping, so a namespaced id would render literally
+        ("skill:fold_laundry") if one ever slipped through.
         """
         if not target:
             return True
-        if target.startswith(("python:", "rust:", "code:")):
+        if not is_world_concept(target):
             return True
         if "." in target or ":" in target:
             return True
@@ -1292,8 +1312,10 @@ class GraphWalkGenerator:
             return True
         if len(base) <= 1:
             return True
-        # Reject garbled concept names — no vowels in 3+ char names
-        if len(base) >= 3 and not any(c in "aeiou" for c in base):
+        # Reject garbled concept names — no vowels in 3+ char names.
+        # "y" counts: real words like "myth"/"rhythm"/"lynx" have no
+        # aeiou, while consonant-salad scrapes almost never do.
+        if len(base) >= 3 and not any(c in "aeiouy" for c in base):
             return True
         # Reject sentence fragments (4+ words) imported from scrapes
         if len(base.split()) > 4:

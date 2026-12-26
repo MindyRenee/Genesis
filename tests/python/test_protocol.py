@@ -491,6 +491,45 @@ def test_update_module_status_preserves_finite_cpu_share():
     assert struct.unpack("<f", payload[2:6])[0] == pytest.approx(1.4)
 
 
+def test_update_module_status_task_fields_require_share():
+    """The daemon decodes task_id/error_code positionally after cpu_share.
+    Sending them without a share would emit a short payload the daemon
+    misparses — task_id bytes read as cpu_share — so the client must
+    refuse rather than corrupt the wire."""
+    client, _ = _client_with_socket()
+    with patch("genesis_client.client.write_message") as send:
+        with pytest.raises(ValueError):
+            client.update_module_status(MODULE_SENSORY, MODULE_STATUS_RUNNING, task_id=7)
+        with pytest.raises(ValueError):
+            client.update_module_status(MODULE_SENSORY, MODULE_STATUS_RUNNING, error_code=3)
+    send.assert_not_called()
+
+
+def test_update_module_status_full_tail_roundtrip():
+    """cpu_share + task_id + error_code encode in the daemon's order:
+    share (4B float), task_id (8B u64), error_code (4B u32)."""
+    client, _ = _client_with_socket()
+    with (
+        patch("genesis_client.client.write_message") as send,
+        patch(
+            "genesis_client.client.read_message",
+            return_value=(UPDATE_MODULE_STATUS, b"\x01"),
+        ),
+    ):
+        assert client.update_module_status(
+            MODULE_SENSORY,
+            MODULE_STATUS_RUNNING,
+            cpu_share=0.5,
+            task_id=0x0102030405060708,
+            error_code=9,
+        )
+    payload = send.call_args.args[2]
+    assert len(payload) == 18
+    assert struct.unpack("<f", payload[2:6])[0] == pytest.approx(0.5)
+    assert struct.unpack("<Q", payload[6:14])[0] == 0x0102030405060708
+    assert struct.unpack("<I", payload[14:18])[0] == 9
+
+
 def _client_with_socket():
     """Helper: client with a mock control-channel socket."""
     client = GenesisClient("/unused/genesis.sock", request_timeout=1.5)

@@ -48,16 +48,20 @@ from enum import Enum
 from itertools import product
 
 __all__ = [
+    "BOTTOM",
     "MAX_ATOMS",
+    "TOP",
     "Atom",
     "Categorical",
     "Deduction",
     "Formula",
+    "Model",
     "Quantifier",
     "all_of",
     "and_",
     "any_of",
     "atom",
+    "consistent",
     "contract",
     "entails",
     "expand",
@@ -141,6 +145,28 @@ class _Const(Formula):
 
 TOP = _Const(True)
 BOTTOM = _Const(False)
+
+# Tokens the grammar reserves — none may stand as an atom name.
+_RESERVED = frozenset(
+    {
+        "->",
+        "→",
+        "=>",
+        "<->",
+        "↔",
+        "==",
+        "&",
+        "∧",
+        "|",
+        "∨",
+        "~",
+        "¬",
+        "!",
+        "and",
+        "or",
+        "not",
+    }
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -332,7 +358,9 @@ def parse(text: str) -> Formula:
                 raise ValueError("unbalanced parens")
             return f
         name = eat()
-        if not name or name == ")":
+        # Operator and keyword tokens are not atoms — "(&)", "(->)",
+        # "(and)" are malformed formulas, not atoms named "&"/"->"/"and".
+        if name in _RESERVED or name == ")":
             raise ValueError(f"expected atom, got {name!r}")
         if name in ("true", "⊤"):
             return TOP
@@ -365,8 +393,16 @@ def _lex(text: str) -> list[str]:
             i += 1
         else:
             j = i
-            while j < len(text) and (text[j].isalnum() or text[j] in "_:.-"):
-                j += 1
+            while j < len(text):
+                # "-" is an atom character, but a "-" that opens "->"
+                # is the implication operator — stop the atom there
+                # so "a->b" lexes as a, ->, b rather than "a-" + error.
+                if text[j] == "-" and text.startswith("->", j):
+                    break
+                if text[j].isalnum() or text[j] in "_:.-":
+                    j += 1
+                else:
+                    break
             if j == i:
                 raise ValueError(f"bad character {c!r}")
             out.append(text[i:j])
@@ -543,11 +579,22 @@ def explain(
 ) -> frozenset[Formula] | None:
     """Inference to a best explanation: the smallest subset of
     ``candidates`` consistent with KB that entails q — Occam applied
-    to model theory. Returns None when no subset explains."""
+    to model theory. Returns None when no subset explains.
+
+    The search enumerates candidate subsets smallest-first — 2^n in
+    the worst case — so ``candidates`` is bounded by ``MAX_ATOMS``,
+    the same mental-model bound the valuation enumerator enforces.
+    """
     kb_set = frozenset(kb)
     if entails(kb_set, q):
         return frozenset()  # already explained
     cands = list(candidates)
+    if len(cands) > MAX_ATOMS:
+        raise ValueError(
+            f"{len(cands)} explanation candidates exceeds "
+            f"MAX_ATOMS={MAX_ATOMS}; the subset search is "
+            "exponential — narrow the candidate set"
+        )
     # smallest-first search: subsets of size 1, 2, … (bounded by count)
     for size in range(1, len(cands) + 1):
         for combo in _combinations(cands, size):
@@ -628,7 +675,16 @@ def syllogism(p1: Categorical, p2: Categorical, conclusion: Categorical) -> Dedu
         if _categorical_ok(p1, inhabited, order) and _categorical_ok(p2, inhabited, order):
             examined += 1
             if not _categorical_ok(conclusion, inhabited, order):
-                regions = frozenset(order[i] for i in range(3) if inhabited & (1 << i))
+                # Each inhabited cell is a Venn region — report it as
+                # the set of terms co-instantiated there, e.g.
+                # {frozenset({"a", "b"})} for a world where only the
+                # a∧b cell lives. (``inhabited`` is a mask over the 8
+                # cells; cell c's membership pattern is c's own bits.)
+                regions = frozenset(
+                    frozenset(order[j] for j in range(3) if cell & (1 << j))
+                    for cell in range(8)
+                    if inhabited & (1 << cell)
+                )
                 return Deduction(
                     False,
                     (p1, p2),

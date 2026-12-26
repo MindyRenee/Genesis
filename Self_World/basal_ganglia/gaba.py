@@ -217,9 +217,12 @@ Typical impulse scenarios (emotional_regulator.py):
     - Anxious / interoceptive stress: +0.03
     - Overstimulated calming: +0.04
     - Comfort: +0.04 * comfort_dampening
-    - Social bonding: +0.3 * social_modulation
+    - Stress reset (stressed label): +0.3 * social_modulation
+      (raw impulse — the "calming myself" branch; the bonded-response
+      path sends oxytocin + dopamine only, no GABA)
     - Overwhelm reset: +0.5 * social_modulation
     - Hidden-stress self-regulation: +0.10 (raw impulse)
+    - Sleep onset (self/sleep.py): +0.10
 """
 
 from __future__ import annotations
