@@ -1630,6 +1630,8 @@ impl TickLoop {
                 let id = crate::state::neurochemical::NeurochemicalId::from_u8(chem_id);
                 state.neurochemicals.apply_impulse(id, magnitude, now_ms);
             }
+            let ion_drive = state.ions.chemical_drive();
+            state.neurochemicals.apply_ion_drive(ion_drive, dt);
             state.neurochemicals.recompute_derived_with_network(
                 crate::state::sleep_network::levels(&state.sleep_network),
             );

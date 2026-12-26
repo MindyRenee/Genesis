@@ -1176,7 +1176,7 @@ class MetronomeMixin:
         # Measured loop interval — per-cycle accumulators normalize
         # against it so the adaptive cadence changes their granularity,
         # never their rate. 1.0 = the historical fixed cadence.
-        self._last_cycle_at = time.time()
+        self._last_cycle_at = time.monotonic()
         self._cycle_dt = 1.0
         # Track the last applied self-priority (nice, io_class) so we
         # only spawn renice/ionice subprocesses when the values actually
@@ -1300,14 +1300,14 @@ class MetronomeMixin:
                 )
 
                 now = time.time()
+                now_mono = time.monotonic()
                 # The real interval this cycle covers — every
                 # per-cycle accumulator below normalizes against it.
-                # Clamped at zero: a backward wall-clock step (RTC
-                # resync, NTP correction, suspend wake) would hand the
-                # cycle a negative interval, and the impulses scaled by
-                # it would push chemistry the wrong direction.
-                self._cycle_dt = max(0.0, now - self._last_cycle_at)
-                self._last_cycle_at = now
+                # Measured on time.monotonic() and clamped to [0, DT_MAX]
+                # so NTP/suspend clock jumps can never push chemistry
+                # backward or produce an unbounded integration step.
+                self._cycle_dt = min(DT_MAX, max(0.0, now_mono - self._last_cycle_at))
+                self._last_cycle_at = now_mono
 
                 # ── 3-4. Heartbeat modules and sensors ──
                 self._cycle_sensors(now)
