@@ -33,7 +33,13 @@ _libc: Any = None
 def _prctl() -> Any:
     global _libc
     if _libc is None:
-        _libc = ctypes.CDLL("libc.so.6", use_errno=True)
+        try:
+            _libc = ctypes.CDLL("libc.so.6", use_errno=True)
+        except OSError:
+            # libc.so.6 is not resolvable by that name everywhere
+            # (seen dlopen failures on 2026-11-02); the process already
+            # has libc mapped, so the NULL handle reaches prctl anyway.
+            _libc = ctypes.CDLL(None, use_errno=True)
     return _libc.prctl
 
 
