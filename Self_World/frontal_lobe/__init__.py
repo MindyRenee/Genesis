@@ -813,6 +813,7 @@ def __getattr__(name: str) -> ModuleType:
 
 
 __all__ = [
+    "agency",
     "answer_composer",
     "autonomous",
     "code_tools",
@@ -834,6 +835,7 @@ __all__ = [
     "prosody",
     "question_composer",
     "question_handler",
+    "reasoning",
     "research",
     "response_styler",
     "self_inquiry",

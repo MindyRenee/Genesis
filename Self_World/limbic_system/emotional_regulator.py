@@ -2591,7 +2591,7 @@ class EmotionalRegulator:
             fields={
                 "ok": True,
                 "status": "completed",
-                "level": _finite_or(before + amount, before),
+                "level": _finite_or(max(0.0, min(1.0, before + amount)), before),
                 "delta": amount,
             },
             observed=False,
@@ -2614,7 +2614,8 @@ class EmotionalRegulator:
         """Record the independently observed post-impulse state."""
         if self._action_feedback is None:
             return
-        actual_level = (after or {}).get(chem_name, before)
+        was_observed = after is not None and chem_name in after
+        actual_level = after[chem_name] if was_observed and after is not None else before
         fields: dict[str, Any] = {
             "ok": success,
             "status": "completed" if success else "failed",
@@ -2628,7 +2629,7 @@ class EmotionalRegulator:
             fields["retryable"] = True
         actual = OutcomeState(
             fields=fields,
-            observed=True,
+            observed=was_observed,
             summary=f"{chem_name}:{before:.3f}->{actual_level:.3f}",
         )
         self._action_feedback.observe(attempt, actual)
