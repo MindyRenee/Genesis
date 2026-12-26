@@ -70,7 +70,7 @@ from limbic_system.emotion import (
     EmotionalState,
     EmotionCategory,
 )
-from self.reflection import Insight, Reflection
+from reflection import Insight, Reflection
 from sleep.dream_synthesis import DreamSynthesis
 from sleep.inner_world import InnerWorldExperientialLatentSpace
 from temporal_lobe.concepts import ConceptNetwork, RelationType, strip_sense_suffix

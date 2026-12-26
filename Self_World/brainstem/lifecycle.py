@@ -1162,7 +1162,7 @@ class LifecycleMixin:
 
     def _restore_saved_components(self, data) -> None:
         """Validate and commit each saved component as one transaction."""
-        from self.reflection import Reflection
+        from reflection import Reflection
         from self.self_model import SelfModel
         from temporal_lobe.concepts import ConceptNetwork
 

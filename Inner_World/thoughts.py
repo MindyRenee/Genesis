@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any
 
-from self.reflection import Insight
+from reflection import Insight
 
 __all__ = ["SpontaneousThought", "ThoughtChainType"]
 

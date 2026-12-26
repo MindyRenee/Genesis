@@ -129,7 +129,7 @@ _THALAMIC_BLOCK = 0.15
 # shared-memory segments. Today there is one — the body's own eye —
 # but the map is a vocabulary, not a gate: a bare segment name also
 # works, so any nerve-style publisher can join without a code change.
-NERVE_SEGMENTS = {"optic": _OPTIC_NERVE_NAME}
+NERVE_SEGMENTS = {"optic": _OPTIC_NERVE_NAME, "screen": "genesis_screen_nerve"}
 
 # Corticothalamic feedback decays with a 20 s half-life after the last
 # look — attention gain onto the dLGN persists only while cortex keeps

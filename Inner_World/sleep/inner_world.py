@@ -77,6 +77,11 @@ class InteroceptiveBaseManifold:
         return {"setpoint": self.setpoint.tolist()}
 
     def restore(self, data: dict[str, Any]) -> None:
+        """Restore.
+
+        Args:
+            data: The data to process.
+        """
         if not isinstance(data, dict):
             raise ValueError("invalid base-manifold state")
         self.setpoint = _finite_vector(data.get("setpoint"), _BASE_DIM, "setpoint").copy()

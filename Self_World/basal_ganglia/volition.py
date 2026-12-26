@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import math
+import random
 import re
 import time
 from pathlib import Path
@@ -1106,8 +1107,15 @@ class VolitionMixin:
         if self.is_resting:
             return
         # A live optic nerve lets her look; only total darkness vetoes
-        # the urge.
-        if not self.vision.is_available():
+        # the urge. The screen eye is a second afferent — when the
+        # desktop nerve is publishing, some glances go to the machine
+        # she sits at instead of the room.
+        screen_live = False
+        try:
+            screen_live = self.vision.is_available("screen")
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"mind.volition._perform_look: {e!r}")
+        if not (self.vision.is_available() or screen_live):
             return
         try:
             from brain_waves import BrainWave
@@ -1117,7 +1125,7 @@ class VolitionMixin:
                 return  # deep rest — eyes closed, no visual input
         except Exception as e:  # noqa: BLE001
             logger.debug(f"mind.volition._perform_look: {e!r}")
-        nerve = "optic"
+        nerve = "screen" if (screen_live and random.random() < 0.35) else "optic"
         try:
             scene = self.vision.see(
                 client=self.client,
@@ -1128,7 +1136,7 @@ class VolitionMixin:
             # Faces it recognizes become presences in its world.
             self._note_faces_seen()
             # Record the act — looking is its reaching out perceptually.
-            self.world.it_acted("looked around")
+            self.world.it_acted("looked at the screen" if nerve == "screen" else "looked around")
             # The percept gets a voice when it holds something — a
             # scene with faces, objects, or motion, or a look that
             # failed outright. A mundane unchanged glance stays

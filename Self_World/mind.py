@@ -847,6 +847,40 @@ class Mind(
         # _get_recent_learning() can access Wikipedia/GitHub topics.
         self.brain.frontal.set_autonomous_learner(self.learner)
 
+    def _desktop_look(self) -> str | None:
+        """One look through the screen eye — the desktop nerve.
+
+        The same ``vision.see`` path the camera takes: thalamic gate,
+        mathematical eye, IT/FFA recognition, dorsal two-view
+        geometry. Returns a compact scene summary for the tool
+        result, or None when the screen eye is dark.
+        """
+        try:
+            scene = self.vision.see(
+                client=self.client,
+                emotion=self.feel(),
+                network=self.network,
+                nerve="screen",
+            )
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"mind._desktop_look: {e!r}")
+            return None
+        if scene.status != "ok":
+            return f"screen eye reports {scene.status}"
+        parts = [scene.light_level or "seen", scene.dominant_color or ""]
+        if scene.faces:
+            parts.append(f"faces: {', '.join(scene.faces)}")
+        if scene.objects:
+            objs = ", ".join(
+                f"{o.get('name', '?')} {o.get('position', '')}".strip() for o in scene.objects[:6]
+            )
+            parts.append(f"objects: {objs}")
+        if scene.movers:
+            parts.append(f"{scene.movers} moving")
+        if scene.view_motion and scene.view_motion != "still":
+            parts.append(f"view {scene.view_motion} {scene.view_direction}".strip())
+        return "; ".join(p for p in parts if p) or "screen in view"
+
     def _init_self_awareness_modules(self) -> None:
         """Create code learner, explorer, system monitor, self-improvement."""
         # Code learner — reads and learns from its own source code
@@ -953,6 +987,41 @@ class Mind(
         from workstation.vm import register_workstation_tools
 
         register_workstation_tools(get_tools(), shot_dir=Path(self.data_dir) / "workstation")
+
+        # Her hands on the machine she lives on — the host desktop.
+        # The screen eye is a second optic nerve (the optic relay
+        # publishes /dev/shm/genesis_screen_nerve); her hands are
+        # XTest input on the display. Looks flow through
+        # vision.see on that nerve — the same cortical path as the
+        # camera — and every act reports what her eye saw change.
+        # The efference-copy loop: every desktop act is begun with a
+        # predicted outcome and observed against what the screen eye
+        # actually reports. The engine also serves the autonomic
+        # regulator's body impulses.
+        from basal_ganglia.action_feedback import ActionFeedback
+        from workstation.desktop import register_desktop_tools
+
+        self._action_feedback = ActionFeedback(network=self.network)
+        self.regulator.set_action_feedback(self._action_feedback)
+
+        register_desktop_tools(
+            get_tools(),
+            shot_dir=Path(self.data_dir) / "desktop",
+            on_perceive=lambda content: self.world.perceive(content, source="desktop"),
+            on_act=lambda desc, detail="": self.world.it_acted(desc, detail=detail),
+            look=self._desktop_look,
+            feedback=self._action_feedback,
+        )
+
+        # Wake the screen eye now, off the critical path — spontaneous
+        # glances (volition's look urge on the "screen" nerve) need a
+        # publishing afferent before the first desktop act ever runs.
+        try:
+            from workstation.desktop import _ensure_screen_eye
+
+            threading.Thread(target=_ensure_screen_eye, daemon=True).start()
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"mind: screen-eye wake skipped: {e!r}")
 
         # Volition — internal urges that decide when it acts on itself.
         # It acts when the urge to bug-scan, study its own code, or seek
