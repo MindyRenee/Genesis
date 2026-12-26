@@ -32,8 +32,6 @@ import time
 from pathlib import Path
 from typing import Any
 
-from genesis_client.swallow import note_swallowed
-
 logger = logging.getLogger(__name__)
 
 # Seconds between board refreshes.
@@ -159,7 +157,7 @@ class ChannelBoard:
         try:
             feed.update_live_text(self.board_text())
         except Exception as e:  # noqa: BLE001
-            note_swallowed("discord.board.update", e)
+            logger.debug(f"discord.board.update: {e!r}")
         self._save_guide_id(feed)
 
     def _save_guide_id(self, feed: Any) -> None:
@@ -185,7 +183,7 @@ class ChannelBoard:
                 note_guide_message_id(Path(data_dir), str(mid))
             self._guide_id_saved = True
         except Exception as e:  # noqa: BLE001
-            note_swallowed("discord.board.guide_id", e)
+            logger.debug(f"discord.board.guide_id: {e!r}")
 
     def board_text(self) -> str:
         """Render the card — her vitals, not her voice."""

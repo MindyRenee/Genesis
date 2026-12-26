@@ -70,7 +70,6 @@ from genesis_client.protocol import (
     SENSOR_CPUIDLE,
     SENSOR_TEMPERATURE,
 )
-from genesis_client.swallow import note_swallowed
 from genesis_client.types import CoreState
 from infrastructure.config import EmotionalConfig, default_data_dir
 from infrastructure.pulse import Pulse
@@ -729,10 +728,7 @@ class InteroceptionSystem:
                     self._psutil_procs.pop(pid, None)
                     self._psutil_primed = False
                 except psutil.AccessDenied as e:
-                    note_swallowed(
-                        "limbic_system.emotional_regulator._sense_cpu_usage",
-                        e,
-                    )
+                    logger.debug(f"limbic_system.emotional_regulator._sense_cpu_usage: {e!r}")
                     # Drop stale process handle so it gets refreshed.
                     self._psutil_procs.pop(pid, None)
                     self._psutil_primed = False
@@ -740,15 +736,9 @@ class InteroceptionSystem:
         except psutil.Error as e:
             # psutil's Error family is not an OSError subclass in
             # psutil 7 — process churn here is degradation, not fault.
-            note_swallowed(
-                "limbic_system.emotional_regulator._sense_cpu_usage",
-                e,
-            )
+            logger.debug(f"limbic_system.emotional_regulator._sense_cpu_usage: {e!r}")
         except (OSError, AttributeError) as e:
-            note_swallowed(
-                "limbic_system.emotional_regulator._sense_cpu_usage",
-                e,
-            )
+            logger.debug(f"limbic_system.emotional_regulator._sense_cpu_usage: {e!r}")
         return cpu_usage
 
     def _sense_memory_usage(self) -> float:
@@ -793,26 +783,17 @@ class InteroceptionSystem:
                     # enumeration and this read; it is not a failure.
                     continue
                 except psutil.AccessDenied as e:
-                    note_swallowed(
-                        "limbic_system.emotional_regulator._sense_memory_usage",
-                        e,
-                    )
+                    logger.debug(f"limbic_system.emotional_regulator._sense_memory_usage: {e!r}")
             return min(100.0, 100.0 * rss / total)
         except psutil.Error as e:
             # psutil's Error family (NoSuchProcess, AccessDenied,
             # ZombieProcess) is not an OSError subclass in psutil 7 —
             # process churn escaping the inner guards means "no
             # pressure sensed this cycle", not a fault.
-            note_swallowed(
-                "limbic_system.emotional_regulator._sense_memory_usage",
-                e,
-            )
+            logger.debug(f"limbic_system.emotional_regulator._sense_memory_usage: {e!r}")
             return 0.0
         except (OSError, AttributeError) as e:
-            note_swallowed(
-                "limbic_system.emotional_regulator._sense_memory_usage",
-                e,
-            )
+            logger.debug(f"limbic_system.emotional_regulator._sense_memory_usage: {e!r}")
             return 0.0
 
     def sense_internal_state(self) -> InternalState:

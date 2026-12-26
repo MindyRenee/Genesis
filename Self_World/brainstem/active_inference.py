@@ -37,7 +37,6 @@ from dataclasses import dataclass
 from enum import IntEnum
 
 from genesis_client import GenesisClient
-from genesis_client.swallow import note_swallowed
 from genesis_client.types import InferenceSummary
 from infrastructure.text import split_tokens
 
@@ -335,10 +334,7 @@ class ActiveInferenceReader:
         try:
             signals = self.client.get_inference_summary()
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "brainstem.active_inference.read",
-                e,
-            )
+            logger.debug(f"brainstem.active_inference.read: {e!r}")
             return None
 
         reading = self._interpret(signals, acetylcholine)
@@ -484,8 +480,5 @@ class ActiveInferenceReader:
                 confidence=estimate.confidence,
             )
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "brainstem.active_inference.update_user_affect",
-                e,
-            )
+            logger.debug(f"brainstem.active_inference.update_user_affect: {e!r}")
             return False

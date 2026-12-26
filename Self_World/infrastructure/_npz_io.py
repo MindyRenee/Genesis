@@ -31,7 +31,6 @@ import tempfile
 from typing import Any
 
 import numpy as np
-from genesis_client.swallow import note_swallowed
 
 logger = logging.getLogger(__name__)
 
@@ -88,10 +87,7 @@ def save_npz(path: str | os.PathLike[str], **arrays: Any) -> None:
         try:
             os.unlink(tmp)
         except OSError as unlink_err:
-            note_swallowed(
-                "infrastructure._npz_io.save_npz",
-                unlink_err,
-            )
+            logger.debug(f"infrastructure._npz_io.save_npz: {unlink_err!r}")
         raise
 
 

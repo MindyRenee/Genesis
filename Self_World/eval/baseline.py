@@ -23,7 +23,6 @@ from typing import Any
 
 from genesis_client import GenesisClient
 from genesis_client.protocol import CHEM_NAMES, PROTOCOL_VERSION
-from genesis_client.swallow import note_swallowed
 
 logger = logging.getLogger(__name__)
 
@@ -151,10 +150,7 @@ def capture_snapshot(
     except ImportError as e:
         # Emotion module unavailable in minimal installs — baseline simply
         # omits the resting-emotion enrichment rather than failing.
-        note_swallowed(
-            "eval.baseline.capture_snapshot",
-            e,
-        )
+        logger.debug(f"eval.baseline.capture_snapshot: {e!r}")
 
     return Snapshot(
         captured_at_unix=time.time(),

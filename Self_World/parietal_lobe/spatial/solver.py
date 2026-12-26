@@ -45,7 +45,6 @@ from frontal_lobe.reasoning.competence import (
     TaskCompetence,
     TaskContext,
 )
-from genesis_client.swallow import note_swallowed
 
 from parietal_lobe.grid import Grid
 from parietal_lobe.scene import Scene, perceive
@@ -694,10 +693,7 @@ class SpatialReasoner:
             )
         except Exception as e:  # noqa: BLE001
             # Grounding is best-effort; never break a solve.
-            note_swallowed(
-                "parietal_lobe.spatial.solver._ground_rule",
-                e,
-            )
+            logger.debug(f"parietal_lobe.spatial.solver._ground_rule: {e!r}")
 
     def perceive(self, grid: Grid, background: int | None = None) -> Scene:
         """Segment a grid into objects and spatial relations."""
@@ -893,10 +889,7 @@ class SpatialReasoner:
                 cand = hyp.apply(inp)
                 acc = 1.0 if cand == out else _cell_accuracy(cand, out)
             except Exception as e:  # noqa: BLE001 — hypothesis search must not crash on bad transforms
-                note_swallowed(
-                    "parietal_lobe.spatial.solver._analyze_failure",
-                    e,
-                )
+                logger.debug(f"parietal_lobe.spatial.solver._analyze_failure: {e!r}")
                 acc = 0.0
             pair_scores.append(acc)
             if acc < worst:
@@ -905,10 +898,7 @@ class SpatialReasoner:
         try:
             cand = hyp.apply(inp)
         except Exception as e:  # noqa: BLE001 — failure analysis must not crash on bad transforms
-            note_swallowed(
-                "parietal_lobe.spatial.solver._analyze_failure",
-                e,
-            )
+            logger.debug(f"parietal_lobe.spatial.solver._analyze_failure: {e!r}")
             return FailureInfo(
                 rule=hyp.describe(),
                 pair_scores=pair_scores,
@@ -968,16 +958,10 @@ class SpatialReasoner:
                 # the transform legitimately produced nothing. Score 0
                 # quietly; it is a search outcome, not a fault.
                 if "non-empty" not in str(e):
-                    note_swallowed(
-                        "parietal_lobe.spatial.solver._evaluate",
-                        e,
-                    )
+                    logger.debug(f"parietal_lobe.spatial.solver._evaluate: {e!r}")
                 return 0.0, 0
             except Exception as e:  # noqa: BLE001 — scoring treats failed transforms as 0
-                note_swallowed(
-                    "parietal_lobe.spatial.solver._evaluate",
-                    e,
-                )
+                logger.debug(f"parietal_lobe.spatial.solver._evaluate: {e!r}")
                 return 0.0, 0
             if cand == out:
                 exact += 1
@@ -994,10 +978,7 @@ class SpatialReasoner:
             try:
                 preds.append(hyp.apply(test))
             except Exception as e:  # noqa: BLE001 — failed transform echoes input
-                note_swallowed(
-                    "parietal_lobe.spatial.solver._predict_all",
-                    e,
-                )
+                logger.debug(f"parietal_lobe.spatial.solver._predict_all: {e!r}")
                 preds.append(test)  # failed transform → echo input
         return preds
 
@@ -1032,10 +1013,7 @@ class SpatialReasoner:
                 for t in hyp.transforms:
                     mid = t(mid)
             except Exception as e:  # noqa: BLE001 — unexpandable hypothesis yields no candidates
-                note_swallowed(
-                    "parietal_lobe.spatial.solver._expand_hypothesis",
-                    e,
-                )
+                logger.debug(f"parietal_lobe.spatial.solver._expand_hypothesis: {e!r}")
                 break
             intermediates.append((mid, out))
         if len(intermediates) != len(transitions):

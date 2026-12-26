@@ -48,8 +48,6 @@ import logging
 import time
 from pathlib import Path
 
-from genesis_client.swallow import note_swallowed
-
 logger = logging.getLogger(__name__)
 
 JOURNAL_FILENAME = "cognitive_journal.jsonl"
@@ -109,13 +107,10 @@ class CognitiveJournal:
                     return
             f.write(line + "\n")
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "journal.record",
-                e,
-            )
+            logger.debug(f"journal.record: {e!r}")
 
     def record_error(self, site: str, exc: BaseException) -> None:
-        """Append an error event for an exception a subsystem swallowed."""
+        """Append an error event for an exception a subsystem caught."""
         self.record("error", repr(exc), site=site)
 
     # How much of the file's tail ``tail()`` reads. A hundred events is
@@ -210,16 +205,13 @@ class CognitiveJournal:
             try:
                 self._file.close()
             except OSError as e:
-                note_swallowed(
-                    "journal.close",
-                    e,
-                )
+                logger.debug(f"journal.close: {e!r}")
             self._file = None
 
 
 # The journal Mind activated — lets subsystems without a Mind
 # reference (spatial persistence helpers, the volition action
-# boundary) record swallowed exceptions without constructor plumbing.
+# boundary) record caught exceptions without constructor plumbing.
 _active: CognitiveJournal | None = None
 
 
@@ -230,7 +222,7 @@ def set_active(journal: CognitiveJournal | None) -> None:
 
 
 def record_error(site: str, exc: BaseException) -> None:
-    """Record a swallowed exception to the active journal, if any."""
+    """Record a caught exception to the active journal, if any."""
     journal = _active
     if journal is not None:
         journal.record_error(site, exc)
@@ -240,7 +232,7 @@ def record_event(kind: str, content: str, **fields: object) -> None:
     """Record a state transition to the active journal, if any.
 
     The companion to :func:`record_error` for the other kind of
-    currently-invisible event: not a swallowed failure but an
+    currently-invisible event: not a caught failure but an
     unrecorded *change*. Transitions matter precisely because nothing
     else records them — a sleep that consolidates nothing still
     happened, and without this the number and duration of sleep

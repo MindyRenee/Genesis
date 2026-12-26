@@ -15,8 +15,6 @@ import re
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from genesis_client.swallow import note_swallowed
-
 logger = logging.getLogger(__name__)
 
 
@@ -45,7 +43,7 @@ class DreamResiduesMixin:
         except Exception as e:  # noqa: BLE001 - status path: a corrupt
             # index (bad JSON, struct error) must degrade to the
             # "no dreams" line, not crash /status.
-            note_swallowed("mind.sleep._archived_dream_count", e)
+            logger.debug(f"mind.sleep._archived_dream_count: {e!r}")
             return 0
         return sum(1 for e in entries if e.is_archived and not e.is_deleted)
 
@@ -64,7 +62,7 @@ class DreamResiduesMixin:
             dream_concepts = self._collect_dream_concepts(dreams)
             self._queue_dream_residues(dream_concepts, dreams)
         except Exception as e:  # noqa: BLE001
-            note_swallowed("mind.sleep._restore_dream_residues_after_wake", e)
+            logger.debug(f"mind.sleep._restore_dream_residues_after_wake: {e!r}")
 
     @staticmethod
     def _extract_embedded_texts(text: str) -> list[str]:
@@ -102,10 +100,7 @@ class DreamResiduesMixin:
             # Expected when sleep compression has deleted the
             # episode. Log at debug — this is normal operation,
             # not an error.
-            note_swallowed(
-                "mind.sleep._resolve_episode",
-                e,
-            )
+            logger.debug(f"mind.sleep._resolve_episode: {e!r}")
             ep_cache[ep_id] = ""
             return ""
 

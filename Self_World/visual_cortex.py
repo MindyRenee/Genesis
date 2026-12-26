@@ -36,7 +36,6 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
-from genesis_client.swallow import note_swallowed
 from temporal_lobe.mtl_bridge import MemoryBridge
 from temporal_lobe.vtc import VTCFeatureSpace
 
@@ -171,7 +170,7 @@ class VisualCortex:
                 try:
                     self._eye = _body.Eye(42)
                 except Exception as e:  # noqa: BLE001
-                    note_swallowed("visual_cortex._get_eye", e)
+                    logger.debug(f"visual_cortex._get_eye: {e!r}")
                     self._eye_failed = True
             else:
                 self._eye_failed = True
@@ -207,7 +206,7 @@ class VisualCortex:
                 return look, None
             return look, feats
         except Exception as e:  # noqa: BLE001
-            note_swallowed("visual_cortex._ventral_features", e)
+            logger.debug(f"visual_cortex._ventral_features: {e!r}")
             return {}, None
 
     # ── Seeing ─────────────────────────────────────────────────
@@ -384,10 +383,7 @@ class VisualCortex:
             self.vtc.save()
             self.mtl.save()
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "visual_cortex._save_all",
-                e,
-            )
+            logger.debug(f"visual_cortex._save_all: {e!r}")
 
     def _load_all(self) -> None:
         """Load all components from disk."""

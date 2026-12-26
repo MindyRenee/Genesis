@@ -162,7 +162,6 @@ from .protocol import (
     read_message,
     write_message,
 )
-from .swallow import note_swallowed
 from .tensor import (
     MotorTarget,
     Tensor,
@@ -286,17 +285,20 @@ class GenesisClient:
         ``read_message`` on this socket is released immediately rather
         than lingering until its read timeout fires.
         """
-        if sock is None:
+        # A channel closed through _close_socket stays in _all_socks;
+        # disconnect() reaches it again. fileno() is -1 on a closed
+        # socket — already torn down, nothing left to do.
+        if sock is None or sock.fileno() == -1:
             return
         try:
             sock.shutdown(socket.SHUT_RDWR)
         except OSError as e:
             # not connected or already torn down
-            note_swallowed(site, e)
+            logger.debug(f"{site}: {e!r}")
         try:
             sock.close()
         except OSError as e:
-            note_swallowed(site, e)
+            logger.debug(f"{site}: {e!r}")
 
     def _close_socket(self) -> None:
         """Close the control socket if open and clear the reference.
@@ -367,6 +369,17 @@ class GenesisClient:
     def _connect_read(self) -> None:
         """Open this thread's read-only channel."""
         self._read_sock = self._open_channel()
+
+    def daemon_reachable(self) -> bool:
+        """Whether the daemon's socket file exists.
+
+        Existence does not prove the daemon is alive — a stale file
+        survives a crash — but a missing file proves it is gone, which
+        is the check teardown needs before writing status into the
+        void. Same condition :meth:`_open_channel` uses to raise
+        ``DaemonNotRunning``.
+        """
+        return os.path.exists(self.socket_path)
 
     def disconnect(self) -> None:
         """Close every channel across all threads."""
@@ -738,10 +751,7 @@ class GenesisClient:
                 try:
                     sock.settimeout(old_timeout)
                 except OSError as e:
-                    note_swallowed(
-                        "genesis_client.client._request",
-                        e,
-                    )
+                    logger.debug(f"genesis_client.client._request: {e!r}")
 
         return self._validate_response(
             cmd_id,

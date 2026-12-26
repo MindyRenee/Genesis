@@ -61,7 +61,6 @@ from collections import OrderedDict
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
-from genesis_client.swallow import note_swallowed
 from infrastructure._npz_io import load_npz, save_npz, str_array
 
 from .classify import _normalize_id
@@ -744,10 +743,7 @@ class EmbeddingStore:
                     if archive.has_concept(phrase):
                         found.append((phrase, 1.0))
                 except (sqlite3.Error, RuntimeError) as e:
-                    note_swallowed(
-                        "temporal_lobe.concepts.embeddings._exact_name_matches",
-                        e,
-                    )
+                    logger.debug(f"temporal_lobe.concepts.embeddings._exact_name_matches: {e!r}")
         return found
 
     @staticmethod
@@ -1234,10 +1230,7 @@ class EmbeddingStore:
             indices = data["tfidf_indices"]
             saved_tfidf_vocab = {str(w): int(idx) for w, idx in zip(words, indices, strict=False)}
         except (KeyError, ValueError) as e:
-            note_swallowed(
-                "temporal_lobe.concepts.embeddings.load_experiential",
-                e,
-            )
+            logger.debug(f"temporal_lobe.concepts.embeddings.load_experiential: {e!r}")
 
         # Build saved→current TF-IDF column mapping
         tfidf_col_map: dict[int, int] = {}  # saved_col → current_col
@@ -2295,10 +2288,7 @@ class EmbeddingStore:
         try:
             archived = archive.get_all_concepts()
         except (sqlite3.Error, RuntimeError) as e:
-            note_swallowed(
-                "temporal_lobe.concepts.embeddings._build_archive_matrix",
-                e,
-            )
+            logger.debug(f"temporal_lobe.concepts.embeddings._build_archive_matrix: {e!r}")
             return
         items = [(cid, data) for cid, data in archived if cid not in self._concept_to_idx]
         if not items:

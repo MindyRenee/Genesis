@@ -22,8 +22,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, ClassVar
 
-from genesis_client.swallow import note_swallowed
-
 logger = logging.getLogger(__name__)
 
 # The bond's setpoint — deep attachment, never fusion. Growth and
@@ -513,7 +511,4 @@ class UserProfile:
                 self.interaction_count = loaded.interaction_count
                 self.bond = loaded.bond
         except (OSError, ValueError, TypeError, AttributeError) as e:
-            note_swallowed(
-                "user_profile.load",
-                e,
-            )
+            logger.debug(f"user_profile.load: {e!r}")

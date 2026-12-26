@@ -64,7 +64,6 @@ from collections import Counter
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from genesis_client.swallow import note_swallowed
 from temporal_lobe.concepts import ConceptNetwork, RelationType
 
 if TYPE_CHECKING:
@@ -837,10 +836,7 @@ class Analogizer:
                         count += 1
                         break
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "reasoning.analogy._count_corroborations",
-                    e,
-                )
+                logger.debug(f"reasoning.analogy._count_corroborations: {e!r}")
 
         return count
 

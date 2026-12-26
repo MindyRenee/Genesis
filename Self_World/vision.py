@@ -63,7 +63,6 @@ from genesis_client.protocol import (
     CHEM_OXYTOCIN,
     EMOTIONAL_TAG_SIZE,
 )
-from genesis_client.swallow import note_swallowed
 from infrastructure.config import default_data_dir
 from parietal_lobe.epipolar import EpipolarProcessor, TwoViewReport
 from parietal_lobe.motion import MotionField, MotionProcessor
@@ -448,7 +447,7 @@ class Vision:
             try:
                 eye = _body.Eye(42)
             except Exception as e:  # noqa: BLE001
-                note_swallowed("vision._get_eye", e)
+                logger.debug(f"vision._get_eye: {e!r}")
                 eye = False
             self._eyes[nerve] = eye
         return eye or None
@@ -479,7 +478,7 @@ class Vision:
                 return eye.look(w, h, data.tobytes(), dt, 1.0)
             return eye.perceive_rgb24(w, h, data.tobytes(), dt, 1.0)
         except Exception as e:  # noqa: BLE001
-            note_swallowed("vision._perceive_eye", e)
+            logger.debug(f"vision._perceive_eye: {e!r}")
             return None
 
     def _motion_field(self, rgb: np.ndarray, nerve: str) -> MotionField | None:
@@ -518,7 +517,7 @@ class Vision:
             motion = self._motion_field(rgb, nerve)
             attended = self._on_dorsal(rgb, None, motion, objects)
         except Exception as e:  # noqa: BLE001
-            note_swallowed("vision._dorsal_attention", e)
+            logger.debug(f"vision._dorsal_attention: {e!r}")
             return None
         if attended is None:
             return None
@@ -562,10 +561,7 @@ class Vision:
             logger.debug("no vision frame available: %s", e)
             self._available = False
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "vision.is_available",
-                e,
-            )
+            logger.debug(f"vision.is_available: {e!r}")
             self._available = False
         return self._available
 
@@ -614,10 +610,7 @@ class Vision:
         try:
             return self._get_epipolar(nerve).process(rgb)
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "vision._two_view_geometry",
-                e,
-            )
+            logger.debug(f"vision._two_view_geometry: {e!r}")
             return None
 
     # ── Public percept API ─────────────────────────────────────────
@@ -671,10 +664,7 @@ class Vision:
             try:
                 objects = obj_recognizer.detect_objects(rgb)
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "vision._recognize_objects",
-                    e,
-                )
+                logger.debug(f"vision._recognize_objects: {e!r}")
         self._last_objects = [o.name for o in objects]
         object_colors = _object_colors(rgb, objects)
         return objects, object_colors
@@ -702,10 +692,7 @@ class Vision:
                     if f.person_key:
                         person_keys.append(f.person_key)
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "vision._recognize_faces",
-                    e,
-                )
+                logger.debug(f"vision._recognize_faces: {e!r}")
         self._last_faces = face_names
         self._last_person_keys = person_keys
         return face_names, n_unknown_faces
@@ -790,10 +777,7 @@ class Vision:
             scene.nerve = nerve
             return scene
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "vision.see",
-                e,
-            )
+            logger.debug(f"vision.see: {e!r}")
             return VisionScene(status="unprocessed")
 
     def _optic_gate(
@@ -829,10 +813,7 @@ class Vision:
             try:
                 optic = client.get_optic_state()
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "vision.see",
-                    e,
-                )
+                logger.debug(f"vision.see: {e!r}")
                 optic = None
             if optic is not None:
                 relay_gate = optic.relay_gain
@@ -891,7 +872,7 @@ class Vision:
                 try:
                     eye.set_focus_distance(float(focus_m))
                 except Exception as e:  # noqa: BLE001
-                    note_swallowed("vision._focus_eye", e)
+                    logger.debug(f"vision._focus_eye: {e!r}")
 
         # The eye sees the same orientation downstream analysis uses:
         # the Retinex light direction it reports stays in the view's
@@ -961,7 +942,7 @@ class Vision:
                 # the responsibility of the explicitly calibrated bridge.
                 self._visual_spacetime_bridge.publish(two_view, time_s=time.monotonic())
             except Exception as error:  # noqa: BLE001 — causal telemetry must not blind vision
-                note_swallowed("vision.visual_spacetime", error)
+                logger.debug(f"vision.visual_spacetime: {error!r}")
 
         # ── Retinex illumination — the eye's light/surface split ──
         # look() carries the occipital_lobe::illumination fields;
@@ -1094,10 +1075,7 @@ class Vision:
             try:
                 self._on_sight(salience * gate)
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "vision._integrate_scene",
-                    e,
-                )
+                logger.debug(f"vision._integrate_scene: {e!r}")
 
         # Corticothalamic engagement — seeing that mattered raises the
         # gain cortex feeds back to the thalamic relay on the next
@@ -1123,10 +1101,7 @@ class Vision:
                     face_names,
                 )
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "vision._integrate_scene",
-                    e,
-                )
+                logger.debug(f"vision._integrate_scene: {e!r}")
 
         # ── Wire into episodic memory ──────────────────────────
         # Encoding does not wait on a limbic reading: the daemon
@@ -1149,10 +1124,7 @@ class Vision:
                 try:
                     self._on_gamma(gamma_power)
                 except Exception as e:  # noqa: BLE001
-                    note_swallowed(
-                        "vision._integrate_scene",
-                        e,
-                    )
+                    logger.debug(f"vision._integrate_scene: {e!r}")
 
     def corticothalamic_gain(self) -> float:
         """The mind's engagement gain back onto the thalamic relay —
@@ -1229,19 +1201,13 @@ class Vision:
                 client.neuro_impulse(CHEM_DOPAMINE, 0.03)  # recognition reward
                 client.neuro_impulse(CHEM_ACETYLCHOLINE, 0.02)  # attentional focus
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "vision._modulate_vision_chemistry",
-                    e,
-                )
+                logger.debug(f"vision._modulate_vision_chemistry: {e!r}")
         if face_names:
             try:
                 client.neuro_impulse(CHEM_OXYTOCIN, 0.03)  # social bonding
                 client.neuro_impulse(CHEM_DOPAMINE, 0.02)  # recognition reward
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "vision._modulate_vision_chemistry",
-                    e,
-                )
+                logger.debug(f"vision._modulate_vision_chemistry: {e!r}")
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -1896,10 +1862,7 @@ def _store_vision_event(
             text=desc,
         )
     except Exception as e:  # noqa: BLE001
-        note_swallowed(
-            "vision._store_vision_event",
-            e,
-        )
+        logger.debug(f"vision._store_vision_event: {e!r}")
 
 
 def _emotional_tag(emotion: EmotionalState | None) -> list[float] | None:

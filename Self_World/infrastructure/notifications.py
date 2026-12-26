@@ -37,8 +37,6 @@ from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from genesis_client.swallow import note_swallowed
-
 logger = logging.getLogger(__name__)
 
 # Source module IDs (matching the Rust daemon's manifest).
@@ -123,10 +121,7 @@ class NotificationQueue:
         try:
             summary = self._get_neuro_summary()
         except (OSError, ConnectionError, RuntimeError) as e:
-            note_swallowed(
-                "infrastructure.notifications.poll",
-                e,
-            )
+            logger.debug(f"infrastructure.notifications.poll: {e!r}")
             return 0
 
         if summary is not None:
@@ -155,10 +150,7 @@ class NotificationQueue:
         try:
             recent = self._get_recent_episodes(limit=10, source_module=_DREAM_MODULE)
         except (OSError, ConnectionError, RuntimeError) as e:
-            note_swallowed(
-                "infrastructure.notifications.poll",
-                e,
-            )
+            logger.debug(f"infrastructure.notifications.poll: {e!r}")
             return enqueued
 
         # On the first successful poll, set the high-water mark to the

@@ -56,7 +56,6 @@ from frontal_lobe.painting import Painter
 from frontal_lobe.prefrontal import FrontalLobe
 from genesis_client import GenesisClient
 from genesis_client.protocol import CHEM_ACETYLCHOLINE
-from genesis_client.swallow import note_swallowed, set_swallow_sink
 from growth_ledger import GrowthLedger
 from infrastructure.config import MindConfig
 from infrastructure.paths import code_root
@@ -634,10 +633,7 @@ class Mind(
         try:
             self.client.neuro_impulse(CHEM_ACETYLCHOLINE, gamma_power * 0.2)
         except (OSError, ConnectionError) as e:
-            note_swallowed(
-                "mind._on_v1_gamma",
-                e,
-            )
+            logger.debug(f"mind._on_v1_gamma: {e!r}")
 
     def _on_sight(self, visual_drive: float) -> None:
         """Handle a completed look — alpha blocking (the Berger effect).
@@ -676,7 +672,7 @@ class Mind(
             state = self.client.get_state()
             ne = float(state.chemicals.get("norepinephrine", 0.3))
         except Exception as e:  # noqa: BLE001 — telemetry must not blind vision
-            note_swallowed("mind._on_dorsal_stream", e)
+            logger.debug(f"mind._on_dorsal_stream: {e!r}")
         bias = self._dorsal_goal_bias(parietal, objects)
         if bias is not None:
             parietal.saliency.set_goal_bias(*bias)
@@ -1104,42 +1100,6 @@ class Mind(
         except Exception:
             logger.debug("self latent signal observation failed", exc_info=True)
 
-    def _journal_swallow_sink(
-        self,
-        site: str,
-        count: int,
-        exc: BaseException,
-    ) -> None:
-        """Write a swallowed-exception record to the cognitive journal.
-
-        The tally lives in ``genesis_client`` so both layers can use it,
-        but the journal lives here in the higher layer, so the sink is
-        injected at startup rather than imported from below.
-
-        Both the count and the exception are included. The count says
-        something a reader can act on in a way a single stack trace does
-        not; the exception says *what* is broken, without which a site
-        that fails on every cycle for a day is merely known to be broken.
-        The record previously carried only the count, which made a
-        recurring failure undiagnosable from the journal alone — the
-        exception itself was logged at DEBUG and nowhere else.
-
-        Failures are recorded on the first occurrence and then at
-        exponentially spaced counts, so carrying the exception costs no
-        more journal volume than the record already used.
-        """
-        journal = getattr(self, "journal", None)
-        if journal is None:
-            return
-        journal.record(
-            "error",
-            f"{site} failed and was swallowed: {exc!r}",
-            site=site,
-            count=count,
-            error=repr(exc),
-            error_type=type(exc).__name__,
-        )
-
     def _init_runtime_state(self) -> None:
         """Initialize runtime flags, thread handles, and live-thought listeners."""
         self._running = False
@@ -1258,14 +1218,9 @@ class Mind(
         # sleep stages, parasomnia) is appended to cognitive_journal.jsonl
         # in the data dir; the in-memory thought deque rolls over, this
         # doesn't. Registering it as the active journal also lets
-        # subsystems without a Mind reference record swallowed errors.
+        # subsystems without a Mind reference record errors.
         self.journal = CognitiveJournal(self.data_dir)
         set_active(self.journal)
-        # Point the swallowed-exception tally at this journal. Every
-        # catch site in both layers records here, so a subsystem
-        # failing silently leaves a durable, counted trace instead of a
-        # debug line nobody reads. Detached on shutdown below.
-        set_swallow_sink(self._journal_swallow_sink)
 
         self._init_sleep_state_tracking()
         self._init_meditation_state()

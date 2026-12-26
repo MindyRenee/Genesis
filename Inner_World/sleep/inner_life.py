@@ -63,7 +63,6 @@ from brainstem.architecture import (
     SleepCycleTracker,
     SynapticDownscaler,
 )
-from genesis_client.swallow import note_swallowed
 from infrastructure.pulse import Pulse
 from limbic_system.curiosity import Curiosity
 from limbic_system.emotion import (
@@ -650,10 +649,7 @@ class InnerLife:
         try:
             self._on_thought(_LiveEvent(content, kind, is_dream))
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "sleep.inner_life._emit",
-                e,
-            )  # callback must never crash inner life
+            logger.debug(f"sleep.inner_life._emit: {e!r}")  # callback must never crash inner life
 
     def start(self) -> None:
         """Open inner life so metronome ticks may advance it."""
@@ -1088,10 +1084,7 @@ class InnerLife:
                     stats = self._learner.stats
                     queue_depth = stats.get("curiosity_queue_size", 0)
                 except Exception as e:  # noqa: BLE001
-                    note_swallowed(
-                        "sleep.inner_life._run",
-                        e,
-                    )
+                    logger.debug(f"sleep.inner_life._run: {e!r}")
 
             # Drive grows from queue depth and emotional openness
             if emotion:
@@ -1143,10 +1136,7 @@ class InnerLife:
                         self._last_executive_feed = now
                         self._feed_executive_focus()
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "sleep.inner_life._run",
-                    e,
-                )
+                logger.debug(f"sleep.inner_life._run: {e!r}")
 
     def _maybe_ask_question(self, now: float) -> None:
         """Ask the user a question, driven by social drive.
@@ -1381,7 +1371,7 @@ class InnerLife:
             try:
                 return self._get_neuro_summary()
             except Exception as e:  # noqa: BLE001
-                note_swallowed("sleep.inner_life._get_current_summary", e)
+                logger.debug(f"sleep.inner_life._get_current_summary: {e!r}")
                 return None
         return None
 
@@ -1401,7 +1391,7 @@ class InnerLife:
             self._cached_core_state = self._get_core_state()
             self._core_state_read_at = now
         except Exception as e:  # noqa: BLE001
-            note_swallowed("sleep.inner_life._get_core_state", e)
+            logger.debug(f"sleep.inner_life._get_core_state: {e!r}")
         return self._cached_core_state
 
     def _observe_sleep_stage(self, now: float, summary=None) -> None:
@@ -1441,7 +1431,7 @@ class InnerLife:
                 if transition is not None:
                     transition(stage, dwell if dwell > 0.0 else dt)
             except Exception as e:  # noqa: BLE001
-                note_swallowed("sleep.inner_life._observe_sleep_stage", e)
+                logger.debug(f"sleep.inner_life._observe_sleep_stage: {e!r}")
 
     def _fold_margins(self) -> Any:
         """Read the body's LC–VLPO switch margins, if the channel exists.
@@ -1456,7 +1446,7 @@ class InnerLife:
         try:
             return self._get_fold_margins()
         except Exception as e:  # noqa: BLE001
-            note_swallowed("sleep.inner_life._fold_margins", e)
+            logger.debug(f"sleep.inner_life._fold_margins: {e!r}")
             return None
 
     @staticmethod
@@ -1501,10 +1491,7 @@ class InnerLife:
             try:
                 is_sleeping = self._is_mind_sleeping()
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "sleep.inner_life._is_currently_sleeping",
-                    e,
-                )
+                logger.debug(f"sleep.inner_life._is_currently_sleeping: {e!r}")
         return is_sleeping
 
     def _sleep_stage(self, summary) -> SleepStage:
@@ -1643,10 +1630,7 @@ class InnerLife:
             try:
                 self._on_sleep_stage_transition(stage, dt)
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "sleep.inner_life._determine_dream_stage",
-                    e,
-                )
+                logger.debug(f"sleep.inner_life._determine_dream_stage: {e!r}")
 
         # Track accumulated N2 time for spindle density computation.
         if stage is SleepStage.N2:
@@ -1686,9 +1670,8 @@ class InnerLife:
                     try:
                         pa.update_register()
                     except Exception as e:  # noqa: BLE001
-                        note_swallowed(
-                            "sleep.inner_life._generate_dream_neural_events.register",
-                            e,
+                        logger.debug(
+                            f"sleep.inner_life._generate_dream_neural_events.register: {e!r}"
                         )
                 self._register_scanned_this_rem = True
         else:
@@ -1725,10 +1708,7 @@ class InnerLife:
             try:
                 self._on_sleep_tick(stage, dt)
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "sleep.inner_life._generate_dream_neural_events",
-                    e,
-                )
+                logger.debug(f"sleep.inner_life._generate_dream_neural_events: {e!r}")
         return pgo
 
     def _run_dream_synthesis(self, summary=None) -> None:
@@ -1763,10 +1743,7 @@ class InnerLife:
                         chemicals=self._last_core_chemicals,
                     )
                 except Exception as e:  # noqa: BLE001
-                    note_swallowed(
-                        "sleep.inner_life._run_dream_synthesis",
-                        e,
-                    )
+                    logger.debug(f"sleep.inner_life._run_dream_synthesis: {e!r}")
             proposals = self._dream_synthesis.synthesize(
                 max_proposals=5,
                 brain_waves=waves,
@@ -1780,10 +1757,7 @@ class InnerLife:
                         is_dream=True,
                     )
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "sleep.inner_life._run_dream_synthesis",
-                e,
-            )
+            logger.debug(f"sleep.inner_life._run_dream_synthesis: {e!r}")
 
     def _review_dream_proposals(self) -> None:
         """Validate pending dream-synthesis edges on wake.
@@ -1806,10 +1780,7 @@ class InnerLife:
                         is_dream=True,
                     )
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "sleep.inner_life._review_dream_proposals",
-                e,
-            )
+            logger.debug(f"sleep.inner_life._review_dream_proposals: {e!r}")
 
     def _check_dream_parasomnia_and_lucid(self, emotion, summary, is_rem) -> bool:
         """Check for parasomnia events and determine if this is a lucid dream."""
@@ -3647,7 +3618,7 @@ class InnerLife:
             try:
                 return self._get_emotion()
             except Exception as e:  # noqa: BLE001
-                note_swallowed("sleep.inner_life._get_current_emotion", e)
+                logger.debug(f"sleep.inner_life._get_current_emotion: {e!r}")
                 return None
         return None
 
@@ -3693,10 +3664,7 @@ class InnerLife:
         try:
             questions = self.curiosity.generate_questions(emotion, max_questions=5)
         except (OSError, ConnectionError, RuntimeError) as e:
-            note_swallowed(
-                "sleep.inner_life._curiosity_learning_cycle",
-                e,
-            )
+            logger.debug(f"sleep.inner_life._curiosity_learning_cycle: {e!r}")
             return
 
         if not questions:
@@ -3713,10 +3681,7 @@ class InnerLife:
         try:
             queued = self._learner.learn_from_curiosity(questions)
         except (OSError, ConnectionError, RuntimeError) as e:
-            note_swallowed(
-                "sleep.inner_life._curiosity_learning_cycle",
-                e,
-            )
+            logger.debug(f"sleep.inner_life._curiosity_learning_cycle: {e!r}")
             return
 
         if queued > 0:
@@ -3764,10 +3729,7 @@ class InnerLife:
                     gap_detail=q.gap_detail or "",
                 )
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "sleep.inner_life._surface_curiosity_question",
-                e,
-            )  # best-effort
+            logger.debug(f"sleep.inner_life._surface_curiosity_question: {e!r}")  # best-effort
 
     def _should_think(self, emotion: EmotionalState) -> bool:
         """Determine if a spontaneous thought should arise.
@@ -3925,7 +3887,7 @@ class InnerLife:
                 for cid in matcher(str(getattr(item, "content", "") or "")):
                     topics.add(cid)
         except Exception as e:  # noqa: BLE001 — focus must never kill the stream
-            note_swallowed("sleep.inner_life._ignited_world_topics", e)
+            logger.debug(f"sleep.inner_life._ignited_world_topics: {e!r}")
         return topics
 
     def _is_world_adjacent(self, topic: Any, world_topics: set[str]) -> bool:
@@ -3958,7 +3920,7 @@ class InnerLife:
                 if concept is not None:
                     concept.activation = max(concept.activation or 0.0, level)
         except Exception as e:  # noqa: BLE001 — priming is advisory
-            note_swallowed("sleep.inner_life._prime_world_topics", e)
+            logger.debug(f"sleep.inner_life._prime_world_topics: {e!r}")
 
     def _feed_executive_focus(self) -> None:
         """Hand the executive what she is focused on.
@@ -3976,7 +3938,7 @@ class InnerLife:
         try:
             executive.ingest_candidates(self.executive_candidates(emotion))
         except Exception as e:  # noqa: BLE001 — intentions are advisory
-            note_swallowed("sleep.inner_life._feed_executive_focus", e)
+            logger.debug(f"sleep.inner_life._feed_executive_focus: {e!r}")
 
     def _collect_activation_candidates(self) -> list[dict[str, Any]]:
         """Concept activation — recently-active concepts are salient.
@@ -5408,10 +5370,7 @@ class InnerLife:
                 try:
                     slipped = pa.note_surfaced(concepts)
                 except Exception as e:  # noqa: BLE001
-                    note_swallowed(
-                        "sleep.inner_life._record_thought.slips",
-                        e,
-                    )
+                    logger.debug(f"sleep.inner_life._record_thought.slips: {e!r}")
                 else:
                     if slipped and thought.metadata is not None:
                         thought.metadata["return_of_repressed"] = slipped
@@ -5439,10 +5398,7 @@ class InnerLife:
             try:
                 self._on_neuro_impulse(3, 0.02)  # CHEM_ACETYLCHOLINE = 3
             except (OSError, ConnectionError, RuntimeError) as e:
-                note_swallowed(
-                    "sleep.inner_life._record_thought",
-                    e,
-                )
+                logger.debug(f"sleep.inner_life._record_thought: {e!r}")
             # Insight reward: small DA for "aha" moments.
             # DA is the reward prediction error signal (Schultz, 2016).
             # An insight is a genuine reward — it understood something.
@@ -5450,10 +5406,7 @@ class InnerLife:
                 try:
                     self._on_neuro_impulse(0, 0.03)  # CHEM_DOPAMINE = 0
                 except (OSError, ConnectionError, RuntimeError) as e:
-                    note_swallowed(
-                        "sleep.inner_life._record_thought",
-                        e,
-                    )
+                    logger.debug(f"sleep.inner_life._record_thought: {e!r}")
 
         # Curiosity-driven agency: when it wonders about a concept in
         # its train of thought, queue it for the autonomous learner.
@@ -6076,7 +6029,7 @@ class InnerLife:
         try:
             network.add_edge(c1, c2, RelationType.RELATED_TO, weight, origin="insight")
         except Exception as e:  # noqa: BLE001
-            note_swallowed("sleep.inner_life._record_insight_edge", e)
+            logger.debug(f"sleep.inner_life._record_insight_edge: {e!r}")
 
     def _make_insight(
         self,
@@ -6152,8 +6105,5 @@ class InnerLife:
                             is_dream=is_dream,
                         )
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "sleep.inner_life._make_insight",
-                    e,
-                )
+                logger.debug(f"sleep.inner_life._make_insight: {e!r}")
         return insight

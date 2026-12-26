@@ -15,11 +15,12 @@ Comm names carry a ``g-`` prefix so her threads are recognisable in
 from __future__ import annotations
 
 import ctypes
+import logging
 import threading
 from collections.abc import Callable
 from typing import Any
 
-from .swallow import note_swallowed
+logger = logging.getLogger(__name__)
 
 _PR_SET_NAME = 15
 _PR_GET_NAME = 16
@@ -41,7 +42,7 @@ def _set_comm(name: str) -> None:
         _prctl()(_PR_SET_NAME, name.encode("utf-8", "replace")[:_COMM_MAX], 0, 0, 0)
     except Exception as e:  # noqa: BLE001
         # Naming is diagnostic only — a failure must never break the thread.
-        note_swallowed("genesis_client.threads._set_comm", e)
+        logger.debug(f"genesis_client.threads._set_comm: {e!r}")
 
 
 def comm_name() -> str:

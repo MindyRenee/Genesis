@@ -31,7 +31,6 @@ import logging
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
-from genesis_client.swallow import note_swallowed
 from limbic_system.emotion import EmotionalState
 from perception import Perception
 from temporal_lobe.base import Language, Thought
@@ -364,10 +363,7 @@ class SelfInquiryHandler:
                     elif event.event_type == "conversation":
                         activity_type = "conversation"
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "frontal_lobe.self_inquiry.self_inquiry_recent_activity",
-                e,
-            )
+            logger.debug(f"frontal_lobe.self_inquiry.self_inquiry_recent_activity: {e!r}")
 
         # 2. Recent reflection insights — what it noticed about itself
         try:
@@ -377,10 +373,7 @@ class SelfInquiryHandler:
                 if desc and len(activity_fragments) < 5:
                     activity_fragments.append(desc)
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "frontal_lobe.self_inquiry.self_inquiry_recent_activity",
-                e,
-            )
+            logger.debug(f"frontal_lobe.self_inquiry.self_inquiry_recent_activity: {e!r}")
         return activity_fragments, activity_type
 
     # ─── Existential ─────────────────────────────────────────────

@@ -6,8 +6,6 @@ import logging
 import sqlite3
 from typing import TYPE_CHECKING, Any
 
-from genesis_client.swallow import note_swallowed
-
 from .classify import _column_of
 from .edge_log import is_derivable_edge
 from .types import Concept, ConceptCategory, ConceptModality, Edge, RelationType
@@ -27,7 +25,7 @@ def _note_archive_error(site: str, e: BaseException) -> None:
     if isinstance(e, sqlite3.Error) and ("locked" in str(e) or "closed" in str(e)):
         logger.debug("archive temporarily unavailable at %s — deferred", site)
         return
-    note_swallowed(site, e)
+    logger.debug(f"{site}: {e!r}")
 
 
 class ArchivalMixin:

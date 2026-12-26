@@ -29,7 +29,6 @@ from typing import TYPE_CHECKING, Any
 
 from genesis_client import GenesisClient
 from genesis_client.protocol import EMOTIONAL_TAG_SIZE
-from genesis_client.swallow import note_swallowed
 from limbic_system.emotion import EmotionalState
 from perception import Perception
 
@@ -190,10 +189,7 @@ class MemoryStore:
         try:
             self._client.consolidate()
         except (OSError, ConnectionError) as e:
-            note_swallowed(
-                "temporal_lobe.memory_store.store_conversation_memory",
-                e,
-            )
+            logger.debug(f"temporal_lobe.memory_store.store_conversation_memory: {e!r}")
 
     # ─── Dopamine level ──────────────────────────────────────────
 

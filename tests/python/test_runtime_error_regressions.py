@@ -1,16 +1,17 @@
 """The three recurring runtime errors, pinned as regressions.
 
-All three were found by running her and reading the journal once the
-swallow sink started carrying the exception. Each had been failing
-silently for days or longer, and each disabled a real capability:
+All three were found by running her and reading the journal once
+the error records started carrying the exception. Each had been
+failing silently for days or longer, and each disabled a real
+capability:
 
 - the sleep-desync detector never ran at all (wrong object),
 - one of the four inputs to her self-model was always empty,
-- and "no camera" was tallied as a bug.
+- and "no camera" was filed as a bug.
 
-They are the argument for `swallow.py` recording the exception rather
-than only a count: none of these was inferable from `site failed N
-times`.
+They are the argument for error records carrying the exception
+rather than only a site name: none of these was inferable from
+"site X failed".
 """
 
 from __future__ import annotations
@@ -55,7 +56,7 @@ def test_sleep_desync_reads_the_phase_field(monkeypatch) -> None:
     # And the handler must actually cover what it can now throw.
     assert "AttributeError" in src, (
         "the guard must catch AttributeError so a shape mismatch is "
-        "reported as a swallowed error rather than escaping to the heartbeat"
+        "recorded as an error rather than escaping to the heartbeat"
     )
 
 
@@ -209,16 +210,20 @@ def test_curiosity_shared_state_is_thread_safe() -> None:
     )
 
 
-def test_missing_camera_is_not_tallied_as_an_error() -> None:
-    """A capability probe answering "absent" must not pollute the tally.
+def test_missing_camera_is_a_documented_degradation_not_a_fault(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A capability probe answering "absent" must not read as a fault.
 
     `vision.is_available`, `recognition.is_available` and
     `object_recognition.is_available` each recorded a missing camera or
-    model via `note_swallowed` — filing a documented, expected
+    model as an error — filing a documented, expected
     degradation beside genuine faults. 9, 8 and 5 occurrences
-    respectively.
+    respectively. The expected path logs at DEBUG only, so nothing at
+    INFO or above may be emitted for it.
     """
-    from genesis_client import swallow
+    import logging
+
     from vision import Vision
 
     class _Vision:
@@ -236,16 +241,15 @@ def test_missing_camera_is_not_tallied_as_an_error() -> None:
 
     original = vision_mod.latest_frame
     vision_mod.latest_frame = _no_frame
-    site = "vision.is_available"
-    before = swallow.swallow_count(site)
     try:
-        vis = _Vision()
-        assert vis.is_available() is False  # type: ignore[misc]
+        with caplog.at_level(logging.INFO):
+            vis = _Vision()
+            assert vis.is_available() is False  # type: ignore[misc]
     finally:
         vision_mod.latest_frame = original
 
-    assert swallow.swallow_count(site) == before, (
-        f"{site} tallied an expected 'no camera' as a swallowed error"
+    assert not [r for r in caplog.records if r.levelno >= logging.WARNING], (
+        f"absent camera logged a fault: {caplog.records!r}"
     )
 
 
@@ -282,7 +286,6 @@ def test_module_exists_probe_maps_real_package_paths() -> None:
     """
     import importlib.util
 
-    from genesis_client import swallow
     from self.introspection import (
         _MODULE_PATH_OVERRIDES,
         Introspection,
@@ -293,11 +296,8 @@ def test_module_exists_probe_maps_real_package_paths() -> None:
         assert spec is not None, f"{name} -> {mod_path} does not resolve"
 
     probe = Introspection.__new__(Introspection)
-    site = "self.introspection._module_exists"
-    before = swallow.swallow_count(site)
     # A genuinely absent module is a False answer, not a fault.
     assert probe._module_exists("definitely_not_a_real_module_xyz") is False
-    assert swallow.swallow_count(site) == before
 
 
 def test_cortical_tick_tolerates_active_set_mutation() -> None:

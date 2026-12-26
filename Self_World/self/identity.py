@@ -29,7 +29,6 @@ from dataclasses import dataclass, field
 from enum import Enum, auto
 from typing import TYPE_CHECKING, Any
 
-from genesis_client.swallow import note_swallowed
 from temporal_lobe.concepts import ConceptNetwork
 
 if TYPE_CHECKING:
@@ -349,10 +348,7 @@ class DevelopmentalTracker:
             try:
                 self._current_stage = IdentityStage[stage_name]
             except KeyError as e:
-                note_swallowed(
-                    "self.identity.restore_from_dict",
-                    e,
-                )
+                logger.debug(f"self.identity.restore_from_dict: {e!r}")
         resolutions = data.get("resolutions", {})
         for stage in IdentityStage:
             entry = resolutions.get(stage.name)
@@ -405,10 +401,7 @@ class DevelopmentalTracker:
             try:
                 checkpoint_stage = IdentityStage[stage_name]
             except KeyError:
-                note_swallowed(
-                    "self.identity.reconcile",
-                    KeyError(stage_name),
-                )
+                logger.debug(f"self.identity.reconcile: {KeyError(stage_name)!r}")
 
         order = list(IdentityStage)
         pointer_behind = checkpoint_stage is not None and order.index(
@@ -768,10 +761,7 @@ class EmergentIdentity:
                         f"through experience, has become {', '.join(drift_descs[:3])}"
                     )
         except (AttributeError, TypeError) as e:
-            note_swallowed(
-                "self.identity._synthesize_from_narrative",
-                e,
-            )
+            logger.debug(f"self.identity._synthesize_from_narrative: {e!r}")
 
         # Weight based on how much it's experienced
         weight = min(1.0, event_count / 30.0) if event_count > 0 else 0.2
@@ -820,10 +810,7 @@ class EmergentIdentity:
             else:
                 observations.append("lets emotions flow naturally")
         except (AttributeError, TypeError) as e:
-            note_swallowed(
-                "self.identity._synthesize_from_regulation",
-                e,
-            )
+            logger.debug(f"self.identity._synthesize_from_regulation: {e!r}")
 
         # Is it in homeostasis?
         try:
@@ -840,10 +827,7 @@ class EmergentIdentity:
                 else:
                     observations.append("working on managing stress better")
         except (AttributeError, TypeError) as e:
-            note_swallowed(
-                "self.identity._synthesize_from_regulation",
-                e,
-            )
+            logger.debug(f"self.identity._synthesize_from_regulation: {e!r}")
 
         # Weight based on how much regulation data we have
         weight = min(1.0, reg_count / 50.0) if reg_count > 0 else 0.3
@@ -928,10 +912,7 @@ class EmergentIdentity:
                 if topics:
                     observations.append(f"wonders about {', '.join(list(topics)[:4])}")
         except (TypeError, AttributeError, ValueError) as e:
-            note_swallowed(
-                "self.identity._synthesize_from_curiosity",
-                e,
-            )
+            logger.debug(f"self.identity._synthesize_from_curiosity: {e!r}")
 
         # Weight based on how curious it's been
         weight = min(1.0, questions_asked / 50.0) if questions_asked > 0 else 0.3

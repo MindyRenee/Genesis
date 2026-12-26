@@ -17,7 +17,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
-from genesis_client.swallow import note_swallowed
 from infrastructure.config import default_data_dir
 
 logger = logging.getLogger(__name__)
@@ -42,10 +41,7 @@ def _write_json_atomically(path: Path, data: object) -> None:
         try:
             os.unlink(tmp_path)
         except OSError as cleanup_e:
-            note_swallowed(
-                "temporal_lobe.mtl_bridge._write_json_atomically",
-                cleanup_e,
-            )
+            logger.debug(f"temporal_lobe.mtl_bridge._write_json_atomically: {cleanup_e!r}")
         raise
 
 
@@ -376,10 +372,7 @@ class MemoryBridge:
                     try:
                         _write_json_atomically(path, data)
                     except OSError as e:
-                        note_swallowed(
-                            "temporal_lobe.mtl_bridge.load",
-                            e,
-                        )
+                        logger.debug(f"temporal_lobe.mtl_bridge.load: {e!r}")
                 else:
                     self.W = loaded_W
                     self._W_pinv = np.linalg.pinv(self.W)
@@ -394,10 +387,7 @@ class MemoryBridge:
             ]
             return True
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "temporal_lobe.mtl_bridge.load",
-                e,
-            )
+            logger.debug(f"temporal_lobe.mtl_bridge.load: {e!r}")
             return False
 
     @property

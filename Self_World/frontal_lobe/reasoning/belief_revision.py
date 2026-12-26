@@ -50,7 +50,6 @@ import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from genesis_client.swallow import note_swallowed
 from temporal_lobe.concepts import ConceptNetwork, Edge, RelationType
 
 if TYPE_CHECKING:
@@ -411,10 +410,7 @@ class BeliefRevision:
                 weight,
             )
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "reasoning.belief_revision._observe_evidence",
-                e,
-            )
+            logger.debug(f"reasoning.belief_revision._observe_evidence: {e!r}")
 
     # ─── Non-destructive contradiction resolution ─────────────────
 

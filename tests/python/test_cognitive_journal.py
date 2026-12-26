@@ -409,7 +409,7 @@ if __name__ == "__main__":
 
 
 def test_record_event_writes_transitions(tmp_path):
-    """State transitions are recordable, not just swallowed errors.
+    """State transitions are recordable, not just caught errors.
 
     Sleep onset, wake and meditation boundaries were previously
     unrecorded whenever nothing notable happened during them, so the

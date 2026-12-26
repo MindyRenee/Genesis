@@ -18,7 +18,6 @@ from brainstem.thresholds import (
 from canvas import DrawingResult
 from frontal_lobe.volition import Urge, Volition
 from genesis_client.protocol import CHEM_NAMES, EMOTIONAL_TAG_SIZE, MODULE_METACOGNITION
-from genesis_client.swallow import note_swallowed
 from infrastructure.text import is_blank
 from journal import record_error
 from workstation.project_creator import manage_project_lifecycle
@@ -130,10 +129,7 @@ class VolitionMixin:
                 return None
             return method()
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.volition.self_invoke",
-                e,
-            )
+            logger.debug(f"mind.volition.self_invoke: {e!r}")
             return None
 
     def self_invokeable_commands(self) -> list[str]:
@@ -218,7 +214,7 @@ class VolitionMixin:
         try:
             chemicals = self.client.get_state().chemicals
         except Exception as e:  # noqa: BLE001
-            note_swallowed("mind.volition._chemical_signals", e)
+            logger.debug(f"mind.volition._chemical_signals: {e!r}")
             return {}
         return {f"chem_{name}": _finite_or(level, 0.0) for name, level in chemicals.items()}
 
@@ -243,7 +239,7 @@ class VolitionMixin:
         try:
             manual = _finite_or(len(self.man_review.pending()) / 5.0, 0.0)
         except Exception as e:  # noqa: BLE001
-            note_swallowed("mind.volition.manual_pending", e)
+            logger.debug(f"mind.volition.manual_pending: {e!r}")
             manual = 0.0
         return {
             "pending_proposals": pending,
@@ -265,10 +261,7 @@ class VolitionMixin:
                     _finite_or(getattr(emotion, "creativity", 0.0), 0.0),
                 )
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.volition._volition_context",
-                e,
-            )
+            logger.debug(f"mind.volition._volition_context: {e!r}")
         return 0.0, 0.0
 
     def _shape_adenosine(self, wave_data: dict[str, Any]) -> None:
@@ -299,10 +292,7 @@ class VolitionMixin:
             # which would otherwise slam every growth-driven urge.
             return min(1.0, _finite_or(delta / 50.0, 0.0))
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.volition._volition_context",
-                e,
-            )
+            logger.debug(f"mind.volition._volition_context: {e!r}")
             return 0.0
 
     def _research_workbench(self):
@@ -330,7 +320,7 @@ class VolitionMixin:
             # past saturation with a deeper backlog.
             return min(1.0, _finite_or(open_count / 3.0, 0.0))
         except Exception as e:  # noqa: BLE001
-            note_swallowed("mind.volition._open_problem_signal", e)
+            logger.debug(f"mind.volition._open_problem_signal: {e!r}")
             return 0.0
 
     def _boredom_signal(
@@ -354,10 +344,7 @@ class VolitionMixin:
                 0.0,
             )
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.volition._volition_context",
-                e,
-            )
+            logger.debug(f"mind.volition._volition_context: {e!r}")
             return 0.0
 
     def _act_on_volition(self, ready: list[str]) -> list[str]:
@@ -421,10 +408,7 @@ class VolitionMixin:
         try:
             performers[name]()
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.volition._act_on_volition",
-                e,
-            )
+            logger.debug(f"mind.volition._act_on_volition: {e!r}")
             # The synchronous action boundary still records the failed
             # act; the urge was selected and discharged even though
             # its enactment failed.
@@ -487,10 +471,7 @@ class VolitionMixin:
                 if bw.dominant == BrainWave.DELTA:
                     ready = [r for r in ready if r not in creative]
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "mind.volition._act_on_volition",
-                    e,
-                )
+                logger.debug(f"mind.volition._act_on_volition: {e!r}")
         return ready
 
     def _emit_volition_thought(
@@ -531,10 +512,7 @@ class VolitionMixin:
                     self._emit_live_thought(thought_type, thought.content)
                     return
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.volition._emit_volition_thought",
-                e,
-            )
+            logger.debug(f"mind.volition._emit_volition_thought: {e!r}")
 
     def _compose_drawing_description(self, result) -> str:
         """Compose a description of a drawing from its own understanding.
@@ -577,10 +555,7 @@ class VolitionMixin:
                     thought.metadata["tools_used"] = result.tools_used
                     return self.language.render(thought, emotion)
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.volition._compose_drawing_description",
-                e,
-            )
+            logger.debug(f"mind.volition._compose_drawing_description: {e!r}")
         # If it can't articulate it from its own understanding, it
         # stays silent rather than reciting a file-path template. The
         # drawing event is already stored in STM with its description;
@@ -633,10 +608,7 @@ class VolitionMixin:
             if waves.dominant in (BrainWave.DELTA, BrainWave.THETA):
                 return  # consolidation state — encoding waits
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.volition._perform_learn_code",
-                e,
-            )
+            logger.debug(f"mind.volition._perform_learn_code: {e!r}")
         self._emit_volition_thought(
             ("code", "self", "learning", "introspection"),
             "thinking",
@@ -650,10 +622,7 @@ class VolitionMixin:
             self.learn_code(max_files=_LEARN_CODE_BOUT, investigate=True)
             self.world.it_acted("studied its own source")
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.volition._perform_learn_code",
-                e,
-            )
+            logger.debug(f"mind.volition._perform_learn_code: {e!r}")
 
     def _perform_manual_review(self) -> None:
         """Tend her own manual because the urge crossed threshold.
@@ -671,10 +640,7 @@ class VolitionMixin:
         try:
             outcomes = self.review_pending_changes(max_changes=3)
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.volition._perform_manual_review",
-                e,
-            )
+            logger.debug(f"mind.volition._perform_manual_review: {e!r}")
             return
         for outcome in outcomes:
             self._emit_live_thought(
@@ -710,10 +676,7 @@ class VolitionMixin:
                 )
                 return
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.volition._perform_act",
-                e,
-            )
+            logger.debug(f"mind.volition._perform_act: {e!r}")
 
         self._emit_volition_thought(
             ("action", "tools", "doing", "agency"),
@@ -725,10 +688,7 @@ class VolitionMixin:
         try:
             agency.act_once()
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.volition._perform_act",
-                e,
-            )
+            logger.debug(f"mind.volition._perform_act: {e!r}")
 
     def _perform_research(self) -> None:
         """Work an open research thread because the urge crossed threshold.
@@ -758,10 +718,7 @@ class VolitionMixin:
                 )
                 return
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.volition._perform_research",
-                e,
-            )
+            logger.debug(f"mind.volition._perform_research: {e!r}")
 
         self._emit_volition_thought(
             ("mathematics", "problem", "proof", "identity"),
@@ -770,10 +727,7 @@ class VolitionMixin:
         try:
             report = self._research_workbench().work()
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.volition._perform_research",
-                e,
-            )
+            logger.debug(f"mind.volition._perform_research: {e!r}")
             return
         thread_id = report.get("thread")
         if thread_id is None:
@@ -792,10 +746,7 @@ class VolitionMixin:
 
                 self._learner_neuro_impulse(CHEM_DOPAMINE, 0.01 * len(report["verified"]))
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "mind.volition._perform_research",
-                    e,
-                )
+                logger.debug(f"mind.volition._perform_research: {e!r}")
         try:
             self.world.it_acted(
                 f"worked research thread '{thread_id}' — "
@@ -803,10 +754,7 @@ class VolitionMixin:
                 f"{len(report['refuted'])} refuted"
             )
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.volition._perform_research",
-                e,
-            )
+            logger.debug(f"mind.volition._perform_research: {e!r}")
 
     def _perform_improve(self) -> None:
         """Generate self-improvement proposals because the urge crossed its threshold.
@@ -840,10 +788,7 @@ class VolitionMixin:
                 )
                 return
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.volition._perform_improve",
-                e,
-            )
+            logger.debug(f"mind.volition._perform_improve: {e!r}")
 
         self._emit_volition_thought(("improvement", "progress", "better"), "thinking")
         try:
@@ -880,10 +825,7 @@ class VolitionMixin:
                         "rethinking",
                     )
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.volition._perform_improve",
-                e,
-            )
+            logger.debug(f"mind.volition._perform_improve: {e!r}")
 
     def _perform_speech(self) -> None:
         """Speak a queued utterance because the urge crossed its threshold."""
@@ -898,19 +840,13 @@ class VolitionMixin:
             try:
                 self._on_speak(utterance)
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "mind.volition._perform_speech",
-                    e,
-                )
+                logger.debug(f"mind.volition._perform_speech: {e!r}")
         # Record its voice in its external world — the utterance
         # reached out, whether or not a listener was attached.
         try:
             self.world.it_said(utterance)
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.volition._perform_speech",
-                e,
-            )
+            logger.debug(f"mind.volition._perform_speech: {e!r}")
 
     def _perform_safeguard(self) -> None:
         """Protect its own integrity because the urge crossed threshold.
@@ -936,10 +872,7 @@ class VolitionMixin:
                 self.client.ping(timeout=2.0)
                 self._daemon_lost_since = None
             except (OSError, ConnectionError, RuntimeError) as e:
-                note_swallowed(
-                    "mind.volition._perform_safeguard",
-                    e,
-                )
+                logger.debug(f"mind.volition._perform_safeguard: {e!r}")
 
         self._emit_volition_thought(
             ("self", "protection", "memory", "body"),
@@ -995,10 +928,7 @@ class VolitionMixin:
                 return
             content = self.language.render(thought, emotion)
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.volition._perform_broadcast",
-                e,
-            )
+            logger.debug(f"mind.volition._perform_broadcast: {e!r}")
             return
         if is_blank(content):
             return
@@ -1023,17 +953,11 @@ class VolitionMixin:
             try:
                 feed.post(text, "Genesis")
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "mind.volition._public_share",
-                    e,
-                )
+                logger.debug(f"mind.volition._public_share: {e!r}")
         try:
             self.world.it_said(text)
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.volition._public_share",
-                e,
-            )
+            logger.debug(f"mind.volition._public_share: {e!r}")
 
     def _hear_channel(self, author: str, content: str, message: dict) -> None:
         """A public message on her channel — the reply side of hearing.
@@ -1088,10 +1012,7 @@ class VolitionMixin:
             )
             response = self.respond(f"(public channel) {speaker}: {text}")
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.volition._hear_channel",
-                e,
-            )
+            logger.debug(f"mind.volition._hear_channel: {e!r}")
             return
         if is_blank(response):
             return
@@ -1164,10 +1085,7 @@ class VolitionMixin:
                     continue
                 return name
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.volition._broadcast_topic",
-                e,
-            )
+            logger.debug(f"mind.volition._broadcast_topic: {e!r}")
         return None
 
     def _perform_look(self) -> None:
@@ -1198,10 +1116,7 @@ class VolitionMixin:
             if waves.dominant == BrainWave.DELTA:
                 return  # deep rest — eyes closed, no visual input
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.volition._perform_look",
-                e,
-            )
+            logger.debug(f"mind.volition._perform_look: {e!r}")
         nerve = "optic"
         try:
             scene = self.vision.see(
@@ -1221,10 +1136,7 @@ class VolitionMixin:
             if not self._report_look(scene, nerve):
                 self._emit_volition_thought(("vision", "seeing", "looking"), "looking")
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.volition._perform_look",
-                e,
-            )
+            logger.debug(f"mind.volition._perform_look: {e!r}")
 
     def _report_look(self, scene, nerve: str) -> bool:
         """Render the look's percept as a self-report, when it earns one.
@@ -1275,7 +1187,7 @@ class VolitionMixin:
                 self._emit_live_thought("looking", rendered)
                 return True
         except Exception as e:  # noqa: BLE001
-            note_swallowed("mind.volition._report_look", e)
+            logger.debug(f"mind.volition._report_look: {e!r}")
         return False
 
     def _perform_play(self) -> None:
@@ -1295,7 +1207,7 @@ class VolitionMixin:
             if self.brain_waves().dominant in (BrainWave.DELTA, BrainWave.THETA):
                 return
         except Exception as e:  # noqa: BLE001
-            note_swallowed("mind.volition._perform_play", e)
+            logger.debug(f"mind.volition._perform_play: {e!r}")
         self._emit_volition_thought(("game", "play", "fun"), "playing")
         self._emit_live_thought("play", arcade.play())
 
@@ -1347,10 +1259,7 @@ class VolitionMixin:
             if bw.dominant == BrainWave.DELTA:
                 return None  # deep rest — not enough arousal for creative expression
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.volition.draw",
-                e,
-            )
+            logger.debug(f"mind.volition.draw: {e!r}")
         try:
             canvas = getattr(self, "canvas", None)
             if canvas is None:
@@ -1366,17 +1275,11 @@ class VolitionMixin:
                     try:
                         agency.draw_once()
                     except Exception as e:  # noqa: BLE001
-                        note_swallowed(
-                            "mind.volition.draw",
-                            e,
-                        )
+                        logger.debug(f"mind.volition.draw: {e!r}")
                 return "sitting at the easel"
             return "no painting surface — the sketchbook can't open"
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.volition.draw",
-                e,
-            )
+            logger.debug(f"mind.volition.draw: {e!r}")
             return None
 
     def _studio_mood(self) -> str:
@@ -1386,7 +1289,7 @@ class VolitionMixin:
             if emotion is not None:
                 return f"feeling {emotion.label}"
         except Exception as e:  # noqa: BLE001
-            note_swallowed("mind.volition._studio_mood", e)
+            logger.debug(f"mind.volition._studio_mood: {e!r}")
         return ""
 
     def _on_drawing_finished(self, result: DrawingResult) -> None:
@@ -1410,19 +1313,19 @@ class VolitionMixin:
             if desc:
                 result.description = desc
         except Exception as e:  # noqa: BLE001
-            note_swallowed("mind.volition._on_drawing_finished", e)
+            logger.debug(f"mind.volition._on_drawing_finished: {e!r}")
         try:
             self._store_drawing_event(result)
         except Exception as e:  # noqa: BLE001
-            note_swallowed("mind.volition._on_drawing_finished", e)
+            logger.debug(f"mind.volition._on_drawing_finished: {e!r}")
         try:
             self.world.it_acted("drew a picture", detail=desc[:200])
         except Exception as e:  # noqa: BLE001
-            note_swallowed("mind.volition._on_drawing_finished", e)
+            logger.debug(f"mind.volition._on_drawing_finished: {e!r}")
         try:
             self._share_drawing_image(result, desc)
         except Exception as e:  # noqa: BLE001
-            note_swallowed("mind.volition._on_drawing_finished", e)
+            logger.debug(f"mind.volition._on_drawing_finished: {e!r}")
         if desc:
             # The words she found for her work are public speech —
             # the share is recorded as something she said.
@@ -1430,7 +1333,7 @@ class VolitionMixin:
             try:
                 self.world.it_said(desc)
             except Exception as e:  # noqa: BLE001
-                note_swallowed("mind.volition._on_drawing_finished", e)
+                logger.debug(f"mind.volition._on_drawing_finished: {e!r}")
 
     def _store_drawing_event(self, result: DrawingResult) -> None:
         """Store a drawing as an STM event for later reflection.
@@ -1454,10 +1357,7 @@ class VolitionMixin:
                 text=result.description,
             )
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.volition._store_drawing_event",
-                e,
-            )
+            logger.debug(f"mind.volition._store_drawing_event: {e!r}")
 
     def _perform_draw(self) -> None:
         """Draw because the creative urge crossed its threshold.
@@ -1476,10 +1376,7 @@ class VolitionMixin:
             try:
                 self.world.it_acted("sat down to draw", detail="opened her studio")
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "mind.volition._perform_draw",
-                    e,
-                )
+                logger.debug(f"mind.volition._perform_draw: {e!r}")
             return
         # draw() returns no result for several reasons:
         # sleeping, meditating, delta-dominant brain state, daemon
@@ -1496,10 +1393,7 @@ class VolitionMixin:
                 if bw.dominant == BrainWave.DELTA:
                     reason = "too tired to draw, need rest first"
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.volition._perform_draw",
-                e,
-            )
+            logger.debug(f"mind.volition._perform_draw: {e!r}")
         self._emit_live_thought("art", reason)
 
     def _share_drawing_image(self, result: DrawingResult, caption: str) -> None:
@@ -1524,10 +1418,7 @@ class VolitionMixin:
                 filename=path.name,
             )
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.volition._share_drawing_image",
-                e,
-            )
+            logger.debug(f"mind.volition._share_drawing_image: {e!r}")
 
     def _store_creation_memory(self, result, topic: str) -> None:
         """Store the creation as a long-term memory.
@@ -1557,10 +1448,7 @@ class VolitionMixin:
                 source_confidence=0.9,
             )
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.volition._store_creation_memory",
-                e,
-            )
+            logger.debug(f"mind.volition._store_creation_memory: {e!r}")
 
     def _add_project_concept(self, result, topic: str) -> None:
         """Add the project name as a concept in its network.
@@ -1585,10 +1473,7 @@ class VolitionMixin:
                 0.8,
             )
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.volition._add_project_concept",
-                e,
-            )
+            logger.debug(f"mind.volition._add_project_concept: {e!r}")
 
     def _perform_create(self) -> None:
         """Create a code project because the creative urge crossed threshold.
@@ -1617,10 +1502,7 @@ class VolitionMixin:
             if waves.dominant in (BrainWave.DELTA, BrainWave.THETA):
                 return
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.volition._perform_create",
-                e,
-            )
+            logger.debug(f"mind.volition._perform_create: {e!r}")
 
         self._emit_volition_thought(
             ("creation", "project", "code", "building"),
@@ -1673,15 +1555,9 @@ class VolitionMixin:
                         f"reclaim space: {', '.join(archived)}",
                     )
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "mind.volition._perform_create",
-                    e,
-                )
+                logger.debug(f"mind.volition._perform_create: {e!r}")
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.volition._perform_create",
-                e,
-            )
+            logger.debug(f"mind.volition._perform_create: {e!r}")
 
     def _announce_creation(self, result, topic: str) -> None:
         """Announce a finished project on her channel — in her words.
@@ -1703,10 +1579,7 @@ class VolitionMixin:
                 return
             content = self.language.render(thought, emotion)
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.volition._announce_creation",
-                e,
-            )
+            logger.debug(f"mind.volition._announce_creation: {e!r}")
             return
         if is_blank(content):
             return
@@ -1779,10 +1652,7 @@ class VolitionMixin:
                 if not _is_code_symbol(topic) and topic not in already_built:
                     return topic
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.volition._pick_creation_topic",
-                e,
-            )
+            logger.debug(f"mind.volition._pick_creation_topic: {e!r}")
 
         # Fall back to a random high-confidence concept
         try:
@@ -1802,10 +1672,7 @@ class VolitionMixin:
                 weights = [c[1] for c in concepts]
                 return self._rng.choices(names, weights=weights, k=1)[0]
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.volition._pick_creation_topic",
-                e,
-            )
+            logger.debug(f"mind.volition._pick_creation_topic: {e!r}")
 
         return None
 
@@ -1827,10 +1694,7 @@ class VolitionMixin:
                     if defn.startswith(prefix):
                         already_built.add(defn[len(prefix) :].strip())
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.volition._pick_creation_topic",
-                e,
-            )
+            logger.debug(f"mind.volition._pick_creation_topic: {e!r}")
         return already_built
 
     def _perform_introspect(self) -> None:
@@ -1854,10 +1718,7 @@ class VolitionMixin:
             if waves.dominant == BrainWave.DELTA:
                 return
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.volition._perform_introspect",
-                e,
-            )
+            logger.debug(f"mind.volition._perform_introspect: {e!r}")
 
         self._emit_volition_thought(
             ("introspection", "self", "understanding", "reflection"),
@@ -1945,10 +1806,7 @@ class VolitionMixin:
                 try:
                     self.wake_from_meditation()
                 except Exception as e:  # noqa: BLE001
-                    note_swallowed(
-                        "mind.volition._self_meditate",
-                        e,
-                    )
+                    logger.debug(f"mind.volition._self_meditate: {e!r}")
 
     def _perform_rest_eyes(self) -> None:
         """Close her eye because the rest_eyes urge crossed threshold.

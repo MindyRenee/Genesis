@@ -18,7 +18,6 @@ from genesis_client.protocol import (
     MODULE_SENSORY,
     PHASE_NAMES,
 )
-from genesis_client.swallow import note_swallowed
 
 logger = logging.getLogger(__name__)
 
@@ -153,10 +152,7 @@ class MetronomeMixin:
                         0.0,
                     )
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.metronome._read_interoceptive_signals",
-                e,
-            )
+            logger.debug(f"mind.metronome._read_interoceptive_signals: {e!r}")
 
         try:
             summary = self.client.get_neuro_summary()
@@ -170,10 +166,7 @@ class MetronomeMixin:
                     0.0,
                 )
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.metronome._read_interoceptive_signals",
-                e,
-            )
+            logger.debug(f"mind.metronome._read_interoceptive_signals: {e!r}")
 
         # Sustained activity: time since last rest, scaled by
         # 75 minutes (BRAC cycle, Kleitman 1963)
@@ -223,10 +216,7 @@ class MetronomeMixin:
                         0.0,
                     )
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "mind.metronome._read_threat_signals",
-                    e,
-                )
+                logger.debug(f"mind.metronome._read_threat_signals: {e!r}")
 
         save_failure = _finite_or(self._autosave_failures / 2.0, 0.0)
 
@@ -242,10 +232,7 @@ class MetronomeMixin:
                 body_distress = len(snapshot.self_concerns()) / 2.0
                 self._last_threat_snapshot = now
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "mind.metronome._read_threat_signals",
-                    e,
-                )
+                logger.debug(f"mind.metronome._read_threat_signals: {e!r}")
 
         return {
             "daemon_lost": daemon_lost,
@@ -277,20 +264,14 @@ class MetronomeMixin:
             wave_consolidation = waves.consolidation
             wave_dominant = waves.dominant.value
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.metronome._read_wave_and_adenosine",
-                e,
-            )
+            logger.debug(f"mind.metronome._read_wave_and_adenosine: {e!r}")
 
         adenosine_level = 0.0
         try:
             state = self.client.get_state()
             adenosine_level = state.chemicals.get("adenosine", 0.0)
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.metronome._read_wave_and_adenosine",
-                e,
-            )
+            logger.debug(f"mind.metronome._read_wave_and_adenosine: {e!r}")
 
         return {
             "wave_focus": wave_focus,
@@ -402,10 +383,7 @@ class MetronomeMixin:
 
                     CpuSpeed().set_effort("slow" if self._thermally_throttled else "fast")
         except (OSError, ConnectionError, ValueError) as e:
-            note_swallowed(
-                "mind.metronome._cycle_body_control",
-                e,
-            )
+            logger.debug(f"mind.metronome._cycle_body_control: {e!r}")
         return last_body_control_sig, last_self_priority
 
     def _apply_self_priority(
@@ -486,18 +464,12 @@ class MetronomeMixin:
                         self._learned_since_save += promoted
                         self._experience_since_identity += promoted
                 except (OSError, ConnectionError) as e:
-                    note_swallowed(
-                        "mind.metronome._cycle_consolidate",
-                        e,
-                    )
+                    logger.debug(f"mind.metronome._cycle_consolidate: {e!r}")
             elif not backlog_grew:
                 self._consolidate_gate.relax()
             last_stm_count = stm_count
         except (OSError, ConnectionError, ValueError) as e:
-            note_swallowed(
-                "mind.metronome._cycle_consolidate",
-                e,
-            )
+            logger.debug(f"mind.metronome._cycle_consolidate: {e!r}")
         return last_stm_count
 
     def _cycle_feed_executive(self) -> None:
@@ -548,10 +520,7 @@ class MetronomeMixin:
                         }
                     )
             except Exception as exc:  # noqa: BLE001
-                note_swallowed(
-                    "mind.metronome._cycle_feed_executive",
-                    exc,
-                )
+                logger.debug(f"mind.metronome._cycle_feed_executive: {exc!r}")
 
             # Internal needs are state signals; only meaningful pressure
             # becomes an executive objective.
@@ -578,10 +547,7 @@ class MetronomeMixin:
 
             executive.ingest_candidates(candidates)
         except Exception as exc:  # noqa: BLE001
-            note_swallowed(
-                "mind.metronome._cycle_feed_executive",
-                exc,
-            )
+            logger.debug(f"mind.metronome._cycle_feed_executive: {exc!r}")
 
     def _cycle_volition(self) -> None:
         """Run the volition phase of the cycle.
@@ -595,10 +561,7 @@ class MetronomeMixin:
             self._advance_sleep_housekeeping()
             self._advance_volitional_state()
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.metronome._cycle_volition",
-                e,
-            )
+            logger.debug(f"mind.metronome._cycle_volition: {e!r}")
         if self.is_resting or self._is_teaching or self._suppress_volition:
             return
         try:
@@ -621,10 +584,7 @@ class MetronomeMixin:
                 for name in started:
                     self.volition.consume(name)
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.metronome._cycle_volition",
-                e,
-            )
+            logger.debug(f"mind.metronome._cycle_volition: {e!r}")
 
     def _cycle_advance_neuro(
         self,
@@ -665,10 +625,7 @@ class MetronomeMixin:
             if result is not None:
                 last_advance_mono = now_mono
         except (OSError, ConnectionError) as e:
-            note_swallowed(
-                "mind.metronome._cycle_advance_neuro",
-                e,
-            )
+            logger.debug(f"mind.metronome._cycle_advance_neuro: {e!r}")
 
         # ── 2. Read the new state and feed to brain waves ──
         current_brain_wave_state = None
@@ -715,10 +672,7 @@ class MetronomeMixin:
 
                 transduce_waves(self.client, current_brain_wave_state, core_state.chemicals)
         except (OSError, ConnectionError, ValueError) as e:
-            note_swallowed(
-                "mind.metronome._cycle_advance_neuro",
-                e,
-            )
+            logger.debug(f"mind.metronome._cycle_advance_neuro: {e!r}")
 
         return last_advance_mono, current_brain_wave_state, last_learner_phase, last_learner_wave
 
@@ -738,10 +692,7 @@ class MetronomeMixin:
                 else:
                     self._associate_gate.relax()
             except (OSError, ConnectionError) as e:
-                note_swallowed(
-                    "mind.metronome._cycle_periodic_maintenance",
-                    e,
-                )
+                logger.debug(f"mind.metronome._cycle_periodic_maintenance: {e!r}")
 
         # ── 8. Dream (sleep-state-driven) ──
         # It dreams only when sleeping, and only when enough
@@ -761,10 +712,7 @@ class MetronomeMixin:
                 else:
                     self._dream_gate.relax()
             except (OSError, ConnectionError) as e:
-                note_swallowed(
-                    "mind.metronome._cycle_periodic_maintenance",
-                    e,
-                )
+                logger.debug(f"mind.metronome._cycle_periodic_maintenance: {e!r}")
 
         # ── 9. Save inference model (learning-driven) ──
         # New consolidations are demand — there is fresh model state
@@ -778,10 +726,7 @@ class MetronomeMixin:
                 self.client.save_inference()
                 self._learned_since_save = 0
             except (OSError, ConnectionError) as e:
-                note_swallowed(
-                    "mind.metronome._cycle_periodic_maintenance",
-                    e,
-                )
+                logger.debug(f"mind.metronome._cycle_periodic_maintenance: {e!r}")
 
         # ── 9b. Emergent identity synthesis (experience-driven) ──
         self._cycle_identity(now)
@@ -841,10 +786,7 @@ class MetronomeMixin:
                         0.00015 * work_frac * (window / 10.0),
                     )
                 except (OSError, ConnectionError, RuntimeError) as e:
-                    note_swallowed(
-                        "mind.metronome._cycle_sensors",
-                        e,
-                    )
+                    logger.debug(f"mind.metronome._cycle_sensors: {e!r}")
         if self._sensor_gate.due(now):
             self._poll_body_sensors(channel)
             # Corticothalamic feedback — the layer-6 V1→dLGN gain the
@@ -857,10 +799,7 @@ class MetronomeMixin:
                 if vision is not None:
                     self.client.set_optic_gain(vision.corticothalamic_gain())
             except (OSError, ConnectionError, RuntimeError) as e:
-                note_swallowed(
-                    "mind.metronome._cycle_sensors",
-                    e,
-                )
+                logger.debug(f"mind.metronome._cycle_sensors: {e!r}")
             # Engagement is the demand: recent interaction → sense
             # sooner; asleep or long idle → drift toward the ceiling.
             idle = now - getattr(self, "_last_interaction_time", 0.0)
@@ -906,10 +845,7 @@ class MetronomeMixin:
                     task_id=task_id,
                 )
             except (OSError, ConnectionError) as e:
-                note_swallowed(
-                    "mind.metronome._cycle_sensors",
-                    e,
-                )
+                logger.debug(f"mind.metronome._cycle_sensors: {e!r}")
         return total_work
 
     def _poll_body_sensors(self, channel) -> None:
@@ -928,7 +864,7 @@ class MetronomeMixin:
         try:
             body_state = self.client.read_sensors()
         except Exception as e:  # noqa: BLE001
-            note_swallowed("mind.metronome.sensors.read_sensors", e)
+            logger.debug(f"mind.metronome.sensors.read_sensors: {e!r}")
             body_state = None
         if body_state is not None:
             # Which sensors this machine actually has. Fetched
@@ -939,7 +875,7 @@ class MetronomeMixin:
             try:
                 presence = self.client.get_sensor_presence()
             except Exception as e:  # noqa: BLE001
-                note_swallowed("mind.metronome.sensors.sensor_presence", e)
+                logger.debug(f"mind.metronome.sensors.sensor_presence: {e!r}")
                 presence = None
             # Afferents land at the brainstem first — the NTS/
             # parabrachial relay (Craig 2002): it forwards the
@@ -977,29 +913,29 @@ class MetronomeMixin:
                 try:
                     sig = self.client.get_field_probe()
                 except Exception as e:  # noqa: BLE001
-                    note_swallowed("mind.metronome.sensors.field_probe", e)
+                    logger.debug(f"mind.metronome.sensors.field_probe: {e!r}")
                     sig = None
                 if sig is not None and sig.samples_ok:
                     relay.relay_field(sig)
             except Exception as e:  # noqa: BLE001
-                note_swallowed("mind.metronome.sensors.interoceptive_relay", e)
+                logger.debug(f"mind.metronome.sensors.interoceptive_relay: {e!r}")
             try:
                 self.regulator.interoception.update_from_body_state(body_state, presence)
             except Exception as e:  # noqa: BLE001
-                note_swallowed("mind.metronome.sensors.body_state_update", e)
+                logger.debug(f"mind.metronome.sensors.body_state_update: {e!r}")
             try:
                 self.self_model.update_hardware_body(body_state, presence)
             except Exception as e:  # noqa: BLE001
-                note_swallowed("mind.metronome.sensors.hardware_body", e)
+                logger.debug(f"mind.metronome.sensors.hardware_body: {e!r}")
         try:
             report = self.client.get_subsystem_telemetry()
         except Exception as e:  # noqa: BLE001
-            note_swallowed("mind.metronome.sensors.subsystem_telemetry", e)
+            logger.debug(f"mind.metronome.sensors.subsystem_telemetry: {e!r}")
         else:
             try:
                 self.regulator.interoception.update_subsystem_telemetry(report)
             except Exception as e:  # noqa: BLE001
-                note_swallowed("mind.metronome.sensors.telemetry_update", e)
+                logger.debug(f"mind.metronome.sensors.telemetry_update: {e!r}")
             # Feed the same report into its self-model — which
             # part of it is firing becomes part of what it
             # knows about itself (body_model.subsystem_activity /
@@ -1007,14 +943,14 @@ class MetronomeMixin:
             try:
                 self.self_model.update_brain_activity(report)
             except Exception as e:  # noqa: BLE001
-                note_swallowed("mind.metronome.sensors.brain_activity", e)
+                logger.debug(f"mind.metronome.sensors.brain_activity: {e!r}")
             # Deliver the same report to the regions that posted
             # a message — the channel is carried on this sample.
             if channel is not None:
                 try:
                     channel.deliver(getattr(report, "modules", ()))
                 except Exception as e:  # noqa: BLE001
-                    note_swallowed("mind.metronome.sensors.thalamic_deliver", e)
+                    logger.debug(f"mind.metronome.sensors.thalamic_deliver: {e!r}")
 
     def _cycle_connectivity(self, now: float) -> None:
         """Sense network connectivity (cycle step 5b).
@@ -1059,10 +995,7 @@ class MetronomeMixin:
                 else:
                     self._connectivity_gate.demand()
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "mind.metronome._cycle_connectivity",
-                    e,
-                )
+                logger.debug(f"mind.metronome._cycle_connectivity: {e!r}")
 
     def _cycle_emotion(self, now: float) -> None:
         """Run continuous emotional regulation (cycle step 5c).
@@ -1093,10 +1026,7 @@ class MetronomeMixin:
                 self.regulator.continuous_regulate(emotion, getattr(self, "_cycle_dt", 1.0))
                 self.regulator.tick(now)
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.metronome._cycle_emotion",
-                e,
-            )
+            logger.debug(f"mind.metronome._cycle_emotion: {e!r}")
 
         try:
             # Activity level from interoception: high CPU = high
@@ -1127,10 +1057,7 @@ class MetronomeMixin:
                 energy_reserve=reserve,
             )
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.metronome._cycle_emotion",
-                e,
-            )
+            logger.debug(f"mind.metronome._cycle_emotion: {e!r}")
 
         try:
             # User presence: recent interaction = present. Engagement
@@ -1140,10 +1067,7 @@ class MetronomeMixin:
             engagement = max(0.0, 1.0 - idle / 120.0) if user_present else 0.0
             self.regulator.social_modulation(user_present, engagement)
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.metronome._cycle_emotion",
-                e,
-            )
+            logger.debug(f"mind.metronome._cycle_emotion: {e!r}")
 
     def _cycle_final_steps(self, now: float) -> None:
         """Run sleep-state sync, volition, warn, and cognition (cycle steps 10-13).
@@ -1160,10 +1084,7 @@ class MetronomeMixin:
         try:
             self.world.tick()
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.metronome.final_steps.world_tick",
-                e,
-            )
+            logger.debug(f"mind.metronome.final_steps.world_tick: {e!r}")
 
         # ── 9d. Cardiac reflex ──
         # The heart is an organ, not the cycle: the metronome ticks
@@ -1172,27 +1093,18 @@ class MetronomeMixin:
         try:
             self.heart.tick()
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.metronome.final_steps.heart_tick",
-                e,
-            )
+            logger.debug(f"mind.metronome.final_steps.heart_tick: {e!r}")
 
         # ── 10. Sleep-state sync ──
         try:
             self._check_sleep_sync()
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.metronome.final_steps.sleep_sync",
-                e,
-            )
+            logger.debug(f"mind.metronome.final_steps.sleep_sync: {e!r}")
 
         try:
             self._advance_meditation()
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.metronome.final_steps.meditation",
-                e,
-            )
+            logger.debug(f"mind.metronome.final_steps.meditation: {e!r}")
 
         try:
             if self._is_sleeping or self.inner_life._was_sleeping:
@@ -1200,18 +1112,12 @@ class MetronomeMixin:
             else:
                 self.inner_life.tick(now)
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.metronome.final_steps.inner_life",
-                e,
-            )
+            logger.debug(f"mind.metronome.final_steps.inner_life: {e!r}")
 
         try:
             self.learner.tick(now)
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.metronome.final_steps.learner",
-                e,
-            )
+            logger.debug(f"mind.metronome.final_steps.learner: {e!r}")
 
         # ── 11. Executive signal integration ──
         self._cycle_feed_executive()
@@ -1224,10 +1130,7 @@ class MetronomeMixin:
             # warn() internally checks if the warning changed
             self.warn(speak=True)
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.metronome.final_steps.warn",
-                e,
-            )
+            logger.debug(f"mind.metronome.final_steps.warn: {e!r}")
 
         # ── 13. Cognitive maintenance ──
         try:
@@ -1239,10 +1142,7 @@ class MetronomeMixin:
             # an instant decay of every foci/caution/window at once.
             self.brain.frontal.tick(dt=min(DT_MAX, max(0.0, getattr(self, "_cycle_dt", 1.0))))
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.metronome.final_steps.cognition_tick",
-                e,
-            )
+            logger.debug(f"mind.metronome.final_steps.cognition_tick: {e!r}")
 
     def _cycle_init_state(self) -> tuple:
         """Initialize the change-detection state for the cycle loop.
@@ -1332,10 +1232,7 @@ class MetronomeMixin:
                 self.emergent_identity()
                 self._experience_since_identity = 0
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "mind.metronome._cycle_loop",
-                    e,
-                )
+                logger.debug(f"mind.metronome._cycle_loop: {e!r}")
 
     def _cycle_loop(self) -> None:
         """Reactive cycle — the mind's own living rhythm.
@@ -1448,7 +1345,7 @@ class MetronomeMixin:
                     f"cycle failed ({type(e).__name__}: {e}); continuing",
                     exc_info=True,
                 )
-                note_swallowed("mind.metronome.cycle", e)
+                logger.debug(f"mind.metronome.cycle: {e!r}")
             self._cycle_stop.wait(self._cadence.period)
 
     def _cycle_pace(self, now: float) -> None:

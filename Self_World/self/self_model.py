@@ -40,7 +40,6 @@ from dataclasses import dataclass, field
 from typing import Any, ClassVar
 
 from genesis_client.protocol import SENSOR_NAMES
-from genesis_client.swallow import note_swallowed
 from infrastructure.config import default_data_dir
 from temporal_lobe.concepts import RelationType
 
@@ -1269,10 +1268,7 @@ class SelfModel:
                 else:
                     body.memory_footprint_mb = max_rss / 1024
         except (OSError, AttributeError, ImportError) as e:
-            note_swallowed(
-                "self.self_model.sense_body",
-                e,
-            )
+            logger.debug(f"self.self_model.sense_body: {e!r}")
 
         # Sense CPU usage — how much it's "exerting" itself
         try:
@@ -1287,10 +1283,7 @@ class SelfModel:
             body.cpu_usage_percent = proc.cpu_percent(interval=None)
         except (OSError, ImportError, AttributeError) as e:
             # psutil may not be available — leave CPU at default
-            note_swallowed(
-                "self.self_model.sense_body",
-                e,
-            )
+            logger.debug(f"self.self_model.sense_body: {e!r}")
 
         # Sense whether its subcognitive daemon is connected. A stale
         # socket file outlives a dead daemon, so existence alone would
@@ -1311,10 +1304,7 @@ class SelfModel:
             impl = platform.python_implementation().lower()
             body.runtime = impl if impl else "cpython"
         except (OSError, AttributeError) as e:
-            note_swallowed(
-                "self.self_model.sense_body",
-                e,
-            )
+            logger.debug(f"self.self_model.sense_body: {e!r}")
 
         return body
 

@@ -43,7 +43,6 @@ from genesis_client.protocol import (
     CHEM_NOREPINEPHRINE,
     CHEM_OREXIN,
 )
-from genesis_client.swallow import note_swallowed
 
 if TYPE_CHECKING:
     from genesis_client.client import GenesisClient
@@ -168,7 +167,7 @@ class Heart:
         try:
             self._beat(ts)
         except Exception as e:  # noqa: BLE001
-            note_swallowed("brainstem.heart._beat", e)
+            logger.debug(f"brainstem.heart._beat: {e!r}")
 
     def _beat(self, now: float) -> None:
         probe = self._client.get_field_probe()

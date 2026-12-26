@@ -26,7 +26,6 @@ import os
 import urllib.error
 import urllib.request
 
-from genesis_client.swallow import note_swallowed
 from genesis_client.threads import named_thread
 from infrastructure.net import bounded_urlopen, parse_retry_after
 from infrastructure.pulse import Pulse
@@ -113,7 +112,7 @@ class DiscordListener:
                 data = json.loads(r.read())
             return data.get("channel_id") or None
         except Exception as e:  # noqa: BLE001
-            note_swallowed("body.hearing.discord_ear.resolve_channel", e)
+            logger.debug(f"body.hearing.discord_ear.resolve_channel: {e!r}")
             return None
 
     def start(self) -> None:
@@ -215,7 +214,7 @@ class DiscordListener:
                 try:
                     self._deliver(message)
                 except Exception as e:  # noqa: BLE001
-                    note_swallowed("body.hearing.discord_ear.deliver", e)
+                    logger.debug(f"body.hearing.discord_ear.deliver: {e!r}")
             self._stop.wait(self._poll_interval)
 
     def _latest(self) -> str | None:
@@ -267,4 +266,4 @@ class DiscordListener:
         try:
             self._on_message(author.get("username") or "someone", content, message)
         except Exception as e:  # noqa: BLE001
-            note_swallowed("body.hearing.discord_ear.deliver", e)
+            logger.debug(f"body.hearing.discord_ear.deliver: {e!r}")

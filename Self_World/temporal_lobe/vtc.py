@@ -12,7 +12,6 @@ import logging
 from pathlib import Path
 
 import numpy as np
-from genesis_client.swallow import note_swallowed
 from infrastructure._npz_io import save_npz
 from infrastructure.config import default_data_dir
 
@@ -155,10 +154,7 @@ class VTCFeatureSpace:
                 k = min(self.n_components, len(eigenvalues))
                 self._components = eigenvectors[:, :k].T  # (k, d)
             except np.linalg.LinAlgError as e:
-                note_swallowed(
-                    "temporal_lobe.vtc._update_pca",
-                    e,
-                )
+                logger.debug(f"temporal_lobe.vtc._update_pca: {e!r}")
 
     def save(self, path: Path = _VTC_FILE) -> None:
         """Save VTC PCA state to disk."""
@@ -197,8 +193,5 @@ class VTCFeatureSpace:
             self._n_samples = int(data["n_samples"])
             return True
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "temporal_lobe.vtc.load",
-                e,
-            )
+            logger.debug(f"temporal_lobe.vtc.load: {e!r}")
             return False

@@ -48,7 +48,6 @@ from genesis_client.protocol import (
     MODULE_REASONING,
     MODULE_SENSORY,
 )
-from genesis_client.swallow import note_swallowed
 from genesis_client.threads import named_thread
 from infrastructure.pulse import Pulse
 
@@ -382,7 +381,7 @@ class ModuleSampler:
             try:
                 self._sample(now - last)
             except Exception as e:  # noqa: BLE001 — telemetry must never kill the loop
-                note_swallowed("brainstem.module_sampler._sample", e)
+                logger.debug(f"brainstem.module_sampler._sample: {e!r}")
             last = now
 
     def _sample(self, dt: float) -> None:

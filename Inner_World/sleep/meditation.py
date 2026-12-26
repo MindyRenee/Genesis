@@ -25,7 +25,6 @@ from genesis_client.protocol import (
     ZONE_CONVERSATION,
     ZONE_REFLECTION,
 )
-from genesis_client.swallow import note_swallowed
 from journal import record_event
 
 logger = logging.getLogger(__name__)
@@ -140,7 +139,7 @@ class MeditationMixin:
             self._learner_neuro_impulse(CHEM_NOREPINEPHRINE, -0.05)
             self._learner_neuro_impulse(CHEM_CORTISOL, -0.05)
         except Exception as e:  # noqa: BLE001 — impulses are advisory
-            note_swallowed("sleep.meditation.meditate", e)
+            logger.debug(f"sleep.meditation.meditate: {e!r}")
 
         # The body takes up the slow pulse for the sit — the RSA
         # analog of a settling breath, armed once and run on the
@@ -150,7 +149,7 @@ class MeditationMixin:
         try:
             self.heart.arm_hypnagogic()
         except Exception as e:  # noqa: BLE001 — the keep is optional
-            note_swallowed("sleep.meditation.meditate.arm", e)
+            logger.debug(f"sleep.meditation.meditate.arm: {e!r}")
 
     def emit_meditation_impulses(self) -> None:
         """Emit a round of calming impulses during meditation.
@@ -178,7 +177,7 @@ class MeditationMixin:
             for chem_id, magnitude in harmonic_corrections(chemicals, coherence=coherence):
                 self._learner_neuro_impulse(chem_id, magnitude)
         except Exception as e:  # noqa: BLE001 — the retune is advisory
-            note_swallowed("sleep.meditation.emit_meditation_impulses", e)
+            logger.debug(f"sleep.meditation.emit_meditation_impulses: {e!r}")
 
     def _advance_meditation(self, now: float | None = None) -> None:
         """Advance a meditation sit on the metronome.
@@ -201,10 +200,7 @@ class MeditationMixin:
                         "thought",
                     )
                 except Exception as e:  # noqa: BLE001
-                    note_swallowed(
-                        "sleep.sleep._advance_meditation",
-                        e,
-                    )
+                    logger.debug(f"sleep.sleep._advance_meditation: {e!r}")
             return
         if now_mono >= self._meditation_next_impulse_at:
             # Deadline first: a failed emit must not retry every
@@ -213,7 +209,7 @@ class MeditationMixin:
             try:
                 self.emit_meditation_impulses()
             except Exception as e:  # noqa: BLE001 — impulses are advisory
-                note_swallowed("sleep.meditation._advance_meditation", e)
+                logger.debug(f"sleep.meditation._advance_meditation: {e!r}")
 
     def wake_from_meditation(self) -> None:
         """Wake Genesis from meditation.
@@ -232,7 +228,7 @@ class MeditationMixin:
         try:
             self.heart.disarm_hypnagogic()
         except Exception as e:  # noqa: BLE001 — waking outranks the keep
-            note_swallowed("sleep.meditation.wake_from_meditation.disarm", e)
+            logger.debug(f"sleep.meditation.wake_from_meditation.disarm: {e!r}")
         # Teardown has begun — the zone write and the resumes below
         # belong to threads already joined. The flag still clears so
         # the saved state does not record a phantom meditation.

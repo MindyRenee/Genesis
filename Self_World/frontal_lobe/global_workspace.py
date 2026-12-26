@@ -84,7 +84,6 @@ from dataclasses import dataclass, field
 from typing import Any, Protocol
 
 from brain_waves import BrainWave, BrainWaveState
-from genesis_client.swallow import note_swallowed
 
 logger = logging.getLogger(__name__)
 
@@ -346,10 +345,7 @@ class GlobalWorkspace:
                     self.on_ignition(item, id(item) in recurrent_ignitions)
                 except Exception as e:  # noqa: BLE001
                     # The ignition hook must never crash the workspace
-                    note_swallowed(
-                        "frontal_lobe.global_workspace.broadcast",
-                        e,
-                    )
+                    logger.debug(f"frontal_lobe.global_workspace.broadcast: {e!r}")
         return ignited
 
     def _effective_threshold(self, brain_waves: BrainWaveState | None) -> float:
@@ -452,10 +448,7 @@ class GlobalWorkspace:
                 module.receive_broadcast(item)
             except Exception as e:  # noqa: BLE001
                 # A module failing to receive shouldn't crash the workspace
-                note_swallowed(
-                    "frontal_lobe.global_workspace._distribute",
-                    e,
-                )
+                logger.debug(f"frontal_lobe.global_workspace._distribute: {e!r}")
 
     def _enforce_capacity(self, protected: set[int] | None = None) -> None:
         """Evict weakest items if over capacity (competitive inhibition).

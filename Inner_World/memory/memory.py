@@ -47,7 +47,6 @@ import numpy as np
 from brain_waves import SleepStage
 from genesis_client import GenesisClient
 from genesis_client.protocol import EMOTIONAL_TAG_SIZE
-from genesis_client.swallow import note_swallowed
 from genesis_client.types import Episode, SimilarEpisode
 from infrastructure.config import MemoryConfig
 
@@ -742,10 +741,7 @@ class MemorySystem:
                 try:
                     self.emotional_memory_callback(text[:200], intensity)
                 except Exception as e:  # noqa: BLE001
-                    note_swallowed(
-                        "memory.memory._wire_memory_subsystems",
-                        e,
-                    )
+                    logger.debug(f"memory.memory._wire_memory_subsystems: {e!r}")
 
     def retrieve_relevant(
         self,
@@ -901,10 +897,7 @@ class MemorySystem:
             try:
                 self.client.unarchive_episode(ep_id)
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "memory.memory.retrieve_relevant.unarchive",
-                    e,
-                )
+                logger.debug(f"memory.memory.retrieve_relevant.unarchive: {e!r}")
         for r in results:
             self._mark_accessed(r.episode_id, now_ms, opens_window)
         # Retrieval-induced forgetting: weaken competing (emotionally
@@ -966,10 +959,7 @@ class MemorySystem:
             ep = self.client.retrieve_episode(episode_id)
         except Exception as e:  # noqa: BLE001
             # Expected when sleep compression has pruned the episode.
-            note_swallowed(
-                "memory.memory.retrieve_episode",
-                e,
-            )
+            logger.debug(f"memory.memory.retrieve_episode: {e!r}")
             return None
         if ep is not None:
             opens_window = prediction_error >= self.config.reconsolidation_pe_threshold
@@ -1016,10 +1006,7 @@ class MemorySystem:
             ep = self.client.retrieve_episode(episode_id)
         except Exception as e:  # noqa: BLE001
             # Expected when sleep compression has pruned the episode.
-            note_swallowed(
-                "memory.memory._replay_into_semantic_graph",
-                e,
-            )
+            logger.debug(f"memory.memory._replay_into_semantic_graph: {e!r}")
             return 0
         if ep is None or not ep.text:
             return 0
@@ -1461,10 +1448,7 @@ class MemorySystem:
             ep = self.client.retrieve_episode(eid)
         except Exception as e:  # noqa: BLE001
             # Expected when sleep compression has pruned the episode.
-            note_swallowed(
-                "memory.memory._fetch_attractor_episode",
-                e,
-            )
+            logger.debug(f"memory.memory._fetch_attractor_episode: {e!r}")
             ep = None
         return ep, _attractor_time.perf_counter() - _t0
 

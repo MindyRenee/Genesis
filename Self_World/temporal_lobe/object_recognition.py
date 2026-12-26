@@ -38,7 +38,6 @@ from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
-from genesis_client.swallow import note_swallowed
 from infrastructure.config import default_data_dir
 
 logger = logging.getLogger(__name__)
@@ -217,10 +216,7 @@ class ObjectRecognizer:
                 self._available = False
                 return self._available
             except Exception as e:  # noqa: BLE001 — cv2.error and backend failures vary by build
-                note_swallowed(
-                    "temporal_lobe.object_recognition.is_available",
-                    e,
-                )
+                logger.debug(f"temporal_lobe.object_recognition.is_available: {e!r}")
                 self._available = False
             return self._available
 

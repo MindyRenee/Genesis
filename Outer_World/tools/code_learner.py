@@ -32,7 +32,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from genesis_client.swallow import note_swallowed
 from temporal_lobe.concepts import RelationType
 
 from .code_analysis import FileAnalysis, analyze_python_tree
@@ -543,10 +542,7 @@ class CodeLearner:
                 if self.network.remove_concept(concept_id):
                     removed += 1
             except Exception as exc:  # noqa: BLE001
-                note_swallowed(
-                    "tools.code_learner._retire_stale_file_symbols",
-                    exc,
-                )
+                logger.debug(f"tools.code_learner._retire_stale_file_symbols: {exc!r}")
         # A spilled copy is long-term memory, not merely a cache. Purge the
         # obsolete symbol there too, otherwise the next add_concept() can
         # transparently recall the old definition instead of learning the

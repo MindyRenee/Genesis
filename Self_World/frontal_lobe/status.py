@@ -34,7 +34,6 @@ from brainstem.thresholds import (
     WARN_REPEAT_SECONDS,
     WARN_VALENCE,
 )
-from genesis_client.swallow import note_swallowed
 
 logger = logging.getLogger(__name__)
 
@@ -100,10 +99,7 @@ class StatusMixin:
             try:
                 self._poll_and_process_notifications()
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "mind.status._notification_loop",
-                    e,
-                )
+                logger.debug(f"mind.status._notification_loop: {e!r}")
 
     def _poll_and_process_notifications(self) -> None:
         """Poll for notifications and process any that are found."""
@@ -359,10 +355,7 @@ class StatusMixin:
                     concepts=["genesis", "identity", "self"],
                 )
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "mind.status.emergent_identity",
-                    e,
-                )
+                logger.debug(f"mind.status.emergent_identity: {e!r}")
 
         return self._emergent_identity
 
@@ -466,7 +459,7 @@ class StatusMixin:
         try:
             waves = self.brain_waves(core_state=core_state)
         except Exception as e:  # noqa: BLE001
-            note_swallowed("mind.status.feel.waves", e)
+            logger.debug(f"mind.status.feel.waves: {e!r}")
         # The body's own self-coherence is felt too — the latent
         # field's measured disagreement and center displacement are
         # evidence (mood-as-precision: incoherence reads unsettled).
@@ -475,7 +468,7 @@ class StatusMixin:
         try:
             field_state = self.client.get_field_state()
         except Exception as e:  # noqa: BLE001
-            note_swallowed("mind.status.feel.field_state", e)
+            logger.debug(f"mind.status.feel.field_state: {e!r}")
         field = getattr(self.regulator, "field", None)
         if field is not None:
             emotion = field.update(summary, core_state.chemicals, context, waves, field_state)
@@ -522,7 +515,7 @@ class StatusMixin:
                 provisional = assess_emotion(summary, core_state.chemicals)
                 context.curiosity = curiosity_engine.assess_curiosity(provisional)
             except Exception as e:  # noqa: BLE001
-                note_swallowed("mind.status.emotional_context", e)
+                logger.debug(f"mind.status.emotional_context: {e!r}")
 
         return context
 
@@ -552,10 +545,7 @@ class StatusMixin:
         try:
             core_state = self.client.get_state()
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.status.warn",
-                e,
-            )
+            logger.debug(f"mind.status.warn: {e!r}")
             return None
 
         # Each entry is (condition_key, composed_phrase). The key is a
@@ -619,10 +609,7 @@ class StatusMixin:
                 self._on_speak(warning_text)
                 self._warn_spoke_at.update(dict.fromkeys(current_keys, now))
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "mind.status.warn",
-                    e,
-                )
+                logger.debug(f"mind.status.warn: {e!r}")
 
         self._last_warning_keys = current_keys
         return warning_text
@@ -656,10 +643,7 @@ class StatusMixin:
                 if thought and thought.content and thought.confidence > 0.3:
                     return key, thought.content
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.status._warn_phrase",
-                e,
-            )
+            logger.debug(f"mind.status._warn_phrase: {e!r}")
         # Don't recite raw state labels — stay silent instead.
         # The state is still tracked internally for /status and
         # /feel commands; it just doesn't speak it aloud.
@@ -678,10 +662,7 @@ class StatusMixin:
         try:
             return self.notifications.poll()
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.status.poll_notifications",
-                e,
-            )
+            logger.debug(f"mind.status.poll_notifications: {e!r}")
             return 0
 
     def drain_notifications(self) -> list:
@@ -828,7 +809,7 @@ class StatusMixin:
             if waves.dominant in (BrainWave.DELTA, BrainWave.THETA):
                 reasons.append(f"{dominant}-dominant — not in an alert state")
         except Exception as e:  # noqa: BLE001
-            note_swallowed("mind.status.readiness.waves", e)
+            logger.debug(f"mind.status.readiness.waves: {e!r}")
 
         return ReadinessReport(
             ok=not reasons,
@@ -876,7 +857,7 @@ class StatusMixin:
         try:
             emo = self.feel()
         except Exception as e:  # noqa: BLE001
-            note_swallowed("mind.status._current_somatic_dict", e)
+            logger.debug(f"mind.status._current_somatic_dict: {e!r}")
             return None
         try:
             arousal = float(getattr(emo, "alertness", 0.5))
@@ -892,7 +873,7 @@ class StatusMixin:
                 "balance": 0.8,
             }
         except Exception as e:  # noqa: BLE001
-            note_swallowed("mind.status._current_somatic_dict", e)
+            logger.debug(f"mind.status._current_somatic_dict: {e!r}")
             return None
 
     def environment_status(self) -> str:
@@ -1041,10 +1022,7 @@ class StatusMixin:
                 ],
             }
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.status._topology_status_summary",
-                e,
-            )
+            logger.debug(f"mind.status._topology_status_summary: {e!r}")
             return {
                 "global_clustering": 0.0,
                 "average_path_length": 0.0,
@@ -1389,7 +1367,7 @@ class StatusMixin:
         try:
             field_state = self.client.get_field_state()
         except Exception as e:  # noqa: BLE001
-            note_swallowed("mind.status.field_state", e)
+            logger.debug(f"mind.status.field_state: {e!r}")
         field = getattr(self.regulator, "field", None)
         if field is not None:
             emotion = field.update(summary, core_state.chemicals, field_state=field_state)
@@ -1437,15 +1415,7 @@ class StatusMixin:
         field exposes a subsystem's introspection API so the shape of
         its mind is visible from the outside.
         """
-        from genesis_client.swallow import swallow_report
-
         return {
-            # Swallowed exceptions — a count per catch site across both
-            # layers. Every `except` that discards an error records here,
-            # so a subsystem failing continuously shows up as a growing
-            # number rather than as nothing at all. Read this before
-            # concluding that a quiet subsystem is a healthy one.
-            "swallowed_errors": swallow_report(),
             # Holographic graph — fixed-size associative memory stats.
             # Exposes the stats() API for introspection so the holographic
             # graph's state (edge count, storage, concepts/relations) is

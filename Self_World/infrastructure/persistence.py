@@ -58,7 +58,6 @@ from frontal_lobe.reasoning import (
     UserModel,
 )
 from genesis_client.protocol import EMOTIONAL_TAG_SIZE
-from genesis_client.swallow import note_swallowed
 from growth_ledger import GrowthLedger
 from limbic_system.curiosity import Curiosity
 from limbic_system.emotional_regulator import (
@@ -342,18 +341,12 @@ def _atomic_write_state(data_dir: str, state: dict[str, Any]) -> None:
             if fd >= 0:
                 os.close(fd)
         except OSError as e:
-            note_swallowed(
-                "infrastructure.persistence._atomic_write_state",
-                e,
-            )
+            logger.debug(f"infrastructure.persistence._atomic_write_state: {e!r}")
         # Clean up temp file on error
         try:
             os.unlink(tmp_path)
         except OSError as oe:
-            note_swallowed(
-                "infrastructure.persistence._atomic_write_state",
-                oe,
-            )
+            logger.debug(f"infrastructure.persistence._atomic_write_state: {oe!r}")
         raise
 
     dir_fd = -1
@@ -373,10 +366,7 @@ def _atomic_write_state(data_dir: str, state: dict[str, Any]) -> None:
             try:
                 os.close(dir_fd)
             except OSError as close_err:
-                note_swallowed(
-                    "infrastructure.persistence._atomic_write_state",
-                    close_err,
-                )
+                logger.debug(f"infrastructure.persistence._atomic_write_state: {close_err!r}")
 
 
 def _add_optional_state(
@@ -1193,9 +1183,8 @@ def restore_theory_of_mind(theory_of_mind: TheoryOfMind, data: dict[str, Any]) -
         try:
             model.knowledge[k] = KnowledgeLevel(v)
         except ValueError as e:
-            note_swallowed(
-                "infrastructure.persistence.restore_theory_of_mind",
-                e,
+            logger.debug(
+                f"infrastructure.persistence.restore_theory_of_mind: {e!r}"
             )  # skip unknown levels
     # Restore scalar fields
     model.emotional_state = model_data.get("emotional_state", "neutral")

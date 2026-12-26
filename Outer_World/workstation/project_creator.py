@@ -66,7 +66,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from genesis_client.swallow import note_swallowed
 from tools.framework import get_tools
 
 from .project_composer import (
@@ -476,10 +475,7 @@ def _dir_size(path: Path) -> int:
             try:
                 total += f.stat().st_size
             except OSError as e:
-                note_swallowed(
-                    "workstation.project_creator._dir_size",
-                    e,
-                )
+                logger.debug(f"workstation.project_creator._dir_size: {e!r}")
     return total
 
 
@@ -525,10 +521,7 @@ def archive_project(name: str, data_dir: str) -> bool:
             logger.debug(f"archive_project: tar failed: {result.stderr}")
             return False
     except (subprocess.TimeoutExpired, FileNotFoundError) as e:
-        note_swallowed(
-            "workstation.project_creator.archive_project",
-            e,
-        )
+        logger.debug(f"workstation.project_creator.archive_project: {e!r}")
         return False
 
     # Verify the archive was created and is non-empty before removing
@@ -540,10 +533,7 @@ def archive_project(name: str, data_dir: str) -> bool:
     try:
         shutil.rmtree(project_path)
     except OSError as e:
-        note_swallowed(
-            "workstation.project_creator.archive_project",
-            e,
-        )
+        logger.debug(f"workstation.project_creator.archive_project: {e!r}")
         # The archive exists, so this is recoverable — but the space
         # isn't reclaimed. Leave the archive in place.
         return False
@@ -586,10 +576,7 @@ def restore_project(name: str, data_dir: str) -> bool:
             logger.debug(f"restore_project: tar failed: {result.stderr}")
             return False
     except (subprocess.TimeoutExpired, FileNotFoundError) as e:
-        note_swallowed(
-            "workstation.project_creator.restore_project",
-            e,
-        )
+        logger.debug(f"workstation.project_creator.restore_project: {e!r}")
         return False
 
     return (projects_dir / name).is_dir()
@@ -613,10 +600,7 @@ def delete_archived_project(name: str, data_dir: str) -> bool:
         archive_path.unlink()
         return True
     except OSError as e:
-        note_swallowed(
-            "workstation.project_creator.delete_archived_project",
-            e,
-        )
+        logger.debug(f"workstation.project_creator.delete_archived_project: {e!r}")
         return False
 
 
@@ -676,10 +660,7 @@ def leave_project_note(
             f.write(entry)
         return True
     except OSError as e:
-        note_swallowed(
-            "workstation.project_creator.leave_project_note",
-            e,
-        )
+        logger.debug(f"workstation.project_creator.leave_project_note: {e!r}")
         return False
 
 
@@ -704,10 +685,7 @@ def read_project_notes(data_dir: str, project_name: str) -> str | None:
     try:
         return notes_file.read_text(encoding="utf-8")
     except OSError as e:
-        note_swallowed(
-            "workstation.project_creator.read_project_notes",
-            e,
-        )
+        logger.debug(f"workstation.project_creator.read_project_notes: {e!r}")
         return None
 
 
@@ -750,10 +728,7 @@ def clear_project_notes(data_dir: str, project_name: str) -> bool:
         notes_file.unlink()
         return True
     except OSError as e:
-        note_swallowed(
-            "workstation.project_creator.clear_project_notes",
-            e,
-        )
+        logger.debug(f"workstation.project_creator.clear_project_notes: {e!r}")
         return False
 
 

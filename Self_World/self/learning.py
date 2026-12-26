@@ -67,7 +67,6 @@ from collections import deque
 from dataclasses import dataclass, field
 
 from brain_waves import BrainWave
-from genesis_client.swallow import note_swallowed
 from infrastructure.text import sentences
 from temporal_lobe.concepts import _FUNCTION_WORDS, ConceptNetwork, RelationType
 
@@ -2971,10 +2970,7 @@ class SelfDirectedLearner:
                 return None
             return signature, [(str(t[0]), str(t[1]), str(t[2])) for t in raw]
         except (OSError, json.JSONDecodeError, TypeError, IndexError) as e:
-            note_swallowed(
-                "self.learning._load_man_page_genus_cache",
-                e,
-            )
+            logger.debug(f"self.learning._load_man_page_genus_cache: {e!r}")
             return None
 
     def _save_man_page_genus_cache(self, cache_path, entries, signature) -> None:
@@ -2986,10 +2982,7 @@ class SelfDirectedLearner:
             with cache_path.open("w", encoding="utf-8") as f:
                 json.dump({"signature": signature, "entries": entries}, f)
         except OSError as e:
-            note_swallowed(
-                "self.learning._save_man_page_genus_cache",
-                e,
-            )
+            logger.debug(f"self.learning._save_man_page_genus_cache: {e!r}")
 
     def _man_page_dirs(self) -> list[str]:
         """Return the list of man page directories to scan.

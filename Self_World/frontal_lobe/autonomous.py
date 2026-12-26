@@ -45,7 +45,6 @@ if TYPE_CHECKING:
 from basal_ganglia.td import TDLearner
 from brain_waves import BrainWave
 from genesis_client.protocol import CHEM_DOPAMINE
-from genesis_client.swallow import note_swallowed
 from infrastructure.pulse import Pulse
 from infrastructure.text import sentences as _sentences
 from limbic_system.curiosity import Curiosity
@@ -886,10 +885,7 @@ class AutonomousLearner:
         try:
             self._sources.check_connectivity()
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "frontal_lobe.autonomous.__init__.connectivity",
-                e,
-            )
+            logger.debug(f"frontal_lobe.autonomous.__init__.connectivity: {e!r}")
 
     def _init_queues(self) -> None:
         """Initialize topic, curiosity, and site-request queues."""
@@ -1081,9 +1077,8 @@ class AutonomousLearner:
             try:
                 self._on_live_thought(kind, content)
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "frontal_lobe.autonomous._emit",
-                    e,
+                logger.debug(
+                    f"frontal_lobe.autonomous._emit: {e!r}"
                 )  # listener must never crash learning
 
     def start(self) -> None:
@@ -1339,19 +1334,13 @@ class AutonomousLearner:
             if any(system == "neocortical" and sim >= 0.5 for _, sim, system in recalls[:3]):
                 return None
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "frontal_lobe.autonomous.lookup_topic_sync.dual_recall",
-                e,
-            )
+            logger.debug(f"frontal_lobe.autonomous.lookup_topic_sync.dual_recall: {e!r}")
 
         # Query the source registry (Wikipedia, dictionary, cache)
         try:
             source_results = self._sources.query(topic, max_results=3)
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "frontal_lobe.autonomous.lookup_topic_sync",
-                e,
-            )
+            logger.debug(f"frontal_lobe.autonomous.lookup_topic_sync: {e!r}")
             return None
 
         if not source_results:
@@ -1380,10 +1369,7 @@ class AutonomousLearner:
                     else:
                         continue
                 except Exception as e:  # noqa: BLE001
-                    note_swallowed(
-                        "frontal_lobe.autonomous.lookup_topic_sync",
-                        e,
-                    )
+                    logger.debug(f"frontal_lobe.autonomous.lookup_topic_sync: {e!r}")
                     continue
 
             try:
@@ -1397,10 +1383,7 @@ class AutonomousLearner:
                     )
                     return result
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "frontal_lobe.autonomous.lookup_topic_sync",
-                    e,
-                )
+                logger.debug(f"frontal_lobe.autonomous.lookup_topic_sync: {e!r}")
                 continue
 
         return None
@@ -2086,9 +2069,8 @@ class AutonomousLearner:
             try:
                 topic = self._get_agency_topic()
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "frontal_lobe.autonomous._next_topic",
-                    e,
+                logger.debug(
+                    f"frontal_lobe.autonomous._next_topic: {e!r}"
                 )  # agency callback failure shouldn't block learning
             else:
                 if topic and topic not in self._topics_searched:
@@ -2153,9 +2135,8 @@ class AutonomousLearner:
                 if cached:
                     return self._rng.choice(cached)
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "frontal_lobe.autonomous._pick_concept_candidate.offline_cache",
-                    e,
+                logger.debug(
+                    f"frontal_lobe.autonomous._pick_concept_candidate.offline_cache: {e!r}"
                 )
 
         concepts = self.network.world_concept_ids
@@ -2631,10 +2612,7 @@ class AutonomousLearner:
             if self.visual_cortex:
                 self.visual_cortex.learn_from_image(frame, concept_name)
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "frontal_lobe.autonomous._try_visual_learning",
-                e,
-            )
+            logger.debug(f"frontal_lobe.autonomous._try_visual_learning: {e!r}")
 
     def _attach_definitions(
         self,
@@ -2877,9 +2855,8 @@ class AutonomousLearner:
             self.network._create_associative_bridges(max_new=assoc_max)
             self.network._attach_orphans_to_hubs(max_new=orphan_max)
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "frontal_lobe.autonomous._bridge_and_post_learn",
-                e,
+            logger.debug(
+                f"frontal_lobe.autonomous._bridge_and_post_learn: {e!r}"
             )  # bridging is best-effort
 
         # ─── Advanced learning system integration ─────────────────
@@ -2980,10 +2957,7 @@ class AutonomousLearner:
             return result
 
         except (OSError, ValueError, RuntimeError, ConnectionError) as e:
-            note_swallowed(
-                "frontal_lobe.autonomous._fetch_and_learn",
-                e,
-            )
+            logger.debug(f"frontal_lobe.autonomous._fetch_and_learn: {e!r}")
             self._log_web_access(url, "web", topic, False, str(e))
             return None
 
@@ -3089,10 +3063,7 @@ class AutonomousLearner:
         try:
             result = _hardened_fetch(url)
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "frontal_lobe.autonomous._fetch_page_text",
-                e,
-            )
+            logger.debug(f"frontal_lobe.autonomous._fetch_page_text: {e!r}")
             return None
         if result is None:
             return None  # blocked, failed, or too short (same 100-char floor)
@@ -3121,10 +3092,7 @@ class AutonomousLearner:
             for exp in self.generate_deep_expectations(topic, depth=3):
                 expected.add(exp.expected_concept)
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "frontal_lobe.autonomous._generate_expectation",
-                e,
-            )
+            logger.debug(f"frontal_lobe.autonomous._generate_expectation: {e!r}")
             # Shallow fallback — direct and second-order neighbors.
             neighbors = self.network.get_neighbors(topic)
             for target, _relation, _weight in neighbors:
@@ -3403,10 +3371,7 @@ class AutonomousLearner:
         except Exception as e:  # noqa: BLE001
             # Embedding search is best-effort — never let it crash
             # the learning pipeline.
-            note_swallowed(
-                "frontal_lobe.autonomous._connect_new_concept",
-                e,
-            )
+            logger.debug(f"frontal_lobe.autonomous._connect_new_concept: {e!r}")
 
     def _extract_and_add_relationships(
         self,
@@ -3650,9 +3615,8 @@ class AutonomousLearner:
                     # Blend: take the max of graph-derived and embedding weight.
                     expectations[n] = max(expectations.get(n, 0.0), sim * 0.5)
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "frontal_lobe.autonomous.generate_deep_expectations",
-                    e,
+                logger.debug(
+                    f"frontal_lobe.autonomous.generate_deep_expectations: {e!r}"
                 )  # embeddings optional; don't block on errors
 
         # Build Expectation objects, sorted by weight.
@@ -3783,10 +3747,7 @@ class AutonomousLearner:
                     )
                     semantic_scores = {name: max(0.0, min(1.0, score)) for name, score in similar}
                 except Exception as exc:  # noqa: BLE001
-                    note_swallowed(
-                        "frontal_lobe.autonomous.transfer_learning",
-                        exc,
-                    )
+                    logger.debug(f"frontal_lobe.autonomous.transfer_learning: {exc!r}")
 
             best_target: str | None = None
             best_score = -1.0
@@ -4110,9 +4071,8 @@ class AutonomousLearner:
         try:
             self._apply_stdp(topic, new_concepts, new_relationships)
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "frontal_lobe.autonomous._post_learning_hook",
-                e,
+            logger.debug(
+                f"frontal_lobe.autonomous._post_learning_hook: {e!r}"
             )  # STDP is optional; don't block learning
 
         # 2. Dual-system — encode into hippocampal fast store
@@ -4120,29 +4080,20 @@ class AutonomousLearner:
             experience = new_concepts if new_concepts else [topic]
             self.dual_system.encode_fast(experience)
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "frontal_lobe.autonomous._post_learning_hook",
-                e,
-            )
+            logger.debug(f"frontal_lobe.autonomous._post_learning_hook: {e!r}")
 
         # 3. Spaced repetition — schedule reviews for new concepts
         try:
             for concept in new_concepts:
                 self.spaced_repetition.record_review(concept, success=True)
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "frontal_lobe.autonomous._post_learning_hook",
-                e,
-            )
+            logger.debug(f"frontal_lobe.autonomous._post_learning_hook: {e!r}")
 
         # 4. TD learning — reward prediction error and curiosity drive
         try:
             self._update_td(topic, new_concepts, new_relationships, surprise)
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "frontal_lobe.autonomous._post_learning_hook",
-                e,
-            )
+            logger.debug(f"frontal_lobe.autonomous._post_learning_hook: {e!r}")
 
     def _apply_stdp(
         self,
@@ -4292,10 +4243,7 @@ class AutonomousLearner:
         try:
             self.dual_system.consolidate_to_slow()
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "frontal_lobe.autonomous._idle_consolidation",
-                e,
-            )
+            logger.debug(f"frontal_lobe.autonomous._idle_consolidation: {e!r}")
 
         # 2. Spaced repetition: review due concepts — gated by the
         # body's consolidation weight and the emergent sleep phase
@@ -4310,10 +4258,7 @@ class AutonomousLearner:
             )
             self._review_due_concepts(limit=review_limit)
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "frontal_lobe.autonomous._idle_consolidation",
-                e,
-            )
+            logger.debug(f"frontal_lobe.autonomous._idle_consolidation: {e!r}")
 
         # 3. STDP efficacy is already bounded; no embedding normalization is needed.
 

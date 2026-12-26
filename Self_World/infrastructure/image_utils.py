@@ -6,7 +6,6 @@ import logging
 from pathlib import Path
 
 import numpy as np
-from genesis_client.swallow import note_swallowed
 
 logger = logging.getLogger(__name__)
 
@@ -31,10 +30,7 @@ def load_image(path: str | Path) -> np.ndarray | None:
             img = img.convert("RGB")
         return np.array(img, dtype=np.uint8)
     except Exception as e:  # noqa: BLE001
-        note_swallowed(
-            "infrastructure.image_utils.load_image",
-            e,
-        )
+        logger.debug(f"infrastructure.image_utils.load_image: {e!r}")
         return None
 
 
@@ -57,10 +53,7 @@ def decode_image_bytes(data: bytes) -> np.ndarray | None:
             img = img.convert("RGB")
         return np.array(img, dtype=np.uint8)
     except Exception as e:  # noqa: BLE001
-        note_swallowed(
-            "infrastructure.image_utils.decode_image_bytes",
-            e,
-        )
+        logger.debug(f"infrastructure.image_utils.decode_image_bytes: {e!r}")
         return None
 
 

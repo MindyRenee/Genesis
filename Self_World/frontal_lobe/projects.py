@@ -20,7 +20,6 @@ import random
 from typing import TYPE_CHECKING, Any
 
 from genesis_client.protocol import CHEM_NAMES, EMOTIONAL_TAG_SIZE
-from genesis_client.swallow import note_swallowed
 from parietal_lobe import hand
 from workstation.project_creator import archive_project as _archive_project
 from workstation.project_creator import (
@@ -80,18 +79,18 @@ class ProjectsMixin:
                 ]
             )
         except Exception as e:  # noqa: BLE001
-            note_swallowed("frontal_lobe.projects._project_channels", e)
+            logger.debug(f"frontal_lobe.projects._project_channels: {e!r}")
         try:
             chemicals = self.client.get_state().chemicals
             channels.extend(_finite_or(level, 0.0) for level in chemicals.values())
         except Exception as e:  # noqa: BLE001
-            note_swallowed("frontal_lobe.projects._project_channels", e)
+            logger.debug(f"frontal_lobe.projects._project_channels: {e!r}")
         try:
             powers = getattr(self.brain_waves(), "powers", None)
             if powers:
                 channels.extend(_finite_or(value, 0.0) for value in powers.values())
         except Exception as e:  # noqa: BLE001
-            note_swallowed("frontal_lobe.projects._project_channels", e)
+            logger.debug(f"frontal_lobe.projects._project_channels: {e!r}")
         return channels
 
     def create_project(self, description: str, *, channels: list[float] | None = None):
@@ -173,10 +172,7 @@ class ProjectsMixin:
         try:
             projects = list_projects(self.data_dir)
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.projects._projects_status_summary",
-                e,
-            )
+            logger.debug(f"mind.projects._projects_status_summary: {e!r}")
             return {"active": 0, "archived": 0, "total": 0, "total_size_bytes": 0}
         active = sum(1 for p in projects if p.get("status") == "active")
         archived = sum(1 for p in projects if p.get("status") == "archived")
@@ -268,10 +264,7 @@ class ProjectsMixin:
                     source_confidence=0.95,
                 )
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "mind.projects.absorb_project_notes",
-                    e,
-                )
+                logger.debug(f"mind.projects.absorb_project_notes: {e!r}")
 
             # Add what it learned to its concept network. The project
             # concept already exists (added by _add_project_concept);
@@ -327,7 +320,4 @@ class ProjectsMixin:
                 0.7,
             )
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.projects.absorb_project_notes",
-                e,
-            )
+            logger.debug(f"mind.projects.absorb_project_notes: {e!r}")

@@ -71,7 +71,6 @@ from genesis_client.protocol import (
     PHASE_NREM,
     PHASE_REM,
 )
-from genesis_client.swallow import note_swallowed
 
 from thalamus.relay import KIND_HEARD, KIND_SPOKE, Thalamus
 
@@ -1080,10 +1079,7 @@ class FrontalLobe:
                 (0.008 + margin * 0.012) * scale,
             )
         except (OSError, ConnectionError, RuntimeError, AttributeError) as e:
-            note_swallowed(
-                "frontal_lobe.prefrontal._on_workspace_ignition",
-                e,
-            )
+            logger.debug(f"frontal_lobe.prefrontal._on_workspace_ignition: {e!r}")
 
     def _exclusion_surprise(self, surprisal: float, impossible: bool) -> None:
         """LC phasic burst on a violated option space.
@@ -1107,10 +1103,7 @@ class FrontalLobe:
             magnitude = 0.02 + bits * 0.005
             self.client.neuro_impulse(CHEM_NOREPINEPHRINE, magnitude)
         except (OSError, ConnectionError, RuntimeError, AttributeError) as e:
-            note_swallowed(
-                "frontal_lobe.prefrontal._exclusion_surprise",
-                e,
-            )
+            logger.debug(f"frontal_lobe.prefrontal._exclusion_surprise: {e!r}")
 
     def _resolve_referent_space(self, user_input: str) -> None:
         """Settle a pending referent space if this utterance realizes it.
@@ -1142,10 +1135,7 @@ class FrontalLobe:
         try:
             self.working_memory.central_executive.direct_attention({}, [str(obs.resolved)])
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "frontal_lobe.prefrontal._resolve_referent_space",
-                e,
-            )
+            logger.debug(f"frontal_lobe.prefrontal._resolve_referent_space: {e!r}")
 
     def _init_cognitive_systems(self, data_dir: str | None = None) -> None:
         """Initialize new cognitive systems wired into the think() loop."""
@@ -1955,7 +1945,7 @@ class FrontalLobe:
             summary = self.client.get_neuro_summary(timeout=2.0)
             self._last_summary = summary
         except (OSError, ConnectionError, RuntimeError, AttributeError) as e:
-            note_swallowed("frontal_lobe.prefrontal.neuro_summary", e)
+            logger.debug(f"frontal_lobe.prefrontal.neuro_summary: {e!r}")
 
         if summary is not None:
             return assess_emotion(summary)
@@ -2218,10 +2208,7 @@ class FrontalLobe:
                 elif route.sub_kind == "wake":
                     self.on_self_command("/wake")
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "frontal_lobe.prefrontal._route_command",
-                    e,
-                )
+                logger.debug(f"frontal_lobe.prefrontal._route_command: {e!r}")
         return Thought(
             content=route.sub_kind,
             intent="self_report",
@@ -3517,10 +3504,7 @@ class FrontalLobe:
             da_gate = max(phasic or 0.0, effective)
             self.memory.tick_tags(dt=dt, dopamine=da_gate, norepinephrine=ne_gate)
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "frontal_lobe.prefrontal.tick",
-                e,
-            )
+            logger.debug(f"frontal_lobe.prefrontal.tick: {e!r}")
         # Minimal self update — the pre-reflective "I" is updated from
         # current neurochemistry. Arousal maps to present-moment
         # awareness (acetylcholine-driven). Without this, the minimal
@@ -3530,10 +3514,7 @@ class FrontalLobe:
             summary = self._read_neuro_summary()
             self.self_model.update_minimal_self(neurochemistry={"acetylcholine": summary.arousal})
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "frontal_lobe.prefrontal.tick",
-                e,
-            )
+            logger.debug(f"frontal_lobe.prefrontal.tick: {e!r}")
         # Self-esteem homeostasis — gradually returns to baseline
         # after boosts or hits. Without this, self-esteem only
         # changes from events and never recovers.
@@ -3560,19 +3541,13 @@ class FrontalLobe:
                 serotonin=chem.get("serotonin", 0.4),
             )
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "frontal_lobe.prefrontal.tick",
-                e,
-            )
+            logger.debug(f"frontal_lobe.prefrontal.tick: {e!r}")
             # Daemon unreachable (offline mind): keep the field alive
             # on default parameters rather than freezing it.
             try:
                 self.network.cortical_tick()
             except Exception as e2:  # noqa: BLE001
-                note_swallowed(
-                    "frontal_lobe.prefrontal.tick",
-                    e2,
-                )
+                logger.debug(f"frontal_lobe.prefrontal.tick: {e2!r}")
 
     def _think_early_routes(
         self,
@@ -3649,10 +3624,7 @@ class FrontalLobe:
         try:
             self._store_conversation_memory(user_input, response, perception, state.emotion)
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "frontal_lobe.prefrontal._record_early_turn",
-                e,
-            )
+            logger.debug(f"frontal_lobe.prefrontal._record_early_turn: {e!r}")
         try:
             from memory import Turn
 
@@ -3679,10 +3651,7 @@ class FrontalLobe:
                 sentiment=state.emotion.valence,
             )
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "frontal_lobe.prefrontal._record_early_turn",
-                e,
-            )
+            logger.debug(f"frontal_lobe.prefrontal._record_early_turn: {e!r}")
 
     def _think_setup(self) -> tuple[dict[str, float], float]:
         """Initialize per-think bookkeeping and return (timing, t0).
@@ -3906,10 +3875,7 @@ class FrontalLobe:
             quick_emotion = assess_emotion(summary)
             self._learn_word_from_labeling(raw_input, quick_emotion)
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "frontal_lobe.prefrontal._think_learn_emotion_label",
-                e,
-            )
+            logger.debug(f"frontal_lobe.prefrontal._think_learn_emotion_label: {e!r}")
 
     def _think_early_broadcast(self, perception: Perception) -> None:
         """Broadcast the percept to the global workspace early.
@@ -3992,10 +3958,7 @@ class FrontalLobe:
                         cog_reading.surprise * 0.02,
                     )
             except (OSError, ConnectionError, RuntimeError) as e:
-                note_swallowed(
-                    "frontal_lobe.prefrontal._think_cognitive_surprise",
-                    e,
-                )
+                logger.debug(f"frontal_lobe.prefrontal._think_cognitive_surprise: {e!r}")
 
     def _think_post_response(
         self,
@@ -4143,9 +4106,8 @@ class FrontalLobe:
                     user_input, comprehension_result, direction="inbound"
                 )
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "frontal_lobe.prefrontal._think_comprehend_and_predict.language_latent",
-                    e,
+                logger.debug(
+                    f"frontal_lobe.prefrontal._think_comprehend_and_predict.language_latent: {e!r}"
                 )
 
         # If a metaphor was detected, interpret it so Genesis
@@ -4176,9 +4138,8 @@ class FrontalLobe:
                 al.learn_from_observation(user_input)
                 al.perceptual_learning(user_input)
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "frontal_lobe.prefrontal._think_comprehend_and_predict.observe",
-                    e,
+                logger.debug(
+                    f"frontal_lobe.prefrontal._think_comprehend_and_predict.observe: {e!r}"
                 )
 
         # ── 0.5 Language acquisition — statistical learning from input ──
@@ -4204,10 +4165,7 @@ class FrontalLobe:
                     context_concepts=[cr.concept for cr in comprehension_result.key_concepts],
                 )
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "frontal_lobe.prefrontal._think_comprehend_and_predict",
-                    e,
-                )
+                logger.debug(f"frontal_lobe.prefrontal._think_comprehend_and_predict: {e!r}")
 
         # Feed the learned multi-word chunks into comprehension — a
         # coordinator inside a learned chunk ("trial and error") is
@@ -4216,10 +4174,7 @@ class FrontalLobe:
         try:
             self.comprehension.set_known_chunks(self.language.learned_chunks)
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "frontal_lobe.prefrontal._think_comprehend_and_predict",
-                e,
-            )
+            logger.debug(f"frontal_lobe.prefrontal._think_comprehend_and_predict: {e!r}")
 
         prediction, recent_turns = self._pre_input_prediction()
         return comprehension_result, learning_events, prediction, recent_turns
@@ -4234,10 +4189,7 @@ class FrontalLobe:
                 if interpretation:
                     self._store_metaphor_understanding(metaphor, interpretation)
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "frontal_lobe.prefrontal._think_comprehend_and_predict",
-                    e,
-                )
+                logger.debug(f"frontal_lobe.prefrontal._think_comprehend_and_predict: {e!r}")
 
     def _pre_input_prediction(self) -> tuple[Prediction, list]:
         """Stage 0.5 predictive coding — generate the prediction BEFORE
@@ -4491,10 +4443,7 @@ class FrontalLobe:
             summary = self.client.get_neuro_summary()
             self._last_summary = summary
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "frontal_lobe.prefrontal._read_neuro_summary",
-                e,
-            )
+            logger.debug(f"frontal_lobe.prefrontal._read_neuro_summary: {e!r}")
             summary = self._last_summary
         if summary is None:
             # No summary available (first call and daemon unreachable) —
@@ -4602,10 +4551,7 @@ class FrontalLobe:
                 retrieval=summary.retrieval_weight,
             )
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "frontal_lobe.prefrontal._compute_memory_mode_and_sync",
-                e,
-            )
+            logger.debug(f"frontal_lobe.prefrontal._compute_memory_mode_and_sync: {e!r}")
 
         # Core affect → the limbic appraiser: the organism's standing
         # (valence, arousal) is the integrator's initial condition —
@@ -4615,10 +4561,7 @@ class FrontalLobe:
 
             set_core_affect(valence=summary.valence, arousal=summary.arousal)
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "frontal_lobe.prefrontal._compute_memory_mode_and_sync",
-                e,
-            )
+            logger.debug(f"frontal_lobe.prefrontal._compute_memory_mode_and_sync: {e!r}")
 
         try:
             from brain_waves import compute_gamma_synchrony
@@ -4788,10 +4731,7 @@ class FrontalLobe:
                 if dominant is not None:
                     add_brain_wave_drive(BrainWave.GAMMA, dominant.intensity * 0.3)
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "frontal_lobe.prefrontal._think_emotion_tom_attention",
-                e,
-            )
+            logger.debug(f"frontal_lobe.prefrontal._think_emotion_tom_attention: {e!r}")
 
         damasio_feeling = self._update_damasio_self(user_input, emotion)
 
@@ -4824,7 +4764,7 @@ class FrontalLobe:
                     bounds=_GENERAL_MAP_BOUNDS,
                 )
         except Exception as e:  # noqa: BLE001 — orientation must not break the turn
-            note_swallowed("frontal_lobe.prefrontal._observe_affective_orientation", e)
+            logger.debug(f"frontal_lobe.prefrontal._observe_affective_orientation: {e!r}")
 
     # Bond growth per turn with her person: every recognized
     # interaction closes a small fraction of the remaining distance
@@ -4897,7 +4837,7 @@ class FrontalLobe:
                             origin="bond",
                         )
                 except Exception as e:  # noqa: BLE001
-                    note_swallowed("frontal_lobe.prefrontal._bond_edge", e)
+                    logger.debug(f"frontal_lobe.prefrontal._bond_edge: {e!r}")
         self.active_inference.update_user_affect(user_affect)
 
     def _think_memory_reason_executive(
@@ -4941,7 +4881,7 @@ class FrontalLobe:
                     try:
                         self.memory.reconsolidate(ep.episode_id, mod)
                     except Exception as e:  # noqa: BLE001
-                        note_swallowed("frontal_lobe.prefrontal.reconsolidate", e)
+                        logger.debug(f"frontal_lobe.prefrontal.reconsolidate: {e!r}")
         _t_build_ctx = _time.perf_counter() - _sub_t0
 
         # Top-down drive: memory retrieval boosts theta (the
@@ -5192,10 +5132,7 @@ class FrontalLobe:
                 tonic if tonic is not None else self.td_learner.average_reward_rate()
             )
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "frontal_lobe.prefrontal._apply_decision_engine",
-                e,
-            )
+            logger.debug(f"frontal_lobe.prefrontal._apply_decision_engine: {e!r}")
 
         # Make the decision.
         outcome = self.decision_engine.decide(
@@ -6193,10 +6130,7 @@ class FrontalLobe:
         try:
             emotion = assess_emotion(self.client.get_neuro_summary())
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "frontal_lobe.prefrontal._process_question_answer",
-                e,
-            )
+            logger.debug(f"frontal_lobe.prefrontal._process_question_answer: {e!r}")
             # Fall back to a neutral emotion so the acknowledgment
             # still works even if the daemon is unreachable.
             from limbic_system.emotion import EmotionalState
@@ -6453,10 +6387,7 @@ class FrontalLobe:
                 if any(tw in nn or nn in tw for tw in topic_words for nn in neighbor_names):
                     return True
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "frontal_lobe.prefrontal._concept_relates_to_lesson",
-                e,
-            )
+            logger.debug(f"frontal_lobe.prefrontal._concept_relates_to_lesson: {e!r}")
         return False
 
     def _think_curiosity_and_narrative(
@@ -6750,10 +6681,7 @@ class FrontalLobe:
                     acetylcholine=float(core.chemicals.get("acetylcholine", 0.35)),
                 )
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "frontal_lobe.prefrontal._think_stdp_spaced_td",
-                e,
-            )
+            logger.debug(f"frontal_lobe.prefrontal._think_stdp_spaced_td: {e!r}")
         # The "state" is the set of active concepts (perception topics).
         # The "reward" is how well the interaction went (confidence +
         # emotional valence). The "next state" is the thought's topics.
@@ -6804,10 +6732,7 @@ class FrontalLobe:
                 self._rpe_abs_mean = abs_rpe
                 self._rpe_abs_var = 0.0
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "frontal_lobe.prefrontal._think_stdp_spaced_td",
-                e,
-            )
+            logger.debug(f"frontal_lobe.prefrontal._think_stdp_spaced_td: {e!r}")
         # ACC feedback monitoring (Holroyd & Coles, 2002): a negative
         # δ is an outcome worse than expected — the FRN. The dopamine
         # dip below routes the same signal to the neurochemical layer.
@@ -6917,10 +6842,7 @@ class FrontalLobe:
             if self.situation_model.consume_episode_shift() and participants:
                 self.working_memory.central_executive.switch_task(participants[0])
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "frontal_lobe.prefrontal._think_comprehend_and_predict",
-                e,
-            )
+            logger.debug(f"frontal_lobe.prefrontal._think_comprehend_and_predict: {e!r}")
 
     _INTRO_RE: ClassVar[re.Pattern[str]] = re.compile(
         r"\b(?:my name is|i'?m|i am)\s+([a-z][a-z'-]*)", re.IGNORECASE
@@ -7262,7 +7184,7 @@ class FrontalLobe:
                     try:
                         _level, saturated = self._parietal.abstract.relational_complexity(topic)
                     except Exception as e:  # noqa: BLE001
-                        note_swallowed("frontal_lobe.prefrontal.relational_complexity", e)
+                        logger.debug(f"frontal_lobe.prefrontal.relational_complexity: {e!r}")
                         saturated = False
                     if saturated:
                         topic_depth = min(topic_depth, 2)
@@ -8738,10 +8660,7 @@ class FrontalLobe:
             arousal = self._build_meta_emotion().arousal
         except Exception as e:  # noqa: BLE001 — meta-emotion may be
             # unavailable before first turn; fall back to neutral 0.5.
-            note_swallowed(
-                "frontal_lobe.prefrontal._competence_salience",
-                e,
-            )
+            logger.debug(f"frontal_lobe.prefrontal._competence_salience: {e!r}")
         return _finite_or(
             0.5 * _finite_or(arousal, 0.0) + 0.5 * _finite_or(self._get_dopamine_level(), 0.0),
             0.0,
@@ -8979,10 +8898,7 @@ class FrontalLobe:
                 if last:
                     parts.append(f"Last repair: {last['check_type']} — {last['issue'][:50]}")
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "frontal_lobe.prefrontal._introspect_learning_systems",
-                    e,
-                )
+                logger.debug(f"frontal_lobe.prefrontal._introspect_learning_systems: {e!r}")
         # Damasio proto-self — the pre-cognitive body-state mapping.
         # The feeling of being comes from the proto-self; the core
         # self is the cognitive experience of it.
@@ -8993,10 +8909,7 @@ class FrontalLobe:
             if episodes:
                 parts.append(f"Core episodes: {len(episodes)}")
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "frontal_lobe.prefrontal._introspect_learning_systems",
-                e,
-            )
+            logger.debug(f"frontal_lobe.prefrontal._introspect_learning_systems: {e!r}")
         # System monitor — self-awareness of its own machine. Without
         # this, it has no introspective access to its hardware state.
         if self.system_monitor is not None:
@@ -9005,10 +8918,7 @@ class FrontalLobe:
                 if devs:
                     parts.append(f"System deviations: {devs[:80]}")
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "frontal_lobe.prefrontal._introspect_learning_systems",
-                    e,
-                )
+                logger.debug(f"frontal_lobe.prefrontal._introspect_learning_systems: {e!r}")
 
     def get_curiosity_questions(self) -> list[Question]:
         """Return the current curiosity questions."""

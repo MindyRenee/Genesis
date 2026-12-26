@@ -35,8 +35,6 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from genesis_client.swallow import note_swallowed
-
 if TYPE_CHECKING:
     from temporal_lobe.concepts import ConceptNetwork
 
@@ -1405,10 +1403,7 @@ class TaskCompetence:
                 )
         except Exception as e:  # noqa: BLE001
             # Grounding is best-effort; never break consolidation.
-            note_swallowed(
-                "reasoning.competence._ground_skill",
-                e,
-            )
+            logger.debug(f"reasoning.competence._ground_skill: {e!r}")
 
     def mark_skill_failure(self, skill_id: str) -> None:
         skill = self.skills.get(skill_id)

@@ -74,7 +74,6 @@ from collections import deque
 from collections.abc import Iterator
 from typing import Any
 
-from genesis_client.swallow import note_swallowed
 from genesis_client.threads import named_thread
 from infrastructure.net import bounded_urlopen as _bounded_urlopen
 from infrastructure.net import parse_retry_after as _parse_retry_after
@@ -736,7 +735,7 @@ class DiscordFeed:
             try:
                 self._live_id = json.loads(resp).get("id")
             except ValueError as e:
-                note_swallowed("discord.feed.live_status_parse", e)
+                logger.debug(f"discord.feed.live_status_parse: {e!r}")
         return status, retry_after, permanent
 
     def _post_live_text(
@@ -782,7 +781,7 @@ class DiscordFeed:
             try:
                 self._live_id = json.loads(resp).get("id")
             except ValueError as e:
-                note_swallowed("discord.feed.live_status_parse", e)
+                logger.debug(f"discord.feed.live_status_parse: {e!r}")
         return status, retry_after, permanent
 
     def _send(

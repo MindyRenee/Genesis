@@ -102,7 +102,6 @@ os.environ.setdefault("MKL_NUM_THREADS", "4")
 from brainstem.metronome import _AdaptiveInterval
 from discord.feed import DiscordFeed, FeedLogHandler, StderrTee
 from genesis_client.ltm_index import scan_ltm_index
-from genesis_client.swallow import note_swallowed, swallow_report
 from genesis_client.threads import named_thread
 from infrastructure.config import default_data_dir
 from infrastructure.pulse import Pulse
@@ -950,7 +949,6 @@ def _render_status(mind: Mind) -> str:
     """Render Genesis's current status as a string."""
     status = mind.status()
     waves = mind.brain_waves()
-    swallowed = swallow_report()
     lines = [
         "",
         "  ┌─ Genesis Status ────────────────────────────────",
@@ -975,7 +973,6 @@ def _render_status(mind: Mind) -> str:
             f"  │  LTM episodes:   {status['ltm_count']}",
             f"  │  Interactions:   {status['interactions']}",
             f"  │  Language:       {status['language']}",
-            f"  │  Swallowed:      {swallowed['total']} across {swallowed['distinct_sites']} sites",
         ]
     )
     if mind.is_teaching:
@@ -2522,7 +2519,7 @@ def _write_mind_suppress(data_dir: str) -> None:
             f"stopped {int(time.time() * 1000)}\n"
         )
     except OSError as e:
-        note_swallowed("genesis_cli.mind_suppress.write", e)
+        logger.debug(f"genesis_cli.mind_suppress.write: {e!r}")
 
 
 def _clear_mind_suppress(data_dir: str) -> None:
@@ -2530,7 +2527,7 @@ def _clear_mind_suppress(data_dir: str) -> None:
     try:
         Path(os.path.join(data_dir, _MIND_SUPPRESS_FILE)).unlink(missing_ok=True)
     except OSError as e:
-        note_swallowed("genesis_cli.mind_suppress.clear", e)
+        logger.debug(f"genesis_cli.mind_suppress.clear: {e!r}")
 
 
 def _stop_all(data_dir: str) -> int:
@@ -2846,7 +2843,7 @@ class _AdoptedDaemon:
         try:
             os.kill(self._pid, signal.SIGTERM)
         except OSError as e:
-            note_swallowed("genesis_cli.adopted_daemon.terminate", e)
+            logger.debug(f"genesis_cli.adopted_daemon.terminate: {e!r}")
 
     def wait(self, timeout: float | None = None) -> int:
         """Block until the adopted daemon exits or the deadline lapses.
@@ -3099,7 +3096,7 @@ class _Rebirth:
                 self._check_retina()
                 self._check_spore()
             except Exception as e:  # noqa: BLE001 — a watcher that dies leaves her unguarded
-                note_swallowed("genesis_cli.rebirth.cycle", e)
+                logger.debug(f"genesis_cli.rebirth.cycle: {e!r}")
 
     def _check_daemon(self) -> None:
         handle = self.daemon
@@ -3145,7 +3142,7 @@ class _Rebirth:
         try:
             new = spawn()
         except Exception as e:  # noqa: BLE001
-            note_swallowed("genesis_cli.rebirth.retina", e)
+            logger.debug(f"genesis_cli.rebirth.retina: {e!r}")
             new = None
         self.retina = new
         self._retina_spawned_at = time.monotonic() if isinstance(new, subprocess.Popen) else 0.0
@@ -3882,7 +3879,7 @@ def _shutdown(
         try:
             spore()
         except Exception as e:  # noqa: BLE001
-            note_swallowed("genesis_cli.spore.final", e)
+            logger.debug(f"genesis_cli.spore.final: {e!r}")
     # The whole body gets its stop request in the same breath:
     # the daemon's graceful ask lands first (its own teardown flag is
     # already falling by the time the eyes close), then every child
@@ -4313,7 +4310,7 @@ def _run_after_mind_start(
         except KeyboardInterrupt as e:
             # The SIGINT handler owns the flag; this absorb is
             # only the wait waking early.
-            note_swallowed("genesis_cli.resident.wait", e)
+            logger.debug(f"genesis_cli.resident.wait: {e!r}")
         thoughts = [
             t
             for t in thought_collector.get_all()

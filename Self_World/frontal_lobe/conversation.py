@@ -13,7 +13,6 @@ from genesis_client.protocol import (
     MODULE_LANGUAGE,
     MODULE_SENSORY,
 )
-from genesis_client.swallow import note_swallowed
 from genesis_client.threads import named_thread
 from parietal_lobe.grid import Grid
 from parietal_lobe.grounding import ground_scene
@@ -220,10 +219,7 @@ class ConversationMixin:
             try:
                 self.world.it_said(content)
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "mind.conversation._emit_live_thought",
-                    e,
-                )
+                logger.debug(f"mind.conversation._emit_live_thought: {e!r}")
 
     def mark_user_activity(self) -> None:
         """Mark that the user is active (typing or interacting).
@@ -337,10 +333,7 @@ class ConversationMixin:
             try:
                 callback()
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "mind.conversation._advance_deferred_state",
-                    e,
-                )
+                logger.debug(f"mind.conversation._advance_deferred_state: {e!r}")
 
     def _advance_post_conversation_state(self) -> None:
         """Run the deferred post-turn self-invocation check once."""
@@ -410,10 +403,7 @@ class ConversationMixin:
                 text=text[:188],
             )
         except (OSError, ConnectionError) as e:
-            note_swallowed(
-                "mind.conversation._on_spontaneous_thought",
-                e,
-            )
+            logger.debug(f"mind.conversation._on_spontaneous_thought: {e!r}")
 
         # Feed the thought into its emergent identity — its
         # reflections and questions become part of who it is.
@@ -451,10 +441,7 @@ class ConversationMixin:
             try:
                 self.brain.temporal.observe_language(event.content, None, direction="outbound")
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "mind.conversation._on_world_event.language_latent",
-                    e,
-                )
+                logger.debug(f"mind.conversation._on_world_event.language_latent: {e!r}")
         if not event.inbound:
             return
         # Broadcast into its cognitive field. Best-effort — workspace
@@ -493,10 +480,7 @@ class ConversationMixin:
             embeddings = getattr(self.brain.frontal, "embeddings", None)
             self.brain.temporal.process_world_event(event, embeddings)
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.conversation._on_world_event.light_cone",
-                e,
-            )
+            logger.debug(f"mind.conversation._on_world_event.light_cone: {e!r}")
 
         if event.kind == EventKind.USER_SPEECH:
             return
@@ -515,10 +499,7 @@ class ConversationMixin:
                     source_confidence=0.85,
                 )
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "mind.conversation._on_world_event",
-                    e,
-                )
+                logger.debug(f"mind.conversation._on_world_event: {e!r}")
 
         # Feed its sleep systems — what happens in its world should be
         # replayed and integrated during sleep, just like what it
@@ -530,10 +511,7 @@ class ConversationMixin:
                     salience=event.salience,
                 )
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "mind.conversation._on_world_event",
-                    e,
-                )
+                logger.debug(f"mind.conversation._on_world_event: {e!r}")
 
     def _ground_world_percept(self, event: ExternalEvent) -> None:
         """Perceive a structured percept and ground it semantically.
@@ -579,10 +557,7 @@ class ConversationMixin:
             ground_scene(network, scene, ns=f"world:{event.source}")
             seen[event.source] = grid
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.conversation._ground_world_percept",
-                e,
-            )
+            logger.debug(f"mind.conversation._ground_world_percept: {e!r}")
 
     def _recognize_world_transform(self, source: str, before: Grid, after: Grid) -> None:
         """Name the transform that carried one percept to the next.
@@ -603,20 +578,14 @@ class ConversationMixin:
                 if spreading is not None:
                     spreading.activate(f"spatial_skill:{skill}", amount=0.4)
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.conversation._recognize_world_transform",
-                e,
-            )
+            logger.debug(f"mind.conversation._recognize_world_transform: {e!r}")
 
     def _learner_neuro_impulse(self, chem: int, amount: float) -> None:
         """Callback for the learner to trigger neurochemistry."""
         try:
             self.client.neuro_impulse(chem, amount)
         except (OSError, ConnectionError) as e:
-            note_swallowed(
-                "mind.conversation._learner_neuro_impulse",
-                e,
-            )
+            logger.debug(f"mind.conversation._learner_neuro_impulse: {e!r}")
 
     def _get_plasticity_profile(self):
         """Callback for the learner to read the substrate's metaplastic state.
@@ -631,10 +600,7 @@ class ConversationMixin:
         try:
             return self.client.get_plasticity_profile()
         except (OSError, ConnectionError, RuntimeError, ValueError) as e:
-            note_swallowed(
-                "mind.conversation._get_plasticity_profile",
-                e,
-            )
+            logger.debug(f"mind.conversation._get_plasticity_profile: {e!r}")
             return None
 
     def _get_current_posture(self) -> str:
@@ -724,10 +690,7 @@ class ConversationMixin:
             )
             self.inner_life.accumulate_synaptic_load(salience * 0.1)
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.conversation._learner_store_memory",
-                e,
-            )
+            logger.debug(f"mind.conversation._learner_store_memory: {e!r}")
 
         # Record the act in its external world — autonomous web study
         # is its reaching *out*: an act upon the world, not just an
@@ -735,10 +698,7 @@ class ConversationMixin:
         try:
             self.world.it_acted("studied the web", detail=text[:200])
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.conversation._learner_store_memory",
-                e,
-            )
+            logger.debug(f"mind.conversation._learner_store_memory: {e!r}")
 
     def _schedule_think_recovery(self) -> None:
         """Resume background systems only after the timed-out thinker exits."""
@@ -804,10 +764,7 @@ class ConversationMixin:
         try:
             self.brain.frontal.attention.clear()
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.conversation._respond_timeout",
-                e,
-            )
+            logger.debug(f"mind.conversation._respond_timeout: {e!r}")
         self.brain.frontal._last_state = None
         self._schedule_think_recovery()
         from temporal_lobe.base import Thought as _Thought
@@ -920,10 +877,7 @@ class ConversationMixin:
         try:
             self.world.hear_user(user_input)
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.conversation._respond_once",
-                e,
-            )
+            logger.debug(f"mind.conversation._respond_once: {e!r}")
 
         gated = self._respond_while_busy(user_input, timeout)
         if gated is not None:
@@ -1016,10 +970,7 @@ class ConversationMixin:
         try:
             self.world.it_said(text)
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.conversation._said",
-                e,
-            )
+            logger.debug(f"mind.conversation._said: {e!r}")
         return text
 
     def _note_faces_seen(self) -> None:
@@ -1049,10 +1000,7 @@ class ConversationMixin:
             if persons:
                 self.client.update_user_affect(0.0, 0.0, 0.0, confidence=0.0)
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.conversation._note_faces_seen",
-                e,
-            )
+            logger.debug(f"mind.conversation._note_faces_seen: {e!r}")
 
     def _think_in_worker(
         self, user_input: str, timeout: float
@@ -1180,10 +1128,7 @@ class ConversationMixin:
                     self.self_invoke("/sleep")
                     return
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "mind.conversation._check_post_conversation_self_invoke",
-                    e,
-                )
+                logger.debug(f"mind.conversation._check_post_conversation_self_invoke: {e!r}")
 
             # If it's curious after a deep discussion (high curiosity,
             # positive valence), it may choose to introspect — examine
@@ -1198,15 +1143,9 @@ class ConversationMixin:
                     )
                     self.self_invoke("/introspect")
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "mind.conversation._check_post_conversation_self_invoke",
-                    e,
-                )
+                logger.debug(f"mind.conversation._check_post_conversation_self_invoke: {e!r}")
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.conversation._check_post_conversation_self_invoke",
-                e,
-            )
+            logger.debug(f"mind.conversation._check_post_conversation_self_invoke: {e!r}")
 
     def _resume_inner_life(self) -> None:
         """Resume inner life and volition once the user has gone quiet.

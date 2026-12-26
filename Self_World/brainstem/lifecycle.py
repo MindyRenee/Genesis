@@ -28,7 +28,6 @@ from genesis_client.protocol import (
     ZONE_IDLE,
     ZONE_SLEEPING,
 )
-from genesis_client.swallow import note_swallowed, set_swallow_sink
 from genesis_client.threads import named_thread
 
 if TYPE_CHECKING:
@@ -85,7 +84,7 @@ def _write_json_file(path: str, obj: dict) -> bool:
         os.replace(tmp, path)
         return True
     except OSError as e:
-        note_swallowed("mind.lifecycle._write_json_file", e)
+        logger.debug(f"mind.lifecycle._write_json_file: {e!r}")
         return False
 
 
@@ -287,19 +286,13 @@ class LifecycleMixin:
                 f"LTM warmup find_similar took {_warmup_time.perf_counter() - _warmup_t0:.2f}s"
             )
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.lifecycle._start_restore_state",
-                e,
-            )
+            logger.debug(f"mind.lifecycle._start_restore_state: {e!r}")
         _embed_t0 = _warmup_time.perf_counter()
         try:
             self.brain.frontal.embeddings.find_similar_to_text("warmup", k=1, threshold=0.5)
             logger.debug(f"embeddings warmup took {_warmup_time.perf_counter() - _embed_t0:.2f}s")
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.lifecycle._start_restore_state",
-                e,
-            )
+            logger.debug(f"mind.lifecycle._start_restore_state: {e!r}")
 
     def _start_introspect_and_train(self) -> None:
         """Introspect on identity."""
@@ -350,10 +343,7 @@ class LifecycleMixin:
             try:
                 self.client.update_module_status(module_id, MODULE_STATUS_RUNNING)
             except (OSError, ConnectionError) as e:
-                note_swallowed(
-                    "mind.lifecycle._mark_modules_running",
-                    e,
-                )
+                logger.debug(f"mind.lifecycle._mark_modules_running: {e!r}")
 
     @staticmethod
     def _registered_modules() -> tuple:
@@ -402,7 +392,7 @@ class LifecycleMixin:
         try:
             self.notifications.reset()
         except Exception as e:  # noqa: BLE001
-            note_swallowed("mind.lifecycle.rejoin_body", e)
+            logger.debug(f"mind.lifecycle.rejoin_body: {e!r}")
         # The daemon rebooted under a living mind — its fresh sentinel
         # carries a new boot_ms and an unclean previous stop. Acknowledge
         # the body's discontinuity; the mind's own sentinel is untouched
@@ -429,7 +419,7 @@ class LifecycleMixin:
         try:
             self._note_discontinuity_inner(mind_rejoin=mind_rejoin)
         except Exception as e:  # noqa: BLE001
-            note_swallowed("mind.lifecycle._note_discontinuity", e)
+            logger.debug(f"mind.lifecycle._note_discontinuity: {e!r}")
 
     def _note_discontinuity_inner(self, *, mind_rejoin: bool) -> None:
         from journal import record_event
@@ -509,7 +499,7 @@ class LifecycleMixin:
             self.client.neuro_impulse(CHEM_EPINEPHRINE, 0.05 * scale)
             self.client.neuro_impulse(CHEM_CRH, 0.03 * scale)
         except (OSError, ConnectionError, AttributeError) as e:
-            note_swallowed("mind.lifecycle._feel_discontinuity", e)
+            logger.debug(f"mind.lifecycle._feel_discontinuity: {e!r}")
 
     def _narrate_discontinuity(self, summary: str, significance: str) -> None:
         """Write the interruption into her autobiography.
@@ -538,7 +528,7 @@ class LifecycleMixin:
                 concepts=["interruption", "self"],
             )
         except Exception as e:  # noqa: BLE001
-            note_swallowed("mind.lifecycle._narrate_discontinuity", e)
+            logger.debug(f"mind.lifecycle._narrate_discontinuity: {e!r}")
 
     def _mark_modules_stopping(self) -> None:
         """Move live modules to `Stopping` before they are torn down.
@@ -551,10 +541,7 @@ class LifecycleMixin:
             try:
                 self.client.update_module_status(module_id, MODULE_STATUS_STOPPING)
             except (OSError, ConnectionError, RuntimeError) as e:
-                note_swallowed(
-                    "mind.lifecycle._mark_modules_stopping",
-                    e,
-                )
+                logger.debug(f"mind.lifecycle._mark_modules_stopping: {e!r}")
 
     def _start_engage_restored_sleep(self) -> None:
         """Engage the sleep mechanism if restoring a saved sleep state.
@@ -645,7 +632,7 @@ class LifecycleMixin:
             try:
                 arcade.announce()
             except Exception as e:  # noqa: BLE001
-                note_swallowed("mind.lifecycle.arcade_announce", e)
+                logger.debug(f"mind.lifecycle.arcade_announce: {e!r}")
 
         # Start the autosave thread — periodically saves cognitive
         # state so a crash or kill doesn't lose learned knowledge.
@@ -699,10 +686,7 @@ class LifecycleMixin:
                 try:
                     self.record_growth_snapshot()
                 except Exception as e:  # noqa: BLE001
-                    note_swallowed(
-                        "mind.lifecycle._autosave_loop",
-                        e,
-                    )
+                    logger.debug(f"mind.lifecycle._autosave_loop: {e!r}")
                 if self._save_state():
                     logger.debug("Autosaved cognitive state")
                     self._autosave_failures = 0
@@ -722,10 +706,7 @@ class LifecycleMixin:
                 try:
                     self.client.sync()
                 except (OSError, ConnectionError) as e:
-                    note_swallowed(
-                        "mind.lifecycle._autosave_loop",
-                        e,
-                    )
+                    logger.debug(f"mind.lifecycle._autosave_loop: {e!r}")
 
                 # Periodically archive dormant concepts to long-term
                 # storage to prevent working-memory bloat from the
@@ -806,11 +787,10 @@ class LifecycleMixin:
                     if pruned > 0:
                         logger.info(f"Pruned {pruned} dormant concepts (no archive)")
         except Exception as e:
-            # Log loudly as well as tallying. This runs from a background
-            # autosave thread and the tally is only visible via
-            # `swallow_report()`, so an exception here used to mean
-            # working memory silently stayed over budget with nothing in
-            # the log saying why. That is exactly how a hard failure in
+            # Log loudly: this runs from a background autosave thread,
+            # so without this an exception here meant working memory
+            # silently stayed over budget with nothing in the log
+            # saying why. That is exactly how a hard failure in
             # the spill path — one that wrote concepts to the archive and
             # then aborted before trimming working memory — persisted
             # unnoticed and presented as "archiving is zero".
@@ -820,10 +800,7 @@ class LifecycleMixin:
                 e,
                 exc_info=True,
             )
-            note_swallowed(
-                "mind.lifecycle._archive_dormant_concepts",
-                e,
-            )
+            logger.debug(f"mind.lifecycle._archive_dormant_concepts: {e!r}")
 
     def restore_archive(self) -> int:
         """Recall all archived concepts back into working memory.
@@ -841,10 +818,7 @@ class LifecycleMixin:
             recalled = network.restore_archive_to_working_memory()
             return recalled
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.lifecycle.restore_archive",
-                e,
-            )
+            logger.debug(f"mind.lifecycle.restore_archive: {e!r}")
             return 0
 
     def stop(self) -> bool:
@@ -884,7 +858,7 @@ class LifecycleMixin:
             try:
                 channel.stop()
             except Exception as e:  # noqa: BLE001
-                note_swallowed("mind.lifecycle.stop.listener", e)
+                logger.debug(f"mind.lifecycle.stop.listener: {e!r}")
 
         clean_shutdown &= self._join_service_threads()
         clean_shutdown &= self._stop_subsystems()
@@ -900,7 +874,7 @@ class LifecycleMixin:
             try:
                 channel.close()
             except Exception as e:  # noqa: BLE001
-                note_swallowed("mind.lifecycle.stop.channel", e)
+                logger.debug(f"mind.lifecycle.stop.channel: {e!r}")
 
         # Close the cognitive journal last of all writers — it is the
         # record of everything above. Clearing the active binding stops
@@ -911,9 +885,6 @@ class LifecycleMixin:
         from journal import set_active
 
         set_active(None)
-        # Detach the swallow sink too, so a late catch site in a
-        # shutting-down subsystem cannot write to a closed journal.
-        set_swallow_sink(None)
 
         # Mark this mind's session sentinel — the next mind to inhabit
         # the data dir reads clean_stop and knows this one said
@@ -960,10 +931,7 @@ class LifecycleMixin:
             self.inner_life.stop()
             self.regulator.stop()
         except KeyboardInterrupt as e:
-            note_swallowed(
-                "mind.lifecycle.stop",
-                e,
-            )  # user pressed Ctrl+C — still try to save
+            logger.debug(f"mind.lifecycle.stop: {e!r}")  # user pressed Ctrl+C — still try to save
             return False
         return True
 
@@ -1006,10 +974,7 @@ class LifecycleMixin:
             try:
                 archive.close()
             except (OSError, RuntimeError) as e:
-                note_swallowed(
-                    "mind.lifecycle.stop",
-                    e,
-                )
+                logger.debug(f"mind.lifecycle.stop: {e!r}")
                 clean = False
 
         # Close the canonical edge log — already fsynced at save, this
@@ -1019,10 +984,7 @@ class LifecycleMixin:
             try:
                 edge_log.close()
             except (OSError, RuntimeError) as e:
-                note_swallowed(
-                    "mind.lifecycle.stop",
-                    e,
-                )
+                logger.debug(f"mind.lifecycle.stop: {e!r}")
         return clean
 
     def _release_daemon(self) -> bool:
@@ -1033,33 +995,31 @@ class LifecycleMixin:
         and lets a reader distinguish a clean shutdown from a crash
         that skipped this.
         """
-        self._mark_modules_stopping()
-        for module_id in self._registered_modules():
-            try:
-                self.client.update_module_status(module_id, MODULE_STATUS_STOPPED)
-            except (OSError, ConnectionError, KeyboardInterrupt) as e:
-                note_swallowed(
-                    "mind.lifecycle.stop",
-                    e,
-                )  # daemon may already be gone
+        # If the daemon's socket file is already gone there is nothing
+        # left to tell it — every status write below would fail with
+        # DaemonNotRunning. Skip straight to the local disconnect; a
+        # stale socket file still gets a real attempt, since existence
+        # does not prove the daemon is alive.
+        daemon_reachable = self.client.daemon_reachable()
+        if daemon_reachable:
+            self._mark_modules_stopping()
+            for module_id in self._registered_modules():
+                try:
+                    self.client.update_module_status(module_id, MODULE_STATUS_STOPPED)
+                except (OSError, ConnectionError, KeyboardInterrupt) as e:
+                    logger.debug(f"mind.lifecycle.stop: {e!r}")  # daemon may already be gone
 
-        # Try to tell the daemon we're idle, but don't crash if it's dead
-        try:
-            self.client.set_zone(ZONE_IDLE)
-            self.client.sync()
-        except (OSError, ConnectionError, RuntimeError, KeyboardInterrupt) as e:
-            note_swallowed(
-                "mind.lifecycle.stop",
-                e,
-            )  # daemon may already be gone
+            # Try to tell the daemon we're idle, but don't crash if it's dead
+            try:
+                self.client.set_zone(ZONE_IDLE)
+                self.client.sync()
+            except (OSError, ConnectionError, RuntimeError, KeyboardInterrupt) as e:
+                logger.debug(f"mind.lifecycle.stop: {e!r}")  # daemon may already be gone
 
         try:
             self.client.disconnect()
         except (OSError, ConnectionError, RuntimeError, KeyboardInterrupt) as e:
-            note_swallowed(
-                "mind.lifecycle.stop",
-                e,
-            )
+            logger.debug(f"mind.lifecycle.stop: {e!r}")
             return False
         return True
 
@@ -1198,10 +1158,7 @@ class LifecycleMixin:
             if restored:
                 logger.info("Rehydrated %d learned sentiment scores", restored)
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.lifecycle._load_saved_state",
-                e,
-            )
+            logger.debug(f"mind.lifecycle._load_saved_state: {e!r}")
 
     def _restore_saved_components(self, data) -> None:
         """Validate and commit each saved component as one transaction."""
@@ -1472,10 +1429,7 @@ class LifecycleMixin:
                     data["dream_synthesis"],
                 )
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "mind.lifecycle._stage_cognitive_systems",
-                    e,
-                )
+                logger.debug(f"mind.lifecycle._stage_cognitive_systems: {e!r}")
         if "sleep_state" in data:
             is_sleeping, user_sleep, cycle, start_time, start_cycles = self._stage_sleep_state(
                 data["sleep_state"]
@@ -1571,10 +1525,7 @@ class LifecycleMixin:
                     int(ils.get("lucid_dream_count", 0)),
                 )
             except (TypeError, ValueError, AttributeError) as e:
-                note_swallowed(
-                    "mind.lifecycle._stage_cognitive_systems",
-                    e,
-                )
+                logger.debug(f"mind.lifecycle._stage_cognitive_systems: {e!r}")
             else:
                 scalar_updates.extend(
                     (
@@ -1591,7 +1542,7 @@ class LifecycleMixin:
                         staged_world = InnerWorldExperientialLatentSpace()
                         staged_world.restore(ils["inner_world"])
                     except (KeyError, TypeError, ValueError, OverflowError) as error:
-                        note_swallowed("mind.lifecycle._stage_inner_life.inner_world", error)
+                        logger.debug(f"mind.lifecycle._stage_inner_life.inner_world: {error!r}")
                     else:
                         scalar_updates.append((self.inner_life, "inner_world", staged_world))
                 if ils.get("self_latent_space") is not None:
@@ -1601,7 +1552,9 @@ class LifecycleMixin:
                         staged_self_latent = SelfLatentSpaceArchitecture()
                         staged_self_latent.restore(ils["self_latent_space"])
                     except (KeyError, TypeError, ValueError, OverflowError) as error:
-                        note_swallowed("mind.lifecycle._stage_inner_life.self_latent_space", error)
+                        logger.debug(
+                            f"mind.lifecycle._stage_inner_life.self_latent_space: {error!r}"
+                        )
                     else:
                         scalar_updates.append((self, "self_latent_space", staged_self_latent))
                 if ils.get("language_latent_space") is not None:
@@ -1617,8 +1570,8 @@ class LifecycleMixin:
                         OverflowError,
                         ArithmeticError,
                     ) as error:
-                        note_swallowed(
-                            "mind.lifecycle._stage_inner_life.language_latent_space", error
+                        logger.debug(
+                            f"mind.lifecycle._stage_inner_life.language_latent_space: {error!r}"
                         )
                     else:
                         scalar_updates.append(

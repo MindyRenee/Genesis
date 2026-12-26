@@ -24,7 +24,6 @@ from enum import Enum
 
 import numpy as np
 from brain_waves import BrainWave, BrainWaveState
-from genesis_client.swallow import note_swallowed
 from infrastructure.text import collapse_ws
 from limbic_system.sentiment import analyze_sentiment
 from temporal_lobe.concepts import _FUNCTION_WORDS, is_world_concept
@@ -2364,10 +2363,7 @@ class PatternWeights:
             try:
                 os.unlink(tmp_path)
             except OSError as oe:
-                note_swallowed(
-                    "perception.core.save_weights",
-                    oe,
-                )
+                logger.debug(f"perception.core.save_weights: {oe!r}")
             raise
 
     def load_weights(self, path: str) -> None:
@@ -2466,10 +2462,7 @@ def _get_prototype_vectors(embeddings) -> dict[Intent, list[np.ndarray]]:
         _intent_prototype_cache[embeddings] = vectors
     except TypeError as e:
         # duck-typed stores that can't be weak-referenced just skip caching
-        note_swallowed(
-            "perception.core._get_prototype_vectors",
-            e,
-        )
+        logger.debug(f"perception.core._get_prototype_vectors: {e!r}")
     return vectors
 
 

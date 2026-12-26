@@ -35,8 +35,6 @@ from __future__ import annotations
 
 import logging
 
-from genesis_client.swallow import note_swallowed
-
 __all__ = [
     "VERB_LEXICON",
     "agree_verb_phrase",
@@ -1228,10 +1226,7 @@ def person_pronoun(
                     if is_person:
                         return _pick("they", for_object)
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "language.morphology.person_pronoun",
-                    e,
-                )
+                logger.debug(f"language.morphology.person_pronoun: {e!r}")
 
     return _pick("it", for_object)
 

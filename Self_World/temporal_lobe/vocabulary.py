@@ -22,7 +22,6 @@ import re
 from collections import deque
 from typing import Any, ClassVar
 
-from genesis_client.swallow import note_swallowed
 from infrastructure.text import is_blank
 from infrastructure.text import sentences as _sentences
 from limbic_system.emotion import PLASTICITY_CLOSED, PLASTICITY_LOW, EmotionalState
@@ -538,7 +537,7 @@ class Vocabulary:
         try:
             return self._network.spread_activation(seeds, amount=0.6, depth=2)
         except Exception as e:  # noqa: BLE001
-            note_swallowed("temporal_lobe.vocabulary._semantic_field", e)
+            logger.debug(f"temporal_lobe.vocabulary._semantic_field: {e!r}")
             return {}
 
     def _has_function_edge(self, concept_id: str) -> bool:
@@ -4515,10 +4514,7 @@ class Vocabulary:
                 if learned:
                     return self._rng.choice(learned)
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "language.vocabulary._relation_verb_for",
-                    e,
-                )
+                logger.debug(f"language.vocabulary._relation_verb_for: {e!r}")
         return fallback
 
     def _compose_question_content(

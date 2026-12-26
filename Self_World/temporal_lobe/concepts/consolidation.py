@@ -8,8 +8,6 @@ import time
 from collections.abc import Iterator
 from typing import TYPE_CHECKING, Any
 
-from genesis_client.swallow import note_swallowed
-
 from .classify import _column_of, _strip_prefix
 from .edge_log import is_derivable_edge
 from .types import Concept, Edge, RelationType
@@ -518,9 +516,8 @@ class ConsolidationMixin:
             try:
                 self._archive.archive_edges_batch(edge_dicts)
             except (sqlite3.Error, RuntimeError) as e:
-                note_swallowed(
-                    "temporal_lobe.concepts.consolidation._pre_spill_archive_edges",
-                    e,
+                logger.debug(
+                    f"temporal_lobe.concepts.consolidation._pre_spill_archive_edges: {e!r}"
                 )
 
     def consolidate_during_sleep(
@@ -652,9 +649,8 @@ class ConsolidationMixin:
             try:
                 self._archive.vacuum()
             except (sqlite3.Error, RuntimeError) as e:
-                note_swallowed(
-                    "temporal_lobe.concepts.consolidation.consolidate_during_sleep",
-                    e,
+                logger.debug(
+                    f"temporal_lobe.concepts.consolidation.consolidate_during_sleep: {e!r}"
                 )
 
     def _strengthen_edges(self, policy: Any = None) -> int:

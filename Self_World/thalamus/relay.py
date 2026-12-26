@@ -23,11 +23,13 @@ projection, not a broadcast: only subscribers of that source hear it.
 
 from __future__ import annotations
 
+import logging
 import math
 import time
 from collections.abc import Callable
 
-from genesis_client.swallow import note_swallowed
+logger = logging.getLogger(__name__)
+
 
 # kind is the low 8 bits of the module's task_id. 0 means the module
 # has nothing to say. The remaining bits are a per-post salt so two
@@ -176,7 +178,7 @@ class Thalamus:
             try:
                 handler(kind, payload)
             except Exception as e:  # noqa: BLE001 — a broken projection must not fault the poster
-                note_swallowed("thalamus.relay.post", e)
+                logger.debug(f"thalamus.relay.post: {e!r}")
         return task_id
 
     def take(self, module_id: int) -> int | None:
@@ -218,4 +220,4 @@ class Thalamus:
                 try:
                     handler(unpack(task_id), payload)
                 except Exception as e:  # noqa: BLE001 — a broken projection must not kill the carrier
-                    note_swallowed("thalamus.relay.deliver", e)
+                    logger.debug(f"thalamus.relay.deliver: {e!r}")

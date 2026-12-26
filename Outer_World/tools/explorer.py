@@ -47,7 +47,6 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from genesis_client.swallow import note_swallowed
 from infrastructure.text import sentences as _sentences
 from temporal_lobe.concepts import ConceptNetwork, RelationType
 
@@ -306,10 +305,7 @@ class Explorer:
                     )[:188],
                 )
             except (OSError, ConnectionError) as e:
-                note_swallowed(
-                    "tools.explorer.explore_directory",
-                    e,
-                )
+                logger.debug(f"tools.explorer.explore_directory: {e!r}")
 
         return result
 
@@ -350,7 +346,7 @@ class Explorer:
             with path.open("rb") as fh:
                 data = fh.read(MAX_FILE_SIZE + 1)
         except OSError as e:
-            note_swallowed("tools.explorer._read", e)
+            logger.debug(f"tools.explorer._read: {e!r}")
             return None
         truncated = len(data) > MAX_FILE_SIZE
         if truncated:
@@ -608,10 +604,7 @@ class Explorer:
                     concepts_added += 1
                     rels_added += 1
         except (json.JSONDecodeError, ValueError) as e:
-            note_swallowed(
-                "tools.explorer._learn_json",
-                e,
-            )
+            logger.debug(f"tools.explorer._learn_json: {e!r}")
 
         return concepts_added, rels_added
 

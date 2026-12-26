@@ -47,7 +47,6 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-from genesis_client.swallow import note_swallowed
 from infrastructure.config import default_data_dir
 
 __all__ = ["DetectedFace", "FaceRecognizer", "KnownFace"]
@@ -74,10 +73,7 @@ def _write_json_atomically(path: Path, data: object) -> None:
         try:
             os.unlink(tmp_path)
         except OSError as cleanup_e:
-            note_swallowed(
-                "perception.recognition._write_json_atomically",
-                cleanup_e,
-            )
+            logger.debug(f"perception.recognition._write_json_atomically: {cleanup_e!r}")
         raise
 
 
@@ -214,14 +210,11 @@ class FaceRecognizer:
                 self._available = True
             except (OSError, FileNotFoundError, ImportError) as e:
                 # Face models not installed — a capability probe answering
-                # "absent", not a swallowed failure.
+                # "absent", not a fault.
                 logger.debug("face recognition unavailable: %s", e)
                 self._available = False
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "perception.recognition.is_available",
-                    e,
-                )
+                logger.debug(f"perception.recognition.is_available: {e!r}")
                 self._available = False
             return self._available
 

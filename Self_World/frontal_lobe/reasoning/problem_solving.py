@@ -77,7 +77,6 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import TYPE_CHECKING
 
-from genesis_client.swallow import note_swallowed
 from temporal_lobe.concepts import ConceptNetwork, RelationType
 
 from .reasoner import ReasoningStrategy
@@ -850,10 +849,7 @@ class ProblemSolver:
                 success,
             )
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "reasoning.problem_solving._record_meta",
-                e,
-            )
+            logger.debug(f"reasoning.problem_solving._record_meta: {e!r}")
 
     def _op_reason(self, problem: Problem) -> SolutionStep | None:
         """Operator: invoke the Reasoner on the goal concept."""

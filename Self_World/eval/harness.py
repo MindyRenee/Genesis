@@ -19,7 +19,6 @@ from collections.abc import Generator
 from contextlib import contextmanager
 
 from genesis_client import GenesisClient
-from genesis_client.swallow import note_swallowed
 from infrastructure.paths import code_root
 
 logger = logging.getLogger(__name__)
@@ -63,10 +62,7 @@ def wait_for_socket(socket_path: str, timeout: float = 10.0) -> bool:
                 return True
             except OSError as e:
                 # Socket file exists but daemon isn't accepting yet — keep polling.
-                note_swallowed(
-                    "eval.harness.wait_for_socket",
-                    e,
-                )
+                logger.debug(f"eval.harness.wait_for_socket: {e!r}")
         time.sleep(0.1)
     return os.path.exists(socket_path)
 
@@ -122,10 +118,7 @@ def isolated_daemon(
         try:
             client.disconnect()
         except OSError as e:
-            note_swallowed(
-                "eval.harness.isolated_daemon",
-                e,
-            )
+            logger.debug(f"eval.harness.isolated_daemon: {e!r}")
         try:
             killer = GenesisClient(socket_path)
             killer.connect()

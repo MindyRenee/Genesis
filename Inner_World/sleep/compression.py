@@ -101,7 +101,6 @@ import time
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
-from genesis_client.swallow import note_swallowed
 from genesis_client.types import EPISODE_FLAG_META as _EPISODE_FLAG_META
 from infrastructure.vq_codebook import VQCodebook
 from temporal_lobe.concepts import HolographicGraph
@@ -590,10 +589,7 @@ class SleepCompressor:
                     self.holographic_graph.snr_estimate,
                 )
             except Exception as e:  # noqa: BLE001
-                note_swallowed(
-                    "sleep.compression._maybe_rebuild_holographic_graph",
-                    e,
-                )
+                logger.debug(f"sleep.compression._maybe_rebuild_holographic_graph: {e!r}")
         return stats
 
     # ─── Phase 2: Holographize ──────────────────────────────────
@@ -1027,24 +1023,15 @@ class SleepCompressor:
             if episode_id is not None and ltm_client.archive_episode(episode_id):
                 stats["ltm_archived"] += 1
         except AttributeError as e:
-            note_swallowed(
-                "sleep.compression._compact_episode",
-                e,
-            )
+            logger.debug(f"sleep.compression._compact_episode: {e!r}")
         except OSError as e:
             stats["ltm_archive_failed"] += 1
-            note_swallowed(
-                "sleep.compression._compact_episode",
-                e,
-            )
+            logger.debug(f"sleep.compression._compact_episode: {e!r}")
         except Exception as e:  # noqa: BLE001 - one bad episode must not
             # abort the sweep: an unhandled error here used to kill
             # compaction for every remaining episode in the pass.
             stats["ltm_archive_failed"] += 1
-            note_swallowed(
-                "sleep.compression._compact_episode",
-                e,
-            )
+            logger.debug(f"sleep.compression._compact_episode: {e!r}")
 
         stats["ltm_replayed"] += 1
         return associations
@@ -1118,10 +1105,7 @@ class SleepCompressor:
                 if release_fn(entry):
                     candidates.append(entry.episode_id)
             except (AttributeError, TypeError, ValueError) as e:
-                note_swallowed(
-                    "sleep.compression._phase_prune_ltm",
-                    e,
-                )
+                logger.debug(f"sleep.compression._phase_prune_ltm: {e!r}")
 
         if len(candidates) > self.max_delete_per_sweep:
             stats["ltm_release_deferred"] = len(candidates) - self.max_delete_per_sweep
@@ -1137,10 +1121,7 @@ class SleepCompressor:
                     stats["ltm_prune_failed"] += 1
             except OSError as e:
                 stats["ltm_prune_failed"] += 1
-                note_swallowed(
-                    "sleep.compression._phase_prune_ltm",
-                    e,
-                )
+                logger.debug(f"sleep.compression._phase_prune_ltm: {e!r}")
 
         logger.info(
             "LTM prune: seen %d archived, pruned %d, failed %d, "

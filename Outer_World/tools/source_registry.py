@@ -54,8 +54,6 @@ import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from genesis_client.swallow import note_swallowed
-
 logger = logging.getLogger(__name__)
 
 REQUEST_TIMEOUT = 2  # seconds — fail fast when sources are slow
@@ -234,10 +232,7 @@ class SourceCache:
                 related_topics=data.get("related_topics", []),
             )
         except (OSError, ValueError, KeyError) as e:
-            note_swallowed(
-                "tools.source_registry.get",
-                e,
-            )
+            logger.debug(f"tools.source_registry.get: {e!r}")
             return None
 
     def put(self, result: SourceResult, topic: str) -> None:
@@ -261,10 +256,7 @@ class SourceCache:
                 encoding="utf-8",
             )
         except OSError as e:
-            note_swallowed(
-                "tools.source_registry.put",
-                e,
-            )
+            logger.debug(f"tools.source_registry.put: {e!r}")
 
     def has(self, source_name: str, topic: str) -> bool:
         """Check whether a topic is cached for the given source."""
@@ -310,10 +302,7 @@ class SourceCache:
             try:
                 path.unlink()
             except OSError as e:
-                note_swallowed(
-                    "tools.source_registry.clear",
-                    e,
-                )
+                logger.debug(f"tools.source_registry.clear: {e!r}")
 
     @property
     def count(self) -> int:
@@ -363,10 +352,7 @@ def _wikipedia_search(topic: str, limit: int = 3) -> list[str]:
         results = data.get("query", {}).get("search", [])
         return [r["title"] for r in results if "title" in r]
     except (OSError, ValueError, KeyError, json.JSONDecodeError) as e:
-        note_swallowed(
-            "tools.source_registry._wikipedia_search",
-            e,
-        )
+        logger.debug(f"tools.source_registry._wikipedia_search: {e!r}")
         return []
 
 
@@ -386,10 +372,7 @@ def _wikipedia_fetch(article_title: str) -> SourceResult | None:
             data = json.loads(resp.read(_MAX_RESPONSE_BYTES + 1).decode("utf-8", errors="ignore"))
         summary = data.get("extract", "")
     except (OSError, ValueError, KeyError, json.JSONDecodeError) as e:
-        note_swallowed(
-            "tools.source_registry._wikipedia_fetch",
-            e,
-        )  # summary is optional
+        logger.debug(f"tools.source_registry._wikipedia_fetch: {e!r}")  # summary is optional
 
     # Get the full article content (plain text via extracts API)
     params = urllib.parse.urlencode(
@@ -430,10 +413,7 @@ def _wikipedia_fetch(article_title: str) -> SourceResult | None:
             related_topics=related,
         )
     except (OSError, ValueError, KeyError, json.JSONDecodeError) as e:
-        note_swallowed(
-            "tools.source_registry._wikipedia_fetch",
-            e,
-        )
+        logger.debug(f"tools.source_registry._wikipedia_fetch: {e!r}")
         return None
 
 
@@ -486,10 +466,7 @@ def wikipedia_lead_image(article_title: str, thumb_size: int = 320) -> bytes | N
             return None
         return img
     except (OSError, ValueError, KeyError, json.JSONDecodeError) as e:
-        note_swallowed(
-            "tools.source_registry.wikipedia_lead_image",
-            e,
-        )
+        logger.debug(f"tools.source_registry.wikipedia_lead_image: {e!r}")
         return None
 
 
@@ -769,10 +746,7 @@ class ManPageSource:
                         return stripped.stdout.strip()
                     return rendered.stdout.strip()
             except (OSError, subprocess.SubprocessError) as e:
-                note_swallowed(
-                    "tools.source_registry._render",
-                    e,
-                )
+                logger.debug(f"tools.source_registry._render: {e!r}")
 
         # Fallback: decompress + groff -Tutf8 -man, then strip ANSI/
         # backspace sequences ourselves.
@@ -785,10 +759,7 @@ class ManPageSource:
                 with open(path, "rb") as fh:
                     raw = fh.read().decode("utf-8", errors="ignore")
         except OSError as e:
-            note_swallowed(
-                "tools.source_registry._render",
-                e,
-            )
+            logger.debug(f"tools.source_registry._render: {e!r}")
             return ""
 
         if shutil.which("groff"):
@@ -804,10 +775,7 @@ class ManPageSource:
                 if rendered.returncode == 0 and rendered.stdout.strip():
                     return self._strip_overstrike(rendered.stdout).strip()
             except (OSError, subprocess.SubprocessError) as e:
-                note_swallowed(
-                    "tools.source_registry._render",
-                    e,
-                )
+                logger.debug(f"tools.source_registry._render: {e!r}")
 
         # Last resort: return the raw troff source with the most
         # obnoxious control lines stripped. Better than nothing — the
@@ -1057,10 +1025,7 @@ class InfoPageSource:
             if result.returncode == 0 and result.stdout.strip():
                 return result.stdout.strip()
         except (OSError, subprocess.SubprocessError) as e:
-            note_swallowed(
-                "tools.source_registry._render",
-                e,
-            )
+            logger.debug(f"tools.source_registry._render: {e!r}")
 
         return ""
 
@@ -1079,10 +1044,7 @@ class InfoPageSource:
                     with gzip.open(path, "rb") as fh:
                         return fh.read().decode("utf-8", errors="ignore").strip()
             except (OSError, ValueError) as e:
-                note_swallowed(
-                    "tools.source_registry._render_raw",
-                    e,
-                )
+                logger.debug(f"tools.source_registry._render_raw: {e!r}")
         return ""
 
     @staticmethod
@@ -1267,10 +1229,7 @@ class PackageDocSource:
             if resolved.is_relative_to(root) and candidate.is_dir():
                 return name
         except (OSError, ValueError) as e:
-            note_swallowed(
-                "tools.source_registry._resolve_package",
-                e,
-            )
+            logger.debug(f"tools.source_registry._resolve_package: {e!r}")
 
         # Common command → package mappings
         _CMD_MAP = {
@@ -1322,10 +1281,7 @@ class PackageDocSource:
             else:
                 raw = path.read_text(encoding="utf-8", errors="ignore")
         except OSError as e:
-            note_swallowed(
-                "tools.source_registry._read_doc_file",
-                e,
-            )
+            logger.debug(f"tools.source_registry._read_doc_file: {e!r}")
             return ""
 
         # Strip markdown/rst formatting noise for cleaner text
@@ -1383,10 +1339,7 @@ def _web_search_urls(topic: str, limit: int = 5) -> list[str]:
 
         hits = search(topic, limit=max(limit * 3, 15))
     except Exception as e:  # noqa: BLE001 — browser path may be down
-        note_swallowed(
-            "tools.source_registry._web_search_urls",
-            e,
-        )
+        logger.debug(f"tools.source_registry._web_search_urls: {e!r}")
         return []
 
     seen: set[str] = set()

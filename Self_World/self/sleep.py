@@ -48,7 +48,6 @@ from genesis_client.protocol import (
     ZONE_CONVERSATION,
     ZONE_SLEEPING,
 )
-from genesis_client.swallow import note_swallowed
 from journal import record_event
 from parietal_lobe.situation_model import SituationModel
 
@@ -440,18 +439,12 @@ class SleepMixin:
                     try:
                         proc.close()
                     except Exception as e:  # noqa: BLE001
-                        note_swallowed(
-                            "mind.sleep._on_sleep_stage_transition.close_process",
-                            e,
-                        )
+                        logger.debug(f"mind.sleep._on_sleep_stage_transition.close_process: {e!r}")
                 self._n3_processes.clear()
                 self._n3_rotation.clear()
                 self._n3_credit = 0.0
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.sleep._on_sleep_stage_transition",
-                e,
-            )
+            logger.debug(f"mind.sleep._on_sleep_stage_transition: {e!r}")
 
     def _on_sleep_tick(self, stage: SleepStage, dt: float) -> None:
         """Advance her sleep physiology, one committed slice per credit.
@@ -497,7 +490,7 @@ class SleepMixin:
                 self._n3_processes.pop(name, None)
                 continue
             except Exception as e:  # noqa: BLE001
-                note_swallowed(f"mind.sleep._on_sleep_tick.{name}", e)
+                logger.debug(f"mind.sleep._on_sleep_tick.{name}: {e!r}")
                 self._n3_processes.pop(name, None)
                 continue
             self._n3_rotation.append(name)
@@ -757,10 +750,7 @@ class SleepMixin:
         try:
             core_state = self.client.get_state()
         except (OSError, ConnectionError, RuntimeError) as e:
-            note_swallowed(
-                "mind.sleep._check_sleep_sync",
-                e,
-            )
+            logger.debug(f"mind.sleep._check_sleep_sync: {e!r}")
             return
 
         adenosine = core_state.chemicals.get("adenosine", 0.0)
@@ -853,7 +843,7 @@ class SleepMixin:
                 try:
                     self.wake()
                 except Exception as e:  # noqa: BLE001
-                    note_swallowed("mind.sleep._check_auto_wake.nap", e)
+                    logger.debug(f"mind.sleep._check_auto_wake.nap: {e!r}")
             return
         now = time.time()
         if now - self._last_auto_wake_check < 60.0:
@@ -870,7 +860,7 @@ class SleepMixin:
             try:
                 self.wake()
             except Exception as e:  # noqa: BLE001
-                note_swallowed("mind.sleep._check_auto_wake.readiness", e)
+                logger.debug(f"mind.sleep._check_auto_wake.readiness: {e!r}")
 
     def _waking_side(self, core_state, adenosine: float, daemon_phase: str) -> None:
         """The waking-side maintenance: desync check, boundary
@@ -969,15 +959,9 @@ class SleepMixin:
                     try:
                         self._on_speak(spoken)
                     except Exception as e:  # noqa: BLE001
-                        note_swallowed(
-                            "mind.sleep._announce_drowsiness",
-                            e,
-                        )
+                        logger.debug(f"mind.sleep._announce_drowsiness: {e!r}")
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.sleep._announce_drowsiness",
-                e,
-            )
+            logger.debug(f"mind.sleep._announce_drowsiness: {e!r}")
 
     def sleep(self, user_initiated: bool = False, nap: bool = False) -> None:
         """Put Genesis into sleep mode for dreaming.
@@ -1117,10 +1101,7 @@ class SleepMixin:
         try:
             self.brain.frontal.comprehension.reset()
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.sleep._engage_sleep_mechanism",
-                e,
-            )
+            logger.debug(f"mind.sleep._engage_sleep_mechanism: {e!r}")
 
         # The situation model is discarded alongside it. It holds the
         # world the *previous* conversation described — who was where,
@@ -1133,10 +1114,7 @@ class SleepMixin:
             self.brain.frontal.situation_model = self.brain.parietal.situation_model
             self.brain.frontal._question_handler._situation = self.brain.frontal.situation_model
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.sleep._engage_sleep_mechanism",
-                e,
-            )
+            logger.debug(f"mind.sleep._engage_sleep_mechanism: {e!r}")
 
     def sleep_status(self) -> str:
         """Return a summary of its sleep state for the /sleep and /wake commands.
@@ -1209,10 +1187,7 @@ class SleepMixin:
                     f"BDNF={profile.bdnf_tonic:.2f} — still recovering."
                 )
         except (OSError, ConnectionError, RuntimeError) as e:
-            note_swallowed(
-                "mind.sleep.sleep_status",
-                e,
-            )
+            logger.debug(f"mind.sleep.sleep_status: {e!r}")
 
         return "\n".join(lines)
 
@@ -1269,10 +1244,7 @@ class SleepMixin:
             core_state = self.client.get_state()
             adenosine = core_state.chemicals.get("adenosine", 0.0)
         except (OSError, ConnectionError, RuntimeError) as e:
-            note_swallowed(
-                "mind.sleep.wake_readiness",
-                e,
-            )
+            logger.debug(f"mind.sleep.wake_readiness: {e!r}")
             # If we can't read state, don't block wake — the daemon
             # might be disconnected, and forcing it to stay asleep
             # forever is worse than waking without a neurochemical check.
@@ -1298,10 +1270,7 @@ class SleepMixin:
                     f"— neuroplasticity substrate hasn't restored"
                 )
         except (OSError, ConnectionError, RuntimeError) as e:
-            note_swallowed(
-                "mind.sleep.wake_readiness",
-                e,
-            )
+            logger.debug(f"mind.sleep.wake_readiness: {e!r}")
             # Same as above — don't block wake on a failed read.
 
         return True, "ready"
@@ -1451,10 +1420,7 @@ class SleepMixin:
         try:
             self.brain.frontal.global_workspace.clear()
         except Exception as e:  # noqa: BLE001
-            note_swallowed(
-                "mind.sleep.wake",
-                e,
-            )
+            logger.debug(f"mind.sleep.wake: {e!r}")
 
         # Notify the regulator that rest has ended (resets its
         # cooldown timer so it doesn't immediately try to meditate
@@ -1487,7 +1453,7 @@ class SleepMixin:
         try:
             interpretation = pa.interpret_dreams(manifest)
         except Exception as e:  # noqa: BLE001
-            note_swallowed("mind.sleep._interpret_dreams", e)
+            logger.debug(f"mind.sleep._interpret_dreams: {e!r}")
             return
         self.last_dream_interpretation = interpretation
         residues = list(interpretation.discharged) + interpretation.latent[:3]
@@ -1605,10 +1571,7 @@ class SleepMixin:
                     "unknown",
                 )
             except (OSError, ConnectionError, ValueError, AttributeError) as e:
-                note_swallowed(
-                    "mind.sleep._check_sleep_desync",
-                    e,
-                )
+                logger.debug(f"mind.sleep._check_sleep_desync: {e!r}")
                 return False
         if daemon_phase not in ("nrem", "rem"):
             return False

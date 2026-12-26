@@ -20,8 +20,6 @@ from collections import deque
 from dataclasses import replace
 from typing import Any, ClassVar
 
-from genesis_client.swallow import note_swallowed
-
 from .archival import ArchivalMixin
 from .classify import (
     _CAMEL_SPLIT_RE,
@@ -496,10 +494,7 @@ class ConceptNetwork(
         try:
             return self._archive.count()
         except (sqlite3.Error, RuntimeError) as e:
-            note_swallowed(
-                "temporal_lobe.concepts.network.archive_size",
-                e,
-            )
+            logger.debug(f"temporal_lobe.concepts.network.archive_size: {e!r}")
             return 0
 
     @property
@@ -1144,10 +1139,7 @@ class ConceptNetwork(
                             new_column,
                         )
             except (sqlite3.Error, RuntimeError) as e:
-                note_swallowed(
-                    "temporal_lobe.concepts.network.add_concept",
-                    e,
-                )
+                logger.debug(f"temporal_lobe.concepts.network.add_concept: {e!r}")
 
         # Create new concept
         return self._create_new_concept(name, aliases, confidence, origin, new_column, properties)
@@ -1486,10 +1478,7 @@ class ConceptNetwork(
                     for target, sim in hits:
                         result.append((target, rel, _clamp_holo_sim(sim)))
         except (KeyError, ValueError, AttributeError, TypeError) as e:
-            note_swallowed(
-                "temporal_lobe.concepts.network._query_holographic_neighbors",
-                e,
-            )
+            logger.debug(f"temporal_lobe.concepts.network._query_holographic_neighbors: {e!r}")
         return result
 
     def find_concepts_by_origin(self, origin: str, limit: int = 100) -> list[str]:
@@ -2760,10 +2749,7 @@ class ConceptNetwork(
             try:
                 self._archive.remove_edges_for_concept(cid)
             except (sqlite3.Error, RuntimeError) as e:
-                note_swallowed(
-                    "temporal_lobe.concepts.network.remove_concept",
-                    e,
-                )
+                logger.debug(f"temporal_lobe.concepts.network.remove_concept: {e!r}")
 
         # Rebuild edge indices
         self._edge_index = {}
@@ -2846,10 +2832,7 @@ class ConceptNetwork(
                 try:
                     self._archive.remove_edges_for_concept(cid)
                 except (sqlite3.Error, RuntimeError) as e:
-                    note_swallowed(
-                        "temporal_lobe.concepts.network.remove_concepts_batch",
-                        e,
-                    )
+                    logger.debug(f"temporal_lobe.concepts.network.remove_concepts_batch: {e!r}")
 
         # Rebuild edge indices once
         self._edge_index = {}
