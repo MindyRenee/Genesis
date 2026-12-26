@@ -221,6 +221,8 @@ class EventStream:
 
     def recent(self, n: int = 20) -> list[ExternalEvent]:
         """Return the ``n`` most recent events, oldest first."""
+        if n <= 0:
+            return []
         with self._lock:
             events = list(self._events)
         return events[-n:] if len(events) > n else events

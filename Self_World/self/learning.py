@@ -3451,17 +3451,19 @@ class SelfDirectedLearner:
             da = float(chemicals.get("dopamine", 0.35))
             ne = float(chemicals.get("norepinephrine", 0.35))
             cortisol = float(chemicals.get("cortisol", 0.2))
+            bdnf = float(chemicals.get("bdnf", 0.45))
 
             ach_scale = 0.7 + 0.9 * max(0.0, min(1.0, ach))
             da_scale = 0.7 + 0.9 * max(0.0, min(1.0, da))
             ne_clamped = max(0.0, min(1.0, ne))
             ne_scale = 1.0 - 0.5 * (ne_clamped - 0.45) ** 2
             stress_scale = max(0.5, 1.0 - 0.5 * max(0.0, min(1.0, cortisol)))
+            bdnf_scale = 0.6 + 0.8 * max(0.0, min(1.0, bdnf))
 
-            transitive_max = max(5, int(transitive_max * ach_scale * ne_scale))
-            defs_max = max(5, int(defs_max * ach_scale))
-            analogical_max = max(3, int(analogical_max * da_scale * stress_scale))
-            study_max = max(3, int(study_max * ach_scale))
+            transitive_max = max(5, int(transitive_max * ach_scale * ne_scale * bdnf_scale))
+            defs_max = max(5, int(defs_max * ach_scale * bdnf_scale))
+            analogical_max = max(3, int(analogical_max * da_scale * stress_scale * bdnf_scale))
+            study_max = max(3, int(study_max * ach_scale * bdnf_scale))
 
         # Emotional salience modulation (BLA → hippocampus/PFC consolidation):
         # arousing or strongly valenced experiences are prioritized.

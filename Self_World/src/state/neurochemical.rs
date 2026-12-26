@@ -1052,28 +1052,26 @@ impl NeurochemicalId {
     ///   a claim that biological CRH concentration is literally zero
     ///   at rest.
     pub const fn default_baseline(self) -> f32 {
+        use crate::neurochemical as c;
         match self {
-            Self::Glutamate => 0.60,       // ~2 µM — main excitatory, highest
-            Self::GABA => 0.50,            // ~200 nM — main inhibitory
-            Self::BDNF => 0.45,            // constitutive neurotrophin
-            Self::Serotonin => 0.40,       // ~1–3 nM tonic — modulatory, oscillating
-            Self::Dopamine => 0.35,        // ~0.06 nM tonic — low but potent
-            Self::Acetylcholine => 0.35,   // ~1 nM — cortical activation
-            Self::Norepinephrine => 0.30,  // ~0.13 nM — arousal
-            Self::Orexin => 0.30,          // picomolar — wake stabilization
-            Self::Histamine => 0.30,       // low nM — wake promotion
-            Self::Oxytocin => 0.25,        // ~10 pM — social bonding
-            Self::Endorphin => 0.25,       // ~5-15 fmol/mL — pleasure/pain
-            Self::Endocannabinoid => 0.25, // on-demand synthesis
-            Self::Adenosine => 0.20,       // ~30 nM — sleep pressure
-            Self::Vasopressin => 0.20,     // low tonic peptide
-            Self::Epinephrine => 0.15,     // very low unless stressed
-            Self::Melatonin => 0.10,       // circadian-driven
-            // These two fields are normalized stress-drive variables,
-            // not literal biological concentrations. Zero is the
-            // modeled resting stress increment.
-            Self::Cortisol => 0.0,
-            Self::CRH => 0.0,
+            Self::Glutamate => c::glutamate::BASELINE,
+            Self::GABA => c::gaba::BASELINE,
+            Self::BDNF => c::bdnf::BASELINE,
+            Self::Serotonin => c::serotonin::BASELINE,
+            Self::Dopamine => c::dopamine::BASELINE,
+            Self::Acetylcholine => c::acetylcholine::BASELINE,
+            Self::Norepinephrine => c::norepinephrine::BASELINE,
+            Self::Orexin => c::orexin::BASELINE,
+            Self::Histamine => c::histamine::BASELINE,
+            Self::Oxytocin => c::oxytocin::BASELINE,
+            Self::Endorphin => c::endorphin::BASELINE,
+            Self::Endocannabinoid => c::endocannabinoid::BASELINE,
+            Self::Adenosine => c::adenosine::BASELINE,
+            Self::Vasopressin => c::vasopressin::BASELINE,
+            Self::Epinephrine => c::epinephrine::BASELINE,
+            Self::Melatonin => c::melatonin::BASELINE,
+            Self::Cortisol => c::cortisol::BASELINE,
+            Self::CRH => c::crh::BASELINE,
         }
     }
 
@@ -1094,48 +1092,26 @@ impl NeurochemicalId {
     /// remain stable while still capturing the real kinetic spread
     /// across receptor systems.
     pub const fn receptor_adaptation_multiplier(self) -> f32 {
+        use crate::neurochemical as c;
         match self {
-            Self::Dopamine => 1.2,       // D2/D3 receptors traffic rapidly
-            Self::Serotonin => 0.9,      // 5-HT1A/2A: moderate trafficking
-            Self::Norepinephrine => 1.1, // β-AR desensitizes quickly
-            Self::Acetylcholine => 1.2,  // nicotinic receptors desensitize in ms
-            Self::GABA => 0.9,           // GABA-A receptor turnover is moderate
-            Self::Glutamate => 1.0,      // AMPA/NMDA: baseline reference
-            Self::Cortisol => 0.5,       // GR/MR effects are genomic and slow
-            Self::Oxytocin => 0.7,       // OTR trafficking is moderate-slow
-            Self::Endorphin => 0.9,      // MOR internalization is moderate
-            Self::Histamine => 1.0,
-            // The somnogenic adenosine receptor is A1, and A1 is the
-            // adenosine subtype that *resists* downregulation: "the
-            // A1Rs are not (readily) phosphorylated and internalize
-            // slowly, showing a typical half-life of several hours,
-            // whereas the A2AR and A2BR undergo much faster
-            // downregulation, usually shorter than 1 h" (Klaasse et
-            // al. 2008, Pharmacol Rev / PMC2245999). A3 is faster
-            // still, "often a matter of minutes".
-            //
-            // Modelling A1 as average-trafficking (it previously shared
-            // the 1.0 "baseline reference" with AMPA/NMDA) let chronic
-            // sleep pressure collapse the receptor factors: measured
-            // over 48 h, raw adenosine sat at 0.90 while effective
-            // level fell to 0.126 with sensitivity pinned at its 0.5
-            // floor. Because the sleep gate reads a blend of effective
-            // and raw adenosine, that collapse dragged the gate value
-            // to 0.513 — under the 0.65 stay threshold — making sleep
-            // unrecoverable and latching the phase machine into a
-            // self-sustaining exhaustion loop (80,871 sleep bouts in
-            // 48 h, mean duration one tick).
-            //
-            // 0.3 encodes A1's resistance: several-hour internalization
-            // half-life against A2A/A2B's sub-hour one.
-            Self::Adenosine => 0.3,
-            Self::BDNF => 0.3, // TrkB expression and BDNF synthesis are slow
-            Self::Endocannabinoid => 1.0,
-            Self::Vasopressin => 0.6, // V1a/V1b trafficking is slow
-            Self::CRH => 0.5,         // CRHR1/2 signaling and trafficking are slow
-            Self::Orexin => 0.9,
-            Self::Epinephrine => 1.1, // similar to NE
-            Self::Melatonin => 0.4,   // MT1/MT2 are slow, hormone-mediated
+            Self::Dopamine => c::dopamine::RECEPTOR_ADAPTATION_MULTIPLIER,
+            Self::Serotonin => c::serotonin::RECEPTOR_ADAPTATION_MULTIPLIER,
+            Self::Norepinephrine => c::norepinephrine::RECEPTOR_ADAPTATION_MULTIPLIER,
+            Self::Acetylcholine => c::acetylcholine::RECEPTOR_ADAPTATION_MULTIPLIER,
+            Self::GABA => c::gaba::RECEPTOR_ADAPTATION_MULTIPLIER,
+            Self::Glutamate => c::glutamate::RECEPTOR_ADAPTATION_MULTIPLIER,
+            Self::Cortisol => c::cortisol::RECEPTOR_ADAPTATION_MULTIPLIER,
+            Self::Oxytocin => c::oxytocin::RECEPTOR_ADAPTATION_MULTIPLIER,
+            Self::Endorphin => c::endorphin::RECEPTOR_ADAPTATION_MULTIPLIER,
+            Self::Histamine => c::histamine::RECEPTOR_ADAPTATION_MULTIPLIER,
+            Self::Adenosine => c::adenosine::RECEPTOR_ADAPTATION_MULTIPLIER,
+            Self::BDNF => c::bdnf::RECEPTOR_ADAPTATION_MULTIPLIER,
+            Self::Endocannabinoid => c::endocannabinoid::RECEPTOR_ADAPTATION_MULTIPLIER,
+            Self::Vasopressin => c::vasopressin::RECEPTOR_ADAPTATION_MULTIPLIER,
+            Self::CRH => c::crh::RECEPTOR_ADAPTATION_MULTIPLIER,
+            Self::Orexin => c::orexin::RECEPTOR_ADAPTATION_MULTIPLIER,
+            Self::Epinephrine => c::epinephrine::RECEPTOR_ADAPTATION_MULTIPLIER,
+            Self::Melatonin => c::melatonin::RECEPTOR_ADAPTATION_MULTIPLIER,
         }
     }
 
@@ -1148,12 +1124,13 @@ impl NeurochemicalId {
     /// For melatonin: [MT1 (sleep onset), MT2 (circadian phase-shift)]
     /// For all others: [1.0, 1.0] (no subtype differentiation modeled)
     pub const fn default_receptor_subtypes(self) -> [f32; 2] {
+        use crate::neurochemical as c;
         match self {
-            Self::Dopamine => [0.50, 0.50],    // D1, D2 balance
-            Self::Serotonin => [0.50, 0.50],   // 5-HT1A, 5-HT2A balance
-            Self::Orexin => [0.50, 0.50],      // OX1R, OX2R balance
-            Self::Epinephrine => [0.50, 0.50], // alpha-AR, beta-AR balance
-            Self::Melatonin => [0.50, 0.50],   // MT1, MT2 balance
+            Self::Dopamine => c::dopamine::RECEPTOR_SUBTYPE_BALANCE,
+            Self::Serotonin => c::serotonin::RECEPTOR_SUBTYPE_BALANCE,
+            Self::Orexin => c::orexin::RECEPTOR_SUBTYPE_BALANCE,
+            Self::Epinephrine => c::epinephrine::RECEPTOR_SUBTYPE_BALANCE,
+            Self::Melatonin => c::melatonin::RECEPTOR_SUBTYPE_BALANCE,
             _ => [1.0, 1.0],
         }
     }

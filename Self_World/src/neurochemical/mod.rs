@@ -20,6 +20,25 @@
 //! - `hpa_development` — developmental tuning of the
 //!   hypothalamic–pituitary–adrenal axis.
 
+pub mod acetylcholine;
+pub mod adenosine;
+pub mod bdnf;
+pub mod cortisol;
+pub mod crh;
+pub mod dopamine;
+pub mod endocannabinoid;
+pub mod endorphin;
+pub mod epinephrine;
+pub mod gaba;
+pub mod glutamate;
+pub mod histamine;
+pub mod melatonin;
+pub mod norepinephrine;
+pub mod orexin;
+pub mod oxytocin;
+pub mod serotonin;
+pub mod vasopressin;
+
 pub use crate::daemon::hpa_development;
 pub use crate::state::ions;
 pub use crate::state::neurochemical;
