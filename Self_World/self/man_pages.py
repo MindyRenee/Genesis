@@ -6,7 +6,7 @@ are part of her — how the machine, and she herself, knows what she
 is. The versioned sources in ``docs/man/`` are canonical; the
 installed copies under ``~/.local/share/man`` are what ``man`` —
 and her ``man_page`` tool — actually reads. Subsystem internals are
-not man pages: they are generated docs under ``Self_World/docs/``
+not man pages: they are generated docs under ``docs/``
 (rustdoc + pydoc via ``scripts/gen_docs.sh``), so they cannot
 drift from the code they describe.
 

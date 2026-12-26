@@ -7,9 +7,7 @@
 #   Python — pydoc renders the module docstrings (the words side)
 #            into docs/python/<module>.html
 #
-# Generated docs live at root docs/ so GitHub Pages can serve them;
-# Self_World/docs is a symlink into the same tree, so the
-# self-world path (self-knowledge) still resolves for her tools.
+# Generated docs live at root docs/ so GitHub Pages can serve them.
 # Linux/ops man pages that generated API docs cannot cover stay
 # under docs/man/.
 #
