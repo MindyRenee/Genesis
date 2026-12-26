@@ -25,6 +25,7 @@ import collections
 import json
 import logging
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -459,18 +460,42 @@ class Voice:
             # The crackling was specifically caused by the default
             # ~50ms buffer with the PipeWire backend — any scheduling
             # hiccup would underrun it. 200ms is 4x that, stable.
-            play_cmd = [
-                "aplay",
-                "-r",
-                str(self._sample_rate),
-                "-f",
-                "S16_LE",
-                "-c",
-                "1",
-                "-q",
-                "--buffer-time=200000",
-                "--period-time=50000",
-            ]
+            #
+            # Player choice: prefer pw-cat, PipeWire's own client. It
+            # opens a mixing stream on the server, so a suspended or
+            # busy node can never fail the open the way the ALSA
+            # plugin's exclusive device claim can ("Device or resource
+            # busy" — seen when the sink node was mid-recovery after
+            # startup). aplay stays as the fallback for PipeWire-less
+            # systems.
+            pw_cat = shutil.which("pw-cat")
+            if pw_cat:
+                play_cmd = [
+                    pw_cat,
+                    "-p",
+                    "--rate",
+                    str(self._sample_rate),
+                    "--channels",
+                    "1",
+                    "--format",
+                    "s16",
+                    "--latency",
+                    "200ms",
+                    "-",
+                ]
+            else:
+                play_cmd = [
+                    "aplay",
+                    "-r",
+                    str(self._sample_rate),
+                    "-f",
+                    "S16_LE",
+                    "-c",
+                    "1",
+                    "-q",
+                    "--buffer-time=200000",
+                    "--period-time=50000",
+                ]
             self._piper_proc = proc
             try:
                 self._play_proc = subprocess.Popen(

@@ -3510,8 +3510,9 @@ def test_planning_engine_feasibility() -> None:
 
 
 def test_planning_engine_low_feasibility_for_unknown() -> None:
-    """Unknown concepts produce low feasibility."""
-    from frontal_lobe.reasoning import Planner
+    """Unknown concepts produce low feasibility — and a plan that
+    cannot succeed is blocked at creation, not activated."""
+    from frontal_lobe.reasoning import Planner, PlanStatus
 
     net = ConceptNetwork()
     net.add_concept("fire")
@@ -3519,6 +3520,7 @@ def test_planning_engine_low_feasibility_for_unknown() -> None:
     # "dragon" doesn't exist in the network.
     plan = planner.create_plan("dragon", "understand")
     assert plan.feasibility_score < 0.5
+    assert plan.status == PlanStatus.BLOCKED
 
 
 def test_planning_engine_advance_returns_step() -> None:

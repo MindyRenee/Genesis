@@ -76,6 +76,12 @@ __all__ = ["Plan", "PlanStatus", "PlanStep", "PlanStepStatus", "Planner"]
 
 logger = logging.getLogger(__name__)
 
+#: Revisions a plan may burn before it is abandoned outright.
+#: BLOCKED means "no alternative path exists right now"; ABANDONED
+#: means "we kept trying and it kept failing" — giving up is a
+#: different outcome than being stuck, and the counters should say so.
+_MAX_PLAN_REVISIONS = 3
+
 
 class PlanStepStatus(Enum):
     """Lifecycle state of a plan step."""
@@ -249,6 +255,7 @@ class Planner:
         self._plans_by_goal: dict[str, Plan] = {}
         self._completed_count: int = 0
         self._blocked_count: int = 0
+        self._abandoned_count: int = 0
         self._revised_count: int = 0
         self._steps_executed: int = 0
 
@@ -266,6 +273,11 @@ class Planner:
     def blocked_count(self) -> int:
         """Number of plans blocked."""
         return self._blocked_count
+
+    @property
+    def abandoned_count(self) -> int:
+        """Number of plans abandoned after repeated revision failure."""
+        return self._abandoned_count
 
     @property
     def revised_count(self) -> int:
@@ -796,13 +808,16 @@ class Planner:
                 if prior_count:
                     prior_strength = min(1.0, prior_count / 5.0)
                     step_score = 0.75 * step_score + 0.25 * prior_strength
-            # Compound and verification steps retain structural priors.
+            # Compound goals retain structural priors.
             if " vs " in step.target_concept and concept is None:
                 parts = step.target_concept.split(" vs ")
                 exists = [self.network.get_concept(p) is not None for p in parts]
                 step_score = max(step_score, 0.6 if all(exists) else 0.2)
-            if step.step_type == "verify":
-                step_score = max(step_score, 0.9)
+            # The verify step scores by concept existence like every
+            # other step — it gets no floor. "Can this be verified?"
+            # is a tautology, not evidence the plan can succeed; a
+            # flat 0.9 used to push even hopeless plans over the
+            # activation threshold.
 
             # Penalize too many prerequisites.
             if len(step.prerequisites) > 3:
@@ -836,7 +851,11 @@ class Planner:
         """
         import time
 
-        if plan.status in (PlanStatus.COMPLETED, PlanStatus.BLOCKED):
+        if plan.status in (
+            PlanStatus.COMPLETED,
+            PlanStatus.BLOCKED,
+            PlanStatus.ABANDONED,
+        ):
             return None
 
         # Skip completed/failed/skipped steps.
@@ -918,13 +937,23 @@ class Planner:
                 # Try to revise the plan.
                 revised = self._revise_plan(plan, step)
                 if not revised:
-                    plan.status = PlanStatus.BLOCKED
-                    plan.failure_reason = (
-                        f"step '{step.description}' failed after "
-                        f"{step.attempt_count} attempts; "
-                        f"no alternative path found"
-                    )
-                    self._blocked_count += 1
+                    if plan.revision_count >= _MAX_PLAN_REVISIONS:
+                        plan.status = PlanStatus.ABANDONED
+                        plan.failure_reason = (
+                            f"step '{step.description}' failed after "
+                            f"{step.attempt_count} attempts and "
+                            f"{plan.revision_count} revisions found no "
+                            f"viable path — giving up"
+                        )
+                        self._abandoned_count += 1
+                    else:
+                        plan.status = PlanStatus.BLOCKED
+                        plan.failure_reason = (
+                            f"step '{step.description}' failed after "
+                            f"{step.attempt_count} attempts; "
+                            f"no alternative path found"
+                        )
+                        self._blocked_count += 1
             # else: stays IN_PROGRESS for retry
 
         self._record_step_transition(plan, step, before_state, success)
@@ -950,6 +979,13 @@ class Planner:
         """
         plan.revision_count += 1
         self._revised_count += 1
+
+        # The verify step is the plan's evidence gate — it cannot be
+        # revised around. Skipping it (strategy 1 marks the failed
+        # step SKIPPED, and is_complete counts SKIPPED as done) would
+        # let a plan "complete" having verified nothing.
+        if failed_step.step_type == "verify":
+            return False
 
         # Strategy 1: Look for alternative prerequisites.
         # If the failed step was about understanding concept X, and X
@@ -1014,6 +1050,7 @@ class Planner:
         return {
             "completed_count": self._completed_count,
             "blocked_count": self._blocked_count,
+            "abandoned_count": self._abandoned_count,
             "revised_count": self._revised_count,
             "steps_executed": self._steps_executed,
             "plans": [
@@ -1022,6 +1059,8 @@ class Planner:
                     "goal_type": p.goal_type,
                     "status": p.status.value,
                     "current_step_index": p.current_step_index,
+                    "created_at": p.created_at,
+                    "updated_at": p.updated_at,
                     "feasibility_score": p.feasibility_score,
                     "revision_count": p.revision_count,
                     "episode_recorded": p.episode_recorded,
@@ -1036,6 +1075,8 @@ class Planner:
                             "step_type": s.step_type,
                             "status": s.status.value,
                             "attempt_count": s.attempt_count,
+                            "max_attempts": s.max_attempts,
+                            "prerequisites": list(s.prerequisites),
                             "confidence": s.confidence,
                             "result_summary": s.result_summary,
                             "verification": s.verification,
@@ -1059,6 +1100,7 @@ class Planner:
 
         self._completed_count = _int_val("completed_count")
         self._blocked_count = _int_val("blocked_count")
+        self._abandoned_count = _int_val("abandoned_count")
         self._revised_count = _int_val("revised_count")
         self._steps_executed = _int_val("steps_executed")
         # Restore plans — clear first so a repeated restore doesn't
@@ -1076,6 +1118,8 @@ class Planner:
                 plan = Plan(
                     goal=goal,
                     goal_type=goal_type,
+                    created_at=int(pd.get("created_at", 0)),
+                    updated_at=int(pd.get("updated_at", 0)),
                     feasibility_score=float(pd.get("feasibility_score", 0.5)),
                     current_step_index=int(pd.get("current_step_index", 0)),
                     revision_count=int(pd.get("revision_count", 0)),
@@ -1095,11 +1139,18 @@ class Planner:
                     for sd in steps_data:
                         if not isinstance(sd, dict):
                             continue
+                        prereqs_data = sd.get("prerequisites", [])
                         step = PlanStep(
                             description=str(sd.get("description", "")),
                             target_concept=str(sd.get("target_concept", "")),
                             step_type=str(sd.get("step_type", "")),
+                            prerequisites=(
+                                [str(p) for p in prereqs_data]
+                                if isinstance(prereqs_data, list)
+                                else []
+                            ),
                             attempt_count=int(sd.get("attempt_count", 0)),
+                            max_attempts=max(1, int(sd.get("max_attempts", 3))),
                             confidence=float(sd.get("confidence", 0.0)),
                             result_summary=str(sd.get("result_summary", "")),
                             verification=str(sd.get("verification", "")),

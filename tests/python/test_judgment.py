@@ -130,3 +130,27 @@ def test_assessment_grounds_carry_fallacies() -> None:
     j = Judge().of_assessment("the claim", _assessment(AssessmentRecommendation.REJECT))
     assert j.stance is Stance.DENY
     assert "hasty generalization" in j.grounds
+
+
+def test_nonfinite_degree_suspends() -> None:
+    """A corrupt posterior is not evidence — judgment suspends rather
+    than hedging on a NaN degree, and the NaN never reaches callers."""
+    from parietal_lobe.correspondence import Correspondence, Verdict
+
+    j = Judge().of(Correspondence(None, Verdict.SUPPORTED, float("nan"), 0.0))
+    assert j.stance is Stance.SUSPEND
+    assert j.degree == 0.5
+
+    bad = _assessment(AssessmentRecommendation.ACCEPT, conf=float("nan"))
+    j = Judge().of_assessment("the claim", bad)
+    assert j.degree == 0.5
+
+
+def test_of_renders_negated_claim_content() -> None:
+    """A negated claim judged without supplied content must not read
+    as its affirmative — 'not …' marks the denial in the text."""
+    from parietal_lobe.correspondence import Claim, Correspondence, Verdict
+
+    claim = Claim("located", "mary", "kitchen", negated=True)
+    j = Judge().of(Correspondence(claim, Verdict.CONTRADICTED, 0.2, 3.0))
+    assert j.content.startswith("not ")

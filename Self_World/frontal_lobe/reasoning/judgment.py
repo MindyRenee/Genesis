@@ -34,6 +34,7 @@ the same vocabulary so downstream speech needs one interface.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from enum import Enum, auto
 
@@ -120,11 +121,14 @@ class Judge:
             content = " ".join(
                 p for p in (corr.claim.subject, corr.claim.rel, corr.claim.target) if p
             )
+            if corr.claim.negated:
+                content = f"not {content}"
         grounds = (corr.detail,) if corr.detail else ()
+        degree = corr.degree if math.isfinite(corr.degree) else 0.5
         return Judgment(
             content,
             _stance_of(corr.verdict, corr.degree),
-            corr.degree,
+            degree,
             corr.evidence,
             grounds,
         )
@@ -139,10 +143,13 @@ class Judge:
         stance = _ASSESSMENT_STANCE[assessment.recommendation]
         grounds = tuple(assessment.fallacies) + tuple(assessment.notes[:2])
         evidence = len(assessment.supporting_evidence) + len(assessment.disconfirming_evidence)
+        degree = assessment.revised_confidence
+        if not math.isfinite(degree):
+            degree = 0.5
         return Judgment(
             content,
             stance,
-            assessment.revised_confidence,
+            degree,
             float(evidence),
             grounds,
         )
@@ -150,6 +157,10 @@ class Judge:
 
 def _stance_of(verdict: Verdict, degree: float) -> Stance:
     """Verdict × posterior → assertoric force."""
+    if not math.isfinite(degree):
+        # A corrupt posterior is not evidence for anything — the
+        # honest judgment is suspension, not a hedge on garbage.
+        return Stance.SUSPEND
     if verdict is Verdict.SUPPORTED:
         return Stance.ASSERT if degree >= _ASSERT_T else Stance.HEDGE
     if verdict is Verdict.CONTRADICTED:

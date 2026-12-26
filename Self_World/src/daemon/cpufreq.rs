@@ -2259,7 +2259,10 @@ mod tests {
         levels[NeurochemicalId::Dopamine as usize] = 1.5;
         assert_eq!(derive_power_profile(&levels, true, 50.0), "power-saver");
         assert_eq!(derive_power_profile(&levels, false, 90.0), "power-saver");
-        assert_eq!(derive_power_profile(&levels, false, f32::NAN), "power-saver");
+        assert_eq!(
+            derive_power_profile(&levels, false, f32::NAN),
+            "power-saver"
+        );
     }
 
     #[test]

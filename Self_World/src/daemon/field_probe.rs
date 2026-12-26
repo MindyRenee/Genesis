@@ -398,6 +398,26 @@ impl Channel {
         }
     }
 
+    /// Mean and variance over the ring's filled samples. Moments are
+    /// order-free, so the circular layout needs no linearization —
+    /// every slot is valid once `filled`, and only `head` slots are
+    /// before that. `None` until the ring warms: an absent channel
+    /// is no reading, never a zero reading.
+    fn moments(&self) -> Option<(f64, f64)> {
+        let n = if self.filled { RING_LEN } else { self.head };
+        if n == 0 {
+            return None;
+        }
+        let (mut s, mut sq) = (0.0f64, 0.0f64);
+        for &v in self.ring[..n].iter() {
+            let x = v as f64;
+            s += x;
+            sq += x * x;
+        }
+        let mean = s / n as f64;
+        Some((mean, (sq / n as f64 - mean * mean).max(0.0)))
+    }
+
     /// Band energy of `samples` at `freq` — a driven Stuart–Landau
     /// resonator (the mind's wave math, carried into the body).
     /// Each substrate sample forces a damped Hopf normal form
@@ -1676,8 +1696,6 @@ struct ProbeInner {
     irq_rate: f32,
     last_slow: Instant,
     throughput_mean: f32,
-    jitter_sq_mean: f32,
-    jitter_mean: f32,
     /// Slow EMA of the jitter level — the machine's own timing
     /// climate, so the bath measures *excess* turbulence rather
     /// than this host's ordinary scheduling weather (the same
@@ -1852,8 +1870,6 @@ impl FieldProbe {
                 irq_rate: 0.0,
                 last_slow: Instant::now(),
                 throughput_mean: 0.0,
-                jitter_sq_mean: 0.0,
-                jitter_mean: 0.0,
                 jitter_cv_climate: 0.0,
                 jitter_cv_climate_init: false,
                 last_bath: None,
@@ -2152,11 +2168,10 @@ impl FieldProbe {
                 0.0
             };
             g.rf_rssi.push(dbm);
-            // Channel stats: throughput mean and jitter coefficient of
-            // variation, EMA'd so the signature is stable.
+            // Channel stats: throughput mean, EMA'd so the
+            // signature is stable. Jitter's scalar is computed from
+            // the ring at read time — see `Channel::moments`.
             g.throughput_mean += 0.01 * (throughput - g.throughput_mean);
-            g.jitter_mean += 0.01 * (jitter - g.jitter_mean);
-            g.jitter_sq_mean += 0.01 * (jitter * jitter - g.jitter_sq_mean);
 
             // Sleep the rest of the period.
             let spent = t0.elapsed();
@@ -2221,11 +2236,16 @@ impl FieldProbe {
         if !g.jitter.filled {
             return None;
         }
-        let jvar = (g.jitter_sq_mean - g.jitter_mean * g.jitter_mean).max(0.0);
+        // The cv comes from the ring's full window, not a short EMA:
+        // overshoot is heavy-tailed, so a ~0.4 s estimator reports
+        // mostly whether a spike happened to land inside it — the
+        // measurement itself jittered ~2x per second. The 4 s ring
+        // is the same window the jitter bands already decompose.
+        let (_, jvar) = g.jitter.moments()?;
         if !jvar.is_finite() {
             return None;
         }
-        let cv = jvar.sqrt() / PROBE_PERIOD.as_secs_f32();
+        let cv = (jvar.sqrt() / PROBE_PERIOD.as_secs_f64()) as f32;
         let now = Instant::now();
         if !g.jitter_cv_climate_init {
             g.jitter_cv_climate = cv;
@@ -2263,8 +2283,7 @@ impl FieldProbe {
         let mut rr_s = Vec::with_capacity(RING_LEN);
         let (
             throughput_mean,
-            jitter_mean,
-            jitter_sq_mean,
+            jitter_mom,
             pstate_rate,
             irq_rate,
             carrier_freq,
@@ -2302,8 +2321,7 @@ impl FieldProbe {
             g.rf_rssi.drain_into(&mut rr_s);
             (
                 g.throughput_mean,
-                g.jitter_mean,
-                g.jitter_sq_mean,
+                g.jitter.moments(),
                 g.pstate_rate,
                 g.irq_rate,
                 g.carrier_freq,
@@ -2354,12 +2372,14 @@ impl FieldProbe {
         // raw_band_powers; the phasor pass costs nothing extra.
         let (rf_raw, rf_phase, rf_coh) = Channel::raw_band_phasors(&rf_s);
         let rr_raw = Channel::raw_band_powers(&rr_s);
-        let jvar = (jitter_sq_mean - jitter_mean * jitter_mean).max(0.0);
         // Jitter is a signed period error centered near zero, so a
         // coefficient of variation against its mean is unstable. The
         // wire field reports RMS period error relative to the nominal
-        // 4 ms period — the same dimensionless scale the bath uses.
-        let jcv = jvar.sqrt() / PROBE_PERIOD.as_secs_f32();
+        // 4 ms period — the same dimensionless scale the bath uses,
+        // estimated over the ring's full window (see `Channel::moments`).
+        let jcv = jitter_mom.map_or(0.0, |(_, var)| {
+            (var.sqrt() / PROBE_PERIOD.as_secs_f64()) as f32
+        });
 
         // The measured phase: demodulate the real response against
         // the generator's own phase track. The duty channel is the

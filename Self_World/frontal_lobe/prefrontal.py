@@ -7436,10 +7436,35 @@ class FrontalLobe:
             if concept is None:
                 continue
 
-            # Get or create a plan for this goal.
-            plan = self.planning_engine.get_active_plan_for_goal(
-                goal.target,
-            )
+            # Get or create a plan for this goal — but never rebuild a
+            # finished one. A COMPLETED plan resolves the goal; a
+            # BLOCKED/ABANDONED one stays parked. Recreating either
+            # every turn re-ran finished work and spammed failure
+            # episodes into task competence.
+            from frontal_lobe.reasoning import PlanStatus
+
+            plan = self.planning_engine.get_plan_for_goal(goal.target)
+            if plan is not None and plan.status in (
+                PlanStatus.COMPLETED,
+                PlanStatus.BLOCKED,
+                PlanStatus.ABANDONED,
+            ):
+                if plan.status is PlanStatus.COMPLETED:
+                    goal.resolved = True
+                    results.append(
+                        ReasoningResult(
+                            conclusion=(
+                                f"goal achieved: {goal.target} understood "
+                                f"({plan.progress:.0%} complete)"
+                            ),
+                            reasoning_type=ReasoningType.HYPOTHESIS,
+                            evidence=[s.description for s in plan.steps],
+                            confidence=0.8,
+                            novel=True,
+                            knowledge=[],
+                        )
+                    )
+                continue
             if plan is None:
                 # Determine goal type for the plan.
                 if goal.goal_type == "resolve_contradiction":
