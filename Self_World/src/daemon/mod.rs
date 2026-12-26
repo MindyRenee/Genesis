@@ -74,6 +74,7 @@ pub mod rtkit;
 /// Named multidimensional tensor slab — shared numeric state between
 /// the daemon and the cognitive mind.
 pub mod tensor_slab;
+pub mod thermal;
 pub mod tick;
 
 pub use active_inference::{ActiveInferenceEngine, InferenceResult, apply_inference_feedback};

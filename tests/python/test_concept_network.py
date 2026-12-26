@@ -1718,8 +1718,53 @@ def test_spill_warns_if_working_memory_did_not_shrink(caplog) -> None:
         spilled = net.spill_dormant(max_in_memory=2)
         assert spilled > 0, "the batch itself still commits to the archive"
         assert net.size == 6, "working memory was left untouched"
-        assert "did not shrink" in caplog.text
+        assert "remain in working memory" in caplog.text
         assert "ERROR" in caplog.text or caplog.records
+
+        net._archive.close()
+
+
+def test_spill_does_not_warn_when_learning_outpaces_eviction(caplog) -> None:
+    """Concurrent growth during the spill must not read as a failed trim.
+
+    Other threads keep adding concepts while the archive transaction
+    and edge sweep run, so ``len(_concepts)`` can meet or exceed its
+    pre-spill value even when every spilled id was evicted. The
+    verification checks that the spilled ids are gone, not that the
+    total shrank.
+    """
+    import logging
+
+    caplog.set_level(logging.ERROR, logger="temporal_lobe.concepts.archival")
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        net = _make_network_with_archive(tmpdir)
+        for i in range(6):
+            net.add_concept(f"d{i}", confidence=0.4, origin="learned")
+            c = net.get_concept(f"d{i}")
+            assert c is not None
+            c.activation = 0.0
+
+        # Simulate a concurrent learner adding concepts during the
+        # archive write — the window between `before` and `after`.
+        real_archive = net._archive.archive_concepts_batch
+
+        def archive_and_learn(items):
+            for j in range(4):
+                net.add_concept(f"new{j}", confidence=0.9, origin="learned")
+            return real_archive(items)
+
+        net._archive.archive_concepts_batch = archive_and_learn  # type: ignore[method-assign]
+
+        spilled = net.spill_dormant(max_in_memory=2)
+        assert spilled == 4
+        # 4 dormant spilled (d0–d3, most-dormant-first), 4 fresh learned
+        # added mid-spill, d4–d5 still resident under budget pressure:
+        # the total is unchanged, but every spilled id is gone.
+        assert net.size == 6
+        assert all(f"d{i}" not in net.concept_ids for i in range(4))
+        assert "d4" in net.concept_ids and "d5" in net.concept_ids
+        assert not [r for r in caplog.records if r.levelno >= logging.ERROR]
 
         net._archive.close()
 

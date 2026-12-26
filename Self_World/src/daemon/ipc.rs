@@ -1113,6 +1113,26 @@ pub struct BodyStateSummary {
     /// the body's thermal trend. Negative = cooling, positive =
     /// warming (v4+; 0.0 on older packets).
     pub temp_trend: f32,
+    /// Thermal forecast layer (v5+) — the body's thermal physics.
+    /// `thermal_valid` is the presence bit; the forecast fields are
+    /// meaningful only when it is set. Crossing times use −1.0 for
+    /// "will not cross within the horizon", 0.0 for "already there".
+    pub thermal_valid: bool,
+    /// Predicted die temperature 60 s ahead, °C.
+    pub thermal_forecast_c: f32,
+    /// Modelled dT/dt, °C/s (signed).
+    pub thermal_temp_rate: f32,
+    /// Estimated local ambient the die relaxes toward, °C.
+    pub thermal_ambient_c: f32,
+    /// Estimated package power draw, W.
+    pub thermal_power_w: f32,
+    /// Thermal time constant R·C at current fan, seconds.
+    pub thermal_tau_s: f32,
+    /// Seconds until forecast crosses 85 °C; −1.0 = not within
+    /// horizon, 0.0 = already there.
+    pub thermal_t85_s: f32,
+    /// Seconds until forecast crosses 95 °C; same convention.
+    pub thermal_t95_s: f32,
     /// Human-readable first-person description.
     pub description: String,
 }
@@ -1287,10 +1307,15 @@ fn serialize_body_control(ctrl: &super::cpufreq::BodyControlState) -> Vec<u8> {
 ///   [u8 clocksource][u8 suspend_caps]
 ///   — protocol v4: the parasympathetic channels —
 ///   [f32 rest][f32 temp_trend]
+///   — protocol v5: the thermal forecast layer —
+///   [u8 thermal_valid][f32 thermal_forecast_c][f32 thermal_temp_rate]
+///   [f32 thermal_ambient_c][f32 thermal_power_w][f32 thermal_tau_s]
+///   [f32 thermal_t85_s][f32 thermal_t95_s]
 ///   [u32 desc_len][desc bytes]
 ///
 /// Fixed header = 7×f32 (28) + 1 + 4 + 1 + 10×f32 (40)
-///              + 9×f32 (36) + 2×u8 + 2×f32 (8) + 4 = 124 bytes.
+///              + 9×f32 (36) + 2×u8 + 2×f32 (8) + 4 + 1 + 7×f32 (29)
+///              = 153 bytes.
 ///
 /// GET_BODY_STATE and READ_SENSORS both return this layout (the latter
 /// prefixed with a one-byte ack), so the serialization lives in one
@@ -1299,7 +1324,7 @@ fn serialize_body_control(ctrl: &super::cpufreq::BodyControlState) -> Vec<u8> {
 /// and fed garbage voltages to the cognitive mind's interoception.
 fn serialize_body_state(body: &super::interoception::BodyState) -> Vec<u8> {
     let desc_bytes = body.description.as_bytes();
-    let mut resp = Vec::with_capacity(124 + desc_bytes.len());
+    let mut resp = Vec::with_capacity(153 + desc_bytes.len());
     // Sanitize outgoing f32 fields — a NaN in the shared body state
     // would propagate to the Python client and corrupt its affect
     // inference.
@@ -1389,6 +1414,33 @@ fn serialize_body_state(body: &super::interoception::BodyState) -> Vec<u8> {
     // find their tail at 116–124.
     resp.extend_from_slice(&crate::state::sanitize::finite_or(body.rest, 0.0).to_le_bytes());
     resp.extend_from_slice(&crate::state::sanitize::finite_or(body.temp_trend, 0.0).to_le_bytes());
+    // v5 — the thermal forecast layer: the body's physics, not just
+    // its reading. Presence bit first, then the forecast fields;
+    // t85/t95 carry −1.0 for "will not cross", which sanitize must
+    // not flatten — they pass through finite_or unchanged since −1
+    // is finite.
+    resp.push(body.thermal_valid as u8);
+    resp.extend_from_slice(
+        &crate::state::sanitize::finite_or(body.thermal_forecast_c, 0.0).to_le_bytes(),
+    );
+    resp.extend_from_slice(
+        &crate::state::sanitize::finite_or(body.thermal_temp_rate, 0.0).to_le_bytes(),
+    );
+    resp.extend_from_slice(
+        &crate::state::sanitize::finite_or(body.thermal_ambient_c, 0.0).to_le_bytes(),
+    );
+    resp.extend_from_slice(
+        &crate::state::sanitize::finite_or(body.thermal_power_w, 0.0).to_le_bytes(),
+    );
+    resp.extend_from_slice(
+        &crate::state::sanitize::finite_or(body.thermal_tau_s, 0.0).to_le_bytes(),
+    );
+    resp.extend_from_slice(
+        &crate::state::sanitize::finite_or(body.thermal_t85_s, -1.0).to_le_bytes(),
+    );
+    resp.extend_from_slice(
+        &crate::state::sanitize::finite_or(body.thermal_t95_s, -1.0).to_le_bytes(),
+    );
     resp.extend_from_slice(&(desc_bytes.len() as u32).to_le_bytes());
     resp.extend_from_slice(desc_bytes);
     resp
@@ -2341,13 +2393,31 @@ impl IpcClient {
                 })?,
         ) as usize;
         let v1 = at54 == resp.len() - 58;
-        // v4 detection first: v4 appends rest + temp_trend (2 f32)
+        // v5 detection first: the thermal forecast layer appends
+        // [u8 valid][7×f32] after the v4 tail, putting desc_len at
+        // offset 149. Same exact-equality reasoning as the older
+        // probes — checked newest-first so a v5 packet's real
+        // desc_len is never mistaken for an f32 field.
+        let v5 = !v1 && resp.len() >= 153 && {
+            let at149 = u32::from_le_bytes(
+                resp.get(149..153)
+                    .and_then(|s| s.try_into().ok())
+                    .ok_or_else(|| {
+                        std::io::Error::new(
+                            std::io::ErrorKind::InvalidData,
+                            "body state response truncated at v5 probe",
+                        )
+                    })?,
+            ) as usize;
+            at149 == resp.len() - 153
+        };
+        // v4 detection: v4 appends rest + temp_trend (2 f32)
         // after suspend_caps, putting desc_len at offset 120. The
         // probe must run before v3's — on a v4 packet offset 112
         // holds the `rest` f32, which fails the equality check
         // anyway, but checking newest-first keeps the probe order
         // unambiguous. Same exact-equality reasoning as v1.
-        let v4 = !v1 && resp.len() >= 124 && {
+        let v4 = !v1 && !v5 && resp.len() >= 124 && {
             let at120 = u32::from_le_bytes(
                 resp.get(120..124)
                     .and_then(|s| s.try_into().ok())
@@ -2399,7 +2469,7 @@ impl IpcClient {
             entropy_level,
             clocksource,
             suspend_caps,
-        ) = if v3 || v4 {
+        ) = if v3 || v4 || v5 {
             (
                 take_f32(&resp, &mut off)?,
                 take_f32(&resp, &mut off)?,
@@ -2416,16 +2486,46 @@ impl IpcClient {
         } else {
             (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0, 0)
         };
-        if v3 || v4 {
+        if v3 || v4 || v5 {
             off += 2;
         }
         // v4 tail: the parasympathetic channels. Older packets
         // report both as 0.0 — the mind treats absent telemetry
-        // the same as a body that is simply not resting.
-        let (rest, temp_trend) = if v4 {
+        // the same as a body that is simply not resting. v5 packets
+        // carry the v4 layer too.
+        let (rest, temp_trend) = if v4 || v5 {
             (take_f32(&resp, &mut off)?, take_f32(&resp, &mut off)?)
         } else {
             (0.0, 0.0)
+        };
+        // v5 tail: the thermal forecast layer — presence bit then
+        // seven f32 channels. Older packets report the sentinel
+        // pair (−1.0) for the crossing times, matching "will not
+        // cross"; thermal_valid false means no reading at all.
+        let (
+            thermal_valid,
+            thermal_forecast_c,
+            thermal_temp_rate,
+            thermal_ambient_c,
+            thermal_power_w,
+            thermal_tau_s,
+            thermal_t85_s,
+            thermal_t95_s,
+        ) = if v5 {
+            let valid = resp.get(off).map(|&b| b != 0).unwrap_or(false);
+            off += 1;
+            (
+                valid,
+                take_f32(&resp, &mut off)?,
+                take_f32(&resp, &mut off)?,
+                take_f32(&resp, &mut off)?,
+                take_f32(&resp, &mut off)?,
+                take_f32(&resp, &mut off)?,
+                take_f32(&resp, &mut off)?,
+                take_f32(&resp, &mut off)?,
+            )
+        } else {
+            (false, 0.0, 0.0, 0.0, 0.0, 0.0, -1.0, -1.0)
         };
         let desc_len = take_u32(&resp, &mut off)? as usize;
         let desc_end = off.saturating_add(desc_len);
@@ -2468,6 +2568,14 @@ impl IpcClient {
             suspend_caps,
             rest,
             temp_trend,
+            thermal_valid,
+            thermal_forecast_c,
+            thermal_temp_rate,
+            thermal_ambient_c,
+            thermal_power_w,
+            thermal_tau_s,
+            thermal_t85_s,
+            thermal_t95_s,
             description,
         })
     }

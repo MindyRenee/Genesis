@@ -1131,13 +1131,26 @@ class CoreState:
 # 106     entropy_level              f32   (v3+; CRNG pool fill 0-1)
 # 110     clocksource                u8    (v3+; 0=?,1=tsc,2=hpet,3=acpi_pm,4=other)
 # 111     suspend_caps               u8    (v3+; bit0=mem, bit1=rtc wakealarm)
-# 112     desc_len                   u32   (v3+)
-# 116     description                [u8; desc_len]
+# 112     rest                       f32   (v4+; cpuidle residency 0-1)
+# 116     temp_trend                 f32   (v4+; signed EMA deviation -1..1)
+# 120     thermal_valid              u8    (v5+; forecast presence bit)
+# 121     thermal_forecast_c         f32   (v5+; predicted temp +60 s)
+# 125     thermal_temp_rate          f32   (v5+; modelled dT/dt °C/s)
+# 129     thermal_ambient_c          f32   (v5+; local ambient estimate)
+# 133     thermal_power_w            f32   (v5+; package power estimate)
+# 137     thermal_tau_s              f32   (v5+; R·C time constant, s)
+# 141     thermal_t85_s              f32   (v5+; s to 85 °C; -1 = no, 0 = now)
+# 145     thermal_t95_s              f32   (v5+; s to 95 °C; -1 = no, 0 = now)
+# 149     desc_len                   u32   (v5+)
+# 153     description                [u8; desc_len]
 #
-# Legacy packets: v2 omits the v3 layer (desc_len at 74, header 78
-# bytes); v1 omits the silicon fields too (desc_len at 54, header 58
-# bytes). unpack() disambiguates by checking which desc_len offset
-# yields a self-consistent packet length.
+# Legacy packets: v4 omits the thermal layer (desc_len at 120,
+# header 124 bytes); v3 omits the parasympathetic tail too
+# (desc_len at 112, header 116 bytes); v2 omits the v3 layer
+# (desc_len at 74, header 78 bytes); v1 omits the silicon fields
+# too (desc_len at 54, header 58 bytes). unpack() disambiguates by
+# checking which desc_len offset yields a self-consistent packet
+# length, newest layout first.
 
 
 @dataclass(frozen=True)
@@ -1223,6 +1236,19 @@ class BodyState:
     # [-1, 1] — the direction of travel, negative = cooling.
     rest: float = 0.0
     temp_trend: float = 0.0
+    # Thermal forecast layer (wire v5) — the body's thermal physics,
+    # computed in the daemon's lumped-capacitance model. Meaningful
+    # only when thermal_valid is true; the crossing times use −1.0
+    # for "will not cross within the horizon" and 0.0 for "already
+    # there".
+    thermal_valid: bool = False
+    thermal_forecast_c: float = 0.0
+    thermal_temp_rate: float = 0.0
+    thermal_ambient_c: float = 0.0
+    thermal_power_w: float = 0.0
+    thermal_tau_s: float = 0.0
+    thermal_t85_s: float = -1.0
+    thermal_t95_s: float = -1.0
 
     @classmethod
     def unpack(cls, data: bytes) -> BodyState:
@@ -1309,10 +1335,52 @@ class BodyState:
             "suspend_caps": 0,
             "rest": 0.0,
             "temp_trend": 0.0,
+            "thermal_valid": False,
+            "thermal_forecast_c": 0.0,
+            "thermal_temp_rate": 0.0,
+            "thermal_ambient_c": 0.0,
+            "thermal_power_w": 0.0,
+            "thermal_tau_s": 0.0,
+            "thermal_t85_s": -1.0,
+            "thermal_t95_s": -1.0,
         }
         if len(data) >= 58 and _U32.unpack(data[54:58])[0] == len(data) - 58:
             desc_len = _U32.unpack(data[54:58])[0]
             fields["description"] = data[58 : 58 + desc_len].decode("utf-8", errors="replace")
+        elif len(data) >= 153 and _U32.unpack(data[149:153])[0] == len(data) - 153:
+            # v5 — the v4 layer plus the thermal forecast tail.
+            # Checked before v4: on a v5 packet the bytes at
+            # 120–148 are the thermal fields, not desc_len.
+            fields.update(
+                core_activity=_F32.unpack(data[54:58])[0],
+                uncore_activity=_F32.unpack(data[58:62])[0],
+                dram_activity=_F32.unpack(data[62:66])[0],
+                cache_miss_rate=_F32.unpack(data[66:70])[0],
+                branch_miss_rate=_F32.unpack(data[70:74])[0],
+                pulse_hz=_F32.unpack(data[74:78])[0],
+                pulse=_F32.unpack(data[78:82])[0],
+                throttle_state=_F32.unpack(data[82:86])[0],
+                top_freq_share=_F32.unpack(data[86:90])[0],
+                psi_cpu=_F32.unpack(data[90:94])[0],
+                psi_io=_F32.unpack(data[94:98])[0],
+                psi_mem=_F32.unpack(data[98:102])[0],
+                battery_cycles=_F32.unpack(data[102:106])[0],
+                entropy_level=_F32.unpack(data[106:110])[0],
+                clocksource=data[110],
+                suspend_caps=data[111],
+                rest=_F32.unpack(data[112:116])[0],
+                temp_trend=_F32.unpack(data[116:120])[0],
+                thermal_valid=data[120] != 0,
+                thermal_forecast_c=_F32.unpack(data[121:125])[0],
+                thermal_temp_rate=_F32.unpack(data[125:129])[0],
+                thermal_ambient_c=_F32.unpack(data[129:133])[0],
+                thermal_power_w=_F32.unpack(data[133:137])[0],
+                thermal_tau_s=_F32.unpack(data[137:141])[0],
+                thermal_t85_s=_F32.unpack(data[141:145])[0],
+                thermal_t95_s=_F32.unpack(data[145:149])[0],
+            )
+            desc_len = _U32.unpack(data[149:153])[0]
+            fields["description"] = data[153 : 153 + desc_len].decode("utf-8", errors="replace")
         elif len(data) >= 124 and _U32.unpack(data[120:124])[0] == len(data) - 124:
             # v4 — the v3 layer plus the parasympathetic tail.
             # Checked before v3: on a v4 packet the bytes at

@@ -200,13 +200,12 @@ class ProposalsMixin:
                 "substrate. Propose changes to an experimentable "
                 "file instead.\n"
             )
-        elif "py_compile" in record.reason:
-            notes += (
-                "- The proposed code has a syntax error. Check the "
-                "Python syntax carefully before submitting. Use "
-                "py_compile to validate before proposing.\n"
-            )
-        elif "verification" in record.reason or "tests" in record.reason:
+        elif "verification gate failed" in record.reason or "tests" in record.reason:
+            # Gate-level failure — checked before the py_compile branch:
+            # a gate py_compile error names *some* file in the tree, not
+            # necessarily hers (her edit already passed the per-file
+            # compile check). Calling it her syntax error taught her to
+            # doubt good changes.
             notes += (
                 "- The verification gate did not pass — the reason above "
                 "names the failing stage and output. If the stage cannot "
@@ -215,6 +214,12 @@ class ProposalsMixin:
                 "re-propose it unchanged once the gate is healthy. If "
                 "named tests genuinely failed because of the edit, "
                 "reconsider the approach.\n"
+            )
+        elif "py_compile" in record.reason:
+            notes += (
+                "- The proposed code has a syntax error. Check the "
+                "Python syntax carefully before submitting. Use "
+                "py_compile to validate before proposing.\n"
             )
         elif "original code snippet not found" in record.reason:
             notes += (

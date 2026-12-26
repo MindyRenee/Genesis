@@ -493,17 +493,26 @@ class ArchivalMixin:
         # Working memory then stayed over budget indefinitely while
         # everything reported "archived" — so assert the observable
         # effect instead of inferring it.
+        #
+        # The check must be per-concept, not a size delta: other
+        # threads keep learning while the archive transaction and the
+        # edge sweep run, so ``len(_concepts)`` can meet or exceed
+        # ``before`` even when every spilled id was evicted. Comparing
+        # totals reported a healthy spill as a bug.
         after = len(self._concepts)
-        if after >= before:
+        still_resident = [cid for cid in to_spill if cid in self._concepts]
+        if still_resident:
             logger.error(
-                "Spill reported %d concepts archived but working memory "
-                "did not shrink (was %d, now %d). The concepts are on "
-                "disk but still resident; the next spill will treat "
-                "them as spillable again. This is a bug in "
-                "_remove_spilled_from_working_memory.",
+                "Spill reported %d concepts archived but %d remain in "
+                "working memory (was %d, now %d; still resident: %s). "
+                "The concepts are on disk but still resident; the next "
+                "spill will treat them as spillable again. This is a "
+                "bug in _remove_spilled_from_working_memory.",
                 spilled,
+                len(still_resident),
                 before,
                 after,
+                ", ".join(sorted(still_resident)[:5]),
             )
         logger.info(
             "Spilled %d dormant concepts to archive (working: %d, archive: %d)",

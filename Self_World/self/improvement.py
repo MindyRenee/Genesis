@@ -2074,18 +2074,40 @@ class HeuristicExperiment:
         tests instead of the old blanket "tests failed".
         """
         stage = ""
+        # stderr carries two kinds of lines: the script's own
+        # ``[verify]`` markers and the underlying tool's diagnostics
+        # (py_compile's ``File "...", line N`` + SyntaxError, cargo's
+        # rustc output). The first version stopped at the stage
+        # marker, so a gate py_compile failure recorded *that* step
+        # failed but never *which file* — the diagnostic sat unread
+        # one line earlier in the same stream.
+        stderr_detail: list[str] = []
         for line in result.stderr.splitlines():
-            if "✗" in line or " x " in line or "failed" in line.lower():
-                stage = line.strip()
-                break
-        # Strip ANSI colour codes so the reason reads clean in records.
-        stage = re.sub(r"\x1b\[[0-9;]*m", "", stage)
+            clean = re.sub(r"\x1b\[[0-9;]*m", "", line).strip()
+            if not clean:
+                continue
+            if "[verify]" in clean:
+                if not stage and ("✗" in clean or " x " in clean or "failed" in clean.lower()):
+                    stage = clean
+                continue
+            stderr_detail.append(clean)
         out_lines = [ln.strip() for ln in result.stdout.splitlines() if ln.strip()]
         # Prefer the named failures (pytest "FAILED ..." / cargo
         # "error[...]" lines) over the closing summary when they exist.
         named = [ln for ln in out_lines if ln.startswith(("FAILED", "ERROR", "error"))]
-        tail_lines = named if named else out_lines[-3:]
-        tail = " | ".join(tail_lines)[-400:]
+        # Gate-side diagnostics outrank the stdout tail only when they
+        # actually look like diagnostics — a stray stderr warning must
+        # not mask pytest's named FAILED lines.
+        err_diag = [
+            ln
+            for ln in stderr_detail
+            if re.search(r"(?i)(syntaxerror|error|file \"|cannot|failed)", ln)
+        ]
+        if err_diag:
+            tail = " | ".join(err_diag[-5:])[-400:]
+        else:
+            tail_lines = named if named else out_lines[-3:]
+            tail = " | ".join(tail_lines)[-400:]
         if stage and tail:
             return f"{stage} — {tail}"
         return stage or tail or "no output"

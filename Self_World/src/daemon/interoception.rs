@@ -752,6 +752,37 @@ pub struct BodyState {
     /// without a temperature sensor or before the EMA warms.
     pub temp_trend: f32,
 
+    /// Thermal forecast layer (wire v5) — the body's thermal
+    /// *physics*, not just its reading. The daemon's lumped-
+    /// capacitance model (`daemon/thermal.rs`) projects where the
+    /// die temperature is going under held-constant load and fan,
+    /// so the mind can anticipate fever and recovery rather than
+    /// only react to `cpu_temp_c`.
+    ///
+    /// `thermal_valid` is the presence bit: false when no
+    /// temperature sensor exists or the model has not yet seen a
+    /// sample — an absent sensor is never a reading, matching the
+    /// body's own discipline. When valid:
+    /// - `thermal_forecast_c` — predicted die temp 60 s ahead, °C.
+    /// - `thermal_temp_rate` — modelled dT/dt, °C/s (signed).
+    /// - `thermal_ambient_c` — estimated local (chassis-side)
+    ///   ambient the die relaxes toward, °C.
+    /// - `thermal_power_w` — estimated package power draw, W.
+    /// - `thermal_tau_s` — thermal time constant R·C at the
+    ///   current fan speed, seconds.
+    /// - `thermal_t85_s` / `thermal_t95_s` — seconds until the
+    ///   forecast crosses 85 °C (fever saturation) / 95 °C
+    ///   (throttle territory); 0.0 if already there, −1.0 if it
+    ///   will not within the 600 s crossing horizon.
+    pub thermal_valid: bool,
+    pub thermal_forecast_c: f32,
+    pub thermal_temp_rate: f32,
+    pub thermal_ambient_c: f32,
+    pub thermal_power_w: f32,
+    pub thermal_tau_s: f32,
+    pub thermal_t85_s: f32,
+    pub thermal_t95_s: f32,
+
     /// Human-readable description of what it's feeling.
     /// Sent as an empty string by the daemon — the cognitive mind's
     /// language engine composes the description from the structured
@@ -804,6 +835,14 @@ impl BodyState {
             suspend_caps: 0,
             rest: 0.0,
             temp_trend: 0.0,
+            thermal_valid: false,
+            thermal_forecast_c: 0.0,
+            thermal_temp_rate: 0.0,
+            thermal_ambient_c: 0.0,
+            thermal_power_w: 0.0,
+            thermal_tau_s: 0.0,
+            thermal_t85_s: -1.0,
+            thermal_t95_s: -1.0,
             description: String::new(),
         }
     }
@@ -974,6 +1013,12 @@ pub struct Interoceptor {
     /// its cost and its death do not ride inside the daemon's own
     /// share; both are felt through this binding.
     retina_pidfile: Option<std::path::PathBuf>,
+
+    /// The body's thermal physics — the lumped-capacitance model
+    /// (`daemon/thermal.rs`) that projects where the die temperature
+    /// is going, updated once per `read()` from the same sensed
+    /// temperature and fan effort the body state reports.
+    thermal_model: crate::daemon::thermal::ThermalModel,
 }
 
 /// Resident set size of one process, in kB. 0 if it cannot be read.
@@ -1508,6 +1553,7 @@ impl Interoceptor {
             temp_warned: false,
             sensor_mask,
             retina_pidfile: None,
+            thermal_model: crate::daemon::thermal::ThermalModel::new(),
         }
     }
 
@@ -1836,12 +1882,11 @@ impl Interoceptor {
         self.prev_gpe_count = gpe_count;
 
         // Thermoregulatory effort: fan speed (how hard the cooling
-        // system is working to remove waste heat).
-        let thermoregulatory_effort = self
-            .fan_path
-            .as_ref()
-            .and_then(|p| read_fan_pwm(p))
-            .unwrap_or(0.0);
+        // system is working to remove waste heat). Kept as Option —
+        // the thermal model distinguishes "fan at 0" from "no fan
+        // sensor", the same presence discipline as every channel.
+        let fan_frac = self.fan_path.as_ref().and_then(|p| read_fan_pwm(p));
+        let thermoregulatory_effort = fan_frac.unwrap_or(0.0);
 
         // Energy-use telemetry: power draw. Instantaneous sensors
         // first — AMD fam15h_power, then battery power_now. When
@@ -1959,6 +2004,41 @@ impl Interoceptor {
             0.0
         };
 
+        // Thermal forecast — the body's physics layer. The model
+        // sees only real sensor reads: `temp_valid` gates the
+        // temperature (the 50.0 fallback is a neutral placeholder,
+        // not a measurement), and fan_frac stays None without a fan
+        // sensor. dt is this read's own elapsed window, so the
+        // model's clock is the interoception cadence, not a hidden
+        // timer inside the model.
+        let thermal = self.thermal_model.update(
+            if temp_valid { Some(cpu_temp_c) } else { None },
+            fan_frac,
+            elapsed_secs,
+        );
+        let (
+            thermal_valid,
+            thermal_forecast_c,
+            thermal_temp_rate,
+            thermal_ambient_c,
+            thermal_power_w,
+            thermal_tau_s,
+            thermal_t85_s,
+            thermal_t95_s,
+        ) = match thermal {
+            Some(r) => (
+                true,
+                r.forecast_c,
+                r.temp_rate,
+                r.ambient_c,
+                r.power_w,
+                r.tau_s,
+                r.t85_s,
+                r.t95_s,
+            ),
+            None => (false, 0.0, 0.0, 0.0, 0.0, 0.0, -1.0, -1.0),
+        };
+
         let distressed = cpu_temp_c >= 85.0
             || cognitive_load > 0.92
             || stress_load > 1.5
@@ -1998,6 +2078,14 @@ impl Interoceptor {
             suspend_caps: self.suspend_caps,
             rest,
             temp_trend,
+            thermal_valid,
+            thermal_forecast_c,
+            thermal_temp_rate,
+            thermal_ambient_c,
+            thermal_power_w,
+            thermal_tau_s,
+            thermal_t85_s,
+            thermal_t95_s,
             description: String::new(),
         };
         // ── Per-subsystem telemetry ──
