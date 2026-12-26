@@ -334,16 +334,9 @@ class ActingLoop:
         self.on_live_thought = on_live_thought
         self.executive = executive
         if config_dir is None:
-            try:
-                creator: Any = __import__("genesis_client.creator", fromlist=["_config_dir"])
-            except ImportError:
-                # The authority module is local-only; the config area
-                # it names is just the XDG genesis dir computed here.
-                config_dir = str(
-                    Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "genesis"
-                )
-            else:
-                config_dir = str(creator._config_dir())
+            config_dir = str(
+                Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "genesis"
+            )
         self._config_root = config_dir
         self.get_internals = get_internals
         # The body's thermal-cap flag, read through whatever the host

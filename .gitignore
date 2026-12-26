@@ -12,10 +12,31 @@ __pycache__/
 .ruff_cache/
 .venv*/
 genesis_data/
+
+# Secrets and credentials — never commit.
+.env
+.env.*
+*.env
+!*.env.example
+agent.env
+*.pem
+*.key
+*.p12
+id_rsa*
+
 .genesis-discord
 .genesis-discord-bot
 .genesis-discord-inner
 .genesis-discord-info
+
+# Her private state — memories, LTM, browser profiles, session
+# sentinels, and anything she has read that may be sensitive.
+*-spore/
+*-spore
+core_state*
+*.sock
+*.pid
+
 # Voice assets: keep the shipped Amy model tracked, but leave anything
 # the installer drops here (piper shim, downloaded models) local.
 Self_World/voices/*
@@ -58,5 +79,4 @@ AGENTS.md
 # never shipped. Callers import it guarded; without the file the
 # channel exists only as a sealed stand-in.
 Self_World/genesis_client/creator.py
-.env
 venv
