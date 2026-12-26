@@ -265,10 +265,9 @@ mod tests {
     #[test]
     fn step_stays_in_diameter_bounds() {
         let mut plr = PupilLightReflex::new();
-        let mut d = 0.0;
         for i in 0..2000 {
             let lum = if i % 2 == 0 { 1e6 } else { 0.0 };
-            d = plr.step(i as f64 * 0.005, lum, 0.0, 0.005);
+            let d = plr.step(i as f64 * 0.005, lum, 0.0, 0.005);
             assert!((plr.d_min..=plr.d_max).contains(&d), "d={d}");
         }
     }
