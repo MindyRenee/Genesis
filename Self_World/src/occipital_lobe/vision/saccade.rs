@@ -29,6 +29,14 @@ pub struct SaccadeTrajectory {
     pub peak_velocity: f64,
 }
 
+/// Minimum-jerk interpolation fraction at normalized time ``tau``
+/// (0→1 over the saccade). The live eye's gaze integrator and the
+/// batch trajectory generator share this one kinematic law.
+pub fn min_jerk(tau: f64) -> f64 {
+    let t = tau.clamp(0.0, 1.0);
+    10.0 * t.powi(3) - 15.0 * t.powi(4) + 6.0 * t.powi(5)
+}
+
 /// Minimum-jerk saccade trajectory under Listing's law.
 pub fn saccade_trajectory(
     amplitude_deg: f64,
@@ -52,7 +60,7 @@ pub fn saccade_trajectory(
     for i in 0..n {
         let ti = i as f64 * dt;
         let tau = (ti / t_dur).min(1.0);
-        let s = 10.0 * tau.powi(3) - 15.0 * tau.powi(4) + 6.0 * tau.powi(5);
+        let s = min_jerk(tau);
         let a = az0 + d_az * s;
         let e = el0 + d_el * s;
         t.push(ti);

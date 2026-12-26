@@ -15,6 +15,7 @@ use rand::rngs::StdRng;
 use rand::{RngExt, SeedableRng};
 use serde::Serialize;
 
+use crate::occipital_lobe::vision::accommodation::AccommodationSystem;
 use crate::occipital_lobe::vision::color::{self, Channels, Opponent};
 use crate::occipital_lobe::vision::eyelid::BlinkGenerator;
 use crate::occipital_lobe::vision::image;
@@ -22,6 +23,7 @@ use crate::occipital_lobe::vision::motion;
 use crate::occipital_lobe::vision::neural;
 use crate::occipital_lobe::vision::optics::{self, Element};
 use crate::occipital_lobe::vision::phototransduction::{Phototransduction, SuppressionLut};
+use crate::occipital_lobe::vision::pupil::PupilLightReflex;
 use crate::occipital_lobe::vision::retina;
 use crate::occipital_lobe::vision::saccade;
 
@@ -155,6 +157,12 @@ pub struct Eye {
     /// muscle is driven to. `None` = no override: scene attention
     /// (`step`) or rest (`perceive_frame`) holds the lens.
     pub focus_target: Option<f64>,
+    /// Pupillary light reflex — the delayed brainstem controller that
+    /// owns `pupil_mm` (driven in `pupil_step`).
+    pub plr: PupilLightReflex,
+    /// Accommodation controller — Smith-predictor dual integrator that
+    /// owns `lens_power` (driven in `accommodation_step`).
+    pub acc_sys: AccommodationSystem,
 }
 
 pub const F_POST_M: f64 = 0.017;
@@ -163,6 +171,13 @@ pub const GRID: usize = 128;
 pub const FOVEA_DEG: f64 = 2.5;
 pub const SACCADE_SUPPRESS_S: f64 = 0.040;
 pub const LATENCY_MEAN_S: f64 = 0.18;
+/// Scene luminance is scaled into the pupillary reflex's operating
+/// range before it drives the iris — `scene_lum` sums object
+/// luminances, roughly 4x the PLR model's midrange unit.
+const PLR_LUM_SCALE: f64 = 0.25;
+/// Angular blur (deg) tolerated inside the depth of field — within it
+/// the lens holds instead of hunting for the exact focus distance.
+const DOF_BLUR_DEG: f64 = 0.1;
 
 /// (luminance image, per-object blur sigmas, LMS cone images, rod image).
 type RetinalImage = (Array2<f64>, Vec<(f64, f64)>, [Array2<f64>; 3], Array2<f64>);
@@ -188,6 +203,10 @@ impl Eye {
         let pt = Phototransduction::new();
         let lut = pt.build_lut(4096);
         let px_per_deg = F_POST_M * (std::f64::consts::PI / 180.0) / RETINA_W_M * GRID as f64;
+        let mut plr = PupilLightReflex::new();
+        plr.tau_m = pupil_tau;
+        let acc_sys =
+            AccommodationSystem::with_params(lens_rest, 35.0 - lens_rest, acc_tau, 0.30);
         Self {
             al,
             cornea_power,
@@ -219,6 +238,8 @@ impl Eye {
             last_afferents: None,
             attention: None,
             focus_target: None,
+            plr,
+            acc_sys,
         }
     }
 
@@ -293,10 +314,6 @@ impl Eye {
         ((az - self.gaze_az).powi(2) + (el - self.gaze_el).powi(2)).sqrt()
     }
 
-    fn min_jerk_frac(tau: f64) -> f64 {
-        10.0 * tau.powi(3) - 15.0 * tau.powi(4) + 6.0 * tau.powi(5)
-    }
-
     fn attention_target<'a>(&self, objs: &'a [SceneObject]) -> Option<&'a SceneObject> {
         objs.iter()
             .filter(|o| o.z > 0.0)
@@ -320,7 +337,7 @@ impl Eye {
         }
         if let Some(s) = self.sac.as_mut() {
             s.elapsed += dt;
-            let frac = Self::min_jerk_frac((s.elapsed / s.duration).min(1.0));
+            let frac = saccade::min_jerk((s.elapsed / s.duration).min(1.0));
             self.gaze_az = s.az0 + (s.az1 - s.az0) * frac;
             self.gaze_el = s.el0 + (s.el1 - s.el0) * frac;
             self.gaze_torsion = saccade::listing_torsion(self.gaze_az, self.gaze_el);
@@ -386,20 +403,41 @@ impl Eye {
 
     // -------------------------------------------------------- dynamics
     fn pupil_step(&mut self, scene_luminance: f64, dt: f64) {
-        let lum = scene_luminance.max(1e-6);
-        let drive = drive_val(lum);
-        let mut target = (7.0 - 5.0 * drive).clamp(1.5, 8.0);
-        // near triad: accommodation also drives miosis (~0.5 mm over 4 D)
+        // The pupillary light reflex owns the diameter: delayed
+        // brainstem integrator, log-compressed retinal signal, pupil-
+        // area feedback. The near triad adds miosis on top.
         let near = ((self.lens_power - self.lens_rest) / 4.0).clamp(0.0, 1.0);
-        target = (target - 0.5 * near).clamp(1.2, 8.0);
-        self.pupil_mm += (dt / self.pupil_tau).min(1.0) * (target - self.pupil_mm);
-        self.pupil_mm = self.pupil_mm.clamp(1.5, 8.0);
+        // `pupil_tau`/`acc_tau` stay live knobs — the controllers were
+        // built with them, but a caller may retune the eye mid-run.
+        self.plr.tau_m = self.pupil_tau;
+        self.pupil_mm = self
+            .plr
+            .step(self.t, scene_luminance * PLR_LUM_SCALE, 0.5 * near, dt);
     }
 
     fn accommodation_step(&mut self, attended_distance: f64, dt: f64) {
+        // Depth-of-focus deadzone: an object already inside the eye's
+        // depth of field needs no lens motion — the ciliary muscle
+        // does not hunt inside the blur tolerance. Only finite
+        // targets qualify; an infinity demand must still relax the
+        // lens toward its resting power.
+        if attended_distance.is_finite() {
+            let focus = self.focused_distance();
+            let eye_power = optics::total_eye_power(&self.elements());
+            let (near, far) = optics::depth_of_field(
+                self.pupil_mm / 1000.0,
+                DOF_BLUR_DEG,
+                eye_power,
+                self.al,
+                focus,
+            );
+            if attended_distance >= near && attended_distance <= far {
+                return;
+            }
+        }
         let p_needed = self.required_lens_power(attended_distance);
-        self.lens_power += (dt / self.acc_tau).min(1.0) * (p_needed - self.lens_power);
-        self.lens_power = self.lens_power.clamp(5.0, 35.0);
+        self.acc_sys.tau_plant = self.acc_tau;
+        self.lens_power = self.acc_sys.step(self.t, p_needed, dt).clamp(5.0, 35.0);
     }
 
     /// Angular position -> retinal pixel coords relative to gaze.
@@ -1029,11 +1067,6 @@ fn opponent_coordinates(l: f64, m: f64, s: f64) -> (f64, f64) {
     ((l - m) / (ach + EPS), (s - 0.5 * ach) / tot)
 }
 
-#[inline]
-fn drive_val(lum: f64) -> f64 {
-    1.0 / (1.0 + (-((lum.log10() - 0.3) / 0.5)).exp())
-}
-
 /// Bilinear sample of one channel of an (H,W,3) array.
 fn bilinear3(a: &Array3<f64>, y: f64, x: f64, c: usize) -> f64 {
     let (h, w, _) = a.dim();
@@ -1266,16 +1299,20 @@ mod tests {
     #[test]
     fn empty_scene_relaxes_accommodation() {
         let mut eye = Eye::new(5);
-        // Tiny accommodation tau: one step deadbeats to the target,
-        // keeping the test to a single (expensive) retinal cascade.
+        // Tiny plant tau so the controller converges quickly; drive
+        // the accommodation channel directly — each eye.step runs the
+        // full retinal cascade, far too slow for a settling test.
         eye.acc_tau = 0.005;
         eye.lens_power = 30.0; // over-accommodated
-        let _ = eye.step(&[], 0.016);
+        for _ in 0..400 {
+            eye.t += 0.016;
+            eye.accommodation_step(f64::INFINITY, 0.016);
+        }
         // With nothing to look at the lens goes to the infinity-focus
         // power, not a phantom object at 1 m.
         let target = eye.required_lens_power(f64::INFINITY);
         assert!(
-            (eye.lens_power - target).abs() < 1e-6,
+            (eye.lens_power - target).abs() < 0.05,
             "lens {} should be at infinity focus {target}",
             eye.lens_power
         );

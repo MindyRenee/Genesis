@@ -2567,6 +2567,11 @@ class _ErrorAlarmHandler(logging.Handler):
     def _notify(self, record: logging.LogRecord) -> None:
         if not self._notifier:
             return
+        # Tests deliberately exercise error paths; a desktop popup per
+        # expected failure is noise, not an alarm. errors.log still gets
+        # every record — only the notification is suppressed.
+        if os.environ.get("PYTEST_CURRENT_TEST"):
+            return
         now = time.monotonic()
         with self._notify_lock:
             if now - self._last_notify < _ERROR_NOTIFY_MIN_INTERVAL_S:
