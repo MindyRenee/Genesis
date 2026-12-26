@@ -1097,12 +1097,7 @@ fn decode_mjpeg_frame(frame: &[u8], width: u32, height: u32) -> Option<Vec<u8>> 
 /// Returns the seconds the eye stayed open — `EYE_STABLE_S` is the
 /// refund threshold. Every failure inside is quiet logging, never a
 /// panic: this thread dying must never cost the body.
-fn eye_life(
-    shm_name: &str,
-    camera_path: &str,
-    stop: &AtomicBool,
-    owns_nerve: &AtomicBool,
-) -> f64 {
+fn eye_life(shm_name: &str, camera_path: &str, stop: &AtomicBool, owns_nerve: &AtomicBool) -> f64 {
     let born = Instant::now();
 
     // Open the V4L2 capture device — the configured path verbatim, so
@@ -1362,8 +1357,7 @@ fn eye_life(
                 // Restart the stream instead: STREAMOFF drains the
                 // driver queue and the next `next()` re-queues every
                 // buffer cleanly.
-                if e.kind() == std::io::ErrorKind::TimedOut
-                    || e.raw_os_error() == Some(libc::EINTR)
+                if e.kind() == std::io::ErrorKind::TimedOut || e.raw_os_error() == Some(libc::EINTR)
                 {
                     if stream.stop().is_err() {
                         break;

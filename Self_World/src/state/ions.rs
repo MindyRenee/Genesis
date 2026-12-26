@@ -416,7 +416,8 @@ impl IonState {
         let mut fixed_anion_in_meq_l = 0.0;
         let mut fixed_anion_out_meq_l = 0.0;
         for i in 0..ION_COUNT {
-            ionic_current += self.conductance[i] as f64 * (v_eff - self.reversal_potential_mv[i] as f64);
+            ionic_current +=
+                self.conductance[i] as f64 * (v_eff - self.reversal_potential_mv[i] as f64);
             net_charge_in_meq_l += ION_VALENCE[i] * self.intracellular_mm[i] as f64;
             net_charge_out_meq_l += ION_VALENCE[i] * self.extracellular_mm[i] as f64;
             fixed_anion_in_meq_l += ION_VALENCE[i] * REST_INTRACELLULAR_MM[i] as f64;

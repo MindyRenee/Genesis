@@ -97,12 +97,7 @@ impl AccommodationSystem {
     /// Plant tuned to a specific eye: resting lens power, accommodation
     /// range above it, plant time constant, and neural delay. The
     /// closed-loop `Eye` builds its controller this way.
-    pub fn with_params(
-        lens_rest: f64,
-        lens_max_add: f64,
-        tau_plant: f64,
-        tau_delay: f64,
-    ) -> Self {
+    pub fn with_params(lens_rest: f64, lens_max_add: f64, tau_plant: f64, tau_delay: f64) -> Self {
         let mut s = Self::new();
         s.lens_rest = lens_rest;
         s.lens_max_add = lens_max_add;
@@ -186,7 +181,11 @@ impl AccommodationSystem {
             let ti = t[i];
             // Hold the final demand if the trace runs long — a short
             // demand vector must not panic the controller.
-            let dem = demand.get(i).copied().or_else(|| demand.last().copied()).unwrap_or(0.0);
+            let dem = demand
+                .get(i)
+                .copied()
+                .or_else(|| demand.last().copied())
+                .unwrap_or(0.0);
             let (pl, e, u, pmodel) = self.iterate(ti, dem, dt);
             p.push(pl);
             e_out.push(e);

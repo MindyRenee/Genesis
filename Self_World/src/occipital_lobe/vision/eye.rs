@@ -205,8 +205,7 @@ impl Eye {
         let px_per_deg = F_POST_M * (std::f64::consts::PI / 180.0) / RETINA_W_M * GRID as f64;
         let mut plr = PupilLightReflex::new();
         plr.tau_m = pupil_tau;
-        let acc_sys =
-            AccommodationSystem::with_params(lens_rest, 35.0 - lens_rest, acc_tau, 0.30);
+        let acc_sys = AccommodationSystem::with_params(lens_rest, 35.0 - lens_rest, acc_tau, 0.30);
         Self {
             al,
             cornea_power,

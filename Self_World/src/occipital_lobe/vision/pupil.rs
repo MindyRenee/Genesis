@@ -118,7 +118,11 @@ impl PupilLightReflex {
         let i = h.partition_point(|&(t, _)| t <= t_target) - 1;
         let (ta, va) = h[i];
         let (tb, vb) = h[i + 1];
-        let a = if tb > ta { (t_target - ta) / (tb - ta) } else { 0.0 };
+        let a = if tb > ta {
+            (t_target - ta) / (tb - ta)
+        } else {
+            0.0
+        };
         va + a * (vb - va)
     }
 

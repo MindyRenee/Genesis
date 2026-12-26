@@ -968,9 +968,7 @@ class Vision:
         # count toward salience as bound structure. Same look, same
         # afferents — a parallel faculty, not a pipeline stage.
         proto_figures = (
-            self._proto_figures(nerve, percept_rgb.shape)
-            if eye_state is not None
-            else []
+            self._proto_figures(nerve, percept_rgb.shape) if eye_state is not None else []
         )
 
         # ── Color and lighting analysis ─────────────────────────
@@ -1053,9 +1051,7 @@ class Vision:
             scene.highly_structured = bool(eye_state.get("highly_structured", False))
         # Dorsal stream: optic flow → parietal priority map, with the
         # bound proto-objects as its v1 feature input.
-        scene.attended = self._dorsal_attention(
-            percept_rgb, objects, nerve, proto_figures
-        )
+        scene.attended = self._dorsal_attention(percept_rgb, objects, nerve, proto_figures)
         scene.proto_objects = [
             {
                 "color": f["color"],
@@ -1262,9 +1258,9 @@ class Vision:
             # below recognized objects and faces, weighted by how
             # coherently the assemblies locked.
             n = min(len(proto_objects), 4)
-            mean_coh = sum(
-                _finite_or(o.get("coherence"), 0.0) for o in proto_objects
-            ) / max(len(proto_objects), 1)
+            mean_coh = sum(_finite_or(o.get("coherence"), 0.0) for o in proto_objects) / max(
+                len(proto_objects), 1
+            )
             structure = (0.30 + 0.07 * n) * min(1.0, mean_coh * 2.0)
             salience = max(salience, min(0.55, structure))
         if objects:

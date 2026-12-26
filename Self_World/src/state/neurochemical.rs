@@ -1957,7 +1957,8 @@ impl NeurochemicalVector {
             ado.level = (ado.level + k * drive.adenosine_load * 0.05).clamp(0.0, 1.0);
         }
         if let Some(bdnf) = self.get_mut(NeurochemicalId::BDNF) {
-            bdnf.level = (bdnf.level + k * (drive.plasticity_gain - bdnf.level) * 0.05).clamp(0.0, 1.0);
+            bdnf.level =
+                (bdnf.level + k * (drive.plasticity_gain - bdnf.level) * 0.05).clamp(0.0, 1.0);
         }
     }
 

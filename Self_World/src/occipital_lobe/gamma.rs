@@ -291,10 +291,7 @@ impl GammaField {
     /// centroids are in [`CORTICAL_GRID`] coordinates.
     pub fn bind_afferents(maps: &AfferentMaps) -> Vec<ProtoObject> {
         let (h, w) = maps.opponent_rg.dim();
-        if h == 0 || w == 0
-            || maps.opponent_by.dim() != (h, w)
-            || maps.bipolar.dim() != (h, w)
-        {
+        if h == 0 || w == 0 || maps.opponent_by.dim() != (h, w) || maps.bipolar.dim() != (h, w) {
             return Vec::new();
         }
         let n = CORTICAL_GRID;
@@ -307,8 +304,7 @@ impl GammaField {
         let mut grid = vec![PALETTE_GROUND; n * n];
         for y in 0..n {
             for x in 0..n {
-                grid[y * n + x] =
-                    palette_index(rg[[y, x]], by[[y, x]], lum[[y, x]], lum_mean);
+                grid[y * n + x] = palette_index(rg[[y, x]], by[[y, x]], lum[[y, x]], lum_mean);
             }
         }
         Self::bind(&grid, n, n, PALETTE_GROUND, BIND_STEPS)
@@ -546,7 +542,11 @@ mod tests {
         let reds: Vec<_> = objs.iter().filter(|o| o.color == red_idx).collect();
         assert_eq!(reds.len(), 1, "red fragments should merge: {reds:?}");
         // Two 16×16 retinal blobs → ~2×(8×8) binding cells minus edges.
-        assert!(reds[0].size > 60, "merged red object too small: {}", reds[0].size);
+        assert!(
+            reds[0].size > 60,
+            "merged red object too small: {}",
+            reds[0].size
+        );
         let blues: Vec<_> = objs.iter().filter(|o| o.color == blue_idx).collect();
         assert_eq!(blues.len(), 1, "blue block binds once: {blues:?}");
     }

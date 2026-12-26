@@ -15,8 +15,8 @@ use pyo3::exceptions::{PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::{PyBytes, PyDict};
 
-use crate::parietal_lobe::hand;
 use crate::occipital_lobe::vision::eye::{Eye, Frame, FrameState, SceneObject, StepState};
+use crate::parietal_lobe::hand;
 
 /// One dial position: a uniform sample warped by channel pressure.
 ///
@@ -274,12 +274,14 @@ impl PyEye {
 
     /// Move one organ to a biological fraction 0–1 of its own range.
     fn move_organ(&mut self, organ: &str, fraction: f64) -> PyResult<String> {
-        crate::occipital_lobe::vision::organs::move_organ(organ, fraction).map_err(PyRuntimeError::new_err)
+        crate::occipital_lobe::vision::organs::move_organ(organ, fraction)
+            .map_err(PyRuntimeError::new_err)
     }
 
     /// Turn a raw driver dial by its name.
     fn set_dial(&mut self, dial: &str, value: &str) -> PyResult<String> {
-        crate::occipital_lobe::vision::organs::set_dial(dial, value).map_err(PyRuntimeError::new_err)
+        crate::occipital_lobe::vision::organs::set_dial(dial, value)
+            .map_err(PyRuntimeError::new_err)
     }
 
     /// The canonical test scene as `(x, y, z, intensity, size_deg)` tuples.
