@@ -1,10 +1,13 @@
 """Global workspace — the brain's cognitive access broadcast system.
 
-Implements Dehaene & Changeux's Global Workspace Theory (GWT). When
-information in any specialized module reaches high activation (above
-a threshold), it is "broadcast" to all other modules. This broadcast
-is what makes information cognitively accessible — it becomes available
-to all cognitive processes simultaneously.
+Implements Dehaene & Changeux's Global Workspace Theory (GWT) as a
+rate-based neural-mass model in the tradition of Wilson & Cowan
+(1972) and the Dehaene group's GNW simulations (Dehaene et al.,
+1998, 2005; Dehaene & Changeux, 2011). Each workspace competitor is
+a population of excitatory neurons with a sigmoidal rate-transfer
+function; competition between populations is mediated by a shared
+GABAergic inhibitory pool, and ignited assemblies are sustained by
+slow NMDA-like reverberation.
 
 # Global Workspace Theory
 
@@ -26,9 +29,8 @@ Key properties:
 
 2. **Limited capacity**: Only 3-4 items can be simultaneously in the
    workspace (Cowan's K≈4, Cowan 2001). This is the "bottleneck" —
-   competing broadcasts inhibit each other, and only the strongest
-   survive. This matches the limited capacity of working memory and
-   cognitive awareness.
+   competing broadcasts inhibit each other through the shared
+   inhibitory pool, and only the strongest survive.
 
 3. **Cross-module integration**: Broadcasting enables integration
    across modules that normally operate independently. A percept can
@@ -36,24 +38,67 @@ Key properties:
    motor plan — all because the percept was broadcast globally.
 
 4. **Competition**: Multiple modules may try to broadcast simultaneously.
-   The workspace selects the most activated items through a winner-take-all
-   process, modeling the global inhibition that prevents multiple
-   cognitive contents at once.
+   The workspace selects the most activated items through a
+   winner-take-all process implemented by GABAergic inhibition, not
+   by negative synapses — long-range cortico-cortical connections
+   are glutamatergic (excitatory) in biology; suppression is carried
+   by inhibition.
 
-5. **Recurrence**: Ignition is not a one-shot threshold crossing. In the
-   brain, cognitive access emerges from recurrent dynamics — feedforward
-   drive triggers the broadcast, then slow feedback (NMDA-like
-   reverberation) sustains the ignited assembly while competing
-   assemblies suppress each other through lateral inhibition
-   (Dehaene & Changeux, 2011; Wang, 2001). The workspace models this
-   with a short recurrent settling phase on each broadcast: candidate
-   and incumbent items mutually excite when topic-coherent and
-   inhibit when incoherent, under divisive global inhibition that
-   enforces the capacity bottleneck. Incumbents receive a self-sustain
-   current, producing hysteresis — an ignited item resists being
-   displaced. Subliminal candidates that fail to ignite persist
-   briefly in a pending buffer and can co-ignite later if
-   coherent content arrives (coalition ignition).
+5. **Recurrence and reverberation**: Ignition is not a one-shot
+   threshold crossing. In the GNW model, feedforward AMPA-mediated
+   drive triggers a fast recurrent response, after which slow
+   NMDA-mediated currents (voltage-gated: they require the assembly
+   to already be depolarized) sustain the ignited assembly while
+   competing assemblies are suppressed through inhibition
+   (Dehaene & Changeux, 2011; Wang, 2001; Wong & Wang, 2006).
+   Ignition is also *stochastic* — near threshold, whether an
+   assembly ignites is probabilistic, modeled here with Gaussian
+   noise on the net input.
+
+# The rate model
+
+Each competitor ``i`` (workspace incumbents, the broadcast candidate,
+and the pending pool) is a firing-rate variable ``a_i ∈ [0, 1]``
+with two internal state variables:
+
+- ``input_i`` — the AMPA-like feedforward drive of the current
+  broadcast. Decays with ``tau_input``; it is the only term that
+  distinguishes a fresh broadcast from established content.
+- ``reverberation_i`` — an NMDA-like slow current: a low-pass of the
+  assembly's own rate, charged only while the assembly is ignited
+  (sustained). It decays with ``tau_reverberation`` and provides the
+  hysteresis that lets an ignited item resist displacement. Pending
+  (subliminal) items never reverberate — local recurrent activity
+  without workspace access.
+
+The net input to population ``i`` during a settle substep is::
+
+    net_i = input_i
+          + recurrence · Σ_j w_ij · a_j          (AMPA recurrence)
+          + reverberation · h_i                  (NMDA, ignited only)
+          + local_recurrence · a_i               (pending items only)
+          - inhibition · G                       (GABA, shared pool)
+          + noise
+
+where ``w_ij`` is topic coherence in [0, 1] — purely excitatory,
+never negative. Pending competitors contribute at
+``pending_influence`` weight. The transfer function is logistic::
+
+    S(net) = 1 / (1 + exp(-gain · (net - theta)))
+
+and activation relaxes toward it with time constant
+``tau_excitatory``. The inhibitory pool ``G`` is itself a rate
+variable driven by total cognitive-pool activity and relaxing with
+``tau_inhibitory`` — the soft capacity bottleneck.
+
+Between broadcasts, ``tick(dt)`` applies the same computation as a
+bounded per-tick drift (the metronome tick is a maintenance step in
+seconds, not neural milliseconds): activation leaks at
+``decay_rate``, inputs and reverberation currents decay with their
+own time constants, and each item drifts toward its Wilson-Cowan
+equilibrium at ``coupling_rate`` (capped by ``max_coupling_delta``).
+Items below the collapse floor are evicted — an assembly that has
+fallen below ~0.1 firing rate is functionally silent.
 
 For Genesis, modules are the cognitive subsystems: perception, emotion,
 memory, reasoning, self-model, narrative, etc. When any of these
@@ -68,6 +113,9 @@ References:
 - Cowan, N. (2001). The magical number 4 in short-term memory.
   Behavioral and Brain Sciences.
 - Sergent, C., et al. (2005). Nature Neuroscience, 8(10).
+- Wilson, H. R., & Cowan, J. D. (1972). Excitatory and inhibitory
+  interactions in localized populations of model neurons. Biophysical
+  Journal, 12(1).
 - Wang, X.-J. (2001). Synaptic reverberation underlying mnemonic
   persistent activity. Trends in Neurosciences.
 - Wong, K.-F., & Wang, X.-J. (2006). A recurrent network mechanism of
@@ -77,6 +125,9 @@ References:
 from __future__ import annotations
 
 import logging
+import math
+import random
+import threading
 import time
 from collections import deque
 from collections.abc import Callable
@@ -113,12 +164,23 @@ class WorkspaceItem:
     ignition threshold and been broadcast. It carries:
     - The content (what was broadcast)
     - The source module (where it came from)
-    - The activation level (how strongly it ignited)
+    - The activation level (population firing rate, 0..1)
     - A timestamp (when it entered the workspace)
     - Optional metadata
 
     Items decay over time — if not refreshed, they fall out of the
     workspace, modeling the fleeting nature of cognitive access.
+
+    Two dynamical state variables support the rate model:
+
+    - ``input``: the AMPA-like feedforward drive of the broadcast
+      that created (or last refreshed) this item. Decays with
+      ``tau_input``; after it is gone, persistence depends entirely
+      on recurrent support.
+    - ``reverberation``: the NMDA-like slow current — a low-pass of
+      the assembly's own firing rate, charged only while ignited.
+      Provides hysteresis against displacement; decays with
+      ``tau_reverberation``.
     """
 
     content: Any
@@ -128,6 +190,10 @@ class WorkspaceItem:
     metadata: dict[str, Any] = field(default_factory=dict)
     # How many times this item has been refreshed (sustained attention)
     refresh_count: int = 0
+    # AMPA-like feedforward drive of the originating broadcast [0, 1]
+    input: float = 0.0
+    # NMDA-like reverberation current [0, 1]
+    reverberation: float = 0.0
 
     @property
     def age_ms(self) -> int:
@@ -159,17 +225,42 @@ class GlobalWorkspace:
     This enables cross-module integration: a percept broadcast to the
     workspace is received by memory (triggering retrieval), emotion
     (triggering affective response), and reasoning (triggering inference).
+
+    # Thread safety
+
+    The workspace is accessed from both the cognition thread (during
+    think()) and the inner-life/metronome thread (spontaneous
+    thoughts, tick, subliminal drain). ``self._lock`` — an
+    ``threading.RLock`` — protects ``_items``, ``_pending``,
+    ``_inhibition_level``, and ``_broadcast_count``. Distribution to
+    modules and the ``on_ignition`` hook run *outside* the lock so a
+    slow or re-entrant module cannot deadlock the workspace.
     """
+
+    # Firing rate below which an assembly is functionally silent —
+    # evicted from the workspace by tick(). ~0.1 is the noise floor
+    # of cortical firing-rate codes.
+    _COLLAPSE_FLOOR = 0.1
 
     def __init__(
         self,
         ignition_threshold: float = 0.7,
         capacity: int = 4,
         decay_rate: float = 0.05,
-        settle_steps: int = 4,
-        coherence_excitation: float = 0.30,
-        global_inhibition: float = 0.30,
-        sustain: float = 0.35,
+        settle_steps: int = 8,
+        settle_dt: float = 0.025,
+        recurrence: float = 1.1,
+        inhibition: float = 0.9,
+        reverberation: float = 1.4,
+        sigmoid_theta: float = 0.55,
+        sigmoid_gain: float = 6.0,
+        tau_excitatory: float = 0.05,
+        tau_inhibitory: float = 0.10,
+        tau_reverberation: float = 0.4,
+        tau_input: float = 0.15,
+        local_recurrence: float = 0.5,
+        noise: float = 0.02,
+        seed: int = 0,
         coupling_rate: float = 0.10,
         max_coupling_delta: float = 0.15,
         pending_capacity: int = 8,
@@ -184,27 +275,43 @@ class GlobalWorkspace:
                 information stays noncognitive (local processing only).
             capacity: Maximum number of simultaneous items (Cowan's K).
                 Default 4. When exceeded, weakest items are evicted.
-            decay_rate: How much activation decays per tick. Default 0.05.
-                Items that aren't refreshed fade from cognition.
-            settle_steps: Recurrent iterations run on each broadcast to
-                let competition resolve. Default 4 — enough for the
-                coupled activations to approach equilibrium on small
-                competitor sets without measurable latency.
-            coherence_excitation: Strength of topic-coherence coupling
-                during settle. Items sharing topics excite; disjoint
-                items inhibit. Default 0.30.
-            global_inhibition: Divisive inhibition from the total
-                activity of the competitor pool — the soft capacity
-                bottleneck. Default 0.30.
-            sustain: Self-excitation current for items already in the
-                workspace during settle (incumbency advantage /
-                hysteresis). Default 0.35.
-            coupling_rate: Per-tick coupling strength applied between
-                workspace items during tick(). Default 0.10.
-            max_coupling_delta: Absolute cap on one tick's coupling
-                adjustment to a single item. Ticks can carry large dt,
-                so the recurrent step is clamped rather than scaled
-                linearly. Default 0.15.
+            decay_rate: Passive leak per second applied to activation
+                in tick(). Default 0.05. Items that aren't refreshed
+                fade from cognition.
+            settle_steps: Integration substeps run on each broadcast
+                to let the recurrent competition resolve. Default 8.
+            settle_dt: Simulated seconds per settle substep. Default
+                0.025 — eight substeps ≈ 200 ms, the timescale of
+                cortical ignition (Dehaene & Changeux, 2011).
+            recurrence: AMPA-like recurrent excitation per unit of
+                topic coherence. Long-range connections are
+                glutamatergic — excitatory only. Default 1.1.
+            inhibition: GABAergic gain of the shared inhibitory pool.
+                Default 0.9.
+            reverberation: NMDA-like slow self-reverberation gain for
+                ignited assemblies. Default 1.4.
+            sigmoid_theta: Inflection point of the rate-transfer
+                function. Default 0.55.
+            sigmoid_gain: Steepness of the transfer function — the
+                all-or-none nonlinearity behind ignition. Default 6.0.
+            tau_excitatory: Rate relaxation time constant (s).
+                Default 0.05.
+            tau_inhibitory: Inhibitory pool time constant (s).
+                Default 0.10.
+            tau_reverberation: NMDA current decay (s). Default 0.4.
+            tau_input: Feedforward drive decay (s). Default 0.15.
+            local_recurrence: Weak self-excitation sustaining pending
+                (subliminal) activity without workspace access.
+                Default 0.5.
+            noise: Std-dev of Gaussian noise added to each net input
+                during settle — ignition near threshold is
+                probabilistic. Default 0.02.
+            seed: RNG seed for the noise. Default 0 (deterministic).
+            coupling_rate: Per-tick drift rate toward the
+                Wilson-Cowan equilibrium in tick(). Default 0.10.
+            max_coupling_delta: Absolute cap on one tick's drift of a
+                single item. Ticks can carry large dt, so the step is
+                clamped. Default 0.15.
             pending_capacity: Maximum size of the pending buffer
                 (below-threshold broadcasts awaiting coalition).
                 Default 8.
@@ -219,18 +326,32 @@ class GlobalWorkspace:
         self.capacity = capacity
         self.decay_rate = decay_rate
         self.settle_steps = settle_steps
-        self.coherence_excitation = coherence_excitation
-        self.global_inhibition = global_inhibition
-        self.sustain = sustain
+        self.settle_dt = settle_dt
+        self.recurrence = recurrence
+        self.inhibition = inhibition
+        self.reverberation = reverberation
+        self.sigmoid_theta = sigmoid_theta
+        self.sigmoid_gain = sigmoid_gain
+        self.tau_excitatory = tau_excitatory
+        self.tau_inhibitory = tau_inhibitory
+        self.tau_reverberation = tau_reverberation
+        self.tau_input = tau_input
+        self.local_recurrence = local_recurrence
+        self.noise = noise
+        self._rng = random.Random(seed)
         self.coupling_rate = coupling_rate
         self.max_coupling_delta = max_coupling_delta
         self.pending_capacity = pending_capacity
         self.pending_ttl_s = pending_ttl_s
         self.pending_influence = pending_influence
+        self._lock = threading.RLock()
         self._modules: list[WorkspaceModule] = []
         self._items: list[WorkspaceItem] = []
         self._pending: list[WorkspaceItem] = []
         self._broadcast_count: int = 0
+        # GABAergic inhibitory pool — a rate variable driven by total
+        # cognitive-pool activity. Persists across settles and ticks.
+        self._inhibition_level: float = 0.0
         # Regions that produce a spoken answer register here. Heard
         # speech is a broadcast like any other; the first region that
         # returns words is the reply. There is no cognition engine
@@ -248,10 +369,8 @@ class GlobalWorkspace:
         # igniting. Drained via drain_subliminal() — callers can route
         # them into curiosity or memory rather than letting them vanish.
         self._expired: deque[WorkspaceItem] = deque(maxlen=20)
-        # The workspace is accessed from both the cognition thread
-        # (during think()) and the inner life thread (spontaneous
-        # thoughts broadcast + tick). This lock protects _items,
-        # _pending, and _broadcast_count from concurrent modification.
+
+    # ── Registration ─────────────────────────────────────────────
 
     def register_module(self, module: WorkspaceModule) -> None:
         """Register a module to receive workspace broadcasts.
@@ -263,8 +382,9 @@ class GlobalWorkspace:
         Args:
             module: Any object implementing ``receive_broadcast(item)``.
         """
-        if module not in self._modules:
-            self._modules.append(module)
+        with self._lock:
+            if module not in self._modules:
+                self._modules.append(module)
 
     def register_responder(self, responder: Callable[[WorkspaceItem], str | None]) -> None:
         """Register a region that can answer a heard utterance.
@@ -274,8 +394,9 @@ class GlobalWorkspace:
         broadcast is speech it can answer. The first non-empty reply
         is the one spoken.
         """
-        if responder not in self._responders:
-            self._responders.append(responder)
+        with self._lock:
+            if responder not in self._responders:
+                self._responders.append(responder)
 
     def respond_to(self, item: WorkspaceItem) -> str | None:
         """Ask registered regions for a reply to an ignited item.
@@ -285,7 +406,9 @@ class GlobalWorkspace:
         """
         if item.metadata.get("kind") != "heard":
             return None
-        for responder in self._responders:
+        with self._lock:
+            responders = list(self._responders)
+        for responder in responders:
             try:
                 reply = responder(item)
             except Exception:
@@ -297,8 +420,11 @@ class GlobalWorkspace:
 
     def unregister_module(self, module: WorkspaceModule) -> None:
         """Remove a module from the broadcast distribution list."""
-        if module in self._modules:
-            self._modules.remove(module)
+        with self._lock:
+            if module in self._modules:
+                self._modules.remove(module)
+
+    # ── Broadcast ────────────────────────────────────────────────
 
     def broadcast(
         self,
@@ -329,17 +455,21 @@ class GlobalWorkspace:
 
         Returns:
             True if the broadcast ignited (crossed threshold), False
-            if it was below threshold (remained noncognitive).
+            if it was below threshold (remained noncognitive). Note
+            this reports the *candidate's* ignition; pending items
+            that co-ignite during the same settle are broadcast and
+            counted but do not flip this return value.
         """
         effective_threshold = self._effective_threshold(brain_waves)
-        to_distribute, ignited, just_ignited, recurrent_ignitions = self._contend(
-            content, source, activation, metadata, effective_threshold
-        )
+        with self._lock:
+            to_distribute, ignited, just_ignited, recurrent_ignitions, modules = (
+                self._contend(content, source, activation, metadata, effective_threshold)
+            )
 
         # Distribute outside the lock to avoid holding it while
-        # modules process the broadcast (they may be slow).
+        # modules process the broadcast (they may be slow or re-entrant).
         for item in to_distribute:
-            self._distribute(item)
+            self._distribute(item, modules)
             if id(item) in just_ignited and self.on_ignition is not None:
                 try:
                     self.on_ignition(item, id(item) in recurrent_ignitions)
@@ -368,23 +498,28 @@ class GlobalWorkspace:
         activation: float,
         metadata: dict[str, Any] | None,
         effective_threshold: float,
-    ) -> tuple[list[WorkspaceItem], bool, set[int], set[int]]:
+    ) -> tuple[list[WorkspaceItem], bool, set[int], set[int], list[WorkspaceModule]]:
         """The in-lock competition: refresh fast path, candidate
         ignition, coalition ignitions from the pending pool, and
-        capacity enforcement.
+        capacity enforcement. Must be called with ``self._lock`` held.
 
         Returns (items to distribute, whether the candidate ignited,
-        ids that just ignited, ids that ignited recurrently)."""
+        ids that just ignited, ids that ignited recurrently, module
+        snapshot for distribution)."""
         to_distribute: list[WorkspaceItem] = []
         ignited = False
         just_ignited: set[int] = set()
         recurrent_ignitions: set[int] = set()
         # Refresh fast path — same content+source already in the
-        # workspace updates the incumbent and rebroadcasts.
+        # workspace updates the incumbent and rebroadcasts. A refresh
+        # is a new AMPA volley plus a partial NMDA recharge: sustained
+        # attention literally re-depolarizes the assembly.
         for item in self._items:
             if item.source == source and _content_equal(item.content, content):
                 item.activation = max(item.activation, activation)
                 item.refresh_count += 1
+                item.input = max(item.input, min(1.0, activation))
+                item.reverberation = max(item.reverberation, item.activation * 0.5)
                 to_distribute.append(item)
                 ignited = True
                 break
@@ -395,6 +530,7 @@ class GlobalWorkspace:
                 source=source,
                 activation=min(1.0, activation),
                 metadata=dict(metadata or {}),
+                input=min(1.0, activation),
             )
             # Recurrent competition among incumbents, the candidate,
             # and the pending pool. Settled activations decide
@@ -409,6 +545,10 @@ class GlobalWorkspace:
             if ignited:
                 self._items.append(candidate)
                 just_ignited.add(id(candidate))
+                # Ignition triggers the NMDA surge — the assembly is
+                # now depolarized enough for its slow reverberation
+                # current to engage (Mg²⁺ block relieved).
+                candidate.reverberation = max(candidate.reverberation, candidate.activation)
                 if activation < effective_threshold:
                     recurrent_ignitions.add(id(candidate))
                 self._broadcast_count += 1
@@ -422,6 +562,7 @@ class GlobalWorkspace:
             for p in self._pending:
                 if p.activation >= effective_threshold:
                     self._items.append(p)
+                    p.reverberation = max(p.reverberation, p.activation)
                     just_ignited.add(id(p))
                     recurrent_ignitions.add(id(p))
                     self._broadcast_count += 1
@@ -439,11 +580,13 @@ class GlobalWorkspace:
 
             self._enforce_capacity(just_ignited)
 
-        return to_distribute, ignited, just_ignited, recurrent_ignitions
+        with self._lock:
+            modules = list(self._modules)
+        return to_distribute, ignited, just_ignited, recurrent_ignitions, modules
 
-    def _distribute(self, item: WorkspaceItem) -> None:
-        """Distribute an item to all registered modules."""
-        for module in self._modules:
+    def _distribute(self, item: WorkspaceItem, modules: list[WorkspaceModule]) -> None:
+        """Distribute an item to the given module snapshot."""
+        for module in modules:
             try:
                 module.receive_broadcast(item)
             except Exception as e:  # noqa: BLE001
@@ -454,7 +597,7 @@ class GlobalWorkspace:
         """Evict weakest items if over capacity (competitive inhibition).
 
         Items whose ids are in ``protected`` (fresh ignitions this
-        settle) are only evicted when every unprotected item is gone —
+        settle) are only evited when every unprotected item is gone —
         a just-ignited broadcast isn't immediately silenced by the
         bottleneck it triggered.
         """
@@ -472,8 +615,10 @@ class GlobalWorkspace:
     def _coherence(self, a: WorkspaceItem, b: WorkspaceItem) -> float:
         """Topic coherence between two items, in [0, 1].
 
-        Jaccard similarity of topic sets. Items without topics are
-        neutral (0.5) — neither excitatory nor inhibitory.
+        Jaccard similarity of topic sets, used as the synaptic weight
+        of the AMPA-like recurrent connection. Items without topics
+        are weakly coupled (0.5) — neither strongly bound nor
+        disconnected.
         """
         topics_a = {str(t) for t in a.metadata.get("topics", []) if t}
         topics_b = {str(t) for t in b.metadata.get("topics", []) if t}
@@ -482,59 +627,165 @@ class GlobalWorkspace:
         union = topics_a | topics_b
         return len(topics_a & topics_b) / len(union) if union else 0.5
 
+    # ── Rate-model dynamics ──────────────────────────────────────
+
+    def _transfer(self, net: float) -> float:
+        """Sigmoid rate-transfer function S(net) ∈ (0, 1).
+
+        The all-or-none nonlinearity: below ``sigmoid_theta`` the
+        population rate collapses, above it the rate saturates.
+        This is what makes ignition threshold-like rather than
+        graded.
+        """
+        z = self.sigmoid_gain * (net - self.sigmoid_theta)
+        z = max(-30.0, min(30.0, z))
+        return 1.0 / (1.0 + math.exp(-z))
+
+    def _inhibitory_target(self, cognitive: list[WorkspaceItem]) -> float:
+        """GABAergic drive: total cognitive-pool activity normalized
+        by capacity. Pending (subliminal) items do not drive the
+        inhibitory pool — they are not competing for access."""
+        total = sum(item.activation for item in cognitive)
+        return min(1.0, total / max(1, self.capacity))
+
+    def _net_input(
+        self,
+        item: WorkspaceItem,
+        competitors: list[WorkspaceItem],
+        activations: list[float],
+        workspace_ids: set[int],
+        candidate: WorkspaceItem,
+        pending_ids: set[int],
+        sustained_ids: set[int],
+        inhibition_level: float,
+    ) -> float:
+        """Net synaptic input to one population during a substep.
+
+        Components, all in the Wilson-Cowan tradition:
+        - ``input``: AMPA-like feedforward drive (workspace items and
+          the candidate only — pending items are driven by local
+          recurrence, not by a fresh volley).
+        - AMPA recurrence: ``recurrence · coherence_ij · a_j``,
+          excitatory only. Pending presynaptic partners contribute
+          at ``pending_influence``.
+        - NMDA reverberation: ``reverberation · h_i`` for sustained
+          (ignited) assemblies only — the voltage-gated slow current.
+        - Local recurrence: ``local_recurrence · a_i`` for pending
+          items — subliminal activity persists in local circuits.
+        - GABA inhibition: ``-inhibition · G``, shared pool.
+        """
+        exc = 0.0
+        item_id = id(item)
+        for j, other in enumerate(competitors):
+            if other is item:
+                continue
+            coupling = self.recurrence * self._coherence(item, other)
+            influence = (
+                1.0
+                if id(other) in workspace_ids or other is candidate
+                else self.pending_influence
+            )
+            exc += coupling * activations[j] * influence
+        net = exc - self.inhibition * inhibition_level
+        if item_id in sustained_ids:
+            net += self.reverberation * item.reverberation
+        if item_id not in workspace_ids and item is not candidate:
+            # Pending item: no feedforward drive remains; local
+            # recurrent circuits sustain the subliminal trace.
+            net += self.local_recurrence * item.activation
+        else:
+            net += item.input
+        if self.noise > 0.0:
+            net += self._rng.gauss(0.0, self.noise)
+        return net
+
     def _settle(self, candidate: WorkspaceItem, effective_threshold: float) -> None:
-        """Run recurrent competition over incumbents + candidate + pending.
+        """Run the recurrent competition over incumbents + candidate +
+        pending as a Wilson-Cowan-style rate simulation.
 
-        Each iteration applies, from a synchronous snapshot:
+        Each of ``settle_steps`` substeps of ``settle_dt`` simulated
+        seconds integrates, from a synchronous snapshot:
 
-        - coherence coupling: ``coherence_excitation * (2*c_ij - 1) * a_j``
-          — topic-coherent items excite, incoherent items inhibit.
-          Pending items contribute at ``pending_influence`` weight and
-          are excluded from the inhibition pool.
-        - divisive global inhibition: ``global_inhibition`` times the
-          mean of the other workspace competitors — the soft capacity
-          bottleneck (Carandini & Heeger normalization analogue).
-        - sustain: ``sustain * a_i * (1 - a_i)`` — logistic
-          self-excitation for items already in the workspace and for
-          candidates at or above the ignition threshold (an igniting
-          assembly is a driven, self-reinforcing one). Pending items
-          never sustain — subliminal content has no reverberation.
-          This is the hysteresis term: ignited assemblies resist
-          displacement.
+        - AMPA-like recurrence weighted by topic coherence
+          (excitatory only — long-range connections are glutamatergic);
+        - NMDA-like reverberation for ignited assemblies, charged as
+          a low-pass of their own rate;
+        - a shared GABAergic inhibitory pool driven by total
+          cognitive activity (the soft capacity bottleneck);
+        - Gaussian noise on each net input (stochastic ignition).
+
+        Incumbents and a threshold-crossing candidate are "sustained"
+        — eligible for reverberation. Pending items never are.
         """
         competitors = [*self._items, candidate, *self._pending]
         if len(competitors) < 2:
+            # A lone competitor still gets its transfer-function
+            # relaxation — feedforward drive alone decides ignition.
+            if len(competitors) == 1:
+                item = competitors[0]
+                sustained = (
+                    {id(item)}
+                    if item is candidate and item.input >= effective_threshold
+                    else set()
+                )
+                for _ in range(self.settle_steps):
+                    net = self._net_input(
+                        item,
+                        competitors,
+                        [item.activation],
+                        {id(i) for i in self._items},
+                        candidate,
+                        {id(p) for p in self._pending},
+                        sustained,
+                        self._inhibition_level,
+                    )
+                    target = self._transfer(net)
+                    item.activation += (self.settle_dt / self.tau_excitatory) * (
+                        target - item.activation
+                    )
+                    item.activation = max(0.0, min(1.0, item.activation))
+                    if id(item) in sustained:
+                        item.reverberation += (self.settle_dt / self.tau_reverberation) * (
+                            item.activation - item.reverberation
+                        )
             return
+
         workspace_ids = {id(item) for item in self._items}
+        pending_ids = {id(p) for p in self._pending}
+        cognitive = [*self._items, candidate]
         sustained = set(workspace_ids)
-        if candidate.activation >= effective_threshold:
+        if candidate.input >= effective_threshold:
             sustained.add(id(candidate))
 
         for _ in range(self.settle_steps):
             activations = [item.activation for item in competitors]
+            # GABA pool relaxes toward the cognitive drive.
+            g_target = self._inhibitory_target(cognitive)
+            self._inhibition_level += (self.settle_dt / self.tau_inhibitory) * (
+                g_target - self._inhibition_level
+            )
             deltas: list[float] = []
-            for i, item in enumerate(competitors):
-                exc = 0.0
-                others = 0.0
-                for j, other in enumerate(competitors):
-                    if i == j:
-                        continue
-                    influence = (
-                        1.0
-                        if id(other) in workspace_ids or other is candidate
-                        else self.pending_influence
-                    )
-                    coupling = 2.0 * self._coherence(item, other) - 1.0
-                    exc += coupling * activations[j] * influence
-                    if id(other) in workspace_ids or other is candidate:
-                        others += activations[j]
-                delta = self.coherence_excitation * exc
-                delta -= self.global_inhibition * others / max(1, self.capacity)
-                if id(item) in sustained:
-                    delta += self.sustain * activations[i] * (1.0 - activations[i])
-                deltas.append(delta)
+            for item in competitors:
+                net = self._net_input(
+                    item,
+                    competitors,
+                    activations,
+                    workspace_ids,
+                    candidate,
+                    pending_ids,
+                    sustained,
+                    self._inhibition_level,
+                )
+                target = self._transfer(net)
+                deltas.append((self.settle_dt / self.tau_excitatory) * (target - item.activation))
             for item, delta in zip(competitors, deltas, strict=True):
                 item.activation = max(0.0, min(1.0, item.activation + delta))
+                if id(item) in sustained:
+                    # NMDA reverberation: slow low-pass of own rate.
+                    item.reverberation += (self.settle_dt / self.tau_reverberation) * (
+                        item.activation - item.reverberation
+                    )
+                    item.reverberation = max(0.0, min(1.0, item.reverberation))
 
     def _expire_pending(self) -> None:
         """Drop pending items older than the pending TTL.
@@ -555,8 +806,9 @@ class GlobalWorkspace:
         pending buffer, competed, lost, and timed out. The
         caller decides their fate (curiosity topics, memory traces).
         """
-        drained = list(self._expired)
-        self._expired.clear()
+        with self._lock:
+            drained = list(self._expired)
+            self._expired.clear()
         return drained
 
     def _upsert_pending(self, candidate: WorkspaceItem) -> None:
@@ -565,6 +817,7 @@ class GlobalWorkspace:
             if p.source == candidate.source and _content_equal(p.content, candidate.content):
                 p.activation = max(p.activation, candidate.activation)
                 p.timestamp = candidate.timestamp
+                p.input = max(p.input, candidate.input)
                 return
         self._pending.append(candidate)
         while len(self._pending) > self.pending_capacity:
@@ -574,67 +827,137 @@ class GlobalWorkspace:
     def tick(self, dt: float = 1.0) -> list[WorkspaceItem]:
         """Advance workspace dynamics by dt.
 
-        Applies activation decay to all items, then one step of the
-        recurrent coupling — coherent items mutually sustain, incoherent
-        items suppress each other, and the shared inhibition pool makes
-        crowded workspaces decay faster. Pending items expire by TTL.
+        Applies, under the lock:
+
+        - passive leak to activation at ``decay_rate`` per second
+          (the membrane leak — contents fade without refresh);
+        - decay of feedforward inputs (``tau_input``) and NMDA
+          reverberation currents (``tau_reverberation``);
+        - a gentle leak on pending (subliminal) traces;
+        - one bounded drift step toward each item's Wilson-Cowan
+          equilibrium — coherent items mutually sustain, incoherent
+          items are suppressed by the shared inhibitory pool, and the
+          crowded workspace decays faster;
+        - pending expiry by TTL.
+
         This models the transient nature of cognitive access — items
         fade if not refreshed (sustained attention), and competition
         between items unfolds continuously between broadcasts rather
         than only at ignition time.
 
         Args:
-            dt: Time step.
+            dt: Time step in seconds.
 
         Returns:
             List of items that were evicted due to decay.
         """
-        self._expire_pending()
-        evicted: list[WorkspaceItem] = []
-        surviving: list[WorkspaceItem] = []
+        with self._lock:
+            self._expire_pending()
+            evicted: list[WorkspaceItem] = []
+            surviving: list[WorkspaceItem] = []
 
-        for item in self._items:
-            item.activation *= 1.0 - self.decay_rate * dt
-            # Clamp to non-negative — a large dt can make the decay
-            # factor negative, flipping activation's sign.
-            if item.activation < 0.0:
-                item.activation = 0.0
-            surviving.append(item)
+            # Passive leak + current decay on cognitive items.
+            input_decay = math.exp(-dt / self.tau_input) if dt > 0 else 1.0
+            rev_decay = math.exp(-dt / self.tau_reverberation) if dt > 0 else 1.0
+            leak = max(0.0, 1.0 - self.decay_rate * dt)
+            for item in self._items:
+                item.activation *= leak
+                if item.activation < 0.0:
+                    item.activation = 0.0
+                item.input *= input_decay
+                item.reverberation *= rev_decay
+                surviving.append(item)
 
-        # Recurrent coupling step. Scaled by min(dt, 1): the
-        # coupling is a per-tick competitive event, not continuous
-        # integration, and production ticks carry large dt.
-        if len(surviving) > 1:
-            scale = min(dt, 1.0)
-            activations = [item.activation for item in surviving]
-            for i, item in enumerate(surviving):
-                coupling = 0.0
-                others = 0.0
-                for j, other in enumerate(surviving):
-                    if i == j:
-                        continue
-                    coupling += (2.0 * self._coherence(item, other) - 1.0) * activations[j]
-                    others += activations[j]
-                delta = self.coupling_rate * scale * (coupling - others / max(1, self.capacity))
-                delta = max(
-                    -self.max_coupling_delta,
-                    min(self.max_coupling_delta, delta),
+            # Subliminal traces fade too — local recurrent activity
+            # decays without reafferent drive, just slower than the
+            # leak on cognitive items.
+            pending_leak = max(0.0, 1.0 - self.decay_rate * dt * 0.5)
+            for p in self._pending:
+                p.activation *= pending_leak
+                p.input *= input_decay
+
+            # Bounded drift toward the Wilson-Cowan equilibrium.
+            # Scaled by min(dt, 1): the drift is a per-tick competitive
+            # event, not continuous integration, and production ticks
+            # carry large dt.
+            if len(surviving) > 1:
+                scale = min(dt, 1.0)
+                workspace_ids = {id(item) for item in surviving}
+                activations = [item.activation for item in surviving]
+                g_target = self._inhibitory_target(surviving)
+                self._inhibition_level += (1.0 - math.exp(-dt / self.tau_inhibitory)) * (
+                    g_target - self._inhibition_level
                 )
+                for i, item in enumerate(surviving):
+                    net = self._net_input_drift(
+                        item, surviving, activations, workspace_ids, i
+                    )
+                    target = self._transfer(net)
+                    delta = self.coupling_rate * scale * (target - item.activation)
+                    delta = max(
+                        -self.max_coupling_delta,
+                        min(self.max_coupling_delta, delta),
+                    )
+                    item.activation = max(0.0, min(1.0, item.activation + delta))
+            elif len(surviving) == 1:
+                # A lone assembly still feels the inhibitory pool and
+                # its own decaying reverberation — drift toward
+                # equilibrium rather than freezing.
+                item = surviving[0]
+                g_target = self._inhibitory_target(surviving)
+                self._inhibition_level += (1.0 - math.exp(-dt / self.tau_inhibitory)) * (
+                    g_target - self._inhibition_level
+                )
+                net = (
+                    item.input
+                    + self.reverberation * item.reverberation
+                    - self.inhibition * self._inhibition_level
+                )
+                if self.noise > 0.0:
+                    net += self._rng.gauss(0.0, self.noise)
+                target = self._transfer(net)
+                delta = self.coupling_rate * min(dt, 1.0) * (target - item.activation)
+                delta = max(-self.max_coupling_delta, min(self.max_coupling_delta, delta))
                 item.activation = max(0.0, min(1.0, item.activation + delta))
 
-        self._items = [item for item in surviving if item.activation >= 0.1]
-        evicted = [item for item in surviving if item.activation < 0.1]
-        return evicted
+            self._items = [item for item in surviving if item.activation >= self._COLLAPSE_FLOOR]
+            evicted = [item for item in surviving if item.activation < self._COLLAPSE_FLOOR]
+            return evicted
+
+    def _net_input_drift(
+        self,
+        item: WorkspaceItem,
+        survivors: list[WorkspaceItem],
+        activations: list[float],
+        workspace_ids: set[int],
+        index: int,
+    ) -> float:
+        """Net input for the tick drift step — same Wilson-Cowan
+        components as ``_net_input`` but without noise and with all
+        competitors already ignited (no pending pool in tick)."""
+        exc = 0.0
+        for j, other in enumerate(survivors):
+            if j == index:
+                continue
+            exc += self.recurrence * self._coherence(item, other) * activations[j]
+        net = item.input + exc
+        net += self.reverberation * item.reverberation
+        net -= self.inhibition * self._inhibition_level
+        return net
+
+    # ── Queries ──────────────────────────────────────────────────
 
     @property
     def items(self) -> list[WorkspaceItem]:
         """Currently cognitive items in the workspace."""
-        return list(self._items)
+        with self._lock:
+            return list(self._items)
 
     @property
     def is_empty(self) -> bool:
         """Whether the workspace is currently empty (no cognitive content)."""
-        return len(self._items) == 0
+        with self._lock:
+            return len(self._items) == 0
 
     @property
     def pending_count(self) -> int:
@@ -644,17 +967,20 @@ class GlobalWorkspace:
         Not part of the workspace — not cognitive — but available for
         coalition ignition on subsequent broadcasts.
         """
-        return len(self._pending)
+        with self._lock:
+            return len(self._pending)
 
     @property
     def broadcast_count(self) -> int:
         """Total number of successful broadcasts since creation."""
-        return self._broadcast_count
+        with self._lock:
+            return self._broadcast_count
 
     @property
     def registered_modules(self) -> list[WorkspaceModule]:
         """List of registered modules."""
-        return list(self._modules)
+        with self._lock:
+            return list(self._modules)
 
     def get_dominant(self) -> WorkspaceItem | None:
         """Get the most activated item (the dominant cognitive content).
@@ -663,9 +989,10 @@ class GlobalWorkspace:
         — what the mind is currently most aware of. Less-activated items
         are in the "fringe" of cognition.
         """
-        if not self._items:
-            return None
-        return max(self._items, key=lambda item: item.activation)
+        with self._lock:
+            if not self._items:
+                return None
+            return max(self._items, key=lambda item: item.activation)
 
     @property
     def integration(self) -> float:
@@ -713,7 +1040,8 @@ class GlobalWorkspace:
             items from diverse sources share topics at high
             activation.
         """
-        items = list(self._items)
+        with self._lock:
+            items = list(self._items)
 
         if not items:
             return 0.0
@@ -760,8 +1088,10 @@ class GlobalWorkspace:
 
     def clear(self) -> None:
         """Clear all items from the workspace."""
-        self._items.clear()
-        self._pending.clear()
+        with self._lock:
+            self._items.clear()
+            self._pending.clear()
+            self._inhibition_level = 0.0
 
 
 def _content_equal(a: Any, b: Any) -> bool:
