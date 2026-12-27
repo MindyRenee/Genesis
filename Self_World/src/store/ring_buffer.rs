@@ -777,9 +777,7 @@ impl RingBuffer {
 
     /// Copy of the current header.
     pub fn header(&self) -> RingBufferHeader {
-        let _guard = self
-            .access_lock
-            .lock();
+        let _guard = self.access_lock.lock();
         // SAFETY: `self.ptr` is a valid mmap'd region of at least
         // `size_of::<RingBufferHeader>()` bytes, validated on open/create.
         unsafe { *self.header_ptr() }
@@ -787,9 +785,7 @@ impl RingBuffer {
 
     /// Read the entry at the given slot index (without removing).
     pub fn peek(&self, index: u64) -> Option<RingBufferEntry> {
-        let _guard = self
-            .access_lock
-            .lock();
+        let _guard = self.access_lock.lock();
         // SAFETY: `self.ptr` is a valid mmap'd region of at least
         // `size_of::<RingBufferHeader>()` bytes, validated on open/create.
         let header = unsafe { &*self.header_ptr() };
@@ -815,9 +811,7 @@ impl RingBuffer {
     /// slot was overwritten by a newer entry (race lost) or the index is
     /// out of bounds.
     pub fn mark_consolidated_if_match(&self, index: u64, expected_timestamp: u64) -> bool {
-        let _guard = self
-            .access_lock
-            .lock();
+        let _guard = self.access_lock.lock();
         // SAFETY: `self.ptr` is a valid mmap'd region of at least
         // `size_of::<RingBufferHeader>()` bytes, validated on open/create.
         let header = unsafe { &*self.header_ptr() };
@@ -846,9 +840,7 @@ impl RingBuffer {
     /// If the buffer is full, the oldest entry is overwritten.
     /// Returns the slot index where the entry was written.
     pub fn push(&self, entry: RingBufferEntry) -> u64 {
-        let _guard = self
-            .access_lock
-            .lock();
+        let _guard = self.access_lock.lock();
         // SAFETY: `self.ptr` is a valid mmap'd region of at least
         // `size_of::<RingBufferHeader>()` bytes, validated on open/create.
         let header = unsafe { &mut *self.header_ptr() };
@@ -909,9 +901,7 @@ impl RingBuffer {
     /// Returns an owned snapshot so the lock is not held across the
     /// iteration. Each entry is a 256-byte `Copy` value.
     pub fn iter(&self) -> impl Iterator<Item = RingBufferEntry> {
-        let _guard = self
-            .access_lock
-            .lock();
+        let _guard = self.access_lock.lock();
         // SAFETY: `self.ptr` is a valid mmap'd region of at least
         // `size_of::<RingBufferHeader>()` bytes, validated on open/create.
         let header = unsafe { &*self.header_ptr() };
@@ -948,9 +938,7 @@ impl RingBuffer {
     ///
     /// Returns `(slot_index, entry)` pairs in oldest-to-newest order.
     pub fn iter_with_slots(&self) -> Vec<(u64, RingBufferEntry)> {
-        let _guard = self
-            .access_lock
-            .lock();
+        let _guard = self.access_lock.lock();
         // SAFETY: `self.ptr` is a valid mmap'd region of at least
         // `size_of::<RingBufferHeader>()` bytes, validated on open/create.
         let header = unsafe { &*self.header_ptr() };
@@ -971,9 +959,7 @@ impl RingBuffer {
 
     /// Number of entries currently in the buffer.
     pub fn count(&self) -> u64 {
-        let _guard = self
-            .access_lock
-            .lock();
+        let _guard = self.access_lock.lock();
         // SAFETY: `self.ptr` is a valid mmap'd region of at least
         // `size_of::<RingBufferHeader>()` bytes, validated on open/create.
         let header = unsafe { &*self.header_ptr() };
@@ -982,9 +968,7 @@ impl RingBuffer {
 
     /// Total entries ever written (monotonic counter).
     pub fn total_written(&self) -> u64 {
-        let _guard = self
-            .access_lock
-            .lock();
+        let _guard = self.access_lock.lock();
         // SAFETY: `self.ptr` is a valid mmap'd region of at least
         // `size_of::<RingBufferHeader>()` bytes, validated on open/create.
         let header = unsafe { &*self.header_ptr() };
@@ -1008,17 +992,13 @@ impl RingBuffer {
 
     /// Flush to disk.
     pub fn sync(&self) -> Result<(), RingBufferError> {
-        let _guard = self
-            .access_lock
-            .lock();
+        let _guard = self.access_lock.lock();
         Self::do_msync(self.ptr, self.file_len)
     }
 
     /// Clear all entries (reset head/tail/count, zero the slots).
     pub fn clear(&self) {
-        let _guard = self
-            .access_lock
-            .lock();
+        let _guard = self.access_lock.lock();
         // SAFETY: `self.ptr` is a valid mmap'd region of at least
         // `size_of::<RingBufferHeader>()` bytes, validated on open/create.
         let header = unsafe { &mut *self.header_ptr() };

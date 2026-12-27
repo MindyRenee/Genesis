@@ -305,8 +305,7 @@ pub fn action_winner(scores: &Tensor, ids: Option<&Tensor>) -> Option<(u8, f32)>
 
 /// Decode whatever motor fields are currently on the slab.
 pub fn current_motor_target() -> MotorTarget {
-    let slab = tensor_slab::slab()
-        .lock();
+    let slab = tensor_slab::slab().lock();
     let cell = slab.get(MOTOR_SPATIAL).and_then(spatial_winner);
     let action = slab
         .get(MOTOR_ACTIONS)

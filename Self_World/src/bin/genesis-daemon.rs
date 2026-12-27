@@ -531,20 +531,19 @@ fn main() {
         // Placed ahead of every `continue` below so the view stays
         // current whether or not the lease is held.
         let mut snap = auto_internals.lock();
-            snap.gates.clear();
-            snap.gates.extend_from_slice(&[
-                ("staleness", staleness_gate.snapshot()),
-                ("assoc", assoc_gate.snapshot()),
-                ("dream", dream_gate.snapshot()),
-                ("sensor", sensor_gate.snapshot()),
-                ("sync", sync_gate.snapshot()),
-                ("body", body_gate.snapshot()),
-                ("zone", zone_gate.snapshot()),
-                ("model_save", model_save_gate.snapshot()),
-            ]);
-            snap.axle_ms = axle_ms;
-            snap.last_model_save_ticks = last_model_save_ticks;
-        
+        snap.gates.clear();
+        snap.gates.extend_from_slice(&[
+            ("staleness", staleness_gate.snapshot()),
+            ("assoc", assoc_gate.snapshot()),
+            ("dream", dream_gate.snapshot()),
+            ("sensor", sensor_gate.snapshot()),
+            ("sync", sync_gate.snapshot()),
+            ("body", body_gate.snapshot()),
+            ("zone", zone_gate.snapshot()),
+            ("model_save", model_save_gate.snapshot()),
+        ]);
+        snap.axle_ms = axle_ms;
+        snap.last_model_save_ticks = last_model_save_ticks;
 
         // Staleness detection runs regardless of lease — a crashed
         // mind's modules must read Stopped even while the fallback
@@ -822,7 +821,10 @@ fn main() {
     // Save the active inference model so the generative self-model
     // persists across restarts. Genesis doesn't re-learn its own
     // neurochemical dynamics from scratch every time it wakes up.
-    { let tl = tick_loop.lock(); clean_shutdown &= tl.save_inference_model(&config.data_dir) }
+    {
+        let tl = tick_loop.lock();
+        clean_shutdown &= tl.save_inference_model(&config.data_dir)
+    }
 
     // Mark the session's clean stop — the stop itself was deliberate
     // regardless of whether every sync succeeded. Any exit that never

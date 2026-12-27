@@ -325,8 +325,7 @@ fn shared_presence() -> &'static Shared<u32> {
 /// Publish the discovered sensor-presence mask alongside the body state.
 pub fn publish_sensor_presence(mask: u32) {
     let mut guard = shared_presence().lock();
-        *guard = mask;
-    
+    *guard = mask;
 }
 
 /// Read the published sensor-presence mask.
@@ -382,8 +381,7 @@ fn shared_health() -> &'static Shared<ProcessHealth> {
 /// Publish the current process health.
 pub fn publish_process_health(health: ProcessHealth) {
     let mut guard = shared_health().lock();
-        *guard = health;
-    
+    *guard = health;
 }
 
 /// Read the last published process health.
@@ -437,12 +435,11 @@ fn shared_subsystems() -> &'static Shared<(Vec<SubsystemTelemetry>, u64)> {
 /// serve GET_SUBSYSTEM_TELEMETRY. Called at the end of each read().
 pub fn publish_subsystem_telemetry(subsystems: &[SubsystemTelemetry]) {
     let mut guard = shared_subsystems().lock();
-        let published_ms = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_millis() as u64)
-            .unwrap_or(0);
-        *guard = (subsystems.to_vec(), published_ms);
-    
+    let published_ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0);
+    *guard = (subsystems.to_vec(), published_ms);
 }
 
 /// Read the latest published per-subsystem telemetry for IPC
@@ -512,8 +509,7 @@ pub struct SubsystemTelemetry {
 /// Called after each reactive hardware read.
 pub fn publish_body_state(state: &BodyState) {
     let mut guard = shared_body().lock();
-        *guard = state.clone();
-    
+    *guard = state.clone();
 }
 
 /// Read the latest published body state for IPC responses.
@@ -2144,8 +2140,7 @@ impl Interoceptor {
     /// Publish this process tree's absolute resident memory.
     fn publish_memory_mb(&self, mb: f32) {
         let mut guard = shared_memory_mb().lock();
-            *guard = mb;
-        
+        *guard = mb;
     }
 
     fn read_self_memory_detail(&self, pids: &[u32]) -> (f32, f32) {
@@ -5125,8 +5120,7 @@ mod sensor_presence_tests {
     // and the IPC handler); the tests that touch it share one cell.
     fn guard() -> crate::shared::Hold<'static, ()> {
         static LOCK: Free<Shared<()>> = Free::new();
-        LOCK.get_or_init(|| Shared::new(()))
-            .lock()
+        LOCK.get_or_init(|| Shared::new(())).lock()
     }
 
     #[test]

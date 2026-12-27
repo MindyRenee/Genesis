@@ -502,11 +502,7 @@ def register_workstation_tools(registry: ToolRegistry, shot_dir: Path | None = N
             for w in words:
                 spans.append((pos, pos + len(w["text"])))
                 pos += len(w["text"]) + 1
-            hit = [
-                w
-                for w, (s, e) in zip(words, spans, strict=True)
-                if e > at and s < end
-            ]
+            hit = [w for w, (s, e) in zip(words, spans, strict=True) if e > at and s < end]
             if not hit:
                 continue
             x0 = min(w["left"] for w in hit)
@@ -527,10 +523,7 @@ def register_workstation_tools(registry: ToolRegistry, shot_dir: Path | None = N
                 if iw and ih and (iw != vnc.width or ih != vnc.height):
                     cx = round(cx * vnc.width / iw)
                     cy = round(cy * vnc.height / ih)
-                return (
-                    f"found '{query}' — click at ({cx}, {cy}) "
-                    "with workstation_pointer"
-                )
+                return f"found '{query}' — click at ({cx}, {cy}) with workstation_pointer"
             finally:
                 vnc.close()
         return f"'{query}' not visible on screen ({dest})"

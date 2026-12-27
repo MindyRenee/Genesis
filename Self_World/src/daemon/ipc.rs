@@ -4362,9 +4362,7 @@ pub fn default_handler<L: LtmAccess>(
                 if used != payload.len() - off {
                     return Err(TensorError::InvalidValue);
                 }
-                tensor_slab::slab()
-                    .lock()
-                    .put(name, tensor)
+                tensor_slab::slab().lock().put(name, tensor)
             })();
             match resp {
                 Ok(()) => vec![1],
@@ -4381,8 +4379,7 @@ pub fn default_handler<L: LtmAccess>(
                 Err(TensorError::PayloadTooShort) => vec![error::PAYLOAD_TOO_SHORT],
                 Err(_) => vec![error::INVALID_VALUE],
                 Ok((name, _)) => {
-                    let slab = tensor_slab::slab()
-                        .lock();
+                    let slab = tensor_slab::slab().lock();
                     match slab.get(&name) {
                         Some(t) => {
                             let mut resp = Vec::with_capacity(3 + t.shape.len() * 4 + t.data.len());
@@ -4397,8 +4394,7 @@ pub fn default_handler<L: LtmAccess>(
         }
 
         cmd::LIST_TENSORS => {
-            let slab = super::tensor_slab::slab()
-                .lock();
+            let slab = super::tensor_slab::slab().lock();
             super::tensor_slab::encode_list(&slab.list())
         }
 
@@ -4408,9 +4404,7 @@ pub fn default_handler<L: LtmAccess>(
             }
             Err(_) => vec![error::INVALID_VALUE],
             Ok((name, _)) => {
-                super::tensor_slab::slab()
-                    .lock()
-                    .remove(&name);
+                super::tensor_slab::slab().lock().remove(&name);
                 vec![1]
             }
         },
@@ -4710,10 +4704,13 @@ where
                 // A busy lock degrades that half to absent rather
                 // than erroring the whole read.
                 let now_ms = super::tick::current_ms();
-                let mut out = { let tl = tick_loop.lock(); tl.internals_snapshot(now_ms) };
+                let mut out = {
+                    let tl = tick_loop.lock();
+                    tl.internals_snapshot(now_ms)
+                };
                 let auto = auto_internals.lock();
-                    auto.write_lines(&mut out, now_ms);
-                
+                auto.write_lines(&mut out, now_ms);
+
                 let mut resp = vec![1u8];
                 resp.extend_from_slice(out.as_bytes());
                 resp
@@ -4727,7 +4724,10 @@ where
                 // reactive path. An eye that has never produced a frame
                 // still answers — absent is a reading, not an error.
                 let now_ms = super::tick::current_ms();
-                let state = { let tl = tick_loop.lock(); tl.optic_state(now_ms) };
+                let state = {
+                    let tl = tick_loop.lock();
+                    tl.optic_state(now_ms)
+                };
                 let mut resp = vec![1u8];
                 resp.extend_from_slice(&state.to_wire());
                 resp
@@ -4742,10 +4742,13 @@ where
                     return vec![error::PAYLOAD_TOO_SHORT];
                 }
                 let gain = f32::from_le_bytes(payload[0..4].try_into().unwrap_or_default());
-                { let mut tl = tick_loop.lock();{
+                {
+                    let mut tl = tick_loop.lock();
+                    {
                         tl.set_optic_gain(gain);
                         vec![1u8]
-                    } }
+                    }
+                }
             }
 
             cmd::SET_LID => {
@@ -4758,10 +4761,13 @@ where
                     return vec![error::PAYLOAD_TOO_SHORT];
                 }
                 let openness = f32::from_le_bytes(payload[0..4].try_into().unwrap_or_default());
-                { let mut tl = tick_loop.lock();{
+                {
+                    let mut tl = tick_loop.lock();
+                    {
                         tl.set_lid(openness);
                         vec![1u8]
-                    } }
+                    }
+                }
             }
 
             cmd::PLACE_FIELD => {
@@ -4805,7 +4811,9 @@ where
                 } else {
                     return vec![error::INVALID_VALUE];
                 };
-                { let mut tl = tick_loop.lock();{
+                {
+                    let mut tl = tick_loop.lock();
+                    {
                         tl.place_inner(pose.clone());
                         // The body keeps its place: write it where the
                         // boot path will hand it back to the cord —
@@ -4823,7 +4831,8 @@ where
                             eprintln!("[ipc] PLACE_FIELD: cannot persist place.bin: {e}");
                         }
                         vec![1u8]
-                    } }
+                    }
+                }
             }
 
             cmd::GET_PLACE => {
@@ -4835,7 +4844,9 @@ where
                 // given plus the frame/drift flags and matrices.
                 // Readers that stop after the first block get the
                 // same answer as always.
-                { let tl = tick_loop.lock();{
+                {
+                    let tl = tick_loop.lock();
+                    {
                         let mut resp = Vec::with_capacity(49);
                         match (tl.placed(), tl.placement()) {
                             (Some(loc), Some(pose)) => {
@@ -4848,7 +4859,8 @@ where
                             _ => resp.push(0u8),
                         }
                         resp
-                    } }
+                    }
+                }
             }
 
             // Delegate all other commands to the default handler.

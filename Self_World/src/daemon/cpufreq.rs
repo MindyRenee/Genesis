@@ -104,8 +104,7 @@ fn shared_control() -> &'static Shared<BodyControlState> {
 /// Called after each reactive body-control application.
 pub fn publish_control_state(state: &BodyControlState) {
     let mut guard = shared_control().lock();
-        *guard = state.clone();
-    
+    *guard = state.clone();
 }
 
 /// Read the latest published body control state for IPC responses.
@@ -878,8 +877,7 @@ fn cognitive_pid_override() -> &'static Shared<Option<u32>> {
 /// Store the PID a re-inhabiting mind pushed over IPC.
 pub fn set_cognitive_pid(pid: u32) {
     let mut guard = cognitive_pid_override().lock();
-        *guard = Some(pid);
-    
+    *guard = Some(pid);
 }
 
 /// Clear the IPC-pushed override (test-only — the OnceLock cannot be
@@ -887,8 +885,7 @@ pub fn set_cognitive_pid(pid: u32) {
 #[cfg(test)]
 pub fn reset_cognitive_pid() {
     let mut guard = cognitive_pid_override().lock();
-        *guard = None;
-    
+    *guard = None;
 }
 
 /// Get the cognitive mind's PID — the IPC-pushed value when a mind

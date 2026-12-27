@@ -82,8 +82,7 @@ static SHARED_USER_AFFECT: Shared<Option<UserAffectObservation>> = Shared::new(N
 /// `UpdateUserAffect` command.
 pub fn publish_user_affect(obs: UserAffectObservation) {
     let mut slot = SHARED_USER_AFFECT.lock();
-        *slot = Some(obs);
-    
+    *slot = Some(obs);
 }
 
 /// Read and clear the shared user affect observation. Called by
@@ -91,8 +90,7 @@ pub fn publish_user_affect(obs: UserAffectObservation) {
 /// been received since the last read.
 pub fn take_user_affect() -> Option<UserAffectObservation> {
     let mut slot = SHARED_USER_AFFECT.lock();
-        slot.take()
-    
+    slot.take()
 }
 
 /// The size of the rolling window for dyadic synchrony computation.

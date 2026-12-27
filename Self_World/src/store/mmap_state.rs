@@ -877,9 +877,7 @@ impl MmapState {
         // Serialize writers within this process. Holding this mutex
         // for the duration of the transaction makes `modify` safe
         // across threads.
-        let _guard = self
-            .write_lock
-            .lock();
+        let _guard = self.write_lock.lock();
 
         // Acquire a cross-process exclusive lock on the state file.
         // The in-process mutex only protects against concurrent writers
@@ -941,9 +939,7 @@ impl MmapState {
     /// (torn) state to disk if an IPC `modify()` is mid-publish, or if
     /// another process is mid-write.
     pub fn sync(&self) -> Result<(), StateFileError> {
-        let _guard = self
-            .write_lock
-            .lock();
+        let _guard = self.write_lock.lock();
         // SAFETY: `self.fd` is a valid open file descriptor.
         let result = Self::do_msync(self.ptr, mapped_len());
         // SAFETY: `self.fd` is valid and we hold the lock.
