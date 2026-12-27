@@ -331,10 +331,7 @@ _WIKIPEDIA_REST = "https://en.wikipedia.org/api/rest_v1/page/summary/"
 
 # Honest identification, per Wikimedia's bot policy: a descriptive
 # UA that says what she is and that she is a low-volume client.
-_WIKI_USER_AGENT = (
-    "Genesis/1.0 (personal research assistant; "
-    "low-volume Wikipedia API client)"
-)
+_WIKI_USER_AGENT = "Genesis/1.0 (personal research assistant; low-volume Wikipedia API client)"
 
 # Minimum spacing between Wikipedia requests — polite-pool rate.
 _WIKI_MIN_INTERVAL_S = 1.0

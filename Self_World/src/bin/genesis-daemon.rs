@@ -243,10 +243,9 @@ fn main() {
                     // Only ever applied to a freshly created state —
                     // an existing file keeps its evolved phase.
                     if let Some(phase) = config.circadian_phase
-                        && let Err(e) =
-                            m.modify(now_ms, |s| {
-                                s.neurochemicals.set_circadian_phase(phase);
-                            })
+                        && let Err(e) = m.modify(now_ms, |s| {
+                            s.neurochemicals.set_circadian_phase(phase);
+                        })
                     {
                         eprintln!("[genesis] WARN: --circadian-phase not applied: {e}");
                     }

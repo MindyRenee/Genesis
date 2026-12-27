@@ -74,12 +74,7 @@ def _find_voices_dir() -> Path:
                 return candidate
     # No models anywhere up the tree: return the historical location so
     # the error message names the path the user is expected to fill.
-    return (
-        Path(__file__).resolve().parents[2]
-        / "Self_World"
-        / "infrastructure"
-        / "voices"
-    )
+    return Path(__file__).resolve().parents[2] / "Self_World" / "infrastructure" / "voices"
 
 
 _VOICES_DIR = _find_voices_dir()
