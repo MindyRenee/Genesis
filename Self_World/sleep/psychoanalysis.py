@@ -36,6 +36,7 @@ what, if anything, becomes a thought.
 from __future__ import annotations
 
 import random
+import threading
 import time
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
@@ -168,7 +169,9 @@ class Psychoanalysis:
         self._charges: dict[str, float] | None = None
         # The register and charge map are touched by the metronome
         # (REM rescan), the wake path (interpretation), and live-thought
-        # threads (slips) — guard them.
+        # threads (slips) — guard them. RLock because update_register
+        # holds the guard across _rescan_charges.
+        self._lock = threading.RLock()
 
     # ── Charge ─────────────────────────────────────────────────
 
@@ -190,25 +193,29 @@ class Psychoanalysis:
         return charges
 
     def _rescan_charges(self) -> None:
-        charges: dict[str, float] = {}
-        for em in self._emotional.get_all():
-            if em.is_extinct:
-                continue
-            charge = min(1.0, em.association_strength * _emotional_intensity(em.emotional_tag))
-            if charge > charges.get(em.stimulus, 0.0):
-                charges[em.stimulus] = charge
-        self._charges = charges
+        with self._lock:
+            charges: dict[str, float] = {}
+            for em in self._emotional.get_all():
+                if em.is_extinct:
+                    continue
+                charge = min(1.0, em.association_strength * _emotional_intensity(em.emotional_tag))
+                if charge > charges.get(em.stimulus, 0.0):
+                    charges[em.stimulus] = charge
+            self._charges = charges
 
     # ── The repression register ────────────────────────────────
 
     @property
     def register(self) -> dict[str, RepressedTrace]:
-        """The current complexes, concept id → trace."""
-        return self._register
+        """The current complexes, concept id → trace. A snapshot —
+        callers must not mutate the engine through it."""
+        with self._lock:
+            return dict(self._register)
 
     def repressed(self) -> list[str]:
         """Concept ids currently held out of consciousness."""
-        return list(self._register)
+        with self._lock:
+            return list(self._register)
 
     def update_register(self) -> None:
         """Rescan emotional memory and refresh the register.
@@ -222,6 +229,10 @@ class Psychoanalysis:
         decayed (extinction, reconsolidation) relax rather than
         vanish — a quieted complex is not a deleted one.
         """
+        with self._lock:
+            self._update_register_locked()
+
+    def _update_register_locked(self) -> None:
         self._rescan_charges()
         charges = self._charges or {}
         now = time.time()
@@ -276,10 +287,12 @@ class Psychoanalysis:
 
         reach: dict[str, float] = {}
         hits: dict[str, int] = {}
+        seed_spreads: dict[str, dict[str, float]] = {}
         for seed in manifest_ids:
             spread = self._network.spread_activation(
                 [seed], amount=self._SPREAD_AMOUNT, depth=self._SPREAD_DEPTH
             )
+            seed_spreads[seed] = spread
             for cid, activation in spread.items():
                 if cid in manifest_set:
                     continue
@@ -293,26 +306,51 @@ class Psychoanalysis:
         latent_set = set(latent)
 
         condensation = [cid for cid in latent if hits.get(cid, 0) >= self.CONDENSATION_MIN_HITS]
-        # A manifest element displaces onto the strongest charged
-        # latent it stands in for — keep the best target per stand-in.
+        # A manifest element displaces onto the charged latent *it*
+        # reaches — the stand-in is whatever that seed's own spread
+        # activates most strongly among the charged pool, not the
+        # pool's global max assigned to every seed.
         displacement: dict[str, str] = {}
         charged_latents = [cid for cid in latent_set if self.charge_of(cid) >= self.CHARGE_FLOOR]
         if charged_latents:
             for seed in manifest_ids:
-                if self.charge_of(seed) < self.DISPLACEMENT_MANIFEST_MAX_CHARGE:
-                    displacement[seed] = max(charged_latents, key=self.charge_of)
+                if self.charge_of(seed) >= self.DISPLACEMENT_MANIFEST_MAX_CHARGE:
+                    continue
+                spread = seed_spreads.get(seed, {})
+                best = max(
+                    charged_latents,
+                    key=lambda cid: spread.get(cid, 0.0) * (0.2 + self.charge_of(cid)),
+                    default=None,
+                )
+                if best is not None and spread.get(best, 0.0) > 0.0:
+                    displacement[seed] = best
 
         wish = self._trace_wish(reach)
 
-        # Catharsis — repressed content the dream carried discharges.
+        # Catharsis — repressed content the dream carried discharges,
+        # scaled by how strongly it was carried: a manifest element
+        # carries fully, a latent pool member proportionally to its
+        # share of the dream's total reach.
+        top_reach = max(reach.values()) if reach else 0.0
         discharged: list[str] = []
-        for cid in manifest_set | latent_set:
-            trace = self._register.get(cid)
-            if trace is None:
-                continue
-            trace.pressure = max(0.0, trace.pressure - trace.charge * self.DREAM_DISCHARGE)
-            discharged.append(cid)
-        self._register = {cid: t for cid, t in self._register.items() if t.pressure > 0.01}
+        with self._lock:
+            for cid in manifest_set | latent_set:
+                trace = self._register.get(cid)
+                if trace is None:
+                    continue
+                carry = (
+                    1.0
+                    if cid in manifest_set
+                    else (reach.get(cid, 0.0) / top_reach if top_reach > 0.0 else 0.0)
+                )
+                relief = trace.charge * self.DREAM_DISCHARGE * carry
+                if relief <= 0.0:
+                    continue
+                trace.pressure = max(0.0, trace.pressure - relief)
+                discharged.append(cid)
+            self._register = {
+                cid: t for cid, t in self._register.items() if t.pressure > 0.01
+            }
 
         found_charge = sum(reach.values())
         confidence = coverage * min(1.0, found_charge)
@@ -352,6 +390,12 @@ class Psychoanalysis:
             spread = self._network.spread_activation(
                 [name], amount=self._SPREAD_AMOUNT, depth=self._SPREAD_DEPTH
             )
+            # spread_activation already returns only meaningfully
+            # activated concepts, and reach[] is itself
+            # activation-scaled — weighting by the drive's raw
+            # activation again would double-discount the overlap
+            # below WISH_FLOOR. Membership in the spread is the
+            # signal; its magnitude is already priced into reach.
             overlap = sum(reach.get(cid, 0.0) for cid in spread)
             score = deficit * overlap
             if score > best_score:
@@ -379,6 +423,7 @@ class Psychoanalysis:
         Returns the chain including the seed, bounded at
         ``max_steps`` edges.
         """
+        looseness = min(1.0, max(0.0, looseness))
         chain = [seed]
         seen = {seed}
         current = seed
@@ -425,12 +470,15 @@ class Psychoanalysis:
         mark the event.
         """
         slipped: list[str] = []
-        for cid in concepts:
-            trace = self._register.get(str(cid))
-            if trace is None:
-                continue
-            trace.slips += 1
-            trace.pressure = max(0.0, trace.pressure - trace.charge * self.SLIP_DISCHARGE)
-            slipped.append(trace.concept_id)
-        self._register = {cid: t for cid, t in self._register.items() if t.pressure > 0.01}
+        with self._lock:
+            for cid in concepts:
+                trace = self._register.get(str(cid))
+                if trace is None:
+                    continue
+                trace.slips += 1
+                trace.pressure = max(0.0, trace.pressure - trace.charge * self.SLIP_DISCHARGE)
+                slipped.append(trace.concept_id)
+            self._register = {
+                cid: t for cid, t in self._register.items() if t.pressure > 0.01
+            }
         return slipped

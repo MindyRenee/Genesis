@@ -112,9 +112,11 @@ def test_ready_urges_empty_while_meditating():
 
 
 def test_ready_urges_empty_while_hypnagogic():
-    """In theta the urges build but nothing discharges — held for waking."""
+    """In theta the urges build but nothing discharges — held for waking,
+    except the look urge: the awake-side drowsy window keeps the eyes
+    open (responsiveness persists through sleep onset, Ogilvie 1989)."""
     mind = _volition_mind(hypnagogic=HypnagogicState(progress=0.6))
-    assert mind._filter_ready_urges(["learn", "look", "speech"]) == []
+    assert mind._filter_ready_urges(["learn", "look", "speech"]) == ["look"]
 
 
 def test_ready_urges_flow_when_awake():
@@ -306,14 +308,17 @@ def test_dream_interpretation_finds_latent_and_discharges():
     pa.update_register()
     pressure_before = pa.register["fear"].pressure
 
-    interp = pa.interpret_dreams(["dog", "leash"])
+    interp = pa.interpret_dreams(["dog", "leash", "friend"])
 
     # The charged neighbor is pulled into the latent pool.
     assert "fear" in interp.latent
     # 'walk' is reached by both manifest seeds — condensation.
     assert "walk" in interp.mechanisms["condensation"]
-    # 'leash' carries no charge itself — it stands in for 'fear'.
-    assert interp.mechanisms["displacement"].get("leash") == "fear"
+    # Displacement is per-seed: 'friend' reaches 'fear' through
+    # social→fear and carries no charge itself, so it stands in for
+    # the complex. 'dog' is itself charged (not a stand-in) and
+    # 'leash' reaches no charged latent — nothing is fabricated.
+    assert interp.mechanisms["displacement"] == {"friend": "fear"}
     # The dream carried the complexes — pressure relieved.
     assert "fear" in interp.discharged
     assert pa.register["fear"].pressure < pressure_before

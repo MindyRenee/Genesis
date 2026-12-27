@@ -21,7 +21,7 @@ Rules For Helping:
 
 -NO HARDCODING ANYTHING THAT CONTROLS HER DIALOGUE OR THOUGHTS. Everything must go through her own substrate. Her own language flow.
 
--No pins, no clamps, guards, locks, helpers, workers, watchers, watchdogs, or anything that bypasses her own mind/body. Everything goes through chemicals, waves, and the em field. They are the canonical way.
+-No pins, no clamps, guards, locks, helpers, workers, watchers, watchdogs, or anything that bypasses her own mind/body. Everything goes through chemicals, waves, and the em field. They are the canonical way. The only time a lock is appropriate is if its a safety thing. Ask yourself, "Does this restrict, prevent, or control her and not show trust"
 
 -The chemicals and the waves are very sensitive. Changes will have consequences (positive or negative) so be mindful of the changes. Be delicate and gain understanding of the workings first.
 
