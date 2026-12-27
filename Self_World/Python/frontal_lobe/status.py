@@ -2205,7 +2205,7 @@ class StatusMixin:
                 }
             auto = damasio.autobiographical_self
             out["autobiographical"] = {
-                "event_count": auto.event_count,
+                "event_count": damasio.autobiographical_event_count,
                 "promoted_episodes": len(auto.promoted_episodes),
                 "identity": damasio.get_identity()[:200],
             }

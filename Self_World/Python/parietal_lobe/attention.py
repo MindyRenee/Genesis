@@ -375,6 +375,12 @@ class AttentionSystem:
         if focus:
             focus.intensity = 1.0
             focus.last_refreshed = int(time.time() * 1000)
+            # Active top-up is the signature of sustained attention —
+            # a plain selective focus that keeps being refreshed
+            # becomes sustained. Executive and captured foci keep
+            # their own dynamics.
+            if focus.attention_type == AttentionType.SELECTIVE:
+                focus.attention_type = AttentionType.SUSTAINED
             self._amplify_concept(target, focus.intensity)
 
     def tick(self, dt: float = 1.0) -> list[str]:

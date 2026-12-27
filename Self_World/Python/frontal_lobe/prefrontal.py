@@ -4637,6 +4637,12 @@ class FrontalLobe:
         attention (Klimesch, 2012; Palva & Palva, 2007).
         """
         focus_gate = brain_waves.focus if brain_waves else 0.5
+        # Sustained attention: a topic that held focus last turn and
+        # is attended again is maintained, not re-acquired — the
+        # vigilance-decrement top-up applies to it below.
+        prior_foci = {
+            t: self.attention.get_focus(t) for t in self.attention.focused_targets
+        }
         self.attention.clear()
         topics = perception.topics
         if len(topics) > 1 and focus_gate < 0.4:
@@ -4688,6 +4694,13 @@ class FrontalLobe:
                 prediction_error.unexpected_concepts[0],
                 drive=capture_drive,
             )
+
+        # Top up the foci that survived the turn boundary — continued
+        # attention is sustained attention, and refresh marks it as
+        # such (and restores intensity against vigilance decrement).
+        for topic in topics:
+            if topic in prior_foci and self.attention.get_focus(topic) is not None:
+                self.attention.refresh(topic)
 
     def _read_neuro_summary(self) -> NeuroSummary:
         """Read the neurochemical summary, falling back to a neutral default."""

@@ -507,6 +507,7 @@ class AutobiographicalSelf:
                 and chapters. Can be None if not available.
         """
         self.narrative = narrative
+        self.core_self: CoreSelf | None = None
         self._promoted_episodes: list[CoreSelfEpisode] = []
         self._max_promoted = 500
         self._total_promoted = 0
@@ -530,7 +531,7 @@ class AutobiographicalSelf:
             if len(self._promoted_episodes) > self._max_promoted:
                 self._promoted_episodes.pop(0)
             self._total_promoted += 1
-            episode.promoted = True
+            self._mark_promoted(episode)
             return True
 
         # Record as a life event in the narrative
@@ -559,12 +560,19 @@ class AutobiographicalSelf:
             emotion=emotion,
         )
 
-        episode.promoted = True
+        self._mark_promoted(episode)
         self._promoted_episodes.append(episode)
         if len(self._promoted_episodes) > self._max_promoted:
             self._promoted_episodes.pop(0)
         self._total_promoted += 1
         return True
+
+    def _mark_promoted(self, episode: CoreSelfEpisode) -> None:
+        """Flag the episode promoted through the core self's register."""
+        if self.core_self is not None:
+            self.core_self.mark_promoted(episode)
+        else:
+            episode.promoted = True
 
     def get_identity_summary(self) -> str:
         """Get a summary of the autobiographical self.
@@ -647,6 +655,7 @@ class DamasioSelfHierarchy:
             salience_threshold=salience_threshold,
         )
         self.autobiographical_self = AutobiographicalSelf(narrative)
+        self.autobiographical_self.core_self = self.core_self
         # Active inference annotations — set by the cognition module
         # from the generative self-model's signals. These layer on top
         # of the neurochemical feeling without overriding it.
