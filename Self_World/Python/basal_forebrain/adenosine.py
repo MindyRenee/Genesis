@@ -217,7 +217,7 @@ oscillators through Process S: sleep_network.rs maps the level to
 the homeostat drive (h_from_adenosine — rising pressure above the
 0.20 resting baseline), and the sleep architecture that homeostat
 selects is what produces delta/theta dominance. The per-band
-chemical gains in Inner_World/brain_waves.py do not read adenosine.
+chemical gains in Inner_World/Python/brain_waves.py do not read adenosine.
 
 
 ════════════════════════════════════════════════════════════════════════

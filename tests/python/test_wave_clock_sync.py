@@ -481,7 +481,7 @@ def _run_heartbeat(gaps: list[float], monkeypatch) -> list:
     def fake_monotonic() -> float:
         return clock["t"]
 
-    monkeypatch.setattr("brain_waves.time.monotonic", fake_monotonic)
+    monkeypatch.setattr("Inner_World.Python.brain_waves.time.monotonic", fake_monotonic)
     # Prime the oscillator's clock. A fresh instance has _last_time None,
     # and assess() then falls back to a 0.1 s default for its first
     # interval regardless of what the clock says -- so without this the
@@ -529,7 +529,7 @@ def test_assess_matches_chemistry_dt_over_a_slow_cycle(monkeypatch):
     """
     clock = {"t": 0.0}
     monkeypatch.setattr(
-        "brain_waves.time.monotonic",
+        "Inner_World.Python.brain_waves.time.monotonic",
         lambda: clock["t"],
     )
     for gap in (0.2, 1.0, 1.5, 2.0, 5.0, 9.9):
@@ -573,7 +573,7 @@ def test_phase_does_not_drift_across_many_slow_heartbeats(monkeypatch):
 
     clock = {"t": 0.0}
     monkeypatch.setattr(
-        "brain_waves.time.monotonic",
+        "Inner_World.Python.brain_waves.time.monotonic",
         lambda: clock["t"],
     )
     for gap, count in ((0.1, 600), (2.0, 30)):

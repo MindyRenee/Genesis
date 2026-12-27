@@ -323,11 +323,11 @@ def test_save_flushes_file_before_replace_and_directory_after(tmp_path):
 
     with (
         patch(
-            "infrastructure.persistence.os.fsync",
+            "Self_World.Python.infrastructure.persistence.os.fsync",
             side_effect=lambda fd: events.append("sync"),
         ),
         patch(
-            "infrastructure.persistence.os.replace",
+            "Self_World.Python.infrastructure.persistence.os.replace",
             side_effect=record_replace,
         ),
     ):
@@ -341,7 +341,7 @@ def test_failed_flush_preserves_previous_save(tmp_path):
     path = tmp_path / "cognitive_state.json"
     path.write_bytes(b'{"version":2}')
     with patch(
-        "infrastructure.persistence.os.fsync",
+        "Self_World.Python.infrastructure.persistence.os.fsync",
         side_effect=OSError("disk error"),
     ):
         with pytest.raises(OSError, match="disk error"):

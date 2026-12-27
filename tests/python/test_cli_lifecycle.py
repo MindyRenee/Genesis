@@ -595,7 +595,7 @@ def test_adopt_daemon_reinhabits_the_surviving_body(tmp_path):
     that GENESIS_COGNITIVE_PID still names."""
     client = Mock()
     with (
-        patch("genesis_client.GenesisClient", return_value=client),
+        patch("Self_World.Python.genesis_client.GenesisClient", return_value=client),
         patch.object(genesis_cli, "_find_pids", return_value=[4242]),
         patch.object(genesis_cli.os, "getpid", return_value=7777),
     ):
@@ -609,7 +609,7 @@ def test_adopt_daemon_reinhabits_the_surviving_body(tmp_path):
 def test_adopt_daemon_refuses_a_socket_that_is_not_genesis(tmp_path):
     """A socket that fails the handshake is a stray, not a body."""
     with (
-        patch("genesis_client.GenesisClient") as client_cls,
+        patch("Self_World.Python.genesis_client.GenesisClient") as client_cls,
         patch.object(genesis_cli, "_find_pids", return_value=[4242]),
     ):
         client_cls.return_value.connect.side_effect = ConnectionError("nope")
@@ -619,7 +619,7 @@ def test_adopt_daemon_refuses_a_socket_that_is_not_genesis(tmp_path):
 def test_adopt_daemon_refuses_without_a_matching_pid(tmp_path):
     """A handshake with no /proc-confirmed daemon is not adopted."""
     with (
-        patch("genesis_client.GenesisClient", return_value=Mock()),
+        patch("Self_World.Python.genesis_client.GenesisClient", return_value=Mock()),
         patch.object(genesis_cli, "_find_pids", return_value=[]),
     ):
         assert genesis_cli._adopt_daemon(str(tmp_path), "sock") is None

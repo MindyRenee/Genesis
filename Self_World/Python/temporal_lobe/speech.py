@@ -60,7 +60,7 @@ def _find_voices_dir() -> Path:
     override = os.environ.get("GENESIS_VOICES_DIR")
     if override:
         return Path(override).expanduser()
-    # Voices live in Self_World/infrastructure/, which is a sibling of
+    # Voices live in Self_World/Python/infrastructure/, which is a sibling of
     # this file's own world — walking straight up never reaches it, so
     # probe each ancestor for a voices/ dir directly, inside each
     # world, and inside each world's infrastructure/.

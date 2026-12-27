@@ -347,7 +347,7 @@ Python modules that read cortisol:
       and allostatic-load tracking
     - insula/damasio.py: proto-self state via the derived
       plasticity/arousal proxies (not cortisol directly)
-    - Inner_World/memory/memory.py: emotional-tag consolidation
+    - Inner_World/Python/memory/memory.py: emotional-tag consolidation
       gates read the stored cortisol tag (index 6)
 
 Typical impulse scenarios:

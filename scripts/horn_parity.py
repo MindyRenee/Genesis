@@ -6,7 +6,7 @@ retrieval engines and scores how closely the horn's rankings track the
 daemon's SimHash index — the store recall actually runs on today.
 
 Baseline: a faithful Python port of ``simhash``/``hamming_distance``
-from ``Self_World/src/store/ltm.rs`` (unigrams + bigrams, FNV-1a,
+from ``Self_World/Rust/src/store/ltm.rs`` (unigrams + bigrams, FNV-1a,
 64-bit counts). Tokenization approximates Rust's ``is_alphanumeric``
 split with a Unicode-aware regex; ASCII-case folding matches
 ``to_ascii_lowercase``. For a parity *harness* this is close enough —
@@ -32,7 +32,7 @@ crossed the throat: truncated payloads, shared junction lattice).
 fidelity the throat actually preserved.
 
 Usage:
-    PYTHONPATH=Self_World:Inner_World python3 scripts/horn_parity.py \\
+    PYTHONPATH=. python3 scripts/horn_parity.py \\
         [--db ~/.local/share/genesis/episodes.db] [--episodes 3000] \\
         [--queries 100] [--cycles 30] [--junction-x 6.0] [--top-k 10]
 """

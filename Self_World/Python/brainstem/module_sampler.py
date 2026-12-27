@@ -59,7 +59,7 @@ def _package_root() -> str:
 
     This module lives inside a brain-region subpackage, so the
     region-tree root is the directory *above* its own package —
-    ``Self_World/`` in a checkout, the site root in an installed
+    ``Self_World/Python/`` in a checkout, the site root in an installed
     layout. Resolving through the imported package (rather
     than walking ``__file__`` parents for ``__init__.py``) makes it
     correct in both: a checkout wraps the regions in the world
@@ -107,7 +107,7 @@ def _sibling_dir(package: str) -> str | None:
     """Real directory of a support package in the checkout.
 
     The support packages (``infrastructure``, ``eval``) live inside
-    ``Self_World/`` beside the region tree in a checkout and inside
+    ``Self_World/Python/`` beside the region tree in a checkout and inside
     the site root when installed, so the region-tree relpath alone
     cannot find them — resolving by import works in either layout.
     """

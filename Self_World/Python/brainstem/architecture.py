@@ -275,7 +275,7 @@ class SleepCycleTracker:
 
 # ─── Chemistry-observed sleep staging ─────────────────────────────
 #
-# The daemon's sleep-wake network (Self_World/src/state/sleep_network.rs)
+# The daemon's sleep-wake network (Self_World/Rust/src/state/sleep_network.rs)
 # owns the sleep/wake boundary and the NREM/REM flip: its REM-on
 # population produces the emergent ~90-minute ultradian rhythm, its
 # LC–VLPO switch decides sleep vs wake, and its homeostat integrates

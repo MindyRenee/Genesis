@@ -2,21 +2,21 @@
 
 The three worlds partition the organism by what each thing *is*:
 
-- ``Self_World/`` — the physical self: the brain regions and
+- ``Self_World/Python/`` — the physical self: the brain regions and
   neurochemistry (the substrate), the Rust body, the self model,
   and the runtime that holds it all together.
-- ``Inner_World/`` — this world: the non-physical
+- ``Inner_World/Python/`` — this world: the non-physical
   phenomena the organism undergoes — the field, the brain waves,
   dreams, and thoughts.
-- ``Outer_World/`` — the physical environment outside:
+- ``Outer_World/Python/`` — the physical environment outside:
   workstation, tools, games, Discord, and the user profile.
 
 The boundary is a vesica, not a wall: a phenomenon can be non-physical
 in kind and still be driven by physical machinery — ``brain_waves``
 is read off the thalamic relay's neurochemistry, ``sleep``'s dreams
 are gated by the hypothalamic flip-flop, ``thoughts`` draw on the
-concept network the temporal lobe stores. The worlds share one
-namespace (every world root is on ``PYTHONPATH``), so overlap is the
+concept network the temporal lobe stores. The worlds are dotted
+packages under the repo root (``World.Python.*``), so overlap is the
 default: a module lives in the world it belongs to and is importable
 from everywhere it is needed.
 
@@ -70,9 +70,7 @@ def __getattr__(name: str) -> ModuleType:
     if name in __all__:
         # ``sleep`` lives in the self world — kept here as an alias so
         # ``Inner_World.Python.sleep`` resolves the same module object.
-        target = (
-            "Self_World.Python.sleep" if name == "sleep" else f"{__name__}.{name}"
-        )
+        target = "Self_World.Python.sleep" if name == "sleep" else f"{__name__}.{name}"
         module = importlib.import_module(target)
         globals()[name] = module
         return module

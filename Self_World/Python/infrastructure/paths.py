@@ -2,10 +2,12 @@
 
 Genesis's source is organized into three worlds — ``Self_World/``
 (the self and organism), ``Inner_World/`` (the non-physical
-phenomena — field, waves, dreams, thoughts), and ``Outer_World/`` (the
-environment) — each a package root holding the packages that belong
-to it. In a source checkout all three sit under the repository
-root; in a packaged install the same packages land flat in
+phenomena — field, waves, dreams, thoughts), and ``Outer_World/``
+(the environment). Each world splits its code by language:
+``World/Python/`` holds the importable packages (dotted
+``World.Python.*`` off the repo root) and ``World/Rust/`` holds the
+crate sources. In a source checkout all three sit under the
+repository root; in a packaged install the same packages land flat in
 ``site-packages``, so one directory again holds them all.
 """
 
@@ -21,7 +23,7 @@ def package_root() -> Path:
     In a checkout this is the repository root: its children are the
     three world directories. In an installed wheel it is
     ``site-packages``. ``infrastructure/`` sits inside
-    ``Self_World/`` in a checkout and flat in ``site-packages`` —
+    ``Self_World/Python/`` in a checkout and flat in ``site-packages`` —
     the parent of that container is the package root in both cases.
     """
     here = Path(__file__).resolve().parent.parent

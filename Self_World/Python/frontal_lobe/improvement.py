@@ -756,10 +756,10 @@ class SelfImprovement:
     _OWN_SOURCE_DIRS: ClassVar[set[str]] = {
         # The three worlds hold every importable package — the
         # brain-region tree and cognition under
-        # Self_World/ holds brain+chemicals alongside the self model, support
+        # Self_World/Python/ holds brain+chemicals alongside the self model, support
         # packages (genesis_client, infrastructure, eval), and the
         # crate's Python-adjacent files under Self_World/, and the
-        # environment model under Outer_World/.
+        # environment model under Outer_World/Python/.
         # Tests and __pycache__ are excluded inside _is_own_source.
         "Inner_World/",
         "Self_World/",

@@ -321,9 +321,9 @@ metacognitive surprise feeds back into cognition: high surprise →
 deeper reflection next time; sustained low surprise → lighter
 reflection.
 
-In Genesis: Inner_World/metacognitive_model.py CognitiveProcessModel and
-Inner_World/cognitive_trajectory.py CognitiveTrajectoryModel implement
-this; Inner_World/reflection.py Reflection supplies the observations
+In Genesis: Inner_World/Python/metacognitive_model.py CognitiveProcessModel and
+Inner_World/Python/cognitive_trajectory.py CognitiveTrajectoryModel implement
+this; Inner_World/Python/reflection.py Reflection supplies the observations
 the models predict.
 
 
@@ -626,7 +626,7 @@ level and are referenced by this subsystem.
         explore its own filesystem. Curiosity-driven exploration
         (PFC + limbic curiosity + parietal spatial navigation).
 
-    (Outer_World/) canvas.py
+    (Outer_World/Python/) canvas.py
         Canvas — her paint program: paper, color, and a
         parameterized brush she dials herself. It lives in the outer
         world — a paint application on her desk is a thing she uses,
@@ -634,7 +634,7 @@ level and are referenced by this subsystem.
         The frontal lobe's part in drawing is creative planning
         (DLPFC + limbic emotional drive + occipital visual
         imagination); the program's controls are registered as
-        ``studio_*`` tools (Outer_World/tools/studio.py) and her
+        ``studio_*`` tools (Outer_World/Python/tools/studio.py) and her
         parietal hand reaches out through them to operate it —
         every sheet, color, preset, and path is her call.
         Multi-subsystem.

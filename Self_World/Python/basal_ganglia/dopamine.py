@@ -257,7 +257,7 @@ BRAIN WAVE COUPLING
 ════════════════════════════════════════════════════════════════════════
 
 Tonic dopamine has no direct -> band coupling. The one real
-dopaminergic oscillator term is phasic: Inner_World/brain_waves.py
+dopaminergic oscillator term is phasic: Inner_World/Python/brain_waves.py
 reads summary.dopamine_phasic (not the tonic level) as a broadband
 gamma gain (_PHASIC_DA_GAMMA_GAIN = 0.5, elevating gamma for
 minutes after a reward signal). There is no dopamine -> theta
@@ -307,8 +307,8 @@ Python modules that read dopamine:
     - limbic_system/emotion.py: maps to EmotionalState (valence, arousal)
     - limbic_system/emotional_regulator.py: homeostatic regulation
     - insula/damasio.py: proto-self state
-    - Inner_World/memory/memory.py: encoding weight, capture gate
-    - Inner_World/brain_waves.py: phasic DA -> gamma gain
+    - Inner_World/Python/memory/memory.py: encoding weight, capture gate
+    - Inner_World/Python/brain_waves.py: phasic DA -> gamma gain
 
 Typical impulse scenarios:
     - Recognition reward: +0.02..0.04 (vision.py)

@@ -1,4 +1,4 @@
-"""Unit tests for the forgetting mirror — Inner_World/memory/forgetting.py.
+"""Unit tests for the forgetting mirror — Inner_World/Python/memory/forgetting.py.
 
 These verify that the Python side of the pair mirrors the Rust math in
 `src/store/forgetting.rs`: the same constants, the same trace-mass and

@@ -228,18 +228,18 @@ Python modules that send serotonin impulses:
       social warmth/bonding, motivation, overwhelm/stress resets,
       plasticity and hidden-stress restoration (BDNF co-boost),
       valence maintenance
-    - Self_World/sleep/meditation.py: +0.08 settling, +0.03
-    - Outer_World/games/arcade.py: +0.04 on game win
+    - Self_World/Python/sleep/meditation.py: +0.08 settling, +0.03
+    - Outer_World/Python/games/arcade.py: +0.04 on game win
 
 Python modules that read serotonin:
     - limbic_system/emotion.py: maps to EmotionalState (all 18
       chemicals feed the state vector)
     - limbic_system/emotional_regulator.py: homeostatic regulation,
       valence/alertness maintenance
-    - Inner_World/memory/memory.py: carried in the 12-wide emotional
+    - Inner_World/Python/memory/memory.py: carried in the 12-wide emotional
       tag vector; the consolidation weight itself is computed in
       Rust (state/memory.rs update_gating)
-    - Inner_World/brain_waves.py: suppresses the gamma band gain
+    - Inner_World/Python/brain_waves.py: suppresses the gamma band gain
       (5-HT narrows gamma)
     - src/daemon: coupling matrix, arousal equation, memory gating,
       active-inference precision
@@ -253,8 +253,8 @@ Typical impulse scenarios:
     - Plasticity restoration: +0.05 / +0.02 raw, paired with BDNF
       (emotional_regulator)
     - Valence maintenance: +0.01 (emotional_regulator)
-    - Meditation settle: +0.08, +0.03 (Self_World/sleep/meditation.py)
-    - Game win: +0.04 (Outer_World/games/arcade.py)
+    - Meditation settle: +0.08, +0.03 (Self_World/Python/sleep/meditation.py)
+    - Game win: +0.04 (Outer_World/Python/games/arcade.py)
 """
 
 from __future__ import annotations

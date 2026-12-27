@@ -147,7 +147,7 @@ does not drive it.
 
 Python modules that send endorphin impulses:
     - limbic_system/emotional_regulator.py: satisfaction, comfort
-    - Outer_World/games/arcade.py: +0.05 on game win, +0.03 on
+    - Outer_World/Python/games/arcade.py: +0.05 on game win, +0.03 on
       score milestones
 
 Python modules that read endorphin:
@@ -160,7 +160,7 @@ Typical impulse scenarios:
     - Satisfaction: +satisfaction (emotional_regulator)
     - Comfort: +0.015·comfort_dampening (emotional_regulator)
     - Game win: +0.05; score milestone: +0.03
-      (Outer_World/games/arcade.py)
+      (Outer_World/Python/games/arcade.py)
 """
 
 from __future__ import annotations

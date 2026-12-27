@@ -1,6 +1,6 @@
 """Gentle forgetting — the words behind the body's decay math.
 
-This module mirrors `Self_World/src/store/forgetting.rs`. The Rust
+This module mirrors `Self_World/Rust/src/store/forgetting.rs`. The Rust
 side computes whether a memory's trace still reaches the retrieval
 boundary; this side explains the model in the mind's own terms and
 offers the helpers the mind uses to *see* its own forgetting — which

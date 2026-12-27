@@ -6,10 +6,10 @@ Sources scanned (read-only — nothing here writes to them):
 - ``episodes.db`` SQLite archives (id, timestamp, salience, tags, text)
 - ``ltm_store.{meta,dat}`` pairs — the daemon's append-only store.
   ``.meta`` holds 64-byte index entries (see
-  ``Self_World/genesis_client/ltm_index.py``); ``.dat`` holds
+  ``Self_World/Python/genesis_client/ltm_index.py``); ``.dat`` holds
   ``[u32 len][zlib payload]`` records whose payload is
   ``[event_type][source_module][pad:2][f32 tag x12][text]``
-  (see ``Self_World/src/store/ltm.rs``).
+  (see ``Self_World/Rust/src/store/ltm.rs``).
 - ``cognitive_journal.jsonl`` and ``notebooks/*_and_genesis.jsonl``
   journals — ``{"ts", "kind", "text"}`` rows (seconds→ms for notebooks).
 

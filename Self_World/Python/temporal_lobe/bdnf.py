@@ -144,7 +144,7 @@ No direct BDNF -> band coupling exists. BDNF reaches the oscillators
 only through plasticity_gate -> the NeuroSummary plasticity term ->
 the gamma target (high plasticity supports integration), so
 neurotrophic tone supports gamma indirectly. The per-band chemical
-gains in Inner_World/brain_waves.py do not read BDNF.
+gains in Inner_World/Python/brain_waves.py do not read BDNF.
 
 
 ════════════════════════════════════════════════════════════════════════
@@ -199,7 +199,7 @@ Python modules that read BDNF:
     - limbic_system/emotional_regulator.py: homeostatic regulation
       off emotion.plasticity
     - frontal_lobe/prefrontal.py: emotion.plasticity gates behavior
-    - Inner_World/memory/working.py + memory.py: plasticity term
+    - Inner_World/Python/memory/working.py + memory.py: plasticity term
       in capacity gating; BDNF rides the emotional tag vector
     - Self_World/sleep/inner_life.py: "bdnf" in the neuromodulatory
       self-model names

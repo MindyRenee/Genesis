@@ -323,7 +323,7 @@ def test_dream_generators_are_only_flagged_by_their_callers() -> None:
 def test_parasomnia_log_is_not_a_thought(caplog) -> None:
     """Parasomnia events are logged, never surfaced as thoughts."""
     il = _inner_life()
-    caplog.set_level(logging.WARNING, logger="sleep.inner_life")
+    caplog.set_level(logging.WARNING, logger="Self_World.Python.sleep.inner_life")
 
     recorder = _Recorder()
     il._emit = recorder  # type: ignore[method-assign,assignment]

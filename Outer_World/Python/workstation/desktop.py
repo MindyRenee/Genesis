@@ -372,7 +372,9 @@ def register_desktop_tools(
             reafference read, the efference-copy loop.
     """
     shots = shot_dir or Path(os.environ.get("TMPDIR", "/tmp")) / "genesis_desktop"
-    state = {"hooks": {"perceive": on_perceive, "act": on_act, "look": look, "feedback": feedback}}
+    state: dict[str, dict[str, Any]] = {
+        "hooks": {"perceive": on_perceive, "act": on_act, "look": look, "feedback": feedback}
+    }
 
     def _perceive(text: str) -> None:
         cb = state["hooks"]["perceive"]
@@ -571,6 +573,7 @@ def register_desktop_tools(
     # ── hands ──────────────────────────────────────────────────
 
     _BUTTONS = {"left": 1, "middle": 2, "right": 3}
+    _BUTTON_NAMES = {v: k for k, v in _BUTTONS.items()}
 
     def pointer(
         action: str = "move",
@@ -652,13 +655,13 @@ def register_desktop_tools(
         clicks = 0
         button = 0
         if act == "click" or (act == "move" and click.strip().lower() == "left"):
-            clicks, button = 1, 1
+            clicks, button = 1, _BUTTONS["left"]
         elif act == "right" or (act == "move" and click.strip().lower() == "right"):
-            clicks, button = 1, 3
+            clicks, button = 1, _BUTTONS["right"]
         elif act == "middle" or (act == "move" and click.strip().lower() == "middle"):
-            clicks, button = 1, 2
+            clicks, button = 1, _BUTTONS["middle"]
         elif act == "double" or (act == "move" and click.strip().lower() == "double"):
-            clicks, button = 2, 1
+            clicks, button = 2, _BUTTONS["left"]
         elif act != "move":
             return (
                 f"unknown pointer action {action!r} — "
@@ -671,14 +674,12 @@ def register_desktop_tools(
                 _button(button, False)
                 time.sleep(0.06)
             _flush()
-            names = {1: "left", 2: "middle", 3: "right"}
-            what = f"{clicks}× {names.get(button, button)} click" if clicks else "moved"
+            what = f"{clicks}× {_BUTTON_NAMES.get(button, button)} click" if clicks else "moved"
             return f"{what} at ({x}, {y})"
 
         if clicks:
-            names = {1: "left", 2: "middle", 3: "right"}
             n = clicks
-            btn_name = names.get(button, str(button))
+            btn_name = _BUTTON_NAMES.get(button, str(button))
             return _act_cycle(
                 f"clicked {n}× {btn_name} at ({x}, {y}) on the desktop",
                 _do_clicks,

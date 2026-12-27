@@ -217,7 +217,7 @@ Python modules that send NE impulses:
 Python modules that read NE:
     - limbic_system/emotion.py: maps to EmotionalState (arousal)
     - limbic_system/emotional_regulator.py: homeostatic regulation
-    - Inner_World/brain_waves.py: NE gain on the gamma band
+    - Inner_World/Python/brain_waves.py: NE gain on the gamma band
       (attentional gamma), not a beta baseline
     - src/state/memory.rs: encoding gate (NE·0.3 term) and
       consolidation/retrieval weights

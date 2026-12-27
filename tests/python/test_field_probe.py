@@ -123,9 +123,9 @@ def _no_audio(monkeypatch):
     import sys
     import types
 
-    mod = types.ModuleType("field_audio")
+    mod = types.ModuleType("Inner_World.Python.field_audio")
     mod.apply_audio_stimulus = lambda: False  # type: ignore[attr-defined]
-    monkeypatch.setitem(sys.modules, "field_audio", mod)
+    monkeypatch.setitem(sys.modules, "Inner_World.Python.field_audio", mod)
     return mod
 
 

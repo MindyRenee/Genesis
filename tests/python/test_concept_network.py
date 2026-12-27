@@ -1663,7 +1663,7 @@ def test_spill_reports_when_it_trims_nothing(caplog) -> None:
     """
     import logging
 
-    caplog.set_level(logging.DEBUG, logger="temporal_lobe.concepts.archival")
+    caplog.set_level(logging.DEBUG, logger="Self_World.Python.temporal_lobe.concepts.archival")
 
     with tempfile.TemporaryDirectory() as tmpdir:
         net = _make_network_with_archive(tmpdir)
@@ -1703,7 +1703,7 @@ def test_spill_warns_if_working_memory_did_not_shrink(caplog) -> None:
     """
     import logging
 
-    caplog.set_level(logging.ERROR, logger="temporal_lobe.concepts.archival")
+    caplog.set_level(logging.ERROR, logger="Self_World.Python.temporal_lobe.concepts.archival")
 
     with tempfile.TemporaryDirectory() as tmpdir:
         net = _make_network_with_archive(tmpdir)
@@ -1736,7 +1736,7 @@ def test_spill_does_not_warn_when_learning_outpaces_eviction(caplog) -> None:
     """
     import logging
 
-    caplog.set_level(logging.ERROR, logger="temporal_lobe.concepts.archival")
+    caplog.set_level(logging.ERROR, logger="Self_World.Python.temporal_lobe.concepts.archival")
 
     with tempfile.TemporaryDirectory() as tmpdir:
         net = _make_network_with_archive(tmpdir)
@@ -3459,7 +3459,7 @@ def test_clean_noise_keeps_concepts_when_the_archive_write_fails(caplog) -> None
     import sqlite3
 
     net = _noise_network(6)
-    caplog.set_level(logging.ERROR, logger="temporal_lobe.concepts.network")
+    caplog.set_level(logging.ERROR, logger="Self_World.Python.temporal_lobe.concepts.network")
 
     def boom(items):
         raise sqlite3.OperationalError("disk I/O error")
@@ -3479,7 +3479,7 @@ def test_clean_noise_reports_what_it_did(caplog) -> None:
     import logging
 
     net = _noise_network(4)
-    caplog.set_level(logging.INFO, logger="temporal_lobe.concepts.network")
+    caplog.set_level(logging.INFO, logger="Self_World.Python.temporal_lobe.concepts.network")
 
     net.clean_noise(min_confidence=0.4, min_edges=1)
 

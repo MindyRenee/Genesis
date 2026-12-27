@@ -50,7 +50,7 @@ Pipeline:
         |   Reads body/neurochemical state (interoception)
         |   Produces: ProtoSelfState (arousal, valence, tone, plasticity)
         v
-    [Cingulate cortex] (Inner_World/reflection.py — ErrorMonitor, on FrontalLobe)
+    [Cingulate cortex] (Inner_World/Python/reflection.py — ErrorMonitor, on FrontalLobe)
         |   Integrates emotion with cognition
         |   Conflict monitoring, error detection
         |   Produces: caution level, error signals

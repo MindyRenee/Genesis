@@ -170,7 +170,7 @@ BRAIN WAVE COUPLING
 ════════════════════════════════════════════════════════════════════════
 
 No direct GABA -> alpha/beta coupling exists. GABA reaches the
-oscillators two real ways: (1) Inner_World/brain_waves.py reads the
+oscillators two real ways: (1) Inner_World/Python/brain_waves.py reads the
 GABA level into the gamma band's E/I computation
 (sqrt(GLUTAMATE·GABA) — inhibitory drive on gamma), and (2) the
 sleep_promoters equation (GABA·0.25 weight) lets GABAergic tone
@@ -210,7 +210,7 @@ Python modules that send GABA impulses:
 Python modules that read GABA:
     - emotion.py: maps to EmotionalState (arousal reduction)
     - emotional_regulator.py: homeostatic regulation
-    - Inner_World/brain_waves.py: GABA level feeds the gamma band
+    - Inner_World/Python/brain_waves.py: GABA level feeds the gamma band
       E/I computation (inhibitory drive term, sqrt(GLU·GABA))
 
 Typical impulse scenarios (emotional_regulator.py):

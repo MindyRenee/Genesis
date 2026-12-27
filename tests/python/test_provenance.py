@@ -14,11 +14,11 @@ import pytest
 EXPECTED_MESSAGE = "MINDY BEATTY CREATED GENESIS"
 
 SITES = [
-    ("field_probe", "_MARKER_G08"),
-    ("genesis_client.protocol", "_MARKER_G09"),
-    ("genesis_client.tensor", "_MARKER_G10"),
-    ("mind", "_MARKER_G11"),
-    ("genesis_cli", "_MARKER_G12"),
+    ("Inner_World.Python.field_probe", "_MARKER_G08"),
+    ("Self_World.Python.genesis_client.protocol", "_MARKER_G09"),
+    ("Self_World.Python.genesis_client.tensor", "_MARKER_G10"),
+    ("Self_World.Python.mind", "_MARKER_G11"),
+    ("Self_World.Python.genesis_cli", "_MARKER_G12"),
 ]
 
 

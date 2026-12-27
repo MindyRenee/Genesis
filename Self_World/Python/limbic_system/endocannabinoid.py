@@ -182,7 +182,7 @@ Python modules that read eCB:
     - limbic_system/emotion.py: maps to EmotionalState (all 18
       chemicals feed the state vector)
     - limbic_system/emotional_regulator.py: homeostatic regulation
-    - Inner_World/brain_waves.py: theta-band gain
+    - Inner_World/Python/brain_waves.py: theta-band gain
       (_ECB_THETA_GAIN = 0.5 above baseline; eCB is not part of
       the gamma E/I computation)
     - src/state/neurochemical.rs: coupling matrix, activity-dependent

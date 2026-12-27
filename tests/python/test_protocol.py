@@ -361,9 +361,9 @@ def test_store_episode_packs_twelve_float_tag():
     response = b"\x01" + struct.pack("<Q", 42) + struct.pack(f"<{EMOTIONAL_TAG_SIZE}f", *stamped)
 
     with (
-        patch("genesis_client.client.write_message") as send,
+        patch("Self_World.Python.genesis_client.client.write_message") as send,
         patch(
-            "genesis_client.client.read_message",
+            "Self_World.Python.genesis_client.client.read_message",
             return_value=(STORE_EPISODE, response),
         ),
     ):
@@ -388,9 +388,9 @@ def test_store_event_packs_twelve_float_tag():
     response = b"\x01" + struct.pack(f"<{EMOTIONAL_TAG_SIZE}f", *stamped)
 
     with (
-        patch("genesis_client.client.write_message") as send,
+        patch("Self_World.Python.genesis_client.client.write_message") as send,
         patch(
-            "genesis_client.client.read_message",
+            "Self_World.Python.genesis_client.client.read_message",
             return_value=(STORE_EVENT, response),
         ),
     ):
@@ -421,9 +421,9 @@ def test_store_event_preserves_finite_out_of_range_evidence():
     response = b"\x01" + b"\x00" * (EMOTIONAL_TAG_SIZE * 4)
 
     with (
-        patch("genesis_client.client.write_message") as send,
+        patch("Self_World.Python.genesis_client.client.write_message") as send,
         patch(
-            "genesis_client.client.read_message",
+            "Self_World.Python.genesis_client.client.read_message",
             return_value=(STORE_EVENT, response),
         ),
     ):
@@ -441,9 +441,9 @@ def test_store_episode_replaces_non_finite_evidence_before_packing():
     response = b"\x01" + b"\x00" * 8 + b"\x00" * (EMOTIONAL_TAG_SIZE * 4)
 
     with (
-        patch("genesis_client.client.write_message") as send,
+        patch("Self_World.Python.genesis_client.client.write_message") as send,
         patch(
-            "genesis_client.client.read_message",
+            "Self_World.Python.genesis_client.client.read_message",
             return_value=(STORE_EPISODE, response),
         ),
     ):
@@ -459,9 +459,9 @@ def test_policy_authority_preserves_finite_out_of_range_value():
     """The authority payload carries finite evidence verbatim."""
     client, _ = _client_with_socket()
     with (
-        patch("genesis_client.client.write_message") as send,
+        patch("Self_World.Python.genesis_client.client.write_message") as send,
         patch(
-            "genesis_client.client.read_message",
+            "Self_World.Python.genesis_client.client.read_message",
             return_value=(SET_POLICY_AUTHORITY, b"\x01"),
         ),
     ):
@@ -475,9 +475,9 @@ def test_update_module_status_preserves_finite_cpu_share():
     """Measured module work above the historical fraction survives."""
     client, _ = _client_with_socket()
     with (
-        patch("genesis_client.client.write_message") as send,
+        patch("Self_World.Python.genesis_client.client.write_message") as send,
         patch(
-            "genesis_client.client.read_message",
+            "Self_World.Python.genesis_client.client.read_message",
             return_value=(UPDATE_MODULE_STATUS, b"\x01"),
         ),
     ):
@@ -498,7 +498,7 @@ def test_update_module_status_task_fields_require_share():
     misparses — task_id bytes read as cpu_share — so the client must
     refuse rather than corrupt the wire."""
     client, _ = _client_with_socket()
-    with patch("genesis_client.client.write_message") as send:
+    with patch("Self_World.Python.genesis_client.client.write_message") as send:
         with pytest.raises(ValueError):
             client.update_module_status(MODULE_SENSORY, MODULE_STATUS_RUNNING, task_id=7)
         with pytest.raises(ValueError):
@@ -511,9 +511,9 @@ def test_update_module_status_full_tail_roundtrip():
     share (4B float), task_id (8B u64), error_code (4B u32)."""
     client, _ = _client_with_socket()
     with (
-        patch("genesis_client.client.write_message") as send,
+        patch("Self_World.Python.genesis_client.client.write_message") as send,
         patch(
-            "genesis_client.client.read_message",
+            "Self_World.Python.genesis_client.client.read_message",
             return_value=(UPDATE_MODULE_STATUS, b"\x01"),
         ),
     ):
@@ -573,9 +573,9 @@ def test_client_does_not_replay_mutation_after_lost_response(command):
         client._sock = replacement
 
     with (
-        patch("genesis_client.client.write_message") as send,
+        patch("Self_World.Python.genesis_client.client.write_message") as send,
         patch(
-            "genesis_client.client.read_message",
+            "Self_World.Python.genesis_client.client.read_message",
             side_effect=[
                 ConnectionError("response lost"),
                 (command, b"\x01"),
@@ -600,9 +600,9 @@ def test_client_read_retries_once_and_closes_broken_socket():
         client._read_sock = replacement
 
     with (
-        patch("genesis_client.client.write_message") as send,
+        patch("Self_World.Python.genesis_client.client.write_message") as send,
         patch(
-            "genesis_client.client.read_message",
+            "Self_World.Python.genesis_client.client.read_message",
             side_effect=[
                 ConnectionError("response lost"),
                 (GET_STATE, b"fresh"),
@@ -623,8 +623,11 @@ def test_client_missing_socket_fails_quietly_without_reconnect(caplog):
     client.socket_path = "/nonexistent/genesis-test.sock"
 
     with (
-        patch("genesis_client.client.write_message"),
-        patch("genesis_client.client.read_message", side_effect=ConnectionError("lost")),
+        patch("Self_World.Python.genesis_client.client.write_message"),
+        patch(
+            "Self_World.Python.genesis_client.client.read_message",
+            side_effect=ConnectionError("lost"),
+        ),
         patch.object(client, "_connect_read") as connect_read,
         caplog.at_level(logging.WARNING, "genesis_client.client"),
     ):
@@ -645,8 +648,11 @@ def test_client_failed_retry_closes_both_sockets():
         client._read_sock = replacement
 
     with (
-        patch("genesis_client.client.write_message"),
-        patch("genesis_client.client.read_message", side_effect=ConnectionError("lost")),
+        patch("Self_World.Python.genesis_client.client.write_message"),
+        patch(
+            "Self_World.Python.genesis_client.client.read_message",
+            side_effect=ConnectionError("lost"),
+        ),
         patch.object(client, "_connect_read", side_effect=reconnect),
     ):
         with pytest.raises(ConnectionError):
@@ -662,8 +668,10 @@ def test_client_disconnect_invalidates_cached_state():
     """Test client disconnect invalidates cached state."""
     client, sock = _client_with_read_socket()
     with (
-        patch("genesis_client.client.write_message"),
-        patch("genesis_client.client.read_message", return_value=(GET_STATE, b"old")),
+        patch("Self_World.Python.genesis_client.client.write_message"),
+        patch(
+            "Self_World.Python.genesis_client.client.read_message", return_value=(GET_STATE, b"old")
+        ),
     ):
         assert client._request(GET_STATE) == b"old"
         client.disconnect()
@@ -690,11 +698,11 @@ def test_client_reconnects_on_demand_after_connection_lost():
     replacement = Mock(spec=socket.socket)
     replacement.gettimeout.return_value = 1.5
     with (
-        patch("genesis_client.client.os.path.exists", return_value=True),
-        patch("genesis_client.client.socket.socket", return_value=replacement),
-        patch("genesis_client.client.write_message"),
+        patch("Self_World.Python.genesis_client.client.os.path.exists", return_value=True),
+        patch("Self_World.Python.genesis_client.client.socket.socket", return_value=replacement),
+        patch("Self_World.Python.genesis_client.client.write_message"),
         patch(
-            "genesis_client.client.read_message",
+            "Self_World.Python.genesis_client.client.read_message",
             side_effect=[
                 (HANDSHAKE, bytes([PROTOCOL_VERSION])),
                 (GET_STATE, b"fresh"),
@@ -722,9 +730,9 @@ def test_client_reads_bypass_held_control_channel():
     client._sock = control_sock
 
     with (
-        patch("genesis_client.client.write_message") as send,
+        patch("Self_World.Python.genesis_client.client.write_message") as send,
         patch(
-            "genesis_client.client.read_message",
+            "Self_World.Python.genesis_client.client.read_message",
             return_value=(GET_PHASE, b"\x00"),
         ),
     ):
@@ -739,9 +747,9 @@ def test_client_control_request_uses_control_channel():
     client._sock.gettimeout.return_value = 1.5
 
     with (
-        patch("genesis_client.client.write_message") as send,
+        patch("Self_World.Python.genesis_client.client.write_message") as send,
         patch(
-            "genesis_client.client.read_message",
+            "Self_World.Python.genesis_client.client.read_message",
             return_value=(STORE_EVENT, b"\x01"),
         ),
     ):
@@ -773,11 +781,11 @@ def test_client_connect_replaces_socket_and_respects_timeout():
     client._cache[GET_STATE] = (0.0, b"old")
     replacement = Mock(spec=socket.socket)
     with (
-        patch("genesis_client.client.os.path.exists", return_value=True),
-        patch("genesis_client.client.socket.socket", return_value=replacement),
-        patch("genesis_client.client.write_message"),
+        patch("Self_World.Python.genesis_client.client.os.path.exists", return_value=True),
+        patch("Self_World.Python.genesis_client.client.socket.socket", return_value=replacement),
+        patch("Self_World.Python.genesis_client.client.write_message"),
         patch(
-            "genesis_client.client.read_message",
+            "Self_World.Python.genesis_client.client.read_message",
             return_value=(
                 HANDSHAKE,
                 bytes([PROTOCOL_VERSION]),
@@ -796,8 +804,11 @@ def test_client_write_invalidates_cache():
     client, _ = _client_with_socket()
     client._cache[GET_STATE] = (0.0, b"old")
     with (
-        patch("genesis_client.client.write_message"),
-        patch("genesis_client.client.read_message", return_value=(STORE_EVENT, b"\x01")),
+        patch("Self_World.Python.genesis_client.client.write_message"),
+        patch(
+            "Self_World.Python.genesis_client.client.read_message",
+            return_value=(STORE_EVENT, b"\x01"),
+        ),
     ):
         client._request(STORE_EVENT, b"payload")
 
@@ -809,8 +820,10 @@ def test_client_read_uses_read_channel():
     client, read_sock = _client_with_read_socket()
     control_sock = client._sock
     with (
-        patch("genesis_client.client.write_message") as write,
-        patch("genesis_client.client.read_message", return_value=(GET_STATE, b"old")),
+        patch("Self_World.Python.genesis_client.client.write_message") as write,
+        patch(
+            "Self_World.Python.genesis_client.client.read_message", return_value=(GET_STATE, b"old")
+        ),
     ):
         assert client._request(GET_STATE) == b"old"
     write.assert_called_once()
@@ -822,10 +835,10 @@ def test_client_cache_expires_despite_wall_clock_rollback():
     """Test client cache expires despite wall clock rollback."""
     client, _ = _client_with_read_socket()
     with (
-        patch("genesis_client.client.time") as clock,
-        patch("genesis_client.client.write_message"),
+        patch("Self_World.Python.genesis_client.client.time") as clock,
+        patch("Self_World.Python.genesis_client.client.write_message"),
         patch(
-            "genesis_client.client.read_message",
+            "Self_World.Python.genesis_client.client.read_message",
             side_effect=[
                 (GET_STATE, b"old"),
                 (GET_STATE, b"fresh"),
@@ -844,8 +857,11 @@ def test_client_discards_connection_after_response_command_mismatch():
     """Test client discards connection after response command mismatch."""
     client, sock = _client_with_read_socket()
     with (
-        patch("genesis_client.client.write_message"),
-        patch("genesis_client.client.read_message", return_value=(STORE_EVENT, b"\x01")),
+        patch("Self_World.Python.genesis_client.client.write_message"),
+        patch(
+            "Self_World.Python.genesis_client.client.read_message",
+            return_value=(STORE_EVENT, b"\x01"),
+        ),
     ):
         with pytest.raises(ProtocolError):
             client._request(GET_STATE)
@@ -865,8 +881,11 @@ def test_client_detects_multibyte_error_for_ack_commands():
     # STORE_EVENT error: daemon returns [0x84, 0, 0, 0, 0, 0, 0, 0] (8 bytes)
     error_resp = bytes([ERROR_INTERNAL_ERROR]) + b"\x00" * 7
     with (
-        patch("genesis_client.client.write_message"),
-        patch("genesis_client.client.read_message", return_value=(STORE_EVENT, error_resp)),
+        patch("Self_World.Python.genesis_client.client.write_message"),
+        patch(
+            "Self_World.Python.genesis_client.client.read_message",
+            return_value=(STORE_EVENT, error_resp),
+        ),
     ):
         with pytest.raises(ProtocolError) as exc_info:
             client._request(STORE_EVENT, b"payload")
@@ -880,9 +899,9 @@ def test_client_detects_single_byte_error_for_data_commands():
 
     client, _ = _client_with_read_socket()
     with (
-        patch("genesis_client.client.write_message"),
+        patch("Self_World.Python.genesis_client.client.write_message"),
         patch(
-            "genesis_client.client.read_message",
+            "Self_World.Python.genesis_client.client.read_message",
             return_value=(GET_NEURO_SUMMARY, bytes([ERROR_READ_FAILED])),
         ),
     ):
@@ -904,9 +923,9 @@ def test_client_does_not_false_positive_on_data_first_byte():
     data = bytes([0x9A]) + b"\x99\x99\x3e" + b"\x00" * 56
     assert len(data) == 60
     with (
-        patch("genesis_client.client.write_message"),
+        patch("Self_World.Python.genesis_client.client.write_message"),
         patch(
-            "genesis_client.client.read_message",
+            "Self_World.Python.genesis_client.client.read_message",
             return_value=(GET_INFERENCE_SUMMARY, data),
         ),
     ):
@@ -941,9 +960,9 @@ def test_advance_physics_clamps_dt(dt_sent, dt_expected):
     ok_resp = b"\x01" + b"\x00\x00\x80\x3f" * 4 + b"\x00" * 4
     assert len(ok_resp) == 21
     with (
-        patch("genesis_client.client.write_message") as send,
+        patch("Self_World.Python.genesis_client.client.write_message") as send,
         patch(
-            "genesis_client.client.read_message",
+            "Self_World.Python.genesis_client.client.read_message",
             return_value=(ADVANCE_PHYSICS, ok_resp),
         ),
     ):
@@ -973,9 +992,9 @@ def test_advance_neuro_takes_no_dt_from_the_caller():
     client, _ = _client_with_socket()
     ok_resp = b"\x01" + b"\x00\x00\x80\x3f" * 4 + b"\x00" * 4
     with (
-        patch("genesis_client.client.write_message") as send,
+        patch("Self_World.Python.genesis_client.client.write_message") as send,
         patch(
-            "genesis_client.client.read_message",
+            "Self_World.Python.genesis_client.client.read_message",
             return_value=(ADVANCE_NEURO, ok_resp),
         ),
     ):
@@ -1078,9 +1097,9 @@ def test_set_wake_alarm_packs_u64_and_returns_armed_epoch():
     armed_resp = b"\x01" + struct.pack("<Q", epoch)
     client, _ = _client_with_socket()
     with (
-        patch("genesis_client.client.write_message") as send,
+        patch("Self_World.Python.genesis_client.client.write_message") as send,
         patch(
-            "genesis_client.client.read_message",
+            "Self_World.Python.genesis_client.client.read_message",
             return_value=(SET_WAKE_ALARM, armed_resp),
         ),
     ):
@@ -1097,9 +1116,9 @@ def test_set_wake_alarm_disarm_sends_zero():
     ok_resp = b"\x01" + struct.pack("<Q", 0)
     client, _ = _client_with_socket()
     with (
-        patch("genesis_client.client.write_message") as send,
+        patch("Self_World.Python.genesis_client.client.write_message") as send,
         patch(
-            "genesis_client.client.read_message",
+            "Self_World.Python.genesis_client.client.read_message",
             return_value=(SET_WAKE_ALARM, ok_resp),
         ),
     ):
@@ -1114,9 +1133,9 @@ def test_set_wake_alarm_returns_none_on_helper_failure():
     fail_resp = b"\x00" + struct.pack("<Q", 0)
     client, _ = _client_with_socket()
     with (
-        patch("genesis_client.client.write_message"),
+        patch("Self_World.Python.genesis_client.client.write_message"),
         patch(
-            "genesis_client.client.read_message",
+            "Self_World.Python.genesis_client.client.read_message",
             return_value=(SET_WAKE_ALARM, fail_resp),
         ),
     ):
@@ -1127,9 +1146,9 @@ def test_set_wake_alarm_returns_none_on_malformed_response():
     """A truncated response can't carry an armed epoch → None."""
     client, _ = _client_with_socket()
     with (
-        patch("genesis_client.client.write_message"),
+        patch("Self_World.Python.genesis_client.client.write_message"),
         patch(
-            "genesis_client.client.read_message",
+            "Self_World.Python.genesis_client.client.read_message",
             return_value=(SET_WAKE_ALARM, b"\x01\x02"),
         ),
     ):
@@ -1141,9 +1160,9 @@ def test_set_lid_packs_f32_openness_and_acks():
     the ack byte to True — the voluntary lid is a held position."""
     client, _ = _client_with_socket()
     with (
-        patch("genesis_client.client.write_message") as send,
+        patch("Self_World.Python.genesis_client.client.write_message") as send,
         patch(
-            "genesis_client.client.read_message",
+            "Self_World.Python.genesis_client.client.read_message",
             return_value=(SET_LID, b"\x01"),
         ),
     ):
@@ -1158,18 +1177,18 @@ def test_set_lid_returns_false_when_the_daemon_predates_it():
     the absent channel rather than a silent success."""
     client, _ = _client_with_socket()
     with (
-        patch("genesis_client.client.write_message"),
+        patch("Self_World.Python.genesis_client.client.write_message"),
         patch(
-            "genesis_client.client.read_message",
+            "Self_World.Python.genesis_client.client.read_message",
             return_value=(SET_LID, b"\x00"),
         ),
     ):
         assert client.set_lid(0.05) is False
 
     with (
-        patch("genesis_client.client.write_message"),
+        patch("Self_World.Python.genesis_client.client.write_message"),
         patch(
-            "genesis_client.client.read_message",
+            "Self_World.Python.genesis_client.client.read_message",
             side_effect=ConnectionError("gone"),
         ),
         patch.object(client, "connect"),
@@ -1184,9 +1203,9 @@ def test_set_cognitive_pid_packs_u32_and_acks():
 
     client, _ = _client_with_socket()
     with (
-        patch("genesis_client.client.write_message") as send,
+        patch("Self_World.Python.genesis_client.client.write_message") as send,
         patch(
-            "genesis_client.client.read_message",
+            "Self_World.Python.genesis_client.client.read_message",
             return_value=(SET_COGNITIVE_PID, b"\x01"),
         ),
     ):
@@ -1203,18 +1222,18 @@ def test_set_cognitive_pid_false_when_the_daemon_predates_it():
 
     client, _ = _client_with_socket()
     with (
-        patch("genesis_client.client.write_message"),
+        patch("Self_World.Python.genesis_client.client.write_message"),
         patch(
-            "genesis_client.client.read_message",
+            "Self_World.Python.genesis_client.client.read_message",
             return_value=(SET_COGNITIVE_PID, b"\x00"),
         ),
     ):
         assert client.set_cognitive_pid(4242) is False
 
     with (
-        patch("genesis_client.client.write_message"),
+        patch("Self_World.Python.genesis_client.client.write_message"),
         patch(
-            "genesis_client.client.read_message",
+            "Self_World.Python.genesis_client.client.read_message",
             side_effect=ConnectionError("gone"),
         ),
         patch.object(client, "connect"),
@@ -1387,9 +1406,9 @@ def test_get_internals_is_opcode_51_and_decodes_lines() -> None:
     client, _ = _client_with_read_socket()
     body = b"\x01tick_count=42\ngate.intero.period_ms=6000\n"
     with (
-        patch("genesis_client.client.write_message"),
+        patch("Self_World.Python.genesis_client.client.write_message"),
         patch(
-            "genesis_client.client.read_message",
+            "Self_World.Python.genesis_client.client.read_message",
             return_value=(protocol.GET_INTERNALS, body),
         ),
     ):
@@ -1423,9 +1442,9 @@ def test_analyze_code_request_payload_and_decode() -> None:
         b"edge\tcaller\thelper\n"
     )
     with (
-        patch("genesis_client.client.write_message") as send,
+        patch("Self_World.Python.genesis_client.client.write_message") as send,
         patch(
-            "genesis_client.client.read_message",
+            "Self_World.Python.genesis_client.client.read_message",
             return_value=(ANALYZE_CODE, b"\x01" + report),
         ),
     ):
@@ -1466,9 +1485,9 @@ def test_analyze_code_returns_none_on_daemon_rejection() -> None:
     an absent channel, never a fabricated reading."""
     client, _ = _client_with_read_socket()
     with (
-        patch("genesis_client.client.write_message"),
+        patch("Self_World.Python.genesis_client.client.write_message"),
         patch(
-            "genesis_client.client.read_message",
+            "Self_World.Python.genesis_client.client.read_message",
             return_value=(ANALYZE_CODE, b"\x05"),
         ),
     ):
