@@ -96,6 +96,38 @@ wheels = [
 ]
 
 [[package]]
+name = "astropy"
+version = "8.0.3"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "astropy-iers-data" },
+    { name = "numpy" },
+    { name = "packaging" },
+    { name = "pyerfa" },
+    { name = "pyyaml" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/64/4a/38a84e2a73cffab7469c46daf044edd48a1ed5dfaf084f016fe7df52cf2b/astropy-8.0.3.tar.gz", hash = "sha256:ac61e25a291a45c1611e7d21cee42bd93484febafe3bc62ecb90d2f56aba9e3f", size = 7199272, upload-time = "2026-11-17T22:41:59.732Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/77/53/ae249f53f66dfc629e8575e519ff510e05f259694d2166884b91d9f0db2a/astropy-8.0.3-cp311-abi3-macosx_10_9_x86_64.whl", hash = "sha256:864111c1a6c70af2aff0a371b8b09834d5cdc1b317f7ae087fe7be98241b7cda", size = 6679347, upload-time = "2026-11-17T22:41:38.257Z" },
+    { url = "https://files.pythonhosted.org/packages/e4/6f/f86cfcd98aae05d87d5acb9f9f14a575e9b508309fa905ebd3c885749c7c/astropy-8.0.3-cp311-abi3-macosx_11_0_arm64.whl", hash = "sha256:2aa1a29991f9c76dd5a337a2448b06a9e8c8e2be9c61bafafa3c1e2bad0130ae", size = 6666095, upload-time = "2026-11-17T22:41:41.4Z" },
+    { url = "https://files.pythonhosted.org/packages/80/ab/6b1d8906859bd79a9927423f006250b45e096070dc0e9d0c32523785822f/astropy-8.0.3-cp311-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:817043eec088715251c935a913c81cebe06e7937d7b3eea1ff3844839641836c", size = 10408624, upload-time = "2026-11-17T22:41:43.717Z" },
+    { url = "https://files.pythonhosted.org/packages/67/f4/8bf2d9d66da3f5fb15e8f1df588dbcd981932e99b3681b95222b177ae03a/astropy-8.0.3-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:9ca5ea49d7146fdbf53bb9052a01362f33314a102d8af412874c14e935a7e9ee", size = 10420869, upload-time = "2026-11-17T22:41:46.64Z" },
+    { url = "https://files.pythonhosted.org/packages/f1/27/5f736c910430839275fc680aa716d795d774f9e59654c7cbdf605ef5ed8b/astropy-8.0.3-cp311-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:c96ba9c2522511808a1e844113fde109e0fb274f4e286d81fd064957053fdc1f", size = 10378459, upload-time = "2026-11-17T22:41:49.703Z" },
+    { url = "https://files.pythonhosted.org/packages/3e/63/e948aa1aa81d82595ad5473d26771291b75b4c24b1d3ef0114c3396ee880/astropy-8.0.3-cp311-abi3-win32.whl", hash = "sha256:fbaf2c117031cf30f115241299a4a8eb21e8d2032826371f298b7ebf3f34d000", size = 6427658, upload-time = "2026-11-17T22:41:52.562Z" },
+    { url = "https://files.pythonhosted.org/packages/c2/fc/26f9dfcb57dc294c387727b6573ffa1e0ada641011b457adea1dfc66f47b/astropy-8.0.3-cp311-abi3-win_amd64.whl", hash = "sha256:a33f191dca8c6ecc1ab99f5dba4a30bdedefbb80cdcfe2414cb1fd8c12e9ef86", size = 6562591, upload-time = "2026-11-17T22:41:54.864Z" },
+    { url = "https://files.pythonhosted.org/packages/e8/e4/136f8233bf417c666fc37bb1a1bfadbff4f99c433cd4f3e6f16d37ecf9bc/astropy-8.0.3-cp311-abi3-win_arm64.whl", hash = "sha256:9d2b88048874289105d753da6dfa9b753e12ab7a5cd6071bb4e8b51adc235fa0", size = 6445169, upload-time = "2026-11-17T22:41:57.141Z" },
+]
+
+[[package]]
+name = "astropy-iers-data"
+version = "0.2026.12.21.0.35.56"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/25/d9/67bf1e1129a7f0ccbd799915ea829692eb72aa2d05754b54456ef7faa074/astropy_iers_data-0.2026.12.21.0.35.56.tar.gz", hash = "sha256:6bd8b929cc202f715751f0769c4dd6702c7090657b67ca1ef8bce1f7a770b527", size = 2014410, upload-time = "2026-12-21T00:37:07.323Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/60/c6/352e49d8a3a24e5139fab581b6a0a19df31c9eeab1d3c8cd1a552c9b2089/astropy_iers_data-0.2026.12.21.0.35.56-py3-none-any.whl", hash = "sha256:4f312cdffd8fb8c238539dded4dafa1c5b5ef5209a3375071889f471855e02ef", size = 2012383, upload-time = "2026-12-21T00:37:05.321Z" },
+]
+
+[[package]]
 name = "attrs"
 version = "26.1.0"
 source = { registry = "https://pypi.org/simple" }
@@ -187,12 +219,30 @@ wheels = [
 ]
 
 [[package]]
+name = "clang"
+version = "21.1.7"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/50/9b/956a03195656847c4e3620dab9c36c9e53aecf685a6c3f0bc1ce025d7ec3/clang-21.1.7.tar.gz", hash = "sha256:01d5602b3fff77fef6d691a193d7aead4766b0f11d789d596200f3334a88f4b8", size = 8600, upload-time = "2025-12-18T22:04:51.886Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/50/a4/608c542925949b300a295baa422b568f835044c5e3ad20820676b840228a/clang-21.1.7-py3-none-any.whl", hash = "sha256:23ee8f7b62af648009aee5139516b2a2a9320680dbce6e42a53e48bd5e8983ea", size = 40240, upload-time = "2025-12-18T22:04:50.636Z" },
+]
+
+[[package]]
 name = "click"
 version = "8.5.1"
 source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/45/37/edbf1b0707709013c0cf2e8317e03d97ed29bf4cac709fe328904ae92a38/click-8.5.1.tar.gz", hash = "sha256:9bbfada76703fd1d784b83eea012e3e8c6a001a876543ef104fa56aaaeb072b4", size = 399151, upload-time = "2026-11-06T17:37:01.021Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/31/7d/164b7ffc8624fe9efb4221bf9af485d5c1e41b9ae118045d2b6dc5457d8b/click-8.5.1-py3-none-any.whl", hash = "sha256:8bb5376d2006950386f8c6427613334a2acadc5f559cb80e638d00b4df957e37", size = 126163, upload-time = "2026-11-06T17:36:59.287Z" },
+]
+
+[[package]]
+name = "clippy"
+version = "0.6.4"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/3b/64/9d16ffef72e9617e1922dc39b5332f97fc57231072f8d9cea762b2245890/Clippy-0.6.4.tar.gz", hash = "sha256:2491cb34cd3fd394f1d7664a6db3efb4f48297cf0201afc84319b915746d3e09", size = 12339, upload-time = "2020-03-13T20:33:59.193Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/91/cf/8c2a482bc1b66d342f1603c0a1340e47ad56b8e90fed2a61b04d52cbd427/Clippy-0.6.4-py3-none-any.whl", hash = "sha256:f26028c837a9347e8f8512ce9636a4a2ba8d993b1b36cfdb3582fee8ee680753", size = 16523, upload-time = "2020-03-13T20:33:58.33Z" },
 ]
 
 [[package]]
@@ -340,6 +390,9 @@ version = "0.2.0"
 source = { virtual = "." }
 dependencies = [
     { name = "arc-agi" },
+    { name = "astropy" },
+    { name = "clang" },
+    { name = "clippy" },
     { name = "curl-cffi" },
     { name = "evdev" },
     { name = "nltk" },
@@ -352,6 +405,7 @@ dependencies = [
     { name = "pycairo" },
     { name = "pytest" },
     { name = "regex" },
+    { name = "rustup" },
     { name = "scipy" },
     { name = "sounddevice" },
     { name = "speechrecognition" },
@@ -375,6 +429,9 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "arc-agi" },
+    { name = "astropy", specifier = ">=8.0.3" },
+    { name = "clang", specifier = ">=21.1.7" },
+    { name = "clippy", specifier = ">=0.6.4" },
     { name = "curl-cffi" },
     { name = "evdev" },
     { name = "nltk" },
@@ -387,6 +444,7 @@ requires-dist = [
     { name = "pycairo" },
     { name = "pytest" },
     { name = "regex" },
+    { name = "rustup", specifier = ">=1.29.3" },
     { name = "scipy" },
     { name = "sounddevice" },
     { name = "speechrecognition" },
@@ -906,6 +964,24 @@ wheels = [
 ]
 
 [[package]]
+name = "pyerfa"
+version = "2.0.1.5"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/71/39/63cc8291b0cf324ae710df41527faf7d331bce573899199d926b3e492260/pyerfa-2.0.1.5.tar.gz", hash = "sha256:17d6b24fe4846c65d5e7d8c362dcb08199dc63b30a236aedd73875cc83e1f6c0", size = 818430, upload-time = "2024-11-11T15:22:30.852Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/7d/d9/3448a57cb5bd19950de6d6ab08bd8fbb3df60baa71726de91d73d76c481b/pyerfa-2.0.1.5-cp39-abi3-macosx_10_9_x86_64.whl", hash = "sha256:b282d7c60c4c47cf629c484c17ac504fcb04abd7b3f4dfcf53ee042afc3a5944", size = 341818, upload-time = "2024-11-11T15:22:16.467Z" },
+    { url = "https://files.pythonhosted.org/packages/11/4a/31a363370478b63c6289a34743f2ba2d3ae1bd8223e004d18ab28fb92385/pyerfa-2.0.1.5-cp39-abi3-macosx_11_0_arm64.whl", hash = "sha256:be1aeb70390dd03a34faf96749d5cabc58437410b4aab7213c512323932427df", size = 329370, upload-time = "2024-11-11T15:22:17.829Z" },
+    { url = "https://files.pythonhosted.org/packages/cb/96/b6210fc624123c8ae13e1eecb68fb75e3f3adff216d95eee1c7b05843e3e/pyerfa-2.0.1.5-cp39-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:b0603e8e1b839327d586c8a627cdc634b795e18b007d84f0cda5500a0908254e", size = 692794, upload-time = "2024-11-11T15:22:19.429Z" },
+    { url = "https://files.pythonhosted.org/packages/e5/e0/050018d855d26d3c0b4a7d1b2ed692be758ce276d8289e2a2b44ba1014a5/pyerfa-2.0.1.5-cp39-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:0e43c7194e3242083f2350b46c09fd4bf8ba1bcc0ebd1460b98fc47fe2389906", size = 738711, upload-time = "2024-11-11T15:22:20.661Z" },
+    { url = "https://files.pythonhosted.org/packages/b9/f5/ff91ee77308793ae32fa1e1de95e9edd4551456dd888b4e87c5938657ca5/pyerfa-2.0.1.5-cp39-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:07b80cd70701f5d066b1ac8cce406682cfcd667a1186ec7d7ade597239a6021d", size = 722966, upload-time = "2024-11-11T15:22:21.905Z" },
+    { url = "https://files.pythonhosted.org/packages/2c/56/b22b35c8551d2228ff8d445e63787112927ca13f6dc9e2c04f69d742c95b/pyerfa-2.0.1.5-cp39-abi3-win32.whl", hash = "sha256:d30b9b0df588ed5467e529d851ea324a67239096dd44703125072fd11b351ea2", size = 339955, upload-time = "2024-11-11T15:22:23.087Z" },
+    { url = "https://files.pythonhosted.org/packages/b4/11/97233cf23ad5411ac6f13b1d6ee3888f90ace4f974d9bf9db887aa428912/pyerfa-2.0.1.5-cp39-abi3-win_amd64.whl", hash = "sha256:66292d437dcf75925b694977aa06eb697126e7b86553e620371ed3e48b5e0ad0", size = 349410, upload-time = "2024-11-11T15:22:24.817Z" },
+]
+
+[[package]]
 name = "pyflakes"
 version = "4.1.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1049,6 +1125,30 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/68/99/0965ccbdb7243221b33c89b9a7a4fbe58b3097794eeef86bd38afd405b47/ruff-0.17.8-py3-none-win32.whl", hash = "sha256:50575bffb2dca4d030675804713f9530aa96d5051af66311d42e5d791c80fdbe", size = 10031236, upload-time = "2026-12-17T17:07:16.763Z" },
     { url = "https://files.pythonhosted.org/packages/78/5d/dea1523ad4c93242561f12253f1abf8007da8f065670190e1262fc6144a5/ruff-0.17.8-py3-none-win_amd64.whl", hash = "sha256:8113402adfdac5d658656755bc8c56f457d28a9396aa6668c97d14df7f6a46d2", size = 10492674, upload-time = "2026-12-17T17:07:19.532Z" },
     { url = "https://files.pythonhosted.org/packages/e8/96/70da578a24876784bc3f79f4b7a1fa1b62e223d5583df41edd8794b23929/ruff-0.17.8-py3-none-win_arm64.whl", hash = "sha256:905fbc444636ab1625d9344b7a73053224a1012d18341d589cdce69b8f924c04", size = 9975276, upload-time = "2026-12-17T17:07:22.226Z" },
+]
+
+[[package]]
+name = "rustup"
+version = "1.29.3"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/7e/13/ed73692ec89e3281b34264d2055e36dfa1bfbfc6ac917ab162fe65ed1ef3/rustup-1.29.3.tar.gz", hash = "sha256:31ec40aa6dc769c554dde6747a2c5f2ce2e6d6cd6e617f1684d93d5a6e4f0aaf", size = 7613, upload-time = "2026-12-02T09:31:12.475Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/c3/6d/6d7725ad63c23203f0810e292a7699a5a0d660a978aa15314d38790c8be1/rustup-1.29.3-py3-none-linux_armv6l.whl", hash = "sha256:bba2dbc9a0e5039004921beb5c3bf6dd963082f2c1daf56df7108070a8c39dfa", size = 7031837, upload-time = "2026-12-02T09:30:48.462Z" },
+    { url = "https://files.pythonhosted.org/packages/fd/ab/1059faa9a8919c431def4249c4dde2c610735a3fe063f231c776deb9dbb9/rustup-1.29.3-py3-none-macosx_10_12_x86_64.whl", hash = "sha256:a69c7cc532bea398dceb084c72727a136d4983982cee6196344fd369cbfd0a77", size = 5204347, upload-time = "2026-12-02T09:30:50.126Z" },
+    { url = "https://files.pythonhosted.org/packages/c9/b0/847bb211e7d2e23b4bdb7fd5486325e1c4c15bb14c648668800722dc39fd/rustup-1.29.3-py3-none-macosx_11_0_arm64.whl", hash = "sha256:cc2a24c467e4a10f0eddd91fee5b9ba83b64382dc2fbf2c8c467d6656c70371c", size = 4830822, upload-time = "2026-12-02T09:30:51.516Z" },
+    { url = "https://files.pythonhosted.org/packages/5e/1c/4b1e2be6ca86e2264489a4b66ee787258be7c375ac67e32f86673fbe6796/rustup-1.29.3-py3-none-manylinux_2_17_aarch64.whl", hash = "sha256:26d320630c36f530594c5f193479fc3c069abe1a786a606b8d5b7a2cc09790e7", size = 8129322, upload-time = "2026-12-02T09:30:53.127Z" },
+    { url = "https://files.pythonhosted.org/packages/56/06/91eefb169a60ec3ef37a1f659172461e9e2511cc48f5f606c367656c855d/rustup-1.29.3-py3-none-manylinux_2_17_armv7l.whl", hash = "sha256:43fc03a46b86336718e0a18ae5a96d87eec95f4512a64672bfe517ce3d687df5", size = 6870079, upload-time = "2026-12-02T09:30:54.76Z" },
+    { url = "https://files.pythonhosted.org/packages/43/d9/81e412e3888231fe27acecc0a598f55b8c07eea722480495ed58086f7596/rustup-1.29.3-py3-none-manylinux_2_17_i686.whl", hash = "sha256:e6c49a33f367706a4c4a5ac944b110804051806a80886be0bc48824dabeb1e58", size = 7325849, upload-time = "2026-12-02T09:30:56.513Z" },
+    { url = "https://files.pythonhosted.org/packages/c0/84/065292b84b865da63bddd21485a21746c17fecc9767a79d1a6934f0f3aff/rustup-1.29.3-py3-none-manylinux_2_17_ppc64.whl", hash = "sha256:b91b038398dd2ad68fd1330dc34ac35dc41c21f746f15d4898ab9a3537e91b8b", size = 7159485, upload-time = "2026-12-02T09:30:58.254Z" },
+    { url = "https://files.pythonhosted.org/packages/13/66/eca82ec4e2e05e71e84f1b908348cfc196250987d6ad6475a3e02f8e1e56/rustup-1.29.3-py3-none-manylinux_2_17_ppc64le.whl", hash = "sha256:4255e36278ffb1d566173ad761d9e587586d80a8c18747cb7d229263d2e20f10", size = 7010600, upload-time = "2026-12-02T09:30:59.655Z" },
+    { url = "https://files.pythonhosted.org/packages/25/0c/79dcca5718041377524017934bcf83f5f273eb9965b151f4c00e717a4c6f/rustup-1.29.3-py3-none-manylinux_2_17_s390x.whl", hash = "sha256:dff9901bb8ac28ba91faf2a156fb6f52721c71b58e62852034d2e70aaff99d9b", size = 8072715, upload-time = "2026-12-02T09:31:01.191Z" },
+    { url = "https://files.pythonhosted.org/packages/cc/74/441cec6e5ce15a587114d07a45cf29e816087295f293d19b787e6883b59e/rustup-1.29.3-py3-none-manylinux_2_17_x86_64.whl", hash = "sha256:6bba274b329287ddb4e8e7c6f7ef59a09666815af8563cb2b439f6a6b148002f", size = 8029137, upload-time = "2026-12-02T09:31:02.529Z" },
+    { url = "https://files.pythonhosted.org/packages/e0/dd/092f29ea0173cb16a5ed0ccc3ddd3377dfa194ae584184d326ec9eba57d2/rustup-1.29.3-py3-none-musllinux_1_1_aarch64.whl", hash = "sha256:c65b34f0db6712cf36a754fac89815c4ad765c9b69351828fc9d894fd5751167", size = 8020700, upload-time = "2026-12-02T09:31:04.041Z" },
+    { url = "https://files.pythonhosted.org/packages/12/e1/e5c2110171e2b0b09411473564e9daf459d102d8f8ffe1c34a6b7931e91d/rustup-1.29.3-py3-none-musllinux_1_1_ppc64le.whl", hash = "sha256:879802e672b05afd2628c24778fe81b94df2b6bd896001770e44c2d6dc6485dc", size = 6834862, upload-time = "2026-12-02T09:31:05.568Z" },
+    { url = "https://files.pythonhosted.org/packages/55/a3/7918232a1a02e0c6ed0ffafcb78917bd9e06a902d39e9f578dc6f437ad86/rustup-1.29.3-py3-none-musllinux_1_1_x86_64.whl", hash = "sha256:161471f2572204f6ea167007e959b0714786d4e264bf8ccf94df890d611a88ef", size = 8251434, upload-time = "2026-12-02T09:31:06.985Z" },
+    { url = "https://files.pythonhosted.org/packages/e4/5a/b00113f7952af26add06ab1427668473fa7026a849ae7e1ff27323b3f366/rustup-1.29.3-py3-none-win32.whl", hash = "sha256:27d5c2a591947e021ba560709bf9e39efaba282c307ffe9419f416352d988d8d", size = 4610227, upload-time = "2026-12-02T09:31:08.356Z" },
+    { url = "https://files.pythonhosted.org/packages/7c/99/c85a5e94ccddee4682f54ed41d405cfc8af1b0d304c1b31a7094be7f6d3d/rustup-1.29.3-py3-none-win_amd64.whl", hash = "sha256:99b0abc5cc89e103367f8bf3ca52a42babfb8dbf23d0d6a71bc24c42b88f1bd7", size = 5287412, upload-time = "2026-12-02T09:31:09.552Z" },
+    { url = "https://files.pythonhosted.org/packages/ba/0b/b1cdb1642aa9d5e41e7002ce4a785bf7028a889a5cab0b92b20c2f73631b/rustup-1.29.3-py3-none-win_arm64.whl", hash = "sha256:201e1f965b1b81a1909d8ff8e59408f08eb7380f428f06ced1c7b52c5f3eb9a0", size = 5047471, upload-time = "2026-12-02T09:31:11.185Z" },
 ]
 
 [[package]]

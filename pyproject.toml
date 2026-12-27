@@ -34,6 +34,10 @@ dependencies = [
     "evdev",
     "arc-agi",
     "pytest",
+    "rustup>=1.29.3",
+    "clippy>=0.6.4",
+    "clang>=21.1.7",
+    "astropy>=8.0.3",
 ]
 
 # Dev/test toolchain — the contents of requirements-dev.txt. uv's
