@@ -3214,6 +3214,9 @@ Args:<br>
 
 <hr>
 Readonly properties defined here:<br>
+<dl><dt><strong>abandoned_count</strong></dt>
+<dd><span class="code">Number&nbsp;of&nbsp;plans&nbsp;abandoned&nbsp;after&nbsp;repeated&nbsp;revision&nbsp;failure.</span></dd>
+</dl>
 <dl><dt><strong>active_plans</strong></dt>
 <dd><span class="code">All&nbsp;currently&nbsp;active&nbsp;plans.</span></dd>
 </dl>
@@ -5507,7 +5510,11 @@ KB&nbsp;∪&nbsp;{¬q}&nbsp;is&nbsp;unsatisfiable&nbsp;(refutation).</span></dd>
 computed&nbsp;on&nbsp;demand&nbsp;rather&nbsp;than&nbsp;stored).</span></dd></dl>
  <dl><dt><a name="-explain"><strong>explain</strong></a>(kb: 'Iterable[Formula]', q: 'Formula', candidates: 'Iterable[Formula]') -&gt; 'frozenset[Formula] | None'</dt><dd><span class="code">Inference&nbsp;to&nbsp;a&nbsp;best&nbsp;explanation:&nbsp;the&nbsp;smallest&nbsp;subset&nbsp;of<br>
 ``candidates``&nbsp;consistent&nbsp;with&nbsp;KB&nbsp;that&nbsp;entails&nbsp;q&nbsp;—&nbsp;Occam&nbsp;applied<br>
-to&nbsp;model&nbsp;theory.&nbsp;Returns&nbsp;None&nbsp;when&nbsp;no&nbsp;subset&nbsp;explains.</span></dd></dl>
+to&nbsp;model&nbsp;theory.&nbsp;Returns&nbsp;None&nbsp;when&nbsp;no&nbsp;subset&nbsp;explains.<br>
+&nbsp;<br>
+The&nbsp;search&nbsp;enumerates&nbsp;candidate&nbsp;subsets&nbsp;smallest-first&nbsp;—&nbsp;2^n&nbsp;in<br>
+the&nbsp;worst&nbsp;case&nbsp;—&nbsp;so&nbsp;``candidates``&nbsp;is&nbsp;bounded&nbsp;by&nbsp;``MAX_ATOMS``,<br>
+the&nbsp;same&nbsp;mental-model&nbsp;bound&nbsp;the&nbsp;valuation&nbsp;enumerator&nbsp;enforces.</span></dd></dl>
  <dl><dt><a name="-humean"><strong>humean</strong></a>(worlds: 'Iterable[World]', atoms: 'Iterable[str]') -&gt; 'bool'</dt><dd><span class="code">The&nbsp;doctrine&nbsp;itself,&nbsp;as&nbsp;a&nbsp;check:&nbsp;across&nbsp;this&nbsp;pluriverse,&nbsp;every<br>
 atom's&nbsp;pattern&nbsp;is&nbsp;fixed&nbsp;by&nbsp;the&nbsp;mosaic&nbsp;—&nbsp;trivially&nbsp;true&nbsp;by<br>
 construction,&nbsp;but&nbsp;the&nbsp;interesting&nbsp;failure&nbsp;is&nbsp;a&nbsp;*duplicate*<br>

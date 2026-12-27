@@ -858,6 +858,17 @@ All&nbsp;three&nbsp;optional&nbsp;fields&nbsp;are&nbsp;appended&nbsp;in&nbsp;tha
 daemon&nbsp;that&nbsp;predates&nbsp;``task_id``&nbsp;simply&nbsp;ignores&nbsp;the&nbsp;extra<br>
 bytes.<br>
 &nbsp;<br>
+The&nbsp;daemon&nbsp;parses&nbsp;the&nbsp;tail&nbsp;*positionally&nbsp;by&nbsp;payload&nbsp;length*:<br>
+bytes&nbsp;2..6&nbsp;are&nbsp;always&nbsp;cpu_share,&nbsp;6..14&nbsp;task_id,&nbsp;14..18<br>
+error_code.&nbsp;The&nbsp;tail&nbsp;is&nbsp;cumulative&nbsp;—&nbsp;there&nbsp;is&nbsp;no&nbsp;way&nbsp;to&nbsp;send<br>
+``error_code``&nbsp;without&nbsp;also&nbsp;sending&nbsp;``task_id``&nbsp;(a&nbsp;10-byte<br>
+payload's&nbsp;error&nbsp;bytes&nbsp;fall&nbsp;outside&nbsp;the&nbsp;daemon's&nbsp;14..18&nbsp;slice<br>
+and&nbsp;are&nbsp;silently&nbsp;dropped),&nbsp;and&nbsp;no&nbsp;way&nbsp;to&nbsp;send&nbsp;``task_id``&nbsp;or<br>
+``error_code``&nbsp;without&nbsp;``cpu_share``&nbsp;(the&nbsp;task_id&nbsp;bytes&nbsp;would<br>
+be&nbsp;misread&nbsp;as&nbsp;the&nbsp;share,&nbsp;the&nbsp;task_id&nbsp;itself&nbsp;truncated&nbsp;to<br>
+zero).&nbsp;Both&nbsp;combinations&nbsp;are&nbsp;rejected&nbsp;here&nbsp;rather&nbsp;than<br>
+corrupted&nbsp;on&nbsp;the&nbsp;wire.<br>
+&nbsp;<br>
 Returns:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;True&nbsp;if&nbsp;the&nbsp;status&nbsp;was&nbsp;updated&nbsp;successfully.</span></dd></dl>
 

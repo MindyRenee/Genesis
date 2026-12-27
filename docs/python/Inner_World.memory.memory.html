@@ -284,7 +284,7 @@ Data and other attributes defined here:<br>
 <td class="section-title" colspan=3>&nbsp;<br><a name="MemorySystem">class <strong>MemorySystem</strong></a>(<a href="builtins.html#object">builtins.object</a>)</td></tr>
     
 <tr><td class="decor title-decor" rowspan=2><span class="code">&nbsp;&nbsp;&nbsp;</span></td>
-<td class="decor title-decor" colspan=2><span class="code"><a href="#MemorySystem">MemorySystem</a>(client:&nbsp;'GenesisClient',&nbsp;max_turns:&nbsp;'int'&nbsp;=&nbsp;20,&nbsp;network:&nbsp;'ConceptNetwork&nbsp;|&nbsp;None'&nbsp;=&nbsp;None,&nbsp;get_emotion:&nbsp;'Callable[[],&nbsp;EmotionalState&nbsp;|&nbsp;list[float]]&nbsp;|&nbsp;None'&nbsp;=&nbsp;None,&nbsp;*,&nbsp;config:&nbsp;'MemoryConfig&nbsp;|&nbsp;None'&nbsp;=&nbsp;None)&nbsp;-&amp;gt;&nbsp;'None'<br>
+<td class="decor title-decor" colspan=2><span class="code"><a href="#MemorySystem">MemorySystem</a>(client:&nbsp;'GenesisClient',&nbsp;max_turns:&nbsp;'int'&nbsp;=&nbsp;20,&nbsp;network:&nbsp;'ConceptNetwork&nbsp;|&nbsp;None'&nbsp;=&nbsp;None,&nbsp;get_emotion:&nbsp;'Callable[[],&nbsp;EmotionalState&nbsp;|&nbsp;list[float]]&nbsp;|&nbsp;None'&nbsp;=&nbsp;None,&nbsp;*,&nbsp;config:&nbsp;'MemoryConfig&nbsp;|&nbsp;None'&nbsp;=&nbsp;None,&nbsp;horn:&nbsp;'Any&nbsp;|&nbsp;None'&nbsp;=&nbsp;None)&nbsp;-&amp;gt;&nbsp;'None'<br>
 &nbsp;<br>
 Manages&nbsp;memory&nbsp;retrieval&nbsp;and&nbsp;conversation&nbsp;tracking.<br>
 &nbsp;<br>
@@ -294,7 +294,7 @@ models&nbsp;biological&nbsp;memory&nbsp;processes:&nbsp;sleep-specific&nbsp;cons
 forgetting,&nbsp;reconsolidation,&nbsp;and&nbsp;synaptic&nbsp;vs&nbsp;systems&nbsp;consolidation.<br>&nbsp;</span></td></tr>
 <tr><td>&nbsp;</td>
 <td class="singlecolumn">Methods defined here:<br>
-<dl><dt><a name="MemorySystem-__init__"><strong>__init__</strong></a>(self, client: 'GenesisClient', max_turns: 'int' = 20, network: 'ConceptNetwork | None' = None, get_emotion: 'Callable[[], EmotionalState | list[float]] | None' = None, *, config: 'MemoryConfig | None' = None) -&gt; 'None'</dt><dd><span class="code">Initialize&nbsp;the&nbsp;memory&nbsp;engine&nbsp;with&nbsp;client,&nbsp;network,&nbsp;and&nbsp;emotion&nbsp;callback.</span></dd></dl>
+<dl><dt><a name="MemorySystem-__init__"><strong>__init__</strong></a>(self, client: 'GenesisClient', max_turns: 'int' = 20, network: 'ConceptNetwork | None' = None, get_emotion: 'Callable[[], EmotionalState | list[float]] | None' = None, *, config: 'MemoryConfig | None' = None, horn: 'Any | None' = None) -&gt; 'None'</dt><dd><span class="code">Initialize&nbsp;the&nbsp;memory&nbsp;engine&nbsp;with&nbsp;client,&nbsp;network,&nbsp;and&nbsp;emotion&nbsp;callback.</span></dd></dl>
 
 <dl><dt><a name="MemorySystem-add_turn"><strong>add_turn</strong></a>(self, role: 'str', text: 'str', topics: 'list[str] | None' = None, sentiment: 'float' = 0.0) -&gt; 'None'</dt><dd><span class="code">Record&nbsp;a&nbsp;conversation&nbsp;turn.</span></dd></dl>
 
@@ -444,6 +444,14 @@ filtering.</span></dd></dl>
 <dl><dt><a name="MemorySystem-get_recent_topics"><strong>get_recent_topics</strong></a>(self, n: 'int' = 5) -&gt; 'list[str]'</dt><dd><span class="code">Get&nbsp;topics&nbsp;from&nbsp;the&nbsp;last&nbsp;N&nbsp;conversation&nbsp;turns.</span></dd></dl>
 
 <dl><dt><a name="MemorySystem-get_user_facts"><strong>get_user_facts</strong></a>(self) -&gt; 'dict[str, str]'</dt><dd><span class="code">Return&nbsp;known&nbsp;facts&nbsp;about&nbsp;the&nbsp;user.</span></dd></dl>
+
+<dl><dt><a name="MemorySystem-horn_recall"><strong>horn_recall</strong></a>(self, episode_id: 'int') -&gt; 'dict[str, Any] | None'</dt><dd><span class="code">Read&nbsp;one&nbsp;episode&nbsp;back&nbsp;out&nbsp;of&nbsp;the&nbsp;Gabriel's&nbsp;horn&nbsp;store&nbsp;—<br>
+coordinate,&nbsp;unbound&nbsp;similarity,&nbsp;and&nbsp;the&nbsp;retained&nbsp;record.</span></dd></dl>
+
+<dl><dt><a name="MemorySystem-horn_search"><strong>horn_search</strong></a>(self, query: 'str', *, limit: 'int' = 5) -&gt; 'list[dict[str, Any]]'</dt><dd><span class="code">Content-similarity&nbsp;search&nbsp;over&nbsp;the&nbsp;horn's&nbsp;superposed&nbsp;store.<br>
+&nbsp;<br>
+Geometric&nbsp;recall&nbsp;—&nbsp;the&nbsp;horn's&nbsp;own&nbsp;ranking,&nbsp;independent&nbsp;of&nbsp;the<br>
+daemon's&nbsp;SimHash&nbsp;index.&nbsp;Empty&nbsp;when&nbsp;no&nbsp;horn&nbsp;is&nbsp;wired.</span></dd></dl>
 
 <dl><dt><a name="MemorySystem-learn_user_fact"><strong>learn_user_fact</strong></a>(self, key: 'str', value: 'str') -&gt; 'None'</dt><dd><span class="code">Learn&nbsp;a&nbsp;fact&nbsp;about&nbsp;the&nbsp;user.</span></dd></dl>
 

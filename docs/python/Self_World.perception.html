@@ -20,9 +20,10 @@ Subsystems:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;<a href="#IntegratedPerception">IntegratedPerception</a>&nbsp;—&nbsp;integrated&nbsp;perception&nbsp;pipeline<br>
 &nbsp;&nbsp;&nbsp;&nbsp;perceive,&nbsp;compute_intent_probabilities&nbsp;—&nbsp;perception&nbsp;functions<br>
 &nbsp;&nbsp;&nbsp;&nbsp;<a href="#FaceRecognizer">FaceRecognizer</a>,&nbsp;<a href="#DetectedFace">DetectedFace</a>,&nbsp;<a href="#KnownFace">KnownFace</a>&nbsp;—&nbsp;face&nbsp;recognition<br>
-&nbsp;&nbsp;&nbsp;&nbsp;<a href="#AmbientListener">AmbientListener</a>,&nbsp;contains_wake_word,&nbsp;strip_wake_word&nbsp;—&nbsp;the&nbsp;ears<br>
 &nbsp;<br>
-The&nbsp;visual&nbsp;front&nbsp;end&nbsp;lives&nbsp;in&nbsp;``vision``&nbsp;(the&nbsp;mathematical&nbsp;eye&nbsp;from<br>
+The&nbsp;auditory&nbsp;front&nbsp;end&nbsp;lives&nbsp;in&nbsp;``temporal_lobe``&nbsp;(``ambient.py``<br>
+listener,&nbsp;``auditory.py``&nbsp;cortex,&nbsp;``speech.py``&nbsp;voice);&nbsp;the&nbsp;visual<br>
+front&nbsp;end&nbsp;lives&nbsp;in&nbsp;``vision``&nbsp;(the&nbsp;mathematical&nbsp;eye&nbsp;from<br>
 ``genesis_body``&nbsp;plus&nbsp;the&nbsp;afferent&nbsp;nerves);&nbsp;the&nbsp;dorsal&nbsp;where-stream<br>
 estimators&nbsp;live&nbsp;in&nbsp;``parietal_lobe``.</span></p>
 <p>
@@ -31,10 +32,8 @@ estimators&nbsp;live&nbsp;in&nbsp;``parietal_lobe``.</span></p>
 <td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Package Contents</strong></td></tr>
     
 <tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
-<td class="singlecolumn"><table><tr><td class="multicolumn"><a href="Self_World.perception.ambient.html">ambient</a><br>
-</td><td class="multicolumn"><a href="Self_World.perception.core.html">core</a><br>
-</td><td class="multicolumn"><a href="Self_World.perception.recognition.html">recognition</a><br>
-</td><td class="multicolumn"></td></tr></table></td></tr></table><p>
+<td class="singlecolumn"><table><tr><td class="multicolumn"><a href="Self_World.perception.core.html">core</a><br>
+</td><td class="multicolumn"></td><td class="multicolumn"></td><td class="multicolumn"></td></tr></table></td></tr></table><p>
 <table class="section">
 <tr class="decor index-decor heading-text">
 <td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Classes</strong></td></tr>
@@ -44,8 +43,7 @@ estimators&nbsp;live&nbsp;in&nbsp;``parietal_lobe``.</span></p>
 <dt class="heading-text"><a href="builtins.html#object">builtins.object</a>
 </dt><dd>
 <dl>
-<dt class="heading-text"><a href="Self_World.perception.ambient.html#AmbientListener">Self_World.perception.ambient.AmbientListener</a>
-</dt><dt class="heading-text"><a href="Self_World.perception.core.html#MultisensoryInput">Self_World.perception.core.MultisensoryInput</a>
+<dt class="heading-text"><a href="Self_World.perception.core.html#MultisensoryInput">Self_World.perception.core.MultisensoryInput</a>
 </dt><dt class="heading-text"><a href="Self_World.perception.core.html#MultisensoryIntegrator">Self_World.perception.core.MultisensoryIntegrator</a>
 </dt><dt class="heading-text"><a href="Self_World.perception.core.html#PatternWeights">Self_World.perception.core.PatternWeights</a>
 </dt><dt class="heading-text"><a href="Self_World.perception.core.html#Perception">Self_World.perception.core.Perception</a>
@@ -54,11 +52,11 @@ estimators&nbsp;live&nbsp;in&nbsp;``parietal_lobe``.</span></p>
 <dt class="heading-text"><a href="Self_World.perception.core.html#IntegratedPerception">Self_World.perception.core.IntegratedPerception</a>
 </dt></dl>
 </dd>
-<dt class="heading-text"><a href="Self_World.perception.recognition.html#DetectedFace">Self_World.perception.recognition.DetectedFace</a>
-</dt><dt class="heading-text"><a href="Self_World.perception.recognition.html#FaceRecognizer">Self_World.perception.recognition.FaceRecognizer</a>
-</dt><dt class="heading-text"><a href="Self_World.perception.recognition.html#KnownFace">Self_World.perception.recognition.KnownFace</a>
-</dt><dt class="heading-text"><a href="temporal_lobe.mtl_bridge.html#MemoryBridge">temporal_lobe.mtl_bridge.MemoryBridge</a>
+<dt class="heading-text"><a href="temporal_lobe.mtl_bridge.html#MemoryBridge">temporal_lobe.mtl_bridge.MemoryBridge</a>
 </dt><dt class="heading-text"><a href="temporal_lobe.mtl_bridge.html#TrainingExample">temporal_lobe.mtl_bridge.TrainingExample</a>
+</dt><dt class="heading-text"><a href="temporal_lobe.recognition.html#DetectedFace">temporal_lobe.recognition.DetectedFace</a>
+</dt><dt class="heading-text"><a href="temporal_lobe.recognition.html#FaceRecognizer">temporal_lobe.recognition.FaceRecognizer</a>
+</dt><dt class="heading-text"><a href="temporal_lobe.recognition.html#KnownFace">temporal_lobe.recognition.KnownFace</a>
 </dt><dt class="heading-text"><a href="temporal_lobe.vtc.html#VTCFeatureSpace">temporal_lobe.vtc.VTCFeatureSpace</a>
 </dt></dl>
 </dd>
@@ -72,58 +70,6 @@ estimators&nbsp;live&nbsp;in&nbsp;``parietal_lobe``.</span></p>
 </dd>
 </dl>
  <p>
-<table class="section">
-<tr class="decor title-decor heading-text">
-<td class="section-title" colspan=3>&nbsp;<br><a name="AmbientListener">class <strong>AmbientListener</strong></a>(<a href="builtins.html#object">builtins.object</a>)</td></tr>
-    
-<tr><td class="decor title-decor" rowspan=2><span class="code">&nbsp;&nbsp;&nbsp;</span></td>
-<td class="decor title-decor" colspan=2><span class="code"><a href="#AmbientListener">AmbientListener</a>(callback:&nbsp;'Callable[[str],&nbsp;None]',&nbsp;sample_rate:&nbsp;'int'&nbsp;=&nbsp;16000,&nbsp;silence_threshold:&nbsp;'int'&nbsp;=&nbsp;30,&nbsp;min_utterance_len:&nbsp;'int'&nbsp;=&nbsp;2,&nbsp;is_speaking:&nbsp;'Callable[[],&nbsp;bool]&nbsp;|&nbsp;None'&nbsp;=&nbsp;None)&nbsp;-&amp;gt;&nbsp;'None'<br>
-&nbsp;<br>
-Continuously&nbsp;listens&nbsp;to&nbsp;the&nbsp;microphone&nbsp;and&nbsp;emits&nbsp;utterances.<br>
-&nbsp;<br>
-Runs&nbsp;a&nbsp;background&nbsp;thread&nbsp;that&nbsp;captures&nbsp;audio,&nbsp;runs&nbsp;it&nbsp;through<br>
-Vosk,&nbsp;and&nbsp;calls&nbsp;the&nbsp;callback&nbsp;for&nbsp;each&nbsp;complete&nbsp;utterance.<br>
-&nbsp;<br>
-Args:<br>
-&nbsp;&nbsp;&nbsp;&nbsp;callback:&nbsp;Called&nbsp;as&nbsp;``callback(text:&nbsp;str)``&nbsp;for&nbsp;each&nbsp;detected<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;utterance.&nbsp;The&nbsp;text&nbsp;is&nbsp;the&nbsp;final&nbsp;Vosk&nbsp;transcription,<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;stripped&nbsp;and&nbsp;lowercased.&nbsp;Empty/garbage&nbsp;utterances&nbsp;are<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;filtered&nbsp;out.<br>
-&nbsp;&nbsp;&nbsp;&nbsp;sample_rate:&nbsp;Audio&nbsp;sample&nbsp;rate.&nbsp;Vosk&nbsp;expects&nbsp;16000.<br>
-&nbsp;&nbsp;&nbsp;&nbsp;silence_threshold:&nbsp;Number&nbsp;of&nbsp;silence&nbsp;chunks&nbsp;(each&nbsp;~50ms)&nbsp;after<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;speech&nbsp;to&nbsp;consider&nbsp;the&nbsp;utterance&nbsp;complete.&nbsp;30&nbsp;≈&nbsp;1.5s.<br>
-&nbsp;&nbsp;&nbsp;&nbsp;min_utterance_len:&nbsp;Minimum&nbsp;word&nbsp;count&nbsp;to&nbsp;emit&nbsp;(filters&nbsp;out<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"uh",&nbsp;"hmm",&nbsp;false&nbsp;triggers).<br>&nbsp;</span></td></tr>
-<tr><td>&nbsp;</td>
-<td class="singlecolumn">Methods defined here:<br>
-<dl><dt><a name="AmbientListener-__init__"><strong>__init__</strong></a>(self, callback: 'Callable[[str], None]', sample_rate: 'int' = 16000, silence_threshold: 'int' = 30, min_utterance_len: 'int' = 2, is_speaking: 'Callable[[], bool] | None' = None) -&gt; 'None'</dt><dd><span class="code">Initialize&nbsp;the&nbsp;ambient&nbsp;listener&nbsp;with&nbsp;the&nbsp;given&nbsp;callback&nbsp;and&nbsp;parameters.</span></dd></dl>
-
-<dl><dt><a name="AmbientListener-recent_utterances"><strong>recent_utterances</strong></a>(self) -&gt; 'list[str]'</dt><dd><span class="code">Return&nbsp;recent&nbsp;transcribed&nbsp;utterances&nbsp;(for&nbsp;debugging).</span></dd></dl>
-
-<dl><dt><a name="AmbientListener-start"><strong>start</strong></a>(self) -&gt; 'bool'</dt><dd><span class="code">Start&nbsp;the&nbsp;ambient&nbsp;listener&nbsp;thread.&nbsp;Returns&nbsp;True&nbsp;on&nbsp;success.</span></dd></dl>
-
-<dl><dt><a name="AmbientListener-stop"><strong>stop</strong></a>(self) -&gt; 'None'</dt><dd><span class="code">Stop&nbsp;the&nbsp;listener.</span></dd></dl>
-
-<hr>
-Readonly properties defined here:<br>
-<dl><dt><strong>available</strong></dt>
-<dd><span class="code">True&nbsp;if&nbsp;the&nbsp;listener&nbsp;can&nbsp;start&nbsp;(Vosk&nbsp;model&nbsp;loaded).</span></dd>
-</dl>
-<dl><dt><strong>init_error</strong></dt>
-<dd><span class="code">Error&nbsp;message&nbsp;from&nbsp;the&nbsp;last&nbsp;Vosk&nbsp;initialization&nbsp;attempt,&nbsp;or&nbsp;None&nbsp;if&nbsp;no&nbsp;error.</span></dd>
-</dl>
-<dl><dt><strong>running</strong></dt>
-<dd><span class="code">Whether&nbsp;the&nbsp;listener&nbsp;thread&nbsp;is&nbsp;currently&nbsp;active.</span></dd>
-</dl>
-<hr>
-Data descriptors defined here:<br>
-<dl><dt><strong>__dict__</strong></dt>
-<dd><span class="code">dictionary&nbsp;for&nbsp;instance&nbsp;variables</span></dd>
-</dl>
-<dl><dt><strong>__weakref__</strong></dt>
-<dd><span class="code">list&nbsp;of&nbsp;weak&nbsp;references&nbsp;to&nbsp;the&nbsp;object</span></dd>
-</dl>
-</td></tr></table> <p>
 <table class="section">
 <tr class="decor title-decor heading-text">
 <td class="section-title" colspan=3>&nbsp;<br><a name="DetectedFace">class <strong>DetectedFace</strong></a>(<a href="builtins.html#object">builtins.object</a>)</td></tr>
@@ -1055,10 +1001,6 @@ Returns:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;probability&nbsp;intent&nbsp;corresponds&nbsp;to&nbsp;the&nbsp;most&nbsp;likely<br>
 &nbsp;&nbsp;&nbsp;&nbsp;classification;&nbsp;ties&nbsp;or&nbsp;near-ties&nbsp;signal&nbsp;ambiguity&nbsp;the<br>
 &nbsp;&nbsp;&nbsp;&nbsp;cognition&nbsp;engine&nbsp;can&nbsp;resolve&nbsp;with&nbsp;context.</span></dd></dl>
- <dl><dt><a name="-contains_wake_word"><strong>contains_wake_word</strong></a>(text: 'str') -&gt; 'bool'</dt><dd><span class="code">True&nbsp;if&nbsp;the&nbsp;text&nbsp;contains&nbsp;a&nbsp;wake&nbsp;word&nbsp;for&nbsp;Genesis.<br>
-&nbsp;<br>
-Does&nbsp;fuzzy&nbsp;matching&nbsp;against&nbsp;"genesis"&nbsp;and&nbsp;common&nbsp;Vosk<br>
-mis-transcriptions.</span></dd></dl>
  <dl><dt><a name="-decode_image_bytes"><strong>decode_image_bytes</strong></a>(data: 'bytes') -&gt; 'np.ndarray | None'</dt><dd><span class="code">Decode&nbsp;raw&nbsp;image&nbsp;bytes&nbsp;(e.g.&nbsp;from&nbsp;a&nbsp;URL)&nbsp;into&nbsp;an&nbsp;RGB&nbsp;uint8&nbsp;array.<br>
 &nbsp;<br>
 Args:<br>
@@ -1120,15 +1062,11 @@ Args:<br>
 &nbsp;<br>
 Returns:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;Resized&nbsp;H×W×3&nbsp;uint8&nbsp;image.</span></dd></dl>
- <dl><dt><a name="-strip_wake_word"><strong>strip_wake_word</strong></a>(text: 'str') -&gt; 'str'</dt><dd><span class="code">Remove&nbsp;the&nbsp;wake&nbsp;word&nbsp;from&nbsp;the&nbsp;text,&nbsp;returning&nbsp;the&nbsp;query.<br>
-&nbsp;<br>
-"genesis,&nbsp;how&nbsp;are&nbsp;you?"&nbsp;→&nbsp;"how&nbsp;are&nbsp;you?"<br>
-"hey&nbsp;genesis&nbsp;what's&nbsp;up"&nbsp;→&nbsp;"hey&nbsp;what's&nbsp;up"</span></dd></dl>
 </td></tr></table><p>
 <table class="section">
 <tr class="decor data-decor heading-text">
 <td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Data</strong></td></tr>
     
 <tr><td class="decor data-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
-<td class="singlecolumn"><strong>__all__</strong> = ['AmbientListener', 'DetectedFace', 'FaceRecognizer', 'IntegratedPerception', 'Intent', 'KnownFace', 'MemoryBridge', 'MultisensoryInput', 'MultisensoryIntegrator', 'PatternWeights', 'Perception', 'QuestionType', 'SensoryModality', 'TrainingExample', 'VTCFeatureSpace', 'compute_intent_probabilities', 'contains_wake_word', 'decode_image_bytes', 'load_image', 'perceive', ...]</td></tr></table>
+<td class="singlecolumn"><strong>__all__</strong> = ['DetectedFace', 'FaceRecognizer', 'IntegratedPerception', 'Intent', 'KnownFace', 'MemoryBridge', 'MultisensoryInput', 'MultisensoryIntegrator', 'PatternWeights', 'Perception', 'QuestionType', 'SensoryModality', 'TrainingExample', 'VTCFeatureSpace', 'compute_intent_probabilities', 'decode_image_bytes', 'load_image', 'perceive', 'resize_for_vision']</td></tr></table>
 </body></html>

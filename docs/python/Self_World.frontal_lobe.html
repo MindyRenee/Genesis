@@ -332,9 +332,9 @@ metacognitive&nbsp;surprise&nbsp;feeds&nbsp;back&nbsp;into&nbsp;cognition:&nbsp;
 deeper&nbsp;reflection&nbsp;next&nbsp;time;&nbsp;sustained&nbsp;low&nbsp;surprise&nbsp;→&nbsp;lighter<br>
 reflection.<br>
 &nbsp;<br>
-In&nbsp;Genesis:&nbsp;self/metacognitive_model.py&nbsp;CognitiveProcessModel&nbsp;and<br>
-self/cognitive_trajectory.py&nbsp;CognitiveTrajectoryModel&nbsp;implement<br>
-this;&nbsp;self/reflection.py&nbsp;Reflection&nbsp;supplies&nbsp;the&nbsp;observations<br>
+In&nbsp;Genesis:&nbsp;Inner_World/metacognitive_model.py&nbsp;CognitiveProcessModel&nbsp;and<br>
+Inner_World/cognitive_trajectory.py&nbsp;CognitiveTrajectoryModel&nbsp;implement<br>
+this;&nbsp;Inner_World/reflection.py&nbsp;Reflection&nbsp;supplies&nbsp;the&nbsp;observations<br>
 the&nbsp;models&nbsp;predict.<br>
 &nbsp;<br>
 &nbsp;<br>
@@ -613,7 +613,7 @@ level&nbsp;and&nbsp;are&nbsp;referenced&nbsp;by&nbsp;this&nbsp;subsystem.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;how&nbsp;to&nbsp;allocate&nbsp;cognitive&nbsp;resources.&nbsp;Multi-subsystem&nbsp;(frontal&nbsp;+<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;parietal&nbsp;attention).<br>
 &nbsp;<br>
-&nbsp;&nbsp;&nbsp;&nbsp;(infrastructure/)&nbsp;narrative.py<br>
+&nbsp;&nbsp;&nbsp;&nbsp;narrative.py&nbsp;(in&nbsp;this&nbsp;package)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Narrator&nbsp;—&nbsp;Genesis's&nbsp;self-story&nbsp;over&nbsp;time.&nbsp;Gives<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;identity&nbsp;continuity&nbsp;—&nbsp;knowing&nbsp;who&nbsp;it&nbsp;was,&nbsp;who&nbsp;it&nbsp;is,&nbsp;and<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;who&nbsp;it's&nbsp;becoming.&nbsp;The&nbsp;narrative&nbsp;self&nbsp;is&nbsp;the&nbsp;autobiographical<br>
@@ -727,22 +727,31 @@ level&nbsp;and&nbsp;are&nbsp;referenced&nbsp;by&nbsp;this&nbsp;subsystem.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;verified&nbsp;solutions&nbsp;during&nbsp;sleep&nbsp;and&nbsp;replayed&nbsp;as&nbsp;recognition<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;models&nbsp;during&nbsp;wake&nbsp;(DreamCoder-style&nbsp;wake–sleep&nbsp;cycle).<br>
 &nbsp;<br>
-&nbsp;&nbsp;&nbsp;&nbsp;(self/)&nbsp;composer.py,&nbsp;introspection.py,&nbsp;reflection.py,<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;metacognitive_model.py,&nbsp;assessment.py,&nbsp;improvement.py,<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;cognitive_trajectory.py<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;The&nbsp;self-model's&nbsp;frontal&nbsp;side.&nbsp;SelfComposer&nbsp;composes<br>
+&nbsp;&nbsp;&nbsp;&nbsp;self_model.py,&nbsp;composer.py,&nbsp;introspection.py,&nbsp;assessment.py,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;improvement.py,&nbsp;proposals.py,&nbsp;learning.py,&nbsp;identity.py,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;narrative.py&nbsp;(in&nbsp;this&nbsp;package)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;The&nbsp;self-model&nbsp;cluster&nbsp;—&nbsp;the&nbsp;prefrontal&nbsp;self:&nbsp;who&nbsp;it&nbsp;is,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;how&nbsp;it&nbsp;describes&nbsp;itself,&nbsp;how&nbsp;it&nbsp;examines&nbsp;and&nbsp;evaluates<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;itself,&nbsp;and&nbsp;how&nbsp;it&nbsp;directs&nbsp;its&nbsp;own&nbsp;growth.&nbsp;SelfModel&nbsp;is&nbsp;the<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;structured&nbsp;identity&nbsp;cognition&nbsp;reads&nbsp;when&nbsp;deciding&nbsp;how&nbsp;to<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;think.&nbsp;SelfComposer&nbsp;composes<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;self-descriptions&nbsp;from&nbsp;actual&nbsp;state&nbsp;(traits,&nbsp;values,&nbsp;network,<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;emotional&nbsp;state)&nbsp;instead&nbsp;of&nbsp;reciting&nbsp;fixed&nbsp;identity&nbsp;strings.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Introspection&nbsp;discovers&nbsp;who&nbsp;it&nbsp;is&nbsp;by&nbsp;examining&nbsp;its&nbsp;own<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;network,&nbsp;architecture,&nbsp;capabilities,&nbsp;and&nbsp;emotional&nbsp;life.<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Reflection&nbsp;thinks&nbsp;about&nbsp;its&nbsp;own&nbsp;thinking&nbsp;after&nbsp;each<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;interaction.&nbsp;CognitiveProcessModel&nbsp;predicts&nbsp;what&nbsp;reflection<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;will&nbsp;discover&nbsp;before&nbsp;it&nbsp;runs&nbsp;—&nbsp;recursive&nbsp;metacognition.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;SelfAssessment&nbsp;evaluates&nbsp;what&nbsp;it&nbsp;actually&nbsp;knows.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;SelfImprovement&nbsp;proposes&nbsp;modifications&nbsp;to&nbsp;its&nbsp;own&nbsp;code<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;behind&nbsp;the&nbsp;experiment&nbsp;pipeline.&nbsp;CognitiveTrajectoryModel<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;predicts&nbsp;what&nbsp;it&nbsp;will&nbsp;think&nbsp;about&nbsp;next.&nbsp;(The&nbsp;body-side&nbsp;self&nbsp;—<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;proto/core/autobiographical&nbsp;—&nbsp;is&nbsp;homed&nbsp;in&nbsp;``insula.damasio``.)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;behind&nbsp;the&nbsp;experiment&nbsp;pipeline;&nbsp;ProposalsMixin&nbsp;drains&nbsp;the<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;queue.&nbsp;SelfDirectedLearner&nbsp;improves&nbsp;its&nbsp;knowledge&nbsp;from&nbsp;what<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;it&nbsp;already&nbsp;knows&nbsp;—&nbsp;reasoning&nbsp;and&nbsp;inference,&nbsp;not&nbsp;fetching.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;EmergentIdentity&nbsp;/&nbsp;DevelopmentalTracker&nbsp;are&nbsp;the&nbsp;identity<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;that&nbsp;emerges&nbsp;from&nbsp;its&nbsp;own&nbsp;history&nbsp;rather&nbsp;than&nbsp;being<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;assigned.&nbsp;Narrator&nbsp;is&nbsp;the&nbsp;autobiographical&nbsp;self-story&nbsp;—<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;the&nbsp;narrative&nbsp;self&nbsp;(Damasio)&nbsp;—&nbsp;prefrontal&nbsp;cortex&nbsp;+&nbsp;temporal<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;memory.&nbsp;(The&nbsp;body-side&nbsp;self&nbsp;—&nbsp;proto/core/autobiographical&nbsp;—<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;is&nbsp;homed&nbsp;in&nbsp;``insula.damasio``;&nbsp;the&nbsp;reflective&nbsp;side&nbsp;—<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Reflection,&nbsp;CognitiveProcessModel,&nbsp;CognitiveTrajectoryModel<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;—&nbsp;lives&nbsp;in&nbsp;Inner_World.)<br>
 &nbsp;<br>
 &nbsp;&nbsp;&nbsp;&nbsp;(sleep&nbsp;package)&nbsp;inner_life.py,&nbsp;thoughts.py<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;InnerLife&nbsp;—&nbsp;the&nbsp;stream&nbsp;of&nbsp;cognition:&nbsp;spontaneous&nbsp;thoughts<br>
@@ -765,18 +774,12 @@ level&nbsp;and&nbsp;are&nbsp;referenced&nbsp;by&nbsp;this&nbsp;subsystem.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;the&nbsp;concept&nbsp;network's&nbsp;potential&nbsp;landscape;&nbsp;word&nbsp;order&nbsp;is&nbsp;the<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;order&nbsp;of&nbsp;traversal.<br>
 &nbsp;<br>
-&nbsp;&nbsp;&nbsp;&nbsp;(tools/)&nbsp;agency.py<br>
+&nbsp;&nbsp;&nbsp;&nbsp;agency.py&nbsp;(in&nbsp;this&nbsp;package)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;ActingLoop&nbsp;—&nbsp;open-ended&nbsp;tool&nbsp;use&nbsp;driven&nbsp;by&nbsp;volition:&nbsp;forms&nbsp;an<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;intention&nbsp;from&nbsp;current&nbsp;cognitive&nbsp;state&nbsp;(a&nbsp;curiosity&nbsp;question,<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;a&nbsp;topic&nbsp;from&nbsp;its&nbsp;train&nbsp;of&nbsp;thought,&nbsp;a&nbsp;place&nbsp;it&nbsp;hasn't&nbsp;looked),<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;plans&nbsp;a&nbsp;short&nbsp;chain&nbsp;of&nbsp;steps,&nbsp;executes&nbsp;them,&nbsp;and&nbsp;resolves&nbsp;the<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;curiosity&nbsp;that&nbsp;spawned&nbsp;the&nbsp;intention.<br>
-&nbsp;<br>
-&nbsp;&nbsp;&nbsp;&nbsp;(self/)&nbsp;identity.py<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;EmergentIdentity&nbsp;/&nbsp;DevelopmentalTracker&nbsp;—&nbsp;the&nbsp;identity&nbsp;that<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;emerges&nbsp;from&nbsp;its&nbsp;own&nbsp;history&nbsp;rather&nbsp;than&nbsp;being&nbsp;assigned:<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;stages,&nbsp;their&nbsp;resolution,&nbsp;and&nbsp;the&nbsp;tracker&nbsp;that&nbsp;records&nbsp;the<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;development.&nbsp;The&nbsp;autobiographical&nbsp;self's&nbsp;growth&nbsp;curve.<br>
 &nbsp;<br>
 &nbsp;&nbsp;&nbsp;&nbsp;(tools/)&nbsp;source_registry.py,&nbsp;code_analysis.py<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;The&nbsp;remaining&nbsp;tool&nbsp;capabilities:&nbsp;SourceRegistry&nbsp;(the&nbsp;knowledge<br>
@@ -797,40 +800,50 @@ level&nbsp;and&nbsp;are&nbsp;referenced&nbsp;by&nbsp;this&nbsp;subsystem.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;has&nbsp;its&nbsp;own&nbsp;Voice.<br>
 &nbsp;<br>
 This&nbsp;subsystem&nbsp;documents&nbsp;the&nbsp;frontal&nbsp;components&nbsp;of&nbsp;these&nbsp;multi-subsystem<br>
-systems.&nbsp;Frontal-specific&nbsp;modules&nbsp;live&nbsp;in&nbsp;this&nbsp;package;&nbsp;the&nbsp;shared<br>
-multi-subsystem&nbsp;subsystems&nbsp;(memory/,&nbsp;reasoning/,&nbsp;self/,&nbsp;tools/)&nbsp;stay<br>
-at&nbsp;the&nbsp;top&nbsp;level&nbsp;beside&nbsp;the&nbsp;regions.</span></p>
+systems.&nbsp;Frontal-specific&nbsp;modules&nbsp;live&nbsp;in&nbsp;this&nbsp;package&nbsp;(including<br>
+``reasoning/``&nbsp;and&nbsp;``agency.py``);&nbsp;the&nbsp;shared&nbsp;multi-subsystem&nbsp;subsystems<br>
+(memory/,&nbsp;tools/)&nbsp;stay&nbsp;at&nbsp;the&nbsp;top&nbsp;level&nbsp;beside&nbsp;the&nbsp;regions.</span></p>
 <p>
 <table class="section">
 <tr class="decor pkg-content-decor heading-text">
 <td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Package Contents</strong></td></tr>
     
 <tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
-<td class="singlecolumn"><table><tr><td class="multicolumn"><a href="Self_World.frontal_lobe.answer_composer.html">answer_composer</a><br>
+<td class="singlecolumn"><table><tr><td class="multicolumn"><a href="Self_World.frontal_lobe.agency.html">agency</a><br>
+<a href="Self_World.frontal_lobe.answer_composer.html">answer_composer</a><br>
+<a href="Self_World.frontal_lobe.assessment.html">assessment</a><br>
 <a href="Self_World.frontal_lobe.autonomous.html">autonomous</a><br>
 <a href="Self_World.frontal_lobe.code_tools.html">code_tools</a><br>
+<a href="Self_World.frontal_lobe.composer.html">composer</a><br>
 <a href="Self_World.frontal_lobe.conversation.html">conversation</a><br>
 <a href="Self_World.frontal_lobe.dlpfc.html">dlpfc</a><br>
 <a href="Self_World.frontal_lobe.exclusion.html">exclusion</a><br>
 <a href="Self_World.frontal_lobe.executive.html">executive</a><br>
-<a href="Self_World.frontal_lobe.flow.html">flow</a><br>
-</td><td class="multicolumn"><a href="Self_World.frontal_lobe.generator.html">generator</a><br>
+</td><td class="multicolumn"><a href="Self_World.frontal_lobe.flow.html">flow</a><br>
+<a href="Self_World.frontal_lobe.generator.html">generator</a><br>
 <a href="Self_World.frontal_lobe.global_workspace.html">global_workspace</a><br>
 <a href="Self_World.frontal_lobe.glutamate.html">glutamate</a><br>
 <a href="Self_World.frontal_lobe.grammar.html">grammar</a><br>
 <a href="Self_World.frontal_lobe.graph_walk.html">graph_walk</a><br>
-<a href="Self_World.frontal_lobe.meta_cognitive_router.html">meta_cognitive_router</a><br>
+<a href="Self_World.frontal_lobe.identity.html">identity</a><br>
+<a href="Self_World.frontal_lobe.improvement.html">improvement</a><br>
+<a href="Self_World.frontal_lobe.introspection.html">introspection</a><br>
+<a href="Self_World.frontal_lobe.learning.html">learning</a><br>
+</td><td class="multicolumn"><a href="Self_World.frontal_lobe.meta_cognitive_router.html">meta_cognitive_router</a><br>
+<a href="Self_World.frontal_lobe.narrative.html">narrative</a><br>
 <a href="Self_World.frontal_lobe.painting.html">painting</a><br>
 <a href="Self_World.frontal_lobe.pragmatics.html">pragmatics</a><br>
-</td><td class="multicolumn"><a href="Self_World.frontal_lobe.prefrontal.html">prefrontal</a><br>
+<a href="Self_World.frontal_lobe.prefrontal.html">prefrontal</a><br>
 <a href="Self_World.frontal_lobe.projects.html">projects</a><br>
+<a href="Self_World.frontal_lobe.proposals.html">proposals</a><br>
 <a href="Self_World.frontal_lobe.prosody.html">prosody</a><br>
 <a href="Self_World.frontal_lobe.question_composer.html">question_composer</a><br>
 <a href="Self_World.frontal_lobe.question_handler.html">question_handler</a><br>
-<a href="Self_World.frontal_lobe.reasoning.html"><strong>reasoning</strong>&nbsp;(package)</a><br>
+</td><td class="multicolumn"><a href="Self_World.frontal_lobe.reasoning.html"><strong>reasoning</strong>&nbsp;(package)</a><br>
 <a href="Self_World.frontal_lobe.research.html">research</a><br>
 <a href="Self_World.frontal_lobe.response_styler.html">response_styler</a><br>
-</td><td class="multicolumn"><a href="Self_World.frontal_lobe.self_inquiry.html">self_inquiry</a><br>
+<a href="Self_World.frontal_lobe.self_inquiry.html">self_inquiry</a><br>
+<a href="Self_World.frontal_lobe.self_model.html">self_model</a><br>
 <a href="Self_World.frontal_lobe.self_monitor.html">self_monitor</a><br>
 <a href="Self_World.frontal_lobe.status.html">status</a><br>
 <a href="Self_World.frontal_lobe.voice.html">voice</a><br>
@@ -843,15 +856,16 @@ at&nbsp;the&nbsp;top&nbsp;level&nbsp;beside&nbsp;the&nbsp;regions.</span></p>
 <tr><td class="decor functions-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
 <td class="singlecolumn"><dl><dt><a name="-__getattr__"><strong>__getattr__</strong></a>(name: 'str') -&gt; 'ModuleType'</dt><dd><span class="code">Resolve&nbsp;``pkg.module``&nbsp;on&nbsp;first&nbsp;access.<br>
 &nbsp;<br>
-These&nbsp;packages&nbsp;sit&nbsp;inside&nbsp;import&nbsp;cycles&nbsp;(self&nbsp;-&gt;&nbsp;perception&nbsp;-&gt;<br>
-temporal_lobe&nbsp;-&gt;&nbsp;self),&nbsp;so&nbsp;members&nbsp;load&nbsp;lazily:&nbsp;``import&nbsp;pkg``<br>
-stays&nbsp;cheap&nbsp;and&nbsp;``pkg.module``&nbsp;binds&nbsp;the&nbsp;real&nbsp;submodule&nbsp;only&nbsp;when<br>
-something&nbsp;asks&nbsp;for&nbsp;it,&nbsp;after&nbsp;the&nbsp;cycle&nbsp;has&nbsp;settled.</span></dd></dl>
+These&nbsp;packages&nbsp;sit&nbsp;inside&nbsp;import&nbsp;cycles&nbsp;(frontal_lobe&nbsp;-&gt;<br>
+perception&nbsp;-&gt;&nbsp;temporal_lobe&nbsp;-&gt;&nbsp;frontal_lobe),&nbsp;so&nbsp;members&nbsp;load<br>
+lazily:&nbsp;``import&nbsp;pkg``&nbsp;stays&nbsp;cheap&nbsp;and&nbsp;``pkg.module``&nbsp;binds&nbsp;the<br>
+real&nbsp;submodule&nbsp;only&nbsp;when&nbsp;something&nbsp;asks&nbsp;for&nbsp;it,&nbsp;after&nbsp;the&nbsp;cycle<br>
+has&nbsp;settled.</span></dd></dl>
 </td></tr></table><p>
 <table class="section">
 <tr class="decor data-decor heading-text">
 <td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Data</strong></td></tr>
     
 <tr><td class="decor data-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
-<td class="singlecolumn"><strong>__all__</strong> = ['answer_composer', 'autonomous', 'code_tools', 'conversation', 'dlpfc', 'exclusion', 'executive', 'flow', 'generator', 'global_workspace', 'glutamate', 'grammar', 'graph_walk', 'meta_cognitive_router', 'painting', 'pragmatics', 'prefrontal', 'projects', 'prosody', 'question_composer', ...]</td></tr></table>
+<td class="singlecolumn"><strong>__all__</strong> = ['agency', 'answer_composer', 'assessment', 'autonomous', 'code_tools', 'composer', 'conversation', 'dlpfc', 'exclusion', 'executive', 'flow', 'generator', 'global_workspace', 'glutamate', 'grammar', 'graph_walk', 'identity', 'improvement', 'introspection', 'learning', ...]</td></tr></table>
 </body></html>

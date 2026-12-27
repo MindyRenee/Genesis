@@ -117,12 +117,14 @@ COUPLING:&nbsp;HOW&nbsp;OREXIN&nbsp;AFFECTS&nbsp;OTHERS&nbsp;(matrix&nbsp;column
 &nbsp;&nbsp;&nbsp;&nbsp;OX&nbsp;&nbsp;-&gt;&nbsp;EPI:&nbsp;&nbsp;+0.10&nbsp;&nbsp;(sympathetic&nbsp;activation.)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;OX&nbsp;&nbsp;-&gt;&nbsp;MEL:&nbsp;&nbsp;-0.10&nbsp;&nbsp;(melatonin&nbsp;pushes&nbsp;the&nbsp;sleep-wake&nbsp;switch&nbsp;toward&nbsp;sleep&nbsp;(reciprocal:&nbsp;OX<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;suppresses&nbsp;MEL).)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;OX&nbsp;&nbsp;-&gt;&nbsp;SRT:&nbsp;&nbsp;0.00&nbsp;&nbsp;&nbsp;(no&nbsp;direct&nbsp;coupling)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;OX&nbsp;&nbsp;-&gt;&nbsp;SRT:&nbsp;&nbsp;+0.10&nbsp;&nbsp;(orexin&nbsp;excites&nbsp;dorsal&nbsp;raphe&nbsp;5-HT&nbsp;neurons&nbsp;via&nbsp;OX1R/OX2R;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Liu&nbsp;et&nbsp;al.,&nbsp;2002;&nbsp;Brown&nbsp;et&nbsp;al.,&nbsp;2002.)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;OX&nbsp;&nbsp;-&gt;&nbsp;CORT:&nbsp;&nbsp;0.00&nbsp;&nbsp;&nbsp;(no&nbsp;direct&nbsp;coupling)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;OX&nbsp;&nbsp;-&gt;&nbsp;OXY:&nbsp;&nbsp;0.00&nbsp;&nbsp;&nbsp;(no&nbsp;direct&nbsp;coupling)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;OX&nbsp;&nbsp;-&gt;&nbsp;END:&nbsp;&nbsp;0.00&nbsp;&nbsp;&nbsp;(no&nbsp;direct&nbsp;coupling)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;OX&nbsp;&nbsp;-&gt;&nbsp;BDNF:&nbsp;&nbsp;0.00&nbsp;&nbsp;&nbsp;(no&nbsp;direct&nbsp;coupling)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;OX&nbsp;&nbsp;-&gt;&nbsp;ECB:&nbsp;&nbsp;0.00&nbsp;&nbsp;&nbsp;(no&nbsp;direct&nbsp;coupling)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;OX&nbsp;&nbsp;-&gt;&nbsp;ECB:&nbsp;&nbsp;+0.10&nbsp;&nbsp;(orexin&nbsp;Gq/11-coupled&nbsp;receptors&nbsp;trigger&nbsp;eCB&nbsp;release;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Haj-Dahmane&nbsp;&amp;&nbsp;Shen,&nbsp;2005.)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;OX&nbsp;&nbsp;-&gt;&nbsp;VP&nbsp;:&nbsp;&nbsp;0.00&nbsp;&nbsp;&nbsp;(no&nbsp;direct&nbsp;coupling)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;OX&nbsp;&nbsp;-&gt;&nbsp;CRH:&nbsp;&nbsp;0.00&nbsp;&nbsp;&nbsp;(no&nbsp;direct&nbsp;coupling)<br>
 &nbsp;<br>
@@ -216,7 +218,7 @@ Python&nbsp;modules&nbsp;that&nbsp;send&nbsp;orexin&nbsp;impulses:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;overstimulation&nbsp;(with&nbsp;GABA/GLU/NE/HIST&nbsp;reductions&nbsp;—&nbsp;channeling<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;arousal,&nbsp;not&nbsp;suppressing&nbsp;affect);&nbsp;−0.02·scale&nbsp;calming<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;cascade<br>
-&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;self/sleep.py:&nbsp;+0.10&nbsp;on&nbsp;wake,&nbsp;−0.10&nbsp;on&nbsp;sleep&nbsp;onset<br>
+&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;sleep/wake_cycle.py:&nbsp;+0.10&nbsp;on&nbsp;wake,&nbsp;−0.10&nbsp;on&nbsp;sleep&nbsp;onset<br>
 &nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;hypothalamus/transduction.py:&nbsp;wave-driven&nbsp;release&nbsp;(beta&nbsp;band<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;power,&nbsp;wave_sign&nbsp;=&nbsp;+1)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;src/state/neurochemical.rs:&nbsp;network-driven&nbsp;release<br>
@@ -239,7 +241,7 @@ Python&nbsp;modules&nbsp;that&nbsp;read&nbsp;orexin:<br>
 Typical&nbsp;impulse&nbsp;scenarios:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;Calming&nbsp;overstimulation:&nbsp;−0.02&nbsp;(emotional_regulator)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;Calming&nbsp;cascade:&nbsp;−0.02·scale&nbsp;(emotional_regulator)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;Wake/sleep&nbsp;transitions:&nbsp;±0.10&nbsp;(self/sleep.py)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;Wake/sleep&nbsp;transitions:&nbsp;±0.10&nbsp;(sleep/wake_cycle.py)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;Beta-band&nbsp;dominance:&nbsp;wave-driven,&nbsp;capped&nbsp;at&nbsp;0.02/beat<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(transduction.py)</span></p>
 <p>

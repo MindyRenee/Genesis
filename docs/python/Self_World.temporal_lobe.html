@@ -486,12 +486,12 @@ Top-level&nbsp;modules&nbsp;referenced&nbsp;by&nbsp;this&nbsp;subsystem&nbsp;(mu
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;is&nbsp;the&nbsp;temporal&nbsp;subsystem's&nbsp;latent&nbsp;semantic&nbsp;space&nbsp;beneath&nbsp;the<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;symbolic&nbsp;concept&nbsp;network.<br>
 &nbsp;<br>
-&nbsp;&nbsp;&nbsp;&nbsp;(infrastructure/)&nbsp;wordnet_dictionary.py<br>
+&nbsp;&nbsp;&nbsp;&nbsp;wordnet_dictionary.py<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;WordNetDictionary&nbsp;—&nbsp;Genesis's&nbsp;primary&nbsp;word&nbsp;reference.&nbsp;Looks<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;up&nbsp;definitions,&nbsp;synonyms,&nbsp;hypernyms.&nbsp;Anatomically&nbsp;the<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;temporal&nbsp;subsystem&nbsp;stores&nbsp;lexical-semantic&nbsp;knowledge.<br>
 &nbsp;<br>
-&nbsp;&nbsp;&nbsp;&nbsp;(infrastructure/)&nbsp;vq_codebook.py<br>
+&nbsp;&nbsp;&nbsp;&nbsp;(concepts/)&nbsp;vq_codebook.py<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;VQCodebook&nbsp;—&nbsp;vector&nbsp;quantization&nbsp;of&nbsp;the&nbsp;embedding&nbsp;space.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Compresses&nbsp;the&nbsp;210-dimensional&nbsp;embeddings&nbsp;into&nbsp;discrete<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;codes.&nbsp;Temporal&nbsp;subsystem&nbsp;semantic&nbsp;compression.<br>
@@ -522,7 +522,7 @@ Top-level&nbsp;modules&nbsp;referenced&nbsp;by&nbsp;this&nbsp;subsystem&nbsp;(mu
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;network.&nbsp;Computes&nbsp;clustering,&nbsp;small-world&nbsp;properties,<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;hub&nbsp;detection.&nbsp;Temporal&nbsp;subsystem&nbsp;knowledge&nbsp;structure&nbsp;analysis.<br>
 &nbsp;<br>
-&nbsp;&nbsp;&nbsp;&nbsp;(perception/)&nbsp;ambient.py<br>
+&nbsp;&nbsp;&nbsp;&nbsp;ambient.py<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;AmbientListener&nbsp;—&nbsp;speech&nbsp;recognition&nbsp;via&nbsp;Vosk.&nbsp;Captures<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;audio&nbsp;and&nbsp;transcribes&nbsp;utterances.&nbsp;The&nbsp;auditory-temporal<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;pathway:&nbsp;cochlea&nbsp;-&gt;&nbsp;auditory&nbsp;cortex&nbsp;-&gt;&nbsp;Wernicke's&nbsp;area.<br>
@@ -597,7 +597,7 @@ Modules&nbsp;homed&nbsp;in&nbsp;or&nbsp;used&nbsp;by&nbsp;this&nbsp;subsystem:<b
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;DualSystemLearner&nbsp;—&nbsp;hippocampal&nbsp;episodes&nbsp;consolidating&nbsp;into<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;neocortical&nbsp;memory&nbsp;(HippocampalEpisode&nbsp;-&gt;&nbsp;NeocorticalMemory).<br>
 &nbsp;<br>
-&nbsp;&nbsp;&nbsp;&nbsp;(self/)&nbsp;learning.py<br>
+&nbsp;&nbsp;&nbsp;&nbsp;(frontal_lobe/)&nbsp;learning.py<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;SelfDirectedLearner&nbsp;—&nbsp;deriving&nbsp;new&nbsp;network&nbsp;facts&nbsp;from&nbsp;what&nbsp;it<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;already&nbsp;knows&nbsp;(reasoning,&nbsp;inference,&nbsp;conversation)&nbsp;instead&nbsp;of<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;fetching&nbsp;from&nbsp;external&nbsp;sources.&nbsp;Semantic&nbsp;learning,&nbsp;temporal.<br>
@@ -637,6 +637,7 @@ Modules&nbsp;homed&nbsp;in&nbsp;or&nbsp;used&nbsp;by&nbsp;this&nbsp;subsystem:<b
     
 <tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
 <td class="singlecolumn"><table><tr><td class="multicolumn"><a href="Self_World.temporal_lobe.acquisition.html">acquisition</a><br>
+<a href="Self_World.temporal_lobe.ambient.html">ambient</a><br>
 <a href="Self_World.temporal_lobe.auditory.html">auditory</a><br>
 <a href="Self_World.temporal_lobe.base.html">base</a><br>
 <a href="Self_World.temporal_lobe.bdnf.html">bdnf</a><br>
@@ -652,22 +653,24 @@ Modules&nbsp;homed&nbsp;in&nbsp;or&nbsp;used&nbsp;by&nbsp;this&nbsp;subsystem:<b
 <a href="Self_World.temporal_lobe.light_cone_torch.html">light_cone_torch</a><br>
 <a href="Self_World.temporal_lobe.light_cones.html">light_cones</a><br>
 <a href="Self_World.temporal_lobe.memory_store.html">memory_store</a><br>
-</td><td class="multicolumn"><a href="Self_World.temporal_lobe.morphology.html">morphology</a><br>
-<a href="Self_World.temporal_lobe.mtl_bridge.html">mtl_bridge</a><br>
+<a href="Self_World.temporal_lobe.morphology.html">morphology</a><br>
+</td><td class="multicolumn"><a href="Self_World.temporal_lobe.mtl_bridge.html">mtl_bridge</a><br>
 <a href="Self_World.temporal_lobe.object_recognition.html">object_recognition</a><br>
 <a href="Self_World.temporal_lobe.plasticity.html">plasticity</a><br>
 <a href="Self_World.temporal_lobe.presence.html">presence</a><br>
+<a href="Self_World.temporal_lobe.recognition.html">recognition</a><br>
 <a href="Self_World.temporal_lobe.semantic_grounding.html">semantic_grounding</a><br>
 <a href="Self_World.temporal_lobe.semantics.html">semantics</a><br>
 <a href="Self_World.temporal_lobe.spacetime_workspace.html">spacetime_workspace</a><br>
-</td><td class="multicolumn"><a href="Self_World.temporal_lobe.speech.html">speech</a><br>
-<a href="Self_World.temporal_lobe.statistical_learner.html">statistical_learner</a><br>
+<a href="Self_World.temporal_lobe.speech.html">speech</a><br>
+</td><td class="multicolumn"><a href="Self_World.temporal_lobe.statistical_learner.html">statistical_learner</a><br>
 <a href="Self_World.temporal_lobe.stdp.html">stdp</a><br>
 <a href="Self_World.temporal_lobe.synapses.html">synapses</a><br>
 <a href="Self_World.temporal_lobe.temporal.html">temporal</a><br>
 <a href="Self_World.temporal_lobe.topic_resolver.html">topic_resolver</a><br>
 <a href="Self_World.temporal_lobe.vocabulary.html">vocabulary</a><br>
 <a href="Self_World.temporal_lobe.vtc.html">vtc</a><br>
+<a href="Self_World.temporal_lobe.wordnet_dictionary.html">wordnet_dictionary</a><br>
 </td></tr></table></td></tr></table><p>
 <table class="section">
 <tr class="decor index-decor heading-text">

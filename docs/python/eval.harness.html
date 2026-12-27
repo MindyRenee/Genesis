@@ -38,12 +38,17 @@ spawn/wait/teardown&nbsp;pattern&nbsp;of&nbsp;``scripts/test_integration.py``.</
 &nbsp;<br>
 Checks&nbsp;``GENESIS_DAEMON``&nbsp;first,&nbsp;then&nbsp;the&nbsp;release/debug&nbsp;build<br>
 outputs&nbsp;relative&nbsp;to&nbsp;the&nbsp;project&nbsp;root.</span></dd></dl>
- <dl><dt><a name="-isolated_daemon"><strong>isolated_daemon</strong></a>(*, stm_capacity: 'int' = 64, ltm_capacity: 'int' = 256, project_root: 'str | None' = None) -&gt; 'Generator[GenesisClient, None, None]'</dt><dd><span class="code">Spawn&nbsp;a&nbsp;throwaway&nbsp;daemon&nbsp;and&nbsp;yield&nbsp;a&nbsp;connected&nbsp;client.<br>
+ <dl><dt><a name="-isolated_daemon"><strong>isolated_daemon</strong></a>(*, stm_capacity: 'int' = 64, ltm_capacity: 'int' = 256, circadian_phase: 'float | None' = None, project_root: 'str | None' = None) -&gt; 'Generator[GenesisClient, None, None]'</dt><dd><span class="code">Spawn&nbsp;a&nbsp;throwaway&nbsp;daemon&nbsp;and&nbsp;yield&nbsp;a&nbsp;connected&nbsp;client.<br>
 &nbsp;<br>
 Uses&nbsp;a&nbsp;fresh&nbsp;temporary&nbsp;data&nbsp;directory.&nbsp;On&nbsp;exit,&nbsp;shuts&nbsp;the&nbsp;daemon<br>
 down&nbsp;via&nbsp;IPC&nbsp;and&nbsp;removes&nbsp;the&nbsp;directory.&nbsp;The&nbsp;force-kill&nbsp;fallback<br>
 applies&nbsp;only&nbsp;to&nbsp;this&nbsp;disposable&nbsp;test&nbsp;daemon&nbsp;—&nbsp;never&nbsp;to&nbsp;a<br>
-production&nbsp;instance&nbsp;carrying&nbsp;developmental&nbsp;state.</span></dd></dl>
+production&nbsp;instance&nbsp;carrying&nbsp;developmental&nbsp;state.<br>
+&nbsp;<br>
+``circadian_phase``&nbsp;(0.0–1.0)&nbsp;pins&nbsp;the&nbsp;oscillator's&nbsp;phase&nbsp;at&nbsp;state<br>
+creation.&nbsp;Without&nbsp;it&nbsp;the&nbsp;daemon&nbsp;anchors&nbsp;to&nbsp;wall-clock&nbsp;local&nbsp;time,<br>
+so&nbsp;resting&nbsp;chemistry&nbsp;—&nbsp;and&nbsp;anything&nbsp;asserting&nbsp;on&nbsp;it&nbsp;—&nbsp;varies&nbsp;with<br>
+the&nbsp;time&nbsp;of&nbsp;day&nbsp;the&nbsp;suite&nbsp;happens&nbsp;to&nbsp;run.</span></dd></dl>
  <dl><dt><a name="-settle"><strong>settle</strong></a>(client: 'GenesisClient', *, ticks: 'int' = 60, dt: 'float' = 1.0) -&gt; 'None'</dt><dd><span class="code">Advance&nbsp;neurochemistry&nbsp;until&nbsp;transients&nbsp;decay&nbsp;to&nbsp;resting&nbsp;state.</span></dd></dl>
  <dl><dt><a name="-wait_for_socket"><strong>wait_for_socket</strong></a>(socket_path: 'str', timeout: 'float' = 10.0) -&gt; 'bool'</dt><dd><span class="code">Wait&nbsp;until&nbsp;the&nbsp;daemon's&nbsp;socket&nbsp;accepts&nbsp;connections.</span></dd></dl>
 </td></tr></table><p>

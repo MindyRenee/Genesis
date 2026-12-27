@@ -75,7 +75,8 @@ ADN,&nbsp;BDNF,&nbsp;ECB,&nbsp;VP,&nbsp;CRH,&nbsp;OX,&nbsp;EPI,&nbsp;MEL<br>
 &nbsp;&nbsp;&nbsp;&nbsp;ADN&nbsp;&nbsp;-&gt;&nbsp;NE&nbsp;:&nbsp;0.00&nbsp;&nbsp;&nbsp;(no&nbsp;direct&nbsp;coupling)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;ECB&nbsp;&nbsp;-&gt;&nbsp;NE&nbsp;:&nbsp;0.00&nbsp;&nbsp;&nbsp;(no&nbsp;direct&nbsp;coupling)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;VP&nbsp;&nbsp;&nbsp;-&gt;&nbsp;NE&nbsp;:&nbsp;0.00&nbsp;&nbsp;&nbsp;(no&nbsp;direct&nbsp;coupling)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;CRH&nbsp;&nbsp;-&gt;&nbsp;NE&nbsp;:&nbsp;0.00&nbsp;&nbsp;&nbsp;(no&nbsp;direct&nbsp;coupling)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;CRH&nbsp;&nbsp;-&gt;&nbsp;NE&nbsp;:&nbsp;+0.10&nbsp;&nbsp;(CRH&nbsp;directly&nbsp;activates&nbsp;locus&nbsp;coeruleus&nbsp;NA&nbsp;neurons<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;during&nbsp;stress;&nbsp;Valentino&nbsp;&amp;&nbsp;Van&nbsp;Bockstaele,&nbsp;2008.)<br>
 &nbsp;<br>
 ════════════════════════════════════════════════════════════════════════<br>
 COUPLING:&nbsp;HOW&nbsp;NOREPINEPHRINE&nbsp;AFFECTS&nbsp;OTHERS&nbsp;(matrix&nbsp;column&nbsp;2)<br>
@@ -210,7 +211,7 @@ Python&nbsp;modules&nbsp;that&nbsp;send&nbsp;NE&nbsp;impulses:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;src/daemon/interoception.rs:&nbsp;sustained&nbsp;CPU/I/O&nbsp;load&nbsp;→&nbsp;NE<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(effort);&nbsp;excessive&nbsp;load&nbsp;→&nbsp;CRH&nbsp;+&nbsp;NE&nbsp;(stress);&nbsp;verified&nbsp;deep<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;rest&nbsp;withdraws&nbsp;NE<br>
-&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;self/sleep.py:&nbsp;+0.05&nbsp;on&nbsp;wake,&nbsp;−0.05&nbsp;on&nbsp;sleep&nbsp;onset<br>
+&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;sleep/wake_cycle.py:&nbsp;+0.05&nbsp;on&nbsp;wake,&nbsp;−0.05&nbsp;on&nbsp;sleep&nbsp;onset<br>
 &nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;frontal_lobe/prefrontal.py:&nbsp;workspace&nbsp;ignition<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;((0.010&nbsp;+&nbsp;margin·0.020)·scale,&nbsp;alertness-gated),&nbsp;exclusion<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;surprise&nbsp;LC&nbsp;burst&nbsp;(0.02&nbsp;+&nbsp;bits·0.005,&nbsp;NREM-silent),<br>

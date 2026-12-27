@@ -19,11 +19,13 @@ thalamus,&nbsp;cerebellum,&nbsp;basal_ganglia).<br>
 &nbsp;<br>
 &nbsp;&nbsp;&nbsp;&nbsp;persistence.py&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;State&nbsp;save/restore&nbsp;across&nbsp;restarts.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;config.py&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Runtime&nbsp;configuration&nbsp;for&nbsp;the&nbsp;mind.<br>
-&nbsp;&nbsp;&nbsp;&nbsp;narrative.py&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;The&nbsp;self-story&nbsp;over&nbsp;time.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;man_pages.py&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Her&nbsp;man&nbsp;pages&nbsp;—&nbsp;the&nbsp;manual&nbsp;that&nbsp;is&nbsp;part<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;of&nbsp;her&nbsp;self-model.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;man_review.py&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;The&nbsp;review&nbsp;queue:&nbsp;changes&nbsp;to&nbsp;her&nbsp;manual<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;wait&nbsp;for&nbsp;her&nbsp;say.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;notifications.py&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Subcognitive&nbsp;-&gt;&nbsp;cognitive&nbsp;notification&nbsp;queue.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;net.py&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Bounded&nbsp;HTTP&nbsp;plumbing&nbsp;(body&nbsp;+&nbsp;transports).<br>
-&nbsp;&nbsp;&nbsp;&nbsp;vq_codebook.py&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Compression&nbsp;of&nbsp;the&nbsp;concept&nbsp;embedding&nbsp;space.<br>
-&nbsp;&nbsp;&nbsp;&nbsp;wordnet_dictionary.py&nbsp;&nbsp;&nbsp;&nbsp;Lexical-semantic&nbsp;reference.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;audio_devices.py&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Microphone/speaker&nbsp;device&nbsp;plumbing.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;_npz_io.py&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Atomic,&nbsp;pickle-free&nbsp;.npz&nbsp;artifact&nbsp;writes.<br>
 &nbsp;<br>
 The&nbsp;world-facing&nbsp;records&nbsp;—&nbsp;``journal.py``&nbsp;and&nbsp;``growth_ledger.py``<br>
@@ -38,17 +40,17 @@ their&nbsp;worlds'&nbsp;roots&nbsp;as&nbsp;top-level&nbsp;modules,&nbsp;not&nbsp
 <td class="singlecolumn"><table><tr><td class="multicolumn"><a href="Self_World.infrastructure._npz_io.html">_npz_io</a><br>
 <a href="Self_World.infrastructure.audio_devices.html">audio_devices</a><br>
 <a href="Self_World.infrastructure.config.html">config</a><br>
-<a href="Self_World.infrastructure.image_utils.html">image_utils</a><br>
-</td><td class="multicolumn"><a href="Self_World.infrastructure.maintenance_policy.html">maintenance_policy</a><br>
-<a href="Self_World.infrastructure.narrative.html">narrative</a><br>
-<a href="Self_World.infrastructure.net.html">net</a><br>
+<a href="Self_World.infrastructure.cpufreq.html">cpufreq</a><br>
+</td><td class="multicolumn"><a href="Self_World.infrastructure.image_utils.html">image_utils</a><br>
+<a href="Self_World.infrastructure.maintenance_policy.html">maintenance_policy</a><br>
+<a href="Self_World.infrastructure.man_pages.html">man_pages</a><br>
+<a href="Self_World.infrastructure.man_review.html">man_review</a><br>
+</td><td class="multicolumn"><a href="Self_World.infrastructure.net.html">net</a><br>
 <a href="Self_World.infrastructure.notifications.html">notifications</a><br>
-</td><td class="multicolumn"><a href="Self_World.infrastructure.paths.html">paths</a><br>
+<a href="Self_World.infrastructure.paths.html">paths</a><br>
 <a href="Self_World.infrastructure.persistence.html">persistence</a><br>
-<a href="Self_World.infrastructure.pulse.html">pulse</a><br>
+</td><td class="multicolumn"><a href="Self_World.infrastructure.pulse.html">pulse</a><br>
 <a href="Self_World.infrastructure.text.html">text</a><br>
-</td><td class="multicolumn"><a href="Self_World.infrastructure.vq_codebook.html">vq_codebook</a><br>
-<a href="Self_World.infrastructure.wordnet_dictionary.html">wordnet_dictionary</a><br>
 </td></tr></table></td></tr></table><p>
 <table class="section">
 <tr class="decor functions-decor heading-text">
@@ -66,5 +68,5 @@ real&nbsp;submodule&nbsp;only&nbsp;when&nbsp;something&nbsp;asks&nbsp;for&nbsp;i
 <td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Data</strong></td></tr>
     
 <tr><td class="decor data-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
-<td class="singlecolumn"><strong>__all__</strong> = ['_npz_io', 'config', 'image_utils', 'maintenance_policy', 'narrative', 'net', 'notifications', 'paths', 'persistence', 'pulse', 'text', 'vq_codebook', 'wordnet_dictionary']</td></tr></table>
+<td class="singlecolumn"><strong>__all__</strong> = ['_npz_io', 'audio_devices', 'config', 'cpufreq', 'image_utils', 'maintenance_policy', 'man_pages', 'man_review', 'net', 'notifications', 'paths', 'persistence', 'pulse', 'text']</td></tr></table>
 </body></html>

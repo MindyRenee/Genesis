@@ -231,7 +231,7 @@ impulses&nbsp;are&nbsp;attenuated&nbsp;by&nbsp;the&nbsp;vesicular&nbsp;release&n
 by&nbsp;the&nbsp;level&nbsp;velocity&nbsp;limit&nbsp;and&nbsp;the&nbsp;global&nbsp;[0,&nbsp;1]&nbsp;level&nbsp;clamp.<br>
 &nbsp;<br>
 Python&nbsp;modules&nbsp;that&nbsp;send&nbsp;melatonin&nbsp;impulses:<br>
-&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;self/sleep.py:&nbsp;+0.10&nbsp;on&nbsp;sleep&nbsp;onset,&nbsp;−0.10&nbsp;on&nbsp;wake<br>
+&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;sleep/wake_cycle.py:&nbsp;+0.10&nbsp;on&nbsp;sleep&nbsp;onset,&nbsp;−0.10&nbsp;on&nbsp;wake<br>
 &nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;hypothalamus/transduction.py:&nbsp;wave-driven&nbsp;release&nbsp;(delta<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;band&nbsp;power,&nbsp;wave_sign&nbsp;=&nbsp;+1)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;src/state/neurochemical.rs:&nbsp;pineal&nbsp;secretion&nbsp;model&nbsp;driven&nbsp;by<br>
@@ -239,7 +239,7 @@ Python&nbsp;modules&nbsp;that&nbsp;send&nbsp;melatonin&nbsp;impulses:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;MELATONIN_SECRETION_RATE&nbsp;approach&nbsp;to&nbsp;peak_level&nbsp;0.80)<br>
 &nbsp;<br>
 Python&nbsp;modules&nbsp;that&nbsp;read&nbsp;melatonin:<br>
-&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;self/sleep.py:&nbsp;circadian&nbsp;wake-rescue&nbsp;—&nbsp;melatonin&nbsp;≥<br>
+&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;sleep/wake_cycle.py:&nbsp;circadian&nbsp;wake-rescue&nbsp;—&nbsp;melatonin&nbsp;≥<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;WAKE_RESCUE_MELATONIN&nbsp;(0.30)&nbsp;reads&nbsp;as&nbsp;deep-night&nbsp;drive&nbsp;and<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;blocks&nbsp;non-user-initiated&nbsp;forced&nbsp;wake;&nbsp;sleep&nbsp;timing&nbsp;and<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;circadian&nbsp;phase&nbsp;reporting<br>
@@ -254,7 +254,7 @@ Python&nbsp;modules&nbsp;that&nbsp;read&nbsp;melatonin:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;baseline<br>
 &nbsp;<br>
 Typical&nbsp;impulse&nbsp;scenarios:<br>
-&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;Sleep&nbsp;onset:&nbsp;+0.10;&nbsp;wake:&nbsp;−0.10&nbsp;(self/sleep.py)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;Sleep&nbsp;onset:&nbsp;+0.10;&nbsp;wake:&nbsp;−0.10&nbsp;(sleep/wake_cycle.py)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;Delta-band&nbsp;dominance:&nbsp;wave-driven,&nbsp;capped&nbsp;at&nbsp;0.02/beat<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(transduction.py)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;Circadian&nbsp;night&nbsp;window:&nbsp;pineal&nbsp;secretion&nbsp;approach&nbsp;in&nbsp;Rust</span></p>
