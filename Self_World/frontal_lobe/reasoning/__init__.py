@@ -113,18 +113,18 @@ from .decision import (
 )
 from .deductive import (
     DEFAULT_RELATION_RULES,
+    Fact,
     FAll,
     FAnd,
     FAtom,
     FExists,
-    FIff,
     FFormula,
+    FIff,
     FImpl,
     FNot,
     FOr,
-    Fact,
-    RelationRule,
     RelationalClosure,
+    RelationRule,
     first_order,
     first_order_verify,
     parse_fol,
@@ -249,6 +249,7 @@ from .theory_of_mind import (
 )
 
 __all__ = [
+    "DEFAULT_RELATION_RULES",
     "HYPOTHESIS_CAP",
     "MAX_ATOMS",
     "AbstractLevel",
@@ -274,7 +275,6 @@ __all__ = [
     "DecisionOutcome",
     "DecisionResult",
     "Deduction",
-    "DEFAULT_RELATION_RULES",
     "DriftDiffusionModel",
     "EffectPrediction",
     "EvidenceAccumulator",

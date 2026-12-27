@@ -68,7 +68,6 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from itertools import count
-from typing import Union
 
 from frontal_lobe.reasoning.logic import (
     MAX_ATOMS,
@@ -94,46 +93,46 @@ from frontal_lobe.reasoning.logic import (
 )
 
 __all__ = [
-    # sentential surface (delegated to logic.py)
+    # sentential surface (delegated to logic.py) + the module's own
+    # engines, sorted constants → classes → functions per house style
+    "DEFAULT_RELATION_RULES",
     "MAX_ATOMS",
     "Atom",
     "Categorical",
     "Deduction",
+    "FAll",
+    "FAnd",
+    "FAtom",
+    "FExists",
+    "FFormula",
+    "FIff",
+    "FImpl",
+    "FNot",
+    "FOr",
+    "Fact",
     "Formula",
     "Quantifier",
+    "RelationRule",
+    "RelationalClosure",
     "all_of",
     "and_",
     "any_of",
     "atom",
     "entails",
+    "first_order",
+    "first_order_verify",
     "iff",
     "implies",
     "models",
     "not_",
     "or_",
     "parse",
+    "parse_fol",
+    "relational_closure",
+    "relational_deduce",
     "satisfiable",
     "syllogism",
     "verify",
-    # predicate (bounded FOL)
-    "FFormula",
-    "FAtom",
-    "FNot",
-    "FAnd",
-    "FOr",
-    "FImpl",
-    "FIff",
-    "FAll",
-    "FExists",
-    "parse_fol",
-    "first_order",
-    "first_order_verify",
-    # relational
-    "Fact",
-    "RelationRule",
-    "DEFAULT_RELATION_RULES",
-    "relational_closure",
-    "relational_deduce",
 ]
 
 
@@ -180,29 +179,29 @@ class FAtom:
 
 @dataclass(frozen=True, slots=True)
 class FNot:
-    a: "FFormula"
+    a: FFormula
 
 
 @dataclass(frozen=True, slots=True)
 class FAnd:
-    parts: tuple["FFormula", ...]
+    parts: tuple[FFormula, ...]
 
 
 @dataclass(frozen=True, slots=True)
 class FOr:
-    parts: tuple["FFormula", ...]
+    parts: tuple[FFormula, ...]
 
 
 @dataclass(frozen=True, slots=True)
 class FImpl:
-    a: "FFormula"
-    b: "FFormula"
+    a: FFormula
+    b: FFormula
 
 
 @dataclass(frozen=True, slots=True)
 class FIff:
-    a: "FFormula"
-    b: "FFormula"
+    a: FFormula
+    b: FFormula
 
 
 @dataclass(frozen=True, slots=True)
@@ -210,7 +209,7 @@ class FAll:
     """∀ — universal quantification over the domain."""
 
     var: str
-    body: "FFormula"
+    body: FFormula
 
 
 @dataclass(frozen=True, slots=True)
@@ -218,10 +217,10 @@ class FExists:
     """∃ — existential quantification over the domain."""
 
     var: str
-    body: "FFormula"
+    body: FFormula
 
 
-FFormula = Union[FAtom, FNot, FAnd, FOr, FImpl, FIff, FAll, FExists]
+FFormula = FAtom | FNot | FAnd | FOr | FImpl | FIff | FAll | FExists
 
 _FOL_TOKENS = (
     "<->",
@@ -305,15 +304,15 @@ def parse_fol(text: str) -> FFormula:
 
     def p_iff() -> FFormula:
         left = p_imp()
-        while peek() == "↔":
-            eat("↔")
+        while peek() in ("↔", "<->"):
+            eat()
             left = FIff(left, p_imp())
         return left
 
     def p_imp() -> FFormula:
         left = p_or()
-        if peek() == "→":
-            eat("→")
+        if peek() in ("→", "->"):
+            eat()
             return FImpl(left, p_imp())  # right-associative
         return left
 
@@ -336,13 +335,17 @@ def parse_fol(text: str) -> FFormula:
         if var_tok in _FOL_TOKENS or var_tok in ("(", ")", ".", ","):
             raise ValueError(f"expected a variable after {tok!r} in {text!r}")
         unique = f"{var_tok}#{next(fresh)}"
+        previous = scope.get(var_tok)
         scope[var_tok] = unique
         try:
             if peek() == ".":
                 eat(".")
             body = p_iff()  # quantifier scopes over the whole tail
         finally:
-            del scope[var_tok]
+            if previous is None:
+                del scope[var_tok]
+            else:
+                scope[var_tok] = previous  # shadowed name restores on exit
         return FAll(unique, body) if tok in ("∀", "forall") else FExists(unique, body)
 
     def p_unary() -> FFormula:
@@ -379,7 +382,7 @@ def parse_fol(text: str) -> FFormula:
     return result
 
 
-def _coerce_fol(f: Union[str, FFormula]) -> FFormula:
+def _coerce_fol(f: str | FFormula) -> FFormula:
     return parse_fol(f) if isinstance(f, str) else f
 
 
@@ -477,8 +480,8 @@ def _resolve_domain(
 
 
 def first_order_verify(
-    kb: Iterable[Union[str, FFormula]],
-    query: Union[str, FFormula],
+    kb: Iterable[str | FFormula],
+    query: str | FFormula,
     domain: Iterable[str] | None = None,
 ) -> Deduction:
     """Bounded first-order deduction: does ``kb`` entail ``query``
@@ -502,11 +505,9 @@ def first_order_verify(
     kb_f = tuple(_coerce_fol(f) for f in kb)
     q_f = _coerce_fol(query)
     dom = _resolve_domain([*kb_f, q_f], domain)
-    if not dom:
-        raise ValueError(
-            "empty domain — first-order semantics needs at least one "
-            "element; pass domain= or include a constant"
-        )
+    # An empty domain is legitimate: ∀ grounds to ⊤ (vacuous truth)
+    # and ∃ to ⊥ — the standard empty-domain semantics fall out of
+    # the grounding for free.
     try:
         grounded_kb = [_ground(f, {}, dom) for f in kb_f]
         grounded_q = _ground(q_f, {}, dom)
@@ -525,8 +526,8 @@ def first_order_verify(
 
 
 def first_order(
-    kb: Iterable[Union[str, FFormula]],
-    query: Union[str, FFormula],
+    kb: Iterable[str | FFormula],
+    query: str | FFormula,
     domain: Iterable[str] | None = None,
 ) -> bool:
     """Boolean convenience over :func:`first_order_verify`."""
