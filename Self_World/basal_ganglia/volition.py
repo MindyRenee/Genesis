@@ -1180,9 +1180,7 @@ class VolitionMixin:
         # warm; the desktop eye gets its wandering only once it cools.
         user_recent = self._social_orient_age() < 60.0
         nerve = (
-            "screen"
-            if (screen_live and not user_recent and random.random() < 0.35)
-            else "optic"
+            "screen" if (screen_live and not user_recent and random.random() < 0.35) else "optic"
         )
         try:
             scene = self.vision.see(

@@ -597,25 +597,15 @@ class GabrielHornMemory:
                 # preserved at the crossing.
                 v_override = self._throat_trace.get(c.episode_id)
             self._place(c.episode_id, new_x, c.theta, horn=horn, v_override=v_override)
-            if (
-                should_stop is not None
-                and (i & 0xFF) == 0xFF
-                and should_stop()
-            ):
+            if should_stop is not None and (i & 0xFF) == 0xFF and should_stop():
                 # Abandon the remainder — but never lose it: every
                 # unprocessed episode goes back at its original
                 # coordinate, mirror-side traces keeping their throat
                 # read. Consolidation is opportunistic; the next
                 # transition finishes what this one started.
                 for rest in old[i + 1 :]:
-                    rv = (
-                        self._throat_trace.get(rest.episode_id)
-                        if rest.horn == 1
-                        else None
-                    )
-                    self._place(
-                        rest.episode_id, rest.x, rest.theta, horn=rest.horn, v_override=rv
-                    )
+                    rv = self._throat_trace.get(rest.episode_id) if rest.horn == 1 else None
+                    self._place(rest.episode_id, rest.x, rest.theta, horn=rest.horn, v_override=rv)
                 return i + 1
         return len(old)
 

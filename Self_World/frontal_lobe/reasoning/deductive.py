@@ -454,18 +454,12 @@ def _ground(f: FFormula, subst: dict[str, str], domain: tuple[str, ...]) -> Form
     if isinstance(f, FIff):
         return iff(_ground(f.a, subst, domain), _ground(f.b, subst, domain))
     if isinstance(f, FAll):
-        return all_of(
-            _ground(f.body, {**subst, f.var: d}, domain) for d in domain
-        )
+        return all_of(_ground(f.body, {**subst, f.var: d}, domain) for d in domain)
     assert isinstance(f, FExists)
-    return any_of(
-        _ground(f.body, {**subst, f.var: d}, domain) for d in domain
-    )
+    return any_of(_ground(f.body, {**subst, f.var: d}, domain) for d in domain)
 
 
-def _resolve_domain(
-    formulas: Iterable[FFormula], domain: Iterable[str] | None
-) -> tuple[str, ...]:
+def _resolve_domain(formulas: Iterable[FFormula], domain: Iterable[str] | None) -> tuple[str, ...]:
     """Effective domain = explicit ``domain`` first, then every
     constant occurring in the input (order-stable). Constants need
     denotations even when the caller didn't list them."""
@@ -513,9 +507,7 @@ def first_order_verify(
         grounded_q = _ground(q_f, {}, dom)
         result = verify(grounded_kb, grounded_q)
     except ValueError as exc:
-        raise ValueError(
-            f"first-order grounding exceeds the mental-model bound: {exc}"
-        ) from exc
+        raise ValueError(f"first-order grounding exceeds the mental-model bound: {exc}") from exc
     return Deduction(
         result.valid,
         kb_f,
@@ -624,9 +616,7 @@ class RelationalClosure:
     inconsistent: tuple[tuple[Fact, Fact], ...] = ()
 
 
-def _close(
-    facts: Iterable[Fact], rules: Mapping[str, RelationRule] | None
-) -> RelationalClosure:
+def _close(facts: Iterable[Fact], rules: Mapping[str, RelationRule] | None) -> RelationalClosure:
     rule_map = _merged_rules(rules)
     known: dict[Fact, tuple[str, tuple[Fact, ...]]] = {}
     for f in facts:
