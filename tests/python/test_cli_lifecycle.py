@@ -100,6 +100,43 @@ def test_failed_restore_cannot_be_saved_during_shutdown():
     mind._start_autonomous_subsystems.assert_not_called()
 
 
+def test_interrupted_restore_cannot_be_saved_during_shutdown():
+    mind = Mock(spec=LifecycleMixin)
+    mind._running = False
+    mind.client = Mock()
+
+    def connect():
+        mind._running = True
+
+    mind._start_connect_and_register.side_effect = connect
+    mind._start_restore_state.side_effect = KeyboardInterrupt()
+    with pytest.raises(KeyboardInterrupt):
+        LifecycleMixin.start(mind)
+    assert not mind._running
+    mind.client.disconnect.assert_called_once()
+    mind._start_autonomous_subsystems.assert_not_called()
+
+
+def test_memory_records_staging_leaves_live_stores_shared():
+    from memory import MemorySystem
+
+    engine = MemorySystem(client=Mock())
+    engine.horn = object()
+    holder = Mock()
+    holder.memory = engine
+    pending = []
+
+    LifecycleMixin._stage_memory_records(holder, pending, {"records": [], "protein_pool": 0.5})
+
+    target, staged = pending[0]
+    assert target is engine
+    assert staged is not engine
+    assert not hasattr(staged, "horn")
+    assert staged._records == {}
+    assert staged._protein_pool == 0.5
+    assert engine._protein_pool == engine._PROTEIN_POOL_CAP
+
+
 def _run_shell_helpers(code, data_dir):
     source = (Path(__file__).resolve().parents[2] / "genesis").read_text()
     helpers = source.split("# ─── Parse arguments", 1)[0]

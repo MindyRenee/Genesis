@@ -150,7 +150,14 @@ class LifecycleMixin:
         self._start_connect_and_register()
         try:
             self._start_restore_state()
-        except (OSError, KeyError, TypeError, ValueError, AttributeError):
+        except (
+            OSError,
+            KeyError,
+            TypeError,
+            ValueError,
+            AttributeError,
+            KeyboardInterrupt,
+        ):
             self._running = False
             self.client.disconnect()
             raise
@@ -1327,6 +1334,23 @@ class LifecycleMixin:
         restore(staged, payload)
         pending.append((target, staged))
 
+    def _stage_memory_records(self, pending: list[tuple[Any, Any]], payload: Any) -> None:
+        """Stage only the record metadata ``restore_records`` mutates.
+
+        ``MemorySystem`` also owns live stores — the horn, priming,
+        attractors, working memory — that the memory-records payload
+        never restores. ``_stage_component`` would deep-copy all of
+        them for no reason; the horn alone is ~100k episodes, which is
+        what made startup restoration look hung. The staged object
+        carries just ``_records`` and the counters the restore writes,
+        so commit updates exactly those fields and leaves every live
+        store shared.
+        """
+        staged = object.__new__(self.memory.__class__)
+        staged._records = {}
+        staged.restore_records(payload)
+        pending.append((self.memory, staged))
+
     def _load_repair_states(self) -> dict[str, dict]:
         """Read ``<data_dir>/repairs/*.json`` — her self-repair sidecar.
 
@@ -1376,7 +1400,11 @@ class LifecycleMixin:
 
         pending: list[tuple[Any, Any]] = []
         for key, target, restore in self._restoration_table():
-            if key in data:
+            if key not in data:
+                continue
+            if key == "memory_records":
+                self._stage_memory_records(pending, data[key])
+            else:
                 self._stage_restoration(pending, target, restore, data[key])
 
         # Repairs sidecar — known-good floors for self-state that a

@@ -4215,9 +4215,16 @@ def _console_main() -> int:
     supported launcher; the installed console script *is* a supported
     launcher, so it sets the flag itself.
     """
-    _load_agent_env()
-    os.environ["GENESIS_WAKE"] = "1"
-    return main()
+    try:
+        _load_agent_env()
+        os.environ["GENESIS_WAKE"] = "1"
+        return main()
+    except KeyboardInterrupt:
+        # The signal handler raises KeyboardInterrupt to break blocking
+        # input; the __main__ guard only covers `python genesis_cli.py`,
+        # not the installed console script. A deliberate stop is exit
+        # 130, not an uncaught exception.
+        return 130
 
 
 def _attach_session_mirror(feed: DiscordFeed | None) -> tuple:

@@ -51,6 +51,17 @@ def test_console_main_sets_genesis_run(monkeypatch, tmp_path) -> None:
     assert os.environ["GENESIS_WAKE"] == "1"
 
 
+def test_console_main_keyboard_interrupt_returns_130(monkeypatch, tmp_path) -> None:
+    monkeypatch.delenv("GENESIS_WAKE", raising=False)
+    monkeypatch.setenv("GENESIS_ENV_FILE", str(tmp_path / "absent.env"))
+
+    def interrupt() -> int:
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(genesis_cli, "main", interrupt)
+    assert genesis_cli._console_main() == 130
+
+
 def test_agent_env_loads_and_real_env_wins(monkeypatch, tmp_path) -> None:
     env_file = tmp_path / "agent.env"
     env_file.write_text(
