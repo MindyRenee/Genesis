@@ -60,6 +60,10 @@ class AttendedLocation:
     map_x: int  # map-space column
     salience: float  # priority value that won
     feature: str  # which feature map contributed most here
+    # The whole scene's peak priority — the map's scalar read of how
+    # demanding this frame is, carried on the selection so callers
+    # get it without reaching back into the SaliencyResult.
+    scene_salience: float = 0.0
 
 
 @dataclass(slots=True)
@@ -195,7 +199,7 @@ class SaliencyMap:
 
         # Motion: MT flow magnitudes splatted at cell centres.
         mot = np.zeros((_MAP_H, _MAP_W), dtype=np.float32)
-        if motion is not None:
+        if motion is not None and motion.moving:
             h, w = lum.shape
             for c in motion.cells:
                 my = min(_MAP_H - 1, max(0, int(c.y / h * _MAP_H)))
@@ -296,6 +300,7 @@ class SaliencyMap:
             map_x=int(mx),
             salience=peak,
             feature=feature,
+            scene_salience=result.scene_salience,
         )
         result.attended = attended
         return attended

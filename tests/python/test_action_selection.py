@@ -124,3 +124,19 @@ def test_selector_rejects_non_finite_salience(bids: list[ActionBid]) -> None:
 def test_selector_rejects_duplicate_actions() -> None:
     with pytest.raises(ValueError):
         BasalGanglia().select([ActionBid("answer", 0.5), ActionBid("answer", 0.4)])
+
+
+def test_selected_disinhibition_reports_winner_drive() -> None:
+    selector = BasalGanglia(hyperdirect_gain=0.3)
+    result = selector.select([ActionBid("answer", 0.9), ActionBid("ask", 0.2)])
+
+    assert result.selected is not None
+    assert result.selected_disinhibition == result.disinhibition[result.selected]
+
+
+def test_selected_disinhibition_is_zero_when_vetoed() -> None:
+    selector = BasalGanglia(hyperdirect_gain=30.0)
+    result = selector.select([ActionBid("answer", 0.5), ActionBid("ask", 0.4)])
+
+    assert result.selected is None
+    assert result.selected_disinhibition == 0.0

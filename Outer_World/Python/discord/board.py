@@ -154,8 +154,23 @@ class ChannelBoard:
         if feed is None or now < self._next_board_at:
             return
         self._next_board_at = now + _CHANNEL_BOARD_S
+        # While a sheet is under work the live message carries her
+        # painting instead of the vitals card — one message kept
+        # current, the newest frame only. When the sitting ends the
+        # card reverts to state readout on the next cadence.
+        frame = None
+        canvas = getattr(self._h, "canvas", None)
+        frame_png = getattr(canvas, "frame_png", None)
+        if frame_png is not None:
+            try:
+                frame = frame_png()
+            except Exception as e:  # noqa: BLE001
+                logger.debug(f"discord.board.update.frame: {e!r}")
         try:
-            feed.update_live_text(self.board_text())
+            if frame:
+                feed.update_live(frame, caption="studio — work in progress", author="Genesis")
+            else:
+                feed.update_live_text(self.board_text())
         except Exception as e:  # noqa: BLE001
             logger.debug(f"discord.board.update: {e!r}")
         self._save_guide_id(feed)
@@ -306,6 +321,17 @@ class ChannelBoard:
             elec_bits.append(f"{probe.supply_amps:.2f} A")
         if probe.power_coherence is not None:
             elec_bits.append(f"steady {probe.power_coherence:.2f}")
+        if probe.power_lag is not None:
+            elec_bits.append(f"lag {probe.power_lag:.2f}")
+        # The Maxwell estimates — the quasi-static field her measured
+        # carrier current makes at 0.3 m, its induced E, and the
+        # ω⁴-suppressed radiated power (src/daemon/maxwell.rs).
+        if probe.b_est_ut is not None:
+            elec_bits.append(f"B {probe.b_est_ut:.1f}µT")
+        if probe.e_ind_vm is not None:
+            elec_bits.append(f"E {probe.e_ind_vm:.2f}V/m")
+        if probe.radiated_pwr_w is not None:
+            elec_bits.append(f"rad {probe.radiated_pwr_w:.1e}W")
         if elec_bits:
             lines.extend(_board_pack("power", elec_bits))
         # The radio sense — the room's RF environment: WLAN
@@ -332,6 +358,23 @@ class ChannelBoard:
             rf_bits.append(f"strain {strain:.1f}/s")
         if probe.rf_tx_mbps is not None:
             rf_bits.append(f"tx {probe.rf_tx_mbps:.0f} Mbps")
+        if probe.rf_rx_mbps is not None:
+            rf_bits.append(f"rx {probe.rf_rx_mbps:.0f} Mbps")
+        if probe.rf_irq_rate is not None:
+            rf_bits.append(f"wlan-irq {probe.rf_irq_rate:.0f}/s")
+        if probe.bt_bytes_s is not None:
+            rf_bits.append(f"bt {_board_rate(probe.bt_bytes_s)} B/s")
+        # The presence mask names which radio channels actually
+        # answered — bit0 wlan · bit1 rssi · bit2 noise · bit3
+        # wlan-irq · bit4 bt · bit5 bt-counters · bit6 bt-link-rssi
+        # · bit7 iw-station (src/daemon/field_probe.rs).
+        if probe.rf_present:
+            _RF_BITS = (
+                "wlan", "rssi", "noise", "wlan-irq",
+                "bt", "bt-counters", "bt-rssi", "iw",
+            )
+            seen = [n for i, n in enumerate(_RF_BITS) if probe.rf_present & (1 << i)]
+            rf_bits.append(f"sensors {'+'.join(seen)}")
         if rf_bits:
             lines.extend(_board_pack("radio", rf_bits))
 
@@ -343,6 +386,14 @@ class ChannelBoard:
         h = self._h
         try:
             ions = h.client.get_ion_summary()
+            # Nernst reversal potentials for the two ions that set
+            # excitability, and the Ca²⁺ gradient — physiological
+            # truth is low intra / high extra.
+            e_k = ions.reversal_potential("potassium")
+            e_na = ions.reversal_potential("sodium")
+            ca_i = ions.intracellular("calcium")
+            ca_o = ions.extracellular("calcium")
+            g_mean = sum(ions.conductance) / len(ions.conductance)
             lines.extend(
                 _board_pack(
                     "cell",
@@ -352,6 +403,9 @@ class ChannelBoard:
                         f"fire {ions.excitability:.2f}",
                         f"gradient {ions.gradient_integrity:.2f}",
                         f"energy {ions.atp_availability:.2f}",
+                        f"E_K {e_k:+.0f} E_Na {e_na:+.0f} mV",
+                        f"Ca {ca_i:.2f}/{ca_o:.2f} mM",
+                        f"g {g_mean:.2f}",
                     ],
                 )
             )

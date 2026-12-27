@@ -101,6 +101,32 @@ def modus_tollens(imp: Prop, negated: Prop) -> Prop | None:
     return None
 
 
+def derive_by_rules(available: list[Prop], goal: Prop, limit: int = 64) -> Prop | None:
+    """Forward-chaining natural deduction over the named rules.
+
+    Repeatedly applies modus ponens and modus tollens to every pair
+    of known propositions until the goal appears or the closure
+    stalls — the syntactic counterpart to ``entail_text``'s semantic
+    check: entailment asks whether the goal *must* hold, derivation
+    asks whether the rules *can reach* it.
+    """
+    known = list(available)
+    for _ in range(limit):
+        new: list[Prop] = []
+        for imp in known:
+            for other in known:
+                for rule in (modus_ponens, modus_tollens):
+                    out = rule(imp, other)
+                    if out is not None and out not in known and out not in new:
+                        new.append(out)
+        if not new:
+            return goal if goal in known else None
+        known.extend(new)
+        if goal in known:
+            return goal
+    return goal if goal in known else None
+
+
 def render(p: Prop) -> str:
     """Back to words: "P ∧ Q → R"."""
     tag = p[0]
@@ -178,4 +204,26 @@ def entail_text(premises: list[Prop], goal: Prop) -> ProofResult:
         "yes — the goal holds in every world where the premises do",
         True,
         data={"entails": True},
+    )
+
+
+def deduce_text(premises: list[Prop], goal: Prop) -> ProofResult:
+    """ "deduce goal from these premises" — chained modus ponens and
+    modus tollens, reporting the derived line when one exists."""
+    out = derive_by_rules(premises, goal)
+    label = f"{len(premises)} premises ⊢ {render(goal)}"
+    if out is not None:
+        return ProofResult(
+            "deduce",
+            label,
+            f"derivable — {render(out)} follows by repeated application",
+            True,
+            data={"derivable": True},
+        )
+    return ProofResult(
+        "deduce",
+        label,
+        "not derivable — the rules stall before reaching the goal",
+        True,
+        data={"derivable": False},
     )

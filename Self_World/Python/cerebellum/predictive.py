@@ -1100,13 +1100,25 @@ class PredictiveCodingLayer:
 
     def describe(self) -> str:
         """Return a human-readable summary of the predictive coding state."""
+        last = ""
+        if self._last_prediction is not None:
+            top_intent = (
+                self._last_prediction.expected_intents[0][0]
+                if self._last_prediction.expected_intents
+                else "?"
+            )
+            last = (
+                f", last_pred={top_intent}"
+                f"@{self._last_prediction.confidence:.2f}"
+                f" topic={self._last_prediction.expected_topic or '?'}"
+            )
         return (
             f"Predictive coding: {self._prediction_count} predictions, "
             f"surprise={self.get_surprise():.2f}, "
             f"accuracy={self.get_prediction_accuracy():.2f}, "
             f"{len(self._topic_transitions)} topic transitions, "
             f"{len(self._intent_transitions)} intent transitions, "
-            f"{len(self._concept_cooccurrence)} concept co-occurrences."
+            f"{len(self._concept_cooccurrence)} concept co-occurrences{last}."
         )
 
     # ──────────────────────────────────────────────────────────────
@@ -1116,7 +1128,7 @@ class PredictiveCodingLayer:
     def perceive_with_prediction(
         self,
         text: str,
-        context: PredictionContext,
+        context: PredictionContext | None = None,
         *,
         perceive_fn=None,
         embeddings=None,
@@ -1156,7 +1168,11 @@ class PredictiveCodingLayer:
 
             perceive_fn = _perceive
 
-        # 1. Top-down prediction.
+        # 1. Top-down prediction. With no context supplied, the layer
+        #    builds one from its own recorded intent/topic history —
+        #    the same stream learn_from_error keeps.
+        if context is None:
+            context = self.build_context_from_history()
         prediction = self.predict(context)
         # 2. Bottom-up perception.
         perception = perceive_fn(text, embeddings=embeddings, network=network)

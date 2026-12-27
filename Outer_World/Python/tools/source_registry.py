@@ -243,6 +243,15 @@ class SourceCache:
         """Cache a successful fetch. Only stores results with content."""
         if not result.content:
             return
+        # Already cached with the same payload — don't rewrite the file.
+        if self.has(result.source_name, topic):
+            existing = self.get(result.source_name, topic)
+            if (
+                existing is not None
+                and existing.content == result.content
+                and existing.title == result.title
+            ):
+                return
         self._ensure_dir()
         path = self._path_for(result.source_name, topic)
         payload = {
@@ -1773,14 +1782,24 @@ class SourceRegistry:
             # 1. Wikipedia API — primary online source (structured
             #    content, broad coverage, no API key required)
             if len(results) < max_results and WIKIPEDIA_ENABLED:
-                wiki_got = self._query_wikipedia_online(topic, max_results, results)
-                if wiki_got:
-                    online_got_content = True
-                    # Cache Wikipedia results for offline re-use
-                    if self._cache:
-                        for r in results:
-                            if r.source_name == "wikipedia":
-                                self._cache.put(r, topic)
+                if max_results == 1:
+                    # Single-result queries take the single-hit path —
+                    # one search candidate, one fetch.
+                    wr = self.query_wikipedia(topic)
+                    if wr is not None and not any(r.url == wr.url for r in results):
+                        results.append(wr)
+                        online_got_content = True
+                        if self._cache:
+                            self._cache.put(wr, topic)
+                else:
+                    wiki_got = self._query_wikipedia_online(topic, max_results, results)
+                    if wiki_got:
+                        online_got_content = True
+                        # Cache Wikipedia results for offline re-use
+                        if self._cache:
+                            for r in results:
+                                if r.source_name == "wikipedia":
+                                    self._cache.put(r, topic)
 
             # 2. Web search — discovery fallback for topics that
             #    Wikipedia didn't cover. Returns URLs that the
@@ -1806,11 +1825,8 @@ class SourceRegistry:
         #    WordNet and man page results are also cached and should be
         #    retrievable when offline.
         if len(results) < max_results and self._cache:
-            for src_name in ("wikipedia", "wordnet", "man_pages"):
-                if len(results) >= max_results:
-                    break
-                cached = self._cache.get(src_name, topic)
-                if cached and not any(r.url == cached.url for r in results):
+            for cached in self.query_offline(topic, max_results - len(results)):
+                if not any(r.url == cached.url for r in results):
                     results.append(cached)
 
         return results

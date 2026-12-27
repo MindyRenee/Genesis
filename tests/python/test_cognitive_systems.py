@@ -4205,6 +4205,10 @@ def _board_holder(**overrides):
         rf_fail_rate=None,
         rf_beacon_loss_rate=None,
         rf_tx_mbps=None,
+        rf_rx_mbps=None,
+        rf_irq_rate=None,
+        bt_bytes_s=None,
+        rf_present=0,
     )
     ions = SimpleNamespace(
         membrane_potential_mv=-64.2,
@@ -4212,6 +4216,10 @@ def _board_holder(**overrides):
         excitability=0.55,
         gradient_integrity=0.91,
         atp_availability=0.77,
+        reversal_potential=lambda ion: -90.0 if ion == "potassium" else 60.0,
+        intracellular=lambda ion: 0.0001,
+        extracellular=lambda ion: 2.0,
+        conductance=[0.4, 0.5, 0.6],
     )
     claim = SimpleNamespace(provenance="verified")
     thread = SimpleNamespace(

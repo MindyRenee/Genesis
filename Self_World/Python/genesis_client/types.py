@@ -826,6 +826,21 @@ class ArchivedEpisode:
     source_module: int
     emotional_tag: tuple[float, float, float, float]
 
+    @property
+    def is_deleted(self) -> bool:
+        """Tombstoned — released but not yet compacted away."""
+        return bool(self.flags & EPISODE_FLAG_DELETED)
+
+    @property
+    def is_meta(self) -> bool:
+        """A meta-memory — the store's own bookkeeping, not an experience."""
+        return bool(self.flags & EPISODE_FLAG_META)
+
+    @property
+    def is_archived(self) -> bool:
+        """Off the active list — retrievable by ID, out of recall."""
+        return bool(self.flags & EPISODE_FLAG_ARCHIVED)
+
 
 # ─── ForgetSweepReport ────────────────────────────────────────
 #
@@ -1898,7 +1913,7 @@ class SensorPresence:
     @property
     def present(self) -> frozenset[str]:
         """Names of the sensors present on this machine."""
-        return frozenset(name for bit, name in SENSOR_NAMES.items() if self.mask & bit)
+        return frozenset(name for bit, name in SENSOR_NAMES.items() if self.has(bit))
 
     @property
     def missing(self) -> frozenset[str]:
@@ -1907,7 +1922,7 @@ class SensorPresence:
         The useful direction: these are the channels whose values in a
         ``BodyState`` are placeholders and must not be reasoned about.
         """
-        return frozenset(name for bit, name in SENSOR_NAMES.items() if not self.mask & bit)
+        return frozenset(name for bit, name in SENSOR_NAMES.items() if not self.has(bit))
 
     def channel_verified(self, channel: str) -> bool:
         """Whether ``channel``'s value is a real measurement.
@@ -1918,7 +1933,7 @@ class SensorPresence:
         """
         for bit, name in SENSOR_NAMES.items():
             if name == channel:
-                return bool(self.mask & bit)
+                return self.has(bit)
         return False
 
     def has_channel(self, channel: str) -> bool:

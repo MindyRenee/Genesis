@@ -175,6 +175,30 @@ class ProtoSelfState:
         ) ** 0.5
 
 
+def _feeling_label(state: ProtoSelfState) -> str:
+    """A word label for a proto-self state.
+
+    Uses the canonical affective-space thresholds from emotion.py
+    so that the Damasio feeling labels stay aligned with the
+    emotional regulator's arousal/valence boundaries.
+    """
+    v = state.valence
+    a = state.arousal
+    if a > HIGH_AROUSAL and v > POSITIVE_VALENCE:
+        return "excited"
+    elif a > HIGH_AROUSAL and v < NEGATIVE_VALENCE:
+        return "alarmed"
+    elif a < LOW_AROUSAL and v > MILD_POSITIVE_VALENCE:
+        return "content"
+    elif a < LOW_AROUSAL and v < NEGATIVE_VALENCE:
+        return "lethargic"
+    elif v > MILD_POSITIVE_VALENCE:
+        return "pleasant"
+    elif v < MILD_NEGATIVE_VALENCE:
+        return "unpleasant"
+    return "neutral"
+
+
 @dataclass(slots=True)
 class CoreSelfEpisode:
     """A core self episode — a moment of awareness of change.
@@ -208,21 +232,17 @@ class CoreSelfEpisode:
         so that the Damasio feeling labels stay aligned with the
         emotional regulator's arousal/valence boundaries.
         """
-        v = self.post_state.valence
-        a = self.post_state.arousal
-        if a > HIGH_AROUSAL and v > POSITIVE_VALENCE:
-            return "excited"
-        elif a > HIGH_AROUSAL and v < NEGATIVE_VALENCE:
-            return "alarmed"
-        elif a < LOW_AROUSAL and v > MILD_POSITIVE_VALENCE:
-            return "content"
-        elif a < LOW_AROUSAL and v < NEGATIVE_VALENCE:
-            return "lethargic"
-        elif v > MILD_POSITIVE_VALENCE:
-            return "pleasant"
-        elif v < MILD_NEGATIVE_VALENCE:
-            return "unpleasant"
-        return "neutral"
+        return _feeling_label(self.post_state)
+
+    @property
+    def transition_label(self) -> str:
+        """Where the feeling came from — ``pre → post`` in one phrase.
+
+        The episode's meaning is the *change*: "alarmed" alone loses
+        whether she was startled from calm or stayed alarmed. The
+        pre-state is what makes the core-self moment narratable.
+        """
+        return f"{_feeling_label(self.pre_state)} → {self.feeling_label}"
 
 
 class ProtoSelf:
@@ -562,7 +582,7 @@ class AutobiographicalSelf:
         parts = [f"{self._total_promoted} significant memories"]
         recent = self._promoted_episodes[-3:]
         for ep in recent:
-            parts.append(f"  — {ep.feeling_label} from {ep.trigger}")
+            parts.append(f"  — {ep.transition_label} from {ep.trigger}")
         return "\n".join(parts)
 
     @property

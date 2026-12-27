@@ -63,6 +63,7 @@ class VolitionMixin:
         # Attributes and cross-mixin methods are provided by the
         # composed class (see mind.py).
         _daemon_lost_since: float | None
+        _daemon_uptime_ms: int | None
         _autosave_failures: int
         _offline: bool
         _last_broadcast_seed: str | None
@@ -111,7 +112,10 @@ class VolitionMixin:
         """
         method_name = self._SELF_COMMANDS.get(command)
         if method_name is None:
-            logger.debug(f"self_invoke: not self-invokeable: {command}")
+            logger.debug(
+                f"self_invoke: not self-invokeable: {command} "
+                f"(have: {', '.join(self.self_invokeable_commands())})"
+            )
             return None
         try:
             if command == "/sleep":
@@ -657,11 +661,16 @@ class VolitionMixin:
         """
         if self.is_resting or self._is_teaching:
             return
+        try:
+            if self.ion_context.needs_physiological_recovery:
+                return  # ion strain — protective rest, encoding waits
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"mind.volition._perform_learn: {e!r}")
         self._emit_volition_thought(
             ("learning", "curiosity", "understanding"),
             "thinking",
         )
-        self.learner.learn_once()
+        self.learner.volition_grant()
 
     def _perform_learn_code(self) -> None:
         """Study her own source because the urge crossed threshold.
@@ -683,6 +692,8 @@ class VolitionMixin:
             waves = self.brain_waves()
             if waves.dominant in (BrainWave.DELTA, BrainWave.THETA):
                 return  # consolidation state — encoding waits
+            if self.ion_context.needs_physiological_recovery:
+                return  # ion strain — protective rest, encoding waits
         except Exception as e:  # noqa: BLE001
             logger.debug(f"mind.volition._perform_learn_code: {e!r}")
         self._emit_volition_thought(
@@ -945,7 +956,21 @@ class VolitionMixin:
             try:
                 if not self.client.is_connected:
                     self.client.connect()
-                self.client.ping(timeout=2.0)
+                pong = self.client.ping(timeout=2.0)
+                if not pong.ack:
+                    raise ConnectionError("daemon ping not acked")
+                # Uptime going backwards means the daemon restarted —
+                # its process-local state (tensor slab, inference
+                # model progress) was reset under her.
+                if (
+                    self._daemon_uptime_ms is not None
+                    and pong.uptime_ms < self._daemon_uptime_ms
+                ):
+                    logger.warning(
+                        "mind.volition._perform_safeguard: daemon restarted "
+                        f"(uptime {self._daemon_uptime_ms} -> {pong.uptime_ms} ms)"
+                    )
+                self._daemon_uptime_ms = pong.uptime_ms
                 self._daemon_lost_since = None
             except (OSError, ConnectionError, RuntimeError) as e:
                 logger.debug(f"mind.volition._perform_safeguard: {e!r}")

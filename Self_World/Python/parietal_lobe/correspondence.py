@@ -164,7 +164,7 @@ class Correspondence:
     """
 
     claim: Claim | None
-    verdict: Verdict
+    verdict: TruthVerdict
     degree: float
     evidence: float
     detail: str = ""

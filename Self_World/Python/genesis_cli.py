@@ -643,12 +643,12 @@ class AmbientHandler:
                 # budget.
                 text = self._queue.get(timeout=0.5)
             except queue.Empty:
-                if not self.mind._running:
+                if not self.mind.is_running:
                     return
                 continue
             # The mind is stopping — don't answer stale speech or
             # start a respond() that races the state save.
-            if not self.mind._running:
+            if not self.mind.is_running:
                 return
             # Re-check sleep at processing time — it may have fallen
             # asleep between enqueue and now, and sleeping means no
@@ -742,6 +742,15 @@ class AuditoryHandler:
         # (N1) exempts itself in a session: the sleeping brain
         # still registers the environment at sleep onset.
         if self.mind.thalamic_gate_closed:
+            # Sensory gating — every sound queues for the N2
+            # K-complex path; the sleep stage decides whether it
+            # elicits a complex or is gated out. Loud impacts also
+            # leave a dream residue.
+            if not event.is_silence:
+                try:
+                    self.mind.inner_life.queue_external_stimulus(event.description)
+                except (RuntimeError, ValueError, AttributeError) as e:
+                    logger.debug(f"[auditory] stimulus queue failed: {e}")
             if event.sound_type == "impact" and event.loudness > 0.4:
                 logger.info(f"[auditory] Loud sound during sleep: {event.description}")
                 # Don't wake it fully, but record it — it may
@@ -896,6 +905,18 @@ def _format_episode_list(
         module_name = _MODULE_NAMES.get(ep.source_module, f"module-{ep.source_module}")
         if ep.episode_id in archived_ids:
             module_name += "·archived"
+        # Affect and linkage metadata stored with the episode: the
+        # dominant chemical (from the 12-chemical full tag), the
+        # compact 4-dim tag, and the association hash — episodes
+        # sharing a hash belong to the same association cluster.
+        affect = ""
+        if ep.full_emotional_tag:
+            chem_name, chem_level = max(ep.chem_names.items(), key=lambda kv: kv[1])
+            affect = f" {chem_name}={chem_level:.2f}"
+        if ep.compact_emotional_tag:
+            affect += " tag=" + ",".join(f"{v:.1f}" for v in ep.compact_emotional_tag)
+        if ep.association_hash:
+            affect += f" assoc={ep.association_hash & 0xFFFF:04x}"
         text = ep.text.replace("\n", " ").strip()
 
         if resolve_refs and text.startswith("[dream-insight]"):
@@ -909,7 +930,7 @@ def _format_episode_list(
                 leaves_a = _collect_leaves(mind, ep_a, ep_cache, assoc_re)
                 leaves_b = _collect_leaves(mind, ep_b, ep_cache, assoc_re)
                 all_leaves = list(dict.fromkeys(leaves_a + leaves_b))
-                lines.append(f"  │  [{t}] sal={ep.salience:.2f} {module_name}")
+                lines.append(f"  │  [{t}] sal={ep.salience:.2f} {module_name}{affect}")
                 lines.append(
                     f"  │    dream: {hops} hops, distance {dist},"
                     f" {len(all_leaves)} memories connected"
@@ -922,7 +943,7 @@ def _format_episode_list(
 
         if len(text) > 120:
             text = text[:117] + "..."
-        lines.append(f"  │  [{t}] sal={ep.salience:.2f} {module_name}")
+        lines.append(f"  │  [{t}] sal={ep.salience:.2f} {module_name}{affect}")
         lines.append(f"  │    {text}")
 
     lines.append("  └──────────────────────────────────────────────────")
@@ -1008,6 +1029,10 @@ def _render_feel(mind: Mind) -> str:
     if waves:
         lines.append(f"           {waves.describe()}")
         lines.append(f"           {waves.describe_cognition()}")
+    try:
+        lines.append(f"           {mind.report_discomfort()}")
+    except Exception as e:  # noqa: BLE001 — voice failure isn't fatal
+        logger.debug(f"genesis_cli._render_feel.discomfort: {e!r}")
     lines.append("")
     return "\n".join(lines)
 
@@ -1256,7 +1281,10 @@ def _cmd_dreams(mind: Mind, rest: str) -> str:
     archived_entries = [
         e
         for e in index_entries
-        if e.is_archived and not e.is_deleted and e.episode_id not in active_ids
+        if e.is_archived
+        and not e.is_deleted
+        and not e.is_meta_memory
+        and e.episode_id not in active_ids
     ]
 
     if not active and not archived_entries:
@@ -1391,6 +1419,12 @@ def _cmd_restore_project(mind: Mind, rest: str) -> str:
     return f"\n  Couldn't restore '{name}' — no archive found, or it already exists.\n"
 
 
+def _cmd_restore_memory(mind: Mind, rest: str) -> str:
+    """Recall every archived concept back into working memory."""
+    recalled = mind.restore_archive()
+    return f"\n  Recalled {recalled} archived concepts into working memory.\n"
+
+
 def _cmd_manage_projects(mind: Mind, rest: str) -> str:
     """Autonomously manage project storage to stay within bounds."""
     archived = mind.manage_projects()
@@ -1507,7 +1541,30 @@ def _cmd_experiments(mind: Mind, rest: str) -> str:
 
 def _cmd_growth(mind: Mind, rest: str) -> str:
     """Show Genesis's growth narrative — its milestones in its own words."""
-    return f"\n  genesis> {mind.growth_narrative()}\n"
+    return f"\n  genesis> {mind.growth_summary()}\n\n{mind.growth_narrative()}\n"
+
+
+def _cmd_system(mind: Mind, rest: str) -> str:
+    """Show the machine environment Genesis is running on.
+
+    ``/system`` describes the environment and her concerns;
+    ``/system raw`` dumps the raw snapshot dict for introspection.
+    """
+    if rest.strip() == "raw":
+        import json
+
+        return f"\n{json.dumps(mind.system_snapshot(), indent=2, default=str)}\n"
+    monitor = mind.system_monitor
+    baseline = (
+        f"\n  normal: {monitor.describe_baseline()}\n"
+        if monitor.baseline.is_established
+        else ""
+    )
+    return (
+        f"\n  genesis> {mind.environment_status()}\n"
+        f"\n  concerns: {mind.environment_concerns()}\n"
+        f"{baseline}"
+    )
 
 
 def _cmd_growth_report(mind: Mind, rest: str) -> str:
@@ -2024,6 +2081,7 @@ _COMMAND_HANDLERS: dict[str, Callable[[Mind, str], str]] = {
     "/projects": _cmd_projects,
     "/archive-project": _cmd_archive_project,
     "/restore-project": _cmd_restore_project,
+    "/restore-memory": _cmd_restore_memory,
     "/manage-projects": _cmd_manage_projects,
     "/note-project": _cmd_note_project,
     "/review-notes": _cmd_review_notes,
@@ -2036,6 +2094,7 @@ _COMMAND_HANDLERS: dict[str, Callable[[Mind, str], str]] = {
     "/experiments": _cmd_experiments,
     "/growth": _cmd_growth,
     "/growth-report": _cmd_growth_report,
+    "/system": _cmd_system,
     "/faces": _cmd_faces,
     "/register-face": _cmd_register_face,
     "/mission": _cmd_mission,
@@ -2196,6 +2255,7 @@ def _print_help() -> None:
     logger.info("    /projects    — list projects it has created (active + archived)")
     logger.info("    /archive-project <name> — compress a project to .tar.zst to reclaim space")
     logger.info("    /restore-project <name> — restore an archived project")
+    logger.info("    /restore-memory — recall archived concepts into working memory")
     logger.info("    /manage-projects — autonomously archive projects to stay within bounds")
     logger.info("    /note-project <name> <note> — leave mentor feedback on a project")
     logger.info("    /review-notes [name] — have it read and absorb project notes")
@@ -4579,7 +4639,7 @@ def _wire_voice(mind: Mind) -> Voice:
         here (speech urge, warn()) already respect the sleep state;
         N1 hypnagogic speech is a real onset phenomenon and passes.
         """
-        if (mind.is_sleeping and not mind.is_hypnagogic) or not mind._running:
+        if (mind.is_sleeping and not mind.is_hypnagogic) or not mind.is_running:
             return
         try:
             state = mind.get_state()

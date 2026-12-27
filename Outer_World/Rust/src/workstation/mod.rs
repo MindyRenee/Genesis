@@ -3,7 +3,9 @@
 //!
 //! Mirror: `Outer_World.Python.workstation` holds the written
 //! description — desktop, environment, VM, web search. The motion
-//! and geometry math lives here.
+//! geometry, successor-map, and VM-state math lives here.
 
 pub mod display;
+pub mod environment;
 pub mod kinematics;
+pub mod vm;

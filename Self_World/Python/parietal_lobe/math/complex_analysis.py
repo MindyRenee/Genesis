@@ -148,6 +148,24 @@ def roots_unity_text(n: int) -> ComplexResult:
     return ComplexResult("roots", f"{n}th roots of unity", out, True, data={"roots": roots})
 
 
+def winding_text(path: list[complex], center: complex = 0j) -> ComplexResult:
+    """ "winding number of [path] around z" — the argument principle,
+    counted discretely along the given vertices."""
+    if len(path) < 3:
+        return ComplexResult(
+            "winding", str(path), "", False, "a winding path needs at least 3 points"
+        )
+    w = winding_number(path, center)
+    direction = " counterclockwise" if w > 0 else " clockwise" if w < 0 else " — net zero"
+    return ComplexResult(
+        "winding",
+        f"path of {len(path)} points around {_fmt(center)}",
+        f"{w} — wraps the center {abs(w)} time{'s' if abs(w) != 1 else ''}{direction}",
+        True,
+        data={"winding": w, "center": center, "path": path},
+    )
+
+
 def roots_text(text: str, n: int) -> ComplexResult:
     """ "the cube roots of -8" — all n roots, none forgotten."""
     z = parse_complex(text)

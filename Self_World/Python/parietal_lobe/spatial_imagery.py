@@ -30,8 +30,10 @@ commitments, each grounded in the literature:
 from __future__ import annotations
 
 import logging
+from collections import deque
 from typing import TYPE_CHECKING
 
+from Self_World.Python.parietal_lobe.delta import Transition
 from Self_World.Python.parietal_lobe.grid import Grid
 from Self_World.Python.parietal_lobe.transforms import (
     INFER_OP_NAMES,
@@ -62,6 +64,9 @@ class SpatialImagery:
         # Skills acquired after birth (teaching, discovered rules).
         self._learned: dict[str, Op] = {}
         self._grounded = False
+        # Observed world transitions, buffered per source so a skill is
+        # only learned from one world's consistent dynamics.
+        self._transitions: dict[str, deque[Transition]] = {}
         if network is not None:
             self._ground_skills(network)
 
@@ -130,6 +135,34 @@ class SpatialImagery:
     def register_skill(self, name: str, op: Op) -> None:
         """Add a learned transform to the repertoire."""
         self._learned[name] = op
+
+    def observe_transition(self, before: Grid, after: Grid, key: str = "world") -> str | None:
+        """Buffer one observed before→after change and learn from it.
+
+        Each infer-op reads its parameters off a single pair; a skill
+        is only registered when the op inferred from the *first*
+        buffered observation also explains every later one — a
+        consistent dynamics earns a name, a coincidental fit does not.
+        Returns the newly learned skill's name, or None.
+        """
+        if before == after:
+            return None
+        buf = self._transitions.setdefault(key, deque(maxlen=8))
+        buf.append((before, after))
+        pairs = list(buf)
+        if len(pairs) < 2:
+            return None
+        for fn in INFER_OPS:
+            name = INFER_OP_NAMES[fn].removeprefix("infer_")
+            if name in self._skills or name in self._learned:
+                continue
+            op = fn([pairs[0]])
+            if op is None or not all(op(b) == a for b, a in pairs):
+                continue
+            self.register_skill(name, op)
+            logger.info(f"imagery learned skill {name!r} from {len(pairs)} transitions")
+            return name
+        return None
 
     def summary(self) -> str:
         n = len(self._skills) + len(self._learned)

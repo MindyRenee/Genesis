@@ -160,10 +160,9 @@ def _bboxes_touch(a: PerceivedObject, b: PerceivedObject, diagonal: bool = True)
     if diagonal:
         deltas += [(-1, -1), (-1, 1), (1, -1), (1, 1)]
     b_cells = b.cells
-    for r, c in a.cells:
-        for dr, dc in deltas:
-            if (r + dr, c + dc) in b_cells:
-                return True
+    for dr, dc in deltas:
+        if a.translated(dr, dc) & b_cells:
+            return True
     return False
 
 

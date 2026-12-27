@@ -15,9 +15,17 @@ Subsystems:
 The Rust body (``Outer_World.Rust.src.tools``) holds the retrieval math:
 a BM25-scored capability registry — which tool fits an intent is an
 information-retrieval problem.
+Mirror map — ``Outer_World.Rust.src.tools``:
+    ``registry.rs``  ↔ ``framework.py``    (BM25 capability retrieval)
+    ``learner.rs``   ↔ ``code_learner.py`` (SM-2 spaced repetition,
+                                             Ebbinghaus retention)
+    — no counterpart: ``source_registry.py``, ``explorer.py``,
+      ``code_analysis.py``, ``charter.py`` (I/O, AST, caching)
+
 """
 # Rust mirror: ``Outer_World.Rust.src.tools`` holds the structural
-# and mathematical body; this package holds the written description.
+# and mathematical body (registry, spaced repetition); this package
+# holds the written description.
 
 from __future__ import annotations
 

@@ -621,43 +621,15 @@ class InteroceptionSystem:
         if me > 0:
             own_pids.append(me)
 
-        for attr, pidfile in (
-            ("_daemon_pid", "genesis_daemon.pid"),
-            ("_retina_pid", "genesis_retina.pid"),
-        ):
-            cached = getattr(self, attr)
-            stale = cached is None
-            if not stale:
-                try:
-                    psutil.Process(cached)
-                except (psutil.NoSuchProcess, psutil.AccessDenied):
-                    stale = True
-            if stale:
-                try:
-                    with open(os.path.join(data_dir, pidfile)) as f:
-                        parsed = int(f.read().strip())
-                    if parsed <= 0:
-                        setattr(self, attr, None)
-                    else:
-                        try:
-                            psutil.Process(parsed)
-                        except psutil.NoSuchProcess:
-                            # Stale pidfile (process gone, PID not
-                            # yet reused): not part of the body this
-                            # cycle.
-                            setattr(self, attr, None)
-                        except psutil.AccessDenied:
-                            # Exists but unreadable -- keep it; probes
-                            # contribute 0 for it rather than counting
-                            # a stranger if the PID is later reused.
-                            setattr(self, attr, parsed)
-                        else:
-                            setattr(self, attr, parsed)
-                except (OSError, ValueError):
-                    setattr(self, attr, None)
-            cached = getattr(self, attr)
-            if cached is not None and cached > 0 and cached not in own_pids:
-                own_pids.append(cached)
+        self._daemon_pid = self._refresh_own_pid(
+            self._daemon_pid, "genesis_daemon.pid", data_dir, psutil
+        )
+        self._retina_pid = self._refresh_own_pid(
+            self._retina_pid, "genesis_retina.pid", data_dir, psutil
+        )
+        for pid in (self._daemon_pid, self._retina_pid):
+            if pid is not None and pid > 0 and pid not in own_pids:
+                own_pids.append(pid)
 
         # Spawned helpers are part of the body too — piper doing TTS
         # or vosk listening is work she does, even though the labor is
@@ -671,6 +643,43 @@ class InteroceptionSystem:
             except (psutil.NoSuchProcess, psutil.AccessDenied):
                 continue
         return own_pids
+
+    @staticmethod
+    def _refresh_own_pid(cached, pidfile: str, data_dir: str, psutil):
+        """Return the live PID for one companion process, refreshing
+        the cache from its pidfile only when the cached value is stale.
+
+        A cached PID that still resolves is kept without touching the
+        filesystem; a dead one falls back to the pidfile, and a pidfile
+        pointing at a gone process clears the cache rather than
+        counting a stranger if the PID is later reused.
+        """
+        stale = cached is None
+        if not stale:
+            try:
+                psutil.Process(cached)
+            except (psutil.NoSuchProcess, psutil.AccessDenied):
+                stale = True
+        if not stale:
+            return cached
+        try:
+            with open(os.path.join(data_dir, pidfile)) as f:
+                parsed = int(f.read().strip())
+        except (OSError, ValueError):
+            return None
+        if parsed <= 0:
+            return None
+        try:
+            psutil.Process(parsed)
+        except psutil.NoSuchProcess:
+            # Stale pidfile (process gone, PID not yet reused): not
+            # part of the body this cycle.
+            return None
+        except psutil.AccessDenied:
+            # Exists but unreadable -- keep it; probes contribute 0 for
+            # it rather than counting a stranger if the PID is reused.
+            return parsed
+        return parsed
 
     def _sense_cpu_usage(self) -> float:
         """Sense CPU usage of its own processes (mind, daemon).
@@ -1591,6 +1600,10 @@ class EmotionalRegulator:
         )
 
         if net_a >= _IMPULSE_THRESHOLD:
+            # The low road fired — record which cue crossed the floor
+            # so the organ's own counter accounts for real startles.
+            winner = max(cues, key=lambda c: self._amygdala.net_aversive(c, ctx))
+            self._amygdala.low_road(winner, ctx)
             self._neuro_impulse(_CHEM_NOREPINEPHRINE, 0.02 * net_a)
             # Distress enters at the top of the HPA axis (CRH), never
             # cortisol directly — the cascade owns maturation and the
@@ -2841,12 +2854,31 @@ class EmotionalRegulator:
                 0.0,
             )
 
+        # Exhaustion is chemistry, not just a number: a depleted
+        # substrate cannot sustain the arousal arm, so it biases
+        # toward the inhibitory/sleep-pressure channels — the same
+        # direction adenosine accumulation already pushes. Gated on
+        # the depleted edge so it fires once per crossing, not every
+        # tick while starving.
+        depleted = self._metabolic_state.is_depleted
+        if depleted and not getattr(self, "_metabolic_depleted_flag", False):
+            self._metabolic_depleted_flag = True
+            self._impulse(CHEM_GABA, 0.05)
+            self._impulse(CHEM_ADENOSINE, 0.08)
+        elif not depleted:
+            self._metabolic_depleted_flag = False
+
         return self._metabolic_state
 
     @property
     def metabolic_state(self) -> MetabolicState:
         """Current metabolic state."""
         return self._metabolic_state
+
+    @property
+    def user_present(self) -> bool:
+        """Whether the user was present at the last social_modulation call."""
+        return self._user_present
 
     @property
     def interoception(self) -> InteroceptionSystem:
@@ -2884,10 +2916,14 @@ class EmotionalRegulator:
         return {
             "crh": state.crh_level,
             "acth": state.acth_level,
-            "cortisol": state.cortisol_level,
+            # The axis's own output accessor — the delayed, cascaded
+            # cortisol reading, not the raw state field.
+            "cortisol": self._hpa_axis.get_cortisol_output(),
             "stress_active": state.stress_active,
             "peak_cortisol": state.peak_cortisol,
             "time_to_peak": state.time_to_peak,
+            "time_since_stress_onset": self._hpa_axis.time_since_stress_onset,
+            "is_active": self._hpa_axis.is_active,
         }
 
     # ─── Continuous regulation ────────────────────────────────────
@@ -3216,7 +3252,6 @@ class HPAAxis:
         delayed_crh = self._get_delayed_value(
             self._crh_history,
             self.CRH_TO_ACTH_DELAY,
-            self._state.elapsed_time,
         )
 
         if delayed_crh > self.config.hpa_hormone_gate:
@@ -3243,7 +3278,6 @@ class HPAAxis:
         delayed_acth = self._get_delayed_value(
             self._acth_history,
             self.ACTH_TO_CORTISOL_DELAY,
-            self._state.elapsed_time,
         )
 
         if delayed_acth > self.config.hpa_hormone_gate:
@@ -3282,7 +3316,6 @@ class HPAAxis:
         self,
         history: deque[float],
         delay: float,
-        current_time: float,
     ) -> float:
         """Get a value from history at a delayed time point.
 
@@ -3294,7 +3327,6 @@ class HPAAxis:
         Args:
             history: A deque of historical values (one per tick).
             delay: The delay in seconds to look back.
-            current_time: Current elapsed time.
 
         Returns:
             The value from `delay` seconds ago, or 0.0 if not enough

@@ -317,9 +317,21 @@ class FeelingReporter:
 
         # ── Self-model coherence ─────────────────────────────────
         if self._self_model is not None:
-            coherence = self._self_model.minimal_self.self_model_coherence
-            if coherence < 0.2:
+            ms = self._self_model.minimal_self
+            if ms.self_model_coherence < 0.2:
                 structural.append("[self_coherence:low]")
+            # The rest of the minimal self — the phenomenal "I":
+            # whether it can feel its body, whether its actions feel
+            # like its own, how much regulatory strain it's under,
+            # and how sharply the present moment is lit.
+            if ms.embodiment_sense < 0.3:
+                structural.append("[embodiment:low]")
+            if ms.ownership_sense < 0.3:
+                structural.append("[agency:low]")
+            if ms.allostatic_strain > 0.7:
+                structural.append("[strain:high]")
+            if ms.present_moment_awareness < 0.3:
+                structural.append("[awareness:diffuse]")
 
         return semantic, structural
 

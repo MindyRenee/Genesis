@@ -973,25 +973,24 @@ class WorkingMemory:
         current_concepts = self._current_thread.key_concepts
         turn_concepts = set(turn.topics)
 
-        if turn_concepts and current_concepts:
-            overlap = len(turn_concepts & current_concepts) / len(turn_concepts | current_concepts)
-            if overlap > 0.15:
-                # Same thread
-                self._current_thread.add_turn(turn)
-                # Update topic if new concepts are more prominent
-                if turn.topics and turn.topics[0] != self._current_thread.topic:
-                    if turn.topics[0] not in current_concepts:
-                        # Significant new concept — but still related
-                        self._current_thread.key_concepts.update(turn_concepts)
-            else:
-                # New thread
-                self._current_thread = ConversationThread(
-                    topic=turn.topics[0] if turn.topics else "unknown"
-                )
-                self._current_thread.add_turn(turn)
-                self._append_thread(self._current_thread)
+        if turn_concepts and current_concepts and not self.is_on_topic(turn.topics):
+            # New thread
+            self._current_thread = ConversationThread(
+                topic=turn.topics[0] if turn.topics else "unknown"
+            )
+            self._current_thread.add_turn(turn)
+            self._append_thread(self._current_thread)
         else:
             self._current_thread.add_turn(turn)
+            # Update topic if new concepts are more prominent
+            if (
+                current_concepts
+                and turn.topics
+                and turn.topics[0] != self._current_thread.topic
+                and turn.topics[0] not in current_concepts
+            ):
+                # Significant new concept — but still related
+                self._current_thread.key_concepts.update(turn_concepts)
 
     def _append_thread(self, thread: ConversationThread) -> None:
         """Retain a thread, evicting the oldest once at capacity."""

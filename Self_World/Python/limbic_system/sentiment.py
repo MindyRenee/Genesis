@@ -516,8 +516,13 @@ def analyze_sentiment(text: str) -> dict:
         - negative: negative valence mass proportion
         - neutral: unaffective mass proportion
         - sentiment_words: int — affect vectors that entered the fold
+        - learned_words: int — unique tokens whose affect came from
+          the learned lexicon (personally taught) rather than the seed
     """
     tokens = _tokenize(text)
+    learned_words = len(
+        {t for t in (_normalize(tok) for tok in tokens) if has_learned_sentiment(t)}
+    )
     if not tokens:
         return {
             "compound": 0.0,
@@ -526,6 +531,7 @@ def analyze_sentiment(text: str) -> dict:
             "negative": 0.0,
             "neutral": 1.0,
             "sentiment_words": 0,
+            "learned_words": learned_words,
         }
 
     contributions, neutral_count = _fold(tokens)
@@ -542,6 +548,7 @@ def analyze_sentiment(text: str) -> dict:
             "negative": 0.0,
             "neutral": 1.0,
             "sentiment_words": 0,
+            "learned_words": learned_words,
         }
 
     # Terminal state: the fold runs from the organism's core affect —
@@ -578,4 +585,5 @@ def analyze_sentiment(text: str) -> dict:
         "negative": negative,
         "neutral": neutral_prop,
         "sentiment_words": len(contributions),
+        "learned_words": learned_words,
     }

@@ -59,6 +59,7 @@ from Inner_World.Python.memory import (
     SpacedRepetitionScheduler,
 )
 from Inner_World.Python.reflection import ErrorMonitor, Insight, PredictionError, Reflection
+from Self_World.Python.basal_ganglia.action_feedback import ActionFeedback
 from Self_World.Python.basal_ganglia.td import TDLearner, TDTransition
 from Self_World.Python.cerebellum.predictive import PredictiveCodingLayer
 from Self_World.Python.frontal_lobe.autonomous import AutonomousLearner
@@ -191,6 +192,7 @@ def save_state(
     executive: ExecutiveFunction | None = None,
     curiosity: Curiosity | None = None,
     cognitive_map: CognitiveMap | None = None,
+    action_feedback: ActionFeedback | None = None,
 ) -> None:
     """Save Genesis's cognitive state to disk.
 
@@ -255,6 +257,7 @@ def save_state(
         executive=executive,
         curiosity=curiosity,
         cognitive_map=cognitive_map,
+        action_feedback=action_feedback,
     )
 
     _atomic_write_state(data_dir, state)
@@ -405,6 +408,7 @@ def _add_optional_state(
     executive: ExecutiveFunction | None = None,
     curiosity: Curiosity | None = None,
     cognitive_map: CognitiveMap | None = None,
+    action_feedback: ActionFeedback | None = None,
 ) -> None:
     """Add optional state fields to the state dict.
 
@@ -477,6 +481,8 @@ def _add_optional_state(
         state["curiosity"] = curiosity.to_dict()
     if cognitive_map is not None:
         state["cognitive_map"] = cognitive_map.save_state()
+    if action_feedback is not None:
+        state["action_feedback"] = action_feedback.to_dict()
 
 
 def load_state(data_dir: str) -> dict[str, Any] | None:

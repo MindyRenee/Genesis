@@ -144,6 +144,22 @@ def arrange_text(n: int, k: int | None = None) -> CountResult:
     )
 
 
+def multinomial_text(counts: list[int]) -> CountResult:
+    """ "multinomial of 2 2 1" -> arrangements of a multiset —
+    n! / ∏ k_i! over the group sizes."""
+    if not counts or any(k < 0 for k in counts):
+        return CountResult("multinomial", str(counts), "", False, "counts must be nonnegative")
+    c = multinomial(counts)
+    n = sum(counts)
+    return CountResult(
+        "multinomial",
+        f"multinomial({', '.join(map(str, counts))})",
+        f"{c} — {n}! / " + "·".join(f"{k}!" for k in counts),
+        True,
+        data={"count": c},
+    )
+
+
 def derange_text(n: int) -> CountResult:
     """ "derangements of 5" -> 44 — nothing stays home."""
     if n < 0:

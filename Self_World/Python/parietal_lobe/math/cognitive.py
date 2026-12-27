@@ -272,6 +272,40 @@ def route_parietal_math(question: str, faculty: Any | None = None) -> ParietalAn
 
     # Calculus: keep symbolic differentiation and antiderivatives in the
     # native expression-tree faculty rather than sending them to arithmetic.
+    # Calculus at a point, as a series, and as a definite integral —
+    # the change faculty's finer instruments. Explicit numeric
+    # bounds are required; prose about slopes stays unrouted.
+    slope = re.search(
+        r"\bslope\s+(?:of\s+)?(.+?)\s+at\s+(?:x\s*=\s*)?(-?\d+(?:\.\d+)?)\b[?.!]*$",
+        lower,
+    )
+    if slope:
+        return _answer(faculty.slope_at(slope.group(1), float(slope.group(2))), "calculus")
+
+    taylor = re.search(
+        r"\btaylor(?:\s+series)?(?:\s+of\s+|\s+)?(.+?)"
+        r"(?:\s+(?:around|about|at)\s+(?:x\s*=\s*)?(-?\d+(?:\.\d+)?))?\s*[?.!]*$",
+        lower,
+    )
+    if taylor and "taylor" in lower:
+        at = float(taylor.group(2)) if taylor.group(2) else 0.0
+        return _answer(faculty.taylor_series(taylor.group(1), at), "calculus")
+
+    definite = re.search(
+        r"\b(?:integral of|integrate)\s+(.+?)\s+from\s+(-?\d+(?:\.\d+)?)\s+to\s+"
+        r"(-?\d+(?:\.\d+)?)\b",
+        lower,
+    )
+    if definite:
+        return _answer(
+            faculty.numeric_integral(
+                definite.group(1),
+                float(definite.group(2)),
+                float(definite.group(3)),
+            ),
+            "calculus",
+        )
+
     if re.search(r"\b(differentiate|derivative|integral|integrate|antiderivative)\b", lower):
         if re.search(r"\b(differentiate|derivative)\b", lower):
             return _answer(faculty.differentiate(text), "calculus")
@@ -280,9 +314,7 @@ def route_parietal_math(question: str, faculty: Any | None = None) -> ParietalAn
     # Trigonometry: explicit ratio and angle; angle parsing remains in trig.py.
     trig = re.search(r"\b(sin|cos|tan|asin|acos|atan)\s*(?:of\s*)?(.+?)\s*[?.!]*$", lower)
     if trig and "limit" not in lower and any(token in lower for token in ("sin", "cos", "tan")):
-        from .trig import ratio_text
-
-        trig_result = ratio_text(trig.group(1), trig.group(2).strip(" ()"))
+        trig_result = faculty.trig_ratio(trig.group(1), trig.group(2))
         return _answer(trig_result, "trigonometry")
 
     # Angle conversion and triangle solving share the native trig faculty.
@@ -291,20 +323,16 @@ def route_parietal_math(question: str, faculty: Any | None = None) -> ParietalAn
         lower,
     )
     if conversion and any(unit in lower for unit in ("degree", "deg", "radian", "rad")):
-        from .trig import convert_text
-
         target = "degrees" if conversion.group(2).startswith(("deg", "degree")) else "radians"
-        return _answer(convert_text(conversion.group(1).strip(), target), "trigonometry")
+        return _answer(faculty.convert_angle(conversion.group(1), target), "trigonometry")
     if "triangle" in lower and "side" in lower:
-        from .trig import triangle_text
-
         side_text = re.search(r"\bsides?\b(.*)$", lower)
         sides = (
             [float(value) for value in re.findall(r"(?<![\w.])-?\d+(?:\.\d+)?", side_text.group(1))]
             if side_text
             else []
         )
-        return _answer(triangle_text(sides), "trigonometry")
+        return _answer(faculty.triangle(sides), "trigonometry")
 
     # Linear algebra: dispatch supported matrix operations through the
     # exact Fraction-based faculty. Each operand must be an explicit literal.
@@ -334,8 +362,6 @@ def route_parietal_math(question: str, faculty: Any | None = None) -> ParietalAn
             matmul_text,
             matrix_add_text,
             matrix_scale_text,
-            rank_text,
-            solve_text,
             trace_text,
             transpose_text,
             vector_add_text,
@@ -417,22 +443,59 @@ def route_parietal_math(question: str, faculty: Any | None = None) -> ParietalAn
                 return ParietalAnswer(
                     "linear algebra", "A right-hand-side vector literal is required.", success=False
                 )
-            return _answer(solve_text(matrix, second[0]), "linear algebra")
+            return _answer(faculty.solve_system(matrix, second[0]), "linear algebra")
         if "determinant" in lower or re.search(r"\bdet\b", lower):
             return _answer(determinant_text(matrix), "linear algebra")
         if "rank" in lower:
-            return _answer(rank_text(matrix), "linear algebra")
+            return _answer(faculty.matrix_rank(matrix), "linear algebra")
 
     # Abstract algebra: cycle notation is the input language of this faculty.
-    has_group_words = re.search(r"\b(permutation|cycle|cycles|order of)\b", lower)
+    has_group_words = re.search(
+        r"\b(permutation|cycle|cycles|order of|orbit|subgroup|generated)\b", lower
+    )
     has_cycle_literal = re.search(r"\(\s*\d+(?:\s+\d+)+\s*\)", lower)
     if has_group_words and has_cycle_literal:
-        from .abstract_algebra import describe_text as describe_permutation_text
-        from .abstract_algebra import order_text
-
+        if "generated" in lower or "subgroup" in lower:
+            cycles = re.findall(r"\(\s*\d+(?:\s+\d+)+\s*\)", text)
+            return _answer(faculty.permutation_generated(cycles), "abstract algebra")
+        if "orbit" in lower:
+            start = re.search(r"\bfrom\s+(-?\d+)\b", lower)
+            return _answer(
+                faculty.permutation_orbit(text, int(start.group(1)) if start else None),
+                "abstract algebra",
+            )
         if "order" in lower:
-            return _answer(order_text(text), "abstract algebra")
-        return _answer(describe_permutation_text(text), "abstract algebra")
+            return _answer(faculty.permutation_order(text), "abstract algebra")
+        return _answer(faculty.permutation_describe(text), "abstract algebra")
+
+    # Permutation composition: two cycle-notation literals joined by
+    # "then"/"compose"/"followed by".
+    compose = re.search(
+        r"\(\s*\d+(?:\s+\d+)+\s*\).*?(?:then|compose[sd]?|followed by)\s*"
+        r"\(\s*\d+(?:\s+\d+)+\s*\)",
+        lower,
+    )
+    if compose:
+        cycles = re.findall(r"\(\s*\d+(?:\s+\d+)+\s*\)", text)
+        if len(cycles) >= 2:
+            return _answer(faculty.permutation_compose(cycles[0], cycles[1]), "abstract algebra")
+
+    # Verifying a claimed limit answers the epsilon challenge directly;
+    # it must be tried before the plain "limit of ... at ..." form.
+    verify_limit = re.search(
+        r"\bverify\s+(?:that\s+)?(?:the\s+)?limit\s+of\s+(.+?)\s+at\s+"
+        r"(?:x\s*=\s*)?(-?\d+(?:\.\d+)?)\s+is\s+(-?\d+(?:\.\d+)?)",
+        lower,
+    )
+    if verify_limit:
+        return _answer(
+            faculty.verify_limit(
+                verify_limit.group(1).strip(),
+                float(verify_limit.group(2)),
+                float(verify_limit.group(3)),
+            ),
+            "real analysis",
+        )
 
     # Real analysis: explicit point of approach is required for a limit.
     limit = re.search(
@@ -444,27 +507,82 @@ def route_parietal_math(question: str, faculty: Any | None = None) -> ParietalAn
 
         return _answer(limit_text(limit.group(1).strip(), float(limit.group(2))), "real analysis")
 
+    # Riemann sums name their rectangle count or accept the faculty's
+    # default; both bounds must be explicit.
+    riemann = re.search(
+        r"\briemann\s+(?:sum\s+)?of\s+(.+?)\s+from\s+(-?\d+(?:\.\d+)?)\s+to\s+"
+        r"(-?\d+(?:\.\d+)?)(?:\s+with\s+(\d+)\s+(?:terms?|rectangles?))?",
+        lower,
+    )
+    if riemann:
+        n = int(riemann.group(4)) if riemann.group(4) else 1000
+        return _answer(
+            faculty.riemann_sum(
+                riemann.group(1), float(riemann.group(2)), float(riemann.group(3)), n
+            ),
+            "real analysis",
+        )
+
+    # A root inside a sign-changing bracket is bisection's honest claim.
+    bracket_root = re.search(
+        r"\b(?:root|zero)\s+of\s+(.+?)\s+(?:between|on)\s+(-?\d+(?:\.\d+)?)\s+"
+        r"(?:and|to)\s+(-?\d+(?:\.\d+)?)",
+        lower,
+    )
+    if bracket_root:
+        return _answer(
+            faculty.find_root(
+                bracket_root.group(1),
+                float(bracket_root.group(2)),
+                float(bracket_root.group(3)),
+            ),
+            "real analysis",
+        )
+
     # Complex analysis: description, integer powers, and roots of unity.
     if (
         "complex" in lower
         or re.search(r"\b(roots? of unity|polar form|argument of)\b", lower)
         or re.search(
-            r"(?<![\w.])-?\d+(?:\.\d+)?\s*[+-]\s*\d+(?:\.\d+)?i\b",
+            r"(?<![\w.])-?\d+(?:\.\d+)?\s*[+-]\s*\d+(?:\.\d+)?[ij]\b",
             lower,
         )
     ):
-        from .complex_analysis import describe_text as describe_complex_text
-        from .complex_analysis import power_text, roots_unity_text
+        # A winding path is an explicit list of complex vertices; the
+        # center defaults to the origin unless "around z" says otherwise.
+        if "winding" in lower:
+            path_lit = _literal_after(text)
+            if path_lit is None:
+                return ParietalAnswer(
+                    "complex analysis",
+                    "A path literal such as [1+1j, -1+1j, -1-1j, 1-1j] is required.",
+                    success=False,
+                )
+            try:
+                path = ast.literal_eval(path_lit[0])
+            except (SyntaxError, ValueError) as error:
+                return ParietalAnswer("complex analysis", str(error), success=False)
+            if not isinstance(path, (list, tuple)) or len(path) < 3:
+                return ParietalAnswer(
+                    "complex analysis",
+                    "The path must list at least 3 complex points.",
+                    success=False,
+                )
+            center: complex = 0j
+            around = re.search(
+                r"\baround\s+([+-]?\d+(?:\.\d+)?(?:\s*[+-]\s*\d+(?:\.\d+)?i)?)", lower
+            )
+            if around:
+                center = complex(around.group(1).replace(" ", ""))
+            return _answer(faculty.winding_number(list(path), center), "complex analysis")
 
         root_match = re.search(
             r"\b(\d+)(?:st|nd|rd|th)\s+roots?\s+of\s+(.+?)[?.!]*$",
             lower,
         )
         if root_match and "unity" not in lower:
-            from .complex_analysis import roots_text
-
             return _answer(
-                roots_text(root_match.group(2), int(root_match.group(1))),
+                faculty.complex_roots(root_match.group(2), int(root_match.group(1))),
                 "complex analysis",
             )
         named_root = re.search(
@@ -472,20 +590,24 @@ def route_parietal_math(question: str, faculty: Any | None = None) -> ParietalAn
             lower,
         )
         if named_root:
-            from .complex_analysis import roots_text
-
             degree = {"square": 2, "cube": 3, "fourth": 4}[named_root.group(1)]
-            return _answer(roots_text(named_root.group(2), degree), "complex analysis")
+            return _answer(faculty.complex_roots(named_root.group(2), degree), "complex analysis")
 
         unity = re.search(r"\b(\d+)\s*(?:th|st|nd|rd)?\s+roots? of unity", lower)
         if unity:
-            return _answer(roots_unity_text(int(unity.group(1))), "complex analysis")
-        power = re.search(r"([+-]?\d+(?:\.\d+)?\s*[+-]\s*\d+(?:\.\d+)?i)\s*\^\s*(-?\d+)", lower)
+            return _answer(faculty.roots_of_unity(int(unity.group(1))), "complex analysis")
+        power = re.search(r"([+-]?\d+(?:\.\d+)?\s*[+-]\s*\d+(?:\.\d+)?[ij])\s*\^\s*(-?\d+)", lower)
         if power:
-            return _answer(power_text(power.group(1), int(power.group(2))), "complex analysis")
-        value = re.search(r"([+-]?\d+(?:\.\d+)?\s*[+-]\s*\d+(?:\.\d+)?i)", lower)
+            return _answer(
+                faculty.complex_power(power.group(1).replace("j", "i"), int(power.group(2))),
+                "complex analysis",
+            )
+        value = re.search(r"([+-]?\d+(?:\.\d+)?\s*[+-]\s*\d+(?:\.\d+)?[ij])", lower)
         if value:
-            return _answer(describe_complex_text(value.group(1)), "complex analysis")
+            return _answer(
+                faculty.complex_describe(value.group(1).replace("j", "i")),
+                "complex analysis",
+            )
         return ParietalAnswer(
             "complex analysis",
             "A supported complex-number expression is required.",
@@ -499,12 +621,8 @@ def route_parietal_math(question: str, faculty: Any | None = None) -> ParietalAn
         lower,
     )
     if congruence:
-        from .number_theory import solve_congruence_text
-
-        return _answer(
-            solve_congruence_text(*(int(value) for value in congruence.groups())),
-            "number theory",
-        )
+        a, b, m = (int(value) for value in congruence.groups())
+        return _answer(faculty.solve_congruence(a, b, m), "number theory")
     if re.search(r"\b(totient|euler.?s phi)\b", lower):
         from .number_theory import totient
 
@@ -525,8 +643,6 @@ def route_parietal_math(question: str, faculty: Any | None = None) -> ParietalAn
             [f"φ({n}) = {totient_value}"],
         )
     if "chinese remainder" in lower or re.search(r"\bcrt\b", lower):
-        from .number_theory import crt_text
-
         literal = _literal_after(text)
         if literal is None:
             return ParietalAnswer(
@@ -547,33 +663,29 @@ def route_parietal_math(question: str, faculty: Any | None = None) -> ParietalAn
                 raise ValueError("each congruence must be an integer (residue, modulus) pair")
         except (SyntaxError, ValueError) as error:
             return ParietalAnswer("number theory", str(error), success=False)
-        return _answer(crt_text([tuple(pair) for pair in pairs]), "number theory")
+        return _answer(faculty.chinese_remainder([tuple(pair) for pair in pairs]), "number theory")
 
     # Number theory: integer operands are explicit and validated by the faculty.
     if re.search(
         r"\b(prime|primality|factor|factorization|prime factor|gcd|greatest common divisor)\b",
         lower,
     ):
-        from .number_theory import factor_text, gcd_text, prime_text
-
         values = _integer_values(lower)
         if "gcd" in lower or "greatest common divisor" in lower:
             if len(values) < 2:
                 return ParietalAnswer(
                     "number theory", "Two integer operands are required for gcd.", success=False
                 )
-            return _answer(gcd_text(values[-2], values[-1]), "number theory")
+            return _answer(faculty.gcd(values[-2], values[-1]), "number theory")
         if not values:
             return ParietalAnswer("number theory", "An integer operand is required.", success=False)
         if "factor" in lower:
-            return _answer(factor_text(values[-1]), "number theory")
-        return _answer(prime_text(values[-1]), "number theory")
+            return _answer(faculty.factor_number(values[-1]), "number theory")
+        return _answer(faculty.is_prime(values[-1]), "number theory")
 
     # Point-in-polygon uses two explicit coordinate literals: one point,
     # followed by the polygon vertices.
     if re.search(r"\b(inside|outside)\b", lower) and "polygon" in lower:
-        from .geometry import inside_text
-
         point = _literal_after(text)
         polygon = _literal_after(text, point[1]) if point else None
         if point is None or polygon is None:
@@ -582,7 +694,7 @@ def route_parietal_math(question: str, faculty: Any | None = None) -> ParietalAn
                 "Provide a point literal followed by at least three polygon vertices.",
                 success=False,
             )
-        return _answer(inside_text(point[0], polygon[0]), "geometry")
+        return _answer(faculty.point_inside(point[0], polygon[0]), "geometry")
 
     # Euclidean geometry: the faculty validates point counts and computes.
     if re.search(r"\b(distance|polygon area|area of|convex hull)\b", lower):
@@ -597,8 +709,6 @@ def route_parietal_math(question: str, faculty: Any | None = None) -> ParietalAn
     # Graph connectivity consumes explicit edge pairs; omitted vertices are
     # not inferred from the surrounding prose.
     if "graph" in lower and re.search(r"\b(connected|connectivity)\b", lower):
-        from .discrete import connected_text
-
         literal = _literal_after(text)
         if literal is None:
             return ParietalAnswer(
@@ -606,12 +716,10 @@ def route_parietal_math(question: str, faculty: Any | None = None) -> ParietalAn
                 "An explicit edge-pair literal is required.",
                 success=False,
             )
-        return _answer(connected_text(literal[0]), "discrete mathematics")
+        return _answer(faculty.graph_connected(literal[0]), "discrete mathematics")
 
     # Discrete structures: relation properties over an explicit set of pairs.
     if re.search(r"\b(relation|reflexive|symmetric|antisymmetric|transitive)\b", lower):
-        from .discrete import relation_text
-
         literal = _literal_after(text)
         if literal is None:
             return ParietalAnswer(
@@ -619,7 +727,7 @@ def route_parietal_math(question: str, faculty: Any | None = None) -> ParietalAn
                 "A relation literal such as {(1, 1), (1, 2)} is required.",
                 success=False,
             )
-        return _answer(relation_text(literal[0]), "discrete mathematics")
+        return _answer(faculty.relation_properties(literal[0]), "discrete mathematics")
 
     if re.search(r"\bstirling(?: number)?\b", lower):
         from .combinatorics import stirling2
@@ -658,8 +766,33 @@ def route_parietal_math(question: str, faculty: Any | None = None) -> ParietalAn
         )
 
     # Combinatorics: choose/arrange/derange are unambiguous operation names.
-    if re.search(r"\b(choose|combination|combinations|arrange|permutation|derangement)\b", lower):
+    if re.search(
+        r"\b(choose|combination|combinations|arrange|permutation|derangement|multinomial)\b",
+        lower,
+    ):
         from .combinatorics import arrange_text, choose_text, derange_text
+
+        if "multinomial" in lower:
+            literal = _literal_after(text)
+            counts: list[int] | None = None
+            if literal is not None:
+                try:
+                    value = ast.literal_eval(literal[0])
+                    if isinstance(value, (list, tuple)) and all(
+                        isinstance(item, int) and not isinstance(item, bool) for item in value
+                    ):
+                        counts = list(value)
+                except (SyntaxError, ValueError):
+                    counts = None
+            if counts is None:
+                counts = _integer_values(lower)
+            if not counts:
+                return ParietalAnswer(
+                    "combinatorics",
+                    "Group sizes are required, as a list or a run of integers.",
+                    success=False,
+                )
+            return _answer(faculty.multinomial(counts), "combinatorics")
 
         choose = re.search(r"\bchoose\s+(-?\d+)\s+(?:from|of)\s+(-?\d+)", lower)
         if choose:
@@ -682,6 +815,26 @@ def route_parietal_math(question: str, faculty: Any | None = None) -> ParietalAn
 
     # Finite topological spaces are represented by their open-set family.
     finite_topology = re.search(r"\btopology on (\d+) points?\b", lower)
+    if finite_topology and "interior" in lower:
+        # Natural phrasing names the subset first ("interior of {1}
+        # ..."), then the open-set family.
+        subset_lit = _literal_after(text)
+        opens_lit = _literal_after(text, subset_lit[1]) if subset_lit else None
+        if opens_lit is None or subset_lit is None:
+            return ParietalAnswer(
+                "topology",
+                "A subset literal followed by an open-set family is required.",
+                success=False,
+            )
+        try:
+            subset = ast.literal_eval(subset_lit[0])
+            opens = ast.literal_eval(opens_lit[0])
+        except (SyntaxError, ValueError) as error:
+            return ParietalAnswer("topology", str(error), success=False)
+        return _answer(
+            faculty.topological_interior(int(finite_topology.group(1)), opens, subset),
+            "topology",
+        )
     if finite_topology:
         literal = _literal_after(text)
         if literal is None:
@@ -714,6 +867,26 @@ def route_parietal_math(question: str, faculty: Any | None = None) -> ParietalAn
             return _answer(faculty.is_tautology(proposition, words=text), "propositional proof")
         return _answer(faculty.is_satisfiable(proposition, words=text), "propositional proof")
 
+    # Derivability asks for two literals: the premise list, then the
+    # goal tuple — chained modus ponens and modus tollens do the rest.
+    if re.search(r"\b(?:deduce|derive|infer)\b", lower):
+        premises_lit = _literal_after(text)
+        goal_lit = _literal_after(text, premises_lit[1]) if premises_lit else None
+        if premises_lit is None or goal_lit is None:
+            return None
+        try:
+            premises = ast.literal_eval(premises_lit[0])
+            goal = ast.literal_eval(goal_lit[0])
+        except (SyntaxError, ValueError) as error:
+            return ParietalAnswer("propositional proof", str(error), success=False)
+        if not isinstance(premises, (list, tuple)) or not isinstance(goal, tuple):
+            return ParietalAnswer(
+                "propositional proof",
+                "Premises must be a list of proposition tuples; the goal a tuple.",
+                success=False,
+            )
+        return _answer(faculty.deduce(list(premises), goal), "propositional proof")
+
     # Topology's Euler characteristic is directly expressible as V, E, F.
     euler = re.search(
         r"\beuler characteristic\b.*?\b(\d+)\s+vertices?\b.*?"
@@ -721,14 +894,24 @@ def route_parietal_math(question: str, faculty: Any | None = None) -> ParietalAn
         lower,
     )
     if euler:
-        from .topology import euler_surface
+        return _answer(
+            faculty.euler_characteristic(*(int(value) for value in euler.groups())),
+            "topology",
+        )
 
-        return _answer(euler_surface(*(int(value) for value in euler.groups())), "topology")
+    # The canonical small groups can be asked for by name: the cyclic
+    # table of n, or Klein's four-group.
+    canonical = re.search(
+        r"\b(cyclic|klein)\b[^?.!]*\btable\b|\btable\b[^?.!]*\b(cyclic|klein)\b", lower
+    )
+    if canonical:
+        kind = "klein" if "klein" in lower else "cyclic"
+        n_match = re.search(r"\bz_?(\d+)\b|\b(?:of|for|order)\s+(\d+)\b", lower)
+        n = int(next(group for group in n_match.groups() if group)) if n_match else None
+        return _answer(faculty.canonical_table(kind, n), "axioms")
 
     # Cayley-table axiom classification requires a literal square table.
     if re.search(r"\b(cayley table|classify.*structure|algebraic axioms)\b", lower):
-        from .axioms import classify_text
-
         literal = _literal_after(text)
         if literal is None:
             return ParietalAnswer(
@@ -738,6 +921,6 @@ def route_parietal_math(question: str, faculty: Any | None = None) -> ParietalAn
             table = ast.literal_eval(literal[0])
         except (SyntaxError, ValueError) as error:
             return ParietalAnswer("axioms", str(error), success=False)
-        return _answer(classify_text(table), "axioms")
+        return _answer(faculty.classify_structure(table), "axioms")
 
     return None

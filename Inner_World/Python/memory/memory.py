@@ -897,6 +897,29 @@ class MemorySystem:
                     revived = {d.episode_id for d in fresh}
                     results = sorted([*results, *fresh], key=lambda r: r.hamming_distance)[:limit]
                     deep_ids = revived & {r.episode_id for r in results}
+        # The horn is the second cold store — its own content-similarity
+        # ranking, independent of the daemon's SimHash index. Cosine
+        # similarity in [0,1] maps onto the same [0,64] distance scale
+        # the merge sorts by (1.0 → 0, 0.0 → 64).
+        if self.horn is not None and (len(results) < limit or not results):
+            try:
+                horn_hits = self.horn_search(query, limit=limit)
+            except Exception as e:  # noqa: BLE001
+                logger.debug(f"horn deep recall failed: {e}")
+                horn_hits = []
+            active_ids = {r.episode_id for r in results}
+            fresh = [
+                SimilarEpisode(
+                    episode_id=int(h["episode_id"]),
+                    hamming_distance=round((1.0 - float(h["similarity"])) * 64),
+                    timestamp=int(getattr(h.get("record"), "timestamp", 0) or 0),
+                    salience=float(getattr(h.get("record"), "salience", 0.5)),
+                )
+                for h in horn_hits
+                if int(h["episode_id"]) not in active_ids
+            ]
+            if fresh:
+                results = sorted([*results, *fresh], key=lambda r: r.hamming_distance)[:limit]
         return results, deep_ids
 
     def horn_recall(self, episode_id: int) -> dict[str, Any] | None:
@@ -923,6 +946,71 @@ class MemorySystem:
         except Exception as e:  # noqa: BLE001
             logger.debug(f"horn.search: {e!r}")
             return []
+
+    def describe_episode(self, episode_id: int) -> dict[str, Any]:
+        """One episode's full introspection read.
+
+        Composes the consolidation record, the horn coordinate (how
+        deep in the superposed store it lives), the power-law
+        forgetting state, and the somatic congruence between its
+        encoding body state and now — the state-dependent recall
+        signal. ``None``-valued fields mean "no evidence", never
+        "negative evidence".
+        """
+        rec = self.get_memory_record(episode_id)
+        horn = self.horn_recall(episode_id)
+        forgetting = None
+        if rec is not None and not rec.forgotten:
+            from Inner_World.Python.memory.forgetting import DAY_MS, forgetting_state
+
+            now_ms = int(time.time() * 1000)
+            encoded_age = max(0.0, (now_ms - rec.encoded_at) / DAY_MS)
+            last_age = (
+                max(0.0, (now_ms - rec.last_accessed) / DAY_MS)
+                if rec.last_accessed > 0
+                else encoded_age
+            )
+            state = forgetting_state(
+                access_count=max(1, rec.access_count),
+                encoded_age_days=encoded_age,
+                last_access_age_days=last_age,
+                salience=rec.salience,
+            )
+            forgetting = {
+                "base_level": state.base_level,
+                "days_until_forgotten": state.days_until_forgotten,
+                "faded": state.faded,
+                "gone": state.gone,
+            }
+        return {
+            "episode_id": episode_id,
+            "tracked": rec is not None,
+            "forgotten": bool(rec.forgotten) if rec is not None else None,
+            "access_count": rec.access_count if rec is not None else None,
+            "retention": rec.retention if rec is not None else None,
+            "forgetting": forgetting,
+            "horn": (
+                {
+                    "x": horn["x"],
+                    "r": horn["r"],
+                    "similarity": horn["similarity"],
+                    "compressed": getattr(horn.get("record"), "compressed", None),
+                }
+                if horn is not None
+                else None
+            ),
+            "somatic_congruence": self.somatic_congruence_of(episode_id),
+            "confabulation_risk": self.check_confabulation_risk(episode_id),
+            # Horn-store integrity — cosine between the episode's
+            # content vector and its junction-bucket aggregate: how
+            # well the superposed store still represents it.
+            "horn_junction_similarity": (
+                self.horn.junction_similarity(episode_id)
+                if self.horn is not None
+                and hasattr(self.horn, "junction_similarity")
+                else None
+            ),
+        }
 
     def _post_retrieval(
         self,
@@ -958,6 +1046,15 @@ class MemorySystem:
             risk = self.check_confabulation_risk(r.episode_id)
             if risk > 0.7:
                 logger.debug(f"high confabulation risk ({risk:.2f}) for episode {r.episode_id}")
+        # Top-hit introspection: the memory she just reached for,
+        # described — horn depth, forgetting horizon, and how
+        # congruent her current body state is with its encoding.
+        if results:
+            top = results[0].episode_id
+            try:
+                logger.debug("top recall %s", self.describe_episode(top))
+            except Exception as e:  # noqa: BLE001
+                logger.debug(f"describe_episode({top}): {e!r}")
 
     def _compute_query_emotion(self, query_concepts: list[str]) -> list[float] | None:
         """Compute a weighted emotional tag for the query concepts.
@@ -1215,10 +1312,14 @@ class MemorySystem:
         elif memory_mode == "encoding":
             retrieval_limit = 3
 
-        # Try to retrieve relevant memories from LTM
+        # Try to retrieve relevant memories from LTM. A turn with no
+        # extracted topics still has conversational context — the
+        # recent turns' topics are the retrieval cue, so recall does
+        # not go dark on topic-less utterances.
         retrieved: list[SimilarEpisode] = []
-        if current_topics:
-            query = self._enrich_query(" ".join(current_topics))
+        topics = list(current_topics) or self.get_recent_topics(n=3)
+        if topics:
+            query = self._enrich_query(" ".join(topics))
             retrieved = self.retrieve_relevant(
                 query, limit=retrieval_limit, prediction_error=prediction_error
             )
@@ -2614,6 +2715,65 @@ class MemorySystem:
         """Number of non-forgotten tracked memories."""
         return sum(1 for r in list(self._records.values()) if not r.forgotten)
 
+    def forgetting_summary(self) -> dict[str, Any]:
+        """Power-law forgetting readout over tracked records.
+
+        Each live record is scored by ``memory/forgetting.py`` — the
+        ACT-R-style base-level activation (power-law trace mass plus
+        salience) that the exponential ``forget()`` pass approximates.
+        Reports how many traces have faded below retrieval threshold
+        and the median horizon until the forget bound.
+        """
+        from Inner_World.Python.memory.forgetting import (
+            DA_BASELINE,
+            DAY_MS,
+            forgetting_state,
+            is_accessible,
+        )
+
+        now_ms = int(time.time() * 1000)
+        horizons: list[float] = []
+        faded = gone = reachable = 0
+        for memory_id, rec in self._records.items():
+            if rec.forgotten:
+                continue
+            encoded_age = max(0.0, (now_ms - rec.encoded_at) / DAY_MS)
+            last_age = (
+                max(0.0, (now_ms - rec.last_accessed) / DAY_MS)
+                if rec.last_accessed > 0
+                else encoded_age
+            )
+            state = forgetting_state(
+                access_count=max(1, rec.access_count),
+                encoded_age_days=encoded_age,
+                last_access_age_days=last_age,
+                salience=rec.salience,
+            )
+            if state.faded:
+                faded += 1
+            if state.gone:
+                gone += 1
+            # Neutral-cue reachability: would an uncued, baseline-
+            # dopamine retrieval still cross the accessibility
+            # boundary? Faded memories can still be rescuable.
+            if is_accessible(
+                state.base_level, 0.0, memory_id, 0, DA_BASELINE
+            ):
+                reachable += 1
+            if state.days_until_forgotten != float("inf"):
+                horizons.append(state.days_until_forgotten)
+        horizons.sort()
+        return {
+            "tracked": self.tracked_memory_count,
+            "active": self.active_memory_count,
+            "faded_below_retrieval": faded,
+            "past_forget_bound": gone,
+            "neutral_cue_reachable": reachable,
+            "median_days_until_forgotten": (
+                horizons[len(horizons) // 2] if horizons else None
+            ),
+        }
+
     # ── Persistence ──────────────────────────────────────────────
 
     def serialize_records(self) -> dict[str, Any]:
@@ -2735,6 +2895,15 @@ class MemorySystem:
             except (KeyError, TypeError, ValueError, AttributeError, OverflowError):
                 continue
             self._records[eid] = rec
+            # Source-monitoring audit: the persisted source is ground
+            # truth — a restored tag that disagrees means the record's
+            # provenance was corrupted in transit.
+            if source is not None and source in VALID_SOURCES:
+                if not self.monitor_source(eid, source):
+                    logger.warning(
+                        f"restore_records: source attribution mismatch "
+                        f"for episode {eid} (persisted '{source}')"
+                    )
         try:
             self._protein_pool = max(
                 0.0,

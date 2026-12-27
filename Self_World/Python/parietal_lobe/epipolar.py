@@ -945,6 +945,11 @@ class TwoViewReport:
     # Consumers that need canonical geometry rotate back through the
     # facing's basis-change map.
     facing: str = "without"
+    # The work-frame the geometry was computed in — track and
+    # centroid coordinates are in these pixels, so consumers can
+    # place them in the visual field.
+    frame_w: int = 0
+    frame_h: int = 0
 
 
 class EpipolarProcessor:
@@ -1000,7 +1005,7 @@ class EpipolarProcessor:
             fb[ok] = np.linalg.norm(back - prev_pts[ok], axis=1) < _FB_MAX_PX
             ok &= fb
         kept = int(ok.sum())
-        report = TwoViewReport(n_tracks=kept)
+        report = TwoViewReport(n_tracks=kept, frame_w=gray.shape[1], frame_h=gray.shape[0])
 
         if kept < _MIN_TRACKS:
             report.kind = "unresolved"

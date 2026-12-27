@@ -65,6 +65,7 @@ import re
 import time
 from collections import deque
 from dataclasses import dataclass, field
+from typing import Any
 
 from Inner_World.Python.brain_waves import BrainWave
 from Self_World.Python.infrastructure.text import sentences
@@ -1228,10 +1229,19 @@ class SelfDirectedLearner:
     be distinguished from directly learned knowledge.
     """
 
-    def __init__(self, network: ConceptNetwork, data_dir: str | None = None) -> None:
+    def __init__(
+        self,
+        network: ConceptNetwork,
+        data_dir: str | None = None,
+        semantic_memory: Any | None = None,
+    ) -> None:
         """Wire the self-directed learner to its concept network and data directory."""
         self.network = network
         self.data_dir = data_dir
+        # Semantic memory receives the definitional facts WordNet
+        # enrichment yields (genus IS_A links) — store_fact's stated
+        # purpose. Optional so tests can construct the learner without it.
+        self._semantic_memory = semantic_memory
         self._learning_log: deque[LearningEvent] = deque(maxlen=500)
         self._studied_concepts: dict[str, int] = {}  # concept → study count
         self._total_inferences = 0
@@ -1940,6 +1950,24 @@ class SelfDirectedLearner:
                         origin="wordnet",
                     )
                     relations_added += 1
+                # The genus link is the definitional fact — it also
+                # belongs in semantic memory (store_fact's stated use:
+                # facts learned through definition), where it
+                # consolidates independently of the network edge.
+                if rel_key == "hypernyms" and self._semantic_memory is not None:
+                    try:
+                        from Inner_World.Python.memory.semantic import Fact
+
+                        self._semantic_memory.store_fact(
+                            Fact(
+                                subject=concept_id,
+                                relation="is_a",
+                                object=related_clean,
+                                confidence=0.6,
+                            )
+                        )
+                    except Exception as e:  # noqa: BLE001
+                        logger.debug(f"learning._enrich_from_wordnet.store_fact: {e!r}")
 
         result.events.append(
             LearningEvent(

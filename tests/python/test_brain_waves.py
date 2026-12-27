@@ -237,6 +237,25 @@ def test_rem_alpha_is_intermittent():
     assert hi > lo * 4, f"alpha not intermittent: hi={hi}, lo={lo}"
 
 
+def test_advance_phase_rotates_and_meters():
+    """_advance_phase is the stable-name path: it rotates every band's
+    phasor by its carrier frequency and emits the interval's trace —
+    the advance-and-meter operation for callers that move time
+    without retargeting amplitudes."""
+    from Inner_World.Python.brain_waves import BrainWaveOscillator
+
+    osc = BrainWaveOscillator()
+    osc._phase[BrainWave.THETA] = 0.0
+    osc._advance_phase(1.0)
+    # Theta precesses at its carrier frequency — one second of
+    # advance moves the phase by 2π·f·dt (mod 2π).
+    expected = (2.0 * math.pi * osc._FREQS[BrainWave.THETA] * 1.0) % (2.0 * math.pi)
+    actual = osc._phase[BrainWave.THETA] % (2.0 * math.pi)
+    assert abs(actual - expected) < 1e-6, f"{actual} != {expected}"
+    # The interval was metered — the trace ring holds emitted samples.
+    assert len(osc._trace[BrainWave.THETA]) > 0
+
+
 def test_rem_theta_uses_sawtooth_carrier():
     """REM theta PAC uses a sawtooth carrier, not a cosine."""
     from Inner_World.Python.brain_waves import _wave_phase_value

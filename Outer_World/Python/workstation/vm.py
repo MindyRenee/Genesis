@@ -395,6 +395,20 @@ def register_workstation_tools(registry: ToolRegistry, shot_dir: Path | None = N
             return f"shutdown failed: {(err or out).strip()}"
         return f"shutdown signal sent to {_DOMAIN}"
 
+    def reset() -> str:
+        """Hard-reset the workdesk — the monitor's system_reset.
+
+        ACPI shutdown asks politely; this is the power button when
+        the guest is wedged or holding a prompt it won't release.
+        """
+        problem = _require_running()
+        if problem:
+            return problem
+        resp, err = _qmp({"execute": "system_reset"})
+        if err:
+            return f"reset failed: {err}"
+        return f"{_DOMAIN} reset (return={resp.get('return') if resp else '?'})"
+
     def _grab_shot() -> tuple[Path | None, str]:
         """Screenshot the framebuffer to the shots dir; (path, error)."""
         shots.mkdir(parents=True, exist_ok=True)
@@ -638,6 +652,12 @@ def register_workstation_tools(registry: ToolRegistry, shot_dir: Path | None = N
             "workstation_stop",
             "Ask the Windows workdesk to shut down (ACPI signal).",
             stop,
+        ),
+        (
+            "workstation_reset",
+            "Hard-reset the workdesk — QEMU system_reset, for when "
+            "ACPI shutdown can't get through.",
+            reset,
         ),
         (
             "workstation_screen",

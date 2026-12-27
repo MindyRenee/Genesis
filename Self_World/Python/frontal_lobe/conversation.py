@@ -554,6 +554,64 @@ class ConversationMixin:
                     relations=[],
                 )
             ground_scene(network, scene, ns=f"world:{event.source}")
+            # The imagery faculty reads the grid's affordances — which
+            # known transforms could apply here — grounded as a scene
+            # concept so reasoning can ask "what could I do to this".
+            parietal = getattr(self.brain, "parietal", None)
+            imagery = getattr(parietal, "imagery", None)
+            if imagery is not None:
+                try:
+                    applicable = imagery.applicable_skills(grid)
+                except Exception as e:  # noqa: BLE001
+                    logger.debug(f"mind.conversation.applicable_skills: {e!r}")
+                else:
+                    if applicable:
+                        network.add_concept(
+                            f"world:{event.source}:affordances",
+                            origin="perception",
+                            properties={
+                                "kind": "spatial_affordances",
+                                "applicable_skills": applicable,
+                                "scene": f"world:{event.source}",
+                            },
+                        )
+            # The structure perceiver settles the same scene into its
+            # session-memory interpretation — form posteriors and
+            # constraint violations that persist across percepts.
+            if parietal is not None:
+                try:
+                    structure = parietal.observe_structure(scene)
+                except Exception as e:  # noqa: BLE001
+                    logger.debug(f"mind.conversation.observe_structure: {e!r}")
+                else:
+                    if structure.violations:
+                        # Elements whose state contradicts the learned
+                        # constraint — structural surprise, grounded as
+                        # its own concept so reasoning can find it.
+                        worst = max(structure.violations, key=lambda v: v.surprise)
+                        dominant_form = ""
+                        form_post = 0.0
+                        lattice_rms = None
+                        if structure.groups:
+                            biggest = max(structure.groups, key=lambda g: len(g.members))
+                            dominant_form = biggest.form.value
+                            form_post = biggest.form_posterior.get(biggest.form, 0.0)
+                            if biggest.lattice is not None:
+                                lattice_rms = round(biggest.lattice.rms_snap, 4)
+                        network.add_concept(
+                            "structural_anomaly",
+                            origin="perception",
+                            properties={
+                                "kind": "structural_violation",
+                                "surprise": round(worst.surprise, 3),
+                                "element": worst.element,
+                                "n_violations": len(structure.violations),
+                                "n_groups": len(structure.groups),
+                                "dominant_form": dominant_form,
+                                "form_confidence": round(form_post, 3),
+                                "lattice_rms": lattice_rms,
+                            },
+                        )
             seen[event.source] = grid
         except Exception as e:  # noqa: BLE001
             logger.debug(f"mind.conversation._ground_world_percept: {e!r}")
@@ -573,6 +631,12 @@ class ConversationMixin:
             if imagery is None:
                 return
             spreading = getattr(getattr(self, "memory", None), "spreading_activation", None)
+            # Learning runs first: a transform consistent across this
+            # world's observations joins the repertoire, after which
+            # recognition names it like any innate skill.
+            learned = imagery.observe_transition(before, after, key=source)
+            if learned is not None and spreading is not None:
+                spreading.activate(f"spatial_skill:{learned}", amount=0.6)
             for skill in imagery.recognize_change(before, after):
                 if spreading is not None:
                     spreading.activate(f"spatial_skill:{skill}", amount=0.4)

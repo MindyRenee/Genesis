@@ -17,9 +17,17 @@ carries:
 The Rust body (``Outer_World.Rust.src.discord``) holds the numbers: snowflake
 ID arithmetic, token-bucket rate physics with jittered backoff, and
 channel-tree topology.
+Mirror map — ``Outer_World.Rust.src.discord``:
+    ``snowflake.rs``  ↔ ``channel.py``     (ID arithmetic)
+    ``ratelimit.rs`` ↔ ``feed.py``         (bucket physics, backoff)
+    ``channels.rs``  ↔ ``channel.py``      (channel-tree topology)
+    ``board.rs``     ↔ ``board.py``        (line packing, number formats)
+    — no counterpart: ``feed.py`` transport, ``guide.py`` (HTTP/text)
+
 """
 # Rust mirror: ``Outer_World.Rust.src.discord`` holds the structural
-# and mathematical body; this package holds the written description.
+# and mathematical body (identity arithmetic, rate physics, channel
+# topology, board layout); this package holds the written description.
 
 from __future__ import annotations
 

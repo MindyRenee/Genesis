@@ -33,7 +33,8 @@ from Self_World.Python.frontal_lobe.autonomous import (
 from Self_World.Python.frontal_lobe.reasoning import Reasoner
 from Self_World.Python.genesis_client.protocol import GET_INFERENCE_SUMMARY, UPDATE_USER_AFFECT
 from Self_World.Python.genesis_client.types import InferenceSummary
-from Self_World.Python.limbic_system.curiosity import Curiosity
+from Self_World.Python.limbic_system.curiosity import Curiosity, CuriosityType
+from Self_World.Python.limbic_system.emotion import EmotionalState
 from Self_World.Python.limbic_system.emotional_regulator import EmotionalRegulator
 from Self_World.Python.mind import Mind
 from Self_World.Python.perception import Intent, Perception, QuestionType
@@ -1809,3 +1810,65 @@ def test_mind_wires_throttle_callbacks():
 
 
 pytestmark = pytest.mark.usefixtures("learned_sentiment")
+
+
+# ======================================================================
+# Curiosity public API — type→chemical map, habituation, social questions
+# ======================================================================
+
+
+def _neutral_emotion() -> EmotionalState:
+    return EmotionalState(
+        label="neutral",
+        nuance="present",
+        cognitive_style="balanced",
+        verbosity=1.0,
+        formality=0.5,
+        openness_to_engage=1.0,
+        creativity=0.5,
+        caution=0.2,
+        alertness=0.5,
+        valence=0.0,
+        plasticity=0.5,
+        cause="",
+    )
+
+
+def test_curiosity_type_primary_neurochemical() -> None:
+    """Each curiosity type names the chemical that drives it."""
+    assert CuriosityType.PERCEPTUAL.primary_neurochemical == "dopamine"
+    assert CuriosityType.EPISTEMIC.primary_neurochemical == "acetylcholine"
+    assert CuriosityType.SOCIAL.primary_neurochemical == "oxytocin"
+
+
+def test_habituate_and_get_exposure_count() -> None:
+    """habituate() records an exposure; get_exposure_count reads it back."""
+    net = ConceptNetwork()
+    curiosity = Curiosity(net, Reasoner(net))
+    assert curiosity.get_exposure_count("topic:missing_edge:isolation") == 0
+    curiosity.habituate("topic:missing_edge:isolation")
+    curiosity.habituate("topic:missing_edge:isolation")
+    assert curiosity.get_exposure_count("topic:missing_edge:isolation") == 2
+    # Untouched gaps still read zero.
+    assert curiosity.get_exposure_count("other:low_confidence:x") == 0
+
+
+def test_generate_social_questions_from_user_model() -> None:
+    """Social curiosity produces theory-of-mind questions about the user."""
+    net = ConceptNetwork()
+    curiosity = Curiosity(net, Reasoner(net))
+    questions = curiosity.generate_social_questions(
+        {
+            "name": "Mindy",
+            "emotional_state": None,
+            "interests": ["hiking", "music"],
+            "beliefs": ["the sky is blue"],
+        },
+        _neutral_emotion(),
+        max_questions=3,
+    )
+    assert questions
+    assert all(q.curiosity_type == CuriosityType.SOCIAL for q in questions)
+    assert all(not q.internal for q in questions)
+    targets = " ".join(q.target_concept for q in questions)
+    assert "Mindy" in targets

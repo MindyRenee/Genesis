@@ -449,6 +449,11 @@ class PaintSheet:
     def _paint_alpha(self) -> np.ndarray:
         return self._paint_array()[:, :, 3]
 
+    def coverage(self) -> float:
+        """Fraction of the sheet carrying paint — how much of the
+        paper she actually worked."""
+        return float((self._paint_alpha() > 0).mean())
+
     def _composite_rgb(self) -> np.ndarray:
         """Paper + paint composited to a BGR uint8 array."""
         out = cairo.ImageSurface(cairo.FORMAT_ARGB32, self.width, self.height)
@@ -598,6 +603,7 @@ class Canvas:
         path = self._history_path
         if path is None:
             return
+        sheet = self._sheet
         self._history.append(
             {
                 "ts": result.timestamp,
@@ -607,6 +613,8 @@ class Canvas:
                 "hues": hues,
                 "strokes": result.strokes,
                 "mood": result.mood,
+                "coverage": round(sheet.coverage(), 4) if sheet is not None else None,
+                "last_tool": sheet._tool if sheet is not None else None,
             }
         )
         del self._history[: max(0, len(self._history) - self._HISTORY_LIMIT)]
@@ -791,6 +799,23 @@ class Canvas:
         self._record_drawing(result, gestures, hues)
         self._sheet = None
         return result
+
+    def frame_png(self) -> bytes | None:
+        """The sheet under work as PNG bytes — the live frame her
+        channel can keep current while a sitting is in progress.
+        ``None`` when no sheet is laid out."""
+        sheet = self._sheet
+        if sheet is None:
+            return None
+        try:
+            import io
+
+            buf = io.BytesIO()
+            sheet.to_image().save(buf, format="PNG")
+            return buf.getvalue()
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"canvas.frame_png: {e!r}")
+            return None
 
     # Internal hooks for the session driver — it records intent into
     # the op log so history remembers the gesture/hue she chose.

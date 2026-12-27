@@ -565,6 +565,13 @@ class SpatialReasoner:
         transitions: list[Transition] | None = None,
     ) -> None:
         """Feed an externally verified solve outcome back into competence."""
+        logger.debug(
+            "spatial solve outcome: solved=%s nodes=%d verified_rules=%d failure=%r",
+            solution.solved,
+            solution.nodes_explored,
+            len(solution.verified_rules),
+            solution.failure.describe() if solution.failure is not None else None,
+        )
         context = solution.task_context or self._active_task
         if context is None:
             return

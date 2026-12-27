@@ -455,6 +455,34 @@ class QuestionHandler:
         r"\bhow\s+(?:do|can|could)\s+(?:i|we)\s+get\s+from\s+(.+?)\s+to\s+(.+?)\s*$",
         re.I,
     )
+    # "What has Mary been doing?" — the protagonist index: every
+    # event the entity participates in, not just the last action.
+    _SITUATION_EVENTS_RE = re.compile(
+        r"\bwhat\s+(?:has|have|had)\s+(.+?)\s+"
+        r"(?:been\s+doing|done|been\s+up\s+to)\s*$",
+        re.I,
+    )
+    # "Is the box bigger than the ball?" — transitive size queries.
+    _SITUATION_BIGGER_RE = re.compile(
+        r"\b(?:is|was|were)\s+(.+?)\s+(?:bigger|larger)\s+than\s+(.+?)\s*$",
+        re.I,
+    )
+    _SITUATION_SMALLER_RE = re.compile(
+        r"\b(?:is|was|were)\s+(.+?)\s+(?:smaller|tinier)\s+than\s+(.+?)\s*$",
+        re.I,
+    )
+    # "Does the ball fit in the box?" — size containment.
+    _SITUATION_FIT_RE = re.compile(
+        r"\b(?:does|do|can|could|will|would)\s+(.+?)\s+"
+        r"fit\s+(?:in|into|inside)\s+(.+?)\s*$",
+        re.I,
+    )
+    # "Is the kitchen north of the garden?" — positional relation.
+    _SITUATION_POS_RE = re.compile(
+        r"\b(?:is|was|were|lies?|sits?)\s+(.+?)\s+"
+        r"(left|right|above|below|north|south|east|west|inside|near)\s+of\s+(.+?)\s*$",
+        re.I,
+    )
     # "n,s,e,w" back to speakable directions for the path answer.
     _DIR_WORDS: ClassVar[dict[str, str]] = {
         "n": "north",
@@ -514,7 +542,12 @@ class QuestionHandler:
         ``claim`` so the language layer can restate what was judged.
         """
         assert self._judge is not None  # guarded by question_situation
-        judgment = self._judge.judge(replace(prop, focus=""))
+        checked = replace(prop, focus="")
+        # The standing posterior before this check folds new evidence
+        # — the claim's accumulated belief, distinct from this check's
+        # bearing. None when the claim was never checked before.
+        prior_degree = self._judge.degree_of(checked)
+        judgment = self._judge.judge(checked)
         kind = f"verdict_{judgment.stance.name.lower()}"
         if judgment.stance is Stance.HEDGE:
             # A hedge has a direction the stance alone doesn't carry:
@@ -536,6 +569,7 @@ class QuestionHandler:
                 "claim": judgment.content,
                 "stance": judgment.stance.name.lower(),
                 "degree": judgment.degree,
+                "prior_degree": prior_degree,
             },
         )
 
@@ -780,6 +814,88 @@ class QuestionHandler:
                     confidence=0.7,
                     extra={"detail": detail},
                 )
+
+        # "What has Mary been doing?" — the protagonist index: the
+        # events she participates in, recounted most-recent-first.
+        m = self._SITUATION_EVENTS_RE.match(text)
+        if m:
+            entity = self._strip_article(m.group(1).strip())
+            events = model.events_involving(entity)
+            if events:
+                detail = "; ".join(ev.describe() for ev in events[:5])
+                return self._situation_thought(
+                    emotion,
+                    kind="events",
+                    subject=entity,
+                    objects=[entity],
+                    confidence=0.7,
+                    extra={"detail": detail},
+                )
+            return None
+
+        # Size and positional queries — the model's transitive
+        # relation indexes answer yes/no/unknown directly.
+        m = self._SITUATION_BIGGER_RE.match(text)
+        if m:
+            a = self._strip_article(m.group(1).strip())
+            b = self._strip_article(m.group(2).strip())
+            verdict = model.is_bigger(a, b)
+            if verdict is not None:
+                return self._situation_thought(
+                    emotion,
+                    kind="bigger",
+                    subject=a,
+                    objects=[b],
+                    confidence=0.75,
+                    extra={"verdict": verdict},
+                )
+            return None
+        m = self._SITUATION_SMALLER_RE.match(text)
+        if m:
+            a = self._strip_article(m.group(1).strip())
+            b = self._strip_article(m.group(2).strip())
+            verdict = model.is_bigger(b, a)
+            if verdict is not None:
+                return self._situation_thought(
+                    emotion,
+                    kind="smaller",
+                    subject=a,
+                    objects=[b],
+                    confidence=0.75,
+                    extra={"verdict": verdict},
+                )
+            return None
+        m = self._SITUATION_FIT_RE.match(text)
+        if m:
+            a = self._strip_article(m.group(1).strip())
+            b = self._strip_article(m.group(2).strip())
+            verdict = model.fits_in(a, b)
+            if verdict is not None:
+                return self._situation_thought(
+                    emotion,
+                    kind="fits",
+                    subject=a,
+                    objects=[b],
+                    confidence=0.75,
+                    extra={"verdict": verdict},
+                )
+            return None
+        m = self._SITUATION_POS_RE.match(text)
+        if m:
+            a = self._strip_article(m.group(1).strip())
+            rel = m.group(2).lower()
+            b = self._strip_article(m.group(3).strip())
+            verdict = model.place_relation(a, rel, b)
+            if verdict is not None:
+                return self._situation_thought(
+                    emotion,
+                    kind="position",
+                    subject=a,
+                    objects=[b],
+                    confidence=0.7,
+                    extra={"verdict": verdict, "detail": f"{rel} of"},
+                )
+            return None
 
         # The general form: "Where is X?" / "Who is in the kitchen?"
         m = self._SITUATION_WH_RE.match(text)

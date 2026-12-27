@@ -515,6 +515,7 @@ class Mind(
             executive=self.brain.frontal.executive,
             get_internals=self.client.get_internals,
             get_thermally_capped=lambda: self.self_model.body_model.thermally_capped,
+            get_readiness=self.readiness,
         )
 
         # Limbic system — the affect region: the emotional regulator
@@ -526,6 +527,12 @@ class Mind(
             get_state=self.client.get_state,
             config=self.config.emotional,
             socket_path=self.socket_path,
+        )
+        # The reporter is grown by the frontal projection — hand the
+        # limbic region the same instance so felt-state narration has
+        # one owner.
+        self.brain.limbic.grow_feeling_reporter(
+            self.brain.frontal._feeling_reporter
         )
 
         # Subcognitive→cognitive notification queue. Detects phase
@@ -587,6 +594,7 @@ class Mind(
             ),
             voice=lambda text: self._emit_live_thought("play", text),
             image_dir=os.path.join(self.data_dir, "arcade"),
+            client=self.client,
         )
         arcade.register_tools(get_tools())
 
@@ -869,6 +877,7 @@ class Mind(
             network=self.brain.frontal.network,
         )
         self.learner.visual_cortex = self.visual_cortex
+        self.learner.vision = self.vision
         # Wire the autonomous learner to the cognition engine so
         # _get_recent_learning() can access Wikipedia/GitHub topics.
         self.brain.frontal.set_autonomous_learner(self.learner)
@@ -1145,6 +1154,12 @@ class Mind(
         # Give cognition access to inner life so introspection can
         # report spontaneous thoughts when no conversation has happened.
         self.brain.frontal.inner_life = self.inner_life
+        # Same for the self-state geometry — its spacetime and domain
+        # topology are part of the shape of her mind.
+        self.brain.frontal.self_latent_space = self.self_latent_space
+        # And the cardiac center — its measured beat is part of the
+        # body's self-report.
+        self.brain.frontal.heart = self.heart
         # Wire the sleep-stage transition callback so Mind does
         # stage-appropriate memory consolidation as the ultradian
         # cycle progresses through N1→N2→N3→N2→REM — and the per-tick
@@ -1222,6 +1237,7 @@ class Mind(
         # failures; _last_threat_snapshot rate-limits system_monitor
         # sampling inside the volition tick.
         self._daemon_lost_since: float | None = None
+        self._daemon_uptime_ms: int | None = None
         self._autosave_failures = 0
         self._last_threat_snapshot = 0.0
         self._think_recovery_active = False

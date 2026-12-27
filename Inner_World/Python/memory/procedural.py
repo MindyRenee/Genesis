@@ -436,7 +436,7 @@ class ProceduralMemory:
             The learned :class:`Skill`.
         """
         now_ms = int(time.time() * 1000)
-        existing = self._skills.get(name)
+        existing = self.get_skill_by_name(name)
         if existing is not None:
             # Update trigger/strategy, preserve strength & practice.
             old_trigger = existing.trigger_condition.lower()
@@ -510,7 +510,7 @@ class ProceduralMemory:
             The skill's new strength, or -1.0 if the skill doesn't
             exist.
         """
-        skill = self._skills.get(name)
+        skill = self.get_skill_by_name(name)
         if skill is None:
             return -1.0
 
@@ -630,7 +630,7 @@ class ProceduralMemory:
         Returns 0.0 if the skill doesn't exist. A skill is a habit
         when this exceeds the habit threshold (0.8).
         """
-        skill = self._skills.get(name)
+        skill = self.get_skill_by_name(name)
         if skill is None:
             return 0.0
         return skill.strength

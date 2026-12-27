@@ -106,6 +106,7 @@ from Self_World.Python.genesis_client.protocol import (
     CHEM_ACETYLCHOLINE,
     CHEM_NOREPINEPHRINE,
     MODULE_LANGUAGE,
+    MODULE_MEMORY,
     MODULE_SENSORY,
     PHASE_NREM,
     PHASE_REM,
@@ -141,7 +142,7 @@ from Self_World.Python.temporal_lobe.semantic_grounding import SemanticGrounder
 from Self_World.Python.temporal_lobe.stdp import STDP
 from Self_World.Python.temporal_lobe.synapses import SynapticStore
 from Self_World.Python.temporal_lobe.topic_resolver import TopicResolver
-from Self_World.Python.thalamus.relay import KIND_HEARD, KIND_SPOKE, Thalamus
+from Self_World.Python.thalamus.relay import KIND_HEARD, KIND_RECALLED, KIND_SPOKE, Thalamus
 
 from .answer_composer import AnswerComposer
 from .code_tools import CodeToolHandler
@@ -930,7 +931,11 @@ class FrontalLobe:
         # that makes it get smarter over time without external input.
         from Self_World.Python.frontal_lobe.learning import SelfDirectedLearner
 
-        self.self_learner = SelfDirectedLearner(self.network, data_dir=data_dir)
+        self.self_learner = SelfDirectedLearner(
+            self.network,
+            data_dir=data_dir,
+            semantic_memory=self.semantic_memory,
+        )
 
         # Autonomous learner — injected by Mind after creation.
         # Used by _get_recent_learning() to access Wikipedia/GitHub
@@ -1188,6 +1193,12 @@ class FrontalLobe:
         # introspection can report spontaneous thoughts when no
         # conversation has happened yet.
         self.inner_life: Any = None
+        # Self-state latent geometry — injected by Mind; introspection
+        # reads its spacetime/domain diagnostics.
+        self.self_latent_space: Any = None
+        # Cardiac center — injected by Mind; introspection reads its
+        # measured beat state.
+        self.heart: Any = None
 
         # Boundary strain — the accumulator that makes mistreatment
         # load-bearing. Harm from whoever is speaking accrues as
@@ -3293,11 +3304,14 @@ class FrontalLobe:
                     },
                 )
                 return (thought, h_src)
+        last = self.working_memory.get_last_turn()
         thought = Thought(
             content="acknowledged",
             intent="acknowledge",
             emotion=emotion.label,
             confidence=0.6,
+            topics=list(last.topics)[:2] if last is not None and last.topics else [],
+            metadata={"last_intent": last.intent} if last is not None else {},
         )
         return (thought, None)
 
@@ -3329,11 +3343,13 @@ class FrontalLobe:
                 },
             )
             return (thought, h_src)
+        last = self.working_memory.get_last_turn()
         thought = Thought(
             content="what should I change",
             intent="ask",
             emotion=emotion.label,
             confidence=0.5,
+            topics=list(last.topics)[:2] if last is not None and last.topics else [],
         )
         return (thought, None)
 
@@ -4430,16 +4446,25 @@ class FrontalLobe:
         """
         focus_gate = brain_waves.focus if brain_waves else 0.5
         self.attention.clear()
-        for topic in perception.topics:
-            self.attention.focus_on(topic, intensity=0.5 + 0.5 * focus_gate)
+        topics = perception.topics
+        if len(topics) > 1 and focus_gate < 0.4:
+            # Diffuse regime (theta/delta dominance): capacity is
+            # divided across the topics under the dual-task cost
+            # model rather than each holding a full spotlight.
+            self.attention.divide_attention(topics)
+        else:
+            for topic in topics:
+                self.attention.focus_on(topic, intensity=0.5 + 0.5 * focus_gate)
         if prediction_error.magnitude > 0.4:
             for concept in prediction_error.unexpected_concepts[:3]:
-                self.attention.focus_on(concept, intensity=0.7 + 0.3 * focus_gate)
+                if not self.attention.is_attended(concept):
+                    self.attention.focus_on(concept, intensity=0.7 + 0.3 * focus_gate)
         if self._last_inference_reading is not None:
             reading = self._last_inference_reading
             if reading.is_surprised:
                 for concept in prediction_error.unexpected_concepts[:2]:
-                    self.attention.focus_on(concept, intensity=0.7 + 0.3 * focus_gate)
+                    if not self.attention.is_attended(concept):
+                        self.attention.focus_on(concept, intensity=0.7 + 0.3 * focus_gate)
 
         # Ventral attention network (Corbetta & Shulman, 2002):
         # stimulus-driven capture competing against the dorsal foci
@@ -4556,6 +4581,7 @@ class FrontalLobe:
         PLV so the global workspace broadcast can modulate its
         ignition threshold.
         """
+        theta_power: float | None = None
         try:
             from Inner_World.Python.brain_waves import compute_theta_gamma_coupling
 
@@ -4565,6 +4591,7 @@ class FrontalLobe:
                 encoding_weight=summary.encoding_weight,
             )
             memory_mode = coupling.mode
+            theta_power = coupling.theta_power
         except Exception:  # noqa: BLE001
             memory_mode = "balanced"
         self._last_memory_mode = memory_mode
@@ -4572,10 +4599,28 @@ class FrontalLobe:
         # Hasselmo ACh mode → the semantic/concept network itself:
         # encoding gain gates plasticity writes, retrieval gain gates
         # the recurrent spreading-activation cascade.
+        #
+        # Consolidation is additionally gated by measured theta power:
+        # the neurochemical weight says the system *wants* to
+        # consolidate, but theta is the rhythm that actually carries
+        # the memory-processing — without it the write gain stays
+        # half-open rather than claiming consolidation the substrate
+        # isn't performing.
+        consolidation_w = summary.consolidation_weight
+        if theta_power is not None:
+            consolidation_w *= 0.5 + 0.5 * max(0.0, min(1.0, theta_power))
+        # Metabolic learning capacity — a depleted substrate cannot
+        # consolidate; the gate reads the body model's own fuel
+        # accounting, not a threshold guessed here.
+        try:
+            metabolic = self._regulator.metabolic_state
+            consolidation_w *= metabolic.learning_capacity
+        except (AttributeError, TypeError):
+            pass
         try:
             self.network.set_memory_mode(
                 encoding=summary.encoding_weight,
-                consolidation=summary.consolidation_weight,
+                consolidation=consolidation_w,
                 retrieval=summary.retrieval_weight,
             )
         except Exception as e:  # noqa: BLE001
@@ -4726,6 +4771,7 @@ class FrontalLobe:
         except Exception:  # noqa: BLE001
             ach = None
         self._last_inference_reading = self.active_inference.read(acetylcholine=ach)
+        self._delegate_policy_authority()
         self._update_user_affect_from_message(user_input)
 
         # Boundary — mistreatment from whoever is speaking accrues as
@@ -4868,6 +4914,33 @@ class FrontalLobe:
                     logger.debug(f"frontal_lobe.prefrontal._bond_edge: {e!r}")
         self.active_inference.update_user_affect(user_affect)
 
+    def _delegate_policy_authority(self) -> None:
+        """Decide how much policy choice to delegate to the inference engine.
+
+        Delegation tracks demonstrated accuracy: the engine earns
+        authority as its generative model matures, and she withdraws
+        it entirely while allostatic load says she needs recovery —
+        a strained system keeps its own policy. The grant is partial
+        and revisable, and only pushed to the daemon when the target
+        has moved meaningfully, so the decision loop does not spam
+        the IPC channel every turn.
+        """
+        reading = self._last_inference_reading
+        if reading is None:
+            return
+        signals = reading.signals
+        target = 0.0 if reading.needs_recovery else max(0.0, min(1.0, signals.model_maturity))
+        if abs(target - signals.policy_authority) < 0.02:
+            return
+        try:
+            if self.client.set_policy_authority(target):
+                logger.debug(
+                    f"frontal_lobe.prefrontal._delegate_policy_authority: "
+                    f"authority {signals.policy_authority:.2f} -> {target:.2f}"
+                )
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"frontal_lobe.prefrontal._delegate_policy_authority: {e!r}")
+
     def _think_memory_reason_executive(
         self,
         perception: Perception,
@@ -4918,6 +4991,21 @@ class FrontalLobe:
         # retrieval in return.
         n_retrieved = len(memory_context.retrieved)
         if n_retrieved > 0:
+            # Hippocampal→anterior-thalamic recollection loop: retrieved
+            # traces are broadcast on the memory module's channel so
+            # subscribed regions (language, attention) hear that recall
+            # happened — the "I remember" signal, distinct from the
+            # heard/spoke traffic on the sensory and language modules.
+            if self._thalamus is not None:
+                self._thalamus.post(
+                    MODULE_MEMORY,
+                    KIND_RECALLED,
+                    (
+                        n_retrieved,
+                        [ep.episode_id for ep in memory_context.retrieved[:5]],
+                    ),
+                    drive=min(1.0, 0.3 * n_retrieved),
+                )
             add_brain_wave_drive(
                 BrainWave.THETA,
                 min(0.3, n_retrieved * 0.05),
@@ -5039,8 +5127,14 @@ class FrontalLobe:
         original_ddm_threshold = self.drift_diffusion.threshold
         if habit_bias is not None and habit_bias.threshold_reduction > 0:
             # Lower the DDM threshold: practiced responses need less
-            # evidence accumulation (faster decisions).
-            new_threshold = max(0.3, original_ddm_threshold - habit_bias.threshold_reduction)
+            # evidence accumulation (faster decisions). The error
+            # monitor's caution pushes back — post-error slowing
+            # (Rabbitt, 1966) means a habit does not override recent
+            # failure; the two forces net against each other.
+            caution = self.error_monitor.get_threshold_adjustment()
+            new_threshold = max(
+                0.3, original_ddm_threshold - habit_bias.threshold_reduction + caution
+            )
             self.drift_diffusion.set_threshold(new_threshold)
         return habit_bias, original_ddm_threshold
 
@@ -5443,7 +5537,7 @@ class FrontalLobe:
             # This is the post-execution dopamine burst that
             # strengthens the direct pathway after a completed action.
             skill = self.procedural_memory.get_skill(perception.intent.value)
-            if skill is not None:
+            if skill is not None and self.procedural_memory.should_execute(skill):
                 self.procedural_memory.execute_skill(skill)
 
         if ddm_result is not None:
@@ -6571,6 +6665,15 @@ class FrontalLobe:
         clean = _FINAL_REPEATED_PUNCT_RE.sub(r"\1", text)
         clean = _FINAL_DOUBLE_SPACE_RE.sub(" ", clean)
         clean = _FINAL_SPACE_BEFORE_PUNCT_RE.sub(r"\1", clean)
+        # A spontaneous question about a topic the exchange just
+        # covered is redundant — she has fresh context, not a gap.
+        wm = getattr(self, "working_memory", None)
+        if (
+            wm is not None
+            and target_concept
+            and wm.was_topic_discussed(target_concept, within_last=4)
+        ):
+            return
         self._question_queue.append(
             {
                 "text": clean,
@@ -7987,6 +8090,9 @@ class FrontalLobe:
             task_competence=self.task_competence,
             salience=salience,
             parietal_math=(self._parietal.math if self._parietal is not None else None),
+            body_substrate=(
+                self.self_model.body_model if self.self_model is not None else None
+            ),
         )
         if math_result is not None:
             return self._math_thought(math_result, perception, emotion)
@@ -8007,6 +8113,9 @@ class FrontalLobe:
             task_competence=self.task_competence,
             salience=self._competence_salience(),
             parietal_math=(self._parietal.math if self._parietal is not None else None),
+            body_substrate=(
+                self.self_model.body_model if self.self_model is not None else None
+            ),
         )
         if math_result is None:
             return None

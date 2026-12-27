@@ -621,7 +621,20 @@ class CodeLearner:
         if not result.analyzed:
             return result
 
+        reviewing = rel in self._analyzed_files
         self._analyzed_files.add(rel)
+
+        # Spaced-review strengthening: a re-analysis consolidates the
+        # module concept's confidence past the merge's max() — each
+        # review adds a little more, diminishing with repetition.
+        if reviewing:
+            concept = self._module_concept_for(rel)
+            if concept is not None:
+                concept.confidence = min(
+                    1.0,
+                    concept.confidence
+                    + self._spaced_repetition.strengthen_concept(rel, concept.id),
+                )
 
         # Record complexity and schedule re-analysis
         self._record_file_complexity(rel, result.functions, result.classes, result.lines)
@@ -1045,9 +1058,13 @@ class CodeLearner:
         ]
         return {
             "files_analyzed": len(self._analyzed_files),
+            "explored_files": len(self.explored_files),
             "code_concepts": len(code_concepts),
             "concept_names": code_concepts,
             "project_root": str(self.project_root),
+            # What her curiosity would pick up next — the same
+            # information-value ranking investigate_code walks.
+            "next_file": self.select_next_file(),
         }
 
     # ── Curiosity-driven exploration ──────────────────────────────
@@ -1183,6 +1200,19 @@ class CodeLearner:
                 break
             investigated.add(decision.filepath)
             reasons[decision.filepath] = decision.reason
+            logger.debug(
+                "code_learner.investigate_next: %s score=%.3f novelty=%.2f "
+                "uncertainty=%.2f dependency=%.2f goal=%.2f change=%.2f "
+                "retention=%.2f",
+                decision.filepath,
+                decision.score,
+                decision.novelty,
+                decision.uncertainty,
+                decision.dependency_value,
+                decision.goal_relevance,
+                decision.change_pressure,
+                decision.retention_pressure,
+            )
             results.append(self.learn_file(decision.filepath, force=True, should_stop=should_stop))
         return CodeLearningResult(
             files_analyzed=len(results),
@@ -1395,6 +1425,8 @@ class CodeLearner:
                 continue
             props = concept.properties
             props["qualified"] = sym.qualified
+            if sym.decorators:
+                props["decorators"] = sym.decorators
             if sym.kind in ("function", "method"):
                 props["complexity"] = sym.complexity
                 props["params"] = sym.params

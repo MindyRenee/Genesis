@@ -509,7 +509,13 @@ class Vocabulary:
             if len(text.split()) > 3:
                 continue
             scored[text] = max(scored.get(text, 0.0), level * 0.15)
-        pool = scored if len(scored) >= 2 else {**seed_scored, **scored}
+        # Learned words compete as their own pool only when the slot
+        # actually has acquired utterances and enough of them to be a
+        # real niche; otherwise seed templates merge in as fallback.
+        learned_niche = (
+            self._network.has_learned_utterances(slot_name) and len(scored) >= 2
+        )
+        pool = scored if learned_niche else {**seed_scored, **scored}
         # Slot-specific message-level candidates — material composed
         # from context (e.g. her own name) competes alongside the
         # lexicon on equal footing.
@@ -2112,6 +2118,9 @@ class Vocabulary:
             # The queried content for the typed accessors — a cause, a
             # color, a joined list — carried as one speakable slot.
             "detail": situation_answer.get("detail", ""),
+            # The model's yes/no/unknown verdict for the size and
+            # positional accessors.
+            "verdict": situation_answer.get("verdict", ""),
         }
         try:
             return template.format(**fill)

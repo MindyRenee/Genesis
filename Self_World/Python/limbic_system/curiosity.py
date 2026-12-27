@@ -67,6 +67,7 @@ system. It has its own drive to understand.
 from __future__ import annotations
 
 import logging
+import math
 import time
 from collections import deque
 from dataclasses import dataclass, field
@@ -531,6 +532,31 @@ class Curiosity:
         max_questions: int,
     ) -> list[Question]:
         """Sort, set should_ask, and truncate the question list."""
+        # Each curiosity type is driven by its signature chemical —
+        # the same gap is worth more when the seeking chemistry is
+        # above its own baseline (DA→perceptual, ACh→epistemic,
+        # OXY→social). Gain is the level's ratio to baseline, clamped
+        # so a saturated channel amplifies at most 1.5x and a depleted
+        # one still leaves half the drive standing.
+        chemicals = getattr(emotion, "chemicals", None) or {}
+        for q in questions:
+            chem_name = q.curiosity_type.primary_neurochemical
+            try:
+                from Self_World.Python.chemistry import spec as _chem_spec
+
+                baseline = float(getattr(_chem_spec(chem_name), "baseline", 0.0) or 0.3)
+            except Exception:  # noqa: BLE001 — missing spec → neutral gain
+                baseline = 0.3
+            level = chemicals.get(chem_name)
+            try:
+                level_f = float(level) if level is not None else baseline
+            except (TypeError, ValueError):
+                level_f = baseline
+            if not math.isfinite(level_f) or baseline <= 0.0:
+                continue
+            gain = min(1.5, max(0.5, level_f / baseline))
+            q.curiosity_score *= gain
+
         # Sort by combined curiosity score and information gain.
         # Questions with high info gain are prioritized, weighted by
         # curiosity score — a gap it's not curious about isn't worth

@@ -75,7 +75,17 @@ def named_thread(
     """
 
     def _named() -> None:
-        _set_comm(comm if comm is not None else name)
+        expected = comm if comm is not None else name
+        _set_comm(expected)
+        # Verify the kernel name actually landed — prctl can silently
+        # truncate or refuse, and a mislabeled worker is exactly the
+        # diagnostic confusion comm naming exists to prevent.
+        actual = comm_name()
+        want = expected.encode("utf-8", "replace")[:_COMM_MAX].decode("utf-8", "replace")
+        if actual != want:
+            logger.debug(
+                f"genesis_client.threads.named_thread: comm {actual!r} != {expected!r}"
+            )
         target(*args, **(kwargs or {}))
 
     return threading.Thread(target=_named, name=name, daemon=daemon)

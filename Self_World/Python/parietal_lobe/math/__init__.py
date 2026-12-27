@@ -63,7 +63,9 @@ import re
 from .abstract_algebra import (
     GroupResult,
     compose_text,
+    generated_text,
     looks_like_group,
+    orbit_text,
     order_text,
 )
 from .abstract_algebra import (
@@ -79,7 +81,7 @@ from .algebra import (
     solve,
 )
 from .arithmetic import CalcResult, evaluate
-from .axioms import AxiomResult, classify_text, looks_like_axioms
+from .axioms import AxiomResult, canonical_table_text, classify_text, looks_like_axioms
 from .calculus import (
     derivative_at_text,
     derivative_text,
@@ -93,6 +95,7 @@ from .combinatorics import (
     choose_text,
     derange_text,
     looks_like_counting,
+    multinomial_text,
 )
 from .complex_analysis import (
     ComplexResult,
@@ -100,6 +103,7 @@ from .complex_analysis import (
     power_text,
     roots_text,
     roots_unity_text,
+    winding_text,
 )
 from .complex_analysis import (
     describe_text as complex_describe_text,
@@ -142,6 +146,7 @@ from .number_theory import (
 )
 from .proof import (
     ProofResult,
+    deduce_text,
     entail_text,
     looks_like_proof,
     satisfiable_text,
@@ -152,6 +157,9 @@ from .real_analysis import (
     limit_text,
     looks_like_analysis,
     plot_text,
+    riemann_text,
+    root_text,
+    verify_limit_text,
 )
 from .real_analysis import (
     integral_text as numeric_integral_text,
@@ -161,6 +169,7 @@ from .topology import (
     TopoResult,
     describe_space_text,
     euler_surface,
+    interior_text,
     looks_like_topology,
 )
 from .trig import (
@@ -474,6 +483,14 @@ class ParietalMath:
         """Cycles, order, parity — the move's portrait."""
         return group_describe_text(text)
 
+    def permutation_orbit(self, text: str, x: int | None = None) -> GroupResult:
+        """One element's journey under the permutation until home."""
+        return orbit_text(text, x)
+
+    def permutation_generated(self, generators: list[str]) -> GroupResult:
+        """The subgroup a set of moves generates — closure, capped."""
+        return generated_text(generators)
+
     # ── Real analysis — limits made honest ──────────────────────
 
     def looks_like_analysis(self, text: str) -> bool:
@@ -491,6 +508,20 @@ class ParietalMath:
     def numeric_integral(self, text: str, lo: float, hi: float) -> AnalysisResult:
         """The definite integral by Simpson's quadrature."""
         return numeric_integral_text(_extract(text), lo, hi)
+
+    def verify_limit(
+        self, text: str, at: float, claimed: float, epsilon: float = 0.01
+    ) -> AnalysisResult:
+        """Check a claimed limit by answering the epsilon challenge."""
+        return verify_limit_text(_extract(text), at, claimed, epsilon)
+
+    def find_root(self, text: str, lo: float, hi: float) -> AnalysisResult:
+        """A root of the expression inside a sign-changing bracket."""
+        return root_text(_extract(text), lo, hi)
+
+    def riemann_sum(self, text: str, lo: float, hi: float, n: int = 1000) -> AnalysisResult:
+        """Left-endpoint Riemann sum over [lo, hi] with n rectangles."""
+        return riemann_text(_extract(text), lo, hi, n)
 
     # ── Complex analysis — the plane of numbers ─────────────────
 
@@ -513,6 +544,10 @@ class ParietalMath:
     def complex_roots(self, text: str, n: int) -> ComplexResult:
         """All n nth roots of a complex number."""
         return roots_text(text, n)
+
+    def winding_number(self, path: list[complex], center: complex = 0j) -> ComplexResult:
+        """How many times a closed path wraps a point."""
+        return winding_text(path, center)
 
     # ── Number theory — the integers' inner life ────────────────
 
@@ -553,6 +588,10 @@ class ParietalMath:
     def is_topology(self, n: int, opens: list[list[int]]) -> TopoResult:
         """Whether a collection of subsets is a topology on n points."""
         return describe_space_text(n, opens)
+
+    def topological_interior(self, n: int, opens: list[list[int]], subset: list[int]) -> TopoResult:
+        """The largest open set inside a given subset."""
+        return interior_text(n, opens, subset)
 
     # ── Geometry — shape with distance ──────────────────────────
 
@@ -609,6 +648,10 @@ class ParietalMath:
         """!n — permutations leaving nothing home."""
         return derange_text(n)
 
+    def multinomial(self, counts: list[int]) -> CountResult:
+        """n! / ∏ k_i! — arrangements of a multiset."""
+        return multinomial_text(counts)
+
     # ── Axioms — the ladder of laws ─────────────────────────────
 
     def looks_like_axioms(self, text: str) -> bool:
@@ -619,6 +662,10 @@ class ParietalMath:
         """Which rung a Cayley table reaches, with the axiom it
         fails and the witness."""
         return classify_text(table)
+
+    def canonical_table(self, kind: str, n: int | None = None) -> AxiomResult:
+        """The cyclic group Z_n or the Klein four-group, tabulated."""
+        return canonical_table_text(kind, n)
 
     # ── Proof — valid inference ─────────────────────────────────
 
@@ -637,3 +684,8 @@ class ParietalMath:
     def entails(self, premises: list[tuple], goal: tuple) -> ProofResult:
         """Whether premises force a goal — or the countermodel."""
         return entail_text(premises, goal)
+
+    def deduce(self, premises: list[tuple], goal: tuple) -> ProofResult:
+        """Whether the goal is derivable by chained modus ponens and
+        modus tollens — the syntactic counterpart to entailment."""
+        return deduce_text(premises, goal)

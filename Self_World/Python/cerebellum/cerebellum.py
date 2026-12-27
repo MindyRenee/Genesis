@@ -32,3 +32,7 @@ class Cerebellum:
         self.sensorimotor = SensorimotorLayer(
             on_neuro_impulse=on_neuro_impulse,
         )
+
+    def calibration_report(self) -> dict[str, dict[str, float | bool]]:
+        """The motor layer's per-action calibration table."""
+        return self.sensorimotor.calibration_report()

@@ -1479,10 +1479,23 @@ class SituationModel:
             return "Situation model: nothing in mind."
         parts = ", ".join(self.active_participants()) or "no one"
         last = self.events[-1].describe()
+        n_bound = len(self.events[-1].bound_to)
+        bound_note = f", bound to {n_bound} prior" if n_bound else ""
+        stale = self.stale_locations()
+        stale_note = f", {len(stale)} stale locations" if stale else ""
         return (
-            f"Situation model: episode {self._episode} of "
+            f"Situation model: episode {self.current_episode} of "
             f"{self.episode_count}, {len(self.events)} events, "
-            f"active: {parts}. Last: {last}."
+            f"active: {parts}{bound_note}{stale_note}. Last: {last}."
+        )
+
+    def stale_locations(self, window: int = 30) -> list[str]:
+        """Entities whose location hasn't been re-asserted in ``window``
+        events — beliefs the discourse has moved past without confirming."""
+        return sorted(
+            name
+            for name, e in self.entities.items()
+            if e.location is not None and self._seq - e.location_seq > window
         )
 
     def direction_of(self, place: str, rel: str) -> str | None:

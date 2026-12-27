@@ -237,3 +237,45 @@ def integral_text(text: str, lo: float, hi: float) -> AnalysisResult:
         return AnalysisResult("integral", text, "", False, str(e))
     val = simpson(f, lo, hi)
     return AnalysisResult("integral", text, f"{val:.8g}", True, data={"value": val})
+
+
+def verify_limit_text(
+    text: str, at: float, claimed: float, epsilon: float = 0.01
+) -> AnalysisResult:
+    """ "verify lim f = L" — the challenger answered: find a delta
+    that holds, or report the claim undecided."""
+    try:
+        f = fn_of(text)
+    except ParseError as e:
+        return AnalysisResult("limit", text, "", False, str(e))
+    return verify_limit(f, at, claimed, epsilon)
+
+
+def root_text(text: str, lo: float, hi: float) -> AnalysisResult:
+    """ "root of f between a and b" — bisection over a sign change."""
+    try:
+        f = fn_of(text)
+    except ParseError as e:
+        return AnalysisResult("root", text, "", False, str(e))
+    root = bisection(f, lo, hi)
+    if root is None:
+        return AnalysisResult(
+            "root",
+            text,
+            "no root — the function doesn't change sign on the interval",
+            False,
+            error="no sign change",
+        )
+    return AnalysisResult(
+        "root", text, f"{root:.10g}", True, data={"root": root, "bracket": (lo, hi)}
+    )
+
+
+def riemann_text(text: str, lo: float, hi: float, n: int = 1000) -> AnalysisResult:
+    """ "riemann sum of f from a to b" — left-endpoint accumulation."""
+    try:
+        f = fn_of(text)
+    except ParseError as e:
+        return AnalysisResult("riemann", text, "", False, str(e))
+    val = riemann_sum(f, lo, hi, n)
+    return AnalysisResult("riemann", text, f"{val:.8g}", True, data={"value": val, "n": n})

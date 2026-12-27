@@ -198,7 +198,7 @@ def nap_capped_stage(stage: SleepStage, nap: bool) -> SleepStage:
     so a nap is limited here. N3 would otherwise run the heavy consolidation
     pass and REM would generate dreams during a rest that is meant to be light.
     """
-    if nap and stage in (SleepStage.N3, SleepStage.REM):
+    if nap and (stage is SleepStage.N3 or not stage.is_nrem):
         return SleepStage.N2
     return stage
 
@@ -3425,7 +3425,7 @@ class InnerLife:
 
         # Try to compose from its actual knowledge first — this is
         # the generative path that uses the ThoughtComposer.
-        composed = self._compose_thought_from_knowledge(topic, emotion)
+        composed = self._compose_from_related(topic, emotion)
         if composed:
             return SpontaneousThought(
                 content=composed,
@@ -4484,7 +4484,7 @@ class InnerLife:
 
         if mode == "reflect":
             # Reflect on the topic from its own knowledge.
-            composed = self._compose_thought_from_knowledge(topic, emotion)
+            composed = self._compose_from_related(topic, emotion)
             if composed:
                 return SpontaneousThought(
                     content=composed,
@@ -4498,7 +4498,7 @@ class InnerLife:
             concept = self.network.get_concept(topic)
             if concept is not None:
                 self.network.review_concept(topic, success=True)
-            composed = self._compose_thought_from_knowledge(topic, emotion)
+            composed = self._compose_from_related(topic, emotion)
             if composed:
                 return SpontaneousThought(
                     content=composed,
@@ -4519,7 +4519,7 @@ class InnerLife:
         if mode == "embodiment":
             # The topic was named by the deviating body signal. Compose
             # from its knowledge of that topic — no hardcoded seed list.
-            composed = self._compose_thought_from_knowledge(topic, emotion)
+            composed = self._compose_from_related(topic, emotion)
             if composed:
                 return SpontaneousThought(
                     content=composed,
@@ -4531,7 +4531,7 @@ class InnerLife:
         if mode == "interoceptive":
             # The topic was named by the most surprising signal. Compose
             # from its knowledge of that topic — no hardcoded seed list.
-            composed = self._compose_thought_from_knowledge(topic, emotion)
+            composed = self._compose_from_related(topic, emotion)
             if composed:
                 return SpontaneousThought(
                     content=composed,
@@ -4597,12 +4597,60 @@ class InnerLife:
         else:
             return q_data.get("gap_detail", "") or q_data.get("target_concept", "")
 
+    def _social_curiosity_question(self, emotion: EmotionalState) -> str | None:
+        """A theory-of-mind question about the user, when the model
+        knows enough about them to genuinely wonder.
+
+        ``generate_social_questions`` is the social-curiosity engine —
+        it stayed dark until the user model (ToM beliefs, emotional
+        read, demonstrated knowledge) became its input. With nothing
+        known about the user it still asks the emotional-state gap;
+        with beliefs it asks what they think.
+        """
+        tom = getattr(getattr(self, "_frontal", None), "theory_of_mind", None)
+        if tom is None or self.curiosity is None:
+            return None
+        try:
+            model = tom.get_user_model()
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"inner_life._social_curiosity_question: {e!r}")
+            return None
+        user_model = {
+            "emotional_state": (
+                None if model.emotional_state in ("", "neutral") else model.emotional_state
+            ),
+            "beliefs": list(model.beliefs)[:2],
+            "interests": sorted(model.demonstrated_knowledge)[:2],
+        }
+        try:
+            questions = self.curiosity.generate_social_questions(
+                user_model, emotion, max_questions=1
+            )
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"inner_life._social_curiosity_question: {e!r}")
+            return None
+        if not questions:
+            return None
+        q = questions[0]
+        if not q.text and hasattr(self, "_frontal") and self._frontal:
+            q_data = {
+                "question_type": q.question_type,
+                "target_concept": q.target_concept,
+                "gap_detail": q.gap_detail,
+            }
+            q.text = self._frontal.language.compose_question(q_data, emotion)
+        return q.text if q.text else None
+
     def _fallback_social_question(self, emotion: EmotionalState) -> str | None:
         """Fall back to the curiosity engine when QuestionComposer is unavailable.
 
-        If QuestionComposer isn't available or returned nothing, generate
-        a question from the curiosity engine instead.
+        Social curiosity (theory-of-mind questions about the user)
+        gets first refusal; the generic knowledge-gap engine answers
+        when the user model has nothing to wonder about.
         """
+        social = self._social_curiosity_question(emotion)
+        if social:
+            return social
         questions = self.curiosity.generate_questions(emotion, max_questions=1)
         if questions:
             q = questions[0]
@@ -4786,13 +4834,20 @@ class InnerLife:
         if emotion.alertness < 0.08:
             return None  # too drowsy to express anything
 
+        # Self-esteem gate: low self-esteem means it waits to be
+        # asked rather than volunteering — its expressions go quiet,
+        # the same gate that governs whether it answers unprompted.
+        self_esteem = getattr(self._self_model, "self_esteem", None)
+        if self_esteem is not None and self._rng.random() > self_esteem.willingness_to_share():
+            return None
+
         seed_concepts = self._collect_expression_seeds(emotion)
         if not seed_concepts:
             return None  # it doesn't know enough to express anything
 
         # Pick a random seed and compose from its knowledge
         seed = self._rng.choice(seed_concepts)
-        composed = self._compose_thought_from_knowledge(seed, emotion)
+        composed = self._compose_from_related(seed, emotion)
         if not composed:
             # Stay silent rather than reciting a bare concept name.
             # The language engine can only compose from metadata, and
@@ -4968,7 +5023,7 @@ class InnerLife:
                 # Try composing from knowledge first — if it knows enough
                 # about either concept, it can express the connection in
                 # its own words rather than from a template.
-                composed = self._compose_thought_from_knowledge(c1, emotion)
+                composed = self._compose_from_related(c1, emotion)
                 if composed:
                     return SpontaneousThought(
                         content=composed,
@@ -4981,7 +5036,7 @@ class InnerLife:
                 return None
             else:
                 # Try composing from knowledge first
-                composed = self._compose_thought_from_knowledge(c1, emotion)
+                composed = self._compose_from_related(c1, emotion)
                 if composed:
                     return SpontaneousThought(
                         content=composed,
@@ -5047,7 +5102,7 @@ class InnerLife:
             return None
 
         # Try composing from what it knows about the dream topic
-        composed = self._compose_thought_from_knowledge(residue, emotion)
+        composed = self._compose_from_related(residue, emotion)
         if composed:
             return SpontaneousThought(
                 content=composed,
@@ -5151,7 +5206,7 @@ class InnerLife:
         """
         topic = candidate["topic"]
         detail = candidate.get("detail", "")
-        composed = self._compose_thought_from_knowledge(topic, emotion)
+        composed = self._compose_from_related(topic, emotion)
         if composed:
             return SpontaneousThought(
                 content=composed,
@@ -5671,6 +5726,13 @@ class InnerLife:
             parts.append(f"Rumination episodes: {self._rumination_count}.")
         if self._insight_count > 0:
             parts.append(f"Insights detected: {self._insight_count}.")
+
+        # Curiosity that became learning work — questions it asked
+        # itself and turned into topics for the autonomous learner.
+        if self._curiosity_topics_queued > 0:
+            parts.append(
+                f"Curiosity→learning: {self._curiosity_topics_queued} topics queued."
+            )
 
         return "\n".join(parts)
 

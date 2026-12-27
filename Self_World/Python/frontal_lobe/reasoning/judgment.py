@@ -119,6 +119,18 @@ class Judge:
             return Judgment(_describe_prop(prop), Stance.SUSPEND, 0.5, 0.0)
         return self.of(self.ledger.check(prop), content=_describe_prop(prop))
 
+    def degree_of(self, prop: Proposition) -> float | None:
+        """The claim's standing correspondence degree — the posterior
+        as it stands *before* this proposition is checked again.
+
+        ``judge`` folds each check into the ledger, so repeated
+        judgments on the same claim inflate its evidence. This is the
+        read-only read: what the ledger already believes, untouched.
+        """
+        if self.ledger is None:
+            return None
+        return self.ledger.degree_of(prop)
+
     def of(self, corr: Correspondence, content: str = "") -> Judgment:
         """Render a stance from one correspondence check."""
         if corr.claim is not None and not content:

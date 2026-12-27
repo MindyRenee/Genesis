@@ -1721,6 +1721,32 @@ class ConceptNetwork(
             "from {subject}, head {detail} to reach the {place}",
             "to get from {subject} to the {place}, go {detail}",
         ],
+        # The protagonist index — {detail} recounts the entity's
+        # events, most recent first.
+        "events": [
+            "{subject} has been {detail}",
+            "so far {subject} has {detail}",
+            "here is what {subject} has been doing: {detail}",
+        ],
+        # Size and positional queries — {verdict} is the model's
+        # yes/no answer, {place} the second term, {detail} the
+        # relation phrase for "position".
+        "bigger": [
+            "{verdict}, {subject} is bigger than the {place}",
+            "{verdict} — {subject} is larger than the {place}",
+        ],
+        "smaller": [
+            "{verdict}, {subject} is smaller than the {place}",
+            "{verdict} — {subject} is tinier than the {place}",
+        ],
+        "fits": [
+            "{verdict}, the {subject} fits in the {place}",
+            "{verdict} — the {subject} fits inside the {place}",
+        ],
+        "position": [
+            "{verdict}, the {subject} is {detail} the {place}",
+            "{verdict} — the {subject} sits {detail} the {place}",
+        ],
         # Structural analogy — {detail} is the joined isomorph list.
         "analogy": [
             "{subject} is structurally like {detail}",

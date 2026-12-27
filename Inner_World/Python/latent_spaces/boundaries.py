@@ -217,6 +217,23 @@ class LatentSpaceGraph:
                 for edge in self._boundaries.values()
             ),
             "flow_count": len(self._history),
+            # Flow magnitudes — the audit norms recorded at each
+            # crossing, aggregated so boundary traffic intensity is
+            # visible without exposing latent values themselves.
+            "flow_norms": {
+                "input_mean": (
+                    sum(r.input_norm for r in self._history) / len(self._history)
+                    if self._history
+                    else 0.0
+                ),
+                "output_mean": (
+                    sum(r.output_norm for r in self._history) / len(self._history)
+                    if self._history
+                    else 0.0
+                ),
+                "input_max": max((r.input_norm for r in self._history), default=0.0),
+                "output_max": max((r.output_norm for r in self._history), default=0.0),
+            },
         }
 
 

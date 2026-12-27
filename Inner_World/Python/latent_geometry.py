@@ -160,6 +160,18 @@ class GrassmannianSubspaceModule:
             raise ValueError(f"states must have {self.latent_dim} columns")
         return values @ self._projector, self._projector.copy()
 
+    def coordinates(self, states: Any) -> FloatArray:
+        """Recover the k-dimensional coordinates on the subspace.
+
+        ``forward`` returns states in ambient space; this returns the
+        same information in the subspace's own basis — the coefficients
+        ``basisᵀx`` a Grassmannian point actually lives in.
+        """
+        values = _matrix(states, "states")
+        if values.shape[1] != self.latent_dim:
+            raise ValueError(f"states must have {self.latent_dim} columns")
+        return values @ self._basis
+
 
 @dataclass(slots=True)
 class SelfConsistencyInformationGeometry:
@@ -350,6 +362,7 @@ class SelfLatentSpaceArchitecture:
             narrative, np.array([[efficacy_value]], dtype=np.float64)
         )
         subspace, projector = self.grassmannian.forward(fiber)
+        subspace_coords = self.grassmannian.coordinates(subspace)
         consistency_metric, coherence_loss, predicted = self.consistency_geometry.forward(
             previous, fiber
         )
@@ -373,6 +386,7 @@ class SelfLatentSpaceArchitecture:
             "efficacy_weight": float(efficacy_weight[0]),
             "agency_fiber_states": fiber[0].tolist(),
             "grassmannian_subspace_states": subspace[0].tolist(),
+            "grassmannian_subspace_coordinates": subspace_coords[0].tolist(),
             "grassmannian_projection_operator": projector.tolist(),
             "consistency_information_metric": consistency_metric[0].tolist(),
             "coherence_loss": float(coherence_loss[0]),

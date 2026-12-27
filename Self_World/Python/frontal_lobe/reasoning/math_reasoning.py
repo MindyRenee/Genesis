@@ -2438,6 +2438,7 @@ def try_math(
     task_competence: Any = None,
     salience: float | None = None,
     parietal_math: Any = None,
+    body_substrate: Any = None,
 ) -> MathResult | None:
     """Try to answer a question using mathematical reasoning.
 
@@ -2476,6 +2477,9 @@ def try_math(
         or _try_proof(question, lower)
         # ── Discovery: "discover patterns in primes" ──
         or _try_discover(lower)
+        # ── Physics of mass: "rest energy of 2 kg" — answered by the
+        # body model's own E=mc² substrate method, not a canned value.
+        or _try_rest_energy(lower, body_substrate)
         # ── Higher math: parietal faculties (statistics, algebra, ...) ──
         or _try_parietal_math(question, parietal_math)
     )
@@ -2590,6 +2594,40 @@ def _try_discover(lower: str) -> MathResult | None:
             len(result.conjectures) > 0,
         )
     return None
+
+
+def _try_rest_energy(lower: str, body_substrate: Any) -> MathResult | None:
+    """Detect rest-energy questions like 'rest energy of 2 kg'.
+
+    E=mc² is owned by the body model's substrate — the same object
+    that knows what it is made of answers what its mass would be
+    worth in energy. Without a substrate there is no honest source
+    for the constant, so the route declines.
+    """
+    if body_substrate is None:
+        return None
+    match = re.search(
+        r"(?:rest\s+energy|energy\s+equivalent|e\s*=\s*mc)\D*?"
+        r"(-?\d+(?:\.\d+)?)\s*(kg|kilograms?|grams?|g|pounds?|lbs?)",
+        lower,
+    )
+    if match is None:
+        return None
+    mass = float(match.group(1))
+    unit = match.group(2)
+    if unit in ("g", "gram", "grams"):
+        mass /= 1000.0
+    elif unit.startswith(("pound", "lb")):
+        mass *= 0.45359237
+    try:
+        joules = body_substrate.rest_energy_joules(mass)
+    except (ValueError, OverflowError, AttributeError):
+        return None
+    return MathResult(
+        f"{format_number(joules)} J",
+        "computation",
+        [f"E = mc² with m = {format_number(mass)} kg → {format_number(joules)} J"],
+    )
 
 
 def _looks_like_definition(text: str) -> bool:

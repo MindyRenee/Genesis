@@ -459,7 +459,7 @@ class ChemistrySleepTracker:
 
         # ── Nap cap: light sleep only ────────────────────────────
         stage = raw
-        if self.nap and stage in (SleepStage.N3, SleepStage.REM):
+        if self.nap and (stage is SleepStage.N3 or not stage.is_nrem):
             stage = SleepStage.N2
 
         # ── Bookkeeping ──────────────────────────────────────────
@@ -1001,4 +1001,9 @@ class HippocampalReplay:
 
     def describe(self) -> str:
         """Human-readable description of the replay state."""
-        return f"[replay] {self._replay_count} bursts, {len(self._queue)} queued"
+        text = f"[replay] {self._replay_count} bursts, {len(self._queue)} queued"
+        if self._queue:
+            oldest_age = time.time() - self._queue[0].queued_at
+            if oldest_age > 0:
+                text += f", oldest {oldest_age / 60:.0f}m"
+        return text

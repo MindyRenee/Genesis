@@ -24,9 +24,19 @@ she learned from each level to the next (see ``DIRECTIONS.md``).
 The Rust body (``Outer_World.Rust.src.games``) holds the search: negamax
 with alpha-beta pruning over game trees, and A* over implicit state
 spaces.
+Mirror map — ``Outer_World.Rust.src.games``:
+    ``tree.rs``      ↔ ``arena.py``        (game-tree structure)
+    ``search.rs``    ↔ ``arena.py``        (negamax, alpha-beta, A*)
+    ``memory.rs``    ↔ ``memory.py``       (TD(0) learning, paths)
+    ``sight.rs``     ↔ ``sight.py``        (palette, diff, shapes, sig)
+    ``arcade.rs``    ↔ ``arcade.py``,
+                      ``official.py``      (offer ranking, moves, reward)
+    — no counterpart: ``directions.py`` (text), session transports
+
 """
 # Rust mirror: ``Outer_World.Rust.src.games`` holds the structural
-# and mathematical body; this package holds the written description.
+# and mathematical body (search, memory, sight, the arcade's
+# choices); this package holds the written description.
 
 from __future__ import annotations
 

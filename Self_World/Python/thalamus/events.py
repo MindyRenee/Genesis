@@ -127,7 +127,15 @@ class SleepInertia:
         """Human-readable description of the sleep inertia state."""
         if not self.is_active:
             return "[inertia] clear"
-        return f"[inertia] {self.severity:.0%} severity, {self.remaining_seconds:.0f}s remaining"
+        wake_age = ""
+        if self.woke_at > 0.0:
+            import time as _time
+
+            wake_age = f", woke {max(0.0, _time.time() - self.woke_at):.0f}s ago"
+        return (
+            f"[inertia] {self.severity:.0%} severity, "
+            f"{self.remaining_seconds:.0f}s remaining{wake_age}"
+        )
 
 
 @dataclass(slots=True)

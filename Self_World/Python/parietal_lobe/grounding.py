@@ -117,6 +117,11 @@ def scene_facts(scene: Scene, ns: str = "scene") -> list[tuple[str, str, str]]:
                 _object_concept_name(ns, rel.object),
             )
         )
+    # Which object sits at the center of the visual field — the
+    # attentional prior, as a spatial fact.
+    center_obj = scene.object_at(scene.grid.height // 2, scene.grid.width // 2)
+    if center_obj is not None:
+        facts.append((_object_concept_name(ns, center_obj.index), "at_center_of", ns))
     return facts
 
 

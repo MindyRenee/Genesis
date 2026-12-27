@@ -901,7 +901,17 @@ class CognitiveProcessModel:
                 f"obs={lvl.observations}"
             )
         if self.feedback is not None:
-            lines.append(f"  feedback: meta_surprise={self.feedback.metacognitive_surprise:.3f}")
+            spawn_prune = ""
+            if self.feedback.level_spawned or self.feedback.level_pruned:
+                spawn_prune = (
+                    f" spawned={self.feedback.level_spawned}"
+                    f" pruned={self.feedback.level_pruned}"
+                )
+            lines.append(
+                f"  feedback: meta_surprise={self.feedback.metacognitive_surprise:.3f} "
+                f"type_error={self.feedback.error_type_distribution:.3f}"
+                f"{spawn_prune}"
+            )
         return "\n".join(lines)
 
     # ── Persistence ─────────────────────────────────────────────

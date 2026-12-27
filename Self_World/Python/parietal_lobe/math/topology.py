@@ -115,3 +115,20 @@ def describe_space_text(n: int, opens: list[list[int]]) -> TopoResult:
         else "not a topology — an axiom fails"
     )
     return TopoResult("topology", str(opens), out, True, data={"is_topology": ok})
+
+
+def interior_text(n: int, opens: list[list[int]], s: list[int]) -> TopoResult:
+    """ "interior of {1, 2} in the topology on 3 points [...]" — the
+    largest open set contained in s."""
+    fs = frozenset(frozenset(o) for o in opens)
+    inside = interior(n, fs, frozenset(s))
+    out = f"interior of {sorted(s)} is {sorted(inside)}" + (
+        "" if inside else " — empty, no open set fits inside"
+    )
+    return TopoResult(
+        "interior",
+        f"n={n}, opens={opens}, s={sorted(s)}",
+        out,
+        True,
+        data={"interior": sorted(inside), "opens": opens, "subset": sorted(s)},
+    )

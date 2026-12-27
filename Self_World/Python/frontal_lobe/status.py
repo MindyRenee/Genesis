@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import time
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from Self_World.Python.frontal_lobe.identity import EmergentIdentity, IdentityStage
@@ -952,6 +953,13 @@ class StatusMixin:
         hubs = self.brain.frontal.network._attach_orphans_to_hubs(max_new=2000)
         # Refresh topology — the network changed
         self.brain.frontal.topology = NetworkTopology(self.brain.frontal.network)
+        # Why each file was picked — the investigation's own account
+        # of what it chose to study and on what evidence.
+        reason_bits = ""
+        if result.investigation_reasons:
+            reason_bits = " Studied: " + "; ".join(
+                f"{Path(f).name} ({r})" for f, r in list(result.investigation_reasons.items())[:5]
+            )
         return (
             f"Analyzed {result.files_analyzed} source files. "
             f"Learned {result.concepts_added} code concepts and "
@@ -960,6 +968,7 @@ class StatusMixin:
             f"{result.total_classes} classes/structs across "
             f"{result.total_lines} lines of code. "
             f"Formed {bridges + assoc + hubs} new connections."
+            f"{reason_bits}"
         )
 
     def explore_files(self, path: str | None = None, max_files: int = 50) -> str:
@@ -1019,6 +1028,13 @@ class StatusMixin:
                     {"concept": name, "betweenness": round(b, 4)}
                     for name, b in topo.bridge_concepts(k=5)
                 ],
+                # Columnar/laminar anatomy and composition — where her
+                # knowledge sits (cortical columns, laminar layers),
+                # what kind it is (category, modality), where it came
+                # from (origin), which concepts anchor it (semantic
+                # hubs), and the memory-mode gains currently gating
+                # writes and retrieval.
+                "anatomy": self._concept_anatomy_status(),
             }
         except Exception as e:  # noqa: BLE001
             logger.debug(f"mind.status._topology_status_summary: {e!r}")
@@ -1031,6 +1047,63 @@ class StatusMixin:
                 "hub_concepts": [],
                 "bridge_concepts": [],
             }
+
+    def _concept_anatomy_status(self) -> dict[str, Any]:
+        """The knowledge network's columnar anatomy and composition.
+
+        Reads the network's own query APIs — column index, laminar
+        layer inference, category/modality classifiers, origin
+        provenance, semantic-hub flags, and the memory-mode gains —
+        so the *organization* of what she knows is introspectable,
+        not just its size.
+        """
+        try:
+            from Self_World.Python.temporal_lobe.concepts.types import (
+                ConceptCategory,
+                ConceptModality,
+            )
+
+            network = self.brain.frontal.network
+            hubs = network.semantic_hubs
+            columns = network.get_columns()
+            # Mean activation per column — population firing rate,
+            # not total activity, so big columns don't dominate.
+            top_columns = sorted(
+                ((col, network.get_column_activation(col)) for col in columns),
+                key=lambda kv: -kv[1],
+            )[:5]
+            return {
+                "columns": len(columns),
+                "top_active_columns": [
+                    {"column": col, "activation": round(act, 4)} for col, act in top_columns
+                ],
+                # Laminar breakdown of the most active column — which
+                # cortical layers its concepts occupy.
+                "top_column_layers": (
+                    network.get_column_layers(top_columns[0][0]) if top_columns else {}
+                ),
+                "layer_distribution": network.get_layer_distribution(),
+                "categories": {
+                    cat.value: len(network.get_by_category(cat)) for cat in ConceptCategory
+                },
+                "modalities": {
+                    mod.value: len(network.get_by_modality(mod)) for mod in ConceptModality
+                },
+                "concept_origins": {
+                    origin: len(network.find_concepts_by_origin(origin, limit=1_000_000))
+                    for origin in ("code", "identity", "learned", "conversation", "seed")
+                },
+                "semantic_hub_count": len(hubs),
+                "semantic_hubs": [c.id for c in hubs[:10]],
+                "memory_gains": {
+                    "encoding": network.encoding_gain,
+                    "consolidation": network.consolidation_gain,
+                    "retrieval": network.retrieval_gain,
+                },
+            }
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"mind.status._concept_anatomy_status: {e!r}")
+            return {}
 
     def record_growth_snapshot(self) -> None:
         """Record a snapshot of current growth metrics to the ledger.
@@ -1280,6 +1353,24 @@ class StatusMixin:
                 "threads": working.thread_count,
                 "retained_threads": working.retained_thread_count,
                 "capacity": working.current_capacity,
+                # Slave-system occupancy and executive counters —
+                # how much the buffers hold and how hard the
+                # executive has been inhibiting/switching.
+                "phonological_items": working.phonological_loop.item_count,
+                "sketchpad_relations": working.visuospatial_sketchpad.relation_count,
+                "executive_focus": working.central_executive.current_focus,
+                "executive_suppressions": working.central_executive.suppressions,
+                "executive_task_switches": working.central_executive.task_switches,
+                # Slots carry rehearsal counts — how many times each
+                # held item has been reactivated while resident.
+                "slots": [
+                    {
+                        "content": s.content,
+                        "activation": round(s.activation, 4),
+                        "rehearsals": s.rehearsals,
+                    }
+                    for s in working.slots()
+                ],
             }
         except Exception:  # noqa: BLE001
             return {}
@@ -1296,18 +1387,34 @@ class StatusMixin:
         if life is None:
             return {}
         try:
+            dreams = life.recent_dreams
             return {
                 "dreams": life.dream_count,
                 "lucid_dreams": life.lucid_dream_count,
+                "last_dream": dreams[-1].content if dreams else "",
                 "dream_synthesis": life.dream_synthesis_stats,
+                "dream_synthesis_insights": len(life.dream_synthesis_insights),
                 "swr": life.swr_count,
+                "recent_swr": len(life.recent_swr_events),
                 "spindles": life.spindle_count,
+                "recent_spindles": len(life.recent_spindle_events),
                 "spindle_density": round(life.spindle_density, 3),
                 "pgo": life.pgo_count,
+                "recent_pgo": len(life.recent_pgo_events),
                 "k_complexes": life.kcomplex_count,
+                "recent_k_complexes": len(life.recent_kcomplex_events),
                 "parasomnias": life.parasomnia_count,
+                "recent_parasomnias": len(life.recent_parasomnia_events),
                 "hypnagogic": life.hypnagogic_count,
                 "cognitive_impairment": round(life.cognitive_impairment, 3),
+                "sleep_inertia": (
+                    life.sleep_inertia.describe() if life.sleep_inertia.is_active else ""
+                ),
+                "emotional_memories_processed": life.emotional_memories_processed,
+                "synaptic_downscaling": round(life.total_synaptic_downscaling, 4),
+                "replay_queue_size": life.replay_queue_size,
+                "rumination_count": life.rumination_count,
+                "agency_topics": life.agency_topics,
             }
         except Exception:  # noqa: BLE001
             return {}
@@ -1385,9 +1492,13 @@ class StatusMixin:
             "plasticity": summary.plasticity_gate,
             "stm_count": stats.stm_count,
             "ltm_count": stats.ltm_count,
+            "ltm_capacity": stats.ltm_capacity,
             "language": self.language.name,
             "allostatic_load": self.regulator.allostatic_load(),
             "hpa_active": self.regulator.hpa_axis.is_active,
+            # Whether anyone is at the other end — the regulator
+            # reads this for social-buffered stress recovery.
+            "user_present": self.regulator.user_present,
             "primed_concepts": self.memory.priming.primed_count,
             "working_concepts": self.brain.frontal.network.size,
             "archive_concepts": self.brain.frontal.network.archive_size,
@@ -1437,6 +1548,7 @@ class StatusMixin:
             # plus the latest values per dimension for introspection.
             "growth_milestones": self.growth_ledger.milestone_count,
             "growth_latest": self._growth_latest_values(),
+            "growth": self.growth_snapshot(),
             # User profile — what Genesis knows about the human. The
             # summarize() method returns a short, human-readable summary
             # of the user's name, preferences, and goals, exposing the
@@ -1511,6 +1623,27 @@ class StatusMixin:
             # imagination / self_analysis / world). Metacognitive
             # awareness of provenance, Johnson et al. (1993).
             "memory_sources": self.memory.source_summary(),
+            # Internally-generated memory exposure — inference and
+            # imagination tags are the confabulation-prone sources
+            # (Johnson et al., 1993); the count is how much of her
+            # store could be mistaken for observed fact.
+            "internally_generated_memories": sum(
+                len(self.memory.get_memories_by_source(src))
+                for src in ("inference", "imagination")
+                if hasattr(self.memory, "get_memories_by_source")
+            ),
+            # Forgetting — the power-law readout over tracked
+            # records: how many traces faded below retrieval, how
+            # many are past the forget bound, and the median horizon.
+            "forgetting": (
+                self.memory.forgetting_summary()
+                if hasattr(self.memory, "forgetting_summary")
+                else {}
+            ),
+            # Spaced repetition — the review scheduler's horizon:
+            # which concept is most due and how many seconds until
+            # its retention drops below threshold.
+            "spaced_repetition": self._spaced_repetition_status(),
             # World model — the predictive map's read of its social
             # environment: who is present, whether addressed contact
             # is expected soon, and whether her own bids historically
@@ -1520,6 +1653,23 @@ class StatusMixin:
             # concepts, the open questions it asked and hasn't heard
             # answered, thread/turn counts, and current capacity.
             "working_memory": self._working_memory_summary(),
+            # Memory dynamics — the episodic stores' live state:
+            # emotional traces still alive, concepts currently
+            # primed/activated, and the spreading-activation level of
+            # the concepts she's attending right now (attention ↔
+            # memory coupling).
+            "memory_dynamics": self._memory_dynamics_status(),
+            # Error monitor — ACC-style error tracking: recent
+            # prediction errors, the error rate, and current caution.
+            "error_monitor": self._error_monitor_status(),
+            # Reflection — insight inventory by type: what kinds of
+            # self-observation have accumulated (gaps, corrections,
+            # patterns, growth, mood).
+            "reflection_insights": self._reflection_insights_status(),
+            # Cognitive trajectory — the generative model's last
+            # read: what it predicted it would think about versus
+            # what it actually did, and the surprise between them.
+            "cognitive_trajectory": self._cognitive_trajectory_status(),
             # Inner life / sleep — the night's event counters:
             # dreams, sharp-wave ripples, spindles, PGO waves,
             # K-complexes, parasomnias, hypnagogia, and current
@@ -1533,4 +1683,654 @@ class StatusMixin:
             # introspection. Computed lazily and cached by the
             # topology module; refreshed after sleep consolidation.
             "topology": self._topology_status_summary(),
+            # Body telemetry — the daemon's own reports read back
+            # through the client: the zone/phase transition rhythm
+            # (settled vs oscillating), which of its processes are
+            # alive and what has died, where the published motor
+            # fields currently point, and where she is placed.
+            "zone_transitions": self._zone_transitions_status(),
+            "process_health": self._process_health_status(),
+            "motor_target": self._motor_target_status(),
+            "place": self._place_status(),
+            # Active inference — the generative self-model's own
+            # report: surprise, free energy, allostatic load, the
+            # dyadic coupling to the user (including the affect the
+            # daemon inferred for them), per-chemical prediction
+            # errors, model maturity, and the policy authority she
+            # has delegated back to the engine.
+            "inference_summary": self._inference_summary_status(),
+            # Tensor slab — the shared numeric fields she and the
+            # daemon exchange (motor.*, vision.*, …): what's published,
+            # and where the motor field's argmax currently points.
+            "tensor_slab": self._tensor_slab_status(),
+            # Art — her studio history: how many drawings she has
+            # finished, which tools and gestures she reaches for,
+            # and the hues she keeps returning to.
+            "art": self._art_status(),
+            # Tools — the capability registry's own listing: which
+            # tools are registered right now and what each does.
+            "tools": self._tools_status(),
+            # Learning sources — the autonomous learner's own account
+            # of where its knowledge comes from: the registered
+            # sources, their reliability ordering, and the routing
+            # rules it follows.
+            "learning_sources": self.learner.describe_sources(),
+            # Learning — whether it's acquiring right now, the
+            # posture the substrate's plasticity state has set, and
+            # its most recent web accesses.
+            "learning": {
+                "is_learning": self.learner.is_learning,
+                "posture": self.learner.describe_posture(),
+                "web_history": self.learner.web_history(10),
+            },
+            # Metabolism — the body's energy budget as the regulator
+            # models it: fuel level, depletion edge, and the arousal
+            # and learning capacities it imposes on cognition.
+            "metabolism": self._metabolism_status(),
+            # Procedural memory — the skills she's practiced: names,
+            # strengths, and which have become automatic habits.
+            "procedural_memory": self._procedural_memory_status(),
+            # Semantic memory — the schemas she's formed: which
+            # concepts have structured knowledge and how abstract
+            # each schema has grown.
+            "semantic_memory": self._semantic_memory_status(),
+            # Cardiac — the heart center's last measured beat:
+            # rate, substrate coherence, conduction lag, jitter, and
+            # the carrier current the beat cost.
+            "cardiac": self._cardiac_status(),
+            # Chemistry — the written spec of every neurochemical in
+            # her shared vector: role, origin, projections, receptors.
+            "chemistry": self._chemistry_status(),
+            # Firing — which part of her is working right now, from
+            # the regulator's own telemetry copy: per-process silicon
+            # shares and per-brain-part manifest reports.
+            "firing": self._firing_status(),
+            # Attention — what the dorsal network is holding: the
+            # executive goal, each focus with its age since last
+            # refresh, and the suppressed set.
+            "attention": self._attention_status(),
+            # Spatial reasoning — the transform rules she has
+            # verified through solves, plus the task-competence
+            # substrate they feed.
+            "spatial_reasoning": self._spatial_reasoning_status(),
+            # Wave oscillator — the shared rhythm engine's own
+            # telemetry: how long it has been running and the
+            # instantaneous waveform of each band (Re(z) — where on
+            # the cycle each rhythm currently sits).
+            "wave_oscillator": self._wave_oscillator_status(),
+            # Self-state geometry — the latent architecture's own
+            # diagnostics: personal spacetime trajectory and the
+            # typed-boundary domain topology.
+            "self_latent_space": self._self_latent_space_status(),
+        }
+
+    def _procedural_memory_status(self) -> dict[str, Any]:
+        """Skill/habit inventory — what practice has made automatic."""
+        proc = getattr(self, "procedural_memory", None)
+        if proc is None:
+            return {}
+        skills = proc.get_all_skills()
+        habits = {s.name for s in proc.get_habits()}
+        return {
+            "skill_count": len(skills),
+            "habit_count": len(habits),
+            "skills": [
+                {
+                    "name": s.name,
+                    "trigger": s.trigger_condition,
+                    "strength": round(proc.get_habit_strength(s.name), 4),
+                    "habit": s.name in habits,
+                    "practice_count": s.practice_count,
+                    # Predicted response time — power law of practice;
+                    # practiced skills should execute faster.
+                    "predicted_rt_s": round(s.response_time, 3),
+                }
+                for s in sorted(skills, key=lambda s: -proc.get_habit_strength(s.name))[:50]
+            ],
+        }
+
+    def _semantic_memory_status(self) -> dict[str, Any]:
+        """Schema inventory — structured knowledge per concept."""
+        sem = getattr(self, "semantic_memory", None)
+        if sem is None:
+            return {}
+        schemas = sem.get_all_schemas()
+        facts = sem.get_all_facts() if hasattr(sem, "get_all_facts") else []
+        return {
+            "schema_count": len(schemas),
+            "fact_count": sem.fact_count if hasattr(sem, "fact_count") else len(facts),
+            # Highest-confidence facts — the consolidated semantic
+            # store's strongest propositions.
+            "top_facts": [
+                str(f) for f in sorted(facts, key=lambda f: -f.confidence)[:10]
+            ],
+            "schemas": [
+                {
+                    "concept": s.concept,
+                    "instances": s.instances,
+                    "abstraction": round(s.abstraction_level, 4),
+                    "parts": len(s.parts),
+                    "relations": sum(len(t) for t in s.relations.values()),
+                }
+                for s in sorted(schemas, key=lambda s: -s.abstraction_level)[:50]
+            ],
+        }
+
+    def _cognitive_trajectory_status(self) -> dict[str, Any]:
+        """Last trajectory reading — predicted vs actual topics."""
+        traj = getattr(self.brain.frontal, "cognitive_trajectory", None)
+        reading = getattr(traj, "last_reading", None) if traj is not None else None
+        if reading is None:
+            return {}
+        try:
+            return {
+                "surprise": round(reading.surprise, 4),
+                "surprise_ema": round(reading.surprise_ema, 4),
+                "precision": round(reading.precision, 4),
+                "cycle_count": reading.cycle_count,
+                "predicted_topics": dict(reading.predicted_topics),
+                "actual_topics": dict(reading.actual_topics),
+            }
+        except Exception:  # noqa: BLE001
+            return {}
+
+    def _reflection_insights_status(self) -> dict[str, Any]:
+        """Insight counts by type plus the most recent few."""
+        refl = getattr(self.brain.frontal, "reflection", None)
+        if refl is None or not hasattr(refl, "get_insights_by_type"):
+            return {}
+        try:
+            by_type = {
+                t: len(refl.get_insights_by_type(t))
+                for t in ("self_correction", "pattern", "gap", "growth", "mood")
+            }
+            recent = [
+                {"type": i.type, "content": i.content[:120], "confidence": round(i.confidence, 3)}
+                for i in refl.get_recent_insights(5)
+            ]
+            return {"by_type": by_type, "recent": recent}
+        except Exception:  # noqa: BLE001
+            return {}
+
+    def _error_monitor_status(self) -> dict[str, Any]:
+        """ACC error-monitor readout — errors, rate, and caution."""
+        em = getattr(self.brain.frontal, "error_monitor", None)
+        if em is None:
+            return {}
+        try:
+            recent = em.recent_errors[:10]
+            return {
+                "caution": round(em.get_caution_level(), 3),
+                "error_rate": round(em.error_rate, 3),
+                "recent_errors": [
+                    {
+                        "channel": e.channel,
+                        "signal": e.signal,
+                        "magnitude": round(e.error_magnitude, 3),
+                        "is_error": e.is_error,
+                        "context": e.context,
+                    }
+                    for e in recent
+                ],
+            }
+        except Exception:  # noqa: BLE001
+            return {}
+
+    def _memory_dynamics_status(self) -> dict[str, Any]:
+        """Episodic-store dynamics — extinction, priming, activation."""
+        mem = getattr(self.brain.frontal, "memory", None)
+        if mem is None:
+            return {}
+        out: dict[str, Any] = {}
+        try:
+            emo = getattr(mem, "emotional_memory", None)
+            if emo is not None and hasattr(emo, "active_count"):
+                out["emotional_traces_active"] = emo.active_count
+            priming = getattr(mem, "priming", None)
+            if priming is not None and hasattr(priming, "is_primed"):
+                primed = priming.get_all_primed(threshold=0.05)
+                out["primed_concepts"] = len(primed)
+            spread = getattr(mem, "spreading_activation", None)
+            if spread is not None and hasattr(spread, "active_count"):
+                out["activated_concepts"] = spread.active_count
+                # Point-lookup coupling: activation level of the
+                # concepts currently in the attention buffer.
+                wm = getattr(self.brain.frontal, "working_memory", None)
+                attended = wm.get_attention(threshold=0.3) if wm is not None else {}
+                out["attended_activation"] = {
+                    c: round(spread.get_activation(c), 3)
+                    for c in list(attended)[:8]
+                }
+                if priming is not None:
+                    out["attended_priming"] = {
+                        c: round(priming.is_primed(c), 3)
+                        for c in list(attended)[:8]
+                    }
+        except Exception:  # noqa: BLE001
+            return {}
+        return out
+
+    def _spaced_repetition_status(self) -> dict[str, Any]:
+        """Review-scheduler horizon — next due concept and its countdown."""
+        sr = getattr(self.brain.frontal, "spaced_repetition", None)
+        if sr is None:
+            return {}
+        try:
+            due = sr.get_next_review()
+            stats = sr.get_statistics()
+            return {
+                "tracked_concepts": stats.get("tracked_concepts", 0),
+                "total_reviews": stats.get("total_reviews", 0),
+                "next_due": due,
+                "seconds_until_due": (
+                    round(sr.next_interval(due), 1) if due is not None else None
+                ),
+            }
+        except Exception:  # noqa: BLE001
+            return {}
+
+    def _cardiac_status(self) -> dict[str, Any]:
+        """The heart center's measured beat — CardiacState as a dict."""
+        import dataclasses
+
+        heart = getattr(self, "heart", None)
+        state = getattr(heart, "state", None)
+        if state is None:
+            return {}
+        try:
+            out = dataclasses.asdict(state) if dataclasses.is_dataclass(state) else dict(state)
+            # Derived coupling reads — the raw probe fields in
+            # engineer units, expressed the way a heartbeat report
+            # would carry them.
+            if state.lag_rad is not None:
+                out["lag_deg"] = round(state.lag_rad * 180.0 / 3.141592653589793, 1)
+            if state.work_a is not None:
+                out["work_ma"] = round(state.work_a * 1000.0, 3)
+            return out
+        except (TypeError, ValueError, AttributeError):
+            return {}
+
+    def _self_latent_space_status(self) -> dict[str, Any]:
+        """Latent self-geometry diagnostics — spacetime + topology."""
+        import dataclasses
+
+        space = getattr(self, "self_latent_space", None)
+        if space is None:
+            return {}
+        try:
+            spacetime = []
+            cones = []
+            metric_traces: dict[str, float] = {}
+            pts = getattr(space, "personal_spacetime", None)
+            for snap in space.personal_spacetime_snapshot():
+                # The metric trace is the domain's latent-space volume
+                # scaling — how "large" its geometry reads.
+                metric_traces[str(snap.domain)] = float(snap.metric_trace)
+                entry = dataclasses.asdict(snap) if dataclasses.is_dataclass(snap) else snap
+                apex = getattr(snap, "latest_event", None)
+                domain = getattr(snap, "domain", None)
+                if pts is not None and apex is not None and domain is not None:
+                    try:
+                        relations = pts.cone(apex, domain)
+                        cones.append(
+                            {
+                                "domain": str(domain),
+                                "apex": apex.event_id,
+                                "relations": len(relations),
+                                "reachable": sum(1 for r in relations if r.reachable),
+                                "mean_delta_s": (
+                                    sum(abs(r.delta_time_s) for r in relations)
+                                    / len(relations)
+                                    if relations
+                                    else 0.0
+                                ),
+                                "mean_latent_distance": (
+                                    sum(r.latent_distance for r in relations)
+                                    / len(relations)
+                                    if relations
+                                    else 0.0
+                                ),
+                                "temporal": {
+                                    rel: sum(
+                                        1 for r in relations if r.temporal_relation == rel
+                                    )
+                                    for rel in ("past", "future", "coincident", "simultaneous")
+                                },
+                            }
+                        )
+                    except Exception:  # noqa: BLE001
+                        pass
+                # LatentEvent isn't JSON-native — reduce it to its
+                # scalar fields.
+                if isinstance(entry, dict) and isinstance(
+                    entry.get("latest_event"), dict
+                ):
+                    ev = entry["latest_event"]
+                    entry["latest_event"] = {
+                        "event_id": ev.get("event_id"),
+                        "time_s": ev.get("time_s"),
+                        "domain": str(ev.get("domain")),
+                        "confidence": ev.get("confidence"),
+                        "causes": list(ev.get("causes") or ()),
+                    }
+                spacetime.append(entry)
+            # Her current perspective apex — the latest self-domain
+            # event, the point from which her own latent spacetime is
+            # viewed.
+            perspective_apex = None
+            if pts is not None and hasattr(pts, "self_apex"):
+                apex_event = pts.self_apex()
+                if apex_event is not None:
+                    perspective_apex = {
+                        "event_id": apex_event.event_id,
+                        "time_s": apex_event.time_s,
+                        "confidence": apex_event.confidence,
+                    }
+            return {
+                "personal_spacetime": spacetime,
+                "domain_topology": space.domain_topology(),
+                "cones": cones,
+                "perspective_apex": perspective_apex,
+                "metric_traces": metric_traces,
+            }
+        except Exception:
+            logger.debug("self latent space status failed", exc_info=True)
+            return {}
+
+    def _chemistry_status(self) -> dict[str, Any]:
+        """The neurochemical atlas — each chemical's written spec."""
+        try:
+            from Self_World.Python import chemistry
+
+            out: dict[str, Any] = {}
+            for name, spec in chemistry.atlas().items():
+                d = chemistry.describe(spec)
+                out[name] = {
+                    "index": d["index"],
+                    "role": d["role"],
+                    "origin": d["origin"],
+                    "projections": d["projections"],
+                    "receptors": d["receptors"],
+                }
+            return out
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"mind.status.chemistry: {e!r}")
+            return {}
+
+    def _attention_status(self) -> dict[str, Any]:
+        """The attention system's held foci, goal, and suppressions."""
+        try:
+            att = self.attention
+            dominant = att.dominant_focus
+            return {
+                "goal": att.current_goal,
+                "focused": len(att.focused_targets),
+                "dominant": (
+                    {
+                        "target": dominant.target,
+                        "intensity": round(dominant.intensity, 3),
+                        "type": dominant.attention_type.value,
+                        "age_ms": dominant.age_ms,
+                        "since_refresh_ms": dominant.time_since_refresh_ms,
+                    }
+                    if dominant is not None
+                    else None
+                ),
+                "foci": [
+                    {
+                        "target": f.target,
+                        "intensity": round(f.intensity, 3),
+                        "type": f.attention_type.value,
+                        "age_ms": f.age_ms,
+                        "since_refresh_ms": f.time_since_refresh_ms,
+                    }
+                    for f in att.foci
+                ],
+                "suppressed": sorted(att.suppressed_targets),
+            }
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"mind.status.attention: {e!r}")
+            return {}
+
+    def _spatial_reasoning_status(self) -> dict[str, Any]:
+        """Learned spatial rules and the competence substrate."""
+        try:
+            reasoner = getattr(self, "spatial_reasoner", None)
+            if reasoner is None:
+                return {}
+            return {
+                "learned_rules": [t.describe() for t in reasoner.learned_rules],
+                "n_learned": len(reasoner.learned_rules),
+            }
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"mind.status.spatial_reasoning: {e!r}")
+            return {}
+
+    def _metabolism_status(self) -> dict[str, Any]:
+        """The regulator's metabolic state — fuel and its capacities."""
+        try:
+            ms = self.regulator.metabolic_state
+            return {
+                "energy": ms.energy,
+                "glucose_equivalent": ms.glucose_equivalent,
+                "is_depleted": ms.is_depleted,
+                "arousal_capacity": ms.arousal_capacity,
+                "learning_capacity": ms.learning_capacity,
+            }
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"mind.status.metabolism: {e!r}")
+            return {}
+
+    def _firing_status(self) -> dict[str, Any]:
+        """Which subsystems and brain parts are firing right now."""
+        try:
+            views = sorted(
+                self.regulator.last_views,
+                key=lambda v: -v.cpu,
+            )[:5]
+            modules = sorted(
+                self.regulator.last_modules,
+                key=lambda m: -m.cpu_share,
+            )[:5]
+            return {
+                "subsystems": [
+                    {
+                        "name": v.subsystem_name,
+                        "pid": v.pid,
+                        "cpu": round(v.cpu, 3),
+                        "io": round(v.io, 3),
+                        "cache_miss": round(v.cache_miss_rate, 3),
+                        "branch_miss": round(v.branch_miss_rate, 3),
+                    }
+                    for v in views
+                ],
+                "modules": [
+                    {
+                        "name": m.module_name,
+                        "status": m.status_name,
+                        "cpu_share": round(m.cpu_share, 3),
+                        "task_id": m.task_id,
+                        "error_code": m.error_code,
+                    }
+                    for m in modules
+                ],
+            }
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"mind.status.firing: {e!r}")
+            return {}
+
+    def _wave_oscillator_status(self) -> dict[str, Any]:
+        """The brain-wave oscillator's live telemetry for introspection."""
+        try:
+            from Inner_World.Python.brain_waves import (
+                BrainWave,
+                oscillator_tick_count,
+                wave_signal_of,
+            )
+            from Inner_World.Python.field_probe import field_phase_lock
+
+            return {
+                "ticks": oscillator_tick_count(),
+                "signals": {band.value: round(wave_signal_of(band), 4) for band in BrainWave},
+                # Entrainment — phase-locking between the modeled
+                # carrier and the measured physical carrier.
+                "phase_lock": field_phase_lock(),
+            }
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"mind.status.wave_oscillator: {e!r}")
+            return {}
+
+    def _tools_status(self) -> list[dict[str, str]]:
+        """The registered tool surface — names and descriptions."""
+        try:
+            from Outer_World.Python.tools.framework import get_tools
+
+            return get_tools().list_tools()
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"mind.status.tools: {e!r}")
+            return []
+
+    def _zone_transitions_status(self) -> dict[str, Any]:
+        """Zone/phase transition rhythm — settled vs oscillating."""
+        try:
+            zt = self.client.get_zone_transitions()
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"mind.status.zone_transitions: {e!r}")
+            return {}
+        busiest = zt.busiest_zone()
+        settled = zt.most_settled_phase()
+        return {
+            "zone_transitions": zt.total_zone_transitions,
+            "phase_transitions": zt.total_phase_transitions,
+            "busiest_zone": busiest.zone_name if busiest else None,
+            "busiest_zone_transitions": busiest.count if busiest else 0,
+            "most_settled_phase": settled.phase_name if settled else None,
+            "most_settled_mean_dwell_ms": (round(settled.mean_dwell_ms, 1) if settled else 0.0),
+        }
+
+    def _process_health_status(self) -> dict[str, Any]:
+        """Which of its own processes are alive, and what has died."""
+        try:
+            ph = self.client.get_process_health()
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"mind.status.process_health: {e!r}")
+            return {}
+        out = {
+            "alive": sorted(ph.alive),
+            "missing": sorted(ph.missing),
+            "deaths": ph.deaths,
+            "has_lost_a_subsystem": ph.has_lost_a_subsystem,
+            "last_death": ph.last_death_name,
+        }
+        # OS-level cross-check — the daemon's manifest says what it
+        # believes; the process table says what actually exists.
+        try:
+            own = self.system_monitor.find_own_processes()
+            if own:
+                out["os_processes"] = sorted(
+                    str(p.get("name") or p.get("pid")) for p in own
+                )
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"mind.status.process_health.os: {e!r}")
+        return out
+
+    def _motor_target_status(self) -> dict[str, Any]:
+        """Where the published motor fields currently point."""
+        try:
+            mt = self.client.get_motor_target()
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"mind.status.motor_target: {e!r}")
+            return {}
+        return {
+            "has_action": mt.has_action,
+            "action_id": mt.action_id,
+            "action_strength": round(mt.action_strength, 4),
+            "has_cell": mt.has_cell,
+            "cell": [mt.x, mt.y] if mt.has_cell else None,
+            "cell_strength": round(mt.cell_strength, 4),
+            "has_distribution": mt.has_distribution,
+            "centroid": (
+                [round(mt.centroid_x, 2), round(mt.centroid_y, 2)] if mt.has_distribution else None
+            ),
+            "spread": mt.spread,
+            "entropy": mt.entropy,
+        }
+
+    def _place_status(self) -> list[float] | None:
+        """Where she is — the body's own ambient answer, or None."""
+        try:
+            return self.client.get_place()
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"mind.status.place: {e!r}")
+            return None
+
+    def _inference_summary_status(self) -> dict[str, Any]:
+        """The inference engine's report on its own generative model."""
+        try:
+            s = self.client.get_inference_summary()
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"mind.status.inference_summary: {e!r}")
+            return {}
+        return {
+            "surprise_ema": round(s.surprise_ema, 4),
+            "free_energy": round(s.free_energy, 4),
+            "expected_free_energy": round(s.expected_free_energy, 4),
+            "allostasis_load": round(s.allostasis_load, 4),
+            "precision": round(s.precision, 4),
+            "attunement": round(s.attunement, 4),
+            "dyadic_synchrony": round(s.dyadic_synchrony, 4),
+            "user_valence": round(s.user_valence, 4),
+            "user_arousal": round(s.user_arousal, 4),
+            "user_engagement": round(s.user_engagement, 4),
+            "prediction_error_dopamine": round(s.prediction_error_dopamine, 4),
+            "prediction_error_cortisol": round(s.prediction_error_cortisol, 4),
+            "prediction_error_serotonin": round(s.prediction_error_serotonin, 4),
+            "model_maturity": round(s.model_maturity, 4),
+            "inference_tick_count": s.inference_tick_count,
+            "policy_authority": round(s.policy_authority, 4),
+            "is_surprised": s.is_surprised,
+            "is_allostatically_loaded": s.is_allostatically_loaded,
+            "is_attuned": s.is_attuned,
+            "is_in_sync": s.is_in_sync,
+            "model_is_mature": s.model_is_mature,
+        }
+
+    def _tensor_slab_status(self) -> dict[str, Any]:
+        """The tensor slab's contents — names and shapes, plus the
+        motor field's decoded peak when one is published."""
+        try:
+            metas = self.client.list_tensors()
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"mind.status.tensor_slab: {e!r}")
+            return {}
+        out: dict[str, Any] = {
+            "count": len(metas),
+            "tensors": [
+                {"name": m.name, "dtype": m.dtype.name, "shape": list(m.shape)} for m in metas
+            ],
+        }
+        try:
+            spatial = self.client.get_tensor("motor.spatial")
+            if spatial is not None:
+                arr = spatial.to_array()
+                peak = int(arr.argmax())
+                out["motor_spatial_peak"] = [int(peak % arr.shape[-1]), int(peak // arr.shape[-1])]
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"mind.status.tensor_slab.motor: {e!r}")
+        return out
+
+    def _art_status(self) -> dict[str, Any]:
+        """Her studio history — the record of what she has made."""
+        canvas = getattr(self, "canvas", None)
+        if canvas is None:
+            return {}
+        try:
+            history = canvas.art_history
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"mind.status.art: {e!r}")
+            return {}
+        return {
+            "drawings": len(history),
+            "last_mood": history[-1].get("mood") if history else None,
+            "tools": canvas.tool_recency(),
         }

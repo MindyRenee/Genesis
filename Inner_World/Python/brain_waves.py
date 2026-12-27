@@ -449,6 +449,33 @@ class BrainWaveState:
         if self.consolidation > 0.6:
             parts.append("consolidating memories")
 
+        # Wave texture — the measured fine structure the scalar gates
+        # above can't carry. Populated only on the live-oscillator
+        # path; absent fields simply contribute nothing.
+        if self.flicker > 0.15:
+            parts.append("texture flickering between regimes")
+        ew = self.early_warning
+        if ew and ew.get("ar1", 0.0) > 0.7:
+            parts.append("critical slowing — near a transition")
+        if self.fold_position is not None and self.bistable:
+            parts.append("hysteresis — both states reachable")
+        if self.cross_frequency:
+            strongest = max(
+                self.cross_frequency.values(),
+                key=lambda c: c.coupling_strength,
+                default=None,
+            )
+            if strongest is not None and strongest.coupling_strength > 0.3:
+                parts.append(
+                    f"{strongest.slow_band}→{strongest.fast_band} coupling ({strongest.mode})"
+                )
+        if self.regional_powers:
+            top_region = max(
+                self.regional_powers.items(),
+                key=lambda kv: sum(kv[1].values()),
+            )
+            parts.append(f"activity concentrated over {top_region[0]}")
+
         return ", ".join(parts)
 
 
@@ -1735,6 +1762,11 @@ class BrainWaveOscillator:
         with self._lock:
             return self._phase[band]
 
+    @property
+    def tick_count(self) -> int:
+        """Assessments this oscillator has run — its uptime in ticks."""
+        return self._tick_count
+
     def signal_of(self, band: BrainWave) -> float:
         """The band's live trace value, Re(z) — the waveform itself."""
         with self._lock:
@@ -2463,7 +2495,16 @@ class BrainWaveOscillator:
         # Here we use the instantaneous phase to compute the expected
         # modulation. The modulation strength is the PAC depth times
         # the geometric mean of amplitudes (as computed in _step).
-        return self._PAC_DEPTH * abs(math.cos(slow_phase))
+        # The fast carrier's own amplitude gates the depth: band
+        # amplitudes track unit-scale targets, so a fast oscillation
+        # running at half its ceiling contributes half the
+        # instantaneous coupling — a silent fast band has nothing to
+        # be modulated.
+        return (
+            self._PAC_DEPTH
+            * abs(math.cos(slow_phase))
+            * min(1.0, max(0.0, fast_amplitude))
+        )
 
     def _build_state(
         self,
@@ -2594,11 +2635,26 @@ class BrainWaveOscillator:
                 d = math.sqrt(slow_power * fast_power) * self._PAC_DEPTH * gate
                 mi = -math.log(1 - d * d / 2) if d < 1.0 else 2.0
                 # Phase modulation: how much the slow phase currently
-                # boosts or suppresses the fast band
+                # boosts or suppresses the fast band, resolved
+                # instantaneously through the measured phasors —
+                # _modulation_index is the Tort per-sample depth.
                 phase_mod = 0.5 + 0.5 * _wave_phase_value(
                     slow, self._phase[slow], self._last_phase_name or ""
                 )
-                strength = max(0.0, min(1.0, mi * (0.7 + 0.3 * phase_mod)))
+                inst_depth = self._modulation_index(
+                    self._phase[slow],
+                    self._amplitude[fast],
+                    slow,
+                )
+                strength = max(
+                    0.0,
+                    min(
+                        1.0,
+                        mi
+                        * (0.7 + 0.3 * phase_mod)
+                        * (0.5 + 0.5 * min(1.0, inst_depth / max(self._PAC_DEPTH, 1e-9))),
+                    ),
+                )
                 mode = _cognitive_mode_for_coupling(slow.value, fast.value)
                 key = f"{slow.value}->{fast.value}"
                 result[key] = CrossFrequencyCoupling(
@@ -2699,6 +2755,21 @@ def reset_wave_phase(band: BrainWave, phase: float = 0.0) -> None:
 def wave_phase_of(band: BrainWave) -> float:
     """Current instantaneous phase of ``band`` (radians)."""
     return _get_oscillator().phase_of(band)
+
+
+def wave_signal_of(band: BrainWave) -> float:
+    """Current instantaneous waveform of ``band`` — Re(z).
+
+    The live sample the Goertzel meter integrates: amplitude times
+    the band's carrier at this instant. Phase tells *when* in the
+    cycle; this tells *where* on the wave.
+    """
+    return _get_oscillator().signal_of(band)
+
+
+def oscillator_tick_count() -> int:
+    """Assessments the shared oscillator has run — its uptime."""
+    return _get_oscillator().tick_count
 
 
 def reset_oscillator(texture: float = 0.0) -> None:

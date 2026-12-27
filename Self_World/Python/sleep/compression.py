@@ -1095,7 +1095,15 @@ class SleepCompressor:
 
         candidates = []
         for entry in entries:
-            if getattr(entry, "flags", 0) & _EPISODE_FLAG_META:
+            # Off-tier or tombstoned entries are not release candidates.
+            if not getattr(entry, "is_archived", True):
+                continue
+            if getattr(entry, "is_deleted", False):
+                continue
+            is_meta = getattr(entry, "is_meta", None)
+            if is_meta is None:
+                is_meta = bool(getattr(entry, "flags", 0) & _EPISODE_FLAG_META)
+            if is_meta:
                 stats["ltm_meta_skipped"] += 1
                 continue
             if getattr(entry, "source_module", None) == _DREAM_MODULE:

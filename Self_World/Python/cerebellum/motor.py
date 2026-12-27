@@ -106,6 +106,20 @@ class SensorimotorLayer:
         """The action's running prediction-error estimate."""
         return self._error_ema.get(action, 0.0)
 
+    def calibration_report(self) -> dict[str, dict[str, float | bool]]:
+        """Every action's running error and miscalibration flag.
+
+        The status readout: which motor programs her forward model
+        trusts and which have earned recalibration flags.
+        """
+        return {
+            action: {
+                "error": self.error_of(action),
+                "miscalibrated": self.miscalibrated(action),
+            }
+            for action in self._error_ema
+        }
+
     def reset(self) -> None:
         """A new world, a new body of physics — drop all estimates."""
         self._error_ema.clear()

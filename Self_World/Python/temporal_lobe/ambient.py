@@ -341,7 +341,7 @@ class AmbientListener:
         """
         import numpy as _np
 
-        def audio_callback(indata: bytes, frames: int, time_info: object, status: object) -> None:
+        def audio_callback(indata: bytes, frames: int, _time_info: object, status: object) -> None:
             tobytes = getattr(indata, "tobytes", None)
             data = tobytes() if callable(tobytes) else bytes(indata)
 

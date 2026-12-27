@@ -132,12 +132,14 @@ class GameMemory:
         step = len(self.trail)
         return path[step] if step < len(path) else None
 
-    def choose(
-        self, board: str, moves: list[str], level: int, rng: random.Random
-    ) -> tuple[str, str]:
-        """Pick a move and say why: value, novelty, effect and carried memory."""
+    def scores(self, board: str, moves: list[str], level: int) -> dict[str, float]:
+        """Deterministic preference score per move — value, novelty,
+        effect rate, and carried memory, without the exploration noise.
+        This is the policy field ``choose`` samples from; publishing it
+        lets the daemon read back where her preference actually points.
+        """
         carried = self.remembered_next(level)
-        best, best_score, why = moves[0], -math.inf, "explore"
+        out: dict[str, float] = {}
         for move in moves:
             key = f"{board}|{move}"
             tried = self.tries.get(key, 0)
@@ -146,7 +148,20 @@ class GameMemory:
             score += 0.2 * self.effect_rate(move)
             if move == carried:
                 score += 0.4
-            score += rng.random() * 0.05
+            out[move] = score
+        return out
+
+    def choose(
+        self, board: str, moves: list[str], level: int, rng: random.Random
+    ) -> tuple[str, str]:
+        """Pick a move and say why: value, novelty, effect and carried memory."""
+        carried = self.remembered_next(level)
+        base = self.scores(board, moves, level)
+        best, best_score, why = moves[0], -math.inf, "explore"
+        for move in moves:
+            key = f"{board}|{move}"
+            tried = self.tries.get(key, 0)
+            score = base[move] + rng.random() * 0.05
             if score > best_score:
                 best, best_score = move, score
                 why = (

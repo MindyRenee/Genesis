@@ -167,6 +167,7 @@ class DynamicsMixin:
         amount: float = 0.2,
         depth: int = 2,
         column_context: set[str] | None = None,
+        decay: float = 0.5,
     ) -> dict[str, float]:
         """Spread activation from given concepts through the network.
 
@@ -208,7 +209,10 @@ class DynamicsMixin:
         # activation than one with few neighbors — each neighbor gets a
         # share proportional to the edge weight. This is the standard
         # spreading activation model (Anderson & Pirolli, 1984).
-        decay = 0.5  # per-depth attenuation
+        # ``decay`` is the caller's per-depth attenuation — the memory
+        # systems pass their configured ``_spread_decay`` so priming
+        # and activation spread at the rate their owner chose.
+        decay = max(0.0, min(1.0, decay))
         # Hasselmo ACh gate: the recurrent cascade is suppressed while
         # the body is in encode mode and released in retrieve mode —
         # retrieval_gain carries the body's ACh-derived weight.

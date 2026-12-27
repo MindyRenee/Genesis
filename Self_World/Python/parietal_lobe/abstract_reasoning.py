@@ -218,7 +218,11 @@ class RelationalSchema:
         """Render the schema's clauses and coverage."""
         if not self.atoms:
             return "empty schema"
-        clauses = "; ".join(a.describe() for a in self.atoms)
+        clauses = "; ".join(
+            a.describe()
+            + (" [structure-only]" if a.is_abstract and "?self" not in (a.source, a.target) else "")
+            for a in self.atoms
+        )
         return f"[{clauses}] (coverage {self.coverage:.2f})"
 
 
@@ -409,9 +413,12 @@ class AbstractReasoner:
         neighbors = {
             n for n, rel, _w in self.network.get_exact_neighbors(concept) if rel in self._STRUCTURAL
         }
-        bound = 1 + len(neighbors)  # self plus each bound entity
-        saturated = bound > RelationalComplexity.QUATERNARY.value
-        return RelationalComplexity.from_entity_count(min(bound, 4)), saturated
+        # Bind the concept with its structural neighbors into the
+        # actual relational system — the bound representation's own
+        # complexity count includes shared mediators, the bridges
+        # that make the set a system rather than a list.
+        system = self.bind([concept, *neighbors])
+        return system.complexity, system.saturated
 
     # ── Isomorphism ──────────────────────────────────────────────
 

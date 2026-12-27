@@ -278,15 +278,18 @@ def _apply_shift(grid: Grid, dr: int, dc: int, clamp: bool = False) -> Grid:
     become 0. Unlike gravity this preserves the pattern's shape —
     it is a rigid translation, not a fall.
     """
-    rows = [[0] * grid.width for _ in range(grid.height)]
-    for r, c, v in grid.iter_cells():
-        if v == 0:
-            continue
-        nr = min(max(r + dr, 0), grid.height - 1) if clamp else r + dr
-        nc = min(max(c + dc, 0), grid.width - 1) if clamp else c + dc
-        if 0 <= nr < grid.height and 0 <= nc < grid.width:
+    if clamp:
+        rows = [[0] * grid.width for _ in range(grid.height)]
+        for r, c, v in grid.iter_cells():
+            if v == 0:
+                continue
+            nr = min(max(r + dr, 0), grid.height - 1)
+            nc = min(max(c + dc, 0), grid.width - 1)
             rows[nr][nc] = v
-    return Grid.from_lists(rows)
+        return Grid.from_lists(rows)
+    # Unclamped shift is a cell-set translation — Grid's own op.
+    cells = frozenset((r, c) for r, c, v in grid.iter_cells() if v != 0)
+    return grid.translate_cells(cells, dr, dc, background=0)
 
 
 def _mk_link_blocks() -> TransformFn:
@@ -658,15 +661,10 @@ def _apply_stamp_at_marks(grid: Grid) -> Grid:
     height = max(r for r, _, _ in block) - top + 1
     width = max(c for _, c, _ in block) - left_c + 1
     template = grid.subgrid(top, left_c, height, width)
-    rows = grid.to_lists()
+    result = grid
     for r, c, _ in marks:
-        for dr in range(height):
-            for dc in range(width):
-                nr = r + dr - height // 2
-                nc = c + dc - width // 2
-                if 0 <= nr < grid.height and 0 <= nc < grid.width:
-                    rows[nr][nc] = template.at(dr, dc)
-    return Grid.from_lists(rows)
+        result = result.paste(template, top=r - height // 2, left=c - width // 2)
+    return result
 
 
 def _mk_radial_map(color: int) -> TransformFn:

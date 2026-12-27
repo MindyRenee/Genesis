@@ -927,6 +927,17 @@ class MetronomeMixin:
                 self.self_model.update_hardware_body(body_state, presence)
             except Exception as e:  # noqa: BLE001
                 logger.debug(f"mind.metronome.sensors.hardware_body: {e!r}")
+        else:
+            # The daemon is unreachable — interoception must not go
+            # dark with the deep mind. sense_body() is the local
+            # fallback: it reads process-level resource use and
+            # probes the daemon socket itself, so the body model
+            # keeps its felt sense of exertion and can still report
+            # daemon_connected=false honestly.
+            try:
+                self.self_model.sense_body()
+            except Exception as e:  # noqa: BLE001
+                logger.debug(f"mind.metronome.sensors.local_body: {e!r}")
         try:
             report = self.client.get_subsystem_telemetry()
         except Exception as e:  # noqa: BLE001

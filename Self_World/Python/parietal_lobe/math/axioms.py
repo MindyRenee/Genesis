@@ -153,6 +153,30 @@ def looks_like_axioms(text: str) -> bool:
     return bool(_AX_WORD.search(text))
 
 
+def canonical_table_text(kind: str, n: int | None = None) -> AxiomResult:
+    """ "the cyclic table of 4" / "the klein four table" — the
+    canonical small groups, rendered as their Cayley tables."""
+    if kind == "klein":
+        table = klein_table()
+        label = "Klein four-group (Z2 × Z2)"
+    else:
+        if n is None or n < 1:
+            return AxiomResult(
+                "table", kind, "", False, "a positive order is required for a cyclic table"
+            )
+        table = cyclic_table(n)
+        label = f"cyclic group Z_{n}"
+    size = len(table)
+    rows = "\n".join("  " + " ".join(f"{v:2d}" for v in row) for row in table)
+    return AxiomResult(
+        "table",
+        label,
+        f"{label} — {size}×{size} Cayley table:\n{rows}",
+        True,
+        data={"table": table, "kind": kind},
+    )
+
+
 def classify_text(table: list[list[int]]) -> AxiomResult:
     """ "what is this structure" over a Cayley table — the rung it
     reaches and the axiom it fails, witnessed."""

@@ -219,6 +219,10 @@ class SleepMixin:
         # two IPC reads (state + plasticity profile), so they run once
         # a minute while asleep rather than on every metronome tick.
         self._last_auto_wake_check: float = 0.0
+        # Same cadence for the RTC wake-alarm re-arm — a rolling
+        # horizon while she sleeps so a suspended machine wakes in
+        # time for the earliest readiness crossing.
+        self._last_alarm_arm: float = 0.0
         # Previous-cycle hypnagogia read — the metronome's sleep-sync
         # pass detects the descent's rising and falling edges so the
         # learners it pauses at onset are released if the descent
@@ -842,6 +846,20 @@ class SleepMixin:
         (``AUTO_WAKE_MIN_SLEEP``) and at least one completed ultradian
         cycle since sleep began.
         """
+        # RTC wake alarm — a rolling horizon while she sleeps: if the
+        # machine suspends, it wakes in time for the earliest possible
+        # readiness crossing (AUTO_WAKE_MIN_SLEEP out). Re-armed on the
+        # same 60 s cadence as the readiness check; inert while the
+        # machine runs, and disarmed by wake(). User-initiated sleep
+        # gets the same protection — only /wake ends it, but the box
+        # can still suspend underneath.
+        now = time.time()
+        if now - self._last_alarm_arm >= 60.0:
+            self._last_alarm_arm = now
+            try:
+                self.client.set_wake_alarm(int(now + AUTO_WAKE_MIN_SLEEP))
+            except Exception as e:  # noqa: BLE001
+                logger.debug(f"mind.sleep._check_auto_wake.alarm: {e!r}")
         if self._user_initiated_sleep:
             return
         if self._nap_mode:
@@ -853,7 +871,6 @@ class SleepMixin:
                 except Exception as e:  # noqa: BLE001
                     logger.debug(f"mind.sleep._check_auto_wake.nap: {e!r}")
             return
-        now = time.time()
         if now - self._last_auto_wake_check < 60.0:
             return
         self._last_auto_wake_check = now
@@ -1410,6 +1427,12 @@ class SleepMixin:
         self._nap_mode = False
         self._sleep_start_time = 0.0
         self.client.set_zone(ZONE_CONVERSATION)
+        # Wake ends the sleep episode — the RTC alarm's job is done.
+        self._last_alarm_arm = 0.0
+        try:
+            self.client.set_wake_alarm(0)
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"mind.sleep._clear_sleep_flags.alarm: {e!r}")
         return episode_secs, was_nap, was_user_initiated
 
     def _wake_epilogue(self) -> None:

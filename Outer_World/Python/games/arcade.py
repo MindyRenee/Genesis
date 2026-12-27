@@ -37,6 +37,7 @@ rest of her world already uses:
 from __future__ import annotations
 
 import logging
+import math
 import random
 import threading
 import time
@@ -122,6 +123,9 @@ class Arcade:
         voice: ``(text)`` callback for live thoughts; optional.
         image_dir: Where ``see_image`` saves board pictures.
         rng: Randomness for tie-breaking between equally good moves.
+        client: The daemon client — when present, each move publishes
+            her decision as ``motor.*`` fields on the tensor slab, so
+            the substrate can read back where her choice field points.
     """
 
     def __init__(
@@ -133,6 +137,7 @@ class Arcade:
         voice: Callable[[str], None] | None = None,
         image_dir: str | Path | None = None,
         rng: random.Random | None = None,
+        client: Any = None,
     ) -> None:
         """Attach to the world; nothing is fetched until she asks."""
         self.world = world
@@ -141,6 +146,7 @@ class Arcade:
         self._voice = voice
         self.image_dir = Path(image_dir) if image_dir else default_data_dir() / "arcade"
         self._rng = rng or random.Random()
+        self.client = client
         self._offers: list[GameOffer] = []
         self._offered_at = 0.0
         self.session: GameSession | None = None
@@ -258,6 +264,7 @@ class Arcade:
         session, self.session = self.session, None
         if session is None:
             return
+        self._drop_motor_fields()
         memory = self._memory(session.game_id)
         record_event(
             "arcade_leave",
@@ -344,6 +351,7 @@ class Arcade:
             self.moves(after),
         )
         self.world.it_acted(f"pressed {move} in {session.game_id}", detail=change.describe())
+        self._publish_motor_fields(before)
         self._wave("beta2", 0.05)
         self._impulse(CHEM_DOPAMINE, 0.05 * rpe)
         self._perceive(after, change, new=new)
@@ -370,6 +378,86 @@ class Arcade:
         return MoveReport(
             move, why, change.describe(), change.count, after.state, after.levels_completed, rpe
         )
+
+    # ── motor fields ─────────────────────────────────────────
+    #
+    # Her move, laid out on the daemon's tensor slab as distributed
+    # fields rather than a symbol: ``motor.actions`` carries her
+    # policy's disposition over every offered move, ``motor.action_ids``
+    # the token each score belongs to, and ``motor.spatial`` the same
+    # dispositions projected onto the board — pointing options land on
+    # their target cells. The daemon decodes the argmax back through
+    # ``get_motor_target``, so what she chose is readable as a field,
+    # not just a log line. Layouts mirror ``src/field/motor.rs``.
+
+    _MOTOR_SPATIAL = "motor.spatial"
+    _MOTOR_ACTIONS = "motor.actions"
+    _MOTOR_ACTION_IDS = "motor.action_ids"
+
+    def _publish_motor_fields(self, before: Board) -> None:
+        """Publish this move's decision fields to the tensor slab."""
+        client = self.client
+        if client is None or self.session is None or self.session.board is None:
+            return
+        grid = before.grid
+        if not grid or not grid[0]:
+            return
+        try:
+            import numpy as np
+
+            from Self_World.Python.genesis_client.tensor import DType, Tensor
+
+            options = self.moves(before)
+            if not options:
+                return
+            memory = self._memory(self.session.game_id)
+            scores = memory.scores(
+                sight.signature(grid), options, before.levels_completed
+            )
+            # Softmax disposition — argmax is her deterministic policy
+            # preference; the exploration noise that picked the actual
+            # move stays execution detail, not field content.
+            top = max(scores.values())
+            exps = [math.exp(min(scores[m] - top, 0.0)) for m in options]
+            total = sum(exps) or 1.0
+            dispositions = [e / total for e in exps]
+
+            client.put_tensor(
+                self._MOTOR_ACTIONS,
+                Tensor.from_lists(dispositions, dtype=DType.F32),
+            )
+            client.put_tensor(
+                self._MOTOR_ACTION_IDS,
+                Tensor.from_lists(list(range(len(options))), dtype=DType.U8),
+            )
+            # Spatial field — the same dispositions projected onto the
+            # board: each pointing option lands its weight on the cell
+            # it would click. Non-pointing moves contribute nothing.
+            spatial = np.zeros((len(grid), len(grid[0])), dtype=np.float32)
+            for option, weight in zip(options, dispositions, strict=True):
+                _, _, at = option.partition("@")
+                if not at:
+                    continue
+                try:
+                    row, col = (int(v) for v in at.split(","))
+                except ValueError:
+                    continue
+                if 0 <= row < spatial.shape[0] and 0 <= col < spatial.shape[1]:
+                    spatial[row, col] += weight
+            client.put_tensor(self._MOTOR_SPATIAL, Tensor.from_array(spatial))
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"arcade._publish_motor_fields: {e!r}")
+
+    def _drop_motor_fields(self) -> None:
+        """Clear the published motor fields when she leaves the game."""
+        client = self.client
+        if client is None:
+            return
+        for name in (self._MOTOR_SPATIAL, self._MOTOR_ACTIONS, self._MOTOR_ACTION_IDS):
+            try:
+                client.drop_tensor(name)
+            except Exception as e:  # noqa: BLE001
+                logger.debug(f"arcade._drop_motor_fields {name}: {e!r}")
 
     def play(self, max_moves: int = BOUT_MOVES) -> str:
         """One bout of play she chose: explore, remember, try to win."""

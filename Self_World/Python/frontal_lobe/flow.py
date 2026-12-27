@@ -165,8 +165,8 @@ class FlowGenerator:
         if self._network is None or self._network.size < 10:
             return
 
-        # Get all concept IDs
-        concept_ids = list(self._network._concepts.keys())
+        # Get all concept IDs through the public name accessor
+        concept_ids = self._network.iter_concept_names()
         if len(concept_ids) < 10:
             return
 

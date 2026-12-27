@@ -1147,8 +1147,15 @@ class LifecycleMixin:
         # re-taught. Older saves carry only the polarity; those fall
         # back to the ±2.0 the teaching path writes.
         try:
-            from Self_World.Python.limbic_system.sentiment import learn_sentiment
+            from Self_World.Python.limbic_system.sentiment import (
+                clear_learned_sentiment,
+                learn_sentiment,
+            )
 
+            # The lexicon is volatile module state — rebuild it
+            # authoritatively from the restored network rather than
+            # letting entries learned before this restore linger.
+            clear_learned_sentiment()
             restored = 0
             for state, fallback in (("positive", 2.0), ("negative", -2.0)):
                 for concept in network.find_concepts_by_property(
@@ -1445,6 +1452,14 @@ class LifecycleMixin:
                 self.learner,
                 lambda t, p: t.restore_state(p),
                 data["autonomous_learner"],
+            )
+        feedback = getattr(self, "_action_feedback", None)
+        if feedback is not None and "action_feedback" in data:
+            self._stage_restoration(
+                pending,
+                feedback,
+                lambda t, p: t.restore_from_dict(p),
+                data["action_feedback"],
             )
         if "dream_synthesis" in data:
             try:
@@ -1748,6 +1763,7 @@ class LifecycleMixin:
                 executive=self.brain.frontal.executive,
                 curiosity=self.brain.frontal.curiosity,
                 cognitive_map=self.brain.temporal.cognitive_map,
+                action_feedback=getattr(self, "_action_feedback", None),
             )
             # The horn is the episodic store — its superposed buckets
             # and retained payloads persist beside cognitive_state,
@@ -1769,9 +1785,9 @@ class LifecycleMixin:
         self.start()
         return cast("Mind", self)
 
-    def __exit__(self, exc_type: object, exc_val: object, exc_tb: object) -> None:
+    def __exit__(self, _exc_type: object, _exc_val: object, _exc_tb: object) -> None:
         """Stop the mind and surface a failed final save."""
-        if not self.stop() and exc_type is None:
+        if not self.stop() and _exc_type is None:
             raise RuntimeError("cognitive-state shutdown did not complete cleanly")
 
     @property

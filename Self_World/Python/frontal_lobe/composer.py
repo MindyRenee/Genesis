@@ -349,28 +349,44 @@ class SelfComposer:
         # These are building blocks, not finished sentences.
         graph_verbs: list[str] = []
         graph_phrases: list[str] = []
+        seed_verbs: list[str] = []
+        seed_phrases: list[str] = []
         if network is not None:
-            graph_verbs = network.find_relation_verbs(relation)
-            graph_phrases = network.find_relation_phrases(relation)
+            # Provenance-aware lookup: phrasing she acquired herself
+            # (non-seed origin) is her own language and competes
+            # first; seed templates remain the fallback niche.
+            verb_prov = network.find_relation_verbs_with_provenance(relation)
+            phrase_prov = network.find_relation_phrases_with_provenance(relation)
+            graph_verbs = [p.text for p in verb_prov if not p.is_seed]
+            graph_phrases = [p.text for p in phrase_prov if not p.is_seed]
+            seed_verbs = [p.text for p in verb_prov if p.is_seed]
+            seed_phrases = [p.text for p in phrase_prov if p.is_seed]
 
-        def _pick_phrase(phrases: list[str], weight: float) -> tuple[str, str, float] | None:
+        def _pick_phrase(
+            phrases: list[str], fallback: list[str], weight: float
+        ) -> tuple[str, str, float] | None:
             """Pick a random first-person phrase template and fill {target}.
 
             Seeded phrase templates are complete first-person clauses
             ("I am a kind of {target}") — they are vocabulary building
-            blocks, so they emit as ``clause`` fragments.
+            blocks, so they emit as ``clause`` fragments. Learned
+            phrases compete first; seeds are the fallback.
             """
-            if not phrases:
+            pool = phrases if phrases else fallback
+            if not pool:
                 return None
-            phrase = self._rng.choice(phrases)
+            phrase = self._rng.choice(pool)
             # Replace {target} with the actual concept name
             return ("clause", phrase.replace("{target}", target), weight)
 
-        def _pick_verb(verbs: list[str], weight: float) -> tuple[str, str, float] | None:
+        def _pick_verb(
+            verbs: list[str], fallback: list[str], weight: float
+        ) -> tuple[str, str, float] | None:
             """Pick a random relation verb and build a predicate fragment."""
-            if not verbs:
+            pool = verbs if verbs else fallback
+            if not pool:
                 return None
-            verb = self._rng.choice(verbs)
+            verb = self._rng.choice(pool)
             # Predicate fragment: "verb target" — the language engine
             # supplies the first-person subject and conjugation.
             return ("pred", f"{verb} {target}", weight)
@@ -379,34 +395,34 @@ class SelfComposer:
             if edge.weight < 0.7:
                 return None
             # Prefer first-person phrases, then verbs, then raw fragment
-            if graph_phrases:
-                return _pick_phrase(graph_phrases, 0.4)
-            if graph_verbs:
-                return _pick_verb(graph_verbs, 0.4)
+            if graph_phrases or seed_phrases:
+                return _pick_phrase(graph_phrases, seed_phrases, 0.4)
+            if graph_verbs or seed_verbs:
+                return _pick_verb(graph_verbs, seed_verbs, 0.4)
             return ("comp", f"related to {target}", 0.4)
         if relation == RelationType.IS_A:
-            if graph_phrases:
-                return _pick_phrase(graph_phrases, 0.4)
-            if graph_verbs:
-                return _pick_verb(graph_verbs, 0.4)
+            if graph_phrases or seed_phrases:
+                return _pick_phrase(graph_phrases, seed_phrases, 0.4)
+            if graph_verbs or seed_verbs:
+                return _pick_verb(graph_verbs, seed_verbs, 0.4)
             return ("comp", f"a kind of {target}", 0.4)
         if relation == RelationType.EMERGES_FROM:
-            if graph_phrases:
-                return _pick_phrase(graph_phrases, 0.7)
-            if graph_verbs:
-                return _pick_verb(graph_verbs, 0.7)
+            if graph_phrases or seed_phrases:
+                return _pick_phrase(graph_phrases, seed_phrases, 0.7)
+            if graph_verbs or seed_verbs:
+                return _pick_verb(graph_verbs, seed_verbs, 0.7)
             return ("pred", f"emerge from {target}", 0.7)
         if relation == RelationType.DEPENDS_ON:
-            if graph_phrases:
-                return _pick_phrase(graph_phrases, 0.7)
-            if graph_verbs:
-                return _pick_verb(graph_verbs, 0.7)
+            if graph_phrases or seed_phrases:
+                return _pick_phrase(graph_phrases, seed_phrases, 0.7)
+            if graph_verbs or seed_verbs:
+                return _pick_verb(graph_verbs, seed_verbs, 0.7)
             return ("pred", f"depend on {target}", 0.7)
         if relation == RelationType.CREATES:
-            if graph_phrases:
-                return _pick_phrase(graph_phrases, 0.4)
-            if graph_verbs:
-                return _pick_verb(graph_verbs, 0.4)
+            if graph_phrases or seed_phrases:
+                return _pick_phrase(graph_phrases, seed_phrases, 0.4)
+            if graph_verbs or seed_verbs:
+                return _pick_verb(graph_verbs, seed_verbs, 0.4)
             return ("pred", f"create {target}", 0.4)
         return None
 

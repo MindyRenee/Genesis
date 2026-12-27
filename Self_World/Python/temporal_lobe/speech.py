@@ -717,7 +717,7 @@ class VoiceInput:
         speech_started = False
         import time as _time
 
-        def callback(indata: Any, frames: int, time_info: object, status: object) -> None:
+        def callback(indata: Any, frames: int, _time_info: object, status: object) -> None:
             """Append incoming audio bytes to the chunk list for later recognition."""
             chunks.append(indata.tobytes())
 

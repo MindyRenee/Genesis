@@ -351,9 +351,9 @@ class ActiveInferenceReader:
         # ── Self-model state ──
         if signals.model_maturity < 0.2 and signals.inference_tick_count < 100:
             state = SelfModelState.NASCENT
-        elif signals.allostasis_load > 0.4:
+        elif signals.is_allostatically_loaded:
             state = SelfModelState.STRAINED
-        elif signals.surprise_ema > 0.3:
+        elif signals.is_surprised:
             state = SelfModelState.SURPRISED
         else:
             state = SelfModelState.COHERENT
@@ -361,7 +361,7 @@ class ActiveInferenceReader:
         # ── Dyadic state ──
         if not signals.is_attuned:
             dyadic = DyadicState.UNCOUPLED
-        elif signals.dyadic_synchrony > 0.3:
+        elif signals.is_in_sync:
             dyadic = DyadicState.SYNCHRONIZED
         elif signals.dyadic_synchrony < -0.2:
             dyadic = DyadicState.DISCORDANT
@@ -458,6 +458,11 @@ class ActiveInferenceReader:
             parts.append("unexpected-reward")
         elif signals.prediction_error_cortisol > 0.05:
             parts.append("unexpected-stress")
+        elif signals.prediction_error_serotonin > 0.05:
+            parts.append("unexpected-contentment")
+
+        if signals.model_is_mature:
+            parts.append("model-mature")
 
         return " ".join(parts)
 

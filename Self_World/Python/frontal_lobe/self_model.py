@@ -231,6 +231,18 @@ class ComputationalSubstrate:
     # shares via the manifest. language, memory, emotion, …
     module_activity: dict[str, float] = field(default_factory=dict)
 
+    # Per-module lifecycle: brain part name → status name
+    # ("running", "idle", "stopped", "error", …). Which parts exist
+    # and what state they claim — the anatomy beneath the activity.
+    module_status: dict[str, str] = field(default_factory=dict)
+
+    # Brain parts that reported an error code, and parts doing
+    # measured work right now (cpu_share > 0). A part can be
+    # "running" yet idle, or errored while still scheduled — the
+    # lifecycle name alone doesn't say either.
+    module_failures: list[str] = field(default_factory=list)
+    module_working: list[str] = field(default_factory=list)
+
     # ─── Hardware body — what the substrate reports about itself ──
     #
     # The daemon measures ~25 hardware signals. Until now none of them
@@ -1439,6 +1451,9 @@ class SelfModel:
         modules = getattr(report, "modules", None)
         if modules is not None:
             body.module_activity = {t.module_name: t.cpu_share for t in modules}
+            body.module_status = {t.module_name: t.status_name for t in modules}
+            body.module_failures = sorted(t.module_name for t in modules if t.is_failed)
+            body.module_working = sorted(t.module_name for t in modules if t.is_busy)
 
     def body_condition_seeds(self) -> list[tuple[str, float]]:
         """Return concept seeds for whatever its body is currently doing.
@@ -1597,8 +1612,13 @@ class SelfModel:
             "io_class": body.io_class,
             "cpu_epp": body.cpu_epp,
             "cpu_boost": body.cpu_boost,
+            "hardware_description": body.hardware_description,
+            "body_control_description": body.body_control_description,
             "subsystem_activity": dict(body.subsystem_activity),
             "module_activity": dict(body.module_activity),
+            "module_status": dict(body.module_status),
+            "module_failures": list(body.module_failures),
+            "module_working": list(body.module_working),
         }
 
     # ─── Minimal self & agency ──────────────────────────────────────

@@ -9,7 +9,7 @@ projection that feeds it.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from Self_World.Python.limbic_system.emotional_regulator import EmotionalRegulator
 
@@ -47,9 +47,7 @@ class LimbicSystem:
         self.regulator.set_amygdala(self.amygdala)
         self.feeling_reporter: FeelingReporter | None = None
 
-    def grow_feeling_reporter(self, **deps: Any):
-        """Grow the felt-state reporter from the frontal projection."""
-        from Self_World.Python.limbic_system.feeling_reporter import FeelingReporter
-
-        self.feeling_reporter = FeelingReporter(**deps)
-        return self.feeling_reporter
+    def grow_feeling_reporter(self, reporter: FeelingReporter) -> FeelingReporter:
+        """Attach the felt-state reporter grown by the frontal projection."""
+        self.feeling_reporter = reporter
+        return reporter

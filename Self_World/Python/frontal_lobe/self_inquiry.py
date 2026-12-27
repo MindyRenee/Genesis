@@ -567,6 +567,20 @@ class SelfInquiryHandler:
         )
         if not any(kw in lower for kw in _BODY_KEYWORDS):
             return None
+        # Thermal questions get the forecast, not just the flag — the
+        # daemon's model already projects ~60 s ahead, so "am I
+        # overheating" is answered with where the die is *going*.
+        thermal_sense = None
+        if any(
+            kw in lower
+            for kw in ("your temperature", "too hot", "overheating", "fever")
+        ):
+            try:
+                from Self_World.Python.insula.thermal import forecast
+
+                thermal_sense = forecast(getattr(self, "client", None))
+            except Exception as e:  # noqa: BLE001
+                logger.debug(f"self_inquiry._embodiment_inquiry thermal: {e!r}")
         body = self._self_model.body_model
         seeds: list[str] = []
         if body.thermally_capped:
@@ -618,7 +632,26 @@ class SelfInquiryHandler:
                     emotion=emotion.label,
                     confidence=thought.confidence,
                     topics=[seed],
-                    metadata={"field": "embodiment"},
+                    metadata={
+                        "field": "embodiment",
+                        # The measured substrate rides along so the
+                        # language engine composes from facts, not
+                        # from whatever the seed happened to evoke.
+                        "embodiment_facts": self._self_model.embodiment_facts(),
+                        **(
+                            {
+                                "thermal": {
+                                    "valid": thermal_sense.valid,
+                                    "forecast_c": thermal_sense.forecast_c,
+                                    "t85_s": thermal_sense.t85_s,
+                                    "t95_s": thermal_sense.t95_s,
+                                    "state": thermal_sense.describe(),
+                                }
+                            }
+                            if thermal_sense is not None
+                            else {}
+                        ),
+                    },
                 )
         return None
 

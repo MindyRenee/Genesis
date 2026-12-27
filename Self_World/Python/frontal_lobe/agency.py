@@ -327,6 +327,7 @@ class ActingLoop:
         config_dir: str | None = None,
         get_internals: Callable[[], dict[str, str] | None] | None = None,
         get_thermally_capped: Callable[[], bool] | None = None,
+        get_readiness: Callable[[], Any | None] | None = None,
     ) -> None:
         self.network = network
         self.curiosity = curiosity
@@ -355,6 +356,10 @@ class ActingLoop:
         # mind exposes — the ActingLoop itself is detached from the
         # self-model, so the source is a callback like the rest.
         self._get_thermally_capped = get_thermally_capped or (lambda: False)
+        # The entity-level readiness gate — "is the whole organism fit
+        # for demanding focused work." Read through a callback like the
+        # rest; None means no gate (tests, detached loops).
+        self._get_readiness = get_readiness
 
         self._scratch = str(Path(data_dir) / "experiments")
         self._recent: deque[tuple[str, str]] = deque(maxlen=self._RECENT_MAX)
@@ -388,6 +393,27 @@ class ActingLoop:
             intention=intention,
             executive_intention=selected,
         )
+        # Readiness gate — a chosen action is demanding focused work.
+        # If the organism isn't fit (asleep, stressed, plasticity
+        # closed, allostatic overload), the intention is recorded but
+        # not executed. Embodied acts (draw, workstation) additionally
+        # refuse to run disembodied — no body, no canvas, no desktop.
+        try:
+            report = self._get_readiness() if self._get_readiness is not None else None
+        except Exception:  # noqa: BLE001 — a broken gate must not break acting
+            report = None
+        if report is not None:
+            embodied_kinds = {_DRAW, _WORKSTATION}
+            unready = not report.ok or (
+                not report.embodied and intention.kind in embodied_kinds
+            )
+            if unready:
+                detail = "; ".join(report.reasons) or "not ready"
+                if report.dominant_wave:
+                    detail = f"{detail} ({report.dominant_wave}-dominant)"
+                result.steps.append(StepOutcome("readiness", False, detail[:100]))
+                self._finish(result)
+                return result
         try:
             self._handlers[intention.kind](intention, result)
         except Exception as e:  # noqa: BLE001

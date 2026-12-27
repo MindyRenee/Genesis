@@ -624,6 +624,16 @@ _BY_NAME: dict[str, DomainEntry] = {{e.name: e for e in ENTRIES}}
 RELATIONS: dict[str, dict[str, list[str]]] = {{
 {relations_block}
 }}
+
+
+# ─── Domain provenance ────────────────────────────────────────────
+# The topic this knowledge base covers, as Genesis recorded it —
+# its definition, confidence, and where the concept was learned.
+
+DOMAIN_TOPIC = "{_str_escape(knowledge.topic)}"
+DOMAIN_DEFINITION = "{_str_escape(_truncate_def(knowledge.topic_definition))}"
+DOMAIN_CONFIDENCE = {knowledge.topic_confidence:.3f}
+DOMAIN_ORIGIN = "{_str_escape(knowledge.topic_origin)}"
 '''
     module += _query_api_template(rel_funcs_block)
     module += _main_demo_template(name, topic, demo_name, demo_rel, demo_rel_func)

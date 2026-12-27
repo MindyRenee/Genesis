@@ -27,6 +27,7 @@ Safety:
 
 from __future__ import annotations
 
+import json
 import logging
 import random
 import re
@@ -35,7 +36,8 @@ import urllib.parse
 from collections import deque
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import TYPE_CHECKING, Any
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, ClassVar
 
 if TYPE_CHECKING:
     from Self_World.Python.genesis_client.types import PlasticityProfile
@@ -704,6 +706,10 @@ class AutonomousLearner:
         # Used to learn visual-concept associations from images
         # encountered during Wikipedia article learning.
         self.visual_cortex: Any | None = None
+        # The visual faculty — optionally attached by Mind. Runs face
+        # recognition on image-file frames (which never pass through
+        # the optic nerve's own recognition stage).
+        self.vision: Any | None = None
 
     def _init_callbacks(
         self,
@@ -1048,15 +1054,19 @@ class AutonomousLearner:
 
     def describe_posture(self) -> str:
         """Human-readable description of the current learning posture."""
-        if self._posture_profile is None:
+        profile = self.posture_profile
+        if profile is None:
             return f"Learning posture: {self._current_posture} (no substrate data)"
 
-        p = self._posture_profile
+        p = profile
         return (
             f"Learning posture: {self._current_posture} "
             f"(plasticity_gate={p.plasticity_gate:.2f}, "
             f"BDNF={p.bdnf_effective:.2f}, "
             f"cortisol_tonic={p.cortisol_tonic:.2f}, "
+            f"cortisol_eff={p.cortisol_effective:.2f}, "
+            f"dopamine_eff={p.dopamine_effective:.2f}, "
+            f"serotonin_eff={p.serotonin_effective:.2f}, "
             f"coupling_drift={p.coupling_drift:.4f}, "
             f"receptor_sensitivity={p.mean_receptor_sensitivity:.2f})"
         )
@@ -1534,6 +1544,7 @@ class AutonomousLearner:
             "emotion_skips": self._emotion_skips,
             "posture_skips": self._posture_skips,
             "current_posture": self._current_posture,
+            "protected_concepts": self.protected_concept_count,
         }
 
     def serialize_state(self) -> dict:
@@ -1700,6 +1711,20 @@ class AutonomousLearner:
                 all_concepts.extend(result.concepts_learned)
                 all_relationships.extend(result.relationships_learned)
 
+        # READMEs describe; source files implement. For the best repo,
+        # read its root listing and then one real source file — how
+        # the project actually does the thing, not just what it says.
+        if results:
+            repo_full = results[0].url.removeprefix("https://github.com/").strip("/")
+            repo_full = "/".join(repo_full.split("/")[:2])
+            source_hit = self._read_github_source(repo_full)
+            if source_hit is not None:
+                self._emit("learning", f"Read implementation: {source_hit.title}")
+                result = self._learn_from_text(source_hit.content, f"github:{source_hit.url}")
+                if result is not None:
+                    all_concepts.extend(result.concepts_learned)
+                    all_relationships.extend(result.relationships_learned)
+
         if all_concepts:
             self._emit(
                 "learning",
@@ -1714,6 +1739,65 @@ class AutonomousLearner:
                 summary=f"Studied {len(results)} repos about {topic}",
             )
         return None
+
+    _GITHUB_SOURCE_EXTS: ClassVar[frozenset[str]] = frozenset(
+        {".py", ".rs", ".c", ".h", ".cpp", ".go", ".ts", ".js"}
+    )
+    _GITHUB_SKIP_DIRS: ClassVar[frozenset[str]] = frozenset(
+        {
+            "test", "tests", "testing", "docs", "doc", "examples", "example",
+            "benchmark", "benchmarks", "scripts", ".github", "assets", "images",
+        }
+    )
+
+    def _read_github_source(self, repo_full: str) -> SourceResult | None:
+        """Fetch one implementation file from a repo's root listing.
+
+        Reads the root directory via the contents API, picks the most
+        central-looking source file (preferring files named after the
+        repo or its main module, skipping tests/docs/assets), and
+        returns its contents. Two API calls at most; returns None on
+        any failure — this is enrichment, never a blocker.
+        """
+        listing = self._sources.github.fetch_file(repo_full, "")
+        if listing is None:
+            return None
+        try:
+            entries = json.loads(listing.content)
+        except (ValueError, TypeError):
+            return None
+        if not isinstance(entries, list):
+            return None
+
+        candidates: list[tuple[int, str]] = []
+        repo_stem = repo_full.split("/")[-1].lower().replace("-", "_")
+        for entry in entries:
+            if not isinstance(entry, dict) or entry.get("type") != "file":
+                continue
+            path = entry.get("path", "")
+            if not isinstance(path, str):
+                continue
+            top_dir = path.split("/")[0].lower() if "/" in path else ""
+            if top_dir in self._GITHUB_SKIP_DIRS:
+                continue
+            ext = Path(path).suffix.lower()
+            if ext not in self._GITHUB_SOURCE_EXTS:
+                continue
+            stem = Path(path).stem.lower()
+            score = 0
+            if stem == repo_stem or stem in ("main", "lib", "core", "mod", "__init__"):
+                score += 2
+            if "/" not in path:  # top-level files beat nested ones
+                score += 1
+            size = entry.get("size")
+            if isinstance(size, int) and 500 < size < 60_000:
+                score += 1
+            candidates.append((score, path))
+
+        if not candidates:
+            return None
+        candidates.sort(key=lambda c: (-c[0], c[1]))
+        return self._sources.github.fetch_file(repo_full, candidates[0][1])
 
     def _is_code_topic(self, topic: str) -> bool:
         """Return True if a topic is a code/API question, not an English word.
@@ -2134,7 +2218,18 @@ class AutonomousLearner:
         # re-reading what the cache already holds.
         if self._sources.is_offline and self._sources.cache is not None:
             try:
-                cached = [t for t in self._sources.cache.all_cached_topics() if t not in searched]
+                cache = self._sources.cache
+                # Locally-sourced results (man pages, WordNet) are the
+                # most trustworthy thing on disk — prefer re-reading
+                # them before the general cached pool.
+                local = [
+                    t
+                    for src in ("man_pages", "wordnet")
+                    for t in cache.topics_for_source(src)
+                ]
+                cached = [
+                    t for t in (local or cache.all_cached_topics()) if t not in searched
+                ]
                 if cached:
                     return self._rng.choice(cached)
             except Exception as e:  # noqa: BLE001
@@ -2144,7 +2239,7 @@ class AutonomousLearner:
 
         concepts = self.network.world_concept_ids
         if not concepts:
-            return None
+            return self._local_doc_candidate(searched)
 
         # Prefer high-quality concepts (those with definitions, typed
         # edges, or high confidence) that haven't been searched yet.
@@ -2179,10 +2274,29 @@ class AutonomousLearner:
                     candidates.append(topic)
 
         if not candidates:
-            return None
+            return self._local_doc_candidate(searched)
 
         # Pick randomly from candidates
         return self._rng.choice(candidates)
+
+    def _local_doc_candidate(self, searched: set[str]) -> str | None:
+        """Seed a topic from the on-disk documentation corpus.
+
+        When the concept graph offers nothing new, the local sources
+        still hold material she has never studied: man pages, info
+        pages, and docs for installed packages. All are local — no
+        network needed — and all pass through the registry's normal
+        ``query`` path, which checks them first anyway.
+        """
+        try:
+            names = list(self._sources.man_pages.list_names())
+            names += self._sources.info_pages.list_topics()
+            names += self._sources.package_docs.list_packages()
+        except Exception as e:  # noqa: BLE001 — listing is best-effort
+            logger.debug(f"frontal_lobe.autonomous._local_doc_candidate: {e!r}")
+            return None
+        fresh = [n for n in names if n not in searched]
+        return self._rng.choice(fresh) if fresh else None
 
     def _learn_about(self, topic: str) -> None:
         """Search for and learn about a topic from the right source.
@@ -2285,6 +2399,12 @@ class AutonomousLearner:
                 # relationships.
                 if sr.source_name == "wordnet" and not result.relationships_learned:
                     continue
+
+                # Relational transfer — map what was just learned onto
+                # the concept it knows best, so the new knowledge lands
+                # inside an existing relational schema rather than
+                # floating. One bounded call per acquisition.
+                self._transfer_from_learning(topic)
 
                 break  # got something with relationships, move on
 
@@ -2614,6 +2734,16 @@ class AutonomousLearner:
             concept_name = topic.strip().lower().replace(" ", "_")
             if self.visual_cortex:
                 self.visual_cortex.learn_from_image(frame, concept_name)
+            # Face recognition on the same frame — image files bypass
+            # the optic nerve's own recognition stage, so this is the
+            # only path that can name a face in a photograph.
+            if self.vision is not None:
+                names, _n_unknown = self.vision.recognize_faces_in(frame)
+                if names:
+                    self._emit(
+                        "learning",
+                        f"Recognised {', '.join(names)} in the '{topic}' image",
+                    )
         except Exception as e:  # noqa: BLE001
             logger.debug(f"frontal_lobe.autonomous._try_visual_learning: {e!r}")
 
@@ -3488,9 +3618,7 @@ class AutonomousLearner:
 
     def get_recent_learning(self, n: int = 5) -> list[LearningResult]:
         """Get the most recent learning results."""
-        # `list()` first: `_learning_log` is a deque, which does not
-        # support slicing.
-        return list(self._learning_log)[-n:]
+        return self.learning_log[-n:]
 
     def describe_recent_learning(self) -> str:
         """Structural description of recent learning for metadata."""
@@ -3625,6 +3753,30 @@ class AutonomousLearner:
         return result
 
     # ─── Transfer learning ───────────────────────────────────────
+
+    def _transfer_from_learning(self, topic: str) -> None:
+        """Run one bounded relational transfer after a successful learn.
+
+        The topic just acquired gets mapped onto the existing concept
+        it is most strongly connected to — transfer by relation-type
+        profile, not shared vocabulary. Failures are silent: transfer
+        is enrichment, never a blocker.
+        """
+        try:
+            neighbors = self.network.get_exact_neighbors(topic)
+            if not neighbors:
+                return
+            anchor = max(neighbors, key=lambda n: abs(float(n[2])))[0]
+            if not anchor or anchor == topic:
+                return
+            result = self.transfer_learning(topic, anchor)
+            if result.relationships_transferred:
+                logger.debug(
+                    f"frontal_lobe.autonomous._transfer_from_learning: "
+                    f"'{topic}' → '{anchor}': {result.relationships_transferred} edges"
+                )
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"frontal_lobe.autonomous._transfer_from_learning: {e!r}")
 
     def transfer_learning(self, source_domain: str, target_domain: str) -> TransferResult:
         """Transfer knowledge by relational analogy rather than name overlap.

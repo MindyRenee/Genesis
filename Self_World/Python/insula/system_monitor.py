@@ -131,6 +131,8 @@ class SystemSnapshot:
             f"and {self.memory_total_gb:.1f} GB of memory",
             f"(using {self.memory_percent:.0f}% right now).",
             f"project is {self.project_size_mb:.1f} MB across {self.project_file_count} files.",
+            f"her runtime is Python {self.python_version} "
+            f"across {len(self.network_interfaces)} network interfaces.",
         ]
         if self.disk_percent > 80:
             parts.append(f"Disk is {self.disk_percent:.0f}% full — getting tight.")
@@ -161,6 +163,11 @@ class SystemSnapshot:
             concerns.append(
                 f"Memory usage is at {self.memory_percent:.0f}% — "
                 f"only {self.memory_total_gb - self.memory_used_gb:.1f} GB free"
+            )
+        if self.swap_total_gb > 0 and self.swap_used_gb / self.swap_total_gb > 0.5:
+            concerns.append(
+                f"swap is {self.swap_used_gb:.1f} of {self.swap_total_gb:.1f} GB used — "
+                "memory is spilling to disk"
             )
         if self.disk_percent > 85:
             concerns.append(
@@ -771,12 +778,28 @@ class SystemMonitor:
             return None
 
     def find_own_processes(self) -> list[dict[str, Any]]:
-        """Find processes related to Genesis (daemon, mind, etc.)."""
+        """Find processes related to Genesis (daemon, mind, etc.).
+
+        Herself is always included — the snapshot's ``own_pid`` is the
+        ground truth even when the cmdline doesn't carry a genesis
+        keyword (embedded/module use). Each entry is tagged ``self``
+        so callers can tell her own process from the rest.
+        """
+        own_pid = (
+            self._last_snapshot.own_pid
+            if self._last_snapshot is not None
+            else os.getpid()
+        )
         own: list[dict[str, Any]] = []
         for proc in self.list_processes(limit=1000):
             cmdline = proc.get("cmdline", "").lower()
-            if any(keyword in cmdline for keyword in ("genesis", "genesis-daemon", "genesis_cli")):
-                own.append(proc)
+            if proc.get("pid") == own_pid or any(
+                keyword in cmdline
+                for keyword in ("genesis", "genesis-daemon", "genesis_cli")
+            ):
+                entry = dict(proc)
+                entry["self"] = proc.get("pid") == own_pid
+                own.append(entry)
         return own
 
     # ─── Filesystem ───────────────────────────────────────────────

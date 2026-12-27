@@ -1109,7 +1109,7 @@ class ActionFeedback:
         model.updated_at = time.time()
 
         ok = actual.get("ok")
-        if ok is True:
+        if attempt.succeeded:
             model.successes += 1
             model.alpha += 1.0
         elif ok is False:
@@ -1644,6 +1644,7 @@ class ActionFeedback:
         expected: OutcomeState | dict[str, Any] | None = None,
         alternatives: Iterable[ActionSpec] | None = None,
         max_attempts: int = 1,
+        metadata: dict[str, Any] | None = None,
     ) -> list[ActionAttempt]:
         """Execute an action-feedback loop with bounded revision.
 
@@ -1658,6 +1659,7 @@ class ActionFeedback:
                 current,
                 expected=expected,
                 retry_of=attempts[-1].attempt_id if attempts else "",
+                metadata=metadata,
             )
             raw_result = execute(current, attempt)
             actual = observe(current, raw_result, attempt)

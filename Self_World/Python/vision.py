@@ -228,6 +228,23 @@ class VisionScene:
     view_motion_deg: float = 0.0  # rotation between the looks, degrees
     near_structure: str = ""  # region of strongest parallax: left/center/right
     movers: int = 0  # independently-moving tracked structure
+    # The geometry's own confidence and precision — how many tracks
+    # the ego-motion model explained, the residual it left, the share
+    # of the view reading nearer than median depth, and where the
+    # independent movers sit.
+    view_tracks: int = 0
+    view_inliers: int = 0
+    view_residual_px: float = 0.0
+    view_near_fraction: float = 0.0
+    view_mover_region: str = ""  # left/center/right — where movers sit
+    view_mover_height: str = ""  # upper/middle/lower — how high movers sit
+    view_heading_deg: float = 0.0  # travel angle off the optical axis
+    # The recovered camera geometry itself — the essential and
+    # fundamental matrices and unit translation the two-view solve
+    # produced, as rounded lists (None entries where the solve didn't
+    # reach that stage). The scalars above are its readout; this is
+    # the matrix a downstream transform consumes.
+    view_geometry: dict = field(default_factory=dict)
     # Phototransduction cascade state — the eye's own enzymatic model
     # runs inside ``genesis_body.Eye``; the scene carries no separate
     # reading. Kept as a slot for callers that inspect it.
@@ -257,11 +274,24 @@ class VisionScene:
             "view_motion_deg": self.view_motion_deg,
             "near_structure": self.near_structure,
             "movers": self.movers,
+            "view_tracks": self.view_tracks,
+            "view_inliers": self.view_inliers,
+            "view_residual_px": self.view_residual_px,
+            "view_near_fraction": self.view_near_fraction,
+            "view_mover_region": self.view_mover_region,
+            "view_mover_height": self.view_mover_height,
+            "view_geometry": self.view_geometry,
+            "view_heading_deg": self.view_heading_deg,
             "illuminant": self.illuminant,
             "shadow_fraction": self.shadow_fraction,
             "shadow_direction": self.shadow_direction,
             "focus_m": self.focus_m,
             "lid": self.lid,
+            # The eye's own read of the light field — photometric
+            # regime and scene luminance as the retina measured them.
+            "visual_regime": self.visual_regime,
+            "scene_luminance": self.scene_luminance,
+            "phototransduction": self.phototransduction,
             "attended": self.attended,
         }
 
@@ -537,12 +567,31 @@ class Vision:
             return None
         if attended is None:
             return None
-        return {
+        out = {
             "x": attended.x,
             "y": attended.y,
             "salience": attended.salience,
             "feature": attended.feature,
+            "map_y": getattr(attended, "map_y", None),
+            "map_x": getattr(attended, "map_x", None),
+            "scene_salience": getattr(attended, "scene_salience", None),
         }
+        # The optic-flow field's own summary — how much of the view
+        # moved and which way it flowed, plus where the quickest
+        # motion sits. Dorsal-stream data riding the same report.
+        if motion is not None:
+            out["flow_motion"] = round(motion.global_motion, 3)
+            out["flow_direction_deg"] = round(
+                math.degrees(motion.dominant_direction), 1
+            )
+            fastest = motion.fastest()
+            if fastest is not None:
+                out["flow_fastest"] = {
+                    "x": round(fastest.x, 1),
+                    "y": round(fastest.y, 1),
+                    "speed": round(fastest.speed, 2),
+                }
+        return out
 
     def _proto_figures(self, nerve: str, frame_shape) -> list[dict]:
         """V1/V2 gamma-bound proto-objects from the last look's afferents.
@@ -1050,6 +1099,16 @@ class Vision:
             scene.visual_regime = str(eye_state.get("visual_regime", "") or "")
             scene.scene_luminance = _finite_or(eye_state.get("scene_luminance"), 0.0)
             scene.highly_structured = bool(eye_state.get("highly_structured", False))
+            # Phototransduction cascade readout — the ganglion peaks
+            # are the cascade's output as cortex sees it (rg/by
+            # channels plus the peak firing rate).
+            peaks = {
+                k: eye_state.get(k)
+                for k in ("rg_ganglion_peak", "by_ganglion_peak", "peak_rate")
+                if eye_state.get(k) is not None
+            }
+            if peaks:
+                scene.phototransduction = peaks
         # Dorsal stream: optic flow → parietal priority map, with the
         # bound proto-objects as its v1 feature input.
         scene.attended = self._dorsal_attention(percept_rgb, objects, nerve, proto_figures)
@@ -1756,7 +1815,72 @@ def _build_scene(
         view_motion_deg=two_view.rotation_deg if two_view else 0.0,
         near_structure=two_view.nearest_region if two_view else "",
         movers=two_view.movers if two_view else 0,
+        view_tracks=two_view.n_tracks if two_view else 0,
+        view_inliers=two_view.n_inliers if two_view else 0,
+        view_residual_px=two_view.mean_residual if two_view else 0.0,
+        view_near_fraction=two_view.near_fraction if two_view else 0.0,
+        view_mover_region=(
+            _region_of(two_view.mover_centroid, two_view.frame_w)
+            if two_view and two_view.mover_centroid and two_view.frame_w
+            else ""
+        ),
+        view_mover_height=(
+            _height_of(two_view.mover_centroid, two_view.frame_h)
+            if two_view and two_view.mover_centroid and two_view.frame_h
+            else ""
+        ),
+        view_heading_deg=two_view.heading_deg if two_view else 0.0,
+        view_geometry=_geometry_dict(two_view) if two_view else {},
     )
+
+
+def _geometry_dict(report: TwoViewReport) -> dict:
+    """Compact serialization of the two-view camera geometry.
+
+    Matrices round to 4 decimals — enough to reconstruct the solve's
+    output for a downstream transform, small enough for metadata.
+    """
+    out: dict = {}
+    for name in ("essential", "fundamental", "translation"):
+        mat = getattr(report, name, None)
+        if mat is None:
+            continue
+        arr = np.asarray(mat, dtype=float)
+        out[name] = np.round(arr, 4).tolist()
+    if report.epipole is not None:
+        out["epipole"] = [round(report.epipole[0], 2), round(report.epipole[1], 2)]
+    return out
+
+
+def _region_of(centroid: tuple[float, float], frame_w: int) -> str:
+    """Left/center/right third containing a work-frame centroid.
+
+    ``centroid`` is ``(y, x)`` in the epipolar work frame; ``frame_w``
+    is that frame's width in pixels.
+    """
+    _cy, cx = centroid
+    third = frame_w / 3.0
+    if cx < third:
+        return "left"
+    if cx < 2 * third:
+        return "center"
+    return "right"
+
+
+def _height_of(centroid: tuple[float, float], frame_h: int) -> str:
+    """Upper/middle/lower third containing a work-frame centroid.
+
+    ``centroid`` is ``(y, x)`` in the epipolar work frame; ``frame_h``
+    is that frame's height in pixels — the vertical counterpart of
+    ``_region_of``'s horizontal thirds.
+    """
+    cy, _cx = centroid
+    third = frame_h / 3.0
+    if cy < third:
+        return "upper"
+    if cy < 2 * third:
+        return "middle"
+    return "lower"
 
 
 def _learn_scene(
@@ -1996,13 +2120,10 @@ def _store_vision_event(
 ) -> None:
     """Persist the visual observation in short-term memory with an emotional tag."""
     try:
-        client.store_event(
-            timestamp=int(time.time() * 1000),
-            event_type=0,  # observation
-            source_module=6,  # sensory module
+        client.store_observation(
+            desc,
             salience=salience,
             emotional_tag=_emotional_tag(emotion),
-            text=desc,
         )
     except Exception as e:  # noqa: BLE001
         logger.debug(f"vision._store_vision_event: {e!r}")

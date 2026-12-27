@@ -339,6 +339,7 @@ def register_desktop_tools(
     on_act: Callable[[str, str], Any] | None = None,
     look: Callable[[], str | None] | None = None,
     feedback: Any | None = None,
+    cerebellum: Any | None = None,
 ) -> None:
     """Register the desktop efferent tools.
 
@@ -353,10 +354,19 @@ def register_desktop_tools(
         feedback: Optional ``ActionFeedback`` engine — each act is
             begun with a predicted outcome and observed against the
             reafference read, the efference-copy loop.
+        cerebellum: Optional cerebellar forward model — pointer
+            acts report commanded vs. measured displacement so the
+            sensorimotor layer can grade its calibration.
     """
     shots = shot_dir or Path(os.environ.get("TMPDIR", "/tmp")) / "genesis_desktop"
     state: dict[str, dict[str, Any]] = {
-        "hooks": {"perceive": on_perceive, "act": on_act, "look": look, "feedback": feedback}
+        "hooks": {
+            "perceive": on_perceive,
+            "act": on_act,
+            "look": look,
+            "feedback": feedback,
+            "cerebellum": cerebellum,
+        }
     }
 
     def _perceive(text: str) -> None:
@@ -380,6 +390,35 @@ def register_desktop_tools(
         time.sleep(settle)
         return _frame_delta(before, _eye_frame())
 
+    def _motor_probe(fn, action: str, base: tuple[int, int], target: tuple[int, int]):
+        """Wrap an act fn so its pointer displacement feeds the cerebellum.
+
+        ``base`` is the coordinate the displacement is measured from
+        (the pointer's position for a move, the drag start for a
+        drag); ``target`` is where she commanded it to land. After
+        the act settles the pointer is read back and the miss
+        distance becomes the sensorimotor layer's calibration data.
+        """
+
+        def _run():
+            result = fn()
+            _flush()
+            time.sleep(0.05)
+            try:
+                after = _pointer_pos()
+                cereb = state["hooks"].get("cerebellum")
+                if cereb is not None:
+                    cereb.sensorimotor.compare(
+                        action,
+                        (target[0] - base[0], target[1] - base[1]),
+                        (after[0] - base[0], after[1] - base[1]),
+                    )
+            except (OSError, RuntimeError, AttributeError) as e:
+                logger.debug(f"motor probe failed: {e!r}")
+            return result
+
+        return _run
+
     def _act_cycle(
         desc: str,
         fn,
@@ -397,81 +436,92 @@ def register_desktop_tools(
         it the way she learns everything else.
         """
         engine = state["hooks"]["feedback"]
-        attempt = None
-        if engine is not None:
-            try:
-                from Self_World.Python.basal_ganglia.action_feedback import (
-                    ActionSpec,
-                    OutcomeState,
-                )
+        box: dict[str, Any] = {}
 
-                attempt = engine.begin(
-                    ActionSpec(
-                        domain="desktop",
-                        name=desc.split(" ")[0] if desc else "act",
-                        target=desc[:80],
-                        signature=desc[:80],
-                        parameters=parameters or {},
-                    ),
-                    expected=OutcomeState(
-                        fields={"ok": True, "visible_change": True},
-                        observed=False,
-                    ),
-                    metadata={"description": desc[:200]},
-                )
-            except Exception as e:  # noqa: BLE001
-                logger.debug(f"desktop._act_cycle begin: {e!r}")
-                attempt = None
+        def _note(delta: float | None) -> str:
+            if delta is None:
+                return "eye dark — no reafference"
+            if delta < 0.5:
+                return "scene unchanged"
+            return f"scene changed (Δ {delta:.2f})"
 
-        before = _eye_frame()
-        try:
+        def _run_plain() -> str:
+            before = _eye_frame()
             result = fn()
-        except Exception:
-            if attempt is not None and engine is not None:
-                try:
-                    from Self_World.Python.basal_ganglia.action_feedback import OutcomeState
+            _flush()
+            note = _note(_eye_delta(before, settle))
+            detail = f"{result} — {note}"
+            _acted(desc, detail[:300])
+            return detail
 
-                    engine.observe(
-                        attempt,
-                        OutcomeState(
-                            fields={"ok": False, "status": "failed", "cause": "input_error"},
-                            observed=True,
-                        ),
-                    )
-                except Exception as e:  # noqa: BLE001
-                    logger.debug(f"desktop._act_cycle observe-fail: {e!r}")
-            raise
-        _flush()
-        delta = _eye_delta(before, settle)
+        if engine is None:
+            return _run_plain()
 
-        if delta is None:
-            note = "eye dark — no reafference"
-        elif delta < 0.5:
-            note = "scene unchanged"
-        else:
-            note = f"scene changed (Δ {delta:.2f})"
+        from Self_World.Python.basal_ganglia.action_feedback import (
+            ActionSpec,
+            OutcomeState,
+        )
 
-        if attempt is not None and engine is not None:
+        def _execute(action, attempt):
+            box["before"] = _eye_frame()
             try:
-                from Self_World.Python.basal_ganglia.action_feedback import OutcomeState
+                box["result"] = fn()
+            except Exception as e:  # noqa: BLE001 — act failures become failure outcomes
+                box["error"] = e
+                return ("error", e)
+            _flush()
+            return ("ok", box["result"])
 
-                engine.observe(
-                    attempt,
-                    OutcomeState(
-                        fields={
-                            "ok": True,
-                            "status": "completed",
-                            "screen_delta": delta if delta is not None else -1.0,
-                            "visible_change": bool(delta is not None and delta >= 0.5),
-                        },
-                        observed=True,
-                        summary=note,
-                    ),
+        def _observe(action, raw, attempt):
+            kind, _payload = raw
+            if kind == "error":
+                return OutcomeState(
+                    fields={"ok": False, "status": "failed", "cause": "input_error"},
+                    observed=True,
                 )
-            except Exception as e:  # noqa: BLE001
-                logger.debug(f"desktop._act_cycle observe: {e!r}")
+            delta = _eye_delta(box["before"], settle)
+            note = _note(delta)
+            box["note"] = note
+            return OutcomeState(
+                fields={
+                    "ok": True,
+                    "status": "completed",
+                    "screen_delta": delta if delta is not None else -1.0,
+                    "visible_change": bool(delta is not None and delta >= 0.5),
+                },
+                observed=True,
+                summary=note,
+            )
 
-        detail = f"{result} — {note}"
+        try:
+            engine.run_action(
+                ActionSpec(
+                    domain="desktop",
+                    name=desc.split(" ")[0] if desc else "act",
+                    target=desc[:80],
+                    signature=desc[:80],
+                    parameters=parameters or {},
+                ),
+                execute=_execute,
+                observe=_observe,
+                expected=OutcomeState(
+                    fields={"ok": True, "visible_change": True},
+                    observed=False,
+                ),
+                max_attempts=1,
+                metadata={"description": desc[:200]},
+            )
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"desktop._act_cycle engine: {e!r}")
+            if "result" not in box and "error" not in box:
+                # The engine died before the act ran — perform it bare
+                # rather than lose the action to a bookkeeping failure.
+                return _run_plain()
+        if box.get("error") is not None:
+            raise box["error"]
+
+        note = box.get("note") or "engine cycle incomplete"
+        detail = f"{box.get('result')} — {note}"
         _acted(desc, detail[:300])
         return detail
 

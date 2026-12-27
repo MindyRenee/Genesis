@@ -128,8 +128,8 @@ class ThermalSense:
             )
         if self.fever_building:
             return (
-                f"I'm heating up — fever territory in about "
-                f"{self.t85_s:.0f} seconds if this keeps up."
+                f"I'm heating up — {FEVER_SATURATION_C:.0f}°C fever territory "
+                f"in about {self.t85_s:.0f} seconds if this keeps up."
             )
         if self.heating:
             return f"I'm warming — heading toward {self.forecast_c:.0f}°C."
