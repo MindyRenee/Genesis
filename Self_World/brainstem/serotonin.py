@@ -228,7 +228,7 @@ Python modules that send serotonin impulses:
       social warmth/bonding, motivation, overwhelm/stress resets,
       plasticity and hidden-stress restoration (BDNF co-boost),
       valence maintenance
-    - Inner_World/sleep/meditation.py: +0.08 settling, +0.03
+    - Self_World/sleep/meditation.py: +0.08 settling, +0.03
     - Outer_World/games/arcade.py: +0.04 on game win
 
 Python modules that read serotonin:
@@ -253,7 +253,7 @@ Typical impulse scenarios:
     - Plasticity restoration: +0.05 / +0.02 raw, paired with BDNF
       (emotional_regulator)
     - Valence maintenance: +0.01 (emotional_regulator)
-    - Meditation settle: +0.08, +0.03 (Inner_World/sleep/meditation.py)
+    - Meditation settle: +0.08, +0.03 (Self_World/sleep/meditation.py)
     - Game win: +0.04 (Outer_World/games/arcade.py)
 """
 

@@ -101,7 +101,7 @@ pub const MAX_COMPRESSED_SIZE: usize = 320 * 1024;
 pub const RECONSOLIDATION_SALIENCE_FLOOR: f32 = 0.65;
 
 /// Source module ID for dreaming — mirrors `_DREAM_MODULE = 9` in
-/// `Inner_World/sleep/compression.py` and the `dreaming` entry of the
+/// `Self_World/sleep/compression.py` and the `dreaming` entry of the
 /// client's `SOURCE_MODULES` map. Dream-sourced episodes are preserved
 /// from autonomous forgetting even when they arrive unflagged.
 const SOURCE_MODULE_DREAM: u8 = 9;

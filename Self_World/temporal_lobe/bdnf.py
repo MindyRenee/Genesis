@@ -201,7 +201,7 @@ Python modules that read BDNF:
     - frontal_lobe/prefrontal.py: emotion.plasticity gates behavior
     - Inner_World/memory/working.py + memory.py: plasticity term
       in capacity gating; BDNF rides the emotional tag vector
-    - Inner_World/sleep/inner_life.py: "bdnf" in the neuromodulatory
+    - Self_World/sleep/inner_life.py: "bdnf" in the neuromodulatory
       self-model names
 
 Rust-side consumers (src/):

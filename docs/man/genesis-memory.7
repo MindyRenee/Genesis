@@ -5,7 +5,10 @@ genesis-memory \- the memory architecture of the Genesis mind
 .nf
 \fBtemporal_lobe.concepts\fR        the concept network and its canonical edge log
 \fBtemporal_lobe.concepts.holographic\fR  fixed-size associative store (HRR)
-\fBlatent_spaces.gabriels_horn\fR         mirrored Gabriel's horn memory index (bucketed superposition)
+\fBlatent_spaces.gabriels_horn\fR         mirrored Gabriel's horn \(em the
+                                  geometric episodic store (bucketed
+                                  superposition, compression at the
+                                  junction)
 \fBtemporal_lobe.concepts.archive\fR      cold-storage tier
 \fBInner_World.memory\fR            working, semantic, procedural, and
                                   biologically-grounded subsystems
@@ -74,6 +77,21 @@ answer (\fBFIND_SIMILAR_ARCHIVED\fR, \fBUNARCHIVE_EPISODE\fR,
 \fBSEARCH_ARCHIVED\fR on the daemon wire). Episodes can also carry
 the meta-memory flag \(em association traces and dream insights,
 excluded from real-episode recall.
+.SS The mirrored horn
+.PP
+\IR latent_spaces/gabriels_horn.py
+is the geometric episodic store: each episode is written as a content
+vector superposed into angular buckets whose count and weight are set
+by the horn's own geometry \(em deeper \(emx\(em, narrower \(emr = 1/x\(em,
+denser superposition, shorter retained payload. Sleep consolidation
+drifts episodes toward the junction; crossing it mirrors them into the
+second horn at their compressed \(emr\(em budget. Association is
+unbinding: a query key retrieves whatever content was superposed into
+its bucket, so recall degrades the same way the geometry compresses.
+Its state persists as
+.IR horn_memory.json
+in the data dir; the Rust mirror of the coordinate geometry lives in
+.BR store/gabriels_horn.rs .
 .SS The body's persistence
 The daemon owns the durable body stores in the data dir:
 .TP
@@ -139,7 +157,7 @@ The mind's serialized state.
 .I $DATA_DIR/core_state.bin
 The body's mmap'd state.
 .TP
-.I $DATA_DIR/ltm_store.* , $DATA_DIR/stm_ring.bin , $DATA_DIR/holographic_graph.npz
+.I $DATA_DIR/ltm_store.* , $DATA_DIR/stm_ring.bin , $DATA_DIR/holographic_graph.npz , $DATA_DIR/horn_memory.json
 The body's and the associative stores' persistence.
 .SH SEE ALSO
 .BR genesis (1),

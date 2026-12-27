@@ -3,10 +3,11 @@
 genesis-inner-life \- spontaneous thought, dreams, and meditation
 .SH SYNOPSIS
 .nf
-\fBInner_World/sleep/inner_life.py\fR       the spontaneous thought stream
-\fBInner_World/sleep/dream_synthesis.py\fR  REM-edge proposal and validation
-\fBInner_World/sleep/meditation.py\fR       the voluntary quiet sit
-\fBInner_World/brain_waves.py\fR            the modeled oscillator
+\fBSelf_World/sleep/inner_life.py\fR      the spontaneous thought stream
+\fBSelf_World/sleep/dream_synthesis.py\fR REM-edge proposal and validation
+\fBSelf_World/sleep/meditation.py\fR      the voluntary quiet sit
+\fBSelf_World/sleep/wake_cycle.py\fR      the sleep\(enwake cycle itself
+\fBInner_World/brain_waves.py\fR           the modeled oscillator
 .fi
 .SH DESCRIPTION
 When Genesis is not in conversation, she thinks. The inner life is
@@ -59,7 +60,7 @@ Dreams leave
 material that surfaces on waking.
 .PP
 Sleep is also when memory consolidates:
-.I sleep/compression.py
+.I Self_World/sleep/compression.py
 compresses the concept network through N3, replays and
 potentiates what the stage touches, snapshots the edge log, and
 periodically rebuilds the holographic store \(em housekeeping that
@@ -91,8 +92,10 @@ Her dream record.
 Begin the quiet sit.
 .SH FILES
 .TP
-.I Inner_World/sleep/
-The thought stream, dream synthesis, meditation, and sleep machinery.
+.I Self_World/sleep/
+The thought stream, dream synthesis, meditation, the wake cycle, and
+the sleep machinery — sleep is a function of the body, and this is
+where its inner-world side lives.
 .SH SEE ALSO
 .BR genesis (1),
 .BR genesis-cli (1),

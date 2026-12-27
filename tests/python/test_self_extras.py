@@ -933,6 +933,6 @@ def test_code_learning_persists_investigation_evidence(tmp_path):
 def test_unsupported_extension():
     """Non-source files return an empty result."""
     learner = _make_learner()
-    result = learner.learn_file(str(PY_DIR / "topology.py"))
+    result = learner.learn_file(str(PY_DIR / "sleep" / "wake_cycle.py"))
     # .py is supported; test a truly unsupported type via a temp check
     assert result.language in ("python", "unknown")

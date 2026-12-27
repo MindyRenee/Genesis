@@ -180,6 +180,12 @@ with the evidence behind it — see [DEVLOG.md](DEVLOG.md).
 
 ### Removed
 
+- **The topology map** — `Self_World/topology.py` and its Rust
+  mirror `src/topology.rs` are gone, along with
+  `tests/python/test_topology.py`. The region table had drifted
+  from the tree it claimed to describe; the module sampler's
+  filename attribution (`brainstem/module_sampler.py`) remains the
+  live wiring map.
 - **The Firefox/WebDriver BiDi transport** — owner direction: one
   browser. The BiDi session machinery (`_connect_bidi`, the stderr
   endpoint probe, `script.evaluate` unwrapping, the
@@ -191,6 +197,24 @@ with the evidence behind it — see [DEVLOG.md](DEVLOG.md).
 
 ### Changed
 
+- **Sleep is a function of the body, filed under `Self_World/sleep/`**:
+  the sleep package moved out of `Inner_World/` into the self
+  world, and `self/sleep.py` became `sleep/wake_cycle.py` — the
+  sleep–wake cycle is the function's code home while the organ-level
+  machinery stays in the regions that implement it (brainstem
+  flip-flop, hypothalamic nuclei, basal-forebrain pressure, memory
+  consolidation). All importers, the module sampler, and the man
+  pages updated.
+- **Gabriel's horn is the store, not an index**:
+  `latent_spaces/gabriels_horn.py` rewritten — episodes persist as
+  content vectors superposed into geometric buckets, unbinding
+  recovers real records, and compression is a property of the horn
+  math itself (bucket count, signal weight, and retained payload all
+  scale with `r = 1/x`; crossing the junction mirrors episodes into
+  the second horn at their compressed budget). Wired into `mind.py`
+  (`horn_memory.json` in the data dir) and `Inner_World/memory` via
+  an optional `horn=` constructor arg; Rust mirror at
+  `store/gabriels_horn.rs`.
 - **`web_fetch` wears the owner's browser identity**: requests go
   out through `curl_cffi` presenting Chrome's real TLS/HTTP2
   fingerprint with a User-Agent resolved from the installed browser

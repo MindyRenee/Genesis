@@ -268,7 +268,7 @@ Python modules that send ACh impulses:
     - frontal_lobe/prefrontal.py: _on_workspace_ignition — ACh tag
       marking ignited content for encoding (suppressed in NREM,
       allowed in REM)
-    - Inner_World/sleep/inner_life.py: thinking cost (+0.02 per
+    - Self_World/sleep/inner_life.py: thinking cost (+0.02 per
       thought, gated on alertness < 0.8)
     - daemon active_inference policy repertoire (Rust): "focus"
       +0.03, "explore" +0.02
@@ -287,7 +287,7 @@ Python modules that read ACh:
     - sleep/wake_cycle.py: _read_sleep_chemistry
     - temporal_lobe/concepts/dynamics.py: ACh focuses activation
       (winner-take-all sharpening)
-    - Inner_World/sleep/inner_life.py: REM/dream-stage detection,
+    - Self_World/sleep/inner_life.py: REM/dream-stage detection,
       per-chemical surprise
     - Inner_World/memory/working.py + memory.py: ACh rides the
       emotional tag vector (index 3) into memory gating

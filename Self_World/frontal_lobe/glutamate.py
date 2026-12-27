@@ -176,7 +176,7 @@ Python modules that read glutamate:
       _EXCITED_ARM arousal composite
     - Inner_World/brain_waves.py: glutamate level feeds the gamma
       band E/I computation (excitatory drive term)
-    - Inner_World/sleep/inner_life.py: carried in the emotional tag
+    - Self_World/sleep/inner_life.py: carried in the emotional tag
       vector
     - src/state/neurochemical.rs: valence/arousal equations, GABA
       disinhibition coupling (high GABA + high ACh → small positive
