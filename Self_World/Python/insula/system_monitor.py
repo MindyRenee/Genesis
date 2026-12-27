@@ -785,17 +785,12 @@ class SystemMonitor:
         keyword (embedded/module use). Each entry is tagged ``self``
         so callers can tell her own process from the rest.
         """
-        own_pid = (
-            self._last_snapshot.own_pid
-            if self._last_snapshot is not None
-            else os.getpid()
-        )
+        own_pid = self._last_snapshot.own_pid if self._last_snapshot is not None else os.getpid()
         own: list[dict[str, Any]] = []
         for proc in self.list_processes(limit=1000):
             cmdline = proc.get("cmdline", "").lower()
             if proc.get("pid") == own_pid or any(
-                keyword in cmdline
-                for keyword in ("genesis", "genesis-daemon", "genesis_cli")
+                keyword in cmdline for keyword in ("genesis", "genesis-daemon", "genesis_cli")
             ):
                 entry = dict(proc)
                 entry["self"] = proc.get("pid") == own_pid

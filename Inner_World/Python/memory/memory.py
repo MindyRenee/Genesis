@@ -1006,8 +1006,7 @@ class MemorySystem:
             # well the superposed store still represents it.
             "horn_junction_similarity": (
                 self.horn.junction_similarity(episode_id)
-                if self.horn is not None
-                and hasattr(self.horn, "junction_similarity")
+                if self.horn is not None and hasattr(self.horn, "junction_similarity")
                 else None
             ),
         }
@@ -2756,9 +2755,7 @@ class MemorySystem:
             # Neutral-cue reachability: would an uncued, baseline-
             # dopamine retrieval still cross the accessibility
             # boundary? Faded memories can still be rescuable.
-            if is_accessible(
-                state.base_level, 0.0, memory_id, 0, DA_BASELINE
-            ):
+            if is_accessible(state.base_level, 0.0, memory_id, 0, DA_BASELINE):
                 reachable += 1
             if state.days_until_forgotten != float("inf"):
                 horizons.append(state.days_until_forgotten)
@@ -2769,9 +2766,7 @@ class MemorySystem:
             "faded_below_retrieval": faded,
             "past_forget_bound": gone,
             "neutral_cue_reachable": reachable,
-            "median_days_until_forgotten": (
-                horizons[len(horizons) // 2] if horizons else None
-            ),
+            "median_days_until_forgotten": (horizons[len(horizons) // 2] if horizons else None),
         }
 
     # ── Persistence ──────────────────────────────────────────────

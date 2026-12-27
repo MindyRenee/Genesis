@@ -83,9 +83,7 @@ def named_thread(
         actual = comm_name()
         want = expected.encode("utf-8", "replace")[:_COMM_MAX].decode("utf-8", "replace")
         if actual != want:
-            logger.debug(
-                f"genesis_client.threads.named_thread: comm {actual!r} != {expected!r}"
-            )
+            logger.debug(f"genesis_client.threads.named_thread: comm {actual!r} != {expected!r}")
         target(*args, **(kwargs or {}))
 
     return threading.Thread(target=_named, name=name, daemon=daemon)

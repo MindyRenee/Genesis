@@ -1248,15 +1248,11 @@ class SemanticMemory:
             schema = self.get_schema(term)
             if schema is not None:
                 schema_parts.update(p.lower() for p in schema.parts)
-        schema_res = [
-            regex.compile(r"\b" + regex.escape(p) + r"\b") for p in schema_parts
-        ]
+        schema_res = [regex.compile(r"\b" + regex.escape(p) + r"\b") for p in schema_parts]
         results: list[Fact] = []
         for fact in self._facts.values():
             blob = f"{fact.subject} {fact.relation} {fact.object}".lower()
-            if any(t.search(blob) for t in term_res) or any(
-                t.search(blob) for t in schema_res
-            ):
+            if any(t.search(blob) for t in term_res) or any(t.search(blob) for t in schema_res):
                 results.append(fact)
         # Boost confidence for facts about primed concepts (semantic
         # priming from cognitive content).

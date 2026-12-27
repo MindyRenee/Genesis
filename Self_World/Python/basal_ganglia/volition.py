@@ -962,10 +962,7 @@ class VolitionMixin:
                 # Uptime going backwards means the daemon restarted —
                 # its process-local state (tensor slab, inference
                 # model progress) was reset under her.
-                if (
-                    self._daemon_uptime_ms is not None
-                    and pong.uptime_ms < self._daemon_uptime_ms
-                ):
+                if self._daemon_uptime_ms is not None and pong.uptime_ms < self._daemon_uptime_ms:
                     logger.warning(
                         "mind.volition._perform_safeguard: daemon restarted "
                         f"(uptime {self._daemon_uptime_ms} -> {pong.uptime_ms} ms)"

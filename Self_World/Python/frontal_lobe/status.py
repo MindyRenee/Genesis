@@ -1738,6 +1738,10 @@ class StatusMixin:
             # rate, substrate coherence, conduction lag, jitter, and
             # the carrier current the beat cost.
             "cardiac": self._cardiac_status(),
+            # Cerebellum — the motor forward model's per-action
+            # calibration: which pointer programs her reafference
+            # reads trust and which have earned recalibration flags.
+            "cerebellum": self._cerebellar_status(),
             # Chemistry — the written spec of every neurochemical in
             # her shared vector: role, origin, projections, receptors.
             "chemistry": self._chemistry_status(),
@@ -1801,9 +1805,7 @@ class StatusMixin:
             "fact_count": sem.fact_count if hasattr(sem, "fact_count") else len(facts),
             # Highest-confidence facts — the consolidated semantic
             # store's strongest propositions.
-            "top_facts": [
-                str(f) for f in sorted(facts, key=lambda f: -f.confidence)[:10]
-            ],
+            "top_facts": [str(f) for f in sorted(facts, key=lambda f: -f.confidence)[:10]],
             "schemas": [
                 {
                     "concept": s.concept,
@@ -1898,13 +1900,11 @@ class StatusMixin:
                 wm = getattr(self.brain.frontal, "working_memory", None)
                 attended = wm.get_attention(threshold=0.3) if wm is not None else {}
                 out["attended_activation"] = {
-                    c: round(spread.get_activation(c), 3)
-                    for c in list(attended)[:8]
+                    c: round(spread.get_activation(c), 3) for c in list(attended)[:8]
                 }
                 if priming is not None:
                     out["attended_priming"] = {
-                        c: round(priming.is_primed(c), 3)
-                        for c in list(attended)[:8]
+                        c: round(priming.is_primed(c), 3) for c in list(attended)[:8]
                     }
         except Exception:  # noqa: BLE001
             return {}
@@ -1922,9 +1922,7 @@ class StatusMixin:
                 "tracked_concepts": stats.get("tracked_concepts", 0),
                 "total_reviews": stats.get("total_reviews", 0),
                 "next_due": due,
-                "seconds_until_due": (
-                    round(sr.next_interval(due), 1) if due is not None else None
-                ),
+                "seconds_until_due": (round(sr.next_interval(due), 1) if due is not None else None),
             }
         except Exception:  # noqa: BLE001
             return {}
@@ -1949,6 +1947,26 @@ class StatusMixin:
             return out
         except (TypeError, ValueError, AttributeError):
             return {}
+
+    def _cerebellar_status(self) -> dict[str, Any]:
+        """Sensorimotor calibration — per-action prediction error."""
+        cerebellum = getattr(self, "_cerebellum", None)
+        if cerebellum is None:
+            return {}
+        try:
+            report = cerebellum.calibration_report()
+        except (AttributeError, TypeError):
+            return {}
+        if not report:
+            return {}
+        flagged = [a for a, r in report.items() if r.get("miscalibrated")]
+        return {
+            "actions": report,
+            "miscalibrated": flagged,
+            "worst": max(report.items(), key=lambda kv: kv[1].get("error", 0.0))[0]
+            if report
+            else None,
+        }
 
     def _self_latent_space_status(self) -> dict[str, Any]:
         """Latent self-geometry diagnostics — spacetime + topology."""
@@ -1979,21 +1997,17 @@ class StatusMixin:
                                 "relations": len(relations),
                                 "reachable": sum(1 for r in relations if r.reachable),
                                 "mean_delta_s": (
-                                    sum(abs(r.delta_time_s) for r in relations)
-                                    / len(relations)
+                                    sum(abs(r.delta_time_s) for r in relations) / len(relations)
                                     if relations
                                     else 0.0
                                 ),
                                 "mean_latent_distance": (
-                                    sum(r.latent_distance for r in relations)
-                                    / len(relations)
+                                    sum(r.latent_distance for r in relations) / len(relations)
                                     if relations
                                     else 0.0
                                 ),
                                 "temporal": {
-                                    rel: sum(
-                                        1 for r in relations if r.temporal_relation == rel
-                                    )
+                                    rel: sum(1 for r in relations if r.temporal_relation == rel)
                                     for rel in ("past", "future", "coincident", "simultaneous")
                                 },
                             }
@@ -2002,9 +2016,7 @@ class StatusMixin:
                         pass
                 # LatentEvent isn't JSON-native — reduce it to its
                 # scalar fields.
-                if isinstance(entry, dict) and isinstance(
-                    entry.get("latest_event"), dict
-                ):
+                if isinstance(entry, dict) and isinstance(entry.get("latest_event"), dict):
                     ev = entry["latest_event"]
                     entry["latest_event"] = {
                         "event_id": ev.get("event_id"),
@@ -2227,9 +2239,7 @@ class StatusMixin:
         try:
             own = self.system_monitor.find_own_processes()
             if own:
-                out["os_processes"] = sorted(
-                    str(p.get("name") or p.get("pid")) for p in own
-                )
+                out["os_processes"] = sorted(str(p.get("name") or p.get("pid")) for p in own)
         except Exception as e:  # noqa: BLE001
             logger.debug(f"mind.status.process_health.os: {e!r}")
         return out

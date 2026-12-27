@@ -404,9 +404,7 @@ class ActingLoop:
             report = None
         if report is not None:
             embodied_kinds = {_DRAW, _WORKSTATION}
-            unready = not report.ok or (
-                not report.embodied and intention.kind in embodied_kinds
-            )
+            unready = not report.ok or (not report.embodied and intention.kind in embodied_kinds)
             if unready:
                 detail = "; ".join(report.reasons) or "not ready"
                 if report.dominant_wave:

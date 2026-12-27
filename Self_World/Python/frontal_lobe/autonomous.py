@@ -1745,8 +1745,19 @@ class AutonomousLearner:
     )
     _GITHUB_SKIP_DIRS: ClassVar[frozenset[str]] = frozenset(
         {
-            "test", "tests", "testing", "docs", "doc", "examples", "example",
-            "benchmark", "benchmarks", "scripts", ".github", "assets", "images",
+            "test",
+            "tests",
+            "testing",
+            "docs",
+            "doc",
+            "examples",
+            "example",
+            "benchmark",
+            "benchmarks",
+            "scripts",
+            ".github",
+            "assets",
+            "images",
         }
     )
 
@@ -2223,13 +2234,9 @@ class AutonomousLearner:
                 # most trustworthy thing on disk — prefer re-reading
                 # them before the general cached pool.
                 local = [
-                    t
-                    for src in ("man_pages", "wordnet")
-                    for t in cache.topics_for_source(src)
+                    t for src in ("man_pages", "wordnet") for t in cache.topics_for_source(src)
                 ]
-                cached = [
-                    t for t in (local or cache.all_cached_topics()) if t not in searched
-                ]
+                cached = [t for t in (local or cache.all_cached_topics()) if t not in searched]
                 if cached:
                     return self._rng.choice(cached)
             except Exception as e:  # noqa: BLE001

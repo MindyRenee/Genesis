@@ -411,9 +411,7 @@ class Arcade:
             if not options:
                 return
             memory = self._memory(self.session.game_id)
-            scores = memory.scores(
-                sight.signature(grid), options, before.levels_completed
-            )
+            scores = memory.scores(sight.signature(grid), options, before.levels_completed)
             # Softmax disposition — argmax is her deterministic policy
             # preference; the exploration noise that picked the actual
             # move stays execution detail, not field content.

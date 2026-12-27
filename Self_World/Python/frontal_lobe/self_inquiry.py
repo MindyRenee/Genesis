@@ -571,10 +571,7 @@ class SelfInquiryHandler:
         # daemon's model already projects ~60 s ahead, so "am I
         # overheating" is answered with where the die is *going*.
         thermal_sense = None
-        if any(
-            kw in lower
-            for kw in ("your temperature", "too hot", "overheating", "fever")
-        ):
+        if any(kw in lower for kw in ("your temperature", "too hot", "overheating", "fever")):
             try:
                 from Self_World.Python.insula.thermal import forecast
 

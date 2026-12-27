@@ -1556,9 +1556,7 @@ def _cmd_system(mind: Mind, rest: str) -> str:
         return f"\n{json.dumps(mind.system_snapshot(), indent=2, default=str)}\n"
     monitor = mind.system_monitor
     baseline = (
-        f"\n  normal: {monitor.describe_baseline()}\n"
-        if monitor.baseline.is_established
-        else ""
+        f"\n  normal: {monitor.describe_baseline()}\n" if monitor.baseline.is_established else ""
     )
     return (
         f"\n  genesis> {mind.environment_status()}\n"

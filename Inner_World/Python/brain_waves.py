@@ -2500,11 +2500,7 @@ class BrainWaveOscillator:
         # running at half its ceiling contributes half the
         # instantaneous coupling — a silent fast band has nothing to
         # be modulated.
-        return (
-            self._PAC_DEPTH
-            * abs(math.cos(slow_phase))
-            * min(1.0, max(0.0, fast_amplitude))
-        )
+        return self._PAC_DEPTH * abs(math.cos(slow_phase)) * min(1.0, max(0.0, fast_amplitude))
 
     def _build_state(
         self,

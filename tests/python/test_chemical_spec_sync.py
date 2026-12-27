@@ -94,9 +94,7 @@ def test_core_constants_match_rust(class_name: str) -> None:
     )
 
     balance = _rust_pair(rust_file, "RECEPTOR_SUBTYPE_BALANCE")
-    assert balance == tuple(spec.receptor_subtype_balance), (
-        f"{class_name}.receptor_subtype_balance"
-    )
+    assert balance == tuple(spec.receptor_subtype_balance), f"{class_name}.receptor_subtype_balance"
 
 
 def test_hpa_axis_constants_match_rust() -> None:
@@ -122,9 +120,7 @@ def test_tick_params_match_specs() -> None:
     state = RUST_STATE.read_text()
     # Scope to the DEFAULT const — the same names appear as vector
     # fields elsewhere in the file with different values.
-    default_block = re.search(
-        r"pub const DEFAULT: Self = Self \{(.*?)\};", state, re.DOTALL
-    )
+    default_block = re.search(r"pub const DEFAULT: Self = Self \{(.*?)\};", state, re.DOTALL)
     assert default_block, "missing NeuroTickParams::DEFAULT"
     block = default_block.group(1)
 
@@ -137,18 +133,9 @@ def test_tick_params_match_specs() -> None:
     assert default_param("ne_max") == specs["Norepinephrine"].hard_clamp_max
     assert default_param("bdnf_recovery_rate") == specs["BDNF"].recovery_rate
     assert default_param("adenosine_accumulation_rate") == specs["Adenosine"].accumulation_rate
-    assert (
-        default_param("adenosine_clearance_tau_hours")
-        == specs["Adenosine"].clearance_tau_hours
-    )
-    assert (
-        default_param("adenosine_activity_coupling")
-        == specs["Adenosine"].activity_coupling
-    )
-    assert (
-        default_param("ecb_activity_coupling")
-        == specs["Endocannabinoid"].activity_coupling
-    )
+    assert default_param("adenosine_clearance_tau_hours") == specs["Adenosine"].clearance_tau_hours
+    assert default_param("adenosine_activity_coupling") == specs["Adenosine"].activity_coupling
+    assert default_param("ecb_activity_coupling") == specs["Endocannabinoid"].activity_coupling
     assert const_ach(specs) == specs["Acetylcholine"].degradation_rate
 
 

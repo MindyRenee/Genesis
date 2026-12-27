@@ -670,7 +670,7 @@ def register_desktop_tools(
             desc = f"dragged ({sx},{sy}) → ({x},{y})"
             return _act_cycle(
                 f"{desc} on the desktop",
-                lambda: desc,
+                _motor_probe(lambda: desc, "pointer_drag", (sx, sy), (x, y)),
                 parameters={"action": "drag", "from": [sx, sy], "to": [x, y]},
             )
 
@@ -679,6 +679,7 @@ def register_desktop_tools(
             return "pointer needs x,y pixel coordinates"
         w, h = _screen_size()
         x, y = max(0, min(x, w - 1)), max(0, min(y, h - 1))
+        px0, py0 = _pointer_pos()
         _motion(x, y)
         _flush()
         time.sleep(0.05)
@@ -713,11 +714,22 @@ def register_desktop_tools(
             btn_name = _BUTTON_NAMES.get(button, str(button))
             return _act_cycle(
                 f"clicked {n}× {btn_name} at ({x}, {y}) on the desktop",
-                _do_clicks,
+                _motor_probe(_do_clicks, "pointer_move", (px0, py0), (x, y)),
                 parameters={"action": "click", "button": btn_name, "count": n, "x": x, "y": y},
             )
         desc = f"moved pointer to ({x}, {y})"
         _acted(desc, "no click")
+        try:
+            cereb = state["hooks"].get("cerebellum")
+            if cereb is not None:
+                after = _pointer_pos()
+                cereb.sensorimotor.compare(
+                    "pointer_move",
+                    (x - px0, y - py0),
+                    (after[0] - px0, after[1] - py0),
+                )
+        except (OSError, RuntimeError, AttributeError) as e:
+            logger.debug(f"motor probe failed: {e!r}")
         return desc
 
     def type_text(text: str) -> str:

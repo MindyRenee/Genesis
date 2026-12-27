@@ -304,7 +304,7 @@ def standard_error(xs: Iterable[float]) -> float:
 class _Choices(Protocol):
     """Anything with ``random.Random.choices``-shaped sampling."""
 
-    def choices(self, population: Sequence[float], k: int = ...) -> list[float]: ...
+    def choices(self, _population: Sequence[float], k: int = ...) -> list[float]: ...
 
 
 def sampling_means(xs: Iterable[float], n: int, draws: int, rng: _Choices) -> list[float]:

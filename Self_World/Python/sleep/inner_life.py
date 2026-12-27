@@ -5730,9 +5730,7 @@ class InnerLife:
         # Curiosity that became learning work — questions it asked
         # itself and turned into topics for the autonomous learner.
         if self._curiosity_topics_queued > 0:
-            parts.append(
-                f"Curiosity→learning: {self._curiosity_topics_queued} topics queued."
-            )
+            parts.append(f"Curiosity→learning: {self._curiosity_topics_queued} topics queued.")
 
         return "\n".join(parts)
 

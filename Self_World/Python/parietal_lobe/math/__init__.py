@@ -164,7 +164,26 @@ from .real_analysis import (
 from .real_analysis import (
     integral_text as numeric_integral_text,
 )
-from .statistics import MEAN_KINDS, StatSummary, mean, summarize
+from .statistics import (
+    MEAN_KINDS,
+    StatSummary,
+    central_moment,
+    coefficient_of_variation,
+    data_range,
+    heinz_mean,
+    heronian_mean,
+    kurtosis,
+    lehmer_mean,
+    mean,
+    median_absolute_deviation,
+    percentile,
+    raw_moment,
+    sampling_means,
+    skewness,
+    standard_error,
+    summarize,
+    trimmed_mean,
+)
 from .topology import (
     TopoResult,
     describe_space_text,
@@ -370,6 +389,64 @@ class ParietalMath:
     def summarize(self, values: list[float]) -> StatSummary:
         """The full descriptive profile of a collection."""
         return summarize(values)
+
+    def skewness(self, values: list[float]) -> float:
+        """The direction of the distribution's tail."""
+        return skewness(values)
+
+    def kurtosis(self, values: list[float], excess: bool = False) -> float:
+        """The weight of the tails relative to the shoulders."""
+        return kurtosis(values, excess=excess)
+
+    def standard_error(self, values: list[float]) -> float:
+        """The expected spread of the sample mean itself."""
+        return standard_error(values)
+
+    def coefficient_of_variation(self, values: list[float]) -> float:
+        """Spread relative to the mean — unit-free."""
+        return coefficient_of_variation(values)
+
+    def data_range(self, values: list[float]) -> float:
+        """max − min — the whole width, tails and all."""
+        return data_range(values)
+
+    def percentile(self, values: list[float], q: float) -> float:
+        """The q-th percentile — linear interpolation between ranks."""
+        return percentile(values, q)
+
+    def median_absolute_deviation(self, values: list[float]) -> float:
+        """The fully robust spread — survives half outliers."""
+        return median_absolute_deviation(values)
+
+    def trimmed_mean(self, values: list[float], proportion: float = 0.1) -> float:
+        """The mean with the tails cut off."""
+        return trimmed_mean(values, proportion)
+
+    def raw_moment(self, values: list[float], k: int) -> float:
+        """E[xᵏ] — the k-th raw moment."""
+        return raw_moment(values, k)
+
+    def central_moment(self, values: list[float], k: int) -> float:
+        """E[(x − μ)ᵏ] — the k-th moment about the mean."""
+        return central_moment(values, k)
+
+    def sampling_means(self, values: list[float], n: int, draws: int = 200) -> list[float]:
+        """The empirical sampling distribution of the mean (CLT demo)."""
+        import random
+
+        return sampling_means(values, n, draws, random.Random(0))
+
+    def heronian_mean(self, a: float, b: float) -> float:
+        """(a + √(ab) + b) / 3 — Heron's two-value mean."""
+        return heronian_mean(a, b)
+
+    def heinz_mean(self, a: float, b: float, t: float = 0.5) -> float:
+        """The symmetric interpolating mean between arithmetic and geometric."""
+        return heinz_mean(a, b, t)
+
+    def lehmer_mean(self, a: float, b: float, p: float) -> float:
+        """(aᵖ + bᵖ) / (aᵖ⁻¹ + bᵖ⁻¹) — the Lehmer family."""
+        return lehmer_mean(a, b, p)
 
     # ── Algebra — the unknown kept symbolic ──────────────────────
 

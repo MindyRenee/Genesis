@@ -512,9 +512,7 @@ class Vocabulary:
         # Learned words compete as their own pool only when the slot
         # actually has acquired utterances and enough of them to be a
         # real niche; otherwise seed templates merge in as fallback.
-        learned_niche = (
-            self._network.has_learned_utterances(slot_name) and len(scored) >= 2
-        )
+        learned_niche = self._network.has_learned_utterances(slot_name) and len(scored) >= 2
         pool = scored if learned_niche else {**seed_scored, **scored}
         # Slot-specific message-level candidates — material composed
         # from context (e.g. her own name) competes alongside the

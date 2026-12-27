@@ -581,9 +581,7 @@ class Vision:
         # motion sits. Dorsal-stream data riding the same report.
         if motion is not None:
             out["flow_motion"] = round(motion.global_motion, 3)
-            out["flow_direction_deg"] = round(
-                math.degrees(motion.dominant_direction), 1
-            )
+            out["flow_direction_deg"] = round(math.degrees(motion.dominant_direction), 1)
             fastest = motion.fastest()
             if fastest is not None:
                 out["flow_fastest"] = {

@@ -246,9 +246,62 @@ def route_parietal_math(question: str, faculty: Any | None = None) -> ParietalAn
         return _answer(faculty.factor(text), "algebra")
 
     # Statistics accepts an explicit numeric collection; it never invents
-    # a sample from surrounding prose.
-    if re.search(r"\b(mean|average|median|variance|standard deviation|summarize)\b", lower):
+    # a sample from surrounding prose. The two-value means (Heronian,
+    # Heinz, Lehmer) take scalars instead of a collection.
+    if re.search(
+        r"\b(mean|average|median|mode|midrange|variance|standard deviation|"
+        r"standard error|summarize|skewness|kurtosis|moment|deviation|"
+        r"coefficient of variation|trimmed|percentile|quartile|"
+        r"sample means|sampling distribution|central limit|heronian|"
+        r"heinz|lehmer)\b",
+        lower,
+    ):
         literal = _literal_after(text)
+        if literal is None:
+            # Two-value means: "heronian mean of 3 and 5".
+            nums = [
+                float(v)
+                for v in re.findall(r"(?<![\w.])-?\d+(?:\.\d+)?(?![\w.])", text)
+            ]
+            if "heronian" in lower and len(nums) >= 2:
+                try:
+                    value = faculty.heronian_mean(nums[0], nums[1])
+                except ValueError as error:
+                    return ParietalAnswer("statistics", str(error), success=False)
+                return ParietalAnswer(
+                    "statistics",
+                    f"heronian mean = {value:g}",
+                    [f"a = {nums[0]:g}, b = {nums[1]:g}"],
+                )
+            if "heinz" in lower and len(nums) >= 2:
+                tm = re.search(r"\bt\s*=\s*(-?[\d.]+)", lower)
+                t = float(tm.group(1)) if tm else 0.5
+                try:
+                    value = faculty.heinz_mean(nums[0], nums[1], t)
+                except ValueError as error:
+                    return ParietalAnswer("statistics", str(error), success=False)
+                return ParietalAnswer(
+                    "statistics",
+                    f"heinz mean (t = {t:g}) = {value:g}",
+                    [f"a = {nums[0]:g}, b = {nums[1]:g}"],
+                )
+            if "lehmer" in lower and len(nums) >= 2:
+                pm = re.search(r"\bp\s*=\s*(-?[\d.]+)", lower)
+                if pm is None:
+                    return ParietalAnswer(
+                        "statistics",
+                        "the Lehmer mean needs its order — write p=<number>.",
+                        success=False,
+                    )
+                try:
+                    value = faculty.lehmer_mean(nums[0], nums[1], float(pm.group(1)))
+                except ValueError as error:
+                    return ParietalAnswer("statistics", str(error), success=False)
+                return ParietalAnswer(
+                    "statistics",
+                    f"lehmer mean (p = {pm.group(1)}) = {value:g}",
+                    [f"a = {nums[0]:g}, b = {nums[1]:g}"],
+                )
         if literal is not None:
             try:
                 values = ast.literal_eval(literal[0])
@@ -258,16 +311,93 @@ def route_parietal_math(question: str, faculty: Any | None = None) -> ParietalAn
             except (SyntaxError, ValueError, TypeError) as error:
                 return ParietalAnswer("statistics", str(error), success=False)
             summary = faculty.summarize(numeric)
-            if "median" in lower:
-                answer = f"median = {summary.median:g}"
-            elif "variance" in lower:
-                answer = f"population variance = {summary.variance:g}"
-            elif "standard deviation" in lower:
-                answer = f"population standard deviation = {summary.standard_deviation:g}"
-            elif "summarize" in lower:
-                answer = str(summary)
-            else:
-                answer = f"arithmetic mean = {faculty.mean(numeric):g}"
+            try:
+                if "standard error" in lower:
+                    answer = f"standard error = {faculty.standard_error(numeric):g}"
+                elif "median absolute deviation" in lower or re.search(r"\bmad\b", lower):
+                    answer = (
+                        "median absolute deviation = "
+                        f"{faculty.median_absolute_deviation(numeric):g}"
+                    )
+                elif "coefficient of variation" in lower or re.search(r"\bcv\b", lower):
+                    answer = (
+                        "coefficient of variation = "
+                        f"{faculty.coefficient_of_variation(numeric):g}"
+                    )
+                elif "trimmed" in lower:
+                    prop = 0.1
+                    pm = re.search(r"(\d+(?:\.\d+)?)\s*%", lower)
+                    if pm:
+                        prop = float(pm.group(1)) / 100.0
+                    answer = f"trimmed mean = {faculty.trimmed_mean(numeric, prop):g}"
+                elif "skewness" in lower:
+                    answer = f"skewness = {faculty.skewness(numeric):g}"
+                elif "kurtosis" in lower:
+                    excess = "excess" in lower
+                    answer = (
+                        f"{'excess ' if excess else ''}kurtosis = "
+                        f"{faculty.kurtosis(numeric, excess=excess):g}"
+                    )
+                elif "moment" in lower:
+                    km = re.search(
+                        r"(\d+)(?:st|nd|rd|th)?\s+moment|moment\s+of\s+order\s+(\d+)",
+                        lower,
+                    )
+                    if km is None:
+                        return ParietalAnswer(
+                            "statistics",
+                            "name the moment's order — '3rd moment' or "
+                            "'moment of order 3'.",
+                            success=False,
+                        )
+                    k = int(km.group(1) or km.group(2))
+                    if "raw" in lower:
+                        answer = f"raw moment {k} = {faculty.raw_moment(numeric, k):g}"
+                    else:
+                        answer = f"central moment {k} = {faculty.central_moment(numeric, k):g}"
+                elif "percentile" in lower or "quartile" in lower:
+                    qm = re.search(r"(\d+(?:\.\d+)?)\s*(?:st|nd|rd|th)?\s*percentile", lower)
+                    q = float(qm.group(1)) if qm else 50.0
+                    answer = f"{q:g}th percentile = {faculty.percentile(numeric, q):g}"
+                elif re.search(r"\brange\b", lower):
+                    answer = f"range = {faculty.data_range(numeric):g}"
+                elif (
+                    "sample means" in lower
+                    or "sampling distribution" in lower
+                    or "central limit" in lower
+                ):
+                    sm = re.search(r"(?:of\s+)?size\s+(\d+)", lower)
+                    if sm is None:
+                        return ParietalAnswer(
+                            "statistics",
+                            "resampling needs a sample size — 'of size N'.",
+                            success=False,
+                        )
+                    n = int(sm.group(1))
+                    means = faculty.sampling_means(numeric, n)
+                    lo, hi = min(means), max(means)
+                    avg = sum(means) / len(means)
+                    answer = (
+                        f"{len(means)} resamples of size {n}: means ran "
+                        f"{lo:.4g}–{hi:.4g}, averaging {avg:.4g} — "
+                        f"the data's own mean is {faculty.mean(numeric):g}"
+                    )
+                elif "median" in lower:
+                    answer = f"median = {summary.median:g}"
+                elif "mode" in lower:
+                    answer = f"mode = {faculty.mean(numeric, kind='mode'):g}"
+                elif "midrange" in lower:
+                    answer = f"midrange = {faculty.mean(numeric, kind='midrange'):g}"
+                elif "variance" in lower:
+                    answer = f"population variance = {summary.variance:g}"
+                elif "standard deviation" in lower:
+                    answer = f"population standard deviation = {summary.standard_deviation:g}"
+                elif "summarize" in lower:
+                    answer = str(summary)
+                else:
+                    answer = f"arithmetic mean = {faculty.mean(numeric):g}"
+            except (ValueError, ZeroDivisionError) as error:
+                return ParietalAnswer("statistics", str(error), success=False)
             return ParietalAnswer("statistics", answer, [f"Values: {numeric}"])
 
     # Calculus: keep symbolic differentiation and antiderivatives in the

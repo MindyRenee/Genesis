@@ -531,9 +531,7 @@ class Mind(
         # The reporter is grown by the frontal projection — hand the
         # limbic region the same instance so felt-state narration has
         # one owner.
-        self.brain.limbic.grow_feeling_reporter(
-            self.brain.frontal._feeling_reporter
-        )
+        self.brain.limbic.grow_feeling_reporter(self.brain.frontal._feeling_reporter)
 
         # Subcognitive→cognitive notification queue. Detects phase
         # changes and dream insights from the subcognitive daemon and
@@ -1045,6 +1043,7 @@ class Mind(
             on_act=lambda desc, detail="": self.world.it_acted(desc, detail=detail),
             look=self._desktop_look,
             feedback=self._action_feedback,
+            cerebellum=self.brain.cerebellum,
         )
 
         # Volition — internal urges that decide when it acts on itself.

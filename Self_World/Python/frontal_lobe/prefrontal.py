@@ -8090,9 +8090,7 @@ class FrontalLobe:
             task_competence=self.task_competence,
             salience=salience,
             parietal_math=(self._parietal.math if self._parietal is not None else None),
-            body_substrate=(
-                self.self_model.body_model if self.self_model is not None else None
-            ),
+            body_substrate=(self.self_model.body_model if self.self_model is not None else None),
         )
         if math_result is not None:
             return self._math_thought(math_result, perception, emotion)
@@ -8113,9 +8111,7 @@ class FrontalLobe:
             task_competence=self.task_competence,
             salience=self._competence_salience(),
             parietal_math=(self._parietal.math if self._parietal is not None else None),
-            body_substrate=(
-                self.self_model.body_model if self.self_model is not None else None
-            ),
+            body_substrate=(self.self_model.body_model if self.self_model is not None else None),
         )
         if math_result is None:
             return None

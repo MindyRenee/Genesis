@@ -370,8 +370,14 @@ class ChannelBoard:
         # · bit7 iw-station (src/daemon/field_probe.rs).
         if probe.rf_present:
             _RF_BITS = (
-                "wlan", "rssi", "noise", "wlan-irq",
-                "bt", "bt-counters", "bt-rssi", "iw",
+                "wlan",
+                "rssi",
+                "noise",
+                "wlan-irq",
+                "bt",
+                "bt-counters",
+                "bt-rssi",
+                "iw",
             )
             seen = [n for i, n in enumerate(_RF_BITS) if probe.rf_present & (1 << i)]
             rf_bits.append(f"sensors {'+'.join(seen)}")
