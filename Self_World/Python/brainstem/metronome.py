@@ -477,8 +477,9 @@ class MetronomeMixin:
         # Rest gate — forming intentions is waking cognition. Signals
         # that persist (a lost daemon, a pending proposal) re-present
         # themselves at the next awake cycle; nothing needs to queue
-        # objectives while she is under.
-        if self.is_resting:
+        # objectives while she is under — including while the body's
+        # sleep join is still pending.
+        if self.is_resting or getattr(self, "_daemon_phase_asleep", False):
             return
         try:
             executive = self.brain.frontal.executive
@@ -562,7 +563,16 @@ class MetronomeMixin:
             self._advance_volitional_state()
         except Exception as e:  # noqa: BLE001
             logger.debug(f"mind.metronome._cycle_volition: {e!r}")
-        if self.is_resting or self._is_teaching or self._suppress_volition:
+        # The rest gate covers the body too: inner life dreams off the
+        # daemon's phase, so autonomy must hold on the same signal —
+        # a desync-join still pending must not leave volition running
+        # while she is visibly asleep.
+        if (
+            self.is_resting
+            or self._is_teaching
+            or self._suppress_volition
+            or getattr(self, "_daemon_phase_asleep", False)
+        ):
             return
         try:
             ready = self.volition.tick(self._volition_context())

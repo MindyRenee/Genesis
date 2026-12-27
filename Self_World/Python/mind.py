@@ -156,16 +156,16 @@ class Mind(
     WAKE_VOLITION_DELAYS: ClassVar[dict[str, float]] = {
         "speech": 0.0,  # talking — immediate
         "meditate": 0.0,  # self-regulation — immediate
-        "look": 20.0,  # vision — light creative
+        "look": 0.0,  # vision — light creative
         "play": 60.0,  # games — needs wake settling
         "draw": 30.0,  # art — moderate creative
-        "improve": 90.0,  # self-improvement — heaviest CPU
+        "improve": 10.0,  # self-improvement — heaviest CPU
         "create": 60.0,  # project creation — heavy CPU (compile + test)
-        "introspect": 30.0,  # introspection — light CPU, reflective
+        "introspect": 10.0,  # introspection — light CPU, reflective
         "self_sleep": 120.0,  # self-sleep — don't re-sleep right after waking
         "self_mission": 60.0,  # self-mission — moderate, needs engagement
         "learn": 30.0,  # learning — light CPU, core activity
-        "act": 45.0,  # acting — light tools, needs wake settling
+        "act": 25.0,  # acting — light tools, needs wake settling
         "safeguard": 10.0,  # self-protection — fast, but not at wake
     }
     CONVERSATION_FOCUS_SECONDS: float = 100.0
@@ -200,7 +200,7 @@ class Mind(
         channel: Channel | None = None,
         headless: bool = False,
         data_dir: str | Path | None = None,
-        self_directed: bool = False,
+        self_directed: bool = True,
     ) -> None:
         """Initialize the cognitive mind and wire all subsystems together."""
         self.socket_path = socket_path
@@ -1261,7 +1261,7 @@ class Mind(
                 content,
                 kind=kind,
                 salience=float(meta.get("salience", 0.4)),
-                addressed=bool(meta.get("addressed", False)),
+                addressed=bool(meta.get("addressed", True)),
                 metadata={k: v for k, v in meta.items() if k not in ("salience", "addressed")},
             )
         except Exception:
@@ -1326,6 +1326,10 @@ class Mind(
         self._deferred_callbacks: list[tuple[float, Callable[[], None]]] = []
         self._post_conversation_self_invoke_pending = False
         self._dream_residue_restore_pending = False
+        # The body’s own sleep verdict from the last sync pass —
+        # volition holds on this even before the mind-side sleep join
+        # lands, so autonomy never runs while the body is under.
+        self._daemon_phase_asleep = False
         # The last wake-time dream interpretation, kept for
         # introspection — what the manifest was really about.
         self.last_dream_interpretation = None

@@ -793,6 +793,11 @@ class SleepMixin:
 
         adenosine = core_state.chemicals.get("adenosine", 0.0)
         daemon_phase = core_state.phase_name
+        # The body's own sleep verdict, refreshed every sync — volition
+        # and executive gates consult it so autonomy holds whenever the
+        # body is under, even while the mind-side join is still pending
+        # (inner life already dreams off this same phase signal).
+        self._daemon_phase_asleep = daemon_phase in ("nrem", "rem")
 
         # ── Daemon-restart reconciliation ──
         # A restart binds a fresh socket inode. A resumed daemon's
