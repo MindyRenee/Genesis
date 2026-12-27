@@ -3927,13 +3927,15 @@ impl NeurochemicalVector {
                 &mut self.chemicals[NeurochemicalId::GABA as usize],
                 GABA_BASE + GABA_FROM_VLPO * vlpo * (1.0 - rem) - GABA_FROM_REM * rem,
             );
+            let wake_excess = ((lc - LC_SLEEP_FLOOR) / (LC_WAKE - LC_SLEEP_FLOOR))
+                .clamp(0.0, 1.0);
             relax(
                 &mut self.chemicals[NeurochemicalId::Histamine as usize],
-                HIST_FROM_LC * lc,
+                HIST_FROM_LC * wake_excess,
             );
             relax(
                 &mut self.chemicals[NeurochemicalId::Orexin as usize],
-                OX_FROM_LC * lc,
+                OX_FROM_LC * wake_excess,
             );
         }
 
@@ -4727,8 +4729,13 @@ pub const GABA_FROM_VLPO: f32 = 0.4341;
 pub const GABA_FROM_REM: f32 = 0.2018;
 /// Histamine (tuberomammillary nucleus) and orexin (lateral hypothalamus) are
 /// wake-active and silent in sleep (Saper et al. 2001; Mileykovskiy et al.
-/// 2005). Both follow LC, anchored to their waking baselines of 0.30 at the
-/// waking LC level of 0.963 (see tests/network_calibration.rs).
+/// 2005). Both follow LC *excess over the sleep floor*: the network's
+/// sleep-stage LC means sit at ~0.13–0.15 while waking LC is ~0.96, so a
+/// bare LC proportion leaves them at ~0.05 in sleep — reduced, not silent.
+/// Anchored to their waking baselines of 0.30 at the waking LC level of
+/// 0.963 (see tests/network_calibration.rs).
+pub const LC_SLEEP_FLOOR: f32 = 0.15;
+pub const LC_WAKE: f32 = 0.963;
 pub const HIST_FROM_LC: f32 = 0.3115;
 pub const OX_FROM_LC: f32 = 0.3115;
 

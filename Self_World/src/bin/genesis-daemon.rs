@@ -715,12 +715,15 @@ fn main() {
         }
         // Intention expiry + zone arbitration + trace. Sleep drifts
         // the cadence — few zone decisions arrive while dreaming;
-        // wake keeps it near the nominal few seconds. Skipped while
-        // the mind holds the lease by the outer check.
+        // wake keeps it near the nominal few seconds. The drive
+        // value is chosen so the awake period lands near base_ms
+        // (5000 ms), not the floor: demand 0.9 maps to ~4.8 s through
+        // the gate's [min 2 s, max 30 s] span. Skipped while the
+        // mind holds the lease by the outer check.
         zone_gate.drive(match phase {
             Some(genesis::state::MentalPhase::NREM) => 0.0,
             Some(genesis::state::MentalPhase::REM) => 0.3,
-            _ => 1.0,
+            _ => 0.9,
         });
         if zone_gate.due(now_ms) {
             tl.arbitrate_zone(&mmap, ltm_store);

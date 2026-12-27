@@ -6,7 +6,7 @@
     {
       "name": "stable_baseline",
       "selected_policy": "noop",
-      "selected_policy_efe": 0.810166,
+      "selected_policy_efe": 0.810167,
       "precision": 0.899995,
       "surprise": 0.000044,
       "free_energy": 0.000000,
@@ -15,19 +15,19 @@
     {
       "name": "stressed",
       "selected_policy": "calm",
-      "selected_policy_efe": 0.937495,
+      "selected_policy_efe": 0.937489,
       "precision": 0.799996,
-      "surprise": 0.000178,
+      "surprise": 0.000186,
       "free_energy": 0.000001,
       "model_maturity": 0.000000
     },
     {
       "name": "uncertain",
       "selected_policy": "calm",
-      "selected_policy_efe": 0.979179,
-      "precision": 0.731406,
-      "surprise": 0.011229,
-      "free_energy": 0.001170,
+      "selected_policy_efe": 0.979398,
+      "precision": 0.731006,
+      "surprise": 0.011260,
+      "free_energy": 0.001186,
       "model_maturity": 0.000000
     }
   ]

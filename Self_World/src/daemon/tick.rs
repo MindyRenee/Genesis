@@ -1787,7 +1787,7 @@ impl TickLoop {
                 // when overheating.
                 super::cpufreq::apply_thermal_cap(
                     &mut policy,
-                    self.last_body_state.cpu_temp_c,
+                    self.thermal_cap_temp(),
                     fmin,
                     fmax,
                 );
@@ -1872,14 +1872,39 @@ impl TickLoop {
     }
 
     /// Thermal/power pressure in [0, 1] — the demand signal for the
-    /// cpufreq gate. Throttle state and thermoregulatory effort mean
-    /// the silicon is near a wall; PSI pressure means work is already
-    /// queueing for it.
+    /// cpufreq gate. Throttle state and PSI pressure mean work is
+    /// already queueing for the silicon; fan duty only counts when
+    /// the body is actually warm — embedded controllers hold high
+    /// duty at idle on some machines, and reading the *response* as
+    /// *demand* would pin this gate at its floor forever.
     fn thermal_demand(&self) -> f32 {
         let b = &self.last_body_state;
+        let fan_strain = if b.cpu_temp_c > 75.0 {
+            b.thermoregulatory_effort
+        } else {
+            0.0
+        };
+        // Proportional approach to throttle territory: real heat
+        // demands faster polling even while the fan is still off.
+        let temp_pressure = ((b.cpu_temp_c - 70.0) / 20.0).clamp(0.0, 1.0);
         b.throttle_state
-            .max(b.thermoregulatory_effort)
+            .max(fan_strain)
             .max(b.psi_cpu)
+            .max(temp_pressure)
+    }
+
+    /// The temperature the thermal cap should respond to: the thermal
+    /// model's 60-second forecast when it runs hotter than the current
+    /// reading. Capping on the present alone lets the recommendation
+    /// arrive after the heat does — the forecast exists precisely so
+    /// the cap can lead the die instead of trailing it.
+    fn thermal_cap_temp(&self) -> f32 {
+        let b = &self.last_body_state;
+        if b.thermal_valid && b.thermal_forecast_c > b.cpu_temp_c {
+            b.thermal_forecast_c
+        } else {
+            b.cpu_temp_c
+        }
     }
 
     /// The body maintenance gates, shared by every entry point.
@@ -2150,7 +2175,7 @@ impl TickLoop {
                 let pre_cap = policy.max_freq;
                 super::cpufreq::apply_thermal_cap(
                     &mut policy,
-                    self.last_body_state.cpu_temp_c,
+                    self.thermal_cap_temp(),
                     fmin,
                     fmax,
                 );
@@ -2238,7 +2263,7 @@ impl TickLoop {
                 let pre_cap = policy.max_freq;
                 super::cpufreq::apply_thermal_cap(
                     &mut policy,
-                    self.last_body_state.cpu_temp_c,
+                    self.thermal_cap_temp(),
                     fmin,
                     fmax,
                 );
