@@ -51,7 +51,7 @@ pub fn is_prime(n: u64) -> bool {
     }
     let mut k = 5u64;
     while k <= n / k {
-        if n % k == 0 || n % (k + 2) == 0 {
+        if n.is_multiple_of(k) || n.is_multiple_of(k + 2) {
             return false;
         }
         k += 6;
@@ -68,7 +68,7 @@ pub fn is_prime_mr(n: u64) -> bool {
         if n == p {
             return true;
         }
-        if n % p == 0 {
+        if n.is_multiple_of(p) {
             return false;
         }
     }
@@ -100,7 +100,7 @@ pub fn factorize(mut n: u64) -> Vec<(u64, u32)> {
     let mut out = Vec::new();
     let mut push = |p: u64, n: &mut u64| {
         let mut e = 0;
-        while *n % p == 0 {
+        while (*n).is_multiple_of(p) {
             *n /= p;
             e += 1;
         }
@@ -138,7 +138,7 @@ pub fn divisors(n: u64) -> Vec<u64> {
     let mut large = Vec::new();
     let mut k = 1u64;
     while k <= n / k.max(1) && k * k <= n {
-        if n % k == 0 {
+        if n.is_multiple_of(k) {
             small.push(k);
             if k * k != n {
                 large.push(n / k);

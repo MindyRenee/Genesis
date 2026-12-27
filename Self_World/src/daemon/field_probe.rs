@@ -1007,25 +1007,23 @@ fn read_bt_counters() -> Option<(u64, u64)> {
                 bytes = bytes.saturating_add(v);
                 any = true;
             }
-            if let Some(ev) = rest.split("events:").nth(1) {
-                if let Some(v) = ev
+            if let Some(ev) = rest.split("events:").nth(1)
+                && let Some(v) = ev
                     .split_whitespace()
                     .next()
                     .and_then(|s| s.parse::<u64>().ok())
-                {
-                    events = events.saturating_add(v);
-                }
+            {
+                events = events.saturating_add(v);
             }
         }
-        if let Some(rest) = t.strip_prefix("TX bytes:") {
-            if let Some(v) = rest
+        if let Some(rest) = t.strip_prefix("TX bytes:")
+            && let Some(v) = rest
                 .split_whitespace()
                 .next()
                 .and_then(|s| s.parse::<u64>().ok())
-            {
-                bytes = bytes.saturating_add(v);
-                any = true;
-            }
+        {
+            bytes = bytes.saturating_add(v);
+            any = true;
         }
     }
     any.then_some((bytes, events))
@@ -1577,18 +1575,16 @@ impl Electrical {
                             delta.saturating_add(energy_delta_uj(cur, prev, counter.max_range_uj));
                     }
                 }
-                if any {
-                    if let Some(dt) = dt {
-                        self.watts = (delta as f64 * 1.0e-6 / dt) as f32;
-                        let rate = 1.0 / dt as f32;
-                        if init {
-                            self.watts_mean = self.watts;
-                            self.power_hz = rate;
-                            self.ema_init = true;
-                        } else if let Some(a) = alpha {
-                            self.watts_mean += a * (self.watts - self.watts_mean);
-                            self.power_hz += a * (rate - self.power_hz);
-                        }
+                if any && let Some(dt) = dt {
+                    self.watts = (delta as f64 * 1.0e-6 / dt) as f32;
+                    let rate = 1.0 / dt as f32;
+                    if init {
+                        self.watts_mean = self.watts;
+                        self.power_hz = rate;
+                        self.ema_init = true;
+                    } else if let Some(a) = alpha {
+                        self.watts_mean += a * (self.watts - self.watts_mean);
+                        self.power_hz += a * (rate - self.power_hz);
                     }
                 }
             }
@@ -1612,15 +1608,15 @@ impl Electrical {
             }
             None => {}
         }
-        if let Some((_, scale)) = &self.volts {
-            if let Some(raw) = r.volts {
-                self.volts_v = (raw * scale) as f32;
-            }
+        if let Some((_, scale)) = &self.volts
+            && let Some(raw) = r.volts
+        {
+            self.volts_v = (raw * scale) as f32;
         }
-        if let Some((_, scale)) = &self.amps {
-            if let Some(raw) = r.amps {
-                self.amps_a = (raw * scale) as f32;
-            }
+        if let Some((_, scale)) = &self.amps
+            && let Some(raw) = r.amps
+        {
+            self.amps_a = (raw * scale) as f32;
         }
         self.last_read = Some(now);
     }
@@ -2007,13 +2003,13 @@ impl FieldProbe {
                 bt_rssi: None,
                 station: None,
             };
-            if iter % RF_SAMPLE_DIV == 0 {
+            if iter.is_multiple_of(RF_SAMPLE_DIV) {
                 radio.link_level = wlan_ifaces
                     .iter()
                     .filter_map(|i| read_iw_link_level(i))
                     .reduce(f32::max);
             }
-            if iter % BT_SAMPLE_DIV == 0 {
+            if iter.is_multiple_of(BT_SAMPLE_DIV) {
                 radio.bt_counters = read_bt_counters();
                 if hci_name.is_some() {
                     radio.bt_rssi = read_bt_link_rssi();

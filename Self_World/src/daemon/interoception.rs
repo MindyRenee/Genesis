@@ -2781,12 +2781,12 @@ fn find_temp_sensor() -> String {
     // Look for k10temp (AMD) or coretemp (Intel) first — these
     // are the actual CPU die temperatures.
     for device in hwmon_devices() {
-        if let Some(name) = hwmon_name(&device) {
-            if name == "k10temp" || name == "coretemp" || name == "k8temp" {
-                let temp_path = format!("{device}/temp1_input");
-                if fs::metadata(&temp_path).is_ok() {
-                    return temp_path;
-                }
+        if let Some(name) = hwmon_name(&device)
+            && (name == "k10temp" || name == "coretemp" || name == "k8temp")
+        {
+            let temp_path = format!("{device}/temp1_input");
+            if fs::metadata(&temp_path).is_ok() {
+                return temp_path;
             }
         }
     }

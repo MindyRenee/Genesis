@@ -177,8 +177,7 @@ impl AccommodationSystem {
         let mut u_out = Vec::with_capacity(n);
         let mut pm = Vec::with_capacity(n);
 
-        for i in 0..n {
-            let ti = t[i];
+        for (i, &ti) in t.iter().enumerate() {
             // Hold the final demand if the trace runs long — a short
             // demand vector must not panic the controller.
             let dem = demand
@@ -258,7 +257,7 @@ mod tests {
         for i in 0..2000 {
             p = sys.step(i as f64 * 0.01, 5.0, 0.01);
         }
-        assert!(p >= 18.0 - 1e-9 && p <= 35.0 + 1e-9, "p={p}");
+        assert!((18.0 - 1e-9..=35.0 + 1e-9).contains(&p), "p={p}");
     }
 
     #[test]

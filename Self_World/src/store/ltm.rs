@@ -1186,12 +1186,8 @@ impl LtmStore {
                     .try_into()
                     .expect("payload[4..52] is exactly 48 bytes");
                 let mut full_tag = [0.0f32; EMOTIONAL_TAG_SIZE];
-                for (j, chunk) in tag_bytes.chunks_exact(4).enumerate() {
-                    full_tag[j] = f32::from_le_bytes(
-                        chunk
-                            .try_into()
-                            .expect("chunks_exact(4) yields 4-byte chunks"),
-                    );
+                for (j, chunk) in tag_bytes.as_chunks::<4>().0.iter().enumerate() {
+                    full_tag[j] = f32::from_le_bytes(*chunk);
                 }
                 let text = String::from_utf8_lossy(&payload[52..]).into_owned();
 
@@ -1623,12 +1619,8 @@ impl LtmStore {
             .try_into()
             .expect("payload[4..52] is exactly 48 bytes");
         let mut full_tag = [0.0f32; EMOTIONAL_TAG_SIZE];
-        for (i, chunk) in tag_bytes.chunks_exact(4).enumerate() {
-            full_tag[i] = f32::from_le_bytes(
-                chunk
-                    .try_into()
-                    .expect("chunks_exact(4) yields 4-byte chunks"),
-            );
+        for (i, chunk) in tag_bytes.as_chunks::<4>().0.iter().enumerate() {
+            full_tag[i] = f32::from_le_bytes(*chunk);
         }
 
         let text = String::from_utf8_lossy(&payload[52..]).into_owned();
@@ -2352,10 +2344,10 @@ impl LtmStore {
                 let stage_base = Path::new(stage_name.trim()).join("ltm");
                 for ext in ["dat", "meta"] {
                     let staged = stage_base.with_extension(ext);
-                    if staged.exists() {
-                        if let Err(e) = std::fs::rename(&staged, base.with_extension(ext)) {
-                            eprintln!("[ltm] compaction recovery rename failed: {e}");
-                        }
+                    if staged.exists()
+                        && let Err(e) = std::fs::rename(&staged, base.with_extension(ext))
+                    {
+                        eprintln!("[ltm] compaction recovery rename failed: {e}");
                     }
                 }
             }

@@ -315,27 +315,27 @@ impl FieldSpectrum {
             self.last_omega_rad_s = None;
             return;
         }
-        if let Some(prev) = self.prev_consensus.take() {
-            if prev.len() == consensus.len() {
-                let speed: f64 = prev
-                    .iter()
-                    .zip(consensus.iter())
-                    .map(|(a, b)| (b - a) * (b - a))
-                    .sum::<f64>()
-                    .sqrt()
-                    / dt;
-                let dot: f64 = prev.iter().zip(consensus.iter()).map(|(a, b)| a * b).sum();
-                let na: f64 = prev.iter().map(|v| v * v).sum::<f64>().sqrt();
-                let nb: f64 = consensus.iter().map(|v| v * v).sum::<f64>().sqrt();
-                if na > 0.0 && nb > 0.0 {
-                    let angle = (dot / (na * nb)).clamp(-1.0, 1.0).acos();
-                    self.carrier_phase += angle;
-                    let omega = angle / dt;
-                    self.last_consensus_speed = Some(speed);
-                    self.last_omega_rad_s = Some(omega);
-                    self.speed_ema += CARRIER_ALPHA * (speed - self.speed_ema);
-                    self.omega_ema_rad_s += CARRIER_ALPHA * (omega - self.omega_ema_rad_s);
-                }
+        if let Some(prev) = self.prev_consensus.take()
+            && prev.len() == consensus.len()
+        {
+            let speed: f64 = prev
+                .iter()
+                .zip(consensus.iter())
+                .map(|(a, b)| (b - a) * (b - a))
+                .sum::<f64>()
+                .sqrt()
+                / dt;
+            let dot: f64 = prev.iter().zip(consensus.iter()).map(|(a, b)| a * b).sum();
+            let na: f64 = prev.iter().map(|v| v * v).sum::<f64>().sqrt();
+            let nb: f64 = consensus.iter().map(|v| v * v).sum::<f64>().sqrt();
+            if na > 0.0 && nb > 0.0 {
+                let angle = (dot / (na * nb)).clamp(-1.0, 1.0).acos();
+                self.carrier_phase += angle;
+                let omega = angle / dt;
+                self.last_consensus_speed = Some(speed);
+                self.last_omega_rad_s = Some(omega);
+                self.speed_ema += CARRIER_ALPHA * (speed - self.speed_ema);
+                self.omega_ema_rad_s += CARRIER_ALPHA * (omega - self.omega_ema_rad_s);
             }
         }
         self.prev_consensus = Some(consensus.clone());

@@ -1331,11 +1331,11 @@ fn eye_life(shm_name: &str, camera_path: &str, stop: &AtomicBool, owns_nerve: &A
         // stands down to the eye that claimed it.
         if name_check.elapsed() >= Duration::from_millis(NERVE_NAME_CHECK_MS) {
             name_check = Instant::now();
-            if let Some(ours) = our_ino {
-                if nerve_ino(shm_name) != Some(ours) {
-                    eprintln!("[genesis] eye: optic nerve {shm_name} lost its name — re-asserting");
-                    break;
-                }
+            if let Some(ours) = our_ino
+                && nerve_ino(shm_name) != Some(ours)
+            {
+                eprintln!("[genesis] eye: optic nerve {shm_name} lost its name — re-asserting");
+                break;
             }
         }
         let base = shmem.as_ptr();

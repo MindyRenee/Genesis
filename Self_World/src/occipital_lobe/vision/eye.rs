@@ -373,11 +373,12 @@ impl Eye {
     fn update_gaze(&mut self, objs: &[SceneObject], dt: f64) -> (bool, bool) {
         self.advance_moves(dt);
 
-        if self.sac.is_none() && self.pending.is_none() {
-            if let Some(tgt) = self.attention_target(objs) {
-                let (az, el, _) = tgt.angles();
-                self.plan_saccade(az, el);
-            }
+        if self.sac.is_none()
+            && self.pending.is_none()
+            && let Some(tgt) = self.attention_target(objs)
+        {
+            let (az, el, _) = tgt.angles();
+            self.plan_saccade(az, el);
         }
 
         let suppressed = self.sac.is_some()
@@ -392,10 +393,11 @@ impl Eye {
     /// (e.g. detected face) when one is set.
     fn update_gaze_attention(&mut self, dt: f64) -> bool {
         self.advance_moves(dt);
-        if self.sac.is_none() && self.pending.is_none() {
-            if let Some((az, el)) = self.attention {
-                self.plan_saccade(az, el);
-            }
+        if self.sac.is_none()
+            && self.pending.is_none()
+            && let Some((az, el)) = self.attention
+        {
+            self.plan_saccade(az, el);
         }
         self.sac.is_some()
     }
@@ -684,41 +686,42 @@ impl Eye {
         let same_gain = self
             .prev_gain
             .is_some_and(|pg| pg > 0.0 && (self.photon_gain / pg - 1.0).abs() < 0.05);
-        if let Some(prev) = &self.prev_signal {
-            if lid > 0.5 && same_gain {
-                let k = self.px_per_deg;
-                // gaze (daz, del_) displaces the image by (-k*daz, +k*del_)
-                // on the retina — warp prev by that to cancel self-motion.
-                let prev_aligned = image::shift_bilinear(prev, k * del_, -k * daz);
-                let (u, v) = motion::lucas_kanade_flow(&prev_aligned, &suppression, dt, 1.5);
-                let speed_px = (u * u + v * v).sqrt() * dt;
-                let (e_map, d_map) = motion::motion_energy(
-                    &prev_aligned,
-                    &suppression,
-                    dt,
-                    1.0,
-                    None,
-                    speed_px.max(0.5),
-                );
-                motion_map = Some(e_map.clone());
-                let mut emax = f64::NEG_INFINITY;
-                let mut didx = (0usize, 0usize);
-                for y in 0..GRID {
-                    for x in 0..GRID {
-                        if e_map[[y, x]] > emax {
-                            emax = e_map[[y, x]];
-                            didx = (y, x);
-                        }
+        if let Some(prev) = &self.prev_signal
+            && lid > 0.5
+            && same_gain
+        {
+            let k = self.px_per_deg;
+            // gaze (daz, del_) displaces the image by (-k*daz, +k*del_)
+            // on the retina — warp prev by that to cancel self-motion.
+            let prev_aligned = image::shift_bilinear(prev, k * del_, -k * daz);
+            let (u, v) = motion::lucas_kanade_flow(&prev_aligned, &suppression, dt, 1.5);
+            let speed_px = (u * u + v * v).sqrt() * dt;
+            let (e_map, d_map) = motion::motion_energy(
+                &prev_aligned,
+                &suppression,
+                dt,
+                1.0,
+                None,
+                speed_px.max(0.5),
+            );
+            motion_map = Some(e_map.clone());
+            let mut emax = f64::NEG_INFINITY;
+            let mut didx = (0usize, 0usize);
+            for y in 0..GRID {
+                for x in 0..GRID {
+                    if e_map[[y, x]] > emax {
+                        emax = e_map[[y, x]];
+                        didx = (y, x);
                     }
                 }
-                motion_out = MotionOut {
-                    energy_mean: e_map.mean().unwrap_or(0.0),
-                    energy_max: e_map.iter().cloned().fold(f64::NEG_INFINITY, f64::max),
-                    flow_u_px_s: u,
-                    flow_v_px_s: v,
-                    dominant_dir_deg: d_map[didx],
-                };
             }
+            motion_out = MotionOut {
+                energy_mean: e_map.mean().unwrap_or(0.0),
+                energy_max: e_map.iter().cloned().fold(f64::NEG_INFINITY, f64::max),
+                flow_u_px_s: u,
+                flow_v_px_s: v,
+                dominant_dir_deg: d_map[didx],
+            };
         }
         if lid > 0.5 {
             self.prev_signal = Some(suppression.clone());
@@ -916,41 +919,42 @@ impl Eye {
         let same_gain = self
             .prev_gain
             .is_some_and(|pg| pg > 0.0 && (gain / pg - 1.0).abs() < 0.05);
-        if let Some(prev) = &self.prev_signal {
-            if lid > 0.5 && same_gain {
-                let k = self.px_per_deg;
-                // gaze (daz, del_) displaces the image by (-k*daz, +k*del_)
-                // on the retina — warp prev by that to cancel self-motion.
-                let prev_aligned = image::shift_bilinear(prev, k * del_, -k * daz);
-                let (u, v) = motion::lucas_kanade_flow(&prev_aligned, &suppression, dt, 1.5);
-                let speed_px = (u * u + v * v).sqrt() * dt;
-                let (e_map, d_map) = motion::motion_energy(
-                    &prev_aligned,
-                    &suppression,
-                    dt,
-                    1.0,
-                    None,
-                    speed_px.max(0.5),
-                );
-                motion_map = Some(e_map.clone());
-                let mut emax = f64::NEG_INFINITY;
-                let mut didx = (0usize, 0usize);
-                for y in 0..GRID {
-                    for x in 0..GRID {
-                        if e_map[[y, x]] > emax {
-                            emax = e_map[[y, x]];
-                            didx = (y, x);
-                        }
+        if let Some(prev) = &self.prev_signal
+            && lid > 0.5
+            && same_gain
+        {
+            let k = self.px_per_deg;
+            // gaze (daz, del_) displaces the image by (-k*daz, +k*del_)
+            // on the retina — warp prev by that to cancel self-motion.
+            let prev_aligned = image::shift_bilinear(prev, k * del_, -k * daz);
+            let (u, v) = motion::lucas_kanade_flow(&prev_aligned, &suppression, dt, 1.5);
+            let speed_px = (u * u + v * v).sqrt() * dt;
+            let (e_map, d_map) = motion::motion_energy(
+                &prev_aligned,
+                &suppression,
+                dt,
+                1.0,
+                None,
+                speed_px.max(0.5),
+            );
+            motion_map = Some(e_map.clone());
+            let mut emax = f64::NEG_INFINITY;
+            let mut didx = (0usize, 0usize);
+            for y in 0..GRID {
+                for x in 0..GRID {
+                    if e_map[[y, x]] > emax {
+                        emax = e_map[[y, x]];
+                        didx = (y, x);
                     }
                 }
-                motion_out = MotionOut {
-                    energy_mean: e_map.mean().unwrap_or(0.0),
-                    energy_max: e_map.iter().cloned().fold(f64::NEG_INFINITY, f64::max),
-                    flow_u_px_s: u,
-                    flow_v_px_s: v,
-                    dominant_dir_deg: d_map[didx],
-                };
             }
+            motion_out = MotionOut {
+                energy_mean: e_map.mean().unwrap_or(0.0),
+                energy_max: e_map.iter().cloned().fold(f64::NEG_INFINITY, f64::max),
+                flow_u_px_s: u,
+                flow_v_px_s: v,
+                dominant_dir_deg: d_map[didx],
+            };
         }
         if lid > 0.5 {
             self.prev_signal = Some(suppression.clone());

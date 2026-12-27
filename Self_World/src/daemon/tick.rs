@@ -1705,19 +1705,18 @@ impl TickLoop {
         // keep place.bin honest on a slow cadence so a restart
         // resumes where she actually was, not back at the placing
         // act. Pinned poses are already correct from the IPC write.
-        if let Some(pose) = self.field_runtime.placement() {
-            if pose.drift().is_some()
-                && self
-                    .place_last_persist
-                    .is_none_or(|t| t.elapsed().as_secs() >= 30)
+        if let Some(pose) = self.field_runtime.placement()
+            && pose.drift().is_some()
+            && self
+                .place_last_persist
+                .is_none_or(|t| t.elapsed().as_secs() >= 30)
+        {
+            if let Some(path) = &self.place_path
+                && let Err(e) = std::fs::write(path, pose.to_persisted())
             {
-                if let Some(path) = &self.place_path {
-                    if let Err(e) = std::fs::write(path, pose.to_persisted()) {
-                        eprintln!("[tick] place.bin refresh failed: {e}");
-                    }
-                }
-                self.place_last_persist = Some(std::time::Instant::now());
+                eprintln!("[tick] place.bin refresh failed: {e}");
             }
+            self.place_last_persist = Some(std::time::Instant::now());
         }
 
         // ─── Interval-gated body maintenance ──────────────────────

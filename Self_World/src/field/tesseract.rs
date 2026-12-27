@@ -327,11 +327,11 @@ impl Tesseract {
             return Err(FieldError::EmptyState);
         }
         let mut direction: Vector = d.iter().map(|v| v / n).collect();
-        if let Some(i) = direction.iter().position(|v| *v != 0.0) {
-            if direction[i] < 0.0 {
-                for v in direction.iter_mut() {
-                    *v = -*v;
-                }
+        if let Some(i) = direction.iter().position(|v| *v != 0.0)
+            && direction[i] < 0.0
+        {
+            for v in direction.iter_mut() {
+                *v = -*v;
             }
         }
         Ok(Guideline { direction })

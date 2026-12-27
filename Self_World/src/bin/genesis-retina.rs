@@ -57,13 +57,13 @@ fn main() {
     // nerve. (In practice the owner `Shmem`'s drop already unlinks
     // before `capture_limb` returns, so this fires only as the
     // belt-and-suspenders path.)
-    if OWNS_NERVE.load(Ordering::Relaxed) {
-        if let Ok(name) = std::ffi::CString::new(shm_name.as_str()) {
-            // SAFETY: `name` is a valid NUL-terminated CString;
-            // shm_unlink of a missing name returns ENOENT, ignored.
-            unsafe {
-                let _ = libc::shm_unlink(name.as_ptr());
-            }
+    if OWNS_NERVE.load(Ordering::Relaxed)
+        && let Ok(name) = std::ffi::CString::new(shm_name.as_str())
+    {
+        // SAFETY: `name` is a valid NUL-terminated CString;
+        // shm_unlink of a missing name returns ENOENT, ignored.
+        unsafe {
+            let _ = libc::shm_unlink(name.as_ptr());
         }
     }
 }
