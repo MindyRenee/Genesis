@@ -723,9 +723,10 @@ def register_desktop_tools(
         if len(name) == 1:
             keysym, shift = _char_key(name)
         else:
-            keysym = _KEYS.get(name)
-            if keysym is None:
+            named = _KEYS.get(name)
+            if named is None:
                 return f"unknown key {key!r}"
+            keysym = named
             shift = False
         mod_syms = []
         for m in mods:

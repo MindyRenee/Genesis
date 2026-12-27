@@ -2744,7 +2744,11 @@ def _install_error_alarm(data_dir: str) -> None:
             logger.critical(
                 "uncaught exception in thread %s",
                 args.thread.name if args.thread else "?",
-                exc_info=(args.exc_type, args.exc_value, args.exc_traceback),
+                exc_info=(
+                (args.exc_type, args.exc_value, args.exc_traceback)
+                if args.exc_value is not None
+                else False
+            ),
             )
         except Exception:  # noqa: BLE001
             pass

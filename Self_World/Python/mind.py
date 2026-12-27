@@ -1030,11 +1030,14 @@ class Mind(
         self._action_feedback = ActionFeedback(network=self.network)
         self.regulator.set_action_feedback(self._action_feedback)
 
+        def _desktop_act(desc: str, detail: str = "") -> None:
+            self.world.it_acted(desc, detail=detail)
+
         register_desktop_tools(
             get_tools(),
             shot_dir=Path(self.data_dir) / "desktop",
             on_perceive=lambda content: self.world.perceive(content, source="desktop"),
-            on_act=lambda desc, detail="": self.world.it_acted(desc, detail=detail),
+            on_act=_desktop_act,
             look=self._desktop_look,
             feedback=self._action_feedback,
         )
