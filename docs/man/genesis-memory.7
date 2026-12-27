@@ -80,15 +80,23 @@ excluded from real-episode recall.
 .SS The mirrored horn
 .PP
 \IR latent_spaces/gabriels_horn.py
-is the geometric episodic store: each episode is written as a content
-vector superposed into angular buckets whose count and weight are set
-by the horn's own geometry \(em deeper \(emx\(em, narrower \(emr = 1/x\(em,
-denser superposition, shorter retained payload. Sleep consolidation
-drifts episodes toward the junction; crossing it mirrors them into the
-second horn at their compressed \(emr\(em budget. Association is
-unbinding: a query key retrieves whatever content was superposed into
-its bucket, so recall degrades the same way the geometry compresses.
-Its state persists as
+is the geometric episodic store: two horns joined tip-to-tip at the
+origin. Episodes enter the encode horn just inside its mouth
+\(emx near mouth\(em, r near 1\(em, full payload and finest buckets
+\(em and consolidation drifts them toward the meeting point at a
+steady, salience-resistant rate \(em momentum, never a stall.
+Reaching x = 0 is the compression event: the payload truncates once
+to the throat bandwidth and the episode's bound vector passes
+through the shared throat superposition \(em one lattice, no
+shells, every crossing superposed together \(em emerging on the
+mirror side as the degraded trace the bottleneck could still
+express. Past the origin the trace comes to rest: x freezes at the
+crossing overshoot, the payload stays at throat fidelity, and
+remote memory does not geometrically fade. Radius is |x|/mouth
+floored at the throat bandwidth, so every fidelity budget \(em
+bucket count, superposition weight, retained text \(em compresses
+toward its minimum exactly where the horns meet. Its state persists
+as
 .IR horn_memory.json
 in the data dir; the Rust mirror of the coordinate geometry lives in
 .BR store/gabriels_horn.rs .

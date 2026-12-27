@@ -206,14 +206,19 @@ with the evidence behind it — see [DEVLOG.md](DEVLOG.md).
   consolidation). All importers, the module sampler, and the man
   pages updated.
 - **Gabriel's horn is the store, not an index**:
-  `latent_spaces/gabriels_horn.py` rewritten — episodes persist as
-  content vectors superposed into geometric buckets, unbinding
-  recovers real records, and compression is a property of the horn
-  math itself (bucket count, signal weight, and retained payload all
-  scale with `r = 1/x`; crossing the junction mirrors episodes into
-  the second horn at their compressed budget). Wired into `mind.py`
-  (`horn_memory.json` in the data dir) and `Inner_World/memory` via
-  an optional `horn=` constructor arg; Rust mirror at
+  `latent_spaces/gabriels_horn.py` rewritten — two horns joined
+  tip-to-tip at the origin. Episodes enter the encode horn at
+  `x ≈ mouth` with full payloads; consolidation drifts them toward
+  `x = 0` at a steady salience-resistant rate (momentum, no stall).
+  The crossing is the compression event: payload truncates once to
+  throat bandwidth and the bound vector passes *through* the shared
+  throat superposition — one lattice, every crossing superposed
+  together — emerging on the mirror side as the degraded trace,
+  where `x` freezes (rest). Wired into `mind.py`
+  (`horn_memory.json` in the data dir), `Inner_World/memory` via an
+  optional `horn=` constructor arg, and `_save_state` persistence;
+  `scripts/horn_parity.py` measures recall parity against the
+  daemon's SimHash on real episode history; Rust mirror at
   `store/gabriels_horn.rs`.
 - **`web_fetch` wears the owner's browser identity**: requests go
   out through `curl_cffi` presenting Chrome's real TLS/HTTP2

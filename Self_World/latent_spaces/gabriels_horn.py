@@ -14,14 +14,31 @@ Deep coordinates are low-bandwidth by construction.
 
 ## Geometry
 
-Two mirrored horns join at the mouthpiece (the ``x = 1`` mouth,
-``r = 1``, finest angular resolution). The **encode horn** (``horn=0``)
-holds fresh episodes near the mouth; ``consolidate`` drifts them
-deeper along ``x``. Episodes crossing ``junction_x`` pass through the
-mouthpiece into the **mirror horn** (``horn=1``) — the crossing is the
-compression event: the payload truncates to its ``r``-proportional
-budget and the bucket lattice has already coarsened, so the episode
-survives only as a denser superposed trace.
+Two mirrored horns join **tip-to-tip at the origin** — the meeting
+point is ``(0, 0)``, where ``x = 0``. ``x`` is a signed coordinate
+along the horn axis:
+
+- **Encode horn** (``horn=0``): ``x ∈ (0, mouth_x]``. Fresh episodes
+  enter just inside the mouth (``x ≈ mouth_x``, ``r ≈ 1``, finest
+  buckets, full payloads). ``consolidate`` drifts them toward the
+  origin at a steady rate — momentum: once consolidating, an episode
+  keeps traveling; salience only resists, it never stalls the drift.
+- **The throat** (``x = 0``): the crossing. The payload truncates
+  *once*, to the throat bandwidth ``r_j`` — the coarsest lattice the
+  geometry admits, ``min_buckets`` — and the episode's ``k ⊛ v``
+  superposes into the shared throat buckets: one lattice, no shells,
+  because the junction is a point every memory must pass through.
+  This is where superposition and compression are the same event.
+- **Mirror horn** (``horn=1``): the compressed trace comes to rest.
+  ``x`` freezes at the crossing overshoot — ``x < 0``, just past the
+  meeting point — payload and bucket weight stay at throat fidelity.
+  Remote memory does not geometrically fade; forgetting is a
+  separate mechanism, not depth.
+
+Radius is ``r = |x| / mouth_x`` floored at the throat bandwidth —
+``r → 0`` at the origin, so every fidelity budget (bucket count,
+superposition weight, retained payload) compresses toward its
+minimum exactly where the horns meet.
 
 ## What is stored
 
@@ -40,7 +57,12 @@ superpose into each other — similarity compression for free.
 
 - ``n_buckets ∝ r`` — deeper coordinates quantize angle more coarsely.
 - contribution weight ``= r`` — deep episodes carry less signal.
-- retained text ``∝ r`` — payload compression follows the radius.
+- payload retention is a step at the throat: full text on the encode
+  side, the ``r_j``-proportional budget once crossed — compression
+  is the junction crossing, not a sweep over the store.
+- the throat itself is a shared superposition surface: every crossing
+  episode binds into the same ``r_j``-resolution lattice, so the
+  center is literally where memories superpose.
 """
 
 from __future__ import annotations
@@ -107,15 +129,28 @@ class GabrielHornMemory:
         self.salience_pull = float(salience_pull)
         self.base_buckets = int(base_buckets)
         self.min_buckets = int(min_buckets)
-        # Depth at which an episode crosses the mouthpiece into the
-        # mirror horn. Default: mid-funnel — deep enough that only
-        # established memories make the crossing.
-        self.junction_x = (
-            float(junction_x) if junction_x is not None else 1.0 + self.depth_scale * 0.5
-        )
+        # Mouth position on each horn — where fresh episodes enter.
+        self.mouth_x = self.depth_scale
+        # The horns meet at the origin: ``x <= junction_x`` on the
+        # encode side is the crossing. Default 0.0 — tip-to-tip at (0,0).
+        self.junction_x = 0.0 if junction_x is None else float(junction_x)
+        # Throat bandwidth floor — the coarsest lattice the geometry
+        # admits, ``min_buckets`` angular sectors. Radius never goes
+        # below this: the bottleneck is lossy but not annihilating.
+        self._r_floor = self.min_buckets / self.base_buckets
         self.max_text_chars = int(max_text_chars)
         self._buckets: dict[tuple[int, int, int], np.ndarray] = {}
         self._bucket_counts: dict[tuple[int, int, int], int] = {}
+        # The throat — the shared superposition surface at the junction.
+        # One lattice at the junction radius' resolution; every episode
+        # that crosses binds into it. Rebuildable from coordinates, so
+        # it is not persisted separately.
+        self._junction: dict[int, np.ndarray] = {}
+        self._junction_counts: dict[int, int] = {}
+        # Post-throat traces — what the superposition could still express
+        # when each episode emerged on the mirror side. Frozen at the
+        # crossing: the lossy identity is the memory now.
+        self._throat_trace: dict[int, np.ndarray] = {}
         self._coords: dict[int, HornCoordinate] = {}
         self._records: dict[int, HornRecord] = {}
         # Content vectors are deterministic from text, but recomputing
@@ -123,6 +158,12 @@ class GabrielHornMemory:
         self._vec_cache: dict[int, np.ndarray] = {}
 
     # ── geometry ────────────────────────────────────────────────────
+
+    def _radius(self, x: float) -> float:
+        """Effective radius at coordinate ``x`` — ``|x|/mouth``, floored
+        at the throat bandwidth so the origin compresses but never
+        annihilates."""
+        return max(abs(float(x)) / self.mouth_x, self._r_floor)
 
     def _bucket_count(self, r: float) -> int:
         return max(self.min_buckets, round(self.base_buckets * r))
@@ -134,10 +175,11 @@ class GabrielHornMemory:
         theta: float,
         *,
         horn: int,
+        v_override: np.ndarray | None = None,
     ) -> HornCoordinate:
         """Superpose an episode into its bucket and register the coordinate."""
-        r = 1.0 / x
-        shell = math.floor(x)
+        r = self._radius(x)
+        shell = math.floor(abs(x))
         n_buckets = self._bucket_count(r)
         angle = float(theta) % _TWO_PI
         bucket = int(angle / _TWO_PI * n_buckets) % n_buckets
@@ -150,7 +192,7 @@ class GabrielHornMemory:
             self._bucket_counts[key] = 0
 
         k = self._key_vector_for(episode_id)
-        v = self._content_vector_for(episode_id)
+        v = v_override if v_override is not None else self._content_vector_for(episode_id)
         vec += np.float32(r) * (k * v)
         self._bucket_counts[key] += 1
 
@@ -227,19 +269,19 @@ class GabrielHornMemory:
         event_type: int = 0,
         source_module: int = 0,
     ) -> HornCoordinate:
-        """Encode a new episode at the mouth of the encode horn.
+        """Encode a new episode just inside the mouth of the encode horn.
 
-        Fresh episodes enter at ``x = 1`` (``r = 1``, finest buckets,
-        full payload retention). Depth accrues only through
+        Fresh episodes enter at ``x ≈ mouth_x`` (``r ≈ 1``, finest
+        buckets, full payload retention). Depth accrues only through
         ``consolidate`` — geometry and sleep, never a clock.
         """
         ep_id = int(episode_id)
         text = (text or "")[: self.max_text_chars]
         theta = self._theta_for(text)
         # Salience pulls the entry slightly off the mouth — highly
-        # salient episodes start deeper-resistant (x grows slower).
+        # salient episodes start deeper-resistant (x shrinks slower).
         eff_sal = max(0.0, min(1.0, float(salience)))
-        x0 = 1.0 + self.depth_scale * 0.02 * (1.0 - self.salience_pull * eff_sal)
+        x0 = self.mouth_x * (1.0 - 0.02 * (1.0 - self.salience_pull * eff_sal))
         self._records[ep_id] = HornRecord(
             episode_id=ep_id,
             timestamp=int(timestamp),
@@ -250,6 +292,7 @@ class GabrielHornMemory:
             source_module=int(source_module),
         )
         self._vec_cache.pop(ep_id, None)
+        self._throat_trace.pop(ep_id, None)
         coord = self._place(ep_id, x0, theta, horn=0)
         return coord
 
@@ -263,12 +306,16 @@ class GabrielHornMemory:
         emotional_weight: float = 0.0,
         text: str = "",
     ) -> HornCoordinate:
-        """Low-level encode used by ``store_episode`` and legacy callers."""
+        """Low-level encode used by ``store_episode`` and legacy callers.
+
+        ``age_norm`` sweeps mouth → origin: 0 is the mouth, 1 is the
+        throat, with salience holding the entry off the origin.
+        """
         age = max(0.0, min(1.0, float(age_norm)))
         sal = max(0.0, min(1.0, float(salience)))
         emo = max(0.0, min(1.0, float(emotional_weight)))
         eff_sal = max(sal, emo)
-        x = 1.0 + self.depth_scale * age * (1.0 - self.salience_pull * eff_sal)
+        x = self.mouth_x * (1.0 - age * (1.0 - self.salience_pull * eff_sal))
         ep_id = int(episode_id)
         if text and ep_id not in self._records:
             self._records[ep_id] = HornRecord(
@@ -355,6 +402,74 @@ class GabrielHornMemory:
             .astype(np.float32)
         )
 
+    # ── the throat: compression and superposition are one event ──────
+
+    def _junction_bucket_count(self) -> int:
+        return self._bucket_count(self._radius(self.junction_x))
+
+    def _junction_bucket_for(self, theta: float) -> int:
+        n = self._junction_bucket_count()
+        angle = float(theta) % _TWO_PI
+        return int(angle / _TWO_PI * n) % n
+
+    def _junction_place(self, episode_id: int, theta: float) -> None:
+        """Bind a crossing episode into the throat's shared lattice.
+
+        The junction is a point — no shells, one angular lattice at the
+        throat radius' resolution. Every episode that consolidates
+        through the center superposes here; this surface is where the
+        two horns' memories literally meet.
+        """
+        bucket = self._junction_bucket_for(theta)
+        vec = self._junction.get(bucket)
+        if vec is None:
+            vec = np.zeros(self.dim, dtype=np.float32)
+            self._junction[bucket] = vec
+            self._junction_counts[bucket] = 0
+        k = self._key_vector_for(episode_id)
+        v = self._content_vector_for(episode_id)
+        vec += np.float32(self._radius(self.junction_x)) * (k * v)
+        self._junction_counts[bucket] += 1
+
+    def _throat_read(self, episode_id: int, theta: float) -> np.ndarray | None:
+        """Read back what the throat superposition preserved.
+
+        The episode passed *through* the shared lattice — unbinding its
+        key recovers ``r_j·v_i`` plus whatever cross-talk the other
+        crossings left behind. What emerges on the mirror side is that
+        degraded trace, normalized — the lossy identity is the memory.
+        """
+        bucket = self._junction_bucket_for(theta)
+        vec = self._junction.get(bucket)
+        if vec is None:
+            return None
+        k = self._key_vector_for(episode_id)
+        unbound = vec * k
+        n = float(np.linalg.norm(unbound))
+        if n == 0.0:
+            return None
+        trace = (unbound / n).astype(np.float32)
+        self._throat_trace[int(episode_id)] = trace
+        return trace
+
+    def junction_similarity(self, episode_id: int) -> float | None:
+        """Unbind an episode through the throat; cosine vs its content vector."""
+        coord = self._coords.get(int(episode_id))
+        if coord is None or coord.horn != 1:
+            return None
+        bucket = self._junction_bucket_for(coord.theta)
+        vec = self._junction.get(bucket)
+        rec = self._records.get(int(episode_id))
+        if vec is None or rec is None:
+            return None
+        k = self._key_vector_for(coord.episode_id)
+        unbound = vec * k
+        v = self._content_vector_for(coord.episode_id)
+        denom = float(np.linalg.norm(unbound) * np.linalg.norm(v))
+        if denom == 0.0:
+            return 0.0
+        return float(np.dot(unbound, v) / denom)
+
     # ── consolidation: the geometry compresses ──────────────────────
 
     def _retained_text(self, text: str, r: float) -> str:
@@ -365,13 +480,19 @@ class GabrielHornMemory:
         return text[: budget - 1] + "…"
 
     def consolidate(self, decay: float = 0.05) -> int:
-        """Sleep consolidation: drift deeper; geometry does the compressing.
+        """Sleep consolidation: momentum inbound, rest beyond the origin.
 
-        Each step ``x += decay * (1 - r)`` — entries near the mouth barely
-        move, deep entries asymptote. Re-bucketing at the new ``r``
-        coarsens angular resolution; payloads truncate to their new
-        ``r``-budget; episodes crossing ``junction_x`` flip into the
-        mirror horn. Every fidelity loss is a function of ``(x, r)``.
+        Encode-side episodes drift toward the origin at a steady
+        ``decay`` scaled by salience resistance —
+        ``dx = -decay * (1 - pull * salience)`` — so they keep traveling
+        instead of stalling near the mouth. An episode that reaches
+        ``x <= junction_x`` (the origin, where the horns meet) passes
+        through the throat — its text truncates once to the throat
+        bandwidth ``r_j`` and its trace binds into the shared junction
+        lattice — then comes to rest on the mirror horn: ``x`` freezes
+        at the crossing overshoot, payload and bucket weight stay at
+        throat fidelity. Every fidelity loss is a function of
+        ``(|x|, r, mouth_x)`` and happens at the center.
         """
         step = max(0.0, float(decay))
         if step <= 0.0 or not self._coords:
@@ -383,23 +504,46 @@ class GabrielHornMemory:
         self._vec_cache.clear()
         moved = 0
         for c in old:
-            new_x = c.x + step * (1.0 - c.r)
-            new_r = 1.0 / new_x
-            horn = c.horn
-            if horn == 0 and new_x >= self.junction_x:
-                horn = 1
-                moved += 1
-            # Compress the payload first so the bucket encodes exactly
-            # what the record retains — the superposition and the
-            # payload describe the same compressed episode.
             rec = self._records.get(c.episode_id)
-            if rec is not None:
-                kept = self._retained_text(rec.text, new_r)
-                if kept != rec.text:
-                    rec.text = kept
+            if c.horn == 0:
+                # Encode side: steady drift toward the origin —
+                # momentum, not stalling. Salience resists but never
+                # stops the travel.
+                sal = rec.salience if rec is not None else 0.5
+                new_x = c.x - step * (1.0 - self.salience_pull * sal)
+                crossing = new_x <= self.junction_x
+                horn = 1 if crossing else 0
+            else:
+                # Mirror side: rest — the compressed trace does not
+                # drift; it froze at the crossing overshoot, just past
+                # the meeting point.
+                new_x = c.x
+                horn = 1
+                crossing = False
+            v_override = None
+            if crossing:
+                moved += 1
+                if rec is not None:
+                    # The crossing is the compression — the episode
+                    # just passed the bottleneck into the shared throat
+                    # lattice at r_j bandwidth, so it is compressed
+                    # whether or not its text exceeded the budget.
                     rec.compressed = True
-                    self._vec_cache.pop(c.episode_id, None)
-            self._place(c.episode_id, new_x, c.theta, horn=horn)
+                    kept = self._retained_text(rec.text, self._radius(self.junction_x))
+                    if kept != rec.text:
+                        rec.text = kept
+                        self._vec_cache.pop(c.episode_id, None)
+                    self._junction_place(c.episode_id, c.theta)
+                    # And it passed *through* superposition: what the
+                    # mirror side carries is the degraded trace the
+                    # throat could still express, not the pristine
+                    # content vector.
+                    v_override = self._throat_read(c.episode_id, c.theta)
+            elif horn == 1:
+                # Resting trace — frozen at whatever the throat
+                # preserved at the crossing.
+                v_override = self._throat_trace.get(c.episode_id)
+            self._place(c.episode_id, new_x, c.theta, horn=horn, v_override=v_override)
         return len(old)
 
     # ── persistence ─────────────────────────────────────────────────
@@ -448,8 +592,13 @@ class GabrielHornMemory:
         self.min_buckets = int(data["min_buckets"])
         self.junction_x = float(data.get("junction_x", self.junction_x))
         self.max_text_chars = int(data.get("max_text_chars", self.max_text_chars))
+        self.mouth_x = self.depth_scale
+        self._r_floor = self.min_buckets / self.base_buckets
         self._buckets.clear()
         self._bucket_counts.clear()
+        self._junction.clear()
+        self._junction_counts.clear()
+        self._throat_trace.clear()
         self._coords.clear()
         self._records.clear()
         self._vec_cache.clear()
@@ -464,25 +613,17 @@ class GabrielHornMemory:
                 source_module=int(rec.get("source_module", 0)),
                 compressed=bool(rec.get("compressed", False)),
             )
+        # Pass 1: coordinates and throat binds. Every mirror-horn
+        # episode passed through the origin — bind them all into the
+        # shared lattice *before* any readback so the interference
+        # each trace emerges with is the full crossing set's.
+        coords: list[HornCoordinate] = []
         for row in data.get("coords", []):
             ep_id = int(row[0])
             x, r, theta = float(row[1]), float(row[2]), float(row[3])
             shell, bucket = int(row[4]), int(row[5])
             horn = int(row[6]) if len(row) > 6 else 0
-            # Rebuild the superposition at the stored coordinate —
-            # _place would recompute shell/bucket from x, which can
-            # drift from the persisted quantization, so write directly.
-            key = (int(horn), int(shell), int(bucket))
-            vec = self._buckets.get(key)
-            if vec is None:
-                vec = np.zeros(self.dim, dtype=np.float32)
-                self._buckets[key] = vec
-                self._bucket_counts[key] = 0
-            k = self._key_vector_for(ep_id)
-            v = self._content_vector_for(ep_id)
-            vec += np.float32(float(r)) * (k * v)
-            self._bucket_counts[key] += 1
-            self._coords[ep_id] = HornCoordinate(
+            coord = HornCoordinate(
                 episode_id=ep_id,
                 x=float(x),
                 r=float(r),
@@ -491,6 +632,35 @@ class GabrielHornMemory:
                 bucket=int(bucket),
                 horn=int(horn),
             )
+            coords.append(coord)
+            self._coords[ep_id] = coord
+            if int(horn) == 1:
+                self._junction_place(ep_id, float(theta))
+        # Pass 2: throat readbacks — the degraded traces the mirror
+        # side actually carries.
+        for coord in coords:
+            if coord.horn == 1:
+                self._throat_read(coord.episode_id, coord.theta)
+        # Pass 3: rebuild the mouthpiece superpositions at the stored
+        # quantization — encode side binds content vectors, mirror
+        # side binds the post-throat traces.
+        for coord in coords:
+            key = (coord.horn, coord.shell, coord.bucket)
+            vec = self._buckets.get(key)
+            if vec is None:
+                vec = np.zeros(self.dim, dtype=np.float32)
+                self._buckets[key] = vec
+                self._bucket_counts[key] = 0
+            k = self._key_vector_for(coord.episode_id)
+            v = (
+                self._throat_trace.get(coord.episode_id)
+                if coord.horn == 1
+                else self._content_vector_for(coord.episode_id)
+            )
+            if v is None:
+                v = self._content_vector_for(coord.episode_id)
+            vec += np.float32(coord.r) * (k * v)
+            self._bucket_counts[key] += 1
         return len(self._coords)
 
     def stats(self) -> dict[str, float | int]:
@@ -511,6 +681,8 @@ class GabrielHornMemory:
             "theoretical_snr": snr,
             "volume_two_horns": 2.0 * math.pi,
             "junction_x": self.junction_x,
+            "junction_buckets": len(self._junction),
+            "junction_episodes": sum(self._junction_counts.values()),
             "compressed_records": sum(1 for r in self._records.values() if r.compressed),
             "text_bytes": text_bytes,
             "bucket_mb": bucket_bytes / (1024 * 1024),

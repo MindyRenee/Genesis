@@ -898,6 +898,31 @@ class MemorySystem:
                     deep_ids = revived & {r.episode_id for r in results}
         return results, deep_ids
 
+    def horn_recall(self, episode_id: int) -> dict[str, Any] | None:
+        """Read one episode back out of the Gabriel's horn store —
+        coordinate, unbound similarity, and the retained record."""
+        if self.horn is None:
+            return None
+        try:
+            return self.horn.recall(episode_id)
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"horn.recall: {e!r}")
+            return None
+
+    def horn_search(self, query: str, *, limit: int = 5) -> list[dict[str, Any]]:
+        """Content-similarity search over the horn's superposed store.
+
+        Geometric recall — the horn's own ranking, independent of the
+        daemon's SimHash index. Empty when no horn is wired.
+        """
+        if self.horn is None:
+            return []
+        try:
+            return self.horn.search(query, limit=limit)
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"horn.search: {e!r}")
+            return []
+
     def _post_retrieval(
         self,
         results: list,
