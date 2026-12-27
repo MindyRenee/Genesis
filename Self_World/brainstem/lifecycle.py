@@ -1723,7 +1723,7 @@ class LifecycleMixin:
             # same cadence, same failure domain.
             horn = getattr(self, "horn_memory", None)
             if horn is not None:
-                horn.save(os.path.join(self.data_dir, "horn_memory.json"))
+                horn.save(os.path.join(self.data_dir, "horn_memory.npz"))
             if not self.user_profile.save():
                 return False
         except Exception as e:  # noqa: BLE001

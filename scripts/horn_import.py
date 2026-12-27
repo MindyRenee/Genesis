@@ -198,12 +198,11 @@ def discover_sources() -> list[tuple[str, Path, str]]:
     add("ltm", HOME / "genesis-data-archive/merged", "merged:ltm")
     for sub in ("genesis", "genesis-newborn", "genesis-october", "genesis-restored"):
         add("ltm", HOME / f"genesis-data-archive/runtime/{sub}", f"runtime:{sub}:ltm")
-        add(
-            "ltm",
-            HOME
-            / f"genesis-data-archive/everything-downloads/ge.git/archives/data-dirs/extracted/{sub}",
-            f"extracted:{sub}:ltm",
+        extracted = (
+            HOME / "genesis-data-archive/everything-downloads/ge.git/archives/"
+            f"data-dirs/extracted/{sub}"
         )
+        add("ltm", extracted, f"extracted:{sub}:ltm")
     add("ltm", HOME / "Desktop/genesis-october", "october:ltm")
 
     # Journals and notebooks — inner-life records, imported last.
@@ -224,7 +223,7 @@ def discover_sources() -> list[tuple[str, Path, str]]:
 
 def main() -> None:
     horn = GabrielHornMemory()
-    horn_path = DATA_DIR / "horn_memory.json"
+    horn_path = DATA_DIR / "horn_memory.npz"
     if horn_path.exists():
         horn.load(horn_path)
         print(f"loaded existing horn: {len(horn._coords)} episodes")
@@ -240,7 +239,6 @@ def main() -> None:
     sources = discover_sources()
     for kind, path, tag in sources:
         stats["sources"][tag] = {"scanned": 0, "kept": 0}
-        before = stats["imported"]
         if kind == "db":
             it = iter_episodes_db(path)
         elif kind == "ltm":
@@ -255,13 +253,9 @@ def main() -> None:
             text = ep["text"].strip()
             if not text:
                 continue
-            tkey = hashlib.blake2b(
-                f"{ep['ts']}|{text}".encode(), digest_size=16
-            ).digest()
+            tkey = hashlib.blake2b(f"{ep['ts']}|{text}".encode(), digest_size=16).digest()
             long_key = (
-                hashlib.blake2b(text.encode(), digest_size=16).digest()
-                if len(text) > 200
-                else None
+                hashlib.blake2b(text.encode(), digest_size=16).digest() if len(text) > 200 else None
             )
             if tkey in seen or (long_key is not None and long_key in seen_long_text):
                 stats["dupes"] += 1
@@ -290,10 +284,7 @@ def main() -> None:
                 source_module=ep["source_module"],
             )
             manifest.write(
-                json.dumps(
-                    {"horn_id": hid, "source": tag, "orig_id": ep["orig_id"]}
-                )
-                + "\n"
+                json.dumps({"horn_id": hid, "source": tag, "orig_id": ep["orig_id"]}) + "\n"
             )
             stats["imported"] += 1
             stats["sources"][tag]["kept"] += 1
@@ -304,8 +295,7 @@ def main() -> None:
                 horn._vec_cache.clear()
                 horn._key_cache.clear()
                 print(
-                    f"  … {stats['imported']} imported "
-                    f"({stats['dupes']} dupes skipped)",
+                    f"  … {stats['imported']} imported ({stats['dupes']} dupes skipped)",
                     flush=True,
                 )
         print(

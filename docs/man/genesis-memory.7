@@ -97,7 +97,7 @@ floored at the throat bandwidth, so every fidelity budget \(em
 bucket count, superposition weight, retained text \(em compresses
 toward its minimum exactly where the horns meet. Its state persists
 as
-.IR horn_memory.json
+.IR horn_memory.npz
 in the data dir; the Rust mirror of the coordinate geometry lives in
 .BR store/gabriels_horn.rs .
 .SS The body's persistence
@@ -165,7 +165,7 @@ The mind's serialized state.
 .I $DATA_DIR/core_state.bin
 The body's mmap'd state.
 .TP
-.I $DATA_DIR/ltm_store.* , $DATA_DIR/stm_ring.bin , $DATA_DIR/holographic_graph.npz , $DATA_DIR/horn_memory.json
+.I $DATA_DIR/ltm_store.* , $DATA_DIR/stm_ring.bin , $DATA_DIR/holographic_graph.npz , $DATA_DIR/horn_memory.npz
 The body's and the associative stores' persistence.
 .SH SEE ALSO
 .BR genesis (1),

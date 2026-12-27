@@ -589,42 +589,204 @@ class GabrielHornMemory:
 
     # ── persistence ─────────────────────────────────────────────────
 
+    @staticmethod
+    def _bucket_key_encode(horn: int, shell: int, bucket: int) -> int:
+        return horn * 1_000_000 + shell * 1_000 + bucket
+
+    @staticmethod
+    def _bucket_key_decode(code: int) -> tuple[int, int, int]:
+        horn, rem = divmod(int(code), 1_000_000)
+        shell, bucket = divmod(rem, 1_000)
+        return horn, shell, bucket
+
+    @staticmethod
+    def _blob_offsets(texts: list[str]) -> np.ndarray:
+        """Byte offsets (n+1) into the concatenated UTF-8 blob."""
+        offs = np.zeros(len(texts) + 1, dtype=np.int64)
+        pos = 0
+        for i, t in enumerate(texts):
+            pos += len(t.encode("utf-8"))
+            offs[i + 1] = pos
+        return offs
+
+    @staticmethod
+    def _blob_bytes(texts: list[str]) -> np.ndarray:
+        return np.frombuffer("".join(texts).encode("utf-8"), dtype=np.uint8)
+
+    @staticmethod
+    def _emo_block(records: list[HornRecord]) -> np.ndarray:
+        """(n,12) f32 emotional-tag block, zero-padded; counts in rec_emo_n."""
+        block = np.zeros((len(records), 12), dtype=np.float32)
+        for i, r in enumerate(records):
+            tag = r.emotional_tag[:12]
+            if tag:
+                block[i, : len(tag)] = tag
+        return block
+
     def save(self, path: str | Path) -> None:
-        """Persist the whole store: coordinates and retained payloads."""
+        """Persist the store as ``.npz`` — coords, records, and the
+        bucket/junction superpositions themselves.
+
+        Vectors are *not* recomputed on load: the superposed bucket
+        arrays are saved directly (they are few and small), coords and
+        records restore the payloads, and mirror-side throat traces are
+        re-measured from the junction lattice — so load is O(buckets),
+        not O(episodes × tokenization).
+        """
         target = Path(path)
-        payload = {
-            "dim": self.dim,
-            "depth_scale": self.depth_scale,
-            "salience_pull": self.salience_pull,
-            "base_buckets": self.base_buckets,
-            "min_buckets": self.min_buckets,
-            "junction_x": self.junction_x,
-            "max_text_chars": self.max_text_chars,
-            "coords": [
-                [c.episode_id, c.x, c.r, c.theta, c.shell, c.bucket, c.horn]
-                for c in self._coords.values()
-            ],
-            "records": [
-                {
-                    "episode_id": r.episode_id,
-                    "timestamp": r.timestamp,
-                    "text": r.text,
-                    "salience": r.salience,
-                    "emotional_tag": r.emotional_tag,
-                    "event_type": r.event_type,
-                    "source_module": r.source_module,
-                    "compressed": r.compressed,
-                }
-                for r in self._records.values()
-            ],
-        }
-        tmp = target.with_suffix(".tmp")
-        tmp.write_text(json.dumps(payload))
+        if target.suffix != ".npz":
+            target = target.with_suffix(".npz")
+
+        coords = list(self._coords.values())
+        records = list(self._records.values())
+        bk_keys = list(self._buckets)
+        j_keys = list(self._junction)
+
+        tmp = target.with_name(target.name + ".tmp")
+        with tmp.open("wb") as fh:
+            np.savez(
+                fh,
+                # scalar parameters
+                dim=self.dim,
+                depth_scale=self.depth_scale,
+                salience_pull=self.salience_pull,
+                base_buckets=self.base_buckets,
+                min_buckets=self.min_buckets,
+                junction_x=self.junction_x,
+                max_text_chars=self.max_text_chars,
+                mouth_x=self.mouth_x,
+                # coordinates
+                coord_id=np.array([c.episode_id for c in coords], dtype=np.int64),
+                coord_x=np.array([c.x for c in coords], dtype=np.float64),
+                coord_r=np.array([c.r for c in coords], dtype=np.float64),
+                coord_theta=np.array([c.theta for c in coords], dtype=np.float64),
+                coord_shell=np.array([c.shell for c in coords], dtype=np.int64),
+                coord_bucket=np.array([c.bucket for c in coords], dtype=np.int64),
+                coord_horn=np.array([c.horn for c in coords], dtype=np.int64),
+                # records — text as one UTF-8 blob + offsets (a '<U'
+                # array would pad every string to the longest one),
+                # emotional tags as a padded (n,12) f32 block + counts.
+                rec_id=np.array([r.episode_id for r in records], dtype=np.int64),
+                rec_ts=np.array([r.timestamp for r in records], dtype=np.int64),
+                rec_text_off=self._blob_offsets([r.text for r in records]),
+                rec_text_blob=self._blob_bytes([r.text for r in records]),
+                rec_sal=np.array([r.salience for r in records], dtype=np.float64),
+                rec_emo=self._emo_block(records),
+                rec_emo_n=np.array([len(r.emotional_tag) for r in records], dtype=np.uint8),
+                rec_etype=np.array([r.event_type for r in records], dtype=np.int64),
+                rec_smod=np.array([r.source_module for r in records], dtype=np.int64),
+                rec_comp=np.array([r.compressed for r in records], dtype=bool),
+                # superposed bucket states (complex64 amplitude vectors)
+                bk_key=np.array([self._bucket_key_encode(*k) for k in bk_keys], dtype=np.int64),
+                bk_val=np.stack([self._buckets[k] for k in bk_keys])
+                if bk_keys
+                else np.zeros((0, self.dim), dtype=np.complex64),
+                bk_count=np.array([self._bucket_counts[k] for k in bk_keys], dtype=np.int64),
+                # throat lattice
+                j_key=np.array(j_keys, dtype=np.int64),
+                j_val=np.stack([self._junction[k] for k in j_keys])
+                if j_keys
+                else np.zeros((0, self.dim), dtype=np.complex64),
+                j_count=np.array([self._junction_counts[k] for k in j_keys], dtype=np.int64),
+            )
         tmp.replace(target)
 
+    def _load_npz(self, path: Path) -> int:
+        data = np.load(path, allow_pickle=False)
+        self.dim = int(data["dim"])
+        self.depth_scale = float(data["depth_scale"])
+        self.salience_pull = float(data["salience_pull"])
+        self.base_buckets = int(data["base_buckets"])
+        self.min_buckets = int(data["min_buckets"])
+        self.junction_x = float(data["junction_x"])
+        self.max_text_chars = int(data["max_text_chars"])
+        self.mouth_x = float(data["mouth_x"])
+        self._r_floor = self.min_buckets / self.base_buckets
+        self._buckets.clear()
+        self._bucket_counts.clear()
+        self._junction.clear()
+        self._junction_counts.clear()
+        self._throat_trace.clear()
+        self._coords.clear()
+        self._records.clear()
+        self._vec_cache.clear()
+        self._key_cache.clear()
+
+        blob = data["rec_text_blob"].tobytes()
+        offs = data["rec_text_off"]
+        emo_block = data["rec_emo"]
+        emo_n = data["rec_emo_n"]
+        for i, (eid, ts, sal, et, sm, comp) in enumerate(
+            zip(
+                data["rec_id"],
+                data["rec_ts"],
+                data["rec_sal"],
+                data["rec_etype"],
+                data["rec_smod"],
+                data["rec_comp"],
+                strict=True,
+            )
+        ):
+            text = blob[int(offs[i]) : int(offs[i + 1])].decode("utf-8")
+            n_emo = int(emo_n[i])
+            self._records[int(eid)] = HornRecord(
+                episode_id=int(eid),
+                timestamp=int(ts),
+                text=text,
+                salience=float(sal),
+                emotional_tag=[float(v) for v in emo_block[i, :n_emo]],
+                event_type=int(et),
+                source_module=int(sm),
+                compressed=bool(comp),
+            )
+
+        for eid, x, r, th, sh, bk, hn in zip(
+            data["coord_id"],
+            data["coord_x"],
+            data["coord_r"],
+            data["coord_theta"],
+            data["coord_shell"],
+            data["coord_bucket"],
+            data["coord_horn"],
+            strict=True,
+        ):
+            self._coords[int(eid)] = HornCoordinate(
+                episode_id=int(eid),
+                x=float(x),
+                r=float(r),
+                theta=float(th),
+                shell=int(sh),
+                bucket=int(bk),
+                horn=int(hn),
+            )
+
+        for code, vec, cnt in zip(data["bk_key"], data["bk_val"], data["bk_count"], strict=True):
+            key = self._bucket_key_decode(int(code))
+            self._buckets[key] = np.asarray(vec, dtype=np.complex64)
+            self._bucket_counts[key] = int(cnt)
+        for bk, vec, cnt in zip(data["j_key"], data["j_val"], data["j_count"], strict=True):
+            self._junction[int(bk)] = np.asarray(vec, dtype=np.complex64)
+            self._junction_counts[int(bk)] = int(cnt)
+
+        # Re-measure mirror-side traces from the restored throat —
+        # needs only keys + junction, no content vectors.
+        for coord in self._coords.values():
+            if coord.horn == 1:
+                self._throat_read(coord.episode_id, coord.theta)
+        return len(self._coords)
+
     def load(self, path: str | Path) -> int:
-        """Restore the store and rebuild bucket superpositions."""
+        """Restore the store. ``.npz`` is the current format; legacy
+        ``.json`` saves still load (coords + records, buckets rebuilt)."""
         target = Path(path)
+        with target.open("rb") as fh:
+            magic = fh.read(4)
+        if magic[:2] == b"PK":
+            return self._load_npz(target)
+        return self._load_json(target)
+
+    def _load_json(self, target: Path) -> int:
+        """Restore from a legacy JSON save (rebuilds buckets from coords)."""
         data = json.loads(target.read_text())
         self.dim = int(data["dim"])
         self.depth_scale = float(data["depth_scale"])

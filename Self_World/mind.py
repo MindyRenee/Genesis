@@ -322,7 +322,7 @@ class Mind(
         from latent_spaces.gabriels_horn import GabrielHornMemory
 
         self.horn_memory = GabrielHornMemory()
-        horn_state = Path(self.data_dir) / "horn_memory.json"
+        horn_state = Path(self.data_dir) / "horn_memory.npz"
         if horn_state.exists():
             try:
                 loaded = self.horn_memory.load(horn_state)

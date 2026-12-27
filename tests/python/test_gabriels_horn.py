@@ -130,7 +130,7 @@ def test_save_load_roundtrip(tmp_path) -> None:
     _store(horn, 2, "and me " + "restarts " * 40, salience=0.9)
     for _ in range(60):
         horn.consolidate(decay=0.3)
-    path = tmp_path / "horn_memory.json"
+    path = tmp_path / "horn_memory.npz"
     horn.save(path)
 
     restored = GabrielHornMemory(depth_scale=4.0)
