@@ -539,7 +539,7 @@ def test_max_files_limit(temp_project) -> None:
 # ======================================================================
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-PY_DIR = PROJECT_ROOT / "Self_World"
+PY_DIR = PROJECT_ROOT / "Self_World" / "Python"
 RUST_DIR = PROJECT_ROOT / "Self_World" / "Rust" / "src"
 
 

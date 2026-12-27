@@ -213,10 +213,7 @@ class LanguageAcquisition:
             # Vocabulary admission reads the unit's own cohesion: a
             # segmentation that spans weak transitions is a boundary
             # artifact, not a word she has learned.
-            if (
-                freq >= self._WORD_MIN_FREQ
-                and unit.transitional_prob >= self._BOUNDARY_THRESHOLD
-            ):
+            if freq >= self._WORD_MIN_FREQ and unit.transitional_prob >= self._BOUNDARY_THRESHOLD:
                 self._learned_words.add(word)
 
         # Add chunks

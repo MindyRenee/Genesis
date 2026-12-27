@@ -4640,9 +4640,7 @@ class FrontalLobe:
         # Sustained attention: a topic that held focus last turn and
         # is attended again is maintained, not re-acquired — the
         # vigilance-decrement top-up applies to it below.
-        prior_foci = {
-            t: self.attention.get_focus(t) for t in self.attention.focused_targets
-        }
+        prior_foci = {t: self.attention.get_focus(t) for t in self.attention.focused_targets}
         self.attention.clear()
         topics = perception.topics
         if len(topics) > 1 and focus_gate < 0.4:
