@@ -40,18 +40,32 @@ Radius is ``r = |x| / mouth_x`` floored at the throat bandwidth —
 superposition weight, retained payload) compresses toward its
 minimum exactly where the horns meet.
 
-## What is stored
+## What is stored — Hilbert-space superposition
 
-Each episode contributes ``r * (k_i ⊛ v_i)`` to one mouthpiece bucket,
-where ``k_i`` is a bipolar key seeded by ``episode_id`` and ``v_i`` is
-a deterministic content vector hashed from the episode text — so
-unbinding a bucket with ``k_i`` recovers ``~r·v_i``, the episode's
-content. The verbatim payload (text, tag, provenance) lives in
-``_records``, retained to a budget proportional to ``r``: near the
-mouth the full text survives, deep in the funnel only metadata and a
-head fragment do. Similar texts hash into nearby angular sectors
-(``theta`` is a phasor sum over token angles), so related episodes
-superpose into each other — similarity compression for free.
+Every stored vector is a **quantum state**: a complex amplitude vector
+``|v> = sum_n c_n |n>`` with ``c_n in CC`` and ``<v|v> = sum_n |c_n|^2
+= 1``. Content vectors are L2-normalized complex amplitudes hashed
+from episode text; keys are pure phases ``e^{i theta}`` — unit
+modulus, so ``U_k = diag(k)`` is a **unitary operator**.
+
+Binding is operator application: ``bind(k, v) = U_k |v> = k (*) v``
+(elementwise phase multiplication). Unbinding is the adjoint:
+``U_k^dagger |Psi> = conj(k) (*) Psi`` — an exact inverse for a lone
+binding, and a projection onto the episode's component inside a
+superposition.
+
+A bucket holds the coherent superposition ``|Psi> = sum_j w_j U_{k_j}
+|v_j>`` — amplitudes add, they do not average away. Readout is a
+**measurement**: the Born rule ``p = |<v| U_k^dagger |Psi>|^2 /
+||Psi||^2`` gives the probability that the bucket's state collapses
+onto this episode's content state. Cross-talk from other superposed
+episodes is interference — it degrades fidelity exactly as quantum
+measurement noise does, and the degradation is what the throat's
+compression *is*.
+
+Similar texts hash into nearby angular sectors (``theta`` is a phasor
+sum over token angles), so related episodes superpose into each other
+— similarity compression for free.
 
 ## Fidelity budget (all geometric, no separate compressor)
 
@@ -147,15 +161,18 @@ class GabrielHornMemory:
         # it is not persisted separately.
         self._junction: dict[int, np.ndarray] = {}
         self._junction_counts: dict[int, int] = {}
-        # Post-throat traces — what the superposition could still express
-        # when each episode emerged on the mirror side. Frozen at the
-        # crossing: the lossy identity is the memory now.
+        # Post-throat traces — the state the throat measurement left
+        # behind for each episode. Frozen at the crossing: the lossy
+        # identity is the memory now.
         self._throat_trace: dict[int, np.ndarray] = {}
         self._coords: dict[int, HornCoordinate] = {}
         self._records: dict[int, HornRecord] = {}
         # Content vectors are deterministic from text, but recomputing
-        # per search is wasteful — cache by (episode_id, text hash).
+        # per search is wasteful — cache by episode_id.
         self._vec_cache: dict[int, np.ndarray] = {}
+        # Keys are deterministic phases from episode_id — cache them;
+        # consolidate rebuilds every bucket each cycle.
+        self._key_cache: dict[int, np.ndarray] = {}
 
     # ── geometry ────────────────────────────────────────────────────
 
@@ -187,13 +204,14 @@ class GabrielHornMemory:
         key = (horn, shell, bucket)
         vec = self._buckets.get(key)
         if vec is None:
-            vec = np.zeros(self.dim, dtype=np.float32)
+            vec = np.zeros(self.dim, dtype=np.complex64)
             self._buckets[key] = vec
             self._bucket_counts[key] = 0
 
         k = self._key_vector_for(episode_id)
         v = v_override if v_override is not None else self._content_vector_for(episode_id)
-        vec += np.float32(r) * (k * v)
+        # U_k |v> = k (*) v — unitary binding into the superposition.
+        vec += np.complex64(r) * (k * v)
         self._bucket_counts[key] += 1
 
         coord = HornCoordinate(
@@ -215,17 +233,23 @@ class GabrielHornMemory:
         return _TOKEN_RE.findall(text.lower())
 
     def _content_vector(self, text: str) -> np.ndarray:
-        """Deterministic content vector: hashed token counts, L2-normalized."""
-        vec = np.zeros(self.dim, dtype=np.float32)
+        """Deterministic content state: complex amplitudes, L2-normalized.
+
+        Each token contributes a unit phasor ``e^{i theta}`` at a hashed
+        basis index — amplitudes add coherently, so repeated and related
+        tokens interfere by phase before the state is normalized to
+        ``<v|v> = 1``.
+        """
+        vec = np.zeros(self.dim, dtype=np.complex128)
         for tok in self._tokens(text):
             h = hashlib.blake2b(tok.encode("utf-8"), digest_size=8).digest()
             idx = int.from_bytes(h[:4], "little") % self.dim
-            sign = 1.0 if h[4] & 1 else -1.0
-            vec[idx] += sign
+            ang = (int.from_bytes(h[4:8], "little") % 100_000) / 100_000.0 * _TWO_PI
+            vec[idx] += np.exp(1j * ang)
         n = float(np.linalg.norm(vec))
         if n > 0.0:
             vec /= n
-        return vec
+        return vec.astype(np.complex64)
 
     def _content_vector_for(self, episode_id: int) -> np.ndarray:
         rec = self._records.get(episode_id)
@@ -352,16 +376,14 @@ class GabrielHornMemory:
         if not q:
             return []
         qv = self._content_vector(q)
-        qn = float(np.linalg.norm(qv))
-        if qn == 0.0:
-            return []
         hits: list[tuple[float, int]] = []
         for ep_id in self._records:
             v = self._content_vector_for(ep_id)
             denom = float(np.linalg.norm(v))
             if denom == 0.0:
                 continue
-            sim = float(np.dot(qv, v) / (qn * denom))
+            # Fidelity between pure states: |<q|v>|^2.
+            sim = float(abs(np.vdot(qv, v)) ** 2)
             hits.append((sim, ep_id))
         hits.sort(key=lambda t: (t[0], -t[1]), reverse=True)
         out = []
@@ -378,8 +400,18 @@ class GabrielHornMemory:
             )
         return out
 
+    @staticmethod
+    def _born_probability(state: np.ndarray, bra: np.ndarray) -> float:
+        """Born rule: ``p = |<bra|state>|^2 / (<state|state> <bra|bra>)``."""
+        ns = float(np.vdot(state, state).real)
+        nb = float(np.vdot(bra, bra).real)
+        if ns == 0.0 or nb == 0.0:
+            return 0.0
+        amp = np.vdot(bra, state)
+        return float(abs(amp) ** 2 / (ns * nb))
+
     def decode_similarity(self, episode_id: int) -> float | None:
-        """Unbind an episode through the mirror horn; cosine vs its content vector."""
+        """Measure an episode through its bucket; Born probability of its content state."""
         coord = self._coords.get(int(episode_id))
         if coord is None:
             return None
@@ -387,20 +419,31 @@ class GabrielHornMemory:
         rec = self._records.get(int(episode_id))
         if vec is None or rec is None:
             return None
-        k = self._key_vector_for(coord.episode_id)
-        unbound = vec * k
+        post = self._unbind(vec, coord.episode_id)
         v = self._content_vector_for(coord.episode_id)
-        denom = float(np.linalg.norm(unbound) * np.linalg.norm(v))
-        if denom == 0.0:
-            return 0.0
-        return float(np.dot(unbound, v) / denom)
+        return self._born_probability(post, v)
 
     def _key_vector_for(self, episode_id: int) -> np.ndarray:
-        return (
-            np.random.default_rng(int(episode_id))
-            .choice((-1.0, 1.0), size=self.dim)
-            .astype(np.float32)
+        """Key operator: pure phases ``e^{i theta}`` per component.
+
+        ``U_k = diag(k)`` is unitary because ``|k_j| = 1`` — the vector
+        itself is not a state (``<k|k> = dim``); it is the diagonal of
+        a unitary, which is why unbinding is exact.
+        """
+        ep_id = int(episode_id)
+        cached = self._key_cache.get(ep_id)
+        if cached is not None:
+            return cached
+        phases = (
+            np.random.default_rng(ep_id).uniform(0.0, _TWO_PI, size=self.dim).astype(np.float64)
         )
+        k = (np.cos(phases) + 1j * np.sin(phases)).astype(np.complex64)
+        self._key_cache[ep_id] = k
+        return k
+
+    def _unbind(self, bucket_vec: np.ndarray, episode_id: int) -> np.ndarray:
+        """Apply ``U_k^dagger`` — project the superposition onto this key."""
+        return np.conj(self._key_vector_for(episode_id)) * bucket_vec
 
     # ── the throat: compression and superposition are one event ──────
 
@@ -423,12 +466,12 @@ class GabrielHornMemory:
         bucket = self._junction_bucket_for(theta)
         vec = self._junction.get(bucket)
         if vec is None:
-            vec = np.zeros(self.dim, dtype=np.float32)
+            vec = np.zeros(self.dim, dtype=np.complex64)
             self._junction[bucket] = vec
             self._junction_counts[bucket] = 0
         k = self._key_vector_for(episode_id)
         v = self._content_vector_for(episode_id)
-        vec += np.float32(self._radius(self.junction_x)) * (k * v)
+        vec += np.complex64(self._radius(self.junction_x)) * (k * v)
         self._junction_counts[bucket] += 1
 
     def _throat_read(self, episode_id: int, theta: float) -> np.ndarray | None:
@@ -443,12 +486,14 @@ class GabrielHornMemory:
         vec = self._junction.get(bucket)
         if vec is None:
             return None
-        k = self._key_vector_for(episode_id)
-        unbound = vec * k
+        # Measurement: U_k^dagger projects the throat state onto this
+        # episode's key; the normalized post-measurement state is the
+        # trace the mirror side inherits.
+        unbound = self._unbind(vec, episode_id)
         n = float(np.linalg.norm(unbound))
         if n == 0.0:
             return None
-        trace = (unbound / n).astype(np.float32)
+        trace = (unbound / n).astype(np.complex64)
         self._throat_trace[int(episode_id)] = trace
         return trace
 
@@ -462,13 +507,9 @@ class GabrielHornMemory:
         rec = self._records.get(int(episode_id))
         if vec is None or rec is None:
             return None
-        k = self._key_vector_for(coord.episode_id)
-        unbound = vec * k
+        post = self._unbind(vec, coord.episode_id)
         v = self._content_vector_for(coord.episode_id)
-        denom = float(np.linalg.norm(unbound) * np.linalg.norm(v))
-        if denom == 0.0:
-            return 0.0
-        return float(np.dot(unbound, v) / denom)
+        return self._born_probability(post, v)
 
     # ── consolidation: the geometry compresses ──────────────────────
 
@@ -602,6 +643,7 @@ class GabrielHornMemory:
         self._coords.clear()
         self._records.clear()
         self._vec_cache.clear()
+        self._key_cache.clear()
         for rec in data.get("records", []):
             self._records[int(rec["episode_id"])] = HornRecord(
                 episode_id=int(rec["episode_id"]),
@@ -648,7 +690,7 @@ class GabrielHornMemory:
             key = (coord.horn, coord.shell, coord.bucket)
             vec = self._buckets.get(key)
             if vec is None:
-                vec = np.zeros(self.dim, dtype=np.float32)
+                vec = np.zeros(self.dim, dtype=np.complex64)
                 self._buckets[key] = vec
                 self._bucket_counts[key] = 0
             k = self._key_vector_for(coord.episode_id)
@@ -659,7 +701,7 @@ class GabrielHornMemory:
             )
             if v is None:
                 v = self._content_vector_for(coord.episode_id)
-            vec += np.float32(coord.r) * (k * v)
+            vec += np.complex64(coord.r) * (k * v)
             self._bucket_counts[key] += 1
         return len(self._coords)
 
@@ -669,7 +711,7 @@ class GabrielHornMemory:
         b = len(self._buckets)
         avg_per_bucket = n / b if b else 0.0
         snr = math.sqrt(self.dim / avg_per_bucket) if avg_per_bucket > 0 else 0.0
-        bucket_bytes = b * self.dim * 4
+        bucket_bytes = b * self.dim * 8  # complex64
         coord_bytes = n * 24
         text_bytes = sum(len(r.text) for r in self._records.values())
         return {
