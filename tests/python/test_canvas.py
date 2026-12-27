@@ -13,8 +13,8 @@ from pathlib import Path
 
 import numpy as np
 
-import Outer_World.Python.canvas as canvas_module
-from Outer_World.Python.canvas import Canvas, PaintSheet
+import Outer_World.Python.art.canvas as canvas_module
+from Outer_World.Python.art.canvas import Canvas, PaintSheet
 
 
 def _sheet(**kw) -> PaintSheet:
@@ -305,8 +305,8 @@ class TestStudioTools:
     """The paint program's controls, issued as her tool calls."""
 
     def _tools(self, tmp_path, canvas=None):
+        from Outer_World.Python.art.studio import register_studio_tools
         from Outer_World.Python.tools.framework import ToolRegistry
-        from Outer_World.Python.tools.studio import register_studio_tools
 
         canvas = canvas or _canvas(tmp_path)
         registry = ToolRegistry()

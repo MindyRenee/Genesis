@@ -50,10 +50,10 @@ BIOS setup is F1/F2 at boot (Enter then F1 on the Lenovo splash).
 
 - `desktop_*` hands inject through XTest on `:0` — they reach the
   same X server Cinnamon/Muffin composites.
-- The screen nerve (`genesis_screen_nerve`) is fed by
-  `scripts/optic_relay.py` grabbing `eDP-1` via ffmpeg x11grab at
-  640x480 rgb24 — the desktop eye is a downsampled view of the
-  panel, not full resolution.
+- Her one eye is the optic nerve: the webcam into `genesis_body.Eye`
+  and `/dev/shm/genesis_optic_nerve` — the room, not the panel.
+  `desktop_screen` still snapshots the panel directly via Xlib
+  `XGetImage` as an act artifact, never as sight.
 - No touchscreen on this unit; pointer+keyboard is the whole
   input surface.
 - Lid closed + suspend = the display and X server freeze; a

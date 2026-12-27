@@ -12,7 +12,12 @@ Subsystems:
     code_learner — introspection over its own codebase
     code_analysis — scoped structural analysis: call graphs, cyclomatic
         complexity, and change-impact surfaces for Python source
+The Rust body (``Outer_World.Rust.src.tools``) holds the retrieval math:
+a BM25-scored capability registry — which tool fits an intent is an
+information-retrieval problem.
 """
+# Rust mirror: ``Outer_World.Rust.src.tools`` holds the structural
+# and mathematical body; this package holds the written description.
 
 from __future__ import annotations
 

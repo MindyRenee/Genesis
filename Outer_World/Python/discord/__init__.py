@@ -14,7 +14,12 @@ carries:
       vitals and runtime facts, posted as one honest view.
     - ``guide`` — the "what am I looking at" card: who she is, how
       to talk to her, and a legend for every row the board shows.
+The Rust body (``Outer_World.Rust.src.discord``) holds the numbers: snowflake
+ID arithmetic, token-bucket rate physics with jittered backoff, and
+channel-tree topology.
 """
+# Rust mirror: ``Outer_World.Rust.src.discord`` holds the structural
+# and mathematical body; this package holds the written description.
 
 from __future__ import annotations
 

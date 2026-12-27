@@ -48,7 +48,8 @@ os.environ.setdefault("MKL_NUM_THREADS", "4")
 from Inner_World.Python.brain_waves import BrainWave, add_brain_wave_drive, add_stimulus
 from Inner_World.Python.latent_geometry import SelfLatentSpaceArchitecture
 from Inner_World.Python.memory import MemorySystem
-from Outer_World.Python.canvas import Canvas
+from Outer_World.Python.art.canvas import Canvas
+from Outer_World.Python.art.painting import Painter
 from Outer_World.Python.discord.board import ChannelBoard
 from Outer_World.Python.discord.feed import DiscordFeed
 from Outer_World.Python.tools.code_learner import CodeLearner
@@ -64,7 +65,6 @@ from Self_World.Python.frontal_lobe.identity import (
     EmergentIdentitySource,
 )
 from Self_World.Python.frontal_lobe.improvement import HeuristicExperiment, SelfImprovement
-from Self_World.Python.frontal_lobe.painting import Painter
 from Self_World.Python.frontal_lobe.prefrontal import FrontalLobe
 from Self_World.Python.frontal_lobe.self_model import SelfModel
 from Self_World.Python.genesis_client import GenesisClient
@@ -874,25 +874,24 @@ class Mind(
         self.brain.frontal.set_autonomous_learner(self.learner)
 
     def _desktop_look(self) -> str | None:
-        """One look through the screen eye — the desktop nerve.
+        """One look through her eye — the optic nerve.
 
         The same ``vision.see`` path the camera takes: thalamic gate,
         mathematical eye, IT/FFA recognition, dorsal two-view
         geometry. Returns a compact scene summary for the tool
-        result, or None when the screen eye is dark.
+        result, or None when the eye is dark.
         """
         try:
             scene = self.vision.see(
                 client=self.client,
                 emotion=self.feel(),
                 network=self.network,
-                nerve="screen",
             )
         except Exception as e:  # noqa: BLE001
             logger.debug(f"mind._desktop_look: {e!r}")
             return None
         if scene.status != "ok":
-            return f"screen eye reports {scene.status}"
+            return f"eye reports {scene.status}"
         parts = [scene.light_level or "seen", scene.dominant_color or ""]
         if scene.faces:
             parts.append(f"faces: {', '.join(scene.faces)}")
@@ -905,7 +904,7 @@ class Mind(
             parts.append(f"{scene.movers} moving")
         if scene.view_motion and scene.view_motion != "still":
             parts.append(f"view {scene.view_motion} {scene.view_direction}".strip())
-        return "; ".join(p for p in parts if p) or "screen in view"
+        return "; ".join(p for p in parts if p) or "room in view"
 
     def _init_self_awareness_modules(self) -> None:
         """Create code learner, explorer, system monitor, self-improvement."""
@@ -992,8 +991,8 @@ class Mind(
         # prescribes the subject, colors, tools, or marks.
         self.canvas = Canvas(data_dir=Path(self.data_dir) / "drawings")
         self.painter = Painter()
+        from Outer_World.Python.art.studio import register_studio_tools
         from Outer_World.Python.tools.framework import get_tools
-        from Outer_World.Python.tools.studio import register_studio_tools
 
         register_studio_tools(
             get_tools(),
@@ -1015,13 +1014,13 @@ class Mind(
         register_workstation_tools(get_tools(), shot_dir=Path(self.data_dir) / "workstation")
 
         # Her hands on the machine she lives on — the host desktop.
-        # The screen eye is a second optic nerve (the optic relay
-        # publishes /dev/shm/genesis_screen_nerve); her hands are
-        # XTest input on the display. Looks flow through
-        # vision.see on that nerve — the same cortical path as the
-        # camera — and every act reports what her eye saw change.
+        # There is only one eye: the optic nerve (webcam → retina →
+        # cortex). Her hands are XTest input on the display, and
+        # looks flow through vision.see on that nerve — the same
+        # cortical path as always. Every act reports what her eye
+        # saw change.
         # The efference-copy loop: every desktop act is begun with a
-        # predicted outcome and observed against what the screen eye
+        # predicted outcome and observed against what her eye
         # actually reports. The engine also serves the autonomic
         # regulator's body impulses.
         from Outer_World.Python.workstation.desktop import register_desktop_tools
@@ -1030,27 +1029,14 @@ class Mind(
         self._action_feedback = ActionFeedback(network=self.network)
         self.regulator.set_action_feedback(self._action_feedback)
 
-        def _desktop_act(desc: str, detail: str = "") -> None:
-            self.world.it_acted(desc, detail=detail)
-
         register_desktop_tools(
             get_tools(),
             shot_dir=Path(self.data_dir) / "desktop",
             on_perceive=lambda content: self.world.perceive(content, source="desktop"),
-            on_act=_desktop_act,
+            on_act=lambda desc, detail="": self.world.it_acted(desc, detail=detail),
             look=self._desktop_look,
             feedback=self._action_feedback,
         )
-
-        # Wake the screen eye now, off the critical path — spontaneous
-        # glances (volition's look urge on the "screen" nerve) need a
-        # publishing afferent before the first desktop act ever runs.
-        try:
-            from Outer_World.Python.workstation.desktop import _ensure_screen_eye
-
-            threading.Thread(target=_ensure_screen_eye, daemon=True).start()
-        except Exception as e:  # noqa: BLE001
-            logger.debug(f"mind: screen-eye wake skipped: {e!r}")
 
         # Volition — internal urges that decide when it acts on itself.
         # It acts when the urge to bug-scan, study its own code, or seek

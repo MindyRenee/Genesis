@@ -28,7 +28,7 @@ from typing import TYPE_CHECKING, Any
 from Outer_World.Python.tools.framework import Tool, ToolResult
 
 if TYPE_CHECKING:
-    from Outer_World.Python.canvas import Canvas, DrawingResult
+    from Outer_World.Python.art.canvas import Canvas, DrawingResult
     from Outer_World.Python.tools.framework import ToolRegistry
 
 __all__ = ["register_studio_tools"]

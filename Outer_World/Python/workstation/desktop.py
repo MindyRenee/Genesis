@@ -6,19 +6,18 @@ channels a person has at a real desk:
 
 - **pointer and keyboard** — XTest input on the X display, the
   same mechanism a physical mouse and keyboard drive;
-- **a screen eye** — ``scripts/optic_relay.py`` captures the X11
-  root window into ``/dev/shm/genesis_screen_nerve``, a second
-  afferent nerve her visual cortex already knows how to read
-  (``vision.see(nerve=...)``). She aims the way a person does:
-  by looking.
+- **her eye** — sight comes through the optic nerve: the webcam
+  into ``genesis_body.Eye``, the retina, and the visual cortex
+  (``vision.see``). The desktop never gets a second eye of its
+  own; what she sees is what the room shows her.
 
 Every act closes its own loop: before the input lands, the module
-snapshots the screen nerve; after a short settle, it reads the
-frame again and reports the reafference — how much the scene
-actually changed. Predictable self-caused change is what the
-corollary discharge exists to explain away; an act that changed
-nothing is reported as such, so the outcome feeds memory and
-learning like every other act.
+snapshots her eye's latest frame; after a short settle, it reads
+the frame again and reports the reafference — how much her visual
+field actually changed. Predictable self-caused change is what
+the corollary discharge exists to explain away; an act that
+changed nothing is reported as such, so the outcome feeds memory
+and learning like every other act.
 
 This module is the efferent half only. What she sees arrives
 through the optic nerve and the visual cortex — nothing here
@@ -29,8 +28,6 @@ from __future__ import annotations
 
 import logging
 import os
-import subprocess
-import sys
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -44,10 +41,6 @@ __all__ = ["register_desktop_tools"]
 
 logger = logging.getLogger(__name__)
 
-_SCREEN_NERVE = "genesis_screen_nerve"
-_RELAY_SCRIPT = "optic_relay.py"
-_RELAY_SOURCE = "x11"
-
 # How long an act settles before the reafference read — long enough
 # for the WM to repaint, short enough to stay inside an acting step.
 _SETTLE_S = 0.45
@@ -56,36 +49,33 @@ _SETTLE_S = 0.45
 # button press, cheap enough to run per act.
 _DIFF_STEP = 8
 
-_relay_proc: subprocess.Popen | None = None
 _display_obj = None
 
 
-def _project_root() -> Path:
-    from Self_World.Python.infrastructure.paths import code_root
-
-    return Path(code_root())
-
-
-# ── The screen eye ─────────────────────────────────────────────
+# ── Her eye ────────────────────────────────────────────────────
+#
+# Sight is the optic nerve and nothing else: the webcam feeds
+# genesis_body.Eye, the retina transduces, the cortex perceives.
+# There is no screen eye — the desktop cannot see itself.
 
 
-def _screen_frame() -> np.ndarray | None:
-    """Latest frame through the screen nerve, or None when dark."""
+def _eye_frame() -> np.ndarray | None:
+    """Latest frame through the optic nerve, or None when dark."""
     try:
         from Self_World.Python.occipital_lobe.sight.optic_nerve import latest_frame
 
-        return latest_frame(copy=True, name=_SCREEN_NERVE)
+        return latest_frame(copy=True)
     except Exception as e:  # noqa: BLE001
-        logger.debug(f"desktop._screen_frame: {e!r}")
+        logger.debug(f"desktop._eye_frame: {e!r}")
         return None
 
 
-def _screen_alive() -> bool:
-    """True when the screen nerve is publishing advancing frames."""
+def _eye_alive() -> bool:
+    """True when the optic nerve is publishing advancing frames."""
     try:
         from Self_World.Python.occipital_lobe.sight.optic_nerve import OpticNerve
 
-        n1 = OpticNerve(_SCREEN_NERVE)
+        n1 = OpticNerve()
         try:
             c1 = n1.read_header()[0]
         finally:
@@ -93,7 +83,7 @@ def _screen_alive() -> bool:
         if c1 == 0:
             return False
         time.sleep(0.3)
-        n2 = OpticNerve(_SCREEN_NERVE)
+        n2 = OpticNerve()
         try:
             c2 = n2.read_header()[0]
         finally:
@@ -103,39 +93,32 @@ def _screen_alive() -> bool:
         return False
 
 
-def _ensure_screen_eye() -> bool:
-    """Wake the screen eye if it is dark; adopt a live one as-is.
-
-    The relay is a carrier process like the retina: once publishing,
-    it stays up — a stale one from a previous boot is adopted rather
-    than duplicated, since two writers on one segment starve each
-    other.
-    """
-    global _relay_proc
-    if _screen_alive():
-        return True
-    script = _project_root() / "scripts" / _RELAY_SCRIPT
-    if not script.is_file():
-        logger.warning(f"desktop: {script} missing — no screen eye")
-        return False
+def _screen_snapshot() -> np.ndarray | None:
+    """One frame of the actual screen, read straight off the X
+    root window — an act artifact, not a second eye. XGetImage
+    needs no ffmpeg and no relay; the pixels come from the server
+    itself."""
     try:
-        _relay_proc = subprocess.Popen(
-            [sys.executable, str(script), _RELAY_SOURCE, _SCREEN_NERVE],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
-    except OSError as e:
-        logger.warning(f"desktop: could not spawn optic relay: {e}")
-        return False
-    # The relay needs a moment to create the segment and let ffmpeg
-    # deliver its first frames.
-    for _ in range(30):
-        time.sleep(0.2)
-        if _screen_alive():
-            return True
-        if _relay_proc.poll() is not None:
-            break
-    return _screen_alive()
+        from Xlib.X import ZPixmap
+
+        d = _dpy()
+        s = d.screen()
+        w, h = s.width_in_pixels, s.height_in_pixels
+        img = s.root.get_image(0, 0, w, h, ZPixmap, plane_mask=0x00FF_FFFF)
+        data = np.frombuffer(img.data, dtype=np.uint8)
+        bpp = data.size // (w * h)
+        if bpp == 4:
+            px = data.reshape(h, w, 4)
+        elif bpp == 3:
+            px = data.reshape(h, w, 3)
+        else:
+            logger.warning(f"desktop._screen_snapshot: unexpected {bpp} BPP")
+            return None
+        # ZPixmap arrives B,G,R(,X) on little-endian servers.
+        return px[:, :, [2, 1, 0]]
+    except Exception as e:  # noqa: BLE001
+        logger.debug(f"desktop._screen_snapshot: {e!r}")
+        return None
 
 
 def _frame_delta(before: np.ndarray | None, after: np.ndarray | None) -> float | None:
@@ -364,9 +347,9 @@ def register_desktop_tools(
         shot_dir: Where ``desktop_screen`` saves snapshots.
         on_perceive: Records a sight in the world (``world.perceive``).
         on_act: Records an act (``world.it_acted``).
-        look: Returns a description of what the screen eye sees —
-            wired to ``vision.see`` on the screen nerve so looking
-            flows through the same cortical path as the camera.
+        look: Returns a description of what her eye sees — wired to
+            ``vision.see`` on the optic nerve so looking flows
+            through the same cortical path as always.
         feedback: Optional ``ActionFeedback`` engine — each act is
             begun with a predicted outcome and observed against the
             reafference read, the efference-copy loop.
@@ -392,10 +375,10 @@ def register_desktop_tools(
             except Exception as e:  # noqa: BLE001
                 logger.debug(f"desktop._acted: {e!r}")
 
-    def _screen_delta(before: np.ndarray | None, settle: float) -> float | None:
+    def _eye_delta(before: np.ndarray | None, settle: float) -> float | None:
         """Mean absolute pixel change across the act's settle window."""
         time.sleep(settle)
-        return _frame_delta(before, _screen_frame())
+        return _frame_delta(before, _eye_frame())
 
     def _act_cycle(
         desc: str,
@@ -406,8 +389,8 @@ def register_desktop_tools(
     ) -> str:
         """One closed-loop act: predict → act → observe → learn.
 
-        The efference copy in miniature: before the input lands the
-        screen nerve is sampled; after the settle the frame is read
+        The efference copy in miniature: before the input lands her
+        eye is sampled; after the settle the frame is read
         again and the delta becomes the observed outcome. The
         ActionFeedback engine scores prediction against observation —
         an act that changed nothing is a failed reach, and she learns
@@ -440,8 +423,7 @@ def register_desktop_tools(
                 logger.debug(f"desktop._act_cycle begin: {e!r}")
                 attempt = None
 
-        _ensure_screen_eye()
-        before = _screen_frame()
+        before = _eye_frame()
         try:
             result = fn()
         except Exception:
@@ -460,14 +442,14 @@ def register_desktop_tools(
                     logger.debug(f"desktop._act_cycle observe-fail: {e!r}")
             raise
         _flush()
-        delta = _screen_delta(before, settle)
+        delta = _eye_delta(before, settle)
 
         if delta is None:
-            note = "screen eye dark — no reafference"
+            note = "eye dark — no reafference"
         elif delta < 0.5:
-            note = "screen unchanged"
+            note = "scene unchanged"
         else:
-            note = f"screen changed (Δ {delta:.2f})"
+            note = f"scene changed (Δ {delta:.2f})"
 
         if attempt is not None and engine is not None:
             try:
@@ -496,43 +478,42 @@ def register_desktop_tools(
     # ── status / eyes ──────────────────────────────────────────
 
     def status() -> str:
-        """The desktop's state: display, pointer, windows, screen eye."""
+        """The desktop's state: display, pointer, windows, her eye."""
         w, h = _screen_size()
         px, py = _pointer_pos()
-        eye = "live" if _ensure_screen_eye() else "dark"
+        eye = "live" if _eye_alive() else "dark"
         wins = _windows()
         focused = next((x["title"] or f"win {x['id']}" for x in wins if x["focused"]), "none")
         lines = [
             f"display: {w}x{h} ({os.environ.get('DISPLAY') or ':0'})",
             f"pointer: ({px}, {py})",
-            f"screen eye: {eye} ({_SCREEN_NERVE})",
+            f"eye: {eye} (optic nerve)",
             f"windows: {len(wins)} — focused: {focused}",
         ]
         return "\n".join(lines)
 
     def look_screen() -> str:
-        """Look at the screen — a structured scene through the screen nerve."""
-        _ensure_screen_eye()
+        """Look — a structured scene through her eye (the optic nerve)."""
         cb = state["hooks"]["look"]
         if cb is not None:
             scene = cb()
             if scene:
-                _perceive(f"looked at the screen — {scene}")
-                _acted("looked at the screen", scene[:200])
+                _perceive(f"looked — {scene}")
+                _acted("looked", scene[:200])
                 return scene
-        frame = _screen_frame()
+        frame = _eye_frame()
         if frame is None:
-            return "the screen eye is dark — nothing to see"
-        _perceive("looked at the screen")
-        _acted("looked at the screen", f"raw frame {frame.shape}")
-        return f"screen frame {frame.shape} — no scene analysis on this channel"
+            return "her eye is dark — nothing to see"
+        _perceive("looked")
+        _acted("looked", f"raw frame {frame.shape}")
+        return f"eye frame {frame.shape} — no scene analysis on this channel"
 
     def screen() -> str:
-        """Save a snapshot of the screen to disk — an artifact of the look."""
-        _ensure_screen_eye()
-        frame = _screen_frame()
+        """Save a snapshot of the screen to disk — an act artifact,
+        read straight off the X root window (no nerve involved)."""
+        frame = _screen_snapshot()
         if frame is None:
-            return "screen eye is dark — cannot snapshot"
+            return "her eye is dark — cannot snapshot"
         try:
             from PIL import Image
 
@@ -760,12 +741,12 @@ def register_desktop_tools(
     tools = [
         (
             "desktop_status",
-            "The state of the machine she lives on — display, pointer, windows, screen eye.",
+            "The state of the machine she lives on — display, pointer, windows, her eye.",
             status,
         ),
         (
             "desktop_look",
-            "Look at the screen through her screen eye — a structured scene percept.",
+            "Look through her eye — a structured scene percept of the room.",
             look_screen,
         ),
         (

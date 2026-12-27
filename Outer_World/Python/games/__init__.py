@@ -21,7 +21,12 @@ she learned from each level to the next (see ``DIRECTIONS.md``).
   from level to level and across sessions.
 - ``directions`` — the rules themselves: ``RULES`` in one breath and
   ``directions()`` for the full ``DIRECTIONS.md`` text.
+The Rust body (``Outer_World.Rust.src.games``) holds the search: negamax
+with alpha-beta pruning over game trees, and A* over implicit state
+spaces.
 """
+# Rust mirror: ``Outer_World.Rust.src.games`` holds the structural
+# and mathematical body; this package holds the written description.
 
 from __future__ import annotations
 

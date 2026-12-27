@@ -839,7 +839,6 @@ __all__ = [
     "learning",
     "meta_cognitive_router",
     "narrative",
-    "painting",
     "pragmatics",
     "prefrontal",
     "projects",

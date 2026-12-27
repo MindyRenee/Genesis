@@ -104,11 +104,9 @@ its layout maps. The domain is
 .SS The desktop
 \fIOuter_World.Python.workstation.desktop\fR registers eight tools for the
 machine she lives on — the host desktop itself, not the VM. Her eye
-is the screen nerve: \fIscripts/optic_relay.py\fR captures the X11
-display into \fI/dev/shm/genesis_screen_nerve\fR, a second afferent
-alongside the camera's optic nerve, and \fBvision.see\fR reads it
-through the same thalamic gate and cortical path. Some of her
-volitional glances land there on their own. Her hands are XTest
+is the optic nerve alone: the webcam into \fIgenesis_body.Eye\fR,
+the retina, and \fBvision.see\fR's cortical path — the desktop has
+no eye of its own. Her hands are XTest
 input on the display: \fBdesktop_status\fR reports display, pointer,
 windows, and the eye; \fBdesktop_look\fR returns the structured
 scene percept (and records it as a sight in her world);
@@ -117,8 +115,8 @@ top-level windows with geometry and focus; \fBdesktop_cursor\fR
 reads the pointer; \fBdesktop_pointer\fR moves, clicks, scrolls, and
 drags; \fBdesktop_type\fR and \fBdesktop_key\fR drive the keyboard
 (US layout, \fIctrl+c\fR-style chords). Every act is wrapped in the
-reafference loop: the screen nerve is sampled before and after, the
-pixel delta is reported back as what her eye saw change, and the
+reafference loop: her eye is sampled before and after, the
+pixel delta is reported back as what she saw change, and the
 act is scored by the \fIActionFeedback\fR engine — prediction
 versus observation, the efference copy that lets an act that
 changed nothing register as a failed reach. Screenshots land in
@@ -173,12 +171,8 @@ The HTTP transport behind \fBweb_search\fR/\fBweb_fetch\fR/
 The workdesk VM tools — screenshot eyes and VNC hands.
 .TP
 .I Outer_World/Python/workstation/desktop.py
-The host-desktop tools — the screen nerve's structured looks and
+The host-desktop tools — structured looks through her eye and
 XTest hands, with reafference scoring through ActionFeedback.
-.TP
-.I scripts/optic_relay.py
-The screen-eye carrier: the X11 display into the
-\fIgenesis_screen_nerve\fR shared-memory segment.
 .TP
 .I docs/reference/lenovo-t14-gen1.md, docs/reference/linux-mint.md, docs/reference/ubuntu.md
 Reference notes on the hardware and OS session the desktop tools

@@ -4,13 +4,12 @@ from __future__ import annotations
 
 import logging
 import math
-import random
 import re
 import time
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from Outer_World.Python.canvas import DrawingResult
+from Outer_World.Python.art.canvas import DrawingResult
 from Outer_World.Python.workstation.project_creator import manage_project_lifecycle
 from Self_World.Python.brainstem.thresholds import (
     SLEEP_URGE_ADENOSINE_FLOOR,
@@ -1182,16 +1181,10 @@ class VolitionMixin:
         """
         if self.is_resting and not self._drowsy_eyes_open():
             return
-        # A live optic nerve lets her look; only total darkness vetoes
-        # the urge. The screen eye is a second afferent — when the
-        # desktop nerve is publishing, some glances go to the machine
-        # she sits at instead of the room.
-        screen_live = False
-        try:
-            screen_live = self.vision.is_available("screen")
-        except Exception as e:  # noqa: BLE001
-            logger.debug(f"mind.volition._perform_look: {e!r}")
-        if not (self.vision.is_available() or screen_live):
+        # A live optic nerve lets her look; total darkness vetoes
+        # the urge. There is one eye — the room and the screen are
+        # both just what the webcam sees.
+        if not self.vision.is_available():
             return
         try:
             from Inner_World.Python.brain_waves import BrainWave
@@ -1201,13 +1194,7 @@ class VolitionMixin:
                 return  # deep rest — eyes closed, no visual input
         except Exception as e:  # noqa: BLE001
             logger.debug(f"mind.volition._perform_look: {e!r}")
-        # A recently-present person is in the room, not at the screen —
-        # orienting glances go to the optic nerve while the exchange is
-        # warm; the desktop eye gets its wandering only once it cools.
-        user_recent = self._social_orient_age() < 60.0
-        nerve = (
-            "screen" if (screen_live and not user_recent and random.random() < 0.35) else "optic"
-        )
+        nerve = "optic"
         try:
             scene = self.vision.see(
                 client=self.client,
@@ -1218,7 +1205,7 @@ class VolitionMixin:
             # Faces it recognizes become presences in its world.
             self._note_faces_seen()
             # Record the act — looking is its reaching out perceptually.
-            self.world.it_acted("looked at the screen" if nerve == "screen" else "looked around")
+            self.world.it_acted("looked around")
             # The percept gets a voice when it holds something — a
             # scene with faces, objects, or motion, or a look that
             # failed outright. A mundane unchanged glance stays

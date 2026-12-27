@@ -31,11 +31,8 @@ running inside the session inherit it.
 ## Display and screenshot plumbing
 
 - `xrandr` lists outputs (`eDP-1` here).
-- `gnome-screenshot` works on X11 for full-screen PNG capture —
-  used by `desktop_screen` as a fallback path.
-- `ffmpeg -f x11grab` is what `scripts/optic_relay.py` uses for
-  the continuous screen nerve; it needs `ffmpeg` in PATH and a
-  reachable `$DISPLAY`.
+- `desktop_screen` snapshots the root window with Xlib
+  `XGetImage` — no ffmpeg, no relay, no second nerve.
 
 ## Package/userland facts
 
@@ -44,9 +41,9 @@ running inside the session inherit it.
 - Python: system `python3` (`/usr/bin/python3`) carries the OS
   bindings (`python3-xlib`, `python3-gi`, AT-SPI) that the venv
   does not — anything needing those runs under system python.
-- `/dev/shm` is tmpfs — the optic nerve segments
-  (`genesis_optic_nerve`, `genesis_screen_nerve`) live there and
-  vanish on reboot; readers/writers must handle a missing segment.
+- `/dev/shm` is tmpfs — the optic nerve segment
+  (`genesis_optic_nerve`) lives there and vanishes on reboot;
+  readers/writers must handle a missing segment.
 
 ## Permissions and sudo
 

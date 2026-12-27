@@ -64,7 +64,7 @@ with the evidence behind it — see [DEVLOG.md](DEVLOG.md).
   is the device's own answer.
 
 - **The paint program joins the outer world**: `canvas.py` moved
-  from `Self_World/frontal_lobe/` to `Outer_World/canvas.py` —
+  from `Self_World/frontal_lobe/` to `Outer_World/Python/art/canvas.py` —
   the sheet of paper is a thing in the world she paints on, not a
   part of her brain. Her parietal hand reaches out through the
   `studio_*` tools to operate it, the way she operates the arcade

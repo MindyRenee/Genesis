@@ -88,3 +88,11 @@ opt-level = 2
 lto = "thin"
 strip = "none"
 codegen-units = 1
+
+# The worlds are crates of their own: the root package is the self
+# world's body (Self_World/Rust/src); Outer_World/Rust and, later,
+# Inner_World/Rust join as sibling members. default-members keeps
+# bare `cargo build|clippy|test` at the root covering every world.
+[workspace]
+members = ["Outer_World/Rust"]
+default-members = [".", "Outer_World/Rust"]

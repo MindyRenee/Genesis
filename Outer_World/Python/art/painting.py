@@ -34,7 +34,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 if TYPE_CHECKING:
-    from Outer_World.Python.canvas import Canvas, DrawingResult
+    from Outer_World.Python.art.canvas import Canvas, DrawingResult
     from Self_World.Python.limbic_system.emotion import EmotionalState
 
 __all__ = ["GESTURES", "Painter"]

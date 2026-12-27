@@ -194,7 +194,7 @@ SuccessExitStatus=SIGTERM
 TimeoutStopSec=90s
 EnvironmentFile=-$AGENT_CONF/agent.env
 # systemd's default PATH misses the venv and ~/.local/bin, where her
-# tool lookups (shutil.which: ffmpeg, piper, …) live. The worlds
+# tool lookups (shutil.which: piper, …) live. The worlds
 # themselves are already on sys.path via genesis_worlds.pth.
 Environment=PATH=$VENV/bin:$USER_BIN:/usr/local/bin:/usr/bin:/bin
 

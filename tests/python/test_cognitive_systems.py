@@ -3764,7 +3764,7 @@ def test_draw_posts_art_with_her_caption(tmp_path) -> None:
     """A finished drawing reaches her channel — the image carrying
     her composed description as its caption, and the same words
     echoing locally as a public share."""
-    from Outer_World.Python.canvas import DrawingResult
+    from Outer_World.Python.art.canvas import DrawingResult
     from Self_World.Python.basal_ganglia.volition import VolitionMixin
 
     png = tmp_path / "drawing_1.png"
@@ -3789,7 +3789,7 @@ def test_draw_posts_bare_image_when_speechless(tmp_path) -> None:
     """A drawing she can't put words to still posts — the art is
     hers whether or not she can describe it; silence is about her
     words, not her work."""
-    from Outer_World.Python.canvas import DrawingResult
+    from Outer_World.Python.art.canvas import DrawingResult
     from Self_World.Python.basal_ganglia.volition import VolitionMixin
 
     png = tmp_path / "drawing_2.png"
@@ -3810,7 +3810,7 @@ def test_draw_posts_bare_image_when_speechless(tmp_path) -> None:
 def test_draw_without_feed_still_speaks() -> None:
     """No webhook → no image post, but the share still lands in her
     terminal feed — the channel is silent, she is not."""
-    from Outer_World.Python.canvas import DrawingResult
+    from Outer_World.Python.art.canvas import DrawingResult
     from Self_World.Python.basal_ganglia.volition import VolitionMixin
 
     result = DrawingResult(
