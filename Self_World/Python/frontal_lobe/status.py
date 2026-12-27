@@ -1742,6 +1742,9 @@ class StatusMixin:
             # calibration: which pointer programs her reafference
             # reads trust and which have earned recalibration flags.
             "cerebellum": self._cerebellar_status(),
+            # Language voice — the last utterance's prosody pattern
+            # and the statistical learner's lexicon size.
+            "language_voice": self._language_voice_status(),
             # Chemistry — the written spec of every neurochemical in
             # her shared vector: role, origin, projections, receptors.
             "chemistry": self._chemistry_status(),
@@ -1947,6 +1950,35 @@ class StatusMixin:
             return out
         except (TypeError, ValueError, AttributeError):
             return {}
+
+    def _language_voice_status(self) -> dict[str, Any]:
+        """The last utterance's prosody + the statistical learner's lexicon."""
+        import dataclasses
+
+        lang = getattr(self, "language", None)
+        if lang is None:
+            return {}
+        out: dict[str, Any] = {}
+        try:
+            prosody = lang.last_prosody
+            if prosody is not None:
+                out["prosody"] = (
+                    dataclasses.asdict(prosody)
+                    if dataclasses.is_dataclass(prosody)
+                    else dict(prosody)
+                )
+        except AttributeError:
+            pass
+        try:
+            profile = lang.statistical_learner.user_style_profile()
+            out["learner"] = {
+                "style": profile.get("style"),
+                "vocabulary_size": profile.get("vocabulary_size"),
+                "total_tokens": profile.get("total_tokens"),
+            }
+        except AttributeError:
+            pass
+        return out
 
     def _cerebellar_status(self) -> dict[str, Any]:
         """Sensorimotor calibration — per-action prediction error."""

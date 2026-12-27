@@ -321,7 +321,7 @@ class Proposal:
         return cls(
             id=data["id"],
             title=data["title"],
-            category=ProposalCategory(data.get("category", "bugfix")),
+            category=ProposalCategory(data.get("category", ProposalCategory.BUGFIX.value)),
             file_path=data["file_path"],
             description=data["description"],
             rationale=data["rationale"],
@@ -722,13 +722,22 @@ class SelfImprovement:
             for p in pending:
                 lines.append(f"    {p.describe()}")
 
-        # Show feedback-based learning stats
-        if self._category_stats:
-            lines.append("")
-            lines.append("  Category success rates:")
-            for cat, (accepted_n, total) in sorted(self._category_stats.items()):
-                rate = accepted_n / total if total > 0 else 0.0
-                lines.append(f"    {cat}: {accepted_n}/{total} ({rate:.0%})")
+        # Show feedback-based learning stats across the whole
+        # taxonomy — categories she has never tried report zero so
+        # the gap between vocabulary and experience is visible.
+        stats = self.get_feedback_stats()
+        lines.append("")
+        lines.append("  Category success rates:")
+        for category in ProposalCategory:
+            cat_stats = stats.get(category.value)
+            if cat_stats is None:
+                lines.append(f"    {category.value}: 0/0 (untried)")
+                continue
+            rate = cat_stats["rate"]
+            lines.append(
+                f"    {category.value}: {cat_stats['accepted']}/"
+                f"{cat_stats['total']} ({rate:.0%})"
+            )
 
         return "\n".join(lines)
 
@@ -914,9 +923,8 @@ class SelfImprovement:
         except OSError:
             return []
 
-        try:
-            tree = ast.parse(source)
-        except SyntaxError:
+        tree = _parse_source_tree(source)
+        if tree is None:
             return []
 
         lines = source.splitlines(keepends=True)
@@ -1531,8 +1539,8 @@ class SelfImprovement:
                 return False
         # ``logger.`` calls need a module-level binding — run_experiment
         # applies the proposal verbatim and will not inject one.
-        if re.search(r"\blogger\.", proposal.proposed_code) and not re.search(
-            r"(?m)^logger\s*[:=]", file_source
+        if re.search(r"\blogger\.", proposal.proposed_code) and not _module_has_logger(
+            file_source
         ):
             return False
         return True

@@ -251,7 +251,7 @@ def route_parietal_math(question: str, faculty: Any | None = None) -> ParietalAn
     if re.search(
         r"\b(mean|average|median|mode|midrange|variance|standard deviation|"
         r"standard error|summarize|skewness|kurtosis|moment|deviation|"
-        r"coefficient of variation|trimmed|percentile|quartile|"
+        r"coefficient of variation|trimmed|percentile|quartile|range|"
         r"sample means|sampling distribution|central limit|heronian|"
         r"heinz|lehmer)\b",
         lower,
@@ -340,7 +340,8 @@ def route_parietal_math(question: str, faculty: Any | None = None) -> ParietalAn
                     )
                 elif "moment" in lower:
                     km = re.search(
-                        r"(\d+)(?:st|nd|rd|th)?\s+moment|moment\s+of\s+order\s+(\d+)",
+                        r"(\d+)(?:st|nd|rd|th)?\s+(?:raw\s+|central\s+)?moment"
+                        r"|moment\s+(?:of\s+order\s+|order\s+)?(\d+)",
                         lower,
                     )
                     if km is None:

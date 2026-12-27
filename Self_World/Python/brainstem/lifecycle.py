@@ -1296,6 +1296,14 @@ class LifecycleMixin:
             # not delete archive rows without committing the restored
             # working-memory copy.
             self.brain.frontal.network.dedupe_archive()
+            # Re-sync the language engine's network reference — the
+            # transplant kept the shared object's identity, but the
+            # generator's vocabulary and graph-walk hold their own
+            # pointers; set_network re-asserts all of them.
+            try:
+                self.language.set_network(self.brain.frontal.network)
+            except AttributeError:
+                logger.debug("language engine has no set_network to re-sync")
             logger.info(
                 "Concept network loaded: %d in working memory, %d in archive",
                 self.brain.frontal.network.size,
