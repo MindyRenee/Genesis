@@ -394,3 +394,91 @@ def _dm_logp(k: int, counts: Collection[int]) -> float:
     """
     n = sum(counts)
     return math.lgamma(k) - math.lgamma(k + n) + sum(math.lgamma(c + 1) for c in counts)
+
+
+# ── Network integration ────────────────────────────────────────
+
+
+def concept_induction_features(concept: Any) -> frozenset[str]:
+    """The feature vector a concept presents to rule induction.
+
+    Drawn from what categorization already computed: which evidence
+    groups fired, whether a definition grounded it, its modality,
+    and where it came from. Bounded vocabulary — evidence groups and
+    modalities are enums, origins a handful of strings.
+    """
+    props = getattr(concept, "properties", None) or {}
+    feats: set[str] = set()
+    evidence = props.get("category_evidence")
+    if not isinstance(evidence, dict):
+        evidence = {}
+    for group, score in evidence.items():
+        if isinstance(score, (int, float)) and score > 0:
+            feats.add(f"ev:{group}")
+    definition = props.get("definition")
+    if isinstance(definition, str) and definition.strip():
+        feats.add("has_definition")
+    modality = getattr(concept, "modality", None)
+    if modality is not None:
+        feats.add(f"mod:{getattr(modality, 'value', modality)}")
+    origin = getattr(concept, "origin", "")
+    if origin:
+        feats.add(f"origin:{origin}")
+    return frozenset(feats)
+
+
+def dlpfc_category_pass(network: Any, inductor: DorsolateralPFC) -> dict[str, Any]:
+    """One induction pass over the concept network.
+
+    Mid-DLPFC acquires a rule from labeled examples and disengages
+    once it is learned. Here the labels are the categories
+    ``detect_category`` already assigned — the pass observes each
+    categorized concept once (keyed, so re-observation corrects
+    rather than double-counts) with the binary label the category
+    system itself is built around: living vs not-living. Once the
+    induced rule crosses the acquisition threshold, its posterior
+    vote is recorded on still-uncategorized concepts as an advisory
+    guess — evidence for the next categorization pass, never an
+    override of the keyword detector.
+    """
+    from Self_World.Python.temporal_lobe.concepts.classify import category_evidence
+    from Self_World.Python.temporal_lobe.concepts.types import ConceptCategory
+
+    observed = predicted = 0
+    guesses: dict[str, float] = {}
+    for concept_id, concept in network.iter_concepts():
+        category = getattr(concept, "category", ConceptCategory.UNKNOWN)
+        props = getattr(concept, "properties", None)
+        if props is None:
+            continue
+        feats = concept_induction_features(concept)
+        if not feats:
+            continue
+        if category != ConceptCategory.UNKNOWN:
+            # Recompute evidence when an older concept lacks it, so
+            # the feature vector reflects the current detector.
+            if "category_evidence" not in props:
+                definition = props.get("definition")
+                props["category_evidence"] = category_evidence(
+                    concept_id,
+                    definition if isinstance(definition, str) else "",
+                )
+                feats = concept_induction_features(concept)
+            inductor.observe(feats, category == ConceptCategory.LIVING, key=concept_id)
+            observed += 1
+            continue
+        if inductor.has_examples:
+            result = inductor.induce()
+            if result.acquired:
+                p = inductor.predict(feats)
+                props["dlpfc_animacy"] = round(p, 3)
+                guesses[concept_id] = p
+                predicted += 1
+    return {
+        "observed": observed,
+        "predicted": predicted,
+        "acquired": inductor.induce().acquired if inductor.has_examples else False,
+        "examples": inductor.example_count,
+        "confidence": round(inductor.induce().confidence, 3) if inductor.has_examples else 0.0,
+        "guesses": guesses,
+    }

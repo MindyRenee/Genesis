@@ -3951,7 +3951,13 @@ class AutonomousLearner:
 
     # ─── Social learning ─────────────────────────────────────────
 
-    def learn_from_observation(self, user_input: str, context: str = "") -> LearningResult:
+    def learn_from_observation(
+        self,
+        user_input: str,
+        context: str = "",
+        *,
+        taught: bool = False,
+    ) -> LearningResult:
         """Learn from observing user behavior (social learning).
 
         This implements three social learning mechanisms:
@@ -3968,14 +3974,17 @@ class AutonomousLearner:
         Args:
             user_input: What the user said or demonstrated.
             context: Optional context about the situation.
+            taught: True when the user is in explicit teaching mode —
+                observations then enter at taught confidence rather
+                than observational-learning confidence.
 
         Returns:
             A LearningResult describing what was learned.
         """
         # Extract concepts from the user's input.
         extracted = self.network.extract_from_text(user_input)
-        concepts_learned = self._learn_observed_concepts(extracted)
-        relationships_learned = self._learn_observed_relationships(user_input)
+        concepts_learned = self._learn_observed_concepts(extracted, taught=taught)
+        relationships_learned = self._learn_observed_relationships(user_input, taught=taught)
 
         result = LearningResult(
             url="observation",
@@ -3996,7 +4005,7 @@ class AutonomousLearner:
 
         return result
 
-    def _learn_observed_concepts(self, extracted: list[str]) -> list[str]:
+    def _learn_observed_concepts(self, extracted: list[str], *, taught: bool = False) -> list[str]:
         """Add or reinforce concepts demonstrated by the user.
 
         Concepts demonstrated by the user enter at higher confidence
@@ -4029,15 +4038,21 @@ class AutonomousLearner:
                         continue
                 # Observational learning boost: concepts demonstrated
                 # by the user enter at higher confidence than web-learned
-                # concepts (0.4 → 0.6).
-                self.network.add_concept(concept_name, confidence=0.6, origin="observed")
+                # concepts (0.4 → 0.6). In teaching mode they enter as
+                # taught knowledge at the taught confidence instead.
+                if taught:
+                    self.network.teach_concept(concept_name, confidence=0.8)
+                else:
+                    self.network.add_concept(concept_name, confidence=0.6, origin="observed")
                 concepts_learned.append(concept_name)
             else:
                 # Reinforce via saturating update.
                 existing.confidence = existing.confidence + (1.0 - existing.confidence) * 0.05
         return concepts_learned
 
-    def _learn_observed_relationships(self, user_input: str) -> list[tuple[str, str, str]]:
+    def _learn_observed_relationships(
+        self, user_input: str, *, taught: bool = False
+    ) -> list[tuple[str, str, str]]:
         """Extract and store relationships the user expressed.
 
         Ensures both subject and object concepts exist before adding
@@ -4053,11 +4068,17 @@ class AutonomousLearner:
             obj = self._canonical_endpoint(obj)
             if subject == obj:
                 continue
-            if self.network.get_concept(subject) is None:
-                self.network.add_concept(subject, confidence=0.5, origin="observed")
-            if self.network.get_concept(obj) is None:
-                self.network.add_concept(obj, confidence=0.5, origin="observed")
-            self.network.add_edge(subject, obj, rel_type, 0.5, origin="observed")
+            if taught:
+                # Teaching mode: the user is asserting the relation, so
+                # it enters through the taught path at taught confidence
+                # rather than as a weak observed edge.
+                self.network.teach(subject, rel_type, obj, confidence=0.8)
+            else:
+                if self.network.get_concept(subject) is None:
+                    self.network.add_concept(subject, confidence=0.5, origin="observed")
+                if self.network.get_concept(obj) is None:
+                    self.network.add_concept(obj, confidence=0.5, origin="observed")
+                self.network.add_edge(subject, obj, rel_type, 0.5, origin="observed")
             relationships_learned.append((subject, rel_type.value, obj))
         return relationships_learned
 

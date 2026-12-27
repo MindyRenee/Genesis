@@ -276,6 +276,7 @@ class OuterEnvironment:
         neuro_impulse: Callable[[int, float], None] | None = None,
         is_sleeping: Callable[[], bool] | None = None,
         get_user_name: Callable[[], str | None] | None = None,
+        get_user_facts: Callable[[], dict[str, str]] | None = None,
         channel: Channel | None = None,
         on_channel_speech: Callable[[str, str, dict], None] | None = None,
     ) -> None:
@@ -284,6 +285,7 @@ class OuterEnvironment:
         self._neuro_impulse = neuro_impulse
         self._is_sleeping = is_sleeping
         self._get_user_name = get_user_name
+        self._get_user_facts = get_user_facts
 
         # Her page — the place in this world where the public gathers.
         # The world owns the hearing: the channel's inbound speech is
@@ -350,6 +352,7 @@ class OuterEnvironment:
             now = time.time()
             presence = self._presence_locked(USER_PRESENCE_ID, PresenceKind.USER)
             self._sync_user_name(presence)
+            self._sync_user_facts(presence)
             was_present = presence.present
             presence.interacted(sentiment, topics, now=now)
             # Belief update — they were active and they carried sentiment.
@@ -803,11 +806,15 @@ class OuterEnvironment:
         """
         if presence.bond > 0.3 or presence.familiarity > 0.3:
             self._impulse(CHEM_OXYTOCIN, 0.02)
+        # Recent exchanges bias how much the return draws attention —
+        # a warm streak makes the arrival more salient, a cold one less.
+        warmth = presence.recent_sentiment(5)
+        salience = min(1.0, max(0.0, _SALIENCE[EventKind.ARRIVAL] * (1.0 + 0.3 * warmth)))
         return ExternalEvent(
             kind=EventKind.ARRIVAL,
             source=presence.presence_id,
             content=f"{presence.display_name} arrived",
-            salience=_SALIENCE[EventKind.ARRIVAL],
+            salience=salience,
             timestamp=now,
         )
 
@@ -839,6 +846,23 @@ class OuterEnvironment:
             return
         if name:
             presence.set_name(name)
+
+    def _sync_user_facts(self, presence: Presence) -> None:
+        """Mirror the user profile's facts onto the user presence.
+
+        The profile is the authoritative person model; the presence
+        keeps a bounded copy so the relationship layer can carry what
+        it has learned about this person without reaching back into
+        the profile on every read.
+        """
+        if self._get_user_facts is None:
+            return
+        try:
+            facts = self._get_user_facts()
+        except Exception:  # noqa: BLE001
+            return
+        for key, value in facts.items():
+            presence.learn_fact(key, value)
 
     def _impulse(self, chem: int, amount: float) -> None:
         """Apply a neurochemical impulse via the wiring callback."""

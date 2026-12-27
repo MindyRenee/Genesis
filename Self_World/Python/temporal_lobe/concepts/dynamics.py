@@ -625,8 +625,11 @@ class DynamicsMixin:
         # ─── 5. Periodic full-field sweep ───────────────────────
         # Rebuilds the active set (catching activation writes that
         # bypassed _mark_active) and re-digitizes the whole field.
+        # Modality grounding rides the same cadence — it's an O(N)
+        # pass, and the tick's contract is sparse cost.
         self._ticks_since_sweep += 1
         if self._ticks_since_sweep >= SWEEP_INTERVAL_TICKS:
+            self.ground_activation(boost=0.05)
             self._rebuild_active_set()
             self._ticks_since_sweep = 0
 

@@ -218,6 +218,12 @@ class UserProfile:
         with self._lock:
             return self.facts.get(key.lower().strip())
 
+    @property
+    def all_facts(self) -> dict[str, str]:
+        """All recorded facts, for mirroring onto other models."""
+        with self._lock:
+            return dict(self.facts)
+
     def add_goal(self, goal: str) -> None:
         """Record a goal and persist immediately."""
         goal = goal.strip()

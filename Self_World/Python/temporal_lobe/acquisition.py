@@ -194,6 +194,11 @@ class LanguageAcquisition:
             freq = self._word_freq.get(word, 0)
             tp = self._avg_transitional_prob(word)
             confidence = min(1.0, freq / 10.0)  # saturates at 10 observations
+            if tp < 1.0:
+                # Internal cohesion gates confidence — a "word"
+                # assembled across weak transitions is more likely a
+                # segmentation artifact than a real unit.
+                confidence *= 0.5 + 0.5 * tp
             units.append(
                 LearnedUnit(
                     text=word,

@@ -2478,9 +2478,13 @@ def _compute_semantic_intent_probabilities(text: str, embeddings) -> dict[Intent
 
     prototype_vecs = _get_prototype_vectors(embeddings)
 
+    # Prefer the store's own cosine implementation when available —
+    # it is the canonical similarity for this vector space.
+    cosine = getattr(embeddings, "cosine_similarity", _cosine_similarity)
+
     scores: dict[Intent, float] = {}
     for intent, p_vecs in prototype_vecs.items():
-        sims = [_cosine_similarity(in_vec, v) for v in p_vecs]
+        sims = [cosine(in_vec, v) for v in p_vecs]
         if sims:
             scores[intent] = sum(sims) / len(sims)
 

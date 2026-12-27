@@ -670,10 +670,10 @@ class VQCodebook:
             "n_concepts": float(self.n_concepts),
             "dim": float(self.dim),
             "compression_ratio": self.compression_ratio(),
-            "reconstruction_error": self._reconstruction_error,
-            "relative_reconstruction_error": self._relative_reconstruction_error,
-            "reconstruction_cosine": self._reconstruction_cosine,
-            "residual_saturation_fraction": self._residual_saturation_fraction,
+            "reconstruction_error": self.reconstruction_error,
+            "relative_reconstruction_error": self.relative_reconstruction_error,
+            "reconstruction_cosine": self.reconstruction_cosine,
+            "residual_saturation_fraction": self.residual_saturation_fraction,
             "residual_scale": self.residual_scale,
             # Human-facing derivations of the raw error terms — a raw
             # MSE in scientific notation (8.9e-06) reads as "an 8

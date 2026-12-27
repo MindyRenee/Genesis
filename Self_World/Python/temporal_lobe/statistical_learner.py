@@ -308,9 +308,9 @@ class StatisticalLanguageLearner:
         return {
             "style": style,
             "avg_sentence_length": round(avg_len, 2),
-            "vocabulary_size": len(self._word_freq),
+            "vocabulary_size": self.vocabulary_size,
             "total_tokens": self._total_tokens,
-            "total_sentences": self._total_sentences,
+            "total_sentences": self.total_inputs,
             "top_words": self._word_freq.most_common(10),
             "top_bigrams": [(list(ng), count) for ng, count in self._bigrams.most_common(5)],
             "top_trigrams": [(list(ng), count) for ng, count in self._trigrams.most_common(5)],

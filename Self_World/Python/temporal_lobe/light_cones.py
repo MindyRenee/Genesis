@@ -433,10 +433,19 @@ class AdaptiveLightConeManifold:
     ) -> dict[str, object]:
         """Return diagram primitives for the shared-apex visualization."""
         origin, ray_end = time_sunburst_ray(sunburst_index, sunburst_rays, sunburst_radius)
+        # The cone surface itself — future-sheet boundary sampled at the
+        # sunburst radius so the rays land on the cone edge.
+        surface_t = sunburst_radius / self.causal_model.signal_speed
+        cone_surface = []
+        for i in range(sunburst_rays):
+            angle = 2.0 * math.pi * i / sunburst_rays
+            pt = self.surface_point(surface_t, angle)
+            cone_surface.append({"x": pt.x, "y": pt.y, "z": pt.z, "sheet": pt.sheet})
         return {
             "spine": spine_point(spine_distance),
             "sunburst_origin": origin,
             "sunburst_ray": ray_end,
+            "cone_surface": cone_surface,
         }
 
     def process_experience(

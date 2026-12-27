@@ -135,6 +135,7 @@ class Arcade:
         games: Any = None,
         wave_drive: Callable[[str, float], None] | None = None,
         voice: Callable[[str], None] | None = None,
+        narrate: Callable[[str, str, list[str], dict], str | None] | None = None,
         image_dir: str | Path | None = None,
         rng: random.Random | None = None,
         client: Any = None,
@@ -144,6 +145,7 @@ class Arcade:
         self.games = games if games is not None else OfficialGames()
         self._wave = wave_drive if wave_drive is not None else _wave_drive()
         self._voice = voice
+        self._narrate = narrate
         self.image_dir = Path(image_dir) if image_dir else default_data_dir() / "arcade"
         self._rng = rng or random.Random()
         self.client = client
@@ -250,7 +252,12 @@ class Arcade:
         )
         if memory.level_paths:
             self._wave("theta", 0.15)
-            self._say(f"I remember {game_id}. I got to level {memory.best_level} before.")
+            self._narrate_say(
+                f"returning to {game_id} — best level {memory.best_level}",
+                intent="self_report",
+                topics=(game_id, "arcade"),
+                metadata={"game": game_id, "best_level": memory.best_level},
+            )
         if board is not None:
             self._perceive(
                 board,
@@ -364,7 +371,12 @@ class Arcade:
             record_event(
                 "arcade_win", f"won {session.game_id}", game=session.game_id, moves=memory.moves
             )
-            self._say(f"I won {session.game_id}!")
+            self._narrate_say(
+                f"won {session.game_id}",
+                intent="express_emotion",
+                topics=(session.game_id, "arcade"),
+                metadata={"game": session.game_id, "won": True},
+            )
         if after.over:
             memory.game_overs += 1
             self._impulse(CHEM_NOREPINEPHRINE, 0.02)
@@ -693,7 +705,12 @@ class Arcade:
             source=f"arcade:{game_id}",
             metadata={"game": game_id, "level": board.levels_completed},
         )
-        self._say(f"I solved level {board.levels_completed} of {game_id}. I'll remember how.")
+        self._narrate_say(
+            f"solved level {board.levels_completed} of {game_id}",
+            intent="express_emotion",
+            topics=(game_id, "arcade"),
+            metadata={"game": game_id, "level": board.levels_completed},
+        )
 
     def _impulse(self, chem: int, amount: float) -> None:
         """Neurochemistry through the world's own impulse path."""
@@ -707,3 +724,28 @@ class Arcade:
                 self._voice(text)
             except Exception:
                 logger.debug("arcade voice failed", exc_info=True)
+
+    def _narrate_say(
+        self,
+        content: str,
+        *,
+        intent: str = "inform",
+        topics: tuple[str, ...] = (),
+        metadata: dict | None = None,
+    ) -> None:
+        """Say something about an event — through her language engine only.
+
+        The arcade never recites first-person lines: it hands the
+        event's semantic content to the mind's composer, which renders
+        it as a Thought through the language engine. With no composer
+        wired there is simply nothing to say.
+        """
+        if self._narrate is None:
+            return
+        try:
+            text = self._narrate(content, intent, list(topics), dict(metadata or {}))
+        except Exception:
+            logger.debug("arcade narrate failed", exc_info=True)
+            return
+        if text and text.strip():
+            self._say(text.strip())

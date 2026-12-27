@@ -183,6 +183,14 @@ class AnswerComposer:
                 depth = tom.get_explanation_depth(target_clean)
                 if not tom.should_explain(target_clean):
                     depth = "skip"
+                # Demonstrated knowledge argues for brevity even when
+                # the level map says full; an explicit question about
+                # the concept argues against skipping — asking is a
+                # request to learn, whatever the level says.
+                if depth == "full" and tom.user_knows(target_clean):
+                    depth = "brief"
+                if depth == "skip" and tom.user_asked_about(target_clean):
+                    depth = "brief"
             except Exception:  # noqa: BLE001
                 depth = "brief"
         if depth == "full":

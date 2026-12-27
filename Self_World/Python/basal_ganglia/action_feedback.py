@@ -1687,8 +1687,8 @@ class ActionFeedback:
             total_attempts = sum(model.attempts for model in self._models.values())
             total_successes = sum(model.successes for model in self._models.values())
             return {
-                "models": len(self._models),
-                "pending": len(self._pending),
+                "models": self.model_count,
+                "pending": self.pending_count,
                 "history": len(self._history),
                 "attempts": total_attempts,
                 "successes": total_successes,

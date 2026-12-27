@@ -566,8 +566,8 @@ class ArchivalMixin:
         # the winner. A failed archive write aborts the merge rather
         # than degrading it into deletion.
         try:
-            archived = self._archive.archive_concepts_batch(
-                [(lose, self._concept_to_dict(lose_c), set(lose_c.aliases) | {lose})]
+            archived = self._archive.archive_concept(
+                lose, self._concept_to_dict(lose_c), set(lose_c.aliases) | {lose}
             )
         except (sqlite3.Error, RuntimeError) as e:
             logger.warning("merge_concepts could not archive %s: %s", lose, e)

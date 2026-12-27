@@ -709,6 +709,19 @@ class Analogizer:
                 if edge.source != source:
                     candidates.add(edge.source)
 
+        # Embedding-space candidates: the vesica of source's and
+        # analog_target's neighborhoods — geometrically adjacent even
+        # when no graph path connects them. Graph candidates rank
+        # first; these extend the search where structure is sparse.
+        if self.embeddings is not None and self.embeddings.has_embeddings:
+            try:
+                for cid, _score in self.embeddings.find_concepts_related_to_both(
+                    source, analog_target, k=10, threshold=0.3
+                ):
+                    candidates.add(cid)
+            except Exception as e:  # noqa: BLE001
+                logger.debug(f"reasoning.analogy._find_role_equivalent: {e!r}")
+
         if not candidates:
             return None
 

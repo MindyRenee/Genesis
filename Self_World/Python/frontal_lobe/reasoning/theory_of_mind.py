@@ -577,6 +577,24 @@ class TheoryOfMind:
         attributed_known = level in (KnowledgeLevel.FAMILIAR, KnowledgeLevel.EXPERT)
         return attributed_known != actual_known
 
+    def divergent_belief_pairs(self) -> list[tuple[str, str, str]]:
+        """Second-order belief divergences: (concept, user_value, attributed_value).
+
+        Where the user holds a stated belief about a concept *and*
+        attributes a different belief about the same concept to her,
+        the user's model of her mind is wrong in a correctable way —
+        the belief-level mirror of ``has_divergent_attribution``.
+        """
+        out: list[tuple[str, str, str]] = []
+        attributed = self._model.attributed.beliefs
+        for concept, belief in self._model.beliefs.items():
+            other = attributed.get(concept)
+            if other is None:
+                continue
+            if self.has_divergent_belief(concept, other.value):
+                out.append((concept, belief.value, other.value))
+        return out
+
     def _extract_beliefs(self, text: str) -> None:
         """Extract user beliefs, preferences, and stated identity.
 

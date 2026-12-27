@@ -846,6 +846,22 @@ class StatusMixin:
         """
         return self._developmental_tracker.developmental_summary()
 
+    def _emergent_identity_status(self) -> dict:
+        """Serialize the synthesized emergent identity for status.
+
+        Calls the ``emergent_identity`` property once — it synthesizes
+        from experience and records a narrative event on significant
+        shifts, so it must not be invoked twice for one status read.
+        """
+        identity = self.emergent_identity
+        return {
+            "self_description": identity.describe_self(),
+            "observation_count": len(identity.get_observations()),
+            "source_count": len(identity.sources),
+            "confidence": identity.confidence,
+            "coherence": identity.coherence,
+        }
+
     def _current_somatic_dict(self) -> dict[str, float] | None:
         """Current body snapshot as a flat dict for somatic tagging.
 
@@ -1021,11 +1037,21 @@ class StatusMixin:
                 "small_world_sigma": topo.small_world_sigma(),
                 "community_count": len(topo.communities()),
                 "hub_concepts": [
-                    {"concept": name, "centrality": round(c, 4)}
+                    {
+                        "concept": name,
+                        "centrality": round(c, 4),
+                        "clustering": round(topo.clustering_coefficient(name), 4),
+                        "community": topo.community_of(name),
+                    }
                     for name, c in topo.hub_concepts(k=5)
                 ],
                 "bridge_concepts": [
-                    {"concept": name, "betweenness": round(b, 4)}
+                    {
+                        "concept": name,
+                        "betweenness": round(b, 4),
+                        "clustering": round(topo.clustering_coefficient(name), 4),
+                        "community": topo.community_of(name),
+                    }
                     for name, b in topo.bridge_concepts(k=5)
                 ],
                 # Columnar/laminar anatomy and composition — where her
@@ -1072,6 +1098,12 @@ class StatusMixin:
                 ((col, network.get_column_activation(col)) for col in columns),
                 key=lambda kv: -kv[1],
             )[:5]
+            # Web-origin edges are untrusted-source content — count
+            # them so the anatomy shows how much of the network's
+            # structure came from the open web vs. her own channels.
+            from Self_World.Python.temporal_lobe.concepts.edge_log import is_web_origin
+
+            web_edges = sum(1 for e in getattr(network, "_edges", ()) if is_web_origin(e.origin))
             return {
                 "columns": len(columns),
                 "top_active_columns": [
@@ -1095,6 +1127,8 @@ class StatusMixin:
                 },
                 "semantic_hub_count": len(hubs),
                 "semantic_hubs": [c.id for c in hubs[:10]],
+                "web_origin_edges": web_edges,
+                "archive": self._archive_status(network),
                 "memory_gains": {
                     "encoding": network.encoding_gain,
                     "consolidation": network.consolidation_gain,
@@ -1103,6 +1137,50 @@ class StatusMixin:
             }
         except Exception as e:  # noqa: BLE001
             logger.debug(f"mind.status._concept_anatomy_status: {e!r}")
+            return {}
+
+    def _embeddings_status(self) -> dict[str, Any]:
+        """Embedding-store introspection — shape of the vector space."""
+        try:
+            store = getattr(self.brain.frontal, "embeddings", None)
+            if store is None:
+                return {}
+            return {
+                "has_embeddings": store.has_embeddings,
+                "has_glove": store.has_glove,
+                "dimensionality": store.dimensionality,
+                "concept_count": store.concept_count,
+                "archive_concept_count": store.archive_concept_count,
+            }
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"mind.status._embeddings_status: {e!r}")
+            return {}
+
+    def _archive_status(self, network: Any) -> dict[str, Any]:
+        """Cold-storage diagnostics for the concept archive.
+
+        ``peek_concept`` verifies the archive round-trips without
+        consuming the row (``recall_concept`` is a destructive move);
+        ``has_concept_anywhere``/``all_concept_ids`` report the
+        working+archived union without recall side effects.
+        """
+        archive = getattr(network, "_archive", None)
+        if archive is None:
+            return {}
+        try:
+            ids = archive.get_all_ids()
+            out: dict[str, Any] = {
+                "db_path": str(getattr(archive, "db_path", "")),
+                "archived_concepts": len(ids),
+                "all_concept_ids": len(network.all_concept_ids),
+            }
+            if ids:
+                sample = next(iter(ids))
+                out["sample_readable"] = archive.peek_concept(sample) is not None
+                out["sample_known_anywhere"] = network.has_concept_anywhere(sample)
+            return out
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"mind.status._archive_status: {e!r}")
             return {}
 
     def record_growth_snapshot(self) -> None:
@@ -1231,6 +1309,18 @@ class StatusMixin:
             analogy_engine.pairs_found,
             f"Analogous pairs found: {analogy_engine.pairs_found}",
         )
+        self.growth_ledger.record(
+            "analogy",
+            "inferences_proposed",
+            analogy_engine.inferences_proposed,
+            f"Analogy inferences proposed: {analogy_engine.inferences_proposed}",
+        )
+        self.growth_ledger.record(
+            "analogy",
+            "inferences_rejected",
+            analogy_engine.inferences_rejected,
+            f"Analogy inferences rejected: {analogy_engine.inferences_rejected}",
+        )
 
     def _record_inner_life_growth(self) -> None:
         self.growth_ledger.record(
@@ -1272,6 +1362,18 @@ class StatusMixin:
         milestones per dimension, and latest values. This is for
         introspection — Genesis can query its own growth.
         """
+        milestones = self.growth_ledger.get_milestones()
+        # Per-metric trends through the ledger's query APIs — latest
+        # value plus the span of recorded history.
+        pairs = list(dict.fromkeys((m.dimension, m.metric) for m in milestones))
+        trends = {}
+        for dimension, metric in pairs:
+            history = self.growth_ledger.get_history(dimension, metric)
+            trends[f"{dimension}/{metric}"] = {
+                "latest": self.growth_ledger.get_value(dimension, metric),
+                "points": len(history),
+                "delta": (history[-1][1] - history[0][1]) if len(history) > 1 else 0.0,
+            }
         return {
             "milestone_count": self.growth_ledger.milestone_count,
             "milestones": [
@@ -1281,8 +1383,9 @@ class StatusMixin:
                     "value": m.value,
                     "note": m.note,
                 }
-                for m in self.growth_ledger.get_milestones()
+                for m in milestones
             ],
+            "trends": trends,
         }
 
     def _user_model_summary(self) -> dict:
@@ -1303,15 +1406,47 @@ class StatusMixin:
         for level in model.knowledge.values():
             key = getattr(level, "value", str(level))
             levels[key] = levels.get(key, 0) + 1
-        return {
-            "expertise_level": round(model.expertise_level, 3),
-            "emotional_state": model.emotional_state,
-            "emotional_valence": round(model.emotional_valence, 3),
+        try:
+            emotional_state, emotional_valence = tom.get_emotional_state()
+        except AttributeError:
+            emotional_state, emotional_valence = model.emotional_state, model.emotional_valence
+        out = {
+            "expertise_level": round(tom.get_expertise_level(), 3),
+            "emotional_state": emotional_state,
+            "emotional_valence": round(emotional_valence, 3),
             "knowledge_levels": levels,
             "demonstrated_knowledge": len(model.demonstrated_knowledge),
             "asked_about": len(model.asked_about),
             "beliefs": len(model.beliefs),
         }
+        # Second-order divergence — concepts the user attributes
+        # knowledge of to her, checked against what her graph
+        # actually holds. A misattribution she can correct rather
+        # than silently confirm.
+        try:
+            attributed = getattr(model, "attributed", None)
+            knowledge_map = getattr(attributed, "knowledge", None) or {}
+            divergent = 0
+            thinks_she_knows = 0
+            for concept in list(knowledge_map)[:50]:
+                actual = self.network.get_concept(concept) is not None
+                if tom.user_thinks_i_know(concept):
+                    thinks_she_knows += 1
+                if tom.has_divergent_attribution(concept, actual):
+                    divergent += 1
+            out["attribution"] = {
+                "claims": len(knowledge_map),
+                "user_thinks_she_knows": thinks_she_knows,
+                "divergent": divergent,
+            }
+            belief_pairs = tom.divergent_belief_pairs()
+            if belief_pairs:
+                out["attribution"]["belief_divergences"] = [
+                    {"concept": c, "user": u, "attributed": a} for c, u, a in belief_pairs[:10]
+                ]
+        except (AttributeError, TypeError):
+            pass
+        return out
 
     def _world_model_summary(self) -> dict:
         """Compact snapshot of the outer world's predictive map.
@@ -1432,16 +1567,15 @@ class StatusMixin:
     def _growth_latest_values(self) -> dict[str, float]:
         """Return the latest recorded value for each (dimension, metric) pair.
 
-        Uses the GrowthLedger's get_milestones API to find the most
-        recent value per metric, exposing the get_value and get_latest
-        query APIs for introspection.
+        Uses the GrowthLedger's get_value query API to read the most
+        recent value per (dimension, metric) pair.
         """
         latest: dict[str, float] = {}
-        for m in self.growth_ledger.get_milestones():
-            key = f"{m.dimension}/{m.metric}"
-            # Milestones are in chronological order, so the last one
-            # wins (most recent).
-            latest[key] = m.value
+        pairs = dict.fromkeys((m.dimension, m.metric) for m in self.growth_ledger.get_milestones())
+        for dimension, metric in pairs:
+            value = self.growth_ledger.get_value(dimension, metric)
+            if value is not None:
+                latest[f"{dimension}/{metric}"] = value
         return latest
 
     def get_concept_summary(self) -> str:
@@ -1544,6 +1678,11 @@ class StatusMixin:
                 if self._sleep_compressor is not None
                 else {}
             ),
+            # Embedding store — the semantic vector space's shape:
+            # whether vectors exist, whether pre-trained GloVe backs
+            # them, the space's dimensionality, and how many concepts
+            # (working + archived) carry vectors.
+            "embeddings": self._embeddings_status(),
             # Growth ledger — how many milestones it's reached,
             # plus the latest values per dimension for introspection.
             "growth_milestones": self.growth_ledger.milestone_count,
@@ -1581,6 +1720,10 @@ class StatusMixin:
             # introspection so its current stage, crisis, and
             # resolution scores are visible.
             "developmental_summary": self.developmental_summary(),
+            # Emergent identity — the synthesized self-description
+            # and how much observational evidence it was built from
+            # (via describe_self()/get_observations()).
+            "emergent_identity_status": self._emergent_identity_status(),
             # HPA axis — the full stress response state (CRH, ACTH,
             # cortisol, peak cortisol, time to peak). The status
             # already includes hpa_active (boolean); this exposes the
@@ -1722,6 +1865,7 @@ class StatusMixin:
                 "is_learning": self.learner.is_learning,
                 "posture": self.learner.describe_posture(),
                 "web_history": self.learner.web_history(10),
+                "language_acquisition": getattr(self.language, "acquisition_stats", {}),
             },
             # Metabolism — the body's energy budget as the regulator
             # models it: fuel level, depletion edge, and the arousal
@@ -1745,6 +1889,18 @@ class StatusMixin:
             # Language voice — the last utterance's prosody pattern
             # and the statistical learner's lexicon size.
             "language_voice": self._language_voice_status(),
+            # Reasoning — the faculty family's counters: graph
+            # confluence, strategy success, lived-event order,
+            # plan lifecycle, solver and critique tallies.
+            "reasoning": self._reasoning_status(),
+            # Self-assessment — the metacognitive ledger: how many
+            # answers she's graded, the gaps she's tracking, and
+            # her per-question-type track record.
+            "self_assessment": self._self_assessment_status(),
+            # Conversation posture — whether she's holding a
+            # question-answering session open (and on what topic),
+            # whether sleep was user-initiated, and teaching state.
+            "conversation": self._conversation_status(),
             # Chemistry — the written spec of every neurochemical in
             # her shared vector: role, origin, projections, receptors.
             "chemistry": self._chemistry_status(),
@@ -1756,6 +1912,10 @@ class StatusMixin:
             # executive goal, each focus with its age since last
             # refresh, and the suppressed set.
             "attention": self._attention_status(),
+            # Workspace — the global ignition field: what's held,
+            # what's pending subliminally, sustained-attention
+            # refreshes, and who's listening.
+            "workspace": self._workspace_status(),
             # Spatial reasoning — the transform rules she has
             # verified through solves, plus the task-competence
             # substrate they feed.
@@ -1769,7 +1929,68 @@ class StatusMixin:
             # diagnostics: personal spacetime trajectory and the
             # typed-boundary domain topology.
             "self_latent_space": self._self_latent_space_status(),
+            # Temporal-lobe causal geometry — the shared light-cone
+            # manifold and spacetime workspace diagnostics.
+            "temporal_geometry": self._temporal_geometry_status(),
         }
+
+    def _temporal_geometry_status(self) -> dict[str, Any]:
+        """Light-cone manifold + spacetime workspace summaries."""
+        temporal = getattr(self.brain, "temporal", None)
+        if temporal is None:
+            return {}
+        out: dict[str, Any] = {}
+        try:
+            out["light_cone"] = temporal.light_cone_summary()
+        except (AttributeError, TypeError):
+            pass
+        try:
+            out["light_cone_diagram"] = temporal.light_cone_diagram()
+        except (AttributeError, TypeError):
+            pass
+        try:
+            out["spacetime"] = temporal.spacetime_summary()
+        except (AttributeError, TypeError):
+            pass
+        try:
+            # The workspace snapshot — all three domain views computed
+            # against the same current self apex.
+            snap = temporal.spacetime.snapshot()
+            views = {}
+            for name in ("self_view", "inner_view", "outer_view"):
+                relations = getattr(snap, name)
+                views[name] = {
+                    "count": len(relations),
+                    "past_cone": sum(1 for r in relations if r.in_past_cone),
+                    "future_cone": sum(1 for r in relations if r.in_future_cone),
+                    "mean_minkowski_interval": (
+                        sum(r.interval_minkowski for r in relations) / len(relations)
+                        if relations
+                        else 0.0
+                    ),
+                    "mean_spatial_distance": (
+                        sum(r.spatial_distance for r in relations) / len(relations)
+                        if relations
+                        else 0.0
+                    ),
+                    "mean_time_delta_s": (
+                        sum(abs(r.time_delta_s) for r in relations) / len(relations)
+                        if relations
+                        else 0.0
+                    ),
+                }
+            out["workspace"] = {
+                "apex": snap.apex.event_id,
+                "views": views,
+            }
+        except (AttributeError, TypeError, ValueError):
+            pass
+        try:
+            if temporal.torch_light_cone is not None:
+                out["torch_light_cone"] = repr(temporal.torch_light_cone)
+        except (AttributeError, TypeError):
+            pass
+        return out
 
     def _procedural_memory_status(self) -> dict[str, Any]:
         """Skill/habit inventory — what practice has made automatic."""
@@ -1951,6 +2172,259 @@ class StatusMixin:
         except (TypeError, ValueError, AttributeError):
             return {}
 
+    def _reasoning_status(self) -> dict[str, Any]:
+        """The reasoning family's introspection surface.
+
+        One readout for every faculty's counters and shapes: the
+        last pass's confluence graph, strategy effectiveness,
+        lived-event order, plan lifecycle counts, solver and
+        critical-evaluation tallies, and the stances minted from
+        assessed claims.
+        """
+        out: dict[str, Any] = {}
+        try:
+            shape = getattr(self.reasoning, "last_graph_shape", None)
+            if shape:
+                out["last_graph"] = shape
+        except AttributeError:
+            pass
+        try:
+            stats = self.meta_reasoning.get_strategy_stats()
+            if stats:
+                out["strategies"] = dict(
+                    sorted(
+                        stats.items(),
+                        key=lambda kv: kv[1].get("success_rate", 0.0),
+                        reverse=True,
+                    )[:6]
+                )
+        except AttributeError:
+            pass
+        try:
+            temporal = self.temporal_reasoning
+            sequence = temporal.get_event_sequence()
+            out["lived_events"] = {
+                "count": len(sequence),
+                "recent": sequence[-8:],
+            }
+        except AttributeError:
+            pass
+        try:
+            planner = self.planning_engine
+            active = planner.active_plans
+            first = active[0] if active else None
+            out["plans"] = {
+                "active": len(active),
+                "completed": planner.completed_count,
+                "blocked": planner.blocked_count,
+                "abandoned": planner.abandoned_count,
+                "revised": planner.revised_count,
+                "steps_executed": planner.steps_executed,
+                "current_step": (
+                    first.current_step.description if first and first.current_step else None
+                ),
+            }
+            # Goals whose target already has a live plan — the
+            # pursuit loop's per-goal query.
+            goals = getattr(self, "_goals", None) or []
+            out["plans"]["goals_with_live_plans"] = sum(
+                1
+                for g in goals
+                if not getattr(g, "resolved", False)
+                and planner.get_active_plan_for_goal(getattr(g, "target", "")) is not None
+            )
+        except AttributeError:
+            pass
+        try:
+            solver = self.problem_solver
+            out["solver"] = {
+                "solved": solver.solved_count,
+                "blocked": solver.blocked_count,
+            }
+        except AttributeError:
+            pass
+        try:
+            critic = self.critical_thinking
+            out["critical"] = {
+                "downgraded": critic.downgraded_count,
+                "upgraded": critic.upgraded_count,
+                "rejected": critic.rejected_count,
+                "fallacies": critic.fallacy_count,
+            }
+        except AttributeError:
+            pass
+        try:
+            engine = self.decision_engine
+            recent = engine.decisions[-3:]
+            out["decision"] = {
+                "count": len(engine.decisions),
+                "overrides": engine.override_count,
+                "inhibitions": engine.inhibition_count,
+                "uncertainty_switches": engine.uncertainty_switch_count,
+                "recent": [d.action_type.value for d in recent],
+            }
+        except AttributeError:
+            pass
+        try:
+            ddm = getattr(self, "_last_ddm_result", None)
+            if ddm is not None:
+                out["drift_diffusion"] = {
+                    "last_option": ddm.option,
+                    "confidence": round(ddm.confidence, 3),
+                    "decision_time": round(ddm.decision_time, 2),
+                    "evidence_sources": {
+                        src: {k: round(v, 3) for k, v in opts.items()}
+                        for src, opts in ddm.evidence_sources.items()
+                    },
+                }
+            pending = getattr(self, "_ddm_pending", None)
+            if pending is not None:
+                out["drift_diffusion_pending"] = pending
+        except AttributeError:
+            pass
+        try:
+            from .reasoning.math_reasoning import _ALL_RULES, MathRuleRegistry
+
+            registry = MathRuleRegistry.from_concept_network(self.network)
+            out["math_rules"] = {
+                "enabled": sum(1 for r in _ALL_RULES if registry.has_rule(r)),
+                "learned_gated": sorted(_ALL_RULES - registry.enabled_rules),
+            }
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"mind.status.math_rules: {e!r}")
+        try:
+            dlpfc = getattr(self, "dlpfc", None)
+            if dlpfc is not None and dlpfc.has_examples:
+                result = dlpfc.induce()
+                rule = result.map_rule
+                out["dlpfc"] = {
+                    "examples": dlpfc.example_count,
+                    "acquired": result.acquired,
+                    "confidence": round(result.confidence, 3),
+                    "entropy": round(result.entropy, 3),
+                    "enumerated": result.enumerated,
+                    "rule": rule.describe() if rule is not None else None,
+                }
+        except AttributeError:
+            pass
+        try:
+            revision = self.belief_revision
+            out["belief_revision"] = {
+                "pruned": revision.pruned_count,
+                "downgraded": revision.downgraded_count,
+                "strengthened": revision.strengthened_count,
+                "records": len(revision.records),
+            }
+        except AttributeError:
+            pass
+        judgments = getattr(self, "_last_judgments", None) or []
+        if judgments:
+            stances: dict[str, int] = {}
+            for j in judgments:
+                name = getattr(getattr(j, "stance", None), "name", str(j.stance))
+                stances[name] = stances.get(name, 0) + 1
+            out["judgments"] = {"stances": stances, "count": len(judgments)}
+        try:
+            executive = self.executive
+            now_ms = int(time.time() * 1000)
+            task_rows = {
+                name: {
+                    "state": str(task.state).split(".")[-1],
+                    "switches": task.switch_count,
+                    "dwell_ms": (now_ms - task.activated_at) if task.activated_at else None,
+                    "switch_cost": [round(v, 3) for v in executive.get_switch_cost(name)],
+                }
+                for name, task in executive.tasks.items()
+            }
+            intention = executive.active_intention
+            last_switch = executive.last_switch
+            if task_rows or intention is not None:
+                out["executive"] = {
+                    "tasks": task_rows,
+                    "switches": executive.switch_count,
+                    "active_intention": (intention.objective if intention is not None else None),
+                    "last_switch": (
+                        {
+                            "from": last_switch.from_task,
+                            "to": last_switch.to_task,
+                            "rt_cost": round(last_switch.rt_cost, 3),
+                            "accuracy_cost": round(last_switch.accuracy_cost, 3),
+                        }
+                        if last_switch is not None
+                        else None
+                    ),
+                }
+        except AttributeError:
+            pass
+        return out
+
+    def _conversation_status(self) -> dict[str, Any]:
+        """Conversation posture — sessions, sleep origin, teaching."""
+        out: dict[str, Any] = {}
+        try:
+            out["in_question_session"] = bool(self.in_question_session)
+        except AttributeError:
+            pass
+        try:
+            topic = getattr(self, "_question_topic", "")
+            if topic:
+                out["question_topic"] = topic
+        except AttributeError:
+            pass
+        try:
+            if self.is_user_sleeping:
+                out["sleep"] = "user_initiated"
+            elif getattr(self, "_is_sleeping", False):
+                out["sleep"] = "auto"
+        except AttributeError:
+            pass
+        try:
+            out["teaching"] = bool(self.is_teaching)
+        except AttributeError:
+            pass
+        try:
+            space = getattr(self, "exclusion", None)
+            if space is not None and len(space) >= 2:
+                posterior = space.posterior()
+                out["referent_space"] = {
+                    "open": True,
+                    "candidates": len(space),
+                    "falsified": space.falsified,
+                    "front_runner": max(posterior, key=posterior.get),
+                }
+        except AttributeError:
+            pass
+        return out
+
+    def _self_assessment_status(self) -> dict[str, Any]:
+        """The metacognitive ledger — graded answers, gaps, priors."""
+        assessment = getattr(self, "self_assessment", None)
+        if assessment is None:
+            return {}
+        try:
+            profile = assessment.profile
+            qstats = {
+                q: {
+                    "success": s["success"],
+                    "failure": s["failure"],
+                    "rate": round(s["success"] / (s["success"] + s["failure"]), 3)
+                    if s["success"] + s["failure"]
+                    else None,
+                }
+                for q, s in profile.question_type_stats.items()
+            }
+            return {
+                "total_assessments": profile.total_assessments,
+                "known_gaps": len(profile.known_gaps),
+                "confident_topics": len(profile.confident_topics),
+                "recently_learned": len(profile.recently_learned),
+                "question_types": qstats,
+                "learning_priorities": assessment.get_learning_priorities()[:10],
+            }
+        except AttributeError as e:
+            logger.debug(f"mind.status.self_assessment: {e!r}")
+            return {}
+
     def _language_voice_status(self) -> dict[str, Any]:
         """The last utterance's prosody + the statistical learner's lexicon."""
         import dataclasses
@@ -1978,6 +2452,31 @@ class StatusMixin:
             }
         except AttributeError:
             pass
+        try:
+            # Feedback-tuned word preferences — which fragments she
+            # prefers or avoids per intent slot, learned from how the
+            # user responded to her questions.
+            preferred = lang.vocabulary.get_preferred()
+            avoided = lang.vocabulary.get_avoided()
+            out["word_preferences"] = {
+                "preferred": {slot: words[-3:] for slot, words in preferred.items()},
+                "avoided": {slot: sorted(words)[:5] for slot, words in avoided.items()},
+            }
+        except AttributeError:
+            pass
+        try:
+            # The language latent space's reversible codec — the last
+            # observed utterance decoded back to text.
+            out["latent_decode_last"] = self.brain.temporal.language_latent_space.decode_last()
+        except (AttributeError, RuntimeError):
+            pass
+        try:
+            # Figurative-language coverage — how many idioms her
+            # comprehension processor can recognize.
+            figurative = self.brain.frontal.comprehension.figurative
+            out["idiom_count"] = figurative.idiom_count
+        except (AttributeError, TypeError):
+            pass
         return out
 
     def _cerebellar_status(self) -> dict[str, Any]:
@@ -1985,20 +2484,34 @@ class StatusMixin:
         cerebellum = getattr(self, "_cerebellum", None)
         if cerebellum is None:
             return {}
+        out: dict[str, Any] = {}
         try:
             report = cerebellum.calibration_report()
         except (AttributeError, TypeError):
-            return {}
-        if not report:
-            return {}
-        flagged = [a for a, r in report.items() if r.get("miscalibrated")]
-        return {
-            "actions": report,
-            "miscalibrated": flagged,
-            "worst": max(report.items(), key=lambda kv: kv[1].get("error", 0.0))[0]
-            if report
-            else None,
-        }
+            report = {}
+        if report:
+            flagged = [a for a, r in report.items() if r.get("miscalibrated")]
+            out.update(
+                {
+                    "actions": report,
+                    "miscalibrated": flagged,
+                    "worst": max(report.items(), key=lambda kv: kv[1].get("error", 0.0))[0],
+                }
+            )
+        try:
+            # The forward-model's own counters — how much it has
+            # predicted, how surprised it has been, and what it
+            # recently expected.
+            pc = self.brain.frontal.predictive_coding
+            out["predictive"] = {
+                "predictions": pc.get_prediction_count(),
+                "surprise": pc.get_surprise(),
+                "accuracy": pc.get_prediction_accuracy(),
+                "recent_intents": pc.get_recent_intents()[-8:],
+            }
+        except (AttributeError, TypeError):
+            pass
+        return out
 
     def _self_latent_space_status(self) -> dict[str, Any]:
         """Latent self-geometry diagnostics — spacetime + topology."""
@@ -2136,19 +2649,81 @@ class StatusMixin:
             logger.debug(f"mind.status.attention: {e!r}")
             return {}
 
+    def _workspace_status(self) -> dict[str, Any]:
+        """The global workspace's ignition field and audience."""
+        try:
+            gw = self.global_workspace
+            items = gw.items
+            refreshes = [i.refresh_count for i in items]
+            return {
+                "items": len(items),
+                "pending": gw.pending_count,
+                "broadcasts": gw.broadcast_count,
+                "integration": round(gw.integration, 3),
+                "modules": len(gw.registered_modules),
+                "max_refresh": max(refreshes) if refreshes else 0,
+                "sustained": sum(1 for r in refreshes if r > 0),
+                "contents": [
+                    {
+                        "source": i.source,
+                        "kind": i.metadata.get("kind"),
+                        "activation": round(i.activation, 3),
+                        "refreshes": i.refresh_count,
+                        "age_ms": i.age_ms,
+                    }
+                    for i in items[:8]
+                ],
+            }
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"mind.status.workspace: {e!r}")
+            return {}
+
     def _spatial_reasoning_status(self) -> dict[str, Any]:
         """Learned spatial rules and the competence substrate."""
         try:
             reasoner = getattr(self, "spatial_reasoner", None)
             if reasoner is None:
                 return {}
-            return {
+            out = {
                 "learned_rules": [t.describe() for t in reasoner.learned_rules],
                 "n_learned": len(reasoner.learned_rules),
             }
+            induction = getattr(reasoner, "_last_induction", None)
+            if induction is not None:
+                out["induction"] = induction
+            inductor = getattr(reasoner, "_inductor", None)
+            if inductor is not None:
+                out["inductor"] = inductor.describe()
+            cmap = getattr(getattr(self.brain, "temporal", None), "cognitive_map", None)
+            if cmap is not None:
+                out["cognitive_map"] = self._cognitive_map_status(cmap)
+            return out
         except Exception as e:  # noqa: BLE001
             logger.debug(f"mind.status.spatial_reasoning: {e!r}")
             return {}
+
+    @staticmethod
+    def _cognitive_map_status(cmap: Any) -> dict[str, Any]:
+        """Read the entorhinal-hippocampal map's current state.
+
+        Surfaces the place she's in, her grid-cell phase code, and the
+        subicular boundary-vector activity — the map's own readouts,
+        not a re-derivation.
+        """
+        out: dict[str, Any] = {"summary": cmap.summary()}
+        place = cmap.current_place
+        if place is not None:
+            out["place_id"] = place.id
+            out["place_visits"] = place.visits
+        code = cmap.position_code
+        if code is not None:
+            out["grid_code_dim"] = int(code.size)
+            out["grid_code_norm"] = float(abs(code).sum())
+        bvc = cmap.boundary_vector()
+        if bvc.size:
+            out["boundary_vector_peak"] = float(bvc.max())
+            out["boundary_vector_argmax"] = int(bvc.argmax())
+        return out
 
     def _metabolism_status(self) -> dict[str, Any]:
         """The regulator's metabolic state — fuel and its capacities."""

@@ -1373,8 +1373,26 @@ class VolitionMixin:
                 if agency is not None:
                     try:
                         agency.draw_once()
+                        return "sitting at the easel"
                     except Exception as e:  # noqa: BLE001
                         logger.debug(f"mind.volition.draw: {e!r}")
+                # No acting loop to drive the sitting — her hand
+                # paints freehand instead: exploratory mark-making,
+                # novelty-weighted, finished through the same
+                # _on_drawing_finished path as a tool-driven piece.
+                painter = getattr(self, "painter", None)
+                if painter is not None:
+                    try:
+                        result = painter.paint(canvas, emotion=self.feel())
+                    except Exception as e:  # noqa: BLE001
+                        logger.debug(f"mind.volition.draw: painter: {e!r}")
+                        result = None
+                    if result is not None:
+                        try:
+                            self._on_drawing_finished(result)
+                        except Exception as e:  # noqa: BLE001
+                            logger.debug(f"mind.volition.draw: finish: {e!r}")
+                        return "sat at the easel and painted"
                 return "sitting at the easel"
             return "no painting surface — the sketchbook can't open"
         except Exception as e:  # noqa: BLE001

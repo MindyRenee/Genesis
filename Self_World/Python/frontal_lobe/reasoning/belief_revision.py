@@ -495,7 +495,10 @@ class BeliefRevision:
                     "target": r.target,
                     "old_weight": r.old_weight,
                     "new_weight": r.new_weight,
+                    "weight_delta": r.weight_delta,
+                    "was_pruned": r.was_pruned,
                     "reason": r.reason,
+                    "evidence_summary": r.evidence_summary,
                 }
                 for r in self._records[-20:]
             ],

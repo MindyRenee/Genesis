@@ -100,10 +100,11 @@ class SynapticStore:
 
     def load_state(self, state: dict[str, float]) -> None:
         """Restore expressed synaptic efficacies from persisted state."""
-        restored: dict[tuple[str, str], float] = {}
+        self._weights = {}
         for key, weight in state.items():
             pre, separator, post = key.partition("\t")
             if not separator or not pre or not post:
                 continue
-            restored[(pre, post)] = max(self.MIN_WEIGHT, min(self.MAX_WEIGHT, float(weight)))
-        self._weights = restored
+            weight = float(weight)
+            if math.isfinite(weight):
+                self.set_weight(pre, post, weight)

@@ -306,6 +306,10 @@ class Reasoner:
     def __init__(self, network: ConceptNetwork) -> None:
         """Store the concept network that this engine will reason over."""
         self.network = network
+        # Shape of the most recent reasoning pass — nodes, edges,
+        # multi-strategy confluences, and terminal corroboration,
+        # recorded for introspection.
+        self.last_graph_shape: dict[str, Any] | None = None
 
     def reason_about(self, concept_name: str, depth: int = 3) -> ReasoningGraph:
         """Run all applicable reasoning about a concept.
@@ -327,7 +331,9 @@ class Reasoner:
 
         concept = self.network.get_concept(concept_name)
         if concept is None:
-            return ReasoningGraph(concept_name)
+            graph = ReasoningGraph(concept_name)
+            self._record_graph_shape(graph)
+            return graph
 
         # A shared expansion budget bounds the whole pass — wide hub
         # regions (a "life" concept with hundreds of neighbors) can't
@@ -380,7 +386,28 @@ class Reasoner:
         results = [r for r in results if not self._references_internal_concept(r)]
         # Fold the warrants into the shape they wove — the graph is
         # hers: concept ids and relation types from her own network.
-        return ReasoningGraph(concept.id, results)
+        graph = ReasoningGraph(concept.id, results)
+        self._record_graph_shape(graph)
+        return graph
+
+    def _record_graph_shape(self, graph: ReasoningGraph) -> None:
+        """Remember the pass's confluence structure for introspection.
+
+        ``confluence()`` names nodes independent strategies
+        corroborated; ``terminals()`` the leaves conclusions ended
+        on, each carrying its warrant count — how many paths
+        arrived. The summary keeps the counts a status readout
+        needs without retaining the whole graph.
+        """
+        terminals = graph.terminals()
+        self.last_graph_shape = {
+            "root": graph.root,
+            "nodes": len(graph.nodes),
+            "edges": len(graph.edges),
+            "confluences": len(graph.confluence()),
+            "terminals": len(terminals),
+            "strongest_terminal_warrants": max((n.warrants for n in terminals.values()), default=0),
+        }
 
     @staticmethod
     def _references_internal_concept(result: ReasoningResult) -> bool:
@@ -2387,8 +2414,8 @@ class TemporalReasoning:
         Returns:
             The TemporalRelation between event_a and event_b.
         """
-        interval_a = self._intervals.get(event_a)
-        interval_b = self._intervals.get(event_b)
+        interval_a = self.get_interval(event_a)
+        interval_b = self.get_interval(event_b)
 
         if interval_a is None or interval_b is None:
             # If we have a concept network, try to use TEMPORAL_ORDER edges
@@ -2466,18 +2493,20 @@ class TemporalReasoning:
         # Fallback (shouldn't happen with valid intervals)
         return TemporalRelation.EQUAL
 
-    def get_event_sequence(self, events: list[str]) -> list[str]:
+    def get_event_sequence(self, events: list[str] | None = None) -> list[str]:
         """Sort events by their start times (temporal ordering).
 
         Args:
-            events: List of event names to sort.
+            events: List of event names to sort. ``None`` sorts every
+                registered interval — the order she lived them in.
 
         Returns:
             Events sorted from earliest to latest.
         """
+        names = list(self._intervals) if events is None else events
         scored: list[tuple[float, str]] = []
-        for name in events:
-            interval = self._intervals.get(name)
+        for name in names:
+            interval = self.get_interval(name)
             if interval is not None:
                 scored.append((interval.start_time, name))
             else:
@@ -2494,7 +2523,7 @@ class TemporalReasoning:
         Returns:
             List of event names that end before the given event starts.
         """
-        ref = self._intervals.get(event)
+        ref = self.get_interval(event)
         if ref is None:
             return []
         result: list[str] = []
@@ -2514,7 +2543,7 @@ class TemporalReasoning:
         Returns:
             List of event names that start after the given event ends.
         """
-        ref = self._intervals.get(event)
+        ref = self.get_interval(event)
         if ref is None:
             return []
         result: list[str] = []
@@ -2534,7 +2563,7 @@ class TemporalReasoning:
         Returns:
             List of event names that are contained within the given event.
         """
-        ref = self._intervals.get(event)
+        ref = self.get_interval(event)
         if ref is None:
             return []
         result: list[str] = []

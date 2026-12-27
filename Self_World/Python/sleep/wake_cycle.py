@@ -588,14 +588,24 @@ class SleepMixin:
             """A bounded one-shot action as a self-limiting process."""
             yield fn()
 
-        self._n3_processes["categorize"] = _once(
+        def _categorize() -> dict:
             # Categorize and classify any concepts still UNKNOWN —
             # older persistence formats and late-arriving definitions.
-            lambda: {
+            # Then mid-DLPFC induces its animacy rule from the labeled
+            # examples categorization just produced, and its acquired
+            # rule votes on whatever remains uncategorized.
+            from Self_World.Python.frontal_lobe.dlpfc import dlpfc_category_pass
+
+            out = {
                 **network.categorize_all(),
                 **network.classify_modalities(),
             }
-        )
+            dlpfc = getattr(self.brain.frontal, "dlpfc", None)
+            if dlpfc is not None:
+                out["dlpfc_induction"] = dlpfc_category_pass(network, dlpfc)
+            return out
+
+        self._n3_processes["categorize"] = _once(_categorize)
         self._n3_processes["consolidation"] = (
             out for _phase, out in network.consolidate_during_sleep_steps(policy=policy)
         )
@@ -705,6 +715,22 @@ class SleepMixin:
                 "learning",
                 f"Sleep schema induction: {schemas} reified schema edges",
             )
+
+        # Method consolidation — the solver's verified solutions are
+        # mined for strategy signatures shared across distinct goals.
+        # This is DreamCoder-style library refactoring applied to
+        # reasoning methods: compression over the day's proofs becomes
+        # the recognition model wake-time solving consults.
+        method_library = getattr(self.brain.frontal, "method_library", None)
+        problem_solver = getattr(self.brain.frontal, "problem_solver", None)
+        if method_library is not None and problem_solver is not None:
+            mined = method_library.consolidate(problem_solver.solutions)
+            if mined.get("created") or mined.get("reinforced"):
+                self._emit_live_thought(
+                    "learning",
+                    f"Sleep method consolidation: {mined.get('created', 0)} new, "
+                    f"{mined.get('reinforced', 0)} reinforced methods",
+                )
 
     def _rebase_sleep_marks(self, now: float) -> None:
         """Rebase wall-clock marks that landed ahead of *now*.
@@ -939,6 +965,16 @@ class SleepMixin:
         # genuinely recovers and fades a second time.
         if self._drowsy_boundary.just_committed:
             self._announce_drowsiness()
+        elif self._drowsy_boundary.just_released:
+            # The release edge — pressure dropped back below the
+            # deadband, so the fade passed without becoming sleep.
+            # Journal it: the transition is part of the sleep-wake
+            # history even though nothing was announced.
+            record_event(
+                "drowsiness_release",
+                "sleep pressure released below the deadband",
+                adenosine=round(adenosine, 3),
+            )
         # Wake-attempt window: while a wake cascade is still in its
         # switch window (LC's ~23-min time constant), a daemon-side
         # sleep phase at moderate pressure is the flip-flop mid-
@@ -1037,6 +1073,14 @@ class SleepMixin:
         self._body_awake_since = 0.0
         self.client.set_zone(ZONE_SLEEPING)
         self._send_sleep_neuro_impulses()
+
+        # Episode boundary for the TD learner — eligibility traces
+        # from the waking episode must not carry credit into the
+        # first post-sleep update.
+        try:
+            self.brain.frontal.td_learner.reset_traces()
+        except (AttributeError, TypeError):
+            pass
 
         self._engage_sleep_mechanism()
 
@@ -1365,6 +1409,33 @@ class SleepMixin:
         if self._stop_latched:
             return WakeOutcome.BLOCKED
         episode_secs, was_nap, was_user_initiated = self._clear_sleep_flags()
+
+        # Sleep is an episode boundary for the cognitive map: the
+        # egocentric fix clears and the next observation re-anchors —
+        # while every learned place, route, and landmark persists.
+        try:
+            self.brain.temporal.cognitive_map.reset_episode()
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"wake_cycle.reset_episode: {e!r}")
+
+        # Systems consolidation ends the sleep episode: with the
+        # night's learning integrated, guarantee every weakly-connected
+        # concept sits within reach of the network core. No-op under
+        # the canonical edge log (reachability is served by the
+        # similarity provider, not materialized edges).
+        try:
+            self.brain.frontal.network.connect_all_orphans()
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"wake_cycle.connect_all_orphans: {e!r}")
+
+        # Spike timing is a waking-day buffer — expressed synaptic
+        # efficacy persists (it serializes separately), but the raw
+        # pre/post spike trains that produced it do not carry into
+        # the new day.
+        try:
+            self.brain.frontal.stdp.clear_history()
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"wake_cycle.stdp_clear_history: {e!r}")
 
         # Send neurochemical wake impulses to push the emergent phase
         # out of NREM/REM. Without this, the daemon's phase stays

@@ -981,6 +981,25 @@ class PredictiveCodingLayer:
         # ── Level 1: update concept co-occurrence model ──
         self._update_concept_cooccurrence(concept_observation, error.magnitude)
 
+        # Predicted-but-absent concepts over-expected: weaken the
+        # co-occurrence links that produced the expectation so the
+        # model stops forecasting them from this context. Links decay
+        # toward the smoothing prior — never below it.
+        if error.missing_concepts and context is not None:
+            decay = self.learning_rate * error.magnitude
+            for missing in error.missing_concepts:
+                missing_l = missing.lower()
+                for active in context.active_concepts:
+                    active_l = active.lower()
+                    if active_l == missing_l:
+                        continue
+                    links = self._concept_cooccurrence.get(active_l)
+                    if links is None:
+                        continue
+                    current = links.get(missing_l)
+                    if current is not None and current > self.smoothing_prior:
+                        links[missing_l] = max(self.smoothing_prior, current - decay)
+
         # ── Update history for future context ──
         self._update_history(actual_input)
 

@@ -557,6 +557,7 @@ class Mind(
             # a brain's, not at N2 like a session's.
             is_sleeping=lambda: self._is_sleeping or (self._headless and self.is_hypnagogic),
             get_user_name=self.user_profile.get_name,
+            get_user_facts=lambda: self.user_profile.all_facts,
             channel=channel,
             on_channel_speech=self._hear_channel,
         )
@@ -591,6 +592,7 @@ class Mind(
                 mode="offline" if self._offline else None,
             ),
             voice=lambda text: self._emit_live_thought("play", text),
+            narrate=self._arcade_narrate,
             image_dir=os.path.join(self.data_dir, "arcade"),
             client=self.client,
         )
@@ -879,6 +881,31 @@ class Mind(
         # Wire the autonomous learner to the cognition engine so
         # _get_recent_learning() can access Wikipedia/GitHub topics.
         self.brain.frontal.set_autonomous_learner(self.learner)
+
+    def _arcade_narrate(
+        self,
+        content: str,
+        intent: str,
+        topics: list[str],
+        metadata: dict,
+    ) -> str | None:
+        """Render an arcade event as speech through the language engine.
+
+        The arcade describes what happened; the Thought → render
+        pipeline owns the words — no first-person lines are recited.
+        """
+        from Self_World.Python.temporal_lobe.base import Thought
+
+        emotion = self.feel()
+        thought = Thought(
+            content=content,
+            intent=intent,
+            emotion=emotion.label,
+            topics=list(topics),
+            confidence=0.85,
+            metadata=dict(metadata),
+        )
+        return self.brain.frontal.language.render(thought, emotion)
 
     def _desktop_look(self) -> str | None:
         """One look through her eye — the optic nerve.

@@ -306,16 +306,23 @@ class DevelopmentalTracker:
         return {
             "current_stage": self._current_stage.name,
             "current_crisis": self._current_stage.crisis,
-            "stages": {
-                stage.name: {
-                    "resolution": self._resolutions[stage].resolution,
-                    "resolved": self._resolutions[stage].resolved,
-                    "positive": self._resolutions[stage].positive,
-                    "evidence_count": len(self._resolutions[stage].evidence),
-                }
-                for stage in IdentityStage
-            },
+            "current_virtue": self._current_stage.virtue,
+            "current_genesis": self._current_stage.genesis_mapping,
+            "stages": {stage.name: self._stage_summary(stage) for stage in self.all_stages},
             "advancement_history": list(self._stage_history),
+        }
+
+    def _stage_summary(self, stage: IdentityStage) -> dict[str, Any]:
+        """Serialize one stage's crisis, virtue, and resolution."""
+        resolution = self.stage_resolution(stage)
+        return {
+            "crisis": stage.crisis,
+            "virtue": stage.virtue,
+            "genesis": stage.genesis_mapping,
+            "resolution": resolution.resolution,
+            "resolved": resolution.resolved,
+            "positive": resolution.positive,
+            "evidence_count": len(resolution.evidence),
         }
 
     def to_dict(self) -> dict[str, Any]:

@@ -45,6 +45,7 @@ from Self_World.Python.frontal_lobe.reasoning.competence import (
     TaskCompetence,
     TaskContext,
 )
+from Self_World.Python.frontal_lobe.reasoning.induction import ExampleInductor
 from Self_World.Python.parietal_lobe.grid import Grid
 from Self_World.Python.parietal_lobe.scene import Scene, perceive
 from Self_World.Python.parietal_lobe.transforms import Transform, Transition, propose
@@ -172,6 +173,12 @@ class SpatialReasoner:
         # instances, by other reasoners. The search policy itself is
         # learned per task family, not just the solutions.
         self._schema_priors: Counter[str] = Counter()
+        # The exemplar inductor — the cheap rule learner that runs
+        # ahead of beam search on each task: observe the transition
+        # pairs, induce a covering rule, and only pay for search when
+        # no simple rule explains the demonstrations.
+        self._inductor = ExampleInductor()
+        self._last_induction: dict[str, Any] | None = None
 
     @staticmethod
     def _family(transform: Transform) -> str:
@@ -756,6 +763,20 @@ class SpatialReasoner:
         def evaluate(transforms: list[Transform]) -> tuple[float, int]:
             return self._evaluate(transforms, transitions)
 
+        # Fast path: the exemplar inductor covers the simple rule
+        # classes (identity, constant, rigid transforms, uniform
+        # recolor, substitution) without paying for beam search.
+        fast = self._try_induction(
+            transitions,
+            queries,
+            scenes,
+            excluded,
+            task_context=task_context,
+            retrieved_skills=retrieved_skills,
+        )
+        if fast is not None:
+            return fast
+
         solved_hyps, frontier, explored = self._search(
             transitions,
             queries,
@@ -806,6 +827,81 @@ class SpatialReasoner:
             nodes_explored=explored,
             guesses=guesses,
             verified_rules=[h.describe() for h in solved_hyps],
+            task_context=task_context,
+            retrieved_skills=retrieved_skills,
+        )
+
+    def _try_induction(
+        self,
+        transitions: list[Transition],
+        queries: list[Grid],
+        scenes: list[Scene],
+        excluded: set[str],
+        *,
+        task_context: TaskContext,
+        retrieved_skills: list[str],
+    ) -> SpatialSolution | None:
+        """Exemplar-induction fast path ahead of beam search.
+
+        Each observed transition is one demonstration epoch for the
+        inductor; a rule that covers every pair is verified exactly
+        against the transitions and, when it reproduces them all,
+        returned as the solution — the roster-caudal "least abstract
+        rule that explains the evidence" tried before the deep
+        search. Returns None when induction finds nothing exact, in
+        which case beam search runs as before.
+        """
+        inductor = ExampleInductor()
+        self._inductor = inductor
+        replaced = False
+        for inp, out in transitions:
+            inductor.begin_frame()
+            inductor.observe(inp, out)
+            if inductor.last_replaced is not None:
+                replaced = True
+        rule = inductor.induce()
+        self._last_induction = {
+            "rule": inductor.describe(),
+            "dictionary_replaced": replaced,
+        }
+        if rule is None:
+            return None
+
+        def apply_rule(grid: Grid, r: Any = rule) -> Grid:
+            out = r.predict(grid)
+            return out if out is not None else grid
+
+        hyp = SpatialHypothesis(
+            [
+                Transform(
+                    f"induced:{rule.describe()}",
+                    apply_rule,
+                    {"induced": rule.describe()},
+                )
+            ],
+            0.0,
+            0,
+        )
+        if hyp.describe() in excluded:
+            return None
+        score, exact = self._evaluate(hyp.transforms, transitions)
+        hyp.score, hyp.exact = score, exact
+        if exact != len(transitions):
+            return None
+
+        predictions = self._predict_all(hyp, queries)
+        # An induced rule that verifies is knowledge too — it joins
+        # the recalled strategy set like any solved hypothesis.
+        self.learn(hyp.transforms)
+        return SpatialSolution(
+            solved=True,
+            hypothesis=hyp,
+            predictions=predictions,
+            hypotheses=[hyp],
+            scenes=scenes,
+            nodes_explored=1,
+            guesses=[predictions],
+            verified_rules=[hyp.describe()],
             task_context=task_context,
             retrieved_skills=retrieved_skills,
         )
@@ -1043,6 +1139,23 @@ class SpatialReasoner:
             if t.describe() not in seen:
                 seen.add(t.describe())
                 proposals.append(t)
+        # Means-ends ordering: the shared competence substrate's
+        # learned effect models predict which proposals advance the
+        # task's inferred goals — try those first so the node budget
+        # is spent on promising expansions. Exact replay still
+        # verifies every candidate; this only orders the search.
+        context = getattr(self, "_active_task", None)
+        if context is not None and proposals:
+            try:
+                state = self._transition_state(intermediates[0][0])
+                proposals.sort(
+                    key=lambda t: self.task_competence.predicted_goal_gain(
+                        context, t.describe(), state
+                    ),
+                    reverse=True,
+                )
+            except Exception as e:  # noqa: BLE001 — ordering must not break search
+                logger.debug(f"parietal_lobe.spatial.solver._expand_hypothesis: {e!r}")
         for transform in proposals:
             fam = self._family(transform)
             preferred = (

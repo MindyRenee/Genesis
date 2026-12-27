@@ -259,10 +259,7 @@ def route_parietal_math(question: str, faculty: Any | None = None) -> ParietalAn
         literal = _literal_after(text)
         if literal is None:
             # Two-value means: "heronian mean of 3 and 5".
-            nums = [
-                float(v)
-                for v in re.findall(r"(?<![\w.])-?\d+(?:\.\d+)?(?![\w.])", text)
-            ]
+            nums = [float(v) for v in re.findall(r"(?<![\w.])-?\d+(?:\.\d+)?(?![\w.])", text)]
             if "heronian" in lower and len(nums) >= 2:
                 try:
                     value = faculty.heronian_mean(nums[0], nums[1])
@@ -321,8 +318,7 @@ def route_parietal_math(question: str, faculty: Any | None = None) -> ParietalAn
                     )
                 elif "coefficient of variation" in lower or re.search(r"\bcv\b", lower):
                     answer = (
-                        "coefficient of variation = "
-                        f"{faculty.coefficient_of_variation(numeric):g}"
+                        f"coefficient of variation = {faculty.coefficient_of_variation(numeric):g}"
                     )
                 elif "trimmed" in lower:
                     prop = 0.1
@@ -347,8 +343,7 @@ def route_parietal_math(question: str, faculty: Any | None = None) -> ParietalAn
                     if km is None:
                         return ParietalAnswer(
                             "statistics",
-                            "name the moment's order — '3rd moment' or "
-                            "'moment of order 3'.",
+                            "name the moment's order — '3rd moment' or 'moment of order 3'.",
                             success=False,
                         )
                     k = int(km.group(1) or km.group(2))

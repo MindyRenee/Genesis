@@ -58,6 +58,7 @@ import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from Inner_World.Python.brain_waves import (
@@ -272,6 +273,7 @@ class CognitiveState:
     comprehension_metaphor: str | None = None
     comprehension_irony: bool | None = None
     comprehension_idiom: str | None = None
+    comprehension_clause_count: int | None = None
     self_monitor_repairs: int | None = None
     td_rpe: float | None = None
 
@@ -368,6 +370,7 @@ class FrontalLobe:
         self._temporal = temporal
         self._parietal = parietal
         self._cerebellum = cerebellum
+        self._data_dir = data_dir
         self._init_core(client, self_model, memory, grown, user_profile)
         self._init_intelligence(network, reasoning, reflection, curiosity, narrative, self_model)
         self._init_composers(data_dir)
@@ -437,11 +440,17 @@ class FrontalLobe:
             else CorrespondenceLedger(self.situation_model)
         )
 
+        # The assertion gate — world-claims judged against the
+        # correspondence ledger for polar questions, and reasoning
+        # claims rendered from their critical assessments. Kept on
+        # self so the evaluation path can mint judgments too.
+        self._assertion_gate = Judge(ledger)
+
         # Question handler — extracted subsystem for question routing.
         self._question_handler = QuestionHandler(
             network=self.network,
             situation_model=self.situation_model,
-            judge=Judge(ledger),
+            judge=self._assertion_gate,
             abstract_reasoner=(self._parietal.abstract if self._parietal is not None else None),
             language=self.language,
             composer=self.composer,
@@ -752,14 +761,30 @@ class FrontalLobe:
             TemporalReasoning,
         )
 
+        # Episode-boundary crash checkpoint — the main state save
+        # runs on shutdown or sleep; this file is the newer-than-save
+        # recovery path restore_checkpoint consults at startup.
+        checkpoint = (
+            Path(self._data_dir) / "task_competence.checkpoint.json" if self._data_dir else None
+        )
         self.task_competence = TaskCompetence(
             network=self.network,
             salience_getter=self._competence_salience,
+            checkpoint_path=checkpoint,
         )
         self.meta_reasoning = MetaReasoning(self.network)
         self.probabilistic_reasoning = ProbabilisticReasoning(self.network)
         self.temporal_reasoning = TemporalReasoning(self.network)
         self.counterfactual_reasoning = CounterfactualReasoning(self.network)
+        # Method library — the wake–sleep recognition model over
+        # problem-solving strategies. Sleep consolidates verified
+        # solutions into reusable methods; wake suggests the best
+        # method for each problem and scores the replay outcome.
+        from .reasoning.method_library import MethodLibrary
+
+        self.method_library = MethodLibrary(
+            path=(str(Path(self._data_dir) / "method_library.json") if self._data_dir else None)
+        )
         self.problem_solver = ProblemSolver(
             self.network,
             reasoning=self.reasoning,
@@ -767,6 +792,7 @@ class FrontalLobe:
             probabilistic=self.probabilistic_reasoning,
             temporal=self.temporal_reasoning,
             counterfactual=self.counterfactual_reasoning,
+            method_library=self.method_library,
         )
 
         # Spatial reasoner — perceptual induction: where semantic
@@ -812,6 +838,7 @@ class FrontalLobe:
             self.network,
             probabilistic=self.probabilistic_reasoning,
         )
+        self.problem_solver.belief_revision = self.belief_revision
 
     def _init_decision_engine(self) -> None:
         """Set up the decision engine and intent→action mapping.
@@ -870,6 +897,8 @@ class FrontalLobe:
             noise=0.03,
             rng=self._rng,
         )
+        self._last_ddm_result: DecisionResult | None = None
+        self._ddm_pending: dict[str, Any] | None = None
 
         # 4. Global workspace — broadcasts cognitive content to all modules.
         self.global_workspace = GlobalWorkspace()
@@ -1030,12 +1059,22 @@ class FrontalLobe:
         cross-module integration that the procedural pipeline alone
         can't provide (Dehaene & Naccache, 2001; Baars, 1988).
         """
+        # Re-wire replaces wiring: drop any stale registrations
+        # before adding the current module set, so a second call
+        # can't leave old instances receiving broadcasts.
+        for module in self.global_workspace.registered_modules:
+            self.global_workspace.unregister_module(module)
         self.global_workspace.register_module(self.attention)
         self.global_workspace.register_module(self.semantic_memory)
         self.global_workspace.register_module(self.damasio_self)
         self.global_workspace.register_module(self.theory_of_mind)
         self.global_workspace.register_module(self.working_memory)
         self.global_workspace.register_module(self.curiosity)
+        # Speech responders: regions that can answer a heard
+        # broadcast. Hers answers only overheard speech worth a
+        # reply — channel messages are already handled by the
+        # volition respond pipeline.
+        self.global_workspace.register_responder(self._workspace_heard_responder)
         # The loop runs both ways: neurochemistry modulates ignition
         # (brain waves gate the threshold), and ignition modulates
         # neurochemistry — each ignition event produces the
@@ -1082,8 +1121,55 @@ class FrontalLobe:
                 CHEM_ACETYLCHOLINE,
                 (0.008 + margin * 0.012) * scale,
             )
+            # Heard speech gets a reply chance: registered regions
+            # answer what they can, and a reply re-enters the field
+            # as an utterance — her answer to the room, not just a
+            # log line.
+            kind = item.metadata.get("kind")
+            if kind in {"heard", "overheard"}:
+                reply = self.global_workspace.respond_to(item)
+                if reply:
+                    self.global_workspace.broadcast(
+                        content=reply,
+                        source="utterance",
+                        activation=min(0.9, item.activation),
+                        metadata={
+                            "kind": "utterance",
+                            "reply_to": str(item.content)[:120],
+                        },
+                    )
         except (OSError, ConnectionError, RuntimeError, AttributeError) as e:
             logger.debug(f"frontal_lobe.prefrontal._on_workspace_ignition: {e!r}")
+
+    def _workspace_heard_responder(self, item: WorkspaceItem) -> str | None:
+        """Answer overheard speech worth a reply.
+
+        Channel messages (``heard``) are already answered by the
+        volition respond pipeline — this responder declines them.
+        ``overheard`` speech is different: it reached the field as
+        ambient perception, and whether it deserves an answer is a
+        cognitive judgment. Only speech that asks something or names
+        her earns a turn; everything else stays background.
+        """
+        if item.metadata.get("kind") != "overheard":
+            return None
+        text = str(item.content)
+        if not text:
+            return None
+        addressed = "?" in text
+        if not addressed:
+            profile = getattr(self, "user_profile", None)
+            pattern = profile.name_pattern() if profile is not None else ""
+            if pattern and re.search(pattern, text, re.IGNORECASE):
+                addressed = True
+        if not addressed:
+            return None
+        try:
+            response, _ = self.think(f"(overheard speech) {text}")
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"frontal_lobe.prefrontal._workspace_heard_responder: {e!r}")
+            return None
+        return response if response and response.strip() else None
 
     def _exclusion_surprise(self, surprisal: float, impossible: bool) -> None:
         """LC phasic burst on a violated option space.
@@ -1125,6 +1211,41 @@ class FrontalLobe:
         """
         if len(self.exclusion) < 2:
             return
+        # The disjunctive syllogism's ¬P step: "not the cat" prunes
+        # the named candidate outright — warrant transfer raises the
+        # survivors' mass, and a two-option space collapses to its
+        # residue without waiting for a positive mention.
+        negated = [
+            c
+            for c in self.exclusion.posterior()
+            if isinstance(c, str)
+            and re.search(
+                rf"\b(?:not|no|isn't|wasn't|never)\s+(?:the\s+|a\s+|an\s+)?"
+                rf"{re.escape(c)}\b",
+                user_input,
+                re.IGNORECASE,
+            )
+        ]
+        if negated:
+            elim = self.exclusion.eliminate(*negated)
+            if elim.eliminated:
+                logger.debug(
+                    "referent space: eliminated %s (transferred %s)",
+                    elim.eliminated,
+                    {k: round(v, 3) for k, v in elim.transferred.items()},
+                )
+            if elim.falsified:
+                self.exclusion.reset()
+                return
+            if elim.resolved is not None:
+                # The residue is the referent — collapse the space
+                # onto it exactly as a positive realization would.
+                obs = self.exclusion.observe(elim.resolved)
+                try:
+                    self.working_memory.central_executive.direct_attention({}, [str(obs.resolved)])
+                except Exception as e:  # noqa: BLE001
+                    logger.debug(f"frontal_lobe.prefrontal._resolve_referent_space: {e!r}")
+                return
         realized = [
             c
             for c in self.exclusion.posterior()
@@ -1136,6 +1257,11 @@ class FrontalLobe:
         if len(realized) > 1:
             return
         obs = self.exclusion.observe(realized[0])
+        # An impossible realization means the candidate space itself
+        # was wrong — her referent model failed, which is exactly the
+        # kind of miss the error monitor exists to price.
+        if obs.impossible or obs.falsified:
+            self.error_monitor.raise_caution(0.1, channel="decision")
         try:
             self.working_memory.central_executive.direct_attention({}, [str(obs.resolved)])
         except Exception as e:  # noqa: BLE001
@@ -1228,6 +1354,10 @@ class FrontalLobe:
         # Active goals let Genesis explain *why* it is asking or thinking
         # about something. Goals are resolved when the user answers.
         self._goals: list[Goal] = []
+        # Stances minted from this cycle's critical assessments —
+        # the assertoric shadow of what epistemic scrutiny did to
+        # each reasoning claim, kept for introspection.
+        self._last_judgments: list = []
 
         # Last testable claim it made, so a user correction can target it.
         self._last_hypothesis: tuple[str, str, str | RelationType] | None = None
@@ -4122,6 +4252,15 @@ class FrontalLobe:
             comprehension_result.propositions,
             context=user_input,
         )
+        # Surface grounding quality as a parse diagnostic — propositions
+        # whose arguments didn't bind to known concepts are exactly what
+        # the learning system should notice.
+        if comprehension_result.grounded:
+            if any(not g.fully_grounded for g in comprehension_result.grounded):
+                comprehension_result.diagnostics.append("ungrounded_arguments")
+            min_grounding = min(g.grounding_confidence for g in comprehension_result.grounded)
+            if min_grounding < 0.5:
+                comprehension_result.diagnostics.append("weak_grounding")
 
         # The shared language geometry observes the same parsed
         # utterance grounding just produced — direction keeps heard
@@ -4145,6 +4284,7 @@ class FrontalLobe:
         # so it remembers the metaphor and can reason about it
         # later, rather than computing and discarding it each turn.
         self._interpret_metaphor(comprehension_result)
+        self._interpret_idiom(comprehension_result)
 
         # ── 0.5 Self-directed learning — extract facts from user input ──
         # Before processing the input, try to learn from it. This means
@@ -4161,7 +4301,7 @@ class FrontalLobe:
         al = getattr(self, "_autonomous_learner", None)
         if al is not None:
             try:
-                al.learn_from_observation(user_input)
+                al.learn_from_observation(user_input, taught=self.teaching_mode)
                 al.perceptual_learning(user_input)
             except Exception as e:  # noqa: BLE001
                 logger.debug(
@@ -4216,6 +4356,34 @@ class FrontalLobe:
                     self._store_metaphor_understanding(metaphor, interpretation)
             except Exception as e:  # noqa: BLE001
                 logger.debug(f"frontal_lobe.prefrontal._think_comprehend_and_predict: {e!r}")
+
+    def _interpret_idiom(self, comprehension_result: ComprehensionResult) -> None:
+        """Store a detected idiom's meaning in the concept network.
+
+        Idioms are non-compositional — detecting "kick the bucket"
+        without recording what it means leaves the comprehension
+        result as a label with no content. The meaning is looked up
+        in the figurative processor's idiom table and attached to the
+        idiom's concept so it persists like any other learned fact.
+        """
+        idiom = comprehension_result.idiom
+        if not idiom:
+            return
+        try:
+            idiom_text, _detected_meaning = idiom
+            meaning = self.comprehension.figurative.get_idiom_meaning(idiom_text)
+            if meaning:
+                self._store_idiom_understanding(idiom_text, meaning)
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"frontal_lobe.prefrontal._interpret_idiom: {e!r}")
+
+    def _store_idiom_understanding(self, idiom_text: str, meaning: str) -> None:
+        """Attach an idiom's meaning to its concept in the network."""
+        concept = self.network.get_concept(idiom_text)
+        if concept is None:
+            concept = self.network.add_concept(idiom_text, confidence=0.6, origin="conversation")
+        if concept.properties.get("idiom_meaning") != meaning:
+            concept.properties["idiom_meaning"] = meaning
 
     def _pre_input_prediction(self) -> tuple[Prediction, list]:
         """Stage 0.5 predictive coding — generate the prediction BEFORE
@@ -4483,7 +4651,15 @@ class FrontalLobe:
             raw_drive = 0.7 * _finite_or(prediction_error.magnitude, 0.0) + 0.3 * abs(
                 _finite_or(getattr(perception, "sentiment", 0.0), 0.0)
             )
-            capture_drive = _finite_or(raw_drive * (0.5 + dodson), 0.0)
+            # Allostatic strain blunts orienting — a self-model under
+            # regulatory load captures less of the unexpected.
+            strain_damp = (
+                0.5
+                if self._last_inference_reading is not None
+                and self._last_inference_reading.is_strained
+                else 1.0
+            )
+            capture_drive = _finite_or(raw_drive * (0.5 + dodson) * strain_damp, 0.0)
             self.attention.capture(
                 prediction_error.unexpected_concepts[0],
                 drive=capture_drive,
@@ -4867,9 +5043,22 @@ class FrontalLobe:
             is_question=user_input.strip().endswith("?"),
         )
         if bonded:
+            # Dyadic synchrony amplifies attachment — an exchange the
+            # inference model reads as in-sync is worth more bond than
+            # an uncoupled or discordant one.
+            sync_boost = (
+                1.5
+                if self._last_inference_reading is not None
+                and self._last_inference_reading.is_in_sync
+                else 1.0
+            )
             bond = (
                 self.user_profile.deepen_bond(
-                    self._BOND_BASE_RATE + self._BOND_WARMTH_RATE * max(user_affect.valence, 0.0)
+                    sync_boost
+                    * (
+                        self._BOND_BASE_RATE
+                        + self._BOND_WARMTH_RATE * max(user_affect.valence, 0.0)
+                    )
                 )
                 if self.user_profile is not None
                 else 0.0
@@ -5107,7 +5296,13 @@ class FrontalLobe:
             add_brain_wave_drive(BrainWave.BETA2, 0.2)
             # Activate a task for this goal so it can be marked complete
             task_name = perception.intent.value
-            self.executive.switch_task(task_name)
+            switch = self.executive.switch_task(task_name)
+            # Task-set reconfiguration costs: the first decision after
+            # a switch is slower and less accurate (Monsell, 2003).
+            # Raise the DDM threshold by the charged RT cost so this
+            # turn's evidence accumulation pays it.
+            if switch is not None and switch.rt_cost > 0:
+                self.drift_diffusion.set_threshold(self.drift_diffusion.threshold + switch.rt_cost)
             task = self.executive.active_task_obj
             if task:
                 task.goal = goal
@@ -6092,6 +6287,7 @@ class FrontalLobe:
             comprehension_idiom=(
                 comprehension_result.idiom[0] if comprehension_result.idiom else None
             ),
+            comprehension_clause_count=comprehension_result.clause_count,
             self_monitor_repairs=self_monitor_repair_count,
             td_rpe=None,  # filled after TD update below
         )
@@ -6139,6 +6335,21 @@ class FrontalLobe:
             self.error_monitor.raise_caution(0.15, channel="decision")
         if answer_assessment and answer_assessment.confidence < 0.2:
             self.error_monitor.raise_caution(0.1, channel="decision")
+
+        # Composite answer quality — relevance, groundedness,
+        # completeness, honesty. A low score on an answer that did
+        # get committed is the self-improvement signal: it raises
+        # caution on similar questions in the future.
+        try:
+            quality = self.self_assessment.score_answer_quality(
+                response,
+                perception.raw_text,
+                perception.topics,
+            )
+            if quality < 0.3:
+                self.error_monitor.raise_caution((0.3 - quality) * 0.3, channel="decision")
+        except AttributeError:
+            pass
 
         # ── 10.7 Metacognitive surprise → caution ──
         # The recursive metacognitive model's feedback tells us how
@@ -6534,6 +6745,13 @@ class FrontalLobe:
         if perception.topics and answer_assessment:
             for gap_topic in answer_assessment.missing_topics:
                 self.self_assessment.remember_gap(gap_topic)
+        # The assessment's prioritized gap list is the curiosity
+        # engine's steering input — she wonders most about what she
+        # has been asked and could not answer.
+        try:
+            self.curiosity.prioritize_concepts(self.self_assessment.get_learning_priorities()[:5])
+        except AttributeError:
+            pass
 
         # Compose text for ALL curiosity questions (not just should_ask)
         # so that when the user asks "what are you curious about?" they
@@ -6701,6 +6919,12 @@ class FrontalLobe:
             )
             # Record co-occurrences between topics and thought metadata
             if thought.topics:
+                # Her own response concepts co-activate each other at
+                # response strength — what she says binds tighter than
+                # what merely crossed domains in one turn.
+                self.plasticity.record_co_occurrences(
+                    thought.topics, strength=self.plasticity.CO_OCCURRENCE_RESPONSE
+                )
                 all_concepts = list(set(perception.topics + thought.topics))
                 self.plasticity.record_co_occurrences(
                     all_concepts, strength=self.plasticity.CO_OCCURRENCE_CROSS
@@ -7295,6 +7519,28 @@ class FrontalLobe:
             if result is not None:
                 break
 
+        # Record the outcome for introspection: a reached decision
+        # carries its evidence trail; an undecided accumulation
+        # reports which option is closest and what's driving it.
+        self._last_ddm_result = result
+        if result is None:
+            leader = max(
+                self.drift_diffusion.options,
+                key=lambda o: self.drift_diffusion.get_progress(o),
+                default=None,
+            )
+            self._ddm_pending = (
+                {
+                    "option": leader,
+                    "progress": self.drift_diffusion.get_progress(leader),
+                    "evidence": self.drift_diffusion.get_evidence(leader),
+                    "sources": self.drift_diffusion.get_sources(leader),
+                }
+                if leader is not None
+                else None
+            )
+        else:
+            self._ddm_pending = None
         return result
 
     def _learn_word_from_labeling(self, user_input: str, emotion: EmotionalState) -> None:
@@ -7555,6 +7801,16 @@ class FrontalLobe:
         # network actually changes in response to evidence.
         assessments = [assessment for _result, assessment in evaluated]
         self.belief_revision.revise_batch(assessments)
+        # Render each assessed claim through the assertion gate —
+        # the recommendation becomes a stance in the same
+        # assertoric vocabulary world-claims use.
+        try:
+            self._last_judgments = [
+                self._assertion_gate.of_assessment(result.conclusion, assessment)
+                for result, assessment in evaluated
+            ][-50:]
+        except (AttributeError, KeyError):
+            self._last_judgments = []
         return [result for result, _assessment in evaluated]
 
     def _pursue_unresolved_goals(self) -> list[ReasoningResult]:
@@ -7681,10 +7937,19 @@ class FrontalLobe:
         elif step.step_type == "verify":
             step_goal_type = GoalType.UNDERSTAND
 
+        # Resolve/compare steps target the composite "A vs B" goal
+        # string — split it so the solver gets the pair, not the
+        # literal text, as the goal concept.
+        goal_concept = step.target_concept
+        secondary_goal = ""
+        if step_goal_type in (GoalType.RESOLVE, GoalType.COMPARE) and " vs " in goal_concept:
+            goal_concept, _, secondary_goal = goal_concept.partition(" vs ")
+
         solution = self.problem_solver.solve(
-            step.target_concept,
+            goal_concept,
             goal_type=step_goal_type,
             reason=f"plan step: {step.description}",
+            secondary_goal=secondary_goal,
         )
 
         success = solution.verified and bool(solution.all_knowledge)
@@ -9054,6 +9319,8 @@ class FrontalLobe:
             parts.append("Irony detected")
         if state.comprehension_idiom:
             parts.append(f"Idiom detected: {state.comprehension_idiom}")
+        if state.comprehension_clause_count is not None and state.comprehension_clause_count > 1:
+            parts.append(f"Clauses parsed: {state.comprehension_clause_count}")
         self._introspect_learning_systems(parts)
 
     def _introspect_learning_systems(self, parts: list[str]) -> None:
@@ -9065,7 +9332,23 @@ class FrontalLobe:
         stdp_stats = self.stdp.get_statistics()
         parts.append(
             f"STDP: {stdp_stats['total_potentiated']} potentiated, "
-            f"{stdp_stats['total_depressed']} depressed"
+            f"{stdp_stats['total_depressed']} depressed, "
+            f"modulator={self.stdp.get_modulator():.2f}, "
+            f"LTP@+20ms={self.stdp.compute_stdp_window(20.0):.3f}, "
+            f"LTD@-20ms={self.stdp.compute_stdp_window(-20.0):.3f}"
+        )
+        # Strongest expressed synapse — the pair whose learned
+        # efficacy currently carries the most signal.
+        connections = self.synapses.connections()
+        if connections:
+            (pre, post), _w = max(connections.items(), key=lambda kv: kv[1])
+            parts.append(
+                f"Strongest synapse: {pre} → {post} "
+                f"(w={self.stdp.get_synaptic_weight(pre, post):.2f})"
+            )
+        parts.append(
+            f"Hebbian plasticity: {self.plasticity.total_updates} updates, "
+            f"modulator={self.plasticity.get_modulator():.2f}"
         )
         td_stats = self.td_learner.get_statistics()
         parts.append(

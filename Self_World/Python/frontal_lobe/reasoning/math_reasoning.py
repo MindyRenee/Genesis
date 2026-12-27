@@ -1588,21 +1588,25 @@ def prove(statement: str) -> ProofResult:
     # ── Strategy 1: Arithmetic identity (verify by computation) ──
     result = _prove_arithmetic_identity(statement, lower)
     if result is not None:
+        result.proof_type = "arithmetic_identity"
         return result
 
     # ── Strategy 2: Even/odd properties ──
     result = _prove_even_odd(lower)
     if result is not None:
+        result.proof_type = "even_odd"
         return result
 
     # ── Strategy 3: Proof by induction (sum formulas) ──
     result = _prove_induction(lower)
     if result is not None:
+        result.proof_type = "induction"
         return result
 
     # ── Strategy 4: Algebraic identity (verify by expansion) ──
     result = _prove_algebraic_expansion(statement, lower)
     if result is not None:
+        result.proof_type = "algebraic_expansion"
         return result
 
     return ProofResult(
@@ -2569,10 +2573,13 @@ def _try_proof(question: str, lower: str) -> MathResult | None:
     """Detect proof requests like 'prove that ...'."""
     if lower.startswith("prove ") or lower.startswith("show that "):
         result = prove(question)
+        steps = [f"{s.statement} ({s.justification})" for s in result.steps]
+        if result.proof_type:
+            steps.insert(0, f"strategy: {result.proof_type}")
         return MathResult(
             result.conclusion,
             "proof",
-            [f"{s.statement} ({s.justification})" for s in result.steps],
+            steps,
             result.success,
         )
     return None

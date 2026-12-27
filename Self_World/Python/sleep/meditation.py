@@ -208,6 +208,10 @@ class MeditationMixin:
             self._meditation_next_impulse_at = now_mono + 10.0
             try:
                 self.emit_meditation_impulses()
+                # Each calming round also lets the concept field
+                # settle — meditation quiets ongoing activation, not
+                # just the neuromodulatory tone.
+                self.brain.frontal.network.decay_activation(rate=0.15)
             except Exception as e:  # noqa: BLE001 — impulses are advisory
                 logger.debug(f"sleep.meditation._advance_meditation: {e!r}")
 

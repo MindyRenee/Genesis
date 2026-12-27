@@ -410,6 +410,23 @@ class Curiosity:
             if topic and isinstance(topic, str):
                 self._broadcast_concepts.append(topic)
 
+    def prioritize_concepts(self, names: list[str]) -> int:
+        """Feed self-identified learning priorities into the focus pool.
+
+        The self-assessment's gap ledger names what she most needs to
+        learn; those become wondering targets alongside conscious
+        content — the epistemic-gap half of the curiosity loop.
+        Already-queued names are not duplicated.
+        """
+        queued = set(self._broadcast_concepts)
+        added = 0
+        for name in names:
+            if name and name not in queued:
+                self._broadcast_concepts.append(name)
+                queued.add(name)
+                added += 1
+        return added
+
     def current_focus_concepts(self) -> list[str]:
         """Return the strongest current world-concept attentional targets."""
         return self._collect_focus_concepts(None)

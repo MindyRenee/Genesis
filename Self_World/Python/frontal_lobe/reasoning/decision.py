@@ -224,7 +224,8 @@ class DecisionOutcome:
             lines.append(
                 f"  {c.action_type.value}: "
                 f"score={c.composite_score:.3f}, "
-                f"conf={c.confidence:.2f}{marker}"
+                f"conf={c.confidence:.2f}, "
+                f"bg={c.bg_disinhibition:.2f}{marker}"
             )
         if self.notes:
             lines.append(f"  notes: {'; '.join(self.notes)}")

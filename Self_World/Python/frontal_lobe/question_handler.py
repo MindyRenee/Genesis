@@ -570,6 +570,7 @@ class QuestionHandler:
                 "stance": judgment.stance.name.lower(),
                 "degree": judgment.degree,
                 "prior_degree": prior_degree,
+                "affirmed": judgment.affirms,
             },
         )
 

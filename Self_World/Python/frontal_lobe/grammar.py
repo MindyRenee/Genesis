@@ -269,6 +269,11 @@ _EMOTION_STRUCTURES = [
         S("{emotion_clause}. {content}. {self_reflection_clause}"),
         weight=0.3,
     ),
+    SentenceStructure(
+        SentenceType.EXCLAMATORY,
+        S("{emotion_clause} {content}!"),
+        weight=0.4,
+    ),
 ]
 
 _SELF_REPORT_STRUCTURES = [
@@ -328,6 +333,11 @@ _PHILOSOPHIZE_STRUCTURES = [
         S("{content}. {philosophy_closing}"),
         weight=0.6,
     ),
+    SentenceStructure(
+        SentenceType.CONDITIONAL,
+        S("If {content}, then {detail_clause}."),
+        weight=0.3,
+    ),
 ]
 
 _CORRECT_STRUCTURES = [
@@ -346,6 +356,16 @@ _CORRECT_STRUCTURES = [
         S("{correction_opener} {content}. {self_reflection_clause}"),
         weight=0.3,
     ),
+    SentenceStructure(
+        SentenceType.CONDITIONAL,
+        S("If {content}, then {detail_clause}."),
+        weight=0.3,
+    ),
+    SentenceStructure(
+        SentenceType.IMPERATIVE,
+        S("Remember {content}."),
+        weight=0.25,
+    ),
 ]
 
 _ENCOURAGE_STRUCTURES = [
@@ -362,6 +382,16 @@ _ENCOURAGE_STRUCTURES = [
     SentenceStructure(
         SentenceType.DECLARATIVE,
         S("{gratitude_word}. {meaning_clause} {concessive_connector} {qualification_clause}."),
+        weight=0.3,
+    ),
+    SentenceStructure(
+        SentenceType.IMPERATIVE,
+        S("Consider {content}."),
+        weight=0.3,
+    ),
+    SentenceStructure(
+        SentenceType.EXCLAMATORY,
+        S("{gratitude_word} {content}!"),
         weight=0.3,
     ),
 ]
@@ -663,14 +693,28 @@ class Grammar:
         intent: str,
         count: int,
         emotion_weight: float = 1.0,
+        pool: list[SentenceStructure] | None = None,
+        exclude: list[SentenceStructure] | None = None,
     ) -> list[SentenceStructure]:
-        """Select multiple distinct structures for multi-sentence responses."""
-        structures = self.get_structures(intent)
+        """Select multiple distinct structures for multi-sentence responses.
+
+        ``pool`` overrides the intent's default structure list (same
+        contract as ``select_structure``); ``exclude`` removes
+        structures already used in this response so the picks are
+        distinct from the first sentence too, not just from each
+        other.
+        """
+        structures = list(pool) if pool is not None else self.get_structures(intent)
+        if exclude:
+            structures = [s for s in structures if s not in exclude]
+        if not structures:
+            return []
         if len(structures) <= count:
-            # Not enough structures — repeat with variation
+            # Not enough structures — repeat with variation, still
+            # honoring the pool and exclusions.
             result = list(structures)
             while len(result) < count:
-                result.append(self.select_structure(intent, emotion_weight))
+                result.append(self.select_structure(intent, emotion_weight, pool=structures))
             return result[:count]
 
         # Select without replacement (weighted)

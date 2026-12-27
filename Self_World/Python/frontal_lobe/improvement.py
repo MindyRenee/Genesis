@@ -735,8 +735,7 @@ class SelfImprovement:
                 continue
             rate = cat_stats["rate"]
             lines.append(
-                f"    {category.value}: {cat_stats['accepted']}/"
-                f"{cat_stats['total']} ({rate:.0%})"
+                f"    {category.value}: {cat_stats['accepted']}/{cat_stats['total']} ({rate:.0%})"
             )
 
         return "\n".join(lines)
@@ -1539,9 +1538,7 @@ class SelfImprovement:
                 return False
         # ``logger.`` calls need a module-level binding — run_experiment
         # applies the proposal verbatim and will not inject one.
-        if re.search(r"\blogger\.", proposal.proposed_code) and not _module_has_logger(
-            file_source
-        ):
+        if re.search(r"\blogger\.", proposal.proposed_code) and not _module_has_logger(file_source):
             return False
         return True
 

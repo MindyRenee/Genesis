@@ -81,6 +81,11 @@ class ConceptArchive:
                 "WHERE alias != normalize_alias(alias)",
             )
 
+    @property
+    def db_path(self) -> Path:
+        """Filesystem path of the archive database (diagnostics)."""
+        return self._db_path
+
     # ─── Write path ───────────────────────────────────────────────
 
     def archive_concept(
@@ -88,14 +93,17 @@ class ConceptArchive:
         concept_id: str,
         data: dict[str, Any],
         aliases: set[str],
-    ) -> None:
+    ) -> int:
         """Store a concept dict and index its aliases.
 
         The canonical ID is always indexed as an alias so
         ``find_by_alias`` resolves both names and IDs. Aliases are
         normalized to lowercase for case-insensitive lookup.
+
+        Returns the archived count (0 when the archive is closed) so
+        callers can distinguish a landed write from a degraded one.
         """
-        self.archive_concepts_batch([(concept_id, data, aliases)])
+        return self.archive_concepts_batch([(concept_id, data, aliases)])
 
     def archive_concepts_batch(
         self,
@@ -332,7 +340,7 @@ class ConceptArchive:
     def __enter__(self) -> ConceptArchive:
         return self
 
-    def __exit__(self, exc_type: object, exc_val: object, exc_tb: object) -> None:
+    def __exit__(self, _exc_type: object, _exc_val: object, _exc_tb: object) -> None:
         self.close()
 
 

@@ -82,6 +82,8 @@ from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, RelationTyp
 from .reasoner import ReasoningStrategy
 
 if TYPE_CHECKING:
+    from .belief_revision import BeliefRevision
+    from .method_library import Method, MethodLibrary
     from .reasoner import (
         CounterfactualReasoning,
         MetaReasoning,
@@ -234,6 +236,8 @@ class Solution:
             f"Problem: {self.problem.goal} ({self.problem.goal_type.value}) — {status}",
             f"Confidence: {self.confidence:.2f}",
         ]
+        if self.problem.parent_goal:
+            lines.append(f"  subgoal of: {self.problem.parent_goal}")
         if self.verification_basis:
             lines.append(f"Basis: {self.verification_basis}")
         if self.blocked_reason:
@@ -276,6 +280,8 @@ class ProblemSolver:
         probabilistic: ProbabilisticReasoning | None = None,
         temporal: TemporalReasoning | None = None,
         counterfactual: CounterfactualReasoning | None = None,
+        belief_revision: BeliefRevision | None = None,
+        method_library: MethodLibrary | None = None,
     ) -> None:
         """Initialize with a concept network and optional reasoning engines.
 
@@ -297,6 +303,15 @@ class ProblemSolver:
             counterfactual: Counterfactual reasoning engine — provides
                 the ``counterfactual`` operator for what-if analysis.
                 If None, counterfactual operator is skipped.
+            belief_revision: Belief revision engine — applies
+                non-destructive downgrades when a RESOLVE problem
+                identifies a contradictory edge pair. If None, the
+                operator only weighs support without revising weights.
+            method_library: Wake–sleep method learner — ``suggest``
+                returns the best replayable method for the problem's
+                goal type and its evidence channels boost matching
+                steps; the solve's verified outcome is reported back
+                through ``observe_use``. If None, no method guidance.
         """
         self.network = network
         self.reasoning = reasoning
@@ -304,6 +319,8 @@ class ProblemSolver:
         self.probabilistic = probabilistic
         self.temporal = temporal
         self.counterfactual = counterfactual
+        self.belief_revision = belief_revision
+        self.method_library = method_library
         self._solutions: list[Solution] = []
         self._solved_count = 0
         self._blocked_count = 0
@@ -383,6 +400,7 @@ class ProblemSolver:
         # 1. Cycle and depth guards.
         goal_key = problem.key
         if problem.depth >= _MAX_DEPTH:
+            problem.status = ProblemStatus.BLOCKED
             return Solution(
                 problem=problem,
                 verified=False,
@@ -390,6 +408,7 @@ class ProblemSolver:
                 blocked_reason=f"max depth ({_MAX_DEPTH}) reached",
             )
         if goal_key in visited:
+            problem.status = ProblemStatus.BLOCKED
             return Solution(
                 problem=problem,
                 verified=False,
@@ -397,9 +416,11 @@ class ProblemSolver:
                 blocked_reason="circular dependency detected",
             )
         visited = visited | {goal_key}
+        problem.status = ProblemStatus.IN_PROGRESS
 
         # 2. Goal check — is the goal already satisfied?
         if self._is_satisfied(problem):
+            problem.status = ProblemStatus.SOLVED
             step = SolutionStep(
                 description=f"already understand {problem.goal}",
                 operator="goal_check",
@@ -425,14 +446,25 @@ class ProblemSolver:
             sub_sol = self._solve(sub, visited)
             sub_solutions.append(sub_sol)
 
-        # 5. Apply operators to the problem itself.
-        steps = self._apply_operators(problem, sub_solutions)
+        # 5. Apply operators to the problem itself. When the method
+        # library has a replayable method for this goal type, its
+        # evidence channels guide the operators — recognition before
+        # re-derivation.
+        method = self.method_library.suggest(problem) if self.method_library is not None else None
+        steps = self._apply_operators(problem, sub_solutions, method=method)
 
         # 6. Verify — is the goal now satisfied?
         verified = self._verify(problem, steps, sub_solutions)
 
+        # The suggested method's replay outcome is the recognition
+        # model's training signal: verified solves raise reliability,
+        # failures lower it toward the archive floor.
+        if method is not None and self.method_library is not None:
+            self.method_library.observe_use(method.method_id, verified)
+
         # Compute overall confidence from steps and sub-solutions.
         confidence = self._compute_confidence(steps, sub_solutions, verified)
+        problem.status = ProblemStatus.SOLVED if verified else ProblemStatus.OPEN
 
         return Solution(
             problem=problem,
@@ -678,6 +710,7 @@ class ProblemSolver:
         self,
         problem: Problem,
         sub_solutions: list[Solution],
+        method: Method | None = None,
     ) -> list[SolutionStep]:
         """Apply reasoning operators to the problem.
 
@@ -773,6 +806,17 @@ class ProblemSolver:
             steps,
             selected_strategy,
         )
+
+        # Method guidance: a suggested method's evidence channels are
+        # the relations that verified problems of this goal type
+        # before — steps gathering those channels get the same
+        # confidence boost a selected reasoning strategy earns.
+        if method is not None:
+            method_rels = set(method.relations)
+            for step in steps:
+                step_rels = {k[0] for k in step.knowledge}
+                if step_rels & method_rels:
+                    step.confidence = min(1.0, step.confidence + 0.1)
 
         return steps
 
@@ -980,13 +1024,37 @@ class ProblemSolver:
 
         # Find contradiction edges.
         evidence: list[str] = []
+        relations_between: list[RelationType] = []
         for edge in self.network.get_edges(problem.goal, "both"):
             other = edge.target if edge.source == problem.goal else edge.source
-            if other == problem.secondary_goal and edge.relation in (
-                RelationType.CONTRADICTS,
-                RelationType.OPPOSITE_OF,
-            ):
-                evidence.append(f"{edge.source} {edge.relation.value} {edge.target}")
+            if other == problem.secondary_goal:
+                if edge.relation in (RelationType.CONTRADICTS, RelationType.OPPOSITE_OF):
+                    evidence.append(f"{edge.source} {edge.relation.value} {edge.target}")
+                if edge.relation not in relations_between:
+                    relations_between.append(edge.relation)
+
+        # Actuate the revision: when two distinct claims compete
+        # between the same pair, downgrade both non-destructively so
+        # the contradiction is recorded without deleting either side.
+        # Prefer content relations over the CONTRADICTS/OPPOSITE_OF
+        # marker edges when both are present.
+        claim_relations = [
+            r
+            for r in relations_between
+            if r not in (RelationType.CONTRADICTS, RelationType.OPPOSITE_OF)
+        ]
+        revision_relations = claim_relations if len(claim_relations) >= 2 else relations_between
+        if self.belief_revision is not None and len(revision_relations) >= 2:
+            records = self.belief_revision.resolve_contradiction_non_destructive(
+                problem.goal,
+                problem.secondary_goal,
+                revision_relations[0],
+                revision_relations[1],
+            )
+            if records:
+                evidence.append(
+                    f"belief revision: {len(records)} edge(s) downgraded non-destructively"
+                )
 
         knowledge: list[tuple[str, str, float]] = []
         if support_a > support_b:
@@ -1099,13 +1167,15 @@ class ProblemSolver:
         # beyond what causal edges merely imply.
         lived_before: list[str] = []
         lived_after: list[str] = []
+        lived_during: list[str] = []
         if self.temporal is not None:
             try:
                 lived_before = self.temporal.query_before(problem.goal)[:5]
                 lived_after = self.temporal.query_after(problem.goal)[:5]
+                lived_during = self.temporal.query_during(problem.goal)[:5]
             except Exception:  # noqa: BLE001
                 pass
-        if not before and not after and not lived_before and not lived_after:
+        if not before and not after and not lived_before and not lived_after and not lived_during:
             return None
         knowledge: list[tuple[str, str, float]] = []
         evidence: list[str] = []
@@ -1123,12 +1193,16 @@ class ProblemSolver:
             rel = self.temporal.temporal_infer(name, problem.goal)
             knowledge.append(("lived_after", name, 0.5))
             evidence.append(f"{name} happened after {problem.goal} ({rel.value})")
+        for name in lived_during:
+            knowledge.append(("lived_during", name, 0.5))
+            evidence.append(f"{name} unfolded during {problem.goal}")
         return SolutionStep(
             description=f"temporal ordering for {problem.goal}",
             operator="temporal_order",
             result=(
                 f"ordered {len(before)} causes, {len(after)} effects, "
-                f"{len(lived_before) + len(lived_after)} lived events"
+                f"{len(lived_before) + len(lived_after) + len(lived_during)} "
+                "lived events"
             ),
             evidence=evidence,
             knowledge=knowledge,

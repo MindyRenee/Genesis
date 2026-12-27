@@ -817,6 +817,7 @@ class TaskCompetence:
         match_threshold: float = _MATCH_THRESHOLD,
         network: ConceptNetwork | None = None,
         salience_getter: Callable[[], float] | None = None,
+        checkpoint_path: Path | None = None,
     ) -> None:
         self.match_threshold = match_threshold
         self.network = network
@@ -824,9 +825,19 @@ class TaskCompetence:
         # that consolidates reads the same ambient dopamine/arousal
         # state instead of each caller threading it through.
         self.salience_getter = salience_getter
+        # Crash-recovery file — written at each episode boundary so a
+        # mid-run crash can't take what the episode just earned. The
+        # clean state save still owns shutdown persistence; this is
+        # the newer-than-save recovery path restore_checkpoint reads.
+        self._checkpoint_path = checkpoint_path
         self.schemas: dict[str, TaskSchema] = {}
         self.skills: dict[str, LearnedSkill] = {}
         self.transition_count = 0
+
+    def _save_episode_checkpoint(self) -> None:
+        """Advisory episode-boundary checkpoint — never interrupts play."""
+        if self._checkpoint_path is not None:
+            self.save_checkpoint(self._checkpoint_path)
 
     def _ambient_salience(self) -> float:
         """Current neuromodulatory gain; 1.0 when unmodulated."""
@@ -1289,6 +1300,7 @@ class TaskCompetence:
             )
 
         if not success or verification_score < 0.999 or salience < _SALIENCE_FLOOR:
+            self._save_episode_checkpoint()
             return None
 
         if verification not in _VERIFICATION_RANK:
@@ -1322,6 +1334,7 @@ class TaskCompetence:
             if family:
                 schema.family_priors[family] = schema.family_priors.get(family, 0) + 1
         self._ground_skill(context, skill)
+        self._save_episode_checkpoint()
         return skill
 
     def _write_skill(
@@ -1386,6 +1399,7 @@ class TaskCompetence:
                     "domain": context.signature.domain,
                     "verification": skill.verification,
                     "steps": str(len(skill.steps)),
+                    "step_labels": ",".join(skill.step_labels()[:8]),
                     "successes": str(skill.successes),
                     "failures": str(skill.failures),
                 },

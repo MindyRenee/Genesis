@@ -1659,6 +1659,17 @@ class EmotionalRegulator:
         self._throttle_callback = throttle
         self._unthrottle_callback = unthrottle
 
+    def set_felt_callback(self, on_felt: Callable[[str], None]) -> None:
+        """Provide a callback fired when the dominant emotion label shifts.
+
+        The thalamic relay carries a KIND_FELT kind — "limbic state
+        shifted" — reserved for exactly this signal. The regulator's
+        metronome already samples the felt state every step; a label
+        transition is the moment the shift becomes real, so the
+        callback fires here rather than at the next turn boundary.
+        """
+        self._on_felt_shift = on_felt
+
     def notify_rest_ended(self) -> None:
         """Called when a meditation or sleep session ends.
 
@@ -1685,6 +1696,13 @@ class EmotionalRegulator:
                 return
             emotion = self._get_emotion()
             if emotion:
+                label = getattr(emotion, "label", "")
+                if label and label != getattr(self, "_last_felt_label", None):
+                    self._last_felt_label = label
+                    try:
+                        self._on_felt_shift(label)
+                    except Exception:
+                        logger.debug("felt-shift callback failed", exc_info=True)
                 self._regulate(emotion)
                 if emotion.label in ("stressed", "overwhelmed", "anxious"):
                     interval = 1.5

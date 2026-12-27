@@ -8,6 +8,7 @@ import logging
 import os
 import threading
 import time
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
 from Self_World.Python.genesis_client.protocol import (
@@ -1310,6 +1311,22 @@ class LifecycleMixin:
                 self.brain.frontal.network.archive_size,
             )
 
+        # Crash-recovery checkpoint — the episode-boundary file may
+        # carry transitions newer than the clean save (a crash
+        # mid-run); restore_checkpoint adopts it only when it knows
+        # strictly more, so an older file can never erase live
+        # learning.
+        try:
+            outcome = self.brain.frontal.task_competence.restore_checkpoint(
+                Path(self.data_dir) / "task_competence.checkpoint.json"
+            )
+            if outcome == "loaded":
+                logger.info("task_competence adopted crash checkpoint")
+            elif outcome == "unknown":
+                logger.warning("task_competence checkpoint unreadable — kept live state")
+        except (AttributeError, OSError) as e:
+            logger.debug(f"task_competence checkpoint restore: {e!r}")
+
     @staticmethod
     def _stage_component(component: Any) -> Any:
         """Copy a component into an uninitialized staging object."""
@@ -1779,6 +1796,9 @@ class LifecycleMixin:
             horn = getattr(self, "horn_memory", None)
             if horn is not None:
                 horn.save(os.path.join(self.data_dir, "horn_memory.npz"))
+            method_library = getattr(self.brain.frontal, "method_library", None)
+            if method_library is not None:
+                method_library.save()
             if not self.user_profile.save():
                 return False
         except Exception as e:  # noqa: BLE001

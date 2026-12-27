@@ -418,10 +418,12 @@ class GlobalWorkspace:
     def respond_to(self, item: WorkspaceItem) -> str | None:
         """Ask registered regions for a reply to an ignited item.
 
-        Only heard speech is answered. Other broadcasts stay what they
-        are: information available to every region, not a prompt.
+        Only heard speech is answered — speech addressed to her
+        (``heard``) or merely overheard nearby (``overheard``).
+        Other broadcasts stay what they are: information available to
+        every region, not a prompt.
         """
-        if item.metadata.get("kind") != "heard":
+        if item.metadata.get("kind") not in {"heard", "overheard"}:
             return None
         with self._lock:
             responders = list(self._responders)

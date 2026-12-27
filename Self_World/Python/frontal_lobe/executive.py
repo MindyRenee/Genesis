@@ -294,6 +294,9 @@ class ExecutiveFunction:
         # Learned success rate per action kind, so arbitration is biased
         # by observed outcomes rather than declared confidence alone.
         self._kind_reliability: dict[str, tuple[int, int]] = {}
+        # Most recent switch record — the cost it charged is what the
+        # next decision actually pays.
+        self.last_switch: SwitchResult | None = None
         # Optional restraint hook. Given a proposed objective it
         # returns a reason it must not proceed, or None. A declined
         # objective is recorded (it stays legible) but never
@@ -493,10 +496,14 @@ class ExecutiveFunction:
         ]
         if not actionable:
             return None
+        # Arbitration is biased by observed outcomes: each kind's
+        # learned reliability (success rate over past intentions of
+        # that kind, prior-weighted) scales its declared confidence —
+        # a kind that keeps failing loses to one that keeps working.
         selected = max(
             actionable,
             key=lambda c: (
-                c.priority * c.confidence,
+                c.priority * c.confidence * self.intention_reliability(c.kind),
                 -c.attempts,
             ),
         )
@@ -839,12 +846,14 @@ class ExecutiveFunction:
         rt_cost = self.switch_rt_cost * practice_factor
         accuracy_cost = self.switch_accuracy_cost * practice_factor
 
-        return SwitchResult(
+        result = SwitchResult(
             from_task=from_task,
             to_task=task_name,
             rt_cost=rt_cost,
             accuracy_cost=accuracy_cost,
         )
+        self.last_switch = result
+        return result
 
     @property
     def active_task(self) -> str:

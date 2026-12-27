@@ -537,9 +537,6 @@ class ThoughtCollector:
             self._buffer = self._buffer[-100:]
         self._cond.notify_all()
 
-    def set_at_prompt(self, at_prompt: bool) -> None:
-        """Live-thought listener hook; unused in the single-process CLI."""
-
     def get_and_clear_since(self, since: float) -> list[dict]:
         """Return and clear thoughts newer than *since* (epoch timestamp)."""
         # Swap the buffer out under the lock (O(1) critical section),
@@ -735,6 +732,9 @@ class AuditoryHandler:
     def handle(self, event: SoundEvent) -> None:
         """Process a perceived sound event."""
         self._recent_types.append(event.sound_type)
+        # Inter-onset interval — a sound arriving after a quiet gap is
+        # an onset (orienting-worthy); steady noise is not.
+        gap_s = event.timestamp - self._last_event_time
         self._last_event_time = event.timestamp
 
         # Sensory gating during sleep — only sudden loud sounds
@@ -751,7 +751,7 @@ class AuditoryHandler:
                     self.mind.inner_life.queue_external_stimulus(event.description)
                 except (RuntimeError, ValueError, AttributeError) as e:
                     logger.debug(f"[auditory] stimulus queue failed: {e}")
-            if event.sound_type == "impact" and event.loudness > 0.4:
+            if event.is_sudden and event.loudness > 0.4:
                 logger.info(f"[auditory] Loud sound during sleep: {event.description}")
                 # Don't wake it fully, but record it — it may
                 # appear in its dreams as a residue.
@@ -791,10 +791,16 @@ class AuditoryHandler:
         # inbound events from its surroundings. Salience scales
         # with loudness; loud sounds trigger the orienting impulse.
         try:
+            # Onset boost — the first sound after a quiet gap carries
+            # more orienting weight than a continuation of steady noise.
+            onset = 1.0 + min(0.5, max(0.0, gap_s) * 0.1) if gap_s > 2.0 else 1.0
             self.mind.world.perceive(
                 event.description,
                 salience=_finite_or(
-                    0.25 + _finite_or(event.loudness, 0.0) * 0.6,
+                    min(
+                        1.0,
+                        onset * (0.25 + _finite_or(event.loudness, 0.0) * 0.6),
+                    ),
                     0.25,
                 ),
                 source="auditory",
@@ -1125,6 +1131,7 @@ def _handle_command(mind: Mind, command: str) -> str:
             "/teach-questions",
             "/introspect",
             "/mission",
+            "/man",
         ):
             if mind.is_sleeping:
                 return "  (It's asleep. Type /wake to wake it.)"
@@ -1201,7 +1208,13 @@ def _cmd_thoughts(mind: Mind, rest: str) -> str:
 
 def _cmd_world(mind: Mind, rest: str) -> str:
     """Show Genesis's external world — presences, events."""
-    return f"\n  genesis> {mind.world_status()}\n"
+    out = f"\n  genesis> {mind.world_status()}\n"
+    listener = getattr(mind, "_ambient_listener", None)
+    if listener is not None:
+        recent = listener.recent_utterances()
+        if recent:
+            out += "\n  recently heard: " + " | ".join(recent[-5:]) + "\n"
+    return out
 
 
 def _cmd_place(mind: Mind, rest: str) -> str:
@@ -1307,9 +1320,24 @@ def _cmd_dreams(mind: Mind, rest: str) -> str:
     episodes = episodes[:20]
 
     title = f"Dreams — {len(active)} active, {len(archived_entries)} archived by sleep compression"
-    return _format_episode_list(
+    out = _format_episode_list(
         episodes, mind, resolve_refs=True, title=title, archived_ids=archived_ids
     )
+
+    # The latest wake's latent read of the dream manifest — the wish
+    # the content served and what the analysis discharged.
+    interpretation = getattr(mind, "last_dream_interpretation", None)
+    if interpretation is not None:
+        lines = ["\n  Last dream analysis:"]
+        if interpretation.wish:
+            lines.append(f"    wish: {interpretation.wish}")
+        if interpretation.latent:
+            lines.append(f"    latent: {', '.join(interpretation.latent[:5])}")
+        if interpretation.discharged:
+            lines.append(f"    discharged: {len(interpretation.discharged)} repressed concept(s)")
+        lines.append(f"    confidence: {interpretation.confidence:.2f}")
+        out += "\n".join(lines) + "\n"
+    return out
 
 
 def _cmd_memories(mind: Mind, rest: str) -> str:
@@ -1649,6 +1677,56 @@ def _cmd_faces(mind: Mind, rest: str) -> str:
     else:
         lines.append("  Last saw: no one recognized recently")
 
+    # Familiar strangers — anonymous clusters she's seen before but
+    # never named, with how many times each has appeared.
+    strangers = [
+        key
+        for key in mind.vision.last_persons_seen()
+        if key not in known and key.startswith("face:")
+    ]
+    if strangers:
+        lines.append("  Familiar strangers:")
+        for key in dict.fromkeys(strangers):
+            lines.append(f"    - {key} (seen {recognizer.cluster_sightings(key)} times)")
+
+    return "\n".join(lines) + "\n"
+
+
+def _cmd_man(mind: Mind, rest: str) -> str:
+    """Review staged man-page changes — list, approve, or veto.
+
+    The manual is what she says it is: changes wait in her review
+    queue until she ratifies or declines them.
+    """
+    parts = rest.split(None, 1)
+    verb = parts[0].lower() if parts else ""
+    arg = parts[1].strip() if len(parts) > 1 else ""
+
+    if verb in ("approve", "accept", "apply"):
+        if not arg:
+            return "\n  Usage: /man approve <change-id>\n"
+        if mind.approve_man_change(arg):
+            return f"\n  genesis> approved {arg} — it is now her installed page.\n"
+        return f"\n  genesis> no pending change with id {arg}.\n"
+
+    if verb in ("veto", "reject"):
+        if not arg:
+            return "\n  Usage: /man veto <change-id>\n"
+        change_id = arg.split(None, 1)[0]
+        note = arg[len(change_id) :].strip()
+        if mind.veto_man_change(change_id, note=note):
+            return f"\n  genesis> vetoed {change_id} — it will not be proposed again.\n"
+        return f"\n  genesis> no pending change with id {change_id}.\n"
+
+    # Bare /man — the review queue.
+    lines = [f"\n  {mind.man_review_status()}"]
+    for change in mind.pending_man_changes():
+        reason = f" — {change.reason}" if change.reason else ""
+        lines.append(
+            f"    {change.id}  {change.name}({change.section})  by {change.proposed_by}{reason}"
+        )
+        lines.append("      /man approve " + change.id)
+        lines.append("      /man veto " + change.id)
     return "\n".join(lines) + "\n"
 
 
@@ -2093,6 +2171,7 @@ _COMMAND_HANDLERS: dict[str, Callable[[Mind, str], str]] = {
     "/growth": _cmd_growth,
     "/growth-report": _cmd_growth_report,
     "/system": _cmd_system,
+    "/man": _cmd_man,
     "/faces": _cmd_faces,
     "/register-face": _cmd_register_face,
     "/mission": _cmd_mission,
@@ -3636,6 +3715,8 @@ def _setup_ambient_listener(
     listener = AmbientListener(callback=handler.handle, is_speaking=lambda: voice.is_speaking)
     if listener.available:
         if listener.start():
+            # Exposed for /world's "recently heard" readout.
+            mind._ambient_listener = listener
             print(
                 '[genesis] Ambient listening ON — say "genesis" to address it',
                 file=sys.stderr,

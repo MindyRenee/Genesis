@@ -394,7 +394,14 @@ def test_generative_engine_greet() -> None:
     engine = GenerativeLanguage(model, seed=42)
     emotion = _make_emotion()
 
-    text = engine.greet(emotion, first=True)
+    thought = Thought(
+        content="greeting",
+        intent="greet",
+        emotion=emotion.label,
+        confidence=0.9,
+        metadata={"first_interaction": True},
+    )
+    text = engine.generate(thought, emotion)
     # Without a graph, the greeting may be empty or minimal
     assert isinstance(text, str)
 
@@ -405,7 +412,13 @@ def test_generative_engine_farewell() -> None:
     engine = GenerativeLanguage(model, seed=42)
     emotion = _make_emotion(valence=0.3)
 
-    text = engine.farewell(emotion)
+    thought = Thought(
+        content="farewell",
+        intent="farewell",
+        emotion=emotion.label,
+        confidence=0.9,
+    )
+    text = engine.generate(thought, emotion)
     assert len(text) > 0
 
 
@@ -415,7 +428,14 @@ def test_generative_engine_acknowledge() -> None:
     engine = GenerativeLanguage(model, seed=42)
     emotion = _make_emotion()
 
-    text = engine.acknowledge(emotion, topic="cognition")
+    thought = Thought(
+        content="cognition",
+        intent="acknowledge",
+        emotion=emotion.label,
+        confidence=0.6,
+        topics=["cognition"],
+    )
+    text = engine.generate(thought, emotion)
     assert len(text) > 0
 
 
@@ -425,7 +445,14 @@ def test_generative_engine_self_report() -> None:
     engine = GenerativeLanguage(model, seed=42)
     emotion = _make_emotion()
 
-    text = engine.self_report(emotion)
+    thought = Thought(
+        content=model.name or "identity",
+        intent="self_report",
+        emotion=emotion.label,
+        confidence=0.8,
+        self_reflection=True,
+    )
+    text = engine.generate(thought, emotion)
     assert len(text) > 0
 
 
@@ -496,7 +523,14 @@ def test_generative_engine_philosophize() -> None:
     engine = GenerativeLanguage(model, seed=42)
     emotion = _make_emotion(creativity=0.7)
 
-    text = engine.philosophize(emotion, topic="cognition")
+    thought = Thought(
+        content="cognition",
+        intent="philosophize",
+        emotion=emotion.label,
+        confidence=0.6,
+        self_reflection=True,
+    )
+    text = engine.generate(thought, emotion)
     assert len(text) > 0
 
 
@@ -506,7 +540,13 @@ def test_generative_engine_express_emotion() -> None:
     engine = GenerativeLanguage(model, seed=42)
     emotion = _make_emotion(label="positive", valence=0.4)
 
-    text = engine.express_emotion(emotion)
+    thought = Thought(
+        content=emotion.label,
+        intent="express_emotion",
+        emotion=emotion.label,
+        confidence=0.8,
+    )
+    text = engine.generate(thought, emotion)
     assert len(text) > 0
 
 
@@ -603,7 +643,12 @@ def test_generative_engine_vary() -> None:
     engine = GenerativeLanguage(model, seed=42)
     emotion = _make_emotion()
 
-    text = engine.vary("This is a test sentence. It has two parts.", emotion)
+    text = engine.voice.apply(
+        ["This is a test sentence.", "It has two parts."],
+        emotion,
+        "inform",
+        brain_waves=engine.current_brain_waves,
+    )
     assert len(text) > 0
     assert text[0].isupper()
 
@@ -683,8 +728,13 @@ def test_integration_greeting_varies() -> None:
 
     greetings = set()
     for _ in range(20):
-        text = engine.greet(emotion, first=False)
-        greetings.add(text)
+        thought = Thought(
+            content="greeting",
+            intent="greet",
+            emotion=emotion.label,
+            confidence=0.9,
+        )
+        greetings.add(engine.generate(thought, emotion))
 
     # Should have at least 2 different greetings
     assert len(greetings) > 1
@@ -704,8 +754,20 @@ def test_integration_emotion_changes_greeting() -> None:
     emotion_negative = _make_emotion(valence=-0.3, label="melancholic")
 
     # Generate farewells with different emotions — should not crash
-    positive_farewell = engine.farewell(emotion_positive)
-    negative_farewell = engine.farewell(emotion_negative)
+    pos_thought = Thought(
+        content="farewell",
+        intent="farewell",
+        emotion=emotion_positive.label,
+        confidence=0.9,
+    )
+    neg_thought = Thought(
+        content="farewell",
+        intent="farewell",
+        emotion=emotion_negative.label,
+        confidence=0.9,
+    )
+    positive_farewell = engine.generate(pos_thought, emotion_positive)
+    negative_farewell = engine.generate(neg_thought, emotion_negative)
     assert isinstance(positive_farewell, str)
     assert isinstance(negative_farewell, str)
 

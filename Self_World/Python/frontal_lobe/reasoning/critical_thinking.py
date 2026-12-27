@@ -258,6 +258,7 @@ class CriticalThinker:
         self.network = network
         self._assessments: list[CriticalAssessment] = []
         self._downgraded_count = 0
+        self._upgraded_count = 0
         self._rejected_count = 0
         self._fallacy_count = 0
 
@@ -270,6 +271,11 @@ class CriticalThinker:
     def downgraded_count(self) -> int:
         """Total claims downgraded by critical evaluation."""
         return self._downgraded_count
+
+    @property
+    def upgraded_count(self) -> int:
+        """Total claims raised by corroborating evidence."""
+        return self._upgraded_count
 
     @property
     def rejected_count(self) -> int:
@@ -337,6 +343,20 @@ class CriticalThinker:
         if fallacies:
             notes.append(f"{len(fallacies)} fallacy flags")
 
+        # Polarity invariant — every item in the supporting list must
+        # carry supports=True and every disconfirming item False. The
+        # lists are already segregated, so the flag is the item's own
+        # statement of which side it argues; a mismatch means a
+        # gatherer drifted and the weights below would mislead.
+        misplaced = sum(1 for e in supporting if not e.supports) + sum(
+            1 for d in disconfirming if d.supports
+        )
+        if misplaced:
+            logger.debug(
+                "critical_thinking: %d evidence items carry the wrong polarity flag for their list",
+                misplaced,
+            )
+
         assessment = CriticalAssessment(
             original_confidence=result.confidence,
             revised_confidence=revised,
@@ -355,6 +375,8 @@ class CriticalThinker:
             del self._assessments[: len(self._assessments) - 500]
         if assessment.is_downgraded:
             self._downgraded_count += 1
+        if assessment.is_upgraded:
+            self._upgraded_count += 1
         if recommendation == AssessmentRecommendation.REJECT:
             self._rejected_count += 1
         self._fallacy_count += len(fallacies)
@@ -808,6 +830,7 @@ class CriticalThinker:
         """Serialize state for persistence."""
         return {
             "downgraded_count": self._downgraded_count,
+            "upgraded_count": self._upgraded_count,
             "rejected_count": self._rejected_count,
             "fallacy_count": self._fallacy_count,
             "recent_assessments": [
@@ -827,9 +850,11 @@ class CriticalThinker:
     def restore_from_dict(self, data: dict[str, object]) -> None:
         """Restore state from persistence."""
         downgraded = data.get("downgraded_count", 0)
+        upgraded = data.get("upgraded_count", 0)
         rejected = data.get("rejected_count", 0)
         fallacy = data.get("fallacy_count", 0)
         self._downgraded_count = int(downgraded) if isinstance(downgraded, (int, float)) else 0
+        self._upgraded_count = int(upgraded) if isinstance(upgraded, (int, float)) else 0
         self._rejected_count = int(rejected) if isinstance(rejected, (int, float)) else 0
         self._fallacy_count = int(fallacy) if isinstance(fallacy, (int, float)) else 0
 

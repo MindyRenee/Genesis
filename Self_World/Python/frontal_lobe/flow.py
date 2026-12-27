@@ -417,6 +417,11 @@ class FlowGenerator:
 
         visited_regions: set[bytes] = set()
 
+        # Hamiltonian energy at the start: symplectic Euler with
+        # friction should never gain energy. If it does, the hub
+        # swirl is injecting it — damp the momentum back down.
+        h_start = 0.5 * float(p @ p) + self._potential(theta)
+
         for _ in range(max_steps):
             # Compute gradient at current position
             grad = self._gradient(theta)
@@ -449,6 +454,14 @@ class FlowGenerator:
                 # Only apply the swirl near significant hubs
                 if hub_weight > 1.0:
                     theta = self._apply_hub_swirl(theta, hub_angles)
+
+            # Energy check: H = ½|p|² + U(θ). Friction only removes
+            # energy, so H above the starting value means the swirl
+            # injected energy the integrator can't dissipate — halve
+            # the momentum and let the flow re-settle.
+            energy = 0.5 * float(p @ p) + self._potential(theta)
+            if energy > h_start + 0.5:
+                p = p * 0.5
 
             # Check if we've been in this region before
             region = self._region_of(theta)

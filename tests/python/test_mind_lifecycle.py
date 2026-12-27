@@ -376,8 +376,8 @@ def test_learn_urge_uses_synchronous_cycle(tmp_path):
 
     mind._perform_learn()
 
-    mind.learner.learn_once.assert_called_once_with()
-    mind.learner.volition_grant.assert_not_called()
+    mind.learner.volition_grant.assert_called_once_with()
+    mind.learner.learn_once.assert_not_called()
 
 
 def test_metronome_pumps_sleep_only(tmp_path):

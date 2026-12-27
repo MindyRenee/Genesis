@@ -557,29 +557,40 @@ class GraphWalkGenerator:
     # ─── Walk parameters ───────────────────────────────────────
 
     def _walk_depth(self, emotion: EmotionalState) -> int:
-        """How many hops to walk, modulated by emotional state.
+        """How many hops to walk, modulated by emotional state and
+        personality.
 
-        Base: 2 hops. High creativity → 3. Low engagement → 1.
+        Base: 2 hops. High creativity or high openness → 3. Low
+        engagement or high neuroticism → 1. High conscientiousness
+        keeps walks purposeful — a disciplined mind doesn't meander
+        even when curious.
         """
         depth = 2
-        if emotion.creativity > 0.6:
+        if emotion.creativity > 0.6 or self._personality.openness > 0.75:
             depth = 3
-        if emotion.openness_to_engage < 0.3:
+        if emotion.openness_to_engage < 0.3 or self._personality.neuroticism > 0.65:
             depth = 1
         if emotion.alertness > 0.7:
             depth = max(depth, 2)  # alert → at least 2 hops
+        if self._personality.conscientiousness > 0.8 and emotion.caution > 0.4:
+            depth = min(depth, 2)
         return depth
 
     def _branch_factor(self, emotion: EmotionalState) -> int:
-        """How many edges to follow per hop, modulated by emotional state.
+        """How many edges to follow per hop, modulated by emotional
+        state and personality.
 
-        Base: 2. High creativity → 3. High caution → 1.
+        Base: 2. High creativity or high openness → 3. High caution
+        or high neuroticism → 1. High conscientiousness narrows to
+        focused pursuit rather than sprawling.
         """
         branch = 2
-        if emotion.creativity > 0.6:
+        if emotion.creativity > 0.6 or self._personality.openness > 0.75:
             branch = 3
-        if emotion.caution > 0.6:
+        if emotion.caution > 0.6 or self._personality.neuroticism > 0.65:
             branch = 1
+        if self._personality.conscientiousness > 0.8:
+            branch = min(branch, 2)
         return branch
 
     # ─── Graph walk ────────────────────────────────────────────

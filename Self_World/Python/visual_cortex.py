@@ -412,4 +412,15 @@ class VisualCortex:
             "mtl_examples": self.mtl.n_examples,
             "mtl_concepts": self.mtl.n_concepts,
             "mtl_trained": self.mtl.W is not None,
+            # Reconstruction fidelity — how faithfully the bridge
+            # round-trips embeddings and VTC cycles.
+            "mtl_embedding_reconstruction_mse": self.mtl.embedding_reconstruction_mse,
+            "mtl_embedding_reconstruction_relative_error": (
+                self.mtl.embedding_reconstruction_relative_error
+            ),
+            "mtl_embedding_reconstruction_cosine": self.mtl.embedding_reconstruction_cosine,
+            "mtl_vtc_cycle_reconstruction_mse": self.mtl.vtc_cycle_reconstruction_mse,
+            "mtl_vtc_cycle_reconstruction_relative_error": (
+                self.mtl.vtc_cycle_reconstruction_relative_error
+            ),
         }

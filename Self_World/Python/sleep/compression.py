@@ -582,6 +582,15 @@ class SleepCompressor:
                 stats["hg_rebuilt"] = 1.0
                 stats["hg_distinct_edges"] = float(rebuilt)
                 stats["hg_snr_estimate"] = self.holographic_graph.snr_estimate
+                # Fidelity check — holographic recall is approximate;
+                # measure whether a sample of journaled associations
+                # survives the encode/unbind transform after rebuild.
+                journal = getattr(self.holographic_graph, "_journal", None) or {}
+                if journal:
+                    sample = [(s, r, t, w) for (s, r, t), w in list(journal.items())[:200]]
+                    fidelity = self.holographic_graph.association_fidelity(sample, top_k=10)
+                    stats["hg_recall_at_k"] = fidelity.get("recall_at_k", 0.0)
+                    stats["hg_mrr"] = fidelity.get("mean_reciprocal_rank", 0.0)
                 logger.info(
                     "Rebuilt holographic graph from %d journaled edges (cycle %d, snr ~%.2f)",
                     rebuilt,

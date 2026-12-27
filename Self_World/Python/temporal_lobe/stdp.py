@@ -247,6 +247,10 @@ class STDP:
         modulator = state.get("modulator")
         if isinstance(modulator, (int, float)):
             self.set_modulator(float(modulator))
+        # Restored efficacies are already bounded to [0, 1] — the
+        # renormalize pass is the compatibility seam for stores that
+        # predate bounded writes.
+        self.renormalize()
 
     def renormalize(self) -> None:
         """Compatibility no-op; synaptic efficacy is already bounded to [0, 1]."""
@@ -273,6 +277,13 @@ class STDP:
         for pre, post, _delta_t, rule_delta in pending:
             delta = self.learning_rate * rule_delta * modulator
             if abs(delta) < 1e-12:
+                gated += 1
+                continue
+
+            # Depression requires an expressed synapse — a negative
+            # delta on a connection that was never expressed would
+            # only write a zero entry into the store.
+            if delta < 0 and not self.synapses.has_connection(pre, post):
                 gated += 1
                 continue
 

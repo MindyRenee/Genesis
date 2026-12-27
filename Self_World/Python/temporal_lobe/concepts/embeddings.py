@@ -1348,8 +1348,14 @@ class EmbeddingStore:
 
         try:
             data = np.load(self._path, allow_pickle=False)
+            vectors = data["vectors"].astype(np.float32)
+            # GLOVE_DIM is the contract: a file whose vectors don't
+            # match it is not the GloVe component this store expects —
+            # degrade to no-glove rather than build mismatched blocks.
+            if vectors.ndim != 2 or vectors.shape[1] != self.GLOVE_DIM:
+                raise ValueError(f"glove vectors dim {vectors.shape} != GLOVE_DIM {self.GLOVE_DIM}")
             self._word_list = data["words"]
-            self._word_vectors = data["vectors"].astype(np.float32)
+            self._word_vectors = vectors
             self._word_to_idx = {str(w): i for i, w in enumerate(self._word_list)}
         except (KeyError, ValueError, OSError):
             self._word_vectors = None

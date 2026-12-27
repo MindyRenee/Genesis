@@ -40,6 +40,14 @@ class ConsolidationMixin:
         if col_a == col_b:
             return None  # No bridge needed within same column
 
+        # Dedup: a bridge in either direction already carries the
+        # association — pioneer fibers don't multiply.
+        if (
+            self._edge_key_index.get((concept_a, concept_b, RelationType.BRIDGES)) is not None
+            or self._edge_key_index.get((concept_b, concept_a, RelationType.BRIDGES)) is not None
+        ):
+            return None
+
         return self.add_edge(
             concept_a, concept_b, RelationType.BRIDGES, weight=weight, origin="bridge"
         )
@@ -192,7 +200,7 @@ class ConsolidationMixin:
         # neither concept was just backfilled
         if backfilled_ids is not None and a not in backfilled_ids and b not in backfilled_ids:
             return 0
-        return self._add_bridge_if_new(a, b, 0.3, "bridge")
+        return 1 if self.create_bridge(a, b) is not None else 0
 
     def _create_semantic_bridges(self, backfilled_ids: set[str] | None = None) -> int:
         """Create semantic bridges between related concepts across columns.

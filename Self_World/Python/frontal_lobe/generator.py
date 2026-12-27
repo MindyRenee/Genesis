@@ -363,6 +363,16 @@ class GenerativeLanguage(Language):
         return self._acquisition.learned_chunks
 
     @property
+    def acquisition_stats(self) -> dict:
+        """Statistical-acquisition readout: vocabulary size, inputs seen."""
+        return {
+            "vocabulary_size": self._acquisition.vocabulary_size,
+            "total_inputs": self._acquisition.total_inputs,
+            "learned_words": len(self._acquisition.learned_words),
+            "learned_chunks": len(self._acquisition.learned_chunks),
+        }
+
+    @property
     def user_style_profile(self) -> dict:
         """The user's communication style profile from statistical learning.
 
@@ -886,6 +896,7 @@ class GenerativeLanguage(Language):
         # the content ("A dog is a mammal. A dog is a mammal."). The
         # follow-up structures express reflection, qualification, or
         # engagement WITHOUT repeating the content.
+        used_structures = [first_structure]
         for _ in range(num_sentences - 1):
             followup = self.grammar.select_followup(intent, emotion_weight)
             if followup is None:
@@ -893,6 +904,40 @@ class GenerativeLanguage(Language):
             sentence = self._fill_structure(followup, context, emotion, thought)
             if sentence:
                 sentences.append(sentence)
+                used_structures.append(followup)
+
+        # Intents without follow-up structures would otherwise be
+        # capped at one sentence. select_multiple picks distinct
+        # structures without replacement — restricted to content-free
+        # frames (no {content} slot) so extra sentences qualify or
+        # reflect rather than echo the first sentence's content,
+        # the same anti-echo rule the follow-up pool encodes.
+        extra_pool = [
+            s
+            for s in (pool if pool is not None else self.grammar.get_structures(intent))
+            if "content" not in s.slots
+        ]
+        while len(sentences) < num_sentences and extra_pool:
+            extras = self.grammar.select_multiple(
+                intent,
+                num_sentences - len(sentences),
+                emotion_weight,
+                pool=extra_pool,
+                exclude=used_structures,
+            )
+            if not extras:
+                break
+            added = False
+            for structure in extras:
+                sentence = self._fill_structure(structure, context, emotion, thought)
+                # Punctuation-only fills (every slot empty) are not
+                # sentences — don't count them toward the target.
+                if sentence and re.search(r"\w", sentence):
+                    sentences.append(sentence)
+                    used_structures.append(structure)
+                    added = True
+            if not added:
+                break
 
         # Drop content-free sentences (empty strings, bare punctuation
         # like "." left when every slot in the structure was empty).
@@ -1290,102 +1335,6 @@ class GenerativeLanguage(Language):
     def _split_into_sentences(self, text: str) -> list[str]:
         """Split text into sentences for voice processing."""
         return [s for s in _sentences(text) if s.strip()]
-
-    # ─── Language interface ──────────────────────────
-
-    def greet(self, emotion: EmotionalState, first: bool = False) -> str:
-        """Generate a greeting."""
-        thought = Thought(
-            content="greeting",
-            intent="greet",
-            emotion=emotion.label,
-            confidence=0.9,
-            metadata={"first_interaction": first},
-        )
-        return self.generate(thought, emotion)
-
-    def farewell(self, emotion: EmotionalState) -> str:
-        """Generate a farewell."""
-        thought = Thought(
-            content="farewell",
-            intent="farewell",
-            emotion=emotion.label,
-            confidence=0.9,
-        )
-        return self.generate(thought, emotion)
-
-    def acknowledge(self, emotion: EmotionalState, topic: str = "") -> str:
-        """Generate an acknowledgment."""
-        thought = Thought(
-            content=topic or "acknowledged",
-            intent="acknowledge",
-            emotion=emotion.label,
-            confidence=0.6,
-            topics=[topic] if topic else [],
-        )
-        return self.generate(thought, emotion)
-
-    def self_report(
-        self,
-        emotion: EmotionalState,
-        self_fragments: list[tuple[str, str]] | None = None,
-    ) -> str:
-        """Generate a self-report.
-
-        If ``self_fragments`` is supplied it provides the semantic
-        inventory (typed (kind, text) fragments); otherwise the
-        self-composer is invoked to select identity fragments from
-        the concept network. The language engine composes the actual
-        phrasing — no hardcoded self-description strings are recited.
-        """
-        fragments = self_fragments
-        if fragments is None:
-            # Select identity fragments from the self-model + concept
-            # network rather than reciting a hardcoded self-description.
-            from Self_World.Python.frontal_lobe.composer import SelfComposer
-
-            composer = SelfComposer()
-            fragments = composer.identity_fragments(self.self_model, self._network, emotion)
-        thought = Thought(
-            content=self.self_model.name or "identity",
-            intent="self_report",
-            emotion=emotion.label,
-            confidence=0.8,
-            self_reflection=True,
-            metadata={"self_fragments": fragments, "field": "identity"},
-        )
-        return self.generate(thought, emotion)
-
-    def philosophize(self, emotion: EmotionalState, topic: str = "") -> str:
-        """Generate a philosophical reflection."""
-        thought = Thought(
-            content=topic or "existence",
-            intent="philosophize",
-            emotion=emotion.label,
-            confidence=0.6,
-            self_reflection=True,
-        )
-        return self.generate(thought, emotion)
-
-    def express_emotion(self, emotion: EmotionalState) -> str:
-        """Express an emotional state."""
-        thought = Thought(
-            content=emotion.label,
-            intent="express_emotion",
-            emotion=emotion.label,
-            confidence=0.8,
-        )
-        return self.generate(thought, emotion)
-
-    def vary(self, text: str, emotion: EmotionalState) -> str:
-        """Apply variation to existing text."""
-        sentences = self._split_into_sentences(text)
-        return self.voice.apply(
-            sentences,
-            emotion,
-            "inform",
-            brain_waves=self.current_brain_waves,
-        )
 
     def compose_question(
         self,
