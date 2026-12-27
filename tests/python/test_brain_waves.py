@@ -7,14 +7,15 @@ import sys
 import time
 
 import pytest
-from brain_waves import (
+
+from Inner_World.Python.brain_waves import (
     BrainWave,
     BrainWaveState,
     SleepStage,
     _sleep_stage_from_summary,
     assess_brain_waves,
 )
-from genesis_client.protocol import (
+from Self_World.Python.genesis_client.protocol import (
     PHASE_ACTIVE,
     PHASE_ALERT,
     PHASE_DROWSY,
@@ -27,7 +28,7 @@ from genesis_client.protocol import (
     ZONE_IDLE,
     ZONE_SLEEPING,
 )
-from genesis_client.types import FoldMargins, NeuroSummary
+from Self_World.Python.genesis_client.types import FoldMargins, NeuroSummary
 
 logger = logging.getLogger(__name__)
 
@@ -41,7 +42,7 @@ def _fresh_oscillator():
     Without a reset, a test's spectrum leaks into the next test's
     reading.
     """
-    from brain_waves import reset_oscillator
+    from Inner_World.Python.brain_waves import reset_oscillator
 
     reset_oscillator()
 
@@ -215,7 +216,7 @@ def test_alpha_dominant_at_occipital_for_relaxed_state():
 
 def test_rem_alpha_is_intermittent():
     """REM alpha waxes/wanes on the infraslow envelope."""
-    from brain_waves import BrainWaveOscillator, _sleep_phase_powers
+    from Inner_World.Python.brain_waves import BrainWaveOscillator, _sleep_phase_powers
 
     osc = BrainWaveOscillator()
     summary = _make_summary(arousal=0.6, phase=PHASE_REM)
@@ -238,7 +239,7 @@ def test_rem_alpha_is_intermittent():
 
 def test_rem_theta_uses_sawtooth_carrier():
     """REM theta PAC uses a sawtooth carrier, not a cosine."""
-    from brain_waves import _wave_phase_value
+    from Inner_World.Python.brain_waves import _wave_phase_value
 
     assert _wave_phase_value(BrainWave.THETA, 0.0, "rem") == -1.0
     assert _wave_phase_value(BrainWave.THETA, math.pi, "rem") == 0.0
@@ -266,7 +267,7 @@ def test_sleep_stage_override_drives_nrem_waves():
     assert n2.powers[BrainWave.SIGMA] > n3.powers[BrainWave.SIGMA]
     assert n3.dominant == BrainWave.DELTA, "N3 is slow-wave dominant"
     # Without the override the same summary reads as N3.
-    from brain_waves import reset_oscillator
+    from Inner_World.Python.brain_waves import reset_oscillator
 
     reset_oscillator()
     assert assess_brain_waves(summary).dominant == BrainWave.DELTA
@@ -293,7 +294,7 @@ def test_effective_phase_resolves_waking_low_arousal_to_drowsy():
     """Mind._effective_phase is the chokepoint that keeps layers agreeing."""
     from types import SimpleNamespace
 
-    from frontal_lobe.status import StatusMixin
+    from Self_World.Python.frontal_lobe.status import StatusMixin
 
     effective = StatusMixin._effective_phase
 
@@ -328,7 +329,7 @@ def test_resolved_neuro_summary_gives_sleep_consumers_the_zone_phase():
     """
     from types import SimpleNamespace
 
-    from frontal_lobe.status import StatusMixin
+    from Self_World.Python.frontal_lobe.status import StatusMixin
 
     class _Client:
         def __init__(self, core):
@@ -558,10 +559,10 @@ def _make_wave_state(dominant: BrainWave) -> BrainWaveState:
 
 def test_curiosity_gamma_more_questions():
     """Gamma state produces more curiosity questions than baseline."""
-    from frontal_lobe.reasoning import Reasoner
-    from limbic_system.curiosity import Curiosity
-    from limbic_system.emotion import EmotionalState
-    from temporal_lobe.concepts import ConceptNetwork
+    from Self_World.Python.frontal_lobe.reasoning import Reasoner
+    from Self_World.Python.limbic_system.curiosity import Curiosity
+    from Self_World.Python.limbic_system.emotion import EmotionalState
+    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
 
     emo = EmotionalState(
         label="curious",
@@ -590,7 +591,7 @@ def test_curiosity_gamma_more_questions():
 
 def test_working_memory_gamma_expands_capacity():
     """Gamma state expands working memory capacity."""
-    from memory import WorkingMemory
+    from Inner_World.Python.memory import WorkingMemory
 
     wm = WorkingMemory()
     summary = _make_summary(arousal=0.5, plasticity=0.5, phase=PHASE_ACTIVE)
@@ -609,7 +610,7 @@ def test_working_memory_gamma_expands_capacity():
 
 def test_global_workspace_gamma_lowers_threshold():
     """Gamma lowers the ignition threshold — easier broadcast."""
-    from frontal_lobe.global_workspace import GlobalWorkspace
+    from Self_World.Python.frontal_lobe.global_workspace import GlobalWorkspace
 
     gw = GlobalWorkspace(ignition_threshold=0.7)
 
@@ -631,7 +632,7 @@ def test_global_workspace_gamma_lowers_threshold():
 
 def test_drift_diffusion_gamma_faster_accumulation():
     """Gamma speeds up evidence accumulation vs delta."""
-    from frontal_lobe.reasoning import DriftDiffusionModel
+    from Self_World.Python.frontal_lobe.reasoning import DriftDiffusionModel
 
     gamma = _make_wave_state(BrainWave.GAMMA)
     delta = _make_wave_state(BrainWave.DELTA)
@@ -663,10 +664,10 @@ def test_narrative_delta_suppresses_recording():
     """Delta state suppresses narrative event recording."""
     import time
 
-    from frontal_lobe.narrative import Narrator
-    from frontal_lobe.self_model import SelfModel
-    from limbic_system.emotion import EmotionalState
-    from temporal_lobe.concepts import ConceptNetwork
+    from Self_World.Python.frontal_lobe.narrative import Narrator
+    from Self_World.Python.frontal_lobe.self_model import SelfModel
+    from Self_World.Python.limbic_system.emotion import EmotionalState
+    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
 
     model = SelfModel(born_at=int(time.time() * 1000))
     net = ConceptNetwork()
@@ -698,8 +699,8 @@ def test_narrative_delta_suppresses_recording():
 
 def test_dream_synthesis_theta_more_proposals():
     """Theta (REM) state produces more dream synthesis proposals than delta."""
-    from sleep.dream_synthesis import DreamSynthesis
-    from temporal_lobe.concepts import ConceptNetwork
+    from Self_World.Python.sleep.dream_synthesis import DreamSynthesis
+    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
 
     net = ConceptNetwork()
     # Add some concepts with similar structure
@@ -723,8 +724,8 @@ def test_synaptic_downscaler_body_pressure_drives_shy():
     """SHY renormalisation is proportional, pressure-driven, and
     non-destructive: every edge loses weight ∝ w × rate × dt, no edge
     is deleted, and higher body sleep pressure downscales faster."""
-    from brainstem.architecture import SynapticDownscaler
-    from temporal_lobe.concepts import ConceptNetwork, RelationType
+    from Self_World.Python.brainstem.architecture import SynapticDownscaler
+    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, RelationType
 
     net = ConceptNetwork()
     net.add_concept("a", origin="learned")
@@ -760,9 +761,9 @@ def test_synaptic_downscaler_body_pressure_drives_shy():
 
 def test_voice_brain_waves_modulate_rhythm():
     """Brain wave state modulates voice rhythm."""
-    from frontal_lobe.self_model import PersonalityTraits
-    from frontal_lobe.voice import Voice
-    from limbic_system.emotion import EmotionalState
+    from Self_World.Python.frontal_lobe.self_model import PersonalityTraits
+    from Self_World.Python.frontal_lobe.voice import Voice
+    from Self_World.Python.limbic_system.emotion import EmotionalState
 
     personality = PersonalityTraits()
     voice = Voice(personality, seed=42)
@@ -808,7 +809,7 @@ def test_voice_brain_waves_modulate_rhythm():
 
 def test_derive_self_priority_gamma_dominant():
     """Gamma-dominant brain waves should produce high scheduling priority."""
-    from brain_waves import derive_self_priority
+    from Inner_World.Python.brain_waves import derive_self_priority
 
     state = BrainWaveState(
         dominant=BrainWave.GAMMA,
@@ -841,7 +842,7 @@ def test_derive_self_priority_gamma_dominant():
 
 def test_derive_self_priority_delta_dominant():
     """Delta-dominant brain waves (deep sleep) should produce lowest priority."""
-    from brain_waves import derive_self_priority
+    from Inner_World.Python.brain_waves import derive_self_priority
 
     state = BrainWaveState(
         dominant=BrainWave.DELTA,
@@ -872,7 +873,7 @@ def test_derive_self_priority_delta_dominant():
 
 def test_derive_self_priority_brain_waves_override_body():
     """Brain waves should override the body recommendation when they disagree."""
-    from brain_waves import derive_self_priority
+    from Inner_World.Python.brain_waves import derive_self_priority
 
     # Gamma-dominant (active thinking) but body says deprioritize (tired)
     state = BrainWaveState(
@@ -903,7 +904,7 @@ def test_derive_self_priority_brain_waves_override_body():
 
 def test_derive_self_priority_clamps():
     """Priority values should be within valid ranges."""
-    from brain_waves import derive_self_priority
+    from Inner_World.Python.brain_waves import derive_self_priority
 
     # Extreme gamma
     state = BrainWaveState(
@@ -1019,7 +1020,7 @@ def test_flow_has_epsilon():
 
 def test_theta_gamma_coupling_encoding_phase():
     """Encoding bias → gamma peaks near theta peak (0 rad)."""
-    from brain_waves import compute_theta_gamma_coupling
+    from Inner_World.Python.brain_waves import compute_theta_gamma_coupling
 
     state = assess_brain_waves(
         _make_summary(
@@ -1035,7 +1036,7 @@ def test_theta_gamma_coupling_encoding_phase():
 
 def test_theta_gamma_coupling_retrieval_phase():
     """Retrieval bias → gamma peaks near theta trough (π rad)."""
-    from brain_waves import compute_theta_gamma_coupling
+    from Inner_World.Python.brain_waves import compute_theta_gamma_coupling
 
     state = assess_brain_waves(
         _make_summary(
@@ -1054,7 +1055,7 @@ def test_theta_gamma_coupling_retrieval_phase():
 
 def test_stimulus_modulates_amplitude():
     """Continuous stimulus modulates band amplitude."""
-    from brain_waves import add_stimulus, reset_oscillator
+    from Inner_World.Python.brain_waves import add_stimulus, reset_oscillator
 
     reset_oscillator()
     summary = _make_summary(arousal=0.5, phase=PHASE_ACTIVE)
@@ -1078,7 +1079,7 @@ def test_stimulus_modulates_amplitude():
 
 def test_stimulus_decays():
     """Stimulus decays over time without re-application."""
-    from brain_waves import _get_oscillator, add_stimulus, reset_oscillator
+    from Inner_World.Python.brain_waves import _get_oscillator, add_stimulus, reset_oscillator
 
     reset_oscillator()
     summary = _make_summary(arousal=0.5, phase=PHASE_ACTIVE)
@@ -1115,7 +1116,7 @@ def test_pulse_survives_held_level_on_same_band():
     next hold. This is what lets vision's alpha-blocking pulse
     coexist with the field probe's held substrate level.
     """
-    from brain_waves import (
+    from Inner_World.Python.brain_waves import (
         _get_oscillator,
         add_stimulus,
         hold_stimulus,
@@ -1133,7 +1134,7 @@ def test_pulse_survives_held_level_on_same_band():
 
 def test_negative_stimulus_suppresses_band():
     """Inhibitory stimulus (alpha blocking) lowers band power."""
-    from brain_waves import _get_oscillator, add_stimulus, reset_oscillator
+    from Inner_World.Python.brain_waves import _get_oscillator, add_stimulus, reset_oscillator
 
     reset_oscillator()
     summary = _make_summary(arousal=0.5, phase=PHASE_ACTIVE)
@@ -1168,7 +1169,7 @@ def test_held_stimulus_is_poll_rate_invariant():
     choking on. Hold semantics keep the stimulus at the reported
     level however often it is re-reported.
     """
-    from brain_waves import (
+    from Inner_World.Python.brain_waves import (
         _get_oscillator,
         hold_stimulus,
         reset_oscillator,
@@ -1293,7 +1294,7 @@ def test_early_warning_populates_after_window() -> None:
 
 def test_fold_margins_reach_the_state() -> None:
     """A live body's switch geometry is reported, never inferred."""
-    from brain_waves import _get_oscillator
+    from Inner_World.Python.brain_waves import _get_oscillator
 
     osc = _get_oscillator()
     m = _fold(position=0.7, bistable=True)
@@ -1311,7 +1312,7 @@ def test_kramers_sleepward_excursion_tilts_targets() -> None:
     """A flicker excursion on the wake branch pulls the texture
     sleepward: theta and delta rise, alpha thins — the stage-5
     microstate of the Hori descent riding the targets."""
-    from brain_waves import _get_oscillator
+    from Inner_World.Python.brain_waves import _get_oscillator
 
     osc = _get_oscillator()
     osc._flicker = 0.8  # mid-excursion, no hop bookkeeping needed
@@ -1328,7 +1329,7 @@ def test_kramers_wakeward_excursion_on_the_sleep_branch() -> None:
     """Asleep, the same telegraph visits the *wake* texture — alpha
     and beta intrude while theta thins: micro-arousals, the mirror
     image of the descent flicker."""
-    from brain_waves import _get_oscillator
+    from Inner_World.Python.brain_waves import _get_oscillator
 
     osc = _get_oscillator()
     osc._flicker = 0.8
@@ -1351,7 +1352,7 @@ def test_kramers_hop_rate_ordering_near_fold() -> None:
     """
     import random as _random
 
-    from brain_waves import _get_oscillator
+    from Inner_World.Python.brain_waves import _get_oscillator
 
     summary = _make_summary(arousal=0.4, phase=PHASE_DROWSY)
     osc = _get_oscillator()
@@ -1378,7 +1379,7 @@ def test_monostable_means_no_flicker() -> None:
     """Outside the band there is one attractor: the telegraph never
     hops, and any residual excursion relaxes home instead of
     freezing mid-texture."""
-    from brain_waves import _get_oscillator
+    from Inner_World.Python.brain_waves import _get_oscillator
 
     osc = _get_oscillator()
     summary = _make_summary(arousal=0.4, phase=PHASE_DROWSY)

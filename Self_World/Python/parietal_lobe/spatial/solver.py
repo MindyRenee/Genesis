@@ -38,17 +38,16 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
-from frontal_lobe.reasoning.competence import (
+from Self_World.Python.frontal_lobe.reasoning.competence import (
     GoalCondition,
     ProcedureStep,
     SkillMatch,
     TaskCompetence,
     TaskContext,
 )
-
-from parietal_lobe.grid import Grid
-from parietal_lobe.scene import Scene, perceive
-from parietal_lobe.transforms import Transform, Transition, propose
+from Self_World.Python.parietal_lobe.grid import Grid
+from Self_World.Python.parietal_lobe.scene import Scene, perceive
+from Self_World.Python.parietal_lobe.transforms import Transform, Transition, propose
 
 logger = logging.getLogger(__name__)
 
@@ -364,7 +363,7 @@ class SpatialReasoner:
                     learned.name == step.action and learned.params == step.parameters
                 ):
                     return learned
-        from parietal_lobe.transforms import instantiate
+        from Self_World.Python.parietal_lobe.transforms import instantiate
 
         names = [step.family, step.action, step.action.split("_")[0]]
         for name in dict.fromkeys(n for n in names if n):
@@ -626,7 +625,7 @@ class SpatialReasoner:
         """
         from itertools import product
 
-        from parietal_lobe.transforms import instantiate
+        from Self_World.Python.parietal_lobe.transforms import instantiate
 
         groups: dict[str, list[Transform]] = {}
         for t in self._learned:

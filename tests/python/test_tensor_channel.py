@@ -14,8 +14,9 @@ import struct
 import threading
 
 import pytest
-from genesis_client.client import GenesisClient
-from genesis_client.protocol import (
+
+from Self_World.Python.genesis_client.client import GenesisClient
+from Self_World.Python.genesis_client.protocol import (
     DROP_TENSOR,
     GET_MOTOR_TARGET,
     GET_TENSOR,
@@ -26,7 +27,7 @@ from genesis_client.protocol import (
     read_message,
     write_message,
 )
-from genesis_client.tensor import (
+from Self_World.Python.genesis_client.tensor import (
     DType,
     Tensor,
     pack_name,

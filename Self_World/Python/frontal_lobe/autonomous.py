@@ -38,22 +38,26 @@ from enum import Enum
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from genesis_client.types import PlasticityProfile
-    from temporal_lobe.concepts import EmbeddingStore
+    from Self_World.Python.genesis_client.types import PlasticityProfile
+    from Self_World.Python.temporal_lobe.concepts import EmbeddingStore
 
-from basal_ganglia.td import TDLearner
-from brain_waves import BrainWave
-from genesis_client.protocol import CHEM_DOPAMINE
-from infrastructure.pulse import Pulse
-from infrastructure.text import sentences as _sentences
-from limbic_system.curiosity import Curiosity
-from memory import SemanticMemory, SpacedRepetitionScheduler
-from temporal_lobe.concepts import ConceptNetwork, is_world_concept, strip_sense_suffix
-from temporal_lobe.concepts.edge_log import WEB_SOURCES_CAP, web_origin
-from temporal_lobe.dual import DualSystemLearner
-from temporal_lobe.stdp import STDP
-from temporal_lobe.synapses import SynapticStore
-from tools.source_registry import SourceRegistry, SourceResult
+from Inner_World.Python.brain_waves import BrainWave
+from Inner_World.Python.memory import SemanticMemory, SpacedRepetitionScheduler
+from Outer_World.Python.tools.source_registry import SourceRegistry, SourceResult
+from Self_World.Python.basal_ganglia.td import TDLearner
+from Self_World.Python.genesis_client.protocol import CHEM_DOPAMINE
+from Self_World.Python.infrastructure.pulse import Pulse
+from Self_World.Python.infrastructure.text import sentences as _sentences
+from Self_World.Python.limbic_system.curiosity import Curiosity
+from Self_World.Python.temporal_lobe.concepts import (
+    ConceptNetwork,
+    is_world_concept,
+    strip_sense_suffix,
+)
+from Self_World.Python.temporal_lobe.concepts.edge_log import WEB_SOURCES_CAP, web_origin
+from Self_World.Python.temporal_lobe.dual import DualSystemLearner
+from Self_World.Python.temporal_lobe.stdp import STDP
+from Self_World.Python.temporal_lobe.synapses import SynapticStore
 
 __all__ = [
     "RATE_LIMIT_DELAY",
@@ -995,7 +999,7 @@ class AutonomousLearner:
         - neutral: normal operation
         """
         # Import posture constants lazily to avoid import cycles
-        from genesis_client.types import (
+        from Self_World.Python.genesis_client.types import (
             LEARNING_POSTURE_NEUTRAL,
         )
 
@@ -1980,7 +1984,7 @@ class AutonomousLearner:
         # Pause new acquisition — the system protects existing
         # memories rather than forming new ones. Consolidation still
         # runs via _idle_consolidation when no topics are available.
-        from genesis_client.types import LEARNING_POSTURE_PROTECTIVE
+        from Self_World.Python.genesis_client.types import LEARNING_POSTURE_PROTECTIVE
 
         if self._current_posture == LEARNING_POSTURE_PROTECTIVE:
             self._posture_skips += 1
@@ -2339,7 +2343,7 @@ class AutonomousLearner:
         network (not every noun phrase in the text). Skips self-loops
         and function words.
         """
-        from temporal_lobe.concepts import RelationType
+        from Self_World.Python.temporal_lobe.concepts import RelationType
 
         topic_concept = self.network.get_concept(topic)
         if topic_concept is None:
@@ -2589,8 +2593,8 @@ class AutonomousLearner:
         Runs inline after text learning; it is bounded work, not a helper.
         """
         try:
-            from perception import decode_image_bytes, resize_for_vision
-            from tools.source_registry import wikipedia_lead_image
+            from Outer_World.Python.tools.source_registry import wikipedia_lead_image
+            from Self_World.Python.perception import decode_image_bytes, resize_for_vision
 
             # Fetch the article's lead image
             img_bytes = wikipedia_lead_image(article_title)
@@ -2631,9 +2635,8 @@ class AutonomousLearner:
         source records ``definition_source="web:<domain>"`` alongside
         so a squatting web definition stays attributable.
         """
-        from temporal_lobe.concepts import _FUNCTION_WORDS
-
-        from frontal_lobe.learning import _clean_definition_text
+        from Self_World.Python.frontal_lobe.learning import _clean_definition_text
+        from Self_World.Python.temporal_lobe.concepts import _FUNCTION_WORDS
 
         for concept_name, definition in definitions.items():
             c = self.network.get_concept(concept_name)
@@ -2753,7 +2756,7 @@ class AutonomousLearner:
         - RECOVERING: moderate salience.
         - NEUTRAL/PROTECTIVE: default salience.
         """
-        from genesis_client.types import (
+        from Self_World.Python.genesis_client.types import (
             LEARNING_POSTURE_RECEPTIVE,
             LEARNING_POSTURE_RECOVERING,
         )
@@ -2809,7 +2812,7 @@ class AutonomousLearner:
             retention_score = min(1.0, len(new_concepts) / 10.0)
             self.interleaving_scheduler.record_retention(topic, retention_score)
 
-        from genesis_client.types import (
+        from Self_World.Python.genesis_client.types import (
             LEARNING_POSTURE_PROTECTIVE,
             LEARNING_POSTURE_RECEPTIVE,
             LEARNING_POSTURE_RECOVERING,
@@ -3053,7 +3056,7 @@ class AutonomousLearner:
         fetch behave identically: timeouts, content-type gating,
         bounded reads, text extraction.
         """
-        from workstation.web_search import fetch as _hardened_fetch
+        from Outer_World.Python.workstation.web_search import fetch as _hardened_fetch
 
         try:
             result = _hardened_fetch(url)
@@ -3354,7 +3357,7 @@ class AutonomousLearner:
             existing_edges = self.network.get_edges(concept_name, "out")
             if any(e.target == neighbor for e in existing_edges):
                 return
-            from temporal_lobe.concepts import RelationType
+            from Self_World.Python.temporal_lobe.concepts import RelationType
 
             self.network.add_edge(
                 concept_name,
@@ -4228,7 +4231,7 @@ class AutonomousLearner:
         self-sustaining stress loop. Reducing review work lets
         cortisol recover, after which full consolidation resumes.
         """
-        from genesis_client.types import LEARNING_POSTURE_PROTECTIVE
+        from Self_World.Python.genesis_client.types import LEARNING_POSTURE_PROTECTIVE
 
         # Under protective posture, review fewer concepts to reduce
         # CPU load and allow cortisol to recover

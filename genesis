@@ -51,7 +51,7 @@ fi
 # of the repo and shell history. It lives in the outer world's
 # discord/; a root-level copy still wins for older checkouts.
 # Explicit GENESIS_DISCORD_WEBHOOK always wins.
-_DISCORD_DIR="Outer_World/discord"
+_DISCORD_DIR="Outer_World/Python/discord"
 if [ -z "${GENESIS_DISCORD_WEBHOOK:-}" ] && [ -f "$_DISCORD_DIR/.genesis-discord" ]; then
     GENESIS_DISCORD_WEBHOOK=$(head -n1 "$_DISCORD_DIR/.genesis-discord" | tr -d '[:space:]')
     export GENESIS_DISCORD_WEBHOOK
@@ -120,7 +120,7 @@ _matches_pid() {
             # installed console script (python .../bin/genesis) are
             # the same process — the --data-dir check below still
             # binds identity to this instance.
-            [[ "${args[1]:-}" == */genesis_cli.py || "${args[1]:-}" == genesis_cli.py || "${args[1]:-}" == */genesis || "${args[1]:-}" == genesis ]] || return 1
+            [[ "${args[1]:-}" == */genesis_cli.py || "${args[1]:-}" == genesis_cli.py || "${args[1]:-}" == */genesis || "${args[1]:-}" == genesis || ( "${args[1]:-}" == "-m" && "${args[2]:-}" == "Self_World.Python.genesis_cli" ) ]] || return 1
             ;;
         genesis_daemon.pid)
             [ "${args[0]##*/}" = genesis-daemon ] || return 1
@@ -458,7 +458,7 @@ _respawn_delay=5
 _respawn_attempt=0
 
 _run_cli() {
-    PYTHONPATH="$PWD/Self_World:$PWD/Inner_World:$PWD/Outer_World:$PWD:${PYTHONPATH:-}" "$VENV_PY" Self_World/genesis_cli.py --data-dir "$DATA_DIR" ${OFFLINE_ARG:+$OFFLINE_ARG} ${SELF_DIRECTED_ARG:+$SELF_DIRECTED_ARG} ${HEADLESS_ARG:+$HEADLESS_ARG} ${GERMINATE_ARG:+$GERMINATE_ARG}
+    PYTHONPATH="$PWD:${PYTHONPATH:-}" "$VENV_PY" -m Self_World.Python.genesis_cli --data-dir "$DATA_DIR" ${OFFLINE_ARG:+$OFFLINE_ARG} ${SELF_DIRECTED_ARG:+$SELF_DIRECTED_ARG} ${HEADLESS_ARG:+$HEADLESS_ARG} ${GERMINATE_ARG:+$GERMINATE_ARG}
 }
 
 if [ -n "${INVOCATION_ID:-}" ]; then

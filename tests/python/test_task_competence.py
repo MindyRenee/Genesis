@@ -1,20 +1,20 @@
 """Task competence — schema recognition, affordances, and skill reuse."""
 
-from frontal_lobe.narrative import Narrator
-from frontal_lobe.reasoning import (
+from Inner_World.Python.reflection import Reflection
+from Self_World.Python.frontal_lobe.narrative import Narrator
+from Self_World.Python.frontal_lobe.reasoning import (
     GoalCondition,
     ProcedureStep,
     TaskCompetence,
     TaskContext,
 )
-from frontal_lobe.self_model import SelfModel
-from infrastructure.persistence import (
+from Self_World.Python.frontal_lobe.self_model import SelfModel
+from Self_World.Python.infrastructure.persistence import (
     load_state,
     restore_task_competence,
     save_state,
 )
-from reflection import Reflection
-from temporal_lobe.concepts import ConceptNetwork
+from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
 
 
 def _context(
@@ -373,7 +373,7 @@ class TestTaskCompetence:
         assert restored.skill_count == 1
 
     def test_verified_skill_is_grounded_in_concept_network(self):
-        from temporal_lobe.concepts import ConceptNetwork, RelationType
+        from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, RelationType
 
         net = ConceptNetwork()
         competence = TaskCompetence(network=net)
@@ -412,7 +412,7 @@ class TestTaskCompetence:
 
 def _planning_network() -> ConceptNetwork:
     """fire depends on oxygen and fuel; oxygen causes circulation."""
-    from temporal_lobe.concepts import RelationType
+    from Self_World.Python.temporal_lobe.concepts import RelationType
 
     net = ConceptNetwork()
     for c in ("fire", "heat", "oxygen", "fuel", "circulation"):
@@ -436,7 +436,7 @@ def _run_plan(planner, plan, *, succeed: bool = True) -> None:
 
 class TestPlanningCompetenceAdapter:
     def test_step_outcomes_feed_transition_model(self):
-        from frontal_lobe.reasoning import Planner
+        from Self_World.Python.frontal_lobe.reasoning import Planner
 
         competence = TaskCompetence()
         planner = Planner(_planning_network(), task_competence=competence)
@@ -451,7 +451,7 @@ class TestPlanningCompetenceAdapter:
         assert op.effects["step.status"].changed == 1
 
     def test_completed_plan_consolidates_procedure(self):
-        from frontal_lobe.reasoning import Planner, PlanStatus
+        from Self_World.Python.frontal_lobe.reasoning import Planner, PlanStatus
 
         competence = TaskCompetence()
         planner = Planner(_planning_network(), task_competence=competence)
@@ -466,7 +466,7 @@ class TestPlanningCompetenceAdapter:
         assert plan.task_context.schema.successes == 1
 
     def test_similar_goal_borrows_verified_prior(self):
-        from frontal_lobe.reasoning import Planner
+        from Self_World.Python.frontal_lobe.reasoning import Planner
 
         competence = TaskCompetence()
         planner = Planner(_planning_network(), task_competence=competence)
@@ -483,7 +483,7 @@ class TestPlanningCompetenceAdapter:
 
     def test_plan_skill_provenance_matches_weakest_step(self):
         """A consolidated plan claims only what its steps earned."""
-        from frontal_lobe.reasoning import Planner
+        from Self_World.Python.frontal_lobe.reasoning import Planner
 
         # Steps marked by an epistemic verifier → "solver" skill.
         competence = TaskCompetence()
@@ -520,7 +520,7 @@ class TestPlanningCompetenceAdapter:
         assert solver_lift > reported_lift > 0.0
 
     def test_step_verification_survives_plan_persistence(self):
-        from frontal_lobe.reasoning import Planner
+        from Self_World.Python.frontal_lobe.reasoning import Planner
 
         planner = Planner(_planning_network())
         plan = planner.create_plan("fire", "understand")
@@ -534,7 +534,7 @@ class TestPlanningCompetenceAdapter:
         assert rplan.steps[0].verification == "solver"
 
     def test_blocked_plan_records_failure_without_skill(self):
-        from frontal_lobe.reasoning import Planner, PlanStatus
+        from Self_World.Python.frontal_lobe.reasoning import Planner, PlanStatus
 
         competence = TaskCompetence()
         net = ConceptNetwork()

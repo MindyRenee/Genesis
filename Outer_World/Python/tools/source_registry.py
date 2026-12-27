@@ -70,7 +70,7 @@ def _user_agent() -> str:
     learner fetch or page fetch — carries the owner's id rather
     than a bot signature.
     """
-    from workstation.web_search import _user_agent as _ua
+    from Outer_World.Python.workstation.web_search import _user_agent as _ua
 
     return _ua()
 
@@ -146,7 +146,7 @@ class WordNetSource:
         if not word or " " in word:
             return None
         try:
-            from temporal_lobe.wordnet_dictionary import lookup_word
+            from Self_World.Python.temporal_lobe.wordnet_dictionary import lookup_word
         except ImportError:
             return None
 
@@ -1398,7 +1398,7 @@ def _web_search_urls(topic: str, limit: int = 5) -> list[str]:
     (.edu, .org, .gov) sort first; the rest of the wider web follows.
     """
     try:
-        from workstation.web_search import search
+        from Outer_World.Python.workstation.web_search import search
 
         hits = search(topic, limit=max(limit * 3, 15))
     except Exception as e:  # noqa: BLE001 — browser path may be down

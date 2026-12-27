@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Any
 
-from frontal_lobe.improvement import ExperimentRecord, Proposal
+from Self_World.Python.frontal_lobe.improvement import ExperimentRecord, Proposal
 
 logger = logging.getLogger(__name__)
 

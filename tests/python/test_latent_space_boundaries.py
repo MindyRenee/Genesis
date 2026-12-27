@@ -1,7 +1,8 @@
 """Tests for typed latent-space boundaries and category-preserving flow."""
 
 import pytest
-from latent_spaces.boundaries import (
+
+from Inner_World.Python.latent_spaces.boundaries import (
     Boundary,
     LatentDomain,
     LatentSpaceGraph,

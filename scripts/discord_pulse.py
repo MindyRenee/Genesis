@@ -38,8 +38,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from discord.feed import KIND_PULSE, DiscordFeed
-from infrastructure.config import default_data_dir
+from Outer_World.Python.discord.feed import KIND_PULSE, DiscordFeed
+from Self_World.Python.infrastructure.config import default_data_dir
 
 logger = logging.getLogger("discord_pulse")
 
@@ -67,7 +67,7 @@ def _ipc_block(data_dir: Path) -> dict[str, str]:
     if not sock.exists():
         return out
     try:
-        from genesis_client import GenesisClient
+        from Self_World.Python.genesis_client import GenesisClient
 
         client = GenesisClient(str(sock), request_timeout=5.0)
     except Exception:  # noqa: BLE001

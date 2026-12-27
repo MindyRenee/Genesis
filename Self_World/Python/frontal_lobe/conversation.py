@@ -8,28 +8,27 @@ import threading
 import time
 from typing import TYPE_CHECKING, Any
 
-from genesis_client.protocol import (
+from Self_World.Python.frontal_lobe.identity import EmergentIdentitySource, IdentityStage
+from Self_World.Python.frontal_lobe.prefrontal import CognitiveState
+from Self_World.Python.genesis_client.protocol import (
     CHEM_NOREPINEPHRINE,
     MODULE_LANGUAGE,
     MODULE_SENSORY,
 )
-from genesis_client.threads import named_thread
-from parietal_lobe.grid import Grid
-from parietal_lobe.grounding import ground_scene
-from parietal_lobe.scene import Scene
-from parietal_lobe.scene import perceive as _scene_perceive
-from temporal_lobe.base import Thought
-from temporal_lobe.events import EventKind
-from temporal_lobe.presence import PresenceKind
-from thalamus.relay import KIND_HEARD
-
-from frontal_lobe.identity import EmergentIdentitySource, IdentityStage
-from frontal_lobe.prefrontal import CognitiveState
+from Self_World.Python.genesis_client.threads import named_thread
+from Self_World.Python.parietal_lobe.grid import Grid
+from Self_World.Python.parietal_lobe.grounding import ground_scene
+from Self_World.Python.parietal_lobe.scene import Scene
+from Self_World.Python.parietal_lobe.scene import perceive as _scene_perceive
+from Self_World.Python.temporal_lobe.base import Thought
+from Self_World.Python.temporal_lobe.events import EventKind
+from Self_World.Python.temporal_lobe.presence import PresenceKind
+from Self_World.Python.thalamus.relay import KIND_HEARD
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from temporal_lobe.events import ExternalEvent
+    from Self_World.Python.temporal_lobe.events import ExternalEvent
 
 logger = logging.getLogger(__name__)
 
@@ -379,7 +378,7 @@ class ConversationMixin:
         if not bare:
             return
         if bare and " " not in bare:
-            from temporal_lobe.concepts.classify import is_world_concept
+            from Self_World.Python.temporal_lobe.concepts.classify import is_world_concept
 
             if not is_world_concept(bare):
                 logger.debug(f"suppressed internal-id thought: {bare}")
@@ -767,7 +766,7 @@ class ConversationMixin:
             logger.debug(f"mind.conversation._respond_timeout: {e!r}")
         self.brain.frontal._last_state = None
         self._schedule_think_recovery()
-        from temporal_lobe.base import Thought as _Thought
+        from Self_World.Python.temporal_lobe.base import Thought as _Thought
 
         emo = self.feel()
         timeout_thought = _Thought(
@@ -1238,7 +1237,7 @@ class ConversationMixin:
         for operational responses (proposal management, etc.) so they
         never bypass its cognition with hardcoded reply templates.
         """
-        from temporal_lobe.base import Thought as _Thought
+        from Self_World.Python.temporal_lobe.base import Thought as _Thought
 
         emo = self.feel()
         thought = _Thought(

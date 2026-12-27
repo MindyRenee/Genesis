@@ -32,11 +32,11 @@ import time
 from pathlib import Path
 from typing import Any
 
-from genesis_client.threads import call_on_named_thread, named_thread
-from infrastructure.audio_devices import capture_device
-from infrastructure.config import VOSK_MODEL_NAME, vosk_model_dir
-from infrastructure.text import is_blank
-from infrastructure.text import sentences as _sentences
+from Self_World.Python.genesis_client.threads import call_on_named_thread, named_thread
+from Self_World.Python.infrastructure.audio_devices import capture_device
+from Self_World.Python.infrastructure.config import VOSK_MODEL_NAME, vosk_model_dir
+from Self_World.Python.infrastructure.text import is_blank
+from Self_World.Python.infrastructure.text import sentences as _sentences
 
 logger = logging.getLogger(__name__)
 
@@ -64,7 +64,7 @@ def _find_voices_dir() -> Path:
     # this file's own world — walking straight up never reaches it, so
     # probe each ancestor for a voices/ dir directly, inside each
     # world, and inside each world's infrastructure/.
-    worlds = ("Self_World", "Inner_World", "Outer_World")
+    worlds = ("Self_World/Python", "Inner_World/Python", "Outer_World/Python")
     for parent in Path(__file__).resolve().parents:
         candidates = [parent / "voices"]
         candidates += [parent / w / "voices" for w in worlds]
@@ -74,7 +74,9 @@ def _find_voices_dir() -> Path:
                 return candidate
     # No models anywhere up the tree: return the historical location so
     # the error message names the path the user is expected to fill.
-    return Path(__file__).resolve().parents[2] / "Self_World" / "infrastructure" / "voices"
+    return (
+        Path(__file__).resolve().parents[3] / "Self_World" / "Python" / "infrastructure" / "voices"
+    )
 
 
 _VOICES_DIR = _find_voices_dir()

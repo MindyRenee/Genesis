@@ -16,7 +16,8 @@ implementations describe the same thing.
 from __future__ import annotations
 
 import pytest
-from tools.code_analysis import analyze_python_source, impact_of, summarize
+
+from Outer_World.Python.tools.code_analysis import analyze_python_source, impact_of, summarize
 
 
 def _symbol(analysis, name):

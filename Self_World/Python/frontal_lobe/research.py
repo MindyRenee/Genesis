@@ -35,8 +35,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from infrastructure.config import default_data_dir
-from infrastructure.text import collapse_ws
+from Self_World.Python.infrastructure.config import default_data_dir
+from Self_World.Python.infrastructure.text import collapse_ws
 
 logger = logging.getLogger(__name__)
 
@@ -332,7 +332,7 @@ class ResearchWorkbench:
         This is the only path to terminal provenance anywhere in the
         workbench.
         """
-        from parietal_lobe.math.symbolic import (
+        from Self_World.Python.parietal_lobe.math.symbolic import (
             check_bounded_equality,
             check_equality,
             check_inequality,
@@ -391,7 +391,7 @@ class ResearchWorkbench:
         it. A session can legitimately produce nothing: prose-only
         threads wait for a richer oracle.
         """
-        from parietal_lobe.math.symbolic import mutate_identity, split_claim
+        from Self_World.Python.parietal_lobe.math.symbolic import mutate_identity, split_claim
 
         rng = rng or random.Random()
         report: dict[str, Any] = {

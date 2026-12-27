@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from genesis_client.protocol import PHASE_NAMES
+from Self_World.Python.genesis_client.protocol import PHASE_NAMES
 
 from .baseline import CIRCADIAN_SENSITIVE, DEFAULT_BASELINES, Snapshot
 

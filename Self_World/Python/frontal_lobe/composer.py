@@ -76,8 +76,9 @@ from __future__ import annotations
 
 import random
 
-from brain_waves import BrainWave, BrainWaveState
-from limbic_system.emotion import (
+from Inner_World.Python.brain_waves import BrainWave, BrainWaveState
+from Inner_World.Python.reflection import Insight, Reflection
+from Self_World.Python.limbic_system.emotion import (
     HIGH_AROUSAL,
     LOW_AROUSAL,
     MILD_NEGATIVE_VALENCE,
@@ -88,8 +89,7 @@ from limbic_system.emotion import (
     POSITIVE_VALENCE,
     EmotionalState,
 )
-from reflection import Insight, Reflection
-from temporal_lobe.concepts import ConceptNetwork, RelationType
+from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, RelationType
 
 from .self_model import SelfModel
 
@@ -548,7 +548,7 @@ class SelfComposer:
         # self-knowledge about abilities (learned, not seeded).
         discovered: list[str] = []
         if network is not None:
-            from temporal_lobe.concepts import is_seed_origin
+            from Self_World.Python.temporal_lobe.concepts import is_seed_origin
 
             ability_edges = network.get_exact_neighbors("genesis", RelationType.RELATED_TO)
             for target, _rel, _weight in ability_edges:
@@ -1163,9 +1163,8 @@ class SelfComposer:
             if weight > 0.6:
                 known_facts.append(f"cognition {rel_str} {target}")
             else:
-                from temporal_lobe.morphology import hedge_verb_phrase
-
-                from frontal_lobe.graph_walk import _RELATION_VERB_SEEDS
+                from Self_World.Python.frontal_lobe.graph_walk import _RELATION_VERB_SEEDS
+                from Self_World.Python.temporal_lobe.morphology import hedge_verb_phrase
 
                 seeds = _RELATION_VERB_SEEDS.get(relation.value) or []
                 verb_phrase = seeds[0] if seeds else rel_str

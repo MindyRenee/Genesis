@@ -9,7 +9,8 @@ cv2 models, no daemon.
 """
 
 import numpy as np
-from temporal_lobe.recognition import FaceRecognizer
+
+from Self_World.Python.temporal_lobe.recognition import FaceRecognizer
 
 
 def _unit_embedding(seed: int) -> np.ndarray:

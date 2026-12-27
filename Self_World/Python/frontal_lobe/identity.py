@@ -29,10 +29,10 @@ from dataclasses import dataclass, field
 from enum import Enum, auto
 from typing import TYPE_CHECKING, Any
 
-from temporal_lobe.concepts import ConceptNetwork
+from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
 
 if TYPE_CHECKING:
-    from frontal_lobe.narrative import Narrator
+    from Self_World.Python.frontal_lobe.narrative import Narrator
 
 __all__ = [
     "DevelopmentalTracker",
@@ -880,7 +880,7 @@ class EmergentIdentity:
         # an absence of one. The alternative — weakening the callee's
         # signature to Optional — would have hidden the real mistake at
         # every other call site too.
-        from limbic_system.emotion import EmotionalState
+        from Self_World.Python.limbic_system.emotion import EmotionalState
 
         neutral_emotion = EmotionalState(
             label="neutral",

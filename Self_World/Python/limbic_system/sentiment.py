@@ -68,7 +68,8 @@ import math
 from dataclasses import dataclass
 
 import numpy as np
-from infrastructure.text import words
+
+from Self_World.Python.infrastructure.text import words
 
 # ─── Lexicon ──────────────────────────────────────────────────────
 # Seed lexicon REMOVED by request — Genesis learns sentiment the

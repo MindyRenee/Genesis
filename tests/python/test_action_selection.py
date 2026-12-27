@@ -5,7 +5,8 @@ from __future__ import annotations
 import math
 
 import pytest
-from basal_ganglia import (
+
+from Self_World.Python.basal_ganglia import (
     ActionBid,
     BasalGanglia,
 )

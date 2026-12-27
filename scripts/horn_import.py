@@ -40,9 +40,9 @@ import zlib
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-sys.path[:0] = [str(REPO / "Self_World"), str(REPO / "Inner_World")]
+sys.path[:0] = [str(REPO)]
 
-from latent_spaces.gabriels_horn import GabrielHornMemory  # noqa: E402
+from Inner_World.Python.latent_spaces.gabriels_horn import GabrielHornMemory  # noqa: E402
 
 HOME = Path.home()
 DATA_DIR = Path.home() / ".local" / "share" / "genesis"

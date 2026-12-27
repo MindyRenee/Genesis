@@ -66,11 +66,11 @@ import time
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
-from brain_waves import BrainWave, BrainWaveState
-from temporal_lobe.concepts import ConceptNetwork, RelationType
+from Inner_World.Python.brain_waves import BrainWave, BrainWaveState
+from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, RelationType
 
 if TYPE_CHECKING:
-    from frontal_lobe.reasoning import Reasoner
+    from Self_World.Python.frontal_lobe.reasoning import Reasoner
 
 __all__ = [
     "DreamInsight",

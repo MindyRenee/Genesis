@@ -13,8 +13,9 @@ import subprocess
 from typing import Any
 
 import pytest
-import temporal_lobe.speech as speech
-from temporal_lobe.speech import Voice, _thermal_strain
+
+import Self_World.Python.temporal_lobe.speech as speech
+from Self_World.Python.temporal_lobe.speech import Voice, _thermal_strain
 
 
 class _FakeStdin:

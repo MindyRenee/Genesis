@@ -1,8 +1,8 @@
 """Tests for the Lewisian modal cluster — worlds, counterparts,
 supervenience, conceivability."""
 
-from frontal_lobe.reasoning.logic import and_, atom, implies, not_, or_
-from frontal_lobe.reasoning.modal import (
+from Self_World.Python.frontal_lobe.reasoning.logic import and_, atom, implies, not_, or_
+from Self_World.Python.frontal_lobe.reasoning.modal import (
     Individual,
     conceivable,
     contingent,

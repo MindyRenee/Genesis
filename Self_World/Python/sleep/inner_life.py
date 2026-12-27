@@ -50,30 +50,37 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from genesis_client import NeuroSummary
-    from insula.system_monitor import SystemMonitor
+    from Self_World.Python.genesis_client import NeuroSummary
+    from Self_World.Python.insula.system_monitor import SystemMonitor
 
-from brain_waves import (  # canonical definition — avoids threshold drift
+from Inner_World.Python.brain_waves import (  # canonical definition — avoids threshold drift
     SleepStage,
     _sleep_stage_from_summary,
 )
-from brainstem.architecture import (
+from Inner_World.Python.reflection import Insight, Reflection
+from Inner_World.Python.thoughts import SpontaneousThought, ThoughtChainType
+from Self_World.Python.brainstem.architecture import (
     ChemistrySleepTracker,
     HippocampalReplay,
     SleepCycleTracker,
     SynapticDownscaler,
 )
-from infrastructure.pulse import Pulse
-from limbic_system.curiosity import Curiosity
-from limbic_system.emotion import (
+from Self_World.Python.infrastructure.pulse import Pulse
+from Self_World.Python.limbic_system.curiosity import Curiosity
+from Self_World.Python.limbic_system.emotion import (
     CognitiveMode,
     EmotionalState,
     EmotionCategory,
 )
-from reflection import Insight, Reflection
-from temporal_lobe.concepts import ConceptNetwork, RelationType, strip_sense_suffix
-from temporal_lobe.concepts.types import Neighbor
-from thalamus.events import (
+from Self_World.Python.sleep.dream_synthesis import DreamSynthesis
+from Self_World.Python.sleep.inner_world import InnerWorldExperientialLatentSpace
+from Self_World.Python.temporal_lobe.concepts import (
+    ConceptNetwork,
+    RelationType,
+    strip_sense_suffix,
+)
+from Self_World.Python.temporal_lobe.concepts.types import Neighbor
+from Self_World.Python.thalamus.events import (
     HypnagogicState,
     KComplex,
     ParasomniaEvent,
@@ -82,10 +89,6 @@ from thalamus.events import (
     SleepInertia,
     SleepSpindle,
 )
-from thoughts import SpontaneousThought, ThoughtChainType
-
-from sleep.dream_synthesis import DreamSynthesis
-from sleep.inner_world import InnerWorldExperientialLatentSpace
 
 __all__ = ["InnerLife"]
 
@@ -1720,7 +1723,7 @@ class InnerLife:
             waves = None
             if summary is not None:
                 try:
-                    from brain_waves import assess_brain_waves
+                    from Inner_World.Python.brain_waves import assess_brain_waves
 
                     # The tracker's stage is authoritative — the
                     # summary's NREM cannot express N1/N2/N3 depth, so
@@ -5227,8 +5230,8 @@ class InnerLife:
             target_display = target.replace("_", " ")
             knowledge.append((rel_str, target_display, weight))
             if hedge and weight <= 0.6:
-                from frontal_lobe.graph_walk import _RELATION_VERB_SEEDS
-                from temporal_lobe.morphology import hedge_verb_phrase
+                from Self_World.Python.frontal_lobe.graph_walk import _RELATION_VERB_SEEDS
+                from Self_World.Python.temporal_lobe.morphology import hedge_verb_phrase
 
                 seeds = _RELATION_VERB_SEEDS.get(rel_key) or []
                 verb_phrase = seeds[0] if seeds else rel_str

@@ -12,12 +12,12 @@ from __future__ import annotations
 
 import math
 
-from parietal_lobe.math import (
+from Self_World.Python.parietal_lobe.math import (
     ParietalMath,
     looks_like_algebra,
     looks_like_calculus,
 )
-from parietal_lobe.math.algebra import (
+from Self_World.Python.parietal_lobe.math.algebra import (
     Add,
     Mul,
     Num,
@@ -34,7 +34,7 @@ from parietal_lobe.math.algebra import (
     solve,
     variables,
 )
-from parietal_lobe.math.calculus import (
+from Self_World.Python.parietal_lobe.math.calculus import (
     derivative_at_text,
     derivative_text,
     integral_between_text,
@@ -375,8 +375,8 @@ def test_no_eval_anywhere():
     import ast
     import inspect
 
-    import parietal_lobe.math.algebra as alg
-    import parietal_lobe.math.calculus as calc
+    import Self_World.Python.parietal_lobe.math.algebra as alg
+    import Self_World.Python.parietal_lobe.math.calculus as calc
 
     for mod in (alg, calc):
         tree = ast.parse(inspect.getsource(mod))

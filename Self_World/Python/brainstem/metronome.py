@@ -7,7 +7,7 @@ import math
 import time
 from typing import TYPE_CHECKING, Any
 
-from genesis_client.protocol import (
+from Self_World.Python.genesis_client.protocol import (
     CHEM_ADENOSINE,
     DT_MAX,
     MODULE_LANGUAGE,
@@ -379,7 +379,7 @@ class MetronomeMixin:
                 # path.
                 if control.thermally_capped != self._thermally_throttled:
                     self._thermally_throttled = control.thermally_capped
-                    from infrastructure.cpufreq import CpuSpeed
+                    from Self_World.Python.infrastructure.cpufreq import CpuSpeed
 
                     CpuSpeed().set_effort("slow" if self._thermally_throttled else "fast")
         except (OSError, ConnectionError, ValueError) as e:
@@ -408,7 +408,7 @@ class MetronomeMixin:
         """
         if current_brain_wave_state is None:
             return last_self_priority
-        from brain_waves import apply_self_priority, derive_self_priority
+        from Inner_World.Python.brain_waves import apply_self_priority, derive_self_priority
 
         self_nice, self_io = derive_self_priority(
             current_brain_wave_state,
@@ -668,7 +668,7 @@ class MetronomeMixin:
             # track their band power, down peptides are suppressed by
             # it). Field → waves → chemicals.
             if current_brain_wave_state is not None:
-                from hypothalamus.transduction import transduce_waves
+                from Self_World.Python.hypothalamus.transduction import transduce_waves
 
                 transduce_waves(self.client, current_brain_wave_state, core_state.chemicals)
         except (OSError, ConnectionError, ValueError) as e:
@@ -889,7 +889,7 @@ class MetronomeMixin:
             try:
                 relay = getattr(self, "_interoceptive_relay", None)
                 if relay is None:
-                    from brainstem.interoceptive_relay import InteroceptiveRelay
+                    from Self_World.Python.brainstem.interoceptive_relay import InteroceptiveRelay
 
                     def _levels() -> dict[str, float] | None:
                         try:

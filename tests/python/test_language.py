@@ -13,16 +13,17 @@ import warnings
 
 import numpy as np
 import pytest
-from frontal_lobe.flow import FlowGenerator
-from frontal_lobe.generator import GenerativeLanguage
-from frontal_lobe.grammar import INTENT_STRUCTURES, Grammar, SentenceStructure
-from frontal_lobe.graph_walk import GraphWalkGenerator
-from frontal_lobe.self_model import PersonalityTraits, SelfModel
-from frontal_lobe.voice import Voice
-from limbic_system.emotion import EmotionalState
-from temporal_lobe.base import Language, Thought
-from temporal_lobe.concepts import ConceptNetwork, RelationType
-from temporal_lobe.vocabulary import Vocabulary
+
+from Self_World.Python.frontal_lobe.flow import FlowGenerator
+from Self_World.Python.frontal_lobe.generator import GenerativeLanguage
+from Self_World.Python.frontal_lobe.grammar import INTENT_STRUCTURES, Grammar, SentenceStructure
+from Self_World.Python.frontal_lobe.graph_walk import GraphWalkGenerator
+from Self_World.Python.frontal_lobe.self_model import PersonalityTraits, SelfModel
+from Self_World.Python.frontal_lobe.voice import Voice
+from Self_World.Python.limbic_system.emotion import EmotionalState
+from Self_World.Python.temporal_lobe.base import Language, Thought
+from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, RelationType
+from Self_World.Python.temporal_lobe.vocabulary import Vocabulary
 
 logger = logging.getLogger(__name__)
 
@@ -861,8 +862,8 @@ def test_graph_walk_returns_none_when_no_network() -> None:
     # GraphWalkGenerator requires a network — this test verifies
     # the GenerativeLanguage falls back correctly when graph_walk is None
 
-    from frontal_lobe.generator import GenerativeLanguage
-    from frontal_lobe.self_model import SelfModel
+    from Self_World.Python.frontal_lobe.generator import GenerativeLanguage
+    from Self_World.Python.frontal_lobe.self_model import SelfModel
 
     sm = SelfModel(born_at=int(time.time() * 1000), personality=_make_personality_gw())
     engine = GenerativeLanguage(sm, seed=42, network=None)
@@ -1062,8 +1063,8 @@ def test_is_noisy_target_uses_canonical_classifier() -> None:
 def test_generative_engine_uses_graph_walk_when_available() -> None:
     """GenerativeLanguage uses the graph-walk generator when a network is provided."""
 
-    from frontal_lobe.generator import GenerativeLanguage
-    from frontal_lobe.self_model import SelfModel
+    from Self_World.Python.frontal_lobe.generator import GenerativeLanguage
+    from Self_World.Python.frontal_lobe.self_model import SelfModel
 
     net = _make_network_with_concepts()
     sm = SelfModel(born_at=int(time.time() * 1000), personality=_make_personality_gw())
@@ -1085,8 +1086,8 @@ def test_generative_engine_uses_graph_walk_when_available() -> None:
 def test_generative_engine_falls_back_without_network() -> None:
     """GenerativeLanguage falls back to grammar when no network is available."""
 
-    from frontal_lobe.generator import GenerativeLanguage
-    from frontal_lobe.self_model import SelfModel
+    from Self_World.Python.frontal_lobe.generator import GenerativeLanguage
+    from Self_World.Python.frontal_lobe.self_model import SelfModel
 
     sm = SelfModel(born_at=int(time.time() * 1000), personality=_make_personality_gw())
     engine = GenerativeLanguage(sm, seed=42, network=None)
@@ -1379,7 +1380,7 @@ def test_flow_gradient_matches_analytic_von_mises() -> None:
     kernel is K = exp(κ(cos δ − 1)) and the only nonzero gradient
     component is −κ·w·K·sin δ.
     """
-    from frontal_lobe.flow import _FLOW_DIM, _KAPPA
+    from Self_World.Python.frontal_lobe.flow import _FLOW_DIM, _KAPPA
 
     delta = 0.4
     theta = np.zeros(_FLOW_DIM, dtype=np.float32)
@@ -1404,7 +1405,7 @@ def test_flow_gradient_no_overflow_with_clustered_concepts() -> None:
     ``np.linalg.norm``, yielding ``grad_mag = inf`` and collapsing the
     flow onto the momentum clip. The log-space kernel keeps it bounded.
     """
-    from frontal_lobe.flow import _FLOW_DIM
+    from Self_World.Python.frontal_lobe.flow import _FLOW_DIM
 
     rng = np.random.default_rng(0)
     theta = rng.uniform(0, 2 * np.pi, _FLOW_DIM).astype(np.float32)
@@ -1422,7 +1423,7 @@ def test_flow_gradient_no_overflow_with_clustered_concepts() -> None:
 
 def test_flow_potential_is_finite_and_bounded() -> None:
     """_potential stays finite for clustered concepts (bounded kernel)."""
-    from frontal_lobe.flow import _FLOW_DIM
+    from Self_World.Python.frontal_lobe.flow import _FLOW_DIM
 
     rng = np.random.default_rng(1)
     theta = rng.uniform(0, 2 * np.pi, _FLOW_DIM).astype(np.float32)
@@ -1437,7 +1438,7 @@ def test_flow_potential_is_finite_and_bounded() -> None:
 # Morphology — verb agreement and deconjugation
 # ======================================================================
 
-from temporal_lobe.morphology import (  # noqa: E402
+from Self_World.Python.temporal_lobe.morphology import (  # noqa: E402
     agree_verb_phrase,
     copula,
     hedge_verb_phrase,
@@ -1582,11 +1583,11 @@ def test_knowledge_content_drops_tautological_facts() -> None:
 
 def test_inner_life_emotional_fallback_skips_self_topic() -> None:
     """When the seed concept IS the emotion word, no thought is emitted."""
-    from frontal_lobe.reasoning.reasoner import Reasoner
-    from limbic_system.curiosity import Curiosity
-    from reflection import Reflection
-    from sleep.inner_life import InnerLife
-    from temporal_lobe.concepts.network import ConceptNetwork
+    from Inner_World.Python.reflection import Reflection
+    from Self_World.Python.frontal_lobe.reasoning.reasoner import Reasoner
+    from Self_World.Python.limbic_system.curiosity import Curiosity
+    from Self_World.Python.sleep.inner_life import InnerLife
+    from Self_World.Python.temporal_lobe.concepts.network import ConceptNetwork
 
     net = ConceptNetwork()
     net.add_concept("excited", confidence=0.8)
@@ -1613,7 +1614,7 @@ def test_inner_life_emotional_fallback_skips_self_topic() -> None:
 
 
 def _props(text: str):
-    from temporal_lobe.comprehension import (
+    from Self_World.Python.temporal_lobe.comprehension import (
         Comprehension,
     )
 
@@ -1686,7 +1687,7 @@ def test_shared_subject_coordination_unchanged() -> None:
 
 
 def _figurative():
-    from temporal_lobe.figurative import FigurativeLanguageProcessor
+    from Self_World.Python.temporal_lobe.figurative import FigurativeLanguageProcessor
 
     return FigurativeLanguageProcessor()
 
@@ -1869,8 +1870,8 @@ def test_knowledge_metadata_composes_rather_than_passes_content_through() -> Non
     assembler's string. If this test starts failing because the two
     converge, the pass-through has won.
     """
-    from frontal_lobe.reasoning.reasoner import Reasoner
-    from thought_composer import ThoughtComposer
+    from Inner_World.Python.thought_composer import ThoughtComposer
+    from Self_World.Python.frontal_lobe.reasoning.reasoner import Reasoner
 
     network = ConceptNetwork()
     network.add_concept("dog", confidence=0.9)
@@ -1906,8 +1907,8 @@ def test_verbatim_fallback_is_last_resort_and_not_used_by_composer_paths() -> No
     say *something*) but it must not be the path a composition route
     takes. Asserted directly so the branch cannot grow unnoticed.
     """
-    from frontal_lobe.reasoning.reasoner import Reasoner
-    from thought_composer import ThoughtComposer
+    from Inner_World.Python.thought_composer import ThoughtComposer
+    from Self_World.Python.frontal_lobe.reasoning.reasoner import Reasoner
 
     network = ConceptNetwork()
     network.add_concept("dog", confidence=0.9)

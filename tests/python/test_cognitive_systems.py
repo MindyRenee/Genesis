@@ -8,19 +8,8 @@ import logging
 import time
 
 import pytest
-from frontal_lobe.executive import (
-    ActionPlan,
-    ExecutiveFunction,
-    InhibitionResult,
-    SwitchResult,
-    Task,
-    TaskState,
-)
-from frontal_lobe.global_workspace import (
-    GlobalWorkspace,
-    WorkspaceItem,
-)
-from memory import (
+
+from Inner_World.Python.memory import (
     HABIT_THRESHOLD,
     CentralExecutive,
     ConversationThread,
@@ -33,12 +22,24 @@ from memory import (
     VisuoSpatialSketchpad,
     WorkingMemory,
 )
-from parietal_lobe.attention import (
+from Self_World.Python.frontal_lobe.executive import (
+    ActionPlan,
+    ExecutiveFunction,
+    InhibitionResult,
+    SwitchResult,
+    Task,
+    TaskState,
+)
+from Self_World.Python.frontal_lobe.global_workspace import (
+    GlobalWorkspace,
+    WorkspaceItem,
+)
+from Self_World.Python.parietal_lobe.attention import (
     AttentionFocus,
     AttentionSystem,
     AttentionType,
 )
-from temporal_lobe.concepts import ConceptNetwork, RelationType
+from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, RelationType
 
 logger = logging.getLogger(__name__)
 
@@ -988,7 +989,7 @@ def test_gw_recurrent_ignition_tagged() -> None:
 
 def test_damasio_recurrent_trigger_salience() -> None:
     """Recurrent ignitions register as more salient to the core self."""
-    from insula.damasio import DamasioSelfHierarchy
+    from Self_World.Python.insula.damasio import DamasioSelfHierarchy
 
     recurrent = WorkspaceItem(
         content="emerged",
@@ -1073,7 +1074,7 @@ def test_gw_on_ignition_not_subliminal() -> None:
 
 def test_urge_never_acted_starts_off_cooldown() -> None:
     """last_action=0 means never acted, not acted at process boot."""
-    from frontal_lobe.volition import Urge
+    from Self_World.Python.frontal_lobe.volition import Urge
 
     urge = Urge(name="boot", threshold=0.0, cooldown=3600.0, value=1.0)
     assert urge.is_ready()
@@ -1081,7 +1082,7 @@ def test_urge_never_acted_starts_off_cooldown() -> None:
 
 def test_safeguard_urge_registered() -> None:
     """The safeguard urge ships in the default urge set."""
-    from infrastructure.config import MindConfig
+    from Self_World.Python.infrastructure.config import MindConfig
 
     urges = {u.name: u for u in MindConfig().volition.urges}
     assert "safeguard" in urges
@@ -1097,8 +1098,8 @@ def test_safeguard_urge_registered() -> None:
 
 def test_safeguard_urge_dynamics() -> None:
     """Safeguard fires under sustained threat, not on a transient."""
-    from frontal_lobe.volition import Urge
-    from infrastructure.config import MindConfig
+    from Self_World.Python.frontal_lobe.volition import Urge
+    from Self_World.Python.infrastructure.config import MindConfig
 
     cfg = next(u for u in MindConfig().volition.urges if u.name == "safeguard")
     urge = Urge(
@@ -1127,7 +1128,7 @@ def test_metronome_interoceptive_signals_preserve_overload() -> None:
     """Need channels report measured excess instead of saturating at 1."""
     from types import SimpleNamespace
 
-    from brainstem.metronome import MetronomeMixin
+    from Self_World.Python.brainstem.metronome import MetronomeMixin
 
     holder = SimpleNamespace(
         feel=lambda: SimpleNamespace(
@@ -1156,7 +1157,7 @@ def test_metronome_threat_signals_preserve_overload() -> None:
     """Threat intensity keeps accumulating beyond the old ceiling."""
     from types import SimpleNamespace
 
-    from brainstem.metronome import MetronomeMixin
+    from Self_World.Python.brainstem.metronome import MetronomeMixin
 
     snapshot = SimpleNamespace(self_concerns=lambda: ["a", "b", "c", "d"])
     holder = SimpleNamespace(
@@ -1186,7 +1187,7 @@ def test_metronome_executive_candidates_preserve_salience() -> None:
     """Finite salience is evidence, not a value to force into [0.1, 1]."""
     from types import SimpleNamespace
 
-    from brainstem.metronome import MetronomeMixin
+    from Self_World.Python.brainstem.metronome import MetronomeMixin
 
     ingested = []
     holder = SimpleNamespace(
@@ -1248,8 +1249,8 @@ def test_metronome_executive_candidates_preserve_salience() -> None:
 
 
 def _configured_urge(name: str):
-    from frontal_lobe.volition import Urge
-    from infrastructure.config import MindConfig
+    from Self_World.Python.frontal_lobe.volition import Urge
+    from Self_World.Python.infrastructure.config import MindConfig
 
     cfg = next(u for u in MindConfig().volition.urges if u.name == name)
     return Urge(
@@ -1313,7 +1314,7 @@ def _ticks_to_fire(urge, context: dict[str, float], cap: int) -> int | None:
 
 def test_look_urge_is_a_drive_not_a_metronome() -> None:
     """look accumulates from chemistry — threshold 0 made it a timer."""
-    from infrastructure.config import MindConfig
+    from Self_World.Python.infrastructure.config import MindConfig
 
     cfg = next(u for u in MindConfig().volition.urges if u.name == "look")
     assert cfg.threshold > 0.0
@@ -1349,7 +1350,7 @@ def test_look_urge_orienting_transient_pulls_faster() -> None:
 
 def test_learn_code_urge_registered() -> None:
     """Self-study is an urge driven by plasticity chemistry."""
-    from infrastructure.config import MindConfig
+    from Self_World.Python.infrastructure.config import MindConfig
 
     cfg = next(u for u in MindConfig().volition.urges if u.name == "learn_code")
     assert "chem_bdnf" in cfg.stimuli
@@ -1473,7 +1474,7 @@ def test_gw_integration_no_topics_neutral() -> None:
 
 def test_damasio_annotate_self_model_unified() -> None:
     """High integration adds field-unified tag."""
-    from insula.damasio import DamasioSelfHierarchy
+    from Self_World.Python.insula.damasio import DamasioSelfHierarchy
 
     damasio = DamasioSelfHierarchy()
     damasio.annotate_self_model("self-coherent", False, integration=0.8)
@@ -1483,7 +1484,7 @@ def test_damasio_annotate_self_model_unified() -> None:
 
 def test_damasio_annotate_self_model_fragmented() -> None:
     """Low integration adds field-fragmented tag."""
-    from insula.damasio import DamasioSelfHierarchy
+    from Self_World.Python.insula.damasio import DamasioSelfHierarchy
 
     damasio = DamasioSelfHierarchy()
     damasio.annotate_self_model("self-surprised", True, integration=0.1)
@@ -1492,7 +1493,7 @@ def test_damasio_annotate_self_model_fragmented() -> None:
 
 def test_damasio_annotate_self_model_neutral() -> None:
     """Mid-range integration adds no field tag."""
-    from insula.damasio import DamasioSelfHierarchy
+    from Self_World.Python.insula.damasio import DamasioSelfHierarchy
 
     damasio = DamasioSelfHierarchy()
     damasio.annotate_self_model("self-coherent", False, integration=0.4)
@@ -1508,7 +1509,7 @@ def test_damasio_annotate_self_model_neutral() -> None:
 
 def test_cognitive_state_has_coherence_field() -> None:
     """CognitiveState has a self_model_coherence field."""
-    from frontal_lobe.prefrontal import CognitiveState
+    from Self_World.Python.frontal_lobe.prefrontal import CognitiveState
 
     state = CognitiveState.__dataclass_fields__
     assert "self_model_coherence" in state
@@ -1516,7 +1517,7 @@ def test_cognitive_state_has_coherence_field() -> None:
 
 def test_cognitive_state_describe_includes_coherence() -> None:
     """describe() includes coherence when set."""
-    from frontal_lobe.prefrontal import CognitiveState
+    from Self_World.Python.frontal_lobe.prefrontal import CognitiveState
 
     # Verify the field exists and defaults to None
     fields = CognitiveState.__dataclass_fields__
@@ -3026,7 +3027,7 @@ class TestPersistence:
     def test_old_format_backward_compat(self) -> None:
         """Old save files with 'response' (string) instead of 'strategy'
         (dict) should load with a default strategy, not crash."""
-        from infrastructure.persistence import restore_procedural_memory
+        from Self_World.Python.infrastructure.persistence import restore_procedural_memory
 
         old_data = {
             "skills": [
@@ -3057,7 +3058,7 @@ class TestPersistence:
 
     def test_new_format_round_trip(self) -> None:
         """New format with strategy dict should serialize and restore."""
-        from infrastructure.persistence import (
+        from Self_World.Python.infrastructure.persistence import (
             _serialize_procedural_memory,
             restore_procedural_memory,
         )
@@ -3610,7 +3611,7 @@ def test_executive_planning_uses_predictor_for_action_selection() -> None:
 
 def test_broadcast_urge_registered() -> None:
     """The broadcast urge ships in the default urge set, rate-limited."""
-    from infrastructure.config import MindConfig
+    from Self_World.Python.infrastructure.config import MindConfig
 
     urges = {u.name: u for u in MindConfig().volition.urges}
     assert "broadcast" in urges
@@ -3624,7 +3625,7 @@ def _broadcast_holder(**overrides):
     """A minimal stand-in for Mind for _perform_broadcast."""
     from types import SimpleNamespace
 
-    from basal_ganglia.volition import VolitionMixin
+    from Self_World.Python.basal_ganglia.volition import VolitionMixin
 
     posts: list[tuple] = []
 
@@ -3683,7 +3684,7 @@ def _broadcast_holder(**overrides):
 
 def test_broadcast_posts_only_composed_words() -> None:
     """What reaches her channel is what her language engine rendered."""
-    from basal_ganglia.volition import VolitionMixin
+    from Self_World.Python.basal_ganglia.volition import VolitionMixin
 
     holder, posts, said, _net, _comp, emitted = _broadcast_holder()
     VolitionMixin._perform_broadcast(holder)
@@ -3696,7 +3697,7 @@ def test_broadcast_posts_only_composed_words() -> None:
 def test_broadcast_terminal_feed_without_channel() -> None:
     """No webhook → no Discord post, but the broadcast still lands
     in her terminal feed — the channel is silent, she is not."""
-    from basal_ganglia.volition import VolitionMixin
+    from Self_World.Python.basal_ganglia.volition import VolitionMixin
 
     holder, posts, said, _net, _comp, emitted = _broadcast_holder(channel=None)
     VolitionMixin._perform_broadcast(holder)
@@ -3707,7 +3708,7 @@ def test_broadcast_terminal_feed_without_channel() -> None:
 
 def test_broadcast_silent_when_nothing_alive() -> None:
     """An empty network means she has nothing to say — she stays silent."""
-    from basal_ganglia.volition import VolitionMixin
+    from Self_World.Python.basal_ganglia.volition import VolitionMixin
 
     holder, posts, said, network, _comp, emitted = _broadcast_holder()
     network.most_activated = lambda n: []
@@ -3719,7 +3720,7 @@ def test_broadcast_silent_when_composer_has_nothing() -> None:
     """Low-confidence composition is abstention, not a post."""
     from types import SimpleNamespace
 
-    from basal_ganglia.volition import VolitionMixin
+    from Self_World.Python.basal_ganglia.volition import VolitionMixin
 
     holder, posts, said, _net, composer, emitted = _broadcast_holder()
     composer.compose_about = lambda seed, emotion, focused=True: SimpleNamespace(
@@ -3731,7 +3732,7 @@ def test_broadcast_silent_when_composer_has_nothing() -> None:
 
 def test_broadcast_gated_off_during_sleep() -> None:
     """Asleep, she does not post."""
-    from basal_ganglia.volition import VolitionMixin
+    from Self_World.Python.basal_ganglia.volition import VolitionMixin
 
     holder, posts, said, _net, _comp, emitted = _broadcast_holder(_is_sleeping=True)
     VolitionMixin._perform_broadcast(holder)
@@ -3745,7 +3746,7 @@ def test_broadcast_gated_off_during_sleep() -> None:
 
 def _draw_holder(**overrides):
     """A broadcast holder extended for the studio-finish path."""
-    from basal_ganglia.volition import VolitionMixin
+    from Self_World.Python.basal_ganglia.volition import VolitionMixin
 
     holder, posts, said, _network, _composer, emitted = _broadcast_holder(**overrides)
     acted: list[tuple] = []
@@ -3763,8 +3764,8 @@ def test_draw_posts_art_with_her_caption(tmp_path) -> None:
     """A finished drawing reaches her channel — the image carrying
     her composed description as its caption, and the same words
     echoing locally as a public share."""
-    from basal_ganglia.volition import VolitionMixin
-    from canvas import DrawingResult
+    from Outer_World.Python.canvas import DrawingResult
+    from Self_World.Python.basal_ganglia.volition import VolitionMixin
 
     png = tmp_path / "drawing_1.png"
     png.write_bytes(b"\x89PNG fake")
@@ -3788,8 +3789,8 @@ def test_draw_posts_bare_image_when_speechless(tmp_path) -> None:
     """A drawing she can't put words to still posts — the art is
     hers whether or not she can describe it; silence is about her
     words, not her work."""
-    from basal_ganglia.volition import VolitionMixin
-    from canvas import DrawingResult
+    from Outer_World.Python.canvas import DrawingResult
+    from Self_World.Python.basal_ganglia.volition import VolitionMixin
 
     png = tmp_path / "drawing_2.png"
     png.write_bytes(b"\x89PNG fake")
@@ -3809,8 +3810,8 @@ def test_draw_posts_bare_image_when_speechless(tmp_path) -> None:
 def test_draw_without_feed_still_speaks() -> None:
     """No webhook → no image post, but the share still lands in her
     terminal feed — the channel is silent, she is not."""
-    from basal_ganglia.volition import VolitionMixin
-    from canvas import DrawingResult
+    from Outer_World.Python.canvas import DrawingResult
+    from Self_World.Python.basal_ganglia.volition import VolitionMixin
 
     result = DrawingResult(
         filepath="/nonexistent/drawing.png",
@@ -3830,7 +3831,7 @@ def test_draw_without_feed_still_speaks() -> None:
 def test_perform_draw_sits_at_the_easel() -> None:
     """The draw urge sits her down — opening the studio is the act;
     every mark after is hers."""
-    from basal_ganglia.volition import VolitionMixin
+    from Self_World.Python.basal_ganglia.volition import VolitionMixin
 
     holder, posts, said, _emitted, acted = _draw_holder()
     holder.draw = lambda: "sitting at the easel"
@@ -3842,7 +3843,7 @@ def test_perform_draw_sits_at_the_easel() -> None:
 def test_draw_failure_posts_nothing() -> None:
     """No sitting → no image, no public words — just the honest
     reason in her inner feed."""
-    from basal_ganglia.volition import VolitionMixin
+    from Self_World.Python.basal_ganglia.volition import VolitionMixin
 
     holder, posts, said, emitted, _acted = _draw_holder()
     holder.draw = lambda: None
@@ -3856,7 +3857,7 @@ def test_draw_command_sits_at_the_easel() -> None:
     paper and everything after are hers."""
     from types import SimpleNamespace
 
-    from basal_ganglia.volition import VolitionMixin
+    from Self_World.Python.basal_ganglia.volition import VolitionMixin
 
     holder, _posts, _said, _emitted, _acted = _draw_holder()
     holder.canvas = SimpleNamespace(open_studio=lambda: True)
@@ -3870,7 +3871,7 @@ def test_announce_creation_posts_composed_words() -> None:
     about the project concept she just learned."""
     from types import SimpleNamespace
 
-    from basal_ganglia.volition import VolitionMixin
+    from Self_World.Python.basal_ganglia.volition import VolitionMixin
 
     holder, posts, said, _net, composer, emitted = _broadcast_holder()
     seeds: list[str] = []
@@ -3892,7 +3893,7 @@ def test_announce_creation_silent_without_composition() -> None:
     — silence, not a file-count template."""
     from types import SimpleNamespace
 
-    from basal_ganglia.volition import VolitionMixin
+    from Self_World.Python.basal_ganglia.volition import VolitionMixin
 
     holder, posts, said, _net, composer, emitted = _broadcast_holder()
     composer.compose_about = lambda seed, emotion, focused=True: SimpleNamespace(
@@ -3908,7 +3909,7 @@ def test_volition_selects_one_act_synchronously() -> None:
     from types import SimpleNamespace
     from unittest.mock import Mock
 
-    from basal_ganglia.volition import VolitionMixin
+    from Self_World.Python.basal_ganglia.volition import VolitionMixin
 
     improve = Mock()
     speech = Mock()
@@ -3944,8 +3945,8 @@ def test_seeded_channel_knowledge() -> None:
     public watches it — and nothing pretends she hears them back."""
     from types import SimpleNamespace
 
-    from frontal_lobe.prefrontal import FrontalLobe
-    from temporal_lobe.concepts import ConceptNetwork, RelationType
+    from Self_World.Python.frontal_lobe.prefrontal import FrontalLobe
+    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, RelationType
 
     net = ConceptNetwork()
     standin = SimpleNamespace(network=net)
@@ -3986,7 +3987,7 @@ def test_seeded_channel_knowledge() -> None:
 
 def _heard_speech(world) -> list[str]:
     """The overheard-speech contents the world recorded."""
-    from temporal_lobe.events import EventKind
+    from Self_World.Python.temporal_lobe.events import EventKind
 
     return [e.content for e in world.recent_events() if e.kind == EventKind.OVERHEARD_SPEECH]
 
@@ -3995,8 +3996,8 @@ def _channel_holder(**overrides):
     """A broadcast holder extended for channel hearing — a real
     OuterEnvironment owns the page and the record; the holder supplies the
     reply side the world forwards to."""
-    from basal_ganglia.volition import VolitionMixin
-    from workstation.environment import OuterEnvironment
+    from Outer_World.Python.workstation.environment import OuterEnvironment
+    from Self_World.Python.basal_ganglia.volition import VolitionMixin
 
     holder, posts, _said, _net, _comp, emitted = _broadcast_holder(**overrides)
     calls: list[str] = []
@@ -4033,7 +4034,7 @@ def test_hear_channel_perceives_public_speech() -> None:
 def test_hear_channel_replies_when_addressed() -> None:
     """Her name in a public message → she answers through a full
     respond turn, and the answer is a public share."""
-    from temporal_lobe.events import EventKind
+    from Self_World.Python.temporal_lobe.events import EventKind
 
     _holder, posts, world, emitted, calls = _channel_holder()
     world._channel_heard("amy", "hey genesis, what are you?", {"id": "1"})
@@ -4083,7 +4084,7 @@ def test_hear_channel_known_alias_marks_her() -> None:
     """A handle the profile knows is attributed to her — the turn's
     speaker label carries her name, the way vision reports 'faces:
     mindy'."""
-    from user_profile import UserProfile
+    from Outer_World.Python.user_profile import UserProfile
 
     profile = UserProfile()
     profile.add_alias("msbeatty")
@@ -4095,7 +4096,7 @@ def test_hear_channel_known_alias_marks_her() -> None:
 def test_hear_channel_name_variants_mark_her() -> None:
     """Every version of her name is her — 'mindy', 'mindybeatty',
     'Mindy Renee' all resolve to the profile without an alias."""
-    from user_profile import UserProfile
+    from Outer_World.Python.user_profile import UserProfile
 
     profile = UserProfile()
     for handle in ("mindy", "MindyBeatty", "mindy renee", "Renee-Beatty"):
@@ -4109,7 +4110,7 @@ def test_hear_channel_claim_learns_alias() -> None:
     """A speaker claiming her name teaches the profile their handle —
     'it's Mindy' from an unknown handle records the alias, attributes
     this turn to her, and keeps recognizing it next message."""
-    from user_profile import UserProfile
+    from Outer_World.Python.user_profile import UserProfile
 
     profile = UserProfile()
     _holder, _posts, world, _emitted, calls = _channel_holder(user_profile=profile)
@@ -4124,7 +4125,7 @@ def test_hear_channel_equation_learns_alias() -> None:
     """'Mindy is the same as xX_mbr_Xx' from xX_mbr_Xx aliases the
     speaker's own handle — the equation's other side must be the
     speaker."""
-    from user_profile import UserProfile
+    from Outer_World.Python.user_profile import UserProfile
 
     profile = UserProfile()
     _holder, _posts, world, _emitted, _calls = _channel_holder(user_profile=profile)
@@ -4137,7 +4138,7 @@ def test_hear_channel_equation_cannot_alias_a_third_party() -> None:
     """An equation whose other side is not the speaker's handle learns
     nothing — 'Mindy is the same as mindybeatty' from amy must not
     alias amy."""
-    from user_profile import UserProfile
+    from Outer_World.Python.user_profile import UserProfile
 
     profile = UserProfile()
     _holder, _posts, world, _emitted, calls = _channel_holder(user_profile=profile)
@@ -4159,8 +4160,8 @@ def _board_holder(**overrides):
     """A minimal stand-in for the world's channel board."""
     from types import SimpleNamespace
 
-    from brain_waves import BrainWave
-    from discord.board import ChannelBoard
+    from Inner_World.Python.brain_waves import BrainWave
+    from Outer_World.Python.discord.board import ChannelBoard
 
     boards: list[str] = []
 
@@ -4364,7 +4365,7 @@ def test_channel_board_degrades_without_channels() -> None:
 def test_channel_board_paces_fixed_cadence() -> None:
     """The board is a clock, not an urge — inside the window it
     doesn't repost; after it, it does."""
-    from discord.board import _CHANNEL_BOARD_S
+    from Outer_World.Python.discord.board import _CHANNEL_BOARD_S
 
     holder, boards = _board_holder()
     holder._update_channel_board(1000.0)
@@ -4391,7 +4392,7 @@ def test_channel_board_without_feed_or_daemon() -> None:
 def test_channel_board_fits_a_phone() -> None:
     """Every board line stays under the mobile code-block width —
     wide rows reflow to continuation lines, never scroll sideways."""
-    from discord.board import _BOARD_WIDTH
+    from Outer_World.Python.discord.board import _BOARD_WIDTH
 
     holder, boards = _board_holder()
     holder._update_channel_board(1000.0)
@@ -4408,7 +4409,7 @@ def test_channel_board_small_wave_isnt_reported_zero() -> None:
     third decimal so a real reading isn't displayed as a lie of zero."""
     from types import SimpleNamespace
 
-    from brain_waves import BrainWave
+    from Inner_World.Python.brain_waves import BrainWave
 
     holder, boards = _board_holder()
     holder.brain_waves = lambda c: SimpleNamespace(

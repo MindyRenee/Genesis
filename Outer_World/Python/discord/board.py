@@ -176,7 +176,7 @@ class ChannelBoard:
         if not mid:
             return
         try:
-            from discord.guide import note_guide_message_id
+            from Outer_World.Python.discord.guide import note_guide_message_id
 
             data_dir = getattr(self._h, "data_dir", None)
             if data_dir:

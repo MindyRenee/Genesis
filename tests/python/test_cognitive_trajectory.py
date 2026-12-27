@@ -13,7 +13,8 @@ from __future__ import annotations
 import math
 
 import pytest
-from cognitive_trajectory import CognitiveTrajectoryModel
+
+from Inner_World.Python.cognitive_trajectory import CognitiveTrajectoryModel
 
 # Persistence decay: predict(x) → x * 0.7
 _DECAY = 0.7

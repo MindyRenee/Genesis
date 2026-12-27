@@ -26,11 +26,11 @@ import statistics
 import sys
 from pathlib import Path
 
-_ROOT = Path(__file__).resolve().parent.parent / "Self_World"
+_ROOT = Path(__file__).resolve().parent.parent
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
-from infrastructure.config import default_data_dir  # noqa: E402
+from Self_World.Python.infrastructure.config import default_data_dir  # noqa: E402
 
 
 def _out(*args: object) -> None:

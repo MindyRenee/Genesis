@@ -14,8 +14,9 @@ import math
 import struct
 
 import pytest
-from brain_waves import BrainWave
-from genesis_client.types import FieldProbeSignature
+
+from Inner_World.Python.brain_waves import BrainWave
+from Self_World.Python.genesis_client.types import FieldProbeSignature
 
 
 def _signature(
@@ -81,7 +82,7 @@ def test_unpack_rejects_short_and_bad_version() -> None:
 def test_wire_order_maps_to_correct_bands() -> None:
     """Wire index 3 is alpha; index 8 is gamma — declaration order
     would get this wrong."""
-    from field_probe import _signature_stimulus
+    from Inner_World.Python.field_probe import _signature_stimulus
 
     t = [0.0] * 10
     t[3] = 0.4  # alpha slot on the wire
@@ -94,7 +95,7 @@ def test_wire_order_maps_to_correct_bands() -> None:
 
 
 def test_slow_channels_map_to_alert_bands() -> None:
-    from field_probe import _signature_stimulus
+    from Inner_World.Python.field_probe import _signature_stimulus
 
     pairs = dict(_signature_stimulus(_signature(pstate_rate=5.0, irq_rate=2000.0)))
     assert pairs.get(BrainWave.BETA3, 0.0) > 0.0
@@ -129,7 +130,7 @@ def _no_audio(monkeypatch):
 
 
 def test_absent_channel_injects_nothing() -> None:
-    from field_probe import apply_field_stimulus
+    from Inner_World.Python.field_probe import apply_field_stimulus
 
     assert apply_field_stimulus(_FakeClient(None)) is False
     assert apply_field_stimulus(_FakeClient(_signature(samples_ok=False))) is False
@@ -137,8 +138,8 @@ def test_absent_channel_injects_nothing() -> None:
 
 
 def test_live_signature_applies_stimulus() -> None:
-    import brain_waves
-    import field_probe
+    import Inner_World.Python.brain_waves as brain_waves
+    import Inner_World.Python.field_probe as field_probe
 
     brain_waves.reset_oscillator()
     seen: list[tuple[BrainWave, float]] = []
@@ -158,8 +159,8 @@ def test_live_signature_applies_stimulus() -> None:
 def test_channels_apply_independently(monkeypatch, _no_audio) -> None:
     """Each channel is real or absent on its own — either one alone
     is enough to count as applied."""
-    import brain_waves
-    import field_probe
+    import Inner_World.Python.brain_waves as brain_waves
+    import Inner_World.Python.field_probe as field_probe
 
     brain_waves.reset_oscillator()
     try:
@@ -181,8 +182,8 @@ def test_per_band_jitter_step_nudges_phase(monkeypatch, _no_audio) -> None:
     phase by π/2 — the physical-transient channel."""
     import math
 
-    import brain_waves
-    import field_probe
+    import Inner_World.Python.brain_waves as brain_waves
+    import Inner_World.Python.field_probe as field_probe
 
     brain_waves.reset_oscillator()
     try:
@@ -204,8 +205,8 @@ def test_per_band_jitter_step_nudges_phase(monkeypatch, _no_audio) -> None:
 def test_global_shudder_resets_alert_band(monkeypatch, _no_audio) -> None:
     """jitter_cv ≥ 1.5 — a whole-scheduler shudder — resets the
     broadband alert band to phase zero."""
-    import brain_waves
-    import field_probe
+    import Inner_World.Python.brain_waves as brain_waves
+    import Inner_World.Python.field_probe as field_probe
 
     brain_waves.reset_oscillator()
     try:
@@ -219,7 +220,7 @@ def test_global_shudder_resets_alert_band(monkeypatch, _no_audio) -> None:
 
 
 def test_carrier_band_mapping() -> None:
-    from field_probe import _carrier_band
+    from Inner_World.Python.field_probe import _carrier_band
 
     # The real carrier setpoints: wake alpha, REM theta, NREM delta —
     # each sitting exactly on its Goertzel bin center.
@@ -234,8 +235,8 @@ def test_phase_lock_syncs_when_coherent(_no_audio) -> None:
     """Full measured coherence → the modeled band's phase *is* the
     physical phase (the continuous weight reaches 1). The lock runs
     one way only — physics → model; nothing is pushed back."""
-    import brain_waves
-    import field_probe
+    import Inner_World.Python.brain_waves as brain_waves
+    import Inner_World.Python.field_probe as field_probe
 
     brain_waves.reset_oscillator()
     try:
@@ -255,8 +256,8 @@ def test_phase_lock_syncs_when_coherent(_no_audio) -> None:
 def test_phase_lock_pull_is_coherence_weighted(_no_audio) -> None:
     """Partial coherence → the pull is a continuous weight between
     the soft-PLL floor and a full sync, never a threshold step."""
-    import brain_waves
-    import field_probe
+    import Inner_World.Python.brain_waves as brain_waves
+    import Inner_World.Python.field_probe as field_probe
 
     brain_waves.reset_oscillator()
     try:
@@ -275,8 +276,8 @@ def test_phase_lock_pull_is_coherence_weighted(_no_audio) -> None:
 
 def test_v1_signature_skips_phase_lock(_no_audio) -> None:
     """A v1 signature has no phase fields — absent channel, no pull."""
-    import brain_waves
-    import field_probe
+    import Inner_World.Python.brain_waves as brain_waves
+    import Inner_World.Python.field_probe as field_probe
 
     brain_waves.reset_oscillator()
     try:
@@ -288,7 +289,7 @@ def test_v1_signature_skips_phase_lock(_no_audio) -> None:
 
 
 def test_field_phase_lock_metric(_no_audio) -> None:
-    import field_probe
+    import Inner_World.Python.field_probe as field_probe
 
     field_probe._phase_errs.clear()
     assert field_probe.field_phase_lock()["plv"] == 0.0
@@ -319,7 +320,7 @@ def test_unpack_v2_phase_fields() -> None:
 
 
 def test_phase_ops_wrap_modulo_tau(_no_audio) -> None:
-    import brain_waves
+    import Inner_World.Python.brain_waves as brain_waves
 
     brain_waves.reset_oscillator()
     try:
@@ -427,7 +428,7 @@ def test_v3_signature_leaves_radio_none() -> None:
 def test_rf_flux_maps_to_matching_bands() -> None:
     """The radio traffic envelope lands stimulus on its own band —
     wire index 3 is alpha."""
-    from field_probe import _signature_stimulus
+    from Inner_World.Python.field_probe import _signature_stimulus
 
     flux = [0.0] * 10
     flux[3] = 0.3  # alpha slot on the wire
@@ -441,7 +442,7 @@ def test_rf_flux_maps_to_matching_bands() -> None:
 def test_rf_rssi_nyquist_gate() -> None:
     """Bands at/above the telemetry Nyquist are staircase artifacts —
     skipped the same way the power channel gates."""
-    from field_probe import _signature_stimulus
+    from Inner_World.Python.field_probe import _signature_stimulus
 
     rssi = [0.3] * 10
     sig = _signature()
@@ -457,7 +458,7 @@ def test_rf_rssi_nyquist_gate() -> None:
 def test_bt_events_map_to_beta2() -> None:
     """HCI event flux reads as medium-band activation like other
     event-flux channels."""
-    from field_probe import _signature_stimulus
+    from Inner_World.Python.field_probe import _signature_stimulus
 
     sig = _signature()
     object.__setattr__(sig, "bt_events_s", 50.0)
@@ -504,7 +505,7 @@ def test_v5_station_tail_decodes() -> None:
 def test_link_strain_maps_to_beta3() -> None:
     """Retransmission/drop/beacon-loss flux is the link's own strain
     ledger — it lands on BETA3 like the silicon's vigilance flux."""
-    from field_probe import _signature_stimulus
+    from Inner_World.Python.field_probe import _signature_stimulus
 
     sig = _signature()
     object.__setattr__(sig, "rf_retry_rate", 10.0)
@@ -547,11 +548,11 @@ def test_v5_signature_leaves_phasors_none() -> None:
 def test_rf_flux_phasors_entrain_the_band() -> None:
     """A coherent measured rhythm Adler-pulls the matched band's
     phase toward the measured angle — coh × gain × sin(Δφ)."""
-    from brain_waves import (
+    from Inner_World.Python.brain_waves import (
         reset_oscillator,
         wave_phase_of,
     )
-    from field_probe import _RF_PLL_GAIN, _apply_rf_entrainment
+    from Inner_World.Python.field_probe import _RF_PLL_GAIN, _apply_rf_entrainment
 
     reset_oscillator()  # every band starts at phase 0
     try:
@@ -579,11 +580,11 @@ def test_rf_flux_phasors_entrain_the_band() -> None:
 def test_rf_entrainment_gates_on_rhythm_evidence() -> None:
     """A phase needs a rhythm: low coherence or no band energy →
     no pull — the angle of noise is not a measurement."""
-    from brain_waves import (
+    from Inner_World.Python.brain_waves import (
         reset_oscillator,
         wave_phase_of,
     )
-    from field_probe import _apply_rf_entrainment
+    from Inner_World.Python.field_probe import _apply_rf_entrainment
 
     reset_oscillator()
     try:
@@ -612,9 +613,9 @@ def test_rf_entrainment_gates_on_rhythm_evidence() -> None:
 
 def test_assess_without_client_is_unchanged() -> None:
     """No client → no field fetch; the call shape stays pure."""
-    from brain_waves import assess_brain_waves, reset_oscillator
-    from genesis_client.protocol import PHASE_ACTIVE
-    from genesis_client.types import NeuroSummary
+    from Inner_World.Python.brain_waves import assess_brain_waves, reset_oscillator
+    from Self_World.Python.genesis_client.protocol import PHASE_ACTIVE
+    from Self_World.Python.genesis_client.types import NeuroSummary
 
     reset_oscillator()
     summary = NeuroSummary(

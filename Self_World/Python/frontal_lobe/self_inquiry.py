@@ -31,24 +31,23 @@ import logging
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
-from limbic_system.emotion import EmotionalState
-from perception import Perception
-from temporal_lobe.base import Language, Thought
+from Self_World.Python.limbic_system.emotion import EmotionalState
+from Self_World.Python.perception import Perception
+from Self_World.Python.temporal_lobe.base import Language, Thought
 
 logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
-    from limbic_system.feeling_reporter import FeelingReporter
-    from memory import MemoryContext, MemorySystem
-    from reflection import Reflection
-    from temporal_lobe.concepts import ConceptNetwork, NetworkTopology
-    from thought_composer import ThoughtComposer
-
-    from frontal_lobe.assessment import SelfAssessment
-    from frontal_lobe.composer import SelfComposer
-    from frontal_lobe.learning import SelfDirectedLearner
-    from frontal_lobe.narrative import Narrator
-    from frontal_lobe.self_model import SelfModel
+    from Inner_World.Python.memory import MemoryContext, MemorySystem
+    from Inner_World.Python.reflection import Reflection
+    from Inner_World.Python.thought_composer import ThoughtComposer
+    from Self_World.Python.frontal_lobe.assessment import SelfAssessment
+    from Self_World.Python.frontal_lobe.composer import SelfComposer
+    from Self_World.Python.frontal_lobe.learning import SelfDirectedLearner
+    from Self_World.Python.frontal_lobe.narrative import Narrator
+    from Self_World.Python.frontal_lobe.self_model import SelfModel
+    from Self_World.Python.limbic_system.feeling_reporter import FeelingReporter
+    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, NetworkTopology
 
 __all__ = ["SelfInquiryHandler"]
 
@@ -504,7 +503,7 @@ class SelfInquiryHandler:
 
         if "feel" in lower or "how are" in lower:
             summary = self._client.get_neuro_summary()
-            from brain_waves import assess_brain_waves
+            from Inner_World.Python.brain_waves import assess_brain_waves
 
             waves = assess_brain_waves(summary, client=self._client)
             fragments = self._self_composer.emotional_state_fragments(emotion, waves, self._network)

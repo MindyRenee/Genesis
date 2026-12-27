@@ -41,8 +41,8 @@ from collections import deque
 from collections.abc import Callable
 from typing import Any
 
-from genesis_client.threads import call_on_named_thread, named_thread
-from infrastructure.audio_devices import capture_device
+from Self_World.Python.genesis_client.threads import call_on_named_thread, named_thread
+from Self_World.Python.infrastructure.audio_devices import capture_device
 
 __all__ = ["AmbientListener", "contains_wake_word", "strip_wake_word"]
 
@@ -160,7 +160,7 @@ class AmbientListener:
 
     def _init_vosk(self) -> bool:
         """Load the Vosk model. Returns True on success."""
-        from infrastructure.config import VOSK_MODEL_NAME, vosk_model_dir
+        from Self_World.Python.infrastructure.config import VOSK_MODEL_NAME, vosk_model_dir
 
         model_dir = vosk_model_dir() / VOSK_MODEL_NAME
         if not model_dir.exists():

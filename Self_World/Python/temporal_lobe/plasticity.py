@@ -60,10 +60,10 @@ from typing import TYPE_CHECKING, ClassVar
 
 import numpy as np
 
-from temporal_lobe.concepts import RelationType
+from Self_World.Python.temporal_lobe.concepts import RelationType
 
 if TYPE_CHECKING:
-    from temporal_lobe.concepts import ConceptNetwork, EmbeddingStore
+    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, EmbeddingStore
 
 __all__ = ["HebbianPlasticity"]
 

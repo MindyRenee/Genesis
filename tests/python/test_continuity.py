@@ -13,11 +13,15 @@ import json
 import os
 from unittest.mock import Mock
 
-from brainstem.lifecycle import _CONTINUITY_FILE, _CONTINUITY_SEEN, _MIND_SESSION_FILE
+from Self_World.Python.brainstem.lifecycle import (
+    _CONTINUITY_FILE,
+    _CONTINUITY_SEEN,
+    _MIND_SESSION_FILE,
+)
 
 
 def _mind(tmp_path):
-    from mind import Mind
+    from Self_World.Python.mind import Mind
 
     mind = Mind(str(tmp_path / "genesis.sock"), offline=True)
     mind.client = Mock()
@@ -66,9 +70,11 @@ def test_unclean_boot_is_journaled_felt_and_remembered(tmp_path):
     assert "without a clean stop" in events[-1].summary
     assert "2.0h" in events[-1].summary
 
-    # The felt signature went through her own impulse channel.
+    # The felt signature went through her own impulse channel —
+    # primary LC-NE only; EPI and CRH follow via the daemon's
+    # coupling matrix (f8ee20084).
     chems = [c.args[0] for c in mind.client.neuro_impulse.call_args_list]
-    assert chems == [2, 16, 14]  # NE, EPI, CRH
+    assert chems == [2]  # NE
 
     # Acknowledged — she won't record this boot again.
     assert _seen_boot(tmp_path) == 1_000_000

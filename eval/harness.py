@@ -18,8 +18,8 @@ import time
 from collections.abc import Generator
 from contextlib import contextmanager
 
-from genesis_client import GenesisClient
-from infrastructure.paths import code_root
+from Self_World.Python.genesis_client import GenesisClient
+from Self_World.Python.infrastructure.paths import code_root
 
 logger = logging.getLogger(__name__)
 

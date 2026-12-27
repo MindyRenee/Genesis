@@ -49,7 +49,7 @@ def _palette_hsv() -> tuple[tuple[float, float, float], ...]:
     if _PALETTE_HSV is None:
         import colorsys
 
-        from vision import name_color
+        from Self_World.Python.vision import name_color
 
         _PALETTE_HSV = tuple(colorsys.rgb_to_hsv(*(c / 255 for c in rgb)) for rgb in PALETTE)
         _COLOR_NAMES = tuple(name_color(h * 360, s, v) for h, s, v in _PALETTE_HSV)
@@ -214,8 +214,8 @@ class Shape:
 
 def see_objects(grid: Grid, limit: int = 64) -> list[Shape]:
     """Find connected shapes with her parietal scene parser (largest first)."""
-    from parietal_lobe.grid import Grid as ParietalGrid
-    from parietal_lobe.scene import perceive
+    from Self_World.Python.parietal_lobe.grid import Grid as ParietalGrid
+    from Self_World.Python.parietal_lobe.scene import perceive
 
     scene = perceive(ParietalGrid.from_lists(grid), compute_relations=False)
     shapes = []

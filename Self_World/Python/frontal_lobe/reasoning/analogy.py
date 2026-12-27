@@ -64,10 +64,10 @@ from collections import Counter
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from temporal_lobe.concepts import ConceptNetwork, RelationType
+from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, RelationType
 
 if TYPE_CHECKING:
-    from temporal_lobe.concepts import EmbeddingStore
+    from Self_World.Python.temporal_lobe.concepts import EmbeddingStore
 
 __all__ = ["Analogizer", "AnalogyInsight", "AnalogyPair"]
 

@@ -18,17 +18,18 @@ from __future__ import annotations
 import random
 
 import pytest
-from frontal_lobe import research as research_module
-from frontal_lobe.research import ResearchWorkbench
-from frontal_lobe.volition import Urge
-from infrastructure.config import VolitionConfig
-from parietal_lobe.math.symbolic import (
+
+from Outer_World.Python.tools.framework import ToolRegistry, get_tools
+from Self_World.Python.frontal_lobe import research as research_module
+from Self_World.Python.frontal_lobe.research import ResearchWorkbench
+from Self_World.Python.frontal_lobe.volition import Urge
+from Self_World.Python.infrastructure.config import VolitionConfig
+from Self_World.Python.parietal_lobe.math.symbolic import (
     check_equality,
     compute,
     mutate_identity,
     split_equality,
 )
-from tools.framework import ToolRegistry, get_tools
 
 sympy = pytest.importorskip("sympy")
 
@@ -428,14 +429,14 @@ def test_research_tool_reports_errors(tmp_path, monkeypatch):
 
 
 def test_inequality_verified_symbolically():
-    from parietal_lobe.math.symbolic import check_inequality
+    from Self_World.Python.parietal_lobe.math.symbolic import check_inequality
 
     v = check_inequality("x**2", "0", ">=")
     assert v.status == "verified"
 
 
 def test_inequality_refuted_with_witness():
-    from parietal_lobe.math.symbolic import check_inequality
+    from Self_World.Python.parietal_lobe.math.symbolic import check_inequality
 
     v = check_inequality("x", "x + 1", ">=")
     assert v.status == "refuted"
@@ -443,7 +444,7 @@ def test_inequality_refuted_with_witness():
 
 
 def test_inequality_undecided_is_honest():
-    from parietal_lobe.math.symbolic import check_inequality
+    from Self_World.Python.parietal_lobe.math.symbolic import check_inequality
 
     # x > |x| has no real solution region sympy will certify either
     # way; the oracle must say so rather than round to a verdict.
@@ -452,7 +453,7 @@ def test_inequality_undecided_is_honest():
 
 
 def test_bounded_equality_pass_is_evidence_not_proof():
-    from parietal_lobe.math.symbolic import check_bounded_equality
+    from Self_World.Python.parietal_lobe.math.symbolic import check_bounded_equality
 
     # True everywhere, but the bounded check only covers a range —
     # it must NOT write "verified".
@@ -462,7 +463,7 @@ def test_bounded_equality_pass_is_evidence_not_proof():
 
 
 def test_bounded_equality_refutes_with_counterexample():
-    from parietal_lobe.math.symbolic import check_bounded_equality
+    from Self_World.Python.parietal_lobe.math.symbolic import check_bounded_equality
 
     # False already at n=1 — the witness is the failing integer.
     v = check_bounded_equality("(n + 1)**2", "n**2 + 1", "n", 1, 10)
@@ -471,7 +472,7 @@ def test_bounded_equality_refutes_with_counterexample():
 
 
 def test_split_claim_parses_relations_and_bounds():
-    from parietal_lobe.math.symbolic import split_claim
+    from Self_World.Python.parietal_lobe.math.symbolic import split_claim
 
     assert split_claim("x + 1 = 1 + x")["op"] == "="
     assert split_claim("x**2 >= 0")["op"] == ">="

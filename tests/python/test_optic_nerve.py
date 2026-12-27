@@ -13,7 +13,8 @@ import time
 
 import numpy as np
 import pytest
-from genesis_client.types import OpticState
+
+from Self_World.Python.genesis_client.types import OpticState
 
 
 def _optic_wire(
@@ -140,8 +141,8 @@ class TestThalamicGate:
     def test_closed_gate_returns_gated_without_reading_the_frame(self, monkeypatch) -> None:
         """NREM/REM: the TRN blocks transmission upstream of cortex —
         see() must report "gated" and never touch the frame buffer."""
-        import vision as vision_mod
-        from vision import Vision
+        import Self_World.Python.vision as vision_mod
+        from Self_World.Python.vision import Vision
 
         def _unread_frame(copy: bool = True, name: str | None = None):
             raise AssertionError("the gate must close before the frame read")
@@ -155,8 +156,8 @@ class TestThalamicGate:
     def test_open_gate_records_the_relay(self, monkeypatch) -> None:
         """An awake relay passes seeing through and the scene carries
         the gate it was read under."""
-        import vision as vision_mod
-        from vision import Vision
+        import Self_World.Python.vision as vision_mod
+        from Self_World.Python.vision import Vision
 
         vis = Vision()
         monkeypatch.setattr(vision_mod, "latest_frame", lambda copy=True, name=None: None)
@@ -170,8 +171,8 @@ class TestThalamicGate:
     def test_no_optic_channel_sees_ungated(self, monkeypatch) -> None:
         """A daemon that predates GET_OPTIC_STATE reports no gate —
         seeing proceeds exactly as it always has."""
-        import vision as vision_mod
-        from vision import Vision
+        import Self_World.Python.vision as vision_mod
+        from Self_World.Python.vision import Vision
 
         vis = Vision()
         monkeypatch.setattr(vision_mod, "latest_frame", lambda copy=True, name=None: None)
@@ -181,8 +182,8 @@ class TestThalamicGate:
         assert scene.relay_gate is None
 
     def test_client_absent_sees_ungated(self, monkeypatch) -> None:
-        import vision as vision_mod
-        from vision import Vision
+        import Self_World.Python.vision as vision_mod
+        from Self_World.Python.vision import Vision
 
         vis = Vision()
         monkeypatch.setattr(vision_mod, "latest_frame", lambda copy=True, name=None: None)
@@ -194,7 +195,7 @@ class TestThalamicGate:
 
 class TestCorticothalamicGain:
     def test_decays_with_a_half_life(self) -> None:
-        from vision import Vision
+        from Self_World.Python.vision import Vision
 
         vis = Vision()
         assert vis.corticothalamic_gain() == 0.0
@@ -208,8 +209,8 @@ class TestCorticothalamicGain:
     def test_gated_status_composes_words(self) -> None:
         """ "gated" must be a status the vocabulary can describe —
         a blind look must not surface a raw status word."""
-        from limbic_system.emotion import EmotionalState
-        from temporal_lobe.vocabulary import Vocabulary
+        from Self_World.Python.limbic_system.emotion import EmotionalState
+        from Self_World.Python.temporal_lobe.vocabulary import Vocabulary
 
         vocab = Vocabulary(seed=42)
         emotion = EmotionalState(
@@ -245,7 +246,7 @@ class TestNamedNerve:
     """A second afferent — any nerve-style publisher joins the map."""
 
     def _stub_heavy_stages(self, monkeypatch) -> None:
-        from vision import Vision
+        from Self_World.Python.vision import Vision
 
         monkeypatch.setattr(Vision, "_perceive_eye", lambda self, rgb, nerve: None)
         monkeypatch.setattr(Vision, "_two_view_geometry", lambda self, rgb, nerve="optic": None)
@@ -255,8 +256,8 @@ class TestNamedNerve:
     def test_named_look_reads_its_own_segment(self, monkeypatch) -> None:
         """A named-nerve look must read that nerve's segment — never the
         body's eye — and carry that provenance onto the scene."""
-        import vision as vision_mod
-        from vision import Vision
+        import Self_World.Python.vision as vision_mod
+        from Self_World.Python.vision import Vision
 
         attached: list[str] = []
         monkeypatch.setattr(vision_mod, "OpticNerve", _AttachProbe(attached))
@@ -278,8 +279,8 @@ class TestNamedNerve:
     def test_named_nerve_availability_is_probed_live(self, monkeypatch) -> None:
         """A named nerve's availability is an attach probe, not the
         optic eye's once-cached verdict."""
-        import vision as vision_mod
-        from vision import Vision
+        import Self_World.Python.vision as vision_mod
+        from Self_World.Python.vision import Vision
 
         vis = Vision()
         monkeypatch.setattr(
@@ -297,8 +298,8 @@ class TestNamedNerve:
         """The TRN blocks transmission upstream of cortex on every
         afferent — a sleeping thalamus gates a named nerve the same
         as the room eye."""
-        import vision as vision_mod
-        from vision import Vision
+        import Self_World.Python.vision as vision_mod
+        from Self_World.Python.vision import Vision
 
         def _unread_frame(copy: bool = True, name: str | None = None):
             raise AssertionError("the gate must close before the frame read")

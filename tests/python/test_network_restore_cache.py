@@ -1,6 +1,6 @@
 """Regression tests for concept-network restore caches."""
 
-from temporal_lobe.concepts import ConceptNetwork
+from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
 
 
 def test_replace_contents_invalidates_sparse_activation_index():

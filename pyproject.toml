@@ -62,11 +62,9 @@ dev = [
 ]
 
 [tool.mypy]
-# The three "worlds" are flat source roots on sys.path at runtime
-# (see the genesis_worlds.pth / PYTHONPATH in ./genesis), not packages.
-# Without mypy_path, mypy finds them only through site-packages and
-# reports every cross-world import as an untyped installed module.
-mypy_path = "Self_World:Inner_World:Outer_World"
+# The worlds are dotted packages under the repo root
+# (``Self_World.Python.*`` etc.) — mypy_path is the checkout root.
+mypy_path = "."
 # Inner_World/ carries an __init__.py that exists only as an import
 # alias (its own docstring: the worlds share one namespace and nothing
 # imports ``Inner_World.*``). Mapping files against the world roots —
@@ -107,7 +105,7 @@ ignore = ["RUF001", "RUF002", "RUF003"]
 # whether `self` is fully bound when language/generator.py
 # imports SelfModel from it. Sorting the block breaks every import in the
 # package. The order is documented inline and guarded by test_import_order.py.
-"Self_World/frontal_lobe/prefrontal.py" = ["I001"]
+"Self_World/Python/frontal_lobe/prefrontal.py" = ["I001"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests/python"]
@@ -127,4 +125,4 @@ filterwarnings = [
 ]
 
 [tool.ty.src]
-include = ["Self_World", "Inner_World", "Outer_World"]
+include = ["Self_World/Python", "Inner_World/Python", "Outer_World/Python"]

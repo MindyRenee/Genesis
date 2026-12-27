@@ -66,7 +66,7 @@ from .oxytocin import Oxytocin
 from .vasopressin import Vasopressin
 
 if TYPE_CHECKING:
-    from brain_waves import BrainWaveState
+    from Inner_World.Python.brain_waves import BrainWaveState
 
 __all__ = ["DRIVE_RATE", "transduce_waves", "wave_impulses"]
 
@@ -90,7 +90,7 @@ def _band_groups() -> dict[str, tuple]:
     anatomical dependency (hypothalamus must not import the thalamus
     on boot).
     """
-    from brain_waves import BrainWave
+    from Inner_World.Python.brain_waves import BrainWave
 
     return {
         "delta": (BrainWave.DELTA,),

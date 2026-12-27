@@ -12,9 +12,10 @@ import tempfile
 from unittest.mock import Mock, patch
 
 import pytest
-from genesis_client.client import GenesisClient
-from genesis_client.exceptions import ConnectionError, ProtocolError
-from genesis_client.protocol import (
+
+from Self_World.Python.genesis_client.client import GenesisClient
+from Self_World.Python.genesis_client.exceptions import ConnectionError, ProtocolError
+from Self_World.Python.genesis_client.protocol import (
     ADVANCE_NEURO,
     ADVANCE_PHYSICS,
     ANALYZE_CODE,
@@ -135,7 +136,7 @@ def test_unpack_declared_longer_than_actual():
 
 def test_unpack_exceeds_max_length():
     """A declared length exceeding MAX_MESSAGE_LEN raises ValueError."""
-    from genesis_client.protocol import MAX_MESSAGE_LEN
+    from Self_World.Python.genesis_client.protocol import MAX_MESSAGE_LEN
 
     msg = struct.pack("<I", MAX_MESSAGE_LEN + 1) + bytes([PING])
     with pytest.raises(ValueError, match="exceeds maximum"):
@@ -152,7 +153,7 @@ def test_pack_invalid_cmd_id():
 
 def test_pack_oversize_payload():
     """pack_message rejects payloads that would exceed MAX_MESSAGE_LEN."""
-    from genesis_client.protocol import MAX_MESSAGE_LEN
+    from Self_World.Python.genesis_client.protocol import MAX_MESSAGE_LEN
 
     # MAX_MESSAGE_LEN includes the 1-byte cmd_id, so the payload limit
     # is MAX_MESSAGE_LEN - 1.
@@ -858,7 +859,7 @@ def test_client_detects_multibyte_error_for_ack_commands():
     responses to the expected size. The client must detect these
     multi-byte errors, not just single-byte ones.
     """
-    from genesis_client.protocol import ERROR_INTERNAL_ERROR
+    from Self_World.Python.genesis_client.protocol import ERROR_INTERNAL_ERROR
 
     client, _ = _client_with_socket()
     # STORE_EVENT error: daemon returns [0x84, 0, 0, 0, 0, 0, 0, 0] (8 bytes)
@@ -875,7 +876,7 @@ def test_client_detects_multibyte_error_for_ack_commands():
 
 def test_client_detects_single_byte_error_for_data_commands():
     """Data commands (GET_*) return a single-byte error on failure."""
-    from genesis_client.protocol import ERROR_READ_FAILED, GET_NEURO_SUMMARY
+    from Self_World.Python.genesis_client.protocol import ERROR_READ_FAILED, GET_NEURO_SUMMARY
 
     client, _ = _client_with_read_socket()
     with (
@@ -895,7 +896,7 @@ def test_client_does_not_false_positive_on_data_first_byte():
     """A raw-data response whose first byte happens to be >= 0x80
     (e.g. an f32 mantissa byte) must NOT be treated as an error.
     """
-    from genesis_client.protocol import GET_INFERENCE_SUMMARY
+    from Self_World.Python.genesis_client.protocol import GET_INFERENCE_SUMMARY
 
     client, _ = _client_with_read_socket()
     # 60 bytes of data — first byte is 0x9A (part of an f32 mantissa),
@@ -1005,10 +1006,10 @@ def test_exception_hierarchy():
         ├── ProtocolError(GenesisError, OSError)
         └── EpisodeNotFound(GenesisError, LookupError)
     """
-    from genesis_client.exceptions import (
+    from Self_World.Python.genesis_client.exceptions import (
         ConnectionError as GenesisConnectionError,
     )
-    from genesis_client.exceptions import (
+    from Self_World.Python.genesis_client.exceptions import (
         DaemonNotRunning,
         EpisodeNotFound,
         GenesisError,
@@ -1049,7 +1050,7 @@ def test_daemon_not_running_caught_by_os_error():
         except (OSError, ConnectionError) as e:
             print(f"Error: cannot connect to daemon: {e}")
     """
-    from genesis_client.exceptions import DaemonNotRunning
+    from Self_World.Python.genesis_client.exceptions import DaemonNotRunning
 
     try:
         raise DaemonNotRunning("test")
@@ -1061,7 +1062,7 @@ def test_daemon_not_running_caught_by_os_error():
 
 def test_episode_not_found_caught_by_lookup_error():
     """EpisodeNotFound must be catchable by `except LookupError`."""
-    from genesis_client.exceptions import EpisodeNotFound
+    from Self_World.Python.genesis_client.exceptions import EpisodeNotFound
 
     try:
         raise EpisodeNotFound("test")
@@ -1179,7 +1180,7 @@ def test_set_lid_returns_false_when_the_daemon_predates_it():
 def test_set_cognitive_pid_packs_u32_and_acks():
     """set_cognitive_pid sends [u32 pid] on the control channel so a
     re-inhabiting mind replaces the dead launcher's env-var PID."""
-    from genesis_client.protocol import SET_COGNITIVE_PID
+    from Self_World.Python.genesis_client.protocol import SET_COGNITIVE_PID
 
     client, _ = _client_with_socket()
     with (
@@ -1198,7 +1199,7 @@ def test_set_cognitive_pid_packs_u32_and_acks():
 def test_set_cognitive_pid_false_when_the_daemon_predates_it():
     """A body that predates the command cannot adopt the new PID —
     False marks the absent channel rather than a silent success."""
-    from genesis_client.protocol import SET_COGNITIVE_PID
+    from Self_World.Python.genesis_client.protocol import SET_COGNITIVE_PID
 
     client, _ = _client_with_socket()
     with (
@@ -1277,7 +1278,7 @@ def test_ion_summary_unpack_matches_wire_layout():
     """
     import struct
 
-    from genesis_client.types import IonSummary
+    from Self_World.Python.genesis_client.types import IonSummary
 
     values = [float(i) for i in range(27)]
     raw = struct.pack("<27f", *values)
@@ -1321,7 +1322,7 @@ def test_fold_margins_unpack_matches_wire_layout():
     """
     import struct
 
-    from genesis_client.types import FoldMargins
+    from Self_World.Python.genesis_client.types import FoldMargins
 
     raw = struct.pack("<4d", 214.0, 100.0, 300.0, 0.379) + bytes([1]) + bytes(7)
     m = FoldMargins.unpack(raw)
@@ -1344,7 +1345,7 @@ def test_set_volition_is_retired_opcode_46() -> None:
     """The SET_VOLITION wire number is retired — volitional pushes onto the
     sleep-wake network were removed in favour of chemical impulses — but
     the constant is kept pinned at 46 so the number is never reused."""
-    from genesis_client import protocol
+    from Self_World.Python.genesis_client import protocol
 
     assert protocol.SET_VOLITION == 46
     assert "SET_VOLITION" in protocol.__all__
@@ -1356,7 +1357,7 @@ def test_neuro_adjust_baseline_is_retired_opcode_23() -> None:
     edits bypassed the body's own dynamics; NEURO_IMPULSE's bounded,
     decaying impulses are the only sanctioned chemistry channel — but
     the constant is kept pinned at 23 so the number is never reused."""
-    from genesis_client import protocol
+    from Self_World.Python.genesis_client import protocol
 
     assert protocol.NEURO_ADJUST_BASELINE == 23
     assert "NEURO_ADJUST_BASELINE" in protocol.__all__
@@ -1368,7 +1369,7 @@ def test_set_field_phase_is_retired_opcode_48() -> None:
     no longer pushed into the probe's physical generator; the phase lock
     runs physics → model only — but the constant is kept pinned at 48
     so the number is never reused."""
-    from genesis_client import protocol
+    from Self_World.Python.genesis_client import protocol
 
     assert protocol.SET_FIELD_PHASE == 48
     assert "SET_FIELD_PHASE" in protocol.__all__
@@ -1378,7 +1379,7 @@ def test_set_field_phase_is_retired_opcode_48() -> None:
 def test_get_internals_is_opcode_51_and_decodes_lines() -> None:
     """Process-local daemon internals — pinned against the Rust daemon's
     `cmd::GET_INTERNALS` (51) and decoded from `[u8 ack]` + `key=value` lines."""
-    from genesis_client import protocol
+    from Self_World.Python.genesis_client import protocol
 
     assert protocol.GET_INTERNALS == 51
     assert "GET_INTERNALS" in protocol.__all__
@@ -1404,7 +1405,7 @@ def test_analyze_code_request_payload_and_decode() -> None:
     """analyze_code packs [u16 path][path][u32 src][src], travels the
     read channel (pure analysis — never queues behind writes), and
     decodes the tab-separated line report."""
-    from genesis_client import protocol
+    from Self_World.Python.genesis_client import protocol
 
     assert protocol.ANALYZE_CODE == 55
     assert "ANALYZE_CODE" in protocol.__all__
@@ -1480,7 +1481,7 @@ def test_analyze_code_returns_none_on_daemon_rejection() -> None:
 def test_decode_code_analysis_tolerates_partial_reports() -> None:
     """Malformed numeric fields degrade to zero rather than poison
     the reading; comma-bearing type strings survive the ';' split."""
-    from genesis_client.client import _decode_code_analysis
+    from Self_World.Python.genesis_client.client import _decode_code_analysis
 
     report = (
         "file\tdemo.rs\n"

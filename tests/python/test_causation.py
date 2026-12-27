@@ -2,8 +2,9 @@
 evaluated by surgical intervention on structural equations."""
 
 import pytest
-from frontal_lobe.reasoning.causation import StructuralModel
-from frontal_lobe.reasoning.logic import atom, not_, or_
+
+from Self_World.Python.frontal_lobe.reasoning.causation import StructuralModel
+from Self_World.Python.frontal_lobe.reasoning.logic import atom, not_, or_
 
 
 def test_direct_dependence_is_causation():

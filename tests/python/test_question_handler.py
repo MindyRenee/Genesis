@@ -8,22 +8,22 @@ traversal, direction, and resolution logic is genuinely exercised.
 
 from unittest.mock import MagicMock
 
-from frontal_lobe.composer import SelfComposer
-from frontal_lobe.question_handler import (
+from Inner_World.Python.memory.memory import MemoryContext
+from Outer_World.Python.tools.framework import ToolRegistry
+from Self_World.Python.frontal_lobe.composer import SelfComposer
+from Self_World.Python.frontal_lobe.question_handler import (
     _PAST_MARKER_RE,
     QuestionHandler,
 )
-from frontal_lobe.reasoning import Judge
-from frontal_lobe.self_model import SelfModel
-from limbic_system.emotion import EmotionalState
-from memory.memory import MemoryContext
-from parietal_lobe.correspondence import CorrespondenceLedger
-from parietal_lobe.situation_model import SituationModel
-from perception import Intent, Perception, QuestionType
-from temporal_lobe.base import Thought
-from temporal_lobe.comprehension import Comprehension
-from temporal_lobe.concepts import ConceptNetwork, RelationType
-from tools.framework import ToolRegistry
+from Self_World.Python.frontal_lobe.reasoning import Judge
+from Self_World.Python.frontal_lobe.self_model import SelfModel
+from Self_World.Python.limbic_system.emotion import EmotionalState
+from Self_World.Python.parietal_lobe.correspondence import CorrespondenceLedger
+from Self_World.Python.parietal_lobe.situation_model import SituationModel
+from Self_World.Python.perception import Intent, Perception, QuestionType
+from Self_World.Python.temporal_lobe.base import Thought
+from Self_World.Python.temporal_lobe.comprehension import Comprehension
+from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, RelationType
 
 _VERB_MAP = {
     RelationType.CREATES: "creates",
@@ -211,7 +211,7 @@ def _memory_context(ep_text: str):
     """A MemoryContext with one highly-relevant episode + retriever."""
     from types import SimpleNamespace
 
-    from genesis_client.types import SimilarEpisode
+    from Self_World.Python.genesis_client.types import SimilarEpisode
 
     ctx = MemoryContext()
     ctx.retrieved.append(

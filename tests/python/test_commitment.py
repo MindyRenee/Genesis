@@ -7,9 +7,10 @@ the per-tick re-digitization of the concept network's analog state.
 """
 
 import pytest
-from commitment import CommitmentBoundary
-from temporal_lobe.concepts import ConceptNetwork, RelationType
-from temporal_lobe.concepts.dynamics import (
+
+from Self_World.Python.commitment import CommitmentBoundary
+from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, RelationType
+from Self_World.Python.temporal_lobe.concepts.dynamics import (
     SPARK_MIN,
     SUSTAIN_THRESHOLD,
     SWEEP_INTERVAL_TICKS,

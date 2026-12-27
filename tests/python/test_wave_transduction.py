@@ -14,8 +14,9 @@ Covers the control law in ``hypothalamus.transduction``:
 from __future__ import annotations
 
 import pytest
-from brain_waves import BrainWave, BrainWaveState
-from hypothalamus.transduction import DRIVE_RATE, transduce_waves, wave_impulses
+
+from Inner_World.Python.brain_waves import BrainWave, BrainWaveState
+from Self_World.Python.hypothalamus.transduction import DRIVE_RATE, transduce_waves, wave_impulses
 
 
 def _state(**powers: float) -> BrainWaveState:
@@ -44,7 +45,7 @@ class TestUpTracking:
         impulses = _by_chem(wave_impulses(_state(beta2=0.5), {}))
         # All three beta peptides get positive impulses when their
         # command (0.5) exceeds the current level (baseline).
-        from genesis_client.protocol import CHEM_CRH, CHEM_HISTAMINE, CHEM_OREXIN
+        from Self_World.Python.genesis_client.protocol import CHEM_CRH, CHEM_HISTAMINE, CHEM_OREXIN
 
         assert impulses[CHEM_OREXIN] > 0
         assert impulses[CHEM_HISTAMINE] > 0
@@ -57,13 +58,13 @@ class TestUpTracking:
         commands the level, so zero command means withdrawal.
         """
         impulses = _by_chem(wave_impulses(_state(delta=0.8), {}))
-        from genesis_client.protocol import CHEM_OREXIN
+        from Self_World.Python.genesis_client.protocol import CHEM_OREXIN
 
         assert impulses[CHEM_OREXIN] < 0
 
     def test_tracking_is_exact_within_budget(self):
         """Within the rate cap the impulse is exactly r - C."""
-        from genesis_client.protocol import CHEM_OREXIN
+        from Self_World.Python.genesis_client.protocol import CHEM_OREXIN
 
         impulses = _by_chem(wave_impulses(_state(beta2=0.4), {"orexin": 0.3}))
         # r - C = 0.1 > cap (0.1 * 0.2 = 0.02) → saturated at cap.
@@ -71,13 +72,13 @@ class TestUpTracking:
 
     def test_already_at_command_is_silent(self):
         impulses = _by_chem(wave_impulses(_state(beta2=0.3), {"orexin": 0.3}))
-        from genesis_client.protocol import CHEM_OREXIN
+        from Self_World.Python.genesis_client.protocol import CHEM_OREXIN
 
         assert CHEM_OREXIN not in impulses
 
     def test_beta_aggregates_sub_bands(self):
         """Declared 'beta' affinity sums all three sub-band powers."""
-        from genesis_client.protocol import CHEM_OREXIN
+        from Self_World.Python.genesis_client.protocol import CHEM_OREXIN
 
         split = _by_chem(wave_impulses(_state(beta1=0.15, beta2=0.15, beta3=0.15), {}))
         joint = _by_chem(wave_impulses(_state(beta2=0.45), {}))
@@ -92,27 +93,27 @@ class TestDownSuppression:
         only push it toward its floor, never pump it during sleep.
         """
         impulses = _by_chem(wave_impulses(_state(delta=0.9), {"cortisol": 0.3}))
-        from genesis_client.protocol import CHEM_CORTISOL
+        from Self_World.Python.genesis_client.protocol import CHEM_CORTISOL
 
         assert impulses[CHEM_CORTISOL] < 0
 
     def test_cortisol_suppression_is_floor_aware(self):
         """Suppression can never drive below zero."""
         impulses = _by_chem(wave_impulses(_state(delta=0.9), {"cortisol": 0.01}))
-        from genesis_client.protocol import CHEM_CORTISOL
+        from Self_World.Python.genesis_client.protocol import CHEM_CORTISOL
 
         assert impulses[CHEM_CORTISOL] >= -0.01
 
     def test_quiet_delta_leaves_cortisol_alone(self):
         impulses = _by_chem(wave_impulses(_state(beta2=0.6), {"cortisol": 0.3}))
-        from genesis_client.protocol import CHEM_CORTISOL
+        from Self_World.Python.genesis_client.protocol import CHEM_CORTISOL
 
         assert CHEM_CORTISOL not in impulses
 
     def test_melatonin_is_the_up_member(self):
         """Same band, opposite sign: delta releases melatonin."""
         impulses = _by_chem(wave_impulses(_state(delta=0.5), {}))
-        from genesis_client.protocol import CHEM_MELATONIN
+        from Self_World.Python.genesis_client.protocol import CHEM_MELATONIN
 
         assert impulses[CHEM_MELATONIN] > 0
 

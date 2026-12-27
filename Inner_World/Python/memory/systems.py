@@ -26,10 +26,10 @@ import time
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from genesis_client.protocol import EMOTIONAL_TAG_SIZE
+from Self_World.Python.genesis_client.protocol import EMOTIONAL_TAG_SIZE
 
 if TYPE_CHECKING:  # pragma: no cover — import only for type checkers
-    from temporal_lobe.concepts import ConceptNetwork
+    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
 
 __all__ = [
     "AttractorNetwork",

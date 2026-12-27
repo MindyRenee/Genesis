@@ -46,31 +46,7 @@ from collections import deque
 from collections.abc import Callable, Iterable
 from typing import TYPE_CHECKING, Any, cast
 
-from basal_ganglia.td import TDLearner, TDTransition
-from cerebellum.predictive import PredictiveCodingLayer
-from frontal_lobe.autonomous import AutonomousLearner
-from frontal_lobe.executive import ExecutiveFunction
-from frontal_lobe.improvement import SelfImprovement
-from frontal_lobe.learning import LearningEvent, SelfDirectedLearner
-from frontal_lobe.narrative import LifeChapter, LifeEvent, Narrator
-from frontal_lobe.reasoning import (
-    KnowledgeLevel,
-    TaskCompetence,
-    TheoryOfMind,
-    UserBelief,
-    UserModel,
-)
-from frontal_lobe.self_model import PersonalityTraits, SelfModel
-from genesis_client.protocol import EMOTIONAL_TAG_SIZE
-from growth_ledger import GrowthLedger
-from limbic_system.curiosity import Curiosity
-from limbic_system.emotional_regulator import (
-    AllostaticLoadTracker,
-    AllostaticState,
-    HPAAxis,
-    HPAState,
-)
-from memory import (
+from Inner_World.Python.memory import (
     AttractorNetwork,
     AttractorPattern,
     EmotionalMemory,
@@ -82,9 +58,33 @@ from memory import (
     SkillStrategy,
     SpacedRepetitionScheduler,
 )
-from reflection import ErrorMonitor, Insight, PredictionError, Reflection
-from temporal_lobe.cognitive_map import CognitiveMap
-from temporal_lobe.concepts import (
+from Inner_World.Python.reflection import ErrorMonitor, Insight, PredictionError, Reflection
+from Self_World.Python.basal_ganglia.td import TDLearner, TDTransition
+from Self_World.Python.cerebellum.predictive import PredictiveCodingLayer
+from Self_World.Python.frontal_lobe.autonomous import AutonomousLearner
+from Self_World.Python.frontal_lobe.executive import ExecutiveFunction
+from Self_World.Python.frontal_lobe.improvement import SelfImprovement
+from Self_World.Python.frontal_lobe.learning import LearningEvent, SelfDirectedLearner
+from Self_World.Python.frontal_lobe.narrative import LifeChapter, LifeEvent, Narrator
+from Self_World.Python.frontal_lobe.reasoning import (
+    KnowledgeLevel,
+    TaskCompetence,
+    TheoryOfMind,
+    UserBelief,
+    UserModel,
+)
+from Self_World.Python.frontal_lobe.self_model import PersonalityTraits, SelfModel
+from Self_World.Python.genesis_client.protocol import EMOTIONAL_TAG_SIZE
+from Self_World.Python.growth_ledger import GrowthLedger
+from Self_World.Python.limbic_system.curiosity import Curiosity
+from Self_World.Python.limbic_system.emotional_regulator import (
+    AllostaticLoadTracker,
+    AllostaticState,
+    HPAAxis,
+    HPAState,
+)
+from Self_World.Python.temporal_lobe.cognitive_map import CognitiveMap
+from Self_World.Python.temporal_lobe.concepts import (
     Concept,
     ConceptCategory,
     ConceptModality,
@@ -93,8 +93,8 @@ from temporal_lobe.concepts import (
     RelationType,
     _normalize_id,
 )
-from temporal_lobe.plasticity import HebbianPlasticity
-from temporal_lobe.synapses import SynapticStore
+from Self_World.Python.temporal_lobe.plasticity import HebbianPlasticity
+from Self_World.Python.temporal_lobe.synapses import SynapticStore
 
 logger = logging.getLogger(__name__)
 
@@ -120,8 +120,12 @@ if TYPE_CHECKING:
     # Several self modules import from persistence at module level, so we
     # use TYPE_CHECKING to avoid a circular import. The actual classes
     # are imported lazily inside the functions that need them.
-    from cognitive_trajectory import CognitiveTrajectoryModel
-    from frontal_lobe.identity import DevelopmentalTracker, EmergentIdentity, EmergentIdentitySource
+    from Inner_World.Python.cognitive_trajectory import CognitiveTrajectoryModel
+    from Self_World.Python.frontal_lobe.identity import (
+        DevelopmentalTracker,
+        EmergentIdentity,
+        EmergentIdentitySource,
+    )
 
 
 def _snapshot[T](src: Callable[[], Iterable[T]] | Iterable[T], attempts: int = 8) -> list[T]:
@@ -681,7 +685,7 @@ def _restore_concepts(
     id_remap: dict[str, str],
 ) -> None:
     """Restore concept entries from saved data."""
-    from temporal_lobe.concepts import _normalize_id, strip_sense_suffix
+    from Self_World.Python.temporal_lobe.concepts import _normalize_id, strip_sense_suffix
 
     for c_data in concepts:
         old_id = c_data.get("id")
@@ -767,7 +771,7 @@ def _restore_concepts(
         # Update column index
         cols = columns
         if not cols:
-            from temporal_lobe.concepts import _column_of
+            from Self_World.Python.temporal_lobe.concepts import _column_of
 
             cols = [_column_of(origin, new_id)]
         for col in cols:
@@ -791,8 +795,8 @@ def _restore_edges(
     to be enforced here. It was not, which let pre-log state smuggle
     pipeline geometry back into the canonical set.
     """
-    from temporal_lobe.concepts import _normalize_id
-    from temporal_lobe.concepts.edge_log import is_derivable_edge
+    from Self_World.Python.temporal_lobe.concepts import _normalize_id
+    from Self_World.Python.temporal_lobe.concepts.edge_log import is_derivable_edge
 
     skipped_derivable = 0
     for e_data in edges:
@@ -1026,7 +1030,7 @@ def restore_narrative(narrative: Narrator, data: dict[str, Any]) -> None:
     # Backward compat: older saves don't have this key — the default
     # life script from __init__ is kept.
     if "life_script" in data:
-        from frontal_lobe.narrative import Milestone
+        from Self_World.Python.frontal_lobe.narrative import Milestone
 
         restored_milestones = []
         raw_milestones = data["life_script"]
@@ -1052,7 +1056,7 @@ def restore_narrative(narrative: Narrator, data: dict[str, Any]) -> None:
     # Restore temporal / causal links.
     # Backward compat: older saves don't have this key.
     if "temporal_links" in data:
-        from frontal_lobe.narrative import TemporalLink, TemporalLinkType
+        from Self_World.Python.frontal_lobe.narrative import TemporalLink, TemporalLinkType
 
         known_ids = {e.id for e in narrative.events}
         raw_links = data["temporal_links"]
@@ -1148,7 +1152,7 @@ def _restore_hierarchy(narrative: Narrator, data: dict[str, Any]) -> None:
     hierarchy = data.get("hierarchy")
     if not isinstance(hierarchy, dict):
         # Missing or malformed — rebuild from restored events/chapters.
-        from frontal_lobe.narrative import AutobiographicalLevel
+        from Self_World.Python.frontal_lobe.narrative import AutobiographicalLevel
 
         for event in narrative.events:
             narrative.add_to_hierarchy(event, AutobiographicalLevel.EVENT_SPECIFIC)
@@ -1156,7 +1160,7 @@ def _restore_hierarchy(narrative: Narrator, data: dict[str, Any]) -> None:
             narrative.add_to_hierarchy(chapter, AutobiographicalLevel.LIFETIME_PERIOD)
         return
 
-    from frontal_lobe.narrative import AutobiographicalLevel, HierarchyNode
+    from Self_World.Python.frontal_lobe.narrative import AutobiographicalLevel, HierarchyNode
 
     for level_str, nodes_data in hierarchy.items():
         try:
@@ -1197,7 +1201,7 @@ def restore_self_model(self_model: SelfModel, data: dict[str, Any]) -> None:
     # the self-healing boundary: a bad capture cannot persist across
     # restarts even if it is written.
     _PERSON_KEYS = {"user_name", "current_speaker", "creator_name"}
-    from perception.core import is_plausible_name
+    from Self_World.Python.perception.core import is_plausible_name
 
     self_model.self_knowledge.clear()
     raw_entries = data.get("self_knowledge", [])
@@ -1708,7 +1712,7 @@ def restore_emergent_identity(
     Returns the experience sources, self_description, confidence, and
     coherence so the caller can wire them into the mind.
     """
-    from frontal_lobe.identity import EmergentIdentitySource
+    from Self_World.Python.frontal_lobe.identity import EmergentIdentitySource
 
     sources: list[EmergentIdentitySource] = []
     raw_sources = data.get("sources", [])
@@ -2406,7 +2410,7 @@ def restore_sleep_cycle(sleep_cycle: Any, data: dict[str, Any]) -> None:
         sleep_cycle: The SleepCycleTracker to restore (in-place).
         data: The saved cycle data from serialize_sleep_state.
     """
-    from brain_waves import SleepStage
+    from Inner_World.Python.brain_waves import SleepStage
 
     if not isinstance(data, dict):
         return

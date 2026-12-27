@@ -1,10 +1,10 @@
 """Tests for semantic synthesis — compositional sense over real
 parses, and truth-by-convention."""
 
-from frontal_lobe.reasoning.logic import atom, not_, parse
-from temporal_lobe.comprehension import Comprehension
-from temporal_lobe.morphology import register_learned_verb
-from temporal_lobe.semantics import (
+from Self_World.Python.frontal_lobe.reasoning.logic import atom, not_, parse
+from Self_World.Python.temporal_lobe.comprehension import Comprehension
+from Self_World.Python.temporal_lobe.morphology import register_learned_verb
+from Self_World.Python.temporal_lobe.semantics import (
     COMPLEMENTATION,
     analytic,
     analytic_status,

@@ -47,7 +47,8 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-from infrastructure.config import default_data_dir
+
+from Self_World.Python.infrastructure.config import default_data_dir
 
 __all__ = ["DetectedFace", "FaceRecognizer", "KnownFace"]
 

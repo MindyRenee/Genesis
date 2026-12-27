@@ -13,14 +13,14 @@ from __future__ import annotations
 
 from typing import Any
 
-from temporal_lobe.comprehension import Comprehension
-from temporal_lobe.concept_learner import ConceptLearner
-from temporal_lobe.language_latent_space import LanguageLatentSpace
-from temporal_lobe.light_cone_runtime import LightConeExperienceBridge
-from temporal_lobe.memory_store import MemoryStore
-from temporal_lobe.semantic_grounding import SemanticGrounder
-from temporal_lobe.spacetime_workspace import SpacetimeWorkspace
-from temporal_lobe.topic_resolver import TopicResolver
+from Self_World.Python.temporal_lobe.comprehension import Comprehension
+from Self_World.Python.temporal_lobe.concept_learner import ConceptLearner
+from Self_World.Python.temporal_lobe.language_latent_space import LanguageLatentSpace
+from Self_World.Python.temporal_lobe.light_cone_runtime import LightConeExperienceBridge
+from Self_World.Python.temporal_lobe.memory_store import MemoryStore
+from Self_World.Python.temporal_lobe.semantic_grounding import SemanticGrounder
+from Self_World.Python.temporal_lobe.spacetime_workspace import SpacetimeWorkspace
+from Self_World.Python.temporal_lobe.topic_resolver import TopicResolver
 
 
 class TemporalLobe:
@@ -51,7 +51,7 @@ class TemporalLobe:
         # channel feeds it grid coordinates, and the general channel
         # feeds it state-space position (see prefrontal). Orientation
         # is a general function, not a game function.
-        from temporal_lobe.cognitive_map import CognitiveMap
+        from Self_World.Python.temporal_lobe.cognitive_map import CognitiveMap
 
         self.cognitive_map = CognitiveMap()
         # Shared causal spacetime — one self apex across self/inner/outer.
@@ -81,7 +81,7 @@ class TemporalLobe:
     def _build_torch_field():
         """Instantiate the optional PyTorch light-cone field when available."""
         try:
-            from temporal_lobe.light_cone_torch import TorchLightConeField
+            from Self_World.Python.temporal_lobe.light_cone_torch import TorchLightConeField
 
             return TorchLightConeField()
         except ImportError:

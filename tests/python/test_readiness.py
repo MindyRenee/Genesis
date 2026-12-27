@@ -3,7 +3,7 @@ record each voluntary crossing leaves on the urge accumulator."""
 
 import random
 
-from frontal_lobe.volition import Readiness, Urge, Volition
+from Self_World.Python.frontal_lobe.volition import Readiness, Urge, Volition
 
 
 def _tick(vol: Volition, seconds: float = 1.0, ctx: dict | None = None) -> list[str]:

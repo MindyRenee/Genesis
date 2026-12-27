@@ -43,7 +43,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
-from frontal_lobe.reasoning.logic import Formula, Model
+from Self_World.Python.frontal_lobe.reasoning.logic import Formula, Model
 
 #: Fixpoint bound for equation evaluation — an acyclic model
 #: converges within its own depth; a cyclic one exceeds this and

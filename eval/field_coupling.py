@@ -51,8 +51,6 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-for _w in ("Self_World", "Inner_World", "Outer_World"):
-    sys.path.insert(0, str(ROOT / _w))
 
 from eval.harness import isolated_daemon  # noqa: E402
 
@@ -117,7 +115,7 @@ def _pearson(xs: list[float], ys: list[float]) -> float:
 
 
 def run(samples_per_phase: int = 10, settle_s: float = 5.0) -> dict:
-    from brain_waves import BrainWaveOscillator, assess_brain_waves
+    from Inner_World.Python.brain_waves import BrainWaveOscillator, assess_brain_waves
 
     rows: list[dict] = []
     # Control arm: a private oscillator that never sees field
@@ -212,7 +210,7 @@ def _analyze(rows: list[dict]) -> dict:
     ]
 
     # ─── Phase lock (the entrainment leg) ──────────────────────
-    from field_probe import field_phase_lock
+    from Inner_World.Python.field_probe import field_phase_lock
 
     lock = field_phase_lock()
     report["phase_lock"] = lock

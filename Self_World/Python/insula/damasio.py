@@ -91,7 +91,7 @@ import time
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
-from limbic_system.emotion import (
+from Self_World.Python.limbic_system.emotion import (
     HIGH_AROUSAL,
     LOW_AROUSAL,
     MILD_NEGATIVE_VALENCE,
@@ -111,8 +111,8 @@ def _finite_or(value: float, default: float) -> float:
 
 
 if TYPE_CHECKING:
-    from frontal_lobe.narrative import Narrator
-    from limbic_system.emotion import EmotionalState
+    from Self_World.Python.frontal_lobe.narrative import Narrator
+    from Self_World.Python.limbic_system.emotion import EmotionalState
 
 __all__ = [
     "AutobiographicalSelf",
@@ -514,7 +514,7 @@ class AutobiographicalSelf:
             return True
 
         # Record as a life event in the narrative
-        from limbic_system.emotion import EmotionalState
+        from Self_World.Python.limbic_system.emotion import EmotionalState
 
         # Create a minimal emotional state from the episode
         emotion = EmotionalState(

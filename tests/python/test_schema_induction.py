@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import pytest
-from temporal_lobe.concepts import (
+
+from Self_World.Python.temporal_lobe.concepts import (
     ConceptNetwork,
     RelationType,
     SchemaInducer,

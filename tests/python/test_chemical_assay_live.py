@@ -12,7 +12,6 @@ from __future__ import annotations
 import math
 
 import pytest
-from genesis_client.protocol import CHEM_NAMES, PHASE_NAMES
 
 from eval import (
     check_snapshot_vs_defaults,
@@ -23,6 +22,7 @@ from eval import (
 from eval.assay import ASSAY_DT
 from eval.baseline import Snapshot, capture_snapshot
 from eval.harness import find_daemon_binary, settle
+from Self_World.Python.genesis_client.protocol import CHEM_NAMES, PHASE_NAMES
 
 pytestmark = pytest.mark.slow
 

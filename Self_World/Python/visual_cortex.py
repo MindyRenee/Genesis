@@ -36,8 +36,9 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
-from temporal_lobe.mtl_bridge import MemoryBridge
-from temporal_lobe.vtc import VTCFeatureSpace
+
+from Self_World.Python.temporal_lobe.mtl_bridge import MemoryBridge
+from Self_World.Python.temporal_lobe.vtc import VTCFeatureSpace
 
 try:
     _body: Any = __import__("genesis_body")
@@ -45,7 +46,7 @@ except Exception:  # noqa: BLE001 — the eye is optional; degrade silently
     _body = None
 
 if TYPE_CHECKING:
-    from temporal_lobe.concepts import ConceptNetwork, EmbeddingStore
+    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, EmbeddingStore
 
 logger = logging.getLogger(__name__)
 

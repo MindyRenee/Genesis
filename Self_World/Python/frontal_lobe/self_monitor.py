@@ -61,8 +61,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
-from infrastructure.text import is_blank
-from infrastructure.text import sentences as _sentences
+from Self_World.Python.infrastructure.text import is_blank
+from Self_World.Python.infrastructure.text import sentences as _sentences
 
 from .pragmatics import PragmaticAnalysis, PragmaticReasoner
 
@@ -616,7 +616,7 @@ class SelfMonitor:
             # Compose a repair through the language engine if available;
             # otherwise flag the issue without a hardcoded replacement.
             if self._language is not None:
-                from temporal_lobe.base import Thought
+                from Self_World.Python.temporal_lobe.base import Thought
 
                 repair_thought = Thought(
                     content="unable to respond meaningfully",
@@ -1036,7 +1036,7 @@ class SelfMonitor:
         entity. Uses the comprehension layer's canonical function-
         word class, not a parallel list.
         """
-        from temporal_lobe.concepts import _FUNCTION_WORDS
+        from Self_World.Python.temporal_lobe.concepts import _FUNCTION_WORDS
 
         words = (phrase or "").lower().replace("_", " ").split()
         while words and words[0] in _FUNCTION_WORDS:
@@ -1050,8 +1050,8 @@ class SelfMonitor:
         itself and its deconjugated head verb ("causes" → "cause",
         "makes possible" → "make")."""
         if self._claim_relations is None:
-            from temporal_lobe.concepts import ConceptNetwork, RelationType
-            from temporal_lobe.morphology import deconjugate_verb
+            from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, RelationType
+            from Self_World.Python.temporal_lobe.morphology import deconjugate_verb
 
             table: dict[str, Any] = {}
             for rel_key, phrases in ConceptNetwork._RELATION_VERB_SEEDS.items():
@@ -1089,7 +1089,7 @@ class SelfMonitor:
             "am",
         ):
             return "copular"
-        from temporal_lobe.morphology import deconjugate_verb
+        from Self_World.Python.temporal_lobe.morphology import deconjugate_verb
 
         table = self._claim_relation_map()
         if pred in table:
@@ -1117,7 +1117,7 @@ class SelfMonitor:
     ) -> str | None:
         """Return an issue string when a proposition conflicts with
         stored edges — None when it is corroborated or unverifiable."""
-        from temporal_lobe.concepts import RelationType as RT
+        from Self_World.Python.temporal_lobe.concepts import RelationType as RT
 
         positive = {
             RT.IS_A,

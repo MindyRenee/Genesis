@@ -23,7 +23,7 @@ import numpy as np
 from .synapses import SynapticStore
 
 if TYPE_CHECKING:
-    from temporal_lobe.concepts import ConceptNetwork
+    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
 
 __all__ = ["STDP", "SpikeEvent"]
 

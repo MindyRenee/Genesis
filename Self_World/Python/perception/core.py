@@ -23,10 +23,11 @@ from dataclasses import dataclass, field
 from enum import Enum
 
 import numpy as np
-from brain_waves import BrainWave, BrainWaveState
-from infrastructure.text import collapse_ws
-from limbic_system.sentiment import analyze_sentiment
-from temporal_lobe.concepts import _FUNCTION_WORDS, is_world_concept
+
+from Inner_World.Python.brain_waves import BrainWave, BrainWaveState
+from Self_World.Python.infrastructure.text import collapse_ws
+from Self_World.Python.limbic_system.sentiment import analyze_sentiment
+from Self_World.Python.temporal_lobe.concepts import _FUNCTION_WORDS, is_world_concept
 
 __all__ = [
     "IntegratedPerception",

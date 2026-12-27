@@ -22,12 +22,15 @@ import re
 from collections import deque
 from typing import Any, ClassVar
 
-from frontal_lobe.self_model import PersonalityTraits
-from infrastructure.text import is_blank
-from infrastructure.text import sentences as _sentences
-from limbic_system.emotion import PLASTICITY_CLOSED, PLASTICITY_LOW, EmotionalState
-
-from temporal_lobe.concepts import _FUNCTION_WORDS, RelationType
+from Self_World.Python.frontal_lobe.self_model import PersonalityTraits
+from Self_World.Python.infrastructure.text import is_blank
+from Self_World.Python.infrastructure.text import sentences as _sentences
+from Self_World.Python.limbic_system.emotion import (
+    PLASTICITY_CLOSED,
+    PLASTICITY_LOW,
+    EmotionalState,
+)
+from Self_World.Python.temporal_lobe.concepts import _FUNCTION_WORDS, RelationType
 
 from .morphology import (
     _ES_VERBS,

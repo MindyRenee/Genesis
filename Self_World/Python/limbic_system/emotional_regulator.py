@@ -41,13 +41,13 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from basal_ganglia.action_feedback import (
+from Self_World.Python.basal_ganglia.action_feedback import (
     ActionAttempt,
     ActionFeedback,
     ActionSpec,
     OutcomeState,
 )
-from genesis_client.protocol import (
+from Self_World.Python.genesis_client.protocol import (
     CHEM_ACETYLCHOLINE,
     CHEM_ADENOSINE,
     CHEM_BDNF,
@@ -70,9 +70,9 @@ from genesis_client.protocol import (
     SENSOR_CPUIDLE,
     SENSOR_TEMPERATURE,
 )
-from genesis_client.types import CoreState
-from infrastructure.config import EmotionalConfig, default_data_dir
-from infrastructure.pulse import Pulse
+from Self_World.Python.genesis_client.types import CoreState
+from Self_World.Python.infrastructure.config import EmotionalConfig, default_data_dir
+from Self_World.Python.infrastructure.pulse import Pulse
 
 from .emotion import CauseCategory, EmotionalState, EmotionField
 
@@ -1583,7 +1583,7 @@ class EmotionalRegulator:
         )
         if not self._neuro_impulse:
             return net_a
-        from limbic_system.amygdala import (
+        from Self_World.Python.limbic_system.amygdala import (
             _CHEM_ACETYLCHOLINE,
             _CHEM_CRH,
             _CHEM_NOREPINEPHRINE,

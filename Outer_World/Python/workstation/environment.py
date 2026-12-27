@@ -56,16 +56,21 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 
 if TYPE_CHECKING:
-    from discord.board import ChannelBoard
-    from discord.channel import Channel
+    from Outer_World.Python.discord.board import ChannelBoard
+    from Outer_World.Python.discord.channel import Channel
 
-from genesis_client.protocol import (
+from Self_World.Python.genesis_client.protocol import (
     CHEM_NOREPINEPHRINE,
     CHEM_OXYTOCIN,
 )
-from limbic_system.sentiment import analyze_sentiment
-from temporal_lobe.events import EventKind, EventStream, ExternalEvent, ground_topics
-from temporal_lobe.presence import Presence, PresenceKind
+from Self_World.Python.limbic_system.sentiment import analyze_sentiment
+from Self_World.Python.temporal_lobe.events import (
+    EventKind,
+    EventStream,
+    ExternalEvent,
+    ground_topics,
+)
+from Self_World.Python.temporal_lobe.presence import Presence, PresenceKind
 
 logger = logging.getLogger(__name__)
 

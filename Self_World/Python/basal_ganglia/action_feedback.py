@@ -44,10 +44,10 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any, TypeGuard
 
-from temporal_lobe.concepts import ConceptNetwork, RelationType
+from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, RelationType
 
 if TYPE_CHECKING:
-    from frontal_lobe.reasoning.reasoner import ProbabilisticReasoning
+    from Self_World.Python.frontal_lobe.reasoning.reasoner import ProbabilisticReasoning
 
 __all__ = [
     "ActionAttempt",

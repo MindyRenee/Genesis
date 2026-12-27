@@ -2419,7 +2419,7 @@ def _try_parietal_math(question: str, faculty: Any = None) -> MathResult | None:
     not be misclassified as a math failure. ``faculty`` is the
     parietal region's shared ``ParietalMath`` when the caller has one.
     """
-    from parietal_lobe.math.cognitive import route_parietal_math
+    from Self_World.Python.parietal_lobe.math.cognitive import route_parietal_math
 
     answer = route_parietal_math(question, faculty=faculty)
     if answer is None or not answer.success:

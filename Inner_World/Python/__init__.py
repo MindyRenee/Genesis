@@ -56,22 +56,28 @@ this world is what the mind *experiences*, not the organ that runs.
 
 from __future__ import annotations
 
-# The worlds share one namespace — every world root is on PYTHONPATH —
-# so these absolute imports bind the *same* module objects the rest of
-# the organism uses. Relative imports (``from . import brain_waves``)
-# would mint parallel ``Inner_World.*`` copies: distinct classes,
-# broken isinstance, split singletons. ``import Inner_World`` therefore
-# requires the world roots on sys.path, which is the only context in
-# which this package means anything anyway.
-import brain_waves
-import field_audio
-import field_probe
-import latent_geometry
-import memory
-import personal_latent_spacetime
-import sleep
-import thought_composer
-import thoughts
+import importlib
+from types import ModuleType
+
+# Members load lazily: the worlds sit inside import cycles (thoughts
+# draw on sleep, sleep dreams on thoughts), so an eager import here
+# would deadlock the graph the first time any submodule is touched.
+# ``pkg.module`` binds the real submodule on first access.
+
+
+def __getattr__(name: str) -> ModuleType:
+    """Resolve ``pkg.module`` on first access."""
+    if name in __all__:
+        # ``sleep`` lives in the self world — kept here as an alias so
+        # ``Inner_World.Python.sleep`` resolves the same module object.
+        target = (
+            "Self_World.Python.sleep" if name == "sleep" else f"{__name__}.{name}"
+        )
+        module = importlib.import_module(target)
+        globals()[name] = module
+        return module
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
 
 __all__ = [
     "brain_waves",

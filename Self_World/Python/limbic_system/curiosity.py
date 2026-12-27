@@ -74,9 +74,14 @@ from enum import Enum
 from itertools import combinations
 from typing import Any
 
-from brain_waves import BrainWave, BrainWaveState
-from frontal_lobe.reasoning import Reasoner, ReasoningResult, ReasoningType
-from temporal_lobe.concepts import QUALITY_THRESHOLD, ConceptNetwork, RelationType, is_world_concept
+from Inner_World.Python.brain_waves import BrainWave, BrainWaveState
+from Self_World.Python.frontal_lobe.reasoning import Reasoner, ReasoningResult, ReasoningType
+from Self_World.Python.temporal_lobe.concepts import (
+    QUALITY_THRESHOLD,
+    ConceptNetwork,
+    RelationType,
+    is_world_concept,
+)
 
 from .emotion import EmotionalState
 

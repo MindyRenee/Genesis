@@ -28,16 +28,16 @@ Consumers:
 
 from __future__ import annotations
 
-from parietal_lobe.grid import Grid
-from parietal_lobe.grounding import ground_scene, scene_facts, scene_relations_for
-from parietal_lobe.scene import (
+from Self_World.Python.parietal_lobe.grid import Grid
+from Self_World.Python.parietal_lobe.grounding import ground_scene, scene_facts, scene_relations_for
+from Self_World.Python.parietal_lobe.scene import (
     ObjectRelation,
     PerceivedObject,
     Scene,
     SpatialRelationKind,
     perceive,
 )
-from parietal_lobe.transforms import Transform, Transition, propose
+from Self_World.Python.parietal_lobe.transforms import Transform, Transition, propose
 
 from .solver import SpatialHypothesis, SpatialReasoner, SpatialSolution
 

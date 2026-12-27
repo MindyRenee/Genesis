@@ -33,7 +33,7 @@ def _out(*args: object) -> None:
     print(*args, flush=True)
 
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "Self_World", "genesis_client"))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 SAMPLE_HZ = 250.0  # matches the daemon probe cadence
 DRIVE_HZ = 5.0  # inside the theta/alpha range she models

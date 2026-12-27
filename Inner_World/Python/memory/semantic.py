@@ -60,7 +60,7 @@ from typing import TYPE_CHECKING, Any
 import regex
 
 if TYPE_CHECKING:  # pragma: no cover — import only for type checkers
-    from temporal_lobe.concepts import ConceptNetwork, RelationType
+    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, RelationType
 
 logger = logging.getLogger(__name__)
 
@@ -1069,7 +1069,7 @@ class SemanticMemory:
         # string has no direct mapping, fall back to RELATED_TO rather
         # than dropping the fact entirely. This ensures that unknown or
         # newly added fact relations still become graph edges.
-        from temporal_lobe.concepts import RelationType
+        from Self_World.Python.temporal_lobe.concepts import RelationType
 
         rel_type = _relation_to_edge(fact.relation)
         if rel_type is None:
@@ -1630,7 +1630,7 @@ def _strip_article(phrase: str) -> str:
 def _relation_to_edge(relation: str) -> RelationType | None:
     """Map a fact relation string to a ConceptNetwork RelationType."""
     # Imported lazily to avoid a circular import at module load.
-    from temporal_lobe.concepts import RelationType as _RT
+    from Self_World.Python.temporal_lobe.concepts import RelationType as _RT
 
     mapping = {
         "is_a": _RT.IS_A,

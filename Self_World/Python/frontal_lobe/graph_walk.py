@@ -58,11 +58,12 @@ import random
 import re
 from typing import TYPE_CHECKING, Any
 
-from infrastructure.text import is_blank
-from limbic_system.emotion import EmotionalState
-from temporal_lobe.base import Thought
-from temporal_lobe.concepts.classify import is_world_concept
-from temporal_lobe.morphology import (
+from Self_World.Python.frontal_lobe.self_model import PersonalityTraits
+from Self_World.Python.infrastructure.text import is_blank
+from Self_World.Python.limbic_system.emotion import EmotionalState
+from Self_World.Python.temporal_lobe.base import Thought
+from Self_World.Python.temporal_lobe.concepts.classify import is_world_concept
+from Self_World.Python.temporal_lobe.morphology import (
     agree_verb_phrase,
     copula,
     is_plural_np,
@@ -70,12 +71,10 @@ from temporal_lobe.morphology import (
     property_verb_candidates,
 )
 
-from frontal_lobe.self_model import PersonalityTraits
-
 from .voice import Voice
 
 if TYPE_CHECKING:
-    from temporal_lobe.concepts import ConceptNetwork, RelationType
+    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, RelationType
 
 __all__ = ["GraphWalkGenerator"]
 

@@ -4,8 +4,9 @@ import time
 from dataclasses import dataclass
 
 import pytest
-from sleep.compression import SleepCompressor
-from temporal_lobe.concepts import ConceptNetwork
+
+from Self_World.Python.sleep.compression import SleepCompressor
+from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
 
 
 @dataclass
@@ -859,7 +860,7 @@ class TestDedupPhase:
     """Near-duplicate merge: high-precision twins consolidate, cousins don't."""
 
     def _net_with_archive(self, tmp_path):
-        from temporal_lobe.concepts import open_archive
+        from Self_World.Python.temporal_lobe.concepts import open_archive
 
         net = ConceptNetwork()
         net.attach_archive(open_archive(str(tmp_path)))
@@ -867,7 +868,7 @@ class TestDedupPhase:
 
     def test_twins_merge(self, tmp_path):
         """Two names for one idea collapse to the better-connected node."""
-        from temporal_lobe.concepts import RelationType
+        from Self_World.Python.temporal_lobe.concepts import RelationType
 
         net = self._net_with_archive(tmp_path)
         for n in ["rust language", "rust lang", "compiler", "systems"]:
@@ -935,3 +936,36 @@ class TestDedupPhase:
         assert "dedup" not in without
         with_emb = dict(sc.compress_steps(net, embeddings=_MockEmbeddingStore({}))).keys()
         assert "dedup" in with_emb
+
+    def test_raising_delete_does_not_strand_later_candidates(self, tmp_path):
+        """A delete that raises a non-OSError is counted and the
+        sweep continues — one bad engram must not strand the rest."""
+        sc = SleepCompressor(data_dir=str(tmp_path))
+        client = _PrunableLTMClient([_entry(i, 400 * 86_400_000) for i in range(1, 4)])
+
+        def flaky_delete(eid: int) -> bool:
+            if eid == 2:
+                raise RuntimeError("store hiccup")
+            client.deleted_ids.append(eid)
+            return True
+
+        client.delete_episode = flaky_delete
+        stats = sc._phase_prune_ltm(client, lambda e: True)
+        assert client.deleted_ids == [1, 3]
+        assert stats["ltm_pruned"] == 2
+        assert stats["ltm_prune_failed"] == 1
+
+    def test_raising_release_fn_skips_entry_not_sweep(self, tmp_path):
+        """A verdict that raises is skipped; the other entries still
+        reach the model's verdict path."""
+        sc = SleepCompressor(data_dir=str(tmp_path))
+        client = _PrunableLTMClient([_entry(1, 400 * 86_400_000), _entry(2, 400 * 86_400_000)])
+
+        def flaky_release(entry) -> bool:
+            if entry.episode_id == 1:
+                raise RuntimeError("model hiccup")
+            return True
+
+        stats = sc._phase_prune_ltm(client, flaky_release)
+        assert client.deleted_ids == [2]
+        assert stats["ltm_pruned"] == 1

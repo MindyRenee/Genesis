@@ -12,8 +12,9 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-from brainstem.interoceptive_relay import InteroceptiveRelay
-from genesis_client.protocol import (
+
+from Self_World.Python.brainstem.interoceptive_relay import InteroceptiveRelay
+from Self_World.Python.genesis_client.protocol import (
     CHEM_HISTAMINE,
     CHEM_NOREPINEPHRINE,
     CHEM_OREXIN,
@@ -21,7 +22,7 @@ from genesis_client.protocol import (
     SENSOR_FAN,
     SENSOR_TEMPERATURE,
 )
-from genesis_client.types import BodyState, FieldProbeSignature, SensorPresence
+from Self_World.Python.genesis_client.types import BodyState, FieldProbeSignature, SensorPresence
 
 FULL_PRESENCE = SensorPresence(mask=SENSOR_CPUIDLE | SENSOR_TEMPERATURE | SENSOR_FAN)
 

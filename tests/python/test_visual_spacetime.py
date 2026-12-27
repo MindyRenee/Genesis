@@ -1,10 +1,14 @@
 """Tests for the calibrated visual causal bridge."""
 
 import pytest
-from parietal_lobe.epipolar import TwoViewReport
-from parietal_lobe.visual_spacetime import VisualSpacetimeBridge, egocentric_projection
-from temporal_lobe.light_cones import WorldDomain
-from temporal_lobe.spacetime_workspace import SpacetimeWorkspace
+
+from Self_World.Python.parietal_lobe.epipolar import TwoViewReport
+from Self_World.Python.parietal_lobe.visual_spacetime import (
+    VisualSpacetimeBridge,
+    egocentric_projection,
+)
+from Self_World.Python.temporal_lobe.light_cones import WorldDomain
+from Self_World.Python.temporal_lobe.spacetime_workspace import SpacetimeWorkspace
 
 
 def test_bridge_refuses_uncalibrated_visual_coordinates():

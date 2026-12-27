@@ -167,7 +167,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from genesis_client.protocol import CHEM_ENDORPHIN
+from Self_World.Python.genesis_client.protocol import CHEM_ENDORPHIN
 
 __all__ = ["CHEM_ENDORPHIN", "Endorphin"]
 

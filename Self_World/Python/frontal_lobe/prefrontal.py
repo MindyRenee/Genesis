@@ -60,10 +60,49 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, ClassVar
 
-from genesis_client import GenesisClient, NeuroSummary
-
-from genesis_client.types import IonSummary
-from genesis_client.protocol import (
+from Inner_World.Python.brain_waves import (
+    BrainWave,
+    BrainWaveState,
+    add_brain_wave_drive,
+    assess_brain_waves,
+)
+from Inner_World.Python.memory import (
+    MemoryContext,
+    MemorySystem,
+    ProceduralMemory,
+    ReconsolidationModification,
+    SemanticMemory,
+    SpacedRepetitionScheduler,
+)
+from Inner_World.Python.reflection import (
+    ErrorMonitor,
+    Insight,
+    MetacognitiveStrategy,
+    PredictionError,
+    Reflection,
+)
+from Outer_World.Python.user_profile import UserProfile
+from Self_World.Python.basal_ganglia.td import TDLearner
+from Self_World.Python.brainstem.electrochemistry import IonCognitiveContext, interpret_ions
+from Self_World.Python.cerebellum.predictive import PredictionContext, PredictiveCodingLayer
+from Self_World.Python.frontal_lobe.executive import ExecutiveFunction, TaskState
+from Self_World.Python.frontal_lobe.generator import GenerativeLanguage
+from Self_World.Python.frontal_lobe.global_workspace import GlobalWorkspace, WorkspaceItem
+from Self_World.Python.frontal_lobe.narrative import Narrator, TemporalLinkType
+from Self_World.Python.frontal_lobe.reasoning import (
+    DecisionResult,
+    DriftDiffusionModel,
+    GoalType,
+    Judge,
+    Reasoner,
+    ReasoningResult,
+    ReasoningType,
+    TheoryOfMind,
+)
+from Self_World.Python.frontal_lobe.self_model import SelfModel
+from Self_World.Python.frontal_lobe.self_monitor import SelfMonitor
+from Self_World.Python.genesis_client import GenesisClient, NeuroSummary
+from Self_World.Python.genesis_client.protocol import (
     CHEM_ACETYLCHOLINE,
     CHEM_NOREPINEPHRINE,
     MODULE_LANGUAGE,
@@ -71,8 +110,11 @@ from genesis_client.protocol import (
     PHASE_NREM,
     PHASE_REM,
 )
-
-from thalamus.relay import KIND_HEARD, KIND_SPOKE, Thalamus
+from Self_World.Python.genesis_client.types import IonSummary
+from Self_World.Python.insula.damasio import DamasioSelfHierarchy
+from Self_World.Python.limbic_system.curiosity import Curiosity, Question
+from Self_World.Python.limbic_system.emotion import EmotionalState, assess_emotion
+from Self_World.Python.limbic_system.feeling_reporter import FeelingReporter
 
 # The order of the imports below is defensive. The self-model modules
 # now live in this package (``frontal_lobe.self_model``,
@@ -85,84 +127,41 @@ from thalamus.relay import KIND_HEARD, KIND_SPOKE, Thalamus
 # submodule it needs. Keep the ordering tidy anyway and do not sort
 # this block — see ``test_import_order.py``, which pins a clean
 # fresh-interpreter ``import mind``.
-from parietal_lobe.attention import AttentionSystem
-from brainstem.electrochemistry import IonCognitiveContext, interpret_ions
-from brain_waves import (
-    BrainWave,
-    BrainWaveState,
-    add_brain_wave_drive,
-    assess_brain_waves,
-)
-from .meta_cognitive_router import MetaCognitiveRouter, Route
-from temporal_lobe.concepts import ConceptNetwork, RelationType, is_world_concept
-from limbic_system.emotion import EmotionalState, assess_emotion
-from frontal_lobe.executive import ExecutiveFunction, TaskState
-from frontal_lobe.global_workspace import GlobalWorkspace, WorkspaceItem
-from temporal_lobe.comprehension import Comprehension
-from temporal_lobe.base import Language, Thought
-from frontal_lobe.generator import GenerativeLanguage
-from frontal_lobe.self_monitor import SelfMonitor
-from temporal_lobe.semantic_grounding import SemanticGrounder
-from basal_ganglia.td import TDLearner
-from cerebellum.predictive import PredictionContext, PredictiveCodingLayer
-from limbic_system.curiosity import Curiosity, Question
-from temporal_lobe.stdp import STDP
-from temporal_lobe.synapses import SynapticStore
-from memory import (
-    MemoryContext,
-    MemorySystem,
-    ProceduralMemory,
-    ReconsolidationModification,
-    SemanticMemory,
-    SpacedRepetitionScheduler,
-)
-from frontal_lobe.narrative import Narrator, TemporalLinkType
-from user_profile import UserProfile
-from perception import Intent, Perception, perceive
-from perception.core import is_plausible_name
-from frontal_lobe.reasoning import (
-    DecisionResult,
-    DriftDiffusionModel,
-    GoalType,
-    Judge,
-    Reasoner,
-    ReasoningResult,
-    ReasoningType,
-    TheoryOfMind,
-)
-from insula.damasio import DamasioSelfHierarchy
-from reflection import (
-    ErrorMonitor,
-    Insight,
-    MetacognitiveStrategy,
-    PredictionError,
-    Reflection,
-)
-from frontal_lobe.self_model import SelfModel
+from Self_World.Python.parietal_lobe.attention import AttentionSystem
+from Self_World.Python.parietal_lobe.correspondence import CorrespondenceLedger
+from Self_World.Python.parietal_lobe.situation_model import SituationModel
+from Self_World.Python.perception import Intent, Perception, perceive
+from Self_World.Python.perception.core import is_plausible_name
+from Self_World.Python.temporal_lobe.base import Language, Thought
+from Self_World.Python.temporal_lobe.comprehension import Comprehension
+from Self_World.Python.temporal_lobe.concept_learner import ConceptLearner
+from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, RelationType, is_world_concept
+from Self_World.Python.temporal_lobe.memory_store import MemoryStore
+from Self_World.Python.temporal_lobe.semantic_grounding import SemanticGrounder
+from Self_World.Python.temporal_lobe.stdp import STDP
+from Self_World.Python.temporal_lobe.synapses import SynapticStore
+from Self_World.Python.temporal_lobe.topic_resolver import TopicResolver
+from Self_World.Python.thalamus.relay import KIND_HEARD, KIND_SPOKE, Thalamus
+
 from .answer_composer import AnswerComposer
 from .code_tools import CodeToolHandler
-from temporal_lobe.concept_learner import ConceptLearner
-from limbic_system.feeling_reporter import FeelingReporter
-from temporal_lobe.memory_store import MemoryStore
+from .meta_cognitive_router import MetaCognitiveRouter, Route
 from .question_handler import QuestionHandler
 from .response_styler import ResponseStyler
 from .self_inquiry import SelfInquiryHandler
-from parietal_lobe.correspondence import CorrespondenceLedger
-from parietal_lobe.situation_model import SituationModel
-from temporal_lobe.topic_resolver import TopicResolver
 
 if TYPE_CHECKING:
-    from cerebellum.cerebellum import Cerebellum
-    from limbic_system.emotional_regulator import EmotionalRegulator
-    from parietal_lobe.parietal import ParietalLobe
-    from temporal_lobe.comprehension import ComprehensionResult
-    from temporal_lobe.temporal import TemporalLobe
-    from cerebellum.predictive import Prediction
-    from cerebellum.predictive import PredictionError as PCPredictionError
-    from frontal_lobe.autonomous import AutonomousLearner
-    from frontal_lobe.reasoning import UserModel
-    from frontal_lobe.assessment import AnswerAssessment
-    from insula.system_monitor import SystemMonitor
+    from Self_World.Python.cerebellum.cerebellum import Cerebellum
+    from Self_World.Python.cerebellum.predictive import Prediction
+    from Self_World.Python.cerebellum.predictive import PredictionError as PCPredictionError
+    from Self_World.Python.frontal_lobe.assessment import AnswerAssessment
+    from Self_World.Python.frontal_lobe.autonomous import AutonomousLearner
+    from Self_World.Python.frontal_lobe.reasoning import UserModel
+    from Self_World.Python.insula.system_monitor import SystemMonitor
+    from Self_World.Python.limbic_system.emotional_regulator import EmotionalRegulator
+    from Self_World.Python.parietal_lobe.parietal import ParietalLobe
+    from Self_World.Python.temporal_lobe.comprehension import ComprehensionResult
+    from Self_World.Python.temporal_lobe.temporal import TemporalLobe
 
 logger = logging.getLogger(__name__)
 
@@ -628,7 +627,7 @@ class FrontalLobe:
     def _init_composers(self, data_dir: str | None) -> None:
         """Initialize thought composers, embeddings, and related modules."""
         # Thought composer — generates novel thoughts from knowledge
-        from thought_composer import ThoughtComposer
+        from Inner_World.Python.thought_composer import ThoughtComposer
 
         self.composer = ThoughtComposer(self.network, self.reasoning, language=self.language)
 
@@ -638,12 +637,12 @@ class FrontalLobe:
         self.question_composer = QuestionComposer(self.network)
 
         # Embedding store — latent space for semantic similarity
-        from temporal_lobe.concepts import EmbeddingStore
+        from Self_World.Python.temporal_lobe.concepts import EmbeddingStore
 
         self.embeddings: EmbeddingStore = EmbeddingStore(self.network, data_dir=data_dir or ".")
 
         # Edge proposer — discovers new relationships from embedding proximity
-        from temporal_lobe.concepts import EdgeProposer
+        from Self_World.Python.temporal_lobe.concepts import EdgeProposer
 
         self.edge_proposer = EdgeProposer(self.network, self.embeddings)
 
@@ -652,7 +651,7 @@ class FrontalLobe:
         # matches and projects relations from one domain into the other
         # as candidate inferences. This is the mechanism that produces
         # cross-domain analogies — connections humans haven't seen.
-        from frontal_lobe.reasoning import Analogizer
+        from Self_World.Python.frontal_lobe.reasoning import Analogizer
 
         self.analogy_engine = Analogizer(self.network, self.embeddings)
 
@@ -662,7 +661,7 @@ class FrontalLobe:
         # analogy engine finds pairs that work alike, this collapses
         # shared roles into named classes — the abstraction step that
         # forms middle layers of the taxonomy.
-        from temporal_lobe.concepts import SchemaInducer
+        from Self_World.Python.temporal_lobe.concepts import SchemaInducer
 
         self.schema_inducer = SchemaInducer(self.network)
 
@@ -683,12 +682,12 @@ class FrontalLobe:
         self._init_decision_engine()
 
         # Hebbian plasticity — makes the embedding space adaptive
-        from temporal_lobe.plasticity import HebbianPlasticity
+        from Self_World.Python.temporal_lobe.plasticity import HebbianPlasticity
 
         self.plasticity = HebbianPlasticity(self.embeddings, self.network)
 
         # Network topology — graph-theoretic self-awareness
-        from temporal_lobe.concepts import NetworkTopology
+        from Self_World.Python.temporal_lobe.concepts import NetworkTopology
 
         self.topology = NetworkTopology(self.network)
 
@@ -696,18 +695,18 @@ class FrontalLobe:
         self.composer.embeddings = self.embeddings
 
         # Self composer — generates self-descriptions from actual state
-        from frontal_lobe.composer import SelfComposer
+        from Self_World.Python.frontal_lobe.composer import SelfComposer
 
         self.self_composer = SelfComposer()
 
         # Working memory — tracks attention across turns
-        from memory import WorkingMemory
+        from Inner_World.Python.memory import WorkingMemory
 
         self.working_memory = WorkingMemory()
 
         # Tool registry — concrete capabilities the mind can invoke.
         # Any other subsystem can reach the same singleton via get_tools().
-        from tools.framework import get_tools
+        from Outer_World.Python.tools.framework import get_tools
 
         self.tools = get_tools()
 
@@ -743,7 +742,7 @@ class FrontalLobe:
         claims epistemically, and belief revision closes the loop by
         feeding critical assessments back into the network.
         """
-        from frontal_lobe.reasoning import (
+        from Self_World.Python.frontal_lobe.reasoning import (
             CounterfactualReasoning,
             MetaReasoning,
             ProbabilisticReasoning,
@@ -777,7 +776,7 @@ class FrontalLobe:
         # frontoparietal counterpart to the DNF rule induction below).
         # It shares the competence substrate so every problem she works
         # adds to one skill memory (procedural learning is shared).
-        from parietal_lobe.spatial import SpatialReasoner
+        from Self_World.Python.parietal_lobe.spatial import SpatialReasoner
 
         self.spatial_reasoner = SpatialReasoner(self.network, task_competence=self.task_competence)
 
@@ -802,11 +801,11 @@ class FrontalLobe:
 
         self.exclusion = OptionSpace(on_surprise=self._exclusion_surprise)
 
-        from frontal_lobe.reasoning import CriticalThinker
+        from Self_World.Python.frontal_lobe.reasoning import CriticalThinker
 
         self.critical_thinking = CriticalThinker(self.network)
 
-        from frontal_lobe.reasoning import BeliefRevision
+        from Self_World.Python.frontal_lobe.reasoning import BeliefRevision
 
         self.belief_revision = BeliefRevision(
             self.network,
@@ -827,7 +826,7 @@ class FrontalLobe:
         NOTE: the engine itself is instantiated later, after executive
         and td_learner are available.
         """
-        from frontal_lobe.reasoning import ActionType as _ActionType
+        from Self_World.Python.frontal_lobe.reasoning import ActionType as _ActionType
 
         self.decision_engine: Any = None
         # ActionType mapping for intent → action conversion.
@@ -921,7 +920,7 @@ class FrontalLobe:
         # and confidence. This is the foundation for self-improvement:
         # it can only learn what it's missing if it knows it's
         # missing it.
-        from frontal_lobe.assessment import SelfAssessment
+        from Self_World.Python.frontal_lobe.assessment import SelfAssessment
 
         self.self_assessment = SelfAssessment(self.network)
 
@@ -929,7 +928,7 @@ class FrontalLobe:
         # through conversation learning, transitive inference,
         # definition synthesis, and self-study. This is the engine
         # that makes it get smarter over time without external input.
-        from frontal_lobe.learning import SelfDirectedLearner
+        from Self_World.Python.frontal_lobe.learning import SelfDirectedLearner
 
         self.self_learner = SelfDirectedLearner(self.network, data_dir=data_dir)
 
@@ -963,7 +962,7 @@ class FrontalLobe:
 
         # Instantiate the decision engine now that executive and
         # td_learner are available.
-        from frontal_lobe.reasoning import DecisionMaker
+        from Self_World.Python.frontal_lobe.reasoning import DecisionMaker
 
         self.decision_engine = DecisionMaker(
             self.network,
@@ -980,7 +979,7 @@ class FrontalLobe:
         # decomposition (DEPENDS_ON/ENABLES for prerequisites, CAUSES/
         # LEADS_TO for causal chains) and evaluates plan feasibility
         # before execution. Plans persist across turns.
-        from frontal_lobe.reasoning import Planner
+        from Self_World.Python.frontal_lobe.reasoning import Planner
 
         self.planning_engine = Planner(self.network, task_competence=self.task_competence)
 
@@ -990,7 +989,7 @@ class FrontalLobe:
         #     from the daemon and interprets them for cognition. Also
         #     infers user affect from conversation and sends it to the
         #     daemon's dyadic model.
-        from brainstem.active_inference import ActiveInferenceReader
+        from Self_World.Python.brainstem.active_inference import ActiveInferenceReader
 
         self.active_inference = ActiveInferenceReader(self.client)
 
@@ -1002,7 +1001,7 @@ class FrontalLobe:
         # cognitive counterpart to the Rust active inference engine
         # (which predicts neurochemistry). Together they form a
         # three-level strange loop: substrate → content → process.
-        from cognitive_trajectory import CognitiveTrajectoryModel
+        from Inner_World.Python.cognitive_trajectory import CognitiveTrajectoryModel
 
         self.cognitive_trajectory = CognitiveTrajectoryModel()
 
@@ -1160,7 +1159,7 @@ class FrontalLobe:
         # Wire the insula's afferent read into episodic retrieval:
         # every recall re-ranks by congruence between the live body
         # snapshot and the encoding snapshot (Eich 1980).
-        from insula.somatic import SomaticSnapshot as _SomaticSnapshot
+        from Self_World.Python.insula.somatic import SomaticSnapshot as _SomaticSnapshot
 
         def _somatic_snapshot() -> dict[str, float] | None:
             core = self._last_core_state
@@ -1766,7 +1765,11 @@ class FrontalLobe:
         leading underscore marks these as structural (non-lexical)
         concepts — they are never spoken, only used for graph traversal.
         """
-        from limbic_system.emotion import CauseCategory, CognitiveMode, EmotionCategory
+        from Self_World.Python.limbic_system.emotion import (
+            CauseCategory,
+            CognitiveMode,
+            EmotionCategory,
+        )
 
         rt = RelationType
 
@@ -1859,7 +1862,7 @@ class FrontalLobe:
         category. Multiple words per category give the language
         engine variety to compose from.
         """
-        from temporal_lobe.concept_learner import ConceptLearner
+        from Self_World.Python.temporal_lobe.concept_learner import ConceptLearner
 
         learner = ConceptLearner(self.network)
 
@@ -3626,7 +3629,7 @@ class FrontalLobe:
         except Exception as e:  # noqa: BLE001
             logger.debug(f"frontal_lobe.prefrontal._record_early_turn: {e!r}")
         try:
-            from memory import Turn
+            from Inner_World.Python.memory import Turn
 
             self.working_memory.update(
                 Turn(
@@ -3724,7 +3727,7 @@ class FrontalLobe:
         Python tree; this engine owns the stages it calls, not
         their order). This method is the entry the mind calls.
         """
-        from turn import Turn
+        from Self_World.Python.turn import Turn
 
         return Turn(self, user_input).run()
 
@@ -4261,7 +4264,7 @@ class FrontalLobe:
         source and target so the metaphorical connection is traversable
         by the graph-walk generator and reasoning engine.
         """
-        from temporal_lobe.concepts import RelationType
+        from Self_World.Python.temporal_lobe.concepts import RelationType
 
         source_name = metaphor.source
         target_name = metaphor.target
@@ -4554,7 +4557,7 @@ class FrontalLobe:
         ignition threshold.
         """
         try:
-            from brain_waves import compute_theta_gamma_coupling
+            from Inner_World.Python.brain_waves import compute_theta_gamma_coupling
 
             coupling = compute_theta_gamma_coupling(
                 brain_waves,
@@ -4582,14 +4585,14 @@ class FrontalLobe:
         # (valence, arousal) is the integrator's initial condition —
         # appraisal is state-contingent (Russell 2003; Schachter–Singer).
         try:
-            from limbic_system.sentiment import set_core_affect
+            from Self_World.Python.limbic_system.sentiment import set_core_affect
 
             set_core_affect(valence=summary.valence, arousal=summary.arousal)
         except Exception as e:  # noqa: BLE001
             logger.debug(f"frontal_lobe.prefrontal._compute_memory_mode_and_sync: {e!r}")
 
         try:
-            from brain_waves import compute_gamma_synchrony
+            from Inner_World.Python.brain_waves import compute_gamma_synchrony
 
             gamma_sync = compute_gamma_synchrony(
                 brain_waves,
@@ -4810,7 +4813,7 @@ class FrontalLobe:
         """
         if self._last_inference_reading is None:
             return
-        from brainstem.active_inference import UserAffectEstimate
+        from Self_World.Python.brainstem.active_inference import UserAffectEstimate
 
         bonded = self._is_bonded_speaker()
         user_affect = UserAffectEstimate.from_message(
@@ -5098,7 +5101,7 @@ class FrontalLobe:
         intent is updated to the selected action. If the response is
         inhibited, confidence is set to near-zero.
         """
-        from frontal_lobe.reasoning import ActionType
+        from Self_World.Python.frontal_lobe.reasoning import ActionType
 
         if self.decision_engine is None:
             return thought
@@ -5124,7 +5127,7 @@ class FrontalLobe:
         # engine. Sensing remains owned by the heartbeat/self-model boundary;
         # decision-making consumes only this immutable snapshot.
         body = self.self_model.body_model
-        from frontal_lobe.reasoning.decision import ResourceState
+        from Self_World.Python.frontal_lobe.reasoning.decision import ResourceState
 
         self.decision_engine.update_resource_state(
             ResourceState(
@@ -5898,7 +5901,7 @@ class FrontalLobe:
                 )
 
         # Update working memory
-        from memory import Turn
+        from Inner_World.Python.memory import Turn
 
         self.working_memory.update(
             Turn(
@@ -6158,7 +6161,7 @@ class FrontalLobe:
             logger.debug(f"frontal_lobe.prefrontal._process_question_answer: {e!r}")
             # Fall back to a neutral emotion so the acknowledgment
             # still works even if the daemon is unreachable.
-            from limbic_system.emotion import EmotionalState
+            from Self_World.Python.limbic_system.emotion import EmotionalState
 
             emotion = EmotionalState(
                 label="neutral",
@@ -6328,7 +6331,7 @@ class FrontalLobe:
     ) -> CognitiveState:
         """Build a minimal CognitiveState for a question-answer turn."""
         # Build a minimal cognitive state
-        from perception import QuestionType as _QT
+        from Self_World.Python.perception import QuestionType as _QT
 
         return CognitiveState(
             perception=Perception(
@@ -6721,7 +6724,7 @@ class FrontalLobe:
         # use ActionType values ("answer", "investigate", ...), so the
         # recorded decision outcome is authoritative; unmapped intents
         # fall back to ANSWER, matching _apply_decision_engine's default.
-        from frontal_lobe.reasoning import ActionType as _ActionTypeTD
+        from Self_World.Python.frontal_lobe.reasoning import ActionType as _ActionTypeTD
 
         decision_outcome = thought.metadata.get("decision_outcome")
         td_action = decision_outcome.get("selected") if isinstance(decision_outcome, dict) else None
@@ -7488,7 +7491,7 @@ class FrontalLobe:
             # BLOCKED/ABANDONED one stays parked. Recreating either
             # every turn re-ran finished work and spammed failure
             # episodes into task competence.
-            from frontal_lobe.reasoning import PlanStatus
+            from Self_World.Python.frontal_lobe.reasoning import PlanStatus
 
             plan = self.planning_engine.get_plan_for_goal(goal.target)
             if plan is not None and plan.status in (
@@ -7967,7 +7970,7 @@ class FrontalLobe:
         statements by the perception system, so this is checked before
         intent-based routing.
         """
-        from frontal_lobe.reasoning.math_reasoning import try_math
+        from Self_World.Python.frontal_lobe.reasoning.math_reasoning import try_math
 
         # Consolidation is neuromodulatorily graded: the arousal
         # (norepinephrine) and dopamine state at encoding decide
@@ -7996,7 +7999,7 @@ class FrontalLobe:
         emotion: EmotionalState,
     ) -> Thought | None:
         """Try the math engine on routed text (e.g. a factual question)."""
-        from frontal_lobe.reasoning.math_reasoning import try_math
+        from Self_World.Python.frontal_lobe.reasoning.math_reasoning import try_math
 
         math_result = try_math(
             user_input,

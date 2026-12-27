@@ -38,9 +38,13 @@ import math
 from dataclasses import dataclass
 from enum import Enum, auto
 
-from parietal_lobe.correspondence import Correspondence, CorrespondenceLedger, Verdict
-from parietal_lobe.situation_model import _describe_prop
-from temporal_lobe.comprehension import Proposition
+from Self_World.Python.parietal_lobe.correspondence import (
+    Correspondence,
+    CorrespondenceLedger,
+    Verdict,
+)
+from Self_World.Python.parietal_lobe.situation_model import _describe_prop
+from Self_World.Python.temporal_lobe.comprehension import Proposition
 
 from .critical_thinking import AssessmentRecommendation, CriticalAssessment
 

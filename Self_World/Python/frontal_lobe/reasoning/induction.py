@@ -83,8 +83,8 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any
 
-from parietal_lobe.grid import Grid
-from parietal_lobe.strips import join_run, orbit, segment_ex, tile_seq, unit_shape
+from Self_World.Python.parietal_lobe.grid import Grid
+from Self_World.Python.parietal_lobe.strips import join_run, orbit, segment_ex, tile_seq, unit_shape
 
 __all__ = [
     "AbstractLevel",

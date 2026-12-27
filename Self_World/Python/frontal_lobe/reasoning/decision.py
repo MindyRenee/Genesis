@@ -54,13 +54,12 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import TYPE_CHECKING
 
-from basal_ganglia import ActionBid, BasalGanglia
+from Self_World.Python.basal_ganglia import ActionBid, BasalGanglia
 
 if TYPE_CHECKING:
-    from basal_ganglia.td import TDLearner
-    from temporal_lobe.concepts import ConceptNetwork
-
-    from frontal_lobe.executive import ExecutiveFunction
+    from Self_World.Python.basal_ganglia.td import TDLearner
+    from Self_World.Python.frontal_lobe.executive import ExecutiveFunction
+    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
 
     from .reasoner import ReasoningResult
 

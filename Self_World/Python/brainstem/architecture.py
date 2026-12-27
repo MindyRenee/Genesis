@@ -25,8 +25,8 @@ import time
 from collections import deque
 from dataclasses import dataclass, field
 
-from brain_waves import SleepStage
-from temporal_lobe.concepts import ConceptNetwork, RelationType
+from Inner_World.Python.brain_waves import SleepStage
+from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, RelationType
 
 
 def _finite_or(value: float, default: float) -> float:

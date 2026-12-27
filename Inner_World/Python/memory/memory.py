@@ -44,11 +44,12 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
-from brain_waves import SleepStage
-from genesis_client import GenesisClient
-from genesis_client.protocol import EMOTIONAL_TAG_SIZE
-from genesis_client.types import Episode, SimilarEpisode
-from infrastructure.config import MemoryConfig
+
+from Inner_World.Python.brain_waves import SleepStage
+from Self_World.Python.genesis_client import GenesisClient
+from Self_World.Python.genesis_client.protocol import EMOTIONAL_TAG_SIZE
+from Self_World.Python.genesis_client.types import Episode, SimilarEpisode
+from Self_World.Python.infrastructure.config import MemoryConfig
 
 from .systems import (
     AttractorNetwork,
@@ -81,8 +82,8 @@ logger = logging.getLogger(__name__)
 _INTERFERENCE_WINDOW_S: float = 3600.0
 
 if TYPE_CHECKING:  # pragma: no cover — import only for type checkers
-    from limbic_system.emotion import EmotionalState
-    from temporal_lobe.concepts import ConceptNetwork
+    from Self_World.Python.limbic_system.emotion import EmotionalState
+    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
 
 
 def _snapshot[T](fn: Callable[[], Iterable[T]], attempts: int = 8) -> list[T]:
@@ -1277,7 +1278,7 @@ class MemorySystem:
         if isinstance(state, list):
             return list(state)
         # EmotionalState — build a tag vector from the chemicals dict.
-        from genesis_client.protocol import CHEM_NAMES
+        from Self_World.Python.genesis_client.protocol import CHEM_NAMES
 
         vector = [0.5] * EMOTIONAL_TAG_SIZE
         chemicals = getattr(state, "chemicals", {}) or {}
@@ -1647,7 +1648,7 @@ class MemorySystem:
         ):
             return results
 
-        from insula.somatic import somatic_congruence as _cong
+        from Self_World.Python.insula.somatic import somatic_congruence as _cong
 
         def _score(r: SimilarEpisode) -> float:
             base = r.salience - (r.hamming_distance / 64.0)
@@ -1677,7 +1678,7 @@ class MemorySystem:
         rec = self._records.get(episode_id)
         if current is None or rec is None or not rec.somatic:
             return None
-        from insula.somatic import somatic_congruence as _cong
+        from Self_World.Python.insula.somatic import somatic_congruence as _cong
 
         try:
             return _cong(current, rec.somatic)

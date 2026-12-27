@@ -45,17 +45,12 @@ from pathlib import Path
 from typing import Any
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
-sys.path[:0] = [
-    str(_REPO_ROOT / "Self_World"),
-    str(_REPO_ROOT / "Inner_World"),
-    str(_REPO_ROOT / "Outer_World"),
-    str(_REPO_ROOT),
-]
+sys.path[:0] = [str(_REPO_ROOT)]
 
-from infrastructure.config import default_data_dir  # noqa: E402
-from infrastructure.persistence import restore_network  # noqa: E402
-from temporal_lobe.concepts import ConceptNetwork, open_archive  # noqa: E402
-from temporal_lobe.concepts.edge_log import open_edge_log  # noqa: E402
+from Self_World.Python.infrastructure.config import default_data_dir  # noqa: E402
+from Self_World.Python.infrastructure.persistence import restore_network  # noqa: E402
+from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, open_archive  # noqa: E402
+from Self_World.Python.temporal_lobe.concepts.edge_log import open_edge_log  # noqa: E402
 
 
 def _load_state(path: Path) -> dict[str, Any]:

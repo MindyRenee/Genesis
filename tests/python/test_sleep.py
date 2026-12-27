@@ -26,26 +26,27 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from unittest.mock import Mock
 
 import pytest
-from brainstem.architecture import (
+
+from Inner_World.Python.reflection import Reflection
+from Self_World.Python.brainstem.architecture import (
     HippocampalReplay,
     SleepCycleTracker,
     SleepStage,
     SynapticDownscaler,
 )
-from frontal_lobe.narrative import Narrator
-from frontal_lobe.reasoning import Reasoner
-from frontal_lobe.self_model import SelfModel
-from infrastructure.persistence import (
+from Self_World.Python.frontal_lobe.narrative import Narrator
+from Self_World.Python.frontal_lobe.reasoning import Reasoner
+from Self_World.Python.frontal_lobe.self_model import SelfModel
+from Self_World.Python.infrastructure.persistence import (
     load_state,
     restore_sleep_cycle,
     save_state,
     serialize_sleep_state,
 )
-from limbic_system.curiosity import Curiosity
-from reflection import Reflection
-from sleep.inner_life import InnerLife
-from temporal_lobe.concepts import ConceptNetwork, RelationType
-from thalamus.events import HypnagogicState, SleepInertia
+from Self_World.Python.limbic_system.curiosity import Curiosity
+from Self_World.Python.sleep.inner_life import InnerLife
+from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, RelationType
+from Self_World.Python.thalamus.events import HypnagogicState, SleepInertia
 
 # ═══════════════════════════════════════════════════════════════════
 # SleepStage enum

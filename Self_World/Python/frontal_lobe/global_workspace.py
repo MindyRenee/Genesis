@@ -134,7 +134,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
-from brain_waves import BrainWave, BrainWaveState
+from Inner_World.Python.brain_waves import BrainWave, BrainWaveState
 
 logger = logging.getLogger(__name__)
 

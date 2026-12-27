@@ -45,18 +45,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from genesis_client.protocol import (
-    CHEM_ACETYLCHOLINE,
-    CHEM_DOPAMINE,
-    CHEM_ENDORPHIN,
-    CHEM_NOREPINEPHRINE,
-)
-from infrastructure.config import default_data_dir
-from journal import record_event
-
-from games import sight
-from games.directions import RULES, directions
-from games.memory import (
+from Outer_World.Python.games import sight
+from Outer_World.Python.games.directions import RULES, directions
+from Outer_World.Python.games.memory import (
     REWARD_GAME_OVER,
     REWARD_LEVEL,
     REWARD_NEW_BOARD,
@@ -64,7 +55,7 @@ from games.memory import (
     REWARD_WIN,
     GameMemory,
 )
-from games.official import (
+from Outer_World.Python.games.official import (
     POINTING_ACTION,
     Board,
     GameOffer,
@@ -72,6 +63,14 @@ from games.official import (
     GamesUnavailable,
     OfficialGames,
 )
+from Self_World.Python.genesis_client.protocol import (
+    CHEM_ACETYLCHOLINE,
+    CHEM_DOPAMINE,
+    CHEM_ENDORPHIN,
+    CHEM_NOREPINEPHRINE,
+)
+from Self_World.Python.infrastructure.config import default_data_dir
+from Self_World.Python.journal import record_event
 
 logger = logging.getLogger(__name__)
 
@@ -106,7 +105,7 @@ def _wave_drive() -> Callable[[str, float], None]:
     """Her thalamic oscillator's top-down drive, by band name."""
 
     def drive(band: str, strength: float) -> None:
-        from brain_waves import BrainWave, add_brain_wave_drive
+        from Inner_World.Python.brain_waves import BrainWave, add_brain_wave_drive
 
         add_brain_wave_drive(BrainWave(band), strength)
 
@@ -493,7 +492,7 @@ class Arcade:
 
     def register_tools(self, registry: Any) -> None:
         """Give her tools for the arcade in her tool registry."""
-        from tools.framework import Tool, ToolResult
+        from Outer_World.Python.tools.framework import Tool, ToolResult
 
         def wrap(fn: Callable[..., str]) -> Callable[..., ToolResult]:
             def run(**kwargs: Any) -> ToolResult:

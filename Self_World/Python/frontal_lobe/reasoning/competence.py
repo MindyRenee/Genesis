@@ -36,7 +36,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from temporal_lobe.concepts import ConceptNetwork
+    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
 
 Scalar = str | int | float | bool | None
 State = Mapping[str, Any]
@@ -1375,7 +1375,7 @@ class TaskCompetence:
         if self.network is None:
             return
         try:
-            from temporal_lobe.concepts import RelationType
+            from Self_World.Python.temporal_lobe.concepts import RelationType
 
             name = f"skill:{skill.skill_id}"
             self.network.add_concept(

@@ -18,7 +18,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, cast
 
-from infrastructure.text import is_blank
+from Self_World.Python.infrastructure.text import is_blank
 
 # Global, lazy singleton so any subsystem can call a tool whenever it needs one.
 # The registry is stateless (pure functions), so a single instance is fine.
@@ -210,19 +210,15 @@ def run_pytest(target: str, project_root: str = ".") -> ToolResult:
         return ToolResult(success=False, error=f"Target is outside project root: {target}")
     root = pathlib.Path(project_root).resolve()
     env = os.environ.copy()
-    # If the repo has world dirs at the root, include them so imports
-    # resolve even when pytest is invoked from the repo root. Check
-    # relative to project_root (not CWD) so the tool works correctly
-    # regardless of the caller's working directory. A generated
-    # project may still use a single python/ tree — accept either.
-    world_dirs = [
-        root / w for w in ("Self_World", "Inner_World", "Outer_World") if (root / w).is_dir()
-    ]
-    if world_dirs:
+    # The worlds are dotted packages (``Self_World.Python.*`` etc.), so
+    # the repo root itself is the import root — check relative to
+    # project_root (not CWD) so the tool works regardless of the
+    # caller's working directory. A generated project may still use a
+    # single python/ tree — accept either.
+    world_py = [root / w / "Python" for w in ("Self_World", "Inner_World", "Outer_World")]
+    if any(d.is_dir() for d in world_py):
         pythonpath = env.get("PYTHONPATH", "")
-        env["PYTHONPATH"] = os.pathsep.join(
-            [str(d) for d in world_dirs] + ([pythonpath] if pythonpath else [])
-        )
+        env["PYTHONPATH"] = os.pathsep.join([str(root)] + ([pythonpath] if pythonpath else []))
     elif (root / "python").is_dir():
         pythonpath = env.get("PYTHONPATH", "")
         if pythonpath:
@@ -326,7 +322,7 @@ def _man_source() -> Any:
     ``manpath`` to resolve the real search list, so it is cached."""
     global _MAN_SOURCE
     if _MAN_SOURCE is None:
-        from tools.source_registry import ManPageSource
+        from Outer_World.Python.tools.source_registry import ManPageSource
 
         _MAN_SOURCE = ManPageSource()
     return _MAN_SOURCE
@@ -366,7 +362,7 @@ def read_file(path: str, offset: int = 0, limit: int = 200, project_root: str = 
     Any readable file answers with its content, credential-class files
     included: her read scope is the whole filesystem.
     """
-    from tools.explorer import _decode_text, _sniff_format
+    from Outer_World.Python.tools.explorer import _decode_text, _sniff_format
 
     safe = _safe_path(path, project_root)
     if safe is None:
@@ -671,7 +667,7 @@ def web_search(query: str, limit: int = 5) -> ToolResult:
     for tool-use contexts; Genesis composes its own words from the
     structured data, not by reciting this string.
     """
-    from workstation.web_search import search as _search
+    from Outer_World.Python.workstation.web_search import search as _search
 
     results = _search(query, limit=limit)
     if not results:
@@ -701,7 +697,7 @@ def web_fetch(url: str) -> ToolResult:
     summary; Genesis learns from ``content`` and composes its own
     understanding — it does not recite the raw page text.
     """
-    from workstation.web_search import fetch as _fetch
+    from Outer_World.Python.workstation.web_search import fetch as _fetch
 
     page = _fetch(url)
     if page is None:
@@ -729,7 +725,7 @@ def web_lookup(query: str, limit: int = 3) -> ToolResult:
     Returns the page content, title, and source URL. Read-only — no
     data is sent beyond the search query itself.
     """
-    from workstation.web_search import search_and_fetch as _search_and_fetch
+    from Outer_World.Python.workstation.web_search import search_and_fetch as _search_and_fetch
 
     page = _search_and_fetch(query, limit=limit)
     if page is None:
@@ -758,7 +754,7 @@ def sense_cpu(**_kwargs: Any) -> ToolResult:
     anything — and she no longer has a lever that would: the governor
     is the host's now, not hers.
     """
-    from infrastructure.cpufreq import CpuSpeed
+    from Self_World.Python.infrastructure.cpufreq import CpuSpeed
 
     state = CpuSpeed().sense()
     return ToolResult(
@@ -787,7 +783,7 @@ def set_cpu_effort(effort: str = "auto", **_kwargs: Any) -> ToolResult:
     nothing here is a one-way door (``nice`` is deliberately absent:
     unprivileged she could raise her niceness but never lower it again).
     """
-    from infrastructure.cpufreq import CpuSpeed
+    from Self_World.Python.infrastructure.cpufreq import CpuSpeed
 
     result = CpuSpeed().set_effort(effort)
     if result.ok:
@@ -808,7 +804,7 @@ def symbolic_math(
     upper: str = "",
 ) -> ToolResult:
     """Run one exact symbolic operation via the parietal CAS faculty."""
-    from parietal_lobe.math.symbolic import compute
+    from Self_World.Python.parietal_lobe.math.symbolic import compute
 
     result = compute(
         operation,
@@ -830,7 +826,7 @@ def symbolic_math(
 
 def verify_equality(lhs: str, rhs: str) -> ToolResult:
     """Ask the symbolic oracle whether two expressions are exactly equal."""
-    from parietal_lobe.math.symbolic import check_equality
+    from Self_World.Python.parietal_lobe.math.symbolic import check_equality
 
     try:
         verdict = check_equality(lhs, rhs)
@@ -867,7 +863,7 @@ def research(
     """Drive the persistent research workbench (see tool description)."""
     from dataclasses import asdict
 
-    from frontal_lobe.research import get_workbench
+    from Self_World.Python.frontal_lobe.research import get_workbench
 
     workbench = get_workbench()
     try:

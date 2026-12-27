@@ -22,12 +22,12 @@ from types import SimpleNamespace
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from brain_waves import SleepStage
-from memory.systems import EmotionalMemorySystem
-from sleep.psychoanalysis import Psychoanalysis
-from temporal_lobe.concepts.network import ConceptNetwork
-from temporal_lobe.concepts.types import RelationType
-from thalamus.events import HypnagogicState
+from Inner_World.Python.brain_waves import SleepStage
+from Inner_World.Python.memory.systems import EmotionalMemorySystem
+from Self_World.Python.sleep.psychoanalysis import Psychoanalysis
+from Self_World.Python.temporal_lobe.concepts.network import ConceptNetwork
+from Self_World.Python.temporal_lobe.concepts.types import RelationType
+from Self_World.Python.thalamus.events import HypnagogicState
 
 # ======================================================================
 # is_resting — the rest-state predicate
@@ -36,7 +36,7 @@ from thalamus.events import HypnagogicState
 
 def _rest_mind(sleeping=False, meditating=False, hypnagogic=None, stage=None):
     """A bare SleepMixin carrying just the state the gate reads."""
-    from sleep.wake_cycle import SleepMixin
+    from Self_World.Python.sleep.wake_cycle import SleepMixin
 
     mind = SleepMixin.__new__(SleepMixin)
     mind._is_sleeping = sleeping
@@ -83,8 +83,8 @@ def test_is_resting_meditation_is_not_hypnagogic():
 
 def _volition_mind(sleeping=False, meditating=False, hypnagogic=None, stage=None):
     """A bare mind composing the two mixins the gate path reads."""
-    from basal_ganglia.volition import VolitionMixin
-    from sleep.wake_cycle import SleepMixin
+    from Self_World.Python.basal_ganglia.volition import VolitionMixin
+    from Self_World.Python.sleep.wake_cycle import SleepMixin
 
     class _GateMind(SleepMixin, VolitionMixin):
         pass
@@ -156,7 +156,7 @@ def test_channel_hearing_flows_when_awake():
 
 def _full_mind(data_dir: str):
     """A real Mind with no daemon client — state flags set directly."""
-    from mind import Mind
+    from Self_World.Python.mind import Mind
 
     return Mind(os.path.join(data_dir, "genesis.sock"))
 

@@ -14,7 +14,8 @@ Each test pins a defect class that was verified empirically:
 """
 
 import pytest
-from infrastructure.text import (
+
+from Self_World.Python.infrastructure.text import (
     canon_text,
     collapse_ws,
     is_blank,
@@ -161,7 +162,7 @@ class TestSentences:
         # still segment on punctuation+whitespace.
         import sys
 
-        import infrastructure.text as text_mod
+        import Self_World.Python.infrastructure.text as text_mod
 
         monkeypatch.setitem(sys.modules, "nltk", None)
         monkeypatch.setitem(sys.modules, "nltk.tokenize", None)
@@ -174,7 +175,7 @@ class TestSentimentIntegration:
     the sentiment scorer as the same token as ASCII-quoted."""
 
     def test_curly_negation_scores_like_ascii(self) -> None:
-        from limbic_system.sentiment import _tokenize
+        from Self_World.Python.limbic_system.sentiment import _tokenize
 
         ascii_tokens = _tokenize("i don't hate this")
         curly_tokens = _tokenize("i don’t hate this")
@@ -182,7 +183,7 @@ class TestSentimentIntegration:
         assert "don't" in curly_tokens
 
     def test_negation_token_survives_in_pipeline(self) -> None:
-        from limbic_system.sentiment import _normalize, _tokenize
+        from Self_World.Python.limbic_system.sentiment import _normalize, _tokenize
 
         normalized = [_normalize(t) for t in _tokenize("i don’t hate this")]
         # "dont" is the NEGATIONS-set form; it must be present for the

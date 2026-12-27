@@ -1,7 +1,7 @@
 """Tests for Lewis's analysis of convention — conformity, mutual
 belief, conditional preference, arbitrariness."""
 
-from frontal_lobe.reasoning.convention import Agent, is_convention
+from Self_World.Python.frontal_lobe.reasoning.convention import Agent, is_convention
 
 
 def _pop(payoff=(2, 0), alt=(2,)):

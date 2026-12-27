@@ -24,10 +24,9 @@ import random
 import re
 from typing import Any
 
-from brain_waves import BrainWave, BrainWaveState
-from limbic_system.emotion import EmotionalState
-
-from frontal_lobe.self_model import PersonalityTraits
+from Inner_World.Python.brain_waves import BrainWave, BrainWaveState
+from Self_World.Python.frontal_lobe.self_model import PersonalityTraits
+from Self_World.Python.limbic_system.emotion import EmotionalState
 
 __all__ = ["Voice"]
 

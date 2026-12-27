@@ -9,7 +9,8 @@ The contract under test:
 """
 
 import pytest
-from brain_waves import BrainWave
+
+from Inner_World.Python.brain_waves import BrainWave
 
 
 class _StubListener:
@@ -24,7 +25,7 @@ class _StubListener:
 
 @pytest.fixture(autouse=True)
 def _clean_oscillator():
-    import brain_waves
+    import Inner_World.Python.brain_waves as brain_waves
 
     brain_waves.reset_oscillator()
     yield
@@ -32,8 +33,8 @@ def _clean_oscillator():
 
 
 def test_absent_device_injects_nothing(monkeypatch) -> None:
-    import brain_waves
-    import field_audio
+    import Inner_World.Python.brain_waves as brain_waves
+    import Inner_World.Python.field_audio as field_audio
 
     monkeypatch.setattr(field_audio, "_get_listener", lambda: None)
     seen = []
@@ -49,8 +50,8 @@ def test_absent_device_injects_nothing(monkeypatch) -> None:
 def test_unwarmed_listener_injects_nothing(monkeypatch) -> None:
     """A listener that opened but has produced no blocks yet is still
     an absent channel — not a zero reading."""
-    import brain_waves
-    import field_audio
+    import Inner_World.Python.brain_waves as brain_waves
+    import Inner_World.Python.field_audio as field_audio
 
     monkeypatch.setattr(field_audio, "_get_listener", lambda: _StubListener(None))
     seen = []
@@ -64,8 +65,8 @@ def test_unwarmed_listener_injects_nothing(monkeypatch) -> None:
 
 
 def test_live_signature_stimulates_gamma(monkeypatch) -> None:
-    import brain_waves
-    import field_audio
+    import Inner_World.Python.brain_waves as brain_waves
+    import Inner_World.Python.field_audio as field_audio
 
     sig = {
         "emission_rel": 2.0,
@@ -86,8 +87,8 @@ def test_live_signature_stimulates_gamma(monkeypatch) -> None:
 
 
 def test_transient_resets_gamma_phase(monkeypatch) -> None:
-    import brain_waves
-    import field_audio
+    import Inner_World.Python.brain_waves as brain_waves
+    import Inner_World.Python.field_audio as field_audio
 
     sig = {
         "emission_rel": 1.5,
@@ -103,7 +104,7 @@ def test_transient_resets_gamma_phase(monkeypatch) -> None:
 
 
 def test_env_disable_is_absent(monkeypatch) -> None:
-    import field_audio
+    import Inner_World.Python.field_audio as field_audio
 
     monkeypatch.setenv("GENESIS_FIELD_AUDIO", "0")
     monkeypatch.setattr(field_audio, "_listener", None)

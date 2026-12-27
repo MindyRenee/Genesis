@@ -66,7 +66,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from tools.framework import get_tools
+from Outer_World.Python.tools.framework import get_tools
 
 from .project_composer import (
     _MAX_ENTRIES,
@@ -79,7 +79,7 @@ from .project_composer import (
 )
 
 if TYPE_CHECKING:
-    from temporal_lobe.concepts import ConceptNetwork
+    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
 
 logger = logging.getLogger(__name__)
 

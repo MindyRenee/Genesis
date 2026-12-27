@@ -31,25 +31,23 @@ from collections.abc import Callable, Sequence
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, ClassVar
 
-from limbic_system.emotion import EmotionalState
-from perception import Perception, QuestionType
-from temporal_lobe.base import Language, Thought
-
-from frontal_lobe.reasoning import Stance
+from Self_World.Python.frontal_lobe.reasoning import Stance
+from Self_World.Python.limbic_system.emotion import EmotionalState
+from Self_World.Python.perception import Perception, QuestionType
+from Self_World.Python.temporal_lobe.base import Language, Thought
 
 if TYPE_CHECKING:
-    from memory import MemoryContext
-    from parietal_lobe.abstract_reasoning import AbstractReasoner
-    from parietal_lobe.situation_model import SituationModel
-    from temporal_lobe.comprehension import Proposition
-    from temporal_lobe.concepts import ConceptNetwork, RelationType
-    from thought_composer import ThoughtComposer
-    from tools.framework import ToolRegistry
-    from user_profile import UserProfile
-
-    from frontal_lobe.composer import SelfComposer
-    from frontal_lobe.reasoning import Judge, ReasoningResult, TheoryOfMind
-    from frontal_lobe.self_model import SelfModel
+    from Inner_World.Python.memory import MemoryContext
+    from Inner_World.Python.thought_composer import ThoughtComposer
+    from Outer_World.Python.tools.framework import ToolRegistry
+    from Outer_World.Python.user_profile import UserProfile
+    from Self_World.Python.frontal_lobe.composer import SelfComposer
+    from Self_World.Python.frontal_lobe.reasoning import Judge, ReasoningResult, TheoryOfMind
+    from Self_World.Python.frontal_lobe.self_model import SelfModel
+    from Self_World.Python.parietal_lobe.abstract_reasoning import AbstractReasoner
+    from Self_World.Python.parietal_lobe.situation_model import SituationModel
+    from Self_World.Python.temporal_lobe.comprehension import Proposition
+    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, RelationType
 
 __all__ = ["QuestionHandler"]
 
@@ -134,7 +132,7 @@ def _build_question_verbs() -> dict[str, list[RelationType]]:
     RelationType is imported lazily here (not at module top) so the
     module stays importable ahead of temporal_lobe.concepts.
     """
-    from temporal_lobe.concepts import RelationType as RT
+    from Self_World.Python.temporal_lobe.concepts import RelationType as RT
 
     return {
         "create": [RT.CREATES],
@@ -1330,7 +1328,7 @@ class QuestionHandler:
         if " " in topic:
             return None
         try:
-            from temporal_lobe.wordnet_dictionary import lookup_definition
+            from Self_World.Python.temporal_lobe.wordnet_dictionary import lookup_definition
         except ImportError:
             return None
         definition = lookup_definition(topic)
@@ -1517,7 +1515,7 @@ class QuestionHandler:
         reasoning_results: list[ReasoningResult] | None,
     ) -> Thought | None:
         """Try the thought composer and reasoning results to answer the question."""
-        from frontal_lobe.reasoning import ReasoningType
+        from Self_World.Python.frontal_lobe.reasoning import ReasoningType
 
         # 1. Try the thought composer — compose from what it knows
         if perception.topics:

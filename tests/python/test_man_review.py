@@ -5,8 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 from types import SimpleNamespace
 
-from basal_ganglia.volition import VolitionMixin
-from infrastructure.man_review import ManPageReview, ManReviewMixin
+from Self_World.Python.basal_ganglia.volition import VolitionMixin
+from Self_World.Python.infrastructure.man_review import ManPageReview, ManReviewMixin
 
 TROFF_V1 = ".TH genesis 1\n.SH NAME\ngenesis - launch the mind\n"
 TROFF_V2 = ".TH genesis 1\n.SH NAME\ngenesis - launch the real mind\n"
@@ -132,11 +132,11 @@ def test_owned_pages_from_docs_and_installed(tmp_path: Path) -> None:
 def test_ingest_endogenous_learns_without_fetch_bookkeeping(
     tmp_path: Path,
 ) -> None:
-    from frontal_lobe.autonomous import AutonomousLearner
-    from frontal_lobe.reasoning import Reasoner
-    from limbic_system.curiosity import Curiosity
-    from temporal_lobe.concepts import ConceptNetwork
-    from tools.source_registry import SourceResult
+    from Outer_World.Python.tools.source_registry import SourceResult
+    from Self_World.Python.frontal_lobe.autonomous import AutonomousLearner
+    from Self_World.Python.frontal_lobe.reasoning import Reasoner
+    from Self_World.Python.limbic_system.curiosity import Curiosity
+    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
 
     net = ConceptNetwork()
     learner = AutonomousLearner(network=net, curiosity=Curiosity(net, Reasoner(net)))
@@ -161,11 +161,11 @@ def test_ingest_endogenous_learns_without_fetch_bookkeeping(
 
 
 def test_ingest_endogenous_skips_thin_content(tmp_path: Path) -> None:
-    from frontal_lobe.autonomous import AutonomousLearner
-    from frontal_lobe.reasoning import Reasoner
-    from limbic_system.curiosity import Curiosity
-    from temporal_lobe.concepts import ConceptNetwork
-    from tools.source_registry import SourceResult
+    from Outer_World.Python.tools.source_registry import SourceResult
+    from Self_World.Python.frontal_lobe.autonomous import AutonomousLearner
+    from Self_World.Python.frontal_lobe.reasoning import Reasoner
+    from Self_World.Python.limbic_system.curiosity import Curiosity
+    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
 
     net = ConceptNetwork()
     learner = AutonomousLearner(network=net, curiosity=Curiosity(net, Reasoner(net)))
@@ -191,7 +191,7 @@ class _VolitionMind(ManReviewMixin, VolitionMixin):
     """Same holder plus the volition performer's dependencies."""
 
     def __init__(self, review: ManPageReview) -> None:
-        from temporal_lobe.concepts import ConceptNetwork
+        from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
 
         self.man_review = review
         self.self_model = SimpleNamespace(self_knowledge={})
@@ -236,7 +236,7 @@ def test_review_pending_changes_applies_and_recounts(tmp_path: Path) -> None:
 
 
 def test_manual_urge_is_registered() -> None:
-    from infrastructure.config import VolitionConfig
+    from Self_World.Python.infrastructure.config import VolitionConfig
 
     cfg = next(u for u in VolitionConfig().urges if u.name == "manual")
     assert "manual_pending" in cfg.stimuli

@@ -42,7 +42,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from typing import Any
 
-from genesis_client.protocol import DT_MAX
+from Self_World.Python.genesis_client.protocol import DT_MAX
 
 
 def _finite_or(value: Any, default: float) -> float:

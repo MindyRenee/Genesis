@@ -12,8 +12,9 @@ import math
 import random
 
 import pytest
-from parietal_lobe.math import looks_like_statistics, summarize
-from parietal_lobe.math import statistics as st
+
+from Self_World.Python.parietal_lobe.math import looks_like_statistics, summarize
+from Self_World.Python.parietal_lobe.math import statistics as st
 
 # ── Central tendency ─────────────────────────────────────────────
 

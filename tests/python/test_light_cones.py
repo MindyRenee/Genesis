@@ -1,7 +1,8 @@
 """Tests for the shared self/inner/outer spacetime causal model."""
 
 import pytest
-from temporal_lobe.light_cones import (
+
+from Self_World.Python.temporal_lobe.light_cones import (
     IntervalKind,
     LightConeModel,
     SpacetimeEvent,

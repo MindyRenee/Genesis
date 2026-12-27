@@ -18,13 +18,13 @@ import threading
 import time
 from collections.abc import Callable
 
-from brainstem import module_sampler
-from brainstem.module_sampler import (
+from Self_World.Python.brainstem import module_sampler
+from Self_World.Python.brainstem.module_sampler import (
     ModuleSampler,
     _module_for_frame,
     _module_of_filename,
 )
-from genesis_client.protocol import (
+from Self_World.Python.genesis_client.protocol import (
     MODULE_ATTENTION,
     MODULE_DREAMING,
     MODULE_EMOTION,
@@ -37,7 +37,7 @@ from genesis_client.protocol import (
     MODULE_SENSORY,
 )
 
-PKG = module_sampler._PKG_DIR  # the region-tree root — Self_World/ here
+PKG = module_sampler._PKG_DIR  # the region-tree root — Self_World/Python/ here
 
 
 def _region(*parts: str) -> str:
@@ -155,7 +155,7 @@ def test_file_modules_override_region():
 
 
 def test_support_packages_attributed():
-    """infrastructure/ and eval/ live inside Self_World/ — the sampler
+    """infrastructure/ and eval/ live inside Self_World/Python/ — the sampler
     resolves them by import, not by region relpath."""
     persistence = _sibling("infrastructure", "persistence.py")
     assert _module_of_filename(persistence) == MODULE_MEMORY
@@ -367,11 +367,11 @@ def test_dot_prefixed_sibling_is_not_outside():
     """``relpath`` yields "..cache/x.py" for a dot-named sibling
     inside the tree — startswith("..") would misfile it as outside.
     Only an exact ".." or "../" prefix means outside."""
-    from brainstem.module_sampler import _is_outside
+    from Self_World.Python.brainstem.module_sampler import _is_outside
 
     world = "/repo/Self_World"
-    assert _is_outside("/repo/Self_World/brainstem/x.py", world) is False
-    assert _is_outside("/repo/Self_World/..cache/x.py", world) is False
-    assert _is_outside("/repo/Inner_World/x.py", world) is True
+    assert _is_outside("/repo/Self_World/Python/brainstem/x.py", world) is False
+    assert _is_outside("/repo/Self_World/Python/..cache/x.py", world) is False
+    assert _is_outside("/repo/Inner_World/Python/x.py", world) is True
     assert _is_outside("/repo/..hidden/x.py", world) is True
     assert _is_outside(world, world) is False

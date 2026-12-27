@@ -25,6 +25,12 @@ def package_root() -> Path:
     the parent of that container is the package root in both cases.
     """
     here = Path(__file__).resolve().parent.parent
+    if here.name == "Python" and here.parent.name in (
+        "Self_World",
+        "Inner_World",
+        "Outer_World",
+    ):
+        return here.parent.parent
     if here.name == "Self_World":
         return here.parent
     return here

@@ -50,7 +50,7 @@ import itertools
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from frontal_lobe.reasoning.logic import (
+from Self_World.Python.frontal_lobe.reasoning.logic import (
     Formula,
     Model,
     _valuations,

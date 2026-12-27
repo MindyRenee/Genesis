@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import math
 
-from frontal_lobe.dlpfc import (
+from Self_World.Python.frontal_lobe.dlpfc import (
     DorsolateralPFC,
     InducedRule,
     Literal,
@@ -121,7 +121,7 @@ def test_literal_reuse_is_cheaper_than_new_literals() -> None:
 
 def test_dm_prior_formula() -> None:
     """Γ(k)/Γ(k+n) · ∏ n_j! for symmetric Dirichlet(1)."""
-    from frontal_lobe.dlpfc import _dm_logp
+    from Self_World.Python.frontal_lobe.dlpfc import _dm_logp
 
     # k=2, counts (2,1): Γ(2)·2!·1!/Γ(5) = 2/24 = 1/12
     assert math.isclose(_dm_logp(2, (2, 1)), math.log(1 / 12))

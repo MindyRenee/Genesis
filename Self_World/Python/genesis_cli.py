@@ -101,22 +101,26 @@ os.environ.setdefault("MKL_NUM_THREADS", "4")
 
 # Provenance marker — one letter of the creator lattice (see
 # PROVENANCE.md).
-from brainstem.metronome import _AdaptiveInterval
-from discord.feed import DiscordFeed, FeedLogHandler, StderrTee
-from genesis_client.ltm_index import scan_ltm_index
-from genesis_client.threads import named_thread
-from infrastructure.config import default_data_dir
-from infrastructure.pulse import Pulse
-from mind import Mind
-from sleep.wake_cycle import WakeOutcome
-from temporal_lobe import AuditoryCortex, SoundEvent
-from temporal_lobe.ambient import AmbientListener, contains_wake_word, strip_wake_word
-from temporal_lobe.concepts import RelationType
-from temporal_lobe.speech import Voice, VoiceInput
+from Outer_World.Python.discord.feed import DiscordFeed, FeedLogHandler, StderrTee
+from Self_World.Python.brainstem.metronome import _AdaptiveInterval
+from Self_World.Python.genesis_client.ltm_index import scan_ltm_index
+from Self_World.Python.genesis_client.threads import named_thread
+from Self_World.Python.infrastructure.config import default_data_dir
+from Self_World.Python.infrastructure.pulse import Pulse
+from Self_World.Python.mind import Mind
+from Self_World.Python.sleep.wake_cycle import WakeOutcome
+from Self_World.Python.temporal_lobe import AuditoryCortex, SoundEvent
+from Self_World.Python.temporal_lobe.ambient import (
+    AmbientListener,
+    contains_wake_word,
+    strip_wake_word,
+)
+from Self_World.Python.temporal_lobe.concepts import RelationType
+from Self_World.Python.temporal_lobe.speech import Voice, VoiceInput
 
 if TYPE_CHECKING:
-    from discord.channel import Channel
-    from genesis_client import GenesisClient
+    from Outer_World.Python.discord.channel import Channel
+    from Self_World.Python.genesis_client import GenesisClient
 
 # Provenance marker — one letter of the creator lattice (see
 # PROVENANCE.md).
@@ -250,7 +254,7 @@ def _binary_candidates(name: str) -> list[Path]:
     env_dir = os.environ.get("GENESIS_BIN_DIR")
     if env_dir:
         candidates.append(Path(env_dir) / name)
-    candidates.append(Path(SCRIPT_DIR).parent / "target" / "release" / name)
+    candidates.append(Path(SCRIPT_DIR).parent.parent / "target" / "release" / name)
     candidates.append(Path(sys.executable).parent / name)
     return candidates
 
@@ -1529,7 +1533,7 @@ def _cmd_register_face(mind: Mind, rest: str) -> str:
         return f"\n  genesis> {result}\n"
 
     # Capture a frame and register
-    from src.occipital_lobe.sight.optic_nerve import latest_frame
+    from Self_World.Python.occipital_lobe.sight.optic_nerve import latest_frame
 
     frame = latest_frame(copy=True)
     if frame is None:
@@ -1542,7 +1546,7 @@ def _cmd_register_face(mind: Mind, rest: str) -> str:
 
     # Convert to RGB if needed
     if frame.ndim == 3 and frame.shape[2] != 3:
-        from vision import yuyv_to_rgb
+        from Self_World.Python.vision import yuyv_to_rgb
 
         rgb = yuyv_to_rgb(frame)
     else:
@@ -3086,7 +3090,7 @@ def _adopt_daemon(data_dir: str, daemon_socket: str) -> _AdoptedDaemon | None:
     names the dead launcher.
     """
     try:
-        from genesis_client import GenesisClient
+        from Self_World.Python.genesis_client import GenesisClient
 
         client = GenesisClient(daemon_socket)
         client.connect()
@@ -3449,7 +3453,7 @@ class _Rebirth:
             return False
         try:
             if self._spore_client is None:
-                from genesis_client import GenesisClient
+                from Self_World.Python.genesis_client import GenesisClient
 
                 self._spore_client = GenesisClient(
                     self._daemon_socket,
@@ -4035,7 +4039,7 @@ def _request_daemon_shutdown(data_dir: str) -> bool:
     if not os.path.exists(socket_path):
         return False
     try:
-        from genesis_client import GenesisClient
+        from Self_World.Python.genesis_client import GenesisClient
 
         client = GenesisClient(socket_path)
         client.connect()
@@ -4304,7 +4308,7 @@ def main() -> int:
     # included, reaches the mirror. The mind adopts this same channel
     # for her broadcast posts, so mirrored lines and her posts share
     # one paced queue.
-    from discord.channel import Channel
+    from Outer_World.Python.discord.channel import Channel
 
     channel = Channel.from_env()
     feed_handler, real_stderr = _attach_session_mirror(

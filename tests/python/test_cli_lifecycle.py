@@ -7,9 +7,10 @@ import time
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-import genesis_cli
 import pytest
-from brainstem.lifecycle import LifecycleMixin
+
+import Self_World.Python.genesis_cli as genesis_cli
+from Self_World.Python.brainstem.lifecycle import LifecycleMixin
 
 
 def test_shutdown_reports_a_daemon_that_declines_to_stop(tmp_path):
@@ -118,7 +119,7 @@ def test_interrupted_restore_cannot_be_saved_during_shutdown():
 
 
 def test_memory_records_staging_leaves_live_stores_shared():
-    from memory import MemorySystem
+    from Inner_World.Python.memory import MemorySystem
 
     engine = MemorySystem(client=Mock())
     engine.horn = object()
@@ -229,7 +230,7 @@ _stop_all
 
 @pytest.mark.parametrize("raw", [b"{", b'{"version":2,"reflection":null}'])
 def test_failed_mind_start_preserves_saved_state(tmp_path, raw):
-    from mind import Mind
+    from Self_World.Python.mind import Mind
 
     path = tmp_path / "cognitive_state.json"
     path.write_bytes(raw)
@@ -435,7 +436,7 @@ def test_retina_launches_before_the_daemon(tmp_path):
 
 
 def test_shutdown_reports_failed_final_save(tmp_path):
-    from mind import Mind
+    from Self_World.Python.mind import Mind
 
     mind = Mind(str(tmp_path / "genesis.sock"), offline=True)
     mind._running = True
@@ -447,7 +448,7 @@ def test_shutdown_reports_failed_final_save(tmp_path):
 
 
 def test_shutdown_waits_for_autosave_before_saving(tmp_path):
-    from mind import Mind
+    from Self_World.Python.mind import Mind
 
     mind = Mind(str(tmp_path / "genesis.sock"), offline=True)
     mind._running = True
@@ -503,7 +504,7 @@ def test_shutdown_without_voice_still_stops_mind(tmp_path):
 def test_rejoin_body_reregisters_modules_zone_and_pid():
     """A reborn body gets the whole registration sequence back — its
     manifest starts empty, so rejoining re-runs what start() ran."""
-    from genesis_client.protocol import MODULE_STATUS_STARTING, ZONE_CONVERSATION
+    from Self_World.Python.genesis_client.protocol import MODULE_STATUS_STARTING, ZONE_CONVERSATION
 
     mind = Mock(spec=LifecycleMixin)
     mind._running = True
@@ -527,7 +528,7 @@ def test_rejoin_body_reregisters_modules_zone_and_pid():
 
 def test_rejoin_body_restores_the_sleeping_zone():
     """A mind rejoining mid-sleep does not yank the body awake."""
-    from genesis_client.protocol import ZONE_SLEEPING
+    from Self_World.Python.genesis_client.protocol import ZONE_SLEEPING
 
     mind = Mock(spec=LifecycleMixin)
     mind._running = True

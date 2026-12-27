@@ -31,7 +31,7 @@ cp -r "$RUST_OUT" "$DOCS/rust"
 VENV_PY="${VENV_PY:-.venv/bin/python}"
 [ -x "$VENV_PY" ] || VENV_PY=python3
 VENV_PY="$(readlink -f "$VENV_PY")"
-export PYTHONPATH="$PWD/Self_World:$PWD/Inner_World:$PWD/Outer_World:$PWD${PYTHONPATH:+:$PYTHONPATH}"
+export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
 
 echo "==> Python: pydoc -> $PY_OUT"
 rm -rf "$PY_OUT"
@@ -40,10 +40,10 @@ mkdir -p "$PY_OUT"
 # becomes a dotted module name. __init__.py documents its package,
 # __main__.py is skipped.
 cd "$PY_OUT"
-find ../../Self_World ../../Inner_World ../../Outer_World ../../eval \
+find ../../Self_World/Python ../../Inner_World/Python ../../Outer_World/Python ../../eval \
     -name '__pycache__' -prune -o -name '*.py' -print \
     | sed -E -e 's,\.\./\.\./eval/,eval/,' \
-          -e 's,.*(Self_World|Inner_World|Outer_World)/,\1/,' \
+          -e 's,.*(Self_World|Inner_World|Outer_World)/Python/,\1.Python/,' \
           -e 's/\.py$//' -e 's|/|.|g' -e 's/\.__init__$//' -e '/__main__$/d' \
     | sort -u \
     | xargs -P"$(nproc)" -I{} sh -c \

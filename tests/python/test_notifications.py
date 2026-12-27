@@ -14,8 +14,8 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
-from genesis_client.types import NeuroSummary, RecentEpisode
-from infrastructure.notifications import Notification, NotificationQueue
+from Self_World.Python.genesis_client.types import NeuroSummary, RecentEpisode
+from Self_World.Python.infrastructure.notifications import Notification, NotificationQueue
 
 
 def _make_summary(phase: int = 0) -> NeuroSummary:

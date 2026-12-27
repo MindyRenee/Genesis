@@ -16,7 +16,7 @@ import math
 import time
 from typing import TYPE_CHECKING, Any
 
-from genesis_client.protocol import (
+from Self_World.Python.genesis_client.protocol import (
     CHEM_CORTISOL,
     CHEM_DOPAMINE,
     CHEM_GABA,
@@ -25,7 +25,7 @@ from genesis_client.protocol import (
     ZONE_CONVERSATION,
     ZONE_REFLECTION,
 )
-from journal import record_event
+from Self_World.Python.journal import record_event
 
 logger = logging.getLogger(__name__)
 
@@ -167,8 +167,8 @@ class MeditationMixin:
         # its homeostatic set-point, gated by meditative coherence —
         # the full-spectrum version of the fixed calming impulses above.
         try:
-            from brain_waves import meditative_coherence
-            from limbic_system.emotional_regulator import harmonic_corrections
+            from Inner_World.Python.brain_waves import meditative_coherence
+            from Self_World.Python.limbic_system.emotional_regulator import harmonic_corrections
 
             state = self.client.get_state()
             chemicals = getattr(state, "chemicals", None) or {}

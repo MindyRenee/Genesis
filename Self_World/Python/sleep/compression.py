@@ -101,16 +101,16 @@ import time
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
-from genesis_client.types import EPISODE_FLAG_META as _EPISODE_FLAG_META
-from temporal_lobe.concepts import HolographicGraph
-from temporal_lobe.concepts.vq_codebook import VQCodebook
+from Self_World.Python.genesis_client.types import EPISODE_FLAG_META as _EPISODE_FLAG_META
+from Self_World.Python.temporal_lobe.concepts import HolographicGraph
+from Self_World.Python.temporal_lobe.concepts.vq_codebook import VQCodebook
 
 __all__ = ["SleepCompressor"]
 
 logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
-    from temporal_lobe.concepts import ConceptNetwork, EmbeddingStore
+    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, EmbeddingStore
 
 
 # ─── Constants ──────────────────────────────────────────────────
@@ -599,7 +599,7 @@ class SleepCompressor:
         network: ConceptNetwork,
     ) -> dict[str, int | float]:
         """Migrate bridge edges to holographic graph."""
-        from temporal_lobe.concepts import _BRIDGE_ORIGINS
+        from Self_World.Python.temporal_lobe.concepts import _BRIDGE_ORIGINS
 
         bridge_edges: list[tuple[str, str, str, float]] = []
         kept_edges: list = []
@@ -1104,7 +1104,10 @@ class SleepCompressor:
             try:
                 if release_fn(entry):
                     candidates.append(entry.episode_id)
-            except (AttributeError, TypeError, ValueError) as e:
+            except Exception as e:  # noqa: BLE001 - one bad verdict
+                # must not abort the sweep: an unexpected error in the
+                # retention model would otherwise cost every remaining
+                # candidate its release check this pass.
                 logger.debug(f"sleep.compression._phase_prune_ltm: {e!r}")
 
         if len(candidates) > self.max_delete_per_sweep:
@@ -1119,7 +1122,9 @@ class SleepCompressor:
                     stats["ltm_pruned"] += 1
                 else:
                     stats["ltm_prune_failed"] += 1
-            except OSError as e:
+            except Exception as e:  # noqa: BLE001 - same rule as
+                # _compact_episode: one bad delete must not strand
+                # every candidate queued behind it.
                 stats["ltm_prune_failed"] += 1
                 logger.debug(f"sleep.compression._phase_prune_ltm: {e!r}")
 

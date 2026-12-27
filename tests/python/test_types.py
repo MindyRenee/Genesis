@@ -8,8 +8,8 @@ import logging
 import struct
 import sys
 
-from genesis_client.protocol import _F32, _I32, _U32, _U64, PHASE_FLOW
-from genesis_client.types import (
+from Self_World.Python.genesis_client.protocol import _F32, _I32, _U32, _U64, PHASE_FLOW
+from Self_World.Python.genesis_client.types import (
     BodyControlState,
     BodyState,
     CoreState,
@@ -955,8 +955,8 @@ def test_sensor_presence_unpack_u32() -> None:
     """GET_SENSOR_PRESENCE widened to u32 when bit 16 (cpuidle) was
     added. A 4-byte payload decodes the high bit; a 2-byte payload
     from an older daemon still decodes its low bits."""
-    from genesis_client.protocol import SENSOR_CPUIDLE, SENSOR_TEMPERATURE
-    from genesis_client.types import SensorPresence
+    from Self_World.Python.genesis_client.protocol import SENSOR_CPUIDLE, SENSOR_TEMPERATURE
+    from Self_World.Python.genesis_client.types import SensorPresence
 
     presence = SensorPresence.unpack(struct.pack("<I", SENSOR_CPUIDLE | SENSOR_TEMPERATURE))
     assert presence.has(SENSOR_CPUIDLE)
@@ -1317,7 +1317,7 @@ def test_core_state_rejects_truncated_body() -> None:
 def test_field_state_from_internals() -> None:
     """The field.* internals keys parse into the center readout —
     consensus vector, measured incoherence, temperature, fibers."""
-    from genesis_client.types import FieldState
+    from Self_World.Python.genesis_client.types import FieldState
 
     internals = {
         "field.fibers": "3",
@@ -1339,7 +1339,7 @@ def test_field_state_from_internals() -> None:
 def test_field_state_absent_is_none() -> None:
     """An unwarmed field reports nothing — absent keys, a malformed
     vector, or a non-finite value are all 'no reading', never zeros."""
-    from genesis_client.types import FieldState
+    from Self_World.Python.genesis_client.types import FieldState
 
     assert FieldState.from_internals({"field.integration": "absent"}) is None
     assert FieldState.from_internals({}) is None
@@ -1357,7 +1357,7 @@ def test_field_state_holographic_keys() -> None:
     """The tesseract readout — the center's image on the S⁵ screen, its
     depth into the superposition cell, the field's coupling — parses when the
     daemon publishes it and defaults to None on older internals maps."""
-    from genesis_client.types import FieldState
+    from Self_World.Python.genesis_client.types import FieldState
 
     internals = {
         "field.fibers": "3",

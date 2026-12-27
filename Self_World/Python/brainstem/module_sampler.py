@@ -35,8 +35,8 @@ import threading
 import time
 from collections.abc import Callable
 
-import genesis_client
-from genesis_client.protocol import (
+import Self_World.Python.genesis_client as genesis_client
+from Self_World.Python.genesis_client.protocol import (
     MODULE_ATTENTION,
     MODULE_DREAMING,
     MODULE_EMOTION,
@@ -48,8 +48,8 @@ from genesis_client.protocol import (
     MODULE_REASONING,
     MODULE_SENSORY,
 )
-from genesis_client.threads import named_thread
-from infrastructure.pulse import Pulse
+from Self_World.Python.genesis_client.threads import named_thread
+from Self_World.Python.infrastructure.pulse import Pulse
 
 logger = logging.getLogger(__name__)
 
@@ -67,10 +67,16 @@ def _package_root() -> str:
     at ``site-packages/brainstem`` and attribute nothing.
     """
     parts = __name__.split(".")
-    # A ``python.``-rooted import sees the regions as subpackages —
-    # anchor on ``python.<region>``; otherwise the first component IS
-    # the region package.
-    anchor = ".".join(parts[:2]) if parts[0] == "python" else parts[0]
+    # A ``World.Python.``-rooted import sees the regions as subpackages
+    # of the world's Python root — anchor on ``World.Python``; a
+    # ``python.``-rooted import anchors on ``python.<region>``;
+    # otherwise the first component IS the region package.
+    if len(parts) > 2 and parts[1] == "Python":
+        anchor = ".".join(parts[:2])
+    elif parts[0] == "python":
+        anchor = ".".join(parts[:2])
+    else:
+        anchor = parts[0]
     pkg = sys.modules.get(anchor)
     if pkg is not None:
         path = getattr(pkg, "__path__", None)
@@ -118,7 +124,7 @@ def _sibling_dir(package: str) -> str | None:
     return None
 
 
-_INFRA_DIR = _sibling_dir("infrastructure")
+_INFRA_DIR = _sibling_dir("Self_World.Python.infrastructure")
 _EVAL_DIR = _sibling_dir("eval")
 
 # Subsystem directory → manifest module. The brain-region packages
@@ -290,10 +296,11 @@ def _module_of_filename(filename: str) -> int | None:
             return MODULE_METACOGNITION
         return _ROOT_FILE_MODULE.get(os.path.abspath(filename))
     parts = rel.split(os.sep)
-    if parts[0] == "python" and len(parts) > 1:
-        # An install can keep the checkout's ``python`` namespace
-        # package — site-packages/python/brainstem/x.py — so look one
-        # level deeper for the region.
+    if parts[0] in ("Python", "python") and len(parts) > 1:
+        # The checkout files the worlds' Python trees one level down
+        # (``World/Python/<region>/x.py``), and an install can keep a
+        # ``python`` namespace package — look one level deeper for the
+        # region either way.
         parts = parts[1:]
     if len(parts) == 1:
         return _FILE_MODULE.get(parts[0])

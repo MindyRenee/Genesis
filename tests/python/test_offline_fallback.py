@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from tools.source_registry import (
+from Outer_World.Python.tools.source_registry import (
     SourceCache,
     SourceRegistry,
     SourceResult,
@@ -228,10 +228,10 @@ def test_registry_force_offline_property() -> None:
 
 def test_learner_with_data_dir_gets_cache(tmp_path) -> None:
     """An AutonomousLearner with a data_dir has a source cache."""
-    from frontal_lobe.autonomous import AutonomousLearner
-    from frontal_lobe.reasoning import Reasoner
-    from limbic_system.curiosity import Curiosity
-    from temporal_lobe.concepts import ConceptNetwork
+    from Self_World.Python.frontal_lobe.autonomous import AutonomousLearner
+    from Self_World.Python.frontal_lobe.reasoning import Reasoner
+    from Self_World.Python.limbic_system.curiosity import Curiosity
+    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
 
     net = ConceptNetwork()
     reasoning = Reasoner(net)
@@ -247,10 +247,10 @@ def test_learner_with_data_dir_gets_cache(tmp_path) -> None:
 
 def test_learner_without_data_dir_has_no_cache() -> None:
     """An AutonomousLearner without a data_dir has no cache (backward compat)."""
-    from frontal_lobe.autonomous import AutonomousLearner
-    from frontal_lobe.reasoning import Reasoner
-    from limbic_system.curiosity import Curiosity
-    from temporal_lobe.concepts import ConceptNetwork
+    from Self_World.Python.frontal_lobe.autonomous import AutonomousLearner
+    from Self_World.Python.frontal_lobe.reasoning import Reasoner
+    from Self_World.Python.limbic_system.curiosity import Curiosity
+    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
 
     net = ConceptNetwork()
     reasoning = Reasoner(net)
@@ -356,10 +356,10 @@ def test_registry_force_offline_toggle_clears_sticky() -> None:
 
 def test_learner_force_offline_makes_sources_offline() -> None:
     """An AutonomousLearner with force_offline=True has an offline registry."""
-    from frontal_lobe.autonomous import AutonomousLearner
-    from frontal_lobe.reasoning import Reasoner
-    from limbic_system.curiosity import Curiosity
-    from temporal_lobe.concepts import ConceptNetwork
+    from Self_World.Python.frontal_lobe.autonomous import AutonomousLearner
+    from Self_World.Python.frontal_lobe.reasoning import Reasoner
+    from Self_World.Python.limbic_system.curiosity import Curiosity
+    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
 
     net = ConceptNetwork()
     reasoning = Reasoner(net)
@@ -375,10 +375,10 @@ def test_learner_force_offline_makes_sources_offline() -> None:
 
 def test_learner_is_offline_property() -> None:
     """The learner's is_offline property reflects the source registry state."""
-    from frontal_lobe.autonomous import AutonomousLearner
-    from frontal_lobe.reasoning import Reasoner
-    from limbic_system.curiosity import Curiosity
-    from temporal_lobe.concepts import ConceptNetwork
+    from Self_World.Python.frontal_lobe.autonomous import AutonomousLearner
+    from Self_World.Python.frontal_lobe.reasoning import Reasoner
+    from Self_World.Python.limbic_system.curiosity import Curiosity
+    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
 
     net = ConceptNetwork()
     reasoning = Reasoner(net)
@@ -414,7 +414,7 @@ def test_registry_probe_disabled_reports_observed_offline(monkeypatch) -> None:
     import socket
     import time
 
-    from tools.source_registry import OFFLINE_COOLDOWN
+    from Outer_World.Python.tools.source_registry import OFFLINE_COOLDOWN
 
     def _boom(*args, **kwargs):
         raise AssertionError("connectivity probe fired while disabled")
@@ -447,10 +447,10 @@ def test_registry_probe_enabled_still_probes(monkeypatch) -> None:
 
 def test_learner_connectivity_probe_kwarg() -> None:
     """AutonomousLearner passes connectivity_probe through to its registry."""
-    from frontal_lobe.autonomous import AutonomousLearner
-    from frontal_lobe.reasoning import Reasoner
-    from limbic_system.curiosity import Curiosity
-    from temporal_lobe.concepts import ConceptNetwork
+    from Self_World.Python.frontal_lobe.autonomous import AutonomousLearner
+    from Self_World.Python.frontal_lobe.reasoning import Reasoner
+    from Self_World.Python.limbic_system.curiosity import Curiosity
+    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
 
     net = ConceptNetwork()
     reasoning = Reasoner(net)
@@ -469,7 +469,7 @@ def test_headless_mind_disables_probe() -> None:
     import os
     import tempfile
 
-    from mind import Mind
+    from Self_World.Python.mind import Mind
 
     data_dir = tempfile.mkdtemp(prefix="headless_probe_test_")
     mind = Mind(os.path.join(data_dir, "genesis.sock"), headless=True)
@@ -482,7 +482,7 @@ def test_interactive_mind_keeps_probe() -> None:
     import os
     import tempfile
 
-    from mind import Mind
+    from Self_World.Python.mind import Mind
 
     data_dir = tempfile.mkdtemp(prefix="interactive_probe_test_")
     mind = Mind(os.path.join(data_dir, "genesis.sock"))

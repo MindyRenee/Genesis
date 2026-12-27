@@ -112,8 +112,8 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from frontal_lobe.prefrontal import CognitiveState
-    from reflection import Insight
+    from Inner_World.Python.reflection import Insight
+    from Self_World.Python.frontal_lobe.prefrontal import CognitiveState
 
 __all__ = [
     "CognitiveProcessModel",
@@ -480,7 +480,7 @@ def _extract_features(
 
     # Intent one-hot (19 dims). We use the Intent enum values in a
     # fixed order. The Perception.intent is an Intent enum.
-    from perception import Intent
+    from Self_World.Python.perception import Intent
 
     intent_order = list(Intent)
     perception = state.perception
@@ -505,7 +505,7 @@ def _extract_features(
         idx += 1
 
     # Brain-wave dominant band one-hot (5 dims).
-    from brain_waves import BrainWave
+    from Inner_World.Python.brain_waves import BrainWave
 
     wave = state.brain_waves
     bands = [BrainWave.DELTA, BrainWave.THETA, BrainWave.ALPHA, BrainWave.BETA2, BrainWave.GAMMA]

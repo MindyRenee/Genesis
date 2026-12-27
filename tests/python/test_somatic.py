@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from insula.somatic import SomaticSnapshot, somatic_congruence
-from memory.memory import MemoryRecord, MemorySystem
+from Inner_World.Python.memory.memory import MemoryRecord, MemorySystem
+from Self_World.Python.insula.somatic import SomaticSnapshot, somatic_congruence
 
 
 def test_congruence_identical_is_one():
@@ -38,7 +38,7 @@ def test_snapshot_roundtrip_ignores_legacy_keys():
 
 
 def test_somatic_rerank_prefers_congruent_body():
-    from genesis_client.types import SimilarEpisode
+    from Self_World.Python.genesis_client.types import SimilarEpisode
 
     class _Client:
         def find_similar(self, query, limit=5):

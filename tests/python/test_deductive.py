@@ -2,7 +2,8 @@
 first-order grounding and relational closure."""
 
 import pytest
-from frontal_lobe.reasoning.deductive import (
+
+from Self_World.Python.frontal_lobe.reasoning.deductive import (
     FAll,
     FAnd,
     FAtom,
@@ -16,15 +17,15 @@ from frontal_lobe.reasoning.deductive import (
     relational_closure,
     relational_deduce,
 )
-from frontal_lobe.reasoning.logic import Categorical, Quantifier, syllogism
+from Self_World.Python.frontal_lobe.reasoning.logic import Categorical, Quantifier, syllogism
 
 # ── Sentential / categorical delegation ────────────────────────────────
 
 
 def test_sentential_surface_delegates_to_logic():
     """deductive.verify is logic.verify — same Deduction record."""
-    from frontal_lobe.reasoning.deductive import parse, verify
-    from frontal_lobe.reasoning.logic import parse as lparse
+    from Self_World.Python.frontal_lobe.reasoning.deductive import parse, verify
+    from Self_World.Python.frontal_lobe.reasoning.logic import parse as lparse
 
     d = verify([lparse("p -> q"), lparse("p")], lparse("q"))
     assert d.valid

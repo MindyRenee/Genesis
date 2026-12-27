@@ -61,7 +61,8 @@ from collections import OrderedDict
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
-from infrastructure._npz_io import load_npz, save_npz, str_array
+
+from Self_World.Python.infrastructure._npz_io import load_npz, save_npz, str_array
 
 from .classify import _normalize_id
 

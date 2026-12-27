@@ -17,7 +17,8 @@ import time
 from pathlib import Path
 
 import pytest
-from frontal_lobe.improvement import (
+
+from Self_World.Python.frontal_lobe.improvement import (
     ExperimentRecord,
     FeedbackRecord,
     HeuristicExperiment,
@@ -26,7 +27,7 @@ from frontal_lobe.improvement import (
     ProposalStatus,
     SelfImprovement,
 )
-from frontal_lobe.learning import (
+from Self_World.Python.frontal_lobe.learning import (
     _CAUSES_RE,
     _DEFINITION_RE,
     _DEPENDS_RE,
@@ -40,7 +41,7 @@ from frontal_lobe.learning import (
     SelfDirectedLearner,
     _normalize_concept,
 )
-from temporal_lobe.concepts import ConceptNetwork, RelationType
+from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, RelationType
 
 logger = logging.getLogger(__name__)
 
@@ -658,15 +659,15 @@ class TestOwnSourceBoundary:
 
     def test_cognitive_submodule_allowed(self):
         """Test cognitive submodule allowed."""
-        assert SelfImprovement._is_own_source("Self_World/perception/core.py")
+        assert SelfImprovement._is_own_source("Self_World/Python/perception/core.py")
 
     def test_client_submodule_allowed(self):
         """Test client submodule allowed."""
-        assert SelfImprovement._is_own_source("Self_World/genesis_client/client.py")
+        assert SelfImprovement._is_own_source("Self_World/Python/genesis_client/client.py")
 
     def test_cli_allowed(self):
         """Test cli allowed."""
-        assert SelfImprovement._is_own_source("Self_World/genesis_cli.py")
+        assert SelfImprovement._is_own_source("Self_World/Python/genesis_cli.py")
 
     def test_script_rejected(self):
         """Test script rejected."""
@@ -674,11 +675,11 @@ class TestOwnSourceBoundary:
 
     def test_rust_substrate_allowed(self):
         """The Rust substrate is own-source — cargo test is its gate."""
-        assert SelfImprovement._is_own_source("Self_World/src/store/mmap_state.rs")
+        assert SelfImprovement._is_own_source("Self_World/Rust/src/store/mmap_state.rs")
 
     def test_test_file_rejected(self):
         """Test test file rejected."""
-        assert not SelfImprovement._is_own_source("Self_World/tests/test_perception.py")
+        assert not SelfImprovement._is_own_source("Self_World/Python/tests/test_perception.py")
 
     def test_arbitrary_project_file_rejected(self):
         """Test arbitrary project file rejected."""
@@ -701,41 +702,43 @@ class TestEveryOwnSourceFixable:
 
     def test_cognition_engine_fixable(self):
         """Cognition engine is own-source."""
-        assert SelfImprovement._is_own_source("Self_World/frontal_lobe/prefrontal.py")
+        assert SelfImprovement._is_own_source("Self_World/Python/frontal_lobe/prefrontal.py")
 
     def test_language_generator_fixable(self):
         """Language generator is own-source."""
-        assert SelfImprovement._is_own_source("Self_World/frontal_lobe/generator.py")
+        assert SelfImprovement._is_own_source("Self_World/Python/frontal_lobe/generator.py")
 
     def test_language_graph_walk_fixable(self):
         """Language graph_walk is own-source."""
-        assert SelfImprovement._is_own_source("Self_World/frontal_lobe/graph_walk.py")
+        assert SelfImprovement._is_own_source("Self_World/Python/frontal_lobe/graph_walk.py")
 
     def test_language_vocabulary_fixable(self):
         """Language vocabulary is own-source."""
-        assert SelfImprovement._is_own_source("Self_World/temporal_lobe/vocabulary.py")
+        assert SelfImprovement._is_own_source("Self_World/Python/temporal_lobe/vocabulary.py")
 
     def test_mind_fixable(self):
         """Mind is own-source."""
-        assert SelfImprovement._is_own_source("Self_World/mind.py")
+        assert SelfImprovement._is_own_source("Self_World/Python/mind.py")
 
     def test_cognition_engine_still_own_source(self):
         """Cognition files are own-source."""
-        assert SelfImprovement._is_own_source("Self_World/frontal_lobe/prefrontal.py")
+        assert SelfImprovement._is_own_source("Self_World/Python/frontal_lobe/prefrontal.py")
 
     def test_language_still_own_source(self):
         """Language files are own-source."""
-        assert SelfImprovement._is_own_source("Self_World/frontal_lobe/generator.py")
+        assert SelfImprovement._is_own_source("Self_World/Python/frontal_lobe/generator.py")
 
     def test_non_core_cognitive_still_allowed(self):
         """Non-core cognitive files are still own-source."""
-        assert SelfImprovement._is_own_source("Self_World/perception/core.py")
+        assert SelfImprovement._is_own_source("Self_World/Python/perception/core.py")
 
     def test_cognition_engine_experimentable(self):
         """The cognition engine is experimentable — verified edits land."""
-        from frontal_lobe.improvement import HeuristicExperiment
+        from Self_World.Python.frontal_lobe.improvement import HeuristicExperiment
 
-        assert HeuristicExperiment._is_experimentable("Self_World/frontal_lobe/prefrontal.py")
+        assert HeuristicExperiment._is_experimentable(
+            "Self_World/Python/frontal_lobe/prefrontal.py"
+        )
 
     def test_integrity_channels_experimentable(self):
         """Even the body's integrity channels are experimentable.
@@ -743,11 +746,11 @@ class TestEveryOwnSourceFixable:
         mmap_state, continuity, and ipc verify like everything else —
         the cargo gate is their arbiter too.
         """
-        from frontal_lobe.improvement import HeuristicExperiment
+        from Self_World.Python.frontal_lobe.improvement import HeuristicExperiment
 
-        assert HeuristicExperiment._is_experimentable("Self_World/src/store/mmap_state.rs")
-        assert HeuristicExperiment._is_experimentable("Self_World/src/daemon/continuity.rs")
-        assert HeuristicExperiment._is_experimentable("Self_World/src/daemon/ipc.rs")
+        assert HeuristicExperiment._is_experimentable("Self_World/Rust/src/store/mmap_state.rs")
+        assert HeuristicExperiment._is_experimentable("Self_World/Rust/src/daemon/continuity.rs")
+        assert HeuristicExperiment._is_experimentable("Self_World/Rust/src/daemon/ipc.rs")
 
 
 def _make_learner() -> SelfDirectedLearner:
@@ -1316,7 +1319,7 @@ class TestHeuristicExperimentGuardrails:
         test_file.write_text("x = 1\n")
 
         record = experiment.run_experiment(
-            file_path="Self_World/tests/test_other.py",
+            file_path="Self_World/Python/tests/test_other.py",
             original_code="x = 1",
             proposed_code="x = 2",
             description="change x",
@@ -1330,7 +1333,7 @@ class TestHeuristicExperimentGuardrails:
     def test_original_code_not_found_is_reverted(self, experiment):
         """If the original code snippet doesn't exist, should revert."""
         record = experiment.run_experiment(
-            file_path="Self_World/frontal_lobe/autonomous.py",
+            file_path="Self_World/Python/frontal_lobe/autonomous.py",
             original_code="THIS_DOES_NOT_EXIST",
             proposed_code="replacement",
             description="test",
@@ -1350,7 +1353,7 @@ class TestHeuristicExperimentExecution:
         proposed = '_CONCEPT_RE = re.compile(r"\\b([a-z_]+)\\b")'
 
         record = experiment.run_experiment(
-            file_path="Self_World/frontal_lobe/autonomous.py",
+            file_path="Self_World/Python/frontal_lobe/autonomous.py",
             original_code=original,
             proposed_code=proposed,
             description="allow underscores in concepts",
@@ -1371,7 +1374,7 @@ class TestHeuristicExperimentExecution:
         proposed = '_CONCEPT_RE = re.compile(r"\\b([a-z'  # unclosed
 
         record = experiment.run_experiment(
-            file_path="Self_World/frontal_lobe/autonomous.py",
+            file_path="Self_World/Python/frontal_lobe/autonomous.py",
             original_code=original,
             proposed_code=proposed,
             description="broken change",
@@ -1396,7 +1399,7 @@ class TestHeuristicExperimentExecution:
         proposed = '_CONCEPT_RE = re.compile(r"\\b([a-z_]+)\\b")'
 
         record = experiment.run_experiment(
-            file_path="Self_World/frontal_lobe/autonomous.py",
+            file_path="Self_World/Python/frontal_lobe/autonomous.py",
             original_code=original,
             proposed_code=proposed,
             description="test with failing verify",
@@ -1411,7 +1414,7 @@ class TestHeuristicExperimentExecution:
     def test_no_change_produces_revert(self, experiment):
         """If the replacement is identical to original, should revert."""
         record = experiment.run_experiment(
-            file_path="Self_World/frontal_lobe/autonomous.py",
+            file_path="Self_World/Python/frontal_lobe/autonomous.py",
             original_code='_CONCEPT_RE = re.compile(r"\\b([a-z]+)\\b")',
             proposed_code='_CONCEPT_RE = re.compile(r"\\b([a-z]+)\\b")',
             description="no-op change",
@@ -1427,7 +1430,7 @@ class TestHeuristicExperimentAuditLog:
     def test_applied_experiments_are_logged(self, experiment):
         """Successfully applied experiments should be in the audit log."""
         experiment.run_experiment(
-            file_path="Self_World/frontal_lobe/autonomous.py",
+            file_path="Self_World/Python/frontal_lobe/autonomous.py",
             original_code='_CONCEPT_RE = re.compile(r"\\b([a-z]+)\\b")',
             proposed_code='_CONCEPT_RE = re.compile(r"\\b([a-z_]+)\\b")',
             description="allow underscores",
@@ -1448,7 +1451,7 @@ class TestHeuristicExperimentAuditLog:
 
         # This will pass py_compile but fail verify → reverted + logged
         experiment.run_experiment(
-            file_path="Self_World/frontal_lobe/autonomous.py",
+            file_path="Self_World/Python/frontal_lobe/autonomous.py",
             original_code='_CONCEPT_RE = re.compile(r"\\b([a-z]+)\\b")',
             proposed_code='_CONCEPT_RE = re.compile(r"\\b([a-z_]+)\\b")',
             description="test revert",
@@ -1467,7 +1470,7 @@ class TestHeuristicExperimentAuditLog:
         verify_script.chmod(0o755)
 
         record = experiment.run_experiment(
-            file_path="Self_World/frontal_lobe/autonomous.py",
+            file_path="Self_World/Python/frontal_lobe/autonomous.py",
             original_code='_CONCEPT_RE = re.compile(r"\\b([a-z]+)\\b")',
             proposed_code='_CONCEPT_RE = re.compile(r"\\b([a-z_]+)\\b")',
             description="python edit",
@@ -1476,11 +1479,11 @@ class TestHeuristicExperimentAuditLog:
         args = (temp_project / ".verify_args").read_text().split()
         assert args[-1] == "python"
 
-        rust_file = temp_project / "Self_World" / "src" / "field" / "mod.rs"
+        rust_file = temp_project / "Self_World" / "Rust" / "src" / "field" / "mod.rs"
         rust_file.parent.mkdir(parents=True, exist_ok=True)
         rust_file.write_text("fn a() -> i32 { 1 }\n")
         record = experiment.run_experiment(
-            file_path="Self_World/src/field/mod.rs",
+            file_path="Self_World/Rust/src/field/mod.rs",
             original_code="fn a() -> i32 { 1 }",
             proposed_code="fn a() -> i32 { 2 }",
             description="rust edit",
@@ -1502,7 +1505,7 @@ class TestHeuristicExperimentAuditLog:
         verify_script.chmod(0o755)
 
         record = experiment.run_experiment(
-            file_path="Self_World/frontal_lobe/autonomous.py",
+            file_path="Self_World/Python/frontal_lobe/autonomous.py",
             original_code='_CONCEPT_RE = re.compile(r"\\b([a-z]+)\\b")',
             proposed_code='_CONCEPT_RE = re.compile(r"\\b([a-z_]+)\\b")',
             description="record the real failure",
@@ -2380,7 +2383,7 @@ class TestProposalFixCorrectness:
         dup_file = temp_project / "Self_World" / "frontal_lobe" / "dup.py"
         dup_file.write_text("dup = 1\nx = 0\ndup = 1\n")
         record = experiment.run_experiment(
-            file_path="Self_World/frontal_lobe/dup.py",
+            file_path="Self_World/Python/frontal_lobe/dup.py",
             original_code="dup = 1",
             proposed_code="dup = 2",
             description="ambiguous",
@@ -2394,7 +2397,7 @@ class TestProposalFixCorrectness:
         dup_file = temp_project / "Self_World" / "frontal_lobe" / "dup.py"
         dup_file.write_text("dup = 1\nx = 0\ndup = 1\n")
         record = experiment.run_experiment(
-            file_path="Self_World/frontal_lobe/dup.py",
+            file_path="Self_World/Python/frontal_lobe/dup.py",
             original_code="dup = 1",
             proposed_code="dup = 2",
             description="hinted",
@@ -2709,7 +2712,7 @@ def test_regulator_discharges_proposal_load():
     """Pending proposals are a cause she can now act on, not just
     name — triage runs inside _regulate_cognitive_load and the
     withdrawal lands in the actions list."""
-    from limbic_system.emotional_regulator import EmotionalRegulator
+    from Self_World.Python.limbic_system.emotional_regulator import EmotionalRegulator
 
     regulator = EmotionalRegulator()
     calls = []
@@ -2727,7 +2730,7 @@ def test_regulator_discharges_proposal_load():
 def test_regulator_triage_drains_the_cause_entirely():
     """When triage withdraws every pending proposal, the queue is no
     longer a cause at all."""
-    from limbic_system.emotional_regulator import EmotionalRegulator
+    from Self_World.Python.limbic_system.emotional_regulator import EmotionalRegulator
 
     regulator = EmotionalRegulator()
     regulator.set_proposal_provider(lambda: 2)

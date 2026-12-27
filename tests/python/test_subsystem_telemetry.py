@@ -22,8 +22,9 @@ import struct
 from dataclasses import FrozenInstanceError
 
 import pytest
-from frontal_lobe.self_model import SelfModel
-from genesis_client.protocol import (
+
+from Self_World.Python.frontal_lobe.self_model import SelfModel
+from Self_World.Python.genesis_client.protocol import (
     MODULE_DREAMING,
     MODULE_EMOTION,
     MODULE_LANGUAGE,
@@ -43,7 +44,7 @@ from genesis_client.protocol import (
     SUBSYSTEM_RETINA,
     ZONE_NAMES,
 )
-from genesis_client.types import (
+from Self_World.Python.genesis_client.types import (
     MODULE_REC_V2,
     MODULE_REC_V3,
     BodyState,
@@ -658,7 +659,12 @@ def test_zone_transitions_tracked_states_matches_rust() -> None:
     import re
 
     zones_rs = (
-        pathlib.Path(__file__).resolve().parents[2] / "Self_World" / "src" / "state" / "zones.rs"
+        pathlib.Path(__file__).resolve().parents[2]
+        / "Self_World"
+        / "Rust"
+        / "src"
+        / "state"
+        / "zones.rs"
     ).read_text(encoding="utf-8")
     m = re.search(r"pub const TRACKED_STATES: usize = (\d+)", zones_rs)
     assert m, "TRACKED_STATES not found in zones.rs"

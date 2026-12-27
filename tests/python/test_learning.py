@@ -9,26 +9,36 @@ from unittest.mock import Mock
 
 import numpy as np
 import pytest
-from basal_ganglia.td import TDLearner, TDTransition
-from frontal_lobe.autonomous import AutonomousLearner
-from frontal_lobe.reasoning import Reasoner
-from genesis_client.types import (
+
+from Inner_World.Python.memory import SemanticMemory
+from Outer_World.Python.tools.source_registry import SourceResult
+from Self_World.Python.basal_ganglia.td import TDLearner, TDTransition
+from Self_World.Python.frontal_lobe.autonomous import AutonomousLearner
+from Self_World.Python.frontal_lobe.reasoning import Reasoner
+from Self_World.Python.genesis_client.types import (
     LEARNING_POSTURE_NEUTRAL,
     LEARNING_POSTURE_PROTECTIVE,
     LEARNING_POSTURE_RECEPTIVE,
     LEARNING_POSTURE_RECOVERING,
     PlasticityProfile,
 )
-from limbic_system.curiosity import Curiosity
-from limbic_system.emotion import EmotionalState
-from memory import SemanticMemory
-from temporal_lobe.concept_learner import ConceptLearner
-from temporal_lobe.concepts import ConceptNetwork, EmbeddingStore, NetworkTopology, RelationType
-from temporal_lobe.dual import DualSystemLearner, HippocampalEpisode, NeocorticalMemory
-from temporal_lobe.plasticity import HebbianPlasticity
-from temporal_lobe.stdp import STDP, SpikeEvent
-from temporal_lobe.synapses import SynapticStore
-from tools.source_registry import SourceResult
+from Self_World.Python.limbic_system.curiosity import Curiosity
+from Self_World.Python.limbic_system.emotion import EmotionalState
+from Self_World.Python.temporal_lobe.concept_learner import ConceptLearner
+from Self_World.Python.temporal_lobe.concepts import (
+    ConceptNetwork,
+    EmbeddingStore,
+    NetworkTopology,
+    RelationType,
+)
+from Self_World.Python.temporal_lobe.dual import (
+    DualSystemLearner,
+    HippocampalEpisode,
+    NeocorticalMemory,
+)
+from Self_World.Python.temporal_lobe.plasticity import HebbianPlasticity
+from Self_World.Python.temporal_lobe.stdp import STDP, SpikeEvent
+from Self_World.Python.temporal_lobe.synapses import SynapticStore
 
 logger = logging.getLogger(__name__)
 
@@ -1102,7 +1112,7 @@ def test_statistics_include_trace_info(network_td_learning) -> None:
 
 def test_action_value_persistence_roundtrip(network_td_learning) -> None:
     """Action-conditioned values and traces survive persistence."""
-    from infrastructure.persistence import (
+    from Self_World.Python.infrastructure.persistence import (
         _serialize_td_learner,
         restore_td_learner,
     )
@@ -1122,7 +1132,7 @@ def test_action_value_persistence_roundtrip(network_td_learning) -> None:
 
 def test_trace_persistence_roundtrip(network_td_learning) -> None:
     """Eligibility traces and λ survive serialize/restore."""
-    from infrastructure.persistence import (
+    from Self_World.Python.infrastructure.persistence import (
         _serialize_td_learner,
         restore_td_learner,
     )
@@ -1143,7 +1153,7 @@ def test_trace_persistence_roundtrip(network_td_learning) -> None:
 
 def test_restore_old_save_without_traces(network_td_learning) -> None:
     """Restoring a pre-TD(λ) save (no traces/lam keys) doesn't crash."""
-    from infrastructure.persistence import restore_td_learner
+    from Self_World.Python.infrastructure.persistence import restore_td_learner
 
     td = TDLearner(network_td_learning, lam=0.8)
     old_data = {
@@ -1915,7 +1925,7 @@ def test_local_study_keeps_learned_origin() -> None:
 
 def test_web_study_records_concept_sources_capped() -> None:
     """Concepts remember where they were read, bounded in size."""
-    from temporal_lobe.concepts.edge_log import WEB_SOURCES_CAP
+    from Self_World.Python.temporal_lobe.concepts.edge_log import WEB_SOURCES_CAP
 
     learner = _make_learner()
     created = learner._extract_and_add_concepts(

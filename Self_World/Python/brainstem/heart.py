@@ -37,13 +37,13 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from genesis_client.protocol import (
+from Self_World.Python.genesis_client.protocol import (
     CHEM_NOREPINEPHRINE,
     CHEM_OREXIN,
 )
 
 if TYPE_CHECKING:
-    from genesis_client.client import GenesisClient
+    from Self_World.Python.genesis_client.client import GenesisClient
 
 logger = logging.getLogger(__name__)
 

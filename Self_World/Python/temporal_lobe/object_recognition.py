@@ -38,7 +38,8 @@ from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
-from infrastructure.config import default_data_dir
+
+from Self_World.Python.infrastructure.config import default_data_dir
 
 logger = logging.getLogger(__name__)
 

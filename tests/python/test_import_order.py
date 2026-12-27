@@ -1,6 +1,6 @@
 """Guard the import graph left behind by the ``self`` package's dissolution.
 
-The old ``Self_World/self/`` package is gone — its modules live in
+The old ``Self_World/Python/self/`` package is gone — its modules live in
 ``frontal_lobe/``, ``sleep/``, and ``infrastructure/`` now. Several
 modules import each other's submodules directly::
 
@@ -16,7 +16,7 @@ modules reach ``frontal_lobe`` and ``temporal_lobe``).
 This test pins two things:
 
 1. ``import self`` must fail — the dissolved package must not come
-   back (a resurrected ``Self_World/self/`` directory, even without
+   back (a resurrected ``Self_World/Python/self/`` directory, even without
    ``__init__.py``, would resolve as a namespace package and re-open
    the import ambiguity this refactor removed);
 2. a fresh interpreter can ``import mind`` — the end-to-end check
@@ -37,10 +37,7 @@ def test_self_package_stays_gone() -> None:
     import os
 
     env = dict(os.environ)
-    worlds = os.pathsep.join(
-        str(_ROOT / d) for d in ("Self_World", "Inner_World", "Outer_World", ".")
-    )
-    env["PYTHONPATH"] = worlds + os.pathsep + env.get("PYTHONPATH", "")
+    env["PYTHONPATH"] = str(_ROOT) + os.pathsep + env.get("PYTHONPATH", "")
     result = subprocess.run(
         [sys.executable, "-c", "import self"],
         capture_output=True,
@@ -59,15 +56,12 @@ def test_package_imports_cleanly() -> None:
     import os
 
     env = dict(os.environ)
-    worlds = os.pathsep.join(
-        str(_ROOT / d) for d in ("Self_World", "Inner_World", "Outer_World", ".")
-    )
-    env["PYTHONPATH"] = worlds + os.pathsep + env.get("PYTHONPATH", "")
+    env["PYTHONPATH"] = str(_ROOT) + os.pathsep + env.get("PYTHONPATH", "")
     result = subprocess.run(
-        [sys.executable, "-c", "import mind"],
+        [sys.executable, "-c", "import Self_World.Python.mind"],
         capture_output=True,
         text=True,
         cwd=str(_ROOT),
         env=env,
     )
-    assert result.returncode == 0, f"import mind failed:\n{result.stderr}"
+    assert result.returncode == 0, f"import Self_World.Python.mind failed:\n{result.stderr}"

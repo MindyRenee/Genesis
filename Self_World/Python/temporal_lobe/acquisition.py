@@ -48,7 +48,7 @@ import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 
-from infrastructure.text import is_blank
+from Self_World.Python.infrastructure.text import is_blank
 
 __all__ = ["LanguageAcquisition", "LearnedUnit"]
 

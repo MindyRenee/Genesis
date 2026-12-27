@@ -20,7 +20,7 @@ import json
 from dataclasses import dataclass
 from typing import Any
 
-from frontal_lobe.reasoning.competence import (
+from Self_World.Python.frontal_lobe.reasoning.competence import (
     GoalCondition,
     ProcedureStep,
     TaskCompetence,

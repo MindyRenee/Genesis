@@ -10,7 +10,7 @@ import threading
 import time
 from typing import TYPE_CHECKING, Any, cast
 
-from genesis_client.protocol import (
+from Self_World.Python.genesis_client.protocol import (
     CHEM_NOREPINEPHRINE,
     MODULE_LANGUAGE,
     MODULE_MEMORY,
@@ -26,10 +26,10 @@ from genesis_client.protocol import (
     ZONE_IDLE,
     ZONE_SLEEPING,
 )
-from genesis_client.threads import named_thread
+from Self_World.Python.genesis_client.threads import named_thread
 
 if TYPE_CHECKING:
-    from mind import Mind
+    from Self_World.Python.mind import Mind
 
 logger = logging.getLogger(__name__)
 
@@ -304,7 +304,7 @@ class LifecycleMixin:
         # Introspect — discover who it is by examining itself
         # This writes its identity into the concept network through
         # self-examination, not hardcoded facts
-        from frontal_lobe.introspection import Introspection
+        from Self_World.Python.frontal_lobe.introspection import Introspection
 
         _intro_t0 = time.perf_counter()
         introspector = Introspection(self.brain.frontal.network)
@@ -427,7 +427,7 @@ class LifecycleMixin:
             logger.debug(f"mind.lifecycle._note_discontinuity: {e!r}")
 
     def _note_discontinuity_inner(self, *, mind_rejoin: bool) -> None:
-        from journal import record_event
+        from Self_World.Python.journal import record_event
 
         body_unclean_fresh = False
         boot = _read_json_file(os.path.join(self.data_dir, _CONTINUITY_FILE))
@@ -515,7 +515,7 @@ class LifecycleMixin:
         (summary, significance, chemical label); composing what it
         means is the language engine's work, not the record's.
         """
-        from limbic_system.emotion import EmotionalState, assess_emotion
+        from Self_World.Python.limbic_system.emotion import EmotionalState, assess_emotion
 
         try:
             emotion = assess_emotion(self.client.get_neuro_summary())
@@ -757,7 +757,7 @@ class LifecycleMixin:
                 # The budget is hers — maintenance_policy.json is the
                 # knob she owns; the dormancy threshold is the
                 # definition of dormant, not a policy choice.
-                from infrastructure.maintenance_policy import load_policy
+                from Self_World.Python.infrastructure.maintenance_policy import load_policy
 
                 policy = load_policy(getattr(self.brain, "data_dir", None))
                 spilled = network.spill_dormant(
@@ -887,7 +887,7 @@ class LifecycleMixin:
         journal = getattr(self, "journal", None)
         if journal is not None:
             journal.close()
-        from journal import set_active
+        from Self_World.Python.journal import set_active
 
         set_active(None)
 
@@ -1093,7 +1093,7 @@ class LifecycleMixin:
 
     def _load_saved_state(self) -> None:
         """Load saved cognitive state from disk."""
-        from infrastructure.persistence import load_state
+        from Self_World.Python.infrastructure.persistence import load_state
 
         data = load_state(self.data_dir)
         if data is None:
@@ -1147,7 +1147,7 @@ class LifecycleMixin:
         # re-taught. Older saves carry only the polarity; those fall
         # back to the ±2.0 the teaching path writes.
         try:
-            from limbic_system.sentiment import learn_sentiment
+            from Self_World.Python.limbic_system.sentiment import learn_sentiment
 
             restored = 0
             for state, fallback in (("positive", 2.0), ("negative", -2.0)):
@@ -1167,16 +1167,16 @@ class LifecycleMixin:
 
     def _restore_saved_components(self, data) -> None:
         """Validate and commit each saved component as one transaction."""
-        from frontal_lobe.self_model import SelfModel
-        from reflection import Reflection
-        from temporal_lobe.concepts import ConceptNetwork
+        from Inner_World.Python.reflection import Reflection
+        from Self_World.Python.frontal_lobe.self_model import SelfModel
+        from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
 
         # Repair reports staged by _stage_cognitive_systems; journaled
         # only after the commit below lands.
         self._staged_repair_reports: list[dict] = []
 
-        from frontal_lobe.narrative import Narrator
-        from infrastructure.persistence import (
+        from Self_World.Python.frontal_lobe.narrative import Narrator
+        from Self_World.Python.infrastructure.persistence import (
             restore_narrative,
             restore_network,
             restore_reflection,
@@ -1230,7 +1230,7 @@ class LifecycleMixin:
         # later component cannot leave earlier live systems mutated.
         if staged_network is not None:
             if dictionary_concepts:
-                from temporal_lobe.concepts import _normalize_id
+                from Self_World.Python.temporal_lobe.concepts import _normalize_id
 
                 archive = self.brain.frontal.network._archive
                 if archive is None:
@@ -1266,7 +1266,7 @@ class LifecycleMixin:
         # can be journaled. A repair of the self-model is a
         # discontinuity she should know happened.
         if self._staged_repair_reports:
-            from journal import record_event
+            from Self_World.Python.journal import record_event
 
             for item in self._staged_repair_reports:
                 report = item["report"]
@@ -1396,7 +1396,7 @@ class LifecycleMixin:
         scalar_updates: list[tuple[Any, str, Any]],
     ) -> list[tuple[Any, Any]]:
         """Restore optional systems into scratch objects before commit."""
-        from infrastructure.persistence import restore_emergent_identity
+        from Self_World.Python.infrastructure.persistence import restore_emergent_identity
 
         pending: list[tuple[Any, Any]] = []
         for key, target, restore in self._restoration_table():
@@ -1474,7 +1474,7 @@ class LifecycleMixin:
 
     def _restoration_table(self) -> tuple:
         """The (state-key, target, restore-fn) rows staged in order."""
-        from infrastructure.persistence import (
+        from Self_World.Python.infrastructure.persistence import (
             restore_allostatic_load,
             restore_attractor,
             restore_emotional_memory,
@@ -1563,7 +1563,9 @@ class LifecycleMixin:
                 # Validate into a detached object before committing restored state.
                 if ils.get("inner_world") is not None:
                     try:
-                        from sleep.inner_world import InnerWorldExperientialLatentSpace
+                        from Self_World.Python.sleep.inner_world import (
+                            InnerWorldExperientialLatentSpace,
+                        )
 
                         staged_world = InnerWorldExperientialLatentSpace()
                         staged_world.restore(ils["inner_world"])
@@ -1573,7 +1575,7 @@ class LifecycleMixin:
                         scalar_updates.append((self.inner_life, "inner_world", staged_world))
                 if ils.get("self_latent_space") is not None:
                     try:
-                        from latent_geometry import SelfLatentSpaceArchitecture
+                        from Inner_World.Python.latent_geometry import SelfLatentSpaceArchitecture
 
                         staged_self_latent = SelfLatentSpaceArchitecture()
                         staged_self_latent.restore(ils["self_latent_space"])
@@ -1585,7 +1587,9 @@ class LifecycleMixin:
                         scalar_updates.append((self, "self_latent_space", staged_self_latent))
                 if ils.get("language_latent_space") is not None:
                     try:
-                        from temporal_lobe.language_latent_space import LanguageLatentSpace
+                        from Self_World.Python.temporal_lobe.language_latent_space import (
+                            LanguageLatentSpace,
+                        )
 
                         staged_language_latent = LanguageLatentSpace()
                         staged_language_latent.restore(ils["language_latent_space"])
@@ -1622,9 +1626,8 @@ class LifecycleMixin:
         subsystems are started — otherwise the learner thread would
         start after the pause and run unpaused.
         """
-        from infrastructure.persistence import restore_sleep_cycle
-
-        from brainstem.architecture import ChemistrySleepTracker
+        from Self_World.Python.brainstem.architecture import ChemistrySleepTracker
+        from Self_World.Python.infrastructure.persistence import restore_sleep_cycle
 
         # Restore sleep state exactly as saved. The defaults are
         # False (awake) — if the sleep_state fields are missing from
@@ -1682,7 +1685,7 @@ class LifecycleMixin:
 
     def _save_state(self) -> bool:
         """Save cognitive state to disk. Returns False on I/O failure."""
-        from infrastructure.persistence import save_state, serialize_sleep_state
+        from Self_World.Python.infrastructure.persistence import save_state, serialize_sleep_state
 
         try:
             # Serialize sleep state so sleep survives restarts. The

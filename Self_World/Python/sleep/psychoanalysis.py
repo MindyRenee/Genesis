@@ -41,7 +41,7 @@ import time
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from memory.memory import _emotional_intensity
+from Inner_World.Python.memory.memory import _emotional_intensity
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping
@@ -348,9 +348,7 @@ class Psychoanalysis:
                     continue
                 trace.pressure = max(0.0, trace.pressure - relief)
                 discharged.append(cid)
-            self._register = {
-                cid: t for cid, t in self._register.items() if t.pressure > 0.01
-            }
+            self._register = {cid: t for cid, t in self._register.items() if t.pressure > 0.01}
 
         found_charge = sum(reach.values())
         confidence = coverage * min(1.0, found_charge)
@@ -478,7 +476,5 @@ class Psychoanalysis:
                 trace.slips += 1
                 trace.pressure = max(0.0, trace.pressure - trace.charge * self.SLIP_DISCHARGE)
                 slipped.append(trace.concept_id)
-            self._register = {
-                cid: t for cid, t in self._register.items() if t.pressure > 0.01
-            }
+            self._register = {cid: t for cid, t in self._register.items() if t.pressure > 0.01}
         return slipped

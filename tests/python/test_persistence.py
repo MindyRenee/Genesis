@@ -11,10 +11,11 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from frontal_lobe.learning import SelfDirectedLearner
-from frontal_lobe.narrative import Narrator
-from frontal_lobe.self_model import PersonalityTraits, SelfModel
-from infrastructure.persistence import (
+from Inner_World.Python.reflection import Insight, Reflection
+from Self_World.Python.frontal_lobe.learning import SelfDirectedLearner
+from Self_World.Python.frontal_lobe.narrative import Narrator
+from Self_World.Python.frontal_lobe.self_model import PersonalityTraits, SelfModel
+from Self_World.Python.infrastructure.persistence import (
     load_state,
     restore_narrative,
     restore_network,
@@ -25,9 +26,8 @@ from infrastructure.persistence import (
     restore_synapses,
     save_state,
 )
-from reflection import Insight, Reflection
-from temporal_lobe.concepts import ConceptNetwork, RelationType
-from temporal_lobe.synapses import SynapticStore
+from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, RelationType
+from Self_World.Python.temporal_lobe.synapses import SynapticStore
 
 logger = logging.getLogger(__name__)
 
@@ -312,7 +312,7 @@ def test_unreadable_state_is_not_treated_as_first_boot(tmp_path, raw):
 
 
 def test_save_flushes_file_before_replace_and_directory_after(tmp_path):
-    from infrastructure.persistence import _atomic_write_state
+    from Self_World.Python.infrastructure.persistence import _atomic_write_state
 
     events = []
     replace = os.replace
@@ -336,7 +336,7 @@ def test_save_flushes_file_before_replace_and_directory_after(tmp_path):
 
 
 def test_failed_flush_preserves_previous_save(tmp_path):
-    from infrastructure.persistence import _atomic_write_state
+    from Self_World.Python.infrastructure.persistence import _atomic_write_state
 
     path = tmp_path / "cognitive_state.json"
     path.write_bytes(b'{"version":2}')
@@ -563,7 +563,7 @@ def test_semantic_memory_facts_survive_a_round_trip(tmp_path):
     edge log cannot hold these edges, so a fact learned from a
     conversation previously existed only in RAM.
     """
-    from memory.semantic import Fact, SemanticMemory
+    from Inner_World.Python.memory.semantic import Fact, SemanticMemory
 
     network = ConceptNetwork()
     network.add_concept("dog", confidence=0.9)
@@ -606,7 +606,7 @@ def test_semantic_memory_facts_survive_a_round_trip(tmp_path):
 
 def test_semantic_memory_restore_tolerates_corrupt_payload():
     """A corrupt payload costs the facts, not the ability to start."""
-    from memory.semantic import SemanticMemory
+    from Inner_World.Python.memory.semantic import SemanticMemory
 
     network = ConceptNetwork()
     sem = SemanticMemory(network=network)
@@ -632,7 +632,7 @@ def test_semantic_memory_does_not_restore_stale_priming():
     toward concepts that were salient then, which is not what semantic
     priming models.
     """
-    from memory.semantic import SemanticMemory
+    from Inner_World.Python.memory.semantic import SemanticMemory
 
     network = ConceptNetwork()
     sem = SemanticMemory(network=network)
@@ -643,11 +643,11 @@ def test_semantic_memory_does_not_restore_stale_priming():
 
 def test_allostatic_load_round_trip():
     """A real allostatic load survives save/restore."""
-    from infrastructure.persistence import (
+    from Self_World.Python.infrastructure.persistence import (
         _serialize_allostatic_load,
         restore_allostatic_load,
     )
-    from limbic_system.emotional_regulator import AllostaticLoadTracker
+    from Self_World.Python.limbic_system.emotional_regulator import AllostaticLoadTracker
 
     tracker = AllostaticLoadTracker()
     tracker.set_inference_load(0.6)
@@ -673,8 +673,8 @@ def test_allostatic_load_round_trip():
 
 def test_allostatic_restore_preserves_finite_load():
     """Finite saved loads restore verbatim; malformed values do not."""
-    from infrastructure.persistence import restore_allostatic_load
-    from limbic_system.emotional_regulator import AllostaticLoadTracker
+    from Self_World.Python.infrastructure.persistence import restore_allostatic_load
+    from Self_World.Python.limbic_system.emotional_regulator import AllostaticLoadTracker
 
     for saved in (-3.0, 0.5, 50.0):
         tracker = AllostaticLoadTracker()
@@ -695,8 +695,8 @@ def test_allostatic_restore_preserves_finite_load():
 
 def test_allostatic_restore_tolerates_corrupt_duration():
     """A non-finite elevation counter must not make stress permanently chronic."""
-    from infrastructure.persistence import restore_allostatic_load
-    from limbic_system.emotional_regulator import AllostaticLoadTracker
+    from Self_World.Python.infrastructure.persistence import restore_allostatic_load
+    from Self_World.Python.limbic_system.emotional_regulator import AllostaticLoadTracker
 
     tracker = AllostaticLoadTracker()
     restore_allostatic_load(
@@ -716,8 +716,8 @@ def test_allostatic_restore_tolerates_corrupt_duration():
 
 def test_allostatic_restore_ignores_removed_fields():
     """Old save files carrying retired fields still restore cleanly."""
-    from infrastructure.persistence import restore_allostatic_load
-    from limbic_system.emotional_regulator import AllostaticLoadTracker
+    from Self_World.Python.infrastructure.persistence import restore_allostatic_load
+    from Self_World.Python.limbic_system.emotional_regulator import AllostaticLoadTracker
 
     tracker = AllostaticLoadTracker()
     restore_allostatic_load(
@@ -745,8 +745,8 @@ def test_allostatic_serialization_is_compact():
     was appended to every regulation cycle, serialized on every save
     (~3.6 KB), restored, and never read for any decision.
     """
-    from infrastructure.persistence import _serialize_allostatic_load
-    from limbic_system.emotional_regulator import AllostaticLoadTracker
+    from Self_World.Python.infrastructure.persistence import _serialize_allostatic_load
+    from Self_World.Python.limbic_system.emotional_regulator import AllostaticLoadTracker
 
     tracker = AllostaticLoadTracker()
     tracker.set_inference_load(0.5)
@@ -771,7 +771,7 @@ def test_cognitive_map_save_state_is_json_serializable():
     import json as _json
     from collections import Counter
 
-    from temporal_lobe.cognitive_map import CognitiveMap, ContextMap
+    from Self_World.Python.temporal_lobe.cognitive_map import CognitiveMap, ContextMap
 
     ctx = ContextMap(signature=frozenset({(0, 0, 0, 0)}), bounds=(10, 10))
     ctx.transitions[(1, "move")] = Counter({2: 3, 5: 1})
@@ -788,7 +788,7 @@ def test_cognitive_map_save_load_round_trip():
     """The str-keyed save payload restores to the int-keyed map."""
     from collections import Counter
 
-    from temporal_lobe.cognitive_map import CognitiveMap, ContextMap
+    from Self_World.Python.temporal_lobe.cognitive_map import CognitiveMap, ContextMap
 
     ctx = ContextMap(signature=frozenset({(0, 0, 0, 0)}), bounds=(10, 10))
     ctx.transitions[(1, "move")] = Counter({2: 3, 5: 1})
@@ -806,8 +806,8 @@ def test_cognitive_map_save_load_round_trip():
 
 def test_predictive_coding_intent_marginal_round_trip():
     """The global intent prior must persist with the learned models."""
-    from cerebellum.predictive import PredictiveCodingLayer
-    from infrastructure.persistence import (
+    from Self_World.Python.cerebellum.predictive import PredictiveCodingLayer
+    from Self_World.Python.infrastructure.persistence import (
         _serialize_predictive_coding,
         restore_predictive_coding,
     )
@@ -871,8 +871,8 @@ def test_restore_narrative_replaces_constructor_seed_state():
 
 def test_restore_procedural_memory_replaces_stale_skills():
     """Skills absent from the save must not survive restore."""
-    from infrastructure.persistence import restore_procedural_memory
-    from memory import ProceduralMemory
+    from Inner_World.Python.memory import ProceduralMemory
+    from Self_World.Python.infrastructure.persistence import restore_procedural_memory
 
     memory = ProceduralMemory()
     memory.learn_skill("stale", "old trigger")
@@ -895,8 +895,8 @@ def test_restore_procedural_memory_replaces_stale_skills():
 
 def test_restore_spaced_repetition_replaces_and_preserves_zero():
     """Zero is a meaningful saved value, not a missing-value sentinel."""
-    from infrastructure.persistence import restore_spaced_repetition
-    from memory import ReviewRecord, SpacedRepetitionScheduler
+    from Inner_World.Python.memory import ReviewRecord, SpacedRepetitionScheduler
+    from Self_World.Python.infrastructure.persistence import restore_spaced_repetition
 
     scheduler = SpacedRepetitionScheduler(_make_network())
     scheduler._records["stale"] = ReviewRecord(concept="stale", stability=1.0)
@@ -925,8 +925,8 @@ def test_restore_spaced_repetition_replaces_and_preserves_zero():
 
 def test_restore_td_learner_replaces_history_and_enforces_cap():
     """TD restore must not append saved transitions to staged history."""
-    from basal_ganglia.td import TDLearner, TDTransition
-    from infrastructure.persistence import restore_td_learner
+    from Self_World.Python.basal_ganglia.td import TDLearner, TDTransition
+    from Self_World.Python.infrastructure.persistence import restore_td_learner
 
     learner = TDLearner(_make_network())
     learner._history.append(
@@ -951,8 +951,8 @@ def test_restore_td_learner_replaces_history_and_enforces_cap():
 
 def test_restore_emotional_memory_replaces_stale_memories():
     """Emotional memories absent from the save must not survive restore."""
-    from infrastructure.persistence import restore_emotional_memory
-    from memory import EmotionalMemory, EmotionalMemorySystem
+    from Inner_World.Python.memory import EmotionalMemory, EmotionalMemorySystem
+    from Self_World.Python.infrastructure.persistence import restore_emotional_memory
 
     memory = EmotionalMemorySystem()
     memory._memories["stale"] = EmotionalMemory(stimulus="stale")
@@ -975,8 +975,8 @@ def test_restore_emotional_memory_replaces_stale_memories():
 
 def test_restore_attractor_replaces_patterns_and_missing_weights():
     """An old save without weights resets the matrix instead of keeping stale weights."""
-    from infrastructure.persistence import restore_attractor
-    from memory import AttractorNetwork, AttractorPattern
+    from Inner_World.Python.memory import AttractorNetwork, AttractorPattern
+    from Self_World.Python.infrastructure.persistence import restore_attractor
 
     attractor = AttractorNetwork(size=4)
     attractor._patterns["stale"] = AttractorPattern(id="stale", vector=[1] * 4)
@@ -995,8 +995,8 @@ def test_restore_attractor_replaces_patterns_and_missing_weights():
 
 def test_restore_error_monitor_replaces_stale_monitoring_state():
     """Error history, last error, and channel demand are replace-on-restore."""
-    from infrastructure.persistence import restore_error_monitor
-    from reflection import ErrorMonitor
+    from Inner_World.Python.reflection import ErrorMonitor
+    from Self_World.Python.infrastructure.persistence import restore_error_monitor
 
     monitor = ErrorMonitor()
     monitor.record_prediction("yes", "no")
@@ -1018,8 +1018,8 @@ def test_restore_error_monitor_replaces_stale_monitoring_state():
 
 def test_restore_hpa_axis_clears_transient_delay_state():
     """HPA delay buffers and onset bookkeeping cannot leak across restore."""
-    from infrastructure.persistence import restore_hpa_axis
-    from limbic_system.emotional_regulator import HPAAxis
+    from Self_World.Python.infrastructure.persistence import restore_hpa_axis
+    from Self_World.Python.limbic_system.emotional_regulator import HPAAxis
 
     axis = HPAAxis()
     axis.trigger_stress(0.8)
@@ -1049,7 +1049,7 @@ def test_restore_self_model_replaces_stale_self_knowledge():
 
 def test_restore_self_directed_learner_replaces_learning_log():
     """The learning log is a serialized collection, not a merge target."""
-    from frontal_lobe.learning import LearningEvent
+    from Self_World.Python.frontal_lobe.learning import LearningEvent
 
     learner = SelfDirectedLearner(_make_network())
     learner._learning_log.append(LearningEvent("stale", "stale event"))
@@ -1090,8 +1090,8 @@ def test_restore_network_sanitizes_malformed_numeric_fields():
 
 def test_restore_td_learner_preserves_finite_lam():
     """λ is a persisted value, not a range-limited one."""
-    from basal_ganglia.td import TDLearner
-    from infrastructure.persistence import restore_td_learner
+    from Self_World.Python.basal_ganglia.td import TDLearner
+    from Self_World.Python.infrastructure.persistence import restore_td_learner
 
     learner = TDLearner(_make_network())
     restore_td_learner(learner, {"lam": 1.5})

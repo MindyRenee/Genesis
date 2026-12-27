@@ -197,6 +197,25 @@ with the evidence behind it — see [DEVLOG.md](DEVLOG.md).
 
 ### Changed
 
+- **Exploration is driven by her chemistry and waves, not a timer**:
+  the `act` urge's stimulus set is rebuilt on the exploration
+  literature — the information gap (Lowenstein 1994: `open_problems`,
+  `curiosity`, `boredom`), dopaminergic incentive salience for
+  information prediction errors (`chem_dopamine`), LC-NE adaptive
+  gain for disengagement-driven exploration (`chem_norepinephrine`,
+  Aston-Jones & Cohen 2005), basal-forebrain attentional effort
+  (`chem_acetylcholine`), and a new `wave_explore` signal — broad,
+  un-consolidated wakefulness with room for binding, computed from
+  the live `BrainWaveState` (narrow focus is exploitation,
+  consolidation is inward replay; both suppress foraging). Shaped
+  adenosine now subtracts: sleep pressure suppresses exploration.
+  The acting loop gains a `workstation` intention — a bounded visit
+  to the Windows workdesk: `workstation_status` probes the patch,
+  `workstation_start` powers on a cold bench (reversible ACPI stop),
+  and a warm screen is read through `workstation_look` with the OCR
+  text feeding the concept network. All nine `workstation_*`
+  instruments join the autonomous capability policy; the wander
+  rotation reaches the workdesk right behind queued admin work.
 - **Sleep is a function of the body, filed under `Self_World/sleep/`**:
   the sleep package moved out of `Inner_World/` into the self
   world, and `self/sleep.py` became `sleep/wake_cycle.py` — the

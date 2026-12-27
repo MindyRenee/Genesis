@@ -21,11 +21,11 @@ import logging
 import re
 from typing import TYPE_CHECKING
 
-from limbic_system.emotion import EmotionalState
-from perception import Perception
+from Self_World.Python.limbic_system.emotion import EmotionalState
+from Self_World.Python.perception import Perception
 
 if TYPE_CHECKING:
-    from temporal_lobe.concepts import ConceptNetwork
+    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
 
     from .synapses import SynapticStore
 
@@ -252,7 +252,7 @@ class ConceptLearner:
         """
         if abs(valence) < _EC_VALENCE_GATE:
             return 0
-        from temporal_lobe.concepts.classify import _FUNCTION_WORDS
+        from Self_World.Python.temporal_lobe.concepts.classify import _FUNCTION_WORDS
 
         words = {
             w
@@ -274,7 +274,7 @@ class ConceptLearner:
         conditioning while novel words respond quickly to a few
         pairings. Returns the new score.
         """
-        from limbic_system.sentiment import lookup_sentiment
+        from Self_World.Python.limbic_system.sentiment import lookup_sentiment
 
         w = word.lower().strip()
         if not w:
@@ -373,9 +373,8 @@ class ConceptLearner:
            persistent graph knowledge with SIMILAR_TO links to other
            words of the same polarity.
         """
-        from limbic_system.sentiment import learn_sentiment
-
-        from temporal_lobe.concepts import RelationType
+        from Self_World.Python.limbic_system.sentiment import learn_sentiment
+        from Self_World.Python.temporal_lobe.concepts import RelationType
 
         w = word.lower().strip()
         if not w:
@@ -440,8 +439,8 @@ class ConceptLearner:
         Registers in the morphology overlay (fast path for parsing)
         AND in the concept network so it persists across restarts.
         """
-        from temporal_lobe.concepts import RelationType
-        from temporal_lobe.morphology import register_learned_verb
+        from Self_World.Python.temporal_lobe.concepts import RelationType
+        from Self_World.Python.temporal_lobe.morphology import register_learned_verb
 
         b = base.lower().strip()
         if not b:
@@ -475,7 +474,7 @@ class ConceptLearner:
         the hub, and creates SIMILAR_TO edges to other words for
         the same category.
         """
-        from temporal_lobe.concepts import RelationType
+        from Self_World.Python.temporal_lobe.concepts import RelationType
 
         concept = self._network.get_concept(word)
         if concept is None:

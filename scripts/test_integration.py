@@ -15,20 +15,18 @@ import sys
 import tempfile
 import time
 
-# Add the world directories and the repo root to the path
+# Put the repo root on the path so the dotted world packages resolve
 _root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path[:0] = [os.path.join(_root, w) for w in ("Self_World", "Inner_World", "Outer_World")] + [
-    _root
-]
+sys.path[:0] = [_root]
 
 import logging  # noqa: E402
 
-from genesis_client import GenesisClient  # noqa: E402
-from genesis_client.protocol import (  # noqa: E402
+from Self_World.Python.genesis_client import GenesisClient  # noqa: E402
+from Self_World.Python.genesis_client.protocol import (  # noqa: E402
     CHEM_DOPAMINE,
     ZONE_CODING,
 )
-from genesis_client.types import MemoryStats, NeuroSummary, PhaseInfo  # noqa: E402
+from Self_World.Python.genesis_client.types import MemoryStats, NeuroSummary, PhaseInfo  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
@@ -213,7 +211,7 @@ def _run_state_tests(client, passed: int, failed: int) -> tuple[int, int]:
 
     # ─── Test 11: RetrieveEpisode (nonexistent) ────────
     try:
-        from genesis_client.exceptions import EpisodeNotFound
+        from Self_World.Python.genesis_client.exceptions import EpisodeNotFound
 
         client.retrieve_episode(999)
         logger.info("  FAIL  retrieve_episode should have raised EpisodeNotFound")

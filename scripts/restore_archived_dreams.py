@@ -48,15 +48,10 @@ import time
 from pathlib import Path
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
-sys.path[:0] = [
-    str(_REPO_ROOT / "Self_World"),
-    str(_REPO_ROOT / "Inner_World"),
-    str(_REPO_ROOT / "Outer_World"),
-    str(_REPO_ROOT),
-]
+sys.path[:0] = [str(_REPO_ROOT)]
 
-from genesis_client.ltm_index import scan_ltm_index  # noqa: E402
-from infrastructure.config import default_data_dir  # noqa: E402
+from Self_World.Python.genesis_client.ltm_index import scan_ltm_index  # noqa: E402
+from Self_World.Python.infrastructure.config import default_data_dir  # noqa: E402
 
 _DREAM_MODULE = 9
 _FLAG_ARCHIVED = 0x04

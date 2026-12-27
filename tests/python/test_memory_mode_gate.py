@@ -10,7 +10,8 @@ ConceptNetwork.set_memory_mode maps them to multiplicative gains
 """
 
 import pytest
-from temporal_lobe.concepts.network import ConceptNetwork
+
+from Self_World.Python.temporal_lobe.concepts.network import ConceptNetwork
 
 
 @pytest.fixture

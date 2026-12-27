@@ -22,7 +22,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from temporal_lobe.concepts.types import RelationType
+from Self_World.Python.temporal_lobe.concepts.types import RelationType
 
 from .scene import ObjectRelation, Scene
 

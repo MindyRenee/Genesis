@@ -68,10 +68,14 @@ from collections import defaultdict, deque
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from temporal_lobe.morphology import conjugate_verb, deconjugate_verb, is_verb_form
+from Self_World.Python.temporal_lobe.morphology import (
+    conjugate_verb,
+    deconjugate_verb,
+    is_verb_form,
+)
 
 if TYPE_CHECKING:
-    from temporal_lobe.comprehension import ComprehensionResult, Proposition
+    from Self_World.Python.temporal_lobe.comprehension import ComprehensionResult, Proposition
 
 _ARTICLE_RE = re.compile(r"^(?:the|a|an)\s+")
 _PREP_RE = re.compile(r"^(?:in|inside|at|on|into|onto|within|near|by|to|back to)\s+")
@@ -1611,7 +1615,7 @@ _DIR_LETTER = {"north": "n", "south": "s", "east": "e", "west": "w"}
 
 # SemanticRole members resolved lazily to avoid a hard import cycle at
 # module load (comprehension imports nothing from cognition).
-from temporal_lobe.comprehension import SemanticRole as _SR  # noqa: E402
+from Self_World.Python.temporal_lobe.comprehension import SemanticRole as _SR  # noqa: E402
 
 _ROLE_GOAL = _SR.GOAL
 _ROLE_LOCATION = _SR.LOCATION

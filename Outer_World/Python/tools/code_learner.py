@@ -32,7 +32,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from temporal_lobe.concepts import RelationType
+from Self_World.Python.temporal_lobe.concepts import RelationType
 
 from .code_analysis import FileAnalysis, analyze_python_tree
 
@@ -48,8 +48,8 @@ __all__ = [
 logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
-    from genesis_client.client import GenesisClient
-    from temporal_lobe.concepts import ConceptNetwork
+    from Self_World.Python.genesis_client.client import GenesisClient
+    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
 
 # ─── Data structures ───────────────────────────────────────────────────
 

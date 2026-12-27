@@ -1,8 +1,8 @@
 """Tests for foundationalism — first principles, demonstration,
 indispensability, and the Agrippan audit."""
 
-from frontal_lobe.reasoning.foundations import Foundations, audit
-from frontal_lobe.reasoning.logic import atom, parse
+from Self_World.Python.frontal_lobe.reasoning.foundations import Foundations, audit
+from Self_World.Python.frontal_lobe.reasoning.logic import atom, parse
 
 
 def test_first_principles_derive_theorems():

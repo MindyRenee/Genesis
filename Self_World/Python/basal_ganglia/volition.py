@@ -10,18 +10,22 @@ import time
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from brainstem.thresholds import (
+from Outer_World.Python.canvas import DrawingResult
+from Outer_World.Python.workstation.project_creator import manage_project_lifecycle
+from Self_World.Python.brainstem.thresholds import (
     SLEEP_URGE_ADENOSINE_FLOOR,
     WAKE_RESCUE_ADENOSINE,
     WAKE_RESCUE_MELATONIN,
     WAKE_STABILIZATION_WINDOW,
 )
-from canvas import DrawingResult
-from frontal_lobe.volition import Urge, Volition
-from genesis_client.protocol import CHEM_NAMES, EMOTIONAL_TAG_SIZE, MODULE_METACOGNITION
-from infrastructure.text import is_blank
-from journal import record_error
-from workstation.project_creator import manage_project_lifecycle
+from Self_World.Python.frontal_lobe.volition import Urge, Volition
+from Self_World.Python.genesis_client.protocol import (
+    CHEM_NAMES,
+    EMOTIONAL_TAG_SIZE,
+    MODULE_METACOGNITION,
+)
+from Self_World.Python.infrastructure.text import is_blank
+from Self_World.Python.journal import record_error
 
 logger = logging.getLogger(__name__)
 
@@ -168,6 +172,7 @@ class VolitionMixin:
         emotional_intensity, creativity = self._affect_signals()
         wave_data = self._read_wave_and_adenosine()
         self._shape_adenosine(wave_data)
+        wave_data["wave_explore"] = self._explore_wave_signal(wave_data)
         threat_data = self._read_threat_signals()
         chemical = self._chemical_signals()
         concept_growth = self._concept_growth()
@@ -241,7 +246,7 @@ class VolitionMixin:
         world = getattr(self, "world", None)
         if world is not None:
             try:
-                from temporal_lobe.presence import PresenceKind
+                from Self_World.Python.temporal_lobe.presence import PresenceKind
 
                 for p in world.presences():
                     if p.kind in (PresenceKind.USER, PresenceKind.VOICE):
@@ -308,6 +313,27 @@ class VolitionMixin:
             logger.debug(f"mind.volition._volition_context: {e!r}")
         return 0.0, 0.0
 
+    def _explore_wave_signal(self, wave_data: dict[str, Any]) -> float:
+        """The EEG signature of exploratory wakefulness.
+
+        Exploration lives in the broad-attention, non-consolidating
+        end of wake: narrow focus is exploitation (the brain has
+        committed to a task), and consolidation is inward replay —
+        neither samples the environment for novelty. Integration
+        earns a modest bonus because binding distant signals is how
+        a new patch gets *understood* once found. The product stays
+        in [0, 1]; when the wave read fails the 0.5 defaults yield a
+        middling ~0.3, a weak ambient pull rather than a fabricated
+        zero or a slam.
+        """
+        focus = _finite_or(wave_data.get("wave_focus"), 0.5)
+        consolidation = _finite_or(wave_data.get("wave_consolidation"), 0.5)
+        integration = _finite_or(wave_data.get("wave_integration"), 0.5)
+        return _finite_or(
+            (1.0 - focus) * (1.0 - consolidation) * (0.6 + 0.4 * integration),
+            0.0,
+        )
+
     def _shape_adenosine(self, wave_data: dict[str, Any]) -> None:
         """Voluntary sleep-pressure shaping. The urge integrates only
         pressure above the drowsy-band floor — residual sub-drowsy
@@ -343,7 +369,7 @@ class VolitionMixin:
         """The shared research bench, created lazily under the data dir."""
         bench = getattr(self, "_workbench", None)
         if bench is None:
-            from frontal_lobe.research import ResearchWorkbench
+            from Self_World.Python.frontal_lobe.research import ResearchWorkbench
 
             bench = ResearchWorkbench(self.data_dir)
             self._workbench = bench
@@ -497,7 +523,7 @@ class VolitionMixin:
                 return []
         # Gate heavy CPU activities on learning posture
         posture = self._get_current_posture()
-        from genesis_client.types import LEARNING_POSTURE_PROTECTIVE
+        from Self_World.Python.genesis_client.types import LEARNING_POSTURE_PROTECTIVE
 
         heavy_cpu = {
             "improve",
@@ -516,7 +542,7 @@ class VolitionMixin:
         creative = {"draw"}
         if creative & set(ready):
             try:
-                from brain_waves import BrainWave
+                from Inner_World.Python.brain_waves import BrainWave
 
                 bw = self.brain_waves()
                 if bw.dominant == BrainWave.DELTA:
@@ -653,7 +679,7 @@ class VolitionMixin:
         if self.is_resting or self._is_teaching:
             return
         try:
-            from brain_waves import BrainWave
+            from Inner_World.Python.brain_waves import BrainWave
 
             waves = self.brain_waves()
             if waves.dominant in (BrainWave.DELTA, BrainWave.THETA):
@@ -717,7 +743,7 @@ class VolitionMixin:
         if self.is_resting or self._is_teaching:
             return
         try:
-            from brain_waves import BrainWave
+            from Inner_World.Python.brain_waves import BrainWave
 
             waves = self.brain_waves()
             if waves.dominant in (BrainWave.DELTA, BrainWave.THETA):
@@ -759,7 +785,7 @@ class VolitionMixin:
         if self.is_resting or self._is_teaching:
             return
         try:
-            from brain_waves import BrainWave
+            from Inner_World.Python.brain_waves import BrainWave
 
             waves = self.brain_waves()
             if waves.dominant in (BrainWave.DELTA, BrainWave.THETA):
@@ -793,7 +819,7 @@ class VolitionMixin:
             self._emit_live_thought("code", f"research '{thread_id}': proposed {claim_id}")
         if report["verified"]:
             try:
-                from genesis_client.protocol import CHEM_DOPAMINE
+                from Self_World.Python.genesis_client.protocol import CHEM_DOPAMINE
 
                 self._learner_neuro_impulse(CHEM_DOPAMINE, 0.01 * len(report["verified"]))
             except Exception as e:  # noqa: BLE001
@@ -828,7 +854,7 @@ class VolitionMixin:
         if self.is_resting or self._is_teaching:
             return
         try:
-            from brain_waves import BrainWave
+            from Inner_World.Python.brain_waves import BrainWave
 
             waves = self.brain_waves()
             if waves.dominant in (BrainWave.DELTA, BrainWave.THETA):
@@ -1168,7 +1194,7 @@ class VolitionMixin:
         if not (self.vision.is_available() or screen_live):
             return
         try:
-            from brain_waves import BrainWave
+            from Inner_World.Python.brain_waves import BrainWave
 
             waves = self.brain_waves()
             if waves.dominant == BrainWave.DELTA:
@@ -1215,7 +1241,7 @@ class VolitionMixin:
         narrated every cooldown.
         """
         try:
-            from temporal_lobe.base import Thought as _Thought
+            from Self_World.Python.temporal_lobe.base import Thought as _Thought
 
             if scene.status == "ok":
                 notable = (
@@ -1266,7 +1292,7 @@ class VolitionMixin:
         if arcade is None or self.is_resting:
             return
         try:
-            from brain_waves import BrainWave
+            from Inner_World.Python.brain_waves import BrainWave
 
             if self.brain_waves().dominant in (BrainWave.DELTA, BrainWave.THETA):
                 return
@@ -1317,7 +1343,7 @@ class VolitionMixin:
         if self.is_resting or self._is_teaching:
             return None
         try:
-            from brain_waves import BrainWave
+            from Inner_World.Python.brain_waves import BrainWave
 
             bw = self.brain_waves()
             if bw.dominant == BrainWave.DELTA:
@@ -1451,7 +1477,7 @@ class VolitionMixin:
             if self.is_resting:
                 reason = "asleep or meditating, not drawing"
             else:
-                from brain_waves import BrainWave
+                from Inner_World.Python.brain_waves import BrainWave
 
                 bw = self.brain_waves()
                 if bw.dominant == BrainWave.DELTA:
@@ -1520,7 +1546,7 @@ class VolitionMixin:
         This is how it learns from its own creations.
         """
         try:
-            from temporal_lobe.concepts import RelationType
+            from Self_World.Python.temporal_lobe.concepts import RelationType
 
             self.brain.frontal.network.add_concept(
                 result.name,
@@ -1560,7 +1586,7 @@ class VolitionMixin:
         # Brain-wave gating — creative code work needs beta/gamma/alpha.
         # Delta (deep rest) and theta (consolidation) are not suited.
         try:
-            from brain_waves import BrainWave
+            from Inner_World.Python.brain_waves import BrainWave
 
             waves = self.brain_waves()
             if waves.dominant in (BrainWave.DELTA, BrainWave.THETA):
@@ -1776,7 +1802,7 @@ class VolitionMixin:
         if self.is_resting or self._is_teaching:
             return
         try:
-            from brain_waves import BrainWave
+            from Inner_World.Python.brain_waves import BrainWave
 
             waves = self.brain_waves()
             if waves.dominant == BrainWave.DELTA:

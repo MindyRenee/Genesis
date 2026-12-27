@@ -229,7 +229,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from genesis_client.protocol import CHEM_GABA
+from Self_World.Python.genesis_client.protocol import CHEM_GABA
 
 __all__ = ["CHEM_GABA", "GABA"]
 

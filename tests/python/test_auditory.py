@@ -5,8 +5,9 @@ from __future__ import annotations
 import math
 
 import numpy as np
-from temporal_lobe import AuditoryCortex, SoundEvent
-from temporal_lobe.auditory import (
+
+from Self_World.Python.temporal_lobe import AuditoryCortex, SoundEvent
+from Self_World.Python.temporal_lobe.auditory import (
     _classify_sound,
     _compute_features,
     _describe_sound,
@@ -322,7 +323,7 @@ def test_ambient_start_refuses_second_worker_while_predecessor_alive(
     still-living old loop."""
     import threading
 
-    from temporal_lobe.ambient import AmbientListener
+    from Self_World.Python.temporal_lobe.ambient import AmbientListener
 
     monkeypatch.setattr(AmbientListener, "_START_JOIN_TIMEOUT_S", 0.05)
     listener = AmbientListener(callback=lambda t: None)

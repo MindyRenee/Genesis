@@ -15,7 +15,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from genesis_client.protocol import (
+from Self_World.Python.genesis_client.protocol import (
     CHEM_CORTISOL,
     CHEM_DOPAMINE,
     CHEM_ENDORPHIN,
@@ -24,10 +24,10 @@ from genesis_client.protocol import (
     CHEM_OXYTOCIN,
     CHEM_SEROTONIN,
 )
-from genesis_client.types import NeuroSummary
-from limbic_system.emotion import EmotionalState, assess_emotion
-from limbic_system.emotional_regulator import EmotionalRegulator
-from perception import Intent, perceive
+from Self_World.Python.genesis_client.types import NeuroSummary
+from Self_World.Python.limbic_system.emotion import EmotionalState, assess_emotion
+from Self_World.Python.limbic_system.emotional_regulator import EmotionalRegulator
+from Self_World.Python.perception import Intent, perceive
 
 # ─── Helpers ────────────────────────────────────────────────────────
 
@@ -260,7 +260,7 @@ def test_comfort_does_not_interfere_with_encouragement() -> None:
 
 def test_stress_has_cause() -> None:
     """Stressed emotion includes a structural cause category."""
-    from genesis_client.protocol import PHASE_STRESS
+    from Self_World.Python.genesis_client.protocol import PHASE_STRESS
 
     summary = make_summary(arousal=0.8, valence=-0.3, plasticity=0.4, phase=PHASE_STRESS)
     emo = assess_emotion(summary)
@@ -271,7 +271,7 @@ def test_stress_has_cause() -> None:
 
 def test_overwhelmed_has_cause() -> None:
     """Overwhelmed emotion includes a structural cause category."""
-    from genesis_client.protocol import PHASE_OVERWHELMED
+    from Self_World.Python.genesis_client.protocol import PHASE_OVERWHELMED
 
     summary = make_summary(arousal=0.9, valence=-0.5, plasticity=0.2, phase=PHASE_OVERWHELMED)
     emo = assess_emotion(summary)
@@ -282,7 +282,7 @@ def test_overwhelmed_has_cause() -> None:
 
 def test_drowsy_has_cause() -> None:
     """Drowsy emotion includes a structural cause category."""
-    from genesis_client.protocol import PHASE_DROWSY
+    from Self_World.Python.genesis_client.protocol import PHASE_DROWSY
 
     summary = make_summary(arousal=0.3, valence=0.0, plasticity=0.4, phase=PHASE_DROWSY)
     emo = assess_emotion(summary)
@@ -311,7 +311,7 @@ def test_melancholic_has_cause() -> None:
 
 def test_stress_with_low_plasticity_mentions_learning() -> None:
     """Stress with low plasticity has BDNF-related cause category."""
-    from genesis_client.protocol import PHASE_STRESS
+    from Self_World.Python.genesis_client.protocol import PHASE_STRESS
 
     summary = make_summary(arousal=0.8, valence=-0.3, plasticity=0.15, phase=PHASE_STRESS)
     emo = assess_emotion(summary)
@@ -320,7 +320,7 @@ def test_stress_with_low_plasticity_mentions_learning() -> None:
 
 def test_positive_emotion_has_no_cause() -> None:
     """Positive emotions don't need a cause (empty string)."""
-    from genesis_client.protocol import PHASE_FLOW
+    from Self_World.Python.genesis_client.protocol import PHASE_FLOW
 
     summary = make_summary(arousal=0.6, valence=0.4, plasticity=0.7, phase=PHASE_FLOW)
     emo = assess_emotion(summary)
@@ -338,8 +338,8 @@ def test_neutral_emotion_has_no_cause() -> None:
 
 def test_cause_category_enum_access() -> None:
     """Emotional state provides enum access to cause category."""
-    from genesis_client.protocol import PHASE_STRESS
-    from limbic_system.emotion import CauseCategory
+    from Self_World.Python.genesis_client.protocol import PHASE_STRESS
+    from Self_World.Python.limbic_system.emotion import CauseCategory
 
     summary = make_summary(arousal=0.8, valence=-0.3, plasticity=0.4, phase=PHASE_STRESS)
     emo = assess_emotion(summary)
@@ -349,7 +349,7 @@ def test_cause_category_enum_access() -> None:
 
 def test_cause_category_none() -> None:
     """Neutral state has NONE cause category."""
-    from limbic_system.emotion import CauseCategory
+    from Self_World.Python.limbic_system.emotion import CauseCategory
 
     summary = make_summary(arousal=0.5, valence=0.0, plasticity=0.5, phase=0)
     emo = assess_emotion(summary)
@@ -370,8 +370,8 @@ def _make_feeling_reporter():
     """Construct a FeelingReporter with an empty network for tests."""
     import random as _random
 
-    from limbic_system.feeling_reporter import FeelingReporter
-    from temporal_lobe.concepts import ConceptNetwork
+    from Self_World.Python.limbic_system.feeling_reporter import FeelingReporter
+    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
 
     return FeelingReporter(
         network=ConceptNetwork(),
@@ -443,7 +443,7 @@ def test_feeling_fragments_never_contain_structural_markers() -> None:
     material — markers stay in the structural channel so they can
     never leak into its spoken words.
     """
-    from limbic_system.feeling_reporter import FeelingReporter
+    from Self_World.Python.limbic_system.feeling_reporter import FeelingReporter
 
     # Direct test of the stripper (still used for /feel diagnostics)
     assert FeelingReporter.strip_structural_markers("[plasticity_gate:closed]") == ""

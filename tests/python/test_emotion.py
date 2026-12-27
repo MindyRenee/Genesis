@@ -5,7 +5,8 @@ import time
 from typing import Any
 
 import pytest
-from genesis_client.protocol import (
+
+from Self_World.Python.genesis_client.protocol import (
     CHEM_ACETYLCHOLINE,
     CHEM_ADENOSINE,
     CHEM_BDNF,
@@ -16,16 +17,16 @@ from genesis_client.protocol import (
     CHEM_HISTAMINE,
     CHEM_SEROTONIN,
 )
-from genesis_client.types import NeuroSummary
-from limbic_system.emotion import EmotionalState, assess_emotion
-from limbic_system.emotional_regulator import (
+from Self_World.Python.genesis_client.types import NeuroSummary
+from Self_World.Python.limbic_system.emotion import EmotionalState, assess_emotion
+from Self_World.Python.limbic_system.emotional_regulator import (
     AllostaticLoadTracker,
     EmotionalRegulator,
     InteroceptionSystem,
     MetabolicState,
     compute_impulse_magnitude,
 )
-from limbic_system.sentiment import (
+from Self_World.Python.limbic_system.sentiment import (
     LEARNED_LEXICON,
     analyze_sentiment,
     learn_sentiment,
@@ -76,7 +77,7 @@ def capture_impulses() -> tuple[EmotionalRegulator, list[tuple[int, float]]]:
         neuro_impulse=mock_impulse,
     )
     # Mock interoception to a calm state so tests are deterministic.
-    from limbic_system.emotional_regulator import InternalState
+    from Self_World.Python.limbic_system.emotional_regulator import InternalState
 
     calm_state = InternalState(
         cpu_usage=0.0,
@@ -381,8 +382,8 @@ def test_update_from_body_state_maps_all_fields() -> None:
     readings. It also divided ``arousal_freq`` (a 0-1 fraction) by
     1000, producing a meaningless tiny number.
     """
-    from genesis_client.types import BodyState
-    from limbic_system.emotional_regulator import InteroceptionSystem
+    from Self_World.Python.genesis_client.types import BodyState
+    from Self_World.Python.limbic_system.emotional_regulator import InteroceptionSystem
 
     # Build a BodyState with distinctive values
     body = BodyState(
@@ -1149,7 +1150,7 @@ def test_non_chronic_cycle_does_not_report_chronic_cause() -> None:
 
 def test_body_cognitive_load_contributes_to_interoceptive_stress() -> None:
     """High self-memory load is distress only after the overload threshold."""
-    from genesis_client.types import BodyState
+    from Self_World.Python.genesis_client.types import BodyState
 
     regulator = EmotionalRegulator()
     regulator.interoception.update_from_body_state(
@@ -1260,7 +1261,7 @@ def _intero(cpu_usage: float, tmp_path) -> InteroceptionSystem:
     and these tests would be measuring disconnection rather than the
     layer under test.
     """
-    from limbic_system.emotional_regulator import InteroceptionSystem
+    from Self_World.Python.limbic_system.emotional_regulator import InteroceptionSystem
 
     sock = tmp_path / "genesis.sock"
     sock.write_text("")
@@ -1342,7 +1343,7 @@ def test_stale_body_reading_stops_contributing_stress(tmp_path) -> None:
     still the honest answer — but the stress contribution decays, so a
     daemon that died mid-overload doesn't read as permanent distress.
     """
-    from limbic_system.emotional_regulator import InteroceptionSystem
+    from Self_World.Python.limbic_system.emotional_regulator import InteroceptionSystem
 
     io = _intero(5.0, tmp_path)
     io.update_from_body_state(_fake_body())
@@ -1413,7 +1414,7 @@ def test_arousal_modifier_follows_combined_stress(tmp_path) -> None:
 
 def test_process_layer_still_works_offline() -> None:
     """Without a daemon, the process layer must still sense distress."""
-    from limbic_system.emotional_regulator import InteroceptionSystem
+    from Self_World.Python.limbic_system.emotional_regulator import InteroceptionSystem
 
     io = InteroceptionSystem(socket_path="/nonexistent/genesis.sock")
     state = io.sense_internal_state()
@@ -1459,7 +1460,7 @@ def test_crowded_machine_tags_environment_not_effort() -> None:
     exerting — so she doesn't throttle her own learner over load she
     didn't create.
     """
-    from limbic_system.emotional_regulator import InternalState
+    from Self_World.Python.limbic_system.emotional_regulator import InternalState
 
     regulator = EmotionalRegulator()
     crowded = InternalState(
@@ -1487,7 +1488,7 @@ def test_own_effort_still_tags_cpu_not_environment() -> None:
     cause — the cpu branch wins first and the self-throttle path
     stays reachable.
     """
-    from limbic_system.emotional_regulator import InternalState
+    from Self_World.Python.limbic_system.emotional_regulator import InternalState
 
     regulator = EmotionalRegulator()
     working = InternalState(
@@ -1613,7 +1614,7 @@ def test_cognitive_load_still_stresses_when_sensors_disconnected(tmp_path, monke
 
 def test_disconnected_sensors_parses_none_and_whitespace(monkeypatch) -> None:
     """`none` and blank entries mean "connect everything"."""
-    from limbic_system.emotional_regulator import (
+    from Self_World.Python.limbic_system.emotional_regulator import (
         disconnected_sensors,
         sensor_connected,
     )
@@ -1635,7 +1636,7 @@ def test_sensor_set_is_read_at_call_time(monkeypatch) -> None:
     was unreachable to configure after startup and untestable without
     reimporting the module.
     """
-    from limbic_system.emotional_regulator import sensor_connected
+    from Self_World.Python.limbic_system.emotional_regulator import sensor_connected
 
     monkeypatch.setenv("GENESIS_DISCONNECTED_SENSORS", "cpu_usage")
     assert not sensor_connected("cpu_usage")
@@ -1684,14 +1685,14 @@ def _baseline_chemicals() -> dict[str, float]:
 
 def test_chemical_calm_baseline_is_neutral() -> None:
     """Baseline chemistry is neither settled nor excited."""
-    from limbic_system.emotional_regulator import _chemical_calm
+    from Self_World.Python.limbic_system.emotional_regulator import _chemical_calm
 
     assert _chemical_calm(_baseline_chemicals()) == pytest.approx(0.5)
 
 
 def test_chemical_calm_settle_arm_dominates() -> None:
     """Serotonin/GABA/endocannabinoid above baseline reads as calm."""
-    from limbic_system.emotional_regulator import _chemical_calm
+    from Self_World.Python.limbic_system.emotional_regulator import _chemical_calm
 
     chemicals = _baseline_chemicals()
     chemicals["serotonin"] += 0.15
@@ -1702,7 +1703,7 @@ def test_chemical_calm_settle_arm_dominates() -> None:
 
 def test_chemical_calm_excited_arm_dominates() -> None:
     """Alerting tone above baseline reads as not-calm."""
-    from limbic_system.emotional_regulator import _chemical_calm
+    from Self_World.Python.limbic_system.emotional_regulator import _chemical_calm
 
     chemicals = _baseline_chemicals()
     chemicals["norepinephrine"] += 0.30
@@ -1718,7 +1719,7 @@ def test_chemical_calm_stress_collapses() -> None:
     A stressed body cannot be calm no matter how parked the cores
     are: the stress hormones enter the excited arm absolutely.
     """
-    from limbic_system.emotional_regulator import _chemical_calm
+    from Self_World.Python.limbic_system.emotional_regulator import _chemical_calm
 
     chemicals = _baseline_chemicals()
     chemicals["cortisol"] = 0.5
@@ -1790,7 +1791,7 @@ def test_measured_rest_settles_when_not_calm(monkeypatch) -> None:
     signature decides whether to act on it.
     """
     monkeypatch.setenv("GENESIS_DISCONNECTED_SENSORS", "none")
-    from limbic_system.emotional_regulator import InternalState
+    from Self_World.Python.limbic_system.emotional_regulator import InternalState
 
     regulator, impulses = capture_impulses()
     resting = InternalState(
@@ -1825,7 +1826,7 @@ def test_measured_rest_does_not_settle_when_already_calm(monkeypatch) -> None:
     producing impulses without any bookkeeping.
     """
     monkeypatch.setenv("GENESIS_DISCONNECTED_SENSORS", "none")
-    from limbic_system.emotional_regulator import InternalState
+    from Self_World.Python.limbic_system.emotional_regulator import InternalState
 
     regulator, impulses = capture_impulses()
     resting = InternalState(
@@ -1850,7 +1851,7 @@ def test_measured_rest_does_not_settle_when_already_calm(monkeypatch) -> None:
 def test_unmeasured_rest_never_settles(monkeypatch) -> None:
     """No cpuidle telemetry — a claimed rest field is not evidence."""
     monkeypatch.setenv("GENESIS_DISCONNECTED_SENSORS", "none")
-    from limbic_system.emotional_regulator import InternalState
+    from Self_World.Python.limbic_system.emotional_regulator import InternalState
 
     regulator, impulses = capture_impulses()
     resting = InternalState(

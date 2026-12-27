@@ -19,7 +19,7 @@ estimators live in ``parietal_lobe``.
 
 from __future__ import annotations
 
-from infrastructure.image_utils import (
+from Self_World.Python.infrastructure.image_utils import (
     decode_image_bytes,
     load_image,
     resize_for_vision,
@@ -27,9 +27,9 @@ from infrastructure.image_utils import (
 
 # Re-exports of the temporal visual-memory names consumers reached
 # through this package — the modules themselves are unchanged.
-from temporal_lobe.mtl_bridge import MemoryBridge, TrainingExample
-from temporal_lobe.recognition import DetectedFace, FaceRecognizer, KnownFace
-from temporal_lobe.vtc import VTCFeatureSpace
+from Self_World.Python.temporal_lobe.mtl_bridge import MemoryBridge, TrainingExample
+from Self_World.Python.temporal_lobe.recognition import DetectedFace, FaceRecognizer, KnownFace
+from Self_World.Python.temporal_lobe.vtc import VTCFeatureSpace
 
 from .core import (
     IntegratedPerception,

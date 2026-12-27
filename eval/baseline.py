@@ -21,8 +21,8 @@ import time
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
-from genesis_client import GenesisClient
-from genesis_client.protocol import CHEM_NAMES, PROTOCOL_VERSION
+from Self_World.Python.genesis_client import GenesisClient
+from Self_World.Python.genesis_client.protocol import CHEM_NAMES, PROTOCOL_VERSION
 
 logger = logging.getLogger(__name__)
 
@@ -138,7 +138,7 @@ def capture_snapshot(
 
     resting_emotion: dict[str, str] = {}
     try:
-        from limbic_system.emotion import assess_emotion
+        from Self_World.Python.limbic_system.emotion import assess_emotion
 
         summary = client.get_neuro_summary()
         emo = assess_emotion(summary, dict(state.chemicals))

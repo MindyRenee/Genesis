@@ -9,9 +9,10 @@ from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
-from mind import Mind
-from temporal_lobe.concepts import RelationType
-from user_profile import UserProfile
+
+from Outer_World.Python.user_profile import UserProfile
+from Self_World.Python.mind import Mind
+from Self_World.Python.temporal_lobe.concepts import RelationType
 
 logger = logging.getLogger(__name__)
 
@@ -105,7 +106,7 @@ def test_learned_sentiment_survives_restart(tmp_path):
     is process-local. Without rehydration every boot zeroed her affect
     vocabulary and all user sentiment read as neutral.
     """
-    from limbic_system.sentiment import (
+    from Self_World.Python.limbic_system.sentiment import (
         LEARNED_LEXICON,
         analyze_sentiment,
         lookup_sentiment,
@@ -158,9 +159,9 @@ def test_evaluative_conditioning_acquires_word_sentiment(tmp_path):
     repeated opposite pairings can flip a word's polarity — moving its
     EXPRESSES edge to the other hub so both don't claim it.
     """
-    from limbic_system.emotion import EmotionalState
-    from limbic_system.sentiment import LEARNED_LEXICON, lookup_sentiment
-    from temporal_lobe.concepts import RelationType
+    from Self_World.Python.limbic_system.emotion import EmotionalState
+    from Self_World.Python.limbic_system.sentiment import LEARNED_LEXICON, lookup_sentiment
+    from Self_World.Python.temporal_lobe.concepts import RelationType
 
     learner = Mind(str(tmp_path / "genesis.sock")).brain.frontal._concept_learner
 
@@ -203,7 +204,7 @@ def test_failed_late_restore_does_not_commit_network(tmp_path):
     import gzip
     import json
 
-    from infrastructure.persistence import load_state
+    from Self_World.Python.infrastructure.persistence import load_state
 
     source_dir = tmp_path / "source"
     target_dir = tmp_path / "target"
@@ -543,7 +544,7 @@ def test_curiosity_filtering_in_teaching_mode():
         net.add_concept("synapse", origin="dictionary")
         net.add_concept("pizza", origin="dictionary")
         # Add an edge so neuron and synapse are neighbors
-        from temporal_lobe.concepts import RelationType
+        from Self_World.Python.temporal_lobe.concepts import RelationType
 
         net.add_edge("neuron", "synapse", relation=RelationType.RELATED_TO)
 
@@ -552,7 +553,7 @@ def test_curiosity_filtering_in_teaching_mode():
         frontal.teaching_topic = "neuroscience"
 
         # Test the lesson topic helper
-        from perception import Intent, Perception, QuestionType
+        from Self_World.Python.perception import Intent, Perception, QuestionType
 
         perception = Perception(
             raw_text="Tell me about neurons",
@@ -1028,7 +1029,7 @@ def test_restore_sleep_state_engages_sleep_mechanism():
 
         # The sleep cascade must reach the body, not just the flag —
         # the flip-flop cannot cross on a flag it cannot see.
-        from genesis_client.protocol import (
+        from Self_World.Python.genesis_client.protocol import (
             CHEM_GABA,
             CHEM_HISTAMINE,
             CHEM_MELATONIN,
@@ -1148,7 +1149,7 @@ def test_cognitive_subsystems_shutdown_without_worker_joins() -> None:
     """Learner, inner life, and regulator are state machines at shutdown."""
     import inspect
 
-    from brainstem.lifecycle import LifecycleMixin
+    from Self_World.Python.brainstem.lifecycle import LifecycleMixin
 
     src = inspect.getsource(LifecycleMixin._stop_subsystems)
     assert "_thread" not in src
@@ -1165,7 +1166,7 @@ def test_shutdown_warning_reports_how_long_it_waited() -> None:
     """
     import inspect
 
-    from brainstem.lifecycle import LifecycleMixin
+    from Self_World.Python.brainstem.lifecycle import LifecycleMixin
 
     src = inspect.getsource(LifecycleMixin._join_shutdown_thread)
     assert "did not exit within" in src, "the warning must name the budget it exceeded"
@@ -1348,7 +1349,7 @@ def test_feel_about_me_reports_bond_not_mood(tmp_path):
     """
     from types import SimpleNamespace
 
-    from limbic_system.emotion import EmotionalState
+    from Self_World.Python.limbic_system.emotion import EmotionalState
 
     mind = Mind(str(tmp_path / "genesis.sock"))
     handler = mind.brain.frontal._self_inquiry_handler

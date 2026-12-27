@@ -39,14 +39,9 @@ import sys
 from pathlib import Path
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
-sys.path[:0] = [
-    str(_REPO_ROOT / "Self_World"),
-    str(_REPO_ROOT / "Inner_World"),
-    str(_REPO_ROOT / "Outer_World"),
-    str(_REPO_ROOT),
-]
+sys.path[:0] = [str(_REPO_ROOT)]
 
-from temporal_lobe.concepts.edge_log import EdgeLog  # noqa: E402
+from Self_World.Python.temporal_lobe.concepts.edge_log import EdgeLog  # noqa: E402
 
 
 def merge_concept_archive(live_db: Path, source_dbs: list[Path], write: bool) -> None:

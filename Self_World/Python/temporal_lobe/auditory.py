@@ -66,8 +66,9 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 import numpy as np
-from genesis_client.threads import call_on_named_thread, named_thread
-from infrastructure.audio_devices import capture_device
+
+from Self_World.Python.genesis_client.threads import call_on_named_thread, named_thread
+from Self_World.Python.infrastructure.audio_devices import capture_device
 
 __all__ = ["AuditoryCortex", "SoundEvent"]
 

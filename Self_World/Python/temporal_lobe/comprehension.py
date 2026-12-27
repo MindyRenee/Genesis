@@ -62,8 +62,8 @@ from dataclasses import dataclass, field
 from enum import Enum, auto
 from typing import Any, ClassVar
 
-from infrastructure.text import is_blank
-from infrastructure.text import sentences as _sentences
+from Self_World.Python.infrastructure.text import is_blank
+from Self_World.Python.infrastructure.text import sentences as _sentences
 
 from .figurative import FigurativeLanguageProcessor, IronyDetection, Metaphor
 from .morphology import (

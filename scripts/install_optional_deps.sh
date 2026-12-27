@@ -296,12 +296,11 @@ head_ "Verification"
 cd "${PROJECT_ROOT}" || exit 1
 "$PY" - <<'PYEOF'
 import sys
-# The repo layout needs the three world roots — each holds the
-# packages that belong to it (Self_World, Inner_World,
-# Outer_World). Importing one without the others turns a
-# working install into false "capability unavailable" reports.
-for _w in ("Self_World", "Inner_World", "Outer_World"):
-    sys.path.insert(0, _w)
+# The repo layout needs the repo root on the path — the worlds are
+# dotted packages under it (Self_World.Python.*, Inner_World.Python.*,
+# Outer_World.Python.*). Importing one world without the others turns
+# a working install into false "capability unavailable" reports.
+sys.path.insert(0, ".")
 
 rows = []
 

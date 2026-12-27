@@ -21,13 +21,13 @@ from collections import deque
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
-from limbic_system.curiosity import Question
-from limbic_system.emotion import EmotionalState
-from temporal_lobe.base import Language, Thought
+from Self_World.Python.limbic_system.curiosity import Question
+from Self_World.Python.limbic_system.emotion import EmotionalState
+from Self_World.Python.temporal_lobe.base import Language, Thought
 
 if TYPE_CHECKING:
-    from perception import Perception
-    from temporal_lobe.concepts import ConceptNetwork, Edge, RelationType
+    from Self_World.Python.perception import Perception
+    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, Edge, RelationType
 
 __all__ = ["AnswerComposer"]
 
@@ -689,7 +689,7 @@ class AnswerComposer:
         Tracks cumulative sign so a prevention under an increase flips to
         a decrease, an opposite propagates the opposite sign, etc.
         """
-        from temporal_lobe.concepts import RelationType
+        from Self_World.Python.temporal_lobe.concepts import RelationType
 
         visited: set[str] = {start_cid}
         queue: deque[tuple[str, int, int]] = deque([(start_cid, direction, 0)])
@@ -925,8 +925,8 @@ class AnswerComposer:
         "is clear" for bare property words, "has fur" for noun
         objects.
         """
-        from temporal_lobe.concepts import RelationType as RT
-        from temporal_lobe.morphology import property_verb_phrase
+        from Self_World.Python.temporal_lobe.concepts import RelationType as RT
+        from Self_World.Python.temporal_lobe.morphology import property_verb_phrase
 
         if rel == RT.HAS_PROPERTY:
             return property_verb_phrase(obj)
@@ -959,7 +959,7 @@ class AnswerComposer:
         self, start: str, end: str, max_depth: int = 3
     ) -> list[tuple[str, RelationType, str]] | None:
         """Find a causal/is_a path from start to end for explanation."""
-        from temporal_lobe.concepts import RelationType
+        from Self_World.Python.temporal_lobe.concepts import RelationType
 
         positive_out = {
             RelationType.CAUSES,
@@ -1006,7 +1006,7 @@ class AnswerComposer:
         causal path so the language engine composes the actual words
         — no hardcoded template strings.
         """
-        from temporal_lobe.concepts import RelationType
+        from Self_World.Python.temporal_lobe.concepts import RelationType
 
         start_display = _display_name(start)
         end_display = _display_name(end)
@@ -1045,7 +1045,7 @@ class AnswerComposer:
 
     def _find_cause(self, target: str) -> tuple[str, RelationType, str] | None:
         """Find the strongest cause of a target (or one of its is_a parents)."""
-        from temporal_lobe.concepts import RelationType
+        from Self_World.Python.temporal_lobe.concepts import RelationType
 
         ancestors = self._get_is_a_ancestors(target)
         candidates: list[tuple[str, RelationType, str, float]] = []
@@ -1073,7 +1073,7 @@ class AnswerComposer:
 
     def _get_is_a_ancestors(self, target: str, max_depth: int = 2) -> list[str]:
         """Return target and its is_a ancestors up to a shallow depth."""
-        from temporal_lobe.concepts import RelationType
+        from Self_World.Python.temporal_lobe.concepts import RelationType
 
         ancestors: list[str] = [target]
         visited: set[str] = {target}
@@ -1222,7 +1222,7 @@ class AnswerComposer:
         self, target: str, desired_sign: int
     ) -> tuple[str, RelationType, str, int, float] | None:
         """Find the strongest controllable cause for a desired change."""
-        from temporal_lobe.concepts import RelationType
+        from Self_World.Python.temporal_lobe.concepts import RelationType
 
         positive = {
             RelationType.CAUSES,

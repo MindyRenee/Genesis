@@ -17,9 +17,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-import discord.feed
-from body.hearing.discord_ear import DiscordListener
-from discord.feed import DiscordFeed, FeedLogHandler, StderrTee
+from Outer_World.Python import discord
+from Outer_World.Python.discord.feed import DiscordFeed, FeedLogHandler, StderrTee
+from Self_World.Python.body.hearing.discord_ear import DiscordListener
 
 URL = "https://discord.invalid/api/webhooks/1/token"
 

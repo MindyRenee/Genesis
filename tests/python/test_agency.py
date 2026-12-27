@@ -4,10 +4,10 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from frontal_lobe.agency import _TOOL_SCOPES, ActingLoop, ActingResult, Intention
-from limbic_system.curiosity import Question
-from temporal_lobe.concepts import ConceptNetwork
-from tools.framework import ToolRegistry, read_file
+from Outer_World.Python.tools.framework import ToolRegistry, read_file
+from Self_World.Python.frontal_lobe.agency import _TOOL_SCOPES, ActingLoop, ActingResult, Intention
+from Self_World.Python.limbic_system.curiosity import Question
+from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
 
 
 def _make_loop(
@@ -123,7 +123,7 @@ def test_no_state_falls_back_to_wandering_probe() -> None:
         intention = loop.propose()
         assert intention is not None
         assert intention.origin == "wander"
-        assert intention.kind in ("observe", "explore", "measure")
+        assert intention.kind in ("observe", "explore", "measure", "workstation", "maintain")
 
 
 def test_running_learner_queues_the_topic() -> None:
@@ -507,3 +507,63 @@ def test_observe_internals_absent() -> None:
         result = ActingResult(intention=Intention("observe", "internals", "wander"))
         loop._execute_observe(result.intention, result)
         assert not result.success
+
+
+def test_workstation_wander_powers_on_cold_bench() -> None:
+    """The wander rotation reaches the Windows workdesk: status →
+    start → one framebuffer glance when the domain is off."""
+    from Outer_World.Python.tools.framework import Tool, ToolResult
+
+    calls: list[str] = []
+
+    def status(**_kw: Any) -> ToolResult:
+        calls.append("status")
+        return ToolResult(success=True, output="domain windows11: shut off")
+
+    def start(**_kw: Any) -> ToolResult:
+        calls.append("start")
+        return ToolResult(success=True, output="windows11 starting")
+
+    def screen(**_kw: Any) -> ToolResult:
+        calls.append("screen")
+        return ToolResult(success=True, output="/tmp/shot.png (1024x768, 10 bytes)")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        loop = _make_loop(tmp)
+        for name, fn in (
+            ("workstation_status", status),
+            ("workstation_start", start),
+            ("workstation_screen", screen),
+        ):
+            loop.tools.register(Tool(name, name, fn))
+        intention = loop.propose()
+        assert intention is not None
+        assert intention.kind == "workstation"
+        assert intention.target == "vm"
+        result = loop.act_once()
+        assert result is not None and result.success
+        assert calls == ["status", "start", "screen"]
+        assert any("powered on" in d for d in result.discoveries)
+
+
+def test_workstation_wander_reads_warm_screen() -> None:
+    """A running workdesk gets looked at — OCR text feeds the network."""
+    from Outer_World.Python.tools.framework import Tool, ToolResult
+
+    def status(**_kw: Any) -> ToolResult:
+        return ToolResult(success=True, output="domain windows11: running\naddress: 192.168.1.5")
+
+    def look(**_kw: Any) -> ToolResult:
+        return ToolResult(
+            success=True,
+            output="/tmp/shot.png\n--- screen text ---\nStart  File  Edit  Windows start menu",
+        )
+
+    with tempfile.TemporaryDirectory() as tmp:
+        loop = _make_loop(tmp)
+        for name, fn in (("workstation_status", status), ("workstation_look", look)):
+            loop.tools.register(Tool(name, name, fn))
+        result = ActingResult(intention=Intention("workstation", "vm", "wander"))
+        loop._execute_workstation(result.intention, result)
+        assert result.success
+        assert any("screen shows" in d for d in result.discoveries)

@@ -1,4 +1,4 @@
-from memory.semantic import SemanticMemory
+from Inner_World.Python.memory.semantic import SemanticMemory
 
 
 def test_explicit_contradiction_is_stored_as_semantic_fact() -> None:

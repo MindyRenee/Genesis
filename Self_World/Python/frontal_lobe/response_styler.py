@@ -23,14 +23,14 @@ import re
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
-from infrastructure.text import is_blank
-from limbic_system.emotion import EmotionalState
-from perception import Perception
-from temporal_lobe.base import Language, Thought
+from Self_World.Python.infrastructure.text import is_blank
+from Self_World.Python.limbic_system.emotion import EmotionalState
+from Self_World.Python.perception import Perception
+from Self_World.Python.temporal_lobe.base import Language, Thought
 
 if TYPE_CHECKING:
-    from memory import WorkingMemory
-    from thought_composer import ThoughtComposer
+    from Inner_World.Python.memory import WorkingMemory
+    from Inner_World.Python.thought_composer import ThoughtComposer
 
 __all__ = ["ResponseStyler"]
 

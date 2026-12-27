@@ -32,8 +32,8 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING
 
-from parietal_lobe.grid import Grid
-from parietal_lobe.transforms import (
+from Self_World.Python.parietal_lobe.grid import Grid
+from Self_World.Python.parietal_lobe.transforms import (
     INFER_OP_NAMES,
     INFER_OPS,
     Op,
@@ -42,7 +42,7 @@ from parietal_lobe.transforms import (
 )
 
 if TYPE_CHECKING:
-    from temporal_lobe.concepts import ConceptNetwork
+    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
 
 logger = logging.getLogger(__name__)
 

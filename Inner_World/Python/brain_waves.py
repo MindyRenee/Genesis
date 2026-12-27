@@ -159,8 +159,8 @@ from dataclasses import dataclass, field, replace
 from enum import Enum
 from typing import Any, ClassVar
 
-from genesis_client import NeuroSummary
-from genesis_client.protocol import (
+from Self_World.Python.genesis_client import NeuroSummary
+from Self_World.Python.genesis_client.protocol import (
     DT_MAX,
     PHASE_ACTIVE,
     PHASE_ALERT,
@@ -168,7 +168,7 @@ from genesis_client.protocol import (
     PHASE_NREM,
     PHASE_REM,
 )
-from genesis_client.types import FoldMargins
+from Self_World.Python.genesis_client.types import FoldMargins
 
 __all__ = [
     "N1_THETA_ALERTNESS",
@@ -2759,7 +2759,7 @@ def assess_brain_waves(
     enlarge specific cycles above their neurochemical radii.
     """
     if client is not None:
-        from field_probe import apply_field_stimulus
+        from Inner_World.Python.field_probe import apply_field_stimulus
 
         apply_field_stimulus(client)
         if fold is None:

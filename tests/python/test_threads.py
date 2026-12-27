@@ -3,7 +3,8 @@
 import threading
 
 import pytest
-from genesis_client.threads import call_on_named_thread, comm_name, named_thread
+
+from Self_World.Python.genesis_client.threads import call_on_named_thread, comm_name, named_thread
 
 
 def test_named_thread_sets_python_and_comm_name():

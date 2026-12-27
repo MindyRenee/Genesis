@@ -20,11 +20,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from body.hearing.discord_ear import DiscordListener
-from infrastructure.config import default_data_dir
-
-from discord.feed import KIND_GUIDE, DiscordFeed
-from discord.guide import guide_text, load_guide_message_id
+from Outer_World.Python.discord.feed import KIND_GUIDE, DiscordFeed
+from Outer_World.Python.discord.guide import guide_text, load_guide_message_id
+from Self_World.Python.body.hearing.discord_ear import DiscordListener
+from Self_World.Python.infrastructure.config import default_data_dir
 
 if TYPE_CHECKING:
     from collections.abc import Callable

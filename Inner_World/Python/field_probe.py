@@ -83,9 +83,9 @@ from typing import TYPE_CHECKING
 logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:  # pragma: no cover
-    from brain_waves import BrainWave
-    from genesis_client import GenesisClient
-    from genesis_client.types import FieldProbeSignature
+    from Inner_World.Python.brain_waves import BrainWave
+    from Self_World.Python.genesis_client import GenesisClient
+    from Self_World.Python.genesis_client.types import FieldProbeSignature
 
 # Provenance marker — one letter of the creator lattice (see
 # PROVENANCE.md).
@@ -172,7 +172,7 @@ def _wrap_pi(x: float) -> float:
 
 def _carrier_band(freq: float) -> BrainWave | None:
     """Map the carrier frequency to its nearest modeled band."""
-    from brain_waves import BrainWaveOscillator
+    from Inner_World.Python.brain_waves import BrainWaveOscillator
 
     if freq <= 0.0:
         return None  # carrier off — no band to lock
@@ -201,7 +201,7 @@ def _apply_phase_lock(sig: FieldProbeSignature) -> None:
     a variable perturbed by one — and at no trust the loop still
     closes gently at ``_PLL_GAIN`` rather than opening.
     """
-    from brain_waves import (
+    from Inner_World.Python.brain_waves import (
         perturb_wave_phase,
         wave_phase_of,
     )
@@ -265,7 +265,7 @@ def _apply_rf_entrainment(sig: FieldProbeSignature) -> None:
     new coupling law — the external rhythm enters the same way a
     strong internal band would, then obeys the existing structure.
     """
-    from brain_waves import (
+    from Inner_World.Python.brain_waves import (
         perturb_wave_phase,
         wave_phase_of,
     )
@@ -297,7 +297,7 @@ def _wire_order() -> tuple[BrainWave, ...]:
     """Wire band order (src/daemon/field_probe.rs FIELD_BANDS):
     infraslow, delta, theta, alpha, sigma, beta1, beta2, beta3,
     gamma, epsilon — *not* BrainWave's declaration order."""
-    from brain_waves import BrainWave
+    from Inner_World.Python.brain_waves import BrainWave
 
     return (
         BrainWave.INFRASLOW,
@@ -317,7 +317,7 @@ def _signature_stimulus(
     sig: FieldProbeSignature,
 ) -> list[tuple[BrainWave, float]]:
     """Map a wire signature to (band, strength) stimulus pairs."""
-    from brain_waves import BrainWave
+    from Inner_World.Python.brain_waves import BrainWave
 
     wire = _wire_order()
     out: list[tuple[BrainWave, float]] = []
@@ -334,7 +334,7 @@ def _signature_stimulus(
     # oscillation — the daemon reports the achieved rate precisely
     # so this gate can drop them.
     if sig.power_bands is not None:
-        from brain_waves import BrainWaveOscillator
+        from Inner_World.Python.brain_waves import BrainWaveOscillator
 
         sensor_nyq = (sig.power_sensor_hz or 0.0) / 2.0
         for i, e in enumerate(sig.power_bands):
@@ -350,7 +350,7 @@ def _signature_stimulus(
             if e > 0.0:
                 out.append((wire[i], min(0.25, e * _RF_FLUX_SCALE)))
     if sig.rf_rssi_bands is not None:
-        from brain_waves import BrainWaveOscillator
+        from Inner_World.Python.brain_waves import BrainWaveOscillator
 
         rf_nyq = (sig.rf_sensor_hz or 0.0) / 2.0
         for i, e in enumerate(sig.rf_rssi_bands):
@@ -394,7 +394,7 @@ def _apply_evoked_resets(sig: FieldProbeSignature) -> None:
       fired once on the rising edge and re-armed by hysteresis.
     """
     global _prev_signature, _shudder_latched
-    from brain_waves import (
+    from Inner_World.Python.brain_waves import (
         BrainWave,
         perturb_wave_phase,
         reset_wave_phase,
@@ -433,7 +433,7 @@ def apply_field_stimulus(client: GenesisClient) -> bool:
     skips that channel without stimulating: absent never reads as a
     healthy zero.
     """
-    from brain_waves import hold_stimulus
+    from Inner_World.Python.brain_waves import hold_stimulus
 
     applied = False
     try:
@@ -460,7 +460,7 @@ def apply_field_stimulus(client: GenesisClient) -> bool:
         applied = True
 
     try:
-        from field_audio import apply_audio_stimulus
+        from Inner_World.Python.field_audio import apply_audio_stimulus
 
         if apply_audio_stimulus():
             applied = True

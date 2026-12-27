@@ -11,7 +11,7 @@ from __future__ import annotations
 import threading
 from types import SimpleNamespace
 
-from thalamus.relay import (
+from Self_World.Python.thalamus.relay import (
     KIND_FELT,
     KIND_HEARD,
     KIND_SPOKE,

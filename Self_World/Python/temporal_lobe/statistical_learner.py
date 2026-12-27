@@ -33,7 +33,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from itertools import pairwise
 
-from infrastructure.text import canon_text, is_blank
+from Self_World.Python.infrastructure.text import canon_text, is_blank
 
 __all__ = ["NGramModel", "StatisticalLanguageLearner"]
 

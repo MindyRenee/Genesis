@@ -86,13 +86,13 @@ import threading
 from collections import deque
 from typing import TYPE_CHECKING, Any
 
-from frontal_lobe.reasoning import Reasoner, ReasoningResult, ReasoningType
-from limbic_system.emotion import EmotionalState
-from temporal_lobe.base import Thought
-from temporal_lobe.concepts import Concept, ConceptNetwork, RelationType
+from Self_World.Python.frontal_lobe.reasoning import Reasoner, ReasoningResult, ReasoningType
+from Self_World.Python.limbic_system.emotion import EmotionalState
+from Self_World.Python.temporal_lobe.base import Thought
+from Self_World.Python.temporal_lobe.concepts import Concept, ConceptNetwork, RelationType
 
 if TYPE_CHECKING:
-    from temporal_lobe.concepts import EmbeddingStore
+    from Self_World.Python.temporal_lobe.concepts import EmbeddingStore
 
 
 # Origins of auto-generated edges that exist only to keep the graph
@@ -143,7 +143,7 @@ class ThoughtComposer:
         self._rng = random.Random(seed)
 
         # Question composer for generating genuine follow-up questions
-        from frontal_lobe.question_composer import QuestionComposer
+        from Self_World.Python.frontal_lobe.question_composer import QuestionComposer
 
         self.question_composer = QuestionComposer(network, seed=seed)
 
@@ -378,7 +378,7 @@ class ThoughtComposer:
         (-ing, -s, -es, base form) and prefers the variant that has
         process edges in the graph.
         """
-        from temporal_lobe.concepts import RelationType
+        from Self_World.Python.temporal_lobe.concepts import RelationType
 
         process_rels = (RelationType.CREATES, RelationType.CAUSES, RelationType.LEADS_TO)
 
@@ -439,7 +439,7 @@ class ThoughtComposer:
         identify which concept the user is asking about, based on
         which one has functional relationships in the graph.
         """
-        from temporal_lobe.concepts import RelationType
+        from Self_World.Python.temporal_lobe.concepts import RelationType
 
         functional_rels = (
             RelationType.ENABLES,
@@ -491,7 +491,7 @@ class ThoughtComposer:
         Returns the reasoning result if a DEPENDS_ON edge exists
         from source to target, otherwise None.
         """
-        from temporal_lobe.concepts import RelationType
+        from Self_World.Python.temporal_lobe.concepts import RelationType
 
         for e in self.network.get_edges(source, "out"):
             if (
@@ -830,7 +830,7 @@ class ThoughtComposer:
         *which* relations exist. Derived entirely from graph edges —
         no hardcoded domain knowledge.
         """
-        from temporal_lobe.concepts import RelationType
+        from Self_World.Python.temporal_lobe.concepts import RelationType
 
         obj_id = self.network._resolve(object_) or object_.lower()
         subj_id = self.network._resolve(subject) or subject.lower()
@@ -1983,7 +1983,7 @@ class ThoughtComposer:
                 # Pronouns are learned, not assigned — "genesis"
                 # resolves to "it" unless the network has a learned
                 # gender property for it.
-                from temporal_lobe.morphology import person_pronoun
+                from Self_World.Python.temporal_lobe.morphology import person_pronoun
 
                 ref = "genesis" if subj_lower in {"i", "me"} else subject
                 subject_phrase, _plural = person_pronoun(ref, self.network)
@@ -1996,7 +1996,7 @@ class ThoughtComposer:
 
         # Try graph-based verb lookup first — construct phrasings from
         # relation verbs retrieved via EXPRESSES edges from hubs.
-        from temporal_lobe.concepts import RelationType as _RT
+        from Self_World.Python.temporal_lobe.concepts import RelationType as _RT
 
         rt_match = None
         for rt in _RT:
@@ -2032,7 +2032,7 @@ class ThoughtComposer:
                 # Apply verb agreement for plural subjects.
                 # "Dreams relates to" → "Dreams relate to"
                 # "Memory causes" → "Memory causes" (singular, no change)
-                from temporal_lobe.morphology import agree_verb_phrase, copula
+                from Self_World.Python.temporal_lobe.morphology import agree_verb_phrase, copula
 
                 is_plural = not use_pronoun and copula(subject) == "are"
                 options = []

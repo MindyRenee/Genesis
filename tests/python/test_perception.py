@@ -7,9 +7,10 @@ import tempfile
 
 import numpy as np
 import pytest
-from frontal_lobe.self_model import PersonalityTraits
-from limbic_system.emotion import EmotionalState
-from perception import (
+
+from Self_World.Python.frontal_lobe.self_model import PersonalityTraits
+from Self_World.Python.limbic_system.emotion import EmotionalState
+from Self_World.Python.perception import (
     IntegratedPerception,
     MemoryBridge,
     MultisensoryInput,
@@ -22,7 +23,7 @@ from perception import (
     load_image,
     resize_for_vision,
 )
-from perception.core import (
+from Self_World.Python.perception.core import (
     Intent,
     Perception,
     _classify_intent,
@@ -33,14 +34,14 @@ from perception.core import (
     _extract_topics,
     perceive,
 )
-from temporal_lobe import (
+from Self_World.Python.temporal_lobe import (
     COCO_CLASSES,
     DetectedObject,
     ObjectRecognizer,
 )
-from temporal_lobe.concepts import ConceptNetwork
-from temporal_lobe.vocabulary import Vocabulary
-from vision import ColorInfo, _build_scene, _learn_objects
+from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
+from Self_World.Python.temporal_lobe.vocabulary import Vocabulary
+from Self_World.Python.vision import ColorInfo, _build_scene, _learn_objects
 
 logger = logging.getLogger(__name__)
 
@@ -609,7 +610,7 @@ class TestObjectRecognizer:
 
     def test_recognizer_not_available_without_model(self, tmp_path) -> None:
         """Recognizer should report unavailable if model file is missing."""
-        import temporal_lobe.object_recognition as mod
+        import Self_World.Python.temporal_lobe.object_recognition as mod
 
         # Save original model path and point to nonexistent file
         original = mod._MODEL_FILE
@@ -1302,7 +1303,7 @@ class TestColourPalette:
         ],
     )
     def test_name_color(self, hue: float, sat: float, val: float, expected: str) -> None:
-        from vision import name_color
+        from Self_World.Python.vision import name_color
 
         assert name_color(hue, sat, val) == expected
 

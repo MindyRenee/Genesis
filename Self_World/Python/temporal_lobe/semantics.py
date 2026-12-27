@@ -38,9 +38,8 @@ from __future__ import annotations
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from frontal_lobe.reasoning.logic import Formula, entails
-
-from temporal_lobe.comprehension import Proposition, SemanticRole
+from Self_World.Python.frontal_lobe.reasoning.logic import Formula, entails
+from Self_World.Python.temporal_lobe.comprehension import Proposition, SemanticRole
 
 # Composition modes — the ways constituents may combine into a
 # sense, after Frege (saturated/unsaturated) and the parser's own
@@ -144,7 +143,7 @@ def analytic_status(
     stay silent (contingent)."""
     if entails(postulates, f):
         return "analytic"
-    from frontal_lobe.reasoning.logic import not_
+    from Self_World.Python.frontal_lobe.reasoning.logic import not_
 
     if entails(postulates, not_(f)):
         return "contradictory"

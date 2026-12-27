@@ -58,7 +58,7 @@ fi
 # These invocations mirror the toolchain documented in AGENTS.md.
 # A missing tool warns loudly instead of silently passing — a skipped
 # check is a false pass.
-PY_DEPS="Self_World/ Inner_World/ Outer_World/"
+PY_DEPS="Self_World/Python/ Inner_World/Python/ Outer_World/Python/"
 
 if command -v ruff >/dev/null 2>&1; then
     if ! ruff_out="$(ruff check 2>&1)"; then

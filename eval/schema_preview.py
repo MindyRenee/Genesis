@@ -16,11 +16,10 @@ import sys
 from pathlib import Path
 
 _ROOT = Path(__file__).resolve().parent.parent  # the repo root holding the three worlds
-for _w in ("Self_World", "Inner_World", "Outer_World"):
-    sys.path.insert(0, str(_ROOT / _w))
+sys.path.insert(0, str(_ROOT))
 
-from infrastructure.config import default_data_dir  # noqa: E402
-from temporal_lobe.concepts import (  # noqa: E402
+from Self_World.Python.infrastructure.config import default_data_dir  # noqa: E402
+from Self_World.Python.temporal_lobe.concepts import (  # noqa: E402
     ConceptNetwork,
     RelationType,
     SchemaInducer,

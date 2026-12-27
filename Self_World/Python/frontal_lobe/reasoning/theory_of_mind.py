@@ -67,8 +67,8 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any
 
-from limbic_system.sentiment import analyze_sentiment
-from perception.core import is_plausible_name
+from Self_World.Python.limbic_system.sentiment import analyze_sentiment
+from Self_World.Python.perception.core import is_plausible_name
 
 __all__ = [
     "AttributedModel",

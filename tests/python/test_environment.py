@@ -7,25 +7,25 @@ from types import SimpleNamespace
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from frontal_lobe.reasoning import Reasoner
-from genesis_client.protocol import CHEM_OXYTOCIN
-from limbic_system.curiosity import Curiosity
-from parietal_lobe.belief import Beta, PresenceBelief
-from reflection import Reflection
-from sleep.inner_life import InnerLife
-from temporal_lobe.concepts import ConceptNetwork
-from temporal_lobe.events import (
+from Inner_World.Python.reflection import Reflection
+from Outer_World.Python.workstation.environment import OuterEnvironment
+from Self_World.Python.frontal_lobe.reasoning import Reasoner
+from Self_World.Python.genesis_client.protocol import CHEM_OXYTOCIN
+from Self_World.Python.limbic_system.curiosity import Curiosity
+from Self_World.Python.parietal_lobe.belief import Beta, PresenceBelief
+from Self_World.Python.sleep.inner_life import InnerLife
+from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
+from Self_World.Python.temporal_lobe.events import (
     EventKind,
     EventStream,
     ExternalEvent,
 )
-from temporal_lobe.presence import (
+from Self_World.Python.temporal_lobe.presence import (
     AMBIENT_PRESENCE_TIMEOUT,
     USER_PRESENCE_TIMEOUT,
     Presence,
     PresenceKind,
 )
-from workstation.environment import OuterEnvironment
 
 
 def _make_world(**kwargs) -> OuterEnvironment:
@@ -266,7 +266,7 @@ def test_channel_heard_sleep_gates_everything():
 
 def test_channel_deliver_reaches_on_speech():
     """The page's ear delivers what it hears to the world's handler."""
-    from discord.channel import Channel
+    from Outer_World.Python.discord.channel import Channel
 
     feed = SimpleNamespace(_url="https://example.invalid/wh")
     channel = Channel(feed, listener=SimpleNamespace(deaf=False, bot_id="b1"))
@@ -280,7 +280,7 @@ def test_channel_deliver_reaches_on_speech():
 
 def test_channel_ear_status():
     """No listener → ear off; a deafened or healthy ear reports so."""
-    from discord.channel import Channel
+    from Outer_World.Python.discord.channel import Channel
 
     feed = SimpleNamespace(_url="https://example.invalid/wh")
     channel = Channel(feed, listener=None)
@@ -294,7 +294,7 @@ def test_channel_ear_status():
 
 def test_channel_close_stops_ear_then_feed():
     """Shutting the page closes the ear first, then the poster."""
-    from discord.channel import Channel
+    from Outer_World.Python.discord.channel import Channel
 
     calls: list[str] = []
     feed = SimpleNamespace(_url="u", close=lambda: calls.append("feed"))
@@ -306,7 +306,7 @@ def test_channel_close_stops_ear_then_feed():
 
 def test_channel_from_env_no_webhook(monkeypatch):
     """No webhook configured → no page in her world."""
-    from discord.channel import Channel
+    from Outer_World.Python.discord.channel import Channel
 
     monkeypatch.delenv("GENESIS_DISCORD_WEBHOOK", raising=False)
     assert Channel.from_env() is None
@@ -333,7 +333,7 @@ class _StubFeed:
 def test_channel_guide_posts_to_her_page():
     """No info page → the guide posts once to her own channel, as the
     guide kind — the explanation still reaches a newcomer."""
-    from discord.channel import Channel
+    from Outer_World.Python.discord.channel import Channel
 
     feed = _StubFeed()
     channel = Channel(feed, listener=None)
@@ -347,7 +347,7 @@ def test_channel_guide_posts_to_her_page():
 def test_channel_guide_lives_on_info_page():
     """An info page keeps the guide as its one maintained card —
     seeded with the saved message id so a reboot edits, not reposts."""
-    from discord.channel import Channel
+    from Outer_World.Python.discord.channel import Channel
 
     feed = _StubFeed()
     feed.info_feed = _StubFeed()
@@ -361,7 +361,7 @@ def test_channel_guide_lives_on_info_page():
 def test_channel_guide_notes_inner_page():
     """When her inner life has its own channel, the guide says so —
     thoughts and dreams aren't here, they're there."""
-    from discord.channel import Channel
+    from Outer_World.Python.discord.channel import Channel
 
     feed = _StubFeed()
     feed.inner_feed = _StubFeed()
@@ -372,7 +372,7 @@ def test_channel_guide_notes_inner_page():
 
 def test_guide_message_id_roundtrip(tmp_path):
     """The info card's message id survives a reboot — saved, loaded."""
-    from discord.guide import load_guide_message_id, note_guide_message_id
+    from Outer_World.Python.discord.guide import load_guide_message_id, note_guide_message_id
 
     assert load_guide_message_id(tmp_path) is None
     note_guide_message_id(tmp_path, "12345")
@@ -615,7 +615,7 @@ def test_percept_not_persisted():
 
 def test_world_percept_grounds_into_concepts(tmp_path):
     """A grid percept is scene-parsed and grounded in the network."""
-    from mind import Mind
+    from Self_World.Python.mind import Mind
 
     mind = Mind(str(tmp_path / "genesis.sock"))
     grid = [[0, 0, 0], [0, 5, 0], [0, 0, 0]]
@@ -631,7 +631,7 @@ def test_world_percept_grounds_into_concepts(tmp_path):
 
 def test_world_percept_dedups_identical_scene(tmp_path):
     """Grounding the same frame twice adds nothing new."""
-    from mind import Mind
+    from Self_World.Python.mind import Mind
 
     mind = Mind(str(tmp_path / "genesis.sock"))
     grid = [[0, 0], [0, 7]]
@@ -649,7 +649,7 @@ def test_world_percept_dedups_identical_scene(tmp_path):
 
 def test_world_percept_ignores_non_grid(tmp_path):
     """A non-spatial percept is carried but not scene-parsed."""
-    from mind import Mind
+    from Self_World.Python.mind import Mind
 
     mind = Mind(str(tmp_path / "genesis.sock"))
     event = mind.world.perceive(

@@ -18,8 +18,8 @@ from collections.abc import Callable, Generator
 from enum import Enum
 from typing import TYPE_CHECKING, Any
 
-from brainstem.architecture import SleepStage
-from brainstem.thresholds import (
+from Self_World.Python.brainstem.architecture import SleepStage
+from Self_World.Python.brainstem.thresholds import (
     AUTO_SLEEP_MIN_AWAKE,
     AUTO_SLEEP_MIN_IDLE,
     AUTO_WAKE_ADENOSINE,
@@ -33,8 +33,8 @@ from brainstem.thresholds import (
     WAKE_RESCUE_ADENOSINE,
     WAKE_RESCUE_MELATONIN,
 )
-from commitment import CommitmentBoundary
-from genesis_client.protocol import (
+from Self_World.Python.commitment import CommitmentBoundary
+from Self_World.Python.genesis_client.protocol import (
     CHEM_CORTISOL,
     CHEM_GABA,
     CHEM_MELATONIN,
@@ -45,8 +45,8 @@ from genesis_client.protocol import (
     ZONE_CONVERSATION,
     ZONE_SLEEPING,
 )
-from journal import record_event
-from parietal_lobe.situation_model import SituationModel
+from Self_World.Python.journal import record_event
+from Self_World.Python.parietal_lobe.situation_model import SituationModel
 
 logger = logging.getLogger(__name__)
 
@@ -101,7 +101,7 @@ class SleepMixin:
         keeps compressed associations accessible after migration
         rather than making the holographic graph a write-only graveyard.
         """
-        from sleep.compression import SleepCompressor
+        from Self_World.Python.sleep.compression import SleepCompressor
 
         # Her own sleep work — no worker thread. The N3 stage queue
         # holds bounded steps she pumps herself, one or two per sleep
@@ -551,7 +551,7 @@ class SleepMixin:
         falls back to the defaults — a bad value never becomes a
         crash, and never silently erases her memory.
         """
-        from infrastructure.maintenance_policy import load_policy
+        from Self_World.Python.infrastructure.maintenance_policy import load_policy
 
         return load_policy(self.data_dir)
 

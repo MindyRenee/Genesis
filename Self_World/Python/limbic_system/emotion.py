@@ -79,7 +79,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any
 
-from genesis_client import NeuroSummary
+from Self_World.Python.genesis_client import NeuroSummary
 
 
 class EmotionCategory(Enum):

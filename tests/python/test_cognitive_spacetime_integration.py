@@ -2,11 +2,11 @@
 
 import time
 
-from parietal_lobe.epipolar import TwoViewReport
-from parietal_lobe.visual_spacetime import VisualSpacetimeBridge
-from temporal_lobe.cognitive_map import CognitiveMap
-from temporal_lobe.light_cones import WorldDomain
-from temporal_lobe.spacetime_workspace import SpacetimeWorkspace
+from Self_World.Python.parietal_lobe.epipolar import TwoViewReport
+from Self_World.Python.parietal_lobe.visual_spacetime import VisualSpacetimeBridge
+from Self_World.Python.temporal_lobe.cognitive_map import CognitiveMap
+from Self_World.Python.temporal_lobe.light_cones import WorldDomain
+from Self_World.Python.temporal_lobe.spacetime_workspace import SpacetimeWorkspace
 
 
 def test_cognitive_map_publishes_self_and_outer_events():

@@ -36,14 +36,15 @@ from __future__ import annotations
 import math
 
 import pytest
-from brain_waves import (
+
+from Inner_World.Python.brain_waves import (
     _TURN_SNAP_EPS,
     BrainWave,
     BrainWaveOscillator,
     _sleep_phase_powers,
 )
-from genesis_client import NeuroSummary
-from genesis_client.protocol import DT_MAX
+from Self_World.Python.genesis_client import NeuroSummary
+from Self_World.Python.genesis_client.protocol import DT_MAX
 
 
 def _make_summary(arousal: float = 0.5, phase: int = 0) -> NeuroSummary:

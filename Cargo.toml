@@ -13,37 +13,37 @@ publish = false
 # Provenance marker — one letter of the creator lattice.
 marker-g13 = "0x47530D4953F3310A"
 
-# The crate lives inside the self world: Self_World/src/ is the
+# The crate lives inside the self world: Self_World/Rust/src/ is the
 # body's source tree (the daemon, neurochemistry, memory substrate).
 [lib]
-path = "Self_World/src/lib.rs"
+path = "Self_World/Rust/src/lib.rs"
 # rlib for the daemon/binaries; cdylib so the same crate builds the
 # `genesis_body` Python extension when the `python` feature is on.
 crate-type = ["rlib", "cdylib"]
 
 [[bin]]
 name = "genesis-daemon"
-path = "Self_World/src/bin/genesis-daemon.rs"
+path = "Self_World/Rust/src/bin/genesis-daemon.rs"
 
 [[bin]]
 name = "genesis-retina"
-path = "Self_World/src/bin/genesis-retina.rs"
+path = "Self_World/Rust/src/bin/genesis-retina.rs"
 
 [[bin]]
 name = "genesis-merge-ltm"
-path = "Self_World/src/bin/genesis-merge-ltm.rs"
+path = "Self_World/Rust/src/bin/genesis-merge-ltm.rs"
 
 [[bin]]
 name = "genesis-merge-stm"
-path = "Self_World/src/bin/genesis-merge-stm.rs"
+path = "Self_World/Rust/src/bin/genesis-merge-stm.rs"
 
 [[bin]]
 name = "genesis-consolidate-stm"
-path = "Self_World/src/bin/genesis-consolidate-stm.rs"
+path = "Self_World/Rust/src/bin/genesis-consolidate-stm.rs"
 
 [[bin]]
 name = "genesis-dump-state"
-path = "Self_World/src/bin/genesis-dump-state.rs"
+path = "Self_World/Rust/src/bin/genesis-dump-state.rs"
 
 # Suppress linker deprecation warning for -O1 flag
 [lints.rust]

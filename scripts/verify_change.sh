@@ -65,22 +65,22 @@ log()  { echo -e "${YELLOW}[verify]${NC} $*"; }
 pass() { echo -e "${GREEN}[verify] ✓${NC} $*"; }
 fail() { echo -e "${RED}[verify] ✗${NC} $*" >&2; }
 
-# The three worlds are the package roots — every importable package
-# lives inside one of them. A layout without world dirs (an installed
-# tree, an older checkout) falls back to treating ROOT itself as the
-# single package root.
+# Each world keeps its Python tree one level down (World/Python) —
+# every importable package lives under one of them, as dotted
+# ``World.Python.*`` imports off the repo root. A layout without
+# world dirs (an installed tree, an older checkout) falls back to
+# treating ROOT itself as the single package root.
 WORLDS=()
-for w in Self_World Inner_World Outer_World; do
+for w in Self_World/Python Inner_World/Python Outer_World/Python; do
     [ -d "$ROOT/$w" ] && WORLDS+=("$ROOT/$w")
 done
 if [ "${#WORLDS[@]}" -eq 0 ]; then
     WORLDS=("$ROOT")
 fi
 
-# PYTHONPATH for every Python invocation below: the worlds first so
-# their packages resolve, then the root for loose root modules.
-PYTHONPATH_JOINED="$(IFS=:; echo "${WORLDS[*]}"):$ROOT${PYTHONPATH:+:$PYTHONPATH}"
-export PYTHONPATH="$PYTHONPATH_JOINED"
+# PYTHONPATH for every Python invocation below: the repo root is the
+# single import root for the dotted world packages.
+export PYTHONPATH="$ROOT${PYTHONPATH:+:$PYTHONPATH}"
 
 # ─── Python arm (arm=python|all) ────────────────────────────────
 if [ "$ARM" != "rust" ]; then
@@ -141,8 +141,9 @@ log "Step 1b: import check"
 # (vosk, sounddevice) are lazily imported inside functions, so a
 # blanket import here cannot fail on machines without them.
 #
-# The worlds are the package roots, so every package inside them is
-# walked; genesis_cli is a loose module inside Self_World, not part
+# Each World/Python dir maps to a dotted package prefix
+# (``Self_World.Python`` etc.); every package inside is walked.
+# genesis_cli is a loose module at a world's Python root, not part
 # of a package.
 if ! "$PY" - "$ROOT" "${WORLDS[@]}" <<'PYEOF'
 import importlib
@@ -156,10 +157,11 @@ worlds = [pathlib.Path(p) for p in sys.argv[2:]]
 
 failed = []
 for world in worlds:
+    prefix = ".".join(world.relative_to(root).parts)
     for d in sorted(world.iterdir()):
         if not (d.is_dir() and (d / "__init__.py").exists()):
             continue
-        pkg_name = d.name
+        pkg_name = f"{prefix}.{d.name}"
         try:
             pkg = importlib.import_module(pkg_name)
         except Exception:
@@ -172,11 +174,14 @@ for world in worlds:
             except Exception:
                 traceback.print_exc()
                 failed.append(mod_info.name)
-# The CLI is a loose module at a world's root, not part of a package.
-for candidate in (root / "Self_World" / "genesis_cli.py", root / "genesis_cli.py"):
+# The CLI is a loose module at a world's Python root, not part of a package.
+for candidate in (
+    root / "Self_World" / "Python" / "genesis_cli.py",
+    root / "genesis_cli.py",
+):
     if candidate.exists():
         try:
-            importlib.import_module("genesis_cli")
+            importlib.import_module("Self_World.Python.genesis_cli")
         except Exception:
             traceback.print_exc()
             failed.append("genesis_cli")

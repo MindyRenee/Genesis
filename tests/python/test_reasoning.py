@@ -4,7 +4,8 @@ import logging
 import random
 
 import pytest
-from frontal_lobe.reasoning import (
+
+from Self_World.Python.frontal_lobe.reasoning import (
     Analogizer,
     AnalogyInsight,
     BetaDistribution,
@@ -28,7 +29,7 @@ from frontal_lobe.reasoning import (
     UserBelief,
     UserModel,
 )
-from temporal_lobe.concepts import ConceptNetwork, RelationType
+from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, RelationType
 
 logger = logging.getLogger(__name__)
 
@@ -1124,7 +1125,7 @@ def test_meta_reason_get_strategy_stats() -> None:
 
 def test_tom_question_indicator_is_word_bounded() -> None:
     """Question detection must not match question words inside other words."""
-    from frontal_lobe.reasoning.theory_of_mind import TheoryOfMind
+    from Self_World.Python.frontal_lobe.reasoning.theory_of_mind import TheoryOfMind
 
     tom = TheoryOfMind()
     tom.update_from_user_input("somehow the system behaves")
@@ -2474,7 +2475,7 @@ def test_problem_solver_subsolution_tree() -> None:
 
 def test_problem_solver_with_meta_reasoning() -> None:
     """MetaReasoning selects strategies and records results for learning."""
-    from frontal_lobe.reasoning import MetaReasoning
+    from Self_World.Python.frontal_lobe.reasoning import MetaReasoning
 
     net = _build_problem_network()
     meta = MetaReasoning(net)
@@ -2490,7 +2491,7 @@ def test_problem_solver_with_meta_reasoning() -> None:
 
 def test_problem_solver_probabilistic_operator() -> None:
     """The probabilistic operator assesses uncertain relationships."""
-    from frontal_lobe.reasoning import ProbabilisticReasoning
+    from Self_World.Python.frontal_lobe.reasoning import ProbabilisticReasoning
 
     net = _build_problem_network()
     prob = ProbabilisticReasoning(net)
@@ -2502,7 +2503,7 @@ def test_problem_solver_probabilistic_operator() -> None:
 
 def test_problem_solver_temporal_operator() -> None:
     """The temporal operator orders causes and effects."""
-    from frontal_lobe.reasoning import TemporalReasoning
+    from Self_World.Python.frontal_lobe.reasoning import TemporalReasoning
 
     net = _build_problem_network()
     temp = TemporalReasoning(net)
@@ -2515,7 +2516,7 @@ def test_problem_solver_temporal_operator() -> None:
 
 def test_problem_solver_counterfactual_operator() -> None:
     """The counterfactual operator traces effects of removing the goal."""
-    from frontal_lobe.reasoning import CounterfactualReasoning
+    from Self_World.Python.frontal_lobe.reasoning import CounterfactualReasoning
 
     net = _build_problem_network()
     cf = CounterfactualReasoning(net)
@@ -2531,7 +2532,7 @@ def test_problem_solver_counterfactual_operator() -> None:
 
 def test_problem_solver_all_operators_combined() -> None:
     """All operators work together when all engines are provided."""
-    from frontal_lobe.reasoning import (
+    from Self_World.Python.frontal_lobe.reasoning import (
         CounterfactualReasoning,
         MetaReasoning,
         ProbabilisticReasoning,
@@ -2561,7 +2562,7 @@ def test_problem_solver_all_operators_combined() -> None:
 
 def test_meta_reasoning_strategy_selection() -> None:
     """MetaReasoning selects different strategies for different problems."""
-    from frontal_lobe.reasoning import MetaReasoning, ReasoningStrategy
+    from Self_World.Python.frontal_lobe.reasoning import MetaReasoning, ReasoningStrategy
 
     net = _build_problem_network()
     meta = MetaReasoning(net)
@@ -2583,7 +2584,7 @@ def test_meta_reasoning_strategy_selection() -> None:
 
 def test_meta_reasoning_learning() -> None:
     """MetaReasoning learns from recorded results (EMA update)."""
-    from frontal_lobe.reasoning import MetaReasoning, ReasoningStrategy
+    from Self_World.Python.frontal_lobe.reasoning import MetaReasoning, ReasoningStrategy
 
     net = _build_problem_network()
     meta = MetaReasoning(net)
@@ -2670,7 +2671,7 @@ def _make_result(
 
 def test_critical_thinking_accepts_well_supported() -> None:
     """A well-supported claim from reliable sources is accepted."""
-    from frontal_lobe.reasoning import CriticalThinker
+    from Self_World.Python.frontal_lobe.reasoning import CriticalThinker
 
     net = _build_critical_network()
     critic = CriticalThinker(net)
@@ -2683,7 +2684,7 @@ def test_critical_thinking_accepts_well_supported() -> None:
 
 def test_critical_thinking_downgrades_weak_evidence() -> None:
     """A claim from a single low-reliability source is downgraded."""
-    from frontal_lobe.reasoning import CriticalThinker
+    from Self_World.Python.frontal_lobe.reasoning import CriticalThinker
 
     net = _build_critical_network()
     critic = CriticalThinker(net)
@@ -2700,7 +2701,7 @@ def test_critical_thinking_downgrades_weak_evidence() -> None:
 
 def test_critical_thinking_detects_disconfirmation() -> None:
     """Disconfirming evidence lowers confidence."""
-    from frontal_lobe.reasoning import CriticalThinker
+    from Self_World.Python.frontal_lobe.reasoning import CriticalThinker
 
     net = _build_critical_network()
     critic = CriticalThinker(net)
@@ -2719,7 +2720,7 @@ def test_critical_thinking_detects_disconfirmation() -> None:
 
 def test_critical_thinking_detects_unsupported_assertion() -> None:
     """A claim with no supporting evidence is flagged."""
-    from frontal_lobe.reasoning import CriticalThinker
+    from Self_World.Python.frontal_lobe.reasoning import CriticalThinker
 
     net = _build_critical_network()
     critic = CriticalThinker(net)
@@ -2736,7 +2737,7 @@ def test_critical_thinking_detects_unsupported_assertion() -> None:
 
 def test_critical_thinking_detects_hasty_generalization() -> None:
     """A hypothesis from a single weak source is flagged."""
-    from frontal_lobe.reasoning import CriticalThinker
+    from Self_World.Python.frontal_lobe.reasoning import CriticalThinker
 
     net = _build_critical_network()
     critic = CriticalThinker(net)
@@ -2751,7 +2752,7 @@ def test_critical_thinking_detects_hasty_generalization() -> None:
 
 def test_critical_thinking_source_reliability_weighting() -> None:
     """High-reliability sources boost confidence more than low ones."""
-    from frontal_lobe.reasoning import CriticalThinker
+    from Self_World.Python.frontal_lobe.reasoning import CriticalThinker
 
     net = _build_critical_network()
     critic = CriticalThinker(net)
@@ -2775,7 +2776,7 @@ def test_critical_thinking_source_reliability_weighting() -> None:
 
 def test_critical_thinking_evidence_quality_multiple_sources() -> None:
     """Multiple independent sources boost evidence quality."""
-    from frontal_lobe.reasoning import CriticalThinker
+    from Self_World.Python.frontal_lobe.reasoning import CriticalThinker
 
     net = _build_critical_network()
     critic = CriticalThinker(net)
@@ -2797,7 +2798,7 @@ def test_critical_thinking_evidence_quality_multiple_sources() -> None:
 
 def test_critical_thinking_evaluate_batch() -> None:
     """evaluate_batch returns results with revised confidence."""
-    from frontal_lobe.reasoning import CriticalThinker
+    from Self_World.Python.frontal_lobe.reasoning import CriticalThinker
 
     net = _build_critical_network()
     critic = CriticalThinker(net)
@@ -2816,7 +2817,7 @@ def test_critical_thinking_evaluate_batch() -> None:
 
 def test_critical_thinking_describe() -> None:
     """Assessment.describe() returns a readable summary."""
-    from frontal_lobe.reasoning import CriticalThinker
+    from Self_World.Python.frontal_lobe.reasoning import CriticalThinker
 
     net = _build_critical_network()
     critic = CriticalThinker(net)
@@ -2830,7 +2831,7 @@ def test_critical_thinking_describe() -> None:
 
 def test_critical_thinking_persistence() -> None:
     """to_dict / restore_from_dict preserves counts."""
-    from frontal_lobe.reasoning import CriticalThinker
+    from Self_World.Python.frontal_lobe.reasoning import CriticalThinker
 
     net = _build_critical_network()
     critic = CriticalThinker(net)
@@ -2849,7 +2850,7 @@ def test_critical_thinking_persistence() -> None:
 
 def test_critical_thinking_stats_tracking() -> None:
     """The engine tracks downgraded/rejected/fallacy counts."""
-    from frontal_lobe.reasoning import CriticalThinker
+    from Self_World.Python.frontal_lobe.reasoning import CriticalThinker
 
     net = _build_critical_network()
     critic = CriticalThinker(net)
@@ -2866,7 +2867,7 @@ def test_critical_thinking_stats_tracking() -> None:
 
 def test_belief_revision_downgrades_on_disconfirmation() -> None:
     """Disconfirming evidence downgrades the edge weight in the network."""
-    from frontal_lobe.reasoning import (
+    from Self_World.Python.frontal_lobe.reasoning import (
         BeliefRevision,
         CriticalThinker,
     )
@@ -2890,7 +2891,7 @@ def test_belief_revision_downgrades_on_disconfirmation() -> None:
 
 def test_belief_revision_strengthens_on_strong_support() -> None:
     """Strong multi-source support strengthens the edge weight."""
-    from frontal_lobe.reasoning import (
+    from Self_World.Python.frontal_lobe.reasoning import (
         BeliefRevision,
         CriticalThinker,
     )
@@ -2917,7 +2918,7 @@ def test_belief_revision_strengthens_on_strong_support() -> None:
 
 def test_belief_revision_prunes_weak_edges() -> None:
     """Edges that fall below threshold after disconfirmation are pruned."""
-    from frontal_lobe.reasoning import (
+    from Self_World.Python.frontal_lobe.reasoning import (
         BeliefRevision,
         CriticalThinker,
     )
@@ -2948,7 +2949,7 @@ def test_belief_revision_prunes_weak_edges() -> None:
 
 def test_belief_revision_preserves_stated_edges() -> None:
     """Stated edges are not pruned even at low weight."""
-    from frontal_lobe.reasoning import (
+    from Self_World.Python.frontal_lobe.reasoning import (
         BeliefRevision,
         CriticalThinker,
     )
@@ -2979,7 +2980,7 @@ def test_belief_revision_preserves_stated_edges() -> None:
 
 def test_belief_revision_bayesian_update() -> None:
     """Evidence feeds into the probabilistic reasoning engine."""
-    from frontal_lobe.reasoning import (
+    from Self_World.Python.frontal_lobe.reasoning import (
         BeliefRevision,
         CriticalThinker,
         ProbabilisticReasoning,
@@ -3004,7 +3005,7 @@ def test_belief_revision_bayesian_update() -> None:
 
 def test_belief_revision_non_destructive_contradiction() -> None:
     """resolve_contradiction_non_destructive downgrades both sides."""
-    from frontal_lobe.reasoning import BeliefRevision
+    from Self_World.Python.frontal_lobe.reasoning import BeliefRevision
 
     net = _build_critical_network()
     # Add a SIMILAR_TO + OPPOSITE_OF contradiction.
@@ -3038,7 +3039,7 @@ def test_belief_revision_non_destructive_contradiction() -> None:
 
 def test_belief_revision_persistence() -> None:
     """to_dict / restore_from_dict preserves counts."""
-    from frontal_lobe.reasoning import (
+    from Self_World.Python.frontal_lobe.reasoning import (
         BeliefRevision,
         CriticalThinker,
     )
@@ -3066,7 +3067,7 @@ def test_belief_revision_persistence() -> None:
 
 def test_belief_revision_records_audit_trail() -> None:
     """Revision records provide an audit trail of what changed."""
-    from frontal_lobe.reasoning import (
+    from Self_World.Python.frontal_lobe.reasoning import (
         BeliefRevision,
         CriticalThinker,
     )
@@ -3121,7 +3122,7 @@ def _make_reasoning_result(
 
 def test_decision_engine_selects_answer_with_strong_evidence() -> None:
     """Strong reasoning evidence keeps 'answer' as the selected action."""
-    from frontal_lobe.reasoning import ActionType, DecisionMaker
+    from Self_World.Python.frontal_lobe.reasoning import ActionType, DecisionMaker
 
     net = ConceptNetwork()
     net.add_concept("fire")
@@ -3143,7 +3144,7 @@ def test_decision_engine_selects_answer_with_strong_evidence() -> None:
 
 def test_decision_engine_switches_to_ask_under_uncertainty() -> None:
     """Low confidence + high uncertainty switches to 'ask'."""
-    from frontal_lobe.reasoning import ActionType, DecisionMaker
+    from Self_World.Python.frontal_lobe.reasoning import ActionType, DecisionMaker
 
     net = ConceptNetwork()
     net.add_concept("fire")
@@ -3163,7 +3164,7 @@ def test_decision_engine_switches_to_ask_under_uncertainty() -> None:
 
 def test_decision_engine_uncertainty_switch_threshold() -> None:
     """Switch happens at the configured threshold, not above."""
-    from frontal_lobe.reasoning import ActionType, DecisionMaker
+    from Self_World.Python.frontal_lobe.reasoning import ActionType, DecisionMaker
 
     net = ConceptNetwork()
     de = DecisionMaker(net)
@@ -3182,7 +3183,7 @@ def test_decision_engine_uncertainty_switch_threshold() -> None:
 
 def test_decision_engine_evaluates_multiple_candidates() -> None:
     """Multiple candidates are evaluated and ranked."""
-    from frontal_lobe.reasoning import ActionType, DecisionMaker
+    from Self_World.Python.frontal_lobe.reasoning import ActionType, DecisionMaker
 
     net = ConceptNetwork()
     de = DecisionMaker(net)
@@ -3204,7 +3205,7 @@ def test_decision_engine_evaluates_multiple_candidates() -> None:
 
 def test_decision_engine_goal_relevance() -> None:
     """Goals boost actions relevant to them."""
-    from frontal_lobe.reasoning import ActionType, DecisionMaker
+    from Self_World.Python.frontal_lobe.reasoning import ActionType, DecisionMaker
 
     net = ConceptNetwork()
     de = DecisionMaker(net)
@@ -3224,7 +3225,7 @@ def test_decision_engine_goal_relevance() -> None:
 
 def test_decision_engine_value_weights() -> None:
     """Value criteria are weighted in the composite score."""
-    from frontal_lobe.reasoning import ActionType, DecisionMaker
+    from Self_World.Python.frontal_lobe.reasoning import ActionType, DecisionMaker
 
     net = ConceptNetwork()
     de = DecisionMaker(net)
@@ -3246,8 +3247,8 @@ def test_decision_engine_value_weights() -> None:
 
 def test_decision_engine_inhibition() -> None:
     """Executive inhibition withholds very weak responses."""
-    from frontal_lobe.executive import ExecutiveFunction
-    from frontal_lobe.reasoning import ActionType, DecisionMaker
+    from Self_World.Python.frontal_lobe.executive import ExecutiveFunction
+    from Self_World.Python.frontal_lobe.reasoning import ActionType, DecisionMaker
 
     net = ConceptNetwork()
     exec_fn = ExecutiveFunction()
@@ -3285,8 +3286,8 @@ def test_decision_engine_inhibition_triggers_for_weak_candidate() -> None:
     threshold raised to 0.45, making the path reachable for the absolute
     weakest candidates (e.g., ASK with no evidence and low uncertainty).
     """
-    from frontal_lobe.executive import ExecutiveFunction
-    from frontal_lobe.reasoning import ActionType, DecisionMaker
+    from Self_World.Python.frontal_lobe.executive import ExecutiveFunction
+    from Self_World.Python.frontal_lobe.reasoning import ActionType, DecisionMaker
 
     net = ConceptNetwork()
     exec_fn = ExecutiveFunction(inhibition_threshold=0.5)
@@ -3312,8 +3313,8 @@ def test_decision_engine_inhibition_triggers_for_weak_candidate() -> None:
 
 def test_decision_engine_td_value_lookup() -> None:
     """TD value function is consulted for each candidate."""
-    from basal_ganglia.td import TDLearner
-    from frontal_lobe.reasoning import ActionType, DecisionMaker
+    from Self_World.Python.basal_ganglia.td import TDLearner
+    from Self_World.Python.frontal_lobe.reasoning import ActionType, DecisionMaker
 
     net = ConceptNetwork()
     net.add_concept("fire")
@@ -3336,7 +3337,7 @@ def test_decision_engine_td_value_lookup() -> None:
 
 def test_decision_engine_persistence() -> None:
     """to_dict / restore_from_dict preserves counts."""
-    from frontal_lobe.reasoning import ActionType, DecisionMaker
+    from Self_World.Python.frontal_lobe.reasoning import ActionType, DecisionMaker
 
     net = ConceptNetwork()
     de = DecisionMaker(net)
@@ -3360,7 +3361,7 @@ def test_decision_engine_persistence() -> None:
 
 def test_decision_engine_describe() -> None:
     """describe() produces a human-readable summary."""
-    from frontal_lobe.reasoning import ActionType, DecisionMaker
+    from Self_World.Python.frontal_lobe.reasoning import ActionType, DecisionMaker
 
     net = ConceptNetwork()
     de = DecisionMaker(net)
@@ -3380,7 +3381,7 @@ def test_decision_engine_describe() -> None:
 
 def test_decision_engine_reflect_for_novel_reasoning() -> None:
     """Novel reasoning gives 'reflect' a higher score."""
-    from frontal_lobe.reasoning import ActionType, DecisionMaker
+    from Self_World.Python.frontal_lobe.reasoning import ActionType, DecisionMaker
 
     net = ConceptNetwork()
     de = DecisionMaker(net)
@@ -3401,7 +3402,7 @@ def test_decision_engine_reflect_for_novel_reasoning() -> None:
 
 def test_decision_engine_stats_tracking() -> None:
     """Decision stats are tracked across calls."""
-    from frontal_lobe.reasoning import ActionType, DecisionMaker
+    from Self_World.Python.frontal_lobe.reasoning import ActionType, DecisionMaker
 
     net = ConceptNetwork()
     de = DecisionMaker(net)
@@ -3421,7 +3422,7 @@ def test_decision_engine_stats_tracking() -> None:
 
 def test_decision_engine_custom_value_weights() -> None:
     """Custom value weights change the composite scores."""
-    from frontal_lobe.reasoning import ActionType, DecisionMaker
+    from Self_World.Python.frontal_lobe.reasoning import ActionType, DecisionMaker
 
     net = ConceptNetwork()
     # Emphasize curiosity heavily.
@@ -3480,7 +3481,7 @@ def _build_planning_network() -> ConceptNetwork:
 
 def test_planning_engine_creates_plan_with_prerequisites() -> None:
     """Plan includes prerequisites before the goal concept."""
-    from frontal_lobe.reasoning import Planner, PlanStatus
+    from Self_World.Python.frontal_lobe.reasoning import Planner, PlanStatus
 
     net = _build_planning_network()
     planner = Planner(net)
@@ -3500,7 +3501,7 @@ def test_planning_engine_creates_plan_with_prerequisites() -> None:
 
 def test_planning_engine_feasibility() -> None:
     """Feasibility score reflects concept existence."""
-    from frontal_lobe.reasoning import Planner
+    from Self_World.Python.frontal_lobe.reasoning import Planner
 
     net = _build_planning_network()
     planner = Planner(net)
@@ -3512,7 +3513,7 @@ def test_planning_engine_feasibility() -> None:
 def test_planning_engine_low_feasibility_for_unknown() -> None:
     """Unknown concepts produce low feasibility — and a plan that
     cannot succeed is blocked at creation, not activated."""
-    from frontal_lobe.reasoning import Planner, PlanStatus
+    from Self_World.Python.frontal_lobe.reasoning import Planner, PlanStatus
 
     net = ConceptNetwork()
     net.add_concept("fire")
@@ -3525,7 +3526,7 @@ def test_planning_engine_low_feasibility_for_unknown() -> None:
 
 def test_planning_engine_advance_returns_step() -> None:
     """advance() returns the current step to execute."""
-    from frontal_lobe.reasoning import Planner, PlanStepStatus
+    from Self_World.Python.frontal_lobe.reasoning import Planner, PlanStepStatus
 
     net = _build_planning_network()
     planner = Planner(net)
@@ -3537,7 +3538,7 @@ def test_planning_engine_advance_returns_step() -> None:
 
 def test_planning_engine_mark_step_completed() -> None:
     """mark_step with success advances the plan."""
-    from frontal_lobe.reasoning import (
+    from Self_World.Python.frontal_lobe.reasoning import (
         Planner,
         PlanStepStatus,
     )
@@ -3554,7 +3555,7 @@ def test_planning_engine_mark_step_completed() -> None:
 
 def test_planning_engine_completes_plan() -> None:
     """Completing all steps marks the plan as completed."""
-    from frontal_lobe.reasoning import Planner, PlanStatus
+    from Self_World.Python.frontal_lobe.reasoning import Planner, PlanStatus
 
     net = _build_planning_network()
     planner = Planner(net)
@@ -3572,7 +3573,7 @@ def test_planning_engine_completes_plan() -> None:
 
 def test_planning_engine_revision_on_failure() -> None:
     """Repeated failure triggers plan revision."""
-    from frontal_lobe.reasoning import (
+    from Self_World.Python.frontal_lobe.reasoning import (
         Planner,
         PlanStepStatus,
     )
@@ -3596,7 +3597,7 @@ def test_planning_engine_revision_on_failure() -> None:
 
 def test_planning_engine_blocked_when_no_alternative() -> None:
     """Plan is blocked when no alternative path exists."""
-    from frontal_lobe.reasoning import (
+    from Self_World.Python.frontal_lobe.reasoning import (
         Planner,
         PlanStatus,
     )
@@ -3617,7 +3618,7 @@ def test_planning_engine_blocked_when_no_alternative() -> None:
 
 def test_planning_engine_persistence() -> None:
     """to_dict / restore_from_dict preserves plan state."""
-    from frontal_lobe.reasoning import Planner
+    from Self_World.Python.frontal_lobe.reasoning import Planner
 
     net = _build_planning_network()
     planner = Planner(net)
@@ -3638,7 +3639,7 @@ def test_planning_engine_persistence() -> None:
 
 def test_planning_engine_describe() -> None:
     """describe() produces a human-readable plan summary."""
-    from frontal_lobe.reasoning import Planner
+    from Self_World.Python.frontal_lobe.reasoning import Planner
 
     net = _build_planning_network()
     planner = Planner(net)
@@ -3651,7 +3652,7 @@ def test_planning_engine_describe() -> None:
 
 def test_planning_engine_progress_tracking() -> None:
     """Progress is tracked as steps complete."""
-    from frontal_lobe.reasoning import Planner
+    from Self_World.Python.frontal_lobe.reasoning import Planner
 
     net = _build_planning_network()
     planner = Planner(net)
@@ -3667,7 +3668,7 @@ def test_planning_engine_progress_tracking() -> None:
 
 def test_planning_engine_causal_decomposition() -> None:
     """ACHIEVE goals decompose into causal chains."""
-    from frontal_lobe.reasoning import Planner
+    from Self_World.Python.frontal_lobe.reasoning import Planner
 
     net = _build_planning_network()
     planner = Planner(net)
@@ -3679,7 +3680,7 @@ def test_planning_engine_causal_decomposition() -> None:
 
 def test_planning_engine_resolve_decomposition() -> None:
     """RESOLVE goals decompose into understanding both sides."""
-    from frontal_lobe.reasoning import Planner
+    from Self_World.Python.frontal_lobe.reasoning import Planner
 
     net = _build_planning_network()
     # Add a contradiction.
@@ -3696,7 +3697,7 @@ def test_planning_engine_resolve_decomposition() -> None:
 
 def test_planning_engine_get_plan_for_goal() -> None:
     """get_plan_for_goal retrieves a previously created plan."""
-    from frontal_lobe.reasoning import Planner
+    from Self_World.Python.frontal_lobe.reasoning import Planner
 
     net = _build_planning_network()
     planner = Planner(net)
@@ -3707,7 +3708,7 @@ def test_planning_engine_get_plan_for_goal() -> None:
 
 def test_planning_engine_steps_executed_tracking() -> None:
     """Steps executed counter tracks total executions."""
-    from frontal_lobe.reasoning import Planner
+    from Self_World.Python.frontal_lobe.reasoning import Planner
 
     net = _build_planning_network()
     planner = Planner(net)
@@ -3719,7 +3720,7 @@ def test_planning_engine_steps_executed_tracking() -> None:
 
 def test_planning_engine_verify_step() -> None:
     """Plans include a final verification step."""
-    from frontal_lobe.reasoning import Planner
+    from Self_World.Python.frontal_lobe.reasoning import Planner
 
     net = _build_planning_network()
     planner = Planner(net)
@@ -3730,7 +3731,7 @@ def test_planning_engine_verify_step() -> None:
 
 def test_executive_planning_requires_outcome_model() -> None:
     """Planning must not turn lexical goal overlap into fabricated predictions."""
-    from frontal_lobe.executive import ExecutiveFunction
+    from Self_World.Python.frontal_lobe.executive import ExecutiveFunction
 
     executive = ExecutiveFunction(planning_depth=2)
     plan = executive.plan(
@@ -3746,7 +3747,7 @@ def test_executive_planning_requires_outcome_model() -> None:
 
 def test_executive_planning_queries_the_outcome_model_for_candidates() -> None:
     """Candidate actions are scored by predicted consequences, not wording."""
-    from frontal_lobe.executive import ExecutiveFunction
+    from Self_World.Python.frontal_lobe.executive import ExecutiveFunction
 
     values = {"inspect": 0.2, "repair": 0.9, "observe": 0.4}
 

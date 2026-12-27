@@ -70,7 +70,7 @@ import time
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 
-from genesis_client.protocol import (
+from Self_World.Python.genesis_client.protocol import (
     CHEM_HISTAMINE,
     CHEM_NAMES,
     CHEM_NOREPINEPHRINE,
@@ -78,7 +78,11 @@ from genesis_client.protocol import (
 )
 
 if TYPE_CHECKING:
-    from genesis_client.types import BodyState, FieldProbeSignature, SensorPresence
+    from Self_World.Python.genesis_client.types import (
+        BodyState,
+        FieldProbeSignature,
+        SensorPresence,
+    )
 
 logger = logging.getLogger(__name__)
 

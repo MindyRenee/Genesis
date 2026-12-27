@@ -14,7 +14,8 @@ from __future__ import annotations
 import math
 
 import pytest
-from frontal_lobe.exclusion import OptionSpace
+
+from Self_World.Python.frontal_lobe.exclusion import OptionSpace
 
 # ── The infant task ───────────────────────────────────────────
 
@@ -143,7 +144,7 @@ class _WM:
 
 def _lobe() -> object:
     """A FrontalLobe carrying only the organs the resolver needs."""
-    from frontal_lobe.prefrontal import FrontalLobe
+    from Self_World.Python.frontal_lobe.prefrontal import FrontalLobe
 
     lobe = FrontalLobe.__new__(FrontalLobe)
     lobe.exclusion = OptionSpace()

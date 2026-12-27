@@ -3,14 +3,14 @@ proposition and state of affairs."""
 
 from itertools import pairwise
 
-from parietal_lobe.correspondence import (
+from Self_World.Python.parietal_lobe.correspondence import (
     CorrespondenceLedger,
     Verdict,
     _claim_of,
 )
-from parietal_lobe.situation_model import SituationModel
-from temporal_lobe.comprehension import Comprehension, Proposition
-from temporal_lobe.morphology import register_learned_verb
+from Self_World.Python.parietal_lobe.situation_model import SituationModel
+from Self_World.Python.temporal_lobe.comprehension import Comprehension, Proposition
+from Self_World.Python.temporal_lobe.morphology import register_learned_verb
 
 _engine = Comprehension()
 

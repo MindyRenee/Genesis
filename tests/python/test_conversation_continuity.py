@@ -21,14 +21,15 @@ import tempfile
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import pytest
-from frontal_lobe.generator import GenerativeLanguage
-from frontal_lobe.prefrontal import FrontalLobe
-from frontal_lobe.self_model import SelfModel
-from genesis_client import GenesisClient
-from memory import MemorySystem
-from perception import perceive
-from temporal_lobe.concepts import ConceptNetwork, RelationType
-from user_profile import UserProfile
+
+from Inner_World.Python.memory import MemorySystem
+from Outer_World.Python.user_profile import UserProfile
+from Self_World.Python.frontal_lobe.generator import GenerativeLanguage
+from Self_World.Python.frontal_lobe.prefrontal import FrontalLobe
+from Self_World.Python.frontal_lobe.self_model import SelfModel
+from Self_World.Python.genesis_client import GenesisClient
+from Self_World.Python.perception import perceive
+from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, RelationType
 
 
 @pytest.fixture
@@ -194,8 +195,8 @@ def test_relation_answer_is_not_hedged_away(engine):
     edge. The hedging stage must not replace a graph-traversed answer
     with an honest-sounding "I'm not sure".
     """
-    from limbic_system.emotion import EmotionalState
-    from temporal_lobe.base import Thought
+    from Self_World.Python.limbic_system.emotion import EmotionalState
+    from Self_World.Python.temporal_lobe.base import Thought
 
     eng, network, _memory = engine
     network.add_concept("nib", confidence=0.8)
@@ -235,7 +236,7 @@ def test_relation_answer_is_not_hedged_away(engine):
 def test_genuine_unknown_question_still_hedges(engine):
     """The honesty boundary holds: no structured evidence → the gap
     response still replaces the unsupported answer."""
-    from temporal_lobe.base import Thought
+    from Self_World.Python.temporal_lobe.base import Thought
 
     eng, _network, _memory = engine
 

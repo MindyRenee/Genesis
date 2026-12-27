@@ -15,9 +15,8 @@ import urllib.error
 import urllib.request
 from urllib.response import addinfourl
 
-from genesis_client.threads import named_thread
-
-from infrastructure.pulse import Pulse
+from Self_World.Python.genesis_client.threads import named_thread
+from Self_World.Python.infrastructure.pulse import Pulse
 
 
 def bounded_urlopen(

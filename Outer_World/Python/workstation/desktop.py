@@ -37,7 +37,8 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-from tools.framework import Tool, ToolRegistry, ToolResult
+
+from Outer_World.Python.tools.framework import Tool, ToolRegistry, ToolResult
 
 __all__ = ["register_desktop_tools"]
 
@@ -60,7 +61,7 @@ _display_obj = None
 
 
 def _project_root() -> Path:
-    from infrastructure.paths import code_root
+    from Self_World.Python.infrastructure.paths import code_root
 
     return Path(code_root())
 
@@ -71,7 +72,7 @@ def _project_root() -> Path:
 def _screen_frame() -> np.ndarray | None:
     """Latest frame through the screen nerve, or None when dark."""
     try:
-        from src.occipital_lobe.sight.optic_nerve import latest_frame
+        from Self_World.Python.occipital_lobe.sight.optic_nerve import latest_frame
 
         return latest_frame(copy=True, name=_SCREEN_NERVE)
     except Exception as e:  # noqa: BLE001
@@ -82,7 +83,7 @@ def _screen_frame() -> np.ndarray | None:
 def _screen_alive() -> bool:
     """True when the screen nerve is publishing advancing frames."""
     try:
-        from src.occipital_lobe.sight.optic_nerve import OpticNerve
+        from Self_World.Python.occipital_lobe.sight.optic_nerve import OpticNerve
 
         n1 = OpticNerve(_SCREEN_NERVE)
         try:
@@ -414,7 +415,7 @@ def register_desktop_tools(
         attempt = None
         if engine is not None:
             try:
-                from basal_ganglia.action_feedback import (
+                from Self_World.Python.basal_ganglia.action_feedback import (
                     ActionSpec,
                     OutcomeState,
                 )
@@ -444,7 +445,7 @@ def register_desktop_tools(
         except Exception:
             if attempt is not None and engine is not None:
                 try:
-                    from basal_ganglia.action_feedback import OutcomeState
+                    from Self_World.Python.basal_ganglia.action_feedback import OutcomeState
 
                     engine.observe(
                         attempt,
@@ -468,7 +469,7 @@ def register_desktop_tools(
 
         if attempt is not None and engine is not None:
             try:
-                from basal_ganglia.action_feedback import OutcomeState
+                from Self_World.Python.basal_ganglia.action_feedback import OutcomeState
 
                 engine.observe(
                     attempt,

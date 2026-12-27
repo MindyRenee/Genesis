@@ -58,15 +58,15 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import TYPE_CHECKING, Any
 
-from brain_waves import BrainWave
-from metacognitive_model import (
+from Inner_World.Python.brain_waves import BrainWave
+from Inner_World.Python.metacognitive_model import (
     CognitiveProcessModel,
 )
-from perception import Intent
-from temporal_lobe.concepts import ConceptNetwork
+from Self_World.Python.perception import Intent
+from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
 
 if TYPE_CHECKING:
-    from frontal_lobe.prefrontal import CognitiveState
+    from Self_World.Python.frontal_lobe.prefrontal import CognitiveState
 __all__ = [
     "ErrorMonitor",
     "Insight",

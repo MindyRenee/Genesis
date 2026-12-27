@@ -19,10 +19,10 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from frontal_lobe.response_styler import ResponseStyler
-from memory import WorkingMemory
-from temporal_lobe.concepts import ConceptNetwork, RelationType
-from temporal_lobe.concepts.types import ConceptCategory
+from Inner_World.Python.memory import WorkingMemory
+from Self_World.Python.frontal_lobe.response_styler import ResponseStyler
+from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, RelationType
+from Self_World.Python.temporal_lobe.concepts.types import ConceptCategory
 
 
 def _make_styler(

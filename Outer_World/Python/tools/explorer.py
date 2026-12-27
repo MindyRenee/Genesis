@@ -47,8 +47,8 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from infrastructure.text import sentences as _sentences
-from temporal_lobe.concepts import ConceptNetwork, RelationType
+from Self_World.Python.infrastructure.text import sentences as _sentences
+from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, RelationType
 
 logger = logging.getLogger(__name__)
 

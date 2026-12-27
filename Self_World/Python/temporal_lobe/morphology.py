@@ -1201,7 +1201,7 @@ def person_pronoun(
             # explicitly person-typed) get "they" — gender-neutral
             # singular. Animals and plants stay "it".
             try:
-                from temporal_lobe.concepts import ConceptCategory
+                from Self_World.Python.temporal_lobe.concepts import ConceptCategory
 
                 if concept.category == ConceptCategory.LIVING:
                     is_person = bool(concept.properties.get("proper_noun"))

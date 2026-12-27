@@ -8,13 +8,8 @@ not days). Wire-level coverage: FORGET_SWEEP unpack.
 
 import math
 import struct
-import sys
 
-sys.path.insert(0, "Inner_World")
-sys.path.insert(0, "Self_World")
-
-from genesis_client.types import unpack_forget_sweep
-from memory.forgetting import (
+from Inner_World.Python.memory.forgetting import (
     CUE_WEIGHT,
     DA_BASELINE,
     FORGET_BOUND,
@@ -31,6 +26,7 @@ from memory.forgetting import (
     should_forget,
     trace_mass,
 )
+from Self_World.Python.genesis_client.types import unpack_forget_sweep
 
 
 def test_trace_mass_single_trace_exact():

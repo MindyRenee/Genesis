@@ -577,7 +577,7 @@ class ConsolidationMixin:
         # spill_dormant removes the concept rows, and the archive is
         # the only place the association map would remain.
         if policy is None:
-            from infrastructure.maintenance_policy import MaintenancePolicy
+            from Self_World.Python.infrastructure.maintenance_policy import MaintenancePolicy
 
             policy = MaintenancePolicy()
         stats: dict[str, int] = {}
@@ -602,7 +602,7 @@ class ConsolidationMixin:
         not happen tonight.
         """
         if policy is None:
-            from infrastructure.maintenance_policy import MaintenancePolicy
+            from Self_World.Python.infrastructure.maintenance_policy import MaintenancePolicy
 
             policy = MaintenancePolicy()
         if max_in_memory is None:

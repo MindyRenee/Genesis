@@ -17,7 +17,7 @@ import math
 from dataclasses import dataclass
 from typing import Any
 
-from genesis_client.types import IonSummary
+from Self_World.Python.genesis_client.types import IonSummary
 
 __all__ = ["IonCognitiveContext", "interpret_ions"]
 

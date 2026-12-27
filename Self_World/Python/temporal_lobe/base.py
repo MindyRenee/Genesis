@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from frontal_lobe.prosody import ProsodyPattern
+    from Self_World.Python.frontal_lobe.prosody import ProsodyPattern
 
 
 @dataclass(slots=True)

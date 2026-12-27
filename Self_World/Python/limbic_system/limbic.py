@@ -11,10 +11,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from limbic_system.emotional_regulator import EmotionalRegulator
+from Self_World.Python.limbic_system.emotional_regulator import EmotionalRegulator
 
 if TYPE_CHECKING:
-    from limbic_system.feeling_reporter import FeelingReporter
+    from Self_World.Python.limbic_system.feeling_reporter import FeelingReporter
 
 
 class LimbicSystem:
@@ -41,7 +41,7 @@ class LimbicSystem:
             config=config,
             socket_path=socket_path,
         )
-        from limbic_system.amygdala import Amygdala
+        from Self_World.Python.limbic_system.amygdala import Amygdala
 
         self.amygdala = Amygdala()
         self.regulator.set_amygdala(self.amygdala)
@@ -49,7 +49,7 @@ class LimbicSystem:
 
     def grow_feeling_reporter(self, **deps: Any):
         """Grow the felt-state reporter from the frontal projection."""
-        from limbic_system.feeling_reporter import FeelingReporter
+        from Self_World.Python.limbic_system.feeling_reporter import FeelingReporter
 
         self.feeling_reporter = FeelingReporter(**deps)
         return self.feeling_reporter

@@ -1,8 +1,9 @@
 """Regression tests for action-conditioned TD credit assignment."""
 
 import pytest
-from basal_ganglia.td import TDLearner
-from temporal_lobe.concepts import ConceptNetwork
+
+from Self_World.Python.basal_ganglia.td import TDLearner
+from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
 
 
 def _network() -> ConceptNetwork:

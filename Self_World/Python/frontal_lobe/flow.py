@@ -57,7 +57,8 @@ import math
 from typing import TYPE_CHECKING
 
 import numpy as np
-from temporal_lobe.morphology import (
+
+from Self_World.Python.temporal_lobe.morphology import (
     agree_verb_phrase,
     copula,
     is_plural_np,
@@ -66,9 +67,9 @@ from temporal_lobe.morphology import (
 )
 
 if TYPE_CHECKING:
-    from limbic_system.emotion import EmotionalState
-    from temporal_lobe.base import Thought
-    from temporal_lobe.concepts import ConceptNetwork
+    from Self_World.Python.limbic_system.emotion import EmotionalState
+    from Self_World.Python.temporal_lobe.base import Thought
+    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
 
 __all__ = ["FlowGenerator"]
 

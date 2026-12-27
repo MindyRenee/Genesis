@@ -239,7 +239,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from genesis_client.protocol import CHEM_OREXIN
+from Self_World.Python.genesis_client.protocol import CHEM_OREXIN
 
 __all__ = ["CHEM_OREXIN", "Orexin"]
 

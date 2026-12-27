@@ -45,61 +45,69 @@ os.environ.setdefault("OPENBLAS_NUM_THREADS", "4")
 os.environ.setdefault("OMP_NUM_THREADS", "4")
 os.environ.setdefault("MKL_NUM_THREADS", "4")
 
-from brain_waves import BrainWave, add_brain_wave_drive, add_stimulus
-from brainstem.brainstem import Brainstem
-from canvas import Canvas
-from cerebellum.cerebellum import Cerebellum
-from discord.board import ChannelBoard
-from discord.feed import DiscordFeed
-from frontal_lobe.autonomous import AutonomousLearner
-from frontal_lobe.identity import DevelopmentalTracker, EmergentIdentity, EmergentIdentitySource
-from frontal_lobe.improvement import HeuristicExperiment, SelfImprovement
-from frontal_lobe.painting import Painter
-from frontal_lobe.prefrontal import FrontalLobe
-from frontal_lobe.self_model import SelfModel
-from genesis_client import GenesisClient
-from genesis_client.protocol import CHEM_ACETYLCHOLINE
-from growth_ledger import GrowthLedger
-from infrastructure.config import MindConfig
-from infrastructure.paths import code_root
-from insula.system_monitor import SystemMonitor
-from journal import CognitiveJournal, set_active
-from latent_geometry import SelfLatentSpaceArchitecture
-from limbic_system.limbic import LimbicSystem
-from memory import MemorySystem
-from parietal_lobe.parietal import ParietalLobe
-from parietal_lobe.visual_spacetime import VisualSpacetimeBridge, egocentric_projection
-from perception import FaceRecognizer
-from sleep.inner_life import InnerLife
-from temporal_lobe.base import Language
-from temporal_lobe.temporal import TemporalLobe
-from thalamus.relay import Thalamus
-from tools.code_learner import CodeLearner
-from tools.explorer import Explorer, default_allowed_roots
-from user_profile import UserProfile
-from vision import Vision
-from visual_cortex import VisualCortex
-from workstation.environment import OuterEnvironment
+from Inner_World.Python.brain_waves import BrainWave, add_brain_wave_drive, add_stimulus
+from Inner_World.Python.latent_geometry import SelfLatentSpaceArchitecture
+from Inner_World.Python.memory import MemorySystem
+from Outer_World.Python.canvas import Canvas
+from Outer_World.Python.discord.board import ChannelBoard
+from Outer_World.Python.discord.feed import DiscordFeed
+from Outer_World.Python.tools.code_learner import CodeLearner
+from Outer_World.Python.tools.explorer import Explorer, default_allowed_roots
+from Outer_World.Python.user_profile import UserProfile
+from Outer_World.Python.workstation.environment import OuterEnvironment
+from Self_World.Python.brainstem.brainstem import Brainstem
+from Self_World.Python.cerebellum.cerebellum import Cerebellum
+from Self_World.Python.frontal_lobe.autonomous import AutonomousLearner
+from Self_World.Python.frontal_lobe.identity import (
+    DevelopmentalTracker,
+    EmergentIdentity,
+    EmergentIdentitySource,
+)
+from Self_World.Python.frontal_lobe.improvement import HeuristicExperiment, SelfImprovement
+from Self_World.Python.frontal_lobe.painting import Painter
+from Self_World.Python.frontal_lobe.prefrontal import FrontalLobe
+from Self_World.Python.frontal_lobe.self_model import SelfModel
+from Self_World.Python.genesis_client import GenesisClient
+from Self_World.Python.genesis_client.protocol import CHEM_ACETYLCHOLINE
+from Self_World.Python.growth_ledger import GrowthLedger
+from Self_World.Python.infrastructure.config import MindConfig
+from Self_World.Python.infrastructure.paths import code_root
+from Self_World.Python.insula.system_monitor import SystemMonitor
+from Self_World.Python.journal import CognitiveJournal, set_active
+from Self_World.Python.limbic_system.limbic import LimbicSystem
+from Self_World.Python.parietal_lobe.parietal import ParietalLobe
+from Self_World.Python.parietal_lobe.visual_spacetime import (
+    VisualSpacetimeBridge,
+    egocentric_projection,
+)
+from Self_World.Python.perception import FaceRecognizer
+from Self_World.Python.sleep.inner_life import InnerLife
+from Self_World.Python.temporal_lobe.base import Language
+from Self_World.Python.temporal_lobe.temporal import TemporalLobe
+from Self_World.Python.thalamus.relay import Thalamus
+from Self_World.Python.vision import Vision
+from Self_World.Python.visual_cortex import VisualCortex
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
     import numpy as np
-    from discord.channel import Channel
-from basal_ganglia.volition import VolitionMixin
-from brainstem.heart import Heart
-from brainstem.lifecycle import LifecycleMixin
-from brainstem.metronome import MetronomeMixin
-from frontal_lobe.conversation import ConversationMixin
-from frontal_lobe.projects import ProjectsMixin
-from frontal_lobe.proposals import ProposalsMixin
-from frontal_lobe.status import StatusMixin
-from infrastructure.man_pages import ManPagesMixin
-from infrastructure.man_review import ManReviewMixin
-from infrastructure.pulse import Pulse
-from sleep.dream_residues import DreamResiduesMixin
-from sleep.meditation import MeditationMixin
-from sleep.wake_cycle import SleepMixin
+
+    from Outer_World.Python.discord.channel import Channel
+from Self_World.Python.basal_ganglia.volition import VolitionMixin
+from Self_World.Python.brainstem.heart import Heart
+from Self_World.Python.brainstem.lifecycle import LifecycleMixin
+from Self_World.Python.brainstem.metronome import MetronomeMixin
+from Self_World.Python.frontal_lobe.conversation import ConversationMixin
+from Self_World.Python.frontal_lobe.projects import ProjectsMixin
+from Self_World.Python.frontal_lobe.proposals import ProposalsMixin
+from Self_World.Python.frontal_lobe.status import StatusMixin
+from Self_World.Python.infrastructure.man_pages import ManPagesMixin
+from Self_World.Python.infrastructure.man_review import ManReviewMixin
+from Self_World.Python.infrastructure.pulse import Pulse
+from Self_World.Python.sleep.dream_residues import DreamResiduesMixin
+from Self_World.Python.sleep.meditation import MeditationMixin
+from Self_World.Python.sleep.wake_cycle import SleepMixin
 
 # Provenance marker — one letter of the creator lattice (see
 # PROVENANCE.md).
@@ -222,7 +230,7 @@ class Mind(
         # mirroring, or open our own: one page per session, so
         # mirrored lines and her broadcasts share the same paced
         # queue. The channel itself is held by OuterEnvironment below.
-        from discord.channel import Channel
+        from Outer_World.Python.discord.channel import Channel
 
         channel = channel if channel is not None else Channel.from_env()
 
@@ -298,8 +306,8 @@ class Mind(
         # memory, and reasoning machinery all share the same network.
         # This lets spreading activation and priming propagate through
         # its actual knowledge graph.
-        from temporal_lobe.concepts import ConceptNetwork, open_archive
-        from temporal_lobe.concepts.edge_log import open_edge_log
+        from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, open_archive
+        from Self_World.Python.temporal_lobe.concepts.edge_log import open_edge_log
 
         shared_network = ConceptNetwork()
         # Attach the long-term archive (SQLite-backed dormant concept
@@ -319,7 +327,7 @@ class Mind(
         # by the horn geometry (r-proportional buckets, weight, and
         # payload retention). Sleep consolidation drifts coordinates
         # deeper; crossing the junction compresses them geometrically.
-        from latent_spaces.gabriels_horn import GabrielHornMemory
+        from Inner_World.Python.latent_spaces.gabriels_horn import GabrielHornMemory
 
         self.horn_memory = GabrielHornMemory()
         horn_state = Path(self.data_dir) / "horn_memory.npz"
@@ -488,7 +496,7 @@ class Mind(
         # effectors, and the results come back as memories, world
         # events, and neurochemistry. world/self callbacks are lazy —
         # self.world doesn't exist until _init_identity.
-        from frontal_lobe.agency import ActingLoop
+        from Self_World.Python.frontal_lobe.agency import ActingLoop
 
         self.agency = ActingLoop(
             network=self.brain.frontal.network,
@@ -524,7 +532,7 @@ class Mind(
         # changes and dream insights from the subcognitive daemon and
         # surfaces them to the cognitive layer. This thickens the
         # bridge between the Rust subcognitive and Python cognitive.
-        from infrastructure.notifications import NotificationQueue
+        from Self_World.Python.infrastructure.notifications import NotificationQueue
 
         self.notifications = NotificationQueue(
             get_neuro_summary=self._resolved_neuro_summary,
@@ -563,9 +571,9 @@ class Mind(
         # API plus the local Kaggle Game Arena shelf). She chooses when
         # to play; boards and moves flow back through the world into
         # memory, cognition, chemistry, waves.
-        from games.arcade import Arcade
-        from games.arena import default_games
-        from tools.framework import get_tools
+        from Outer_World.Python.games.arcade import Arcade
+        from Outer_World.Python.games.arena import default_games
+        from Outer_World.Python.tools.framework import get_tools
 
         arcade = Arcade(
             self.world,
@@ -942,7 +950,7 @@ class Mind(
         # synced to them here: source flows to installed, installed
         # pages with no source retire. Bookkeeping, not a decision —
         # the manual says what the project says.
-        from infrastructure import man_pages
+        from Self_World.Python.infrastructure import man_pages
 
         self._man_docs = Path(self.code_learner.project_root) / "docs" / "man"
         touched = man_pages.sync(self._man_docs)
@@ -984,8 +992,8 @@ class Mind(
         # prescribes the subject, colors, tools, or marks.
         self.canvas = Canvas(data_dir=Path(self.data_dir) / "drawings")
         self.painter = Painter()
-        from tools.framework import get_tools
-        from tools.studio import register_studio_tools
+        from Outer_World.Python.tools.framework import get_tools
+        from Outer_World.Python.tools.studio import register_studio_tools
 
         register_studio_tools(
             get_tools(),
@@ -1002,7 +1010,7 @@ class Mind(
         # in the outer world like the easel and the eye: she sits at
         # it the way a person does — screen, keyboard, pointer — and
         # nothing runs inside Windows for her sake.
-        from workstation.vm import register_workstation_tools
+        from Outer_World.Python.workstation.vm import register_workstation_tools
 
         register_workstation_tools(get_tools(), shot_dir=Path(self.data_dir) / "workstation")
 
@@ -1016,8 +1024,8 @@ class Mind(
         # predicted outcome and observed against what the screen eye
         # actually reports. The engine also serves the autonomic
         # regulator's body impulses.
-        from basal_ganglia.action_feedback import ActionFeedback
-        from workstation.desktop import register_desktop_tools
+        from Outer_World.Python.workstation.desktop import register_desktop_tools
+        from Self_World.Python.basal_ganglia.action_feedback import ActionFeedback
 
         self._action_feedback = ActionFeedback(network=self.network)
         self.regulator.set_action_feedback(self._action_feedback)
@@ -1035,7 +1043,7 @@ class Mind(
         # glances (volition's look urge on the "screen" nerve) need a
         # publishing afferent before the first desktop act ever runs.
         try:
-            from workstation.desktop import _ensure_screen_eye
+            from Outer_World.Python.workstation.desktop import _ensure_screen_eye
 
             threading.Thread(target=_ensure_screen_eye, daemon=True).start()
         except Exception as e:  # noqa: BLE001
@@ -1052,7 +1060,7 @@ class Mind(
         # back to their latent content at wake, and traces the return
         # of the repressed in her stream. The drive map is a callable
         # so the wish-fulfilment read follows live state.
-        from sleep.psychoanalysis import Psychoanalysis
+        from Self_World.Python.sleep.psychoanalysis import Psychoanalysis
 
         self.psychoanalysis = Psychoanalysis(
             network=self.brain.frontal.network,
@@ -1070,7 +1078,7 @@ class Mind(
         # applies, or vetoes. Drift between the versioned sources in
         # docs/man/ and the installed pages is queued now so she sees
         # it — nothing edits her manual silently.
-        from infrastructure.man_review import ManPageReview
+        from Self_World.Python.infrastructure.man_review import ManPageReview
 
         self.man_review = ManPageReview(
             data_dir=self.data_dir,

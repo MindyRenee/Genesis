@@ -5,7 +5,8 @@ from __future__ import annotations
 import re
 
 import regex
-from infrastructure.text import collapse_ws
+
+from Self_World.Python.infrastructure.text import collapse_ws
 
 from .types import ConceptCategory, ConceptModality, Edge, RelationType
 

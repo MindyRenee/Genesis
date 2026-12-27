@@ -31,7 +31,7 @@ same dt for the same wall-clock interval. See also
 
 from __future__ import annotations
 
-from genesis_client.protocol import DT_MAX, DT_MIN
+from Self_World.Python.genesis_client.protocol import DT_MAX, DT_MIN
 
 # Mirrors of the two clocks. These are duplicated as literals on
 # purpose: a test that imports the production constant cannot catch the
@@ -139,7 +139,7 @@ def test_wave_clock_ceiling_is_not_tighter_than_the_body() -> None:
     )
     # The wave oscillator's sub-step resolution is the designed 0.1 s,
     # matched to NeuroTickParams::DEFAULT.dt.
-    from brain_waves import BrainWaveOscillator
+    from Inner_World.Python.brain_waves import BrainWaveOscillator
 
     assert BrainWaveOscillator._MAX_SUBSTEP == 0.1
     assert BrainWaveOscillator._MAX_SUBSTEP <= DT_MAX
@@ -156,7 +156,9 @@ def test_constants_match_source() -> None:
 
     root = pathlib.Path(__file__).resolve().parents[2]
 
-    tick_rs = (root / "Self_World" / "src" / "daemon" / "tick.rs").read_text(encoding="utf-8")
+    tick_rs = (root / "Self_World" / "Rust" / "src" / "daemon" / "tick.rs").read_text(
+        encoding="utf-8"
+    )
     m = re.search(r"pub const TICK_INTERVAL_MS: u64 = (\d+)", tick_rs)
     assert m, "TICK_INTERVAL_MS not found in tick.rs"
     assert int(m.group(1)) == BODY_TICK_MS
@@ -188,7 +190,7 @@ def test_substep_resolution_finer_than_either_gear_teeth() -> None:
     the wave dynamics are resolved independently of which gear is
     driving — which is the whole point of sub-stepping.
     """
-    from brain_waves import BrainWaveOscillator
+    from Inner_World.Python.brain_waves import BrainWaveOscillator
 
     body_tooth_s = BODY_TICK_MS / 1000.0
     assert BrainWaveOscillator._MAX_SUBSTEP <= body_tooth_s / 2
@@ -204,7 +206,7 @@ def test_frequencies_remain_anatomically_identifiable() -> None:
     the dominant-band decision gates learning and speech, so bands must
     not drift into each other over a long run.
     """
-    from brain_waves import BrainWave, BrainWaveOscillator
+    from Inner_World.Python.brain_waves import BrainWave, BrainWaveOscillator
 
     freqs = BrainWaveOscillator._FREQS
     assert set(freqs) == set(BrainWave)
@@ -236,7 +238,7 @@ def test_frequencies_remain_anatomically_identifiable() -> None:
 
 def test_adaptive_interval_preserves_overdrive_and_underdrive() -> None:
     """Demand is finite-only; the period—not the signal—carries bounds."""
-    from brainstem.metronome import _AdaptiveInterval
+    from Self_World.Python.brainstem.metronome import _AdaptiveInterval
 
     gate = _AdaptiveInterval(1.0, 0.2, 5.0)
     gate.drive(4.0)

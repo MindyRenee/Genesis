@@ -2,7 +2,7 @@
 
 import random
 
-from temporal_lobe.concepts.holographic import HolographicGraph
+from Self_World.Python.temporal_lobe.concepts.holographic import HolographicGraph
 
 
 def test_holographic_fidelity_measures_association_retrieval() -> None:

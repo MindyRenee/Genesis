@@ -2,7 +2,8 @@
 
 import numpy as np
 import pytest
-from sleep.inner_world import (
+
+from Self_World.Python.sleep.inner_world import (
     AffectiveFiberQualiaSpace,
     InnerWorldExperientialLatentSpace,
     InteroceptiveBaseManifold,

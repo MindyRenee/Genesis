@@ -13,8 +13,8 @@ import os
 import tempfile
 from types import SimpleNamespace
 
-from brain_waves import SleepStage
-from thalamus.events import HypnagogicState
+from Inner_World.Python.brain_waves import SleepStage
+from Self_World.Python.thalamus.events import HypnagogicState
 
 # ======================================================================
 # is_resting — the rest-state predicate
@@ -23,7 +23,7 @@ from thalamus.events import HypnagogicState
 
 def _rest_mind(sleeping=False, meditating=False, hypnagogic=None, stage=None):
     """A bare Mind carrying just the state the gate reads."""
-    from mind import Mind
+    from Self_World.Python.mind import Mind
 
     mind = Mind.__new__(Mind)
     mind._is_sleeping = sleeping
@@ -70,7 +70,7 @@ def test_is_resting_meditation_is_not_hypnagogic():
 
 def _volition_mind(sleeping=False, meditating=False, hypnagogic=None, stage=None):
     """A bare Mind — the composite the gate path reads."""
-    from mind import Mind
+    from Self_World.Python.mind import Mind
 
     mind = Mind.__new__(Mind)
     mind._is_sleeping = sleeping
@@ -95,9 +95,12 @@ def test_ready_urges_empty_while_meditating():
 
 
 def test_ready_urges_empty_while_hypnagogic():
-    """In theta the urges build but nothing discharges — held for waking."""
+    """In theta the urges build but nothing discharges — held for
+    waking. The one exception is the look urge in the awake-side
+    drowsy window (_drowsy_eyes_open): responsiveness persists
+    through sleep onset, so she may still glance."""
     mind = _volition_mind(hypnagogic=HypnagogicState(progress=0.6))
-    assert mind._filter_ready_urges(["learn", "look", "speech", "rest_eyes"]) == []
+    assert mind._filter_ready_urges(["learn", "look", "speech", "rest_eyes"]) == ["look"]
 
 
 def test_ready_urges_flow_when_awake():
@@ -136,7 +139,7 @@ def test_channel_hearing_flows_when_awake():
 
 def _full_mind(data_dir: str):
     """A real Mind with no daemon client — state flags set directly."""
-    from mind import Mind
+    from Self_World.Python.mind import Mind
 
     return Mind(os.path.join(data_dir, "genesis.sock"))
 

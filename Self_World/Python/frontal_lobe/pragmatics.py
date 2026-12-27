@@ -45,7 +45,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from infrastructure.text import is_blank
+from Self_World.Python.infrastructure.text import is_blank
 
 __all__ = ["PragmaticAnalysis", "PragmaticReasoner"]
 

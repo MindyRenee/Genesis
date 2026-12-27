@@ -19,7 +19,7 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from infrastructure._npz_io import load_npz, save_npz, str_array
+from Self_World.Python.infrastructure._npz_io import load_npz, save_npz, str_array
 
 
 def test_round_trip_preserves_arrays():

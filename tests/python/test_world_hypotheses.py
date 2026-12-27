@@ -8,8 +8,12 @@ satisfied goal that play moves past is falsified.
 
 from __future__ import annotations
 
-from frontal_lobe.reasoning.competence import GoalCondition, TaskCompetence
-from frontal_lobe.reasoning.hypotheses import Hypothesis, HypothesisLedger, transition_view
+from Self_World.Python.frontal_lobe.reasoning.competence import GoalCondition, TaskCompetence
+from Self_World.Python.frontal_lobe.reasoning.hypotheses import (
+    Hypothesis,
+    HypothesisLedger,
+    transition_view,
+)
 
 
 def _ctx(competence: TaskCompetence, state: dict):
@@ -178,7 +182,7 @@ def test_hypotheses_transfer_through_schema_matching():
 
 
 def test_schema_serialization_carries_hypotheses():
-    from frontal_lobe.reasoning.competence import TaskSchema
+    from Self_World.Python.frontal_lobe.reasoning.competence import TaskSchema
 
     competence = TaskCompetence()
     ctx = _ctx(competence, {"objects.count": 2})

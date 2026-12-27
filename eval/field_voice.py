@@ -23,7 +23,8 @@ from collections import deque
 
 import numpy as np
 import sounddevice as sd
-from infrastructure.audio_devices import capture_device
+
+from Self_World.Python.infrastructure.audio_devices import capture_device
 
 
 def _out(*args: object) -> None:

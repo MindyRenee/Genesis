@@ -34,7 +34,7 @@ import time
 from collections import deque
 from typing import Any
 
-from infrastructure.audio_devices import capture_device
+from Self_World.Python.infrastructure.audio_devices import capture_device
 
 _SAMPLE_RATE = 16000
 _BLOCK = 1024
@@ -160,7 +160,7 @@ def _get_listener() -> _FieldAudio | None:
         if _listener_failed or _listener is not None:
             return None if _listener_failed else _listener
         try:
-            from genesis_client.threads import call_on_named_thread
+            from Self_World.Python.genesis_client.threads import call_on_named_thread
 
             _listener = call_on_named_thread("field-audio", _FieldAudio, comm="g-field-aud")
         except Exception:  # noqa: BLE001 — absent channel, any cause
@@ -176,7 +176,7 @@ def apply_audio_stimulus() -> bool:
     busy, or stream dead → False, no stimulus: absent channel, never
     a healthy zero.
     """
-    from brain_waves import (
+    from Inner_World.Python.brain_waves import (
         BrainWave,
         hold_stimulus,
         reset_wave_phase,

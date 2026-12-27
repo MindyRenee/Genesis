@@ -411,9 +411,37 @@ class VolitionConfig:
                 decay=0.0003,
                 cooldown=240.0,  # at most one acting episode per 4 min
                 stimuli={
-                    "curiosity": 0.04,  # curious → wants to probe
-                    "idle_seconds": 0.02,  # idle → time to act
-                    "sustained_activity": 0.02,  # engaged → wants to do
+                    # Information gap (Lowenstein 1994): curiosity is
+                    # the discomfort between what she knows and wants
+                    # to know — the precondition for seeking.
+                    "open_problems": 0.04,
+                    "curiosity": 0.04,
+                    "boredom": 0.03,  # understimulation → foraging
+                    # Dopaminergic incentive salience: midbrain DA
+                    # fires to information prediction errors —
+                    # unexpected information is its own reward
+                    # (Litwin-Kumar et al. 2017). Tonic level here is
+                    # the wanting-for-novelty channel.
+                    "chem_dopamine": 0.03,
+                    # LC-NE adaptive gain (Aston-Jones & Cohen 2005):
+                    # moderate tonic NE biases toward disengagement
+                    # and exploration; the inverted-U's high end is
+                    # handled by threat gating, not this urge.
+                    "chem_norepinephrine": 0.02,
+                    # Basal forebrain ACh: attentional effort rises
+                    # when performance falls short of goals — the
+                    # effort channel of directed exploration.
+                    "chem_acetylcholine": 0.015,
+                    # EEG exploratory-wake signature: broad,
+                    # un-consolidated attention (volition.
+                    # _explore_wave_signal) — the state in which
+                    # sampling a new patch is cheap.
+                    "wave_explore": 0.08,
+                    "idle_seconds": 0.02,
+                    "sustained_activity": 0.02,
+                    # Sleep pressure suppresses foraging — shaped
+                    # adenosine excess above the drowsy floor.
+                    "adenosine_level": -0.06,
                 },
             ),
             # Safeguard urge — defensive drive. Unlike appetitive

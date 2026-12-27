@@ -1,7 +1,7 @@
 """Tests for conceptual blending — generic space, selective
 projection, emergent structure."""
 
-from frontal_lobe.reasoning.blending import Space, align, blend
+from Self_World.Python.frontal_lobe.reasoning.blending import Space, align, blend
 
 
 def test_generic_space_is_the_shared_structure():

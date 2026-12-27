@@ -7,26 +7,25 @@ import time
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from genesis_client import NeuroSummary
-from genesis_client.protocol import PHASE_NREM, PHASE_REM, ZONE_SLEEPING
-from genesis_client.types import CoreState
-from limbic_system.emotion import (
+from Self_World.Python.frontal_lobe.identity import EmergentIdentity, IdentityStage
+from Self_World.Python.frontal_lobe.prefrontal import CognitiveState
+from Self_World.Python.genesis_client import NeuroSummary
+from Self_World.Python.genesis_client.protocol import PHASE_NREM, PHASE_REM, ZONE_SLEEPING
+from Self_World.Python.genesis_client.types import CoreState
+from Self_World.Python.limbic_system.emotion import (
     PLASTICITY_CLOSED,
     PLASTICITY_LOW,
     EmotionalContext,
     EmotionalState,
     assess_emotion,
 )
-from temporal_lobe.base import Thought
-from temporal_lobe.concepts import NetworkTopology
-
-from frontal_lobe.identity import EmergentIdentity, IdentityStage
-from frontal_lobe.prefrontal import CognitiveState
+from Self_World.Python.temporal_lobe.base import Thought
+from Self_World.Python.temporal_lobe.concepts import NetworkTopology
 
 if TYPE_CHECKING:
-    from brain_waves import BrainWaveState
-    from limbic_system.curiosity import Question
-from brainstem.thresholds import (
+    from Inner_World.Python.brain_waves import BrainWaveState
+    from Self_World.Python.limbic_system.curiosity import Question
+from Self_World.Python.brainstem.thresholds import (
     READY_ALLOSTASIS_MAX,
     WARN_ADENOSINE,
     WARN_AROUSAL,
@@ -382,7 +381,7 @@ class StatusMixin:
         Resolving it here rather than in each consumer keeps emotion,
         brain waves, and sleep gating reading the same phase.
         """
-        from brain_waves import resolve_waking_drowsy
+        from Inner_World.Python.brain_waves import resolve_waking_drowsy
 
         if core_state.cognitive_zone == ZONE_SLEEPING:
             # The emergent phase may already be REM (cholinergic
@@ -715,7 +714,7 @@ class StatusMixin:
         would report slow-wave N3 for the entire night while
         consolidation ran the full N1→N2→N3→N2→REM architecture.
         """
-        from brain_waves import assess_brain_waves
+        from Inner_World.Python.brain_waves import assess_brain_waves
 
         if core_state is None:
             core_state = self.client.get_state()
@@ -801,7 +800,7 @@ class StatusMixin:
         try:
             waves = self.brain_waves(core_state=core)
             dominant = waves.dominant.value
-            from brain_waves import BrainWave
+            from Inner_World.Python.brain_waves import BrainWave
 
             # Slow-wave dominance while nominally awake is the same
             # state volition refuses to act in — not alert enough for
@@ -900,7 +899,7 @@ class StatusMixin:
         """
         result = self.learner.fetch_docs(query, language)
         emo = self.feel()
-        from temporal_lobe.base import Thought as _Thought
+        from Self_World.Python.temporal_lobe.base import Thought as _Thought
 
         if result is None:
             thought = _Thought(

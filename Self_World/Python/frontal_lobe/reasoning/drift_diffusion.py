@@ -57,7 +57,7 @@ import math
 import random
 from dataclasses import dataclass, field
 
-from brain_waves import BrainWave, BrainWaveState
+from Inner_World.Python.brain_waves import BrainWave, BrainWaveState
 
 __all__ = ["DecisionResult", "DriftDiffusionModel", "EvidenceAccumulator"]
 

@@ -12,10 +12,9 @@ import math
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from temporal_lobe.light_cones import SpacetimeEvent, WorldDomain
-from temporal_lobe.spacetime_workspace import SpacetimeWorkspace
-
-from parietal_lobe.epipolar import TwoViewReport
+from Self_World.Python.parietal_lobe.epipolar import TwoViewReport
+from Self_World.Python.temporal_lobe.light_cones import SpacetimeEvent, WorldDomain
+from Self_World.Python.temporal_lobe.spacetime_workspace import SpacetimeWorkspace
 
 
 @dataclass(frozen=True, slots=True)

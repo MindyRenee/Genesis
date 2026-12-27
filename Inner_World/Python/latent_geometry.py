@@ -267,9 +267,11 @@ class SelfLatentSpaceArchitecture:
         self.grassmannian = GrassmannianSubspaceModule(total_dim, subspace_dim)
         self.consistency_geometry = SelfConsistencyInformationGeometry(total_dim)
         self.autopoietic_flow = AutopoieticSymplecticFlow(total_dim, flow_stiffness)
-        from latent_spaces.boundaries import LatentSpaceGraph
-        from personal_latent_spacetime import LatentDomain as PersonalLatentDomain
-        from personal_latent_spacetime import PersonalLatentSpacetime
+        from Inner_World.Python.latent_spaces.boundaries import LatentSpaceGraph
+        from Inner_World.Python.personal_latent_spacetime import (
+            LatentDomain as PersonalLatentDomain,
+        )
+        from Inner_World.Python.personal_latent_spacetime import PersonalLatentSpacetime
 
         # Personal latent spacetime — independent self/inner/outer metrics.
         self.personal_spacetime = PersonalLatentSpacetime(

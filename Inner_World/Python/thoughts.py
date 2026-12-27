@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any
 
-from reflection import Insight
+from Inner_World.Python.reflection import Insight
 
 __all__ = ["SpontaneousThought", "ThoughtChainType"]
 
@@ -154,7 +154,7 @@ class SpontaneousThought:
         """
         meta = self.metadata
         if meta is not None and (meta.get("knowledge") is not None or meta.get("self_fragments")):
-            from temporal_lobe.base import Thought as _Thought
+            from Self_World.Python.temporal_lobe.base import Thought as _Thought
 
             thought = _Thought(
                 content=self.content,

@@ -7,12 +7,13 @@ from collections import deque
 from dataclasses import dataclass
 
 import pytest
-from frontal_lobe.reasoning import Reasoner, ReasoningType
-from genesis_client.types import NeuroSummary, RecentEpisode
-from limbic_system.emotion import EmotionalState
-from mind import Mind
-from sleep.dream_synthesis import DreamInsight, DreamProposal, DreamSynthesis
-from temporal_lobe.concepts import ConceptNetwork, RelationType
+
+from Self_World.Python.frontal_lobe.reasoning import Reasoner, ReasoningType
+from Self_World.Python.genesis_client.types import NeuroSummary, RecentEpisode
+from Self_World.Python.limbic_system.emotion import EmotionalState
+from Self_World.Python.mind import Mind
+from Self_World.Python.sleep.dream_synthesis import DreamInsight, DreamProposal, DreamSynthesis
+from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, RelationType
 
 logger = logging.getLogger(__name__)
 
@@ -694,7 +695,7 @@ class _MockDreamClient:
         """Retrieve episode."""
         if ep_id in self._episodes:
             return _MockEpisode(episode_id=ep_id, text=self._episodes[ep_id])
-        from genesis_client.exceptions import EpisodeNotFound
+        from Self_World.Python.genesis_client.exceptions import EpisodeNotFound
 
         raise EpisodeNotFound(f"episode {ep_id} not found")
 
@@ -980,7 +981,7 @@ def test_sleep_aid_emits_correct_impulses():
     signal up, VLPO GABA up, and the HPA drive (cortisol) relieved —
     and relieves the HPA drive (cortisol). Wake-side withdrawal is
     delegated to the daemon's coupling matrix, not sent directly."""
-    from genesis_client.protocol import (
+    from Self_World.Python.genesis_client.protocol import (
         CHEM_CORTISOL,
         CHEM_GABA,
         CHEM_HISTAMINE,
@@ -1010,7 +1011,7 @@ def test_sleep_aid_sends_primary_sleep_drives():
     (VLPO's own transmitter) at full impulse strength. Orexin — the
     wake side's latch — is withdrawn through the coupling matrix, so
     no direct orexin impulse is expected."""
-    from genesis_client.protocol import CHEM_GABA, CHEM_MELATONIN, CHEM_OREXIN
+    from Self_World.Python.genesis_client.protocol import CHEM_GABA, CHEM_MELATONIN, CHEM_OREXIN
 
     with tempfile.TemporaryDirectory() as data_dir:
         mind = _make_mind_sleep_aid(data_dir)
@@ -1062,7 +1063,7 @@ def test_sleep_aid_wakes_from_meditation():
 
 def test_sleep_aid_sets_sleeping_zone():
     """sleep_aid() should set the zone to SLEEPING."""
-    from genesis_client.protocol import ZONE_SLEEPING
+    from Self_World.Python.genesis_client.protocol import ZONE_SLEEPING
 
     with tempfile.TemporaryDirectory() as data_dir:
         mind = _make_mind_sleep_aid(data_dir)
@@ -1126,8 +1127,8 @@ class _WakeReadinessMockClient(_MockClient):
 
     def get_phase(self):
         """Return a mock PhaseInfo — the desync check reads this."""
-        from genesis_client.protocol import PHASE_ACTIVE, PHASE_NREM, PHASE_REM
-        from genesis_client.types import PhaseInfo
+        from Self_World.Python.genesis_client.protocol import PHASE_ACTIVE, PHASE_NREM, PHASE_REM
+        from Self_World.Python.genesis_client.types import PhaseInfo
 
         return PhaseInfo(
             phase={"nrem": PHASE_NREM, "rem": PHASE_REM}.get(self._phase, PHASE_ACTIVE),
@@ -1176,8 +1177,8 @@ def test_wake_readiness_returns_ready_when_awake():
 
 def test_wake_readiness_blocks_on_n3():
     """wake_readiness() should return False when in N3 deep sleep."""
-    from brain_waves import SleepStage
-    from brainstem.architecture import SleepCycleTracker
+    from Inner_World.Python.brain_waves import SleepStage
+    from Self_World.Python.brainstem.architecture import SleepCycleTracker
 
     with tempfile.TemporaryDirectory() as data_dir:
         mind = _make_wake_readiness_mind(data_dir)
@@ -1234,8 +1235,8 @@ def test_wake_readiness_blocks_on_low_bdnf():
 
 def test_wake_readiness_ready_when_all_signals_pass():
     """wake_readiness() should return True when all signals indicate readiness."""
-    from brain_waves import SleepStage
-    from brainstem.architecture import SleepCycleTracker
+    from Inner_World.Python.brain_waves import SleepStage
+    from Self_World.Python.brainstem.architecture import SleepCycleTracker
 
     with tempfile.TemporaryDirectory() as data_dir:
         mind = _make_wake_readiness_mind(data_dir, adenosine=0.1, cortisol=0.03, bdnf=0.5)
@@ -1302,7 +1303,7 @@ def test_failed_onset_wakes_after_drive_expires():
     """
     import time as _time
 
-    from brainstem.thresholds import (
+    from Self_World.Python.brainstem.thresholds import (
         WAKE_DESYNC_GRACE_SECONDS,
         WAKE_DESYNC_SETTLE_SECONDS,
     )
@@ -1359,7 +1360,7 @@ def _wake_stabilization_mind(data_dir: str, *, user_initiated: bool):
     mind._last_wake_user_initiated = user_initiated
     # Wake() ran before the flutter grace began — the post-wake grace
     # measures from _wake_time, and 0 would read as "just woke".
-    from brainstem.thresholds import WAKE_DESYNC_GRACE_SECONDS
+    from Self_World.Python.brainstem.thresholds import WAKE_DESYNC_GRACE_SECONDS
 
     mind._wake_time = now - WAKE_DESYNC_GRACE_SECONDS - 1.0
     return mind
@@ -1409,7 +1410,7 @@ def test_user_wake_still_sleeps_on_genuine_exhaustion():
     The exemption covers circadian pressure only — real residual sleep
     pressure overrides any wake request.
     """
-    from brainstem.thresholds import WAKE_RESCUE_ADENOSINE
+    from Self_World.Python.brainstem.thresholds import WAKE_RESCUE_ADENOSINE
 
     with tempfile.TemporaryDirectory() as data_dir:
         mind = _wake_stabilization_mind(data_dir, user_initiated=True)
@@ -1432,7 +1433,7 @@ def test_self_sleep_urge_respects_user_wake():
         mind = _wake_stabilization_mind(data_dir, user_initiated=True)
         mock = mind.client  # type: ignore[assignment]
 
-        from genesis_client.protocol import CHEM_MELATONIN
+        from Self_World.Python.genesis_client.protocol import CHEM_MELATONIN
 
         mind._perform_self_sleep()
 
@@ -1462,7 +1463,7 @@ def test_sleep_desync_uses_the_same_body_snapshot():
     """
     import time as _time
 
-    from brainstem.thresholds import WAKE_DESYNC_GRACE_SECONDS
+    from Self_World.Python.brainstem.thresholds import WAKE_DESYNC_GRACE_SECONDS
 
     with tempfile.TemporaryDirectory() as data_dir:
         mind = _make_wake_readiness_mind(data_dir, adenosine=0.1, phase="nrem")
@@ -1507,7 +1508,7 @@ def test_mind_wakes_when_body_persistently_awake():
     """
     import time as _time
 
-    from brainstem.thresholds import WAKE_DESYNC_GRACE_SECONDS
+    from Self_World.Python.brainstem.thresholds import WAKE_DESYNC_GRACE_SECONDS
 
     with tempfile.TemporaryDirectory() as data_dir:
         mind = _make_wake_readiness_mind(data_dir, adenosine=0.1, phase="active")
@@ -1643,7 +1644,7 @@ def test_restored_sleep_follows_a_woken_body():
     """
     import time as _time
 
-    from brainstem.thresholds import WAKE_DESYNC_GRACE_SECONDS
+    from Self_World.Python.brainstem.thresholds import WAKE_DESYNC_GRACE_SECONDS
 
     with tempfile.TemporaryDirectory() as data_dir:
         mind = _make_wake_readiness_mind(data_dir, adenosine=0.3, phase="active")
@@ -1697,11 +1698,11 @@ def test_restored_sleep_first_awake_observation_starts_grace():
 
 def _make_inner_life_for_lucid(seed: int = 42):
     """Build an InnerLife with a small network for lucid dream tests."""
-    from frontal_lobe.reasoning import Reasoner
-    from limbic_system.curiosity import Curiosity
-    from reflection import Reflection
-    from sleep.inner_life import InnerLife
-    from temporal_lobe.concepts import ConceptNetwork, RelationType
+    from Inner_World.Python.reflection import Reflection
+    from Self_World.Python.frontal_lobe.reasoning import Reasoner
+    from Self_World.Python.limbic_system.curiosity import Curiosity
+    from Self_World.Python.sleep.inner_life import InnerLife
+    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, RelationType
 
     net = ConceptNetwork()
     for name in ("alpha", "beta", "gamma", "delta", "epsilon"):
@@ -1716,7 +1717,7 @@ def _make_inner_life_for_lucid(seed: int = 42):
 
 def _nrem_summary(arousal: float = 0.15) -> NeuroSummary:
     """A NeuroSummary simulating NREM sleep (low arousal)."""
-    from genesis_client.protocol import PHASE_NREM
+    from Self_World.Python.genesis_client.protocol import PHASE_NREM
 
     return NeuroSummary(
         arousal=arousal,
@@ -1842,11 +1843,11 @@ def _make_emotion() -> EmotionalState:
 
 def _make_inner_life_for_dream_composition():
     """InnerLife over a network holding a speakable/unspeakable pair."""
-    from frontal_lobe.reasoning import Reasoner
-    from limbic_system.curiosity import Curiosity
-    from reflection import Reflection
-    from sleep.inner_life import InnerLife
-    from temporal_lobe.concepts import ConceptNetwork, RelationType
+    from Inner_World.Python.reflection import Reflection
+    from Self_World.Python.frontal_lobe.reasoning import Reasoner
+    from Self_World.Python.limbic_system.curiosity import Curiosity
+    from Self_World.Python.sleep.inner_life import InnerLife
+    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, RelationType
 
     net = ConceptNetwork()
     net.add_concept(
@@ -1910,7 +1911,7 @@ def test_dream_thought_chain_seeds_survive_anchor_only_content():
     look like it mentions a single concept, and every chain after the
     first link would collapse.
     """
-    from thoughts import SpontaneousThought
+    from Inner_World.Python.thoughts import SpontaneousThought
 
     il = _make_inner_life_for_dream_composition()
     thought = SpontaneousThought(
@@ -1942,8 +1943,8 @@ def test_dream_thought_speech_never_contains_the_raw_pair():
     """
     import time
 
-    from frontal_lobe.generator import GenerativeLanguage
-    from frontal_lobe.self_model import PersonalityTraits, SelfModel
+    from Self_World.Python.frontal_lobe.generator import GenerativeLanguage
+    from Self_World.Python.frontal_lobe.self_model import PersonalityTraits, SelfModel
 
     il = _make_inner_life_for_dream_composition()
     engine = GenerativeLanguage(
@@ -1983,9 +1984,9 @@ def test_echoed_placeholder_is_suppressed_despite_grammar_decoration():
     """
     import time
 
-    from frontal_lobe.generator import GenerativeLanguage
-    from frontal_lobe.self_model import PersonalityTraits, SelfModel
-    from thoughts import SpontaneousThought
+    from Inner_World.Python.thoughts import SpontaneousThought
+    from Self_World.Python.frontal_lobe.generator import GenerativeLanguage
+    from Self_World.Python.frontal_lobe.self_model import PersonalityTraits, SelfModel
 
     # No definition, no edges, noisy target: composition can only echo.
     net = ConceptNetwork()
@@ -2031,7 +2032,7 @@ def test_n3_pass_tolerates_dangling_edge_endpoints():
     detect_semantic_hubs' BFS (sigma/pred are built over live ids only)
     and inside topology community detection (labels[neighbor]).
     """
-    from temporal_lobe.concepts import NetworkTopology
+    from Self_World.Python.temporal_lobe.concepts import NetworkTopology
 
     net = ConceptNetwork()
     net.add_concept("animal")
@@ -2062,8 +2063,8 @@ def test_sleep_processes_close_on_stage_leave():
     interrupted sleep does not run stale physiology later."""
     from unittest.mock import MagicMock
 
-    from brain_waves import SleepStage
-    from sleep.wake_cycle import SleepMixin
+    from Inner_World.Python.brain_waves import SleepStage
+    from Self_World.Python.sleep.wake_cycle import SleepMixin
 
     def _proc():
         yield {"a": 1}
@@ -2102,7 +2103,7 @@ def _gate_mind(headless: bool, sleeping: bool, hypnagogic: object, stage=None):
     from types import SimpleNamespace
     from unittest.mock import MagicMock
 
-    from sleep.wake_cycle import SleepMixin
+    from Self_World.Python.sleep.wake_cycle import SleepMixin
 
     mind = SleepMixin.__new__(SleepMixin)
     mind._headless = headless
@@ -2129,8 +2130,8 @@ def test_gate_open_when_awake_both_modes():
 def test_gate_interactive_hypnagogia_stays_open():
     """A session keeps the N1 exemption: responsiveness persists
     through sleep onset (Ogilvie 1989) — someone is at the prompt."""
-    from brain_waves import SleepStage
-    from thalamus.events import HypnagogicState
+    from Inner_World.Python.brain_waves import SleepStage
+    from Self_World.Python.thalamus.events import HypnagogicState
 
     # Awake-side drift.
     mind = _gate_mind(False, sleeping=False, hypnagogic=HypnagogicState(progress=0.4))
@@ -2142,7 +2143,7 @@ def test_gate_interactive_hypnagogia_stays_open():
 
 def test_gate_interactive_established_sleep_closes():
     """N2 and beyond close the gate in a session too — unchanged."""
-    from brain_waves import SleepStage
+    from Inner_World.Python.brain_waves import SleepStage
 
     for stage in (SleepStage.N2, SleepStage.N3, SleepStage.REM):
         mind = _gate_mind(False, sleeping=True, hypnagogic=None, stage=stage)
@@ -2152,8 +2153,8 @@ def test_gate_interactive_established_sleep_closes():
 def test_gate_headless_hypnagogia_closes_both_sides():
     """Resident: the gate shuts the moment hypnagogia begins — the
     relay quiets ahead of the cortex like a brain's (Magnin 2010)."""
-    from brain_waves import SleepStage
-    from thalamus.events import HypnagogicState
+    from Inner_World.Python.brain_waves import SleepStage
+    from Self_World.Python.thalamus.events import HypnagogicState
 
     # Awake-side drift — still nominally awake, already gated.
     mind = _gate_mind(True, sleeping=False, hypnagogic=HypnagogicState(progress=0.2))
@@ -2165,7 +2166,7 @@ def test_gate_headless_hypnagogia_closes_both_sides():
 
 def test_gate_headless_established_sleep_closes():
     """Established sleep stays closed in resident mode as well."""
-    from brain_waves import SleepStage
+    from Inner_World.Python.brain_waves import SleepStage
 
     for stage in (SleepStage.N2, SleepStage.N3, SleepStage.REM):
         mind = _gate_mind(True, sleeping=True, hypnagogic=None, stage=stage)
@@ -2186,8 +2187,8 @@ def _thought_gen_life(*, phase_name: str, fold=None, fold_channel: bool = True):
     """
     from types import SimpleNamespace
 
-    from sleep.inner_life import InnerLife
-    from thalamus.events import SleepInertia
+    from Self_World.Python.sleep.inner_life import InnerLife
+    from Self_World.Python.thalamus.events import SleepInertia
 
     il = InnerLife.__new__(InnerLife)
     il._get_emotion = lambda: SimpleNamespace()
@@ -2206,7 +2207,7 @@ def _thought_gen_life(*, phase_name: str, fold=None, fold_channel: bool = True):
 
 
 def _fold(*, position: float, bistable: bool):
-    from genesis_client.types import FoldMargins
+    from Self_World.Python.genesis_client.types import FoldMargins
 
     return FoldMargins(
         h=0.0,
@@ -2235,7 +2236,7 @@ def test_hypnagogic_progress_tracks_the_band_coordinate():
     """Progress is the measured position through the band, not a
     counter — it advances as h approaches the wake fold and retreats
     when the homeostat eases."""
-    from thalamus.events import HypnagogicState
+    from Self_World.Python.thalamus.events import HypnagogicState
 
     il = _thought_gen_life(
         phase_name="drowsy",
@@ -2266,7 +2267,7 @@ def test_hypnagogia_past_the_wake_fold_completes():
 def test_hypnagogia_not_claimed_on_monostable_wake():
     """Below the band there is no transition — deep wake stays clean
     of the hypnagogic state."""
-    from thalamus.events import HypnagogicState
+    from Self_World.Python.thalamus.events import HypnagogicState
 
     il = _thought_gen_life(
         phase_name="awake",

@@ -69,7 +69,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from itertools import count
 
-from frontal_lobe.reasoning.logic import (
+from Self_World.Python.frontal_lobe.reasoning.logic import (
     MAX_ATOMS,
     Atom,
     Categorical,

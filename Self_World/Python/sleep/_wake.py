@@ -2,9 +2,9 @@ import sys
 import time
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from genesis_client.client import GenesisClient
-from infrastructure.config import default_data_dir
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+from Self_World.Python.genesis_client.client import GenesisClient
+from Self_World.Python.infrastructure.config import default_data_dir
 
 c = GenesisClient(str(default_data_dir() / "genesis.sock"))
 c.connect()

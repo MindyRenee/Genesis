@@ -10,19 +10,19 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
-from brain_waves import BrainWave, BrainWaveState
-from frontal_lobe.prefrontal import CognitiveState
-from limbic_system.emotion import EmotionalState
-from memory import MemoryContext
-from metacognitive_model import (
+from Inner_World.Python.brain_waves import BrainWave, BrainWaveState
+from Inner_World.Python.memory import MemoryContext
+from Inner_World.Python.metacognitive_model import (
     CognitiveProcessModel,
     MetacognitiveFeedback,
     MetacognitivePrediction,
 )
-from perception import Intent, Perception, QuestionType
-from reflection import Insight, Reflection
-from temporal_lobe.base import Thought
-from temporal_lobe.concepts import ConceptNetwork
+from Inner_World.Python.reflection import Insight, Reflection
+from Self_World.Python.frontal_lobe.prefrontal import CognitiveState
+from Self_World.Python.limbic_system.emotion import EmotionalState
+from Self_World.Python.perception import Intent, Perception, QuestionType
+from Self_World.Python.temporal_lobe.base import Thought
+from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
 
 
 def _make_state(
@@ -210,7 +210,7 @@ def test_spawn_level_on_sustained_surprise() -> None:
     predict this, so its surprise stays high, and after enough cycles
     a new level should spawn.
     """
-    from metacognitive_model import SPAWN_PERSISTENCE
+    from Inner_World.Python.metacognitive_model import SPAWN_PERSISTENCE
 
     model = CognitiveProcessModel()
     state = _make_state()
@@ -239,7 +239,7 @@ def test_prune_level_on_sustained_predictability() -> None:
     outcomes very consistent. The spawned level should eventually
     be pruned because it's no longer adding information.
     """
-    from metacognitive_model import PRUNE_MIN_AGE
+    from Inner_World.Python.metacognitive_model import PRUNE_MIN_AGE
 
     model = CognitiveProcessModel()
     state = _make_state()
@@ -271,7 +271,7 @@ def test_prune_level_on_sustained_predictability() -> None:
 
 def test_depth_never_exceeds_max() -> None:
     """The model never exceeds MAX_LEVELS."""
-    from metacognitive_model import MAX_LEVELS
+    from Inner_World.Python.metacognitive_model import MAX_LEVELS
 
     model = CognitiveProcessModel()
     state = _make_state()

@@ -12,12 +12,13 @@ import os
 from pathlib import Path
 
 import pytest
-from temporal_lobe.concepts import ConceptNetwork
-from tools.explorer import (
+
+from Outer_World.Python.tools.explorer import (
     MAX_FILE_SIZE,
     Explorer,
     default_allowed_roots,
 )
+from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
 
 
 def _explorer(root: Path, roots: list[str] | None = None) -> Explorer:

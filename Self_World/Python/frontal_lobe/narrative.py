@@ -36,11 +36,10 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from enum import Enum
 
-from brain_waves import BrainWave, BrainWaveState
-from limbic_system.emotion import EmotionalState
-from temporal_lobe.concepts import ConceptNetwork
-
-from frontal_lobe.self_model import PersonalityTraits, SelfModel
+from Inner_World.Python.brain_waves import BrainWave, BrainWaveState
+from Self_World.Python.frontal_lobe.self_model import PersonalityTraits, SelfModel
+from Self_World.Python.limbic_system.emotion import EmotionalState
+from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
 
 logger = logging.getLogger(__name__)
 

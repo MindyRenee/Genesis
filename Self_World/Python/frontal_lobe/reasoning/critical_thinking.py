@@ -63,7 +63,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import TYPE_CHECKING
 
-from temporal_lobe.concepts import ConceptNetwork, Edge, RelationType
+from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, Edge, RelationType
 
 from .reasoner import ReasoningResult
 

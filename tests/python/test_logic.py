@@ -3,7 +3,8 @@ mental-model enumeration, AGM revision, Ramsey conditionals,
 minimal abduction, and categorical syllogisms."""
 
 import pytest
-from frontal_lobe.reasoning.logic import (
+
+from Self_World.Python.frontal_lobe.reasoning.logic import (
     MAX_ATOMS,
     Categorical,
     Quantifier,
@@ -160,7 +161,7 @@ def test_double_negation_collapses():
 
 def test_constants_absorb():
     p = atom("p")
-    from frontal_lobe.reasoning.logic import BOTTOM, TOP
+    from Self_World.Python.frontal_lobe.reasoning.logic import BOTTOM, TOP
 
     assert and_(p, TOP) == p
     assert or_(p, BOTTOM) == p

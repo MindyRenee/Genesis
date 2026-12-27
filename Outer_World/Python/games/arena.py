@@ -28,7 +28,7 @@ import logging
 import random
 from typing import Any
 
-from games.official import Board, GameOffer, GamesUnavailable
+from Outer_World.Python.games.official import Board, GameOffer, GamesUnavailable
 
 logger = logging.getLogger(__name__)
 
@@ -283,6 +283,6 @@ def default_games(**official_kwargs: Any) -> CombinedGames:
     Keyword arguments pass through to ``OfficialGames`` (mode,
     environments_dir, recordings_dir).
     """
-    from games.official import OfficialGames
+    from Outer_World.Python.games.official import OfficialGames
 
     return CombinedGames(OfficialGames(**official_kwargs), ArenaGames())

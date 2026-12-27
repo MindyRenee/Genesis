@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from parietal_lobe.math import arithmetic
+from Self_World.Python.parietal_lobe.math import arithmetic
 
 
 def test_digit_and_symbol_dialect():

@@ -12,8 +12,9 @@ import logging
 from pathlib import Path
 
 import numpy as np
-from infrastructure._npz_io import save_npz
-from infrastructure.config import default_data_dir
+
+from Self_World.Python.infrastructure._npz_io import save_npz
+from Self_World.Python.infrastructure.config import default_data_dir
 
 logger = logging.getLogger(__name__)
 

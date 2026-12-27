@@ -7,7 +7,7 @@ lifecycle, and sleep-wake mixins that implement the autonomic loop.
 
 from __future__ import annotations
 
-from brainstem.module_sampler import ModuleSampler
+from Self_World.Python.brainstem.module_sampler import ModuleSampler
 
 
 class Brainstem:

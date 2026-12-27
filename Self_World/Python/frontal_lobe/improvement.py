@@ -100,10 +100,10 @@ from enum import Enum
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar
 
-from tools.framework import get_tools
+from Outer_World.Python.tools.framework import get_tools
 
 if TYPE_CHECKING:
-    from temporal_lobe.concepts import ConceptNetwork
+    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
 
 logger = logging.getLogger(__name__)
 
@@ -773,11 +773,11 @@ class SelfImprovement:
     }
 
     # Rust subtree of her own crate — repo-relative, so it can only
-    # ever match <project_root>/Self_World/src: callers normalize
+    # ever match <project_root>/Self_World/Rust/src: callers normalize
     # file_path and reject absolute paths and "..", so a
-    # "Self_World/src/" prefix cannot reach /usr/src,
+    # "Self_World/Rust/src/" prefix cannot reach /usr/src,
     # ~/.cargo/registry, or any other crate on the machine.
-    _RUST_SOURCE_DIR: ClassVar[str] = "Self_World/src/"
+    _RUST_SOURCE_DIR: ClassVar[str] = "Self_World/Rust/src/"
 
     @classmethod
     def _is_own_source(cls, file_path: str) -> bool:

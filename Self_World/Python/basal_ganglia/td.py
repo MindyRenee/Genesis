@@ -161,7 +161,7 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass
 
-from temporal_lobe.concepts import ConceptNetwork
+from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
 
 __all__ = ["TDLearner", "TDTransition"]
 

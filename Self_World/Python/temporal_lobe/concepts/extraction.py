@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, Any
 
-from infrastructure.text import sentences as _sentences
+from Self_World.Python.infrastructure.text import sentences as _sentences
 
 from .classify import (
     _BREAK_TOKENS,
@@ -181,7 +181,7 @@ class ExtractionMixin:
         # water"). -s forms break only before a function word since
         # they may be plural nouns ("trade talks").
         # Lazy import: keeps the morphology edge out of module load.
-        from temporal_lobe.morphology import is_verb_form
+        from Self_World.Python.temporal_lobe.morphology import is_verb_form
 
         for i in range(len(classified)):
             role, w, pos = classified[i]

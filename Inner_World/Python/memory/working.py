@@ -64,8 +64,8 @@ from collections import deque
 from dataclasses import dataclass, field
 from typing import Any
 
-from brain_waves import BrainWave, BrainWaveState
-from genesis_client import NeuroSummary
+from Inner_World.Python.brain_waves import BrainWave, BrainWaveState
+from Self_World.Python.genesis_client import NeuroSummary
 
 __all__ = [
     "CentralExecutive",

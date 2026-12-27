@@ -60,7 +60,7 @@ except ImportError:  # pragma: no cover - platform without OpenCV
     cv2 = None
 
 if TYPE_CHECKING:
-    from limbic_system.emotion import EmotionalState
+    from Self_World.Python.limbic_system.emotion import EmotionalState
 
 # The public name stays ``cairo``; typed Any because the module is
 # optional and every use is gated on _CAIRO_AVAILABLE.

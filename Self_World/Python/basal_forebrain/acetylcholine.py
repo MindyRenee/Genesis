@@ -323,7 +323,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from genesis_client.protocol import CHEM_ACETYLCHOLINE
+from Self_World.Python.genesis_client.protocol import CHEM_ACETYLCHOLINE
 
 __all__ = ["CHEM_ACETYLCHOLINE", "Acetylcholine"]
 

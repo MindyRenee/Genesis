@@ -29,7 +29,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from tools.framework import Tool, ToolRegistry, ToolResult
+from Outer_World.Python.tools.framework import Tool, ToolRegistry, ToolResult
 
 __all__ = ["register_workstation_tools"]
 

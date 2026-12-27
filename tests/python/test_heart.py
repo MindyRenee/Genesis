@@ -2,7 +2,7 @@
 
 from types import SimpleNamespace
 
-from brainstem.heart import (
+from Self_World.Python.brainstem.heart import (
     _KEEP_CEIL,
     _KEEP_FLOOR,
     _KEEPER_NUDGE,
@@ -12,7 +12,7 @@ from brainstem.heart import (
     _PULSE_MOD_HZ,
     Heart,
 )
-from genesis_client.protocol import (
+from Self_World.Python.genesis_client.protocol import (
     CHEM_NOREPINEPHRINE,
     CHEM_OREXIN,
 )
@@ -162,7 +162,7 @@ def test_disarm_restores_static_depth():
 
 def test_meditation_takes_up_the_pulse_and_waking_releases_it():
     """The keep rides the sit: /meditate arms it, wake disarms it."""
-    from sleep.meditation import MeditationMixin
+    from Self_World.Python.sleep.meditation import MeditationMixin
 
     heart_client = _FakeClient(probe=_probe())
     heart = _heart(heart_client)
@@ -200,7 +200,7 @@ def test_the_lucid_drive_beats_while_armed_and_stops_when_released():
     heart.arm_hypnagogic()
     heart.tick(now=5.0)
     heart.tick(now=10.0)
-    from brainstem.heart import _LUCID_DRIVE
+    from Self_World.Python.brainstem.heart import _LUCID_DRIVE
 
     assert drives == [_LUCID_DRIVE, _LUCID_DRIVE]
     heart.disarm_hypnagogic()

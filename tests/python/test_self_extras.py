@@ -8,10 +8,15 @@ from collections.abc import Generator
 from pathlib import Path
 
 import pytest
-from growth_ledger import GrowthLedger, GrowthMilestone
-from temporal_lobe.concepts import ConceptNetwork, RelationType
-from tools.code_learner import CodeLearner, CodeLearningResult, FileLearningResult
-from tools.explorer import Explorer
+
+from Outer_World.Python.tools.code_learner import (
+    CodeLearner,
+    CodeLearningResult,
+    FileLearningResult,
+)
+from Outer_World.Python.tools.explorer import Explorer
+from Self_World.Python.growth_ledger import GrowthLedger, GrowthMilestone
+from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, RelationType
 
 logger = logging.getLogger(__name__)
 
@@ -535,7 +540,7 @@ def test_max_files_limit(temp_project) -> None:
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 PY_DIR = PROJECT_ROOT / "Self_World"
-RUST_DIR = PROJECT_ROOT / "Self_World" / "src"
+RUST_DIR = PROJECT_ROOT / "Self_World" / "Rust" / "src"
 
 
 def _make_learner(root: str | Path | None = None) -> CodeLearner:

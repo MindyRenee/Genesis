@@ -50,7 +50,7 @@ import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from temporal_lobe.concepts import ConceptNetwork, Edge, RelationType
+from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, Edge, RelationType
 
 if TYPE_CHECKING:
     from .critical_thinking import CriticalAssessment

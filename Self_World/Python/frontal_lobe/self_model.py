@@ -39,9 +39,9 @@ from collections import deque
 from dataclasses import dataclass, field
 from typing import Any, ClassVar
 
-from genesis_client.protocol import SENSOR_NAMES
-from infrastructure.config import default_data_dir
-from temporal_lobe.concepts import RelationType
+from Self_World.Python.genesis_client.protocol import SENSOR_NAMES
+from Self_World.Python.infrastructure.config import default_data_dir
+from Self_World.Python.temporal_lobe.concepts import RelationType
 
 __all__ = [
     "AgencyDetector",
@@ -423,7 +423,7 @@ class ComputationalSubstrate:
 
     def rest_energy_joules(self, mass_kg: float) -> float:
         """Physical rest energy E=mc² for a real mass, in joules."""
-        from latent_spaces.boundaries import energy_from_mass
+        from Inner_World.Python.latent_spaces.boundaries import energy_from_mass
 
         return energy_from_mass(mass_kg)
 

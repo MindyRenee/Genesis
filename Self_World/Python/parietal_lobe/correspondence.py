@@ -59,11 +59,8 @@ from dataclasses import dataclass
 from enum import Enum, auto
 from typing import TYPE_CHECKING
 
-from temporal_lobe.comprehension import SemanticRole
-from temporal_lobe.morphology import deconjugate_verb
-
-from parietal_lobe.belief import Beta
-from parietal_lobe.situation_model import (
+from Self_World.Python.parietal_lobe.belief import Beta
+from Self_World.Python.parietal_lobe.situation_model import (
     _AFRAID_RE,
     _COPULA,
     _DIR_OF_RE,
@@ -79,11 +76,12 @@ from parietal_lobe.situation_model import (
     _norm,
     _place,
 )
+from Self_World.Python.temporal_lobe.comprehension import SemanticRole
+from Self_World.Python.temporal_lobe.morphology import deconjugate_verb
 
 if TYPE_CHECKING:
-    from temporal_lobe.comprehension import Proposition
-
-    from parietal_lobe.situation_model import SituationModel
+    from Self_World.Python.parietal_lobe.situation_model import SituationModel
+    from Self_World.Python.temporal_lobe.comprehension import Proposition
 
 #: Upper bound on tracked proposition posteriors — evicts the
 #: least-evidenced claim when full (same convention as the belief

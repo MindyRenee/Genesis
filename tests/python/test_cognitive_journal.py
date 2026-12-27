@@ -22,17 +22,18 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
 
-import genesis_cli
 import pytest
-from genesis_client.ltm_index import scan_ltm_index
-from journal import (
+
+import Self_World.Python.genesis_cli as genesis_cli
+from Self_World.Python.genesis_client.ltm_index import scan_ltm_index
+from Self_World.Python.journal import (
     JOURNAL_FILENAME,
     CognitiveJournal,
     record_error,
     record_event,
     set_active,
 )
-from mind import Mind
+from Self_World.Python.mind import Mind
 
 
 def _read_events(path: Path) -> list[dict]:

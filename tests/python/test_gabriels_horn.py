@@ -11,7 +11,8 @@ from __future__ import annotations
 import itertools
 
 import pytest
-from latent_spaces.gabriels_horn import GabrielHornMemory
+
+from Inner_World.Python.latent_spaces.gabriels_horn import GabrielHornMemory
 
 
 def _store(horn: GabrielHornMemory, eid: int, text: str, salience: float = 0.5) -> None:

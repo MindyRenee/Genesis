@@ -7,14 +7,19 @@ from types import SimpleNamespace
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from games import sight
-from games.arcade import Arcade
-from games.directions import directions
-from games.memory import GameMemory
-from games.official import Board, GameOffer, GamesUnavailable, board_from_observation
-from genesis_client.protocol import CHEM_DOPAMINE
-from tools.framework import ToolRegistry
-from workstation.environment import OuterEnvironment
+from Outer_World.Python.games import sight
+from Outer_World.Python.games.arcade import Arcade
+from Outer_World.Python.games.directions import directions
+from Outer_World.Python.games.memory import GameMemory
+from Outer_World.Python.games.official import (
+    Board,
+    GameOffer,
+    GamesUnavailable,
+    board_from_observation,
+)
+from Outer_World.Python.tools.framework import ToolRegistry
+from Outer_World.Python.workstation.environment import OuterEnvironment
+from Self_World.Python.genesis_client.protocol import CHEM_DOPAMINE
 
 
 class _Session:

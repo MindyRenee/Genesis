@@ -7,17 +7,18 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import pytest
-from games.arcade import Arcade
-from games.arena import (
+
+from Outer_World.Python.games.arcade import Arcade
+from Outer_World.Python.games.arena import (
     ARENA_PREFIX,
     ArenaGames,
     ArenaSession,
     CombinedGames,
     default_games,
 )
-from games.official import GameOffer, GamesUnavailable
-from tools.framework import ToolRegistry
-from workstation.environment import OuterEnvironment
+from Outer_World.Python.games.official import GameOffer, GamesUnavailable
+from Outer_World.Python.tools.framework import ToolRegistry
+from Outer_World.Python.workstation.environment import OuterEnvironment
 
 pyspiel = pytest.importorskip("pyspiel")
 

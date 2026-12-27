@@ -143,7 +143,7 @@ class ManPagesMixin:
         recites.
         """
         try:
-            from tools.source_registry import ManPageSource
+            from Outer_World.Python.tools.source_registry import ManPageSource
 
             source = ManPageSource()
             learned: list[str] = []

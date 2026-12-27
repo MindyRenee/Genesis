@@ -16,8 +16,8 @@ from __future__ import annotations
 
 import random
 
-from limbic_system.emotion import EmotionalState
-from temporal_lobe.concepts import ConceptNetwork, is_world_concept
+from Self_World.Python.limbic_system.emotion import EmotionalState
+from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, is_world_concept
 
 
 class QuestionComposer:

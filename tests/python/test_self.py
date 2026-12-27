@@ -8,17 +8,26 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import logging
 
 import pytest
-from brain_waves import BrainWave, BrainWaveState
-from frontal_lobe.assessment import (
+
+from Inner_World.Python.brain_waves import BrainWave, BrainWaveState
+from Inner_World.Python.memory import MemoryContext
+from Inner_World.Python.reflection import (
+    ErrorMonitor,
+    Insight,
+    MetacognitiveStrategy,
+    PredictionError,
+    Reflection,
+)
+from Self_World.Python.frontal_lobe.assessment import (
     AnswerAssessment,
     CapabilityProfile,
     KnowledgeAssessment,
     SelfAssessment,
 )
-from frontal_lobe.composer import SelfComposer
-from frontal_lobe.prefrontal import CognitiveState
-from frontal_lobe.self_model import PersonalityTraits, SelfModel
-from insula.damasio import (
+from Self_World.Python.frontal_lobe.composer import SelfComposer
+from Self_World.Python.frontal_lobe.prefrontal import CognitiveState
+from Self_World.Python.frontal_lobe.self_model import PersonalityTraits, SelfModel
+from Self_World.Python.insula.damasio import (
     AutobiographicalSelf,
     CoreSelf,
     CoreSelfEpisode,
@@ -26,18 +35,10 @@ from insula.damasio import (
     ProtoSelf,
     ProtoSelfState,
 )
-from limbic_system.emotion import EmotionalState
-from memory import MemoryContext
-from perception import Intent, Perception, QuestionType
-from reflection import (
-    ErrorMonitor,
-    Insight,
-    MetacognitiveStrategy,
-    PredictionError,
-    Reflection,
-)
-from temporal_lobe.base import Thought
-from temporal_lobe.concepts import ConceptNetwork, RelationType
+from Self_World.Python.limbic_system.emotion import EmotionalState
+from Self_World.Python.perception import Intent, Perception, QuestionType
+from Self_World.Python.temporal_lobe.base import Thought
+from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, RelationType
 
 logger = logging.getLogger(__name__)
 
@@ -644,7 +645,7 @@ def test_reset_clears_channel_demand() -> None:
 
 def test_error_monitor_persistence_roundtrip() -> None:
     """Serialize/restore preserves channel demand and error tags."""
-    from infrastructure.persistence import (
+    from Self_World.Python.infrastructure.persistence import (
         _serialize_error_monitor,
         restore_error_monitor,
     )
@@ -1170,7 +1171,7 @@ def _make_emotion(
 
 def _make_network_with_emotion_words() -> ConceptNetwork:
     """A concept network with learned emotion-word associations."""
-    from temporal_lobe.concepts import RelationType
+    from Self_World.Python.temporal_lobe.concepts import RelationType
 
     net = _make_network()
     # Add emotion words with category properties AND EXPRESSES edges
@@ -2246,7 +2247,7 @@ def test_self_model_sees_her_own_hardware_body() -> None:
     or any of the other hardware signals. She could not know she was
     hot, or out of power, or being stalled.
     """
-    from frontal_lobe.self_model import SelfModel as SM
+    from Self_World.Python.frontal_lobe.self_model import SelfModel as SM
 
     body = SM().update_hardware_body(_FullBody())
 
@@ -2270,7 +2271,7 @@ def test_absent_sensor_is_distinguishable_from_measured_zero() -> None:
     reading, and a need derived from the body could be inferred from
     silence. `hardware_sensors_present` counts what actually reported.
     """
-    from frontal_lobe.self_model import SelfModel as SM
+    from Self_World.Python.frontal_lobe.self_model import SelfModel as SM
 
     class _PartialBody:
         cpu_temp_c = 60.0
@@ -2295,7 +2296,7 @@ def test_stale_hardware_reading_is_not_actionable() -> None:
     """A need computed from a stale body reading is a hallucinated need."""
     import time as _time
 
-    from frontal_lobe.self_model import SelfModel as SM
+    from Self_World.Python.frontal_lobe.self_model import SelfModel as SM
 
     model = SM()
     body = model.update_hardware_body(_FullBody())
@@ -2312,7 +2313,7 @@ def test_stale_hardware_reading_is_not_actionable() -> None:
 
 def test_non_finite_sensor_reading_is_not_a_measurement() -> None:
     """A NaN or inf from a sensor must not enter the self-model."""
-    from frontal_lobe.self_model import SelfModel as SM
+    from Self_World.Python.frontal_lobe.self_model import SelfModel as SM
 
     class _BrokenBody:
         cpu_temp_c = float("nan")
@@ -2334,7 +2335,7 @@ def test_hardware_staleness_constant_is_not_a_serialized_field() -> None:
     """
     import dataclasses
 
-    from frontal_lobe.self_model import ComputationalSubstrate
+    from Self_World.Python.frontal_lobe.self_model import ComputationalSubstrate
 
     field_names = {f.name for f in dataclasses.fields(ComputationalSubstrate)}
     assert "HARDWARE_STALE_SECONDS" not in field_names
@@ -2344,7 +2345,7 @@ def test_hardware_staleness_constant_is_not_a_serialized_field() -> None:
 def test_developmental_tracker_reconcile_is_monotonic():
     """A checkpoint showing a later stage restores the floor; the live
     state is never lowered, and re-applying is a no-op."""
-    from frontal_lobe.identity import DevelopmentalTracker, IdentityStage
+    from Self_World.Python.frontal_lobe.identity import DevelopmentalTracker, IdentityStage
 
     live = DevelopmentalTracker()
     # Live state: pointer behind, some fresh evidence of its own.
@@ -2375,7 +2376,7 @@ def test_developmental_tracker_reconcile_is_monotonic():
 
 def test_developmental_tracker_reconcile_never_lowers():
     """An earlier-stage checkpoint cannot move the pointer back."""
-    from frontal_lobe.identity import DevelopmentalTracker, IdentityStage
+    from Self_World.Python.frontal_lobe.identity import DevelopmentalTracker, IdentityStage
 
     live = DevelopmentalTracker()
     live._current_stage = IdentityStage.INDUSTRY_VS_INFERIORITY

@@ -23,13 +23,14 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import pytest
-from frontal_lobe.reasoning import Reasoner
-from frontal_lobe.reasoning.reasoner import ReasoningType
-from limbic_system.curiosity import Curiosity
-from limbic_system.emotion import EmotionalState
-from reflection import Reflection
-from sleep.inner_life import InnerLife
-from temporal_lobe.concepts import ConceptNetwork, RelationType
+
+from Inner_World.Python.reflection import Reflection
+from Self_World.Python.frontal_lobe.reasoning import Reasoner
+from Self_World.Python.frontal_lobe.reasoning.reasoner import ReasoningType
+from Self_World.Python.limbic_system.curiosity import Curiosity
+from Self_World.Python.limbic_system.emotion import EmotionalState
+from Self_World.Python.sleep.inner_life import InnerLife
+from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, RelationType
 
 
 def _make_network() -> ConceptNetwork:
@@ -516,7 +517,7 @@ class TestRecentTopicTracking:
 
     def test_record_thought_appends_topic(self):
         """_record_thought should append the topic to recent_thought_topics."""
-        from sleep.inner_life import SpontaneousThought
+        from Self_World.Python.sleep.inner_life import SpontaneousThought
 
         il = _make_inner_life()
         emotion = _neutral_emotion()
@@ -533,7 +534,7 @@ class TestRecentTopicTracking:
 
     def test_record_thought_uses_trigger_when_no_topic(self):
         """When metadata has no topic, the trigger should be used."""
-        from sleep.inner_life import SpontaneousThought
+        from Self_World.Python.sleep.inner_life import SpontaneousThought
 
         il = _make_inner_life()
         emotion = _neutral_emotion()
@@ -575,8 +576,8 @@ _ABDUCTIVE_CONCLUSION = (
 
 def _weave_one(reasoning_type):
     """Run one result of `reasoning_type` through the composer's dispatch."""
-    from frontal_lobe.reasoning.reasoner import ReasoningResult
-    from thought_composer import ThoughtComposer
+    from Inner_World.Python.thought_composer import ThoughtComposer
+    from Self_World.Python.frontal_lobe.reasoning.reasoner import ReasoningResult
 
     composer = ThoughtComposer.__new__(ThoughtComposer)
     composer._rng = random.Random(0)
@@ -616,7 +617,7 @@ def test_abductive_inference_is_spoken_and_hedged() -> None:
     is a ranked guess. Presenting it flatly would overclaim, which is
     why the conclusion's own hedge must survive into the prose.
     """
-    from frontal_lobe.reasoning.reasoner import ReasoningType
+    from Self_World.Python.frontal_lobe.reasoning.reasoner import ReasoningType
 
     spoken = _weave_one(ReasoningType.ABDUCTIVE)
     assert "fire" in spoken
@@ -633,7 +634,7 @@ class TestInsightWriteBack:
     """
 
     def test_novel_pair_writes_edge_and_does_not_refire(self):
-        from sleep.inner_life import SpontaneousThought
+        from Self_World.Python.sleep.inner_life import SpontaneousThought
 
         net = ConceptNetwork()
         net.add_concept("alpha", confidence=0.8)
@@ -655,7 +656,7 @@ class TestInsightWriteBack:
         assert il.detect_insight(thought, net) is None
 
     def test_dream_insight_never_writes_a_canonical_edge(self):
-        from sleep.inner_life import SpontaneousThought
+        from Self_World.Python.sleep.inner_life import SpontaneousThought
 
         net = ConceptNetwork()
         net.add_concept("gamma", confidence=0.8)
@@ -725,7 +726,7 @@ class TestQuestionComposerScaffoldFilter:
     """
 
     def test_scaffold_topic_is_never_asked(self):
-        from frontal_lobe.question_composer import QuestionComposer
+        from Self_World.Python.frontal_lobe.question_composer import QuestionComposer
 
         composer = QuestionComposer(ConceptNetwork(), seed=1)
         emotion = _neutral_emotion()
@@ -734,7 +735,7 @@ class TestQuestionComposerScaffoldFilter:
         assert composer.compose_follow_up("cat:emotion:positive", emotion) is None
 
     def test_scaffold_neighbor_is_not_a_gap_target(self):
-        from frontal_lobe.question_composer import QuestionComposer
+        from Self_World.Python.frontal_lobe.question_composer import QuestionComposer
 
         net = ConceptNetwork()
         net.add_concept("emotion", confidence=0.9)
@@ -785,7 +786,7 @@ class TestZeroWeightDreamNoise:
             assert knowledge and knowledge[0][2] >= 0.05
 
     def test_zero_weight_edge_is_not_a_weak_insight(self):
-        from sleep.inner_life import SpontaneousThought
+        from Self_World.Python.sleep.inner_life import SpontaneousThought
 
         net = ConceptNetwork()
         net.add_concept("alpha", confidence=0.9)

@@ -23,16 +23,15 @@ import re
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 
-from temporal_lobe.base import Language, Thought
-
-from limbic_system.emotion import EmotionalState
+from Self_World.Python.limbic_system.emotion import EmotionalState
+from Self_World.Python.temporal_lobe.base import Language, Thought
 
 if TYPE_CHECKING:
-    from frontal_lobe.self_model import SelfModel
-    from insula.damasio import DamasioSelfHierarchy
-    from insula.system_monitor import SystemMonitor
-    from temporal_lobe.concepts import ConceptNetwork
-    from thought_composer import ThoughtComposer
+    from Inner_World.Python.thought_composer import ThoughtComposer
+    from Self_World.Python.frontal_lobe.self_model import SelfModel
+    from Self_World.Python.insula.damasio import DamasioSelfHierarchy
+    from Self_World.Python.insula.system_monitor import SystemMonitor
+    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
 
 
 __all__ = ["FeelingReporter"]

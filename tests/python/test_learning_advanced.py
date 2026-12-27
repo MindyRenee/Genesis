@@ -12,31 +12,32 @@ import tempfile
 from unittest.mock import MagicMock
 
 import pytest
-from brainstem.active_inference import (
+
+from Self_World.Python.brainstem.active_inference import (
     ActiveInferenceReader,
     DyadicState,
     SelfModelState,
     UserAffectEstimate,
 )
-from cerebellum.predictive import (
+from Self_World.Python.cerebellum.predictive import (
     Prediction,
     PredictionContext,
     PredictionError,
     PredictiveCodingLayer,
 )
-from frontal_lobe.autonomous import (
+from Self_World.Python.frontal_lobe.autonomous import (
     RATE_LIMIT_DELAY,
     THROTTLED_DELAY_MULTIPLIER,
     AutonomousLearner,
 )
-from frontal_lobe.reasoning import Reasoner
-from genesis_client.protocol import GET_INFERENCE_SUMMARY, UPDATE_USER_AFFECT
-from genesis_client.types import InferenceSummary
-from limbic_system.curiosity import Curiosity
-from limbic_system.emotional_regulator import EmotionalRegulator
-from mind import Mind
-from perception import Intent, Perception, QuestionType
-from temporal_lobe.concepts import ConceptNetwork, RelationType
+from Self_World.Python.frontal_lobe.reasoning import Reasoner
+from Self_World.Python.genesis_client.protocol import GET_INFERENCE_SUMMARY, UPDATE_USER_AFFECT
+from Self_World.Python.genesis_client.types import InferenceSummary
+from Self_World.Python.limbic_system.curiosity import Curiosity
+from Self_World.Python.limbic_system.emotional_regulator import EmotionalRegulator
+from Self_World.Python.mind import Mind
+from Self_World.Python.perception import Intent, Perception, QuestionType
+from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, RelationType
 
 logger = logging.getLogger(__name__)
 

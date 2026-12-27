@@ -27,16 +27,16 @@ import time
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
-from genesis_client import GenesisClient
-from genesis_client.protocol import EMOTIONAL_TAG_SIZE
-from limbic_system.emotion import EmotionalState
-from perception import Perception
+from Self_World.Python.genesis_client import GenesisClient
+from Self_World.Python.genesis_client.protocol import EMOTIONAL_TAG_SIZE
+from Self_World.Python.limbic_system.emotion import EmotionalState
+from Self_World.Python.perception import Perception
 
 if TYPE_CHECKING:
-    from basal_ganglia.td import TDLearner
-    from frontal_lobe.self_model import SelfModel
-    from limbic_system.emotional_regulator import EmotionalRegulator
-    from memory import MemorySystem
+    from Inner_World.Python.memory import MemorySystem
+    from Self_World.Python.basal_ganglia.td import TDLearner
+    from Self_World.Python.frontal_lobe.self_model import SelfModel
+    from Self_World.Python.limbic_system.emotional_regulator import EmotionalRegulator
 
 __all__ = ["MemoryStore"]
 
@@ -97,7 +97,7 @@ class MemoryStore:
         But it's in control — the regulator decides how strongly to
         feel each response, based on its current state.
         """
-        from perception import Intent
+        from Self_World.Python.perception import Intent
 
         if self._regulator is None:
             return
@@ -149,7 +149,7 @@ class MemoryStore:
         interaction. Philosophical discussions and emotional exchanges
         are more salient than casual greetings.
         """
-        from perception import Intent
+        from Self_World.Python.perception import Intent
 
         if perception.intent in (Intent.PHILOSOPHY, Intent.SELF_INQUIRY):
             salience = 0.9

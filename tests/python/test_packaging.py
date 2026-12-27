@@ -13,8 +13,8 @@ import sys
 import time
 from pathlib import Path
 
-import genesis_cli
-from infrastructure.paths import code_root, package_root
+import Self_World.Python.genesis_cli as genesis_cli
+from Self_World.Python.infrastructure.paths import code_root, package_root
 
 
 def test_package_root_is_the_repo_root() -> None:

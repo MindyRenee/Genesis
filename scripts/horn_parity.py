@@ -48,12 +48,9 @@ import sys
 import time
 from pathlib import Path
 
-sys.path[:0] = [
-    str(Path(__file__).resolve().parents[1] / "Self_World"),
-    str(Path(__file__).resolve().parents[1] / "Inner_World"),
-]
+sys.path[:0] = [str(Path(__file__).resolve().parents[1])]
 
-from latent_spaces.gabriels_horn import GabrielHornMemory  # noqa: E402
+from Inner_World.Python.latent_spaces.gabriels_horn import GabrielHornMemory  # noqa: E402
 
 _TOKEN_RE = re.compile(r"[^\W_]+", re.UNICODE)
 _FNV_OFFSET = 0xCBF29CE484222325

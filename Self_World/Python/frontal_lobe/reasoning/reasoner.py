@@ -26,7 +26,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any, ClassVar
 
-from temporal_lobe.concepts import ConceptNetwork, RelationType
+from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, RelationType
 
 __all__ = [
     "BetaDistribution",
@@ -746,7 +746,7 @@ class Reasoner:
     ) -> ReasoningResult:
         """Compose one hypothesis result for a scored gap candidate —
         predicted relation, hedged conclusion, and paired evidence."""
-        from temporal_lobe.morphology import hedge_verb_phrase
+        from Self_World.Python.temporal_lobe.morphology import hedge_verb_phrase
 
         path_relations: list[tuple[RelationType, RelationType]] = []
         for _inter, rel_to_inter, _w1, rel_to_candidate, _w2 in paths:
@@ -768,7 +768,7 @@ class Reasoner:
         # Phrase from the relation's verb seed, then hedge. Raw
         # relation tokens are not verbs: "might be is_a" and
         # "might causes" are both ungrammatical.
-        from frontal_lobe.graph_walk import _RELATION_VERB_SEEDS
+        from Self_World.Python.frontal_lobe.graph_walk import _RELATION_VERB_SEEDS
 
         seeds = _RELATION_VERB_SEEDS.get(suggested_relation.value) or []
         verb_phrase = seeds[0] if seeds else suggested_relation.value.replace("_", " ")
@@ -886,9 +886,8 @@ class Reasoner:
                     RelationType.PREVENTS,
                     RelationType.HARMS,
                 ):
-                    from temporal_lobe.morphology import hedge_verb_phrase
-
-                    from frontal_lobe.graph_walk import _RELATION_VERB_SEEDS
+                    from Self_World.Python.frontal_lobe.graph_walk import _RELATION_VERB_SEEDS
+                    from Self_World.Python.temporal_lobe.morphology import hedge_verb_phrase
 
                     seeds = _RELATION_VERB_SEEDS.get(s_edge.relation.value) or []
                     verb_phrase = seeds[0] if seeds else s_edge.relation.value.replace("_", " ")

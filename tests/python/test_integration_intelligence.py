@@ -13,11 +13,11 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import logging
 
-from frontal_lobe.reasoning import Reasoner
-from limbic_system.emotion import EmotionalState
-from memory import Turn, WorkingMemory
-from temporal_lobe.concepts import ConceptNetwork, RelationType
-from thought_composer import ThoughtComposer
+from Inner_World.Python.memory import Turn, WorkingMemory
+from Inner_World.Python.thought_composer import ThoughtComposer
+from Self_World.Python.frontal_lobe.reasoning import Reasoner
+from Self_World.Python.limbic_system.emotion import EmotionalState
+from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, RelationType
 
 logger = logging.getLogger(__name__)
 

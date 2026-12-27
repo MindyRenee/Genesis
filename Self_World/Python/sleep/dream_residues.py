@@ -35,7 +35,7 @@ class DreamResiduesMixin:
         plain "no dreams" line rather than erroring the status.
         """
         try:
-            from genesis_client.ltm_index import scan_ltm_index
+            from Self_World.Python.genesis_client.ltm_index import scan_ltm_index
         except ImportError:
             return 0
         try:

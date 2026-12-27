@@ -316,7 +316,7 @@ class ManReviewMixin:
         """
         import logging
 
-        from tools.source_registry import ManPageSource
+        from Outer_World.Python.tools.source_registry import ManPageSource
 
         log = logging.getLogger(__name__)
         try:

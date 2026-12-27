@@ -74,10 +74,10 @@ from collections import deque
 from collections.abc import Iterator
 from typing import Any
 
-from genesis_client.threads import named_thread
-from infrastructure.net import bounded_urlopen as _bounded_urlopen
-from infrastructure.net import parse_retry_after as _parse_retry_after
-from infrastructure.pulse import Pulse
+from Self_World.Python.genesis_client.threads import named_thread
+from Self_World.Python.infrastructure.net import bounded_urlopen as _bounded_urlopen
+from Self_World.Python.infrastructure.net import parse_retry_after as _parse_retry_after
+from Self_World.Python.infrastructure.pulse import Pulse
 
 logger = logging.getLogger(__name__)
 
@@ -524,7 +524,7 @@ class DiscordFeed:
                 backoff = 0.0
                 self._fail_streak = 0
             elif permanent:
-                self._disabled = False
+                self._disabled = True
                 logger.info("[discord] Webhook rejected a post — feed disabled for this session.")
                 return
             else:

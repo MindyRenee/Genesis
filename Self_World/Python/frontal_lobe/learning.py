@@ -66,9 +66,9 @@ import time
 from collections import deque
 from dataclasses import dataclass, field
 
-from brain_waves import BrainWave
-from infrastructure.text import sentences
-from temporal_lobe.concepts import _FUNCTION_WORDS, ConceptNetwork, RelationType
+from Inner_World.Python.brain_waves import BrainWave
+from Self_World.Python.infrastructure.text import sentences
+from Self_World.Python.temporal_lobe.concepts import _FUNCTION_WORDS, ConceptNetwork, RelationType
 
 logger = logging.getLogger(__name__)
 
@@ -1891,7 +1891,7 @@ class SelfDirectedLearner:
         Gracefully no-ops when WordNet/NLTK is unavailable.
         """
         try:
-            from temporal_lobe.wordnet_dictionary import lookup_word
+            from Self_World.Python.temporal_lobe.wordnet_dictionary import lookup_word
         except ImportError:
             return False
 
@@ -2996,7 +2996,7 @@ class SelfDirectedLearner:
         import os
 
         try:
-            from tools.source_registry import _resolve_man_paths
+            from Outer_World.Python.tools.source_registry import _resolve_man_paths
 
             roots = _resolve_man_paths()
             dirs = [

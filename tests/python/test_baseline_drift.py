@@ -8,6 +8,7 @@ in test_chemical_assay_live.py.
 from __future__ import annotations
 
 import pytest
+
 from eval import (
     DEFAULT_BASELINES,
     Snapshot,
@@ -15,7 +16,7 @@ from eval import (
     compare_snapshots,
 )
 from eval.assay import AssayResult, ChemicalEffect
-from genesis_client.protocol import CHEM_NAMES, PHASE_ACTIVE, PHASE_STRESS
+from Self_World.Python.genesis_client.protocol import CHEM_NAMES, PHASE_ACTIVE, PHASE_STRESS
 
 
 def _resting_snapshot() -> Snapshot:

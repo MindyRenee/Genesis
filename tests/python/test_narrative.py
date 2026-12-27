@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import logging
 
-from frontal_lobe.narrative import (
+from Self_World.Python.frontal_lobe.narrative import (
     AutobiographicalLevel,
     HierarchyNode,
     LifeChapter,
@@ -23,9 +23,9 @@ from frontal_lobe.narrative import (
     TemporalLink,
     TemporalLinkType,
 )
-from frontal_lobe.self_model import SelfModel
-from limbic_system.emotion import EmotionalState
-from temporal_lobe.concepts import ConceptNetwork
+from Self_World.Python.frontal_lobe.self_model import SelfModel
+from Self_World.Python.limbic_system.emotion import EmotionalState
+from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
 
 logger = logging.getLogger(__name__)
 

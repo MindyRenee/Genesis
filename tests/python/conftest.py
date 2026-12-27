@@ -1,12 +1,11 @@
 """Pytest configuration for Genesis tests.
 
-Adds the three world directories (``Self_World/``,
-``Inner_World/``, ``Outer_World/``) and the
-repository root to ``sys.path`` so the world packages and the support
-packages (``genesis_client``, ``infrastructure``, ``eval``, ``mind``)
-are importable without each test file manipulating ``sys.path``
-itself. This keeps test imports at the top of the file (no E402
-violations) while preserving the same import behavior.
+Adds the repository root to ``sys.path`` so the world packages
+(``Self_World.Python.*``, ``Inner_World.Python.*``,
+``Outer_World.Python.*``) and the support packages (``eval``) are
+importable without each test file manipulating ``sys.path`` itself.
+This keeps test imports at the top of the file (no E402 violations)
+while preserving the same import behavior.
 """
 
 import os
@@ -14,14 +13,9 @@ import sys
 
 import pytest
 
-# Insert the world directories and the repo root so the whole tree is
-# importable. The world dirs are sys.path roots — packages inside them
-# keep their anatomical names (``self``, ``frontal_lobe``, ``memory``…).
+# Insert the repo root so the whole tree is importable. The worlds
+# are dotted packages under it — ``World/Python/<module>``.
 _PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-for _name in ("Self_World", "Inner_World", "Outer_World"):
-    _p = os.path.join(_PROJECT_ROOT, _name)
-    if os.path.isdir(_p) and _p not in sys.path:
-        sys.path.insert(0, _p)
 if _PROJECT_ROOT not in sys.path:
     sys.path.insert(0, _PROJECT_ROOT)
 
@@ -80,7 +74,7 @@ def reset_core_affect():
     Resetting on both sides keeps a test's own baseline honest and
     stops the leak propagating.
     """
-    from limbic_system.sentiment import set_core_affect
+    from Self_World.Python.limbic_system.sentiment import set_core_affect
 
     set_core_affect(0.0, 0.0)
     try:
@@ -181,7 +175,7 @@ def learned_sentiment():
     additional words of its own. The learned lexicon is module-global,
     so it is cleared on teardown to keep tests independent.
     """
-    from limbic_system.sentiment import (
+    from Self_World.Python.limbic_system.sentiment import (
         LEARNED_LEXICON,
         learn_sentiment,
     )
@@ -317,7 +311,7 @@ _TEST_VERBS = (
 @pytest.fixture
 def learned_verbs():
     """Teach a test vocabulary of verb base forms, then clean up."""
-    from temporal_lobe.morphology import (
+    from Self_World.Python.temporal_lobe.morphology import (
         _LEARNED_VERBS,
         register_learned_verb,
     )

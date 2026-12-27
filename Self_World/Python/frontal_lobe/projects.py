@@ -19,10 +19,8 @@ import math
 import random
 from typing import TYPE_CHECKING, Any
 
-from genesis_client.protocol import CHEM_NAMES, EMOTIONAL_TAG_SIZE
-from parietal_lobe import hand
-from workstation.project_creator import archive_project as _archive_project
-from workstation.project_creator import (
+from Outer_World.Python.workstation.project_creator import archive_project as _archive_project
+from Outer_World.Python.workstation.project_creator import (
     clear_project_notes,
     create_project,
     leave_project_note,
@@ -31,7 +29,9 @@ from workstation.project_creator import (
     projects_with_notes,
     read_project_notes,
 )
-from workstation.project_creator import restore_project as _restore_project
+from Outer_World.Python.workstation.project_creator import restore_project as _restore_project
+from Self_World.Python.genesis_client.protocol import CHEM_NAMES, EMOTIONAL_TAG_SIZE
+from Self_World.Python.parietal_lobe import hand
 
 logger = logging.getLogger(__name__)
 
@@ -296,7 +296,7 @@ class ProjectsMixin:
     def _link_notes_feedback(self, pname: str) -> None:
         """Link absorbed mentor feedback to the project concept."""
         try:
-            from temporal_lobe.concepts import RelationType
+            from Self_World.Python.temporal_lobe.concepts import RelationType
 
             feedback_concept = f"feedback_on_{pname}"
             self.brain.frontal.network.add_concept(

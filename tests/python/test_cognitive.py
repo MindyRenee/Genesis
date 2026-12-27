@@ -17,15 +17,16 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import logging
 
 import pytest
-from frontal_lobe.self_model import SelfModel
-from genesis_client import NeuroSummary
-from genesis_client.protocol import PHASE_FLOW, PHASE_SLEEPING, PHASE_STRESS
-from limbic_system.emotion import (
+
+from Self_World.Python.frontal_lobe.self_model import SelfModel
+from Self_World.Python.genesis_client import NeuroSummary
+from Self_World.Python.genesis_client.protocol import PHASE_FLOW, PHASE_SLEEPING, PHASE_STRESS
+from Self_World.Python.limbic_system.emotion import (
     EmotionalState,
     EmotionCategory,
     assess_emotion,
 )
-from perception import Intent, QuestionType, perceive
+from Self_World.Python.perception import Intent, QuestionType, perceive
 
 logger = logging.getLogger(__name__)
 
@@ -158,7 +159,7 @@ def test_emotion_structural_state():
         phase=0,
     )
     emo = assess_emotion(summary)
-    from limbic_system.emotion import CognitiveMode, EmotionCategory
+    from Self_World.Python.limbic_system.emotion import CognitiveMode, EmotionCategory
 
     assert emo.category == EmotionCategory.NEUTRAL
     assert emo.cognitive_mode == CognitiveMode.STEADY
@@ -186,7 +187,7 @@ def _summary(arousal: float, valence: float, plasticity: float = 0.5):
 
 
 def _tp(chemical: str = "norepinephrine", mode: str = "phasic"):
-    from limbic_system.emotional_regulator import TonicPhasic
+    from Self_World.Python.limbic_system.emotional_regulator import TonicPhasic
 
     return TonicPhasic(
         chemical=chemical,
@@ -200,7 +201,7 @@ def _tp(chemical: str = "norepinephrine", mode: str = "phasic"):
 def test_emotion_fear_is_phasic_not_tonic():
     """A phasic NE surge + adrenal burst on negative valence is fear,
     not climate anxiety."""
-    from limbic_system.emotion import EmotionalContext
+    from Self_World.Python.limbic_system.emotion import EmotionalContext
 
     chemicals = {
         "norepinephrine": 0.45,
@@ -218,7 +219,7 @@ def test_emotion_fear_is_phasic_not_tonic():
 def test_emotion_tonic_threat_stays_anxious():
     """The same arousal+negative valence with tonic (not phasic) NE
     stays anxious — event vs climate discrimination."""
-    from limbic_system.emotion import EmotionalContext
+    from Self_World.Python.limbic_system.emotion import EmotionalContext
 
     chemicals = {"norepinephrine": 0.45, "epinephrine": 0.16}
     ctx = EmotionalContext(tonic_phasic={"norepinephrine": _tp(mode="tonic")})
@@ -228,7 +229,7 @@ def test_emotion_tonic_threat_stays_anxious():
 
 def test_emotion_anger_from_boundary_strain():
     """Mistreatment accrual with fight arousal reads as anger."""
-    from limbic_system.emotion import EmotionalContext
+    from Self_World.Python.limbic_system.emotion import EmotionalContext
 
     ctx = EmotionalContext(boundary_strain=0.7)
     chemicals = {"norepinephrine": 0.4}
@@ -241,7 +242,7 @@ def test_emotion_anger_from_boundary_strain():
 def test_emotion_strain_without_arousal_is_not_anger():
     """Boundary strain without catecholamine arousal stays hurt —
     low-arousal-negative (melancholic), not anger."""
-    from limbic_system.emotion import EmotionalContext
+    from Self_World.Python.limbic_system.emotion import EmotionalContext
 
     ctx = EmotionalContext(boundary_strain=0.7)
     chemicals = {"norepinephrine": 0.2}
@@ -251,7 +252,7 @@ def test_emotion_strain_without_arousal_is_not_anger():
 
 def test_emotion_surprise_from_prediction_error():
     """A strong prediction-error orienting event marks surprise."""
-    from limbic_system.emotion import EmotionalContext
+    from Self_World.Python.limbic_system.emotion import EmotionalContext
 
     ctx = EmotionalContext(prediction_error=0.6)
     emo = assess_emotion(_summary(0.55, 0.05), {}, ctx)
@@ -263,7 +264,7 @@ def test_emotion_surprise_from_prediction_error():
 def test_emotion_surprise_does_not_override_stress():
     """Prediction error cannot relabel an already-resolved negative
     state — being startled while anxious is still anxious."""
-    from limbic_system.emotion import EmotionalContext
+    from Self_World.Python.limbic_system.emotion import EmotionalContext
 
     ctx = EmotionalContext(prediction_error=0.9)
     emo = assess_emotion(_summary(0.8, -0.4), {}, ctx)
@@ -273,7 +274,7 @@ def test_emotion_surprise_does_not_override_stress():
 def test_emotion_lonely_from_drive_and_depleted_oxytocin():
     """Accumulated social drive + depleted oxytocin is loneliness, not
     generic melancholy."""
-    from limbic_system.emotion import EmotionalContext
+    from Self_World.Python.limbic_system.emotion import EmotionalContext
 
     ctx = EmotionalContext(social_drive=1.2)
     chemicals = {"oxytocin": 0.15}
@@ -287,7 +288,7 @@ def test_emotion_lonely_from_drive_and_depleted_oxytocin():
 def test_emotion_lonely_needs_depleted_bonding():
     """Social drive with healthy oxytocin is not loneliness — the need
     is felt only when the bonding substrate is actually down."""
-    from limbic_system.emotion import EmotionalContext
+    from Self_World.Python.limbic_system.emotion import EmotionalContext
 
     ctx = EmotionalContext(social_drive=1.2)
     chemicals = {"oxytocin": 0.30}
@@ -297,7 +298,7 @@ def test_emotion_lonely_needs_depleted_bonding():
 
 def test_emotion_tender_from_bonding_chemistry():
     """Oxytocin + endorphin warmth on positive valence is tenderness."""
-    from limbic_system.emotion import EmotionalContext
+    from Self_World.Python.limbic_system.emotion import EmotionalContext
 
     ctx = EmotionalContext()
     chemicals = {"oxytocin": 0.45, "endorphin": 0.35}
@@ -309,7 +310,7 @@ def test_emotion_tender_from_bonding_chemistry():
 
 def test_emotion_curious_from_drive_and_seeking_chemistry():
     """High curiosity drive with DA/ACh to support it is curiosity."""
-    from limbic_system.emotion import EmotionalContext
+    from Self_World.Python.limbic_system.emotion import EmotionalContext
 
     ctx = EmotionalContext(curiosity=0.7)
     chemicals = {"dopamine": 0.4, "acetylcholine": 0.4}
@@ -321,7 +322,7 @@ def test_emotion_curious_from_drive_and_seeking_chemistry():
 
 def test_emotion_bored_from_understimulation():
     """Low DA + low NE + flat valence while awake is boredom."""
-    from limbic_system.emotion import EmotionalContext
+    from Self_World.Python.limbic_system.emotion import EmotionalContext
 
     ctx = EmotionalContext()
     chemicals = {"dopamine": 0.15, "norepinephrine": 0.18}
@@ -350,7 +351,7 @@ def test_emotion_no_context_keeps_circumplex():
 def test_emotion_guarded_still_overrides_warmth():
     """Silent stress demotes even affiliative warmth — cortisol means
     the positive reading isn't safe."""
-    from limbic_system.emotion import EmotionalContext
+    from Self_World.Python.limbic_system.emotion import EmotionalContext
 
     ctx = EmotionalContext()
     chemicals = {
@@ -398,7 +399,7 @@ def test_field_mixed_states_coexist():
     """At the event/climate boundary the field holds both: a tonic
     vigilance substrate with a partial adrenal surge is a genuine
     anxious-afraid mixture, not one erasing the other."""
-    from limbic_system.emotion import EmotionalContext
+    from Self_World.Python.limbic_system.emotion import EmotionalContext
 
     class _TP:
         mode = "tonic"
@@ -416,7 +417,7 @@ def test_field_chemicals_move_membership_mathematically():
     membership monotonically."""
     from itertools import pairwise
 
-    from limbic_system.emotion import EmotionalContext
+    from Self_World.Python.limbic_system.emotion import EmotionalContext
 
     ctx = EmotionalContext()
     vals = []
@@ -436,7 +437,7 @@ def test_field_wave_bands_corroborate_state():
     """High-beta (20-30 Hz) power raises vigilance-state membership —
     the oscillator state is evidence, in line with desynchronized
     fast activity under arousal."""
-    from limbic_system.emotion import EmotionalContext, membership_field
+    from Self_World.Python.limbic_system.emotion import EmotionalContext, membership_field
 
     class _Waves:
         def __init__(self, powers):
@@ -463,13 +464,13 @@ def test_field_dynamics_relax_on_own_time_constants():
     """EmotionField is an OU integrator: fear strikes fast and
     lingers, and the field relaxes toward baseline after the
     substrate clears."""
-    from limbic_system.emotion import EmotionField
+    from Self_World.Python.limbic_system.emotion import EmotionField
 
     class _TP:
         mode = "phasic"
 
     field = EmotionField()
-    from limbic_system.emotion import EmotionalContext
+    from Self_World.Python.limbic_system.emotion import EmotionalContext
 
     ctx = EmotionalContext(tonic_phasic={"norepinephrine": _TP()})
     chem = {"norepinephrine": 0.45, "epinephrine": 0.30}
@@ -490,7 +491,7 @@ def test_field_dynamics_relax_on_own_time_constants():
 def test_field_first_update_converges_and_missing_waves_neutral():
     """The first field update equals the instantaneous readout, and
     omitting the oscillator state drops wave terms without error."""
-    from limbic_system.emotion import EmotionField, membership_field
+    from Self_World.Python.limbic_system.emotion import EmotionField, membership_field
 
     field = EmotionField()
     summary = _summary(0.6, -0.2)
@@ -514,7 +515,7 @@ def test_field_coherence_is_measured_evidence():
     through a genuine incoherence excursion."""
     from itertools import pairwise
 
-    from limbic_system.emotion import membership_field
+    from Self_World.Python.limbic_system.emotion import membership_field
 
     class _Field:
         def __init__(self, disagreement, consensus_norm=0.0):
@@ -540,7 +541,7 @@ def test_field_state_absent_drops_coherence_terms():
     mean entirely (the weights renormalise); nothing is fabricated.
     A coherent reading is a genuine measurement, and it differs
     from an absent one."""
-    from limbic_system.emotion import membership_field
+    from Self_World.Python.limbic_system.emotion import membership_field
 
     class _Field:
         disagreement = 0.0
@@ -565,7 +566,7 @@ def test_precedence_residual_floor_does_not_claim_generic():
     disagreement ~0.26, normal plasticity, resting cortisol, positive
     valence) no guarded evidence is established, so the generic
     positive default keeps the label."""
-    from limbic_system.emotion import membership_field
+    from Self_World.Python.limbic_system.emotion import membership_field
 
     class _Field:
         disagreement = 0.262
@@ -587,7 +588,7 @@ def test_precedence_established_excursions_still_mask():
     """The gate opens for real evidence: a cortisol excursion with a
     positive surface is genuinely guarded and demotes the default —
     the same posture the silent-stress test pins end-to-end."""
-    from limbic_system.emotion import membership_field
+    from Self_World.Python.limbic_system.emotion import membership_field
 
     class _Field:
         disagreement = 0.262
@@ -615,8 +616,8 @@ def test_learn_emotion_word_from_labeling():
     """Emotion word learning associates words with categories."""
     from unittest.mock import MagicMock
 
-    from frontal_lobe.prefrontal import FrontalLobe
-    from temporal_lobe.concepts import ConceptNetwork
+    from Self_World.Python.frontal_lobe.prefrontal import FrontalLobe
+    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
 
     # Create a minimal mock for the client
     client = MagicMock()
@@ -635,7 +636,7 @@ def test_learn_emotion_word_from_labeling():
     cog = FrontalLobe.__new__(FrontalLobe)
     cog.network = ConceptNetwork()
     cog._rng = __import__("random").Random(42)
-    from temporal_lobe.concept_learner import ConceptLearner
+    from Self_World.Python.temporal_lobe.concept_learner import ConceptLearner
 
     cog._concept_learner = ConceptLearner(network=cog.network)
 
@@ -665,7 +666,7 @@ def test_learn_emotion_word_from_labeling():
 
     # Verify relationships were created between words
     # for the same category (SIMILAR_TO edges)
-    from temporal_lobe.concepts import RelationType
+    from Self_World.Python.temporal_lobe.concepts import RelationType
 
     neighbors = cog.network.get_neighbors("positive", RelationType.SIMILAR_TO)
     neighbor_ids = [n[0] for n in neighbors]
@@ -683,13 +684,13 @@ def test_learn_emotion_word_from_labeling():
 
 def test_learn_emotion_word_skips_non_emotion_words():
     """Emotion word learning skips common non-emotion words."""
-    from frontal_lobe.prefrontal import FrontalLobe
-    from temporal_lobe.concepts import ConceptNetwork
+    from Self_World.Python.frontal_lobe.prefrontal import FrontalLobe
+    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
 
     cog = FrontalLobe.__new__(FrontalLobe)
     cog.network = ConceptNetwork()
     cog._rng = __import__("random").Random(42)
-    from temporal_lobe.concept_learner import ConceptLearner
+    from Self_World.Python.temporal_lobe.concept_learner import ConceptLearner
 
     cog._concept_learner = ConceptLearner(network=cog.network)
 
@@ -707,13 +708,13 @@ def test_learn_emotion_word_skips_non_emotion_words():
 
 def test_learn_emotion_word_different_patterns():
     """Emotion word learning recognizes different labeling patterns."""
-    from frontal_lobe.prefrontal import FrontalLobe
-    from temporal_lobe.concepts import ConceptNetwork
+    from Self_World.Python.frontal_lobe.prefrontal import FrontalLobe
+    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
 
     cog = FrontalLobe.__new__(FrontalLobe)
     cog.network = ConceptNetwork()
     cog._rng = __import__("random").Random(42)
-    from temporal_lobe.concept_learner import ConceptLearner
+    from Self_World.Python.temporal_lobe.concept_learner import ConceptLearner
 
     cog._concept_learner = ConceptLearner(network=cog.network)
 
@@ -1008,7 +1009,7 @@ def test_integration_mind():
 
         time.sleep(0.5)
 
-        from mind import Mind
+        from Self_World.Python.mind import Mind
 
         mind = Mind(socket_path, offline=True)
         try:

@@ -49,26 +49,27 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
-from genesis_client.protocol import (
+
+from Self_World.Python.genesis_client.protocol import (
     CHEM_ACETYLCHOLINE,
     CHEM_DOPAMINE,
     CHEM_NOREPINEPHRINE,
     CHEM_OXYTOCIN,
     EMOTIONAL_TAG_SIZE,
 )
-from infrastructure.config import default_data_dir
-from parietal_lobe.epipolar import EpipolarProcessor, TwoViewReport
-from parietal_lobe.motion import MotionField, MotionProcessor
-from src.occipital_lobe.sight.optic_nerve import (
+from Self_World.Python.infrastructure.config import default_data_dir
+from Self_World.Python.occipital_lobe.sight.optic_nerve import (
     NAME as _OPTIC_NERVE_NAME,
 )
-from src.occipital_lobe.sight.optic_nerve import (
+from Self_World.Python.occipital_lobe.sight.optic_nerve import (
     OpticNerve,
     latest_frame,
 )
-from temporal_lobe import DetectedObject, ObjectRecognizer
-from temporal_lobe.concepts import RelationType
-from temporal_lobe.recognition import FaceRecognizer
+from Self_World.Python.parietal_lobe.epipolar import EpipolarProcessor, TwoViewReport
+from Self_World.Python.parietal_lobe.motion import MotionField, MotionProcessor
+from Self_World.Python.temporal_lobe import DetectedObject, ObjectRecognizer
+from Self_World.Python.temporal_lobe.concepts import RelationType
+from Self_World.Python.temporal_lobe.recognition import FaceRecognizer
 
 try:
     _body: Any = __import__("genesis_body")
@@ -76,8 +77,8 @@ except Exception:  # noqa: BLE001 — the eye is optional; text-only degrades
     _body = None
 
 if TYPE_CHECKING:
-    from limbic_system.emotion import EmotionalState
-    from parietal_lobe.visual_spacetime import VisualSpacetimeBridge
+    from Self_World.Python.limbic_system.emotion import EmotionalState
+    from Self_World.Python.parietal_lobe.visual_spacetime import VisualSpacetimeBridge
 
 logger = logging.getLogger(__name__)
 
@@ -407,7 +408,7 @@ class Vision:
 
     def set_visual_spacetime_bridge(self, bridge) -> None:
         """Connect a calibrated VisualSpacetimeBridge to this visual cortex."""
-        from parietal_lobe.visual_spacetime import VisualSpacetimeBridge
+        from Self_World.Python.parietal_lobe.visual_spacetime import VisualSpacetimeBridge
 
         if not isinstance(bridge, VisualSpacetimeBridge):
             raise TypeError("bridge must be a VisualSpacetimeBridge")

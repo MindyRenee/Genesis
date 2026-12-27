@@ -31,17 +31,16 @@ from pathlib import Path
 from typing import Any
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT_DIR / "python"))
 sys.path.insert(0, str(ROOT_DIR))
 
-from genesis_client import GenesisClient
-from frontal_lobe.generator import GenerativeLanguage
-from frontal_lobe.prefrontal import FrontalLobe as CognitionEngine
-from frontal_lobe.self_model import SelfModel
-from infrastructure.persistence import load_state, restore_network, save_state
-from user_profile import UserProfile
-from temporal_lobe.concepts import ConceptNetwork
-from memory import MemorySystem
+from Self_World.Python.genesis_client import GenesisClient
+from Self_World.Python.frontal_lobe.generator import GenerativeLanguage
+from Self_World.Python.frontal_lobe.prefrontal import FrontalLobe as CognitionEngine
+from Self_World.Python.frontal_lobe.self_model import SelfModel
+from Self_World.Python.infrastructure.persistence import load_state, restore_network, save_state
+from Outer_World.Python.user_profile import UserProfile
+from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
+from Inner_World.Python.memory import MemorySystem
 
 
 TARGET = "What does nib cause?"

@@ -1,14 +1,14 @@
 """Tests for frontal judgment — the assertion act: propositions and
 assessments in, stances out."""
 
-from frontal_lobe.reasoning.critical_thinking import (
+from Self_World.Python.frontal_lobe.reasoning.critical_thinking import (
     AssessmentRecommendation,
     CriticalAssessment,
 )
-from frontal_lobe.reasoning.judgment import Judge, Stance
-from parietal_lobe.correspondence import CorrespondenceLedger
-from parietal_lobe.situation_model import SituationModel
-from temporal_lobe.comprehension import Comprehension, Proposition
+from Self_World.Python.frontal_lobe.reasoning.judgment import Judge, Stance
+from Self_World.Python.parietal_lobe.correspondence import CorrespondenceLedger
+from Self_World.Python.parietal_lobe.situation_model import SituationModel
+from Self_World.Python.temporal_lobe.comprehension import Comprehension, Proposition
 
 _engine = Comprehension()
 
@@ -135,7 +135,7 @@ def test_assessment_grounds_carry_fallacies() -> None:
 def test_nonfinite_degree_suspends() -> None:
     """A corrupt posterior is not evidence — judgment suspends rather
     than hedging on a NaN degree, and the NaN never reaches callers."""
-    from parietal_lobe.correspondence import Correspondence, Verdict
+    from Self_World.Python.parietal_lobe.correspondence import Correspondence, Verdict
 
     j = Judge().of(Correspondence(None, Verdict.SUPPORTED, float("nan"), 0.0))
     assert j.stance is Stance.SUSPEND
@@ -149,7 +149,7 @@ def test_nonfinite_degree_suspends() -> None:
 def test_of_renders_negated_claim_content() -> None:
     """A negated claim judged without supplied content must not read
     as its affirmative — 'not …' marks the denial in the text."""
-    from parietal_lobe.correspondence import Claim, Correspondence, Verdict
+    from Self_World.Python.parietal_lobe.correspondence import Claim, Correspondence, Verdict
 
     claim = Claim("located", "mary", "kitchen", negated=True)
     j = Judge().of(Correspondence(claim, Verdict.CONTRADICTED, 0.2, 3.0))

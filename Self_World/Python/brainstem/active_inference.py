@@ -36,9 +36,9 @@ import logging
 from dataclasses import dataclass
 from enum import IntEnum
 
-from genesis_client import GenesisClient
-from genesis_client.types import InferenceSummary
-from infrastructure.text import split_tokens
+from Self_World.Python.genesis_client import GenesisClient
+from Self_World.Python.genesis_client.types import InferenceSummary
+from Self_World.Python.infrastructure.text import split_tokens
 
 __all__ = [
     "ActiveInferenceReader",
@@ -214,7 +214,7 @@ class UserAffectEstimate:
             A UserAffectEstimate with valence, arousal, engagement,
             and confidence.
         """
-        from limbic_system.sentiment import analyze_sentiment
+        from Self_World.Python.limbic_system.sentiment import analyze_sentiment
 
         text = message.lower()
         # Canonical whitespace tokens — invisible characters can

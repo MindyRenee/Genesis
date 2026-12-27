@@ -8,9 +8,9 @@ say which element violates it.
 
 from __future__ import annotations
 
-from parietal_lobe.grid import Grid
-from parietal_lobe.scene import perceive
-from parietal_lobe.structure import (
+from Self_World.Python.parietal_lobe.grid import Grid
+from Self_World.Python.parietal_lobe.scene import perceive
+from Self_World.Python.parietal_lobe.structure import (
     StructuralForm,
     StructurePerceiver,
     discover_structure,

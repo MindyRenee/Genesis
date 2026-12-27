@@ -31,7 +31,7 @@ def test_phase_info_has_no_emergent_phase() -> None:
     so it escaped to the heartbeat on every wake. The "mind awake but
     daemon still asleep" fault it exists to record was never detected.
     """
-    from genesis_client.types import PhaseInfo
+    from Self_World.Python.genesis_client.types import PhaseInfo
 
     info = PhaseInfo(phase=5, arousal=0.2, valence=0.0)
     assert not hasattr(info, "emergent_phase"), (
@@ -45,7 +45,7 @@ def test_sleep_desync_reads_the_phase_field(monkeypatch) -> None:
     """The reader must use the field `PhaseInfo` actually has."""
     import inspect
 
-    from sleep.wake_cycle import SleepMixin
+    from Self_World.Python.sleep.wake_cycle import SleepMixin
 
     src = inspect.getsource(SleepMixin._check_sleep_desync)
     assert "get_phase().phase" in src, "_check_sleep_desync must read PhaseInfo.phase"
@@ -69,9 +69,9 @@ def test_curiosity_generate_questions_dereferences_its_emotion() -> None:
     `AttributeError: 'NoneType' object has no attribute 'alertness'` and
     the curiosity source of her self-model was silently always empty.
     """
-    from frontal_lobe.reasoning import Reasoner
-    from limbic_system.curiosity import Curiosity
-    from temporal_lobe.concepts import ConceptNetwork, RelationType
+    from Self_World.Python.frontal_lobe.reasoning import Reasoner
+    from Self_World.Python.limbic_system.curiosity import Curiosity
+    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, RelationType
 
     net = ConceptNetwork()
     for name in ("alpha", "beta", "gamma"):
@@ -85,10 +85,10 @@ def test_curiosity_generate_questions_dereferences_its_emotion() -> None:
 
 def test_identity_curiosity_source_actually_produces_observations() -> None:
     """The source that used to always raise must now yield something."""
-    from frontal_lobe.identity import EmergentIdentity
-    from frontal_lobe.reasoning import Reasoner
-    from limbic_system.curiosity import Curiosity
-    from temporal_lobe.concepts import ConceptNetwork, RelationType
+    from Self_World.Python.frontal_lobe.identity import EmergentIdentity
+    from Self_World.Python.frontal_lobe.reasoning import Reasoner
+    from Self_World.Python.limbic_system.curiosity import Curiosity
+    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, RelationType
 
     net = ConceptNetwork()
     for name in ("alpha", "beta", "gamma", "delta"):
@@ -134,10 +134,10 @@ def test_curiosity_shared_state_is_thread_safe() -> None:
     import threading
     import types
 
-    from frontal_lobe.reasoning import Reasoner
-    from limbic_system.curiosity import Curiosity
-    from limbic_system.emotion import EmotionalState
-    from temporal_lobe.concepts import ConceptNetwork, RelationType
+    from Self_World.Python.frontal_lobe.reasoning import Reasoner
+    from Self_World.Python.limbic_system.curiosity import Curiosity
+    from Self_World.Python.limbic_system.emotion import EmotionalState
+    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, RelationType
 
     net = ConceptNetwork()
     focus_names = ["apple", "river", "stone", "cloud", "bird"]
@@ -224,7 +224,7 @@ def test_missing_camera_is_a_documented_degradation_not_a_fault(
     """
     import logging
 
-    from vision import Vision
+    from Self_World.Python.vision import Vision
 
     class _Vision:
         def __init__(self) -> None:
@@ -234,7 +234,7 @@ def test_missing_camera_is_a_documented_degradation_not_a_fault(
         # absent camera does.
         is_available = Vision.is_available  # type: ignore[assignment,misc]
 
-    import vision as vision_mod
+    import Self_World.Python.vision as vision_mod
 
     def _no_frame(copy: bool = True, name: str | None = None):
         raise FileNotFoundError(2, "No such file or directory")
@@ -255,13 +255,13 @@ def test_missing_camera_is_a_documented_degradation_not_a_fault(
 
 def test_sleep_desync_runs_without_raising() -> None:
     """The check must survive a phase read — previously it always threw."""
-    from genesis_client.types import PhaseInfo
+    from Self_World.Python.genesis_client.types import PhaseInfo
 
     class _Client:
         def get_phase(self) -> PhaseInfo:
             return PhaseInfo(phase=5, arousal=0.2, valence=0.0)
 
-    from sleep.wake_cycle import SleepMixin
+    from Self_World.Python.sleep.wake_cycle import SleepMixin
 
     probe = SleepMixin.__new__(SleepMixin)
     probe._is_sleeping = False
@@ -286,7 +286,7 @@ def test_module_exists_probe_maps_real_package_paths() -> None:
     """
     import importlib.util
 
-    from frontal_lobe.introspection import (
+    from Self_World.Python.frontal_lobe.introspection import (
         _MODULE_PATH_OVERRIDES,
         Introspection,
     )
@@ -307,7 +307,7 @@ def test_cortical_tick_tolerates_active_set_mutation() -> None:
     """
     import threading
 
-    from temporal_lobe.concepts import ConceptNetwork
+    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
 
     net = ConceptNetwork()
     try:

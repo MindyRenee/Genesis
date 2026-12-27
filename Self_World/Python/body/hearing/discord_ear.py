@@ -26,9 +26,9 @@ import os
 import urllib.error
 import urllib.request
 
-from genesis_client.threads import named_thread
-from infrastructure.net import bounded_urlopen, parse_retry_after
-from infrastructure.pulse import Pulse
+from Self_World.Python.genesis_client.threads import named_thread
+from Self_World.Python.infrastructure.net import bounded_urlopen, parse_retry_after
+from Self_World.Python.infrastructure.pulse import Pulse
 
 logger = logging.getLogger(__name__)
 

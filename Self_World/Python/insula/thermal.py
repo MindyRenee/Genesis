@@ -46,8 +46,8 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from genesis_client import GenesisClient
-    from genesis_client.types import BodyState
+    from Self_World.Python.genesis_client import GenesisClient
+    from Self_World.Python.genesis_client.types import BodyState
 
 # The two temperatures the body already treats as meaningful:
 # 85 °C saturates the fever/strain ramp; 95 °C is sustained-throttle
@@ -148,8 +148,8 @@ def sense(client: GenesisClient | None = None) -> ThermalSense | None:
     """
     own = client is None
     if own:
-        from genesis_client import GenesisClient
-        from infrastructure.config import default_data_dir
+        from Self_World.Python.genesis_client import GenesisClient
+        from Self_World.Python.infrastructure.config import default_data_dir
 
         client = GenesisClient(str(default_data_dir() / "genesis.sock"))
         client.connect()

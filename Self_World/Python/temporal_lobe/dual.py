@@ -66,7 +66,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 if TYPE_CHECKING:
-    from temporal_lobe.concepts import ConceptNetwork, EmbeddingStore
+    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, EmbeddingStore
 
 __all__ = ["DualSystemLearner", "HippocampalEpisode", "NeocorticalMemory"]
 

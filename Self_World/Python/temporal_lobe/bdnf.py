@@ -226,7 +226,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from genesis_client.protocol import CHEM_BDNF
+from Self_World.Python.genesis_client.protocol import CHEM_BDNF
 
 __all__ = ["BDNF", "CHEM_BDNF"]
 

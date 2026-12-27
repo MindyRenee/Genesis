@@ -12,9 +12,10 @@ import tempfile
 
 import numpy as np
 import pytest
-from memory import SemanticMemory
-from memory.semantic import _relation_to_edge
-from temporal_lobe.concepts import (
+
+from Inner_World.Python.memory import SemanticMemory
+from Inner_World.Python.memory.semantic import _relation_to_edge
+from Self_World.Python.temporal_lobe.concepts import (
     QUALITY_THRESHOLD,
     Concept,
     ConceptCategory,
@@ -27,7 +28,7 @@ from temporal_lobe.concepts import (
     is_world_concept,
     open_archive,
 )
-from temporal_lobe.concepts.edge_log import open_edge_log
+from Self_World.Python.temporal_lobe.concepts.edge_log import open_edge_log
 
 logger = logging.getLogger(__name__)
 
@@ -51,7 +52,7 @@ def _c(net: ConceptNetwork, name: str) -> Concept:
 
 def test_network_quality_properties() -> None:
     """Mean edge weight, concept confidence, and density are exposed."""
-    from temporal_lobe.concepts import ConceptNetwork, RelationType
+    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, RelationType
 
     network = ConceptNetwork()
     assert network.mean_edge_weight == 0.0
@@ -1085,7 +1086,7 @@ def test_cortical_tick_stability() -> None:
 def test_utterance_words_provenance() -> None:
     """Acquired utterance words attach to the hub as learned, not seed."""
     net = ConceptNetwork()
-    from temporal_lobe.vocabulary import Vocabulary
+    from Self_World.Python.temporal_lobe.vocabulary import Vocabulary
 
     vocab = Vocabulary(seed=42, network=net)  # creates hubs, no words
     vocab.acquire_utterance_words("hello", "greeting")
@@ -2295,9 +2296,9 @@ def test_world_concept_ids_empty_network() -> None:
 def test_curiosity_engine_skips_non_world_concepts() -> None:
     """The curiosity engine should not generate questions about
     code symbols or function words."""
-    from frontal_lobe.reasoning import Reasoner
-    from limbic_system.curiosity import Curiosity
-    from limbic_system.emotion import EmotionalState
+    from Self_World.Python.frontal_lobe.reasoning import Reasoner
+    from Self_World.Python.limbic_system.curiosity import Curiosity
+    from Self_World.Python.limbic_system.emotion import EmotionalState
 
     net = ConceptNetwork()
     # Add a code symbol with high activation
@@ -2342,9 +2343,9 @@ def test_curiosity_engine_skips_non_world_concepts() -> None:
 
 def test_autonomous_learner_add_topic_rejects_garbage() -> None:
     """add_topic should reject code symbols and function words."""
-    from frontal_lobe.autonomous import AutonomousLearner
-    from frontal_lobe.reasoning import Reasoner
-    from limbic_system.curiosity import Curiosity
+    from Self_World.Python.frontal_lobe.autonomous import AutonomousLearner
+    from Self_World.Python.frontal_lobe.reasoning import Reasoner
+    from Self_World.Python.limbic_system.curiosity import Curiosity
 
     net = ConceptNetwork()
     reasoning = Reasoner(net)
@@ -2609,9 +2610,9 @@ def test_dream_concept_ids_falls_back_to_world() -> None:
 def test_curiosity_engine_prefers_quality_concepts() -> None:
     """When selecting from activation (idle curiosity), the curiosity
     engine should prefer high-quality concepts over low-quality ones."""
-    from frontal_lobe.reasoning import Reasoner
-    from limbic_system.curiosity import Curiosity
-    from limbic_system.emotion import EmotionalState
+    from Self_World.Python.frontal_lobe.reasoning import Reasoner
+    from Self_World.Python.limbic_system.curiosity import Curiosity
+    from Self_World.Python.limbic_system.emotion import EmotionalState
 
     net = ConceptNetwork()
     reasoning = Reasoner(net)

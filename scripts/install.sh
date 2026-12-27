@@ -95,17 +95,13 @@ if [ ! -x "$VENV/bin/python" ]; then
     python3 -m venv --system-site-packages "$VENV"
 fi
 
-# The three worlds are sys.path roots by design — record them as
-# such in the venv so every interpreter on it (tests, REPL, tools
-# spawning python) resolves the whole tree without an ambient
-# PYTHONPATH. Uninstall removes the venv wholesale, taking this
-# with it.
+# The worlds are dotted packages under the repo root
+# (``Self_World.Python.*`` etc.) — record the root itself in the
+# venv so every interpreter on it (tests, REPL, tools spawning
+# python) resolves the whole tree without an ambient PYTHONPATH.
+# Uninstall removes the venv wholesale, taking this with it.
 SITE_PKGS="$("$VENV/bin/python" -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')"
-{
-    printf '%s\n' "$REPO/Self_World"
-    printf '%s\n' "$REPO/Inner_World"
-    printf '%s\n' "$REPO/Outer_World"
-} > "$SITE_PKGS/genesis_worlds.pth"
+printf '%s\n' "$REPO" > "$SITE_PKGS/genesis_worlds.pth"
 
 # Ship the binaries next to the interpreter — the CLI's
 # packaged-install lookup (venv/bin). These copies keep the venv

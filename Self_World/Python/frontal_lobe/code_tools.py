@@ -22,15 +22,15 @@ import re
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 
-from infrastructure.paths import package_root
-from limbic_system.emotion import EmotionalState
-from perception import Perception
-from temporal_lobe.base import Language, Thought
+from Self_World.Python.infrastructure.paths import package_root
+from Self_World.Python.limbic_system.emotion import EmotionalState
+from Self_World.Python.perception import Perception
+from Self_World.Python.temporal_lobe.base import Language, Thought
 
 if TYPE_CHECKING:
-    from temporal_lobe.concepts import ConceptNetwork
-    from thought_composer import ThoughtComposer
-    from tools.framework import ToolRegistry
+    from Inner_World.Python.thought_composer import ThoughtComposer
+    from Outer_World.Python.tools.framework import ToolRegistry
+    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
 
 __all__ = ["CodeToolHandler"]
 
