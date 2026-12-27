@@ -32,11 +32,15 @@ __all__ = [
     "LEARNING_POSTURE_RECOVERING",
     "LOBE_NAMES",
     "MODULE_NAMES",
+    "ArchivedEpisode",
     "BodyControlState",
     "BodyState",
     "CoreState",
     "Episode",
+    "FieldProbeSignature",
+    "FieldState",
     "FoldMargins",
+    "ForgetSweepReport",
     "InferenceSummary",
     "IonSummary",
     "MemoryStats",
@@ -54,6 +58,8 @@ __all__ = [
     "SubsystemReport",
     "SubsystemTelemetry",
     "ZoneTransitions",
+    "unpack_archived_episodes",
+    "unpack_forget_sweep",
     "unpack_recent_episodes",
     "unpack_similar_results",
 ]
@@ -384,7 +390,7 @@ class PlasticityProfile:
         )
 
 
-# ─── InferenceSummary (60 bytes) ──────────────────────────────
+# ─── InferenceSummary (64 bytes) ──────────────────────────────
 #
 # The active inference engine's projection — the generative self-model's
 # key signals exposed to the cognitive mind. See InferenceSignals in
