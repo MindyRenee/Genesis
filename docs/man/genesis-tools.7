@@ -3,9 +3,9 @@
 genesis-tools \- the tool layer of the Genesis mind: her workstation
 .SH SYNOPSIS
 .nf
-\fBOuter_World.tools.framework\fR        \fITool\fR, \fIToolResult\fR, \fIToolRegistry\fR
-\fBOuter_World.workstation.environment\fR  \fIOuterEnvironment\fR \(em where her acts land
-\fBOuter_World.workstation.web_search\fR  the HTTP transport behind the web tools
+\fBOuter_World.Python.tools.framework\fR        \fITool\fR, \fIToolResult\fR, \fIToolRegistry\fR
+\fBOuter_World.Python.workstation.environment\fR  \fIOuterEnvironment\fR \(em where her acts land
+\fBOuter_World.Python.workstation.web_search\fR  the HTTP transport behind the web tools
 .fi
 .SH DESCRIPTION
 Genesis acts on the world through a flat registry of tools. A
@@ -14,13 +14,13 @@ returns \fIToolResult\fR (success plus output, or an error string)
 \(em tools report, they never raise. The registry
 .RI ( tools.framework.ToolRegistry )
 starts with the builtins in \fI_BUILTIN_TOOLS\fR and grows at
-runtime: \fIOuter_World.games.arcade.Arcade.register_tools\fR adds the
+runtime: \fIOuter_World.Python.games.arcade.Arcade.register_tools\fR adds the
 \fBarcade_*\fR family when the mind is constructed.
 .PP
 There is no sandbox around the registry. File paths resolve to
 their real locations, the shell is unfiltered, and nothing at the
 tool layer intercepts a destructive act \(em the counsel she is
-given lives in the docstring of \fIOuter_World/tools/charter.py\fR. See
+given lives in the docstring of \fIOuter_World/Python/tools/charter.py\fR. See
 the AGENCY section of
 .BR genesis (1)
 for the trust model.
@@ -48,7 +48,7 @@ manual page — the machine's own documentation, no network.
 .SS Web tools
 \fBweb_search\fR, \fBweb_fetch\fR, and \fBweb_lookup\fR reach the
 web over plain HTTP — curl_cffi's Chrome impersonation first,
-urllib as the fallback (see \fIOuter_World.workstation.web_search\fR).
+urllib as the fallback (see \fIOuter_World.Python.workstation.web_search\fR).
 Her interactive browser lives on her own workstation, not on this
 host; pages that need JavaScript simply come back thin. All three
 are read-only.
@@ -82,7 +82,7 @@ verified through the oracle. \fBconcept_lookup\fR queries her own
 concept network.
 
 .SS The workdesk
-\fIOuter_World.workstation.vm\fR registers nine tools for her
+\fIOuter_World.Python.workstation.vm\fR registers nine tools for her
 Windows workdesk — a libvirt/QEMU domain she uses the way a person
 uses a computer: eyes on the screen, hands on the keyboard and
 pointer. \fBworkstation_status\fR reports the domain, address, and
@@ -102,7 +102,7 @@ its layout maps. The domain is
 \fI<data_dir>/workstation\fR).
 
 .SS The desktop
-\fIOuter_World.workstation.desktop\fR registers eight tools for the
+\fIOuter_World.Python.workstation.desktop\fR registers eight tools for the
 machine she lives on — the host desktop itself, not the VM. Her eye
 is the screen nerve: \fIscripts/optic_relay.py\fR captures the X11
 display into \fI/dev/shm/genesis_screen_nerve\fR, a second afferent
@@ -129,13 +129,13 @@ changed nothing register as a failed reach. Screenshots land in
 session she acts inside.
 
 .SS The outer world
-Her workstation's other half is \fIOuter_World.workstation.environment.OuterEnvironment\fR:
+Her workstation's other half is \fIOuter_World.Python.workstation.environment.OuterEnvironment\fR:
 presences, events, and the places she can act. Observations enter
 through \fIOuterEnvironment.perceive()\fR and her acts leave through
 \fIit_acted()\fR, feeding memory, cognition, emotion, learning,
 brain waves, and neurochemistry on the way. The Discord channel
-(\fIOuter_World.discord.channel\fR) is one such place; the arcade
-(\fIOuter_World.games\fR, see
+(\fIOuter_World.Python.discord.channel\fR) is one such place; the arcade
+(\fIOuter_World.Python.games\fR, see
 .BR genesis-games (7))
 is another, and so is the workdesk VM. Web access is a tool she
 picks up, not a place she goes: search, fetch, and lookup are
@@ -157,22 +157,22 @@ input errors and the eye stays dark.
 
 .SH FILES
 .TP
-.I Outer_World/tools/framework.py
+.I Outer_World/Python/tools/framework.py
 The registry and the builtins.
 .TP
-.I Outer_World/tools/source_registry.py
+.I Outer_World/Python/tools/source_registry.py
 The knowledge tiers behind \fIconcept_lookup\fR and quiet learning:
 man pages, WordNet, the gated Wikipedia API, web-search discovery,
 and the disk cache — see \fILooking things up\fR above.
 .TP
-.I Outer_World/workstation/web_search.py
+.I Outer_World/Python/workstation/web_search.py
 The HTTP transport behind \fBweb_search\fR/\fBweb_fetch\fR/
 \fBweb_lookup\fR.
 .TP
-.I Outer_World/workstation/vm.py
+.I Outer_World/Python/workstation/vm.py
 The workdesk VM tools — screenshot eyes and VNC hands.
 .TP
-.I Outer_World/workstation/desktop.py
+.I Outer_World/Python/workstation/desktop.py
 The host-desktop tools — the screen nerve's structured looks and
 XTest hands, with reafference scoring through ActionFeedback.
 .TP
@@ -190,14 +190,14 @@ The NOPASSWD template for \fBrun_privileged\fR.
 .I scripts/install_optional_deps.sh
 Installs and verifies every optional capability.
 .TP
-.I Outer_World/workstation/environment.py
+.I Outer_World/Python/workstation/environment.py
 The outer world her acts land in (\fIOuterEnvironment\fR).
 .TP
-.I Outer_World/workstation/project_creator.py
+.I Outer_World/Python/workstation/project_creator.py
 Project scaffolding; generated READMEs include Windows steps for the
 program she uses.
 .TP
-.I Outer_World/workstation/project_composer.py
+.I Outer_World/Python/workstation/project_composer.py
 Project composition and the Windows program guide.
 
 .SH SEE ALSO

@@ -19,12 +19,12 @@ arcade tools. The
 command reports available games and remembered play.
 .SH OFFICIAL TOOLKIT
 The wrapper
-.IR Outer_World/games/official.py
+.IR Outer_World/Python/games/official.py
 (.BR OfficialGames )
 talks to the official toolkit's
 .B Arcade
 class, discovered in
-.IR Outer_World/games/arcade.py .
+.IR Outer_World/Python/games/arcade.py .
 Genesis announces the arcade at startup without initializing the
 toolkit. The toolkit is loaded lazily when she explicitly requests
 the catalogue or enters a game; this avoids creating an empty
@@ -101,7 +101,7 @@ Genesis converts the latest frame to a grid for perception. The
 official environment remains authoritative for the actual game state.
 .SH LEARNING AND MEMORY
 Genesis keeps per-game memory in
-.IR Outer_World/games/memory.py
+.IR Outer_World/Python/games/memory.py
 (\fIGameMemory\fR), saved with her world state. For each game it
 holds:
 .IP \(bu 2

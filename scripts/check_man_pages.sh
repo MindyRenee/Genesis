@@ -98,11 +98,11 @@ documented = {d for tup in documented for d in tup if d}
 
 real = set()
 # _SELF_COMMANDS keys — the self-invoked vocabulary.
-src = open('Self_World/mind.py').read()
+src = open('Self_World/Python/mind.py').read()
 m = re.search(r'_SELF_COMMANDS[^=]*=\s*\{(.*?)\}', src, re.S)
 if m:
     real.update(re.findall(r'["\'](/[a-z][a-z0-9-]*)["\']', m.group(1)))
-cli = open('Self_World/genesis_cli.py').read()
+cli = open('Self_World/Python/genesis_cli.py').read()
 # Dispatch-table keys: "/cmd": _cmd_x
 real.update(re.findall(r'["\'](/[a-z][a-z0-9-]*)["\']\s*:\s*_cmd_', cli))
 # Conditional literals — only on command-handling lines, so path

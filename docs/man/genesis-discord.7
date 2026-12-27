@@ -3,10 +3,10 @@
 genesis-discord \- her channel in the outer world
 .SH SYNOPSIS
 .nf
-\fBOuter_World/discord/channel.py\fR   the page: lifecycle and inbound door
-\fBOuter_World/discord/feed.py\fR      the outbound transport (webhook)
-\fBOuter_World/discord/board.py\fR     the live vitals card
-\fBOuter_World/discord/guide.py\fR     the maintained "about this channel" card
+\fBOuter_World/Python/discord/channel.py\fR   the page: lifecycle and inbound door
+\fBOuter_World/Python/discord/feed.py\fR      the outbound transport (webhook)
+\fBOuter_World/Python/discord/board.py\fR     the live vitals card
+\fBOuter_World/Python/discord/guide.py\fR     the maintained "about this channel" card
 \fBbody/hearing/discord_ear.py\fR      the inbound ear (bot token)
 .fi
 .SH DESCRIPTION
@@ -17,7 +17,7 @@ delivers what it hears to a registered speech handler, and whether
 to answer is the mind's to decide. Without a webhook there is no
 page: her world is simply without that place.
 .SS Outbound
-.IR Outer_World/discord/feed.py
+.IR Outer_World/Python/discord/feed.py
 is the transport \(em webhook posts out. Up to four channels exist,
 each on its own webhook: the shared page
 \(em\fIGENESIS_DISCORD_WEBHOOK\fR\) carries the session mirror (the
@@ -33,7 +33,7 @@ opt-in ops telemetry feed driven by
 .I scripts/discord_pulse.py .
 Posts are her own composed words; nothing is templated.
 .SS The guide card
-.IR Outer_World/discord/guide.py
+.IR Outer_World/Python/discord/guide.py
 keeps the "about this channel" explanation as one maintained
 message: on the info page when that webhook is set, else posted
 once to the shared channel at open and PATCHed in place afterward
@@ -41,7 +41,7 @@ once to the shared channel at open and PATCHed in place afterward
 .IR discord_guide_state.json ,
 so a reboot edits the same card rather than stacking new ones.
 .SS The board
-.IR Outer_World/discord/board.py
+.IR Outer_World/Python/discord/board.py
 is the live instrument card on her page: daemon CoreState numbers
 (phase, chemistry, memory tallies, the inference tick counter) and
 runtime facts (uptime, conversations, ear state), labeled in plain
@@ -76,10 +76,10 @@ A bot token for the inbound ear. Requires the webhook as well;
 without it she can post but cannot hear.
 .SH FILES
 .TP
-.I Outer_World/discord/
+.I Outer_World/Python/discord/
 The channel, feed, board, and guide modules.
 .TP
-.I Self_World/body/hearing/discord_ear.py
+.I Self_World/Python/body/hearing/discord_ear.py
 The bot-token ear.
 .SH SEE ALSO
 .BR genesis (1),

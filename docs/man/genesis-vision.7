@@ -4,7 +4,7 @@ genesis-vision \- the visual perception and optic faculties of Genesis
 .SH SYNOPSIS
 .nf
 \fBLinux V4L2\fR -> optic capture -> optic mapping
-\fBsrc/occipital_lobe/sight/optic_nerve.latest_frame()\fR -> mind-side perception
+\fBSelf_World/Python/occipital_lobe/sight/optic_nerve.py\fR's \fBlatest_frame()\fR -> mind-side perception
 .fi
 .SH DESCRIPTION
 Genesis has one visual-afferent frame contract and one mind-side
@@ -29,7 +29,7 @@ The retina writes frames through
 .IR /genesis_optic_nerve ,
 a POSIX shared-memory mapping. The mapping uses a 28-byte header
 followed by a frame payload. The Python reader is
-.IR Self_World/src/occipital_lobe/sight/optic_nerve.py ;
+.IR Self_World/Python/occipital_lobe/sight/optic_nerve.py ;
 .B latest_frame()
 returns the most recent available image to the existing mind-side
 perceptual path.
@@ -64,7 +64,7 @@ within bounded limits and cannot reopen a gate closed by sleep
 state.
 .SS Mathematical eye model
 The crate also carries the eye as pure mathematics in
-.IR Self_World/src/occipital_lobe/vision ,
+.IR Self_World/Rust/src/occipital_lobe/vision ,
 a Rust port of the standalone
 .IR eye-rs
 crate (itself a port of the Python
@@ -84,7 +84,7 @@ above (retina capture, optic nerve, daemon ocular state, and the
 mind-side perceptual path) is unchanged.
 .SS Retinal and cortical processing
 The eye's mathematics run in
-.IR Self_World/src/occipital_lobe/vision :
+.IR Self_World/Rust/src/occipital_lobe/vision :
 .IP \(bu 2
 .B Transduction
 resizes the frame to the retinal grid, applies dioptric optics,
@@ -119,7 +119,7 @@ pooled into a fixed-length position × channel × orientation
 descriptor — the innate, experience-expectant front end.
 .IP \(bu 2
 .B Learned ventral stream
-.IR Self_World/visual_cortex.py
+.IR Self_World/Python/visual_cortex.py
 projects the descriptor through incremental PCA
 (\fItemporal_lobe.vtc\fR) into a view-invariant representation, and the medial-temporal
 bridge (\fItemporal_lobe.mtl_bridge\fR) binds it to concept embeddings in one shot — the
@@ -136,7 +136,7 @@ The scene reports a brightness measure derived from the HSV value
 channel. Illumination adaptation adjusts estimated chromatic balance.
 .SS Face detection and identity
 Face recognition is an optional mind-side faculty implemented in
-.I Self_World/temporal_lobe/recognition.py
+.I Self_World/Python/temporal_lobe/recognition.py
 using OpenCV YuNet for detection and SFace for 128-dimensional
 face embeddings. Detection and identity matching are separate:
 detecting a face does not establish who the person is.
@@ -221,16 +221,16 @@ Daemon diagnostics, including the optic-nerve reader.
 .I $DATA_DIR/retina.log
 Retina capture diagnostics — the retina always owns the camera.
 .TP
-.I Self_World/src/occipital_lobe/vision/ and Self_World/src/occipital_lobe/
+.I Self_World/Rust/src/occipital_lobe/vision/ and Self_World/Rust/src/occipital_lobe/
 The eye's mathematics (optics, transduction, afferents, motion)
 plus the cortical readout — Retinex illumination, V1→V4 form
 analysis, and the scene percept.
 .TP
-.I Self_World/visual_cortex.py
+.I Self_World/Python/visual_cortex.py
 The learned ventral stream: VTC feature space and the MTL
 concept bridge.
 .TP
-.I Self_World/src/occipital_lobe/sight/optic_nerve.py
+.I Self_World/Python/occipital_lobe/sight/optic_nerve.py
 Mind-side reader of the canonical frame mapping.
 .SH SEE ALSO
 .BR genesis (1),
