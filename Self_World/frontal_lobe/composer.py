@@ -1163,8 +1163,9 @@ class SelfComposer:
             if weight > 0.6:
                 known_facts.append(f"cognition {rel_str} {target}")
             else:
-                from frontal_lobe.graph_walk import _RELATION_VERB_SEEDS
                 from temporal_lobe.morphology import hedge_verb_phrase
+
+                from frontal_lobe.graph_walk import _RELATION_VERB_SEEDS
 
                 seeds = _RELATION_VERB_SEEDS.get(relation.value) or []
                 verb_phrase = seeds[0] if seeds else rel_str

@@ -9,9 +9,10 @@ Subsystems:
     IntegratedPerception — integrated perception pipeline
     perceive, compute_intent_probabilities — perception functions
     FaceRecognizer, DetectedFace, KnownFace — face recognition
-    AmbientListener, contains_wake_word, strip_wake_word — the ears
 
-The visual front end lives in ``vision`` (the mathematical eye from
+The auditory front end lives in ``temporal_lobe`` (``ambient.py``
+listener, ``auditory.py`` cortex, ``speech.py`` voice); the visual
+front end lives in ``vision`` (the mathematical eye from
 ``genesis_body`` plus the afferent nerves); the dorsal where-stream
 estimators live in ``parietal_lobe``.
 """
@@ -30,7 +31,6 @@ from temporal_lobe.mtl_bridge import MemoryBridge, TrainingExample
 from temporal_lobe.recognition import DetectedFace, FaceRecognizer, KnownFace
 from temporal_lobe.vtc import VTCFeatureSpace
 
-from .ambient import AmbientListener, contains_wake_word, strip_wake_word
 from .core import (
     IntegratedPerception,
     Intent,
@@ -45,7 +45,6 @@ from .core import (
 )
 
 __all__ = [
-    "AmbientListener",
     "DetectedFace",
     "FaceRecognizer",
     "IntegratedPerception",
@@ -61,10 +60,8 @@ __all__ = [
     "TrainingExample",
     "VTCFeatureSpace",
     "compute_intent_probabilities",
-    "contains_wake_word",
     "decode_image_bytes",
     "load_image",
     "perceive",
     "resize_for_vision",
-    "strip_wake_word",
 ]

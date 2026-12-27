@@ -36,6 +36,14 @@ from everywhere it is needed.
                            unit of inner experience.
     thought_composer.py  — where novel thoughts are generated: bridges
                            the concept network and the language engine.
+    latent_geometry.py   — the geometric latent-state model of the
+                           self: narrative metric, agency/ownership
+                           coordinates, consistency residuals.
+    personal_latent_spacetime.py — independent self/inner/outer
+                           latent metrics with event-driven updates.
+    latent_spaces/       — typed boundaries between the mind's domains
+                           and the mirrored Gabriel's horn episodic
+                           store.
     sleep/               — the sleep cycle and the dream machinery:
                            inner life, dream synthesis, compression.
     memory/              — the memory bundle: retrieval, semantic and
@@ -58,7 +66,9 @@ from __future__ import annotations
 import brain_waves
 import field_audio
 import field_probe
+import latent_geometry
 import memory
+import personal_latent_spacetime
 import sleep
 import thought_composer
 import thoughts
@@ -67,7 +77,9 @@ __all__ = [
     "brain_waves",
     "field_audio",
     "field_probe",
+    "latent_geometry",
     "memory",
+    "personal_latent_spacetime",
     "sleep",
     "thought_composer",
     "thoughts",

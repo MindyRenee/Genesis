@@ -378,7 +378,7 @@ Top-level modules used by this subsystem:
         magnitude; the PFC handles symbolic manipulation
         (frontoparietal — also used by frontal_lobe).
 
-    (self/) model.py — the minimal self and the agency comparator
+    (frontal_lobe/) self_model.py — the minimal self and the agency comparator
         MinimalSelf, AgencyDetector. The temporoparietal junction is
         the canonical seat of self-location, first-person
         visuospatial perspective, and ownership (Blanke & Metzinger;

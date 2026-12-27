@@ -17,10 +17,10 @@ from limbic_system.emotion import (
     EmotionalState,
     assess_emotion,
 )
-from self.identity import EmergentIdentity, IdentityStage
 from temporal_lobe.base import Thought
 from temporal_lobe.concepts import NetworkTopology
 
+from frontal_lobe.identity import EmergentIdentity, IdentityStage
 from frontal_lobe.prefrontal import CognitiveState
 
 if TYPE_CHECKING:

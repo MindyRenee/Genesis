@@ -74,17 +74,17 @@ from genesis_client.protocol import (
 
 from thalamus.relay import KIND_HEARD, KIND_SPOKE, Thalamus
 
-# The order of the imports below is defensive. ``self.narrative``
-# and several language modules (``frontal_lobe/generator.py``,
-# ``temporal_lobe/vocabulary.py``) do ``from self import X`` at module
-# level, and ``self`` reaches back into the tree — a
-# ``self -> perception -> frontal/temporal -> self`` cycle. It stays
-# harmless only while ``self/__init__`` binds submodules lazily
-# (PEP 562): ``from self import X`` then loads just the defining
-# submodule, which never re-enters the language modules mid-import.
-# Keep the ordering tidy anyway and do not sort this block — see
-# ``test_import_order.py``, which pins the laziness that makes it safe
-# plus a fresh-interpreter ``import mind``.
+# The order of the imports below is defensive. The self-model modules
+# now live in this package (``frontal_lobe.self_model``,
+# ``frontal_lobe.composer``, ``frontal_lobe.narrative``) and several
+# language modules (``frontal_lobe/generator.py``,
+# ``temporal_lobe/vocabulary.py``) import them at module level, while
+# those modules reach back into the tree — a
+# ``frontal_lobe -> perception -> frontal/temporal -> frontal_lobe``
+# cycle. It stays harmless because each consumer binds exactly the
+# submodule it needs. Keep the ordering tidy anyway and do not sort
+# this block — see ``test_import_order.py``, which pins a clean
+# fresh-interpreter ``import mind``.
 from parietal_lobe.attention import AttentionSystem
 from brainstem.electrochemistry import IonCognitiveContext, interpret_ions
 from brain_waves import (
@@ -116,7 +116,7 @@ from memory import (
     SemanticMemory,
     SpacedRepetitionScheduler,
 )
-from self.narrative import Narrator, TemporalLinkType
+from frontal_lobe.narrative import Narrator, TemporalLinkType
 from user_profile import UserProfile
 from perception import Intent, Perception, perceive
 from perception.core import is_plausible_name
@@ -138,7 +138,7 @@ from reflection import (
     PredictionError,
     Reflection,
 )
-from self.self_model import SelfModel
+from frontal_lobe.self_model import SelfModel
 from .answer_composer import AnswerComposer
 from .code_tools import CodeToolHandler
 from temporal_lobe.concept_learner import ConceptLearner
@@ -161,7 +161,7 @@ if TYPE_CHECKING:
     from cerebellum.predictive import PredictionError as PCPredictionError
     from frontal_lobe.autonomous import AutonomousLearner
     from frontal_lobe.reasoning import UserModel
-    from self.assessment import AnswerAssessment
+    from frontal_lobe.assessment import AnswerAssessment
     from insula.system_monitor import SystemMonitor
 
 logger = logging.getLogger(__name__)
@@ -696,7 +696,7 @@ class FrontalLobe:
         self.composer.embeddings = self.embeddings
 
         # Self composer — generates self-descriptions from actual state
-        from self.composer import SelfComposer
+        from frontal_lobe.composer import SelfComposer
 
         self.self_composer = SelfComposer()
 
@@ -921,7 +921,7 @@ class FrontalLobe:
         # and confidence. This is the foundation for self-improvement:
         # it can only learn what it's missing if it knows it's
         # missing it.
-        from self.assessment import SelfAssessment
+        from frontal_lobe.assessment import SelfAssessment
 
         self.self_assessment = SelfAssessment(self.network)
 
@@ -929,7 +929,7 @@ class FrontalLobe:
         # through conversation learning, transitive inference,
         # definition synthesis, and self-study. This is the engine
         # that makes it get smarter over time without external input.
-        from self.learning import SelfDirectedLearner
+        from frontal_lobe.learning import SelfDirectedLearner
 
         self.self_learner = SelfDirectedLearner(self.network, data_dir=data_dir)
 

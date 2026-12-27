@@ -69,6 +69,11 @@ struct Config {
     socket_path: PathBuf,
     stm_capacity: u32,
     ltm_capacity: u32,
+    /// Override the circadian phase (0.0–1.0) at state creation.
+    /// `None` anchors to the wall clock — the production behaviour.
+    /// Eval/test daemons pin a fixed phase so resting-state captures
+    /// don't depend on what time of day the suite runs.
+    circadian_phase: Option<f32>,
 }
 
 impl Default for Config {
@@ -83,6 +88,7 @@ impl Default for Config {
             data_dir,
             stm_capacity: 4096,
             ltm_capacity: 65_536,
+            circadian_phase: None,
         }
     }
 }
@@ -142,6 +148,21 @@ fn parse_args() -> Config {
                 }
                 config.ltm_capacity = n;
             }
+            "--circadian-phase" => {
+                let val = args.next().unwrap_or_else(|| {
+                    eprintln!("--circadian-phase requires a value");
+                    std::process::exit(1);
+                });
+                let phase: f32 = val.parse().unwrap_or_else(|_| {
+                    eprintln!("--circadian-phase requires a float in 0.0..1.0, got: {val}");
+                    std::process::exit(1);
+                });
+                if !(0.0..1.0).contains(&phase) || !phase.is_finite() {
+                    eprintln!("--circadian-phase requires a value in 0.0..1.0, got: {val}");
+                    std::process::exit(1);
+                }
+                config.circadian_phase = Some(phase);
+            }
             "--help" | "-h" => {
                 println!("Genesis subcognitive daemon");
                 println!();
@@ -156,6 +177,10 @@ fn parse_args() -> Config {
                 );
                 println!("  --stm-capacity <n>     STM ring buffer capacity (default: 4096)");
                 println!("  --ltm-capacity <n>     LTM episode capacity (default: 65536)");
+                println!(
+                    "  --circadian-phase <f>  Pin circadian phase 0.0-1.0 at creation \
+                     (default: wall-clock local time)"
+                );
                 println!("  --help, -h             Show this help message");
                 std::process::exit(0);
             }
@@ -212,7 +237,21 @@ fn main() {
         Ok(m) => m,
         Err(genesis::store::StateFileError::NotFound) => {
             match MmapState::create(&state_path, now_ms, now_ms) {
-                Ok(m) => m,
+                Ok(m) => {
+                    // Eval daemons pin the circadian phase so resting
+                    // captures don't depend on wall-clock time of day.
+                    // Only ever applied to a freshly created state —
+                    // an existing file keeps its evolved phase.
+                    if let Some(phase) = config.circadian_phase
+                        && let Err(e) =
+                            m.modify(now_ms, |s| {
+                                s.neurochemicals.set_circadian_phase(phase);
+                            })
+                    {
+                        eprintln!("[genesis] WARN: --circadian-phase not applied: {e}");
+                    }
+                    m
+                }
                 Err(e) => {
                     eprintln!(
                         "[genesis] FATAL: failed to create core state {}: {e}",

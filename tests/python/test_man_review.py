@@ -6,7 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from basal_ganglia.volition import VolitionMixin
-from self.man_review import ManPageReview, ManReviewMixin
+from infrastructure.man_review import ManPageReview, ManReviewMixin
 
 TROFF_V1 = ".TH genesis 1\n.SH NAME\ngenesis - launch the mind\n"
 TROFF_V2 = ".TH genesis 1\n.SH NAME\ngenesis - launch the real mind\n"

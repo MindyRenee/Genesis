@@ -28,9 +28,9 @@ from temporal_lobe.base import Language, Thought
 from limbic_system.emotion import EmotionalState
 
 if TYPE_CHECKING:
+    from frontal_lobe.self_model import SelfModel
     from insula.damasio import DamasioSelfHierarchy
     from insula.system_monitor import SystemMonitor
-    from self.self_model import SelfModel
     from temporal_lobe.concepts import ConceptNetwork
     from thought_composer import ThoughtComposer
 

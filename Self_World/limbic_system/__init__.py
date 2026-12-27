@@ -50,7 +50,7 @@ Pipeline:
         |   Reads body/neurochemical state (interoception)
         |   Produces: ProtoSelfState (arousal, valence, tone, plasticity)
         v
-    [Cingulate cortex] (self/reflection.py — ErrorMonitor, on FrontalLobe)
+    [Cingulate cortex] (Inner_World/reflection.py — ErrorMonitor, on FrontalLobe)
         |   Integrates emotion with cognition
         |   Conflict monitoring, error detection
         |   Produces: caution level, error signals
@@ -349,11 +349,11 @@ referenced by this subsystem.
         the core self is limbic-cortical, the autobiographical self
         is cortical (temporal-frontal).
 
-    (self/) (the self package)
+    (frontal_lobe/) self-model cluster
         SelfModel, SelfComposer, Introspection, etc. The
         self-model spans the limbic system (proto-self) to the
         frontal subsystem (autobiographical self, metacognition). The
-        self package is multi-subsystem.
+        self-model is multi-subsystem.
 
     (sleep/) (the sleep package)
         Sleep architecture, dreams, inner life. Sleep is a global

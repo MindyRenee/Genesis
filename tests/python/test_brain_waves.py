@@ -663,9 +663,9 @@ def test_narrative_delta_suppresses_recording():
     """Delta state suppresses narrative event recording."""
     import time
 
+    from frontal_lobe.narrative import Narrator
+    from frontal_lobe.self_model import SelfModel
     from limbic_system.emotion import EmotionalState
-    from self.narrative import Narrator
-    from self.self_model import SelfModel
     from temporal_lobe.concepts import ConceptNetwork
 
     model = SelfModel(born_at=int(time.time() * 1000))
@@ -760,9 +760,9 @@ def test_synaptic_downscaler_body_pressure_drives_shy():
 
 def test_voice_brain_waves_modulate_rhythm():
     """Brain wave state modulates voice rhythm."""
+    from frontal_lobe.self_model import PersonalityTraits
     from frontal_lobe.voice import Voice
     from limbic_system.emotion import EmotionalState
-    from self.self_model import PersonalityTraits
 
     personality = PersonalityTraits()
     voice = Voice(personality, seed=42)

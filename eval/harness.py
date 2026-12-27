@@ -78,6 +78,7 @@ def isolated_daemon(
     *,
     stm_capacity: int = 64,
     ltm_capacity: int = 256,
+    circadian_phase: float | None = None,
     project_root: str | None = None,
 ) -> Generator[GenesisClient, None, None]:
     """Spawn a throwaway daemon and yield a connected client.
@@ -86,22 +87,30 @@ def isolated_daemon(
     down via IPC and removes the directory. The force-kill fallback
     applies only to this disposable test daemon — never to a
     production instance carrying developmental state.
+
+    ``circadian_phase`` (0.0–1.0) pins the oscillator's phase at state
+    creation. Without it the daemon anchors to wall-clock local time,
+    so resting chemistry — and anything asserting on it — varies with
+    the time of day the suite happens to run.
     """
     binary = find_daemon_binary(project_root)
     if binary is None:
         raise FileNotFoundError("genesis-daemon binary not found (run: cargo build --release)")
     data_dir = tempfile.mkdtemp(prefix="genesis_eval_")
     socket_path = os.path.join(data_dir, "genesis.sock")
+    cmd = [
+        binary,
+        "--data-dir",
+        data_dir,
+        "--stm-capacity",
+        str(stm_capacity),
+        "--ltm-capacity",
+        str(ltm_capacity),
+    ]
+    if circadian_phase is not None:
+        cmd += ["--circadian-phase", str(circadian_phase)]
     proc = subprocess.Popen(
-        [
-            binary,
-            "--data-dir",
-            data_dir,
-            "--stm-capacity",
-            str(stm_capacity),
-            "--ltm-capacity",
-            str(ltm_capacity),
-        ],
+        cmd,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
     )

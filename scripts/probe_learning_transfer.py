@@ -37,7 +37,7 @@ sys.path.insert(0, str(ROOT_DIR))
 from genesis_client import GenesisClient
 from frontal_lobe.generator import GenerativeLanguage
 from frontal_lobe.prefrontal import FrontalLobe as CognitionEngine
-from self.self_model import SelfModel
+from frontal_lobe.self_model import SelfModel
 from infrastructure.persistence import load_state, restore_network, save_state
 from user_profile import UserProfile
 from temporal_lobe.concepts import ConceptNetwork

@@ -1943,7 +1943,7 @@ def test_dream_thought_speech_never_contains_the_raw_pair():
     import time
 
     from frontal_lobe.generator import GenerativeLanguage
-    from self.self_model import PersonalityTraits, SelfModel
+    from frontal_lobe.self_model import PersonalityTraits, SelfModel
 
     il = _make_inner_life_for_dream_composition()
     engine = GenerativeLanguage(
@@ -1984,7 +1984,7 @@ def test_echoed_placeholder_is_suppressed_despite_grammar_decoration():
     import time
 
     from frontal_lobe.generator import GenerativeLanguage
-    from self.self_model import PersonalityTraits, SelfModel
+    from frontal_lobe.self_model import PersonalityTraits, SelfModel
     from thoughts import SpontaneousThought
 
     # No definition, no edges, noisy target: composition can only echo.

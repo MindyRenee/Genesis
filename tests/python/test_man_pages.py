@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from pathlib import Path
 
-from self import man_pages
+from infrastructure import man_pages
 
 
 def _tree(tmp_path: Path) -> tuple[Path, Path]:

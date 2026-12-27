@@ -50,6 +50,9 @@ from basal_ganglia.td import TDLearner, TDTransition
 from cerebellum.predictive import PredictiveCodingLayer
 from frontal_lobe.autonomous import AutonomousLearner
 from frontal_lobe.executive import ExecutiveFunction
+from frontal_lobe.improvement import SelfImprovement
+from frontal_lobe.learning import LearningEvent, SelfDirectedLearner
+from frontal_lobe.narrative import LifeChapter, LifeEvent, Narrator
 from frontal_lobe.reasoning import (
     KnowledgeLevel,
     TaskCompetence,
@@ -57,6 +60,7 @@ from frontal_lobe.reasoning import (
     UserBelief,
     UserModel,
 )
+from frontal_lobe.self_model import PersonalityTraits, SelfModel
 from genesis_client.protocol import EMOTIONAL_TAG_SIZE
 from growth_ledger import GrowthLedger
 from limbic_system.curiosity import Curiosity
@@ -79,10 +83,6 @@ from memory import (
     SpacedRepetitionScheduler,
 )
 from reflection import ErrorMonitor, Insight, PredictionError, Reflection
-from self.improvement import SelfImprovement
-from self.learning import LearningEvent, SelfDirectedLearner
-from self.narrative import LifeChapter, LifeEvent, Narrator
-from self.self_model import PersonalityTraits, SelfModel
 from temporal_lobe.cognitive_map import CognitiveMap
 from temporal_lobe.concepts import (
     Concept,
@@ -121,7 +121,7 @@ if TYPE_CHECKING:
     # use TYPE_CHECKING to avoid a circular import. The actual classes
     # are imported lazily inside the functions that need them.
     from cognitive_trajectory import CognitiveTrajectoryModel
-    from self.identity import DevelopmentalTracker, EmergentIdentity, EmergentIdentitySource
+    from frontal_lobe.identity import DevelopmentalTracker, EmergentIdentity, EmergentIdentitySource
 
 
 def _snapshot[T](src: Callable[[], Iterable[T]] | Iterable[T], attempts: int = 8) -> list[T]:
@@ -1026,7 +1026,7 @@ def restore_narrative(narrative: Narrator, data: dict[str, Any]) -> None:
     # Backward compat: older saves don't have this key — the default
     # life script from __init__ is kept.
     if "life_script" in data:
-        from self.narrative import Milestone
+        from frontal_lobe.narrative import Milestone
 
         restored_milestones = []
         raw_milestones = data["life_script"]
@@ -1052,7 +1052,7 @@ def restore_narrative(narrative: Narrator, data: dict[str, Any]) -> None:
     # Restore temporal / causal links.
     # Backward compat: older saves don't have this key.
     if "temporal_links" in data:
-        from self.narrative import TemporalLink, TemporalLinkType
+        from frontal_lobe.narrative import TemporalLink, TemporalLinkType
 
         known_ids = {e.id for e in narrative.events}
         raw_links = data["temporal_links"]
@@ -1148,7 +1148,7 @@ def _restore_hierarchy(narrative: Narrator, data: dict[str, Any]) -> None:
     hierarchy = data.get("hierarchy")
     if not isinstance(hierarchy, dict):
         # Missing or malformed — rebuild from restored events/chapters.
-        from self.narrative import AutobiographicalLevel
+        from frontal_lobe.narrative import AutobiographicalLevel
 
         for event in narrative.events:
             narrative.add_to_hierarchy(event, AutobiographicalLevel.EVENT_SPECIFIC)
@@ -1156,7 +1156,7 @@ def _restore_hierarchy(narrative: Narrator, data: dict[str, Any]) -> None:
             narrative.add_to_hierarchy(chapter, AutobiographicalLevel.LIFETIME_PERIOD)
         return
 
-    from self.narrative import AutobiographicalLevel, HierarchyNode
+    from frontal_lobe.narrative import AutobiographicalLevel, HierarchyNode
 
     for level_str, nodes_data in hierarchy.items():
         try:
@@ -1708,7 +1708,7 @@ def restore_emergent_identity(
     Returns the experience sources, self_description, confidence, and
     coherence so the caller can wire them into the mind.
     """
-    from self.identity import EmergentIdentitySource
+    from frontal_lobe.identity import EmergentIdentitySource
 
     sources: list[EmergentIdentitySource] = []
     raw_sources = data.get("sources", [])

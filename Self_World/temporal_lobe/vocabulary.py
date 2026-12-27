@@ -22,10 +22,10 @@ import re
 from collections import deque
 from typing import Any, ClassVar
 
+from frontal_lobe.self_model import PersonalityTraits
 from infrastructure.text import is_blank
 from infrastructure.text import sentences as _sentences
 from limbic_system.emotion import PLASTICITY_CLOSED, PLASTICITY_LOW, EmotionalState
-from self.self_model import PersonalityTraits
 
 from temporal_lobe.concepts import _FUNCTION_WORDS, RelationType
 
@@ -2756,7 +2756,7 @@ class Vocabulary:
 
     # ── Self-fragment composition ──────────────────────────────────
     #
-    # The self-composer (self/composer.py) supplies typed semantic
+    # The self-composer (frontal_lobe/composer.py) supplies typed semantic
     # fragments — (kind, text) pairs describing its state, identity,
     # creator, capabilities, dreams, or reflections. The kinds are
     # syntactic categories, not surface strings:

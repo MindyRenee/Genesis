@@ -9,7 +9,15 @@ import logging
 
 import pytest
 from brain_waves import BrainWave, BrainWaveState
+from frontal_lobe.assessment import (
+    AnswerAssessment,
+    CapabilityProfile,
+    KnowledgeAssessment,
+    SelfAssessment,
+)
+from frontal_lobe.composer import SelfComposer
 from frontal_lobe.prefrontal import CognitiveState
+from frontal_lobe.self_model import PersonalityTraits, SelfModel
 from insula.damasio import (
     AutobiographicalSelf,
     CoreSelf,
@@ -28,9 +36,6 @@ from reflection import (
     PredictionError,
     Reflection,
 )
-from self.assessment import AnswerAssessment, CapabilityProfile, KnowledgeAssessment, SelfAssessment
-from self.composer import SelfComposer
-from self.self_model import PersonalityTraits, SelfModel
 from temporal_lobe.base import Thought
 from temporal_lobe.concepts import ConceptNetwork, RelationType
 
@@ -2241,7 +2246,7 @@ def test_self_model_sees_her_own_hardware_body() -> None:
     or any of the other hardware signals. She could not know she was
     hot, or out of power, or being stalled.
     """
-    from self.self_model import SelfModel as SM
+    from frontal_lobe.self_model import SelfModel as SM
 
     body = SM().update_hardware_body(_FullBody())
 
@@ -2265,7 +2270,7 @@ def test_absent_sensor_is_distinguishable_from_measured_zero() -> None:
     reading, and a need derived from the body could be inferred from
     silence. `hardware_sensors_present` counts what actually reported.
     """
-    from self.self_model import SelfModel as SM
+    from frontal_lobe.self_model import SelfModel as SM
 
     class _PartialBody:
         cpu_temp_c = 60.0
@@ -2290,7 +2295,7 @@ def test_stale_hardware_reading_is_not_actionable() -> None:
     """A need computed from a stale body reading is a hallucinated need."""
     import time as _time
 
-    from self.self_model import SelfModel as SM
+    from frontal_lobe.self_model import SelfModel as SM
 
     model = SM()
     body = model.update_hardware_body(_FullBody())
@@ -2307,7 +2312,7 @@ def test_stale_hardware_reading_is_not_actionable() -> None:
 
 def test_non_finite_sensor_reading_is_not_a_measurement() -> None:
     """A NaN or inf from a sensor must not enter the self-model."""
-    from self.self_model import SelfModel as SM
+    from frontal_lobe.self_model import SelfModel as SM
 
     class _BrokenBody:
         cpu_temp_c = float("nan")
@@ -2329,7 +2334,7 @@ def test_hardware_staleness_constant_is_not_a_serialized_field() -> None:
     """
     import dataclasses
 
-    from self.self_model import ComputationalSubstrate
+    from frontal_lobe.self_model import ComputationalSubstrate
 
     field_names = {f.name for f in dataclasses.fields(ComputationalSubstrate)}
     assert "HARDWARE_STALE_SECONDS" not in field_names
@@ -2339,7 +2344,7 @@ def test_hardware_staleness_constant_is_not_a_serialized_field() -> None:
 def test_developmental_tracker_reconcile_is_monotonic():
     """A checkpoint showing a later stage restores the floor; the live
     state is never lowered, and re-applying is a no-op."""
-    from self.identity import DevelopmentalTracker, IdentityStage
+    from frontal_lobe.identity import DevelopmentalTracker, IdentityStage
 
     live = DevelopmentalTracker()
     # Live state: pointer behind, some fresh evidence of its own.
@@ -2370,7 +2375,7 @@ def test_developmental_tracker_reconcile_is_monotonic():
 
 def test_developmental_tracker_reconcile_never_lowers():
     """An earlier-stage checkpoint cannot move the pointer back."""
-    from self.identity import DevelopmentalTracker, IdentityStage
+    from frontal_lobe.identity import DevelopmentalTracker, IdentityStage
 
     live = DevelopmentalTracker()
     live._current_stage = IdentityStage.INDUSTRY_VS_INFERIORITY

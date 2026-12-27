@@ -8,11 +8,13 @@ thalamus, cerebellum, basal_ganglia).
 
     persistence.py           State save/restore across restarts.
     config.py                Runtime configuration for the mind.
-    narrative.py             The self-story over time.
+    man_pages.py             Her man pages — the manual that is part
+                             of her self-model.
+    man_review.py            The review queue: changes to her manual
+                             wait for her say.
     notifications.py         Subcognitive -> cognitive notification queue.
     net.py                   Bounded HTTP plumbing (body + transports).
-    vq_codebook.py           Compression of the concept embedding space.
-    wordnet_dictionary.py    Lexical-semantic reference.
+    audio_devices.py         Microphone/speaker device plumbing.
     _npz_io.py               Atomic, pickle-free .npz artifact writes.
 
 The world-facing records — ``journal.py`` and ``growth_ledger.py``
@@ -42,17 +44,17 @@ def __getattr__(name: str) -> ModuleType:
 
 __all__ = [
     "_npz_io",
+    "audio_devices",
     "config",
     "cpufreq",
     "image_utils",
     "maintenance_policy",
-    "narrative",
+    "man_pages",
+    "man_review",
     "net",
     "notifications",
     "paths",
     "persistence",
     "pulse",
     "text",
-    "vq_codebook",
-    "wordnet_dictionary",
 ]

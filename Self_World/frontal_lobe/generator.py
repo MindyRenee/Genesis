@@ -35,11 +35,12 @@ from typing import Any
 
 from infrastructure.text import sentences as _sentences
 from limbic_system.emotion import EmotionalState
-from self.self_model import SelfModel
 from temporal_lobe.acquisition import LanguageAcquisition
 from temporal_lobe.base import Language, Thought
 from temporal_lobe.statistical_learner import StatisticalLanguageLearner
 from temporal_lobe.vocabulary import Vocabulary
+
+from frontal_lobe.self_model import SelfModel
 
 from .grammar import Grammar, Literal, SentenceStructure, Slot
 from .graph_walk import GraphWalkGenerator
@@ -1342,7 +1343,7 @@ class GenerativeLanguage(Language):
         if fragments is None:
             # Select identity fragments from the self-model + concept
             # network rather than reciting a hardcoded self-description.
-            from self.composer import SelfComposer
+            from frontal_lobe.composer import SelfComposer
 
             composer = SelfComposer()
             fragments = composer.identity_fragments(self.self_model, self._network, emotion)

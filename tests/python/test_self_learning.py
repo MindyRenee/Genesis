@@ -17,7 +17,7 @@ import time
 from pathlib import Path
 
 import pytest
-from self.improvement import (
+from frontal_lobe.improvement import (
     ExperimentRecord,
     FeedbackRecord,
     HeuristicExperiment,
@@ -26,7 +26,7 @@ from self.improvement import (
     ProposalStatus,
     SelfImprovement,
 )
-from self.learning import (
+from frontal_lobe.learning import (
     _CAUSES_RE,
     _DEFINITION_RE,
     _DEPENDS_RE,
@@ -733,7 +733,7 @@ class TestEveryOwnSourceFixable:
 
     def test_cognition_engine_experimentable(self):
         """The cognition engine is experimentable — verified edits land."""
-        from self.improvement import HeuristicExperiment
+        from frontal_lobe.improvement import HeuristicExperiment
 
         assert HeuristicExperiment._is_experimentable("Self_World/frontal_lobe/prefrontal.py")
 
@@ -743,7 +743,7 @@ class TestEveryOwnSourceFixable:
         mmap_state, continuity, and ipc verify like everything else —
         the cargo gate is their arbiter too.
         """
-        from self.improvement import HeuristicExperiment
+        from frontal_lobe.improvement import HeuristicExperiment
 
         assert HeuristicExperiment._is_experimentable("Self_World/src/store/mmap_state.rs")
         assert HeuristicExperiment._is_experimentable("Self_World/src/daemon/continuity.rs")

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
-from self.latent_geometry import (
+from latent_geometry import (
     AgencyOwnershipFiberBundle,
     AutopoieticSymplecticFlow,
     GrassmannianSubspaceModule,

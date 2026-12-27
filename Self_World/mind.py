@@ -52,8 +52,11 @@ from cerebellum.cerebellum import Cerebellum
 from discord.board import ChannelBoard
 from discord.feed import DiscordFeed
 from frontal_lobe.autonomous import AutonomousLearner
+from frontal_lobe.identity import DevelopmentalTracker, EmergentIdentity, EmergentIdentitySource
+from frontal_lobe.improvement import HeuristicExperiment, SelfImprovement
 from frontal_lobe.painting import Painter
 from frontal_lobe.prefrontal import FrontalLobe
+from frontal_lobe.self_model import SelfModel
 from genesis_client import GenesisClient
 from genesis_client.protocol import CHEM_ACETYLCHOLINE
 from growth_ledger import GrowthLedger
@@ -61,15 +64,12 @@ from infrastructure.config import MindConfig
 from infrastructure.paths import code_root
 from insula.system_monitor import SystemMonitor
 from journal import CognitiveJournal, set_active
+from latent_geometry import SelfLatentSpaceArchitecture
 from limbic_system.limbic import LimbicSystem
 from memory import MemorySystem
 from parietal_lobe.parietal import ParietalLobe
 from parietal_lobe.visual_spacetime import VisualSpacetimeBridge, egocentric_projection
 from perception import FaceRecognizer
-from self.identity import DevelopmentalTracker, EmergentIdentity, EmergentIdentitySource
-from self.improvement import HeuristicExperiment, SelfImprovement
-from self.latent_geometry import SelfLatentSpaceArchitecture
-from self.self_model import SelfModel
 from sleep.inner_life import InnerLife
 from temporal_lobe.base import Language
 from temporal_lobe.temporal import TemporalLobe
@@ -92,11 +92,11 @@ from brainstem.lifecycle import LifecycleMixin
 from brainstem.metronome import MetronomeMixin
 from frontal_lobe.conversation import ConversationMixin
 from frontal_lobe.projects import ProjectsMixin
+from frontal_lobe.proposals import ProposalsMixin
 from frontal_lobe.status import StatusMixin
+from infrastructure.man_pages import ManPagesMixin
+from infrastructure.man_review import ManReviewMixin
 from infrastructure.pulse import Pulse
-from self.man_pages import ManPagesMixin
-from self.man_review import ManReviewMixin
-from self.proposals import ProposalsMixin
 from sleep.dream_residues import DreamResiduesMixin
 from sleep.meditation import MeditationMixin
 from sleep.wake_cycle import SleepMixin
@@ -942,7 +942,7 @@ class Mind(
         # synced to them here: source flows to installed, installed
         # pages with no source retire. Bookkeeping, not a decision —
         # the manual says what the project says.
-        from self import man_pages
+        from infrastructure import man_pages
 
         self._man_docs = Path(self.code_learner.project_root) / "docs" / "man"
         touched = man_pages.sync(self._man_docs)
@@ -1052,7 +1052,7 @@ class Mind(
         # back to their latent content at wake, and traces the return
         # of the repressed in her stream. The drive map is a callable
         # so the wish-fulfilment read follows live state.
-        from self.psychoanalysis import Psychoanalysis
+        from sleep.psychoanalysis import Psychoanalysis
 
         self.psychoanalysis = Psychoanalysis(
             network=self.brain.frontal.network,
@@ -1070,7 +1070,7 @@ class Mind(
         # applies, or vetoes. Drift between the versioned sources in
         # docs/man/ and the installed pages is queued now so she sees
         # it — nothing edits her manual silently.
-        from self.man_review import ManPageReview
+        from infrastructure.man_review import ManPageReview
 
         self.man_review = ManPageReview(
             data_dir=self.data_dir,

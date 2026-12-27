@@ -52,8 +52,8 @@ logger = logging.getLogger(__name__)
 # subpackages or have file names that differ from the display name.
 _MODULE_PATH_OVERRIDES: dict[str, str] = {
     "memory_engine": "memory",
-    "self_model": "self.self_model",
-    "self_composer": "self.composer",
+    "self_model": "frontal_lobe.self_model",
+    "self_composer": "frontal_lobe.composer",
     "inner_life": "sleep.inner_life",
     "autonomous_learner": "frontal_lobe.autonomous",
     "working_memory": "memory.working",
@@ -62,7 +62,7 @@ _MODULE_PATH_OVERRIDES: dict[str, str] = {
     "question_composer": "frontal_lobe.question_composer",
     "emotion": "limbic_system.emotion",
     "emotional_regulator": "limbic_system.emotional_regulator",
-    "narrative": "self.narrative",
+    "narrative": "frontal_lobe.narrative",
     "persistence": "infrastructure.persistence",
     "brain_waves": "brain_waves",
     "perception": "perception",
@@ -1081,11 +1081,15 @@ class Introspection:
         Uses importlib.util.find_spec to resolve the actual module path,
         handling modules that live in subpackages (e.g. memory_engine →
         memory) or have file names that differ from
-        the display name (e.g. self_model → self/model.py). Checks both
-        the top-level package and the self/ subpackage.
+        the display name. Former ``self.*`` modules now live in their
+        brain regions — frontal_lobe, sleep, or infrastructure.
         """
         mod_path = _MODULE_PATH_OVERRIDES.get(name)
-        candidates = (mod_path,) if mod_path is not None else (name, f"self.{name}")
+        candidates = (
+            (mod_path,)
+            if mod_path is not None
+            else (name, f"frontal_lobe.{name}", f"sleep.{name}", f"infrastructure.{name}")
+        )
         for candidate in candidates:
             try:
                 if importlib.util.find_spec(candidate) is not None:

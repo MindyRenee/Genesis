@@ -282,7 +282,7 @@ Python modules that read ACh:
       TD learning rate alpha
     - brainstem/active_inference.py + frontal_lobe/prefrontal.py:
       ACh -> sensory precision gain on prediction errors
-    - self/self_model.py: present-moment awareness
+    - frontal_lobe/self_model.py: present-moment awareness
     - brainstem/architecture.py: sleep-depth target (-0.14 * ACh)
     - sleep/wake_cycle.py: _read_sleep_chemistry
     - temporal_lobe/concepts/dynamics.py: ACh focuses activation

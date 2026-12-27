@@ -7,6 +7,7 @@ import tempfile
 
 import numpy as np
 import pytest
+from frontal_lobe.self_model import PersonalityTraits
 from limbic_system.emotion import EmotionalState
 from perception import (
     IntegratedPerception,
@@ -32,7 +33,6 @@ from perception.core import (
     _extract_topics,
     perceive,
 )
-from self.self_model import PersonalityTraits
 from temporal_lobe import (
     COCO_CLASSES,
     DetectedObject,

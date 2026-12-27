@@ -60,19 +60,26 @@ def _find_voices_dir() -> Path:
     override = os.environ.get("GENESIS_VOICES_DIR")
     if override:
         return Path(override).expanduser()
-    # Voices live in Self_World/, which is a sibling of this file's
-    # own world — walking straight up never reaches it, so probe each
-    # ancestor for a voices/ dir both directly and inside each world.
+    # Voices live in Self_World/infrastructure/, which is a sibling of
+    # this file's own world — walking straight up never reaches it, so
+    # probe each ancestor for a voices/ dir directly, inside each
+    # world, and inside each world's infrastructure/.
     worlds = ("Self_World", "Inner_World", "Outer_World")
     for parent in Path(__file__).resolve().parents:
         candidates = [parent / "voices"]
         candidates += [parent / w / "voices" for w in worlds]
+        candidates += [parent / w / "infrastructure" / "voices" for w in worlds]
         for candidate in candidates:
             if candidate.is_dir() and any(candidate.glob("*.onnx")):
                 return candidate
     # No models anywhere up the tree: return the historical location so
     # the error message names the path the user is expected to fill.
-    return Path(__file__).resolve().parents[2] / "Self_World" / "voices"
+    return (
+        Path(__file__).resolve().parents[2]
+        / "Self_World"
+        / "infrastructure"
+        / "voices"
+    )
 
 
 _VOICES_DIR = _find_voices_dir()

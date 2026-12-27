@@ -1,6 +1,6 @@
 //! Mirrored Gabriel's horn coordinate geometry for episodic memory.
 //!
-//! Mirrors `Self_World/latent_spaces/gabriels_horn.py`:
+//! Mirrors `Inner_World/latent_spaces/gabriels_horn.py`:
 //! - Encode horn: `x >= 1.0`, `r(x) = 1.0 / x` (finite volume `pi`)
 //! - Two mirrored horns joined asymptotically at the mouthpiece (`2 * pi`)
 //! - Axial shell `floor(x)` and angular bucket count proportional to `r`

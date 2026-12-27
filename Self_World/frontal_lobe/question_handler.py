@@ -41,15 +41,15 @@ if TYPE_CHECKING:
     from memory import MemoryContext
     from parietal_lobe.abstract_reasoning import AbstractReasoner
     from parietal_lobe.situation_model import SituationModel
-    from self.composer import SelfComposer
-    from self.self_model import SelfModel
     from temporal_lobe.comprehension import Proposition
     from temporal_lobe.concepts import ConceptNetwork, RelationType
     from thought_composer import ThoughtComposer
     from tools.framework import ToolRegistry
     from user_profile import UserProfile
 
+    from frontal_lobe.composer import SelfComposer
     from frontal_lobe.reasoning import Judge, ReasoningResult, TheoryOfMind
+    from frontal_lobe.self_model import SelfModel
 
 __all__ = ["QuestionHandler"]
 

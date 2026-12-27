@@ -38,7 +38,7 @@ thoughts, and that surprise changes how it processes future thoughts.
 # What this is NOT
 
 This is distinct from the ``MetacognitiveModel``
-(``self/metacognitive_model.py``), which predicts **reflection
+(``metacognitive_model.py``), which predicts **reflection
 outcomes** (will reflection produce an insight? a self-correction?).
 The cognitive trajectory model predicts **thought content** — what
 topics will be active, not what the reflection process will discover.

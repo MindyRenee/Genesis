@@ -11,6 +11,9 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from frontal_lobe.learning import SelfDirectedLearner
+from frontal_lobe.narrative import Narrator
+from frontal_lobe.self_model import PersonalityTraits, SelfModel
 from infrastructure.persistence import (
     load_state,
     restore_narrative,
@@ -23,9 +26,6 @@ from infrastructure.persistence import (
     save_state,
 )
 from reflection import Insight, Reflection
-from self.learning import SelfDirectedLearner
-from self.narrative import Narrator
-from self.self_model import PersonalityTraits, SelfModel
 from temporal_lobe.concepts import ConceptNetwork, RelationType
 from temporal_lobe.synapses import SynapticStore
 
@@ -1049,7 +1049,7 @@ def test_restore_self_model_replaces_stale_self_knowledge():
 
 def test_restore_self_directed_learner_replaces_learning_log():
     """The learning log is a serialized collection, not a merge target."""
-    from self.learning import LearningEvent
+    from frontal_lobe.learning import LearningEvent
 
     learner = SelfDirectedLearner(_make_network())
     learner._learning_log.append(LearningEvent("stale", "stale event"))

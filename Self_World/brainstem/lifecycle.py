@@ -297,7 +297,7 @@ class LifecycleMixin:
         # Introspect — discover who it is by examining itself
         # This writes its identity into the concept network through
         # self-examination, not hardcoded facts
-        from self.introspection import Introspection
+        from frontal_lobe.introspection import Introspection
 
         _intro_t0 = time.perf_counter()
         introspector = Introspection(self.brain.frontal.network)
@@ -1160,21 +1160,21 @@ class LifecycleMixin:
 
     def _restore_saved_components(self, data) -> None:
         """Validate and commit each saved component as one transaction."""
+        from frontal_lobe.self_model import SelfModel
         from reflection import Reflection
-        from self.self_model import SelfModel
         from temporal_lobe.concepts import ConceptNetwork
 
         # Repair reports staged by _stage_cognitive_systems; journaled
         # only after the commit below lands.
         self._staged_repair_reports: list[dict] = []
 
+        from frontal_lobe.narrative import Narrator
         from infrastructure.persistence import (
             restore_narrative,
             restore_network,
             restore_reflection,
             restore_self_model,
         )
-        from self.narrative import Narrator
 
         staged_network = None
         dictionary_concepts: list[dict[str, Any]] = []
@@ -1545,7 +1545,7 @@ class LifecycleMixin:
                         scalar_updates.append((self.inner_life, "inner_world", staged_world))
                 if ils.get("self_latent_space") is not None:
                     try:
-                        from self.latent_geometry import SelfLatentSpaceArchitecture
+                        from latent_geometry import SelfLatentSpaceArchitecture
 
                         staged_self_latent = SelfLatentSpaceArchitecture()
                         staged_self_latent.restore(ils["self_latent_space"])

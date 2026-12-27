@@ -60,7 +60,6 @@ from typing import TYPE_CHECKING, Any
 
 from infrastructure.text import is_blank
 from limbic_system.emotion import EmotionalState
-from self.self_model import PersonalityTraits
 from temporal_lobe.base import Thought
 from temporal_lobe.concepts.classify import is_world_concept
 from temporal_lobe.morphology import (
@@ -70,6 +69,8 @@ from temporal_lobe.morphology import (
     person_pronoun,
     property_verb_candidates,
 )
+
+from frontal_lobe.self_model import PersonalityTraits
 
 from .voice import Voice
 

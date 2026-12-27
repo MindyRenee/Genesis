@@ -93,7 +93,10 @@ def test_region_directory_attribution():
         (("cerebellum", "cerebellum.py"), MODULE_MOTOR),
         (("sleep", "inner_life.py"), MODULE_DREAMING),
         (("sleep", "compression.py"), MODULE_DREAMING),
-        (("self", "assessment.py"), MODULE_METACOGNITION),
+        # The dissolved self/ package's modules keep metacognition
+        # attribution as file-level pins inside frontal_lobe/.
+        (("frontal_lobe", "self_model.py"), MODULE_METACOGNITION),
+        (("frontal_lobe", "introspection.py"), MODULE_METACOGNITION),
         # The regions the audit found invisible: the homeostatic
         # nuclei, the interoceptive cortex, the forebrain modulator
         # sources — all felt substrate, so emotion.

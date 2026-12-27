@@ -8,18 +8,18 @@ traversal, direction, and resolution logic is genuinely exercised.
 
 from unittest.mock import MagicMock
 
+from frontal_lobe.composer import SelfComposer
 from frontal_lobe.question_handler import (
     _PAST_MARKER_RE,
     QuestionHandler,
 )
 from frontal_lobe.reasoning import Judge
+from frontal_lobe.self_model import SelfModel
 from limbic_system.emotion import EmotionalState
 from memory.memory import MemoryContext
 from parietal_lobe.correspondence import CorrespondenceLedger
 from parietal_lobe.situation_model import SituationModel
 from perception import Intent, Perception, QuestionType
-from self.composer import SelfComposer
-from self.self_model import SelfModel
 from temporal_lobe.base import Thought
 from temporal_lobe.comprehension import Comprehension
 from temporal_lobe.concepts import ConceptNetwork, RelationType

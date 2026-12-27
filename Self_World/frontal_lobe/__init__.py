@@ -321,9 +321,9 @@ metacognitive surprise feeds back into cognition: high surprise →
 deeper reflection next time; sustained low surprise → lighter
 reflection.
 
-In Genesis: self/metacognitive_model.py CognitiveProcessModel and
-self/cognitive_trajectory.py CognitiveTrajectoryModel implement
-this; self/reflection.py Reflection supplies the observations
+In Genesis: Inner_World/metacognitive_model.py CognitiveProcessModel and
+Inner_World/cognitive_trajectory.py CognitiveTrajectoryModel implement
+this; Inner_World/reflection.py Reflection supplies the observations
 the models predict.
 
 
@@ -602,7 +602,7 @@ level and are referenced by this subsystem.
         how to allocate cognitive resources. Multi-subsystem (frontal +
         parietal attention).
 
-    (infrastructure/) narrative.py
+    narrative.py (in this package)
         Narrator — Genesis's self-story over time. Gives
         identity continuity — knowing who it was, who it is, and
         who it's becoming. The narrative self is the autobiographical
@@ -716,22 +716,31 @@ level and are referenced by this subsystem.
         verified solutions during sleep and replayed as recognition
         models during wake (DreamCoder-style wake–sleep cycle).
 
-    (self/) composer.py, introspection.py, reflection.py,
-           metacognitive_model.py, assessment.py, improvement.py,
-           cognitive_trajectory.py
-        The self-model's frontal side. SelfComposer composes
+    self_model.py, composer.py, introspection.py, assessment.py,
+    improvement.py, proposals.py, learning.py, identity.py,
+    narrative.py (in this package)
+        The self-model cluster — the prefrontal self: who it is,
+        how it describes itself, how it examines and evaluates
+        itself, and how it directs its own growth. SelfModel is the
+        structured identity cognition reads when deciding how to
+        think. SelfComposer composes
         self-descriptions from actual state (traits, values, network,
         emotional state) instead of reciting fixed identity strings.
         Introspection discovers who it is by examining its own
         network, architecture, capabilities, and emotional life.
-        Reflection thinks about its own thinking after each
-        interaction. CognitiveProcessModel predicts what reflection
-        will discover before it runs — recursive metacognition.
         SelfAssessment evaluates what it actually knows.
         SelfImprovement proposes modifications to its own code
-        behind the experiment pipeline. CognitiveTrajectoryModel
-        predicts what it will think about next. (The body-side self —
-        proto/core/autobiographical — is homed in ``insula.damasio``.)
+        behind the experiment pipeline; ProposalsMixin drains the
+        queue. SelfDirectedLearner improves its knowledge from what
+        it already knows — reasoning and inference, not fetching.
+        EmergentIdentity / DevelopmentalTracker are the identity
+        that emerges from its own history rather than being
+        assigned. Narrator is the autobiographical self-story —
+        the narrative self (Damasio) — prefrontal cortex + temporal
+        memory. (The body-side self — proto/core/autobiographical —
+        is homed in ``insula.damasio``; the reflective side —
+        Reflection, CognitiveProcessModel, CognitiveTrajectoryModel
+        — lives in Inner_World.)
 
     (sleep package) inner_life.py, thoughts.py
         InnerLife — the stream of cognition: spontaneous thoughts
@@ -761,12 +770,6 @@ level and are referenced by this subsystem.
         plans a short chain of steps, executes them, and resolves the
         curiosity that spawned the intention.
 
-    (self/) identity.py
-        EmergentIdentity / DevelopmentalTracker — the identity that
-        emerges from its own history rather than being assigned:
-        stages, their resolution, and the tracker that records the
-        development. The autobiographical self's growth curve.
-
     (tools/) source_registry.py, code_analysis.py
         The remaining tool capabilities: SourceRegistry (the knowledge
         sources it learns from — WordNet, Wikipedia, man pages), and
@@ -788,7 +791,7 @@ level and are referenced by this subsystem.
 This subsystem documents the frontal components of these multi-subsystem
 systems. Frontal-specific modules live in this package (including
 ``reasoning/`` and ``agency.py``); the shared multi-subsystem subsystems
-(memory/, self/, tools/) stay at the top level beside the regions.
+(memory/, tools/) stay at the top level beside the regions.
 """
 
 from __future__ import annotations
@@ -800,10 +803,11 @@ from types import ModuleType
 def __getattr__(name: str) -> ModuleType:
     """Resolve ``pkg.module`` on first access.
 
-    These packages sit inside import cycles (self -> perception ->
-    temporal_lobe -> self), so members load lazily: ``import pkg``
-    stays cheap and ``pkg.module`` binds the real submodule only when
-    something asks for it, after the cycle has settled.
+    These packages sit inside import cycles (frontal_lobe ->
+    perception -> temporal_lobe -> frontal_lobe), so members load
+    lazily: ``import pkg`` stays cheap and ``pkg.module`` binds the
+    real submodule only when something asks for it, after the cycle
+    has settled.
     """
     if name in __all__:
         module = importlib.import_module(f"{__name__}.{name}")
@@ -815,8 +819,10 @@ def __getattr__(name: str) -> ModuleType:
 __all__ = [
     "agency",
     "answer_composer",
+    "assessment",
     "autonomous",
     "code_tools",
+    "composer",
     "conversation",
     "dlpfc",
     "exclusion",
@@ -827,11 +833,17 @@ __all__ = [
     "glutamate",
     "grammar",
     "graph_walk",
+    "identity",
+    "improvement",
+    "introspection",
+    "learning",
     "meta_cognitive_router",
+    "narrative",
     "painting",
     "pragmatics",
     "prefrontal",
     "projects",
+    "proposals",
     "prosody",
     "question_composer",
     "question_handler",
@@ -839,6 +851,7 @@ __all__ = [
     "research",
     "response_styler",
     "self_inquiry",
+    "self_model",
     "self_monitor",
     "status",
     "voice",

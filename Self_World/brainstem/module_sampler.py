@@ -85,7 +85,7 @@ _CLIENT_DIR = genesis_client.__path__[0]
 # The three worlds are the checkout's package roots: the region tree
 # (``_PKG_DIR``) is the self world — brain and chemicals; the inner
 # and outer worlds sit beside it. Files under any of them attribute
-# by the same directory tables — ``self/``, ``workstation/``,
+# by the same directory tables — ``workstation/``,
 # ``discord/``, and ``games/`` keep their manifest modules wherever
 # their world is filed. In an
 # installed layout the worlds collapse into one site root, which
@@ -143,7 +143,6 @@ _DIR_MODULE = {
     "basal_forebrain": MODULE_EMOTION,  # ACh / adenosine source nuclei
     "sleep": MODULE_DREAMING,
     "tools": MODULE_INTENTION,
-    "self": MODULE_METACOGNITION,
     "workstation": MODULE_REASONING,  # the model of the environment and other minds
     "discord": MODULE_SENSORY,  # the public channel — an ear
     "games": MODULE_REASONING,  # play in the outer environment
@@ -183,6 +182,7 @@ _FILE_MODULE = {
     "abstract_reasoning.py": MODULE_REASONING,
     "acquisition.py": MODULE_LANGUAGE,
     "answer_composer.py": MODULE_LANGUAGE,
+    "assessment.py": MODULE_METACOGNITION,
     "attention.py": MODULE_ATTENTION,
     "base.py": MODULE_LANGUAGE,
     "brain_waves.py": MODULE_METACOGNITION,
@@ -191,6 +191,7 @@ _FILE_MODULE = {
     "commitment.py": MODULE_INTENTION,
     "comprehension.py": MODULE_LANGUAGE,
     "concept_learner.py": MODULE_LANGUAGE,
+    "composer.py": MODULE_METACOGNITION,
     "conversation.py": MODULE_LANGUAGE,
     "discord.feed.py": MODULE_SENSORY,
     "discord_ear.py": MODULE_SENSORY,
@@ -206,22 +207,29 @@ _FILE_MODULE = {
     "grammar.py": MODULE_LANGUAGE,
     "graph_walk.py": MODULE_LANGUAGE,
     "growth_ledger.py": MODULE_METACOGNITION,
+    "identity.py": MODULE_METACOGNITION,
+    "improvement.py": MODULE_METACOGNITION,
+    "introspection.py": MODULE_METACOGNITION,
     "journal.py": MODULE_METACOGNITION,
+    "learning.py": MODULE_METACOGNITION,
     "memory_store.py": MODULE_MEMORY,
     "meta_cognitive_router.py": MODULE_METACOGNITION,
     "mind.py": MODULE_METACOGNITION,
     "module_sampler.py": MODULE_METACOGNITION,
     "morphology.py": MODULE_LANGUAGE,
     "mtl_bridge.py": MODULE_MEMORY,
+    "narrative.py": MODULE_METACOGNITION,
     "optic_nerve.py": MODULE_SENSORY,
     "plasticity.py": MODULE_MEMORY,
     "pragmatics.py": MODULE_LANGUAGE,
+    "proposals.py": MODULE_METACOGNITION,
     "prosody.py": MODULE_LANGUAGE,
     "question_composer.py": MODULE_LANGUAGE,
     "question_handler.py": MODULE_LANGUAGE,
     "response_styler.py": MODULE_LANGUAGE,
     "saliency.py": MODULE_ATTENTION,
     "self_inquiry.py": MODULE_METACOGNITION,
+    "self_model.py": MODULE_METACOGNITION,
     "self_monitor.py": MODULE_LANGUAGE,
     "semantic_grounding.py": MODULE_LANGUAGE,
     "wake_cycle.py": MODULE_DREAMING,

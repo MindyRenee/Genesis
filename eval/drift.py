@@ -47,7 +47,10 @@ _SCALAR_BANDS: dict[str, tuple[float, float]] = {
 
 # Coarse sanity tolerances vs genetic defaults (no baseline file).
 _SANITY_TOL = 0.12
-_SANITY_CIRCADIAN_TOL = {
+# Per-chemical overrides for signals whose *resting* level legitimately
+# sits off the genetic set-point — circadian phase, time awake, or the
+# coupling equilibrium, not a broken substrate.
+_SANITY_TOL_OVERRIDES = {
     "melatonin": 0.45,
     "dopamine": 0.12,
     "serotonin": 0.10,
@@ -59,6 +62,18 @@ _SANITY_CIRCADIAN_TOL = {
     # a broken substrate. A ~0.14 sag over ~17 min of waking in the model
     # must not read as failure.
     "acetylcholine": 0.22,
+    # Adenosine is Process S: level is the memory of time spent awake,
+    # accumulated one-way from the ion layer's ATP-deficit/pump-work
+    # drive (state::ions chemical_drive -> apply_ion_drive). It never
+    # drains while awake, so "rest" after a long settle sits well above
+    # the 0.20 genetic default — ~0.34 after 1000 s and still climbing.
+    # That is sleep pressure doing its job, not drift.
+    "adenosine": 0.25,
+    # GABA's rest point is a coupling equilibrium, not the set-point:
+    # the wake-side chemicals (DA, NE, ACh, histamine, orexin) pull it
+    # below the 0.50 default until it settles ~0.30 — stable, not
+    # drifting. The homeostatic force still owns the long-run anchor.
+    "gaba": 0.25,
 }
 _SANITY_ZERO_CAP = 0.25  # cortisol/CRH rest near zero; above this is stress, not rest
 
@@ -209,7 +224,7 @@ def check_snapshot_vs_defaults(snapshot: Snapshot) -> DriftReport:
             sev = "ok" if cur <= _SANITY_ZERO_CAP else "fail"
             delta = cur
         else:
-            tol = _SANITY_CIRCADIAN_TOL.get(name, _SANITY_TOL)
+            tol = _SANITY_TOL_OVERRIDES.get(name, _SANITY_TOL)
             delta = cur - default
             sev = _band(delta, tol / 2.0, tol)
         report.entries.append(

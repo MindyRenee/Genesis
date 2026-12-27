@@ -40,7 +40,7 @@ from brain_waves import BrainWave, BrainWaveState
 from limbic_system.emotion import EmotionalState
 from temporal_lobe.concepts import ConceptNetwork
 
-from self.self_model import PersonalityTraits, SelfModel
+from frontal_lobe.self_model import PersonalityTraits, SelfModel
 
 logger = logging.getLogger(__name__)
 
@@ -398,7 +398,7 @@ class Narrator:
             try:
                 self.event_observer(event)
             except Exception as e:  # noqa: BLE001 — observers must not break recording
-                logger.debug(f"self.narrative.event_observer: {e!r}")
+                logger.debug(f"frontal_lobe.narrative.event_observer: {e!r}")
 
         return event
 

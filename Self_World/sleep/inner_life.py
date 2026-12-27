@@ -431,7 +431,7 @@ class InnerLife:
         # analytic engine performs. Drained once by Mind on wake.
         self._dream_episode_concepts: list[str] = []
         self._dream_episode_seen: set[str] = set()
-        # The analytic engine (self.psychoanalysis), projected in by
+        # The analytic engine (sleep.psychoanalysis), projected in by
         # Mind after construction: it keeps the repression register
         # on the REM side, interprets the manifest at wake, and
         # counts the return of the repressed in the waking stream.

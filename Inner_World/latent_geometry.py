@@ -268,9 +268,8 @@ class SelfLatentSpaceArchitecture:
         self.consistency_geometry = SelfConsistencyInformationGeometry(total_dim)
         self.autopoietic_flow = AutopoieticSymplecticFlow(total_dim, flow_stiffness)
         from latent_spaces.boundaries import LatentSpaceGraph
-
-        from self.personal_latent_spacetime import LatentDomain as PersonalLatentDomain
-        from self.personal_latent_spacetime import PersonalLatentSpacetime
+        from personal_latent_spacetime import LatentDomain as PersonalLatentDomain
+        from personal_latent_spacetime import PersonalLatentSpacetime
 
         # Personal latent spacetime — independent self/inner/outer metrics.
         self.personal_spacetime = PersonalLatentSpacetime(

@@ -272,7 +272,7 @@ fi
 
 # Piper: the code looks for the binary next to the voice models.
 head_ "Piper (text to speech)"
-VOICES_DIR="${PROJECT_ROOT}/Self_World/voices"
+VOICES_DIR="${PROJECT_ROOT}/Self_World/infrastructure/voices"
 if [ -x "${VOICES_DIR}/piper" ] || command -v piper >/dev/null; then
     ok "piper available"
 elif [ "$VERIFY_ONLY" -eq 0 ]; then

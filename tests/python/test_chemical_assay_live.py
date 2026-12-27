@@ -12,6 +12,8 @@ from __future__ import annotations
 import math
 
 import pytest
+from genesis_client.protocol import CHEM_NAMES, PHASE_NAMES
+
 from eval import (
     check_snapshot_vs_defaults,
     compare_snapshots,
@@ -21,7 +23,6 @@ from eval import (
 from eval.assay import ASSAY_DT
 from eval.baseline import Snapshot, capture_snapshot
 from eval.harness import find_daemon_binary, settle
-from genesis_client.protocol import CHEM_NAMES, PHASE_NAMES
 
 pytestmark = pytest.mark.slow
 
@@ -86,7 +87,10 @@ def _finite(values: list[float]) -> bool:
 def test_resting_state_passes_sanity_gate() -> None:
     """A settled daemon rests near its genetic defaults with valid ranges."""
     _require_daemon()
-    with isolated_daemon() as client:
+    # Pin mid-morning (~09:36): without it the daemon anchors its
+    # oscillator to wall-clock time of day, so "rest" — and this gate —
+    # would depend on when the suite happens to run.
+    with isolated_daemon(circadian_phase=0.4) as client:
         snap = capture_snapshot(client, settle_ticks=SETTLE, settle_dt=ASSAY_DT)
     assert check_snapshot_vs_defaults(snap).passed
     assert snap.phase in PHASE_NAMES

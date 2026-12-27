@@ -41,13 +41,14 @@ if TYPE_CHECKING:
     from limbic_system.feeling_reporter import FeelingReporter
     from memory import MemoryContext, MemorySystem
     from reflection import Reflection
-    from self.assessment import SelfAssessment
-    from self.composer import SelfComposer
-    from self.learning import SelfDirectedLearner
-    from self.narrative import Narrator
-    from self.self_model import SelfModel
     from temporal_lobe.concepts import ConceptNetwork, NetworkTopology
     from thought_composer import ThoughtComposer
+
+    from frontal_lobe.assessment import SelfAssessment
+    from frontal_lobe.composer import SelfComposer
+    from frontal_lobe.learning import SelfDirectedLearner
+    from frontal_lobe.narrative import Narrator
+    from frontal_lobe.self_model import SelfModel
 
 __all__ = ["SelfInquiryHandler"]
 

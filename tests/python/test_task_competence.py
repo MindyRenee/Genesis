@@ -1,19 +1,19 @@
 """Task competence — schema recognition, affordances, and skill reuse."""
 
+from frontal_lobe.narrative import Narrator
 from frontal_lobe.reasoning import (
     GoalCondition,
     ProcedureStep,
     TaskCompetence,
     TaskContext,
 )
+from frontal_lobe.self_model import SelfModel
 from infrastructure.persistence import (
     load_state,
     restore_task_competence,
     save_state,
 )
 from reflection import Reflection
-from self.narrative import Narrator
-from self.self_model import SelfModel
 from temporal_lobe.concepts import ConceptNetwork
 
 

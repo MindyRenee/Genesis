@@ -2631,8 +2631,9 @@ class AutonomousLearner:
         source records ``definition_source="web:<domain>"`` alongside
         so a squatting web definition stays attributable.
         """
-        from self.learning import _clean_definition_text
         from temporal_lobe.concepts import _FUNCTION_WORDS
+
+        from frontal_lobe.learning import _clean_definition_text
 
         for concept_name, definition in definitions.items():
             c = self.network.get_concept(concept_name)

@@ -136,8 +136,13 @@ def test_comfort_not_confused_with_encouragement() -> None:
 # ─── Comfort emotional response tests ──────────────────────────────
 
 
-def test_comfort_reduces_cortisol_when_stressed() -> None:
-    """When stressed, comfort actively reduces cortisol."""
+def test_comfort_sends_social_buffering_when_stressed() -> None:
+    """When stressed, comfort sends oxytocin + endorphin — and only those.
+
+    Cortisol/NE/GABA/serotonin relief is not impulsed directly: it
+    propagates through the daemon's coupling matrix and the
+    oxytocin→HPA attenuation in ``src/state/neurochemical.rs``.
+    """
     reg, impulses = capture_impulses()
     emotion = make_emotion(label="stressed", alertness=0.8, valence=-0.3)
     reg.respond_to_interaction(
@@ -150,60 +155,12 @@ def test_comfort_reduces_cortisol_when_stressed() -> None:
         is_comfort=True,
     )
     amounts = chem_amounts(impulses)
-    assert amounts.get(CHEM_CORTISOL, 0) < 0, "Comfort should reduce cortisol"
     assert amounts.get(CHEM_OXYTOCIN, 0) > 0, "Comfort should boost oxytocin"
-    assert amounts.get(CHEM_GABA, 0) > 0, "Comfort should boost GABA"
-
-
-def test_comfort_reduces_norepinephrine_when_stressed() -> None:
-    """Comfort reduces norepinephrine to help break the stress loop."""
-    reg, impulses = capture_impulses()
-    emotion = make_emotion(label="stressed", alertness=0.8, valence=-0.3)
-    reg.respond_to_interaction(
-        emotion=emotion,
-        sentiment=0.0,
-        is_encouragement=False,
-        is_correction=False,
-        is_bonded=False,
-        is_deep_conversation=False,
-        is_comfort=True,
-    )
-    amounts = chem_amounts(impulses)
-    assert amounts.get(CHEM_NOREPINEPHRINE, 0) < 0, "Comfort should reduce NE"
-
-
-def test_comfort_boosts_serotonin() -> None:
-    """Comfort boosts serotonin for mood improvement."""
-    reg, impulses = capture_impulses()
-    emotion = make_emotion(label="stressed", alertness=0.8, valence=-0.3)
-    reg.respond_to_interaction(
-        emotion=emotion,
-        sentiment=0.0,
-        is_encouragement=False,
-        is_correction=False,
-        is_bonded=False,
-        is_deep_conversation=False,
-        is_comfort=True,
-    )
-    amounts = chem_amounts(impulses)
-    assert amounts.get(CHEM_SEROTONIN, 0) > 0, "Comfort should boost serotonin"
-
-
-def test_comfort_boosts_endorphin() -> None:
-    """Comfort gives a mild endorphin boost — it feels good."""
-    reg, impulses = capture_impulses()
-    emotion = make_emotion(label="stressed", alertness=0.8, valence=-0.3)
-    reg.respond_to_interaction(
-        emotion=emotion,
-        sentiment=0.0,
-        is_encouragement=False,
-        is_correction=False,
-        is_bonded=False,
-        is_deep_conversation=False,
-        is_comfort=True,
-    )
-    amounts = chem_amounts(impulses)
     assert amounts.get(CHEM_ENDORPHIN, 0) > 0, "Comfort should boost endorphin"
+    for downstream in (CHEM_CORTISOL, CHEM_NOREPINEPHRINE, CHEM_GABA, CHEM_SEROTONIN):
+        assert amounts.get(downstream, 0) == 0, (
+            f"comfort should not impulse {downstream} directly — the coupling matrix owns it"
+        )
 
 
 def test_comfort_bypasses_dampening_when_stressed() -> None:
@@ -238,17 +195,13 @@ def test_comfort_bypasses_dampening_when_stressed() -> None:
     )
     encourage_amounts = chem_amounts(impulses2)
 
-    # Comfort should reduce cortisol; encouragement doesn't touch it
-    assert comfort_amounts.get(CHEM_CORTISOL, 0) < 0
-    assert CHEM_CORTISOL not in encourage_amounts or encourage_amounts[CHEM_CORTISOL] == 0
-
     # Oxytocin from comfort should be stronger than from encouragement
-    # when stressed (comfort bypasses dampening)
+    # when stressed (comfort bypasses dampening; encouragement is cut to 30%)
     assert comfort_amounts.get(CHEM_OXYTOCIN, 0) > encourage_amounts.get(CHEM_OXYTOCIN, 0)
 
 
 def test_comfort_when_already_calm_is_mild() -> None:
-    """When already calm, comfort is pleasant but not therapeutic."""
+    """When already calm, comfort still bonds — pleasant, not therapeutic."""
     reg, impulses = capture_impulses()
     emotion = make_emotion(label="neutral", alertness=0.5, valence=0.0)
     reg.respond_to_interaction(
@@ -261,9 +214,8 @@ def test_comfort_when_already_calm_is_mild() -> None:
         is_comfort=True,
     )
     amounts = chem_amounts(impulses)
-    # Still reduces cortisol and boosts oxytocin, but less than when stressed
-    assert amounts.get(CHEM_CORTISOL, 0) < 0
     assert amounts.get(CHEM_OXYTOCIN, 0) > 0
+    assert amounts.get(CHEM_ENDORPHIN, 0) > 0
 
 
 def test_comfort_returns_felt_description() -> None:
@@ -299,8 +251,8 @@ def test_comfort_does_not_interfere_with_encouragement() -> None:
     # Both dopamine (encouragement) and oxytocin (comfort + encouragement)
     assert amounts.get(CHEM_DOPAMINE, 0) > 0
     assert amounts.get(CHEM_OXYTOCIN, 0) > 0
-    # Comfort also reduces cortisol
-    assert amounts.get(CHEM_CORTISOL, 0) < 0
+    # Comfort's stress relief is coupling/HPA-mediated, not a direct impulse
+    assert amounts.get(CHEM_CORTISOL, 0) == 0
 
 
 # ─── Emotional cause explanation tests ──────────────────────────────

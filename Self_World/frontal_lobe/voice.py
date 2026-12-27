@@ -26,7 +26,8 @@ from typing import Any
 
 from brain_waves import BrainWave, BrainWaveState
 from limbic_system.emotion import EmotionalState
-from self.self_model import PersonalityTraits
+
+from frontal_lobe.self_model import PersonalityTraits
 
 __all__ = ["Voice"]
 

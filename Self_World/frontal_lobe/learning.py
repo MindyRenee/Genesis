@@ -2970,7 +2970,7 @@ class SelfDirectedLearner:
                 return None
             return signature, [(str(t[0]), str(t[1]), str(t[2])) for t in raw]
         except (OSError, json.JSONDecodeError, TypeError, IndexError) as e:
-            logger.debug(f"self.learning._load_man_page_genus_cache: {e!r}")
+            logger.debug(f"frontal_lobe.learning._load_man_page_genus_cache: {e!r}")
             return None
 
     def _save_man_page_genus_cache(self, cache_path, entries, signature) -> None:
@@ -2982,7 +2982,7 @@ class SelfDirectedLearner:
             with cache_path.open("w", encoding="utf-8") as f:
                 json.dump({"signature": signature, "entries": entries}, f)
         except OSError as e:
-            logger.debug(f"self.learning._save_man_page_genus_cache: {e!r}")
+            logger.debug(f"frontal_lobe.learning._save_man_page_genus_cache: {e!r}")
 
     def _man_page_dirs(self) -> list[str]:
         """Return the list of man page directories to scan.

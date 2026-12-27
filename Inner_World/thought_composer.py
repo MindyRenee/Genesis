@@ -99,7 +99,7 @@ if TYPE_CHECKING:
 # connected — reachability scaffolding with no semantic content. They
 # must never be spoken as knowledge: "makes related_to emotion"
 # (weight 0.10, hub_attachment) is the canonical example. This mirrors
-# the exclusion in self/learning.py, which already refuses hub_attachment
+# the exclusion in frontal_lobe/learning.py, which already refuses hub_attachment
 # edges when composing definitions.
 _UNRELIABLE_EDGE_ORIGINS = frozenset({"hub_attachment", "bridge"})
 

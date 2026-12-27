@@ -18,12 +18,12 @@ from parietal_lobe.grid import Grid
 from parietal_lobe.grounding import ground_scene
 from parietal_lobe.scene import Scene
 from parietal_lobe.scene import perceive as _scene_perceive
-from self.identity import EmergentIdentitySource, IdentityStage
 from temporal_lobe.base import Thought
 from temporal_lobe.events import EventKind
 from temporal_lobe.presence import PresenceKind
 from thalamus.relay import KIND_HEARD
 
+from frontal_lobe.identity import EmergentIdentitySource, IdentityStage
 from frontal_lobe.prefrontal import CognitiveState
 
 if TYPE_CHECKING:

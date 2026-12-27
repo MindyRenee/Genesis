@@ -17,6 +17,8 @@ while waking cognition is down or quieted.
       candidate insights and validating them on wake.
     - ``inner_life`` — the spontaneous-thought stream that continues
       unattended while consciousness is offline.
+    - ``psychoanalysis`` — the analytic engine: the unconscious that
+      keeps working while she rests, projected into the inner life.
     - ``inner_world`` — the experiential latent space the sleeping
       mind moves through: the E-domain state dreams are woven in.
     - ``compression`` — the algorithmic sleep-compaction pass: VQ
@@ -33,6 +35,7 @@ from . import (
     inner_life,
     inner_world,
     meditation,
+    psychoanalysis,
     wake_cycle,
 )
 
@@ -43,5 +46,6 @@ __all__ = [
     "inner_life",
     "inner_world",
     "meditation",
+    "psychoanalysis",
     "wake_cycle",
 ]

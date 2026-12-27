@@ -24,7 +24,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from brain_waves import SleepStage
 from memory.systems import EmotionalMemorySystem
-from self.psychoanalysis import Psychoanalysis
+from sleep.psychoanalysis import Psychoanalysis
 from temporal_lobe.concepts.network import ConceptNetwork
 from temporal_lobe.concepts.types import RelationType
 from thalamus.events import HypnagogicState

@@ -32,7 +32,7 @@ crossed the throat: truncated payloads, shared junction lattice).
 fidelity the throat actually preserved.
 
 Usage:
-    PYTHONPATH=Self_World python3 scripts/horn_parity.py \\
+    PYTHONPATH=Self_World:Inner_World python3 scripts/horn_parity.py \\
         [--db ~/.local/share/genesis/episodes.db] [--episodes 3000] \\
         [--queries 100] [--cycles 30] [--junction-x 6.0] [--top-k 10]
 """
@@ -48,9 +48,12 @@ import sys
 import time
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "Self_World"))
+sys.path[:0] = [
+    str(Path(__file__).resolve().parents[1] / "Self_World"),
+    str(Path(__file__).resolve().parents[1] / "Inner_World"),
+]
 
-from latent_spaces.gabriels_horn import GabrielHornMemory
+from latent_spaces.gabriels_horn import GabrielHornMemory  # noqa: E402
 
 _TOKEN_RE = re.compile(r"[^\W_]+", re.UNICODE)
 _FNV_OFFSET = 0xCBF29CE484222325

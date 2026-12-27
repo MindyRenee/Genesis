@@ -13,8 +13,6 @@ from brainstem.heart import (
     Heart,
 )
 from genesis_client.protocol import (
-    CHEM_EPINEPHRINE,
-    CHEM_HISTAMINE,
     CHEM_NOREPINEPHRINE,
     CHEM_OREXIN,
 )
@@ -96,10 +94,9 @@ def test_arrhythmia_is_felt_once():
     heart = _heart(client, impulses=impulses)
     heart.tick(now=0.0)
     heart.tick(now=5.0)
-    assert impulses == [
-        (CHEM_NOREPINEPHRINE, 0.05),
-        (CHEM_EPINEPHRINE, 0.05),
-    ]
+    # Primary LC-NE signal only — epinephrine follows through the
+    # daemon's coupling matrix, which the fake client does not model.
+    assert impulses == [(CHEM_NOREPINEPHRINE, 0.05)]
 
 
 def test_release_nudge_above_the_ceiling():
@@ -108,10 +105,8 @@ def test_release_nudge_above_the_ceiling():
     heart = _heart(client, arousal=_KEEP_CEIL + 0.05, impulses=impulses)
     heart.arm_hypnagogic()
     heart.tick(now=0.0)
-    assert impulses == [
-        (CHEM_OREXIN, -_KEEPER_NUDGE),
-        (CHEM_HISTAMINE, -_KEEPER_NUDGE),
-    ]
+    # Orexin only — histamine follows via the coupling matrix.
+    assert impulses == [(CHEM_OREXIN, -_KEEPER_NUDGE)]
 
 
 def test_catch_nudge_below_the_floor():
@@ -120,10 +115,7 @@ def test_catch_nudge_below_the_floor():
     heart = _heart(client, arousal=_KEEP_FLOOR - 0.05, impulses=impulses)
     heart.arm_hypnagogic()
     heart.tick(now=0.0)
-    assert impulses == [
-        (CHEM_OREXIN, _KEEPER_NUDGE),
-        (CHEM_HISTAMINE, _KEEPER_NUDGE),
-    ]
+    assert impulses == [(CHEM_OREXIN, _KEEPER_NUDGE)]
 
 
 def test_the_band_interior_is_left_alone():
@@ -143,9 +135,9 @@ def test_corrections_are_refractory_limited():
     heart.arm_hypnagogic()
     heart.tick(now=0.0)
     heart.tick(now=5.0)
-    assert len(impulses) == 2  # one nudge pair, refractory holds
+    assert len(impulses) == 1  # one orexin nudge, refractory holds
     heart.tick(now=_KEEPER_REFRACT_S + 5.0)
-    assert len(impulses) == 4
+    assert len(impulses) == 2
 
 
 def test_a_real_crossing_disarms_the_keep():

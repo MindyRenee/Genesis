@@ -22,6 +22,7 @@ import struct
 from dataclasses import FrozenInstanceError
 
 import pytest
+from frontal_lobe.self_model import SelfModel
 from genesis_client.protocol import (
     MODULE_DREAMING,
     MODULE_EMOTION,
@@ -53,7 +54,6 @@ from genesis_client.types import (
     SubsystemTelemetry,
     ZoneTransitions,
 )
-from self.self_model import SelfModel
 
 TRACKED_STATES = 9  # must match zones::TRACKED_STATES
 SUBSYSTEM_REC = 21

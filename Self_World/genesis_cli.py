@@ -108,9 +108,9 @@ from genesis_client.threads import named_thread
 from infrastructure.config import default_data_dir
 from infrastructure.pulse import Pulse
 from mind import Mind
-from perception.ambient import AmbientListener, contains_wake_word, strip_wake_word
 from sleep.wake_cycle import WakeOutcome
 from temporal_lobe import AuditoryCortex, SoundEvent
+from temporal_lobe.ambient import AmbientListener, contains_wake_word, strip_wake_word
 from temporal_lobe.concepts import RelationType
 from temporal_lobe.speech import Voice, VoiceInput
 

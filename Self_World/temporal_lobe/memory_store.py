@@ -34,9 +34,9 @@ from perception import Perception
 
 if TYPE_CHECKING:
     from basal_ganglia.td import TDLearner
+    from frontal_lobe.self_model import SelfModel
     from limbic_system.emotional_regulator import EmotionalRegulator
     from memory import MemorySystem
-    from self.self_model import SelfModel
 
 __all__ = ["MemoryStore"]
 

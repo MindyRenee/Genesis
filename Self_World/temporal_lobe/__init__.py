@@ -475,12 +475,12 @@ Top-level modules referenced by this subsystem (multi-subsystem):
         is the temporal subsystem's latent semantic space beneath the
         symbolic concept network.
 
-    (infrastructure/) wordnet_dictionary.py
+    wordnet_dictionary.py
         WordNetDictionary — Genesis's primary word reference. Looks
         up definitions, synonyms, hypernyms. Anatomically the
         temporal subsystem stores lexical-semantic knowledge.
 
-    (infrastructure/) vq_codebook.py
+    (concepts/) vq_codebook.py
         VQCodebook — vector quantization of the embedding space.
         Compresses the 210-dimensional embeddings into discrete
         codes. Temporal subsystem semantic compression.
@@ -511,7 +511,7 @@ Top-level modules referenced by this subsystem (multi-subsystem):
         network. Computes clustering, small-world properties,
         hub detection. Temporal subsystem knowledge structure analysis.
 
-    (perception/) ambient.py
+    ambient.py
         AmbientListener — speech recognition via Vosk. Captures
         audio and transcribes utterances. The auditory-temporal
         pathway: cochlea -> auditory cortex -> Wernicke's area.
@@ -586,7 +586,7 @@ Modules homed in or used by this subsystem:
         DualSystemLearner — hippocampal episodes consolidating into
         neocortical memory (HippocampalEpisode -> NeocorticalMemory).
 
-    (self/) learning.py
+    (frontal_lobe/) learning.py
         SelfDirectedLearner — deriving new network facts from what it
         already knows (reasoning, inference, conversation) instead of
         fetching from external sources. Semantic learning, temporal.

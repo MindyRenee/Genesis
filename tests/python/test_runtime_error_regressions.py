@@ -85,9 +85,9 @@ def test_curiosity_generate_questions_dereferences_its_emotion() -> None:
 
 def test_identity_curiosity_source_actually_produces_observations() -> None:
     """The source that used to always raise must now yield something."""
+    from frontal_lobe.identity import EmergentIdentity
     from frontal_lobe.reasoning import Reasoner
     from limbic_system.curiosity import Curiosity
-    from self.identity import EmergentIdentity
     from temporal_lobe.concepts import ConceptNetwork, RelationType
 
     net = ConceptNetwork()
@@ -286,7 +286,7 @@ def test_module_exists_probe_maps_real_package_paths() -> None:
     """
     import importlib.util
 
-    from self.introspection import (
+    from frontal_lobe.introspection import (
         _MODULE_PATH_OVERRIDES,
         Introspection,
     )
