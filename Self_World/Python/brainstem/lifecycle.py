@@ -1799,6 +1799,10 @@ class LifecycleMixin:
             method_library = getattr(self.brain.frontal, "method_library", None)
             if method_library is not None:
                 method_library.save()
+            pattern_weights = getattr(self.brain.frontal, "_pattern_weights", None)
+            weights_path = getattr(self.brain.frontal, "_pattern_weights_path", "")
+            if pattern_weights is not None and weights_path:
+                pattern_weights.save_weights(weights_path)
             if not self.user_profile.save():
                 return False
         except Exception as e:  # noqa: BLE001

@@ -2586,12 +2586,18 @@ class EmotionalRegulator:
             signature=chem_name,
             parameters={"chem_id": chem, "amount": amount},
         )
+        # The learned outcome model knows what this chemical actually
+        # did last time — daemon clamps, decay, saturation all show up
+        # in the observed delta. Expect the learned effect, not the
+        # commanded one; the discrepancy is the teaching signal.
+        learned_delta = self._action_feedback.expected_numeric(action, "delta")
+        expected_delta = learned_delta if learned_delta is not None else amount
         expected = OutcomeState(
             fields={
                 "ok": True,
                 "status": "completed",
-                "level": _finite_or(before + amount, before),
-                "delta": amount,
+                "level": _finite_or(before + expected_delta, before),
+                "delta": expected_delta,
             },
             observed=False,
         )

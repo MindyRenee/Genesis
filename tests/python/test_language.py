@@ -964,8 +964,11 @@ def test_graph_walk_high_creativity_deeper_walk() -> None:
 def test_graph_walk_low_engagement_shorter_output() -> None:
     """Low engagement reduces walk depth (fewer hops)."""
     net = _make_network_with_concepts()
-    voice = Voice(_make_personality_gw(), seed=42)
-    gen = GraphWalkGenerator(net, voice, _make_personality_gw(), seed=42)
+    # Low-openness personality so the emotional state, not the trait,
+    # drives the depth — the trait layer is covered separately.
+    personality = _make_personality_gw(openness=0.5)
+    voice = Voice(personality, seed=42)
+    gen = GraphWalkGenerator(net, voice, personality, seed=42)
 
     # Test the walk depth directly — the voice layer can add random
     # connectors that affect text length independently of walk depth.

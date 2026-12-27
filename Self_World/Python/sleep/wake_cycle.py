@@ -1572,6 +1572,16 @@ class SleepMixin:
             return
         self.last_dream_interpretation = interpretation
         residues = list(interpretation.discharged) + interpretation.latent[:3]
+        # Free association from the wish/latent head — the chain the
+        # manifest was really moving through. Post-sleep censorship is
+        # still relaxed, so the walk runs at dream looseness.
+        seed = interpretation.wish or (interpretation.latent[0] if interpretation.latent else "")
+        if seed:
+            try:
+                chain = pa.free_associate(seed, max_steps=4, looseness=pa.censorship(resting=True))
+                residues.extend(c for c in chain[1:] if c not in residues)
+            except Exception as e:  # noqa: BLE001
+                logger.debug(f"mind.sleep._interpret_dreams.associate: {e!r}")
         if residues:
             inner_life.add_dream_residues(residues)
 

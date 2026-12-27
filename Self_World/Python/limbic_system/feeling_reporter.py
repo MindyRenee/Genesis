@@ -18,6 +18,7 @@ Dependencies (passed to ``__init__``):
 
 from __future__ import annotations
 
+import logging
 import random
 import re
 from collections.abc import Callable
@@ -25,6 +26,8 @@ from typing import TYPE_CHECKING
 
 from Self_World.Python.limbic_system.emotion import EmotionalState
 from Self_World.Python.temporal_lobe.base import Language, Thought
+
+logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
     from Inner_World.Python.thought_composer import ThoughtComposer

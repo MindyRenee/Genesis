@@ -1686,6 +1686,22 @@ class ActionFeedback:
         with self._lock:
             total_attempts = sum(model.attempts for model in self._models.values())
             total_successes = sum(model.successes for model in self._models.values())
+            # The weakest learned models — where her actions most
+            # reliably fail — are the actionable half of the stats.
+            weakest = sorted(
+                self._models.values(),
+                key=lambda m: (m.expected_success, -m.attempts),
+            )[:5]
+            weakest_models = [
+                {
+                    "key": m.key,
+                    **self.model_for(
+                        ActionSpec(domain=m.domain, name=m.name, signature=m.signature)
+                    ),
+                }
+                for m in weakest
+                if m.attempts >= 3
+            ]
             return {
                 "models": self.model_count,
                 "pending": self.pending_count,
@@ -1693,6 +1709,7 @@ class ActionFeedback:
                 "attempts": total_attempts,
                 "successes": total_successes,
                 "success_rate": (total_successes / total_attempts if total_attempts else 0.0),
+                "weakest_models": weakest_models,
             }
 
     def to_dict(self) -> dict[str, Any]:

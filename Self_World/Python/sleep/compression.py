@@ -453,10 +453,14 @@ class SleepCompressor:
                 _pump()
             n = self.vq_codebook.count_merge_candidates(threshold=self.merge_threshold)
             if n:
+                examples = self.vq_codebook.find_merge_candidates(
+                    threshold=self.merge_threshold, limit=3
+                )
                 logger.info(
-                    "VQ found %d merge candidates (threshold=%.3f)",
+                    "VQ found %d merge candidates (threshold=%.3f), e.g. %s",
                     n,
                     self.merge_threshold,
+                    ", ".join(f"{a}~{b}" for a, b, _ in examples),
                 )
             return {"merge_candidates": n}
 

@@ -1281,6 +1281,21 @@ class FrontalLobe:
     def _init_state(self) -> None:
         """Initialize persistent state variables."""
         self._last_state: CognitiveState | None = None
+        # Perceptual learning weights — Goldstone-style reliability
+        # scores over the intent-pattern categories in perception.
+        # Each turn's outcome (how wrong the intent prediction was)
+        # nudges the categories that matched; persisted beside the
+        # other learned state so reliability survives restarts.
+        from Self_World.Python.perception import PatternWeights
+
+        self._pattern_weights = PatternWeights()
+        if self._data_dir:
+            weights_path = Path(self._data_dir) / "pattern_weights.json"
+            self._pattern_weights.load_weights(str(weights_path))
+            self._pattern_weights_path = str(weights_path)
+        else:
+            self._pattern_weights_path = ""
+
         # The last active inference reading (generative self-model).
         # None if the daemon couldn't be reached or hasn't been read yet.
         self._last_inference_reading: Any = None
@@ -4523,6 +4538,7 @@ class FrontalLobe:
             user_input,
             embeddings=self.embeddings,
             network=self.network,
+            pattern_weights=self._pattern_weights,
             brain_waves=self.language.current_brain_waves,
         )
 
@@ -6434,6 +6450,7 @@ class FrontalLobe:
             context=perception.intent.value,
             confidence=prediction.confidence,
         )
+        self._update_pattern_weights(perception, monitor_error.error_magnitude)
         # Self-esteem feedback: correctly predicting the user's
         # intent is an achievement; getting it wrong is a small
         # failure. This connects its predictive accuracy to its
@@ -6449,6 +6466,24 @@ class FrontalLobe:
                 penalty=0.01,
             )
         return monitor_error
+
+    def _update_pattern_weights(self, perception: Perception, error_magnitude: float) -> None:
+        """Goldstone perceptual learning over intent patterns.
+
+        The categories that matched this utterance are nudged by how
+        wrong the intent prediction turned out to be: a clean read
+        strengthens them, a misread weakens them. This is the
+        outcome half of the ``pattern_weights`` argument ``perceive``
+        already accepts — reliable patterns come to dominate the
+        probabilistic intent distribution.
+        """
+        pw = getattr(self, "_pattern_weights", None)
+        names = getattr(perception, "matched_patterns", None)
+        if pw is None or not names:
+            return
+        outcome = max(-1.0, min(1.0, 1.0 - 2.0 * float(error_magnitude)))
+        for name in names:
+            pw.update_pattern_weight(name, outcome)
 
     def _process_question_answer(self, user_input: str):
         """Process an explicit answer to a question Genesis asked.

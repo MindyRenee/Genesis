@@ -1335,8 +1335,25 @@ def _cmd_dreams(mind: Mind, rest: str) -> str:
             lines.append(f"    latent: {', '.join(interpretation.latent[:5])}")
         if interpretation.discharged:
             lines.append(f"    discharged: {len(interpretation.discharged)} repressed concept(s)")
+        mechanisms = interpretation.mechanisms or {}
+        if mechanisms.get("condensation") or mechanisms.get("displacement"):
+            lines.append(
+                f"    dream-work: {len(mechanisms.get('condensation') or [])} condensations, "
+                f"{len(mechanisms.get('displacement') or {})} displacements"
+            )
         lines.append(f"    confidence: {interpretation.confidence:.2f}")
         out += "\n".join(lines) + "\n"
+
+    # The repression register — which complexes are still held out of
+    # consciousness and how often they've slipped through.
+    pa = getattr(mind, "psychoanalysis", None)
+    if pa is not None:
+        held = pa.repressed()
+        if held:
+            slips = sum(t.slips for t in pa.register.values())
+            lines = [f"\n  Repression register: {len(held)} complex(es), {slips} slip(s) total"]
+            lines += [f"    {cid}" for cid in held[:8]]
+            out += "\n".join(lines) + "\n"
     return out
 
 

@@ -222,6 +222,10 @@ class Perception:
     # (e.g. a question that is also self-inquiry). See
     # `compute_intent_probabilities`.
     intent_probabilities: dict[Intent, float] = field(default_factory=dict)
+    # Names of the `_PATTERN_CATEGORIES` entries whose regexes matched
+    # this utterance — the units `PatternWeights` learns reliability
+    # over. Empty when no category fired.
+    matched_patterns: list[str] = field(default_factory=list)
 
 
 # Emotion words that map to concept network concepts. When the user
@@ -964,6 +968,15 @@ def _count_matches(patterns: list[re.Pattern], text: str) -> int:
     """Count how many patterns in a list match the text."""
     lower = text.lower()
     return sum(1 for p in patterns if p.search(lower))
+
+
+def _matched_pattern_names(lower: str) -> list[str]:
+    """Names of intent-pattern categories that fired on the text."""
+    return [
+        name
+        for name, (patterns, _intent) in _PATTERN_CATEGORIES.items()
+        if _count_matches(patterns, lower) > 0
+    ]
 
 
 def _match_any(patterns: list[re.Pattern], text: str) -> bool:
@@ -1772,7 +1785,7 @@ def perceive(
         embeddings,
     )
 
-    return _build_perception(
+    perception = _build_perception(
         text,
         word_count,
         intent,
@@ -1791,6 +1804,8 @@ def perceive(
         confidence,
         intent_probabilities,
     )
+    perception.matched_patterns = _matched_pattern_names(lower)
+    return perception
 
 
 def _resolve_context(

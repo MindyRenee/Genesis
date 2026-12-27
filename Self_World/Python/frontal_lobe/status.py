@@ -1640,8 +1640,7 @@ class StatusMixin:
                     )[:3]
                     if v > 0.05
                 }
-                if emotion.memberships
-                and max(emotion.memberships.values(), default=1.0) < 0.75
+                if emotion.memberships and max(emotion.memberships.values(), default=1.0) < 0.75
                 else {}
             ),
             "arousal": summary.arousal,
