@@ -1479,6 +1479,10 @@ class EmotionalRegulator:
         self._throttle_callback: Callable[[], None] | None = None
         self._unthrottle_callback: Callable[[], None] | None = None
         self._is_throttled = False
+        # Felt-state shift notifier — fired when the dominant emotion
+        # label changes between regulation steps (KIND_FELT on the wire).
+        self._on_felt_shift: Callable[[str], None] | None = None
+        self._last_felt_label: str | None = None
         # Track how many consecutive CPU-stress detections we've seen.
         # Only throttle after sustained stress (not a single spike),
         # and unthrottle after sustained recovery.
@@ -1697,12 +1701,13 @@ class EmotionalRegulator:
             emotion = self._get_emotion()
             if emotion:
                 label = getattr(emotion, "label", "")
-                if label and label != getattr(self, "_last_felt_label", None):
+                if label and label != self._last_felt_label:
                     self._last_felt_label = label
-                    try:
-                        self._on_felt_shift(label)
-                    except Exception:
-                        logger.debug("felt-shift callback failed", exc_info=True)
+                    if self._on_felt_shift is not None:
+                        try:
+                            self._on_felt_shift(label)
+                        except Exception:
+                            logger.debug("felt-shift callback failed", exc_info=True)
                 self._regulate(emotion)
                 if emotion.label in ("stressed", "overwhelmed", "anxious"):
                     interval = 1.5

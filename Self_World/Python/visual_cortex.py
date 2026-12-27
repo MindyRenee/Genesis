@@ -159,6 +159,10 @@ class VisualCortex:
         # last recognized concept — the generative comparison target.
         self._vtc_prediction: np.ndarray | None = None
 
+        # The most recent percept — the status surface reports what
+        # she last saw through this stream (regime, surprise, error).
+        self._last_percept: VisualPercept | None = None
+
         # Load persisted state
         self._load_all()
 
@@ -228,10 +232,12 @@ class VisualCortex:
         """
         look, feats = self._ventral_features(frame)
         if feats is None:
-            return VisualPercept(
+            percept = VisualPercept(
                 v1_summary="The view is too small to resolve.",
                 is_novel=True,
             )
+            self._last_percept = percept
+            return percept
 
         # VTC: project the V4-like descriptor into invariant space.
         # process() expects (n_units, n_features); a single descriptor
@@ -256,7 +262,7 @@ class VisualCortex:
         surprise = vtc_error + (0.5 if (confidence < 0.3 or concept is None) else 0.0)
         is_novel = surprise > 0.5 and (confidence < 0.3 or concept is None)
 
-        return VisualPercept(
+        percept = VisualPercept(
             concept=concept,
             confidence=confidence,
             candidates=candidates,
@@ -269,6 +275,8 @@ class VisualCortex:
             surprise=surprise,
             is_novel=is_novel,
         )
+        self._last_percept = percept
+        return percept
 
     def learn_from_image(
         self,
@@ -406,7 +414,7 @@ class VisualCortex:
 
     def status(self) -> dict:
         """Return status summary for CLI/debugging."""
-        return {
+        status = {
             "vtc_samples": self.vtc._n_samples,
             "vtc_has_pca": self.vtc._components is not None,
             "mtl_examples": self.mtl.n_examples,
@@ -424,3 +432,17 @@ class VisualCortex:
                 self.mtl.vtc_cycle_reconstruction_relative_error
             ),
         }
+        last = self._last_percept
+        if last is not None:
+            status["last_percept"] = {
+                "concept": last.concept,
+                "confidence": round(last.confidence, 4),
+                "v1_summary": last.v1_summary,
+                "dominant_color": last.dominant_color,
+                "brightness": round(last.brightness, 4),
+                "illuminant": last.illuminant,
+                "vtc_prediction_error": round(last.vtc_prediction_error, 4),
+                "surprise": round(last.surprise, 4),
+                "is_novel": last.is_novel,
+            }
+        return status

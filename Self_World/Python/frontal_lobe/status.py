@@ -1465,6 +1465,13 @@ class StatusMixin:
                 "present": [p.display_name for p in world.present_presences()],
                 "expected_engagement": round(world.expected_engagement(), 3),
                 "answer_expectation": round(world.answer_expectation(), 3),
+                # Who the learned activity map expects to act after
+                # her own last act — the "when I'm active, who
+                # answers" row.
+                "expected_activity": {k: round(v, 3) for k, v in world.expected_activity().items()},
+                # Her own recent outbound acts — the symmetric read to
+                # the world's inbound-driven activity level.
+                "recent_outbound": sum(1 for e in world.recent_events(50) if e.outbound),
             }
         except Exception:  # noqa: BLE001
             return {}
@@ -1621,7 +1628,37 @@ class StatusMixin:
             # sleep; the displayed phase names the state she is in.
             "phase": "hypnagogic" if self.is_hypnagogic else summary.phase_name,
             "emotion": emotion.label,
+            # Mixed-state readout — when no category dominates the
+            # field, the runner-up memberships are the honest
+            # description of what she is actually feeling.
+            "emotion_mix": (
+                {
+                    k: round(v, 3)
+                    for k, v in sorted(
+                        emotion.memberships.items(),
+                        key=lambda kv: -kv[1],
+                    )[:3]
+                    if v > 0.05
+                }
+                if emotion.memberships
+                and max(emotion.memberships.values(), default=1.0) < 0.75
+                else {}
+            ),
             "arousal": summary.arousal,
+            # The affective field's raw (pre-masking) memberships —
+            # the continuous substrate under the reported label.
+            "emotion_field_mix": (
+                {
+                    k.value: round(v, 3)
+                    for k, v in sorted(
+                        field.memberships.items(),
+                        key=lambda kv: -kv[1],
+                    )[:3]
+                    if v > 0.02
+                }
+                if field is not None
+                else {}
+            ),
             "valence": summary.valence,
             "plasticity": summary.plasticity_gate,
             "stm_count": stats.stm_count,
@@ -1805,6 +1842,9 @@ class StatusMixin:
             # Error monitor — ACC-style error tracking: recent
             # prediction errors, the error rate, and current caution.
             "error_monitor": self._error_monitor_status(),
+            # TD(λ) reward learner — the dopamine-side counterpart:
+            # RPE sign balance, eligibility traces, tracked values.
+            "td_learning": self._td_status(),
             # Reflection — insight inventory by type: what kinds of
             # self-observation have accumulated (gaps, corrections,
             # patterns, growth, mood).
@@ -1866,6 +1906,9 @@ class StatusMixin:
                 "posture": self.learner.describe_posture(),
                 "web_history": self.learner.web_history(10),
                 "language_acquisition": getattr(self.language, "acquisition_stats", {}),
+                # Self-directed learning counters — inferences,
+                # conversation facts, corrections, definitions.
+                "self_directed": self._self_directed_learning_stats(),
             },
             # Metabolism — the body's energy budget as the regulator
             # models it: fuel level, depletion edge, and the arousal
@@ -1878,6 +1921,10 @@ class StatusMixin:
             # concepts have structured knowledge and how abstract
             # each schema has grown.
             "semantic_memory": self._semantic_memory_status(),
+            # Narrative — the autobiographical hierarchy's shape:
+            # how much she holds at each Conway level, plus the
+            # reinterpretation and temporal-link tallies.
+            "narrative": self._narrative_status(),
             # Cardiac — the heart center's last measured beat:
             # rate, substrate coherence, conduction lag, jitter, and
             # the carrier current the beat cost.
@@ -1897,6 +1944,13 @@ class StatusMixin:
             # answers she's graded, the gaps she's tracking, and
             # her per-question-type track record.
             "self_assessment": self._self_assessment_status(),
+            # Self-monitor — the speech-error watcher: repair
+            # history and the last pragmatic read of user input.
+            "self_monitor": self._self_monitor_status(),
+            # Damasio self-hierarchy — the proto-self's felt state,
+            # the autobiographical promotion tally, and her
+            # extended-identity summary.
+            "damasio_self": self._damasio_self_status(),
             # Conversation posture — whether she's holding a
             # question-answering session open (and on what topic),
             # whether sleep was user-initiated, and teaching state.
@@ -2102,6 +2156,132 @@ class StatusMixin:
         except Exception:  # noqa: BLE001
             return {}
 
+    def _self_monitor_status(self) -> dict[str, Any]:
+        """SelfMonitor readout — repairs, rates, last pragmatic analysis."""
+        monitor = getattr(self.brain.frontal, "self_monitor", None)
+        if monitor is None:
+            return {}
+        try:
+            out: dict[str, Any] = monitor.describe_monitoring()
+            repairs = monitor.recent_repairs
+            if repairs:
+                out["recent_repairs"] = [
+                    {
+                        "check_type": r.check_type,
+                        "issue": r.issue[:120],
+                    }
+                    for r in repairs[-5:]
+                ]
+            analysis = monitor.last_pragmatic_analysis
+            if analysis is not None:
+                out["last_pragmatic"] = {
+                    "speech_act": analysis.speech_act,
+                    "implied_meaning": analysis.implied_meaning[:160],
+                    "context_sensitivity": round(analysis.context_sensitivity, 3),
+                    "confidence": round(analysis.confidence, 3),
+                    "maxims": {
+                        k: v.get("status", v) if isinstance(v, dict) else v
+                        for k, v in analysis.maxims_assessed.items()
+                    },
+                }
+            return out
+        except Exception:  # noqa: BLE001
+            return {}
+
+    def _damasio_self_status(self) -> dict[str, Any]:
+        """Damasio hierarchy readout — proto-self, promotion, identity."""
+        damasio = getattr(self.brain.frontal, "damasio_self", None)
+        if damasio is None:
+            return {}
+        try:
+            out: dict[str, Any] = {}
+            proto = damasio.get_feeling_of_being()
+            if proto is not None:
+                out["proto_self"] = {
+                    "arousal": round(proto.arousal, 3),
+                    "valence": round(proto.valence, 3),
+                    "tone": round(proto.tone, 3),
+                    "plasticity": round(proto.plasticity, 3),
+                    "homeostatic_balance": round(proto.homeostatic_balance, 3),
+                }
+            auto = damasio.autobiographical_self
+            out["autobiographical"] = {
+                "event_count": auto.event_count,
+                "promoted_episodes": len(auto.promoted_episodes),
+                "identity": damasio.get_identity()[:200],
+            }
+            return out
+        except Exception:  # noqa: BLE001
+            return {}
+
+    def _narrative_status(self) -> dict[str, Any]:
+        """Autobiographical-hierarchy readout — Conway's three levels."""
+        narrative = getattr(self.brain.frontal, "narrative", None)
+        if narrative is None:
+            return {}
+        try:
+            from Self_World.Python.frontal_lobe.narrative import (
+                AutobiographicalLevel,
+            )
+
+            hierarchy = {
+                level.name.lower(): len(narrative.retrieve_from_hierarchy(level))
+                for level in AutobiographicalLevel
+            }
+            reinterpreted = sum(1 for e in narrative.events if getattr(e, "reinterpretation", ""))
+            return {
+                "events": len(narrative.events),
+                "chapters": len(narrative.chapters),
+                "hierarchy": hierarchy,
+                "temporal_links": len(getattr(narrative, "_temporal_links", [])),
+                "restructured_events": reinterpreted,
+                "restructuring_count": getattr(narrative, "restructuring_count", 0),
+            }
+        except Exception:  # noqa: BLE001
+            return {}
+
+    def _self_directed_learning_stats(self) -> dict[str, int]:
+        """SelfDirectedLearner counters for the learning status block."""
+        learner = getattr(self.brain.frontal, "self_learner", None)
+        if learner is None:
+            return {}
+        try:
+            return learner.get_stats()
+        except Exception:  # noqa: BLE001
+            return {}
+
+    def _td_status(self) -> dict[str, Any]:
+        """TD(λ) reward-learner readout — RPE sign balance and traces."""
+        td = getattr(self.brain.frontal, "td_learner", None)
+        if td is None:
+            return {}
+        try:
+            stats = td.get_statistics()
+            out = {
+                "last_rpe": round(stats["last_rpe"], 4),
+                "dopamine_signal": round(stats["dopamine_signal"], 4),
+                "total_updates": stats["total_updates"],
+                "positive_rpe": stats["total_positive_rpe"],
+                "negative_rpe": stats["total_negative_rpe"],
+                "active_traces": stats["active_traces"],
+                "tracked_weights": stats["tracked_weights"],
+                "lambda": stats["lambda"],
+            }
+            recent = td.get_history(10)
+            if recent:
+                out["recent_mean_reward"] = round(sum(t.reward for t in recent) / len(recent), 4)
+                out["recent_mean_abs_rpe"] = round(sum(abs(t.rpe) for t in recent) / len(recent), 4)
+                # Credit-assignment readout — how eligible the
+                # concepts in the latest state still are.
+                last_state = recent[-1].state
+                if last_state:
+                    out["last_state_traces"] = {
+                        c: round(td.get_trace(c), 3) for c in last_state[:5]
+                    }
+            return out
+        except Exception:  # noqa: BLE001
+            return {}
+
     def _memory_dynamics_status(self) -> dict[str, Any]:
         """Episodic-store dynamics — extinction, priming, activation."""
         mem = getattr(self.brain.frontal, "memory", None)
@@ -2296,7 +2476,7 @@ class StatusMixin:
             dlpfc = getattr(self, "dlpfc", None)
             if dlpfc is not None and dlpfc.has_examples:
                 result = dlpfc.induce()
-                rule = result.map_rule
+                rule = dlpfc.best_rule()
                 out["dlpfc"] = {
                     "examples": dlpfc.example_count,
                     "acquired": result.acquired,
@@ -2315,6 +2495,15 @@ class StatusMixin:
                 "strengthened": revision.strengthened_count,
                 "records": len(revision.records),
             }
+        except AttributeError:
+            pass
+        try:
+            ledger = self._assertion_gate.ledger
+            if ledger is not None and ledger.tracked:
+                out["correspondence"] = {
+                    "tracked_claims": ledger.tracked,
+                    "summary": ledger.describe(),
+                }
         except AttributeError:
             pass
         judgments = getattr(self, "_last_judgments", None) or []
@@ -2391,6 +2580,16 @@ class StatusMixin:
                     "candidates": len(space),
                     "falsified": space.falsified,
                     "front_runner": max(posterior, key=posterior.get),
+                }
+        except AttributeError:
+            pass
+        try:
+            nxt = self.peek_next_question()
+            if nxt is not None:
+                out["next_question"] = {
+                    "text": nxt.get("text", ""),
+                    "target_concept": nxt.get("target_concept", ""),
+                    "question_type": nxt.get("question_type", ""),
                 }
         except AttributeError:
             pass
@@ -2476,6 +2675,17 @@ class StatusMixin:
             figurative = self.brain.frontal.comprehension.figurative
             out["idiom_count"] = figurative.idiom_count
         except (AttributeError, TypeError):
+            pass
+        try:
+            # Her own idiom inventory — phrases she has developed
+            # through exposure, with one sampled for the readout.
+            voice = getattr(getattr(self, "language", None), "voice", None)
+            if voice is not None and voice.idiom_count:
+                out["voice_idioms"] = {
+                    "count": voice.idiom_count,
+                    "sample": voice.get_idiom(),
+                }
+        except AttributeError:
             pass
         return out
 

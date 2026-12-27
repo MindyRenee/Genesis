@@ -1428,6 +1428,19 @@ class SleepMixin:
         except Exception as e:  # noqa: BLE001
             logger.debug(f"wake_cycle.connect_all_orphans: {e!r}")
 
+        # Autobiographical promotion — the day's significant
+        # proto-self episodes consolidate into the narrative as life
+        # events. Transient moments of awareness become lasting
+        # memory here, at the same boundary where the night's
+        # learning integrates.
+        try:
+            damasio = self.brain.frontal.damasio_self
+            significant = damasio.core_self.get_significant_episodes()
+            for episode in significant:
+                damasio.autobiographical_self.promote_episode(episode)
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"wake_cycle.promote_episodes: {e!r}")
+
         # Spike timing is a waking-day buffer — expressed synaptic
         # efficacy persists (it serializes separately), but the raw
         # pre/post spike trains that produced it do not carry into

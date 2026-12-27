@@ -830,6 +830,37 @@ class Mind(
             logger.warning(f"wake failed: {e}")
         return not self._is_sleeping
 
+    def _pretrain_visual_cortex(self) -> None:
+        """Adapt the VTC feature space on her own past work.
+
+        The drawings she has finished are the only persistent image
+        corpus she owns — real visual experience, unsupervised. A
+        single pass over the most recent sheets lets the PCA basis
+        settle on the statistics of what she actually makes before
+        new associations arrive.
+        """
+        try:
+            from Self_World.Python.infrastructure.image_utils import (
+                load_image,
+                resize_for_vision,
+            )
+
+            drawings_dir = Path(self.data_dir) / "drawings"
+            sheets = sorted(
+                drawings_dir.glob("drawing_*.webp"),
+                key=lambda p: p.stat().st_mtime,
+                reverse=True,
+            )[:24]
+            frames = []
+            for path in sheets:
+                frame = load_image(path)
+                if frame is not None:
+                    frames.append(resize_for_vision(frame))
+            if frames:
+                self.visual_cortex.pretrain(frames, n_iters=1)
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"mind._pretrain_visual_cortex: {e!r}")
+
     def _init_vision_systems(self) -> None:
         """Initialize vision and wire it to the learner and brain waves.
 
@@ -876,6 +907,7 @@ class Mind(
             embeddings=self.brain.frontal.embeddings,
             network=self.brain.frontal.network,
         )
+        self._pretrain_visual_cortex()
         self.learner.visual_cortex = self.visual_cortex
         self.learner.vision = self.vision
         # Wire the autonomous learner to the cognition engine so
@@ -1014,6 +1046,16 @@ class Mind(
         self.regulator.set_throttle_callbacks(
             throttle=self.learner.throttle,
             unthrottle=self.learner.unthrottle,
+        )
+        # Felt-state shifts cross the thalamic wire as KIND_FELT —
+        # the limbic module announces when her dominant emotion label
+        # changes, so downstream modules see the shift as it happens
+        # rather than at the next turn boundary.
+        from Self_World.Python.genesis_client.protocol import MODULE_EMOTION
+        from Self_World.Python.thalamus.relay import KIND_FELT
+
+        self.regulator.set_felt_callback(
+            lambda label: self.brain.thalamus.post(MODULE_EMOTION, KIND_FELT, label, drive=0.8)
         )
 
         self._init_vision_systems()

@@ -591,7 +591,7 @@ class TDLearner:
             "total_updates": self.total_updates,
             "total_positive_rpe": self.total_positive_rpe,
             "total_negative_rpe": self.total_negative_rpe,
-            "last_rpe": self._last_rpe,
+            "last_rpe": self.get_rpe(),
             "dopamine_signal": self.get_dopamine_signal(),
             "tracked_weights": len(self._weights),
             "tracked_action_weights": len(self._action_weights),

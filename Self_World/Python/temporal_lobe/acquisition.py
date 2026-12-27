@@ -45,7 +45,7 @@ References:
 from __future__ import annotations
 
 import re
-from collections import Counter, defaultdict
+from collections import Counter, defaultdict, deque
 from dataclasses import dataclass
 
 from Self_World.Python.infrastructure.text import is_blank
@@ -133,6 +133,10 @@ class LanguageAcquisition:
         self._learned_words: set[str] = set()
         self._learned_chunks: set[str] = set()
 
+        # Internal-cohesion samples — the mean transitional probability
+        # of segmented words, the segmentation-quality readout.
+        self._tp_samples: deque[float] = deque(maxlen=256)
+
         # Total inputs processed
         self._total_inputs: int = 0
 
@@ -193,6 +197,7 @@ class LanguageAcquisition:
         for word in segmented_words:
             freq = self._word_freq.get(word, 0)
             tp = self._avg_transitional_prob(word)
+            self._tp_samples.append(tp)
             confidence = min(1.0, freq / 10.0)  # saturates at 10 observations
             if tp < 1.0:
                 # Internal cohesion gates confidence — a "word"
@@ -264,6 +269,17 @@ class LanguageAcquisition:
     def total_inputs(self) -> int:
         """Total number of inputs processed."""
         return self._total_inputs
+
+    @property
+    def avg_transitional_prob(self) -> float:
+        """Mean internal cohesion of recently segmented words.
+
+        High values mean the boundaries she is drawing sit on strong
+        within-unit transitions — the segmentation is confident.
+        """
+        if not self._tp_samples:
+            return 0.0
+        return sum(self._tp_samples) / len(self._tp_samples)
 
     # ─── Internal methods ─────────────────────────────────────────
 

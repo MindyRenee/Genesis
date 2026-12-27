@@ -4384,6 +4384,14 @@ class FrontalLobe:
             concept = self.network.add_concept(idiom_text, confidence=0.6, origin="conversation")
         if concept.properties.get("idiom_meaning") != meaning:
             concept.properties["idiom_meaning"] = meaning
+        # Her voice idiom inventory grows from exposure — the same
+        # idioms she can understand are ones she has "developed."
+        try:
+            voice = getattr(getattr(self, "language", None), "voice", None)
+            if voice is not None:
+                voice.add_idiom(idiom_text)
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"prefrontal._store_idiom_understanding.voice: {e!r}")
 
     def _pre_input_prediction(self) -> tuple[Prediction, list]:
         """Stage 0.5 predictive coding — generate the prediction BEFORE
@@ -7800,7 +7808,8 @@ class FrontalLobe:
         # Feed assessments into the belief revision engine so the
         # network actually changes in response to evidence.
         assessments = [assessment for _result, assessment in evaluated]
-        self.belief_revision.revise_batch(assessments)
+        records = self.belief_revision.revise_batch(assessments)
+        self._reinterpret_narrative_for_revisions(records)
         # Render each assessed claim through the assertion gate —
         # the recommendation becomes a stance in the same
         # assertoric vocabulary world-claims use.
@@ -7812,6 +7821,31 @@ class FrontalLobe:
         except (AttributeError, KeyError):
             self._last_judgments = []
         return [result for result, _assessment in evaluated]
+
+    def _reinterpret_narrative_for_revisions(self, records: list) -> None:
+        """Mark life-events touched by revised beliefs for reinterpretation.
+
+        Narrative therapy in miniature: when critical evaluation
+        revises what she believes about a concept, the life events
+        that involved it keep their original record but gain a
+        reinterpretation noting the revision — the meaning of the
+        past is updated without erasing it.
+        """
+        narrative = getattr(self, "narrative", None)
+        if narrative is None or not records:
+            return
+        revised = {r.concept for r in records} | {r.target for r in records}
+        revised.discard("")
+        if not revised:
+            return
+        reasons = {r.reason for r in records}
+        note = f"understanding revised by critical evaluation ({', '.join(sorted(reasons))})"
+        for event in getattr(narrative, "events", []):
+            if revised & set(getattr(event, "concepts_involved", []) or []):
+                try:
+                    narrative.restructure_memory(event.id, note)
+                except Exception as e:  # noqa: BLE001
+                    logger.debug(f"prefrontal._reinterpret_narrative_for_revisions: {e!r}")
 
     def _pursue_unresolved_goals(self) -> list[ReasoningResult]:
         """Advance unresolved goals using the planning engine.
@@ -8568,6 +8602,25 @@ class FrontalLobe:
                 original_topic,
             )
 
+            # Register the corrected statement as a known fact — the
+            # self-monitor's factual check verifies future utterances
+            # against what the user corrected her on.
+            try:
+                from Self_World.Python.frontal_lobe.learning import (
+                    _CORRECTION_RE,
+                )
+
+                m = _CORRECTION_RE.match(user_input)
+                truth = (m.group(1).strip() if m else user_input)[:120]
+                fact_topic = original_topic or next(
+                    (c for ev in correction_events for c in ev.concepts_involved),
+                    "",
+                )
+                if fact_topic and truth:
+                    self.self_monitor.add_known_fact(fact_topic, truth)
+            except Exception as e:  # noqa: BLE001
+                logger.debug(f"prefrontal.correction known-fact: {e!r}")
+
             # Compose a response that acknowledges the specific correction.
             # Don't just give a dictionary definition of "learning" —
             # actually reference what was corrected and what it learned.
@@ -9264,6 +9317,20 @@ class FrontalLobe:
         """Append cognitive system state lines to the introspection report."""
         if state.prediction_error is not None:
             parts.append(f"Prediction error: {state.prediction_error:.2f}")
+            if state.prediction_level_errors:
+                level_str = ", ".join(
+                    f"{lvl}={err:.2f}"
+                    for lvl, err in sorted(
+                        state.prediction_level_errors.items(),
+                        key=lambda kv: -kv[1],
+                    )[:3]
+                )
+                parts.append(f"Prediction error by level: {level_str}")
+        if state.workspace_items:
+            parts.append(
+                f"Workspace: {len(state.workspace_items)} item(s) — "
+                + ", ".join(state.workspace_items[:4])
+            )
         if state.attention_foci:
             parts.append(f"Attention focused on: {', '.join(state.attention_foci[:4])}")
         if state.decision_option:

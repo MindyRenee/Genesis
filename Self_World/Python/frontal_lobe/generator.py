@@ -370,6 +370,7 @@ class GenerativeLanguage(Language):
             "total_inputs": self._acquisition.total_inputs,
             "learned_words": len(self._acquisition.learned_words),
             "learned_chunks": len(self._acquisition.learned_chunks),
+            "avg_transitional_prob": round(self._acquisition.avg_transitional_prob, 4),
         }
 
     @property

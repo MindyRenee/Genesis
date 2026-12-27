@@ -130,7 +130,12 @@ class FeelingReporter:
         - "plasticity_words": list of plasticity-state words (empty if healthy)
         - "concern": a concern hint string, or None
         """
-        semantic, _structural = self._collect_feeling_parts(emotion)
+        semantic, structural = self._collect_feeling_parts(emotion)
+        # Structural markers are diagnostic tags, not speech — they
+        # exist for the log, where the self-model's own read of its
+        # state stays inspectable without leaking into utterances.
+        if structural:
+            logger.debug("feeling structural markers: %s", ", ".join(structural))
         emotion_words: list[str] = []
         mode_words: list[str] = []
         cause_words: list[str] = []
@@ -306,6 +311,10 @@ class FeelingReporter:
         # ── Surface concerns ─────────────────────────────────────
         if self._rng.random() < 0.4:
             concern_hint = self.surface_brief_concern()
+            if concern_hint:
+                # Concern hints are diagnostic strings — strip any
+                # structural markers before they can reach speech.
+                concern_hint = self.strip_structural_markers(concern_hint)
             if concern_hint:
                 semantic.append(("concern", concern_hint))
 
