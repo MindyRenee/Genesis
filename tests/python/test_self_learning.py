@@ -1237,7 +1237,7 @@ def test_would_create_cycle_non_hierarchical() -> None:
 def temp_project(tmp_path: Path) -> Path:
     """Create a temporary project with an allowlisted file and verify script."""
     # Create the allowlisted file
-    src_dir = tmp_path / "Self_World" / "frontal_lobe"
+    src_dir = tmp_path / "Self_World" / "Python" / "frontal_lobe"
     src_dir.mkdir(parents=True)
     heuristic_file = src_dir / "autonomous.py"
     heuristic_file.write_text(
@@ -1313,7 +1313,7 @@ class TestHeuristicExperimentGuardrails:
         still rejected. We verify with a test file.
         """
         # Create a test file (non-experimentable)
-        test_dir = temp_project / "Self_World" / "tests"
+        test_dir = temp_project / "Self_World" / "Python" / "tests"
         test_dir.mkdir(parents=True)
         test_file = test_dir / "test_other.py"
         test_file.write_text("x = 1\n")
@@ -1348,7 +1348,7 @@ class TestHeuristicExperimentExecution:
 
     def test_successful_experiment_applies_change(self, experiment, temp_project):
         """A valid change that passes verification should be applied."""
-        file_path = temp_project / "Self_World" / "frontal_lobe" / "autonomous.py"
+        file_path = temp_project / "Self_World" / "Python" / "frontal_lobe" / "autonomous.py"
         original = '_CONCEPT_RE = re.compile(r"\\b([a-z]+)\\b")'
         proposed = '_CONCEPT_RE = re.compile(r"\\b([a-z_]+)\\b")'
 
@@ -1368,7 +1368,7 @@ class TestHeuristicExperimentExecution:
 
     def test_py_compile_failure_reverts(self, experiment, temp_project):
         """A change that breaks py_compile should be reverted."""
-        file_path = temp_project / "Self_World" / "frontal_lobe" / "autonomous.py"
+        file_path = temp_project / "Self_World" / "Python" / "frontal_lobe" / "autonomous.py"
         original = '_CONCEPT_RE = re.compile(r"\\b([a-z]+)\\b")'
         # Intentionally broken Python
         proposed = '_CONCEPT_RE = re.compile(r"\\b([a-z'  # unclosed
@@ -1394,7 +1394,7 @@ class TestHeuristicExperimentExecution:
         verify_script.chmod(0o755)
 
         experiment = HeuristicExperiment(engine, project_root=str(temp_project))
-        file_path = temp_project / "Self_World" / "frontal_lobe" / "autonomous.py"
+        file_path = temp_project / "Self_World" / "Python" / "frontal_lobe" / "autonomous.py"
         original = '_CONCEPT_RE = re.compile(r"\\b([a-z]+)\\b")'
         proposed = '_CONCEPT_RE = re.compile(r"\\b([a-z_]+)\\b")'
 
@@ -2380,7 +2380,7 @@ class TestProposalFixCorrectness:
     def test_ambiguous_snippet_reverted(self, experiment, temp_project):
         """An original_code matching several sites with no line_hint
         is refused rather than editing the first match."""
-        dup_file = temp_project / "Self_World" / "frontal_lobe" / "dup.py"
+        dup_file = temp_project / "Self_World" / "Python" / "frontal_lobe" / "dup.py"
         dup_file.write_text("dup = 1\nx = 0\ndup = 1\n")
         record = experiment.run_experiment(
             file_path="Self_World/Python/frontal_lobe/dup.py",
@@ -2394,7 +2394,7 @@ class TestProposalFixCorrectness:
 
     def test_ambiguous_snippet_resolved_by_hint(self, experiment, temp_project):
         """With line_hint, the occurrence at the reported line is edited."""
-        dup_file = temp_project / "Self_World" / "frontal_lobe" / "dup.py"
+        dup_file = temp_project / "Self_World" / "Python" / "frontal_lobe" / "dup.py"
         dup_file.write_text("dup = 1\nx = 0\ndup = 1\n")
         record = experiment.run_experiment(
             file_path="Self_World/Python/frontal_lobe/dup.py",
