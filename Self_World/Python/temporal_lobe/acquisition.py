@@ -182,8 +182,6 @@ class LanguageAcquisition:
         self._update_transitions(syllables)
         for word in segmented_words:
             self._word_freq[word] += 1
-            if self._word_freq[word] >= self._WORD_MIN_FREQ:
-                self._learned_words.add(word)
 
         # Stage 3: Chunking — find common multi-word units
         new_chunks = self._find_chunks(segmented_words)
@@ -204,15 +202,22 @@ class LanguageAcquisition:
                 # assembled across weak transitions is more likely a
                 # segmentation artifact than a real unit.
                 confidence *= 0.5 + 0.5 * tp
-            units.append(
-                LearnedUnit(
-                    text=word,
-                    kind="word",
-                    frequency=freq,
-                    confidence=confidence,
-                    transitional_prob=tp,
-                )
+            unit = LearnedUnit(
+                text=word,
+                kind="word",
+                frequency=freq,
+                confidence=confidence,
+                transitional_prob=tp,
             )
+            units.append(unit)
+            # Vocabulary admission reads the unit's own cohesion: a
+            # segmentation that spans weak transitions is a boundary
+            # artifact, not a word she has learned.
+            if (
+                freq >= self._WORD_MIN_FREQ
+                and unit.transitional_prob >= self._BOUNDARY_THRESHOLD
+            ):
+                self._learned_words.add(word)
 
         # Add chunks
         for chunk in new_chunks:

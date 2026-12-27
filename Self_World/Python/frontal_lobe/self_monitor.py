@@ -183,6 +183,7 @@ class SelfMonitor:
         self._claim_relations: dict[str, Any] | None = None
         self._repair_count = 0
         self._check_count = 0
+        self._passed_count = 0
         self._repair_history: list[RepairAction] = []
         self._last_pragmatic_analysis: PragmaticAnalysis | None = None
 
@@ -262,12 +263,15 @@ class SelfMonitor:
             self._repair_count += 1
             self._repair_history.extend(repairs)
 
-        return MonitorResult(
+        result = MonitorResult(
             text=current,
             repairs=repairs,
             passed=len(repairs) == 0,
             issues_found=len(repairs),
         )
+        if result.passed:
+            self._passed_count += 1
+        return result
 
     # ─── Check 1: Grammar ───────────────────────────────────────
 
@@ -1202,6 +1206,13 @@ class SelfMonitor:
         return self._repair_count / self._check_count
 
     @property
+    def pass_rate(self) -> float:
+        """The proportion of checks that passed with no repairs (0–1)."""
+        if self._check_count == 0:
+            return 0.0
+        return self._passed_count / self._check_count
+
+    @property
     def recent_repairs(self) -> list[RepairAction]:
         """Recent repair actions, for introspection."""
         return list(self._repair_history[-20:])
@@ -1228,6 +1239,7 @@ class SelfMonitor:
             "check_count": self._check_count,
             "repair_count": self._repair_count,
             "repair_rate": self.repair_rate,
+            "pass_rate": self.pass_rate,
         }
         if self._repair_history:
             last = self._repair_history[-1]
@@ -1246,4 +1258,5 @@ class SelfMonitor:
         """Reset the monitor's statistics."""
         self._repair_count = 0
         self._check_count = 0
+        self._passed_count = 0
         self._repair_history.clear()
