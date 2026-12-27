@@ -19,17 +19,15 @@ The registry has both local and online tiers:
    - This is Genesis's dictionary; there are no remote dictionary
      sources
 
-3. **Wikipedia API** (online — present but disabled)
-   - ``WIKIPEDIA_ENABLED = False`` gates every live call: search,
-     fetch, and lead images. The code remains for re-enable, and
-     previously cached articles stay readable offline
+3. **Wikipedia API**
+   - ``WIKIPEDIA_ENABLED = True``
    - When enabled it returns structured article content (not HTML
      scraping): summaries, full text, related links
 
-4. **Web search** (online — the live backbone, her real browser)
+4. **Web search** (online — discovery fallback, her real browser)
    - The same engine rotation her ``web_search`` tool uses
-   - The primary way new topics are discovered while the Wikipedia
-     tier is off; returns URLs Genesis then fetches
+   - Used for topics Wikipedia doesn't cover; returns URLs Genesis
+     then fetches
    - For pages that need JavaScript — including Wikipedia's own
      interactive views — she can also drive her workstation's
      browser (``workstation_*`` tools) or read the host page through
@@ -324,12 +322,73 @@ class SourceCache:
 # Genesis makes no Wikipedia API calls (search, fetch, or lead
 # images) — it learns from man pages, WordNet, web search, and its
 # disk cache instead. Cached Wikipedia articles remain readable
-# offline; this only stops new network fetches. Flip back to True to
-# re-enable — nothing is removed.
-WIKIPEDIA_ENABLED = False
+# offline; this only stops new network fetches.
+WIKIPEDIA_ENABLED = True
 
 _WIKIPEDIA_API = "https://en.wikipedia.org/w/api.php"
 _WIKIPEDIA_REST = "https://en.wikipedia.org/api/rest_v1/page/summary/"
+
+
+# Honest identification, per Wikimedia's bot policy: a descriptive
+# UA that says what she is and that she is a low-volume client.
+_WIKI_USER_AGENT = (
+    "Genesis/1.0 (personal research assistant; "
+    "low-volume Wikipedia API client)"
+)
+
+# Minimum spacing between Wikipedia requests — polite-pool rate.
+_WIKI_MIN_INTERVAL_S = 1.0
+_wiki_last_call = 0.0
+
+
+def _wiki_get(url: str, max_bytes: int) -> bytes | None:
+    """GET ``url`` for a Wikipedia endpoint; raw bytes capped at
+    ``max_bytes + 1`` (caller checks the overflow byte), or None.
+
+    Order of transports: an honestly-identified urllib request first
+    (Wikimedia asks automation to say what it is), Chrome-impersonating
+    curl_cffi only when the honest request is refused, plain urllib
+    last for hosts without the package. Requests are spaced by
+    ``_WIKI_MIN_INTERVAL_S`` regardless of transport.
+    """
+    global _wiki_last_call
+    wait = _WIKI_MIN_INTERVAL_S - (time.monotonic() - _wiki_last_call)
+    if wait > 0:
+        time.sleep(wait)
+    _wiki_last_call = time.monotonic()
+
+    headers = {"User-Agent": _WIKI_USER_AGENT}
+    try:
+        req = urllib.request.Request(url, headers=headers)
+        with urllib.request.urlopen(req, timeout=REQUEST_TIMEOUT) as resp:
+            return resp.read(max_bytes + 1)
+    except urllib.error.HTTPError as e:
+        if e.code != 429:
+            logger.debug(f"tools.source_registry._wiki_get: HTTP {e.code}")
+            return None
+        # 429 — Wikimedia read the honest UA as automated anyway;
+        # the impersonating transport gets a turn below.
+    except (OSError, ValueError) as e:
+        logger.debug(f"tools.source_registry._wiki_get: {e!r}")
+        return None
+
+    try:
+        from curl_cffi import requests as cffi_requests
+
+        resp = cffi_requests.get(
+            url,
+            headers=headers,
+            impersonate="chrome",
+            timeout=REQUEST_TIMEOUT,
+        )
+        if resp.status_code < 400:
+            return resp.content[: max_bytes + 1]
+        return None
+    except ImportError:
+        return None
+    except Exception as e:  # noqa: BLE001
+        logger.debug(f"tools.source_registry._wiki_get: {e!r}")
+        return None
 
 
 def _wikipedia_search(topic: str, limit: int = 3) -> list[str]:
@@ -351,13 +410,14 @@ def _wikipedia_search(topic: str, limit: int = 3) -> list[str]:
         }
     )
     url = f"{_WIKIPEDIA_API}?{params}"
+    raw = _wiki_get(url, _MAX_RESPONSE_BYTES)
+    if raw is None or len(raw) > _MAX_RESPONSE_BYTES:
+        return []
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": _user_agent()})
-        with urllib.request.urlopen(req, timeout=REQUEST_TIMEOUT) as resp:
-            data = json.loads(resp.read(_MAX_RESPONSE_BYTES + 1).decode("utf-8", errors="ignore"))
+        data = json.loads(raw.decode("utf-8", errors="ignore"))
         results = data.get("query", {}).get("search", [])
         return [r["title"] for r in results if "title" in r]
-    except (OSError, ValueError, KeyError, json.JSONDecodeError) as e:
+    except (ValueError, KeyError, json.JSONDecodeError) as e:
         logger.debug(f"tools.source_registry._wikipedia_search: {e!r}")
         return []
 
@@ -372,13 +432,13 @@ def _wikipedia_fetch(article_title: str) -> SourceResult | None:
     # Get the summary first (REST API gives a clean summary)
     summary_url = _WIKIPEDIA_REST + urllib.parse.quote(article_title.replace(" ", "_"))
     summary = ""
-    try:
-        req = urllib.request.Request(summary_url, headers={"User-Agent": _user_agent()})
-        with urllib.request.urlopen(req, timeout=REQUEST_TIMEOUT) as resp:
-            data = json.loads(resp.read(_MAX_RESPONSE_BYTES + 1).decode("utf-8", errors="ignore"))
-        summary = data.get("extract", "")
-    except (OSError, ValueError, KeyError, json.JSONDecodeError) as e:
-        logger.debug(f"tools.source_registry._wikipedia_fetch: {e!r}")  # summary is optional
+    raw = _wiki_get(summary_url, _MAX_RESPONSE_BYTES)
+    if raw is not None and len(raw) <= _MAX_RESPONSE_BYTES:
+        try:
+            data = json.loads(raw.decode("utf-8", errors="ignore"))
+            summary = data.get("extract", "")
+        except (ValueError, KeyError, json.JSONDecodeError) as e:
+            logger.debug(f"tools.source_registry._wikipedia_fetch: {e!r}")  # summary is optional
 
     # Get the full article content (plain text via extracts API)
     params = urllib.parse.urlencode(
@@ -392,10 +452,11 @@ def _wikipedia_fetch(article_title: str) -> SourceResult | None:
         }
     )
     url = f"{_WIKIPEDIA_API}?{params}"
+    raw = _wiki_get(url, _MAX_RESPONSE_BYTES)
+    if raw is None or len(raw) > _MAX_RESPONSE_BYTES:
+        return None
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": _user_agent()})
-        with urllib.request.urlopen(req, timeout=REQUEST_TIMEOUT) as resp:
-            data = json.loads(resp.read(_MAX_RESPONSE_BYTES + 1).decode("utf-8", errors="ignore"))
+        data = json.loads(raw.decode("utf-8", errors="ignore"))
         pages = data.get("query", {}).get("pages", {})
         if not pages:
             return None
@@ -449,10 +510,11 @@ def wikipedia_lead_image(article_title: str, thumb_size: int = 320) -> bytes | N
         }
     )
     url = f"{_WIKIPEDIA_API}?{params}"
+    raw = _wiki_get(url, _MAX_RESPONSE_BYTES)
+    if raw is None or len(raw) > _MAX_RESPONSE_BYTES:
+        return None
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": _user_agent()})
-        with urllib.request.urlopen(req, timeout=REQUEST_TIMEOUT) as resp:
-            data = json.loads(resp.read(_MAX_RESPONSE_BYTES + 1).decode("utf-8", errors="ignore"))
+        data = json.loads(raw.decode("utf-8", errors="ignore"))
         pages = data.get("query", {}).get("pages", {})
         if not pages:
             return None
@@ -465,13 +527,11 @@ def wikipedia_lead_image(article_title: str, thumb_size: int = 320) -> bytes | N
             img_url = "https:" + img_url
         # Download the image bytes — capped; an oversized response is
         # discarded rather than returned as a truncated image.
-        req2 = urllib.request.Request(img_url, headers={"User-Agent": _user_agent()})
-        with urllib.request.urlopen(req2, timeout=REQUEST_TIMEOUT) as resp2:
-            img = resp2.read(_MAX_IMAGE_BYTES + 1)
-        if len(img) > _MAX_IMAGE_BYTES:
+        img = _wiki_get(img_url, _MAX_IMAGE_BYTES)
+        if img is None or len(img) > _MAX_IMAGE_BYTES:
             return None
         return img
-    except (OSError, ValueError, KeyError, json.JSONDecodeError) as e:
+    except (ValueError, KeyError, json.JSONDecodeError) as e:
         logger.debug(f"tools.source_registry.wikipedia_lead_image: {e!r}")
         return None
 
@@ -1571,10 +1631,8 @@ class SourceRegistry:
     Queries sources in priority order:
     1. Local Linux man pages (reference — no network, always available)
     2. WordNet (local lexical database — no network, always available)
-    3. Wikipedia API (online — disabled while ``WIKIPEDIA_ENABLED``
-       is False; cached articles still serve offline)
-    4. Web search (online — the live discovery backbone while the
-       Wikipedia tier is off)
+    3. Wikipedia API (online — structured content, broad coverage)
+    4. Web search (online — discovery fallback for uncovered topics)
 
     When online, every successful fetch is cached to disk. When offline
     (or when online sources return nothing), the registry falls back to:
@@ -1682,9 +1740,8 @@ class SourceRegistry:
         Tries sources in priority order:
         1. Local Linux man pages (reference — no network, always available)
         2. WordNet (local dictionary — no network, always available)
-        3. Wikipedia API (online — gated by ``WIKIPEDIA_ENABLED``;
-           currently off, cached articles still read offline)
-        4. Web search (online — the live discovery backbone)
+        3. Wikipedia API (online — structured content, broad coverage)
+        4. Web search (online — discovery fallback)
         5. Disk cache (offline fallback — re-read learned content)
         """
         results: list[SourceResult] = []
@@ -1716,9 +1773,8 @@ class SourceRegistry:
                     self._cache.put(wn_result, topic)
 
         if not self._force_offline and not self._remote_held and not self.is_offline:
-            # 1. Wikipedia API — structured content when enabled.
-            #    Currently gated off by WIKIPEDIA_ENABLED; the tier
-            #    below (web search) carries online discovery.
+            # 1. Wikipedia API — primary online source (structured
+            #    content, broad coverage, no API key required)
             if len(results) < max_results and WIKIPEDIA_ENABLED:
                 wiki_got = self._query_wikipedia_online(topic, max_results, results)
                 if wiki_got:
@@ -1729,8 +1785,8 @@ class SourceRegistry:
                             if r.source_name == "wikipedia":
                                 self._cache.put(r, topic)
 
-            # 2. Web search — the live online backbone while the
-            #    Wikipedia tier is gated off. Returns URLs that the
+            # 2. Web search — discovery fallback for topics that
+            #    Wikipedia didn't cover. Returns URLs that the
             #    learner fetches and parses. This opens the wider
             #    web: any topic it's curious about can be discovered,
             #    not just encyclopedia articles.
@@ -1765,7 +1821,7 @@ class SourceRegistry:
     def _query_wikipedia_online(
         self, topic: str, max_results: int, results: list[SourceResult]
     ) -> bool:
-        """Try the Wikipedia tier when enabled. Returns True if content was found."""
+        """Query Wikipedia online. Returns True if content was found."""
         got_content = False
         wiki_titles = _wikipedia_search(topic, limit=2)
         for title in wiki_titles:

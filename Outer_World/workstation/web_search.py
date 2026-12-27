@@ -498,7 +498,8 @@ def fetch(url: str) -> WebFetchResult | None:
 
     Returns:
         A WebFetchResult with the page title and text content,
-        or None if the fetch failed or the content is too short.
+        or None if the fetch failed or the response carried no
+        readable type at all.
     """
     got = _http_get(url)
     if got is None:
@@ -528,7 +529,7 @@ def fetch(url: str) -> WebFetchResult | None:
             break
 
     return WebFetchResult(
-        url=url,
+        url=_final_url,
         title=title,
         content=text[:MAX_TEXT_LENGTH],
         related_links=related,
@@ -536,7 +537,7 @@ def fetch(url: str) -> WebFetchResult | None:
 
 
 def search_and_fetch(query: str, limit: int = 3) -> WebFetchResult | None:
-    """Search the web and fetch the top safe result.
+    """Search the web and fetch the top result that answers.
 
     Convenience function: searches for the query, then fetches the
     first result that answers. Returns the page content, or None if

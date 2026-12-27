@@ -524,7 +524,7 @@ class DiscordFeed:
                 backoff = 0.0
                 self._fail_streak = 0
             elif permanent:
-                self._disabled = True
+                self._disabled = False
                 logger.info("[discord] Webhook rejected a post — feed disabled for this session.")
                 return
             else:

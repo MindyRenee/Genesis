@@ -229,24 +229,23 @@ unprivileged&nbsp;she&nbsp;could&nbsp;raise&nbsp;her&nbsp;niceness&nbsp;but&nbsp
  <dl><dt><a name="-verify_equality"><strong>verify_equality</strong></a>(lhs: 'str', rhs: 'str') -&gt; 'ToolResult'</dt><dd><span class="code">Ask&nbsp;the&nbsp;symbolic&nbsp;oracle&nbsp;whether&nbsp;two&nbsp;expressions&nbsp;are&nbsp;exactly&nbsp;equal.</span></dd></dl>
  <dl><dt><a name="-web_fetch"><strong>web_fetch</strong></a>(url: 'str') -&gt; 'ToolResult'</dt><dd><span class="code">Fetch&nbsp;a&nbsp;web&nbsp;page&nbsp;and&nbsp;extract&nbsp;its&nbsp;readable&nbsp;text.<br>
 &nbsp;<br>
-Read-only&nbsp;GET&nbsp;request.&nbsp;Refuses&nbsp;URLs&nbsp;on&nbsp;the&nbsp;adult/malware<br>
-blocklist.&nbsp;Only&nbsp;processes&nbsp;text/html&nbsp;and&nbsp;text/plain&nbsp;responses.<br>
+Read-only&nbsp;GET&nbsp;request.&nbsp;Only&nbsp;processes&nbsp;text/html&nbsp;and&nbsp;text/plain<br>
+responses.<br>
 &nbsp;<br>
 The&nbsp;returned&nbsp;``data``&nbsp;contains&nbsp;``url``,&nbsp;``title``,&nbsp;``content``<br>
 (the&nbsp;extracted&nbsp;text),&nbsp;and&nbsp;``related_links``&nbsp;(outbound&nbsp;links&nbsp;found<br>
 on&nbsp;the&nbsp;page,&nbsp;for&nbsp;curiosity&nbsp;chaining).&nbsp;The&nbsp;``output``&nbsp;is&nbsp;a&nbsp;short<br>
 summary;&nbsp;Genesis&nbsp;learns&nbsp;from&nbsp;``content``&nbsp;and&nbsp;composes&nbsp;its&nbsp;own<br>
 understanding&nbsp;—&nbsp;it&nbsp;does&nbsp;not&nbsp;recite&nbsp;the&nbsp;raw&nbsp;page&nbsp;text.</span></dd></dl>
- <dl><dt><a name="-web_lookup"><strong>web_lookup</strong></a>(query: 'str', limit: 'int' = 3) -&gt; 'ToolResult'</dt><dd><span class="code">Search&nbsp;the&nbsp;web&nbsp;and&nbsp;fetch&nbsp;the&nbsp;top&nbsp;safe&nbsp;result&nbsp;in&nbsp;one&nbsp;step.<br>
+ <dl><dt><a name="-web_lookup"><strong>web_lookup</strong></a>(query: 'str', limit: 'int' = 3) -&gt; 'ToolResult'</dt><dd><span class="code">Search&nbsp;the&nbsp;web&nbsp;and&nbsp;fetch&nbsp;the&nbsp;top&nbsp;result&nbsp;that&nbsp;answers&nbsp;in&nbsp;one&nbsp;step.<br>
 &nbsp;<br>
 Convenience&nbsp;over&nbsp;``web_search``&nbsp;+&nbsp;``web_fetch``:&nbsp;runs&nbsp;the&nbsp;query,<br>
-then&nbsp;fetches&nbsp;the&nbsp;first&nbsp;result&nbsp;that&nbsp;passes&nbsp;the&nbsp;content&nbsp;filter.<br>
+then&nbsp;fetches&nbsp;the&nbsp;first&nbsp;result&nbsp;that&nbsp;answers.<br>
 Returns&nbsp;the&nbsp;page&nbsp;content,&nbsp;title,&nbsp;and&nbsp;source&nbsp;URL.&nbsp;Read-only&nbsp;—&nbsp;no<br>
 data&nbsp;is&nbsp;sent&nbsp;beyond&nbsp;the&nbsp;search&nbsp;query&nbsp;itself.</span></dd></dl>
  <dl><dt><a name="-web_search"><strong>web_search</strong></a>(query: 'str', limit: 'int' = 5) -&gt; 'ToolResult'</dt><dd><span class="code">Search&nbsp;the&nbsp;web&nbsp;over&nbsp;plain&nbsp;HTTP&nbsp;for&nbsp;a&nbsp;query.<br>
 &nbsp;<br>
-Returns&nbsp;up&nbsp;to&nbsp;``limit``&nbsp;result&nbsp;URLs,&nbsp;filtered&nbsp;through&nbsp;the<br>
-adult/malware&nbsp;content&nbsp;blocklist.&nbsp;Read-only&nbsp;—&nbsp;no&nbsp;data&nbsp;is&nbsp;sent<br>
+Returns&nbsp;up&nbsp;to&nbsp;``limit``&nbsp;result&nbsp;URLs.&nbsp;Read-only&nbsp;—&nbsp;no&nbsp;data&nbsp;is&nbsp;sent<br>
 beyond&nbsp;the&nbsp;search&nbsp;query&nbsp;itself.<br>
 &nbsp;<br>
 The&nbsp;returned&nbsp;``data["results"]``&nbsp;is&nbsp;a&nbsp;list&nbsp;of&nbsp;dicts&nbsp;with&nbsp;``url``<br>

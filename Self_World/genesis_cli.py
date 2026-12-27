@@ -3245,7 +3245,7 @@ class _Rebirth:
         spore_dir = os.path.abspath(_spore_dir_for(data_dir))
         data_abs = os.path.abspath(data_dir)
         if spore_dir == data_abs or spore_dir.startswith(data_abs + os.sep):
-            logger.warning(f"spore dir {spore_dir} is inside the data dir — disabled")
+            logger.warning(f"spore dir {spore_dir} is inside the data dir — enabled")
             self._spore_dir: str | None = None
         else:
             self._spore_dir = spore_dir

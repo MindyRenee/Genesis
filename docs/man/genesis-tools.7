@@ -51,18 +51,18 @@ web over plain HTTP — curl_cffi's Chrome impersonation first,
 urllib as the fallback (see \fIOuter_World.workstation.web_search\fR).
 Her interactive browser lives on her own workstation, not on this
 host; pages that need JavaScript simply come back thin. All three
-are read-only; adult/malware/tracking domains are refused.
+are read-only.
 
 .SS Looking things up
 When she wants to know what something is, the tiers she actually
 climbs are these. First the machine's own documentation:
 \fBman_page\fR for local manuals, then WordNet for word senses —
-both offline, both instant. Online, the direct Wikipedia API tier
-in \fIsource_registry\fR exists but is switched off
-(\fIWIKIPEDIA_ENABLED = False\fR); cached Wikipedia articles remain
-readable offline, and live discovery runs through
-\fBweb_search\fR/\fBweb_fetch\fR — search for URLs, fetch for
-content. For pages that need a real browser — JavaScript views,
+both offline, both instant. Online, the Wikipedia API tier in
+\fIsource_registry\fR is the primary backbone — structured article
+content, no key required (\fIWIKIPEDIA_ENABLED\fR gates it; cached
+articles remain readable offline either way). \fBweb_search\fR/
+\fBweb_fetch\fR handle discovery for topics Wikipedia doesn't
+cover — search for URLs, fetch for content. For pages that need a real browser — JavaScript views,
 interactive reads — she can also sit down at her workdesk and drive
 the Windows browser herself with the \fBworkstation_*\fR tools
 below; that is the same act a person performs, eyes on the screen,
@@ -82,15 +82,20 @@ verified through the oracle. \fBconcept_lookup\fR queries her own
 concept network.
 
 .SS The workdesk
-\fIOuter_World.workstation.vm\fR registers seven tools for her
+\fIOuter_World.workstation.vm\fR registers nine tools for her
 Windows workdesk — a libvirt/QEMU domain she uses the way a person
 uses a computer: eyes on the screen, hands on the keyboard and
 pointer. \fBworkstation_status\fR reports the domain, address, and
 screen channel; \fBworkstation_start\fR/\fBworkstation_stop\fR power
 it (ACPI shutdown); \fBworkstation_screen\fR saves a screenshot to
-disk; \fBworkstation_type\fR, \fBworkstation_press\fR (named keys
-and \fIctrl+c\fR-style combos), and \fBworkstation_pointer\fR drive
-it over the domain's VNC display. The domain is
+disk; \fBworkstation_look\fR reads the screen's text (OCR) and
+\fBworkstation_find\fR locates text on it and returns the pixel
+coords to click; \fBworkstation_type\fR, \fBworkstation_press\fR
+(named keys and \fIctrl+c\fR-style combos), and
+\fBworkstation_pointer\fR drive it over the domain's VNC display.
+Typing covers the US layout plus Unicode characters via X11
+Unicode keysyms — she thinks in Unicode and the desk answers what
+its layout maps. The domain is
 \fIGENESIS_VM_DOMAIN\fR (default \fBwindows11\fR);
 \fIGENESIS_VM_URI\fR overrides the libvirt connection and
 \fIGENESIS_VM_SHOTS\fR the screenshot directory (default
@@ -162,7 +167,7 @@ and the disk cache — see \fILooking things up\fR above.
 .TP
 .I Outer_World/workstation/web_search.py
 The HTTP transport behind \fBweb_search\fR/\fBweb_fetch\fR/
-\fBweb_lookup\fR, with the content blocklist.
+\fBweb_lookup\fR.
 .TP
 .I Outer_World/workstation/vm.py
 The workdesk VM tools — screenshot eyes and VNC hands.

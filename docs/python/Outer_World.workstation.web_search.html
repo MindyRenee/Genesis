@@ -22,14 +22,6 @@ that&nbsp;need&nbsp;JavaScript&nbsp;to&nbsp;render&nbsp;simply&nbsp;come&nbsp;ba
 honest&nbsp;absence,&nbsp;not&nbsp;a&nbsp;silent&nbsp;engine&nbsp;swap.&nbsp;Her&nbsp;interactive&nbsp;browser<br>
 lives&nbsp;on&nbsp;her&nbsp;own&nbsp;workstation&nbsp;now,&nbsp;not&nbsp;on&nbsp;this&nbsp;host.<br>
 &nbsp;<br>
-Content&nbsp;filtering:<br>
-&nbsp;&nbsp;&nbsp;&nbsp;A&nbsp;blocklist&nbsp;of&nbsp;adult/pornographic,&nbsp;malware,&nbsp;and&nbsp;tracking&nbsp;domains<br>
-&nbsp;&nbsp;&nbsp;&nbsp;is&nbsp;enforced.&nbsp;URLs&nbsp;on&nbsp;these&nbsp;domains&nbsp;are&nbsp;filtered&nbsp;from&nbsp;search<br>
-&nbsp;&nbsp;&nbsp;&nbsp;results&nbsp;and&nbsp;refused&nbsp;by&nbsp;the&nbsp;fetcher.&nbsp;Search&nbsp;queries&nbsp;containing<br>
-&nbsp;&nbsp;&nbsp;&nbsp;explicit&nbsp;adult&nbsp;terms&nbsp;are&nbsp;refused&nbsp;outright.&nbsp;This&nbsp;is&nbsp;a&nbsp;blocklist<br>
-&nbsp;&nbsp;&nbsp;&nbsp;(deny&nbsp;known-bad),&nbsp;not&nbsp;a&nbsp;whitelist&nbsp;(allow&nbsp;only&nbsp;known-good)&nbsp;—&nbsp;the<br>
-&nbsp;&nbsp;&nbsp;&nbsp;open&nbsp;web&nbsp;is&nbsp;available&nbsp;by&nbsp;default,&nbsp;with&nbsp;known-bad&nbsp;content&nbsp;blocked.<br>
-&nbsp;<br>
 This&nbsp;is&nbsp;a&nbsp;building&nbsp;block&nbsp;(a&nbsp;tool),&nbsp;not&nbsp;a&nbsp;response&nbsp;generator.&nbsp;The<br>
 text&nbsp;returned&nbsp;by&nbsp;``fetch``&nbsp;is&nbsp;raw&nbsp;content&nbsp;that&nbsp;its&nbsp;cognition&nbsp;learns<br>
 from&nbsp;and&nbsp;composes&nbsp;with&nbsp;—&nbsp;it&nbsp;never&nbsp;recites&nbsp;web&nbsp;text&nbsp;verbatim.</span></p>
@@ -162,7 +154,8 @@ Args:<br>
 &nbsp;<br>
 Returns:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;A&nbsp;<a href="#WebFetchResult">WebFetchResult</a>&nbsp;with&nbsp;the&nbsp;page&nbsp;title&nbsp;and&nbsp;text&nbsp;content,<br>
-&nbsp;&nbsp;&nbsp;&nbsp;or&nbsp;None&nbsp;if&nbsp;the&nbsp;fetch&nbsp;failed&nbsp;or&nbsp;the&nbsp;content&nbsp;is&nbsp;too&nbsp;short.</span></dd></dl>
+&nbsp;&nbsp;&nbsp;&nbsp;or&nbsp;None&nbsp;if&nbsp;the&nbsp;fetch&nbsp;failed&nbsp;or&nbsp;the&nbsp;response&nbsp;carried&nbsp;no<br>
+&nbsp;&nbsp;&nbsp;&nbsp;readable&nbsp;type&nbsp;at&nbsp;all.</span></dd></dl>
  <dl><dt><a name="-search"><strong>search</strong></a>(query: 'str', limit: 'int' = 5) -&gt; 'list[WebSearchResult]'</dt><dd><span class="code">Search&nbsp;the&nbsp;web&nbsp;for&nbsp;a&nbsp;query&nbsp;over&nbsp;plain&nbsp;HTTP.<br>
 &nbsp;<br>
 Returns&nbsp;up&nbsp;to&nbsp;``limit``&nbsp;results&nbsp;—&nbsp;whatever&nbsp;the&nbsp;engines&nbsp;answer,<br>
@@ -174,11 +167,11 @@ Args:<br>
 &nbsp;<br>
 Returns:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;A&nbsp;list&nbsp;of&nbsp;<a href="#WebSearchResult">WebSearchResult</a>&nbsp;objects&nbsp;(url,&nbsp;title,&nbsp;snippet).</span></dd></dl>
- <dl><dt><a name="-search_and_fetch"><strong>search_and_fetch</strong></a>(query: 'str', limit: 'int' = 3) -&gt; 'WebFetchResult | None'</dt><dd><span class="code">Search&nbsp;the&nbsp;web&nbsp;and&nbsp;fetch&nbsp;the&nbsp;top&nbsp;safe&nbsp;result.<br>
+ <dl><dt><a name="-search_and_fetch"><strong>search_and_fetch</strong></a>(query: 'str', limit: 'int' = 3) -&gt; 'WebFetchResult | None'</dt><dd><span class="code">Search&nbsp;the&nbsp;web&nbsp;and&nbsp;fetch&nbsp;the&nbsp;top&nbsp;result&nbsp;that&nbsp;answers.<br>
 &nbsp;<br>
 Convenience&nbsp;function:&nbsp;searches&nbsp;for&nbsp;the&nbsp;query,&nbsp;then&nbsp;fetches&nbsp;the<br>
-first&nbsp;result&nbsp;that&nbsp;passes&nbsp;the&nbsp;content&nbsp;filter.&nbsp;Returns&nbsp;the&nbsp;page<br>
-content,&nbsp;or&nbsp;None&nbsp;if&nbsp;no&nbsp;safe&nbsp;results&nbsp;or&nbsp;all&nbsp;fetches&nbsp;failed.<br>
+first&nbsp;result&nbsp;that&nbsp;answers.&nbsp;Returns&nbsp;the&nbsp;page&nbsp;content,&nbsp;or&nbsp;None&nbsp;if<br>
+no&nbsp;results&nbsp;or&nbsp;all&nbsp;fetches&nbsp;failed.<br>
 &nbsp;<br>
 Args:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;query:&nbsp;The&nbsp;search&nbsp;query.<br>
