@@ -170,42 +170,6 @@ fn parse_args() -> Config {
     config
 }
 
-/// Decide what a `try_lock` refusal means in the fallback loop.
-///
-/// `WouldBlock` is the normal case: the mind is mid-drive and this
-/// cycle should simply be skipped. `Poisoned` means some other thread
-/// panicked while holding the lock, and it never clears — every
-/// subsequent attempt fails the same way. Collapsing the two into
-/// `continue` made a dead subsystem look like a busy one: the daemon
-/// kept answering PING while neurochemistry, consolidation, dreaming
-/// and zone arbitration had all silently stopped. Poisoning is
-/// therefore reported, once per mutex, so it is visible without
-/// flooding the log on every cycle.
-///
-/// Returns `true` when the refusal was a poison — an unrecoverable,
-/// permanent refusal the caller must escalate rather than skip.
-fn lock_refusal(_what: &'static str, _e: genesis::shared::Denied) -> bool {
-    // `Denied` is the refractory membrane: a signal was in flight and
-    // this impulse dropped. Dropped impulses are biology, not failure
-    // — the fallback simply skips the cycle. Nothing here is a poison:
-    // the claim is an atomic flag, not a mutex that can die held.
-    false
-}
-
-/// A poisoned `tick_loop` can never recover: the IPC path refuses
-/// every reactive command with INTERNAL_ERROR and the fallback would
-/// skip it on every pass — the daemon would answer PING forever with
-/// no neurochemistry, no memory, no zones. Exit through the normal
-/// shutdown path so the stores get their final sync and a supervisor
-/// sees a stopped process, not a brain-dead one. (`ltm` poisoning is
-/// not fatal here: that subsystem is explicitly recoverable — the IPC
-/// `LtmAccess` path serves it via `into_inner`.)
-fn fatal_if_poisoned(what: &'static str, shutdown_flag: &Arc<std::sync::atomic::AtomicBool>) {
-    if !shutdown_flag.swap(true, std::sync::atomic::Ordering::Relaxed) {
-        eprintln!("[genesis] FATAL: {what} poisoned — exiting for clean restart");
-    }
-}
-
 fn main() {
     let config = parse_args();
 
@@ -554,7 +518,7 @@ fn main() {
         // snapshot per iteration, before any gate fires this pass.
         // Placed ahead of every `continue` below so the view stays
         // current whether or not the lease is held.
-        if let Ok(mut snap) = auto_internals.lock() {
+        let mut snap = auto_internals.lock();
             snap.gates.clear();
             snap.gates.extend_from_slice(&[
                 ("staleness", staleness_gate.snapshot()),
@@ -568,7 +532,7 @@ fn main() {
             ]);
             snap.axle_ms = axle_ms;
             snap.last_model_save_ticks = last_model_save_ticks;
-        }
+        
 
         // Staleness detection runs regardless of lease — a crashed
         // mind's modules must read Stopped even while the fallback
@@ -584,11 +548,7 @@ fn main() {
                         staleness_gate.demand();
                     }
                 }
-                Err(e) => {
-                    if lock_refusal("tick_loop", e) {
-                        fatal_if_poisoned("tick_loop", &shutdown_flag);
-                    }
-                }
+                Err(_) => {}
             }
         }
 
@@ -597,12 +557,8 @@ fn main() {
         // the fallback fires only past 3 s of silence.
         let lease_expired = match tick_loop.try_lock() {
             Ok(tl) => tl.mind_lease_expired(),
-            Err(e) => {
-                // Busy (mind driving) skips this cycle; poisoned
-                // never clears, so it ends the daemon cleanly.
-                if lock_refusal("tick_loop", e) {
-                    fatal_if_poisoned("tick_loop", &shutdown_flag);
-                }
+            Err(_) => {
+                // Busy (mind driving) skips this cycle.
                 continue;
             }
         };
@@ -617,10 +573,7 @@ fn main() {
         {
             let mut tl = match tick_loop.try_lock() {
                 Ok(tl) => tl,
-                Err(e) => {
-                    if lock_refusal("tick_loop", e) {
-                        fatal_if_poisoned("tick_loop", &shutdown_flag);
-                    }
+                Err(_) => {
                     continue;
                 }
             };
@@ -637,20 +590,17 @@ fn main() {
         // same order as the IPC path, both try_lock) ──
         let mut ltm_guard = match ltm.try_lock() {
             Ok(g) => g,
-            Err(e) => {
+            Err(_) => {
                 // IPC owns LTM (physiology already advanced above) —
-                // or it is poisoned, which never clears.
-                lock_refusal("ltm", e);
+                // or it is refractory, which clears when the
+                // in-flight signal finishes.
                 continue;
             }
         };
         let mut tl = match tick_loop.try_lock() {
             Ok(tl) => tl,
-            Err(e) => {
+            Err(_) => {
                 // Mind driving — the LTM guard drops by scope end.
-                if lock_refusal("tick_loop", e) {
-                    fatal_if_poisoned("tick_loop", &shutdown_flag);
-                }
                 continue;
             }
         };
@@ -746,11 +696,7 @@ fn main() {
                     );
                 }
                 Ok(_) => {}
-                Err(e) => {
-                    if lock_refusal("tick_loop", e) {
-                        fatal_if_poisoned("tick_loop", &shutdown_flag);
-                    }
-                }
+                Err(_) => {}
             }
         }
 
@@ -773,11 +719,7 @@ fn main() {
                     }
                 }
                 Ok(_) => {}
-                Err(e) => {
-                    if lock_refusal("tick_loop", e) {
-                        fatal_if_poisoned("tick_loop", &shutdown_flag);
-                    }
-                }
+                Err(_) => {}
             }
         }
 
@@ -806,7 +748,7 @@ fn main() {
     eprintln!("[genesis] Shutting down...");
 
     // Restore the host's CPU policy captured at startup. This runs
-    // before the sync block below (which can bail out on a poisoned
+    // before the sync block below (which can bail out on a stuck
     // LTM mutex), so the machine is never left pinned to a throttled
     // governor. It runs only after it has stopped — it cannot affect
     // its running state.
@@ -859,17 +801,7 @@ fn main() {
     // and potentially writing corrupt data to disk.
     let mut clean_shutdown = true;
     {
-        let mut ltm_guard = match ltm.lock() {
-            Ok(g) => g,
-            Err(_) => {
-                eprintln!(
-                    "[genesis] FATAL: LTM mutex poisoned during shutdown — \
-                     a thread panicked while holding the lock. State may be \
-                     inconsistent; refusing to sync."
-                );
-                std::process::exit(1);
-            }
-        };
+        let mut ltm_guard = ltm.lock();
         if let Err(e) = ltm_guard.sync() {
             eprintln!("[genesis] WARNING: final ltm sync failed: {e}");
             clean_shutdown = false;
@@ -887,13 +819,7 @@ fn main() {
     // Save the active inference model so the generative self-model
     // persists across restarts. Genesis doesn't re-learn its own
     // neurochemical dynamics from scratch every time it wakes up.
-    match tick_loop.lock() {
-        Ok(tl) => clean_shutdown &= tl.save_inference_model(&config.data_dir),
-        Err(e) => {
-            eprintln!("[genesis] WARNING: tick loop poisoned during shutdown: {e}");
-            clean_shutdown = false;
-        }
-    }
+    { let tl = tick_loop.lock(); clean_shutdown &= tl.save_inference_model(&config.data_dir) }
 
     // Mark the session's clean stop — the stop itself was deliberate
     // regardless of whether every sync succeeded. Any exit that never

@@ -80,10 +80,7 @@ fn reported_failures() -> &'static Shared<std::collections::HashSet<String>> {
 /// clear-on-success behaviour oscillated report → clear → report on
 /// exactly that pattern and was itself the spam.
 fn report_failure(cause: &str, detail: &str) {
-    let mut guard = match reported_failures().lock() {
-        Ok(g) => g,
-        Err(poisoned) => poisoned.into_inner(),
-    };
+    let mut guard = reported_failures().lock();
     if guard.insert(cause.to_string()) {
         eprintln!("[body-control] {cause}: {detail}");
     }
@@ -106,17 +103,14 @@ fn shared_control() -> &'static Shared<BodyControlState> {
 /// Publish the latest body control state so the IPC handler can read it.
 /// Called after each reactive body-control application.
 pub fn publish_control_state(state: &BodyControlState) {
-    if let Ok(mut guard) = shared_control().lock() {
+    let mut guard = shared_control().lock();
         *guard = state.clone();
-    }
+    
 }
 
 /// Read the latest published body control state for IPC responses.
 pub fn read_shared_control_state() -> BodyControlState {
-    shared_control()
-        .lock()
-        .map(|g| g.clone())
-        .unwrap_or_default()
+    shared_control().lock().clone()
 }
 
 /// What Genesis is currently doing to its body — its body control state.
@@ -883,18 +877,18 @@ fn cognitive_pid_override() -> &'static Shared<Option<u32>> {
 
 /// Store the PID a re-inhabiting mind pushed over IPC.
 pub fn set_cognitive_pid(pid: u32) {
-    if let Ok(mut guard) = cognitive_pid_override().lock() {
+    let mut guard = cognitive_pid_override().lock();
         *guard = Some(pid);
-    }
+    
 }
 
 /// Clear the IPC-pushed override (test-only — the OnceLock cannot be
 /// un-written in production, matching every other capability gate).
 #[cfg(test)]
 pub fn reset_cognitive_pid() {
-    if let Ok(mut guard) = cognitive_pid_override().lock() {
+    let mut guard = cognitive_pid_override().lock();
         *guard = None;
-    }
+    
 }
 
 /// Get the cognitive mind's PID — the IPC-pushed value when a mind
@@ -910,8 +904,7 @@ pub fn reset_cognitive_pid() {
 /// run standalone).
 pub fn cognitive_pid() -> Option<u32> {
     if let Some(cell) = COGNITIVE_PID_OVERRIDE.get()
-        && let Ok(guard) = cell.lock()
-        && let Some(pid) = *guard
+        && let Some(pid) = *cell.lock()
     {
         return Some(pid);
     }

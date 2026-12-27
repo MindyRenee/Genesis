@@ -1619,7 +1619,7 @@ impl LtmAccess for std::sync::Arc<crate::shared::Shared<LtmStore>> {
         Self: 'a;
 
     fn access(&mut self) -> Self::Guard<'_> {
-        self.lock().unwrap_or_else(|e| e.into_inner())
+        self.lock()
     }
 }
 
@@ -4364,7 +4364,6 @@ pub fn default_handler<L: LtmAccess>(
                 }
                 tensor_slab::slab()
                     .lock()
-                    .unwrap_or_else(|e| e.into_inner())
                     .put(name, tensor)
             })();
             match resp {
@@ -4383,8 +4382,7 @@ pub fn default_handler<L: LtmAccess>(
                 Err(_) => vec![error::INVALID_VALUE],
                 Ok((name, _)) => {
                     let slab = tensor_slab::slab()
-                        .lock()
-                        .unwrap_or_else(|e| e.into_inner());
+                        .lock();
                     match slab.get(&name) {
                         Some(t) => {
                             let mut resp = Vec::with_capacity(3 + t.shape.len() * 4 + t.data.len());
@@ -4400,8 +4398,7 @@ pub fn default_handler<L: LtmAccess>(
 
         cmd::LIST_TENSORS => {
             let slab = super::tensor_slab::slab()
-                .lock()
-                .unwrap_or_else(|e| e.into_inner());
+                .lock();
             super::tensor_slab::encode_list(&slab.list())
         }
 
@@ -4413,7 +4410,6 @@ pub fn default_handler<L: LtmAccess>(
             Ok((name, _)) => {
                 super::tensor_slab::slab()
                     .lock()
-                    .unwrap_or_else(|e| e.into_inner())
                     .remove(&name);
                 vec![1]
             }
@@ -4537,35 +4533,7 @@ where
                 // dead. A future protocol revision can drop it.
                 let _requested_dt =
                     f32::from_le_bytes(payload[0..4].try_into().unwrap_or_default());
-                let mut tl = match tick_loop.lock() {
-                    Ok(tl) => tl,
-                    Err(e) => {
-                        eprintln!("[ipc] ADVANCE_NEURO: tick_loop poisoned: {e}");
-                        return vec![
-                            error::INTERNAL_ERROR,
-                            0,
-                            0,
-                            0,
-                            0,
-                            0,
-                            0,
-                            0,
-                            0,
-                            0,
-                            0,
-                            0,
-                            0,
-                            0,
-                            0,
-                            0,
-                            0,
-                            0,
-                            0,
-                            0,
-                            0,
-                        ];
-                    }
-                };
+                let mut tl = tick_loop.lock();
                 tl.note_mind_drive();
                 let (surprise, free_energy, precision, allostatic, tick_count) =
                     tl.advance_neuro(mmap);
@@ -4615,35 +4583,7 @@ where
                     f32::from_le_bytes(payload[0..4].try_into().unwrap_or_default()),
                     0.0,
                 );
-                let mut tl = match tick_loop.lock() {
-                    Ok(tl) => tl,
-                    Err(e) => {
-                        eprintln!("[ipc] ADVANCE_PHYSICS: tick_loop poisoned: {e}");
-                        return vec![
-                            error::INTERNAL_ERROR,
-                            0,
-                            0,
-                            0,
-                            0,
-                            0,
-                            0,
-                            0,
-                            0,
-                            0,
-                            0,
-                            0,
-                            0,
-                            0,
-                            0,
-                            0,
-                            0,
-                            0,
-                            0,
-                            0,
-                            0,
-                        ];
-                    }
-                };
+                let mut tl = tick_loop.lock();
                 let (surprise, free_energy, precision, allostatic, tick_count) =
                     tl.advance_physics(mmap, dt);
                 let mut resp = vec![1u8]; // ack
@@ -4660,13 +4600,7 @@ where
                 // the autonomous memory phase takes, so neither side
                 // can hold one membrane while waiting on the other.
                 let mut ltm_guard = ltm.access();
-                let mut tl = match tick_loop.lock() {
-                    Ok(tl) => tl,
-                    Err(e) => {
-                        eprintln!("[ipc] CONSOLIDATE: tick_loop poisoned: {e}");
-                        return vec![error::INTERNAL_ERROR, 0, 0, 0, 0];
-                    }
-                };
+                let mut tl = tick_loop.lock();
                 tl.note_mind_drive();
                 let count = tl.consolidate(mmap, stm, &mut ltm_guard);
                 let mut resp = vec![1u8];
@@ -4679,13 +4613,7 @@ where
                 // the autonomous memory phase takes, so neither side
                 // can hold one membrane while waiting on the other.
                 let mut ltm_guard = ltm.access();
-                let mut tl = match tick_loop.lock() {
-                    Ok(tl) => tl,
-                    Err(e) => {
-                        eprintln!("[ipc] ASSOCIATE: tick_loop poisoned: {e}");
-                        return vec![error::INTERNAL_ERROR, 0, 0, 0, 0];
-                    }
-                };
+                let mut tl = tick_loop.lock();
                 tl.note_mind_drive();
                 let count = tl.associate(mmap, &mut ltm_guard);
                 let mut resp = vec![1u8];
@@ -4698,13 +4626,7 @@ where
                 // the autonomous memory phase takes, so neither side
                 // can hold one membrane while waiting on the other.
                 let mut ltm_guard = ltm.access();
-                let mut tl = match tick_loop.lock() {
-                    Ok(tl) => tl,
-                    Err(e) => {
-                        eprintln!("[ipc] DREAM: tick_loop poisoned: {e}");
-                        return vec![error::INTERNAL_ERROR, 0, 0, 0, 0];
-                    }
-                };
+                let mut tl = tick_loop.lock();
                 tl.note_mind_drive();
                 let insights = tl.dream(mmap, &mut ltm_guard);
                 let mut resp = vec![1u8];
@@ -4713,13 +4635,7 @@ where
             }
 
             cmd::READ_SENSORS => {
-                let mut tl = match tick_loop.lock() {
-                    Ok(tl) => tl,
-                    Err(e) => {
-                        eprintln!("[ipc] READ_SENSORS: tick_loop poisoned: {e}");
-                        return vec![error::INTERNAL_ERROR];
-                    }
-                };
+                let mut tl = tick_loop.lock();
                 tl.note_mind_drive();
                 let body = tl.read_sensors(mmap);
                 // Serialize with the shared BodyState layout, prefixed
@@ -4730,13 +4646,7 @@ where
             }
 
             cmd::APPLY_BODY_CONTROL => {
-                let mut tl = match tick_loop.lock() {
-                    Ok(tl) => tl,
-                    Err(e) => {
-                        eprintln!("[ipc] APPLY_BODY_CONTROL: tick_loop poisoned: {e}");
-                        return vec![error::INTERNAL_ERROR];
-                    }
-                };
+                let mut tl = tick_loop.lock();
                 tl.note_mind_drive();
                 // The ack still reports "request handled" — the control
                 // state is returned either way and the client contract
@@ -4758,13 +4668,7 @@ where
                 // Lives on the reactive path because the tallies are
                 // held by the TickLoop, which only this handler locks.
                 let now_ms = crate::daemon::current_ms();
-                let tally_guard = match tick_loop.lock() {
-                    Ok(t) => t,
-                    Err(e) => {
-                        eprintln!("[ipc] GET_ZONE_TRANSITIONS: tick_loop poisoned: {e}");
-                        return vec![error::INTERNAL_ERROR];
-                    }
-                };
+                let tally_guard = tick_loop.lock();
                 let mut resp = Vec::with_capacity(2 + 24 * crate::state::zones::TRACKED_STATES);
                 for tally in [&tally_guard.zone_tally, &tally_guard.phase_tally] {
                     resp.push(crate::state::zones::TRACKED_STATES as u8);
@@ -4790,13 +4694,7 @@ where
             }
 
             cmd::SAVE_INFERENCE => {
-                let mut tl = match tick_loop.lock() {
-                    Ok(tl) => tl,
-                    Err(e) => {
-                        eprintln!("[ipc] SAVE_INFERENCE: tick_loop poisoned: {e}");
-                        return vec![error::INTERNAL_ERROR];
-                    }
-                };
+                let mut tl = tick_loop.lock();
                 tl.note_mind_drive();
                 if tl.save_inference_model(&data_dir) {
                     vec![1]
@@ -4809,19 +4707,13 @@ where
                 // The gears behind the state: both the TickLoop's
                 // own gates/lease and the autonomous fallback's —
                 // whichever side is driving, its schedule is visible.
-                // A poisoned lock degrades that half to absent rather
+                // A busy lock degrades that half to absent rather
                 // than erroring the whole read.
                 let now_ms = super::tick::current_ms();
-                let mut out = match tick_loop.lock() {
-                    Ok(tl) => tl.internals_snapshot(now_ms),
-                    Err(e) => {
-                        eprintln!("[ipc] GET_INTERNALS: tick_loop poisoned: {e}");
-                        String::new()
-                    }
-                };
-                if let Ok(auto) = auto_internals.lock() {
+                let mut out = { let tl = tick_loop.lock(); tl.internals_snapshot(now_ms) };
+                let auto = auto_internals.lock();
                     auto.write_lines(&mut out, now_ms);
-                }
+                
                 let mut resp = vec![1u8];
                 resp.extend_from_slice(out.as_bytes());
                 resp
@@ -4835,13 +4727,7 @@ where
                 // reactive path. An eye that has never produced a frame
                 // still answers — absent is a reading, not an error.
                 let now_ms = super::tick::current_ms();
-                let state = match tick_loop.lock() {
-                    Ok(tl) => tl.optic_state(now_ms),
-                    Err(e) => {
-                        eprintln!("[ipc] GET_OPTIC_STATE: tick_loop poisoned: {e}");
-                        return vec![error::INTERNAL_ERROR];
-                    }
-                };
+                let state = { let tl = tick_loop.lock(); tl.optic_state(now_ms) };
                 let mut resp = vec![1u8];
                 resp.extend_from_slice(&state.to_wire());
                 resp
@@ -4856,16 +4742,10 @@ where
                     return vec![error::PAYLOAD_TOO_SHORT];
                 }
                 let gain = f32::from_le_bytes(payload[0..4].try_into().unwrap_or_default());
-                match tick_loop.lock() {
-                    Ok(mut tl) => {
+                { let mut tl = tick_loop.lock();{
                         tl.set_optic_gain(gain);
                         vec![1u8]
-                    }
-                    Err(e) => {
-                        eprintln!("[ipc] SET_OPTIC_GAIN: tick_loop poisoned: {e}");
-                        vec![error::INTERNAL_ERROR]
-                    }
-                }
+                    } }
             }
 
             cmd::SET_LID => {
@@ -4878,16 +4758,10 @@ where
                     return vec![error::PAYLOAD_TOO_SHORT];
                 }
                 let openness = f32::from_le_bytes(payload[0..4].try_into().unwrap_or_default());
-                match tick_loop.lock() {
-                    Ok(mut tl) => {
+                { let mut tl = tick_loop.lock();{
                         tl.set_lid(openness);
                         vec![1u8]
-                    }
-                    Err(e) => {
-                        eprintln!("[ipc] SET_LID: tick_loop poisoned: {e}");
-                        vec![error::INTERNAL_ERROR]
-                    }
-                }
+                    } }
             }
 
             cmd::PLACE_FIELD => {
@@ -4931,8 +4805,7 @@ where
                 } else {
                     return vec![error::INVALID_VALUE];
                 };
-                match tick_loop.lock() {
-                    Ok(mut tl) => {
+                { let mut tl = tick_loop.lock();{
                         tl.place_inner(pose.clone());
                         // The body keeps its place: write it where the
                         // boot path will hand it back to the cord —
@@ -4950,12 +4823,7 @@ where
                             eprintln!("[ipc] PLACE_FIELD: cannot persist place.bin: {e}");
                         }
                         vec![1u8]
-                    }
-                    Err(e) => {
-                        eprintln!("[ipc] PLACE_FIELD: tick_loop poisoned: {e}");
-                        vec![error::INTERNAL_ERROR]
-                    }
-                }
+                    } }
             }
 
             cmd::GET_PLACE => {
@@ -4967,8 +4835,7 @@ where
                 // given plus the frame/drift flags and matrices.
                 // Readers that stop after the first block get the
                 // same answer as always.
-                match tick_loop.lock() {
-                    Ok(tl) => {
+                { let tl = tick_loop.lock();{
                         let mut resp = Vec::with_capacity(49);
                         match (tl.placed(), tl.placement()) {
                             (Some(loc), Some(pose)) => {
@@ -4981,12 +4848,7 @@ where
                             _ => resp.push(0u8),
                         }
                         resp
-                    }
-                    Err(e) => {
-                        eprintln!("[ipc] GET_PLACE: tick_loop poisoned: {e}");
-                        vec![error::INTERNAL_ERROR]
-                    }
-                }
+                    } }
             }
 
             // Delegate all other commands to the default handler.

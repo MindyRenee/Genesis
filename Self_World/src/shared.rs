@@ -37,11 +37,9 @@ impl std::fmt::Display for Denied {
 impl std::error::Error for Denied {}
 
 impl Denied {
-    /// `PoisonError::into_inner` — unreachable: the refractory state
-    /// is a signal condition, not a poisoned gate.
-    pub fn into_inner(self) -> ! {
-        unreachable!("refractory membranes never poison")
-    }
+    // No `into_inner`: `Denied` is a dropped impulse, not a poisoned
+    // gate — there is no inner value to recover. Callers that need
+    // poison-style unwraps are on `std::sync::Mutex`, not here.
 }
 
 /// A held depolarization — RAII repolarization. While a `Hold`
@@ -116,12 +114,15 @@ impl<T> Shared<T> {
     /// The synaptic terminal: the vesicle holds in the cleft until
     /// the membrane repolarizes, then fires. Spins — bounded by the
     /// in-flight signal's own duration, never by a scheduler gate.
-    pub fn lock(&self) -> Result<Hold<'_, T>, Denied> {
+    /// Infallible: a spinning lock cannot be denied, so it returns the
+    /// hold directly — there is no `Err` arm for a caller to
+    /// mishandle as poison.
+    pub fn lock(&self) -> Hold<'_, T> {
         loop {
-            match self.try_lock() {
-                Ok(hold) => return Ok(hold),
-                Err(_) => std::hint::spin_loop(),
+            if let Ok(hold) = self.try_lock() {
+                return hold;
             }
+            std::hint::spin_loop();
         }
     }
 

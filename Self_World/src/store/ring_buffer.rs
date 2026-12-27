@@ -442,11 +442,11 @@ pub struct RingBuffer {
     /// atomic with respect to other threads, removing the previous
     /// data race on the header and slot array.
     ///
-    /// A poisoned lock means an earlier writer panicked and may have
-    /// left the mmap in an inconsistent state. All public methods
-    /// `.expect("access_lock poisoned: mmap may be inconsistent")` the guard and intentionally panic the daemon in
-    /// that case — crashing is safer than continuing with a torn
-    /// in-memory event log.
+    /// The access lock is a refractory membrane: it cannot be
+    /// poisoned, so `lock()` waits for any in-flight writer rather
+    /// than failing. Crashing is still safer than reasoning about a
+    /// torn in-memory event log — panics inside a held guard unwind
+    /// through `Hold::drop`, which repolarizes the membrane.
     access_lock: crate::shared::Shared<()>,
 }
 
@@ -779,8 +779,7 @@ impl RingBuffer {
     pub fn header(&self) -> RingBufferHeader {
         let _guard = self
             .access_lock
-            .lock()
-            .expect("access_lock poisoned: mmap may be inconsistent");
+            .lock();
         // SAFETY: `self.ptr` is a valid mmap'd region of at least
         // `size_of::<RingBufferHeader>()` bytes, validated on open/create.
         unsafe { *self.header_ptr() }
@@ -790,8 +789,7 @@ impl RingBuffer {
     pub fn peek(&self, index: u64) -> Option<RingBufferEntry> {
         let _guard = self
             .access_lock
-            .lock()
-            .expect("access_lock poisoned: mmap may be inconsistent");
+            .lock();
         // SAFETY: `self.ptr` is a valid mmap'd region of at least
         // `size_of::<RingBufferHeader>()` bytes, validated on open/create.
         let header = unsafe { &*self.header_ptr() };
@@ -819,8 +817,7 @@ impl RingBuffer {
     pub fn mark_consolidated_if_match(&self, index: u64, expected_timestamp: u64) -> bool {
         let _guard = self
             .access_lock
-            .lock()
-            .expect("access_lock poisoned: mmap may be inconsistent");
+            .lock();
         // SAFETY: `self.ptr` is a valid mmap'd region of at least
         // `size_of::<RingBufferHeader>()` bytes, validated on open/create.
         let header = unsafe { &*self.header_ptr() };
@@ -851,8 +848,7 @@ impl RingBuffer {
     pub fn push(&self, entry: RingBufferEntry) -> u64 {
         let _guard = self
             .access_lock
-            .lock()
-            .expect("access_lock poisoned: mmap may be inconsistent");
+            .lock();
         // SAFETY: `self.ptr` is a valid mmap'd region of at least
         // `size_of::<RingBufferHeader>()` bytes, validated on open/create.
         let header = unsafe { &mut *self.header_ptr() };
@@ -915,8 +911,7 @@ impl RingBuffer {
     pub fn iter(&self) -> impl Iterator<Item = RingBufferEntry> {
         let _guard = self
             .access_lock
-            .lock()
-            .expect("access_lock poisoned: mmap may be inconsistent");
+            .lock();
         // SAFETY: `self.ptr` is a valid mmap'd region of at least
         // `size_of::<RingBufferHeader>()` bytes, validated on open/create.
         let header = unsafe { &*self.header_ptr() };
@@ -955,8 +950,7 @@ impl RingBuffer {
     pub fn iter_with_slots(&self) -> Vec<(u64, RingBufferEntry)> {
         let _guard = self
             .access_lock
-            .lock()
-            .expect("access_lock poisoned: mmap may be inconsistent");
+            .lock();
         // SAFETY: `self.ptr` is a valid mmap'd region of at least
         // `size_of::<RingBufferHeader>()` bytes, validated on open/create.
         let header = unsafe { &*self.header_ptr() };
@@ -979,8 +973,7 @@ impl RingBuffer {
     pub fn count(&self) -> u64 {
         let _guard = self
             .access_lock
-            .lock()
-            .expect("access_lock poisoned: mmap may be inconsistent");
+            .lock();
         // SAFETY: `self.ptr` is a valid mmap'd region of at least
         // `size_of::<RingBufferHeader>()` bytes, validated on open/create.
         let header = unsafe { &*self.header_ptr() };
@@ -991,8 +984,7 @@ impl RingBuffer {
     pub fn total_written(&self) -> u64 {
         let _guard = self
             .access_lock
-            .lock()
-            .expect("access_lock poisoned: mmap may be inconsistent");
+            .lock();
         // SAFETY: `self.ptr` is a valid mmap'd region of at least
         // `size_of::<RingBufferHeader>()` bytes, validated on open/create.
         let header = unsafe { &*self.header_ptr() };
@@ -1018,8 +1010,7 @@ impl RingBuffer {
     pub fn sync(&self) -> Result<(), RingBufferError> {
         let _guard = self
             .access_lock
-            .lock()
-            .expect("access_lock poisoned: mmap may be inconsistent");
+            .lock();
         Self::do_msync(self.ptr, self.file_len)
     }
 
@@ -1027,8 +1018,7 @@ impl RingBuffer {
     pub fn clear(&self) {
         let _guard = self
             .access_lock
-            .lock()
-            .expect("access_lock poisoned: mmap may be inconsistent");
+            .lock();
         // SAFETY: `self.ptr` is a valid mmap'd region of at least
         // `size_of::<RingBufferHeader>()` bytes, validated on open/create.
         let header = unsafe { &mut *self.header_ptr() };

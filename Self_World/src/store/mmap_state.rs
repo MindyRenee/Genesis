@@ -200,10 +200,9 @@ pub struct MmapState {
     /// state fields. Reads via [`MmapState::read`] and
     /// [`MmapState::read_consistent`] remain lock-free.
     ///
-    /// If the lock is poisoned, [`MmapState::modify`] returns
-    /// `StateFileError::LockFailed`. The daemon intentionally panics
-    /// on this rather than risk writing to a potentially-torn shared
-    /// state.
+    /// The writer lock is a refractory membrane, not a mutex: it
+    /// cannot be poisoned, so [`MmapState::modify`] waits for any
+    /// in-flight writer rather than failing.
     write_lock: crate::shared::Shared<()>,
     /// How long the body was dark before this open, in milliseconds —
     /// `now - header.last_updated` measured before the open path
@@ -835,16 +834,17 @@ impl MmapState {
     /// on closure panic the mapping is untouched — there is nothing to
     /// roll back — and the panic resumes after the flock is released.
     ///
-    /// This acquires the in-process writer mutex plus the
-    /// cross-process flock (non-blocking; `FileLockBusy` when another
-    /// process is writing), stamps the heartbeat, runs the closure,
+    /// This acquires the in-process writer membrane; the
+    /// cross-process flock was taken once at open and is held for the
+    /// mapping's lifetime, stamps the heartbeat, runs the closure,
     /// and publishes.
     ///
     /// # Errors
     ///
-    /// Returns `StateFileError::LockFailed` if the internal writer
-    /// mutex is poisoned (a previous writer thread panicked while
-    /// holding the lock).
+    /// The signature keeps `Result` for callers, but the body cannot
+    /// currently fail: the writer membrane is infallible and the
+    /// publish is a volatile copy. Closure panics resume as panics,
+    /// not errors.
     pub fn modify<F>(&self, now_ms: u64, f: F) -> Result<(), StateFileError>
     where
         F: FnOnce(&mut GenesisCoreState),
@@ -854,8 +854,7 @@ impl MmapState {
         // across threads.
         let _guard = self
             .write_lock
-            .lock()
-            .map_err(|_| StateFileError::LockFailed)?;
+            .lock();
 
         // Acquire a cross-process exclusive lock on the state file.
         // The in-process mutex only protects against concurrent writers
@@ -900,8 +899,8 @@ impl MmapState {
             Err(payload) => {
                 // The mapping was never touched — the panicking
                 // closure only saw the stack copy. Release the flock
-                // and resume; the in-process mutex poisons via the
-                // guard's drop, as before.
+                // and resume; the in-process membrane repolarizes
+                // via the guard's drop during unwind, as before.
                 // SAFETY: `self.fd` is valid and we hold the lock.
                 std::panic::resume_unwind(payload);
             }
@@ -919,8 +918,7 @@ impl MmapState {
     pub fn sync(&self) -> Result<(), StateFileError> {
         let _guard = self
             .write_lock
-            .lock()
-            .map_err(|_| StateFileError::LockFailed)?;
+            .lock();
         // SAFETY: `self.fd` is a valid open file descriptor.
         let result = Self::do_msync(self.ptr, mapped_len());
         // SAFETY: `self.fd` is valid and we hold the lock.
@@ -1208,8 +1206,6 @@ pub enum StateFileError {
     MsyncFailed,
     /// State verification failed (bad magic, version, or checksum).
     VerificationFailed(CoreStateError),
-    /// The internal writer mutex was poisoned.
-    LockFailed,
 }
 
 impl std::fmt::Display for StateFileError {
@@ -1228,7 +1224,6 @@ impl std::fmt::Display for StateFileError {
             Self::MmapFailed => write!(f, "mmap failed"),
             Self::MsyncFailed => write!(f, "msync failed"),
             Self::VerificationFailed(e) => write!(f, "verification failed: {e}"),
-            Self::LockFailed => write!(f, "state writer lock poisoned"),
         }
     }
 }

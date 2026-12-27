@@ -1775,7 +1775,7 @@ fn request_scheduling_boost(inner: &Shared<ProbeInner>) {
     let tid = unsafe { libc::syscall(libc::SYS_gettid) } as u64;
     match super::rtkit::grant_high_priority(pid, tid) {
         Ok((nice, conn)) => {
-            inner.lock().unwrap_or_else(|e| e.into_inner()).bus_hold = Some(conn);
+            inner.lock().bus_hold = Some(conn);
             eprintln!("[field-probe] rtkit granted nice {nice}");
         }
         Err(e) => eprintln!("[field-probe] rtkit boost unavailable: {e}"),
@@ -1909,7 +1909,7 @@ impl FieldProbe {
     /// rhythm back to the body's phase. Clamped: depth 0..1, freq to
     /// the resolvable band.
     pub fn set_carrier(&self, depth: f32, freq: f32) {
-        let mut g = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        let mut g = self.inner.lock();
         if depth.is_finite() {
             g.carrier_depth = depth.clamp(0.0, 1.0);
         }
@@ -1929,7 +1929,7 @@ impl FieldProbe {
     /// 0..1, mod_freq to the infraslow band (0.01..4 Hz — below the
     /// carrier and above the bath's own weather).
     pub fn set_pulse(&self, base: f32, mod_freq: f32, mod_depth: f32) {
-        let mut g = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        let mut g = self.inner.lock();
         g.pulse_armed = mod_freq.is_finite() && mod_freq > 0.0;
         if g.pulse_armed {
             g.pulse_base = if base.is_finite() {
@@ -1955,7 +1955,7 @@ impl FieldProbe {
     /// Maxwell field estimate actually measure. Non-finite input
     /// fails safe to zero drive rather than corrupting the rhythm.
     pub fn set_ion_drive(&self, exertion: f32) {
-        let mut g = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        let mut g = self.inner.lock();
         g.ion_exertion_target = if exertion.is_finite() {
             exertion.clamp(0.0, 1.0)
         } else {
@@ -1982,7 +1982,7 @@ impl FieldProbe {
     /// at slower cadences.
     fn sample_electrical(&self) {
         let (sensors, hci_name, wlan_ifaces, wlan_iface) = {
-            let g = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+            let g = self.inner.lock();
             (
                 g.elec.sensors(),
                 g.radio.hci_name.clone(),
@@ -2024,7 +2024,7 @@ impl FieldProbe {
                 }
             }
             {
-                let mut g = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+                let mut g = self.inner.lock();
                 g.elec.apply(reading, t0);
                 g.radio.apply(radio, t0);
             }
@@ -2043,7 +2043,7 @@ impl FieldProbe {
         // wants counter deltas at the full probe rate, read
         // unlocked like the rest of the loop's file I/O.
         let wlan_stats = {
-            let g = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+            let g = self.inner.lock();
             g.radio.wlan_stats.clone()
         };
         while !self.stop.load(Ordering::Relaxed) {
@@ -2061,7 +2061,7 @@ impl FieldProbe {
             let carrier_f;
             let slow_due;
             {
-                let mut g = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+                let mut g = self.inner.lock();
                 slow_due = g.last_slow.elapsed() >= Duration::from_millis(250);
                 if slow_due {
                     g.carrier_freq = if g.carrier_freq_override > 0.0 {
@@ -2093,7 +2093,7 @@ impl FieldProbe {
             let carrier_phase;
             let depth;
             {
-                let mut g = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+                let mut g = self.inner.lock();
                 if let Some((trans, intr, wintr)) = slow_reads {
                     let dt = g.last_slow.elapsed().as_secs_f32().max(1e-3);
                     if g.last_tis.1 > 0 {
@@ -2138,7 +2138,7 @@ impl FieldProbe {
             std::hint::black_box(acc);
             let throughput = iters as f32 / work_secs;
 
-            let mut g = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+            let mut g = self.inner.lock();
             g.throughput.push(throughput);
             g.jitter.push(jitter);
             g.carrier_ref.push(carrier_phase);
@@ -2232,7 +2232,7 @@ impl FieldProbe {
     /// what exceeds the climate. `None` until the jitter ring
     /// warms — an absent channel is no reading.
     pub fn bath_fluctuation(&self) -> Option<f64> {
-        let mut g = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        let mut g = self.inner.lock();
         if !g.jitter.filled {
             return None;
         }
@@ -2271,7 +2271,7 @@ impl FieldProbe {
     /// starve this — that starvation used to stall the whole IPC
     /// queue for tens of seconds.
     pub fn signature(&self) -> Vec<u8> {
-        let _sig = self.sig_lock.lock().unwrap_or_else(|e| e.into_inner());
+        let _sig = self.sig_lock.lock();
 
         // ── Phase 1: snapshot under `inner` ──────────────────────
         let mut t_s = Vec::with_capacity(RING_LEN);
@@ -2311,7 +2311,7 @@ impl FieldProbe {
             rx_mbps,
             rf_present,
         ) = {
-            let g = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+            let g = self.inner.lock();
             g.throughput.drain_into(&mut t_s);
             g.jitter.drain_into(&mut j_s);
             g.power.drain_into(&mut p_s);
@@ -2439,7 +2439,7 @@ impl FieldProbe {
         // ── Phase 3: baseline write-back under `inner` ───────────
         let now = Instant::now();
         let (t_bands, j_bands, p_bands, rf_bands, rr_bands) = {
-            let mut g = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+            let mut g = self.inner.lock();
             (
                 g.throughput.apply_baseline(t_raw, now),
                 g.jitter.apply_baseline(j_raw, now),
@@ -2572,7 +2572,7 @@ mod tests {
         let probe = FieldProbe::new();
         probe.set_pulse(0.55, 0.15, 0.10);
         {
-            let g = probe.inner.lock().unwrap_or_else(|e| e.into_inner());
+            let g = probe.inner.lock();
             assert!(g.pulse_armed);
             assert_eq!(g.pulse_base, 0.55);
             assert_eq!(g.pulse_mod_freq, 0.15);
@@ -2581,7 +2581,7 @@ mod tests {
         // mod_freq <= 0 disarms; the static set-point is untouched.
         probe.set_pulse(0.0, 0.0, 0.0);
         {
-            let g = probe.inner.lock().unwrap_or_else(|e| e.into_inner());
+            let g = probe.inner.lock();
             assert!(!g.pulse_armed);
             assert_eq!(g.carrier_depth, 0.60);
         }
@@ -2592,7 +2592,7 @@ mod tests {
         let probe = FieldProbe::new();
         probe.set_ion_drive(0.8);
         {
-            let g = probe.inner.lock().unwrap_or_else(|e| e.into_inner());
+            let g = probe.inner.lock();
             assert_eq!(g.ion_exertion_target, 0.8);
             assert_eq!(
                 g.ion_exertion, 0.0,
@@ -2602,7 +2602,7 @@ mod tests {
         // Out-of-range and non-finite pushes clamp / fail safe.
         probe.set_ion_drive(1.7);
         probe.set_ion_drive(f32::NAN);
-        let g = probe.inner.lock().unwrap_or_else(|e| e.into_inner());
+        let g = probe.inner.lock();
         assert_eq!(g.ion_exertion_target, 0.0, "NaN fails safe to zero drive");
     }
 
@@ -2627,7 +2627,7 @@ mod tests {
         let probe = FieldProbe::new();
         probe.set_carrier(f32::NAN, f32::INFINITY);
         probe.set_pulse(f32::NAN, f32::INFINITY, f32::NAN);
-        let g = probe.inner.lock().unwrap_or_else(|e| e.into_inner());
+        let g = probe.inner.lock();
         assert_eq!(g.carrier_depth, 0.60, "NaN depth leaves set-point");
         assert_eq!(g.carrier_freq_override, 0.0, "∞ override is absent");
         assert!(!g.pulse_armed, "∞ pulse frequency disarms");
@@ -2638,7 +2638,7 @@ mod tests {
         let probe = FieldProbe::new();
         // Push a handful of samples so the path is exercised.
         {
-            let mut g = probe.inner.lock().unwrap_or_else(|e| e.into_inner());
+            let mut g = probe.inner.lock();
             for i in 0..8 {
                 g.throughput.push(i as f32);
                 g.jitter.push((i as f32) * 1e-6);
@@ -2839,7 +2839,7 @@ mod tests {
         // in the presence mask — not as watts that were never read.
         let probe = FieldProbe::new();
         {
-            let mut g = probe.inner.lock().unwrap_or_else(|e| e.into_inner());
+            let mut g = probe.inner.lock();
             g.elec.power = None;
             g.elec.volts = None;
             g.elec.amps = None;

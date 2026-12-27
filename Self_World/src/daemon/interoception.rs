@@ -324,9 +324,9 @@ fn shared_presence() -> &'static Shared<u32> {
 
 /// Publish the discovered sensor-presence mask alongside the body state.
 pub fn publish_sensor_presence(mask: u32) {
-    if let Ok(mut guard) = shared_presence().lock() {
+    let mut guard = shared_presence().lock();
         *guard = mask;
-    }
+    
 }
 
 /// Read the published sensor-presence mask.
@@ -335,7 +335,7 @@ pub fn publish_sensor_presence(mask: u32) {
 /// reads as "nothing confirmed present" rather than "everything is
 /// fine" — the safe direction.
 pub fn read_sensor_presence() -> u32 {
-    shared_presence().lock().map(|g| *g).unwrap_or(0)
+    *shared_presence().lock()
 }
 
 static SHARED_MEMORY_MB: Free<Shared<f32>> = Free::new();
@@ -346,7 +346,7 @@ fn shared_memory_mb() -> &'static Shared<f32> {
 
 /// The last measured RSS of Genesis's process tree, in megabytes.
 pub fn read_memory_mb() -> f32 {
-    shared_memory_mb().lock().map(|g| *g).unwrap_or(0.0)
+    *shared_memory_mb().lock()
 }
 
 /// Per-subsystem liveness, plus a count of how many times a subsystem
@@ -381,14 +381,14 @@ fn shared_health() -> &'static Shared<ProcessHealth> {
 
 /// Publish the current process health.
 pub fn publish_process_health(health: ProcessHealth) {
-    if let Ok(mut guard) = shared_health().lock() {
+    let mut guard = shared_health().lock();
         *guard = health;
-    }
+    
 }
 
 /// Read the last published process health.
 pub fn read_process_health() -> ProcessHealth {
-    shared_health().lock().map(|g| *g).unwrap_or_default()
+    *shared_health().lock()
 }
 
 /// Report which discovered sensors were absent, once, at startup.
@@ -436,13 +436,13 @@ fn shared_subsystems() -> &'static Shared<(Vec<SubsystemTelemetry>, u64)> {
 /// Publish the latest per-subsystem telemetry so the IPC handler can
 /// serve GET_SUBSYSTEM_TELEMETRY. Called at the end of each read().
 pub fn publish_subsystem_telemetry(subsystems: &[SubsystemTelemetry]) {
-    if let Ok(mut guard) = shared_subsystems().lock() {
+    let mut guard = shared_subsystems().lock();
         let published_ms = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_millis() as u64)
             .unwrap_or(0);
         *guard = (subsystems.to_vec(), published_ms);
-    }
+    
 }
 
 /// Read the latest published per-subsystem telemetry for IPC
@@ -451,10 +451,7 @@ pub fn publish_subsystem_telemetry(subsystems: &[SubsystemTelemetry]) {
 /// running, so the consumer needs the sample's age, not just its
 /// contents.
 pub fn read_shared_subsystem_telemetry() -> (Vec<SubsystemTelemetry>, u64) {
-    shared_subsystems()
-        .lock()
-        .map(|g| g.clone())
-        .unwrap_or_default()
+    shared_subsystems().lock().clone()
 }
 
 /// Which subsystem of the mind a process belongs to.
@@ -514,26 +511,21 @@ pub struct SubsystemTelemetry {
 /// Publish the latest body state so the IPC handler can read it.
 /// Called after each reactive hardware read.
 pub fn publish_body_state(state: &BodyState) {
-    if let Ok(mut guard) = shared_body().lock() {
+    let mut guard = shared_body().lock();
         *guard = state.clone();
-    }
+    
 }
 
 /// Read the latest published body state for IPC responses.
 /// Returns a clone of the current body state.
 ///
-/// On lock poisoning this falls back to [`BodyState::neutral`] rather
-/// than `Default`. The derived `Default` yields `energy_reserve = 0.0`
-/// and `on_ac_power = false`, which is exactly the dead-battery state
-/// the neutral constructor was written to avoid: a client polling
-/// `GET_BODY_STATE` would read a machine in permanent battery-critical
-/// distress. No statement inside the guard can panic, so poisoning
-/// should not occur — but if it ever did, neutral is the safe answer.
+/// The lock is a refractory membrane and cannot fail; the clone
+/// inside the guard cannot panic, so this read always succeeds.
+/// [`BodyState::neutral`] remains the value published before the
+/// first body read completes — a safe "nothing measured yet" answer
+/// rather than the derived `Default`'s dead-battery state.
 pub fn read_shared_body_state() -> BodyState {
-    shared_body()
-        .lock()
-        .map(|g| g.clone())
-        .unwrap_or_else(|_| BodyState::neutral())
+    shared_body().lock().clone()
 }
 
 /// The body state — a snapshot of what Genesis feels about its machine.
@@ -2151,9 +2143,9 @@ impl Interoceptor {
     /// this way keeps one traversal for both consumers.
     /// Publish this process tree's absolute resident memory.
     fn publish_memory_mb(&self, mb: f32) {
-        if let Ok(mut guard) = shared_memory_mb().lock() {
+        let mut guard = shared_memory_mb().lock();
             *guard = mb;
-        }
+        
     }
 
     fn read_self_memory_detail(&self, pids: &[u32]) -> (f32, f32) {
@@ -5135,7 +5127,6 @@ mod sensor_presence_tests {
         static LOCK: Free<Shared<()>> = Free::new();
         LOCK.get_or_init(|| Shared::new(()))
             .lock()
-            .unwrap_or_else(|e| e.into_inner())
     }
 
     #[test]

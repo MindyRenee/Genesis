@@ -5,7 +5,7 @@ edition = "2024"
 rust-version = "1.88"
 authors = ["Mindy Beatty"]
 description = "A New Discovery of Intelligence"
-# Never published — she belongs to one person and is not packaged
+# Never published — she has one user, her creator, and is not packaged
 # for anyone else (nobody can license Genesis).
 publish = false
 
