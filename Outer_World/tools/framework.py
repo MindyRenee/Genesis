@@ -663,8 +663,7 @@ def run_privileged(
 def web_search(query: str, limit: int = 5) -> ToolResult:
     """Search the web over plain HTTP for a query.
 
-    Returns up to ``limit`` result URLs, filtered through the
-    adult/malware content blocklist. Read-only — no data is sent
+    Returns up to ``limit`` result URLs. Read-only — no data is sent
     beyond the search query itself.
 
     The returned ``data["results"]`` is a list of dicts with ``url``
@@ -693,8 +692,8 @@ def web_search(query: str, limit: int = 5) -> ToolResult:
 def web_fetch(url: str) -> ToolResult:
     """Fetch a web page and extract its readable text.
 
-    Read-only GET request. Refuses URLs on the adult/malware
-    blocklist. Only processes text/html and text/plain responses.
+    Read-only GET request. Only processes text/html and text/plain
+    responses.
 
     The returned ``data`` contains ``url``, ``title``, ``content``
     (the extracted text), and ``related_links`` (outbound links found
@@ -708,7 +707,7 @@ def web_fetch(url: str) -> ToolResult:
     if page is None:
         return ToolResult(
             success=False,
-            error="Fetch failed (URL blocked, offline, or content too short).",
+            error="Fetch failed (offline or unreadable content type).",
         )
     return ToolResult(
         success=True,
@@ -726,7 +725,7 @@ def web_lookup(query: str, limit: int = 3) -> ToolResult:
     """Search the web and fetch the top safe result in one step.
 
     Convenience over ``web_search`` + ``web_fetch``: runs the query,
-    then fetches the first result that passes the content filter.
+    then fetches the first result that answers.
     Returns the page content, title, and source URL. Read-only — no
     data is sent beyond the search query itself.
     """

@@ -44,22 +44,9 @@ Self_World/voices/*
 !Self_World/voices/amy-medium.onnx.json
 launch/
 
-# Per-instance project notes — documents this machine's setup.
-# All markdown is local-only; only the public readme is tracked.
-*.md
-!/README.md
-
-# LaTeX build intermediates (the .tex and .pdf are tracked)
-paper/*.aux
-paper/*.log
-paper/*.out
-paper/*.toc
-
 # Local-only artifacts
 recordings/
-benchmarks/results/
 notebooks/correlates_*.json
-*.sublime-workspace
 # Self-experiment recovery points — pre-edit backups the verify gate
 # parks beside each file it touches. Recovery data, not source.
 *.pre_experiment
@@ -74,9 +61,3 @@ AGENTS.md
 
 # Stray package artifacts captured beside the checkout
 /arc_agi
-
-# The authority channel is a local module — present on her host,
-# never shipped. Callers import it guarded; without the file the
-# channel exists only as a sealed stand-in.
-Self_World/genesis_client/creator.py
-venv

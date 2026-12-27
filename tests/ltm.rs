@@ -1771,3 +1771,60 @@ fn test_meta_hash_known_survives_reopen() {
     drop(reopened);
     cleanup(&base);
 }
+
+#[test]
+fn test_filtered_recent_episodes_resolves_legacy_module() {
+    let base = temp_base("modres");
+    let mut store = LtmStore::create(&base, 64).expect("create");
+    store
+        .store(
+            0,
+            0.5,
+            make_full_tag(),
+            make_compact_tag(),
+            0,
+            4,
+            "legacy-shaped episode",
+        )
+        .expect("store");
+    store.sync().expect("sync");
+    drop(store);
+
+    // Simulate a v2-era index row: source_module persisted as 0
+    // ("unknown — read the payload"). Entry 0's module byte sits at
+    // 64-byte header + 64-byte entry + offset 61.
+    let meta_path = base.with_extension("meta");
+    let mut meta = std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open(&meta_path)
+        .expect("open meta");
+    meta.seek(std::io::SeekFrom::Start(64 + 61)).expect("seek");
+    meta.write_all(&[0]).expect("zero module byte");
+    drop(meta);
+
+    // The filtered query resolves the module through the payload —
+    // the episode must still be found, and the resolution is cached
+    // in memory for the rest of this life.
+    let mut store = LtmStore::open(&base).expect("open");
+    let eps = store.recent_episodes(10, Some(4));
+    assert_eq!(eps.len(), 1);
+    assert_eq!(eps[0].source_module, 4);
+    // Repeat calls answer identically from the cache.
+    let eps = store.recent_episodes(10, Some(4));
+    assert_eq!(eps.len(), 1);
+    // A different filter must not match the cached module.
+    assert!(store.recent_episodes(10, Some(9)).is_empty());
+    drop(store);
+
+    // Reopen: nothing was persisted — the module is re-derived from
+    // the payload on first touch, exactly like every other
+    // attribution the store learns.
+    let mut store = LtmStore::open(&base).expect("reopen");
+    let eps = store.recent_episodes(10, Some(4));
+    assert_eq!(eps.len(), 1);
+    assert_eq!(eps[0].source_module, 4);
+
+    drop(store);
+    cleanup(&base);
+}

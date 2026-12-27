@@ -53,6 +53,21 @@ Her interactive browser lives on her own workstation, not on this
 host; pages that need JavaScript simply come back thin. All three
 are read-only; adult/malware/tracking domains are refused.
 
+.SS Looking things up
+When she wants to know what something is, the tiers she actually
+climbs are these. First the machine's own documentation:
+\fBman_page\fR for local manuals, then WordNet for word senses —
+both offline, both instant. Online, the direct Wikipedia API tier
+in \fIsource_registry\fR exists but is switched off
+(\fIWIKIPEDIA_ENABLED = False\fR); cached Wikipedia articles remain
+readable offline, and live discovery runs through
+\fBweb_search\fR/\fBweb_fetch\fR — search for URLs, fetch for
+content. For pages that need a real browser — JavaScript views,
+interactive reads — she can also sit down at her workdesk and drive
+the Windows browser herself with the \fBworkstation_*\fR tools
+below; that is the same act a person performs, eyes on the screen,
+hands on the keyboard.
+
 .SS Body tools
 \fBsense_cpu\fR is proprioception \(em governor, clock, allowed
 cores. \fBset_cpu_effort\fR changes how hard her process works
@@ -139,6 +154,11 @@ input errors and the eye stays dark.
 .TP
 .I Outer_World/tools/framework.py
 The registry and the builtins.
+.TP
+.I Outer_World/tools/source_registry.py
+The knowledge tiers behind \fIconcept_lookup\fR and quiet learning:
+man pages, WordNet, the gated Wikipedia API, web-search discovery,
+and the disk cache — see \fILooking things up\fR above.
 .TP
 .I Outer_World/workstation/web_search.py
 The HTTP transport behind \fBweb_search\fR/\fBweb_fetch\fR/

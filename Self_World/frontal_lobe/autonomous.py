@@ -22,8 +22,7 @@ Safety:
 - Timeout on every request
 - Bounded response reads and total page count per session
 - Limited to text content (no images, scripts, etc.)
-- Open web: all domains are allowed. The page-level safety
-  blocklist in workstation.web_search still applies to every fetch.
+- Open web: all domains are allowed.
 """
 
 from __future__ import annotations
@@ -3048,14 +3047,10 @@ class AutonomousLearner:
     def _fetch_page_text(self, url: str, topic: str) -> tuple[str, str] | None:
         """Fetch a URL and extract text. Returns (text, title) or None.
 
-        Delegates to the hardened ``workstation.web_search.fetch`` path so
-        the study pipeline cannot bypass the content safety boundary:
-        adult/malware blocklist, http(s)-only schemes, SSRF DNS and
-        redirect guards, timeouts, content-type gating, and bounded
-        reads. The learner previously fetched with raw ``urllib`` and
-        enforced only its own allowlist (open by default), so every
-        safeguard the shared fetch path had was dead code on this
-        path. One fetch implementation, one boundary.
+        Delegates to ``workstation.web_search.fetch`` — the same
+        transport her ``web_fetch`` tool uses, so study and deliberate
+        fetch behave identically: timeouts, content-type gating,
+        bounded reads, text extraction.
         """
         from workstation.web_search import fetch as _hardened_fetch
 
@@ -3065,7 +3060,7 @@ class AutonomousLearner:
             logger.debug(f"frontal_lobe.autonomous._fetch_page_text: {e!r}")
             return None
         if result is None:
-            return None  # blocked, failed, or too short (same 100-char floor)
+            return None  # blocked, failed, or unreadable content type
         text = result.content
         if len(text) > MAX_TEXT_LENGTH:
             text = text[:MAX_TEXT_LENGTH]

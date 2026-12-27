@@ -561,6 +561,18 @@ pub struct LtmStore {
     /// measures. Kept out of `.meta` so the frozen 64-byte index row
     /// never changes.
     traces: TraceStore,
+    /// Resolved `source_module` for index entries whose persisted
+    /// byte is 0 ("unknown — read the payload"). Parallel to
+    /// `entries`: 0 = unresolved, otherwise module + 1. Without this,
+    /// every filtered `recent_episodes` re-decompressed every legacy
+    /// payload on every call — ~99k decompressions under the store
+    /// lock, the head-of-line stall the IPC log kept naming.
+    ///
+    /// In memory only, by design: like every other attribution the
+    /// store learns, the resolution is re-derived from the payloads
+    /// themselves each life — reconsolidation, not a ledger. A cold
+    /// boot pays the reads once; nothing about it is persisted.
+    resolved_modules: Vec<u16>,
 }
 
 unsafe impl Send for LtmStore {}
@@ -643,6 +655,7 @@ impl LtmStore {
             base_path: base,
             meta_hashes: HashSet::new(),
             traces,
+            resolved_modules: Vec::new(),
         })
     }
 
@@ -898,6 +911,11 @@ impl LtmStore {
         let traces_existed = base.with_extension("traces").exists();
         let traces = TraceStore::open_or_create(&base).map_err(LtmError::Io)?;
 
+        // Resolved modules start empty every life: attribution is
+        // re-derived from the payloads on first touch, never loaded
+        // from a ledger.
+        let resolved_modules = vec![0u16; entries.len()];
+
         let mut reconciled_store = Self {
             bundles,
             meta_file,
@@ -907,6 +925,7 @@ impl LtmStore {
             active_ids,
             meta_hashes,
             traces,
+            resolved_modules,
             meta_header: IndexHeader {
                 episode_count: active_count,
                 next_episode_id: reconciled_next,
@@ -1425,6 +1444,7 @@ impl LtmStore {
         // Update in-memory indices
         let idx = self.entries.len();
         self.entries.push(entry);
+        self.resolved_modules.push(0);
         self.id_to_idx.insert(episode_id, idx);
         self.active_ids.push(episode_id);
         // Record the fingerprint so the association engine's dedup
@@ -2793,6 +2813,34 @@ impl LtmStore {
         Some(module)
     }
 
+    /// The source module for an index entry, cached in memory.
+    ///
+    /// Entries persisted by older builds carry `source_module == 0`
+    /// in the index — "unknown, read the payload". Resolving one
+    /// means a seek plus a partial inflate; doing that for every
+    /// legacy entry on every filtered `recent_episodes` call is what
+    /// head-of-line blocked the IPC loop. The answer (including
+    /// "the payload says module 0") is remembered for this life, so
+    /// each entry pays the decompression at most once per boot —
+    /// reconsolidated from the payloads next life, like every other
+    /// attribution. A failed read is not cached — it may be transient.
+    fn resolved_module(&mut self, idx: usize) -> u8 {
+        if idx >= self.resolved_modules.len() {
+            self.resolved_modules.resize(idx + 1, 0);
+        }
+        let cached = self.resolved_modules[idx];
+        if cached != 0 {
+            return (cached - 1) as u8;
+        }
+        match self.source_module_of(idx) {
+            Some(module) => {
+                self.resolved_modules[idx] = module as u16 + 1;
+                module
+            }
+            None => 0,
+        }
+    }
+
     /// Retrieve recent episodes, optionally filtered by source_module.
     pub fn recent_episodes(&mut self, limit: usize, source_filter: Option<u8>) -> Vec<Episode> {
         if limit == 0 {
@@ -2829,11 +2877,12 @@ impl LtmStore {
                         let module = self.entries[idx].source_module;
                         // Use the source_module field from the index entry.
                         // For old v2 entries where source_module is 0 (was
-                        // padding), fall back to decompression + backfill.
+                        // padding), fall back to the cached payload read —
+                        // resolved once per entry, not once per call.
                         let module = if module != 0 {
                             module
                         } else {
-                            self.source_module_of(idx).unwrap_or(0)
+                            self.resolved_module(idx)
                         };
                         if module == target_module {
                             matching.push(id);

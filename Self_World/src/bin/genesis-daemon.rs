@@ -222,6 +222,18 @@ fn main() {
                 }
             }
         }
+        // A newer-schema state file is not corrupt — it belongs to a
+        // newer lineage sharing this data dir. Refuse to boot rather
+        // than archive it: quarantining here would ping-pong
+        // destruction with that build, each erasing the other's live
+        // state. The file stays exactly where its owner left it.
+        Err(e @ genesis::store::StateFileError::NewerSchema { .. }) => {
+            eprintln!(
+                "[genesis] FATAL: {e} — state file left untouched at {}",
+                state_path.display()
+            );
+            std::process::exit(1);
+        }
         // An unreadable state file (truncated, foreign, or checksum-
         // corrupt) would otherwise FATAL-loop forever: every restart
         // hits the same verification failure. Rename it aside — it is
@@ -538,17 +550,14 @@ fn main() {
         // mind's modules must read Stopped even while the fallback
         // keeps the body alive. A live mind warrants close watch; an
         // absent one drifts the check toward the ceiling.
-        if staleness_gate.due(now_ms) {
-            match tick_loop.try_lock() {
-                Ok(mut tl) => {
-                    tl.check_staleness(&mmap);
-                    if tl.mind_lease_expired() {
-                        staleness_gate.relax();
-                    } else {
-                        staleness_gate.demand();
-                    }
-                }
-                Err(_) => {}
+        if staleness_gate.due(now_ms)
+            && let Ok(mut tl) = tick_loop.try_lock()
+        {
+            tl.check_staleness(&mmap);
+            if tl.mind_lease_expired() {
+                staleness_gate.relax();
+            } else {
+                staleness_gate.demand();
             }
         }
 
@@ -682,22 +691,19 @@ fn main() {
 
         // Body-control recommendation publish (compute + publish
         // only — never application). Needs the TickLoop alone.
-        if body_gate.due(now_ms) {
-            match tick_loop.try_lock() {
-                Ok(mut tl) if tl.mind_lease_expired() => {
-                    tl.publish_body_recommendation(&mmap);
-                    // Thermal/throttle pressure on the last-read body
-                    // revisits policy sooner; a cool machine drifts.
-                    let b = &tl.last_body_state;
-                    body_gate.drive(
-                        b.throttle_state
-                            .max(b.thermoregulatory_effort)
-                            .max(b.psi_cpu),
-                    );
-                }
-                Ok(_) => {}
-                Err(_) => {}
-            }
+        if body_gate.due(now_ms)
+            && let Ok(mut tl) = tick_loop.try_lock()
+            && tl.mind_lease_expired()
+        {
+            tl.publish_body_recommendation(&mmap);
+            // Thermal/throttle pressure on the last-read body
+            // revisits policy sooner; a cool machine drifts.
+            let b = &tl.last_body_state;
+            body_gate.drive(
+                b.throttle_state
+                    .max(b.thermoregulatory_effort)
+                    .max(b.psi_cpu),
+            );
         }
 
         // Generative-model checkpoint so autonomous learning is
@@ -705,21 +711,18 @@ fn main() {
         // mindless stretches. Shutdown always saves regardless.
         // Demand follows learning: new inference ticks mean new model
         // state worth persisting; an unchanged engine relaxes.
-        if model_save_gate.due(now_ms) {
-            match tick_loop.try_lock() {
-                Ok(tl) if tl.mind_lease_expired() => {
-                    if tl.inference_engine.tick_count() != last_model_save_ticks {
-                        if !tl.save_inference_model(&config.data_dir) {
-                            eprintln!("[genesis] WARNING: autonomous inference save failed");
-                        }
-                        last_model_save_ticks = tl.inference_engine.tick_count();
-                        model_save_gate.demand();
-                    } else {
-                        model_save_gate.relax();
-                    }
+        if model_save_gate.due(now_ms)
+            && let Ok(tl) = tick_loop.try_lock()
+            && tl.mind_lease_expired()
+        {
+            if tl.inference_engine.tick_count() != last_model_save_ticks {
+                if !tl.save_inference_model(&config.data_dir) {
+                    eprintln!("[genesis] WARNING: autonomous inference save failed");
                 }
-                Ok(_) => {}
-                Err(_) => {}
+                last_model_save_ticks = tl.inference_engine.tick_count();
+                model_save_gate.demand();
+            } else {
+                model_save_gate.relax();
             }
         }
 

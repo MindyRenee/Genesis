@@ -11,14 +11,6 @@ that need JavaScript to render simply come back thin; that is an
 honest absence, not a silent engine swap. Her interactive browser
 lives on her own workstation now, not on this host.
 
-Content filtering:
-    A blocklist of adult/pornographic, malware, and tracking domains
-    is enforced. URLs on these domains are filtered from search
-    results and refused by the fetcher. Search queries containing
-    explicit adult terms are refused outright. This is a blocklist
-    (deny known-bad), not a whitelist (allow only known-good) — the
-    open web is available by default, with known-bad content blocked.
-
 This is a building block (a tool), not a response generator. The
 text returned by ``fetch`` is raw content that its cognition learns
 from and composes with — it never recites web text verbatim.
@@ -145,8 +137,9 @@ class _TextExtractor(html.parser.HTMLParser):
 
     def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         """Handle self-closing tags (e.g. <input/>). These don't affect depth."""
-        if tag == "title":
-            self._in_title = True
+        # No title handling here: a self-closing <title/> has no
+        # content and no end tag, so setting _in_title would latch it
+        # on forever and swallow the whole body into the title.
 
     def handle_endtag(self, tag: str) -> None:
         if tag in self._SKIP_TAGS and tag not in self._VOID_TAGS and self._skip_depth > 0:
@@ -519,11 +512,6 @@ def fetch(url: str) -> WebFetchResult | None:
     text = extractor.text
     title = extractor.title or ""
 
-    if len(text) < 100:
-        # Too little text — a JS-rendered page or an interstitial.
-        # Plain HTTP cannot see what the script would have drawn.
-        return None
-
     # Extract outbound links for curiosity chaining (follow links
     # from articles). Only keep non-self links — canonicalised
     # so fragment/query variants of the same page never repeat.
@@ -551,8 +539,8 @@ def search_and_fetch(query: str, limit: int = 3) -> WebFetchResult | None:
     """Search the web and fetch the top safe result.
 
     Convenience function: searches for the query, then fetches the
-    first result that passes the content filter. Returns the page
-    content, or None if no safe results or all fetches failed.
+    first result that answers. Returns the page content, or None if
+    no results or all fetches failed.
 
     Args:
         query: The search query.

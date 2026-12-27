@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import socket
 import struct
 import subprocess
@@ -221,6 +222,11 @@ def _char_keysyms(ch: str) -> list[tuple[int, bool]] | None:
     if 0xA0 <= o <= 0xFF:
         # Latin-1 supplement: keysyms equal codepoints.
         return [(o, False)]
+    if 0x100 <= o <= 0x10FFFF and not 0xD800 <= o <= 0xDFFF:
+        # X11 Unicode keysyms — 0x01000000 | codepoint. She thinks in
+        # Unicode; the desk gets the same character back if its
+        # layout/IME maps it, and a gap where it doesn't.
+        return [(0x01000000 | o, False)]
     return None
 
 
@@ -389,20 +395,145 @@ def register_workstation_tools(registry: ToolRegistry, shot_dir: Path | None = N
             return f"shutdown failed: {(err or out).strip()}"
         return f"shutdown signal sent to {_DOMAIN}"
 
+    def _grab_shot() -> tuple[Path | None, str]:
+        """Screenshot the framebuffer to the shots dir; (path, error)."""
+        shots.mkdir(parents=True, exist_ok=True)
+        dest = shots / f"screen_{int(time.time())}.png"
+        rc, _out, err = _run(_virsh("screenshot", _DOMAIN, str(dest)), _SHOT_TIMEOUT)
+        if rc != 0 or not dest.exists():
+            return None, (err or _out).strip()
+        return dest, ""
+
     def screen() -> str:
         """Look at the workdesk — a screenshot of its screen, saved to disk."""
         problem = _require_running()
         if problem:
             return problem
-        shots.mkdir(parents=True, exist_ok=True)
-        dest = shots / f"screen_{int(time.time())}.png"
-        rc, _out, err = _run(_virsh("screenshot", _DOMAIN, str(dest)), _SHOT_TIMEOUT)
-        if rc != 0 or not dest.exists():
-            return f"screenshot failed: {(err or _out).strip()}"
+        dest, err = _grab_shot()
+        if dest is None:
+            return f"screenshot failed: {err}"
         png = dest.read_bytes()
         w, h = _screen_size(png)
         size = f"{w}x{h}" if w else "unknown size"
         return f"{dest} ({size}, {len(png)} bytes)"
+
+    def _ocr(png: Path, tsv: bool = False) -> tuple[str, str]:
+        """Run tesseract on a screenshot; (text, error)."""
+        if not shutil.which("tesseract"):
+            return "", "tesseract is not installed"
+        argv = ["tesseract", str(png), "stdout"]
+        if tsv:
+            argv.append("tsv")
+        rc, out, err = _run(argv, 60.0)
+        if rc != 0:
+            return "", (err or out or "ocr failed").strip()
+        return out, ""
+
+    def look() -> str:
+        """Read the workdesk's screen — OCR of what it currently shows."""
+        problem = _require_running()
+        if problem:
+            return problem
+        dest, err = _grab_shot()
+        if dest is None:
+            return f"screenshot failed: {err}"
+        text, oerr = _ocr(dest)
+        if oerr:
+            return f"screen captured ({dest}) but OCR failed: {oerr}"
+        body = text.strip()
+        if len(body) > 6000:
+            body = body[:6000] + "\n…(truncated)"
+        return f"{dest}\n--- screen text ---\n{body or '(nothing readable)'}"
+
+    def find(text: str) -> str:
+        """Locate text on the workdesk's screen — returns click coords."""
+        problem = _require_running()
+        if problem:
+            return problem
+        query = text.strip().lower()
+        if not query:
+            return "nothing to find"
+        dest, err = _grab_shot()
+        if dest is None:
+            return f"screenshot failed: {err}"
+        tsv, oerr = _ocr(dest, tsv=True)
+        if oerr:
+            return f"screen captured ({dest}) but OCR failed: {oerr}"
+
+        # Group word-level rows (level 5) into lines; track each
+        # word's box so a match can be pointed at.
+        lines: dict[tuple[int, int, int], list[dict[str, Any]]] = {}
+        order: list[tuple[int, int, int]] = []
+        for row in tsv.splitlines()[1:]:
+            parts = row.split("\t")
+            if len(parts) < 12 or parts[0] != "5":
+                continue
+            try:
+                word = {
+                    "text": parts[11],
+                    "left": int(parts[6]),
+                    "top": int(parts[7]),
+                    "w": int(parts[8]),
+                    "h": int(parts[9]),
+                }
+            except ValueError:
+                continue
+            key = (int(parts[2]), int(parts[3]), int(parts[4]))
+            if key not in lines:
+                lines[key] = []
+                order.append(key)
+            lines[key].append(word)
+
+        # Find the query inside a line's joined text and map the
+        # character span back to the words it covers.
+        for key in order:
+            words = [w for w in lines[key] if w["text"].strip()]
+            if not words:
+                continue
+            joined = " ".join(w["text"] for w in words)
+            low = joined.lower()
+            at = low.find(query)
+            if at < 0:
+                continue
+            end = at + len(query)
+            # Char offset of each word inside `joined`.
+            spans = []
+            pos = 0
+            for w in words:
+                spans.append((pos, pos + len(w["text"])))
+                pos += len(w["text"]) + 1
+            hit = [
+                w
+                for w, (s, e) in zip(words, spans, strict=True)
+                if e > at and s < end
+            ]
+            if not hit:
+                continue
+            x0 = min(w["left"] for w in hit)
+            y0 = min(w["top"] for w in hit)
+            x1 = max(w["left"] + w["w"] for w in hit)
+            y1 = max(w["top"] + w["h"] for w in hit)
+            cx = (x0 + x1) // 2
+            cy = (y0 + y1) // 2
+
+            # Screenshot pixels → framebuffer pixels. The PNG may be
+            # scaled relative to the RFB desktop the pointer uses.
+            png = dest.read_bytes()
+            iw, ih = _screen_size(png)
+            vnc, verr = _connect()
+            if vnc is None:
+                return f"found '{query}' at image ({cx}, {cy}) but {verr}"
+            try:
+                if iw and ih and (iw != vnc.width or ih != vnc.height):
+                    cx = round(cx * vnc.width / iw)
+                    cy = round(cy * vnc.height / ih)
+                return (
+                    f"found '{query}' — click at ({cx}, {cy}) "
+                    "with workstation_pointer"
+                )
+            finally:
+                vnc.close()
+        return f"'{query}' not visible on screen ({dest})"
 
     def type_text(text: str) -> str:
         """Type a string on the workdesk's keyboard — US layout."""
@@ -522,9 +653,22 @@ def register_workstation_tools(registry: ToolRegistry, shot_dir: Path | None = N
             screen,
         ),
         (
+            "workstation_look",
+            "Read the workdesk's screen — OCR of the text it "
+            "currently shows, like glancing and reading.",
+            look,
+        ),
+        (
+            "workstation_find",
+            "Locate text on the workdesk's screen — returns the "
+            "pixel coords to click with workstation_pointer.",
+            find,
+        ),
+        (
             "workstation_type",
             "Type a string on the workdesk's keyboard — letters, "
-            "digits, punctuation, enter/tab via \\n \\t. US layout.",
+            "digits, punctuation, enter/tab via \\n \\t, and Unicode "
+            "characters via X11 Unicode keysyms. US layout base.",
             type_text,
         ),
         (

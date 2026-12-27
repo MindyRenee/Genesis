@@ -19,15 +19,21 @@ The registry has both local and online tiers:
    - This is Genesis's dictionary; there are no remote dictionary
      sources
 
-3. **Wikipedia API** (online — primary backbone)
-   - Free, no API key required
-   - Returns structured article content (not HTML scraping)
-   - Provides article summaries, full content, and related links
+3. **Wikipedia API** (online — present but disabled)
+   - ``WIKIPEDIA_ENABLED = False`` gates every live call: search,
+     fetch, and lead images. The code remains for re-enable, and
+     previously cached articles stay readable offline
+   - When enabled it returns structured article content (not HTML
+     scraping): summaries, full text, related links
 
-4. **Web search** (online — discovery fallback, her real browser)
+4. **Web search** (online — the live backbone, her real browser)
    - The same engine rotation her ``web_search`` tool uses
-   - Used only when Wikipedia doesn't cover a topic
-   - Returns URLs for Genesis to fetch
+   - The primary way new topics are discovered while the Wikipedia
+     tier is off; returns URLs Genesis then fetches
+   - For pages that need JavaScript — including Wikipedia's own
+     interactive views — she can also drive her workstation's
+     browser (``workstation_*`` tools) or read the host page through
+     ``web_fetch`` and accept a thinner text extract
 
 Every successful online fetch is also written to a disk cache, so
 Genesis can re-read it later with no network at all.
@@ -1329,9 +1335,9 @@ _SKIP_EXT = (
 def _web_search_urls(topic: str, limit: int = 5) -> list[str]:
     """Search the web for URLs about a topic — through her real browser.
 
-    Delegates to ``workstation.web_search``: the same engine rotation and
-    content blocklist her ``web_search`` tool uses, so discovery and
-    deliberate search behave identically. Trusted domains
+    Delegates to ``workstation.web_search``: the same engine rotation
+    her ``web_search`` tool uses, so discovery and deliberate search
+    behave identically. Trusted domains
     (.edu, .org, .gov) sort first; the rest of the wider web follows.
     """
     try:
@@ -1565,8 +1571,10 @@ class SourceRegistry:
     Queries sources in priority order:
     1. Local Linux man pages (reference — no network, always available)
     2. WordNet (local lexical database — no network, always available)
-    3. Wikipedia API (online — structured content, broad coverage)
-    4. Web search (online — discovery fallback for uncovered topics)
+    3. Wikipedia API (online — disabled while ``WIKIPEDIA_ENABLED``
+       is False; cached articles still serve offline)
+    4. Web search (online — the live discovery backbone while the
+       Wikipedia tier is off)
 
     When online, every successful fetch is cached to disk. When offline
     (or when online sources return nothing), the registry falls back to:
@@ -1674,8 +1682,9 @@ class SourceRegistry:
         Tries sources in priority order:
         1. Local Linux man pages (reference — no network, always available)
         2. WordNet (local dictionary — no network, always available)
-        3. Wikipedia API (online — structured content, broad coverage)
-        4. Web search (online — discovery fallback)
+        3. Wikipedia API (online — gated by ``WIKIPEDIA_ENABLED``;
+           currently off, cached articles still read offline)
+        4. Web search (online — the live discovery backbone)
         5. Disk cache (offline fallback — re-read learned content)
         """
         results: list[SourceResult] = []
@@ -1707,8 +1716,9 @@ class SourceRegistry:
                     self._cache.put(wn_result, topic)
 
         if not self._force_offline and not self._remote_held and not self.is_offline:
-            # 1. Wikipedia API — primary online source (structured content,
-            #    broad coverage, no API key required)
+            # 1. Wikipedia API — structured content when enabled.
+            #    Currently gated off by WIKIPEDIA_ENABLED; the tier
+            #    below (web search) carries online discovery.
             if len(results) < max_results and WIKIPEDIA_ENABLED:
                 wiki_got = self._query_wikipedia_online(topic, max_results, results)
                 if wiki_got:
@@ -1719,11 +1729,11 @@ class SourceRegistry:
                             if r.source_name == "wikipedia":
                                 self._cache.put(r, topic)
 
-            # 2. Web search — discovery fallback for topics that
-            #    Wikipedia didn't cover. Returns URLs that the learner
-            #    fetches and parses. This opens the wider web: any topic
-            #    it's curious about can be discovered, not just
-            #    encyclopedia articles.
+            # 2. Web search — the live online backbone while the
+            #    Wikipedia tier is gated off. Returns URLs that the
+            #    learner fetches and parses. This opens the wider
+            #    web: any topic it's curious about can be discovered,
+            #    not just encyclopedia articles.
             if len(results) < max_results:
                 self._query_web_search(topic, max_results, results)
                 # Search results have empty content (caller fetches), so
@@ -1755,7 +1765,7 @@ class SourceRegistry:
     def _query_wikipedia_online(
         self, topic: str, max_results: int, results: list[SourceResult]
     ) -> bool:
-        """Try Wikipedia as the primary online source. Returns True if content was found."""
+        """Try the Wikipedia tier when enabled. Returns True if content was found."""
         got_content = False
         wiki_titles = _wikipedia_search(topic, limit=2)
         for title in wiki_titles:
@@ -1771,7 +1781,7 @@ class SourceRegistry:
         return got_content
 
     def _query_web_search(self, topic: str, max_results: int, results: list[SourceResult]) -> None:
-        """Fallback web search for discovery — her real browser."""
+        """Fallback web search for discovery — same engine rotation as her web_search tool."""
         urls = _web_search_urls(topic, limit=max_results - len(results))
         for url in urls:
             if len(results) >= max_results:

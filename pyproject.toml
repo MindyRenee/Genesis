@@ -13,7 +13,6 @@ dependencies = [
     "numpy",
     "nltk",
     "scipy",
-    # orjson deliberately absent — unfixable memory-safety advisories;
     # persistence.py falls back to stdlib json (see requirements.txt).
     "psutil",
     "regex",
@@ -88,11 +87,8 @@ module = [
     "sympy.*",
     "vosk",
     "arc_agi",
-    "arc_agi.*",
     "torch",
-    "torch.*",
 ]
-ignore_missing_imports = true
 
 [tool.ruff]
 target-version = "py312"

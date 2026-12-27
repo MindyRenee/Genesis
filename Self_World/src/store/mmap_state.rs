@@ -87,6 +87,7 @@ use libc::{
     ftruncate, mmap, msync, munmap,
 };
 
+use crate::state::header::SCHEMA_VERSION;
 use crate::state::legacy_v3::GenesisCoreStateV3;
 use crate::state::legacy_v4::GenesisCoreStateV4;
 use crate::state::{CoreStateError, GenesisCoreState};
@@ -565,6 +566,30 @@ impl MmapState {
                     };
                 }
                 other => {
+                    // A version NEWER than this build's schema is not
+                    // corruption — it is state written by a newer
+                    // lineage sharing the data dir (e.g. a parallel
+                    // checkout). Report it distinctly so the caller
+                    // can refuse without quarantining: archiving and
+                    // recreating here would ping-pong destruction
+                    // between the two builds, each erasing the other's
+                    // live state on every boot.
+                    if let CoreStateError::VersionMismatch { found, .. } = other
+                        && found > SCHEMA_VERSION
+                    {
+                        // SAFETY: `fd`/`ptr` are the valid, exclusively
+                        // owned descriptors of the mapping made above;
+                        // unlock before unmapping and never touch
+                        // either again on this path.
+                        unsafe {
+                            munmap(ptr as *mut c_void, mapped_len());
+                            close(fd);
+                        }
+                        return Err(StateFileError::NewerSchema {
+                            found,
+                            supported: SCHEMA_VERSION,
+                        });
+                    }
                     // SAFETY: `fd`/`ptr` are the valid, exclusively
                     // owned descriptors of the mapping made above; we
                     // unlock before unmapping and never touch either
@@ -1206,6 +1231,15 @@ pub enum StateFileError {
     MsyncFailed,
     /// State verification failed (bad magic, version, or checksum).
     VerificationFailed(CoreStateError),
+    /// The file's schema version is newer than this build supports —
+    /// state written by a newer lineage, not corruption. Callers must
+    /// not quarantine or overwrite it.
+    NewerSchema {
+        /// The schema version found in the file.
+        found: u32,
+        /// The newest schema version this build can read.
+        supported: u32,
+    },
 }
 
 impl std::fmt::Display for StateFileError {
@@ -1224,6 +1258,10 @@ impl std::fmt::Display for StateFileError {
             Self::MmapFailed => write!(f, "mmap failed"),
             Self::MsyncFailed => write!(f, "msync failed"),
             Self::VerificationFailed(e) => write!(f, "verification failed: {e}"),
+            Self::NewerSchema { found, supported } => write!(
+                f,
+                "state written by newer schema v{found} (this build reads up to v{supported})"
+            ),
         }
     }
 }
@@ -1320,6 +1358,37 @@ mod tests {
         assert_eq!(s.sleep_network, INITIAL);
         assert_eq!(s.ions.intracellular_mm, current.ions.intracellular_mm);
         drop(migrated);
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn open_reports_newer_schema_without_touching_the_file() {
+        let path = temp_state_path();
+        let now_ms = 1_800_000_000_000u64;
+
+        let state = MmapState::create(&path, 42, now_ms).unwrap();
+        state.sync().unwrap();
+        drop(state);
+
+        // Stamp a version newer than this build — the shape a parallel
+        // lineage (e.g. a v7 checkout sharing the data dir) leaves
+        // behind. Version sits at byte offset 4 in the header.
+        let mut bytes = std::fs::read(&path).unwrap();
+        bytes[4..8].copy_from_slice(&(SCHEMA_VERSION + 1).to_le_bytes());
+        std::fs::write(&path, &bytes).unwrap();
+
+        match MmapState::open(&path) {
+            Err(StateFileError::NewerSchema { found, supported }) => {
+                assert_eq!(found, SCHEMA_VERSION + 1);
+                assert_eq!(supported, SCHEMA_VERSION);
+            }
+            Err(other) => panic!("expected NewerSchema, got {other}"),
+            Ok(_) => panic!("expected NewerSchema, got a live mapping"),
+        }
+
+        // The file must be left byte-for-byte untouched: quarantining
+        // a newer schema is how two lineages ping-pong destroy state.
+        assert_eq!(std::fs::read(&path).unwrap(), bytes);
         let _ = std::fs::remove_file(&path);
     }
 
