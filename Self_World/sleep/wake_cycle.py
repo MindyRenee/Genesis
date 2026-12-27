@@ -407,7 +407,15 @@ class SleepMixin:
             )
             horn = getattr(self, "horn_memory", None)
             if horn is not None:
-                horn.consolidate(decay=0.05 * consolidation_intensity)
+                # A stage transition can land mid-shutdown: the pass
+                # polls _running and abandons safely (unprocessed
+                # episodes restore at their original coordinates)
+                # rather than holding the cycle thread past the
+                # shutdown join budget.
+                horn.consolidate(
+                    decay=0.05 * consolidation_intensity,
+                    should_stop=lambda: not getattr(self, "_running", True),
+                )
             if n > 0:
                 self._emit_live_thought(
                     "learning",

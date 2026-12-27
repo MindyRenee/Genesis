@@ -117,9 +117,20 @@ def audit(
       cycle of other beliefs (b₁ supports b₂ supports b₁) — Agrippa's
       second horn. Justification within the set is found by minimal
       abduction over the *other* beliefs: a belief's warrant is the
-      smallest set of its fellows entailing it.
+      smallest set of its fellows entailing it. The axioms themselves
+      always sit in the candidate pool — a first principle is an
+      assumable premise whether or not it was listed among the
+      beliefs — though any warrant drawn purely from axioms or
+      already-derived beliefs would have made the belief *derived*,
+      so every warrant here still contains at least one rest belief.
     - *ungrounded*: everything else — a belief with no route back to
       a first principle, the infinite-regress symptom.
+
+    Warrants are computed by ``logic.explain``'s exponential subset
+    search, bounded by ``MAX_ATOMS``: on belief sets too large to
+    enumerate, an uncomputable warrant counts as absent — the belief
+    lands *ungrounded* and circularity may be under-reported rather
+    than the audit failing outright.
     """
     axioms = foundations.axioms
     beliefs = frozenset(beliefs)
@@ -130,14 +141,25 @@ def audit(
     # Justification among the non-derived beliefs: b is grounded by
     # others if some subset of the rest entails it. Cycles in that
     # relation are circular justification; nodes unreachable from
-    # any axiom-touching node are ungrounded.
+    # any axiom-touching node are ungrounded. First principles join
+    # the candidate pool — they are premises by definition — but a
+    # warrant made only of axioms/derived members would contradict
+    # b's membership in ``rest``, so supports still route through
+    # contingent beliefs.
+    pool = beliefs | axioms
     support_of: dict[Formula, frozenset[Formula]] = {}
     for b in rest:
         # The warrant within the set: the minimal subset of the OTHER
-        # beliefs that alone entails b — explain's kb stays empty so
-        # the support is what does the justifying, not the assumed set.
-        others = beliefs - {b}
-        support_of[b] = explain((), b, others) or frozenset()
+        # candidates that alone entails b — explain's kb stays empty
+        # so the support is what does the justifying, not the
+        # assumed set.
+        others = pool - {b}
+        try:
+            support_of[b] = explain((), b, others) or frozenset()
+        except ValueError:
+            # Beyond the mental-model bound — treat the warrant as
+            # absent (ungrounded) rather than crash the whole audit.
+            support_of[b] = frozenset()
 
     # Walk the justification graph; a cycle is any node that reaches
     # itself through support edges.

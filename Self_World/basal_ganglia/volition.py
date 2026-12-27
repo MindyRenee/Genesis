@@ -192,6 +192,11 @@ class VolitionMixin:
             "creativity": creativity,
             "concept_growth": concept_growth,
             "open_problems": self._open_problem_signal(),
+            # Speech-evoked orienting: a person nearby is the strongest
+            # pull on gaze — the superior colliculus orients toward the
+            # voice. Exponential recency (~30 s time constant) so the
+            # pull fades as the exchange goes quiet.
+            "social_orient": math.exp(-self._social_orient_age() / 30.0),
         }
         return {
             **appetitive,
@@ -218,6 +223,44 @@ class VolitionMixin:
             logger.debug(f"mind.volition._chemical_signals: {e!r}")
             return {}
         return {f"chem_{name}": _finite_or(level, 0.0) for name, level in chemicals.items()}
+
+    def _social_orient_age(self) -> float:
+        """Seconds since the freshest evidence of a person nearby.
+
+        Sources: addressed interaction (``_last_interaction_time``)
+        and the world model's user/voice presences — ``hear_user``
+        and ``hear_overheard`` both stamp ``last_seen``, so speech
+        she merely overheard orients her gaze exactly like speech
+        aimed at her. Face presences are deliberately excluded:
+        their ``last_seen`` is refreshed by her own looks, so
+        including them would let one glance perpetuate the next —
+        orienting must be pulled by the world, not by herself.
+        """
+        now = time.time()
+        age = now - self._last_interaction_time
+        world = getattr(self, "world", None)
+        if world is not None:
+            try:
+                from temporal_lobe.presence import PresenceKind
+
+                for p in world.presences():
+                    if p.kind in (PresenceKind.USER, PresenceKind.VOICE):
+                        age = min(age, now - p.last_seen)
+            except Exception as e:  # noqa: BLE001
+                logger.debug(f"mind.volition._social_orient_age: {e!r}")
+        return max(0.0, age)
+
+    def _drowsy_eyes_open(self) -> bool:
+        """Whether a drowsy (awake-side hypnagogic) glance is permitted.
+
+        Responsiveness persists through sleep onset (Ogilvie 1989) and
+        the awake-side transition keeps the relay passing light — a
+        drowsy glance at whoever is talking is the same class of
+        response as answering them. Established sleep (including
+        N1-asleep, where the optic relay is genuinely closed) and
+        meditation stay fully gated.
+        """
+        return self.is_hypnagogic and not self._is_sleeping
 
     def _drive_signals(self) -> dict[str, float]:
         """The maintenance-channel drive inputs as finite signal magnitudes."""
@@ -444,7 +487,14 @@ class VolitionMixin:
         # admitted while she is under, whatever the urge levels say;
         # the urges keep accumulating and discharge on waking.
         if self.is_resting:
-            return []
+            # Awake-side hypnagogia keeps one channel open: the look
+            # urge. Every other urge stays held until the state
+            # resolves — the urges keep accumulating and discharge
+            # on waking.
+            if self._drowsy_eyes_open():
+                ready = [r for r in ready if r == "look"]
+            else:
+                return []
         # Gate heavy CPU activities on learning posture
         posture = self._get_current_posture()
         from genesis_client.types import LEARNING_POSTURE_PROTECTIVE
@@ -1104,7 +1154,7 @@ class VolitionMixin:
         N1/N2 can be alpha/theta-dominant.
 
         """
-        if self.is_resting:
+        if self.is_resting and not self._drowsy_eyes_open():
             return
         # A live optic nerve lets her look; only total darkness vetoes
         # the urge. The screen eye is a second afferent — when the
@@ -1125,7 +1175,15 @@ class VolitionMixin:
                 return  # deep rest — eyes closed, no visual input
         except Exception as e:  # noqa: BLE001
             logger.debug(f"mind.volition._perform_look: {e!r}")
-        nerve = "screen" if (screen_live and random.random() < 0.35) else "optic"
+        # A recently-present person is in the room, not at the screen —
+        # orienting glances go to the optic nerve while the exchange is
+        # warm; the desktop eye gets its wandering only once it cools.
+        user_recent = self._social_orient_age() < 60.0
+        nerve = (
+            "screen"
+            if (screen_live and not user_recent and random.random() < 0.35)
+            else "optic"
+        )
         try:
             scene = self.vision.see(
                 client=self.client,

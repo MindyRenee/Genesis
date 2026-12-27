@@ -13,10 +13,9 @@ oscillators so cross-region locking is a measured quantity rather
 than an assumed one. The claim that high gamma
 and high phase-locking value (PLV) correspond to "cognitive access"
 is a heuristic gating rule inspired by the global neuronal workspace
-hypothesis, not a validated cognition marker. The citations
-(Canolty & Knight, 2010) refer to the empirical phenomena that
-motivated the design, not to claims that this oscillator reproduces
-them.
+hypothesis. The citations (Canolty & Knight, 2010) refer to the empirical 
+phenomena that motivated the design, not to claims that this oscillator 
+reproduces them.
 
 Biological rhythms involve distributed circuits and correlate with
 multiple tasks and states, not one-to-one cognitive labels. The

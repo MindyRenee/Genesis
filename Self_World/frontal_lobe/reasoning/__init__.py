@@ -1,7 +1,12 @@
 """Reasoning bundle — reasoning, decision-making, and theory of mind.
 
 This package bundles Genesis's reasoning subsystems into a coherent
-unit. Consumers import from here rather than individual modules.
+curated surface: the headline engines and knowledge types are
+re-exported here for convenience, while helpers and generic names
+(``Model``, ``World``, ``status``…) stay reachable only via their
+submodules — several consumers path-import deliberately, and
+``math_reasoning``/``method_library`` are never re-exported at all.
+``__all__`` is the contract for star imports.
 
 Core engines:
     reasoner.py — Reasoner, ReasoningType, ReasoningResult,
@@ -20,6 +25,9 @@ Core engines:
         (domain-general task recognition and skill reuse)
 
 Knowledge and evaluation:
+    deductive.py — the validity-checking layer: sentential,
+        categorical, relational, and bounded first-order deduction
+        (parse_fol, first_order, relational_deduce)
     logic.py — formula AST, deduction, satisfiability, syllogisms
     modal.py — possible worlds, counterparts, supervenience,
         recombination, Humean mosaic
@@ -102,6 +110,26 @@ from .decision import (
     DecisionMaker,
     DecisionOutcome,
     ResourceState,
+)
+from .deductive import (
+    DEFAULT_RELATION_RULES,
+    FAll,
+    FAnd,
+    FAtom,
+    FExists,
+    FIff,
+    FFormula,
+    FImpl,
+    FNot,
+    FOr,
+    Fact,
+    RelationRule,
+    RelationalClosure,
+    first_order,
+    first_order_verify,
+    parse_fol,
+    relational_closure,
+    relational_deduce,
 )
 from .drift_diffusion import (
     DecisionResult,
@@ -246,11 +274,22 @@ __all__ = [
     "DecisionOutcome",
     "DecisionResult",
     "Deduction",
+    "DEFAULT_RELATION_RULES",
     "DriftDiffusionModel",
     "EffectPrediction",
     "EvidenceAccumulator",
     "EvidenceItem",
     "ExampleInductor",
+    "FAll",
+    "FAnd",
+    "FAtom",
+    "FExists",
+    "FFormula",
+    "FIff",
+    "FImpl",
+    "FNot",
+    "FOr",
+    "Fact",
     "Formula",
     "Foundations",
     "GoalCondition",
@@ -283,6 +322,8 @@ __all__ = [
     "ReasoningResult",
     "ReasoningStrategy",
     "ReasoningType",
+    "RelationRule",
+    "RelationalClosure",
     "ResourceState",
     "RevisionRecord",
     "RuleStatus",
@@ -322,6 +363,8 @@ __all__ = [
     "entails",
     "expand",
     "explain",
+    "first_order",
+    "first_order_verify",
     "humean",
     "iff",
     "implies",
@@ -333,11 +376,14 @@ __all__ = [
     "not_",
     "or_",
     "parse",
+    "parse_fol",
     "pluriverse",
     "possibly",
     "ramsey",
     "recombine",
     "recombining",
+    "relational_closure",
+    "relational_deduce",
     "revise",
     "satisfiable",
     "supervenes",

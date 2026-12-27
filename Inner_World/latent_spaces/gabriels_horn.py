@@ -85,6 +85,7 @@ import hashlib
 import json
 import math
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -520,7 +521,11 @@ class GabrielHornMemory:
             return text
         return text[: budget - 1] + "…"
 
-    def consolidate(self, decay: float = 0.05) -> int:
+    def consolidate(
+        self,
+        decay: float = 0.05,
+        should_stop: Callable[[], bool] | None = None,
+    ) -> int:
         """Sleep consolidation: momentum inbound, rest beyond the origin.
 
         Encode-side episodes drift toward the origin at a steady
@@ -534,6 +539,13 @@ class GabrielHornMemory:
         at the crossing overshoot, payload and bucket weight stay at
         throat fidelity. Every fidelity loss is a function of
         ``(|x|, r, mouth_x)`` and happens at the center.
+
+        ``should_stop`` is polled every few hundred episodes; when it
+        reports True the pass abandons the remainder *safely* — each
+        unprocessed episode is placed back at its original coordinate
+        (mirror-side traces keep their throat read), so a stopped
+        consolidation loses momentum, never episodes. The next sleep
+        transition simply consolidates them then.
         """
         step = max(0.0, float(decay))
         if step <= 0.0 or not self._coords:
@@ -544,7 +556,7 @@ class GabrielHornMemory:
         self._coords.clear()
         self._vec_cache.clear()
         moved = 0
-        for c in old:
+        for i, c in enumerate(old):
             rec = self._records.get(c.episode_id)
             if c.horn == 0:
                 # Encode side: steady drift toward the origin —
@@ -585,6 +597,26 @@ class GabrielHornMemory:
                 # preserved at the crossing.
                 v_override = self._throat_trace.get(c.episode_id)
             self._place(c.episode_id, new_x, c.theta, horn=horn, v_override=v_override)
+            if (
+                should_stop is not None
+                and (i & 0xFF) == 0xFF
+                and should_stop()
+            ):
+                # Abandon the remainder — but never lose it: every
+                # unprocessed episode goes back at its original
+                # coordinate, mirror-side traces keeping their throat
+                # read. Consolidation is opportunistic; the next
+                # transition finishes what this one started.
+                for rest in old[i + 1 :]:
+                    rv = (
+                        self._throat_trace.get(rest.episode_id)
+                        if rest.horn == 1
+                        else None
+                    )
+                    self._place(
+                        rest.episode_id, rest.x, rest.theta, horn=rest.horn, v_override=rv
+                    )
+                return i + 1
         return len(old)
 
     # ── persistence ─────────────────────────────────────────────────

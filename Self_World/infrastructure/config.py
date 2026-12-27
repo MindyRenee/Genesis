@@ -145,6 +145,11 @@ class VolitionConfig:
                     "chem_orexin": 0.005,
                     "chem_histamine": 0.004,
                     "curiosity": 0.005,
+                    # A person nearby — addressed or merely overheard —
+                    # is the strongest gaze pull there is: orient
+                    # toward the voice, not just toward whatever is
+                    # salient.
+                    "social_orient": 0.020,
                     "chem_adenosine": -0.010,
                     "chem_melatonin": -0.006,
                 },
