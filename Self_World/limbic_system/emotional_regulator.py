@@ -1546,11 +1546,11 @@ class EmotionalRegulator:
         # Optional reusable action-feedback learner. Impulses are actions:
         # the regulator predicts the post-impulse chemical level, sends the
         # impulse, then independently reads the daemon state and learns the
-        # discrepancy. Batched during each regulation cycle so feedback adds
-        # at most two state reads per cycle.
+        # discrepancy. Each impulse is observed immediately — an impulse is
+        # a transient perturbation, so a read deferred to the end of the
+        # regulation cycle measures the decayed residue, not the delivered
+        # bump, and every impulse would learn a systematic under-prediction.
         self._action_feedback: ActionFeedback | None = None
-        self._body_snapshot: dict[str, float] | None = None
-        self._body_attempts: list[tuple[ActionAttempt, str, float, float, bool]] = []
         self._amygdala: Any = None
 
     def set_action_feedback(self, engine: ActionFeedback | None) -> None:
@@ -1792,18 +1792,12 @@ class EmotionalRegulator:
         # The felt calm lives on the interoceptive state — the
         # chemical vector the felt state already carries.
         self._interoception.update_chemicals(getattr(emotion, "chemicals", None))
-        if self._action_feedback is not None:
-            self._body_snapshot = self._chemical_levels()
-            self._body_attempts = []
 
-        try:
-            self._regulate_cognitive_load(actions)
-            self._regulate_hpa_axis(emotion, is_sleeping, actions)
-            self._regulate_homeostatic(emotion, is_sleeping, actions)
-            self._regulate_state_specific(emotion, actions)
-            self._regulate_interoception(actions)
-        finally:
-            self._observe_body_attempts()
+        self._regulate_cognitive_load(actions)
+        self._regulate_hpa_axis(emotion, is_sleeping, actions)
+        self._regulate_homeostatic(emotion, is_sleeping, actions)
+        self._regulate_state_specific(emotion, actions)
+        self._regulate_interoception(actions)
 
         # Chronic allostatic load is the deepest explanation available
         # for an elevated state — sustained wear across endocrine,
@@ -2499,18 +2493,21 @@ class EmotionalRegulator:
         self._send_impulse(chem, amount, raw=True)
 
     def _send_impulse(self, chem: int, amount: float, *, raw: bool) -> None:
-        """Send an impulse and close the action-feedback loop."""
+        """Send an impulse and close the action-feedback loop.
+
+        The observation happens immediately: the impulse lands in the
+        daemon's chemical level synchronously, so the post-impulse read
+        captures the delivered bump before homeostasis decays it. Each
+        impulse also gets its own ``before`` — several impulses to the
+        same chemical inside one regulation cycle must not share a
+        stale baseline.
+        """
         if not self._neuro_impulse:
             return
         attempt: ActionAttempt | None = None
         before = 0.0
-        deferred = False
         if self._action_feedback is not None:
-            snapshot = self._body_snapshot
-            if snapshot is None:
-                snapshot = self._chemical_levels()
-            else:
-                deferred = True
+            snapshot = self._chemical_levels()
             if snapshot is not None:
                 chem_name = CHEM_NAMES.get(chem, str(chem))
                 before = snapshot.get(chem_name, 0.0)
@@ -2524,20 +2521,15 @@ class EmotionalRegulator:
             success = False
         if attempt is None:
             return
-        if deferred:
-            self._body_attempts.append(
-                (attempt, CHEM_NAMES.get(chem, str(chem)), before, amount, success)
-            )
-        else:
-            after = self._chemical_levels()
-            self._observe_body_attempt(
-                attempt,
-                CHEM_NAMES.get(chem, str(chem)),
-                before,
-                amount,
-                success,
-                after,
-            )
+        after = self._chemical_levels()
+        self._observe_body_attempt(
+            attempt,
+            CHEM_NAMES.get(chem, str(chem)),
+            before,
+            amount,
+            success,
+            after,
+        )
 
     def _begin_body_attempt(
         self,
@@ -2604,17 +2596,6 @@ class EmotionalRegulator:
             summary=f"{chem_name}:{before:.3f}->{actual_level:.3f}",
         )
         self._action_feedback.observe(attempt, actual)
-
-    def _observe_body_attempts(self) -> None:
-        """Observe all impulses from one regulation cycle in one read."""
-        pending = self._body_attempts
-        self._body_attempts = []
-        self._body_snapshot = None
-        if not pending or self._action_feedback is None:
-            return
-        after = self._chemical_levels()
-        for attempt, chem_name, before, amount, success in pending:
-            self._observe_body_attempt(attempt, chem_name, before, amount, success, after)
 
     def _chemical_levels(self) -> dict[str, float] | None:
         """Read the daemon's authoritative chemical vector."""
@@ -2746,14 +2727,15 @@ class EmotionalRegulator:
         """Calm herself — the parasympathetic cascade she performs.
 
         Calm is chemicals under her control: she raises the
-        inhibitory-contentment tone (GABA, serotonin, endocannabinoid
-        — the stress brake whose mobilization terminates HPA
-        responding) and withdraws the alerting tone (norepinephrine,
-        glutamate, orexin, histamine — reciprocal innervation, so a
-        parasympathetic state means the LC and the wake-stabilizing
-        systems go quiet rather than merely stop being excited). The
-        impulses go through ``_impulse``, so allostatic dampening
-        applies — this is her regulation, not an override.
+        primary inhibitory-contentment tone (GABA, serotonin —
+        the stress brake whose mobilization terminates HPA
+        responding). The endocannabinoid rise and the withdrawal of
+        alerting tone (norepinephrine, glutamate, orexin, histamine —
+        reciprocal innervation) are downstream effects that propagate
+        through the daemon's 18x18 coupling matrix rather than being
+        sent directly. The impulses go through ``_impulse``, so
+        allostatic dampening applies — this is her regulation, not an
+        override.
 
         The measured-rest arm in ``_regulate_interoception`` calls
         this while the body reports cpuidle rest and her own chemical

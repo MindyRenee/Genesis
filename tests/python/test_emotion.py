@@ -14,7 +14,6 @@ from genesis_client.protocol import (
     CHEM_DOPAMINE,
     CHEM_GABA,
     CHEM_HISTAMINE,
-    CHEM_NOREPINEPHRINE,
     CHEM_SEROTONIN,
 )
 from genesis_client.types import NeuroSummary
@@ -189,14 +188,17 @@ def test_maintenance_low_alertness_skipped_when_drowsy() -> None:
 
 
 def test_stress_breaks_feedback_loop() -> None:
-    """When stressed, it crashes cortisol and NE simultaneously."""
+    """When stressed, it drives primary inhibitory/serotonergic tone.
+
+    The HPA crash (cortisol, NE) is not sent directly — downstream
+    suppression propagates through the daemon's 18x18 coupling matrix.
+    """
     reg, impulses = capture_impulses()
     emotion = make_emotion(label="stressed", alertness=0.85, valence=-0.3, plasticity=0.3)
     reg._regulate(emotion)
     amounts = chem_amounts(impulses)
-    assert amounts.get(CHEM_CORTISOL, 0) <= -1.0, f"Expected cortisol crash, got {amounts}"
-    assert amounts.get(CHEM_NOREPINEPHRINE, 0) <= -1.0, f"Expected NE crash, got {amounts}"
     assert amounts.get(CHEM_GABA, 0) > 0, f"Expected GABA boost, got {amounts}"
+    assert amounts.get(CHEM_SEROTONIN, 0) > 0, f"Expected serotonin boost, got {amounts}"
 
 
 def test_overwhelmed_stronger_intervention() -> None:
@@ -207,8 +209,10 @@ def test_overwhelmed_stronger_intervention() -> None:
     emotion = make_emotion(label="overwhelmed", alertness=0.75, valence=-0.15, plasticity=0.3)
     reg._regulate(emotion)
     amounts = chem_amounts(impulses)
-    assert amounts.get(CHEM_GABA, 0) >= 0.5, f"Expected strong GABA, got {amounts}"
-    assert amounts.get(CHEM_CORTISOL, 0) <= -1.0, f"Expected cortisol crash, got {amounts}"
+    # Hill-saturated at social_modulation=1.0: 0.5*0.8 = 0.4 GABA,
+    # 0.3*0.8 = 0.24 serotonin — stronger than the stressed branch.
+    assert amounts.get(CHEM_GABA, 0) >= 0.35, f"Expected strong GABA, got {amounts}"
+    assert amounts.get(CHEM_SEROTONIN, 0) > 0, f"Expected serotonin, got {amounts}"
 
 
 def test_drowsy_strong_wake_up() -> None:
@@ -232,7 +236,7 @@ def test_sleeping_boosts_bdnf() -> None:
 
 
 def test_anxious_eases_anxiety() -> None:
-    """When anxious, it boosts GABA and reduces cortisol."""
+    """When anxious, it boosts primary inhibitory tone (GABA)."""
     reg, impulses = capture_impulses()
     emotion = make_emotion(
         label="anxious",
@@ -244,7 +248,7 @@ def test_anxious_eases_anxiety() -> None:
     reg._regulate(emotion)
     amounts = chem_amounts(impulses)
     assert amounts.get(CHEM_GABA, 0) > 0, f"Expected GABA boost, got {amounts}"
-    assert amounts.get(CHEM_CORTISOL, 0) < 0, f"Expected cortisol reduction, got {amounts}"
+    # Cortisol suppression is downstream — the daemon's coupling matrix.
 
 
 # ── Layer interaction tests ────────────────────────────────────
@@ -258,10 +262,10 @@ def test_stress_also_gets_plasticity_maintenance() -> None:
     amounts = chem_amounts(impulses)
     # Layer 1: plasticity maintenance
     assert amounts.get(CHEM_BDNF, 0) > 0, f"Expected BDNF from maintenance, got {amounts}"
-    # Layer 2: stress intervention
-    assert amounts.get(CHEM_CORTISOL, 0) <= -1.0, (
-        f"Expected cortisol crash from intervention, got {amounts}"
-    )
+    # Layer 2: stress intervention — primary inhibitory/serotonergic
+    # tone; HPA suppression propagates via the coupling matrix.
+    assert amounts.get(CHEM_GABA, 0) > 0, f"Expected GABA from intervention, got {amounts}"
+    assert amounts.get(CHEM_SEROTONIN, 0) > 0, f"Expected serotonin, got {amounts}"
 
 
 def test_good_state_no_intervention() -> None:
@@ -1751,25 +1755,22 @@ def test_update_chemicals_composes_calm(tmp_path) -> None:
 
 
 def test_settle_sends_parasympathetic_cascade() -> None:
-    """settle() authors the calm: inhibitory up, alerting withdrawn."""
+    """settle() authors the calm: primary inhibitory/serotonergic tone up.
+
+    Endocannabinoid rise and alerting-tone withdrawal are downstream
+    effects — they propagate through the daemon's coupling matrix.
+    """
     regulator, impulses = capture_impulses()
     regulator.settle(1.0)
 
     amounts = chem_amounts(impulses)
-    from genesis_client.protocol import (
-        CHEM_ENDOCANNABINOID,
-        CHEM_GLUTAMATE,
-        CHEM_OREXIN,
-    )
 
-    for chem in (CHEM_GABA, CHEM_SEROTONIN, CHEM_ENDOCANNABINOID):
+    for chem in (CHEM_GABA, CHEM_SEROTONIN):
         assert amounts.get(chem, 0.0) > 0.0, f"{chem} not raised"
-    for chem in (CHEM_NOREPINEPHRINE, CHEM_GLUTAMATE, CHEM_OREXIN, CHEM_HISTAMINE):
-        assert amounts.get(chem, 0.0) < 0.0, f"{chem} not withdrawn"
 
 
 def test_settle_scales_with_intensity() -> None:
-    """A half-depth settle emits a half-strength cascade."""
+    """A half-depth settle emits a weaker cascade (Hill-saturated, not linear)."""
     regulator, impulses = capture_impulses()
     regulator.settle(0.5)
     half = chem_amounts(impulses)
@@ -1778,7 +1779,8 @@ def test_settle_scales_with_intensity() -> None:
     regulator.settle(1.0)
     full = chem_amounts(impulses)
 
-    assert full[CHEM_GABA] == pytest.approx(2.0 * half[CHEM_GABA])
+    # hill(s) = s²/(0.25+s²): hill(0.5)=0.5, hill(1.0)=0.8 → 1.6×, not 2×.
+    assert full[CHEM_GABA] == pytest.approx(1.6 * half[CHEM_GABA])
 
 
 def test_measured_rest_settles_when_not_calm(monkeypatch) -> None:
@@ -1807,11 +1809,11 @@ def test_measured_rest_settles_when_not_calm(monkeypatch) -> None:
     regulator._regulate_interoception([])
 
     amounts = chem_amounts(impulses)
-    from genesis_client.protocol import CHEM_ENDOCANNABINOID
 
     assert amounts.get(CHEM_GABA, 0.0) > 0.0, "rest should settle her"
-    assert amounts.get(CHEM_ENDOCANNABINOID, 0.0) > 0.0
-    assert amounts.get(CHEM_NOREPINEPHRINE, 0.0) < 0.0
+    assert amounts.get(CHEM_SEROTONIN, 0.0) > 0.0
+    # Endocannabinoid rise and NE withdrawal are downstream — the
+    # daemon's coupling matrix owns those.
     assert regulator.last_cause == "interoception_rest"
 
 
