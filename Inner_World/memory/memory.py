@@ -439,6 +439,7 @@ class MemorySystem:
         get_emotion: Callable[[], EmotionalState | list[float]] | None = None,
         *,
         config: MemoryConfig | None = None,
+        horn: Any | None = None,
     ) -> None:
         """Initialize the memory engine with client, network, and emotion callback."""
         self.client = client
@@ -497,6 +498,10 @@ class MemorySystem:
         #   never overrides semantic order on its own.
         self.somatic_provider: Callable[[], dict[str, float] | None] | None = None
         self.somatic_weight: float = 0.15
+        # The Gabriel's horn store, when wired: every deliberate
+        # episode is also superposed into the horn's mouthpieces —
+        # the horn is the episodic store, not an index over one.
+        self.horn = horn
 
         # Emotional memory (amygdala-dependent): tags memories with
         # emotional context and prioritises emotionally congruent
@@ -638,8 +643,9 @@ class MemorySystem:
         # daemon store see the same values.
         if emotional_tag is not None:
             emotional_tag = [_finite_or(v, 0.5) for v in emotional_tag]
+        store_ts = int(time.time() * 1000)
         eid, stamped_tag = self.client.store_episode(
-            timestamp=int(time.time() * 1000),
+            timestamp=store_ts,
             event_type=event_type,
             source_module=source_module,
             salience=salience,
@@ -648,6 +654,19 @@ class MemorySystem:
         )
         if eid is None:
             return False
+        if self.horn is not None:
+            try:
+                self.horn.store_episode(
+                    eid,
+                    timestamp=store_ts,
+                    text=text,
+                    salience=salience,
+                    emotional_tag=emotional_tag,
+                    event_type=event_type,
+                    source_module=source_module,
+                )
+            except Exception as e:  # noqa: BLE001
+                logger.debug(f"horn.store_episode: {e!r}")
         if stamped_tag is not None:
             # The daemon stamped the tag from its live effective
             # levels — the record carries exactly what was stored.

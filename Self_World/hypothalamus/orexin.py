@@ -207,7 +207,7 @@ Python modules that send orexin impulses:
       overstimulation (with GABA/GLU/NE/HIST reductions — channeling
       arousal, not suppressing affect); −0.02·scale calming
       cascade
-    - self/sleep.py: +0.10 on wake, −0.10 on sleep onset
+    - sleep/wake_cycle.py: +0.10 on wake, −0.10 on sleep onset
     - hypothalamus/transduction.py: wave-driven release (beta band
       power, wave_sign = +1)
     - src/state/neurochemical.rs: network-driven release
@@ -230,7 +230,7 @@ Python modules that read orexin:
 Typical impulse scenarios:
     - Calming overstimulation: −0.02 (emotional_regulator)
     - Calming cascade: −0.02·scale (emotional_regulator)
-    - Wake/sleep transitions: ±0.10 (self/sleep.py)
+    - Wake/sleep transitions: ±0.10 (sleep/wake_cycle.py)
     - Beta-band dominance: wave-driven, capped at 0.02/beat
       (transduction.py)
 """

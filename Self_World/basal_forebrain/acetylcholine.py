@@ -284,7 +284,7 @@ Python modules that read ACh:
       ACh -> sensory precision gain on prediction errors
     - self/self_model.py: present-moment awareness
     - brainstem/architecture.py: sleep-depth target (-0.14 * ACh)
-    - self/sleep.py: _read_sleep_chemistry
+    - sleep/wake_cycle.py: _read_sleep_chemistry
     - temporal_lobe/concepts/dynamics.py: ACh focuses activation
       (winner-take-all sharpening)
     - Inner_World/sleep/inner_life.py: REM/dream-stage detection,

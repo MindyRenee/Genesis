@@ -85,7 +85,7 @@ def test_region_directory_attribution():
         (("frontal_lobe", "autonomous.py"), MODULE_INTENTION),
         (("temporal_lobe", "morphology.py"), MODULE_LANGUAGE),
         (("perception", "core.py"), MODULE_SENSORY),
-        (("parietal_lobe", "agency.py"), MODULE_SENSORY),
+        (("parietal_lobe", "parietal.py"), MODULE_SENSORY),
         (("thalamus", "relay.py"), MODULE_ATTENTION),
         (("limbic_system", "amygdala.py"), MODULE_EMOTION),
         (("brainstem", "metronome.py"), MODULE_EMOTION),
@@ -119,11 +119,9 @@ def test_nested_subsystem_directories():
     assert _module_of_filename(_region("temporal_lobe", "concepts", "network.py")) == MODULE_MEMORY
 
 
-def test_region_root_topology():
-    """Self_World/topology.py — the organism's wiring map — attributes to
-    metacognition, while the same basename inside a region keeps the
-    region's own attribution."""
-    assert _module_of_filename(_region("topology.py")) == MODULE_METACOGNITION
+def test_nested_topology_basename():
+    """The topology basename inside a region keeps the region's own
+    attribution — it is the concept kind, not a root-level map."""
     assert _module_of_filename(_region("temporal_lobe", "concepts", "topology.py")) == MODULE_MEMORY
 
 
@@ -142,7 +140,9 @@ def test_file_modules_override_region():
         (("limbic_system", "emotional_regulator.py"), MODULE_EMOTION),
         (("limbic_system", "emotion.py"), MODULE_EMOTION),
         (("brainstem", "module_sampler.py"), MODULE_METACOGNITION),
-        (("self", "sleep.py"), MODULE_DREAMING),
+        (("sleep", "wake_cycle.py"), MODULE_DREAMING),
+        (("temporal_lobe", "concepts", "vq_codebook.py"), MODULE_MEMORY),
+        (("temporal_lobe", "wordnet_dictionary.py"), MODULE_MEMORY),
         (("basal_ganglia", "volition.py"), MODULE_INTENTION),
         (("parietal_lobe", "abstract_reasoning.py"), MODULE_REASONING),
         (("parietal_lobe", "attention.py"), MODULE_ATTENTION),
@@ -156,8 +156,6 @@ def test_support_packages_attributed():
     resolves them by import, not by region relpath."""
     persistence = _sibling("infrastructure", "persistence.py")
     assert _module_of_filename(persistence) == MODULE_MEMORY
-    codebook = _sibling("infrastructure", "vq_codebook.py")
-    assert _module_of_filename(codebook) == MODULE_MEMORY
     # An infrastructure file without a named module is support
     # machinery — metacognition by default.
     config = _sibling("infrastructure", "config.py")

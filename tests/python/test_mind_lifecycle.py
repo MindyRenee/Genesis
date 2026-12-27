@@ -1041,9 +1041,11 @@ def test_restore_sleep_state_engages_sleep_mechanism():
         by_chem = dict(sent)
         assert by_chem.get(CHEM_MELATONIN, 0.0) > 0.0
         assert by_chem.get(CHEM_GABA, 0.0) > 0.0
-        assert by_chem.get(CHEM_OREXIN, 0.0) < 0.0
-        assert by_chem.get(CHEM_HISTAMINE, 0.0) < 0.0
-        assert by_chem.get(CHEM_NOREPINEPHRINE, 0.0) < 0.0
+        # Wake-side withdrawal (orexin, histamine, NE) is delegated to
+        # the daemon's coupling matrix — the cascade sends only the
+        # primary sleep-onset drives.
+        for chem in (CHEM_OREXIN, CHEM_HISTAMINE, CHEM_NOREPINEPHRINE):
+            assert by_chem.get(chem, 0.0) == 0.0
 
 
 def test_engage_restored_sleep_noop_when_awake():

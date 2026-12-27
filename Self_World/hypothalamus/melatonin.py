@@ -220,7 +220,7 @@ impulses are attenuated by the vesicular release pool and bounded
 by the level velocity limit and the global [0, 1] level clamp.
 
 Python modules that send melatonin impulses:
-    - self/sleep.py: +0.10 on sleep onset, −0.10 on wake
+    - sleep/wake_cycle.py: +0.10 on sleep onset, −0.10 on wake
     - hypothalamus/transduction.py: wave-driven release (delta
       band power, wave_sign = +1)
     - src/state/neurochemical.rs: pineal secretion model driven by
@@ -228,7 +228,7 @@ Python modules that send melatonin impulses:
       MELATONIN_SECRETION_RATE approach to peak_level 0.80)
 
 Python modules that read melatonin:
-    - self/sleep.py: circadian wake-rescue — melatonin ≥
+    - sleep/wake_cycle.py: circadian wake-rescue — melatonin ≥
       WAKE_RESCUE_MELATONIN (0.30) reads as deep-night drive and
       blocks non-user-initiated forced wake; sleep timing and
       circadian phase reporting
@@ -243,7 +243,7 @@ Python modules that read melatonin:
       baseline
 
 Typical impulse scenarios:
-    - Sleep onset: +0.10; wake: −0.10 (self/sleep.py)
+    - Sleep onset: +0.10; wake: −0.10 (sleep/wake_cycle.py)
     - Delta-band dominance: wave-driven, capped at 0.02/beat
       (transduction.py)
     - Circadian night window: pineal secretion approach in Rust

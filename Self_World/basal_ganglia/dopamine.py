@@ -301,7 +301,7 @@ Python modules that send dopamine impulses:
       memory_store.py): reward prediction error via get_dopamine_signal()
     - vision.py: recognition/salience reward
     - parietal_lobe/agency.py, cerebellum/predictive.py,
-      frontal_lobe/autonomous.py, self/sleep.py: domain events
+      frontal_lobe/autonomous.py, sleep/wake_cycle.py: domain events
 
 Python modules that read dopamine:
     - limbic_system/emotion.py: maps to EmotionalState (valence, arousal)

@@ -36,7 +36,7 @@ from thalamus.events import HypnagogicState
 
 def _rest_mind(sleeping=False, meditating=False, hypnagogic=None, stage=None):
     """A bare SleepMixin carrying just the state the gate reads."""
-    from self.sleep import SleepMixin
+    from sleep.wake_cycle import SleepMixin
 
     mind = SleepMixin.__new__(SleepMixin)
     mind._is_sleeping = sleeping
@@ -84,7 +84,7 @@ def test_is_resting_meditation_is_not_hypnagogic():
 def _volition_mind(sleeping=False, meditating=False, hypnagogic=None, stage=None):
     """A bare mind composing the two mixins the gate path reads."""
     from basal_ganglia.volition import VolitionMixin
-    from self.sleep import SleepMixin
+    from sleep.wake_cycle import SleepMixin
 
     class _GateMind(SleepMixin, VolitionMixin):
         pass

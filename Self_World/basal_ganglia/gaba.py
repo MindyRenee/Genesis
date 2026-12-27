@@ -222,7 +222,7 @@ Typical impulse scenarios (emotional_regulator.py):
       path sends oxytocin + dopamine only, no GABA)
     - Overwhelm reset: +0.5 * social_modulation
     - Hidden-stress self-regulation: +0.10 (raw impulse)
-    - Sleep onset (self/sleep.py): +0.10
+    - Sleep onset (sleep/wake_cycle.py): +0.10
 """
 
 from __future__ import annotations

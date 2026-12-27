@@ -976,10 +976,10 @@ def test_sleep_aid_enters_sleep_state():
 
 
 def test_sleep_aid_emits_correct_impulses():
-    """sleep_aid() sends the endogenous sleep cascade — the circadian
-    signal up, the wake side's stabilizers withdrawn — and relieves the
-    HPA drive (cortisol). No held drive reaches the network; the
-    chemistry crosses it on the body's own time constant."""
+    """sleep_aid() sends the primary sleep-onset drives — the circadian
+    signal up, VLPO GABA up, and the HPA drive (cortisol) relieved —
+    and relieves the HPA drive (cortisol). Wake-side withdrawal is
+    delegated to the daemon's coupling matrix, not sent directly."""
     from genesis_client.protocol import (
         CHEM_CORTISOL,
         CHEM_GABA,
@@ -999,24 +999,32 @@ def test_sleep_aid_emits_correct_impulses():
         assert impulses.get(CHEM_MELATONIN, 0.0) > 0.0, "circadian sleep signal missing"
         assert impulses.get(CHEM_GABA, 0.0) > 0.0, "VLPO-transmitter support missing"
         for chem in (CHEM_OREXIN, CHEM_HISTAMINE, CHEM_NOREPINEPHRINE):
-            assert impulses.get(chem, 0.0) < 0.0, (
-                f"wake-side chem {chem} must be withdrawn for sleep"
+            assert impulses.get(chem, 0.0) == 0.0, (
+                f"wake-side chem {chem} is withdrawn by the coupling matrix, not driven directly"
             )
 
 
-def test_sleep_aid_pushes_strongly_toward_sleep():
-    """The cascade must withdraw the switch's stabilizer: orexin is
-    the wake side's latch (its loss is the orexin-loss signature), so a
-    sleep attempt pulls it below baseline, not nudges it."""
-    from genesis_client.protocol import CHEM_OREXIN
+def test_sleep_aid_sends_primary_sleep_drives():
+    """The attempt's direct drive is the endogenous sleep cascade's
+    primary signals: melatonin (circadian night signal) and GABA
+    (VLPO's own transmitter) at full impulse strength. Orexin — the
+    wake side's latch — is withdrawn through the coupling matrix, so
+    no direct orexin impulse is expected."""
+    from genesis_client.protocol import CHEM_GABA, CHEM_MELATONIN, CHEM_OREXIN
 
     with tempfile.TemporaryDirectory() as data_dir:
         mind = _make_mind_sleep_aid(data_dir)
         mind.sleep_aid()
         mock = mind.client  # type: ignore[assignment]
         impulses = dict(mock.impulses)
-        assert impulses.get(CHEM_OREXIN, 0.0) <= -0.10, (
-            f"orexin withdrawal {impulses.get(CHEM_OREXIN)} too weak to unlatch the switch"
+        assert impulses.get(CHEM_MELATONIN, 0.0) >= 0.10, (
+            f"melatonin drive {impulses.get(CHEM_MELATONIN)} too weak to signal night"
+        )
+        assert impulses.get(CHEM_GABA, 0.0) >= 0.10, (
+            f"GABA drive {impulses.get(CHEM_GABA)} too weak to engage VLPO"
+        )
+        assert impulses.get(CHEM_OREXIN, 0.0) == 0.0, (
+            "orexin withdrawal is the coupling matrix's job, not a direct impulse"
         )
 
 
@@ -1691,7 +1699,7 @@ def _make_inner_life_for_lucid(seed: int = 42):
     """Build an InnerLife with a small network for lucid dream tests."""
     from frontal_lobe.reasoning import Reasoner
     from limbic_system.curiosity import Curiosity
-    from self.reflection import Reflection
+    from reflection import Reflection
     from sleep.inner_life import InnerLife
     from temporal_lobe.concepts import ConceptNetwork, RelationType
 
@@ -1836,7 +1844,7 @@ def _make_inner_life_for_dream_composition():
     """InnerLife over a network holding a speakable/unspeakable pair."""
     from frontal_lobe.reasoning import Reasoner
     from limbic_system.curiosity import Curiosity
-    from self.reflection import Reflection
+    from reflection import Reflection
     from sleep.inner_life import InnerLife
     from temporal_lobe.concepts import ConceptNetwork, RelationType
 
@@ -2055,7 +2063,7 @@ def test_sleep_processes_close_on_stage_leave():
     from unittest.mock import MagicMock
 
     from brain_waves import SleepStage
-    from self.sleep import SleepMixin
+    from sleep.wake_cycle import SleepMixin
 
     def _proc():
         yield {"a": 1}
@@ -2094,7 +2102,7 @@ def _gate_mind(headless: bool, sleeping: bool, hypnagogic: object, stage=None):
     from types import SimpleNamespace
     from unittest.mock import MagicMock
 
-    from self.sleep import SleepMixin
+    from sleep.wake_cycle import SleepMixin
 
     mind = SleepMixin.__new__(SleepMixin)
     mind._headless = headless

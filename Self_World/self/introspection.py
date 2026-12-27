@@ -66,7 +66,7 @@ _MODULE_PATH_OVERRIDES: dict[str, str] = {
     "persistence": "infrastructure.persistence",
     "brain_waves": "brain_waves",
     "perception": "perception",
-    "sleep": "self.sleep",
+    "sleep": "sleep.wake_cycle",
     "meditation": "sleep.meditation",
     "dream_residues": "sleep.dream_residues",
     "reasoning": "frontal_lobe.reasoning",

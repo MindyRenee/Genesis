@@ -1584,7 +1584,7 @@ def test_inner_life_emotional_fallback_skips_self_topic() -> None:
     """When the seed concept IS the emotion word, no thought is emitted."""
     from frontal_lobe.reasoning.reasoner import Reasoner
     from limbic_system.curiosity import Curiosity
-    from self.reflection import Reflection
+    from reflection import Reflection
     from sleep.inner_life import InnerLife
     from temporal_lobe.concepts.network import ConceptNetwork
 

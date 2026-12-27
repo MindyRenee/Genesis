@@ -97,9 +97,9 @@ from infrastructure.pulse import Pulse
 from self.man_pages import ManPagesMixin
 from self.man_review import ManReviewMixin
 from self.proposals import ProposalsMixin
-from self.sleep import SleepMixin
 from sleep.dream_residues import DreamResiduesMixin
 from sleep.meditation import MeditationMixin
+from sleep.wake_cycle import SleepMixin
 
 # Provenance marker — one letter of the creator lattice (see
 # PROVENANCE.md).
@@ -314,14 +314,32 @@ class Mind(
         self._edge_log = open_edge_log(self.data_dir)
         shared_network.attach_edge_log(self._edge_log)
 
-        # Memory engine — wired with the shared network and an emotion
-        # callback so emotional memory tagging and spreading activation
-        # operate on its real concept graph and current emotional state.
+        # Mirrored Gabriel's horn — the episodic store itself: episodes
+        # are superposed into mouthpiece buckets whose fidelity is set
+        # by the horn geometry (r-proportional buckets, weight, and
+        # payload retention). Sleep consolidation drifts coordinates
+        # deeper; crossing the junction compresses them geometrically.
+        from latent_spaces.gabriels_horn import GabrielHornMemory
+
+        self.horn_memory = GabrielHornMemory()
+        horn_state = Path(self.data_dir) / "horn_memory.json"
+        if horn_state.exists():
+            try:
+                loaded = self.horn_memory.load(horn_state)
+                if loaded:
+                    logger.info("Gabriel's horn restored %d episodes", loaded)
+            except Exception as e:  # noqa: BLE001
+                logger.debug(f"mind.horn_memory.load: {e!r}")
+
+        # Memory engine — wired with the shared network, an emotion
+        # callback, and the horn store so deliberate episodes are
+        # superposed into its mouthpieces as they are written.
         self.memory = MemorySystem(
             self.client,
             network=shared_network,
             get_emotion=self.feel,
             config=self.config.memory,
+            horn=self.horn_memory,
         )
 
         # Language is frontal tissue (Broca): the region grows its own

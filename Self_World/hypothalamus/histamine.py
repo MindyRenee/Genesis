@@ -165,7 +165,7 @@ Python modules that send histamine impulses:
     - limbic_system/emotional_regulator.py: +0.04 drowsiness
       wake-nudge (with ACh +0.06, NE +0.02); −0.02 calming
       overstimulation; −0.02·scale calming cascade
-    - self/sleep.py: +0.10 on wake, −0.10 on sleep onset
+    - sleep/wake_cycle.py: +0.10 on wake, −0.10 on sleep onset
     - hypothalamus/transduction.py: wave-driven release (beta band
       power, wave_sign = +1)
     - src/state/neurochemical.rs: network-driven release
@@ -186,7 +186,7 @@ Typical impulse scenarios:
     - Drowsiness wake-nudge: +0.04 (emotional_regulator)
     - Calming overstimulation: −0.02 (emotional_regulator)
     - Calming cascade: −0.02·scale (emotional_regulator)
-    - Wake/sleep transitions: ±0.10 (self/sleep.py)
+    - Wake/sleep transitions: ±0.10 (sleep/wake_cycle.py)
 """
 
 from __future__ import annotations

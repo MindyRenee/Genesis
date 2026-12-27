@@ -200,7 +200,7 @@ Python modules that send NE impulses:
     - src/daemon/interoception.rs: sustained CPU/I/O load → NE
       (effort); excessive load → CRH + NE (stress); verified deep
       rest withdraws NE
-    - self/sleep.py: +0.05 on wake, −0.05 on sleep onset
+    - sleep/wake_cycle.py: +0.05 on wake, −0.05 on sleep onset
     - frontal_lobe/prefrontal.py: workspace ignition
       ((0.010 + margin·0.020)·scale, alertness-gated), exclusion
       surprise LC burst (0.02 + bits·0.005, NREM-silent),

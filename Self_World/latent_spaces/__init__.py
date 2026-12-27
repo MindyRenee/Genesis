@@ -8,8 +8,9 @@ only through registered, dimension-checked linear maps. See
 
 from __future__ import annotations
 
-from . import boundaries
+from . import boundaries, gabriels_horn
 
 __all__ = [
     "boundaries",
+    "gabriels_horn",
 ]

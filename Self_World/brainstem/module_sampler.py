@@ -154,8 +154,6 @@ _DIR_MODULE = {
 # than the default (metacognition — support systems).
 _INFRA_FILE_MODULE = {
     "persistence.py": MODULE_MEMORY,
-    "vq_codebook.py": MODULE_MEMORY,
-    "wordnet_dictionary.py": MODULE_MEMORY,
 }
 
 # Organism-level py-modules that live *beside* the region tree at the
@@ -226,7 +224,7 @@ _FILE_MODULE = {
     "self_inquiry.py": MODULE_METACOGNITION,
     "self_monitor.py": MODULE_LANGUAGE,
     "semantic_grounding.py": MODULE_LANGUAGE,
-    "sleep.py": MODULE_DREAMING,
+    "wake_cycle.py": MODULE_DREAMING,
     "speech.py": MODULE_MOTOR,
     "statistical_learner.py": MODULE_LANGUAGE,
     "status.py": MODULE_METACOGNITION,
@@ -245,16 +243,9 @@ _FILE_MODULE = {
     "visual_cortex.py": MODULE_SENSORY,  # the learned ventral stream
     "vocabulary.py": MODULE_LANGUAGE,
     "volition.py": MODULE_INTENTION,
+    "vq_codebook.py": MODULE_MEMORY,
+    "wordnet_dictionary.py": MODULE_MEMORY,
     "_wake.py": MODULE_METACOGNITION,
-}
-
-# Files at the *root of the region tree* itself — not inside any
-# brain-region package. Pinned separately because the basename also
-# exists inside regions (``temporal_lobe/concepts/topology.py`` is the
-# concept kind, not the organ's own topology map) and must keep its
-# region attribution there.
-_TOPLEVEL_FILE_MODULE = {
-    "topology.py": MODULE_METACOGNITION,  # the organism's own wiring map
 }
 
 
@@ -297,7 +288,7 @@ def _module_of_filename(filename: str) -> int | None:
         # level deeper for the region.
         parts = parts[1:]
     if len(parts) == 1:
-        return _TOPLEVEL_FILE_MODULE.get(parts[0], _FILE_MODULE.get(parts[0]))
+        return _FILE_MODULE.get(parts[0])
     # A named module file keeps its own attribution even when it is
     # filed inside a brain-region package.
     per_file = _FILE_MODULE.get(parts[-1])
