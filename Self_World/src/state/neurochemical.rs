@@ -3927,8 +3927,7 @@ impl NeurochemicalVector {
                 &mut self.chemicals[NeurochemicalId::GABA as usize],
                 GABA_BASE + GABA_FROM_VLPO * vlpo * (1.0 - rem) - GABA_FROM_REM * rem,
             );
-            let wake_excess = ((lc - LC_SLEEP_FLOOR) / (LC_WAKE - LC_SLEEP_FLOOR))
-                .clamp(0.0, 1.0);
+            let wake_excess = ((lc - LC_SLEEP_FLOOR) / (LC_WAKE - LC_SLEEP_FLOOR)).clamp(0.0, 1.0);
             relax(
                 &mut self.chemicals[NeurochemicalId::Histamine as usize],
                 HIST_FROM_LC * wake_excess,

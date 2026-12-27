@@ -1785,12 +1785,7 @@ impl TickLoop {
                 // Thermal cap: CPU temperature limits max frequency
                 // regardless of dopamine. It can't be highly aroused
                 // when overheating.
-                super::cpufreq::apply_thermal_cap(
-                    &mut policy,
-                    self.thermal_cap_temp(),
-                    fmin,
-                    fmax,
-                );
+                super::cpufreq::apply_thermal_cap(&mut policy, self.thermal_cap_temp(), fmin, fmax);
                 thermally_capped = policy.max_freq < pre_cap;
             }
 
@@ -2173,12 +2168,7 @@ impl TickLoop {
                     fmax,
                 );
                 let pre_cap = policy.max_freq;
-                super::cpufreq::apply_thermal_cap(
-                    &mut policy,
-                    self.thermal_cap_temp(),
-                    fmin,
-                    fmax,
-                );
+                super::cpufreq::apply_thermal_cap(&mut policy, self.thermal_cap_temp(), fmin, fmax);
                 thermally_capped = policy.max_freq < pre_cap;
             }
 
@@ -2261,12 +2251,7 @@ impl TickLoop {
                     fmax,
                 );
                 let pre_cap = policy.max_freq;
-                super::cpufreq::apply_thermal_cap(
-                    &mut policy,
-                    self.thermal_cap_temp(),
-                    fmin,
-                    fmax,
-                );
+                super::cpufreq::apply_thermal_cap(&mut policy, self.thermal_cap_temp(), fmin, fmax);
                 thermally_capped = policy.max_freq < pre_cap;
             }
 
