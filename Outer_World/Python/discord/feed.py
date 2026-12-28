@@ -341,6 +341,10 @@ class DiscordFeed:
         # Set at the drain deadline — in-flight requests poll it so a
         # wedged urlopen expires *with* the flush grace, not after.
         self._abandon = Pulse()
+        # Serializes queue mutation. deque ops are atomic individually,
+        # but update_live* replaces the deque object wholesale — an
+        # append landing on the old object mid-swap would be lost.
+        self._qlock = threading.Lock()
         # Live connectivity check, attached by the mind once the
         # learner exists: while it reports offline the poster holds
         # its queue instead of paying a bounded request per item
@@ -410,9 +414,10 @@ class DiscordFeed:
             return
         if self._disabled:
             return
-        while len(self._queue) >= self._queue_max:
-            self._queue.popleft()
-        self._queue.append(("text", kind, author, text))
+        with self._qlock:
+            while len(self._queue) >= self._queue_max:
+                self._queue.popleft()
+            self._queue.append(("text", kind, author, text))
         self._cond.notify()
 
     def post_line(self, line: str) -> None:
@@ -444,9 +449,10 @@ class DiscordFeed:
             return
         if self._disabled:
             return
-        while len(self._queue) >= self._queue_max:
-            self._queue.popleft()
-        self._queue.append(("image", author, caption, filename, png))
+        with self._qlock:
+            while len(self._queue) >= self._queue_max:
+                self._queue.popleft()
+            self._queue.append(("image", author, caption, filename, png))
         self._cond.notify()
 
     def update_live(
@@ -465,8 +471,9 @@ class DiscordFeed:
             return
         if self._disabled:
             return
-        self._queue = deque(item for item in self._queue if item[0] not in ("live", "live_text"))
-        self._queue.append(("live", author, caption, png))
+        with self._qlock:
+            self._queue = deque(item for item in self._queue if item[0] not in ("live", "live_text"))
+            self._queue.append(("live", author, caption, png))
         self._cond.notify()
 
     def update_live_text(self, text: str, author: str | None = None) -> None:
@@ -482,8 +489,9 @@ class DiscordFeed:
             return
         if self._disabled:
             return
-        self._queue = deque(item for item in self._queue if item[0] not in ("live", "live_text"))
-        self._queue.append(("live_text", author, text))
+        with self._qlock:
+            self._queue = deque(item for item in self._queue if item[0] not in ("live", "live_text"))
+            self._queue.append(("live_text", author, text))
         self._cond.notify()
 
     def _offline(self) -> bool:

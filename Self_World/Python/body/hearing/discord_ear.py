@@ -40,6 +40,11 @@ _API = "https://discord.com/api/v10"
 _LISTEN_INTERVAL = 15.0
 # Max messages fetched per poll.
 _LISTEN_LIMIT = 50
+# Cap on backward pagination when a burst exceeds one page — 20
+# pages is a 1000-message backlog, far past anything a person
+# types; beyond it the cursor still advances through what was
+# collected and the next poll continues the drain.
+_LISTEN_MAX_PAGES = 20
 
 
 class DiscordListener:
@@ -236,10 +241,12 @@ class DiscordListener:
                     return
                 continue
             # Newest-first payload → deliver oldest-first so her
-            # world hears speech in the order it happened.
-            for message in reversed(data):
-                if not isinstance(message, dict):
-                    continue
+            # world hears speech in the order it happened. A backlog
+            # larger than one page is paginated backward first —
+            # Discord's ``after`` returns the *newest* ``limit``
+            # messages, so trusting the first page alone would skip
+            # the older middle of a burst permanently.
+            for message in self._ordered_after(cursor, data):
                 mid = message.get("id")
                 if mid:
                     cursor = mid
@@ -252,6 +259,63 @@ class DiscordListener:
                 except Exception as e:  # noqa: BLE001
                     logger.debug(f"body.hearing.discord_ear.deliver: {e!r}")
             self._stop.wait(self._poll_interval)
+
+    def _ordered_after(self, cursor: str, first_page: list) -> list[dict]:
+        """All messages after ``cursor``, oldest first.
+
+        ``first_page`` is the raw newest-first response to
+        ``after={cursor}``. Under one page it is already everything;
+        a full page may be the newest slice of a larger backlog, so
+        walk backward with ``before=`` until messages at or below the
+        cursor appear, collecting by id (dedup covers page overlap).
+        """
+        if len(first_page) < _LISTEN_LIMIT:
+            return [m for m in reversed(first_page) if isinstance(m, dict)]
+        cursor_i = int(cursor)
+        collected: dict[str, dict] = {}
+        before = None
+        for message in first_page:
+            if not isinstance(message, dict):
+                continue
+            mid = message.get("id")
+            if mid:
+                collected[str(mid)] = message
+                before = mid  # ends as the page's oldest valid id
+        pages = 0
+        while before is not None and pages < _LISTEN_MAX_PAGES and not self._stop.is_set():
+            pages += 1
+            data, retry_after, permanent = self._get(
+                f"/channels/{self._channel_id}/messages?before={before}&limit={_LISTEN_LIMIT}"
+            )
+            if permanent:
+                self.deaf = True
+                logger.warning(
+                    "[discord] listener deafened — bot token rejected or no channel access"
+                )
+                break
+            if retry_after is not None:
+                self._stop.wait(retry_after)
+                break
+            if not isinstance(data, list) or not data:
+                break
+            hit_cursor = False
+            oldest = None
+            for message in data:
+                if not isinstance(message, dict):
+                    continue
+                mid = message.get("id")
+                if not mid:
+                    continue
+                if int(mid) <= cursor_i:
+                    hit_cursor = True
+                    break
+                collected[str(mid)] = message
+                if oldest is None or int(mid) < int(oldest):
+                    oldest = mid
+            if hit_cursor or len(data) < _LISTEN_LIMIT or oldest is None:
+                break
+            before = oldest
+        return [collected[k] for k in sorted(collected, key=int)]
 
     def _latest(self) -> str | None:
         """The newest message id on the channel, or None."""
