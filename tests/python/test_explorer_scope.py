@@ -98,7 +98,7 @@ def test_relative_path_resolves_under_project_root(tmp_path) -> None:
     "name",
     [
         ".env",
-        "agent.env",
+        "genesis.env",
         ".netrc",
         "id_rsa",
         "id_ed25519",

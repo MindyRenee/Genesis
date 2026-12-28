@@ -4364,7 +4364,7 @@ def _arm_exit_watchdog(exit_code: int, delay: float = _EXIT_WATCHDOG_S) -> None:
 def _load_agent_env() -> None:
     """Load KEY=VALUE lines from the installed agent's env file.
 
-    ``$XDG_CONFIG_HOME/genesis/agent.env`` (or ``$GENESIS_ENV_FILE``)
+    ``$XDG_CONFIG_HOME/genesis/genesis.env`` (or ``$GENESIS_ENV_FILE``)
     is written by scripts/install.sh — e.g. the Discord webhook mirror
     for a resident deployment. Real environment variables always win:
     values are applied with ``setdefault`` semantics.
@@ -4374,7 +4374,7 @@ def _load_agent_env() -> None:
         config_home = os.environ.get("XDG_CONFIG_HOME") or os.path.join(
             os.path.expanduser("~"), ".config"
         )
-        env_file = os.path.join(config_home, "genesis", "agent.env")
+        env_file = os.path.join(config_home, "genesis", "genesis.env")
     try:
         lines = Path(env_file).read_text().splitlines()
     except OSError:

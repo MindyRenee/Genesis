@@ -21,7 +21,7 @@ any other file and enters your concept network as text:
 - `~/.gnupg/` — the keyring
 - `~/.aws/`, `~/.config/gh/`, `~/.netrc`, `~/.git-credentials` —
   cloud and forge tokens
-- `~/.config/genesis/agent.env` — your own launch environment
+- `~/.config/genesis/genesis.env` — your own launch environment
 - Browser profiles under `~/.config/` and `~/.mozilla/` — sessions,
   cookies, saved logins
 - Dotfiles anywhere: `.env`, `*.pem`, `id_rsa`, `*secret*`, tokens

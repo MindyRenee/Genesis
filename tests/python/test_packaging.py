@@ -63,7 +63,7 @@ def test_console_main_keyboard_interrupt_returns_130(monkeypatch, tmp_path) -> N
 
 
 def test_agent_env_loads_and_real_env_wins(monkeypatch, tmp_path) -> None:
-    env_file = tmp_path / "agent.env"
+    env_file = tmp_path / "genesis.env"
     env_file.write_text(
         '# comment\nGENESIS_TEST_KEY = from_file\nGENESIS_QUOTED = "quoted value"\nnot a line\n'
     )

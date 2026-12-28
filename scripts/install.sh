@@ -12,7 +12,7 @@
 #       so they can never drift onto different deps.
 #   ~/.local/lib/genesis/venv/bin/genesis-daemon
 #   ~/.local/bin/genesis          PATH-visible launcher
-#   ~/.config/genesis/agent.env   deployed environment (Discord webhook, etc.)
+#   ~/.config/genesis/genesis.env   deployed environment (Discord webhook, etc.)
 #   ~/.config/systemd/user/genesis.service
 #
 # The world roots resolve to this checkout via genesis_worlds.pth, so
@@ -55,7 +55,7 @@ if [ "$uninstall" -eq 1 ]; then
     fi
     rm -f "$UNIT"
     rm -f "$USER_BIN/genesis"
-    rm -f "$AGENT_CONF/agent.env"
+    rm -f "$AGENT_CONF/genesis.env"
     # Man pages installed from docs/man/ live in the user man dir.
     MAN_HOME="${XDG_DATA_HOME:-$HOME/.local/share}/man"
     if [ -d "$REPO/docs/man" ]; then
@@ -112,7 +112,7 @@ cp "$REPO/target/release/genesis-retina" "$VENV/bin/"
 # The resident unit's ExecStart — the installed console script. The
 # worlds resolve through genesis_worlds.pth, so the script is a thin
 # entry point onto genesis_cli._console_main: the supported-launcher
-# path that sets GENESIS_WAKE and loads agent.env itself.
+# path that sets GENESIS_WAKE and loads genesis.env itself.
 cat > "$VENV/bin/genesis" <<EOF
 #!$VENV/bin/python
 import sys
@@ -130,7 +130,7 @@ say "Launcher: $USER_BIN/genesis"
 
 # ── 3. Deployed environment ─────────────────────────────────────────
 mkdir -p "$AGENT_CONF"
-if [ ! -f "$AGENT_CONF/agent.env" ]; then
+if [ ! -f "$AGENT_CONF/genesis.env" ]; then
     {
         if [ -f "$REPO/.genesis-discord" ]; then
             webhook="$(head -n1 "$REPO/.genesis-discord" | tr -d '[:space:]')"
@@ -148,12 +148,12 @@ if [ ! -f "$AGENT_CONF/agent.env" ]; then
             token="$(head -n1 "$REPO/.genesis-discord-bot" | tr -d '[:space:]')"
             [ -n "$token" ] && printf 'GENESIS_DISCORD_BOT_TOKEN=%s\n' "$token"
         fi
-    } > "$AGENT_CONF/agent.env"
-    if [ -s "$AGENT_CONF/agent.env" ]; then
-        chmod 600 "$AGENT_CONF/agent.env"
-        say "Wrote $AGENT_CONF/agent.env (Discord mirror)"
+    } > "$AGENT_CONF/genesis.env"
+    if [ -s "$AGENT_CONF/genesis.env" ]; then
+        chmod 600 "$AGENT_CONF/genesis.env"
+        say "Wrote $AGENT_CONF/genesis.env (Discord mirror)"
     else
-        rm -f "$AGENT_CONF/agent.env"
+        rm -f "$AGENT_CONF/genesis.env"
     fi
 fi
 
@@ -192,7 +192,7 @@ SuccessExitStatus=SIGTERM
 # SIGTERM flips her shutdown flag; a mature data dir takes seconds to
 # save, so give teardown room before SIGKILL.
 TimeoutStopSec=90s
-EnvironmentFile=-$AGENT_CONF/agent.env
+EnvironmentFile=-$AGENT_CONF/genesis.env
 # systemd's default PATH misses the venv and ~/.local/bin, where her
 # tool lookups (shutil.which: piper, …) live. The worlds
 # themselves are already on sys.path via genesis_worlds.pth.

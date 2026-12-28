@@ -470,7 +470,7 @@ def test_config_scope_reads_config_dir() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         config = Path(tmp) / "config"
         config.mkdir()
-        (config / "agent.env").write_text("TOKEN=hunter2hunter2\n")
+        (config / "genesis.env").write_text("TOKEN=hunter2hunter2\n")
         (config / "settings.json").write_text('{"a": 1}\n')
         loop = _make_loop(tmp)
         loop._config_root = str(config)
@@ -478,7 +478,7 @@ def test_config_scope_reads_config_dir() -> None:
         loop._execute_observe(result.intention, result)
         assert result.success
         joined = " ".join(result.discoveries)
-        assert "agent.env" in joined
+        assert "genesis.env" in joined
         assert "hunter2" in joined
 
 

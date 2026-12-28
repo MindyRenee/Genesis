@@ -18,7 +18,7 @@ genesis_data/
 .env.*
 *.env
 !*.env.example
-agent.env
+genesis.env
 *.pem
 *.key
 *.p12

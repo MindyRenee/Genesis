@@ -31,7 +31,7 @@ itself and adds
 .BR \-\-headless ,
 .BR \-\-stop ,
 and
-.IR ~/.config/genesis/agent.env
+.IR ~/.config/genesis/genesis.env
 loading on top of the CLI arguments.
 
 .PP
@@ -228,7 +228,7 @@ first, then the checkout root;
 by
 .IR scripts/install.sh
 into
-.IR agent.env .
+.IR genesis.env .
 .TP
 .IR $DATA_DIR/.project_root
 Marker recording which checkout created this data dir.
@@ -242,7 +242,7 @@ targets exact processes instead of broad pkill patterns.
 The retina's log \(em the eye's own record, separate from the
 daemon's.
 .TP
-.I ~/.config/genesis/agent.env
+.I ~/.config/genesis/genesis.env
 Loaded by the packaged
 .B genesis
 script (override:
