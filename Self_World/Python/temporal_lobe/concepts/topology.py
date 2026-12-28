@@ -419,9 +419,7 @@ class NetworkTopology:
         # neighbors: adj carries one entry per edge, and typed
         # multi-edges (same pair, different relations) would otherwise
         # inflate the degree past the n-1 normalization.
-        degree_centrality = {
-            c: len(set(adj.get(c, []))) / max(1, n - 1) for c in concepts
-        }
+        degree_centrality = {c: len(set(adj.get(c, []))) / max(1, n - 1) for c in concepts}
 
         # 3. Eigenvector centrality — O(n * iterations * k), skip for large networks
         if is_large:
