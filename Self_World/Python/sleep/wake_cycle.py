@@ -58,9 +58,11 @@ _LEARNER_WAKE_RESUME_DELAY_S = 60.0
 class WakeOutcome(Enum):
     """What `wake()` actually did, so callers can report it honestly.
 
-    A wake request is a goal-state request to the body: the mind's own
-    `_is_sleeping` flag and the daemon's physical phase are separate
-    layers, and "already awake" is only true when BOTH are awake.
+    A wake request is a goal-state request to the body: her sleep
+    state is derived — a sleep episode engaged or the body's phase
+    asleep — so "already awake" means neither holds. When the body
+    still reads asleep but no episode is engaged, the wake cascade
+    is pushed anyway: the request is honored by the physiology.
     """
 
     WOKE = "woke"
@@ -172,7 +174,7 @@ class SleepMixin:
         questions are paused. Self-directed learning from the
         conversation stays active so it remembers what it's taught.
         """
-        self._is_sleeping = False
+        self._sleep_armed = False
         self._user_initiated_sleep = False
         self._nap_mode = False
         self._sleep_start_time: float = 0.0
@@ -254,6 +256,31 @@ class SleepMixin:
         # (WAKE_VOLITION_DELAYS) apply on first run. Otherwise
         # _wake_time=0.0 bypasses all delays and urges fire immediately.
         self._wake_time = time.time()
+
+    @property
+    def _is_sleeping(self) -> bool:
+        """Her sleep state — derived, never stored.
+
+        Body and mind are one being: she is asleep when a sleep
+        episode is engaged (``_sleep_armed`` — the mind-side machinery:
+        paused learners, sleep cycle, zone) OR when the body's own
+        phase reads NREM/REM (``_daemon_phase_asleep``, refreshed every
+        metronome sync). There is no second flag that can drift: an
+        asleep body makes her asleep on the next read, and an awake
+        body with no engaged episode makes her awake. Intent and
+        physiology can differ only mid-transition — falling asleep
+        before the flip-flop crosses, or waking before it finishes —
+        which is what a transition *is*.
+        """
+        return getattr(self, "_sleep_armed", False) or getattr(self, "_daemon_phase_asleep", False)
+
+    @_is_sleeping.setter
+    def _is_sleeping(self, value: bool) -> None:
+        # Compatibility for callers that still assign the flag
+        # (lifecycle restore, tests): assignment expresses sleep
+        # *intent* — it arms or disarms the episode; the body half of
+        # the state is never settable from here.
+        self._sleep_armed = bool(value)
 
     @property
     def is_sleeping(self) -> bool:
@@ -844,12 +871,15 @@ class SleepMixin:
             self._was_hypnagogic = hypnagogic_now
 
         # ── Waking side ──
-        if not self._is_sleeping and not self._is_meditating:
+        # Runs whenever no sleep episode is engaged — including the
+        # body-asleep/unarmed window, where _check_sleep_desync arms
+        # the episode on this same pass.
+        if not self._sleep_armed and not self._is_meditating:
             self._waking_side(core_state, adenosine, daemon_phase)
             return
 
         # ── Body-state sync ──
-        if self._is_sleeping:
+        if self._sleep_armed:
             # The body owns the transition in both directions: a
             # daemon phase that has genuinely woken while the mind
             # still sleeps pulls the mind up — the two are never in
@@ -860,7 +890,7 @@ class SleepMixin:
             # The body's phase owns the exit when it genuinely wakes;
             # this is the other direction — the mind's own readiness
             # gates ending a self-initiated sleep (or a finished nap).
-            if self._is_sleeping:
+            if self._sleep_armed:
                 self._check_auto_wake()
 
     def _check_auto_wake(self) -> None:
@@ -1068,13 +1098,13 @@ class SleepMixin:
                 mind catches up without re-lobbying it (which could
                 fight an in-progress wake transition).
         """
-        if self._is_sleeping:
+        if self._sleep_armed:
             return
         # Teardown has begun — a new sleep transition now would write
         # a stale is_sleeping into the final save.
         if self._stop_latched:
             return
-        self._is_sleeping = True
+        self._sleep_armed = True
         self._user_initiated_sleep = user_initiated
         self._nap_mode = nap
         self._sleep_start_time = time.time()
@@ -1512,7 +1542,7 @@ class SleepMixin:
         episode_secs = time.time() - self._sleep_start_time if self._sleep_start_time > 0.0 else 0.0
         was_nap = self._nap_mode
         was_user_initiated = self._user_initiated_sleep
-        self._is_sleeping = False
+        self._sleep_armed = False
         self._user_initiated_sleep = False
         # Waking starts a new epoch — any volition suppression still
         # latched from a conversation turn lapses here.
@@ -1693,7 +1723,7 @@ class SleepMixin:
 
         Returns True when the mind joined the body's sleep.
         """
-        if self._is_sleeping:
+        if self._sleep_armed:
             return False
         if daemon_phase is None:
             try:
@@ -1778,14 +1808,15 @@ class SleepMixin:
                 and now - self._last_sleep_attempt < WAKE_DESYNC_SETTLE_SECONDS
             ):
                 return False
-        elif daemon_phase == "drowsy":
-            # After a confirmed sleep, drowsy is the body heading back
-            # down — not a wake.
-            return False
         # Any remaining non-sleep phase — awake-side after a confirmed
-        # sleep (the body genuinely woke), or still-awake/drowsy once
-        # the onset effort has closed (a body that could not sleep) —
-        # must persist past the flutter guard before it counts.
+        # sleep (the body genuinely woke), drowsy (the waking-side
+        # descent, i.e. sleep inertia), or still-awake/drowsy once the
+        # onset effort has closed (a body that could not sleep) — must
+        # persist past the flutter guard before it counts. Drowsy is
+        # not an asleep phase: near the bifurcation the trajectory is
+        # genuinely intermediate (critical slowing down), so a brief
+        # dwell confirms the crossing without letting a stuck drowsy
+        # hold her under forever.
         if self._body_awake_since == 0.0:
             self._body_awake_since = now
             return False

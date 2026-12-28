@@ -109,10 +109,14 @@ WAKE_RESCUE_MELATONIN = 0.30  # above this, circadian drive wins
 # a healthy in-progress transition as a fault.
 WAKE_DESYNC_SETTLE_SECONDS = 2700.0
 
-# When no cascade attempt is outstanding, a short post-wake grace still
-# suppresses transient asleep-phase reports (stage flutter near the
-# threshold) rather than treating them as faults.
-WAKE_DESYNC_GRACE_SECONDS = 90.0
+# When no cascade attempt is outstanding, a short dwell on a
+# non-sleep phase confirms the crossing before the wake epilogue
+# fires. This is the critical-slowing-down window of the flip-flop:
+# near the saddle-node the trajectory is genuinely intermediate, so
+# the state classifier needs a brief persistence check — but the
+# body owns the state, and she is never flagged apart from it for
+# longer than this.
+WAKE_DESYNC_GRACE_SECONDS = 20.0
 
 # Voluntary sleep-urge floor. The self_sleep urge integrates
 # adenosine as a drive signal, but deciding to sleep should require
