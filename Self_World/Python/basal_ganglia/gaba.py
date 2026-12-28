@@ -45,56 +45,124 @@ baseline reference (glutamate at 1.0×).
 COUPLING: HOW OTHERS AFFECT GABA (matrix row 4)
 ════════════════════════════════════════════════════════════════════════
 
-Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END, HIST,
-ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
+Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END,
+HIST, ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
-    Diffuse tier is ±0.10 throughout (the matrix-wide volume-
-    transmission strength — see the coupling matrix header in
-    neurochemical.rs).
+    coupling_matrix[4][j] — how source j influences gaba.
+    Deviation-gated: only sources ABOVE baseline couple (negative
+    deviations clamp at -AUTORECEPTOR_THRESHOLD); suprathreshold
+    gain 2.0; Hill level gate (n=2, EC50=baseline); state-dependent
+    gain clamp [0.7, 1.3]; scaled by COUPLING_SCALE = 0.15.
+    Weights are literature tiers: ±0.05 weak, ±0.10 moderate,
+    ±0.15 strong, ±0.20 dominant, ±0.30 axis-defining.
 
-    GLU  -> GABA: +0.10  (activity-driven feedback inhibition — when
-    GLU rises, it drives GABAergic interneurons to fire, providing automatic gain control.
-                         This is the core E/I balance mechanism.)
-    CORT -> GABA: -0.10  (stress disinhibition (cortisol suppresses GABA).)
-    END  -> GABA: +0.10  (endorphin promotes GABA (analgesic relaxation).)
-    ADN  -> GABA: +0.10  (sleep pressure promotes inhibition.)
-    MEL  -> GABA: +0.10  (sleep facilitation.)
-    ECB  -> GABA: -0.10  (depolarization-induced suppression of inhibition.)
-    DA   -> GABA: -0.10  (weak volume transmission.)
-    SRT  -> GABA: +0.10  (weak volume transmission.)
-    NE   -> GABA: -0.10  (weak volume transmission.)
-    ACh  -> GABA: -0.10  (weak volume transmission.)
-    OXY  -> GABA: +0.10  (weak volume transmission.)
-    HIST -> GABA: -0.10  (weak volume transmission.)
-    BDNF -> GABA: +0.10  (weak volume transmission.)
-    OX   -> GABA: -0.10  (weak volume transmission.)
-    EPI  -> GABA: -0.10  (weak volume transmission.)
-    VP   -> GABA: 0.00   (no direct coupling)
-    CRH  -> GABA: 0.00   (no direct coupling)
-
+    DA   -> GABA: -0.10  (D2 presynaptic inhibition of GABA release
+                          (striatum); D1 facilitation in some circuits — net
+                          negative (Pisani et al., J Neurosci 2000).)
+    SRT  -> GABA: +0.10  (5-HT excites cortical interneurons (5-HT2A/5-HT3)
+                          raising GABA release; inhibits VLPO sleep GABA
+                          neurons — region-dependent, net weak positive.)
+    NE   -> GABA: -0.10  (presynaptic α2 inhibits GABA release; NA inhibits
+                          VLPO/BF sleep-promoting GABA neurons (Matsuo et al.,
+                          J Neurophysiol 2003).)
+    ACh  -> GABA: +0.10  (α4β2* nAChRs tonically drive GABA release in
+                          cortex/striatum/hippocampus (McClure-Begley et al.;
+                          Alkondon & Albuquerque, 2008).)
+    GLU  -> GABA: +0.15  (ionotropic excitation drives interneuron
+                          firing/release — activity-dependent feedback
+                          inhibition, the core E/I gain-control mechanism.)
+    CORT -> GABA: -0.10  (chronic glucocorticoids suppress GABAergic tone
+                          (acute effects variable).)
+    OXY  -> GABA: +0.15  (OTR excites GABAergic interneurons → large rise in
+                          sIPSCs (hippocampus, amygdala;
+                          Mühlethaler/Zaninetti, EJN 2000).)
+    END  -> GABA: -0.15  (β-endorphin/MOR presynaptically inhibits GABA
+                          release — the classic disinhibition mechanism
+                          (Vaughan & Christie, Nature 1997; Capogna et al., J
+                          Physiol 1993).)
+    HIST -> GABA: -0.10  (H3 heteroreceptors inhibit GABA release (H1
+                          excitation of some GABA neurons counteracts — Haas &
+                          Panula, 2003).)
+    ADN  -> GABA: -0.05  (A1 presynaptically inhibits GABA release; A2A
+                          excites VLPO GABA neurons — net weak negative
+                          (Arrigoni/Chamberlin).)
+    BDNF -> GABA: +0.10  (BDNF supports interneuron maturation/GABA release
+                          (Henneberger/Rutherford).)
+    ECB  -> GABA: -0.15  (CB1-mediated DSI — presynaptic GABA suppression is
+                          the best-known ECB effect (Kano et al., Physiol Rev
+                          2009).)
+    VP   -> GABA: +0.05  (AVP modulates/increases GABA release (SON, amygdala)
+                          — weak.)
+    CRH  -> GABA: +0.10  (CRF increases mIPSC frequency/GABA release via CRFR1
+                          in CeA (Roberto et al., Biol Psychiatry 2010).)
+    OX   -> GABA: -0.05  (orexin excites wake-active BF GABA neurons but can
+                          raise GABA release elsewhere — net weak negative vs
+                          sleep-promoting GABA.)
+    EPI  -> GABA: -0.10  (adrenergic presynaptic suppression, paralleling NE.)
+    MEL  -> GABA: +0.10  (melatonin potentiates GABAergic transmission.)
 ════════════════════════════════════════════════════════════════════════
 COUPLING: HOW GABA AFFECTS OTHERS (matrix column 4)
 ════════════════════════════════════════════════════════════════════════
 
-    GABA -> DA :  -0.10  (GABAergic inhibition of VTA DA neurons.)
-    GABA -> SRT:  -0.10  (weak volume transmission.)
-    GABA -> NE :  -0.10  (GABAergic inhibition of locus coeruleus.)
-    GABA -> ACh:  -0.10  (inhibition of cholinergic basal forebrain.)
-    GABA -> GLU:  -0.30  (THE primary inhibitory brake. Strongest coupling in the matrix.)
-    GABA -> CORT:  -0.15  (GABA suppresses cortisol — strongest suppressive coupling for cortisol.)
-    GABA -> OXY:  +0.10  (weak volume transmission.)
-    GABA -> END:  +0.10  (relaxation promotes endorphin.)
-    GABA -> HIST:  -0.10  (inhibition of histaminergic tuberomammillary nucleus.)
-    GABA -> ADN:  0.00   (no direct coupling — adenosine's row is all
-                         zeros; its level is owned by Process S)
-    GABA -> ECB:  +0.10  (neural activity stimulates eCB synthesis.)
-    GABA -> CRH:  -0.10  (GABA suppresses CRH.)
-    GABA -> OX :  -0.10  (VLPO sleep-promoting neurons inhibit orexin.)
-    GABA -> EPI:  -0.10  (weak volume transmission.)
-    GABA -> BDNF:  0.00   (no direct coupling)
-    GABA -> VP :  0.00   (no direct coupling)
-    GABA -> MEL:  0.00   (no direct coupling)
+Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END,
+HIST, ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
+    coupling_matrix[j][4] — how gaba influences target j.
+    Deviation-gated: only sources ABOVE baseline couple (negative
+    deviations clamp at -AUTORECEPTOR_THRESHOLD); suprathreshold
+    gain 2.0; Hill level gate (n=2, EC50=baseline); state-dependent
+    gain clamp [0.7, 1.3]; scaled by COUPLING_SCALE = 0.15.
+    Weights are literature tiers: ±0.05 weak, ±0.10 moderate,
+    ±0.15 strong, ±0.20 dominant, ±0.30 axis-defining.
+
+    GABA -> DA  : -0.20  (VTA GABA interneurons + striatal GABA-A — dominant
+                          inhibitory input (Johnson & North, 1992).)
+    GABA -> SRT : -0.15  (DRN GABA interneurons + GABA-A on 5-HT neurons —
+                          major inhibitory input (Tao & Auerbach, 2000).)
+    GABA -> NE  : -0.20  (dense GABAergic inhibition of LC (PGi) — dominant
+                          inhibitory input (Aston-Jones et al., 2004).)
+    GABA -> ACh : -0.10  (GABAergic inhibition of BF cholinergic neurons;
+                          GABA-A on cholinergic terminals (Beani et al., JPET
+                          1986).)
+    GABA -> GLU : -0.30  (dominant feedforward/feedback inhibition of
+                          pyramidal output — the E/I brake; the strongest
+                          coupling in the matrix.)
+    GABA -> CORT: -0.15  (tonic GABAergic inhibition of PVN CRH neurons; GABA
+                          antagonists raise corticosterone (Endocrinology
+                          118:360, 1986).)
+    GABA -> OXY : +0.10  (normally inhibitory, but GABA becomes excitatory on
+                          OT neurons in lactation — kept weak positive
+                          (Brussaard et al.; Israel et al.).)
+    GABA -> END : -0.10  (GABAergic mechanisms inhibit resting and
+                          stress-stimulated β-END; bicuculline raises,
+                          muscimol blocks (Petraglia et al., Endocrinology
+                          1986).)
+    GABA -> HIST: -0.15  (GABAergic VLPO/galanin input is the principal
+                          off-switch for TMN during sleep (Sherin et al.,
+                          Science 1996).)
+    GABA -> ADN : +0.00  (level owned by the dedicated sleep-pressure
+                          mechanism (Process-S accumulation + glymphatic
+                          clearance); no chemical in the set gates adenosine
+                          release directly.)
+    GABA -> BDNF: -0.05  (adult GABA is inhibitory → reduces
+                          activity-dependent BDNF; the depolarizing-GABA→BDNF
+                          pathway exists only in development (Berninger et
+                          al., Development 1995).)
+    GABA -> ECB : -0.05  (GABA hyperpolarizes the postsynaptic cell → lowers
+                          Ca²⁺ → less eCB synthesis — net weak negative.)
+    GABA -> VP  : -0.15  (GABA-A/GABA-B inhibition of vasopressin MNCs;
+                          mediates baroreceptor suppression; preferentially
+                          inhibits AVP vs OT neurons (Li & Stern, J
+                          Neuroendocrinol 2004).)
+    GABA -> CRH : -0.15  (tonic GABAergic inhibition of PVN CRH neurons; GABA
+                          antagonists raise corticosterone (Endocrinology
+                          118:360, 1986).)
+    GABA -> OX  : -0.15  (VLPO sleep-promoting GABA/galanin neurons are the
+                          principal inhibitory input — the sleep switch (Saper
+                          et al.).)
+    GABA -> EPI : -0.10  (inhibition of sympathoadrenal drive.)
+    GABA -> MEL : -0.10  (functional GABA-A receptors on pinealocytes inhibit
+                          melatonin synthesis.)
 ════════════════════════════════════════════════════════════════════════
 SPECIAL DYNAMICS
 ════════════════════════════════════════════════════════════════════════

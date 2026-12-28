@@ -57,58 +57,108 @@ than the baseline reference (glutamate at 1.0×).
 COUPLING: HOW OTHERS AFFECT SEROTONIN (matrix row 1)
 ════════════════════════════════════════════════════════════════════════
 
-Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END, HIST,
-ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
+Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END,
+HIST, ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
-    DA   -> SRT: -0.10  (weak volume transmission.)
-    NE   -> SRT: +0.10  (weak volume transmission.)
-    GABA -> SRT: -0.10  (weak volume transmission.)
-    GLU  -> SRT: +0.10  (weak volume transmission.)
-    CORT -> SRT: -0.10  (chronic stress depletes serotonin.)
-    OXY  -> SRT: +0.10  (weak volume transmission.)
-    END  -> SRT: +0.10  (weak volume transmission.)
-    BDNF -> SRT: +0.10  (the antidepressant positive feedback — SSRIs raise SRT -> raise BDNF -> .
-                        raise SRT. Bounded by homeostatic forces.)
-    ACh  -> SRT: 0.00   (no direct coupling)
-    HIST -> SRT: 0.00   (no direct coupling)
-    ADN  -> SRT: 0.00   (no direct coupling)
-    ECB  -> SRT: +0.10  (CB1 activation in dorsal raphe enhances 5-HT firing;
-                         Gobbi et al., 2005; Haj-Dahmane & Shen, 2011.)
-    VP   -> SRT: 0.00   (no direct coupling)
-    CRH  -> SRT: 0.00   (no direct coupling)
-    OX   -> SRT: +0.10  (orexin excites dorsal raphe 5-HT neurons via OX1R/OX2R;
-                         Liu et al., 2002; Brown et al., 2002.)
-    EPI  -> SRT: 0.00   (no direct coupling)
-    MEL  -> SRT: 0.00   (no direct coupling)
+    coupling_matrix[1][j] — how source j influences serotonin.
+    Deviation-gated: only sources ABOVE baseline couple (negative
+    deviations clamp at -AUTORECEPTOR_THRESHOLD); suprathreshold
+    gain 2.0; Hill level gate (n=2, EC50=baseline); state-dependent
+    gain clamp [0.7, 1.3]; scaled by COUPLING_SCALE = 0.15.
+    Weights are literature tiers: ±0.05 weak, ±0.10 moderate,
+    ±0.15 strong, ±0.20 dominant, ±0.30 axis-defining.
 
+    DA   -> SRT : -0.10  (D2 receptors on DRN neurons inhibit serotonergic
+                          firing (Aman et al., 2007).)
+    NE   -> SRT : +0.15  (α1-adrenoceptors provide obligatory tonic excitatory
+                          drive to DRN 5-HT neurons (Brown et al., J Neurosci
+                          2002; Baraban & Aghajanian, 1980).)
+    ACh  -> SRT : +0.05  (nAChR activation increases 5-HT release; muscarinic
+                          effects mixed — weak net positive (Li et al., 1998).)
+    GABA -> SRT : -0.15  (DRN GABA interneurons + GABA-A on 5-HT neurons —
+                          major inhibitory input (Tao & Auerbach, 2000).)
+    GLU  -> SRT : +0.15  (ionotropic glutamate excites DRN 5-HT neurons
+                          (Levine & Jacobs, 1992).)
+    CORT -> SRT : -0.10  (GR activation reduces 5-HT release/turnover acutely
+                          (Chaouloff, 1993).)
+    OXY  -> SRT : +0.10  (OTR on DRN neurons; OXT–5-HT coupling in social
+                          reward (Dölen et al., Nature 2013).)
+    END  -> SRT : +0.10  (MOR disinhibits DRN via GABA interneurons; morphine
+                          raises 5-HT release (Tao & Auerbach, 1995).)
+    HIST -> SRT : +0.10  (H1-mediated direct excitation of DRN 5-HT neurons
+                          (Brown et al., J Neurosci 2002).)
+    ADN  -> SRT : -0.05  (A1-mediated inhibition of 5-HT release/firing — weak
+                          (Adell & Artigas).)
+    BDNF -> SRT : +0.10  (TrkB trophic support of 5-HT neurons; raises 5-HT
+                          turnover (Siuciak et al., 1996).)
+    ECB  -> SRT : +0.05  (low-dose cannabinoids raise DRN firing via
+                          glutamatergic disinhibition; CB1 can inhibit release
+                          — net weak positive (Bambico et al., J Neurosci
+                          2007).)
+    VP   -> SRT : +0.00  (no documented direct coupling.)
+    CRH  -> SRT : -0.10  (CRF (esp. CRF1) inhibits DRN 5-HT firing/release at
+                          low dose (Kirby et al., 2000; Price et al., 2002).)
+    OX   -> SRT : +0.15  (direct OX2R/OX1R excitation of DRN 5-HT neurons
+                          (Brown, J Neurosci 2002; Liu, J Neurosci 2002).)
+    EPI  -> SRT : +0.00  (no documented direct coupling.)
+    MEL  -> SRT : -0.05  (MT1/MT2 in raphe weakly reduce 5-HT turnover —
+                          weak/indirect.)
 ════════════════════════════════════════════════════════════════════════
 COUPLING: HOW SEROTONIN AFFECTS OTHERS (matrix column 1)
 ════════════════════════════════════════════════════════════════════════
 
-    SRT -> DA :  -0.10  (weak volume transmission (default region); region-specific:
-    -0.025 default, -0.20 striatum, +0.15 PFC.)
-    SRT -> NE :  -0.10  (weak volume transmission.)
-    SRT -> GABA:  +0.10  (weak volume transmission.)
-    SRT -> GLU:  -0.10  (weak volume transmission.)
-    SRT -> CORT:  0.00  (no direct coupling — 5-HT activates the HPA
-                         axis via 5-HT2C on PVN CRH neurons; it is
-                         not a cortisol brake.)
-    SRT -> OXY:  +0.10  (weak volume transmission.)
-    SRT -> END:  +0.10  (weak volume transmission.)
-    SRT -> HIST:  -0.10  (serotonin promotes sleep onset.)
-    SRT -> BDNF:  +0.10  (the antidepressant mechanism — SSRIs raise SRT -> raise BDNF -> .
-                         neuroplasticity -> depression recovery.)
-    SRT -> OX :  -0.10  (serotonin promotes sleep onset.)
-    SRT -> ACh:  0.00   (no direct coupling)
-    SRT -> ADN:  0.00   (no direct coupling)
-    SRT -> ECB:  0.00   (no direct coupling)
-    SRT -> VP :  0.00   (no direct coupling)
-    SRT -> CRH:  +0.10   (5-HT2C depolarizes PVN CRH neurons —
-                         ~half of CRH neurons coexpress the receptor;
-                         Heisler et al., J Neurosci 2007.)
-    SRT -> EPI:  0.00   (no direct coupling)
-    SRT -> MEL:  0.00   (no direct coupling)
+Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END,
+HIST, ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
+    coupling_matrix[j][1] — how serotonin influences target j.
+    Deviation-gated: only sources ABOVE baseline couple (negative
+    deviations clamp at -AUTORECEPTOR_THRESHOLD); suprathreshold
+    gain 2.0; Hill level gate (n=2, EC50=baseline); state-dependent
+    gain clamp [0.7, 1.3]; scaled by COUPLING_SCALE = 0.15.
+    Weights are literature tiers: ±0.05 weak, ±0.10 moderate,
+    ±0.15 strong, ±0.20 dominant, ±0.30 axis-defining.
+
+    SRT  -> DA  : -0.15  (5-HT2C tonic inhibition of accumbal/striatal DA
+                          release (De Deurwaerdère et al., J Neurosci 2004);
+                          matrix value inert — region override applies.)
+    SRT  -> NE  : -0.10  (5-HT inhibits LC via 5-HT1A — net inhibitory tone
+                          (Aston-Jones et al., 1991).)
+    SRT  -> ACh : -0.05  (presynaptic 5-HT1B/5-HT3 inhibit striatal/cortical
+                          ACh release; 5-HT2A facilitates — net weak negative
+                          (Gillet et al., 1985; Jackson et al., 1988).)
+    SRT  -> GABA: +0.10  (5-HT excites cortical interneurons (5-HT2A/5-HT3)
+                          raising GABA release; inhibits VLPO sleep GABA
+                          neurons — region-dependent, net weak positive.)
+    SRT  -> GLU : +0.10  (5-HT2A raises glutamatergic EPSCs on PFC L5
+                          pyramidal cells (Aghajanian & Marek, Brain Res 1999;
+                          Béïque et al., PNAS 2007).)
+    SRT  -> CORT: +0.00  (no documented direct effect — acts upstream via
+                          CRH→ACTH.)
+    SRT  -> OXY : +0.10  (5-HT stimulates OT secretion; SSRI→OT.)
+    SRT  -> END : +0.10  (5-HT stimulates β-END release.)
+    SRT  -> HIST: -0.10  (5-HT restrains TMN firing.)
+    SRT  -> ADN : +0.00  (level owned by the dedicated sleep-pressure
+                          mechanism (Process-S accumulation + glymphatic
+                          clearance); no chemical in the set gates adenosine
+                          release directly.)
+    SRT  -> BDNF: +0.10  (antidepressants/5-HT upregulate BDNF via CREB;
+                          fluoxetine effect abolished by CREB ablation
+                          (PMC9698349).)
+    SRT  -> ECB : +0.00  (no documented direct coupling.)
+    SRT  -> VP  : +0.10  (5-HT increases AVP mRNA in PVN and plasma AVP —
+                          mediates the vasopressin stress response (Jørgensen
+                          et al., J Neuroendocrinol 2003; Vacher et al., J
+                          Neurosci 2002).)
+    SRT  -> CRH : +0.10  (serotonin depolarizes PVN CRH neurons via 5-HT2C —
+                          ~half of CRH neurons coexpress the receptor; 5-HT2C
+                          knockout blunts 5-HT-evoked CRH/corticosterone
+                          release (Heisler et al., J Neurosci 2007); 5-HT1A/2A
+                          agonists raise corticosterone, as do SSRIs acutely.)
+    SRT  -> OX  : -0.10  (serotonin inhibits orexin neurons via 5-HT1A —
+                          promotes sleep onset (Muraki et al., 2004).)
+    SRT  -> EPI : -0.05  (5-HT inhibits adrenal medullary catecholamine
+                          release via 5-HT1 — weak inhibitory.)
+    SRT  -> MEL : +0.00  (no documented direct coupling.)
 ════════════════════════════════════════════════════════════════════════
 SPECIAL DYNAMICS
 ════════════════════════════════════════════════════════════════════════

@@ -45,52 +45,96 @@ much slower than the baseline reference (glutamate at 1.0×).
 COUPLING: HOW OTHERS AFFECT BDNF (matrix row 11)
 ════════════════════════════════════════════════════════════════════════
 
-Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END, HIST,
-ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
+Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END,
+HIST, ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
-    DA   -> BDNF: +0.10  (weak volume transmission.)
-    SRT  -> BDNF: +0.10  (the antidepressant mechanism — serotonin is the strongest BDNF supporter.
-                         SSRIs raise SRT -> raise BDNF -> neuroplasticity -> depression recovery.)
-    NE   -> BDNF: +0.10  (weak volume transmission.)
-    ACh  -> BDNF: +0.10  (weak volume transmission.)
-    GLU  -> BDNF: +0.10  (weak volume transmission.)
-    CORT -> BDNF: -0.20  (chronic stress suppresses BDNF — THE key mechanism by which stress
-                         impairs learning and memory.)
-    OXY  -> BDNF: +0.10  (weak volume transmission.)
-    END  -> BDNF: +0.10  (weak volume transmission.)
-    GABA -> BDNF: 0.00   (no direct coupling)
-    HIST -> BDNF: 0.00   (no direct coupling)
-    ADN  -> BDNF: 0.00   (no direct coupling)
-    ECB  -> BDNF: 0.00   (no direct coupling)
-    VP   -> BDNF: 0.00   (no direct coupling)
-    CRH  -> BDNF: 0.00   (no direct coupling)
-    OX   -> BDNF: 0.00   (no direct coupling)
-    EPI  -> BDNF: 0.00   (no direct coupling)
-    MEL  -> BDNF: 0.00   (no direct coupling)
+    coupling_matrix[11][j] — how source j influences bdnf.
+    Deviation-gated: only sources ABOVE baseline couple (negative
+    deviations clamp at -AUTORECEPTOR_THRESHOLD); suprathreshold
+    gain 2.0; Hill level gate (n=2, EC50=baseline); state-dependent
+    gain clamp [0.7, 1.3]; scaled by COUPLING_SCALE = 0.15.
+    Weights are literature tiers: ±0.05 weak, ±0.10 moderate,
+    ±0.15 strong, ±0.20 dominant, ±0.30 axis-defining.
 
+    DA   -> BDNF: +0.10  (activity/D1-Ca²⁺-CREB coupling — weaker direct
+                          evidence than GLU/5-HT but reasonable.)
+    SRT  -> BDNF: +0.10  (antidepressants/5-HT upregulate BDNF via CREB;
+                          fluoxetine effect abolished by CREB ablation
+                          (PMC9698349).)
+    NE   -> BDNF: +0.10  (desipramine (NRI) increases BDNF mRNA in
+                          cortex/hippocampus, reversing corticosterone
+                          suppression (PMC1513636).)
+    ACh  -> BDNF: +0.10  (muscarinic Gq → Ca²⁺/CREB; cholinergic enhancement
+                          of BDNF documented in hippocampal plasticity.)
+    GABA -> BDNF: -0.05  (adult GABA is inhibitory → reduces
+                          activity-dependent BDNF; the depolarizing-GABA→BDNF
+                          pathway exists only in development (Berninger et
+                          al., Development 1995).)
+    GLU  -> BDNF: +0.15  (canonical driver: activity-dependent BDNF
+                          expression/secretion via NMDA/AMPA/mGluR → Ca²⁺ →
+                          CaMK/MAPK/CREB (promoter IV).)
+    CORT -> BDNF: -0.20  (corticosterone downregulates BDNF mRNA; GR–TrkB
+                          interaction disrupts BDNF signaling; chronic stress
+                          robustly lowers hippocampal BDNF (Numakawa et al.,
+                          PNAS 2009).)
+    OXY  -> BDNF: +0.10  (oxytocin→TrkB/BDNF facilitation in
+                          social/hippocampal plasticity — moderate.)
+    END  -> BDNF: +0.05  (β-endorphin/exercise-opioid pathway correlates with
+                          BDNF — weak/indirect.)
+    HIST -> BDNF: +0.00  (no documented direct coupling.)
+    ADN  -> BDNF: +0.00  (no documented direct coupling.)
+    ECB  -> BDNF: +0.00  (no documented direct coupling.)
+    VP   -> BDNF: +0.00  (no documented direct coupling.)
+    CRH  -> BDNF: +0.00  (no documented direct coupling.)
+    OX   -> BDNF: +0.00  (no documented direct coupling.)
+    EPI  -> BDNF: +0.00  (no documented direct coupling.)
+    MEL  -> BDNF: +0.05  (melatonin restores hippocampal BDNF and reverses
+                          sleep-deprivation loss (Zhang et al.; PMC4992538).)
 ════════════════════════════════════════════════════════════════════════
 COUPLING: HOW BDNF AFFECTS OTHERS (matrix column 11)
 ════════════════════════════════════════════════════════════════════════
 
-    BDNF -> DA :  +0.10  (trophic support.)
-    BDNF -> SRT:  +0.10  (the antidepressant positive feedback — SSRIs raise SRT -> raise BDNF -> .
-                         raise SRT. Bounded by homeostatic forces.)
-    BDNF -> NE :  +0.10  (trophic support.)
-    BDNF -> ACh:  +0.10  (trophic support.)
-    BDNF -> GABA:  +0.10  (trophic support.)
-    BDNF -> GLU:  +0.10  (trophic support.)
-    BDNF -> CORT:  -0.10  (BDNF suppresses cortisol (weak).)
-    BDNF -> OXY:  +0.10  (trophic support.)
-    BDNF -> END:  +0.10  (trophic support.)
-    BDNF -> HIST:  0.00   (no direct coupling)
-    BDNF -> ADN:  0.00   (no direct coupling)
-    BDNF -> ECB:  0.00   (no direct coupling)
-    BDNF -> VP :  0.00   (no direct coupling)
-    BDNF -> CRH:  0.00   (no direct coupling)
-    BDNF -> OX :  0.00   (no direct coupling)
-    BDNF -> EPI:  0.00   (no direct coupling)
-    BDNF -> MEL:  0.00   (no direct coupling)
+Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END,
+HIST, ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
+    coupling_matrix[j][11] — how bdnf influences target j.
+    Deviation-gated: only sources ABOVE baseline couple (negative
+    deviations clamp at -AUTORECEPTOR_THRESHOLD); suprathreshold
+    gain 2.0; Hill level gate (n=2, EC50=baseline); state-dependent
+    gain clamp [0.7, 1.3]; scaled by COUPLING_SCALE = 0.15.
+    Weights are literature tiers: ±0.05 weak, ±0.10 moderate,
+    ±0.15 strong, ±0.20 dominant, ±0.30 axis-defining.
+
+    BDNF -> DA  : +0.10  (TrkB in VTA enhances DA neuron function/release
+                          (Goggi et al., 2003).)
+    BDNF -> SRT : +0.10  (TrkB trophic support of 5-HT neurons; raises 5-HT
+                          turnover (Siuciak et al., 1996).)
+    BDNF -> NE  : +0.10  (TrkB trophic maintenance of LC neurons (Matsumoto et
+                          al.).)
+    BDNF -> ACh : +0.10  (BDNF supports BF cholinergic neuron
+                          survival/function; acute facilitatory modulation.)
+    BDNF -> GABA: +0.10  (BDNF supports interneuron maturation/GABA release
+                          (Henneberger/Rutherford).)
+    BDNF -> GLU : +0.10  (BDNF enhances glutamate release/AMPAR transmission
+                          (Lessmann; Carvalho et al.).)
+    BDNF -> CORT: +0.05  (central BDNF activates HPA — icv BDNF raises
+                          ACTH/corticosterone (Givalois et al., Endocrinology
+                          2004) — weak.)
+    BDNF -> OXY : +0.10  (BDNF supports magnocellular plasticity; modest
+                          evidence for release.)
+    BDNF -> END : +0.05  (β-endorphin/exercise-opioid pathway correlates with
+                          BDNF — weak/indirect.)
+    BDNF -> HIST: +0.00  (no documented direct coupling.)
+    BDNF -> ADN : +0.00  (level owned by the dedicated sleep-pressure
+                          mechanism (Process-S accumulation + glymphatic
+                          clearance); no chemical in the set gates adenosine
+                          release directly.)
+    BDNF -> ECB : +0.00  (no documented direct coupling.)
+    BDNF -> VP  : +0.00  (no documented direct coupling.)
+    BDNF -> CRH : +0.00  (no documented direct coupling.)
+    BDNF -> OX  : +0.00  (no documented direct coupling.)
+    BDNF -> EPI : +0.00  (no documented direct coupling.)
+    BDNF -> MEL : +0.00  (no documented direct coupling.)
 ════════════════════════════════════════════════════════════════════════
 SPECIAL DYNAMICS
 ════════════════════════════════════════════════════════════════════════

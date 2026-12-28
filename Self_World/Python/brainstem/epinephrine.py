@@ -48,51 +48,86 @@ than the baseline reference (glutamate at 1.0×).
 COUPLING: HOW OTHERS AFFECT EPINEPHRINE (matrix row 16)
 ════════════════════════════════════════════════════════════════════════
 
-Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END, HIST,
-ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
+Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END,
+HIST, ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
-    NE   -> EPI: +0.10  (sympathetic chain.)
-    ACh  -> EPI: +0.10  (preganglionic cholinergic stimulation of adrenal medulla — the strongest
-                        coupling for EPI.)
-    GABA -> EPI: -0.10  (weak volume transmission.)
-    GLU  -> EPI: +0.10  (weak volume transmission.)
-    CORT -> EPI: +0.10  (PNMT enzyme induction.)
-    VP   -> EPI: +0.10  (weak volume transmission.)
-    CRH  -> EPI: +0.10  (sympathetic stress pathway.)
-    OX   -> EPI: +0.10  (sympathetic activation.)
-    DA   -> EPI: 0.00   (no direct coupling)
-    SRT  -> EPI: 0.00   (no direct coupling)
-    OXY  -> EPI: 0.00   (no direct coupling)
-    END  -> EPI: 0.00   (no direct coupling)
-    HIST -> EPI: 0.00   (no direct coupling)
-    ADN  -> EPI: 0.00   (no direct coupling)
-    BDNF -> EPI: 0.00   (no direct coupling)
-    ECB  -> EPI: 0.00   (no direct coupling)
-    MEL  -> EPI: 0.00   (no direct coupling)
+    coupling_matrix[16][j] — how source j influences epinephrine.
+    Deviation-gated: only sources ABOVE baseline couple (negative
+    deviations clamp at -AUTORECEPTOR_THRESHOLD); suprathreshold
+    gain 2.0; Hill level gate (n=2, EC50=baseline); state-dependent
+    gain clamp [0.7, 1.3]; scaled by COUPLING_SCALE = 0.15.
+    Weights are literature tiers: ±0.05 weak, ±0.10 moderate,
+    ±0.15 strong, ±0.20 dominant, ±0.30 axis-defining.
 
+    DA   -> EPI : -0.05  (D2 autoreceptors on chromaffin cells inhibit
+                          catecholamine release — weak.)
+    SRT  -> EPI : -0.05  (5-HT inhibits adrenal medullary catecholamine
+                          release via 5-HT1 — weak inhibitory.)
+    NE   -> EPI : +0.10  (sympathetic chain.)
+    ACh  -> EPI : +0.30  (preganglionic cholinergic stimulation of adrenal
+                          medulla — THE trigger for catecholamine release
+                          (nicotinic nAChR on chromaffin cells).)
+    GABA -> EPI : -0.10  (inhibition of sympathoadrenal drive.)
+    GLU  -> EPI : +0.10  (excitatory drive to preganglionic sympathetic
+                          neurons.)
+    CORT -> EPI : +0.10  (PNMT enzyme induction — glucocorticoids induce
+                          phenylethanolamine N-methyltransferase.)
+    OXY  -> EPI : +0.00  (no documented direct coupling.)
+    END  -> EPI : +0.00  (no documented direct coupling.)
+    HIST -> EPI : +0.05  (histamine stimulates catecholamine release — weak.)
+    ADN  -> EPI : -0.10  (A2b/A1 adenosine inhibits adrenal medullary
+                          catecholamine release.)
+    BDNF -> EPI : +0.00  (no documented direct coupling.)
+    ECB  -> EPI : +0.00  (no documented direct coupling.)
+    VP   -> EPI : +0.10  (AVP potentiates sympathetic/catecholamine release.)
+    CRH  -> EPI : +0.10  (sympathetic stress pathway — CRH activates
+                          adrenal/sympathetic outflow.)
+    OX   -> EPI : +0.10  (orexin drives sympathetic activation → adrenal
+                          medulla.)
+    MEL  -> EPI : -0.05  (melatonin suppresses catecholamine release — weak
+                          pineal-sympathetic antagonism.)
 ════════════════════════════════════════════════════════════════════════
 COUPLING: HOW EPINEPHRINE AFFECTS OTHERS (matrix column 16)
 ════════════════════════════════════════════════════════════════════════
 
-    EPI -> NE :  +0.10  (sympathetic chain.)
-    EPI -> GABA:  -0.10  (weak volume transmission.)
-    EPI -> GLU:  +0.10  (weak volume transmission.)
-    EPI -> VP :  +0.10  (sympathetic co-activation.)
-    EPI -> OX :  -0.10  (alpha-2-adrenoceptor hyperpolarization —
-                         adrenaline inhibits orexin neurons like NE/DA.)
-    EPI -> DA :  0.00   (no direct coupling)
-    EPI -> SRT:  0.00   (no direct coupling)
-    EPI -> ACh:  0.00   (no direct coupling)
-    EPI -> CORT:  0.00   (no direct coupling)
-    EPI -> OXY:  0.00   (no direct coupling)
-    EPI -> END:  0.00   (no direct coupling)
-    EPI -> HIST:  0.00   (no direct coupling)
-    EPI -> ADN:  0.00   (no direct coupling)
-    EPI -> BDNF:  0.00   (no direct coupling)
-    EPI -> ECB:  0.00   (no direct coupling)
-    EPI -> CRH:  0.00   (no direct coupling)
-    EPI -> MEL:  0.00   (no direct coupling)
+Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END,
+HIST, ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
+    coupling_matrix[j][16] — how epinephrine influences target j.
+    Deviation-gated: only sources ABOVE baseline couple (negative
+    deviations clamp at -AUTORECEPTOR_THRESHOLD); suprathreshold
+    gain 2.0; Hill level gate (n=2, EC50=baseline); state-dependent
+    gain clamp [0.7, 1.3]; scaled by COUPLING_SCALE = 0.15.
+    Weights are literature tiers: ±0.05 weak, ±0.10 moderate,
+    ±0.15 strong, ±0.20 dominant, ±0.30 axis-defining.
+
+    EPI  -> DA  : +0.05  (adrenal EPI acts via arousal/β-adrenergic feedback —
+                          indirect only.)
+    EPI  -> SRT : +0.00  (no documented direct coupling.)
+    EPI  -> NE  : +0.05  (adrenal EPI feeds arousal indirectly via
+                          vagal/NTS→LC — weak.)
+    EPI  -> ACh : +0.00  (no documented direct coupling.)
+    EPI  -> GABA: -0.10  (adrenergic presynaptic suppression, paralleling NE.)
+    EPI  -> GLU : +0.10  (β-adrenergic/catecholamine enhancement of
+                          presynaptic glutamate release (CeA; Silberman).)
+    EPI  -> CORT: +0.00  (no documented direct effect — sympatho-adrenal
+                          coupling is indirect.)
+    EPI  -> OXY : +0.00  (no documented direct coupling.)
+    EPI  -> END : +0.00  (no documented direct coupling.)
+    EPI  -> HIST: +0.00  (no documented direct coupling.)
+    EPI  -> ADN : +0.00  (level owned by the dedicated sleep-pressure
+                          mechanism (Process-S accumulation + glymphatic
+                          clearance); no chemical in the set gates adenosine
+                          release directly.)
+    EPI  -> BDNF: +0.00  (no documented direct coupling.)
+    EPI  -> ECB : +0.00  (no documented direct coupling.)
+    EPI  -> VP  : +0.10  (E stimulates AVP secretion centrally (Endocrinology
+                          140:3713).)
+    EPI  -> CRH : +0.00  (no documented direct coupling.)
+    EPI  -> OX  : -0.15  (α2-adrenoceptor hyperpolarization, same as NE —
+                          adrenaline is the most potent α2 agonist among the
+                          catecholamines here.)
+    EPI  -> MEL : +0.00  (no documented direct coupling.)
 ════════════════════════════════════════════════════════════════════════
 SPECIAL DYNAMICS
 ════════════════════════════════════════════════════════════════════════

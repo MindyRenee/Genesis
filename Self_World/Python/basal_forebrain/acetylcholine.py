@@ -46,58 +46,104 @@ faster than the baseline reference (glutamate at 1.0×).
 COUPLING: HOW OTHERS AFFECT ACETYLCHOLINE (matrix row 3)
 ════════════════════════════════════════════════════════════════════════
 
-Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END, HIST,
-ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
+Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END,
+HIST, ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
-    Diffuse tier is ±0.10 throughout (the matrix-wide volume-
-    transmission strength, doubled from 0.05 so coupled influence
-    clears the measurable-propagation floor — see the coupling
-    matrix header in neurochemical.rs).
+    coupling_matrix[3][j] — how source j influences acetylcholine.
+    Deviation-gated: only sources ABOVE baseline couple (negative
+    deviations clamp at -AUTORECEPTOR_THRESHOLD); suprathreshold
+    gain 2.0; Hill level gate (n=2, EC50=baseline); state-dependent
+    gain clamp [0.7, 1.3]; scaled by COUPLING_SCALE = 0.15.
+    Weights are literature tiers: ±0.05 weak, ±0.10 moderate,
+    ±0.15 strong, ±0.20 dominant, ±0.30 axis-defining.
 
-    DA   -> ACh: +0.10  (co-fluctuation at ~2 Hz (Howe et al., 2023).)
-    NE   -> ACh: +0.10  (weak volume transmission.)
-    GABA -> ACh: -0.10  (inhibition of cholinergic basal forebrain.)
-    GLU  -> ACh: +0.10  (weak volume transmission.)
-    HIST -> ACh: +0.10  (weak volume transmission.)
-    BDNF -> ACh: +0.10  (weak volume transmission.)
-    OX   -> ACh: +0.10  (orexin-driven cortical activation.)
-    MEL  -> ACh: -0.10  (sleep suppression of cholinergic arousal.)
-    SRT  -> ACh: 0.00   (no direct coupling)
-    CORT -> ACh: 0.00   (no direct coupling — CORT row carries only
-                         suppressive feedback)
-    OXY  -> ACh: 0.00   (no direct coupling)
-    END  -> ACh: 0.00   (no direct coupling)
-    ADN  -> ACh: 0.00   (no direct coupling — adenosine acts on ACh
-                         through the A1 site-of-action mechanism in
-                         basal_forebrain.rs, not level coupling)
-    ECB  -> ACh: 0.00   (no direct coupling)
-    VP   -> ACh: 0.00   (no direct coupling)
-    CRH  -> ACh: 0.00   (no direct coupling)
-    EPI  -> ACh: 0.00   (no direct coupling)
-
+    DA   -> ACh : -0.05  (D2R inhibits striatal cholinergic interneuron
+                          pacemaking/ACh release; D1/mPFC facilitation
+                          partially offsets — net weak negative (DeBoer &
+                          Abercrombie, 1996; Maurice et al., J Neurosci 2004).)
+    SRT  -> ACh : -0.05  (presynaptic 5-HT1B/5-HT3 inhibit striatal/cortical
+                          ACh release; 5-HT2A facilitates — net weak negative
+                          (Gillet et al., 1985; Jackson et al., 1988).)
+    NE   -> ACh : +0.10  (α1-adrenoceptor excites BF cholinergic neurons (Fort
+                          et al., 1995; Tzavara et al., Mol Psychiatry 2006).)
+    GABA -> ACh : -0.10  (GABAergic inhibition of BF cholinergic neurons;
+                          GABA-A on cholinergic terminals (Beani et al., JPET
+                          1986).)
+    GLU  -> ACh : +0.15  (intra-BF kainate/AMPA drives cortical ACh release;
+                          glutamatergic tone required for evoked release
+                          (Fadel/Moore).)
+    CORT -> ACh : +0.00  (no documented direct coupling.)
+    OXY  -> ACh : +0.00  (no documented direct coupling.)
+    END  -> ACh : -0.05  (opioids reduce cortical ACh release — sedation (MOR
+                          presynaptic inhibition).)
+    HIST -> ACh : +0.10  (H1R excites BF cholinergic neurons; TMN stimulation
+                          raises cortical ACh (Haas & Panula, Physiol Rev
+                          2003).)
+    ADN  -> ACh : -0.15  (A1R inhibits evoked cortical/striatal ACh release in
+                          vivo — mimicked by CPA, blocked by DPCPX (Materi,
+                          Rasmusson & Semba, Neuroscience 2000).)
+    BDNF -> ACh : +0.10  (BDNF supports BF cholinergic neuron
+                          survival/function; acute facilitatory modulation.)
+    ECB  -> ACh : -0.10  (CB1 presynaptic inhibition of ACh release (Kano et
+                          al., Physiol Rev 2009).)
+    VP   -> ACh : +0.00  (no documented direct coupling.)
+    CRH  -> ACh : +0.00  (no documented direct coupling.)
+    OX   -> ACh : +0.15  (OX1R/OX2R directly excite BF cholinergic neurons;
+                          intra-BF OxA raises PFC ACh release (Eggermann et
+                          al., Neuroscience 2001).)
+    EPI  -> ACh : +0.00  (no documented direct coupling.)
+    MEL  -> ACh : -0.10  (melatonin inhibits ACh release — consistent with
+                          sleep promotion.)
 ════════════════════════════════════════════════════════════════════════
 COUPLING: HOW ACETYLCHOLINE AFFECTS OTHERS (matrix column 3)
 ════════════════════════════════════════════════════════════════════════
 
-    ACh -> DA :  +0.10  (co-fluctuation at ~2 Hz (Howe et al., 2023).)
-    ACh -> NE :  +0.10  (weak volume transmission.)
-    ACh -> GABA:  -0.10  (weak volume transmission.)
-    ACh -> GLU:  +0.10  (weak volume transmission.)
-    ACh -> HIST:  +0.10  (weak volume transmission.)
-    ACh -> BDNF:  +0.10  (trophic support.)
-    ACh -> OX :  +0.10  (weak volume transmission.)
-    ACh -> EPI:  +0.10  (preganglionic cholinergic stimulation of adrenal medulla — the strongest
-                        coupling for EPI.)
-    ACh -> SRT:  0.00   (no direct coupling)
-    ACh -> CORT:  0.00   (no direct coupling)
-    ACh -> OXY:  0.00   (no direct coupling)
-    ACh -> END:  0.00   (no direct coupling)
-    ACh -> ADN:  0.00   (no direct coupling)
-    ACh -> ECB:  0.00   (no direct coupling)
-    ACh -> VP :  0.00   (no direct coupling)
-    ACh -> CRH:  0.00   (no direct coupling)
-    ACh -> MEL:  0.00   (no direct coupling)
+Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END,
+HIST, ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
+    coupling_matrix[j][3] — how acetylcholine influences target j.
+    Deviation-gated: only sources ABOVE baseline couple (negative
+    deviations clamp at -AUTORECEPTOR_THRESHOLD); suprathreshold
+    gain 2.0; Hill level gate (n=2, EC50=baseline); state-dependent
+    gain clamp [0.7, 1.3]; scaled by COUPLING_SCALE = 0.15.
+    Weights are literature tiers: ±0.05 weak, ±0.10 moderate,
+    ±0.15 strong, ±0.20 dominant, ±0.30 axis-defining.
+
+    ACh  -> DA  : +0.15  (presynaptic nAChRs (α6β2) on DA terminals gate
+                          release (Grady et al., 2002; Exley & Cragg, 2008).)
+    ACh  -> SRT : +0.05  (nAChR activation increases 5-HT release; muscarinic
+                          effects mixed — weak net positive (Li et al., 1998).)
+    ACh  -> NE  : +0.10  (nAChR excites LC neurons (Engberg & Svensson, 1980).)
+    ACh  -> GABA: +0.10  (α4β2* nAChRs tonically drive GABA release in
+                          cortex/striatum/hippocampus (McClure-Begley et al.;
+                          Alkondon & Albuquerque, 2008).)
+    ACh  -> GLU : +0.10  (nicotinic/muscarinic presynaptic facilitation of
+                          glutamate release.)
+    ACh  -> CORT: +0.00  (no documented direct effect — acts upstream via
+                          CRH→ACTH.)
+    ACh  -> OXY : +0.05  (nicotinic cholinergic stimulation of OT/AVP release
+                          — weak.)
+    ACh  -> END : +0.00  (no documented direct coupling.)
+    ACh  -> HIST: +0.10  (cholinergic excitation of wake-active TMN.)
+    ACh  -> ADN : +0.00  (level owned by the dedicated sleep-pressure
+                          mechanism (Process-S accumulation + glymphatic
+                          clearance); no chemical in the set gates adenosine
+                          release directly.)
+    ACh  -> BDNF: +0.10  (muscarinic Gq → Ca²⁺/CREB; cholinergic enhancement
+                          of BDNF documented in hippocampal plasticity.)
+    ACh  -> ECB : +0.10  (muscarinic (Gq) activation evokes 2-AG-mediated
+                          retrograde suppression (Straiker & Mackie, 2007).)
+    ACh  -> VP  : +0.10  (acetylcholine stimulates AVP release at
+                          hypothalamic/pituitary levels — cholinergic
+                          osmosensory pathway (Wagner et al., J Endocrinol
+                          Invest).)
+    ACh  -> CRH : +0.10  (cholinergic activation of the HPA axis — nicotinic
+                          stimulation reliably raises CRH/corticosterone.)
+    ACh  -> OX  : +0.10  (cholinergic excitation of orexin neurons — arousal.)
+    ACh  -> EPI : +0.30  (preganglionic cholinergic stimulation of adrenal
+                          medulla — THE trigger for catecholamine release
+                          (nicotinic nAChR on chromaffin cells).)
+    ACh  -> MEL : +0.00  (no documented direct coupling.)
 ════════════════════════════════════════════════════════════════════════
 SPECIAL DYNAMICS
 ════════════════════════════════════════════════════════════════════════

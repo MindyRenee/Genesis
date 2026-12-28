@@ -57,66 +57,102 @@ baseline reference (glutamate at 1.0×).
 COUPLING: HOW OTHERS AFFECT OREXIN (matrix row 15)
 ════════════════════════════════════════════════════════════════════════
 
-Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END, HIST,
-ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
+Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END,
+HIST, ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
-    SRT  -> OX : -0.10  (serotonin promotes sleep onset.)
-    NE   -> OX : -0.10  (alpha-2-adrenoceptor hyperpolarization —
-                         the catecholamines inhibit orexin neurons;
-                         Li & van den Pol, J Neurosci 2005.)
-    ACh  -> OX : +0.10  (weak volume transmission.)
-    GABA -> OX : -0.10  (VLPO sleep-promoting neurons inhibit orexin.)
-    GLU  -> OX : +0.10  (weak volume transmission.)
-    HIST -> OX : 0.00  (no measurable effect — orexin excites the
-                        TMN via OX2R, not the reverse.)
-    ADN  -> OX : -0.10  (sleep pressure inhibits orexin (the sleep switch).)
-    ECB  -> OX : -0.10  (stress reduction.)
-    VP   -> OX : +0.10  (weak volume transmission.)
-    EPI  -> OX : -0.10  (alpha-2-adrenoceptor hyperpolarization —
-                         adrenaline inhibits orexin neurons like NE/DA.)
-    MEL  -> OX : -0.10  (melatonin pushes the sleep-wake switch toward sleep.)
-    DA   -> OX : -0.10   (dopamine does not directly promote orexin
-    — the DA->OX->DA positive feedback loop caused runaway
-    overstimulation. Orexin is driven by metabolic state, not reward.)
-    CORT -> OX : 0.00   (no direct coupling)
-    OXY  -> OX : 0.00   (no direct coupling)
-    END  -> OX : 0.00   (no direct coupling)
-    BDNF -> OX : 0.00   (no direct coupling)
-    CRH  -> OX : 0.00   (no direct coupling)
+    coupling_matrix[15][j] — how source j influences orexin.
+    Deviation-gated: only sources ABOVE baseline couple (negative
+    deviations clamp at -AUTORECEPTOR_THRESHOLD); suprathreshold
+    gain 2.0; Hill level gate (n=2, EC50=baseline); state-dependent
+    gain clamp [0.7, 1.3]; scaled by COUPLING_SCALE = 0.15.
+    Weights are literature tiers: ±0.05 weak, ±0.10 moderate,
+    ±0.15 strong, ±0.20 dominant, ±0.30 axis-defining.
 
+    DA   -> OX  : -0.10  (catecholamines HYPERPOLARIZE orexin neurons via
+                          α2-adrenoceptors (Li & van den Pol, J Neurosci 2005;
+                          Yamanaka et al., J Neurophysiol 2006) — the arousal
+                          loop is negative feedback.)
+    SRT  -> OX  : -0.10  (serotonin inhibits orexin neurons via 5-HT1A —
+                          promotes sleep onset (Muraki et al., 2004).)
+    NE   -> OX  : -0.15  (α2-adrenoceptor hyperpolarization of orexin neurons
+                          (Li & van den Pol, J Neurosci 2005).)
+    ACh  -> OX  : +0.10  (cholinergic excitation of orexin neurons — arousal.)
+    GABA -> OX  : -0.15  (VLPO sleep-promoting GABA/galanin neurons are the
+                          principal inhibitory input — the sleep switch (Saper
+                          et al.).)
+    GLU  -> OX  : +0.15  (glutamatergic excitation of orexin neurons — arousal
+                          drive.)
+    CORT -> OX  : +0.00  (no documented direct coupling.)
+    OXY  -> OX  : +0.10  (oxytocin directly depolarizes orexin neurons —
+                          reciprocal social/arousal loop (Yamanaka et al.,
+                          2006).)
+    END  -> OX  : +0.00  (no documented direct coupling.)
+    HIST -> OX  : +0.00  (no documented direct coupling.)
+    ADN  -> OX  : -0.10  (adenosine inhibits orexin neurons via A1 — the sleep
+                          switch (Liu & Gao, 2007).)
+    BDNF -> OX  : +0.00  (no documented direct coupling.)
+    ECB  -> OX  : -0.10  (stress reduction / CB1 modulation of orexin.)
+    VP   -> OX  : +0.10  (AVP excites orexin neurons — arousal/stress.)
+    CRH  -> OX  : +0.15  (CRF-R1 directly depolarizes orexin neurons —
+                          stress→arousal pathway (Watanabe et al.; Fekete et
+                          al.).)
+    EPI  -> OX  : -0.15  (α2-adrenoceptor hyperpolarization, same as NE —
+                          adrenaline is the most potent α2 agonist among the
+                          catecholamines here.)
+    MEL  -> OX  : -0.10  (melatonin pushes the sleep-wake switch toward sleep.)
 ════════════════════════════════════════════════════════════════════════
 COUPLING: HOW OREXIN AFFECTS OTHERS (matrix column 15)
 ════════════════════════════════════════════════════════════════════════
 
-    OX  -> DA :  +0.10  (weak volume transmission.)
-    OX  -> NE :  +0.10  (orexin excites the locus coeruleus — the
-                         return NE->OX leg is alpha-2 inhibition, so
-                         the loop is negative feedback, not mutual
-                         excitation.)
-    OX  -> ACh:  +0.10  (orexin-driven cortical activation.)
-    OX  -> GABA:  -0.10  (weak volume transmission.)
-    OX  -> GLU:  +0.10  (weak volume transmission.)
-    OX  -> HIST:  +0.10  (orexin excites histamine — wake-stabilization circuit.)
-    OX  -> ADN:  0.00   (no direct coupling — adenosine is a metabolic
-                        byproduct of neural activity; orexin-driven
-                        arousal *builds* it, it does not suppress it.
-                        Orexin counteracts adenosine's *effect* at the
-                        receiving arousal neurons — the flip-flop fight
-                        is downstream, not on the metabolite.)
-    OX  -> EPI:  +0.10  (sympathetic activation.)
-    OX  -> MEL:  -0.10  (melatonin pushes the sleep-wake switch toward sleep (reciprocal: OX
-                        suppresses MEL).)
-    OX  -> SRT:  +0.10  (orexin excites dorsal raphe 5-HT neurons via OX1R/OX2R;
-                        Liu et al., 2002; Brown et al., 2002.)
-    OX  -> CORT:  0.00   (no direct coupling)
-    OX  -> OXY:  0.00   (no direct coupling)
-    OX  -> END:  0.00   (no direct coupling)
-    OX  -> BDNF:  0.00   (no direct coupling)
-    OX  -> ECB:  +0.10  (orexin Gq/11-coupled receptors trigger eCB release;
-                        Haj-Dahmane & Shen, 2005.)
-    OX  -> VP :  0.00   (no direct coupling)
-    OX  -> CRH:  0.00   (no direct coupling)
+Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END,
+HIST, ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
+    coupling_matrix[j][15] — how orexin influences target j.
+    Deviation-gated: only sources ABOVE baseline couple (negative
+    deviations clamp at -AUTORECEPTOR_THRESHOLD); suprathreshold
+    gain 2.0; Hill level gate (n=2, EC50=baseline); state-dependent
+    gain clamp [0.7, 1.3]; scaled by COUPLING_SCALE = 0.15.
+    Weights are literature tiers: ±0.05 weak, ±0.10 moderate,
+    ±0.15 strong, ±0.20 dominant, ±0.30 axis-defining.
+
+    OX   -> DA  : +0.15  (OX1R/OX2R directly excite VTA DA neurons; intra-VTA
+                          orexin raises NAc DA (Korotkova, J Neurosci 2003;
+                          Narita, 2006).)
+    OX   -> SRT : +0.15  (direct OX2R/OX1R excitation of DRN 5-HT neurons
+                          (Brown, J Neurosci 2002; Liu, J Neurosci 2002).)
+    OX   -> NE  : +0.15  (OX1R directly excites LC — densest orexin projection
+                          target (Hagan et al., 1999; Horvath, 1999).)
+    OX   -> ACh : +0.15  (OX1R/OX2R directly excite BF cholinergic neurons;
+                          intra-BF OxA raises PFC ACh release (Eggermann et
+                          al., Neuroscience 2001).)
+    OX   -> GABA: -0.05  (orexin excites wake-active BF GABA neurons but can
+                          raise GABA release elsewhere — net weak negative vs
+                          sleep-promoting GABA.)
+    OX   -> GLU : +0.10  (orexins increase presynaptic glutamate release
+                          probability (VTA; Borgland et al., EJN 2008).)
+    OX   -> CORT: +0.10  (orexin-A directly stimulates cortisol from
+                          adrenocortical cells via OX1-R/adenylyl cyclase — a
+                          true extra-ACTH pathway (Spinazzi et al., JCEM
+                          2001).)
+    OX   -> OXY : +0.00  (no documented direct coupling.)
+    OX   -> END : +0.00  (no documented direct coupling.)
+    OX   -> HIST: +0.20  (direct OX2R excitation of TMN is the canonical
+                          orexin→arousal pathway; OX2R rescue in TMN rescues
+                          wakefulness (Eriksson et al., EJN 2001; Yamanaka et
+                          al., 2002; Mochizuki et al., PNAS 2011).)
+    OX   -> ADN : +0.00  (level owned by the dedicated sleep-pressure
+                          mechanism (Process-S accumulation + glymphatic
+                          clearance); no chemical in the set gates adenosine
+                          release directly.)
+    OX   -> BDNF: +0.00  (no documented direct coupling.)
+    OX   -> ECB : +0.10  (OX1R (Gq/PLC/DAGL) directly triggers 2-AG synthesis;
+                          CB1–OX1 heteromers documented (Ho et al., 2011).)
+    OX   -> VP  : +0.00  (no documented direct coupling.)
+    OX   -> CRH : +0.10  (orexin-A activates PVN CRH neurons — stress→arousal
+                          pathway.)
+    OX   -> EPI : +0.10  (orexin drives sympathetic activation → adrenal
+                          medulla.)
+    OX   -> MEL : -0.10  (orexin suppresses melatonin — wake signal.)
 ════════════════════════════════════════════════════════════════════════
 SPECIAL DYNAMICS
 ════════════════════════════════════════════════════════════════════════

@@ -52,64 +52,136 @@ from collapsing under chronic sleep pressure.
 COUPLING: HOW OTHERS AFFECT ADENOSINE (matrix row 10)
 ════════════════════════════════════════════════════════════════════════
 
-Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END, HIST,
-ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
+Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END,
+HIST, ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
-    Adenosine's level is owned ENTIRELY by the dedicated sleep-pressure
-    mechanism — the coupling matrix row is all zeros. Wake-time
-    activity→adenosine drive is already carried by the arousal-scaled
-    accumulation rate; a direct level coupling has no restoring force
-    to balance it and integrated unboundedly to the 1.0 clamp under
-    sustained wake, sagging basal-forebrain ACh through the A1
-    mechanism. (Same all-zero treatment as the CORT and CRH rows.)
+    coupling_matrix[10][j] — how source j influences adenosine.
+    Deviation-gated: only sources ABOVE baseline couple (negative
+    deviations clamp at -AUTORECEPTOR_THRESHOLD); suprathreshold
+    gain 2.0; Hill level gate (n=2, EC50=baseline); state-dependent
+    gain clamp [0.7, 1.3]; scaled by COUPLING_SCALE = 0.15.
+    Weights are literature tiers: ±0.05 weak, ±0.10 moderate,
+    ±0.15 strong, ±0.20 dominant, ±0.30 axis-defining.
 
-    DA   -> ADN: 0.00   (no direct coupling)
-    SRT  -> ADN: 0.00   (no direct coupling)
-    NE   -> ADN: 0.00   (no direct coupling)
-    ACh  -> ADN: 0.00   (no direct coupling)
-    GABA -> ADN: 0.00   (sleep promotion acts through A1 on ACh, not level coupling)
-    GLU  -> ADN: 0.00   (no direct coupling)
-    CORT -> ADN: 0.00   (stress-related release is metabolic, not coupled)
-    OXY  -> ADN: 0.00   (no direct coupling)
-    END  -> ADN: 0.00   (no direct coupling)
-    HIST -> ADN: 0.00   (no direct coupling)
-    BDNF -> ADN: 0.00   (no direct coupling)
-    ECB  -> ADN: 0.00   (no direct coupling)
-    VP   -> ADN: 0.00   (no direct coupling)
-    CRH  -> ADN: 0.00   (no direct coupling)
-    OX   -> ADN: 0.00   (orexin's wake promotion acts on its targets, not adenosine)
-    EPI  -> ADN: 0.00   (no direct coupling)
-    MEL  -> ADN: 0.00   (no direct coupling)
-
+    DA   -> ADN : +0.00  (level owned by the dedicated sleep-pressure
+                          mechanism (Process-S accumulation + glymphatic
+                          clearance); no chemical in the set gates adenosine
+                          release directly.)
+    SRT  -> ADN : +0.00  (level owned by the dedicated sleep-pressure
+                          mechanism (Process-S accumulation + glymphatic
+                          clearance); no chemical in the set gates adenosine
+                          release directly.)
+    NE   -> ADN : +0.00  (level owned by the dedicated sleep-pressure
+                          mechanism (Process-S accumulation + glymphatic
+                          clearance); no chemical in the set gates adenosine
+                          release directly.)
+    ACh  -> ADN : +0.00  (level owned by the dedicated sleep-pressure
+                          mechanism (Process-S accumulation + glymphatic
+                          clearance); no chemical in the set gates adenosine
+                          release directly.)
+    GABA -> ADN : +0.00  (level owned by the dedicated sleep-pressure
+                          mechanism (Process-S accumulation + glymphatic
+                          clearance); no chemical in the set gates adenosine
+                          release directly.)
+    GLU  -> ADN : +0.00  (level owned by the dedicated sleep-pressure
+                          mechanism (Process-S accumulation + glymphatic
+                          clearance); no chemical in the set gates adenosine
+                          release directly.)
+    CORT -> ADN : +0.00  (level owned by the dedicated sleep-pressure
+                          mechanism (Process-S accumulation + glymphatic
+                          clearance); no chemical in the set gates adenosine
+                          release directly.)
+    OXY  -> ADN : +0.00  (level owned by the dedicated sleep-pressure
+                          mechanism (Process-S accumulation + glymphatic
+                          clearance); no chemical in the set gates adenosine
+                          release directly.)
+    END  -> ADN : +0.00  (level owned by the dedicated sleep-pressure
+                          mechanism (Process-S accumulation + glymphatic
+                          clearance); no chemical in the set gates adenosine
+                          release directly.)
+    HIST -> ADN : +0.00  (level owned by the dedicated sleep-pressure
+                          mechanism (Process-S accumulation + glymphatic
+                          clearance); no chemical in the set gates adenosine
+                          release directly.)
+    BDNF -> ADN : +0.00  (level owned by the dedicated sleep-pressure
+                          mechanism (Process-S accumulation + glymphatic
+                          clearance); no chemical in the set gates adenosine
+                          release directly.)
+    ECB  -> ADN : +0.00  (level owned by the dedicated sleep-pressure
+                          mechanism (Process-S accumulation + glymphatic
+                          clearance); no chemical in the set gates adenosine
+                          release directly.)
+    VP   -> ADN : +0.00  (level owned by the dedicated sleep-pressure
+                          mechanism (Process-S accumulation + glymphatic
+                          clearance); no chemical in the set gates adenosine
+                          release directly.)
+    CRH  -> ADN : +0.00  (level owned by the dedicated sleep-pressure
+                          mechanism (Process-S accumulation + glymphatic
+                          clearance); no chemical in the set gates adenosine
+                          release directly.)
+    OX   -> ADN : +0.00  (level owned by the dedicated sleep-pressure
+                          mechanism (Process-S accumulation + glymphatic
+                          clearance); no chemical in the set gates adenosine
+                          release directly.)
+    EPI  -> ADN : +0.00  (level owned by the dedicated sleep-pressure
+                          mechanism (Process-S accumulation + glymphatic
+                          clearance); no chemical in the set gates adenosine
+                          release directly.)
+    MEL  -> ADN : +0.00  (level owned by the dedicated sleep-pressure
+                          mechanism (Process-S accumulation + glymphatic
+                          clearance); no chemical in the set gates adenosine
+                          release directly.)
 ════════════════════════════════════════════════════════════════════════
 COUPLING: HOW ADENOSINE AFFECTS OTHERS (matrix column 10)
 ════════════════════════════════════════════════════════════════════════
 
-    ADN -> GABA:  +0.10  (sleep pressure promotes inhibition.)
-    ADN -> OX :  -0.10  (sleep pressure inhibits orexin (the sleep switch).)
-    ADN -> DA :  -0.10  (stratal A2A–D2 receptor heteromer — adenosine
-                         A2A activation lowers D2 affinity/efficacy; the
-                         interaction caffeine blocks. Ferré et al.,
-                         PNAS 2015. Distinct from the metabolic
-                         sleep-pressure pathway, which stays out of
-                         this matrix.)
-    ADN -> SRT:  0.00   (no direct coupling)
-    ADN -> NE :  0.00   (no direct coupling)
-    ADN -> ACh:  0.00   (no direct coupling — ACh is driven by the
-                         A1 site-of-action mechanism in basal_forebrain.rs,
-                         not by level coupling)
-    ADN -> GLU:  0.00   (no direct coupling)
-    ADN -> CORT:  0.00   (no direct coupling)
-    ADN -> OXY:  0.00   (no direct coupling)
-    ADN -> END:  0.00   (no direct coupling)
-    ADN -> HIST:  0.00   (no direct coupling)
-    ADN -> BDNF:  0.00   (no direct coupling)
-    ADN -> ECB:  0.00   (no direct coupling)
-    ADN -> VP :  0.00   (no direct coupling)
-    ADN -> CRH:  0.00   (no direct coupling)
-    ADN -> EPI:  0.00   (no direct coupling)
-    ADN -> MEL:  0.00   (no direct coupling)
+Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END,
+HIST, ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
+    coupling_matrix[j][10] — how adenosine influences target j.
+    Deviation-gated: only sources ABOVE baseline couple (negative
+    deviations clamp at -AUTORECEPTOR_THRESHOLD); suprathreshold
+    gain 2.0; Hill level gate (n=2, EC50=baseline); state-dependent
+    gain clamp [0.7, 1.3]; scaled by COUPLING_SCALE = 0.15.
+    Weights are literature tiers: ±0.05 weak, ±0.10 moderate,
+    ±0.15 strong, ±0.20 dominant, ±0.30 axis-defining.
+
+    ADN  -> DA  : -0.15  (A1R plus the striatal A2A–D2 heteromer — A2A
+                          activation lowers D2 affinity/efficacy; the
+                          interaction caffeine blocks (Ferré et al., PNAS
+                          2015); A1R suppresses evoked DA release (Quarta,
+                          2004).)
+    ADN  -> SRT : -0.05  (A1-mediated inhibition of 5-HT release/firing — weak
+                          (Adell & Artigas).)
+    ADN  -> NE  : -0.10  (A1 presynaptic inhibition of NE release — classic
+                          heteroreceptor.)
+    ADN  -> ACh : -0.15  (A1R inhibits evoked cortical/striatal ACh release in
+                          vivo — mimicked by CPA, blocked by DPCPX (Materi,
+                          Rasmusson & Semba, Neuroscience 2000).)
+    ADN  -> GABA: -0.05  (A1 presynaptically inhibits GABA release; A2A
+                          excites VLPO GABA neurons — net weak negative
+                          (Arrigoni/Chamberlin).)
+    ADN  -> GLU : -0.15  (A1R strongly inhibits evoked glutamate release
+                          presynaptically across cortex/hippocampus/spinal
+                          cord (Correia-de-Sá et al.; Latini & Pedata).)
+    ADN  -> CORT: -0.05  (adenosine antagonist caffeine raises cortisol →
+                          endogenous adenosine mildly restrains the axis —
+                          weak.)
+    ADN  -> OXY : +0.00  (no documented direct coupling.)
+    ADN  -> END : +0.00  (no documented direct coupling.)
+    ADN  -> HIST: -0.15  (A1R on TMN histaminergic neurons suppresses
+                          histamine release and promotes NREM sleep; caffeine
+                          works partly here (Oishi et al., PNAS 2008).)
+    ADN  -> BDNF: +0.00  (no documented direct coupling.)
+    ADN  -> ECB : +0.00  (no documented direct coupling.)
+    ADN  -> VP  : +0.00  (no documented direct coupling.)
+    ADN  -> CRH : -0.05  (A1 agonist abolishes CRH release in vitro — weak
+                          inhibitory tone.)
+    ADN  -> OX  : -0.10  (adenosine inhibits orexin neurons via A1 — the sleep
+                          switch (Liu & Gao, 2007).)
+    ADN  -> EPI : -0.10  (A2b/A1 adenosine inhibits adrenal medullary
+                          catecholamine release.)
+    ADN  -> MEL : +0.00  (no documented direct coupling.)
 ════════════════════════════════════════════════════════════════════════
 SPECIAL DYNAMICS
 ════════════════════════════════════════════════════════════════════════

@@ -54,66 +54,118 @@ faster than the baseline reference (glutamate at 1.0×).
 COUPLING: HOW OTHERS AFFECT DOPAMINE (matrix row 0)
 ════════════════════════════════════════════════════════════════════════
 
-Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END, HIST,
-ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
+Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END,
+HIST, ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
-    Diffuse tier is ±0.10 throughout (the matrix-wide volume-
-    transmission strength — see the coupling matrix header in
-    neurochemical.rs). Two entries are NOT diffuse:
+    coupling_matrix[0][j] — how source j influences dopamine.
+    Deviation-gated: only sources ABOVE baseline couple (negative
+    deviations clamp at -AUTORECEPTOR_THRESHOLD); suprathreshold
+    gain 2.0; Hill level gate (n=2, EC50=baseline); state-dependent
+    gain clamp [0.7, 1.3]; scaled by COUPLING_SCALE = 0.15.
+    Weights are literature tiers: ±0.05 weak, ±0.10 moderate,
+    ±0.15 strong, ±0.20 dominant, ±0.30 axis-defining.
 
-    END  -> DA : +0.10  (endorphin disinhibition of DA — mu-opioid
-    -> GABA interneuron -> DA disinhibition. The documented strong
-    positive coupling for DA, appropriate for runner's high.)
-    GABA -> DA : -0.10  (GABAergic inhibition of VTA DA neurons.)
-    CORT -> DA : +0.10  (glucocorticoids potentiate dopaminergic
-    signaling — intra-PFC corticosterone increases DA efflux
-    (Butts et al., 2011); slows NAc DA clearance via uptake2/OCT3
-    (Graf et al., 2013); systemic CORT elevates NAc DA
-    (Piazza et al., PNAS 1996).)
-    ADN  -> DA : -0.10  (strital A2A–D2 receptor heteromer —
-    adenosine A2A activation lowers D2 affinity/efficacy; the
-    interaction caffeine blocks. Ferré et al., PNAS 2015.)
-    SRT  -> DA : -0.10  (matrix value — ALWAYS overridden by the
-    region-specific path below; see SPECIAL DYNAMICS.)
-    MEL  -> DA : -0.10  (sleep suppression of dopaminergic arousal.)
-    NE   -> DA : +0.10  (weak volume transmission.)
-    ACh  -> DA : +0.10  (co-fluctuation at ~2 Hz, Howe et al., 2023.)
-    GLU  -> DA : +0.10  (weak volume transmission.)
-    OXY  -> DA : +0.10  (weak volume transmission.)
-    HIST -> DA : +0.10  (weak volume transmission.)
-    BDNF -> DA : +0.10  (weak volume transmission.)
-    ECB  -> DA : +0.10  (weak volume transmission.)
-    OX   -> DA : +0.10  (weak volume transmission.)
-    VP   -> DA : 0.00   (no direct coupling)
-    CRH  -> DA : 0.00   (no direct coupling)
-    EPI  -> DA : 0.00   (no direct coupling)
-
+    SRT  -> DA  : -0.15  (5-HT2C tonic inhibition of accumbal/striatal DA
+                          release (De Deurwaerdère et al., J Neurosci 2004);
+                          matrix value inert — region override applies.)
+    NE   -> DA  : +0.10  (α1-adrenoceptor excitation of VTA DA neurons
+                          (Grenhoff & Svensson, 1993).)
+    ACh  -> DA  : +0.15  (presynaptic nAChRs (α6β2) on DA terminals gate
+                          release (Grady et al., 2002; Exley & Cragg, 2008).)
+    GABA -> DA  : -0.20  (VTA GABA interneurons + striatal GABA-A — dominant
+                          inhibitory input (Johnson & North, 1992).)
+    GLU  -> DA  : +0.15  (NMDA/AMPA drive of VTA DA burst firing (Chergui,
+                          1993; Overton & Clark, 1997).)
+    CORT -> DA  : +0.10  (glucocorticoids potentiate dopaminergic signaling —
+                          intra-PFC corticosterone increases DA efflux (Butts
+                          et al., 2011); slows NAc DA clearance via
+                          uptake2/OCT3 (Graf et al., 2013); systemic CORT
+                          elevates NAc DA (Piazza et al., PNAS 1996).)
+    OXY  -> DA  : +0.10  (OTR on VTA DA/glutamate neurons raises excitatory
+                          drive (Hung et al., Science 2017; Xiao et al.,
+                          Neuron 2017).)
+    END  -> DA  : +0.15  (mu-opioid receptors on VTA GABA interneurons →
+                          disinhibition of DA neurons (Johnson & North, 1992;
+                          Di Chiara & Imperato, 1988).)
+    HIST -> DA  : -0.10  (H3 heteroreceptors presynaptically inhibit striatal
+                          DA release (Schlicker et al., J Neural Transm 1993).)
+    ADN  -> DA  : -0.15  (A1R plus the striatal A2A–D2 heteromer — A2A
+                          activation lowers D2 affinity/efficacy; the
+                          interaction caffeine blocks (Ferré et al., PNAS
+                          2015); A1R suppresses evoked DA release (Quarta,
+                          2004).)
+    BDNF -> DA  : +0.10  (TrkB in VTA enhances DA neuron function/release
+                          (Goggi et al., 2003).)
+    ECB  -> DA  : +0.10  (CB1 on VTA GABA terminals → disinhibition;
+                          cannabinoids raise NAc DA (Cheer et al., 2007).)
+    VP   -> DA  : +0.05  (V1 receptors on VTA neurons modulate DA activity —
+                          weak (Xiao et al., Neuron 2017).)
+    CRH  -> DA  : +0.05  (CRH-R1 in VTA potentiates DA release under stress —
+                          weak, dose-dependent (Wanat et al., Neuron 2008).)
+    OX   -> DA  : +0.15  (OX1R/OX2R directly excite VTA DA neurons; intra-VTA
+                          orexin raises NAc DA (Korotkova, J Neurosci 2003;
+                          Narita, 2006).)
+    EPI  -> DA  : +0.05  (adrenal EPI acts via arousal/β-adrenergic feedback —
+                          indirect only.)
+    MEL  -> DA  : -0.10  (melatonin inhibits DA release (striatum, retina,
+                          hypothalamus; Zisapel, 2001).)
 ════════════════════════════════════════════════════════════════════════
 COUPLING: HOW DOPAMINE AFFECTS OTHERS (matrix column 0)
 ════════════════════════════════════════════════════════════════════════
 
-    DA  -> SRT:  -0.10  (weak volume transmission.)
-    DA  -> NE :  +0.10  (weak volume transmission.)
-    DA  -> ACh:  +0.10  (co-fluctuation at ~2 Hz (Howe et al., 2023).)
-    DA  -> GABA:  -0.10  (weak volume transmission.)
-    DA  -> GLU:  +0.10  (weak volume transmission.)
-    DA  -> OXY:  +0.10  (weak volume transmission.)
-    DA  -> END:  +0.10  (weak volume transmission.)
-    DA  -> HIST:  +0.10  (weak volume transmission.)
-    DA  -> BDNF:  +0.10  (trophic support.)
-    DA  -> ECB:  +0.10  (reward-driven eCB synthesis.)
-    DA  -> VP :  +0.10  (weak volume transmission.)
-    DA  -> CORT:  0.00   (no direct coupling — CORT is produced only
-                         by the HPA cascade)
-    DA  -> ADN:  0.00   (no direct coupling)
-    DA  -> CRH:  0.00   (no direct coupling)
-    DA  -> OX :  -0.10  (catecholamines HYPERPOLARIZE orexin
-                         neurons via α2-adrenoceptors — the arousal
-                         loop is negative feedback (Li & van den Pol,
-                         J Neurosci 2005; Yamanaka et al., 2006))
-    DA  -> EPI:  0.00   (no direct coupling)
-    DA  -> MEL:  0.00   (no direct coupling)
+Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END,
+HIST, ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
+    coupling_matrix[j][0] — how dopamine influences target j.
+    Deviation-gated: only sources ABOVE baseline couple (negative
+    deviations clamp at -AUTORECEPTOR_THRESHOLD); suprathreshold
+    gain 2.0; Hill level gate (n=2, EC50=baseline); state-dependent
+    gain clamp [0.7, 1.3]; scaled by COUPLING_SCALE = 0.15.
+    Weights are literature tiers: ±0.05 weak, ±0.10 moderate,
+    ±0.15 strong, ±0.20 dominant, ±0.30 axis-defining.
+
+    DA   -> SRT : -0.10  (D2 receptors on DRN neurons inhibit serotonergic
+                          firing (Aman et al., 2007).)
+    DA   -> NE  : -0.10  (D2 autoreceptors on LC inhibit firing/release
+                          (Aghajanian & Bunney, 1977).)
+    DA   -> ACh : -0.05  (D2R inhibits striatal cholinergic interneuron
+                          pacemaking/ACh release; D1/mPFC facilitation
+                          partially offsets — net weak negative (DeBoer &
+                          Abercrombie, 1996; Maurice et al., J Neurosci 2004).)
+    DA   -> GABA: -0.10  (D2 presynaptic inhibition of GABA release
+                          (striatum); D1 facilitation in some circuits — net
+                          negative (Pisani et al., J Neurosci 2000).)
+    DA   -> GLU : -0.10  (D2R on corticostriatal terminals presynaptically
+                          inhibits GLU release ~50% (Maura et al., 1988;
+                          Bamford et al., 2004).)
+    DA   -> CORT: +0.00  (no documented direct effect — HPA production is
+                          owned by the maturation-gated cascade.)
+    DA   -> OXY : +0.10  (dopamine facilitates OT release.)
+    DA   -> END : -0.10  (dopamine tonically inhibits β-END — D2 on
+                          intermediate-lobe melanotrophs; haloperidol raises
+                          plasma β-END, quinpirole cuts secretion 55% (Farah
+                          et al., Endocrinology 1982; Stack & Surprenant, J
+                          Physiol 1991).)
+    DA   -> HIST: +0.05  (weak/modulatory.)
+    DA   -> ADN : +0.00  (level owned by the dedicated sleep-pressure
+                          mechanism (Process-S accumulation + glymphatic
+                          clearance); no chemical in the set gates adenosine
+                          release directly.)
+    DA   -> BDNF: +0.10  (activity/D1-Ca²⁺-CREB coupling — weaker direct
+                          evidence than GLU/5-HT but reasonable.)
+    DA   -> ECB : +0.10  (D2 activation enhances striatal eCB release —
+                          required for eCB-LTD/LTP (Giuffrida et al., 1999;
+                          Kreitzer & Malenka, 2007).)
+    DA   -> VP  : +0.10  (dopamine releases AVP dose-dependently from
+                          hypothalamus (Wagner et al., 1978).)
+    DA   -> CRH : +0.00  (no documented direct coupling.)
+    DA   -> OX  : -0.10  (catecholamines HYPERPOLARIZE orexin neurons via
+                          α2-adrenoceptors (Li & van den Pol, J Neurosci 2005;
+                          Yamanaka et al., J Neurophysiol 2006) — the arousal
+                          loop is negative feedback.)
+    DA   -> EPI : -0.05  (D2 autoreceptors on chromaffin cells inhibit
+                          catecholamine release — weak.)
+    DA   -> MEL : +0.00  (no documented direct coupling.)
 ════════════════════════════════════════════════════════════════════════
 SPECIAL DYNAMICS
 ════════════════════════════════════════════════════════════════════════

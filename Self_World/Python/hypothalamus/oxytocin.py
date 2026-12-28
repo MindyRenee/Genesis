@@ -43,50 +43,102 @@ fields, Endocrinology 130:2602, 1992).
 COUPLING: HOW OTHERS AFFECT OXYTOCIN (matrix row 7)
 ════════════════════════════════════════════════════════════════════════
 
-Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END, HIST,
-ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
+Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END,
+HIST, ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
-    DA   -> OXY: +0.10  (weak volume transmission.)
-    SRT  -> OXY: +0.10  (weak volume transmission.)
-    NE   -> OXY: -0.10  (weak volume transmission.)
-    GABA -> OXY: +0.10  (weak volume transmission.)
-    CORT -> OXY: -0.10  (stress suppresses social bonding.)
-    END  -> OXY: +0.10  (opioid-oxytocin interaction (weak to prevent mutual collapse feedback
-                        loop).)
-    BDNF -> OXY: +0.10  (weak volume transmission.)
-    VP   -> OXY: +0.10  (reciprocal social neuropeptide interaction.)
-    ACh  -> OXY: 0.00   (no direct coupling)
-    GLU  -> OXY: 0.00   (no direct coupling)
-    HIST -> OXY: 0.00   (no direct coupling)
-    ADN  -> OXY: 0.00   (no direct coupling)
-    ECB  -> OXY: 0.00   (no direct coupling)
-    CRH  -> OXY: 0.00   (no direct coupling)
-    OX   -> OXY: 0.00   (no direct coupling)
-    EPI  -> OXY: 0.00   (no direct coupling)
-    MEL  -> OXY: 0.00   (no direct coupling)
+    coupling_matrix[7][j] — how source j influences oxytocin.
+    Deviation-gated: only sources ABOVE baseline couple (negative
+    deviations clamp at -AUTORECEPTOR_THRESHOLD); suprathreshold
+    gain 2.0; Hill level gate (n=2, EC50=baseline); state-dependent
+    gain clamp [0.7, 1.3]; scaled by COUPLING_SCALE = 0.15.
+    Weights are literature tiers: ±0.05 weak, ±0.10 moderate,
+    ±0.15 strong, ±0.20 dominant, ±0.30 axis-defining.
 
+    DA   -> OXY : +0.10  (dopamine facilitates OT release.)
+    SRT  -> OXY : +0.10  (5-HT stimulates OT secretion; SSRI→OT.)
+    NE   -> OXY : +0.10  (α1-adrenergic input excites magnocellular OT neurons
+                          — obligatory for the milk-ejection burst (Daftary et
+                          al., J Neurosci 1998; Crowley & Armstrong,
+                          Endocrinology 1993).)
+    ACh  -> OXY : +0.05  (nicotinic cholinergic stimulation of OT/AVP release
+                          — weak.)
+    GABA -> OXY : +0.10  (normally inhibitory, but GABA becomes excitatory on
+                          OT neurons in lactation — kept weak positive
+                          (Brussaard et al.; Israel et al.).)
+    GLU  -> OXY : +0.20  (glutamate is THE excitatory driver of OT burst
+                          firing/release — AMPA-mediated, synergizes with NE
+                          (Parker & Crowley, Endocrinology 1993).)
+    CORT -> OXY : -0.10  (glucocorticoids inhibit OT secretion (dexamethasone
+                          blocks osmotic OT release, partly via CB1 — Ruginsk
+                          et al., 2012).)
+    END  -> OXY : -0.10  (endogenous opioids tonically suppress OT release at
+                          neural-lobe terminals; naloxone raises OT up to 90%
+                          (Bicknell & Leng, Endocrinology 1988).)
+    HIST -> OXY : +0.05  (central histamine stimulates OT secretion — weak
+                          (Kjaer et al.).)
+    ADN  -> OXY : +0.00  (no documented direct coupling.)
+    BDNF -> OXY : +0.10  (BDNF supports magnocellular plasticity; modest
+                          evidence for release.)
+    ECB  -> OXY : -0.10  (CB1 activation inhibits OT release (THC suppresses
+                          milk ejection); CB1 mediates glucocorticoid
+                          inhibition of OT (Tasker lab, Endocrinology 2004).)
+    VP   -> OXY : +0.10  (VP/OT cross-excitation in the magnocellular system.)
+    CRH  -> OXY : +0.00  (no documented direct coupling.)
+    OX   -> OXY : +0.00  (no documented direct coupling.)
+    EPI  -> OXY : +0.00  (no documented direct coupling.)
+    MEL  -> OXY : +0.00  (no documented direct coupling.)
 ════════════════════════════════════════════════════════════════════════
 COUPLING: HOW OXYTOCIN AFFECTS OTHERS (matrix column 7)
 ════════════════════════════════════════════════════════════════════════
 
-    OXY -> DA :  +0.10  (weak volume transmission.)
-    OXY -> SRT:  +0.10  (weak volume transmission.)
-    OXY -> NE :  -0.10  (social bonding calms noradrenergic arousal.)
-    OXY -> GABA:  +0.10  (weak volume transmission.)
-    OXY -> GLU:  -0.10  (weak volume transmission.)
-    OXY -> CORT:  -0.10  (oxytocin suppresses cortisol — social stress buffering.)
-    OXY -> END:  +0.10  (opioid-oxytocin interaction (weak).)
-    OXY -> BDNF:  +0.10  (trophic support.)
-    OXY -> VP :  +0.10  (reciprocal social neuropeptide bonding.)
-    OXY -> CRH:  -0.10  (oxytocin suppresses CRH.)
-    OXY -> ACh:  0.00   (no direct coupling)
-    OXY -> HIST:  0.00   (no direct coupling)
-    OXY -> ADN:  0.00   (no direct coupling)
-    OXY -> ECB:  0.00   (no direct coupling)
-    OXY -> OX :  0.00   (no direct coupling)
-    OXY -> EPI:  0.00   (no direct coupling)
-    OXY -> MEL:  0.00   (no direct coupling)
+Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END,
+HIST, ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
+    coupling_matrix[j][7] — how oxytocin influences target j.
+    Deviation-gated: only sources ABOVE baseline couple (negative
+    deviations clamp at -AUTORECEPTOR_THRESHOLD); suprathreshold
+    gain 2.0; Hill level gate (n=2, EC50=baseline); state-dependent
+    gain clamp [0.7, 1.3]; scaled by COUPLING_SCALE = 0.15.
+    Weights are literature tiers: ±0.05 weak, ±0.10 moderate,
+    ±0.15 strong, ±0.20 dominant, ±0.30 axis-defining.
+
+    OXY  -> DA  : +0.10  (OTR on VTA DA/glutamate neurons raises excitatory
+                          drive (Hung et al., Science 2017; Xiao et al.,
+                          Neuron 2017).)
+    OXY  -> SRT : +0.10  (OTR on DRN neurons; OXT–5-HT coupling in social
+                          reward (Dölen et al., Nature 2013).)
+    OXY  -> NE  : -0.05  (OXT attenuates LC/HPA stress responses — weak,
+                          mostly indirect (Neumann, 2002).)
+    OXY  -> ACh : +0.00  (no documented direct coupling.)
+    OXY  -> GABA: +0.15  (OTR excites GABAergic interneurons → large rise in
+                          sIPSCs (hippocampus, amygdala;
+                          Mühlethaler/Zaninetti, EJN 2000).)
+    OXY  -> GLU : -0.10  (OTR → interneuron GABA → GABAB suppresses excitatory
+                          transmission (lateral amygdala; J Neurophysiol
+                          2020).)
+    OXY  -> CORT: -0.10  (glucocorticoids inhibit OT secretion (dexamethasone
+                          blocks osmotic OT release, partly via CB1 — Ruginsk
+                          et al., 2012).)
+    OXY  -> END : +0.10  (oxytocin stimulates β-END release.)
+    OXY  -> HIST: +0.00  (no documented direct coupling.)
+    OXY  -> ADN : +0.00  (level owned by the dedicated sleep-pressure
+                          mechanism (Process-S accumulation + glymphatic
+                          clearance); no chemical in the set gates adenosine
+                          release directly.)
+    OXY  -> BDNF: +0.10  (oxytocin→TrkB/BDNF facilitation in
+                          social/hippocampal plasticity — moderate.)
+    OXY  -> ECB : +0.05  (oxytocin triggers eCB release from magnocellular
+                          neurons → retrograde EPSC inhibition — weak
+                          (Hirasawa et al.).)
+    OXY  -> VP  : +0.05  (AVP and OXY are made by separate MNC populations;
+                          OT's paracrine effect on AVP MNCs is weaker/mixed.)
+    OXY  -> CRH : -0.10  (oxytocin attenuates HPA — PVN OXT inhibits CRH
+                          release (Neumann; Uvnäs-Moberg reviews).)
+    OXY  -> OX  : +0.10  (oxytocin directly depolarizes orexin neurons —
+                          reciprocal social/arousal loop (Yamanaka et al.,
+                          2006).)
+    OXY  -> EPI : +0.00  (no documented direct coupling.)
+    OXY  -> MEL : +0.00  (no documented direct coupling.)
 ════════════════════════════════════════════════════════════════════════
 SPECIAL DYNAMICS
 ════════════════════════════════════════════════════════════════════════

@@ -44,54 +44,78 @@ receptors with slow turnover.
 COUPLING: HOW OTHERS AFFECT MELATONIN (matrix row 17)
 ════════════════════════════════════════════════════════════════════════
 
-Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END, HIST,
-ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
+Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END,
+HIST, ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
-    Melatonin is primarily driven by the circadian oscillator (SCN).
-    Wake-promoting signals suppress melatonin: cortisol, orexin.
-    (NE is 0.00 — pinealocyte NE is the obligate melatonin drive,
-    a different pool from the LC arousal NE this scalar carries.)
+    coupling_matrix[17][j] — how source j influences melatonin.
+    Deviation-gated: only sources ABOVE baseline couple (negative
+    deviations clamp at -AUTORECEPTOR_THRESHOLD); suprathreshold
+    gain 2.0; Hill level gate (n=2, EC50=baseline); state-dependent
+    gain clamp [0.7, 1.3]; scaled by COUPLING_SCALE = 0.15.
+    Weights are literature tiers: ±0.05 weak, ±0.10 moderate,
+    ±0.15 strong, ±0.20 dominant, ±0.30 axis-defining.
 
-    NE   -> MEL: 0.00  (no direct coupling — see note above.)
-    CORT -> MEL: -0.10  (weak volume transmission.)
-    OX   -> MEL: -0.10  (weak volume transmission.)
-    DA   -> MEL: 0.00   (no direct coupling)
-    SRT  -> MEL: 0.00   (no direct coupling)
-    ACh  -> MEL: 0.00   (no direct coupling)
-    GABA -> MEL: 0.00   (no direct coupling)
-    GLU  -> MEL: 0.00   (no direct coupling)
-    OXY  -> MEL: 0.00   (no direct coupling)
-    END  -> MEL: 0.00   (no direct coupling)
-    HIST -> MEL: 0.00   (no direct coupling)
-    ADN  -> MEL: 0.00   (no direct coupling)
-    BDNF -> MEL: 0.00   (no direct coupling)
-    ECB  -> MEL: 0.00   (no direct coupling)
-    VP   -> MEL: 0.00   (no direct coupling)
-    CRH  -> MEL: 0.00   (no direct coupling)
-    EPI  -> MEL: 0.00   (no direct coupling)
-
+    DA   -> MEL : +0.00  (no documented direct coupling.)
+    SRT  -> MEL : +0.00  (no documented direct coupling.)
+    NE   -> MEL : +0.00  (no documented direct coupling.)
+    ACh  -> MEL : +0.00  (no documented direct coupling.)
+    GABA -> MEL : -0.10  (functional GABA-A receptors on pinealocytes inhibit
+                          melatonin synthesis.)
+    GLU  -> MEL : +0.00  (no documented direct coupling.)
+    CORT -> MEL : -0.10  (glucocorticoids suppress melatonin —
+                          stress→insomnia.)
+    OXY  -> MEL : +0.00  (no documented direct coupling.)
+    END  -> MEL : +0.00  (no documented direct coupling.)
+    HIST -> MEL : +0.00  (no documented direct coupling.)
+    ADN  -> MEL : +0.00  (no documented direct coupling.)
+    BDNF -> MEL : +0.00  (no documented direct coupling.)
+    ECB  -> MEL : +0.00  (no documented direct coupling.)
+    VP   -> MEL : +0.00  (no documented direct coupling.)
+    CRH  -> MEL : +0.00  (no documented direct coupling.)
+    OX   -> MEL : -0.10  (orexin suppresses melatonin — wake signal.)
+    EPI  -> MEL : +0.00  (no documented direct coupling.)
 ════════════════════════════════════════════════════════════════════════
 COUPLING: HOW MELATONIN AFFECTS OTHERS (matrix column 17)
 ════════════════════════════════════════════════════════════════════════
 
-    MEL -> DA :  -0.10  (sleep suppression of dopaminergic arousal.)
-    MEL -> NE :  -0.10  (sleep suppression of noradrenergic arousal.)
-    MEL -> ACh:  -0.10  (sleep suppression of cholinergic arousal.)
-    MEL -> GABA:  +0.10  (sleep facilitation.)
-    MEL -> GLU:  -0.10  (sleep suppression of cortical arousal.)
-    MEL -> HIST:  -0.10  (sleep suppression of wake center.)
-    MEL -> OX :  -0.10  (melatonin pushes the sleep-wake switch toward sleep.)
-    MEL -> SRT:  0.00   (no direct coupling)
-    MEL -> CORT:  0.00   (no direct coupling)
-    MEL -> OXY:  0.00   (no direct coupling)
-    MEL -> END:  0.00   (no direct coupling)
-    MEL -> ADN:  0.00   (no direct coupling)
-    MEL -> BDNF:  0.00   (no direct coupling)
-    MEL -> ECB:  0.00   (no direct coupling)
-    MEL -> VP :  0.00   (no direct coupling)
-    MEL -> CRH:  0.00   (no direct coupling)
-    MEL -> EPI:  0.00   (no direct coupling)
+Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END,
+HIST, ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
+    coupling_matrix[j][17] — how melatonin influences target j.
+    Deviation-gated: only sources ABOVE baseline couple (negative
+    deviations clamp at -AUTORECEPTOR_THRESHOLD); suprathreshold
+    gain 2.0; Hill level gate (n=2, EC50=baseline); state-dependent
+    gain clamp [0.7, 1.3]; scaled by COUPLING_SCALE = 0.15.
+    Weights are literature tiers: ±0.05 weak, ±0.10 moderate,
+    ±0.15 strong, ±0.20 dominant, ±0.30 axis-defining.
+
+    MEL  -> DA  : -0.10  (melatonin inhibits DA release (striatum, retina,
+                          hypothalamus; Zisapel, 2001).)
+    MEL  -> SRT : -0.05  (MT1/MT2 in raphe weakly reduce 5-HT turnover —
+                          weak/indirect.)
+    MEL  -> NE  : -0.10  (melatonin reduces LC firing/NE release.)
+    MEL  -> ACh : -0.10  (melatonin inhibits ACh release — consistent with
+                          sleep promotion.)
+    MEL  -> GABA: +0.10  (melatonin potentiates GABAergic transmission.)
+    MEL  -> GLU : -0.10  (melatonin reduces glutamate release/excitability.)
+    MEL  -> CORT: -0.10  (mt1 receptors on primate adrenal cortex directly
+                          inhibit ACTH-stimulated cortisol (Torres-Farfan et
+                          al., JCEM 2003).)
+    MEL  -> OXY : +0.00  (no documented direct coupling.)
+    MEL  -> END : +0.00  (no documented direct coupling.)
+    MEL  -> HIST: -0.10  (melatonin suppresses histaminergic wake drive.)
+    MEL  -> ADN : +0.00  (level owned by the dedicated sleep-pressure
+                          mechanism (Process-S accumulation + glymphatic
+                          clearance); no chemical in the set gates adenosine
+                          release directly.)
+    MEL  -> BDNF: +0.05  (melatonin restores hippocampal BDNF and reverses
+                          sleep-deprivation loss (Zhang et al.; PMC4992538).)
+    MEL  -> ECB : +0.00  (no documented direct coupling.)
+    MEL  -> VP  : +0.00  (no documented direct coupling.)
+    MEL  -> CRH : -0.05  (melatonin suppresses CRH — weak/indirect.)
+    MEL  -> OX  : -0.10  (melatonin pushes the sleep-wake switch toward sleep.)
+    MEL  -> EPI : -0.05  (melatonin suppresses catecholamine release — weak
+                          pineal-sympathetic antagonism.)
 ════════════════════════════════════════════════════════════════════════
 SPECIAL DYNAMICS
 ════════════════════════════════════════════════════════════════════════

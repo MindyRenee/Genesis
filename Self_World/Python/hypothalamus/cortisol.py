@@ -50,62 +50,110 @@ much slower than the baseline reference (glutamate at 1.0×).
 COUPLING: HOW OTHERS AFFECT CORTISOL (matrix row 6)
 ════════════════════════════════════════════════════════════════════════
 
-Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END, HIST,
-ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
+Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END,
+HIST, ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
-    ALL positive couplings removed.
-    Cortisol is produced ONLY by the HPA cascade (CRH->ACTH->CORT),
-    which is maturation-gated (SHRP).
-    The coupling matrix only has suppressive feedback — the signals that tell cortisol to
-    stop (serotonin, GABA, oxytocin, endorphin, BDNF, ECB).
-    This prevents the death spiral where normal arousal drives cortisol through the
-    coupling matrix, bypassing the HPA gate.
+    coupling_matrix[6][j] — how source j influences cortisol.
+    Deviation-gated: only sources ABOVE baseline couple (negative
+    deviations clamp at -AUTORECEPTOR_THRESHOLD); suprathreshold
+    gain 2.0; Hill level gate (n=2, EC50=baseline); state-dependent
+    gain clamp [0.7, 1.3]; scaled by COUPLING_SCALE = 0.15.
+    Weights are literature tiers: ±0.05 weak, ±0.10 moderate,
+    ±0.15 strong, ±0.20 dominant, ±0.30 axis-defining.
 
-    GABA -> CORT: -0.15  (weak volume transmission.)
-    OXY  -> CORT: -0.10  (weak volume transmission.)
-    END  -> CORT: -0.10  (weak volume transmission.)
-    BDNF -> CORT: -0.10  (weak volume transmission.)
-    ECB  -> CORT: -0.10  (weak volume transmission.)
-    DA   -> CORT: 0.00   (no direct coupling)
-    SRT  -> CORT: 0.00   (no direct coupling)
-    NE   -> CORT: 0.00   (no direct coupling)
-    ACh  -> CORT: 0.00   (no direct coupling)
-    GLU  -> CORT: 0.00   (no direct coupling)
-    HIST -> CORT: 0.00   (no direct coupling)
-    ADN  -> CORT: 0.00   (no direct coupling)
-    VP   -> CORT: 0.00   (no direct coupling)
-    CRH  -> CORT: 0.00   (replaced by the HPA cascade — direct CRH->CORT coupling is 0.0, the
-                         cascade handles it through ACTH.)
-    OX   -> CORT: 0.00   (no direct coupling)
-    EPI  -> CORT: 0.00   (no direct coupling)
-    MEL  -> CORT: 0.00   (no direct coupling)
-
+    DA   -> CORT: +0.00  (no documented direct effect — HPA production is
+                          owned by the maturation-gated cascade.)
+    SRT  -> CORT: +0.00  (no documented direct effect — acts upstream via
+                          CRH→ACTH.)
+    NE   -> CORT: +0.00  (no documented direct effect — acts upstream via
+                          CRH→ACTH.)
+    ACh  -> CORT: +0.00  (no documented direct effect — acts upstream via
+                          CRH→ACTH.)
+    GABA -> CORT: -0.15  (tonic GABAergic inhibition of PVN CRH neurons; GABA
+                          antagonists raise corticosterone (Endocrinology
+                          118:360, 1986).)
+    GLU  -> CORT: +0.00  (no documented direct effect — acts upstream via
+                          CRH→ACTH.)
+    OXY  -> CORT: -0.10  (glucocorticoids inhibit OT secretion (dexamethasone
+                          blocks osmotic OT release, partly via CB1 — Ruginsk
+                          et al., 2012).)
+    END  -> CORT: -0.10  (glucocorticoid negative feedback on POMC.)
+    HIST -> CORT: +0.00  (no documented direct effect.)
+    ADN  -> CORT: -0.05  (adenosine antagonist caffeine raises cortisol →
+                          endogenous adenosine mildly restrains the axis —
+                          weak.)
+    BDNF -> CORT: +0.05  (central BDNF activates HPA — icv BDNF raises
+                          ACTH/corticosterone (Givalois et al., Endocrinology
+                          2004) — weak.)
+    ECB  -> CORT: -0.10  (endocannabinoids tonically restrain HPA; CB1
+                          KO/withdrawal elevates corticosterone (Hill &
+                          Tasker, Endocrinology 2012).)
+    VP   -> CORT: +0.00  (no documented direct effect.)
+    CRH  -> CORT: +0.00  (no documented direct effect — CRH row owns the axis.)
+    OX   -> CORT: +0.10  (orexin-A directly stimulates cortisol from
+                          adrenocortical cells via OX1-R/adenylyl cyclase — a
+                          true extra-ACTH pathway (Spinazzi et al., JCEM
+                          2001).)
+    EPI  -> CORT: +0.00  (no documented direct effect — sympatho-adrenal
+                          coupling is indirect.)
+    MEL  -> CORT: -0.10  (mt1 receptors on primate adrenal cortex directly
+                          inhibit ACTH-stimulated cortisol (Torres-Farfan et
+                          al., JCEM 2003).)
 ════════════════════════════════════════════════════════════════════════
 COUPLING: HOW CORTISOL AFFECTS OTHERS (matrix column 6)
 ════════════════════════════════════════════════════════════════════════
 
-    CORT -> DA :  +0.10  (glucocorticoids potentiate dopaminergic
-                          signaling — Butts 2011, Graf 2013, Piazza 1996.)
-    CORT -> SRT:  -0.10  (chronic stress depletes serotonin.)
-    CORT -> GABA:  -0.10  (stress disinhibition — cortisol suppresses GABA.)
-    CORT -> OXY:  -0.10  (stress suppresses social bonding.)
-    CORT -> END:  -0.10  (stress suppresses pleasure — chronic stress anhedonia.)
-    CORT -> ADN:  0.00   (no direct coupling — adenosine's row is
-                          all-zero by design; Process S owns its level.)
-    CORT -> BDNF:  -0.20  (THE critical coupling. Cortisol suppresses
-                          BDNF — chronic stress blocks plasticity.
-                          Strongest negative coupling in the matrix.)
-    CORT -> ECB:  +0.10  (stress dampening — cortisol stimulates ECB release.)
-    CORT -> VP :  +0.10  (stress activates vasopressin (HPA co-activation).)
-    CORT -> CRH:  -0.10  (negative feedback — cortisol inhibits CRH.)
-    CORT -> EPI:  +0.10  (PNMT enzyme induction.)
-    CORT -> MEL:  -0.10  (wake-promoting signal suppresses melatonin.)
-    CORT -> NE :  0.00   (no direct coupling)
-    CORT -> ACh:  0.00   (no direct coupling)
-    CORT -> GLU:  0.00   (no direct coupling)
-    CORT -> HIST:  0.00   (no direct coupling)
-    CORT -> OX :  0.00   (no direct coupling)
+Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END,
+HIST, ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
+    coupling_matrix[j][6] — how cortisol influences target j.
+    Deviation-gated: only sources ABOVE baseline couple (negative
+    deviations clamp at -AUTORECEPTOR_THRESHOLD); suprathreshold
+    gain 2.0; Hill level gate (n=2, EC50=baseline); state-dependent
+    gain clamp [0.7, 1.3]; scaled by COUPLING_SCALE = 0.15.
+    Weights are literature tiers: ±0.05 weak, ±0.10 moderate,
+    ±0.15 strong, ±0.20 dominant, ±0.30 axis-defining.
+
+    CORT -> DA  : +0.10  (glucocorticoids potentiate dopaminergic signaling —
+                          intra-PFC corticosterone increases DA efflux (Butts
+                          et al., 2011); slows NAc DA clearance via
+                          uptake2/OCT3 (Graf et al., 2013); systemic CORT
+                          elevates NAc DA (Piazza et al., PNAS 1996).)
+    CORT -> SRT : -0.10  (GR activation reduces 5-HT release/turnover acutely
+                          (Chaouloff, 1993).)
+    CORT -> NE  : +0.05  (GR induces TH/PNMT, sustaining LC output during
+                          stress (Makino et al., 2002) — weak.)
+    CORT -> ACh : +0.00  (no documented direct coupling.)
+    CORT -> GABA: -0.10  (chronic glucocorticoids suppress GABAergic tone
+                          (acute effects variable).)
+    CORT -> GLU : +0.05  (acute glucocorticoid non-genomic rise in glutamate
+                          release probability (Karst & Joëls).)
+    CORT -> OXY : -0.10  (glucocorticoids inhibit OT secretion (dexamethasone
+                          blocks osmotic OT release, partly via CB1 — Ruginsk
+                          et al., 2012).)
+    CORT -> END : -0.10  (glucocorticoid negative feedback on POMC.)
+    CORT -> HIST: -0.05  (glucocorticoids suppress histamine synthesis/release
+                          — weak-moderate.)
+    CORT -> ADN : +0.00  (level owned by the dedicated sleep-pressure
+                          mechanism (Process-S accumulation + glymphatic
+                          clearance); no chemical in the set gates adenosine
+                          release directly.)
+    CORT -> BDNF: -0.20  (corticosterone downregulates BDNF mRNA; GR–TrkB
+                          interaction disrupts BDNF signaling; chronic stress
+                          robustly lowers hippocampal BDNF (Numakawa et al.,
+                          PNAS 2009).)
+    CORT -> ECB : +0.10  (membrane glucocorticoid receptor rapidly recruits
+                          eCB synthesis/release — fast negative feedback on
+                          PVN (Di et al.).)
+    CORT -> VP  : -0.15  (glucocorticoid negative feedback selectively
+                          suppresses parvocellular AVP transcription — more
+                          sensitive than CRH (Kovacs et al.; PMC6772698).)
+    CORT -> CRH : -0.10  (glucocorticoid negative feedback on PVN CRH neurons.)
+    CORT -> OX  : +0.00  (no documented direct coupling.)
+    CORT -> EPI : +0.10  (PNMT enzyme induction — glucocorticoids induce
+                          phenylethanolamine N-methyltransferase.)
+    CORT -> MEL : -0.10  (glucocorticoids suppress melatonin —
+                          stress→insomnia.)
 ════════════════════════════════════════════════════════════════════════
 SPECIAL DYNAMICS
 ════════════════════════════════════════════════════════════════════════

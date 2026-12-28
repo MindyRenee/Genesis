@@ -44,49 +44,98 @@ slow turnover.
 COUPLING: HOW OTHERS AFFECT VASOPRESSIN (matrix row 13)
 ════════════════════════════════════════════════════════════════════════
 
-Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END, HIST,
-ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
+Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END,
+HIST, ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
-    DA   -> VP : +0.10  (weak volume transmission.)
-    CORT -> VP : +0.10  (stress activates vasopressin (HPA co-activation).)
-    OXY  -> VP : +0.10  (reciprocal social neuropeptide bonding.)
-    EPI  -> VP : +0.10  (sympathetic co-activation.)
-    SRT  -> VP : 0.00   (no direct coupling)
-    NE   -> VP : 0.00   (no direct coupling)
-    ACh  -> VP : 0.00   (no direct coupling)
-    GABA -> VP : 0.00   (no direct coupling)
-    GLU  -> VP : 0.00   (no direct coupling)
-    END  -> VP : 0.00   (no direct coupling)
-    HIST -> VP : 0.00   (no direct coupling)
-    ADN  -> VP : 0.00   (no direct coupling)
-    BDNF -> VP : 0.00   (no direct coupling)
-    ECB  -> VP : 0.00   (no direct coupling)
-    CRH  -> VP : 0.00   (no direct coupling)
-    OX   -> VP : 0.00   (no direct coupling)
-    MEL  -> VP : 0.00   (no direct coupling)
+    coupling_matrix[13][j] — how source j influences vasopressin.
+    Deviation-gated: only sources ABOVE baseline couple (negative
+    deviations clamp at -AUTORECEPTOR_THRESHOLD); suprathreshold
+    gain 2.0; Hill level gate (n=2, EC50=baseline); state-dependent
+    gain clamp [0.7, 1.3]; scaled by COUPLING_SCALE = 0.15.
+    Weights are literature tiers: ±0.05 weak, ±0.10 moderate,
+    ±0.15 strong, ±0.20 dominant, ±0.30 axis-defining.
 
+    DA   -> VP  : +0.10  (dopamine releases AVP dose-dependently from
+                          hypothalamus (Wagner et al., 1978).)
+    SRT  -> VP  : +0.10  (5-HT increases AVP mRNA in PVN and plasma AVP —
+                          mediates the vasopressin stress response (Jørgensen
+                          et al., J Neuroendocrinol 2003; Vacher et al., J
+                          Neurosci 2002).)
+    NE   -> VP  : +0.10  (NE/EPI icv stimulate AVP release (partly via
+                          histaminergic intermediates) — classic AVP drive
+                          (Endocrinology 140:3713, 1999).)
+    ACh  -> VP  : +0.10  (acetylcholine stimulates AVP release at
+                          hypothalamic/pituitary levels — cholinergic
+                          osmosensory pathway (Wagner et al., J Endocrinol
+                          Invest).)
+    GABA -> VP  : -0.15  (GABA-A/GABA-B inhibition of vasopressin MNCs;
+                          mediates baroreceptor suppression; preferentially
+                          inhibits AVP vs OT neurons (Li & Stern, J
+                          Neuroendocrinol 2004).)
+    GLU  -> VP  : +0.15  (glutamate is the dominant excitatory afferent to
+                          SON/PVN magnocellular neurons; drives AVP release
+                          during osmotic challenge (PMC3852704).)
+    CORT -> VP  : -0.15  (glucocorticoid negative feedback selectively
+                          suppresses parvocellular AVP transcription — more
+                          sensitive than CRH (Kovacs et al.; PMC6772698).)
+    OXY  -> VP  : +0.05  (AVP and OXY are made by separate MNC populations;
+                          OT's paracrine effect on AVP MNCs is weaker/mixed.)
+    END  -> VP  : +0.00  (no documented direct coupling.)
+    HIST -> VP  : +0.15  (histamine (H1+H2) stimulates AVP secretion;
+                          dehydration-induced AVP release depends on
+                          hypothalamic histaminergic neurons (Endocrinology
+                          1994).)
+    ADN  -> VP  : +0.00  (no documented direct coupling.)
+    BDNF -> VP  : +0.00  (no documented direct coupling.)
+    ECB  -> VP  : +0.00  (no documented direct coupling.)
+    CRH  -> VP  : +0.00  (no documented direct coupling.)
+    OX   -> VP  : +0.00  (no documented direct coupling.)
+    EPI  -> VP  : +0.10  (E stimulates AVP secretion centrally (Endocrinology
+                          140:3713).)
+    MEL  -> VP  : +0.00  (no documented direct coupling.)
 ════════════════════════════════════════════════════════════════════════
 COUPLING: HOW VASOPRESSIN AFFECTS OTHERS (matrix column 13)
 ════════════════════════════════════════════════════════════════════════
 
-    VP  -> OXY:  +0.10  (reciprocal social neuropeptide bonding.)
-    VP  -> OX :  +0.10  (weak volume transmission.)
-    VP  -> EPI:  +0.10  (sympathetic co-activation.)
-    VP  -> DA :  0.00   (no direct coupling)
-    VP  -> SRT:  0.00   (no direct coupling)
-    VP  -> NE :  0.00   (no direct coupling)
-    VP  -> ACh:  0.00   (no direct coupling)
-    VP  -> GABA:  0.00   (no direct coupling)
-    VP  -> GLU:  0.00   (no direct coupling)
-    VP  -> CORT:  0.00   (no direct coupling)
-    VP  -> END:  0.00   (no direct coupling)
-    VP  -> HIST:  0.00   (no direct coupling)
-    VP  -> ADN:  0.00   (no direct coupling)
-    VP  -> BDNF:  0.00   (no direct coupling)
-    VP  -> ECB:  0.00   (no direct coupling)
-    VP  -> CRH:  0.00   (no direct coupling)
-    VP  -> MEL:  0.00   (no direct coupling)
+Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END,
+HIST, ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
+    coupling_matrix[j][13] — how vasopressin influences target j.
+    Deviation-gated: only sources ABOVE baseline couple (negative
+    deviations clamp at -AUTORECEPTOR_THRESHOLD); suprathreshold
+    gain 2.0; Hill level gate (n=2, EC50=baseline); state-dependent
+    gain clamp [0.7, 1.3]; scaled by COUPLING_SCALE = 0.15.
+    Weights are literature tiers: ±0.05 weak, ±0.10 moderate,
+    ±0.15 strong, ±0.20 dominant, ±0.30 axis-defining.
+
+    VP   -> DA  : +0.05  (V1 receptors on VTA neurons modulate DA activity —
+                          weak (Xiao et al., Neuron 2017).)
+    VP   -> SRT : +0.00  (no documented direct coupling.)
+    VP   -> NE  : +0.05  (AVP excites LC / synergizes with CRH in the stress
+                          axis — weak.)
+    VP   -> ACh : +0.00  (no documented direct coupling.)
+    VP   -> GABA: +0.05  (AVP modulates/increases GABA release (SON, amygdala)
+                          — weak.)
+    VP   -> GLU : +0.00  (no documented direct coupling.)
+    VP   -> CORT: +0.00  (no documented direct effect.)
+    VP   -> OXY : +0.10  (VP/OT cross-excitation in the magnocellular system.)
+    VP   -> END : +0.10  (AVP potently stimulates hypothalamic/pituitary β-END
+                          release; required for the full CRH effect (Burns et
+                          al., Endocrinology 1989).)
+    VP   -> HIST: +0.00  (no documented direct coupling.)
+    VP   -> ADN : +0.00  (level owned by the dedicated sleep-pressure
+                          mechanism (Process-S accumulation + glymphatic
+                          clearance); no chemical in the set gates adenosine
+                          release directly.)
+    VP   -> BDNF: +0.00  (no documented direct coupling.)
+    VP   -> ECB : +0.05  (V1 receptors (Gq) elevate 2-AG — weak (Turu et al.,
+                          2009).)
+    VP   -> CRH : +0.05  (AVP potentiates CRH action at the pituitary (V1b)
+                          via parvocellular co-secretion — weak direct level
+                          coupling.)
+    VP   -> OX  : +0.10  (AVP excites orexin neurons — arousal/stress.)
+    VP   -> EPI : +0.10  (AVP potentiates sympathetic/catecholamine release.)
+    VP   -> MEL : +0.00  (no documented direct coupling.)
 ════════════════════════════════════════════════════════════════════════
 SPECIAL DYNAMICS
 ════════════════════════════════════════════════════════════════════════

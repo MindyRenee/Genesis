@@ -48,51 +48,103 @@ loss is functional desensitization, not density, Chen et al., PNAS
 COUPLING: HOW OTHERS AFFECT ENDORPHIN (matrix row 8)
 ════════════════════════════════════════════════════════════════════════
 
-Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END, HIST,
-ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
+Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END,
+HIST, ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
-    DA   -> END: +0.10  (weak volume transmission.)
-    SRT  -> END: +0.10  (weak volume transmission.)
-    NE   -> END: -0.10  (weak volume transmission.)
-    GABA -> END: +0.10  (relaxation promotes endorphin.)
-    GLU  -> END: -0.10  (excitatory drive reduces endorphin.)
-    CORT -> END: -0.10  (stress suppresses endogenous opioids.)
-    OXY  -> END: +0.10  (opioid-oxytocin interaction (weak).)
-    BDNF -> END: +0.10  (weak volume transmission.)
-    ACh  -> END: 0.00   (no direct coupling)
-    HIST -> END: 0.00   (no direct coupling)
-    ADN  -> END: 0.00   (no direct coupling)
-    ECB  -> END: 0.00   (no direct coupling)
-    VP   -> END: 0.00   (no direct coupling)
-    CRH  -> END: 0.00   (no direct coupling)
-    OX   -> END: 0.00   (no direct coupling)
-    EPI  -> END: 0.00   (no direct coupling)
-    MEL  -> END: 0.00   (no direct coupling)
+    coupling_matrix[8][j] — how source j influences endorphin.
+    Deviation-gated: only sources ABOVE baseline couple (negative
+    deviations clamp at -AUTORECEPTOR_THRESHOLD); suprathreshold
+    gain 2.0; Hill level gate (n=2, EC50=baseline); state-dependent
+    gain clamp [0.7, 1.3]; scaled by COUPLING_SCALE = 0.15.
+    Weights are literature tiers: ±0.05 weak, ±0.10 moderate,
+    ±0.15 strong, ±0.20 dominant, ±0.30 axis-defining.
 
+    DA   -> END : -0.10  (dopamine tonically inhibits β-END — D2 on
+                          intermediate-lobe melanotrophs; haloperidol raises
+                          plasma β-END, quinpirole cuts secretion 55% (Farah
+                          et al., Endocrinology 1982; Stack & Surprenant, J
+                          Physiol 1991).)
+    SRT  -> END : +0.10  (5-HT stimulates β-END release.)
+    NE   -> END : +0.05  (β-adrenergic agonists stimulate β-END secretion from
+                          melanotrophs — isoprenaline-stimulated release
+                          canonical (Stack & Surprenant, J Physiol 1991) —
+                          weak.)
+    ACh  -> END : +0.00  (no documented direct coupling.)
+    GABA -> END : -0.10  (GABAergic mechanisms inhibit resting and
+                          stress-stimulated β-END; bicuculline raises,
+                          muscimol blocks (Petraglia et al., Endocrinology
+                          1986).)
+    GLU  -> END : +0.05  (glutamatergic input to arcuate POMC neurons is
+                          excitatory — weak.)
+    CORT -> END : -0.10  (glucocorticoid negative feedback on POMC.)
+    OXY  -> END : +0.10  (oxytocin stimulates β-END release.)
+    HIST -> END : +0.05  (histamine stimulates ACTH/β-END secretion — weak
+                          (Kjaer et al.).)
+    ADN  -> END : +0.00  (no documented direct coupling.)
+    BDNF -> END : +0.05  (β-endorphin/exercise-opioid pathway correlates with
+                          BDNF — weak/indirect.)
+    ECB  -> END : +0.05  (cannabinoids increase β-END release — part of
+                          cannabinoid analgesia — weak.)
+    VP   -> END : +0.10  (AVP potently stimulates hypothalamic/pituitary β-END
+                          release; required for the full CRH effect (Burns et
+                          al., Endocrinology 1989).)
+    CRH  -> END : +0.20  (CRH is the primary secretagogue for
+                          pituitary/hypothalamic β-END — dose-dependent
+                          sustained release (Margioris et al.,
+                          Neuroendocrinology 1992).)
+    OX   -> END : +0.00  (no documented direct coupling.)
+    EPI  -> END : +0.00  (no documented direct coupling.)
+    MEL  -> END : +0.00  (no documented direct coupling.)
 ════════════════════════════════════════════════════════════════════════
 COUPLING: HOW ENDORPHIN AFFECTS OTHERS (matrix column 8)
 ════════════════════════════════════════════════════════════════════════
 
-    END -> DA :  +0.10  (endorphin disinhibition of DA — mu-opioid
-    -> GABA interneuron -> DA disinhibition. Strongest positive
-    coupling for DA, appropriate for runner's high.)
-    END -> SRT:  +0.10  (weak volume transmission.)
-    END -> NE :  -0.10  (endorphin calming effect.)
-    END -> GABA:  +0.10  (endorphin promotes GABA — analgesic relaxation.)
-    END -> GLU:  -0.10  (excitatory drive reduces endorphin.)
-    END -> CORT:  -0.10  (endorphin suppresses cortisol — stress analgesia.)
-    END -> OXY:  +0.10  (opioid-oxytocin interaction (weak).)
-    END -> HIST:  -0.10  (weak volume transmission.)
-    END -> BDNF:  +0.10  (trophic support.)
-    END -> ACh:  0.00   (no direct coupling)
-    END -> ADN:  0.00   (no direct coupling)
-    END -> ECB:  0.00   (no direct coupling)
-    END -> VP :  0.00   (no direct coupling)
-    END -> CRH:  0.00   (no direct coupling)
-    END -> OX :  0.00   (no direct coupling)
-    END -> EPI:  0.00   (no direct coupling)
-    END -> MEL:  0.00   (no direct coupling)
+Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END,
+HIST, ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
+    coupling_matrix[j][8] — how endorphin influences target j.
+    Deviation-gated: only sources ABOVE baseline couple (negative
+    deviations clamp at -AUTORECEPTOR_THRESHOLD); suprathreshold
+    gain 2.0; Hill level gate (n=2, EC50=baseline); state-dependent
+    gain clamp [0.7, 1.3]; scaled by COUPLING_SCALE = 0.15.
+    Weights are literature tiers: ±0.05 weak, ±0.10 moderate,
+    ±0.15 strong, ±0.20 dominant, ±0.30 axis-defining.
+
+    END  -> DA  : +0.15  (mu-opioid receptors on VTA GABA interneurons →
+                          disinhibition of DA neurons (Johnson & North, 1992;
+                          Di Chiara & Imperato, 1988).)
+    END  -> SRT : +0.10  (MOR disinhibits DRN via GABA interneurons; morphine
+                          raises 5-HT release (Tao & Auerbach, 1995).)
+    END  -> NE  : -0.20  (MOR densely expressed on LC noradrenergic dendrites;
+                          β-endorphin directly inhibits NE release — canonical
+                          (Van Bockstaele, J Neurosci 1996; Bird & Kuhar,
+                          1977).)
+    END  -> ACh : -0.05  (opioids reduce cortical ACh release — sedation (MOR
+                          presynaptic inhibition).)
+    END  -> GABA: -0.15  (β-endorphin/MOR presynaptically inhibits GABA
+                          release — the classic disinhibition mechanism
+                          (Vaughan & Christie, Nature 1997; Capogna et al., J
+                          Physiol 1993).)
+    END  -> GLU : -0.10  (MOR presynaptically inhibits glutamate release (PAG,
+                          some forebrain; Vaughan & Christie, 1997).)
+    END  -> CORT: -0.10  (glucocorticoid negative feedback on POMC.)
+    END  -> OXY : -0.10  (endogenous opioids tonically suppress OT release at
+                          neural-lobe terminals; naloxone raises OT up to 90%
+                          (Bicknell & Leng, Endocrinology 1988).)
+    END  -> HIST: -0.05  (opioid sedation correlates with reduced
+                          histaminergic tone — weak.)
+    END  -> ADN : +0.00  (level owned by the dedicated sleep-pressure
+                          mechanism (Process-S accumulation + glymphatic
+                          clearance); no chemical in the set gates adenosine
+                          release directly.)
+    END  -> BDNF: +0.05  (β-endorphin/exercise-opioid pathway correlates with
+                          BDNF — weak/indirect.)
+    END  -> ECB : +0.00  (no documented direct coupling.)
+    END  -> VP  : +0.00  (no documented direct coupling.)
+    END  -> CRH : -0.10  (opioids inhibit CRH release — HPA suppression.)
+    END  -> OX  : +0.00  (no documented direct coupling.)
+    END  -> EPI : +0.00  (no documented direct coupling.)
+    END  -> MEL : +0.00  (no documented direct coupling.)
 ════════════════════════════════════════════════════════════════════════
 SPECIAL DYNAMICS
 ════════════════════════════════════════════════════════════════════════

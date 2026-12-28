@@ -46,57 +46,99 @@ turnover.
 COUPLING: HOW OTHERS AFFECT CRH (matrix row 14)
 ════════════════════════════════════════════════════════════════════════
 
-Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END, HIST,
-ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
+Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END,
+HIST, ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
-    ALL positive couplings removed.
-    CRH is produced only by the stress detection mechanism (emotional
-    regulator) and the HPA cascade.
-    Only suppressive feedback: GABA, cortisol (negative feedback), oxytocin, ECB.
+    coupling_matrix[14][j] — how source j influences crh.
+    Deviation-gated: only sources ABOVE baseline couple (negative
+    deviations clamp at -AUTORECEPTOR_THRESHOLD); suprathreshold
+    gain 2.0; Hill level gate (n=2, EC50=baseline); state-dependent
+    gain clamp [0.7, 1.3]; scaled by COUPLING_SCALE = 0.15.
+    Weights are literature tiers: ±0.05 weak, ±0.10 moderate,
+    ±0.15 strong, ±0.20 dominant, ±0.30 axis-defining.
 
-    GABA -> CRH: -0.10  (weak volume transmission.)
-    CORT -> CRH: -0.10  (weak volume transmission.)
-    OXY  -> CRH: -0.10  (weak volume transmission.)
-    ECB  -> CRH: -0.10  (weak volume transmission.)
-    DA   -> CRH: 0.00   (no direct coupling)
-    SRT  -> CRH: +0.10   (5-HT2C depolarizes PVN CRH neurons;
-                         deviation-gated — only elevated serotonergic
-                         drive engages it.)
-    NE   -> CRH: 0.00   (no direct coupling)
-    ACh  -> CRH: 0.00   (no direct coupling)
-    GLU  -> CRH: 0.00   (no direct coupling)
-    END  -> CRH: 0.00   (no direct coupling)
-    HIST -> CRH: 0.00   (no direct coupling)
-    ADN  -> CRH: 0.00   (no direct coupling)
-    BDNF -> CRH: 0.00   (no direct coupling)
-    VP   -> CRH: 0.00   (no direct coupling)
-    OX   -> CRH: 0.00   (no direct coupling)
-    EPI  -> CRH: 0.00   (no direct coupling)
-    MEL  -> CRH: 0.00   (no direct coupling)
-
+    DA   -> CRH : +0.00  (no documented direct coupling.)
+    SRT  -> CRH : +0.10  (serotonin depolarizes PVN CRH neurons via 5-HT2C —
+                          ~half of CRH neurons coexpress the receptor; 5-HT2C
+                          knockout blunts 5-HT-evoked CRH/corticosterone
+                          release (Heisler et al., J Neurosci 2007); 5-HT1A/2A
+                          agonists raise corticosterone, as do SSRIs acutely.)
+    NE   -> CRH : +0.15  (α1-adrenergic excitation of PVN CRH neurons —
+                          canonical stress drive (Daftary et al., J Neurosci
+                          1998).)
+    ACh  -> CRH : +0.10  (cholinergic activation of the HPA axis — nicotinic
+                          stimulation reliably raises CRH/corticosterone.)
+    GABA -> CRH : -0.15  (tonic GABAergic inhibition of PVN CRH neurons; GABA
+                          antagonists raise corticosterone (Endocrinology
+                          118:360, 1986).)
+    GLU  -> CRH : +0.15  (glutamate is the dominant fast excitatory drive to
+                          PVN CRH neurons.)
+    CORT -> CRH : -0.10  (glucocorticoid negative feedback on PVN CRH neurons.)
+    OXY  -> CRH : -0.10  (oxytocin attenuates HPA — PVN OXT inhibits CRH
+                          release (Neumann; Uvnäs-Moberg reviews).)
+    END  -> CRH : -0.10  (opioids inhibit CRH release — HPA suppression.)
+    HIST -> CRH : +0.10  (histamine (H1) stimulates ACTH/corticosterone via
+                          PVN — moderate (Kjaer et al.).)
+    ADN  -> CRH : -0.05  (A1 agonist abolishes CRH release in vitro — weak
+                          inhibitory tone.)
+    BDNF -> CRH : +0.00  (no documented direct coupling.)
+    ECB  -> CRH : -0.10  (endocannabinoids tonically restrain HPA; CB1 on PVN
+                          (Hill & Tasker, Endocrinology 2012).)
+    VP   -> CRH : +0.05  (AVP potentiates CRH action at the pituitary (V1b)
+                          via parvocellular co-secretion — weak direct level
+                          coupling.)
+    OX   -> CRH : +0.10  (orexin-A activates PVN CRH neurons — stress→arousal
+                          pathway.)
+    EPI  -> CRH : +0.00  (no documented direct coupling.)
+    MEL  -> CRH : -0.05  (melatonin suppresses CRH — weak/indirect.)
 ════════════════════════════════════════════════════════════════════════
 COUPLING: HOW CRH AFFECTS OTHERS (matrix column 14)
 ════════════════════════════════════════════════════════════════════════
 
-    CRH -> EPI:  +0.10  (sympathetic stress pathway.)
-    CRH -> DA :  0.00   (no direct coupling)
-    CRH -> SRT:  0.00   (no direct coupling)
-    CRH -> NE :  +0.10  (CRH directly activates locus coeruleus NA neurons
-                        during stress; Valentino & Van Bockstaele, 2008.)
-    CRH -> ACh:  0.00   (no direct coupling)
-    CRH -> GABA:  0.00   (no direct coupling)
-    CRH -> GLU:  0.00   (no direct coupling)
-    CRH -> CORT:  0.00   (no direct coupling)
-    CRH -> OXY:  0.00   (no direct coupling)
-    CRH -> END:  0.00   (no direct coupling)
-    CRH -> HIST:  0.00   (no direct coupling)
-    CRH -> ADN:  0.00   (no direct coupling)
-    CRH -> BDNF:  0.00   (no direct coupling)
-    CRH -> ECB:  0.00   (no direct coupling)
-    CRH -> VP :  0.00   (no direct coupling)
-    CRH -> OX :  0.00   (no direct coupling)
-    CRH -> MEL:  0.00   (no direct coupling)
+Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END,
+HIST, ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
+    coupling_matrix[j][14] — how crh influences target j.
+    Deviation-gated: only sources ABOVE baseline couple (negative
+    deviations clamp at -AUTORECEPTOR_THRESHOLD); suprathreshold
+    gain 2.0; Hill level gate (n=2, EC50=baseline); state-dependent
+    gain clamp [0.7, 1.3]; scaled by COUPLING_SCALE = 0.15.
+    Weights are literature tiers: ±0.05 weak, ±0.10 moderate,
+    ±0.15 strong, ±0.20 dominant, ±0.30 axis-defining.
+
+    CRH  -> DA  : +0.05  (CRH-R1 in VTA potentiates DA release under stress —
+                          weak, dose-dependent (Wanat et al., Neuron 2008).)
+    CRH  -> SRT : -0.10  (CRF (esp. CRF1) inhibits DRN 5-HT firing/release at
+                          low dose (Kirby et al., 2000; Price et al., 2002).)
+    CRH  -> NE  : +0.15  (CRH is the dominant excitatory peptidergic input to
+                          LC via CRH1 — direct depolarization (Valentino,
+                          Brain Res 1983; Curtis et al., JPET 1997).)
+    CRH  -> ACh : +0.00  (no documented direct coupling.)
+    CRH  -> GABA: +0.10  (CRF increases mIPSC frequency/GABA release via CRFR1
+                          in CeA (Roberto et al., Biol Psychiatry 2010).)
+    CRH  -> GLU : +0.05  (CRF increases sEPSC frequency/presynaptic glutamate
+                          release (CeA; Silberman lab).)
+    CRH  -> CORT: +0.00  (no documented direct effect — CRH row owns the axis.)
+    CRH  -> OXY : +0.00  (no documented direct coupling.)
+    CRH  -> END : +0.20  (CRH is the primary secretagogue for
+                          pituitary/hypothalamic β-END — dose-dependent
+                          sustained release (Margioris et al.,
+                          Neuroendocrinology 1992).)
+    CRH  -> HIST: +0.05  (stress/CRH raises brain histamine release —
+                          weak-moderate.)
+    CRH  -> ADN : +0.00  (level owned by the dedicated sleep-pressure
+                          mechanism (Process-S accumulation + glymphatic
+                          clearance); no chemical in the set gates adenosine
+                          release directly.)
+    CRH  -> BDNF: +0.00  (no documented direct coupling.)
+    CRH  -> ECB : +0.00  (no documented direct coupling.)
+    CRH  -> VP  : +0.00  (no documented direct coupling.)
+    CRH  -> OX  : +0.15  (CRF-R1 directly depolarizes orexin neurons —
+                          stress→arousal pathway (Watanabe et al.; Fekete et
+                          al.).)
+    CRH  -> EPI : +0.10  (sympathetic stress pathway — CRH activates
+                          adrenal/sympathetic outflow.)
+    CRH  -> MEL : +0.00  (no documented direct coupling.)
 ════════════════════════════════════════════════════════════════════════
 SPECIAL DYNAMICS
 ════════════════════════════════════════════════════════════════════════

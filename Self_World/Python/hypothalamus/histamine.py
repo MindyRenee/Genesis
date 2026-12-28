@@ -44,50 +44,96 @@ Histamine receptors adapt at the baseline reference rate.
 COUPLING: HOW OTHERS AFFECT HISTAMINE (matrix row 9)
 ════════════════════════════════════════════════════════════════════════
 
-Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END, HIST,
-ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
+Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END,
+HIST, ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
-    DA   -> HIST: +0.10  (weak volume transmission.)
-    SRT  -> HIST: -0.10  (weak volume transmission.)
-    NE   -> HIST: +0.10  (weak volume transmission.)
-    ACh  -> HIST: +0.10  (weak volume transmission.)
-    GABA -> HIST: -0.10  (inhibition of histaminergic tuberomammillary nucleus.)
-    GLU  -> HIST: +0.10  (weak volume transmission.)
-    END  -> HIST: -0.10  (weak volume transmission.)
-    OX   -> HIST: +0.10  (weak volume transmission.)
-    MEL  -> HIST: -0.10  (sleep suppression of wake center.)
-    CORT -> HIST: 0.00   (no direct coupling)
-    OXY  -> HIST: 0.00   (no direct coupling)
-    ADN  -> HIST: 0.00   (no direct coupling)
-    BDNF -> HIST: 0.00   (no direct coupling)
-    ECB  -> HIST: 0.00   (no direct coupling)
-    VP   -> HIST: 0.00   (no direct coupling)
-    CRH  -> HIST: 0.00   (no direct coupling)
-    EPI  -> HIST: 0.00   (no direct coupling)
+    coupling_matrix[9][j] — how source j influences histamine.
+    Deviation-gated: only sources ABOVE baseline couple (negative
+    deviations clamp at -AUTORECEPTOR_THRESHOLD); suprathreshold
+    gain 2.0; Hill level gate (n=2, EC50=baseline); state-dependent
+    gain clamp [0.7, 1.3]; scaled by COUPLING_SCALE = 0.15.
+    Weights are literature tiers: ±0.05 weak, ±0.10 moderate,
+    ±0.15 strong, ±0.20 dominant, ±0.30 axis-defining.
 
+    DA   -> HIST: +0.05  (weak/modulatory.)
+    SRT  -> HIST: -0.10  (5-HT restrains TMN firing.)
+    NE   -> HIST: +0.10  (α1-adrenergic excitation of TMN neurons.)
+    ACh  -> HIST: +0.10  (cholinergic excitation of wake-active TMN.)
+    GABA -> HIST: -0.15  (GABAergic VLPO/galanin input is the principal
+                          off-switch for TMN during sleep (Sherin et al.,
+                          Science 1996).)
+    GLU  -> HIST: +0.10  (excitatory drive to TMN.)
+    CORT -> HIST: -0.05  (glucocorticoids suppress histamine synthesis/release
+                          — weak-moderate.)
+    OXY  -> HIST: +0.00  (no documented direct coupling.)
+    END  -> HIST: -0.05  (opioid sedation correlates with reduced
+                          histaminergic tone — weak.)
+    ADN  -> HIST: -0.15  (A1R on TMN histaminergic neurons suppresses
+                          histamine release and promotes NREM sleep; caffeine
+                          works partly here (Oishi et al., PNAS 2008).)
+    BDNF -> HIST: +0.00  (no documented direct coupling.)
+    ECB  -> HIST: +0.05  (CB1 agonists increase TMN histamine release —
+                          demonstrated (Cenni et al., EJN 2006) — weak.)
+    VP   -> HIST: +0.00  (no documented direct coupling.)
+    CRH  -> HIST: +0.05  (stress/CRH raises brain histamine release —
+                          weak-moderate.)
+    OX   -> HIST: +0.20  (direct OX2R excitation of TMN is the canonical
+                          orexin→arousal pathway; OX2R rescue in TMN rescues
+                          wakefulness (Eriksson et al., EJN 2001; Yamanaka et
+                          al., 2002; Mochizuki et al., PNAS 2011).)
+    EPI  -> HIST: +0.00  (no documented direct coupling.)
+    MEL  -> HIST: -0.10  (melatonin suppresses histaminergic wake drive.)
 ════════════════════════════════════════════════════════════════════════
 COUPLING: HOW HISTAMINE AFFECTS OTHERS (matrix column 9)
 ════════════════════════════════════════════════════════════════════════
 
-    HIST -> DA :  +0.10  (weak volume transmission.)
-    HIST -> NE :  +0.10  (arousal mutual excitation.)
-    HIST -> ACh:  +0.10  (weak volume transmission.)
-    HIST -> GABA:  -0.10  (weak volume transmission.)
-    HIST -> GLU:  +0.10  (weak volume transmission.)
-    HIST -> OX :  0.00  (no measurable effect — orexin excites the
-                         TMN via OX2R, not the reverse; SLEEP 2019.)
-    HIST -> SRT:  0.00   (no direct coupling)
-    HIST -> CORT:  0.00   (no direct coupling)
-    HIST -> OXY:  0.00   (no direct coupling)
-    HIST -> END:  0.00   (no direct coupling)
-    HIST -> ADN:  0.00   (no direct coupling)
-    HIST -> BDNF:  0.00   (no direct coupling)
-    HIST -> ECB:  0.00   (no direct coupling)
-    HIST -> VP :  0.00   (no direct coupling)
-    HIST -> CRH:  0.00   (no direct coupling)
-    HIST -> EPI:  0.00   (no direct coupling)
-    HIST -> MEL:  0.00   (no direct coupling)
+Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END,
+HIST, ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
+    coupling_matrix[j][9] — how histamine influences target j.
+    Deviation-gated: only sources ABOVE baseline couple (negative
+    deviations clamp at -AUTORECEPTOR_THRESHOLD); suprathreshold
+    gain 2.0; Hill level gate (n=2, EC50=baseline); state-dependent
+    gain clamp [0.7, 1.3]; scaled by COUPLING_SCALE = 0.15.
+    Weights are literature tiers: ±0.05 weak, ±0.10 moderate,
+    ±0.15 strong, ±0.20 dominant, ±0.30 axis-defining.
+
+    HIST -> DA  : -0.10  (H3 heteroreceptors presynaptically inhibit striatal
+                          DA release (Schlicker et al., J Neural Transm 1993).)
+    HIST -> SRT : +0.10  (H1-mediated direct excitation of DRN 5-HT neurons
+                          (Brown et al., J Neurosci 2002).)
+    HIST -> NE  : +0.10  (histamine excites LC via H1 postsynaptic (arousal);
+                          H3 presynaptic inhibition counteracts — net modest
+                          excitation (Korotkova, 2005).)
+    HIST -> ACh : +0.10  (H1R excites BF cholinergic neurons; TMN stimulation
+                          raises cortical ACh (Haas & Panula, Physiol Rev
+                          2003).)
+    HIST -> GABA: -0.10  (H3 heteroreceptors inhibit GABA release (H1
+                          excitation of some GABA neurons counteracts — Haas &
+                          Panula, 2003).)
+    HIST -> GLU : +0.05  (H1 excitatory on pyramidal neurons countered by H3
+                          heteroreceptor inhibition of GLU release — net small
+                          (Haas & Panula, 2003).)
+    HIST -> CORT: +0.00  (no documented direct effect.)
+    HIST -> OXY : +0.05  (central histamine stimulates OT secretion — weak
+                          (Kjaer et al.).)
+    HIST -> END : +0.05  (histamine stimulates ACTH/β-END secretion — weak
+                          (Kjaer et al.).)
+    HIST -> ADN : +0.00  (level owned by the dedicated sleep-pressure
+                          mechanism (Process-S accumulation + glymphatic
+                          clearance); no chemical in the set gates adenosine
+                          release directly.)
+    HIST -> BDNF: +0.00  (no documented direct coupling.)
+    HIST -> ECB : +0.00  (no documented direct coupling.)
+    HIST -> VP  : +0.15  (histamine (H1+H2) stimulates AVP secretion;
+                          dehydration-induced AVP release depends on
+                          hypothalamic histaminergic neurons (Endocrinology
+                          1994).)
+    HIST -> CRH : +0.10  (histamine (H1) stimulates ACTH/corticosterone via
+                          PVN — moderate (Kjaer et al.).)
+    HIST -> OX  : +0.00  (no documented direct coupling.)
+    HIST -> EPI : +0.05  (histamine stimulates catecholamine release — weak.)
+    HIST -> MEL : +0.00  (no documented direct coupling.)
 ════════════════════════════════════════════════════════════════════════
 SPECIAL DYNAMICS
 ════════════════════════════════════════════════════════════════════════

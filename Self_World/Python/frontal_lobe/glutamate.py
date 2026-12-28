@@ -45,55 +45,111 @@ Glutamate receptors are the baseline reference for adaptation rate.
 COUPLING: HOW OTHERS AFFECT GLUTAMATE (matrix row 5)
 ════════════════════════════════════════════════════════════════════════
 
-Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END, HIST,
-ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
+Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END,
+HIST, ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
-    DA   -> GLU: +0.10  (weak volume transmission.)
-    SRT  -> GLU: -0.10  (weak volume transmission.)
-    NE   -> GLU: +0.10  (weak volume transmission.)
-    ACh  -> GLU: +0.10  (weak volume transmission.)
-    GABA -> GLU: -0.30  (THE primary inhibitory brake. Strongest
-                        coupling in the matrix. GABA is the brain's
-                        main mechanism for controlling glutamatergic
-                        excitation. Glutamate is ~1000x more
-                        concentrated than monoamines.)
-    OXY  -> GLU: -0.10  (weak volume transmission.)
-    END  -> GLU: -0.10  (weak volume transmission.)
-    HIST -> GLU: +0.10  (weak volume transmission.)
-    BDNF -> GLU: +0.10  (weak volume transmission.)
-    ECB  -> GLU: -0.10  (weak volume transmission.)
-    OX   -> GLU: +0.10  (weak volume transmission.)
-    EPI  -> GLU: +0.10  (weak volume transmission.)
-    MEL  -> GLU: -0.10  (weak volume transmission.)
-    CORT -> GLU: 0.00   (no direct coupling)
-    ADN  -> GLU: 0.00   (no direct coupling)
-    VP   -> GLU: 0.00   (no direct coupling)
-    CRH  -> GLU: 0.00   (no direct coupling)
+    coupling_matrix[5][j] — how source j influences glutamate.
+    Deviation-gated: only sources ABOVE baseline couple (negative
+    deviations clamp at -AUTORECEPTOR_THRESHOLD); suprathreshold
+    gain 2.0; Hill level gate (n=2, EC50=baseline); state-dependent
+    gain clamp [0.7, 1.3]; scaled by COUPLING_SCALE = 0.15.
+    Weights are literature tiers: ±0.05 weak, ±0.10 moderate,
+    ±0.15 strong, ±0.20 dominant, ±0.30 axis-defining.
 
+    DA   -> GLU : -0.10  (D2R on corticostriatal terminals presynaptically
+                          inhibits GLU release ~50% (Maura et al., 1988;
+                          Bamford et al., 2004).)
+    SRT  -> GLU : +0.10  (5-HT2A raises glutamatergic EPSCs on PFC L5
+                          pyramidal cells (Aghajanian & Marek, Brain Res 1999;
+                          Béïque et al., PNAS 2007).)
+    NE   -> GLU : +0.10  (α1-adrenoceptor induces EPSCs in PFC L5 pyramidal
+                          cells — parallels 5-HT2A (Marek & Aghajanian, JPET
+                          1999).)
+    ACh  -> GLU : +0.10  (nicotinic/muscarinic presynaptic facilitation of
+                          glutamate release.)
+    GABA -> GLU : -0.30  (dominant feedforward/feedback inhibition of
+                          pyramidal output — the E/I brake; the strongest
+                          coupling in the matrix.)
+    CORT -> GLU : +0.05  (acute glucocorticoid non-genomic rise in glutamate
+                          release probability (Karst & Joëls).)
+    OXY  -> GLU : -0.10  (OTR → interneuron GABA → GABAB suppresses excitatory
+                          transmission (lateral amygdala; J Neurophysiol
+                          2020).)
+    END  -> GLU : -0.10  (MOR presynaptically inhibits glutamate release (PAG,
+                          some forebrain; Vaughan & Christie, 1997).)
+    HIST -> GLU : +0.05  (H1 excitatory on pyramidal neurons countered by H3
+                          heteroreceptor inhibition of GLU release — net small
+                          (Haas & Panula, 2003).)
+    ADN  -> GLU : -0.15  (A1R strongly inhibits evoked glutamate release
+                          presynaptically across cortex/hippocampus/spinal
+                          cord (Correia-de-Sá et al.; Latini & Pedata).)
+    BDNF -> GLU : +0.10  (BDNF enhances glutamate release/AMPAR transmission
+                          (Lessmann; Carvalho et al.).)
+    ECB  -> GLU : -0.15  (CB1 DSE presynaptic glutamate suppression (Kano et
+                          al., Physiol Rev 2009; Kofalvi, EJN 2007).)
+    VP   -> GLU : +0.00  (no documented direct coupling.)
+    CRH  -> GLU : +0.05  (CRF increases sEPSC frequency/presynaptic glutamate
+                          release (CeA; Silberman lab).)
+    OX   -> GLU : +0.10  (orexins increase presynaptic glutamate release
+                          probability (VTA; Borgland et al., EJN 2008).)
+    EPI  -> GLU : +0.10  (β-adrenergic/catecholamine enhancement of
+                          presynaptic glutamate release (CeA; Silberman).)
+    MEL  -> GLU : -0.10  (melatonin reduces glutamate release/excitability.)
 ════════════════════════════════════════════════════════════════════════
 COUPLING: HOW GLUTAMATE AFFECTS OTHERS (matrix column 5)
 ════════════════════════════════════════════════════════════════════════
 
-    GLU -> DA :  +0.10  (VTA glutamate input drives DA.)
-    GLU -> SRT:  +0.10  (weak volume transmission.)
-    GLU -> NE :  +0.10  (weak volume transmission.)
-    GLU -> ACh:  +0.10  (weak volume transmission.)
-    GLU -> GABA:  +0.10  (activity-driven feedback inhibition — when
-    GLU rises, it drives GABAergic interneurons to fire, providing automatic gain control.
-                         This is the core E/I balance mechanism.)
-    GLU -> END:  -0.10  (weak volume transmission.)
-    GLU -> HIST:  +0.10  (weak volume transmission.)
-    GLU -> BDNF:  +0.10  (trophic support.)
-    GLU -> ECB:  +0.10  (neural activity stimulates eCB synthesis.)
-    GLU -> OX :  +0.10  (weak volume transmission.)
-    GLU -> EPI:  +0.10  (weak volume transmission.)
-    GLU -> CORT:  0.00   (no direct coupling)
-    GLU -> OXY:  0.00   (no direct coupling)
-    GLU -> ADN:  0.00   (no direct coupling)
-    GLU -> VP :  0.00   (no direct coupling)
-    GLU -> CRH:  0.00   (no direct coupling)
-    GLU -> MEL:  0.00   (no direct coupling)
+Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END,
+HIST, ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
+    coupling_matrix[j][5] — how glutamate influences target j.
+    Deviation-gated: only sources ABOVE baseline couple (negative
+    deviations clamp at -AUTORECEPTOR_THRESHOLD); suprathreshold
+    gain 2.0; Hill level gate (n=2, EC50=baseline); state-dependent
+    gain clamp [0.7, 1.3]; scaled by COUPLING_SCALE = 0.15.
+    Weights are literature tiers: ±0.05 weak, ±0.10 moderate,
+    ±0.15 strong, ±0.20 dominant, ±0.30 axis-defining.
+
+    GLU  -> DA  : +0.15  (NMDA/AMPA drive of VTA DA burst firing (Chergui,
+                          1993; Overton & Clark, 1997).)
+    GLU  -> SRT : +0.15  (ionotropic glutamate excites DRN 5-HT neurons
+                          (Levine & Jacobs, 1992).)
+    GLU  -> NE  : +0.15  (PGi glutamate is the major fast excitatory drive to
+                          LC (Ennis & Aston-Jones, 1988).)
+    GLU  -> ACh : +0.15  (intra-BF kainate/AMPA drives cortical ACh release;
+                          glutamatergic tone required for evoked release
+                          (Fadel/Moore).)
+    GLU  -> GABA: +0.15  (ionotropic excitation drives interneuron
+                          firing/release — activity-dependent feedback
+                          inhibition, the core E/I gain-control mechanism.)
+    GLU  -> CORT: +0.00  (no documented direct effect — acts upstream via
+                          CRH→ACTH.)
+    GLU  -> OXY : +0.20  (glutamate is THE excitatory driver of OT burst
+                          firing/release — AMPA-mediated, synergizes with NE
+                          (Parker & Crowley, Endocrinology 1993).)
+    GLU  -> END : +0.05  (glutamatergic input to arcuate POMC neurons is
+                          excitatory — weak.)
+    GLU  -> HIST: +0.10  (excitatory drive to TMN.)
+    GLU  -> ADN : +0.00  (level owned by the dedicated sleep-pressure
+                          mechanism (Process-S accumulation + glymphatic
+                          clearance); no chemical in the set gates adenosine
+                          release directly.)
+    GLU  -> BDNF: +0.15  (canonical driver: activity-dependent BDNF
+                          expression/secretion via NMDA/AMPA/mGluR → Ca²⁺ →
+                          CaMK/MAPK/CREB (promoter IV).)
+    GLU  -> ECB : +0.15  (group I mGluR (Gq) → PLC → 2-AG via DAGLα; NMDA Ca²⁺
+                          → AEA — best-documented chemical trigger (Jung et
+                          al., 2005/2007).)
+    GLU  -> VP  : +0.15  (glutamate is the dominant excitatory afferent to
+                          SON/PVN magnocellular neurons; drives AVP release
+                          during osmotic challenge (PMC3852704).)
+    GLU  -> CRH : +0.15  (glutamate is the dominant fast excitatory drive to
+                          PVN CRH neurons.)
+    GLU  -> OX  : +0.15  (glutamatergic excitation of orexin neurons — arousal
+                          drive.)
+    GLU  -> EPI : +0.10  (excitatory drive to preganglionic sympathetic
+                          neurons.)
+    GLU  -> MEL : +0.00  (no documented direct coupling.)
 ════════════════════════════════════════════════════════════════════════
 SPECIAL DYNAMICS
 ════════════════════════════════════════════════════════════════════════

@@ -49,55 +49,98 @@ than receptor trafficking.
 COUPLING: HOW OTHERS AFFECT ENDOCANNABINOID (matrix row 12)
 ════════════════════════════════════════════════════════════════════════
 
-Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END, HIST,
-ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
+Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END,
+HIST, ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
-    Endocannabinoids are synthesized on demand from postsynaptic activity.
-    DA (reward), GABA/GLU (neural activity), cortisol (stress
-    dampening), and OX (Gq/11-coupled orexin receptors; Haj-Dahmane &
-    Shen, 2005) all stimulate ECB release.
+    coupling_matrix[12][j] — how source j influences endocannabinoid.
+    Deviation-gated: only sources ABOVE baseline couple (negative
+    deviations clamp at -AUTORECEPTOR_THRESHOLD); suprathreshold
+    gain 2.0; Hill level gate (n=2, EC50=baseline); state-dependent
+    gain clamp [0.7, 1.3]; scaled by COUPLING_SCALE = 0.15.
+    Weights are literature tiers: ±0.05 weak, ±0.10 moderate,
+    ±0.15 strong, ±0.20 dominant, ±0.30 axis-defining.
 
-    DA   -> ECB: +0.10  (weak volume transmission.)
-    GABA -> ECB: +0.10  (weak volume transmission.)
-    GLU  -> ECB: +0.10  (weak volume transmission.)
-    CORT -> ECB: +0.10  (rapid non-genomic HPA feedback; Evanson et al., 2010.)
-    OX   -> ECB: +0.10  (orexin Gq/11-driven release; Haj-Dahmane & Shen, 2005.)
-    SRT  -> ECB: 0.00   (no direct coupling)
-    NE   -> ECB: 0.00   (no direct coupling)
-    ACh  -> ECB: 0.00   (no direct coupling)
-    OXY  -> ECB: 0.00   (no direct coupling)
-    END  -> ECB: 0.00   (no direct coupling)
-    HIST -> ECB: 0.00   (no direct coupling)
-    ADN  -> ECB: 0.00   (no direct coupling)
-    BDNF -> ECB: 0.00   (no direct coupling)
-    VP   -> ECB: 0.00   (no direct coupling)
-    CRH  -> ECB: 0.00   (no direct coupling)
-    EPI  -> ECB: 0.00   (no direct coupling)
-    MEL  -> ECB: 0.00   (no direct coupling)
-
+    DA   -> ECB : +0.10  (D2 activation enhances striatal eCB release —
+                          required for eCB-LTD/LTP (Giuffrida et al., 1999;
+                          Kreitzer & Malenka, 2007).)
+    SRT  -> ECB : +0.00  (no documented direct coupling.)
+    NE   -> ECB : +0.10  (α1-adrenergic (Gq) receptors elevate 2-AG (Turu et
+                          al., 2009).)
+    ACh  -> ECB : +0.10  (muscarinic (Gq) activation evokes 2-AG-mediated
+                          retrograde suppression (Straiker & Mackie, 2007).)
+    GABA -> ECB : -0.05  (GABA hyperpolarizes the postsynaptic cell → lowers
+                          Ca²⁺ → less eCB synthesis — net weak negative.)
+    GLU  -> ECB : +0.15  (group I mGluR (Gq) → PLC → 2-AG via DAGLα; NMDA Ca²⁺
+                          → AEA — best-documented chemical trigger (Jung et
+                          al., 2005/2007).)
+    CORT -> ECB : +0.10  (membrane glucocorticoid receptor rapidly recruits
+                          eCB synthesis/release — fast negative feedback on
+                          PVN (Di et al.).)
+    OXY  -> ECB : +0.05  (oxytocin triggers eCB release from magnocellular
+                          neurons → retrograde EPSC inhibition — weak
+                          (Hirasawa et al.).)
+    END  -> ECB : +0.00  (no documented direct coupling.)
+    HIST -> ECB : +0.00  (no documented direct coupling.)
+    ADN  -> ECB : +0.00  (no documented direct coupling.)
+    BDNF -> ECB : +0.00  (no documented direct coupling.)
+    VP   -> ECB : +0.05  (V1 receptors (Gq) elevate 2-AG — weak (Turu et al.,
+                          2009).)
+    CRH  -> ECB : +0.00  (no documented direct coupling.)
+    OX   -> ECB : +0.10  (OX1R (Gq/PLC/DAGL) directly triggers 2-AG synthesis;
+                          CB1–OX1 heteromers documented (Ho et al., 2011).)
+    EPI  -> ECB : +0.00  (no documented direct coupling.)
+    MEL  -> ECB : +0.00  (no documented direct coupling.)
 ════════════════════════════════════════════════════════════════════════
 COUPLING: HOW ENDOCANNABINOID AFFECTS OTHERS (matrix column 12)
 ════════════════════════════════════════════════════════════════════════
 
-    ECB -> DA :  +0.10  (weak volume transmission.)
-    ECB -> SRT:  +0.10  (CB1 activation in dorsal raphe enhances 5-HT firing;
-                         Gobbi et al., 2005; Haj-Dahmane & Shen, 2011.)
-    ECB -> GABA:  -0.10  (depolarization-induced suppression of inhibition (DSI) and eCB-LTD.)
-    ECB -> GLU:  -0.10  (depolarization-induced suppression of excitation (DSE) and eCB-LTD.)
-    ECB -> CORT:  -0.10  (stress dampening — ECB suppresses cortisol.)
-    ECB -> CRH:  -0.10  (stress reduction — ECB suppresses CRH.)
-    ECB -> OX :  -0.10  (stress reduction — ECB suppresses orexin.)
-    ECB -> NE :  0.00   (no direct coupling)
-    ECB -> ACh:  0.00   (no direct coupling)
-    ECB -> OXY:  0.00   (no direct coupling)
-    ECB -> END:  0.00   (no direct coupling)
-    ECB -> HIST:  0.00   (no direct coupling)
-    ECB -> ADN:  0.00   (no direct coupling)
-    ECB -> BDNF:  0.00   (no direct coupling)
-    ECB -> VP :  0.00   (no direct coupling)
-    ECB -> EPI:  0.00   (no direct coupling)
-    ECB -> MEL:  0.00   (no direct coupling)
+Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END,
+HIST, ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
+    coupling_matrix[j][12] — how endocannabinoid influences target j.
+    Deviation-gated: only sources ABOVE baseline couple (negative
+    deviations clamp at -AUTORECEPTOR_THRESHOLD); suprathreshold
+    gain 2.0; Hill level gate (n=2, EC50=baseline); state-dependent
+    gain clamp [0.7, 1.3]; scaled by COUPLING_SCALE = 0.15.
+    Weights are literature tiers: ±0.05 weak, ±0.10 moderate,
+    ±0.15 strong, ±0.20 dominant, ±0.30 axis-defining.
+
+    ECB  -> DA  : +0.10  (CB1 on VTA GABA terminals → disinhibition;
+                          cannabinoids raise NAc DA (Cheer et al., 2007).)
+    ECB  -> SRT : +0.05  (low-dose cannabinoids raise DRN firing via
+                          glutamatergic disinhibition; CB1 can inhibit release
+                          — net weak positive (Bambico et al., J Neurosci
+                          2007).)
+    ECB  -> NE  : -0.10  (CB1 presynaptic inhibition of NE release (Schlicker
+                          & Kathmann, 2001).)
+    ECB  -> ACh : -0.10  (CB1 presynaptic inhibition of ACh release (Kano et
+                          al., Physiol Rev 2009).)
+    ECB  -> GABA: -0.15  (CB1-mediated DSI — presynaptic GABA suppression is
+                          the best-known ECB effect (Kano et al., Physiol Rev
+                          2009).)
+    ECB  -> GLU : -0.15  (CB1 DSE presynaptic glutamate suppression (Kano et
+                          al., Physiol Rev 2009; Kofalvi, EJN 2007).)
+    ECB  -> CORT: -0.10  (endocannabinoids tonically restrain HPA; CB1
+                          KO/withdrawal elevates corticosterone (Hill &
+                          Tasker, Endocrinology 2012).)
+    ECB  -> OXY : -0.10  (CB1 activation inhibits OT release (THC suppresses
+                          milk ejection); CB1 mediates glucocorticoid
+                          inhibition of OT (Tasker lab, Endocrinology 2004).)
+    ECB  -> END : +0.05  (cannabinoids increase β-END release — part of
+                          cannabinoid analgesia — weak.)
+    ECB  -> HIST: +0.05  (CB1 agonists increase TMN histamine release —
+                          demonstrated (Cenni et al., EJN 2006) — weak.)
+    ECB  -> ADN : +0.00  (level owned by the dedicated sleep-pressure
+                          mechanism (Process-S accumulation + glymphatic
+                          clearance); no chemical in the set gates adenosine
+                          release directly.)
+    ECB  -> BDNF: +0.00  (no documented direct coupling.)
+    ECB  -> VP  : +0.00  (no documented direct coupling.)
+    ECB  -> CRH : -0.10  (endocannabinoids tonically restrain HPA; CB1 on PVN
+                          (Hill & Tasker, Endocrinology 2012).)
+    ECB  -> OX  : -0.10  (stress reduction / CB1 modulation of orexin.)
+    ECB  -> EPI : +0.00  (no documented direct coupling.)
+    ECB  -> MEL : +0.00  (no documented direct coupling.)
 ════════════════════════════════════════════════════════════════════════
 SPECIAL DYNAMICS
 ════════════════════════════════════════════════════════════════════════

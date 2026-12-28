@@ -45,57 +45,111 @@ than the baseline reference (glutamate at 1.0×).
 COUPLING: HOW OTHERS AFFECT NOREPINEPHRINE (matrix row 2)
 ════════════════════════════════════════════════════════════════════════
 
-Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END, HIST,
-ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
+Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END,
+HIST, ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
-    DA   -> NE : +0.10  (weak volume transmission.)
-    SRT  -> NE : -0.10  (weak volume transmission.)
-    ACh  -> NE : +0.10  (weak volume transmission.)
-    GABA -> NE : -0.10  (GABAergic inhibition of locus coeruleus.)
-    GLU  -> NE : +0.10  (weak volume transmission.)
-    OXY  -> NE : -0.10  (social bonding calms noradrenergic arousal.)
-    END  -> NE : -0.10  (endorphin calming effect.)
-    HIST -> NE : +0.10  (weak volume transmission.)
-    BDNF -> NE : +0.10  (weak volume transmission.)
-    OX   -> NE : +0.10  (weak volume transmission.)
-    EPI  -> NE : +0.10  (weak volume transmission.)
-    MEL  -> NE : -0.10  (sleep suppression of noradrenergic arousal.)
-    CORT -> NE : 0.00   (no direct coupling)
-    ADN  -> NE : 0.00   (no direct coupling)
-    ECB  -> NE : 0.00   (no direct coupling)
-    VP   -> NE : 0.00   (no direct coupling)
-    CRH  -> NE : +0.10  (CRH directly activates locus coeruleus NA neurons
-                         during stress; Valentino & Van Bockstaele, 2008.)
+    coupling_matrix[2][j] — how source j influences norepinephrine.
+    Deviation-gated: only sources ABOVE baseline couple (negative
+    deviations clamp at -AUTORECEPTOR_THRESHOLD); suprathreshold
+    gain 2.0; Hill level gate (n=2, EC50=baseline); state-dependent
+    gain clamp [0.7, 1.3]; scaled by COUPLING_SCALE = 0.15.
+    Weights are literature tiers: ±0.05 weak, ±0.10 moderate,
+    ±0.15 strong, ±0.20 dominant, ±0.30 axis-defining.
 
+    DA   -> NE  : -0.10  (D2 autoreceptors on LC inhibit firing/release
+                          (Aghajanian & Bunney, 1977).)
+    SRT  -> NE  : -0.10  (5-HT inhibits LC via 5-HT1A — net inhibitory tone
+                          (Aston-Jones et al., 1991).)
+    ACh  -> NE  : +0.10  (nAChR excites LC neurons (Engberg & Svensson, 1980).)
+    GABA -> NE  : -0.20  (dense GABAergic inhibition of LC (PGi) — dominant
+                          inhibitory input (Aston-Jones et al., 2004).)
+    GLU  -> NE  : +0.15  (PGi glutamate is the major fast excitatory drive to
+                          LC (Ennis & Aston-Jones, 1988).)
+    CORT -> NE  : +0.05  (GR induces TH/PNMT, sustaining LC output during
+                          stress (Makino et al., 2002) — weak.)
+    OXY  -> NE  : -0.05  (OXT attenuates LC/HPA stress responses — weak,
+                          mostly indirect (Neumann, 2002).)
+    END  -> NE  : -0.20  (MOR densely expressed on LC noradrenergic dendrites;
+                          β-endorphin directly inhibits NE release — canonical
+                          (Van Bockstaele, J Neurosci 1996; Bird & Kuhar,
+                          1977).)
+    HIST -> NE  : +0.10  (histamine excites LC via H1 postsynaptic (arousal);
+                          H3 presynaptic inhibition counteracts — net modest
+                          excitation (Korotkova, 2005).)
+    ADN  -> NE  : -0.10  (A1 presynaptic inhibition of NE release — classic
+                          heteroreceptor.)
+    BDNF -> NE  : +0.10  (TrkB trophic maintenance of LC neurons (Matsumoto et
+                          al.).)
+    ECB  -> NE  : -0.10  (CB1 presynaptic inhibition of NE release (Schlicker
+                          & Kathmann, 2001).)
+    VP   -> NE  : +0.05  (AVP excites LC / synergizes with CRH in the stress
+                          axis — weak.)
+    CRH  -> NE  : +0.15  (CRH is the dominant excitatory peptidergic input to
+                          LC via CRH1 — direct depolarization (Valentino,
+                          Brain Res 1983; Curtis et al., JPET 1997).)
+    OX   -> NE  : +0.15  (OX1R directly excites LC — densest orexin projection
+                          target (Hagan et al., 1999; Horvath, 1999).)
+    EPI  -> NE  : +0.05  (adrenal EPI feeds arousal indirectly via
+                          vagal/NTS→LC — weak.)
+    MEL  -> NE  : -0.10  (melatonin reduces LC firing/NE release.)
 ════════════════════════════════════════════════════════════════════════
 COUPLING: HOW NOREPINEPHRINE AFFECTS OTHERS (matrix column 2)
 ════════════════════════════════════════════════════════════════════════
 
-    NE  -> DA :  +0.10  (weak volume transmission.)
-    NE  -> SRT:  +0.10  (weak volume transmission.)
-    NE  -> ACh:  +0.10  (weak volume transmission.)
-    NE  -> GABA:  -0.10  (weak volume transmission.)
-    NE  -> GLU:  +0.10  (weak volume transmission.)
-    NE  -> OXY:  -0.10  (social bonding calms noradrenergic arousal.)
-    NE  -> END:  -0.10  (endorphin calming effect.)
-    NE  -> HIST:  +0.10  (arousal mutual excitation — parallel arousal systems, kept weak.)
-    NE  -> BDNF:  +0.10  (trophic support.)
-    NE  -> OX :  -0.10  (NE hyperpolarizes orexin neurons via
-                         alpha-2-adrenoceptors — the arousal loop is
-                         negative feedback, not mutual excitation:
-                         orexin excites the LC, LC NE inhibits orexin.
-                         Li & van den Pol, J Neurosci 2005.)
-    NE  -> EPI:  +0.10  (sympathetic chain.)
-    NE  -> MEL:  0.00  (no direct coupling — pinealocyte NE is the
-                         obligate melatonin drive, but this NE scalar
-                         is locus-coeruleus arousal NE, a different
-                         pool; the SCN envelope already carries it.)
-    NE  -> CORT:  0.00   (no direct coupling)
-    NE  -> ADN:  0.00   (no direct coupling)
-    NE  -> ECB:  0.00   (no direct coupling)
-    NE  -> VP :  0.00   (no direct coupling)
-    NE  -> CRH:  0.00   (no direct coupling)
+Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END,
+HIST, ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
 
+    coupling_matrix[j][2] — how norepinephrine influences target j.
+    Deviation-gated: only sources ABOVE baseline couple (negative
+    deviations clamp at -AUTORECEPTOR_THRESHOLD); suprathreshold
+    gain 2.0; Hill level gate (n=2, EC50=baseline); state-dependent
+    gain clamp [0.7, 1.3]; scaled by COUPLING_SCALE = 0.15.
+    Weights are literature tiers: ±0.05 weak, ±0.10 moderate,
+    ±0.15 strong, ±0.20 dominant, ±0.30 axis-defining.
+
+    NE   -> DA  : +0.10  (α1-adrenoceptor excitation of VTA DA neurons
+                          (Grenhoff & Svensson, 1993).)
+    NE   -> SRT : +0.15  (α1-adrenoceptors provide obligatory tonic excitatory
+                          drive to DRN 5-HT neurons (Brown et al., J Neurosci
+                          2002; Baraban & Aghajanian, 1980).)
+    NE   -> ACh : +0.10  (α1-adrenoceptor excites BF cholinergic neurons (Fort
+                          et al., 1995; Tzavara et al., Mol Psychiatry 2006).)
+    NE   -> GABA: -0.10  (presynaptic α2 inhibits GABA release; NA inhibits
+                          VLPO/BF sleep-promoting GABA neurons (Matsuo et al.,
+                          J Neurophysiol 2003).)
+    NE   -> GLU : +0.10  (α1-adrenoceptor induces EPSCs in PFC L5 pyramidal
+                          cells — parallels 5-HT2A (Marek & Aghajanian, JPET
+                          1999).)
+    NE   -> CORT: +0.00  (no documented direct effect — acts upstream via
+                          CRH→ACTH.)
+    NE   -> OXY : +0.10  (α1-adrenergic input excites magnocellular OT neurons
+                          — obligatory for the milk-ejection burst (Daftary et
+                          al., J Neurosci 1998; Crowley & Armstrong,
+                          Endocrinology 1993).)
+    NE   -> END : +0.05  (β-adrenergic agonists stimulate β-END secretion from
+                          melanotrophs — isoprenaline-stimulated release
+                          canonical (Stack & Surprenant, J Physiol 1991) —
+                          weak.)
+    NE   -> HIST: +0.10  (α1-adrenergic excitation of TMN neurons.)
+    NE   -> ADN : +0.00  (level owned by the dedicated sleep-pressure
+                          mechanism (Process-S accumulation + glymphatic
+                          clearance); no chemical in the set gates adenosine
+                          release directly.)
+    NE   -> BDNF: +0.10  (desipramine (NRI) increases BDNF mRNA in
+                          cortex/hippocampus, reversing corticosterone
+                          suppression (PMC1513636).)
+    NE   -> ECB : +0.10  (α1-adrenergic (Gq) receptors elevate 2-AG (Turu et
+                          al., 2009).)
+    NE   -> VP  : +0.10  (NE/EPI icv stimulate AVP release (partly via
+                          histaminergic intermediates) — classic AVP drive
+                          (Endocrinology 140:3713, 1999).)
+    NE   -> CRH : +0.15  (α1-adrenergic excitation of PVN CRH neurons —
+                          canonical stress drive (Daftary et al., J Neurosci
+                          1998).)
+    NE   -> OX  : -0.15  (α2-adrenoceptor hyperpolarization of orexin neurons
+                          (Li & van den Pol, J Neurosci 2005).)
+    NE   -> EPI : +0.10  (sympathetic chain.)
+    NE   -> MEL : +0.00  (no documented direct coupling.)
 ════════════════════════════════════════════════════════════════════════
 SPECIAL DYNAMICS
 ════════════════════════════════════════════════════════════════════════
