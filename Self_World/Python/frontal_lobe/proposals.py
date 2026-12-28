@@ -34,10 +34,10 @@ class ProposalsMixin:
         return proposal.describe_full()
 
     def clear_proposals(self) -> str:
-        """Clear all self-improvement proposals."""
+        """Clear pending self-improvement proposals, keeping the audit trail."""
         count = self.self_improvement.clear_proposals()
         return self._render_self_report(
-            f"cleared {count} proposals",
+            f"cleared {count} pending proposals",
             metadata={"proposals_cleared": count},
         )
 
@@ -192,13 +192,14 @@ class ProposalsMixin:
         notes += f"Experiment status: {record.status}\n"
         notes += f"Reason: {record.reason}\n\n"
         notes += "What to do differently:\n"
-        if "not experimentable" in record.reason:
+        if "escapes the project tree" in record.reason or "rate limit" in record.reason:
             notes += (
-                "- This file is not experimentable. Only Python source "
-                "files under the worlds can "
-                "be modified. Never tests, config, or the Rust "
-                "substrate. Propose changes to an experimentable "
-                "file instead.\n"
+                "- The path could not be experimented on: it escapes "
+                "the project tree (directly or through a symlink), or "
+                "the Rust rate limit is exhausted. Any file inside the "
+                "project is fair game — re-propose with a repo-relative "
+                "path that resolves inside the tree, and for Rust edits "
+                "wait for the hourly budget to free up.\n"
             )
         elif "verification gate failed" in record.reason or "tests" in record.reason:
             # Gate-level failure — checked before the py_compile branch:

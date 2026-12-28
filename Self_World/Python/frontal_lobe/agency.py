@@ -43,11 +43,12 @@ no shape vetting remains.
 
 ## Bounds
 
-One firing = one intention, at most ``MAX_STEPS`` tool calls and
-``WALL_BUDGET`` seconds. Habituation tracks recent (kind, target)
-pairs so it doesn't repeat the same probe every cooldown. Success
-writes a small dopamine impulse; everything is journaled through the
-live-thought stream and the world's event log.
+One firing = one intention, unbounded — there is no step cap and no
+wall-clock budget; an intention runs until it is done or fails.
+Habituation tracks recent (kind, target) pairs so it doesn't repeat
+the same probe every cooldown. Success writes a small dopamine
+impulse; everything is journaled through the live-thought stream and
+the world's event log.
 """
 
 from __future__ import annotations
@@ -134,6 +135,7 @@ _TOOL_SCOPES: dict[str, frozenset[str]] = {
     "workstation_type": frozenset({"any"}),
     "workstation_press": frozenset({"any"}),
     "workstation_pointer": frozenset({"any"}),
+    "daemon_call": frozenset({"any"}),
     "read_file": frozenset({"host", "repo", "data", "scratch", "config"}),
     "list_dir": frozenset({"host", "repo", "data", "scratch", "config"}),
     "analyze_python": frozenset({"host", "repo"}),
@@ -233,9 +235,6 @@ class ActingResult:
     discoveries: list[str] = field(default_factory=list)
     success: bool = False
     started: float = field(default_factory=time.time)
-    # Per-episode step allowance — 0 falls back to MAX_STEPS. A
-    # drawing takes more ops than a probe.
-    step_budget: int = 0
     finished: float = 0.0
 
     @property
@@ -291,13 +290,6 @@ class ActingLoop:
         on_live_thought: Emits action telemetry (kind, text).
     """
 
-    # One firing = one intention, at most this many tool calls.
-    MAX_STEPS = 6
-    # A drawing is a longer chain — sheet, palette, marks, done —
-    # and marks can cost up to three ops (color, brush, gesture).
-    DRAW_STEPS = 22
-    # Wall-clock budget per acting episode.
-    WALL_BUDGET = 90.0
     # How many recent (kind, target) pairs to habituate over.
     _RECENT_MAX = 200
     # Field-notes journal inside the experiments sandbox.
@@ -424,11 +416,10 @@ class ActingLoop:
 
         Called when the draw urge sits her at the easel: the studio
         ops are issued through the same ``_use`` path as any other
-        intention's steps, under a larger allowance because a
-        picture takes more ops than a probe.
+        intention's steps — a picture takes as many ops as it takes.
         """
         intention = self._register_intention(Intention(_DRAW, "canvas", "urge"))
-        result = ActingResult(intention=intention, step_budget=self.DRAW_STEPS)
+        result = ActingResult(intention=intention)
         try:
             self._execute_draw(intention, result)
         except Exception as e:  # noqa: BLE001
@@ -958,8 +949,6 @@ class ActingLoop:
         if target is None:
             return
         for command in self._measurement_commands(target):
-            if len(result.steps) >= self.MAX_STEPS:
-                break
             r = self._use(
                 result,
                 "run_shell",
@@ -1008,10 +997,6 @@ class ActingLoop:
         **kwargs: Any,
     ) -> ToolResult | None:
         """Invoke a tool under the capability policy and record it."""
-        if len(result.steps) >= (result.step_budget or self.MAX_STEPS):
-            return None
-        if time.time() - result.started > self.WALL_BUDGET:
-            return None
         scopes = _TOOL_SCOPES.get(tool)
         if scopes is None:
             return None  # not autonomous-capable at all

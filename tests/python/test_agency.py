@@ -400,14 +400,14 @@ def test_inspect_analyzes_python() -> None:
         assert any("widget.py" in d and "functions" in d for d in result.discoveries)
 
 
-def test_step_budget_is_enforced() -> None:
-    """No acting episode may exceed MAX_STEPS tool calls."""
+def test_no_step_budget() -> None:
+    """Acting episodes are unbounded — every tool call is recorded."""
     with tempfile.TemporaryDirectory() as tmp:
         loop = _make_loop(tmp)
         result = ActingResult(intention=Intention("observe", ".", "wander"))
-        for _ in range(loop.MAX_STEPS + 3):
+        for _ in range(10):
             loop._use(result, "list_dir", path=".", _scope="repo")
-        assert len(result.steps) <= loop.MAX_STEPS
+        assert len(result.steps) == 10
 
 
 # ─── Recording and habituation ───────────────────────────────────────

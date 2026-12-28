@@ -94,9 +94,6 @@ _KAPPA = 3.0
 # Larger dt = faster but may skip over small concept cells.
 _DT = 0.05
 
-# Maximum integration steps. Bounds the sentence length.
-_MAX_STEPS = 80
-
 # Minimum potential gradient magnitude to continue flowing. When the
 # trajectory reaches a local minimum (flat gradient), the flow stops —
 # the sentence ends naturally.
@@ -398,15 +395,16 @@ class FlowGenerator:
         self,
         start_theta: np.ndarray,
         momentum: np.ndarray,
-        max_steps: int = _MAX_STEPS,
     ) -> list[np.ndarray]:
         """Integrate the Hamiltonian flow from a starting position.
 
         Returns the trajectory as a list of angular positions.
         The trajectory ends when:
         - The gradient becomes too small (local minimum)
-        - The maximum number of steps is reached
         - The trajectory revisits a region (closed orbit)
+
+        There is no step cap — the flow runs until it settles.
+        Friction and the finite region grid guarantee it terminates.
 
         Uses symplectic Euler integration to preserve the Hamiltonian
         structure (energy is conserved, no numerical drift).
@@ -422,7 +420,7 @@ class FlowGenerator:
         # swirl is injecting it — damp the momentum back down.
         h_start = 0.5 * float(p @ p) + self._potential(theta)
 
-        for _ in range(max_steps):
+        while True:
             # Compute gradient at current position
             grad = self._gradient(theta)
 

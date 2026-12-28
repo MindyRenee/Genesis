@@ -454,6 +454,42 @@ def bar(y):
         assert "bugfix" in stats
         assert stats["bugfix"]["total"] == 2
 
+    def test_clear_proposals_removes_only_pending(self):
+        """/clear-proposals drains the queue; terminal proposals are the
+        audit trail and proposal IDs are never reused."""
+        engine = SelfImprovement(project_root=".")
+        pending = Proposal(
+            id=1,
+            title="pending",
+            category=ProposalCategory.BUGFIX,
+            file_path="test.py",
+            description="d",
+            rationale="r",
+            expected_benefit="b",
+            original_code="old",
+            proposed_code="new",
+            confidence=0.5,
+        )
+        applied = Proposal(
+            id=2,
+            title="applied",
+            category=ProposalCategory.BUGFIX,
+            file_path="test.py",
+            description="d",
+            rationale="r",
+            expected_benefit="b",
+            original_code="old",
+            proposed_code="new",
+            confidence=0.5,
+            status=ProposalStatus.APPLIED,
+        )
+        engine._proposals.extend([pending, applied])
+        engine._next_id = 3
+
+        assert engine.clear_proposals() == 1
+        assert [p.id for p in engine.get_all_proposals()] == [2]
+        assert engine._next_id == 3
+
     def test_restore_drops_stale_pending_proposals(self):
         """Pending proposals that can no longer apply (missing file,
         missing or ambiguous snippet) are dropped on restore;
@@ -522,6 +558,18 @@ def bar(y):
         assert len(engine.get_all_proposals()) == 0
         assert engine._next_id == 1
 
+    def test_known_titles_survive_restore(self):
+        """Title memory is what stops an evicted proposal from being
+        re-proposed after a restart — it must be persisted, not just
+        rebuilt from the live proposal list."""
+        engine = SelfImprovement(project_root=".")
+        engine._remember_title("Add docstring to old() in old.py")
+        data = engine.to_dict()
+
+        engine2 = SelfImprovement(project_root=".")
+        engine2.restore_from_dict(data)
+        assert "Add docstring to old() in old.py" in engine2._known_titles
+
 
 class TestProposalGeneration:
     """Tests for the proposal generation logic."""
@@ -563,6 +611,75 @@ class TestProposalGeneration:
         )
         # Should not propose a docstring for foo (it has one)
         assert not any("foo" in p.title for p in proposals)
+
+    def test_docstring_proposal_skips_one_line_function(self):
+        """A one-line body has no seat for a docstring — proposing one
+        used to emit a snippet that could never match the file."""
+        content = "def read_path(path): return path\n"
+        root, _rel = _make_test_file(content)
+        engine = SelfImprovement(project_root=root)
+        proposals = engine._analyze_python_file(
+            os.path.join(root, "test_module.py"),
+            "test_module.py",
+            max_proposals=5,
+            existing_sources=set(),
+        )
+        assert not any("docstring" in p.title.lower() for p in proposals)
+
+    def test_docstring_proposal_skips_body_on_signature_line(self):
+        """``): return path`` shares the signature's closing line — a
+        docstring inserted there lands inside the parameter list."""
+        content = "def read_path(\n    path,\n): return path\n"
+        root, _rel = _make_test_file(content)
+        engine = SelfImprovement(project_root=root)
+        proposals = engine._analyze_python_file(
+            os.path.join(root, "test_module.py"),
+            "test_module.py",
+            max_proposals=5,
+            existing_sources=set(),
+        )
+        assert not any("docstring" in p.title.lower() for p in proposals)
+
+    def test_fstring_proposal_replaces_only_the_expression(self):
+        """The edit must splice the f-string into the line, not replace
+        the whole line and delete the assignment."""
+        content = 'name = "world"\nmsg = "hello %s" % name\n'
+        root, _rel = _make_test_file(content)
+        engine = SelfImprovement(project_root=root)
+        proposals = engine._analyze_python_file(
+            os.path.join(root, "test_module.py"),
+            "test_module.py",
+            max_proposals=5,
+            existing_sources=set(),
+        )
+        fstring = [p for p in proposals if "string formatting" in p.title]
+        assert len(fstring) == 1
+        proposal = fstring[0]
+        assert proposal.original_code == '"hello %s" % name'
+        assert proposal.proposed_code == 'f"hello {name}"'
+        assert "msg =" not in proposal.original_code
+        assert "msg =" not in proposal.proposed_code
+
+    def test_fstring_proposal_skips_semantics_changing_specs(self):
+        """%d/%x and width-carrying %s are left alone — the f-string
+        spec does not have identical semantics for every input type."""
+        content = (
+            'count = 3\n'
+            'msg_d = "n=%d" % count\n'
+            'msg_w = "n=%5s" % count\n'
+            'msg_r = "n=%r" % count\n'
+        )
+        root, _rel = _make_test_file(content)
+        engine = SelfImprovement(project_root=root)
+        proposals = engine._analyze_python_file(
+            os.path.join(root, "test_module.py"),
+            "test_module.py",
+            max_proposals=10,
+            existing_sources=set(),
+        )
+        fstring = [p for p in proposals if "string formatting" in p.title]
+        assert [p.line_hint for p in fstring] == [4]
+        assert fstring[0].proposed_code == 'f"n={count!r}"'
 
     def test_deduplication(self):
         """Generating proposals twice should not create duplicates."""
@@ -646,111 +763,96 @@ def _make_importable_pkg(tmpdir: str) -> str:
     return tmpdir
 
 
-class TestOwnSourceBoundary:
-    """Tests for the own-source boundary.
+class TestProjectFileBoundary:
+    """Tests for the project-file predicate.
 
-    These prove ``_is_own_source`` — the single predicate shared by
-    proposals and experiments — reaches files under the allowed
-    directories plus the Rust substrate, and never scripts, config,
-    tests, or arbitrary project files. This is the sandbox that
-    prevents the provenance gap where non-allowlisted source files
-    were modified outside the verified experiment path.
+    There is no source boundary — she may modify anything her user
+    may modify. ``_is_project_file`` is purely mechanical: repo-relative
+    paths inside the project tree are allowed (tests, config, scripts,
+    and the verification gate included); absolute paths and ``..``
+    escapes are not, because they leave the workspace the
+    backup/verify/revert machinery operates on.
     """
 
-    def test_cognitive_submodule_allowed(self):
-        """Test cognitive submodule allowed."""
-        assert SelfImprovement._is_own_source("Self_World/Python/perception/core.py")
-
-    def test_client_submodule_allowed(self):
-        """Test client submodule allowed."""
-        assert SelfImprovement._is_own_source("Self_World/Python/genesis_client/client.py")
+    def test_world_source_allowed(self):
+        """World source is a project file."""
+        assert SelfImprovement._is_project_file("Self_World/Python/perception/core.py")
 
     def test_cli_allowed(self):
-        """Test cli allowed."""
-        assert SelfImprovement._is_own_source("Self_World/Python/genesis_cli.py")
+        """The CLI is a project file."""
+        assert SelfImprovement._is_project_file("Self_World/Python/genesis_cli.py")
 
-    def test_script_rejected(self):
-        """Test script rejected."""
-        assert not SelfImprovement._is_own_source("scripts/verify_change.sh")
+    def test_script_allowed(self):
+        """Even the verification gate itself is editable."""
+        assert SelfImprovement._is_project_file("scripts/verify_change.sh")
 
-    def test_rust_substrate_allowed(self):
-        """The Rust substrate is own-source — cargo test is its gate."""
-        assert SelfImprovement._is_own_source("Self_World/Rust/src/store/mmap_state.rs")
+    def test_rust_anywhere_allowed(self):
+        """Rust source is a project file wherever it lives in the tree."""
+        assert SelfImprovement._is_project_file("Self_World/Rust/src/store/mmap_state.rs")
+        assert SelfImprovement._is_project_file("Inner_World/Rust/src/lib.rs")
 
-    def test_test_file_rejected(self):
-        """Test test file rejected."""
-        assert not SelfImprovement._is_own_source("Self_World/Python/tests/test_perception.py")
+    def test_test_file_allowed(self):
+        """Test files are project files — she may improve her own tests."""
+        assert SelfImprovement._is_project_file("Self_World/Python/tests/test_perception.py")
+        assert SelfImprovement._is_project_file("tests/python/test_self_learning.py")
 
-    def test_arbitrary_project_file_rejected(self):
-        """Test arbitrary project file rejected."""
-        assert not SelfImprovement._is_own_source("tools/some_script.py")
+    def test_arbitrary_project_file_allowed(self):
+        """Any repo-relative path is a project file."""
+        assert SelfImprovement._is_project_file("tools/some_script.py")
+        assert SelfImprovement._is_project_file("setup.py")
+        assert SelfImprovement._is_project_file("Cargo.toml")
 
-    def test_root_level_file_rejected(self):
-        """Test root level file rejected."""
-        assert not SelfImprovement._is_own_source("setup.py")
+    def test_absolute_path_rejected(self):
+        """Absolute paths leave the project workspace."""
+        assert not SelfImprovement._is_project_file("/etc/passwd")
+        assert not SelfImprovement._is_project_file("/home/mindy/Genesis/x.py")
+
+    def test_dotdot_escape_rejected(self):
+        """.. segments that escape the root are rejected."""
+        assert not SelfImprovement._is_project_file("../outside.py")
+        assert not SelfImprovement._is_project_file("Self_World/../../etc/x.py")
+        # .. that stays inside is normalized and allowed.
+        assert SelfImprovement._is_project_file("Self_World/Python/../Python/mind.py")
 
 
-class TestEveryOwnSourceFixable:
-    """Every own-source file is fixable — the verification gate, not a
-    permission list, decides which edits land.
+class TestEveryProjectFileFixable:
+    """Every file in the project tree is fixable — the verification
+    gate, not a permission list, decides which edits land.
 
-    These prove the cognition engine, language engine, and mind itself
-    are all inside her reach — there is no protected core. The only
-    boundary left is the instruments: tests, config, and build files,
-    which stay outside because they are what verifies every change.
+    These prove the cognition engine, language engine, mind itself,
+    tests, scripts, and config are all inside her reach — there is
+    no protected core and no protected instrument.
     """
 
     def test_cognition_engine_fixable(self):
-        """Cognition engine is own-source."""
-        assert SelfImprovement._is_own_source("Self_World/Python/frontal_lobe/prefrontal.py")
+        """Cognition engine is a project file."""
+        assert SelfImprovement._is_project_file("Self_World/Python/frontal_lobe/prefrontal.py")
 
     def test_language_generator_fixable(self):
-        """Language generator is own-source."""
-        assert SelfImprovement._is_own_source("Self_World/Python/frontal_lobe/generator.py")
+        """Language generator is a project file."""
+        assert SelfImprovement._is_project_file("Self_World/Python/frontal_lobe/generator.py")
 
     def test_language_graph_walk_fixable(self):
-        """Language graph_walk is own-source."""
-        assert SelfImprovement._is_own_source("Self_World/Python/frontal_lobe/graph_walk.py")
+        """Language graph_walk is a project file."""
+        assert SelfImprovement._is_project_file("Self_World/Python/frontal_lobe/graph_walk.py")
 
     def test_language_vocabulary_fixable(self):
-        """Language vocabulary is own-source."""
-        assert SelfImprovement._is_own_source("Self_World/Python/temporal_lobe/vocabulary.py")
+        """Language vocabulary is a project file."""
+        assert SelfImprovement._is_project_file("Self_World/Python/temporal_lobe/vocabulary.py")
 
     def test_mind_fixable(self):
-        """Mind is own-source."""
-        assert SelfImprovement._is_own_source("Self_World/Python/mind.py")
+        """Mind is a project file."""
+        assert SelfImprovement._is_project_file("Self_World/Python/mind.py")
 
-    def test_cognition_engine_still_own_source(self):
-        """Cognition files are own-source."""
-        assert SelfImprovement._is_own_source("Self_World/Python/frontal_lobe/prefrontal.py")
+    def test_non_core_cognitive_allowed(self):
+        """Non-core cognitive files are project files."""
+        assert SelfImprovement._is_project_file("Self_World/Python/perception/core.py")
 
-    def test_language_still_own_source(self):
-        """Language files are own-source."""
-        assert SelfImprovement._is_own_source("Self_World/Python/frontal_lobe/generator.py")
-
-    def test_non_core_cognitive_still_allowed(self):
-        """Non-core cognitive files are still own-source."""
-        assert SelfImprovement._is_own_source("Self_World/Python/perception/core.py")
-
-    def test_cognition_engine_experimentable(self):
-        """The cognition engine is experimentable — verified edits land."""
-        from Self_World.Python.frontal_lobe.improvement import HeuristicExperiment
-
-        assert HeuristicExperiment._is_experimentable(
-            "Self_World/Python/frontal_lobe/prefrontal.py"
-        )
-
-    def test_integrity_channels_experimentable(self):
-        """Even the body's integrity channels are experimentable.
-
-        mmap_state, continuity, and ipc verify like everything else —
-        the cargo gate is their arbiter too.
-        """
-        from Self_World.Python.frontal_lobe.improvement import HeuristicExperiment
-
-        assert HeuristicExperiment._is_experimentable("Self_World/Rust/src/store/mmap_state.rs")
-        assert HeuristicExperiment._is_experimentable("Self_World/Rust/src/daemon/continuity.rs")
-        assert HeuristicExperiment._is_experimentable("Self_World/Rust/src/daemon/ipc.rs")
+    def test_tests_and_gate_fixable(self):
+        """The instruments themselves are project files too."""
+        assert SelfImprovement._is_project_file("tests/python/test_self_learning.py")
+        assert SelfImprovement._is_project_file("scripts/verify_change.sh")
+        assert SelfImprovement._is_project_file("Cargo.toml")
 
 
 def _make_learner() -> SelfDirectedLearner:
@@ -1235,8 +1337,8 @@ def test_would_create_cycle_non_hierarchical() -> None:
 
 @pytest.fixture
 def temp_project(tmp_path: Path) -> Path:
-    """Create a temporary project with an allowlisted file and verify script."""
-    # Create the allowlisted file
+    """Create a temporary project with a source file and verify script."""
+    # Create the source file
     src_dir = tmp_path / "Self_World" / "Python" / "frontal_lobe"
     src_dir.mkdir(parents=True)
     heuristic_file = src_dir / "autonomous.py"
@@ -1304,31 +1406,37 @@ class TestExperimentRecord:
 class TestHeuristicExperimentGuardrails:
     """Tests for the safety guardrails."""
 
-    def test_rejects_non_allowlisted_file(self, experiment, temp_project) -> None:
-        """Files not on the allowlist should be skipped.
+    def test_test_file_is_experimentable(self, experiment, temp_project) -> None:
+        """There is no source boundary — even test files are editable.
 
-        The allowlist now covers all experimentable files (Genesis's own
-        Python source under the worlds).
-        Non-experimentable files — tests, config, Rust, scripts — are
-        still rejected. We verify with a test file.
+        She may modify anything her user may modify; the verification
+        gate, not a permission list, decides which edits land.
         """
-        # Create a test file (non-experimentable)
-        test_dir = temp_project / "Self_World" / "Python" / "tests"
+        test_dir = temp_project / "tests" / "python"
         test_dir.mkdir(parents=True)
         test_file = test_dir / "test_other.py"
         test_file.write_text("x = 1\n")
 
         record = experiment.run_experiment(
-            file_path="Self_World/Python/tests/test_other.py",
+            file_path="tests/python/test_other.py",
             original_code="x = 1",
             proposed_code="x = 2",
             description="change x",
         )
 
-        assert record.status == "skipped"
-        assert "not own source" in record.reason
-        # File should be unchanged
-        assert test_file.read_text() == "x = 1\n"
+        assert record.status == "applied"
+        assert test_file.read_text() == "x = 2\n"
+
+    def test_path_escape_is_rejected(self, experiment, temp_project) -> None:
+        """Paths outside the project tree are refused outright."""
+        record = experiment.run_experiment(
+            file_path="../outside.py",
+            original_code="x = 1",
+            proposed_code="x = 2",
+            description="escape",
+        )
+        assert record.status == "reverted"
+        assert "escapes" in record.reason
 
     def test_original_code_not_found_is_reverted(self, experiment):
         """If the original code snippet doesn't exist, should revert."""
@@ -1514,6 +1622,65 @@ class TestHeuristicExperimentAuditLog:
         assert "verification gate" in record.reason
         assert "pytest" in record.reason
         assert "test_x.py::test_y" in record.reason
+
+    def test_every_attempt_is_audited(self, experiment, temp_project):
+        """Early-reverted attempts are experiments too — the audit log
+        must not only contain attempts that reached the gate."""
+        missing = experiment.run_experiment(
+            file_path="Self_World/Python/frontal_lobe/autonomous.py",
+            original_code="NOT_PRESENT",
+            proposed_code="x",
+            description="missing snippet",
+        )
+        empty = experiment.run_experiment(
+            file_path="Self_World/Python/frontal_lobe/autonomous.py",
+            original_code="",
+            proposed_code="x = 1\n",
+            description="empty original",
+        )
+        statuses = [r.status for r in experiment.experiment_history]
+        assert missing.status == "reverted"
+        assert empty.status == "reverted"
+        assert statuses.count("reverted") >= 2
+
+    def test_symlink_escape_is_rejected(self, experiment, temp_project):
+        """A symlink must not let an experiment write outside the
+        project tree — inside the tree any target is fair game."""
+        outside_dir = tempfile.mkdtemp()
+        outside = os.path.join(outside_dir, "outside_target.py")
+        with open(outside, "w", encoding="utf-8") as f:
+            f.write("value = 1\n")
+        link = temp_project / "Self_World" / "Python" / "frontal_lobe" / "link.py"
+        link.symlink_to(outside)
+
+        record = experiment.run_experiment(
+            file_path="Self_World/Python/frontal_lobe/link.py",
+            original_code="value = 1",
+            proposed_code="value = 2",
+            description="symlink escape",
+        )
+        assert record.status == "reverted"
+        assert "symlink" in record.reason
+        with open(outside, encoding="utf-8") as f:
+            assert f.read() == "value = 1\n"
+        assert link.is_symlink()
+
+    def test_symlink_to_project_file_is_allowed(self, experiment, temp_project):
+        """A symlink resolving to another file inside the project is
+        just a path — no boundary objecting."""
+        target = temp_project / "Self_World" / "Python" / "frontal_lobe" / "real.py"
+        target.write_text("value = 1\n")
+        link = temp_project / "Self_World" / "Python" / "frontal_lobe" / "link.py"
+        link.symlink_to(target)
+
+        record = experiment.run_experiment(
+            file_path="Self_World/Python/frontal_lobe/link.py",
+            original_code="value = 1",
+            proposed_code="value = 2",
+            description="in-tree symlink",
+        )
+        assert record.status == "applied"
+        assert target.read_text() == "value = 2\n"
 
 
 class TestHeuristicExperimentPersistence:
@@ -2543,6 +2710,31 @@ class TestProposalFixCorrectness:
         engine2 = SelfImprovement(project_root=tmpdir)
         engine2.restore_from_dict(engine.to_dict())
         assert engine2.get_all_proposals() == []
+
+    def test_restore_keeps_hash_inside_string_literal(self):
+        """A '#' inside a string is not a comment — tokenizing the snippet
+        keeps this pending proposal from being dropped as comment-loss."""
+        tmpdir = tempfile.mkdtemp()
+        target = os.path.join(tmpdir, "target.py")
+        with open(target, "w", encoding="utf-8") as f:
+            f.write('value = "# hash"\n')
+        engine = SelfImprovement(project_root=tmpdir)
+        p = Proposal(
+            id=1,
+            title="string-hash",
+            category=ProposalCategory.BUGFIX,
+            file_path="target.py",
+            description="d",
+            rationale="r",
+            expected_benefit="b",
+            original_code='value = "# hash"',
+            proposed_code='value = "# hash" + "!"',
+            confidence=0.5,
+        )
+        engine._proposals.append(p)
+        engine2 = SelfImprovement(project_root=tmpdir)
+        engine2.restore_from_dict(engine.to_dict())
+        assert len(engine2.get_all_proposals()) == 1
 
     def test_restore_keeps_proposal_that_preserves_comment(self):
         tmpdir = tempfile.mkdtemp()

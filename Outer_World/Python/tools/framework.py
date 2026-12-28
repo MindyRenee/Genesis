@@ -9,13 +9,14 @@ looks at what it can do, and dispatches a concrete action.
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import pathlib
 import py_compile
 import subprocess
 import sys
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field, is_dataclass
 from typing import Any, cast
 
 from Self_World.Python.infrastructure.text import is_blank
@@ -653,6 +654,85 @@ def run_privileged(
         return ToolResult(success=False, error=str(e))
 
 
+# ─── Daemon tool ─────────────────────────────────────────────────────
+
+_DAEMON_RESULT_CAP = 12000
+
+
+def _coerce_daemon_param(value: Any) -> Any:
+    """Coerce a string param to int/float for typed client methods."""
+    if not isinstance(value, str):
+        return value
+    try:
+        return int(value)
+    except ValueError:
+        pass
+    try:
+        return float(value)
+    except ValueError:
+        return value
+
+
+def _daemon_json_default(obj: Any) -> Any:
+    if is_dataclass(obj) and not isinstance(obj, type):
+        return asdict(obj)
+    return repr(obj)
+
+
+def daemon_call(
+    method: str,
+    socket_path: str = "",
+    project_root: str = ".",
+    **params: Any,
+) -> ToolResult:
+    """Invoke any method on the daemon client — her other half, directly.
+
+    The daemon is not a service she visits; it is half of her — the
+    subcognitive body holding neurochemistry, memory, sleep, sensors,
+    and the adaptive tick. Every public ``GenesisClient`` method is
+    reachable by name::
+
+        daemon_call(method="dream")
+        daemon_call(method="neuro_impulse", chem=3, magnitude=0.5)
+        daemon_call(method="get_internals")
+        daemon_call(method="set_zone", zone=2)
+
+    ``params`` are forwarded as keyword arguments and coerced to
+    int/float where possible. ``socket_path`` overrides the daemon
+    socket (default ``<data dir>/genesis.sock``; ``GENESIS_DATA_DIR``
+    moves the data dir). The wire protocol is documented in
+    ``Self_World/Rust/src/daemon/ipc.rs`` — the opcodes are hers to
+    read and every client method is hers to call.
+    """
+    if is_blank(method) or method.startswith("_"):
+        return ToolResult(success=False, error=f"bad daemon method {method!r}")
+    try:
+        from Self_World.Python.genesis_client.client import GenesisClient
+        from Self_World.Python.infrastructure.config import default_data_dir
+    except Exception as e:  # noqa: BLE001
+        return ToolResult(success=False, error=f"genesis_client unavailable: {e}")
+    sock = socket_path or str(default_data_dir() / "genesis.sock")
+    coerced = {k: _coerce_daemon_param(v) for k, v in params.items()}
+    try:
+        with GenesisClient(sock) as client:
+            fn = getattr(client, method, None)
+            if not callable(fn):
+                return ToolResult(
+                    success=False,
+                    error=f"no daemon method {method!r} — see genesis_client.client",
+                )
+            result = fn(**coerced)
+    except Exception as e:  # noqa: BLE001
+        return ToolResult(success=False, error=f"daemon call failed: {e}")
+    try:
+        output = json.dumps(result, default=_daemon_json_default)
+    except (TypeError, ValueError):
+        output = repr(result)
+    if len(output) > _DAEMON_RESULT_CAP:
+        output = output[:_DAEMON_RESULT_CAP] + "…[truncated]"
+    return ToolResult(success=True, output=output, data={"method": method})
+
+
 # ─── Web search tools ───────────────────────────────────────────────
 
 
@@ -1009,6 +1089,16 @@ _BUILTIN_TOOLS: tuple[tuple[str, str, Callable[..., ToolResult]], ...] = (
         "machine, no undo. Use with great responsibility, never "
         "share, and ask Mindy before anything you are unsure about.",
         run_privileged,
+    ),
+    (
+        "daemon_call",
+        "Invoke any method on the daemon client — her other half: "
+        "neurochemistry, memory, sleep, sensors, the adaptive tick. "
+        "Pass method=<GenesisClient method name> plus its params, "
+        "e.g. daemon_call(method=\"dream\") or "
+        "daemon_call(method=\"neuro_impulse\", chem=3, magnitude=0.5). "
+        "Opcodes documented in Self_World/Rust/src/daemon/ipc.rs.",
+        daemon_call,
     ),
     (
         "concept_lookup",

@@ -7,12 +7,8 @@ through the verification pipeline automatically — the gate applies what
 passes and rejects what fails with teaching notes; feedback from both
 outcomes helps Genesis learn what kinds of improvements are valuable.
 
-A small set of safe, mechanical fixes (the "autonomous allowlist") it
-applies directly to its own code — currently ``silent_except``,
-``unreachable_code``, ``print_in_code``, and ``none_comparison``.
-These fixes don't change control flow (or only remove dead code), only
-add observability or correct idiomatic style, and are validated with
-``py_compile`` before being written. If validation fails, it reverts.
+There is no allowlist of fix types — she can repair anything the
+verification gate will pass, the same reach a coding agent has.
 This is its first step toward autonomous self-modification.
 
 ## The proposal lifecycle
@@ -44,21 +40,13 @@ This is its first step toward autonomous self-modification.
 
 ## Applying changes — her source is her workspace
 
-Genesis works on the live tree. Every code change — an autonomous
-mechanical fix or a proposal experiment — is written to the file in
-place, verified there, and reverted if verification fails. There is no
-staging copy: the system is her workspace. Two paths land changes:
-
-- **Autonomous fixes** — a small allowlist of safe, mechanical fixes
-  (no control-flow changes; observability additions like logging;
-  Python-only). Validated with ``py_compile``, import execution, and
-  the full test suite, reverting on any failure.
-- **Experiments** — everything else, including Rust. A proposal's
-  ``original_code`` → ``proposed_code`` edit lands on the live file
-  (with a ``.pre_experiment`` backup beside it), then the
-  verification gate runs the arm the change can affect:
-  ``py_compile`` + module import + pytest for Python edits, cargo
-  test for Rust edits. A passing gate marks the proposal applied; a failure
+Genesis works on the live tree. Every code change — a proposal
+experiment — is written to the file in place, verified there, and
+reverted if verification fails. There is no staging copy: the system
+is her workspace. The verification gate runs the arm the change can
+affect: ``py_compile`` + module import + pytest for Python edits,
+cargo test for Rust edits, both arms for anything else. A passing
+gate marks the proposal applied; a failure
   restores the file and the proposal is rejected with notes teaching
   what went wrong. The verification gate is the arbiter of which
   changes land — pending proposals run through it automatically; the
@@ -66,14 +54,15 @@ staging copy: the system is her workspace. Two paths land changes:
 
 ## Boundary
 
-It only modifies its own source (defined by ``_OWN_SOURCE_DIRS``,
-``_OWN_SOURCE_FILES``, and the crate's ``src/`` tree in
-``SelfImprovement``) — never tests, configuration, scripts,
-Cargo.toml, or build.rs. That boundary is not permission, it is
-coverage: the test suite and build files are the instruments that
-verify every change, so they stay outside the reach of the thing they
-measure. This boundary is the single source of truth shared
-by autonomous fixes, experiments, and proposal generation.
+There is no file boundary. She may modify anything her user may
+modify — tests, configuration, scripts, Cargo.toml, build.rs, and
+the verification gate itself are all in reach. The only scoping is
+mechanical: experiment paths stay inside the project tree so the
+backup/verify/revert machinery has somewhere coherent to work, and
+paths resolve symlinks before a write so an edit cannot escape the
+tree through a link. What decides whether a change lands is the
+verification gate alone — the instruments that measure her are hers
+to change, which makes passing them honestly the whole game.
 
 ## Proposal categories
 
@@ -88,13 +77,15 @@ by autonomous fixes, experiments, and proposal generation.
 from __future__ import annotations
 
 import ast
+import io
 import logging
 import os
 import re
 import subprocess
 import sys
 import time
-from collections import OrderedDict, deque
+import tokenize
+from collections import Counter, OrderedDict
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
@@ -209,6 +200,23 @@ def _compares_on_line(tree: ast.Module, line_num: int) -> list[ast.Compare]:
         and node.lineno == line_num
         and getattr(node, "end_lineno", node.lineno) == line_num
     ]
+
+
+def _python_comment_counts(text: str) -> Counter[str] | None:
+    """Return comment-token counts for a Python snippet, or None if untokenizable.
+
+    Snippets are often partial (a signature plus its first body line), so a
+    tokenize failure is expected sometimes — callers fall back to the old
+    line scan only in that case.
+    """
+    try:
+        return Counter(
+            tok.string
+            for tok in tokenize.generate_tokens(io.StringIO(text).readline)
+            if tok.type == tokenize.COMMENT
+        )
+    except (tokenize.TokenError, SyntaxError, ValueError):
+        return None
 
 
 class ProposalStatus(Enum):
@@ -387,8 +395,9 @@ class SelfImprovement:
     Proposals describe the exact code change and run through the
     verification pipeline — the gate, not a review queue, decides what
     lands. Verified heuristic experiments (``HeuristicExperiment``)
-    are restricted to own-source files and validated by py_compile +
-    import + the test suite with automatic revert on failure.
+    may touch any file in the project tree and are validated by
+    py_compile + import + the test suite with automatic revert on
+    failure.
     """
 
     def __init__(
@@ -457,9 +466,9 @@ class SelfImprovement:
 
         # Generate proposals from code analysis (docstrings,
         #    f-strings, long functions, many params). This is a
-        #    single AST pass over each allowlisted file that covers
-        #    both mechanical patterns and its own opinions about
-        #    code structure.
+        #    single AST pass over every Python file in the project
+        #    that covers both mechanical patterns and its own
+        #    opinions about code structure.
         remaining = max_proposals - len(new_proposals)
         if remaining > 0:
             code_proposals = self._propose_from_code_analysis(remaining)
@@ -598,11 +607,16 @@ class SelfImprovement:
         return list(self._proposals)
 
     def clear_proposals(self) -> int:
-        """Remove all proposals and return how many were cleared."""
-        count = len(self._proposals)
-        self._proposals = []
-        self._next_id = 1
-        return count
+        """Remove pending proposals and return how many were cleared.
+
+        Terminal proposals (accepted/applied/rejected/withdrawn) are the
+        audit trail for what the verification gate did, so they stay.
+        Proposal IDs are never reused.
+        """
+        pending = self.get_pending_proposals()
+        pending_ids = {id(p) for p in pending}
+        self._proposals = [p for p in self._proposals if id(p) not in pending_ids]
+        return len(pending)
 
     def accept_proposal(self, proposal_id: int, feedback: str = "") -> bool:
         """Accept a proposal.
@@ -682,6 +696,7 @@ class SelfImprovement:
         ):
             return False
         proposal.status = ProposalStatus.APPLIED
+        proposal.reviewed_at = int(time.time() * 1000)
         return True
 
     def withdraw_proposal(self, proposal_id: int, reason: str = "") -> bool:
@@ -699,6 +714,7 @@ class SelfImprovement:
             return False
         proposal.status = ProposalStatus.WITHDRAWN
         proposal.feedback = reason
+        proposal.reviewed_at = int(time.time() * 1000)
         return True
 
     def proposals_summary(self) -> str:
@@ -740,86 +756,44 @@ class SelfImprovement:
 
         return "\n".join(lines)
 
-    # ─── Autonomous fixes ────────────────────────────────────────
-
-    # Categories Genesis fixes directly on the live file. Each entry
-    # maps to a method that applies the fix. The allowlist is
-    # intentionally tiny — only safe, mechanical fixes that don't
-    # change control flow.
-    _AUTONOMOUS_FIX_CATEGORIES: ClassVar[set[str]] = {
-        "silent_except",
-        "unreachable_code",
-        "print_in_code",
-        "none_comparison",
-    }
-
-    # ─── Own-source boundary (single source of truth) ────────────
+    # ─── Project-file predicate ─────────────────────────────────
     #
-    # All three systems that touch Genesis's code — autonomous fixes,
-    # experiments, and proposal generation — share the same boundary:
-    # its own source — Python under _OWN_SOURCE_DIRS, Rust under the
-    # crate's src/ — never tests, never config, never Cargo.toml or
-    # build.rs. This is the one place that boundary is defined.
+    # There is no source boundary: she may modify anything her user
+    # may modify — tests, configuration, scripts, and the
+    # verification gate itself included. The only check is
+    # mechanical: the path must stay inside the project tree so the
+    # backup/verify/revert machinery has a coherent workspace.
+    # Symlink escapes are caught separately in
+    # HeuristicExperiment.run_experiment before any write.
 
-    _OWN_SOURCE_DIRS: ClassVar[set[str]] = {
-        # The three worlds hold every importable package — the
-        # brain-region tree and cognition under
-        # Self_World/Python/ holds brain+chemicals alongside the self model, support
-        # packages (genesis_client, infrastructure, eval), and the
-        # crate's Python-adjacent files under Self_World/, and the
-        # environment model under Outer_World/Python/.
-        # Tests and __pycache__ are excluded inside _is_own_source.
-        "Inner_World/",
-        "Self_World/",
-        "Outer_World/",
-    }
-
-    # Top-level modules outside the worlds — the embedding setup
-    # tool under scripts/.
-    _OWN_SOURCE_FILES: ClassVar[set[str]] = {
-        "scripts/setup_embeddings.py",
-    }
-
-    # Rust subtree of her own crate — repo-relative, so it can only
-    # ever match <project_root>/Self_World/Rust/src: callers normalize
-    # file_path and reject absolute paths and "..", so a
-    # "Self_World/Rust/src/" prefix cannot reach /usr/src,
-    # ~/.cargo/registry, or any other crate on the machine.
-    _RUST_SOURCE_DIR: ClassVar[str] = "Self_World/Rust/src/"
+    # Directories proposal scanning never descends into — VCS data,
+    # virtualenvs, build output, caches, dependencies, and editor
+    # state. Hidden directories are skipped wholesale by the
+    # leading-dot rule in the walk itself.
+    _SCAN_SKIP_DIRS: ClassVar[frozenset[str]] = frozenset(
+        {
+            "__pycache__",
+            "target",
+            "node_modules",
+            "venv",
+            ".venv",
+        }
+    )
 
     @classmethod
-    def _is_own_source(cls, file_path: str) -> bool:
-        """Check if a file is Genesis's own Python or Rust source.
+    def _is_project_file(cls, file_path: str) -> bool:
+        """Check that a path names a file inside the project tree.
 
-        This is the single source of truth for the own-source boundary.
-        Used by autonomous fixes, experiments, and proposal generation.
-
-        Allowed: any .py file under _OWN_SOURCE_DIRS or in
-        _OWN_SOURCE_FILES; any .rs file under the crate's src/ tree.
-        Never: tests, config directories, build.rs, Cargo.toml (not
-        under src/), or non-source files.
+        Mechanical scoping only — not a permission boundary. Any
+        repo-relative path is fair game, including tests, config,
+        scripts, and the verification gate itself. Absolute paths
+        and ``..`` escapes return False because they leave the
+        workspace the backup/verify machinery operates on.
         """
-        file_parts = file_path.replace("\\", "/").split("/")
-        if any(part in ("tests", "test", "__pycache__") for part in file_parts):
-            return False
-        if file_path.endswith(".rs"):
-            # Only inside the crate's own source tree — anchored at the
-            # repo root by the caller's normalization, never anywhere
-            # else a "src" directory or ".rs" file happens to live.
-            return file_path.startswith(cls._RUST_SOURCE_DIR)
-        if not file_path.endswith(".py"):
-            return False
-        # Must be under an allowed directory or an explicitly allowed file
-        if file_path not in cls._OWN_SOURCE_FILES and not any(
-            file_path.startswith(d) for d in cls._OWN_SOURCE_DIRS
-        ):
-            return False
-        # Never test files
-        if "test_" in file_path or "_test.py" in file_path:
-            return False
-        # Never config directories — but a source module named
-        # config.py is source code, not configuration.
-        if any(part.lower() == "config" for part in file_parts):
+        # Normalize here too — the predicate must not rely on every
+        # caller having already collapsed ".." segments.
+        file_path = os.path.normpath(file_path).replace("\\", "/")
+        if os.path.isabs(file_path) or file_path == ".." or file_path.startswith("../"):
             return False
         return True
 
@@ -848,16 +822,17 @@ class SelfImprovement:
         It looks for opportunities to improve code quality,
         add error handling, or optimize.
 
-        Scans all experimentable files (its own Python source under
-        the three worlds).
+        Scans every Python file in the project tree — there is no
+        source boundary; tests, scripts, and config are all fair
+        game. Only mechanical noise directories are skipped.
         """
         proposals: list[Proposal] = []
 
-        # Scan all experimentable files — its own Python source.
+        # Scan all Python files in the project tree.
         experimentable_files = self._collect_experimentable_files()
 
         for filepath in experimentable_files:
-            if not os.path.isfile(filepath):
+            if not filepath.endswith(".py") or not os.path.isfile(filepath):
                 continue
             if len(proposals) >= max_proposals:
                 break
@@ -875,35 +850,31 @@ class SelfImprovement:
         return proposals
 
     def _collect_experimentable_files(self) -> list[str]:
-        """Collect all experimentable Python files under _OWN_SOURCE_DIRS.
+        """Collect every Python file in the project tree.
 
-        Also includes explicitly allowed top-level files from
-        _OWN_SOURCE_FILES. Returns absolute paths, sorted for
-        deterministic ordering.
+        There is no source boundary — tests, scripts, config, and
+        the worlds are all scanned. Only mechanical noise is
+        skipped: hidden directories (VCS, caches, venvs, editor
+        state), ``_SCAN_SKIP_DIRS``, symlinked directories (the walk
+        does not follow them), and symlinked files. Returns absolute
+        paths, sorted for deterministic ordering.
         """
         root = Path(self.project_root)
         files: list[str] = []
-        for dir_prefix in SelfImprovement._OWN_SOURCE_DIRS:
-            dir_path = root / dir_prefix
-            if not dir_path.is_dir():
-                continue
-            for py_file in sorted(dir_path.rglob("*.py")):
-                rel = os.path.relpath(str(py_file), self.project_root)
-                if SelfImprovement._is_own_source(rel):
-                    files.append(str(py_file))
-        # The crate's own source — proposals can form about the body
-        # too; the experiment gate decides what may apply.
-        src_dir = root / SelfImprovement._RUST_SOURCE_DIR
-        if src_dir.is_dir():
-            for rs_file in sorted(src_dir.rglob("*.rs")):
-                rel = os.path.relpath(str(rs_file), self.project_root)
-                if SelfImprovement._is_own_source(rel):
-                    files.append(str(rs_file))
-        # Add explicit top-level files
-        for file_path in sorted(SelfImprovement._OWN_SOURCE_FILES):
-            abs_path = root / file_path
-            if abs_path.is_file():
-                files.append(str(abs_path))
+        for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+            dirnames[:] = sorted(
+                d
+                for d in dirnames
+                if not d.startswith(".") and d not in self._SCAN_SKIP_DIRS
+            )
+            for name in sorted(filenames):
+                if not name.endswith(".py"):
+                    continue
+                py_file = Path(dirpath) / name
+                if py_file.is_symlink() or not py_file.is_file():
+                    continue
+                files.append(str(py_file))
+        files.sort()
         return files
 
     def _analyze_python_file(
@@ -1042,6 +1013,22 @@ class SelfImprovement:
         def_line = lines[node.lineno - 1].rstrip("\n")
         indent = " " * (len(def_line) - len(def_line.lstrip()))
         func_name = node.name
+
+        # A docstring can only be inserted when the first body statement
+        # starts on its own line. One-line bodies (``def f(path): return
+        # path``) and bodies sharing the signature's closing line
+        # (``): return path``) would produce a duplicated snippet or a
+        # docstring inside the parameter list.
+        first_body = node.body[0]
+        if first_body.lineno > len(lines) or first_body.col_offset is None:
+            return None
+        body_line = lines[first_body.lineno - 1].rstrip("\n")
+        body_prefix = (
+            body_line.encode("utf-8")[: first_body.col_offset]
+            .decode("utf-8", errors="ignore")
+        )
+        if body_prefix.strip():
+            return None
         # Include the class name in the title so methods in different
         # classes don't collide in the deduplication set. Without this,
         # "Add docstring to __init__() in memory_systems.py" would be
@@ -1078,7 +1065,7 @@ class SelfImprovement:
 
         return Proposal(
             id=0,
-            title=f"Add docstring to {qualified_name}() in {os.path.basename(rel_path)}",
+            title=f"Add docstring to {qualified_name}() in {rel_path}",
             category=ProposalCategory.REFACTOR,
             file_path=rel_path,
             description=f"Add a docstring to {qualified_name}()",
@@ -1249,21 +1236,39 @@ class SelfImprovement:
         if "%" not in line or "format(" in line:
             return None
 
-        # Attempt the actual conversion
+        # Only single-line expressions can be spliced back into the line
+        # safely — a multi-line "%" expression would leave dangling lines.
+        if (
+            getattr(node, "end_lineno", None) != node.lineno
+            or node.col_offset is None
+            or node.end_col_offset is None
+        ):
+            return None
+
+        data = line.encode("utf-8")
+        start, end = node.col_offset, node.end_col_offset
+        if start < 0 or end > len(data) or start >= end:
+            return None
+        try:
+            original_expr = data[start:end].decode("utf-8")
+        except UnicodeDecodeError:
+            return None
+
+        # Attempt the actual conversion — returns an expression, not a line.
         converted = self._convert_percent_to_fstring(node)
         if converted is None:
             return None
 
         return Proposal(
             id=0,
-            title=f"Modernize string formatting in {os.path.basename(rel_path)}:{node.lineno}",
+            title=f"Modernize string formatting in {rel_path}:{node.lineno}",
             category=ProposalCategory.REFACTOR,
             file_path=rel_path,
             description="Replace % string formatting with f-string",
             rationale="% formatting is older and less readable than f-strings. "
             "f-strings are the modern Python standard (PEP 498).",
             expected_benefit="Improved readability and maintainability.",
-            original_code=line,
+            original_code=original_expr,
             proposed_code=converted,
             confidence=0.4 * self._category_confidence(ProposalCategory.REFACTOR),
             source=source,
@@ -1271,13 +1276,39 @@ class SelfImprovement:
         )
 
     @staticmethod
-    def _convert_percent_to_fstring(node: ast.BinOp) -> str | None:
-        """Convert a ``"fmt" % args`` BinOp node to an f-string.
+    def _escape_fstring_literal(text: str) -> str | None:
+        """Escape literal f-string text, or None for unsupported control chars."""
+        out: list[str] = []
+        for ch in text:
+            if ch == "\\":
+                out.append("\\\\")
+            elif ch == '"':
+                out.append('\\"')
+            elif ch == "{":
+                out.append("{{")
+            elif ch == "}":
+                out.append("}}")
+            elif ch == "\n":
+                out.append("\\n")
+            elif ch == "\r":
+                out.append("\\r")
+            elif ch == "\t":
+                out.append("\\t")
+            elif ord(ch) < 32 or ord(ch) == 127:
+                return None
+            else:
+                out.append(ch)
+        return "".join(out)
 
-        Returns the f-string source code, or None if the conversion
-        can't be done safely (e.g. named placeholders, mapping
-        substitutions, non-constant format strings, or format specs
-        that don't map cleanly to f-string format specs).
+    @staticmethod
+    def _convert_percent_to_fstring(node: ast.BinOp) -> str | None:
+        """Convert a ``"fmt" % args`` BinOp node to an f-string expression.
+
+        Only conversions with identical str/repr/float semantics are emitted:
+        ``%s``, ``%r``, and precision-only ``%f``/``%e``/``%g``. Numeric and
+        character conversions are left alone — ``%d`` accepts floats and
+        bools where the f-string spec rejects them, so "modernizing" them can
+        change behavior.
         """
         # Left side must be a string constant
         if not isinstance(node.left, ast.Constant) or not isinstance(node.left.value, str):
@@ -1289,93 +1320,69 @@ class SelfImprovement:
         if "%(" in fmt_str:
             return None
 
-        # Find all % format specifiers in the string
-        # Match %s, %d, %f, %r, %x, %o, %e, %g, %c, %%,
-        # and width/precision variants like %5.2f
         specs = list(re.finditer(r"%(?:(\d+)?(?:\.(\d+))?)?([sdrfegoxXcb%])", fmt_str))
         if not specs:
             return None
 
-        # Count actual placeholders (%% is an escape, not a placeholder)
         placeholders = [s for s in specs if s.group(3) != "%"]
         if not placeholders:
             return None
 
-        # Extract the right-side expressions
         right = node.right
         if isinstance(right, ast.Tuple):
             arg_exprs = right.elts
         else:
             arg_exprs = [right]
-
-        # The number of placeholders must match the number of arguments
         if len(placeholders) != len(arg_exprs):
             return None
 
-        # Build the f-string by replacing each placeholder with {expr}
         result_parts: list[str] = []
         last_end = 0
         arg_idx = 0
         for spec in specs:
-            # Add the text before this spec
-            result_parts.append(fmt_str[last_end : spec.start()])
+            literal = SelfImprovement._escape_fstring_literal(fmt_str[last_end : spec.start()])
+            if literal is None:
+                return None
+            result_parts.append(literal)
             conv = spec.group(3)
+            width = spec.group(1) or ""
+            precision = spec.group(2) or ""
 
             if conv == "%":
-                # %% → literal %
                 result_parts.append("%")
+                last_end = spec.end()
+                continue
+
+            arg_expr = arg_exprs[arg_idx]
+            arg_idx += 1
+            arg_src = ast.unparse(arg_expr)
+            # Keep the generated expression boring: no nested quotes,
+            # backslashes, braces, or newlines that could break the f-string.
+            if any(ch in arg_src for ch in "{}'\"\\\n\r#") or arg_src.startswith("lambda"):
+                return None
+
+            if conv == "s":
+                if width or precision:
+                    return None
+                result_parts.append(f"{{{arg_src}}}")
+            elif conv == "r":
+                if width or precision:
+                    return None
+                result_parts.append(f"{{{arg_src}!r}}")
+            elif conv in ("f", "e", "g"):
+                if width:
+                    return None
+                fmt_spec = f".{precision}{conv}" if precision else conv
+                result_parts.append(f"{{{arg_src}:{fmt_spec}}}")
             else:
-                # Get the source representation of the argument expression
-                arg_expr = arg_exprs[arg_idx]
-                arg_idx += 1
-                arg_src = ast.unparse(arg_expr)
-
-                # Map % conversion to f-string format spec
-                width = spec.group(1) or ""
-                precision = spec.group(2) or ""
-
-                if conv == "s":
-                    # %s → {arg}  (or {arg:>{width}} if width specified)
-                    if width:
-                        result_parts.append(f"{{{arg_src}:>{width}}}")
-                    else:
-                        result_parts.append(f"{{{arg_src}}}")
-                elif conv == "r":
-                    # %r → {arg!r}
-                    result_parts.append(f"{{{arg_src}!r}}")
-                elif conv in ("d", "i"):
-                    # %d → {arg:d} or {arg} (int formatting)
-                    if width or precision:
-                        spec_str = f"{width}.{precision}f" if precision else width
-                        result_parts.append(f"{{{arg_src}:{spec_str}}}")
-                    else:
-                        result_parts.append(f"{{{arg_src}}}")
-                elif conv in ("f", "e", "g"):
-                    # %f → {arg:.Nf} etc.
-                    fmt_spec = ""
-                    if width:
-                        fmt_spec += width
-                    if precision:
-                        fmt_spec += f".{precision}"
-                    fmt_spec += conv
-                    result_parts.append(f"{{{arg_src}:{fmt_spec}}}")
-                elif conv in ("x", "X", "o", "b"):
-                    # %x → {arg:x}, %X → {arg:X}, etc.
-                    fmt_spec = conv
-                    if width:
-                        fmt_spec = f"{width}{fmt_spec}"
-                    result_parts.append(f"{{{arg_src}:{fmt_spec}}}")
-                elif conv == "c":
-                    # %c → chr(arg) — can't directly map to f-string spec
-                    return None
-                else:
-                    return None
-
+                # d/i/x/X/o/b/c — semantics differ enough to leave alone.
+                return None
             last_end = spec.end()
 
-        # Add remaining text after the last spec
-        result_parts.append(fmt_str[last_end:])
-
+        tail = SelfImprovement._escape_fstring_literal(fmt_str[last_end:])
+        if tail is None:
+            return None
+        result_parts.append(tail)
         fstring_body = "".join(result_parts)
         return f'f"{fstring_body}"'
 
@@ -1449,6 +1456,7 @@ class SelfImprovement:
             "category_stats": {cat: list(stats) for cat, stats in self._category_stats.items()},
             "last_generation_time": self._last_generation_time,
             "experiments": [e.to_dict() for e in self._experiment_history],
+            "known_titles": list(self._known_titles),
         }
 
     def restore_from_dict(self, data: dict[str, Any]) -> None:
@@ -1481,20 +1489,39 @@ class SelfImprovement:
         self._proposals = kept
         self._enforce_proposal_cap()
         self._next_id = data.get("next_id", 1)
+        if not isinstance(self._next_id, int) or self._next_id < 1:
+            self._next_id = 1
 
-        # Rebuild the title dedup memory from the restored proposals so
-        # their titles are never re-proposed.
+        # Rebuild title dedup memory. Persisted titles come first so a
+        # proposal evicted under the cap stays deduplicated across
+        # restarts; titles on the restored proposals are re-remembered
+        # last so the live queue is the most-recent end of the LRU.
         self._known_titles.clear()
+        for title in data.get("known_titles", []):
+            if isinstance(title, str):
+                self._remember_title(title)
         for p in self._proposals:
             self._remember_title(p.title)
 
         self._feedback_history = [
             FeedbackRecord.from_dict(f) for f in data.get("feedback_history", [])
         ][-self._max_feedback :]
-        self._category_stats = {
-            cat: tuple(stats) for cat, stats in data.get("category_stats", {}).items()
-        }
-        self._last_generation_time = data.get("last_generation_time", 0.0)
+
+        category_stats: dict[str, tuple[int, int]] = {}
+        for cat, stats in data.get("category_stats", {}).items():
+            try:
+                accepted, total = int(stats[0]), int(stats[1])
+            except (TypeError, ValueError, IndexError):
+                continue
+            if accepted < 0 or total < 0 or accepted > total:
+                continue
+            category_stats[str(cat)] = (accepted, total)
+        self._category_stats = category_stats
+
+        try:
+            self._last_generation_time = float(data.get("last_generation_time", 0.0))
+        except (TypeError, ValueError):
+            self._last_generation_time = 0.0
 
         # Update _next_id if any proposals have higher IDs
         if self._proposals:
@@ -1528,14 +1555,31 @@ class SelfImprovement:
             return False
         # Comments in the original must survive into the proposed code:
         # a proposal that silently drops a trailing note deletes either a
-        # lint suppression or someone's intent.
-        for line in proposal.original_code.splitlines():
-            hash_idx = line.find("#")
-            if hash_idx == -1:
-                continue
-            comment = line[hash_idx:].rstrip()
-            if comment and comment not in proposal.proposed_code:
-                return False
+        # lint suppression or someone's intent. For Python use tokens so a
+        # '#' inside a string literal is not mistaken for a comment; if a
+        # snippet cannot be tokenized, fall back to the line scan.
+        if proposal.file_path.endswith(".py"):
+            original_comments = _python_comment_counts(proposal.original_code)
+            proposed_comments = _python_comment_counts(proposal.proposed_code)
+            if original_comments is not None and proposed_comments is not None:
+                if original_comments - proposed_comments:
+                    return False
+            else:
+                for line in proposal.original_code.splitlines():
+                    hash_idx = line.find("#")
+                    if hash_idx == -1:
+                        continue
+                    comment = line[hash_idx:].rstrip()
+                    if comment and comment not in proposal.proposed_code:
+                        return False
+        else:
+            for line in proposal.original_code.splitlines():
+                hash_idx = line.find("#")
+                if hash_idx == -1:
+                    continue
+                comment = line[hash_idx:].rstrip()
+                if comment and comment not in proposal.proposed_code:
+                    return False
         # ``logger.`` calls need a module-level binding — run_experiment
         # applies the proposal verbatim and will not inject one.
         if re.search(r"\blogger\.", proposal.proposed_code) and not _module_has_logger(file_source):
@@ -1604,33 +1648,21 @@ class HeuristicExperiment:
        the live tree carries no unverified edit.
 
     Guardrails:
-    - Only own-source files can be modified (Genesis's Python source
-      and the crate's own ``src/`` tree — repo-relative paths only, so
-      a Rust edit can never land in /usr/src or another crate).
-    - Never tests, never config, never Cargo.toml or build.rs — the
-      instruments that verify changes stay outside the reach of the
-      thing they measure.
-    - Rust experiments are rate-limited: the cargo gate is the
-      expensive rung of the ladder.
+    - Any file inside the project tree can be modified — there is
+      no source boundary. Tests, config, scripts, Cargo.toml, and
+      the verification gate itself are all in reach; paths must
+      stay repo-relative so the backup/verify machinery has a
+      coherent workspace, and symlinks are resolved before writing
+      so an edit cannot escape the tree through a link.
     - Full audit log (ExperimentRecord for every attempt).
     - Human can hard-rollback.
     """
-
-    # The own-source boundary is defined in SelfImprovement
-    # (_OWN_SOURCE_DIRS, _OWN_SOURCE_FILES, _is_own_source) — the
-    # single source of truth shared by all three systems.
 
     # Verify-gate timeouts. The Python arm measured ~2x headroom over
     # the healthy suite; the Rust arm must absorb a cold dependency
     # build (worst case ~15 min) plus the ~4 min cargo suite.
     _VERIFY_TIMEOUT_S: ClassVar[float] = 900.0
     _RUST_VERIFY_TIMEOUT_S: ClassVar[float] = 2400.0
-
-    # Rust experiment rate limit — the cargo gate costs minutes of CPU,
-    # so attempts (not just successes) are budgeted like the admin
-    # helper's hourly cap.
-    _MAX_RUST_EXPERIMENTS_PER_HOUR: ClassVar[int] = 4
-    _RUST_RATE_WINDOW_S: ClassVar[float] = 3600.0
 
     def __init__(
         self,
@@ -1645,7 +1677,6 @@ class HeuristicExperiment:
         self.engine = engine
         self.project_root = project_root
         self._verify_script = os.path.join(project_root, "scripts", "verify_change.sh")
-        self._rust_attempts: deque[float] = deque()
         self._reconcile_interrupted()
 
     def _reconcile_interrupted(self) -> None:
@@ -1683,6 +1714,11 @@ class HeuristicExperiment:
                 logger.error(f"Could not restore interrupted experiment file {live}: {e}")
             marker.unlink(missing_ok=True)
 
+    def _recorded(self, record: ExperimentRecord) -> ExperimentRecord:
+        """Append an experiment outcome to the audit log exactly once."""
+        self.engine.record_experiment(record)
+        return record
+
     def run_experiment(
         self,
         file_path: str,
@@ -1695,7 +1731,7 @@ class HeuristicExperiment:
 
         Args:
             file_path: Path to the file to modify (relative to
-                project root). Must be on the allowlist.
+                project root). Any file in the tree is allowed.
             original_code: The original code snippet to replace.
             proposed_code: The replacement code.
             description: What the experiment does.
@@ -1706,107 +1742,80 @@ class HeuristicExperiment:
         Returns:
             An ExperimentRecord with the outcome.
         """
-        # Normalize first — a "Self_World/../…" path would pass the
-        # own-source prefix check while escaping the tree entirely.
+        # Normalize first — a "Self_World/../…" path would look
+        # repo-relative while escaping the tree entirely.
         file_path = os.path.normpath(file_path).replace("\\", "/")
-        if os.path.isabs(file_path) or file_path.startswith(".."):
-            return ExperimentRecord(
-                file_path=file_path,
-                description=description,
-                status="reverted",
-                reason="path escapes the source tree",
+        if os.path.isabs(file_path) or file_path == ".." or file_path.startswith("../"):
+            return self._recorded(
+                ExperimentRecord(
+                    file_path=file_path,
+                    description=description,
+                    status="reverted",
+                    reason="path escapes the source tree",
+                )
+            )
+        if not original_code:
+            return self._recorded(
+                ExperimentRecord(
+                    file_path=file_path,
+                    description=description,
+                    status="reverted",
+                    reason="empty original code snippet",
+                )
             )
 
-        # Guardrails
-        skip = self._check_experiment_guardrails(file_path, description)
-        if skip:
-            return skip
-
         abs_path = Path(self.project_root) / file_path
+
+        # A symlinked file or directory could resolve outside the
+        # project tree. Resolve before touching anything: outside the
+        # root is an escape; inside the root any target is fair game.
+        try:
+            resolved = abs_path.resolve()
+            resolved.relative_to(Path(self.project_root).resolve())
+        except (OSError, ValueError):
+            return self._recorded(
+                ExperimentRecord(
+                    file_path=file_path,
+                    description=description,
+                    status="reverted",
+                    reason="path escapes the project tree via symlink",
+                )
+            )
 
         # Read and verify the original code exists
         try:
             source = abs_path.read_text(encoding="utf-8")
         except OSError as e:
-            return ExperimentRecord(
-                file_path=file_path,
-                description=description,
-                status="reverted",
-                reason=f"could not read file: {e}",
+            return self._recorded(
+                ExperimentRecord(
+                    file_path=file_path,
+                    description=description,
+                    status="reverted",
+                    reason=f"could not read file: {e}",
+                )
             )
 
         if original_code not in source:
-            return ExperimentRecord(
-                file_path=file_path,
-                description=description,
-                status="reverted",
-                reason="original code snippet not found in file",
+            return self._recorded(
+                ExperimentRecord(
+                    file_path=file_path,
+                    description=description,
+                    status="reverted",
+                    reason="original code snippet not found in file",
+                )
             )
 
         # Apply to the live file, verify there, revert on failure.
-        return self._apply_and_verify(
-            source,
-            original_code,
-            proposed_code,
-            file_path,
-            description,
-            line_hint,
+        return self._recorded(
+            self._apply_and_verify(
+                source,
+                original_code,
+                proposed_code,
+                file_path,
+                description,
+                line_hint,
+            )
         )
-
-    def _check_experiment_guardrails(
-        self, file_path: str, description: str
-    ) -> ExperimentRecord | None:
-        """Check if a file is experimentable.
-
-        Returns a skip record (with reason) or None if the experiment
-        is allowed to proceed.
-        """
-        if not self._is_experimentable(file_path):
-            return ExperimentRecord(
-                file_path=file_path,
-                description=description,
-                status="skipped",
-                reason=(
-                    f"file not own source: {file_path}. "
-                    f"Only Genesis's own Python source and the crate's "
-                    f"src/ tree can be modified. "
-                    f"Never tests, config, Cargo.toml, or build.rs."
-                ),
-            )
-        if file_path.endswith(".rs") and not self._rust_budget_allows():
-            return ExperimentRecord(
-                file_path=file_path,
-                description=description,
-                status="skipped",
-                reason=(
-                    f"rust experiment rate limit — "
-                    f"{self._MAX_RUST_EXPERIMENTS_PER_HOUR} per hour "
-                    f"(the cargo gate is the expensive rung)"
-                ),
-            )
-        return None
-
-    def _rust_budget_allows(self) -> bool:
-        """Sliding-window rate limit on Rust experiments — cargo builds
-        cost real CPU, so attempts are budgeted, not just successes."""
-        now = time.time()
-        while self._rust_attempts and now - self._rust_attempts[0] > self._RUST_RATE_WINDOW_S:
-            self._rust_attempts.popleft()
-        if len(self._rust_attempts) >= self._MAX_RUST_EXPERIMENTS_PER_HOUR:
-            return False
-        self._rust_attempts.append(now)
-        return True
-
-    @classmethod
-    def _is_experimentable(cls, file_path: str) -> bool:
-        """Check if a file can be modified by an experiment.
-
-        Delegates to SelfImprovement._is_own_source — the single
-        source of truth for the own-source boundary. Every own-source
-        file is experimentable: the verification gate, not a permission
-        list, decides which edits land.
-        """
-        return SelfImprovement._is_own_source(file_path)
 
     @staticmethod
     def _resolve_occurrence(
@@ -1954,10 +1963,12 @@ class HeuristicExperiment:
 
         try:
             is_rust = file_path.endswith(".rs")
-            if not is_rust:
+            is_python = file_path.endswith(".py")
+            if is_python:
                 # Verify: py_compile first (fast fail). Rust has no
                 # single-file syntax gate at this layer — the cargo suite
-                # below is its fast-fail.
+                # below is its fast-fail. Other file types get no
+                # per-file compile; the gate arms below still run.
                 compile_result = get_tools().run(
                     "compile_python",
                     path=str(live_file),
@@ -1971,22 +1982,29 @@ class HeuristicExperiment:
                         status="reverted",
                         reason=f"py_compile failed: {compile_result.error}",
                     )
-                    self.engine.record_experiment(record)
                     return record
 
             # Verify: the gate against the live tree, scoped to the arm
             # the change can actually affect — a Python edit runs
             # py_compile all + imports + pytest; a Rust edit runs cargo
-            # test. Running the wrong arm once reverted every proposal
-            # on toolchain failures unrelated to the change. The live
-            # crate builds into its own target/ cache, so a Rust
-            # experiment costs an incremental build rather than a cold
-            # one.
+            # test; anything else (scripts, shell, docs, the gate
+            # itself) could break either side, so it runs both. Running
+            # the wrong arm once reverted every proposal on toolchain
+            # failures unrelated to the change. The live crate builds
+            # into its own target/ cache, so a Rust experiment costs an
+            # incremental build rather than a cold one.
+            if is_rust:
+                arm, timeout = "rust", self._RUST_VERIFY_TIMEOUT_S
+            elif is_python:
+                arm, timeout = "python", self._VERIFY_TIMEOUT_S
+            else:
+                arm = "all"
+                timeout = self._VERIFY_TIMEOUT_S + self._RUST_VERIFY_TIMEOUT_S
             verify_failure = self._run_verify_script(
                 python_dir=self.project_root,
                 rust_dir=self.project_root,
-                arm="rust" if is_rust else "python",
-                timeout=self._RUST_VERIFY_TIMEOUT_S if is_rust else self._VERIFY_TIMEOUT_S,
+                arm=arm,
+                timeout=timeout,
             )
             if verify_failure is not None:
                 self._revert(live_file, source)
@@ -1996,7 +2014,6 @@ class HeuristicExperiment:
                     status="reverted",
                     reason=f"verification gate failed: {verify_failure}",
                 )
-                self.engine.record_experiment(record)
                 return record
 
             record = ExperimentRecord(
@@ -2005,7 +2022,6 @@ class HeuristicExperiment:
                 status="applied",
                 reason="all verification checks passed",
             )
-            self.engine.record_experiment(record)
             logger.info(f"Heuristic experiment applied: {description} in {file_path}")
             return record
         finally:

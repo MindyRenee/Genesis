@@ -107,22 +107,20 @@ fi
 
 # ─── 1. Python compile check ─────────────────────────────────────
 log "Step 1: py_compile check"
-# Compile all Python source — the world packages, genesis_client,
-# the CLI, and the test suite. A syntax error in any of these can
-# break Genesis at runtime even if the tests happen to pass.
+# Compile all Python source in the project tree — the world packages,
+# the CLI, the test suite, scripts, eval, examples. She may edit any
+# of them, so the gate compiles any of them. A syntax error anywhere
+# can break Genesis at runtime even if the tests happen to pass.
 #
-# Run find inside each world dir: the '*/.*' exclusion is meant to
-# skip hidden dirs inside the tree (.git, caches), but when a dir is
-# absolute and itself lives under a dotfile parent — e.g.
-# ~/.local/share/genesis/workspace/Self_World — every emitted path
-# contains '/.' and the filter silently drops ALL files. py_compile
-# then ran with no filenames and failed every experiment. The -r
-# keeps an empty list from invoking py_compile bare, which exits
-# non-zero with only a usage error.
+# Exclusion is by pruning, not -path: a '-path */.*' filter matches
+# dotfile ANCESTORS of ROOT too (e.g. a workspace under ~/.local),
+# silently dropping every file. -name '.*' -prune only skips hidden
+# entries inside the tree. -r keeps an empty list from invoking
+# py_compile bare, which exits non-zero with only a usage error.
 PY_FILES=()
 while IFS= read -r -d '' f; do
     PY_FILES+=("$f")
-done < <(find "${WORLDS[@]}" -name '*.py' -not -path '*__pycache__*' -not -path '*/.*' -print0)
+done < <(find "$ROOT" -mindepth 1 \( -name '.*' -o -name '__pycache__' -o -name 'target' -o -name 'node_modules' -o -name 'venv' \) -prune -o -type f -name '*.py' -print0)
 if [ "${#PY_FILES[@]}" -gt 0 ]; then
     if ! "$PY" -m py_compile "${PY_FILES[@]}"; then
         fail "py_compile failed"
