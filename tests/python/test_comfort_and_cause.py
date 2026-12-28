@@ -141,7 +141,7 @@ def test_comfort_sends_social_buffering_when_stressed() -> None:
 
     Cortisol/NE/GABA/serotonin relief is not impulsed directly: it
     propagates through the daemon's coupling matrix and the
-    oxytocin→HPA attenuation in ``src/state/neurochemical.rs``.
+    oxytocin→HPA attenuation in ``Self_World/Rust/state/neurochemical.rs``.
     """
     reg, impulses = capture_impulses()
     emotion = make_emotion(label="stressed", alertness=0.8, valence=-0.3)

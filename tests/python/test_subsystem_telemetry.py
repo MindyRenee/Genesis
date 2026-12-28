@@ -8,7 +8,7 @@ the format feeds had no coverage for the seed projection the language
 engine reads.
 
 Layout under test (little-endian), from ``serialize_subsystem_telemetry``
-in ``src/daemon/ipc.rs``:
+in ``Self_World/Rust/daemon/ipc.rs``:
 
     [u8 count] then per subsystem (21 bytes):
       [u8 subsystem][u32 pid][f32 cpu][f32 io]

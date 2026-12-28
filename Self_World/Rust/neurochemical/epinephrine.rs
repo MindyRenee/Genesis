@@ -1,5 +1,5 @@
 //! Epinephrine — adrenaline; fast sympathetic stress response.
-//! Paired with `Self_World/brainstem/epinephrine.py`.
+//! Paired with `Self_World/Python/brainstem/epinephrine.py`.
 //!
 //! # Physical semantics
 //!

@@ -3,7 +3,7 @@
 `tools/code_analysis.py` is how Genesis reads its own code — the
 autonomous urges point it at the filesystem, and this is what turns a
 source file into structure it can reason about. It has a Rust twin in
-`src/cognition/code_analysis.rs` with its own suite in
+`Self_World/Rust/cognition/code_analysis.rs` with its own suite in
 `tests/code_analysis.rs`, so the two must agree on what a symbol *is*.
 
 The gap that motivated this file: the Python analyzer had no tests at

@@ -1,5 +1,5 @@
 //! Serotonin — mood stability, impulse control, BDNF support.
-//! Paired with `Self_World/brainstem/serotonin.py`.
+//! Paired with `Self_World/Python/brainstem/serotonin.py`.
 //!
 //! # Physical semantics
 //!

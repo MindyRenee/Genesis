@@ -208,7 +208,7 @@ DEFAULT_DAEMON_SOCKET = "genesis.sock"
 # might match unrelated user processes.
 _PID_FILE_CLI = "genesis_cli.pid"
 _PID_FILE_DAEMON = "genesis_daemon.pid"
-# The retina — the camera as its own process (src/bin/
+# The retina — the camera as its own process (Self_World/Rust/bin/
 # genesis-retina.rs), publishing /genesis_optic_nerve for every
 # reader. It is the only carrier of the eye: the daemon has no
 # capture limb of its own and only reads the nerve.
@@ -2612,7 +2612,7 @@ def _matches_pid(pid: int, role: str, data_dir: str) -> bool:
 def _resolved_data_dir_of(pid: int) -> str | None:
     """The data dir *pid* itself resolves: its own ``GENESIS_DATA_DIR``
     or the canonical dir under its own ``HOME`` — the same rule
-    ``infrastructure.config.default_data_dir`` and ``src/data_dir.rs``
+    ``infrastructure.config.default_data_dir`` and ``Self_World/Rust/data_dir.rs``
     implement. ``None`` when the process's environment is unreadable
     (it is not ours to claim)."""
     try:
@@ -3007,7 +3007,7 @@ _REBIRTH_BACKOFF_S = (2.0, 5.0, 15.0, 30.0, 60.0)
 #
 # - ``core_state.bin`` is CRC-verified before it may displace a
 #   known-good copy (``_corestate_intact`` reimplements the daemon's
-#   own check, ``src/state/core_state.rs``), so a torn capture can
+#   own check, ``Self_World/Rust/state/core_state.rs``), so a torn capture can
 #   never plant a false self; sqlite stores go through the backup
 #   API, never a raw copy of a live WAL.
 # - ``--germinate`` restores the mirror into a virgin data dir —
@@ -3098,7 +3098,7 @@ def _spore_skip(name: str) -> bool:
 def _corestate_intact(path: str) -> bool:
     """Whether a captured ``core_state.bin`` is a consistent snapshot.
 
-    Reimplements the daemon's verification (``src/state/core_state.rs``):
+    Reimplements the daemon's verification (``Self_World/Rust/state/core_state.rs``):
     CRC32-IEEE over bytes 0..40 and 48..checksum, stored as a u32 just
     ahead of the 64-byte ``inference_signals`` tail — the checksum
     sits ``state_size - 68`` into the file because the tail is exactly

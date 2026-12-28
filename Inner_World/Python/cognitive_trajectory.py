@@ -1,7 +1,7 @@
 """Cognitive trajectory model — Genesis predicts its own thought content.
 
 This is the cognitive counterpart to the Rust active inference engine
-(``src/daemon/active_inference.rs``). Where the Rust engine is a
+(``Self_World/Rust/daemon/active_inference.rs``). Where the Rust engine is a
 generative model of its **neurochemical** trajectory (predicting where
 its 18 effective levels will move), this is a generative model of its
 **cognitive** trajectory — predicting what it will think about next.

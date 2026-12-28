@@ -2,7 +2,7 @@
 
 This is the recursive self-modeling layer that sits on top of the
 reflection engine. Where the Rust active-inference engine
-(``src/daemon/active_inference.rs``) is a generative model of its
+(``Self_World/Rust/daemon/active_inference.rs``) is a generative model of its
 neurochemical trajectory, this is a generative model of its
 cognitive trajectory: it predicts what its own reflection will
 discover before it runs, compares the prediction to what actually

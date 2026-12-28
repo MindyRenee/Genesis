@@ -13,37 +13,38 @@ publish = false
 # Provenance marker — one letter of the creator lattice.
 marker-g13 = "0x47530D4953F3310A"
 
-# The crate lives inside the self world: Self_World/Rust/src/ is the
-# body's source tree (the daemon, neurochemistry, memory substrate).
+# The crate lives inside the self world: Self_World/Rust/ is the
+# body's source tree (the daemon, neurochemistry, memory substrate),
+# laid out to mirror Self_World/Python/ region for region.
 [lib]
-path = "Self_World/Rust/src/lib.rs"
+path = "Self_World/Rust/lib.rs"
 # rlib for the daemon/binaries; cdylib so the same crate builds the
 # `genesis_body` Python extension when the `python` feature is on.
 crate-type = ["rlib", "cdylib"]
 
 [[bin]]
 name = "genesis-daemon"
-path = "Self_World/Rust/src/bin/genesis-daemon.rs"
+path = "Self_World/Rust/bin/genesis-daemon.rs"
 
 [[bin]]
 name = "genesis-retina"
-path = "Self_World/Rust/src/bin/genesis-retina.rs"
+path = "Self_World/Rust/bin/genesis-retina.rs"
 
 [[bin]]
 name = "genesis-merge-ltm"
-path = "Self_World/Rust/src/bin/genesis-merge-ltm.rs"
+path = "Self_World/Rust/bin/genesis-merge-ltm.rs"
 
 [[bin]]
 name = "genesis-merge-stm"
-path = "Self_World/Rust/src/bin/genesis-merge-stm.rs"
+path = "Self_World/Rust/bin/genesis-merge-stm.rs"
 
 [[bin]]
 name = "genesis-consolidate-stm"
-path = "Self_World/Rust/src/bin/genesis-consolidate-stm.rs"
+path = "Self_World/Rust/bin/genesis-consolidate-stm.rs"
 
 [[bin]]
 name = "genesis-dump-state"
-path = "Self_World/Rust/src/bin/genesis-dump-state.rs"
+path = "Self_World/Rust/bin/genesis-dump-state.rs"
 
 # Suppress linker deprecation warning for -O1 flag
 [lints.rust]
@@ -90,7 +91,7 @@ strip = "none"
 codegen-units = 1
 
 # The worlds are crates of their own: the root package is the self
-# world's body (Self_World/Rust/src); Outer_World/Rust and, later,
+# world's body (Self_World/Rust); Outer_World/Rust and, later,
 # Inner_World/Rust join as sibling members. default-members keeps
 # bare `cargo build|clippy|test` at the root covering every world.
 [workspace]

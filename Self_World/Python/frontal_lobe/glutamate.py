@@ -178,7 +178,7 @@ Python modules that read glutamate:
       band E/I computation (excitatory drive term)
     - Self_World/Python/sleep/inner_life.py: carried in the emotional tag
       vector
-    - src/state/neurochemical.rs: valence/arousal equations, GABA
+    - Self_World/Rust/state/neurochemical.rs: valence/arousal equations, GABA
       disinhibition coupling (high GABA + high ACh → small positive
       GLU coupling), coupling matrix
 
@@ -200,7 +200,7 @@ __all__ = ["CHEM_GLUTAMATE", "Glutamate"]
 class Glutamate:
     """Glutamate — primary excitatory neurotransmitter.
 
-    All values synchronized with src/state/neurochemical.rs.
+    All values synchronized with Self_World/Rust/state/neurochemical.rs.
     """
 
     index: int = CHEM_GLUTAMATE

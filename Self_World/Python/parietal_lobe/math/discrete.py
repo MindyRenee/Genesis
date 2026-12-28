@@ -7,7 +7,7 @@ finite and whole; graphs are edge lists with connectivity and
 paths. Everything here is decidable — the finite is the machine's
 home ground.
 
-The machine half is ``src/math/discrete.rs``: Relation,
+The machine half is ``Self_World/Rust/math/discrete.rs``: Relation,
 properties, equivalence check, reachability, graph walks. Here:
 the relation's words and the honest verdict.
 """

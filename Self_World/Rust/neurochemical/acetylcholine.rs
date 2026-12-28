@@ -1,5 +1,5 @@
 //! Acetylcholine — attention, encoding, cortical activation.
-//! Paired with `Self_World/basal_forebrain/acetylcholine.py`.
+//! Paired with `Self_World/Python/basal_forebrain/acetylcholine.py`.
 //!
 //! # Physical semantics
 //!

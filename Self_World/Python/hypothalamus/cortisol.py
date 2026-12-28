@@ -376,7 +376,7 @@ __all__ = ["CHEM_CORTISOL", "Cortisol"]
 class Cortisol:
     """Cortisol — stress hormone; HPA cascade endpoint; zero at rest.
 
-    All values synchronized with src/state/neurochemical.rs.
+    All values synchronized with Self_World/Rust/state/neurochemical.rs.
     """
 
     index: int = CHEM_CORTISOL

@@ -2,7 +2,7 @@
 
 The domains split around the unconsciousness: the body's brainstem
 circuitry decides *when* sleep happens (the VLPO/orexin flip-flop,
-the REM oscillator, in ``src/sleep/``), and the self's side of the
+the REM oscillator, in ``Self_World/Rust/sleep/``), and the self's side of the
 sleep–wake cycle — engaging the flip-flop, tracking the phase, the
 stage-gated consolidation work — lives in ``sleep.wake_cycle``. What
 remains here is the inner world of it: the phenomena that unfold

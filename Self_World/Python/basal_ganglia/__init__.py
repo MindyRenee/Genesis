@@ -22,7 +22,7 @@ reinforcement learner (``td.py``) and the action–outcome loop
 ``volition.py`` (urge handling and voluntary action selection — the
 mind's Go/NoGo read of the same dopamine signal) and the
 ``dopamine.py``/``gaba.py`` chemical descriptors synchronized with
-``src/state/neurochemical.rs``. The procedural-memory components
+``Self_World/Rust/state/neurochemical.rs``. The procedural-memory components
 remain shared subsystems homed in ``memory``.
 
 ════════════════════════════════════════════════════════════════════════

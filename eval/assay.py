@@ -21,7 +21,7 @@ probes; residual cross-contamination is bounded by the decay curves
 
 Known confound: the HPA cascade (CRH → ACTH → cortisol) is
 maturation-gated (stress hyporesponsive period,
-``src/state/neurochemical.rs``). Chemicals run in protocol ID order,
+``Self_World/Rust/state/neurochemical.rs``). Chemicals run in protocol ID order,
 so late-sequence rows (CRH at 14) see a more mature HPA than early
 rows — a fresh daemon correctly shows almost no CRH → cortisol
 response. Interpret CRH/cortisol rows with instance age in mind.

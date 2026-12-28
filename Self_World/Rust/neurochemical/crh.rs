@@ -1,5 +1,5 @@
 //! CRH — corticotropin-releasing hormone; upstream HPA stress drive.
-//! Paired with `Self_World/hypothalamus/crh.py`.
+//! Paired with `Self_World/Python/hypothalamus/crh.py`.
 //!
 //! # Physical semantics
 //!

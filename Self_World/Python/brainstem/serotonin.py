@@ -241,7 +241,7 @@ Python modules that read serotonin:
       Rust (state/memory.rs update_gating)
     - Inner_World/Python/brain_waves.py: suppresses the gamma band gain
       (5-HT narrows gamma)
-    - src/daemon: coupling matrix, arousal equation, memory gating,
+    - Self_World/Rust/daemon: coupling matrix, arousal equation, memory gating,
       active-inference precision
 
 Typical impulse scenarios:
@@ -270,7 +270,7 @@ __all__ = ["CHEM_SEROTONIN", "Serotonin"]
 class Serotonin:
     """Serotonin — mood stability and the antidepressant mechanism.
 
-    All values synchronized with src/state/neurochemical.rs.
+    All values synchronized with Self_World/Rust/state/neurochemical.rs.
     """
 
     index: int = CHEM_SEROTONIN

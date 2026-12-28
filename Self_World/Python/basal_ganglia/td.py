@@ -224,7 +224,7 @@ class TDLearner:
 
     # Neuromodulatory meta-parameters (Doya, 2002). Levels are the
     # body's effective concentrations in [0, 1]; baselines match the
-    # daemon's tonic resting values (src/state/neurochemical.rs).
+    # daemon's tonic resting values (Self_World/Rust/state/neurochemical.rs).
     SEROTONIN_BASELINE: float = 0.40
     SEROTONIN_DISCOUNT_GAIN: float = 0.35
     ACH_LR_OFFSET: float = 0.6

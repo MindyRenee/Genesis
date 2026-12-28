@@ -168,7 +168,7 @@ Python modules that send histamine impulses:
     - sleep/wake_cycle.py: +0.10 on wake, −0.10 on sleep onset
     - hypothalamus/transduction.py: wave-driven release (beta band
       power, wave_sign = +1)
-    - src/state/neurochemical.rs: network-driven release
+    - Self_World/Rust/state/neurochemical.rs: network-driven release
       (HIST_FROM_LC · lc) — near-silent in NREM and REM, ~0.30 in
       waking
 
@@ -177,9 +177,9 @@ Python modules that read histamine:
       HIST weight 0.15)
     - limbic_system/emotional_regulator.py: homeostatic regulation,
       _EXCITED_ARM arousal composite
-    - src/state/neurochemical.rs: alert-phase gates (HIST > 0.34
+    - Self_World/Rust/state/neurochemical.rs: alert-phase gates (HIST > 0.34
       enter / 0.32 stay), arousal equation
-    - src/eval/drift.py: circadian-drift check on the histamine
+    - eval/drift.py: circadian-drift check on the histamine
       baseline
 
 Typical impulse scenarios:
@@ -202,7 +202,7 @@ __all__ = ["CHEM_HISTAMINE", "Histamine"]
 class Histamine:
     """Histamine — wakefulness promotion and arousal maintenance.
 
-    All values synchronized with src/state/neurochemical.rs.
+    All values synchronized with Self_World/Rust/state/neurochemical.rs.
     """
 
     index: int = CHEM_HISTAMINE

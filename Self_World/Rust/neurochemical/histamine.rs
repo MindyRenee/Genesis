@@ -1,5 +1,5 @@
 //! Histamine — wake promotion, tuberomammillary arousal drive.
-//! Paired with `Self_World/hypothalamus/histamine.py`.
+//! Paired with `Self_World/Python/hypothalamus/histamine.py`.
 //!
 //! # Physical semantics
 //!

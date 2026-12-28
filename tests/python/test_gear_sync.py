@@ -37,7 +37,7 @@ from Self_World.Python.genesis_client.protocol import DT_MAX, DT_MIN
 # purpose: a test that imports the production constant cannot catch the
 # constant being changed. `test_constants_match_source` below greps the
 # sources to prove these still agree with them.
-BODY_TICK_MS = 200  # src/daemon/tick.rs: TICK_INTERVAL_MS
+BODY_TICK_MS = 200  # Self_World/Rust/daemon/tick.rs: TICK_INTERVAL_MS
 MIND_HEARTBEAT_S = 1.0  # metronome.py: _cadence base period (adaptive)
 MIND_HEARTBEAT_MIN_S = 0.2  # metronome.py: _cadence minimum (engaged)
 MIND_HEARTBEAT_MAX_S = 5.0  # metronome.py: _cadence maximum (idle/asleep)

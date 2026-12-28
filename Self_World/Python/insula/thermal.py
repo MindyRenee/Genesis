@@ -1,6 +1,6 @@
 """Thermal sense — the words for what the body already computes.
 
-The physics lives in Rust: ``src/daemon/thermal.rs`` is the
+The physics lives in Rust: ``Self_World/Rust/daemon/thermal.rs`` is the
 daemon's lumped-capacitance model of the die — Newton's law of
 cooling, ``C·dT/dt = P − (T − T_amb)/R_th(fan)``, with the fan's
 convective contribution, online-identified gains, and ambient

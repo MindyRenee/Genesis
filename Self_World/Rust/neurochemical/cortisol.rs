@@ -1,5 +1,5 @@
 //! Cortisol — HPA axis stress-drive state and MR/GR plasticity modulation.
-//! Paired with `Self_World/hypothalamus/cortisol.py`.
+//! Paired with `Self_World/Python/hypothalamus/cortisol.py`.
 //!
 //! # Physical semantics
 //!

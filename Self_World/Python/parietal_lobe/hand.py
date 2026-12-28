@@ -1,6 +1,6 @@
 """The drawing hand — channel pressure on the dials, in words.
 
-The math lives in ``Self_World/Rust/src/parietal_lobe/hand.rs`` and
+The math lives in ``Self_World/Rust/parietal_lobe/hand.rs`` and
 reaches Python through the ``genesis_body`` extension; this module
 is the Rust file's word-side mirror — it says what the math is and
 what it is for, and hands the calls through.

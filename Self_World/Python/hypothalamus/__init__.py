@@ -92,7 +92,7 @@ Stress and allostasis (shared with ``limbic_system``): the HPA
 cascade and the load tracker.
 
 Neuroendocrine and neuromodulator outputs (the chemical state vector
-is shared in ``src/state/neurochemical.rs``; the hormone systems are
+is shared in ``Self_World/Rust/state/neurochemical.rs``; the hormone systems are
 distributed across the regional packages): CRH, cortisol, vasopressin,
 oxytocin, orexin, histamine, melatonin, endorphin.
 

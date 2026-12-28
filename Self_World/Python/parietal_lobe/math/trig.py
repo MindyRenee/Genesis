@@ -7,7 +7,7 @@ speak their exact names — sqrt(3)/2, not 0.866 — because the
 faculty's job is the words, and the words for the famous angles
 are exact.
 
-The machine half lives in ``src/math/trig.rs``: normalize, the
+The machine half lives in ``Self_World/Rust/math/trig.rs``: normalize, the
 triangle laws, the ratios. Here: the parse, the names, the answer.
 """
 

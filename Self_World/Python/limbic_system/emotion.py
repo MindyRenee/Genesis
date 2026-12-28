@@ -360,7 +360,7 @@ class EmotionalState:
 # wakeful arousal as bimodal: a calm-wake mode at 0.33–0.47 and an
 # activated-wake mode at 0.57–0.72, separated by a near-empty void
 # at 0.49–0.55 (the drowsy descent band — see
-# DROWSY_AROUSAL_GATE = 0.52 in src/state/neurochemical.rs).
+# DROWSY_AROUSAL_GATE = 0.52 in Self_World/Rust/state/neurochemical.rs).
 #   HIGH_AROUSAL: above the activated mode's ceiling. 0.73 sits just
 #     past the measured 0.72 top so ordinary peak activation reads
 #     ~0.4 evidence while genuinely elevated states (>0.75) read
@@ -472,7 +472,7 @@ BORED_NE = 0.27
 
 # ─── Latent-field coherence boundaries ───────────────────────────
 #
-# The daemon's own latent field (src/field/) publishes the
+# The daemon's own latent field (Self_World/Rust/field/) publishes the
 # organism's self-coherence: the Fréchet variance of the
 # body/prediction/agency fibers about their barycenter on the
 # shared sphere, and that center's displacement from nominal. Per

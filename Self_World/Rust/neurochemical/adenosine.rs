@@ -1,5 +1,5 @@
 //! Adenosine — sleep pressure, metabolic fatigue accumulation.
-//! Paired with `Self_World/basal_forebrain/adenosine.py`.
+//! Paired with `Self_World/Python/basal_forebrain/adenosine.py`.
 //!
 //! # Physical semantics
 //!

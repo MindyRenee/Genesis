@@ -1,5 +1,5 @@
 //! Endocannabinoid — retrograde signaling, on-demand dampening.
-//! Paired with `Self_World/limbic_system/endocannabinoid.py`.
+//! Paired with `Self_World/Python/limbic_system/endocannabinoid.py`.
 //!
 //! # Physical semantics
 //!

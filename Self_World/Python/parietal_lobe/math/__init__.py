@@ -18,7 +18,7 @@ Five layers, matching the anatomy of the intraparietal sulcus:
                         The population picture.
 
 And the higher faculties — one file per domain, each mirrored by a
-pure-machine twin under ``src/math/`` in the body:
+pure-machine twin under ``Self_World/Rust/math/`` in the body:
 
     trig.py             — the circle's vocabulary: angles, ratios,
                           triangles.

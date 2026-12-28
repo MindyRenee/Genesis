@@ -1,6 +1,6 @@
 """Gentle forgetting — the words behind the body's decay math.
 
-This module mirrors `Self_World/Rust/src/store/forgetting.rs`. The Rust
+This module mirrors `Self_World/Rust/store/forgetting.rs`. The Rust
 side computes whether a memory's trace still reaches the retrieval
 boundary; this side explains the model in the mind's own terms and
 offers the helpers the mind uses to *see* its own forgetting — which
@@ -125,7 +125,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-# ─── Constants — mirror src/store/forgetting.rs ────────────────
+# ─── Constants — mirror Self_World/Rust/store/forgetting.rs ────────────────
 
 #: Power-law decay exponent. The empirical value (Anderson &
 #: Schooler 1991; Wixted 2004) is d ≈ 0.5.

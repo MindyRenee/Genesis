@@ -1,5 +1,5 @@
 //! Endorphin — analgesia, pleasure, dopamine disinhibition.
-//! Paired with `Self_World/limbic_system/endorphin.py`.
+//! Paired with `Self_World/Python/limbic_system/endorphin.py`.
 //!
 //! # Physical semantics
 //!

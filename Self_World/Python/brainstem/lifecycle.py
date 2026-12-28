@@ -51,7 +51,7 @@ def _thread_name(ident: int) -> str:
 
 # ─── Continuity ────────────────────────────────────────────────────
 # The body's session sentinel, written by the daemon at every boot
-# (src/daemon/continuity.rs) and marked clean at graceful shutdown.
+# (Self_World/Rust/daemon/continuity.rs) and marked clean at graceful shutdown.
 _CONTINUITY_FILE = "continuity.json"
 # The mind's acknowledgement watermark — which boot she has already
 # noted, so her own restarts don't re-record the same wake.

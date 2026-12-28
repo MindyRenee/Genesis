@@ -6,7 +6,7 @@ retrieval engines and scores how closely the horn's rankings track the
 daemon's SimHash index — the store recall actually runs on today.
 
 Baseline: a faithful Python port of ``simhash``/``hamming_distance``
-from ``Self_World/Rust/src/store/ltm.rs`` (unigrams + bigrams, FNV-1a,
+from ``Self_World/Rust/store/ltm.rs`` (unigrams + bigrams, FNV-1a,
 64-bit counts). Tokenization approximates Rust's ``is_alphanumeric``
 split with a Unicode-aware regex; ASCII-case folding matches
 ``to_ascii_lowercase``. For a parity *harness* this is close enough —
@@ -88,7 +88,7 @@ def _bigram_hash(a: bytes, b: bytes) -> int:
 
 
 def simhash(text: str) -> int:
-    """Port of ``src/store/ltm.rs::simhash`` — unigrams + bigrams."""
+    """Port of ``Self_World/Rust/store/ltm.rs::simhash`` — unigrams + bigrams."""
     counts = [0] * 64
     words = [w.encode("utf-8") for w in _TOKEN_RE.findall(text)]
     for w in words:

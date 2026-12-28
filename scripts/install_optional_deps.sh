@@ -39,7 +39,7 @@ VERIFY_ONLY=0
 [ "${1:-}" = "--verify" ] && VERIFY_ONLY=1
 
 # Blank means unset, so this agrees with genesis, config.py, and
-# src/data_dir.rs instead of building a path out of whitespace.
+# Self_World/Rust/data_dir.rs instead of building a path out of whitespace.
 if [ -n "${GENESIS_DATA_DIR:-}" ] && [ -z "${GENESIS_DATA_DIR//[[:space:]]/}" ]; then
     unset GENESIS_DATA_DIR
 fi

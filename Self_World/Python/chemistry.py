@@ -5,8 +5,8 @@ that owns its biology (``hypothalamus/cortisol.py``,
 ``limbic_system/endorphin.py``, …). Each spec declares the chemical's
 index in the shared state vector, its role, the structures it acts
 on, the receptors it binds, and the kinetic constants synchronized
-with ``Self_World/Rust/src/state/neurochemical.rs`` and
-``Self_World/Rust/src/neurochemical/``.
+with ``Self_World/Rust/state/neurochemical.rs`` and
+``Self_World/Rust/neurochemical/``.
 
 The dynamics live in Rust; these dataclasses are the written
 description — this atlas is where that description is read. It

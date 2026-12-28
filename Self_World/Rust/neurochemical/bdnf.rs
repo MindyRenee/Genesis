@@ -1,5 +1,5 @@
 //! BDNF — brain-derived neurotrophic factor; plasticity gate.
-//! Paired with `Self_World/temporal_lobe/bdnf.py`.
+//! Paired with `Self_World/Python/temporal_lobe/bdnf.py`.
 //!
 //! # Physical semantics
 //!

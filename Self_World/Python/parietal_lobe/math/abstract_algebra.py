@@ -6,7 +6,7 @@ the cube taught: the order of a move is the length of its closed
 orbit — repeat it `order` times and every point comes home.
 "u then d, four times" is a sentence about group order.
 
-The machine half is ``src/math/abstract_algebra.rs``: Permutation,
+The machine half is ``Self_World/Rust/math/abstract_algebra.rs``: Permutation,
 composition, cycles, sign, generated subgroups, Z_n. Here: the
 cycle words and the group's reply.
 """

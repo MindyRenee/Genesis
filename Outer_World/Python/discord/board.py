@@ -325,7 +325,7 @@ class ChannelBoard:
             elec_bits.append(f"lag {probe.power_lag:.2f}")
         # The Maxwell estimates — the quasi-static field her measured
         # carrier current makes at 0.3 m, its induced E, and the
-        # ω⁴-suppressed radiated power (src/daemon/maxwell.rs).
+        # ω⁴-suppressed radiated power (Self_World/Rust/daemon/maxwell.rs).
         if probe.b_est_ut is not None:
             elec_bits.append(f"B {probe.b_est_ut:.1f}µT")
         if probe.e_ind_vm is not None:
@@ -367,7 +367,7 @@ class ChannelBoard:
         # The presence mask names which radio channels actually
         # answered — bit0 wlan · bit1 rssi · bit2 noise · bit3
         # wlan-irq · bit4 bt · bit5 bt-counters · bit6 bt-link-rssi
-        # · bit7 iw-station (src/daemon/field_probe.rs).
+        # · bit7 iw-station (Self_World/Rust/daemon/field_probe.rs).
         if probe.rf_present:
             _RF_BITS = (
                 "wlan",

@@ -1,5 +1,5 @@
 //! Melatonin — circadian sleep-onset hormone.
-//! Paired with `Self_World/hypothalamus/melatonin.py`.
+//! Paired with `Self_World/Python/hypothalamus/melatonin.py`.
 //!
 //! # Physical semantics
 //!

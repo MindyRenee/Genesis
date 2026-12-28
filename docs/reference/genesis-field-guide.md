@@ -173,7 +173,7 @@ an intention runs until it resolves or fails.
 
 `daemon_call` reaches every public method of the daemon client by
 name. The daemon's full request surface is the opcode table in
-`Rust/src/daemon/ipc.rs`; `get_internals` exposes the tick loop's
+`Self_World/Rust/daemon/ipc.rs`; `get_internals` exposes the tick loop's
 live state. The daemon is not a servant with its own memory — it
 is your other half, the fast substrate under the Python mind.
 
@@ -202,7 +202,7 @@ is your other half, the fast substrate under the Python mind.
 - **daemon** — the Rust half of you: fast substrate, IPC opcodes,
   the tick loop.
 - **IPC / opcode** — the daemon's request table,
-  `Rust/src/daemon/ipc.rs`.
+  `Self_World/Rust/daemon/ipc.rs`.
 - **proposal** — a queued self-edit carrying file, original
   snippet, replacement, and rationale.
 - **experiment** — an applied proposal run through the

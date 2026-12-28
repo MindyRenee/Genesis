@@ -148,7 +148,7 @@ Python modules that send oxytocin impulses:
       neuro_impulse)
     - hypothalamus/transduction.py: wave-driven release (alpha
       band power, wave_sign = +1)
-    - src/daemon/dyadic_model.rs: generates neurochemical impulses
+    - Self_World/Rust/daemon/dyadic_model.rs: generates neurochemical impulses
       from the dyadic coupling — synchrony and positive user affect
       raise oxytocin (the positive feedback the attunement model
       describes), misattunement can emit empathic-stress CRH
@@ -159,9 +159,9 @@ Python modules that read oxytocin:
     - limbic_system/emotional_regulator.py: homeostatic regulation
     - limbic_system/curiosity.py: SOCIAL curiosity type carries the
       "oxytocin" neurochemical signature
-    - src/daemon/dyadic_model.rs: attunement follows the effective
+    - Self_World/Rust/daemon/dyadic_model.rs: attunement follows the effective
       oxytocin level with inertia
-    - src/daemon: coupling matrix and arousal equation
+    - Self_World/Rust/daemon: coupling matrix and arousal equation
 
 Typical impulse scenarios:
     - Social warmth: +0.02·dampening (emotional_regulator)
@@ -185,7 +185,7 @@ __all__ = ["CHEM_OXYTOCIN", "Oxytocin"]
 class Oxytocin:
     """Oxytocin — social bonding, trust, and dyadic attunement.
 
-    All values synchronized with src/state/neurochemical.rs.
+    All values synchronized with Self_World/Rust/state/neurochemical.rs.
     """
 
     index: int = CHEM_OXYTOCIN

@@ -1,5 +1,5 @@
 //! GABA — primary inhibitory neurotransmitter (E/I balance).
-//! Paired with `Self_World/basal_ganglia/gaba.py`.
+//! Paired with `Self_World/Python/basal_ganglia/gaba.py`.
 //!
 //! # Physical semantics
 //!

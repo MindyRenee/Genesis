@@ -9,7 +9,7 @@ of such steps whose last line is the goal; verification replays
 every step, so a proof that checks is a proof, and a broken step
 is named.
 
-The machine half is ``src/math/proof.rs``: Prop, evaluate,
+The machine half is ``Self_World/Rust/math/proof.rs``: Prop, evaluate,
 tautology, the inference rules, verify. Here: the propositions'
 words and the verdict.
 """

@@ -7,7 +7,7 @@ and inference summary. Serialized to JSON,
 it becomes a baseline file that :mod:`drift` compares against.
 
 ``DEFAULT_BASELINES`` mirrors ``NeurochemicalId::default_baseline()``
-in ``src/state/neurochemical.rs`` — the genetic set-points the
+in ``Self_World/Rust/state/neurochemical.rs`` — the genetic set-points the
 homeostatic force pulls toward. If the Rust values change, this table
 (and ``test_default_baselines_match_documented_values``) must change
 with them.
@@ -51,7 +51,7 @@ DEFAULT_BASELINES: dict[str, float] = {
 }
 
 # Chemicals whose resting level legitimately varies with time of day
-# (circadian oscillator in src/state/neurochemical.rs): dopamine ±15%,
+# (circadian oscillator in Self_World/Rust/state/neurochemical.rs): dopamine ±15%,
 # serotonin via melatonin conversion, histamine ±20%, melatonin driven
 # directly. Drift checks use wider tolerances for these (see drift.py).
 CIRCADIAN_SENSITIVE = frozenset({"dopamine", "serotonin", "histamine", "melatonin"})

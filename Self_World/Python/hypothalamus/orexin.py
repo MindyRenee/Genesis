@@ -210,7 +210,7 @@ Python modules that send orexin impulses:
     - sleep/wake_cycle.py: +0.10 on wake, −0.10 on sleep onset
     - hypothalamus/transduction.py: wave-driven release (beta band
       power, wave_sign = +1)
-    - src/state/neurochemical.rs: network-driven release
+    - Self_World/Rust/state/neurochemical.rs: network-driven release
       (OX_FROM_LC · lc) — the LC wake population's orexinergic
       tone
 
@@ -219,13 +219,13 @@ Python modules that read orexin:
       OX weight 0.20, tied-largest arousal promoter)
     - limbic_system/emotional_regulator.py: homeostatic regulation,
       _EXCITED_ARM arousal composite
-    - src/state/sleep_network.rs: stabilizer inputs to the
+    - Self_World/Rust/state/sleep_network.rs: stabilizer inputs to the
       flip-flop — below-baseline orexin weakens the LC wake side
       (GOXIN_LC) and releases the VLPO sleep side (GOX_VLPO), the
       loss-of-stabilizer signature
-    - src/state/neurochemical.rs: consolidation gate
+    - Self_World/Rust/state/neurochemical.rs: consolidation gate
       (orexin·0.20 term), coupling matrix, arousal equation
-    - src/eval/baseline.py: expected-level drift check
+    - eval/baseline.py: expected-level drift check
 
 Typical impulse scenarios:
     - Calming overstimulation: −0.02 (emotional_regulator)
@@ -248,7 +248,7 @@ __all__ = ["CHEM_OREXIN", "Orexin"]
 class Orexin:
     """Orexin — wake stabilization; bistable flip-flop stabilizer.
 
-    All values synchronized with src/state/neurochemical.rs.
+    All values synchronized with Self_World/Rust/state/neurochemical.rs.
     """
 
     index: int = CHEM_OREXIN

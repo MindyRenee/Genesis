@@ -252,7 +252,7 @@ class ComputationalSubstrate:
     #
     # That gap is not cosmetic. The only consumer of `energy_reserve`
     # anywhere in the system is an *involuntary* CRH impulse in the
-    # daemon (src/daemon/interoception.rs) — so running out of energy
+    # daemon (Self_World/Rust/daemon/interoception.rs) — so running out of energy
     # raised cortisol, which excites norepinephrine, which raises the
     # CPU frequency policy. Running out of energy made her burn more
     # of it, and nothing in her mind could see the battery to plan

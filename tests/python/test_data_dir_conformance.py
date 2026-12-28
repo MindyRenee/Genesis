@@ -19,7 +19,7 @@ This module asserts the invariant three ways:
    that is how a fork mechanism would be reintroduced.
 3. The pin file itself must not exist in this checkout.
 
-The Rust side has the mirrored unit tests in ``Self_World/Rust/src/data_dir.rs``.
+The Rust side has the mirrored unit tests in ``Self_World/Rust/data_dir.rs``.
 """
 
 from __future__ import annotations
@@ -357,7 +357,7 @@ def test_only_one_inbound_listener() -> None:
             if ".listen(" in line and "socket" in line.lower():
                 listens.append(f"{rel}:{line_no}")
 
-    assert binds == ["Self_World/Rust/src/daemon/ipc.rs"], (
+    assert binds == ["Self_World/Rust/daemon/ipc.rs"], (
         "Inbound listener binds moved or multiplied — the organism has "
         f"exactly one entrance, <data_dir>/genesis.sock: {binds}"
     )

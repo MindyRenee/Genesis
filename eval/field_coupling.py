@@ -1,6 +1,6 @@
 """Field-coupling assay — does real physics measurably move the wave model?
 
-The field probe (`src/daemon/field_probe.rs`) injects the machine's
+The field probe (`Self_World/Rust/daemon/field_probe.rs`) injects the machine's
 real substrate dynamics into ``BrainWaveOscillator`` as stimulus and
 evoked phase resets. This assay asks the falsifiable question: when
 the physical substrate is perturbed by real load, does the *coupled*

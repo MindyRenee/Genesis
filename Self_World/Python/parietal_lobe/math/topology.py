@@ -6,7 +6,7 @@ minus edges plus faces and knows a sphere from a torus. Finite
 topological spaces are small enough to hold whole — a space is its
 points and the opens it admits.
 
-The machine half is ``src/math/topology.rs``: finite spaces as
+The machine half is ``Self_World/Rust/math/topology.rs``: finite spaces as
 bitmasks, open/closed tests, closure/interior, Euler
 characteristic, simple invariants. Here: the shape's words.
 """

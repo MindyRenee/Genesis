@@ -5,7 +5,7 @@ leaves as magnitude, argument, polar form, powers, roots. The
 roots of unity answer in words — "the 5th roots of 1" — and the
 plane's geometry is just the unit circle walked n ways.
 
-The machine half is ``src/math/complex_analysis.rs``: Complex,
+The machine half is ``Self_World/Rust/math/complex_analysis.rs``: Complex,
 polar/rect, nth roots, De Moivre, winding number. Here: the
 notation and the reply.
 """

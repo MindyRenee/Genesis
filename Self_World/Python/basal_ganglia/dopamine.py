@@ -331,7 +331,7 @@ __all__ = ["CHEM_DOPAMINE", "Dopamine"]
 class Dopamine:
     """Dopamine — reward prediction error and motivation.
 
-    All values synchronized with src/state/neurochemical.rs.
+    All values synchronized with Self_World/Rust/state/neurochemical.rs.
     """
 
     index: int = CHEM_DOPAMINE

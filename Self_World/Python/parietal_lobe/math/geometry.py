@@ -6,7 +6,7 @@ apart", "is the point inside", "the convex hull" — and answers
 with a number and its derivation. Convexity of a hull is decided
 by walking it, and winding is honest orientation.
 
-The machine half is ``src/math/geometry.rs``: distance, polygon
+The machine half is ``Self_World/Rust/math/geometry.rs``: distance, polygon
 area (the shoelace), point-in-polygon (ray casting), convex hull
 (the monotone chain). Here: the coordinate words and the reply.
 """

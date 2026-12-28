@@ -394,7 +394,7 @@ class PlasticityProfile:
 #
 # The active inference engine's projection — the generative self-model's
 # key signals exposed to the cognitive mind. See InferenceSignals in
-# src/state/inference.rs for the authoritative layout.
+# Self_World/Rust/state/inference.rs for the authoritative layout.
 #
 # offset  field                        type
 # ------  -----                        ----
@@ -802,7 +802,7 @@ def unpack_recent_episodes(data: bytes) -> list[RecentEpisode]:
 # [u64 episode_id][u64 timestamp][f32 salience]
 # [u8 flags][u8 source_module][f32×4 emotional_tag]
 
-# IndexEntry flag bits (mirror of src/store/ltm.rs).
+# IndexEntry flag bits (mirror of Self_World/Rust/store/ltm.rs).
 EPISODE_FLAG_DELETED = 1 << 0
 EPISODE_FLAG_META = 1 << 1
 EPISODE_FLAG_ARCHIVED = 1 << 2
@@ -914,7 +914,7 @@ def unpack_archived_episodes(data: bytes) -> list[ArchivedEpisode]:
 #
 # `GET_STATE_SNAPSHOT` returns a `CoreStateSnapshot` — a
 # purpose-built wire DTO the daemon projects field-by-field from
-# `GenesisCoreState` (`src/state/snapshot.rs`). This is the mind's
+# `GenesisCoreState` (`Self_World/Rust/state/snapshot.rs`). This is the mind's
 # contract: the layout below is the *contract*, versioned by
 # `version`/`state_size` in the payload itself, and it only changes
 # when the snapshot schema intentionally changes — never as a side
@@ -1988,7 +1988,7 @@ class SensorPresence:
 
 # Wire byte → boost label. 0 = unavailable (the platform exposes no
 # turbo gate), 1 = enabled, 2 = disabled. Mirrors BoostState in
-# src/daemon/cpufreq.rs.
+# Self_World/Rust/daemon/cpufreq.rs.
 _BOOST_LABELS = {0: "", 1: "enabled", 2: "disabled"}
 
 
@@ -2126,7 +2126,7 @@ class FieldProbeSignature:
     supply amps where the machine's own sensors report them — and
     the Maxwell estimates: the quasi-static field the measured
     carrier current makes at 0.3 m and its ω⁴-suppressed radiated
-    power (src/daemon/maxwell.rs). Estimates: the current is
+    power (Self_World/Rust/daemon/maxwell.rs). Estimates: the current is
     measured, the loop geometry is an assumption.
 
     The v4 tail adds the radio sense — the first *exteroceptive*
@@ -2443,7 +2443,7 @@ class FieldState:
     from it.
 
     Parsed from the daemon's ``GET_INTERNALS`` map (``field.*``
-    keys). The body runs this field itself (src/field/): the fibers
+    keys). The body runs this field itself (Self_World/Rust/field/): the fibers
     — body, prediction, agency — each project their measured state
     into a shared 6-D latent space on a stereographic sphere
     (positive curvature; they live inside the hemisphere cap around
@@ -2459,7 +2459,7 @@ class FieldState:
     ``consensus_norm`` is ‖consensus‖ — how far the center has
     drifted from nominal (the sphere's pole).
 
-    The holographic readout (src/field/tesseract.rs — the lattice
+    The holographic readout (Self_World/Rust/field/tesseract.rs — the lattice
     inside the bulk: the 4-cube's two counter-rotating 16-cell
     demicubes, the 24-cell superposition at the center, the sixteen
     corner rays the superposition — the inner world — radiates

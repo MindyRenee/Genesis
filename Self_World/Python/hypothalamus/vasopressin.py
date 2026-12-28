@@ -147,7 +147,7 @@ Python modules that read vasopressin:
     - limbic_system/emotion.py: maps to EmotionalState (all 18
       chemicals feed the state vector)
     - limbic_system/emotional_regulator.py: homeostatic regulation
-    - src/state/neurochemical.rs: circulating-pool metabolic decay
+    - Self_World/Rust/state/neurochemical.rs: circulating-pool metabolic decay
       (VASOPRESSIN_METABOLIC_RATE), coupling matrix
 
 Typical impulse scenarios:
@@ -170,7 +170,7 @@ __all__ = ["CHEM_VASOPRESSIN", "Vasopressin"]
 class Vasopressin:
     """Vasopressin — social bonding, aggression, and water retention.
 
-    All values synchronized with src/state/neurochemical.rs.
+    All values synchronized with Self_World/Rust/state/neurochemical.rs.
     """
 
     index: int = CHEM_VASOPRESSIN

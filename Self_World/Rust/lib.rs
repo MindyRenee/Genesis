@@ -6,8 +6,9 @@
 //! `Self_World/` (this crate: the physical self — brain regions,
 //! neurochemistry, the body), `Inner_World/` (the
 //! non-physical phenomena — field, waves, dreams, thoughts), and
-//! `Outer_World/` (the environment). `Self_World/src/`
-//! presents the body's anatomy the same way.
+//! `Outer_World/` (the environment). `Self_World/Rust/`
+//! presents the body's anatomy the same way `Self_World/Python/`
+//! does — region for region.
 //! The implementation lives in `daemon`, `state`, `store`,
 //! `cognition`, `field`, and `math`; the region modules
 //! (`basal_forebrain`, `basal_ganglia`, `brainstem`, `cerebellum`,
@@ -16,7 +17,8 @@
 //! `self_`, `sleep`, `temporal_lobe`, `thalamus`, `tools`,
 //! `infrastructure`, `worlds`) re-export those modules under the
 //! structure they implement, so the crate reads the same way the
-//! mind does: click `src/` and the regions are what you see.
+//! mind does: open `Self_World/Rust/` and the regions are what you
+//! see — the same regions `Self_World/Python/` names in words.
 
 // ─── The body, by region ─────────────────────────────────────────
 // Anatomical view of the implementation below — re-exports only,

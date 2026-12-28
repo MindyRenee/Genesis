@@ -154,7 +154,7 @@ Python modules that read endorphin:
     - limbic_system/emotion.py: maps to EmotionalState (valence,
       pleasure — END weight 0.15)
     - limbic_system/emotional_regulator.py: homeostatic regulation
-    - src/daemon: coupling matrix and arousal equation
+    - Self_World/Rust/daemon: coupling matrix and arousal equation
 
 Typical impulse scenarios:
     - Satisfaction: +satisfaction (emotional_regulator)
@@ -176,7 +176,7 @@ __all__ = ["CHEM_ENDORPHIN", "Endorphin"]
 class Endorphin:
     """Endorphin — euphoria, pleasure, and runner's high.
 
-    All values synchronized with src/state/neurochemical.rs.
+    All values synchronized with Self_World/Rust/state/neurochemical.rs.
     """
 
     index: int = CHEM_ENDORPHIN

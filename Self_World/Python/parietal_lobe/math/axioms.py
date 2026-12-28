@@ -8,7 +8,7 @@ structure": where it climbs, which axiom first fails, and the
 witness pair that fails it. Naming what structure a thing *is*
 is the faculty's whole job.
 
-The machine half is ``src/math/axioms.rs``: table checkers —
+The machine half is ``Self_World/Rust/math/axioms.rs``: table checkers —
 closed, associative, identity, inverses, commutative — and the
 ladder magma→semigroup→monoid→group→abelian. Here: the axiom
 words and the verdict with its witness.

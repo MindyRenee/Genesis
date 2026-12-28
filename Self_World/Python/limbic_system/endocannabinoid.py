@@ -174,7 +174,7 @@ Python modules that send eCB impulses:
     - limbic_system/emotional_regulator.py: +0.02 when body
       temperature is falling (temp_trend < −0.15, a settling
       signal); +0.03·scale in the calming cascade
-    - src/state/neurochemical.rs: on-demand synthesis coupled to
+    - Self_World/Rust/state/neurochemical.rs: on-demand synthesis coupled to
       neural activity (activity_coupling = 0.01) — the retrograde
       feedback the origin field describes
 
@@ -185,7 +185,7 @@ Python modules that read eCB:
     - Inner_World/Python/brain_waves.py: theta-band gain
       (_ECB_THETA_GAIN = 0.5 above baseline; eCB is not part of
       the gamma E/I computation)
-    - src/state/neurochemical.rs: coupling matrix, activity-dependent
+    - Self_World/Rust/state/neurochemical.rs: coupling matrix, activity-dependent
       synthesis, and the vesicular/impulse pathway
 
 Typical impulse scenarios:
@@ -206,7 +206,7 @@ __all__ = ["CHEM_ENDOCANNABINOID", "Endocannabinoid"]
 class Endocannabinoid:
     """Endocannabinoid — retrograde signaling; activity-dependent synthesis.
 
-    All values synchronized with src/state/neurochemical.rs.
+    All values synchronized with Self_World/Rust/state/neurochemical.rs.
     """
 
     index: int = CHEM_ENDOCANNABINOID

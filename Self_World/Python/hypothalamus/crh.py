@@ -198,11 +198,11 @@ Python modules that read CRH:
       chemicals feed the state vector)
     - limbic_system/emotional_regulator.py: homeostatic regulation,
       _STRESS_ARM arousal composite, crh_level readback
-    - src/state/neurochemical.rs: HPA cascade — CRH drives ACTH
+    - Self_World/Rust/state/neurochemical.rs: HPA cascade — CRH drives ACTH
       production (acth_target = (crh·0.8 + 0.05·circadian)·
       maturation, first-order approach), cortisol feeds back
       negatively onto CRH
-    - src/daemon: coupling matrix, arousal equation
+    - Self_World/Rust/daemon: coupling matrix, arousal equation
 
 Typical impulse scenarios:
     - Amygdala distress: +0.01·net_aversive (emotional_regulator)
@@ -225,7 +225,7 @@ __all__ = ["CHEM_CRH", "CRH"]
 class CRH:
     """CRH — corticotropin-releasing hormone; HPA cascade initiator.
 
-    All values synchronized with src/state/neurochemical.rs.
+    All values synchronized with Self_World/Rust/state/neurochemical.rs.
     """
 
     index: int = CHEM_CRH

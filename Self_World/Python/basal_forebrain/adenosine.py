@@ -20,7 +20,7 @@ Receptors:
 
 No subtype differentiation modeled (default_receptor_subtypes = [1.0, 1.0]).
 Adenosine's only receptor-level action in the substrate is the A1
-site-of-action mechanism in ``src/state/basal_forebrain.rs``
+site-of-action mechanism in ``Self_World/Rust/state/basal_forebrain.rs``
 (``a1_occupancy`` / ``a1_suppression`` on basal-forebrain ACh), not a
 subtype balance.
 
@@ -301,8 +301,8 @@ __all__ = ["CHEM_ADENOSINE", "Adenosine"]
 class Adenosine:
     """Adenosine — sleep pressure; ATP metabolism byproduct.
 
-    All values synchronized with src/state/neurochemical.rs and
-    src/state/basal_forebrain.rs (the A1 site-of-action mechanism —
+    All values synchronized with Self_World/Rust/state/neurochemical.rs and
+    Self_World/Rust/state/basal_forebrain.rs (the A1 site-of-action mechanism —
     math on the Rust side, words here).
     """
 

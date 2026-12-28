@@ -1,5 +1,5 @@
 //! Orexin — hypocretin; wake-state stabilization and arousal drive.
-//! Paired with `Self_World/hypothalamus/orexin.py`.
+//! Paired with `Self_World/Python/hypothalamus/orexin.py`.
 //!
 //! # Physical semantics
 //!

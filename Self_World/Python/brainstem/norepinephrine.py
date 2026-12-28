@@ -197,7 +197,7 @@ channel does not drive it.
 Python modules that send NE impulses:
     - limbic_system/emotional_regulator.py: motivation, comfort,
       calming, drowsiness wake-nudge, overwhelm/stress resets
-    - src/daemon/interoception.rs: sustained CPU/I/O load → NE
+    - Self_World/Rust/daemon/interoception.rs: sustained CPU/I/O load → NE
       (effort); excessive load → CRH + NE (stress); verified deep
       rest withdraws NE
     - sleep/wake_cycle.py: +0.05 on wake, −0.05 on sleep onset
@@ -219,9 +219,9 @@ Python modules that read NE:
     - limbic_system/emotional_regulator.py: homeostatic regulation
     - Inner_World/Python/brain_waves.py: NE gain on the gamma band
       (attentional gamma), not a beta baseline
-    - src/state/memory.rs: encoding gate (NE·0.3 term) and
+    - Self_World/Rust/state/memory.rs: encoding gate (NE·0.3 term) and
       consolidation/retrieval weights
-    - src/daemon: coupling matrix, arousal equation, active
+    - Self_World/Rust/daemon: coupling matrix, arousal equation, active
       inference, cpufreq policy
 
 Typical impulse scenarios:
@@ -252,7 +252,7 @@ __all__ = ["CHEM_NOREPINEPHRINE", "Norepinephrine"]
 class Norepinephrine:
     """Norepinephrine — arousal, vigilance, and active data work.
 
-    All values synchronized with src/state/neurochemical.rs.
+    All values synchronized with Self_World/Rust/state/neurochemical.rs.
     """
 
     index: int = CHEM_NOREPINEPHRINE

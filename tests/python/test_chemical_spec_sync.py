@@ -1,7 +1,7 @@
 """Python chemical specs stay synchronized with the Rust substrate.
 
 Each neurochemical spec dataclass declares ``"All values synchronized
-with src/state/neurochemical.rs"``. This test is the reader that makes
+with Self_World/Rust/state/neurochemical.rs"``. This test is the reader that makes
 that claim checkable: it parses the Rust constant tables and asserts
 the Python spec fields still match. Descriptor fields with no Rust
 counterpart (projections, receptors, roles) are exercised through the
@@ -18,8 +18,8 @@ import pytest
 from Self_World.Python import chemistry
 
 REPO = Path(__file__).resolve().parents[2]
-RUST_NEUROCHEMICAL = REPO / "Self_World/Rust/src/neurochemical"
-RUST_STATE = REPO / "Self_World/Rust/src/state/neurochemical.rs"
+RUST_NEUROCHEMICAL = REPO / "Self_World/Rust/neurochemical"
+RUST_STATE = REPO / "Self_World/Rust/state/neurochemical.rs"
 
 # Python spec class → Rust module file stem (lowercased chemical name).
 _MODULE_STEM = {

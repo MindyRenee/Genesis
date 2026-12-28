@@ -238,7 +238,7 @@ __all__ = ["CHEM_GABA", "GABA"]
 class GABA:
     """GABA — primary inhibitory neurotransmitter.
 
-    All values synchronized with src/state/neurochemical.rs.
+    All values synchronized with Self_World/Rust/state/neurochemical.rs.
     """
 
     index: int = CHEM_GABA

@@ -23,7 +23,7 @@ Key functions:
       dreams, sleep talking)
 
 Neuromodulator source nuclei (the factories behind the chemical
-state vector, ``src/state/neurochemical.rs``):
+state vector, ``Self_World/Rust/state/neurochemical.rs``):
 
     Nucleus                        Chemical        Projected to
     -----------------------------  --------------  ------------------
@@ -235,7 +235,7 @@ external impulses, then decay via clearance.
 MATHEMATICAL FOUNDATION
 -----------------------
 The full coupled dynamics are in Rust
-(``src/state/neurochemical.rs``); this documents the math. The Python
+(``Self_World/Rust/state/neurochemical.rs``); this documents the math. The Python
 side reads levels via ``client.get_neuro_summary()`` and sends
 impulses via ``client.neuro_impulse(CHEM_X, value)``.
 

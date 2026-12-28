@@ -58,8 +58,8 @@ canonical measurement site, not the sole locus. What this region
 owns is the site-of-action role, not an exclusivity claim.
 
 In Genesis: ``adenosine.py`` in this package is the chemical
-descriptor, synchronized with ``src/state/neurochemical.rs`` (the
-18-chemical state vector) and ``src/state/basal_forebrain.rs`` (the
+descriptor, synchronized with ``Self_World/Rust/state/neurochemical.rs`` (the
+18-chemical state vector) and ``Self_World/Rust/state/basal_forebrain.rs`` (the
 A1 site-of-action mechanism — the math lives on the Rust side, the
 words here). The daemon integrates its level with wake time, gated
 by the sleep-wake network's stage; the phase classifier reads it for
@@ -84,7 +84,7 @@ signal. Acetylcholine therefore sets how strongly a learner relies on
 its prior against new evidence. The descriptor in
 ``acetylcholine.py`` covers the attention and encoding roles
 described in its own module docstring; its parameters are synchronized
-with ``src/state/neurochemical.rs`` and ``src/state/basal_forebrain.rs``
+with ``Self_World/Rust/state/neurochemical.rs`` and ``Self_World/Rust/state/basal_forebrain.rs``
 (the region's release equation, A1 inhibition, and uncertainty drive).
 
 ════════════════════════════════════════════════════════════════════════
@@ -92,7 +92,7 @@ HOMES
 ════════════════════════════════════════════════════════════════════════
 
 Cortical and hippocampal acetylcholine (the chemical itself is shared
-state in ``src/state/neurochemical.rs``; ``brainstem`` owns the
+state in ``Self_World/Rust/state/neurochemical.rs``; ``brainstem`` owns the
 PPT/LDT Ch5/Ch6 nuclei that feed the thalamic branch):
 the acetylcholine system.
 

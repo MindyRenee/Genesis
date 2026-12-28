@@ -6,7 +6,7 @@ rows and leave as answers in the same notation. The computation
 is exact where the input is exact — Fraction arithmetic through
 elimination, so [[1,2],[3,4]] has determinant -2, not -2.0000001.
 
-The machine half is ``src/math/linear_algebra.rs``: the dense
+The machine half is ``Self_World/Rust/math/linear_algebra.rs``: the dense
 Matrix, products, echelon, det, solve, eigen. Here: the bracketed
 words and the structured reply.
 """

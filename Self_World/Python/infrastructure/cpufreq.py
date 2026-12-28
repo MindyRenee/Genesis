@@ -13,7 +13,7 @@ Only one class of lever remains, by design:
 
 The privileged levers — frequency governor, min/max frequency bounds,
 turbo gate — are not hers. They act on the *host's* clock and live in
-the body's cpufreq policy (``src/daemon/cpufreq.rs``), which reads her
+the body's cpufreq policy (``Self_World/Rust/daemon/cpufreq.rs``), which reads her
 chemistry through ``sudo -n`` directly; pinning the host's frequency
 from the mind is what ran the host hot. The loop now closes inside
 her: she can observe the host's clock but only act on her own process.

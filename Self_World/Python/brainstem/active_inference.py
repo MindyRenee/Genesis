@@ -1,7 +1,7 @@
 """Active inference — the cognitive mind's interface to the generative self-model.
 
 This module is the Python-side counterpart to the Rust active inference
-engine (``src/daemon/active_inference.rs``). It reads the inference
+engine (``Self_World/Rust/daemon/active_inference.rs``). It reads the inference
 signals from the daemon via IPC and interprets them for the cognitive
 mind's cognitive processes.
 

@@ -204,7 +204,7 @@ Python modules that read BDNF:
     - Self_World/sleep/inner_life.py: "bdnf" in the neuromodulatory
       self-model names
 
-Rust-side consumers (src/):
+Rust-side consumers (Self_World/Rust/):
     - state/neurochemical.rs: plasticity_gate = bdnf_eff *
       corticosteroid_ltp_facilitation(cort)
     - state/memory.rs update_gating: BDNF recovery boost after
@@ -235,7 +235,7 @@ __all__ = ["BDNF", "CHEM_BDNF"]
 class BDNF:
     """BDNF — brain-derived neurotrophic factor; plasticity gate.
 
-    All values synchronized with src/state/neurochemical.rs.
+    All values synchronized with Self_World/Rust/state/neurochemical.rs.
     """
 
     index: int = CHEM_BDNF

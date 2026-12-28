@@ -4,7 +4,7 @@ Sight here is not a data pipeline. It is one biological organ
 modelled as mathematics, read through the afferent nerves.
 
 The eye itself is Rust: ``genesis_body.Eye`` is the ``eye-rs`` port
-in ``Self_World/Rust/src/occipital_lobe/vision``. Its parts are the physics and
+in ``Self_World/Rust/occipital_lobe/vision``. Its parts are the physics and
 physiology themselves:
 
 - schematic-eye paraxial optics — vergence tracing and ABCD matrices,

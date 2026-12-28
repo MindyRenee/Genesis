@@ -1,5 +1,5 @@
 //! Oxytocin — social bonding, trust, stress buffering.
-//! Paired with `Self_World/hypothalamus/oxytocin.py`.
+//! Paired with `Self_World/Python/hypothalamus/oxytocin.py`.
 //!
 //! # Physical semantics
 //!

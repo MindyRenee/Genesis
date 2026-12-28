@@ -1,11 +1,11 @@
 """Multidimensional tensors shared with the subcognitive daemon.
 
-The daemon hosts a named tensor slab (``src/daemon/tensor_slab.rs``)
+The daemon hosts a named tensor slab (``Self_World/Rust/daemon/tensor_slab.rs``)
 reachable over four IPC commands — ``PUT_TENSOR``, ``GET_TENSOR``,
 ``LIST_TENSORS``, ``DROP_TENSOR`` — plus ``GET_MOTOR_TARGET``, which
 decodes the published motor fields into a concrete action/grid target
 on the daemon's canonical 64×64 coordinate grid
-(``src/field/motor.rs``).
+(``Self_World/Rust/field/motor.rs``).
 
 Wire layout (little-endian, C row-major payload)::
 
@@ -52,7 +52,7 @@ __all__ = [
 
 class DType(IntEnum):
     """Tensor element dtypes — codes mirror ``dtype::*`` in
-    ``src/daemon/tensor_slab.rs`` and are part of the wire protocol."""
+    ``Self_World/Rust/daemon/tensor_slab.rs`` and are part of the wire protocol."""
 
     U8 = 0
     I32 = 1

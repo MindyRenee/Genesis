@@ -1,5 +1,5 @@
 //! Vasopressin — social vigilance, pair bonding, stress reactivity.
-//! Paired with `Self_World/hypothalamus/vasopressin.py`.
+//! Paired with `Self_World/Python/hypothalamus/vasopressin.py`.
 //!
 //! # Physical semantics
 //!

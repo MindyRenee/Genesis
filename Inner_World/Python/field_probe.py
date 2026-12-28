@@ -1,6 +1,6 @@
 """Field probe → brain-wave stimulus — real physics entering the model.
 
-The daemon's field probe (`src/daemon/field_probe.rs`) measures the
+The daemon's field probe (`Self_World/Rust/daemon/field_probe.rs`) measures the
 machine's actual substrate dynamics — instruction throughput,
 scheduler jitter, P-state transitions, interrupt flux, and real
 power draw where the machine's sensors report it — and
@@ -294,7 +294,7 @@ def _apply_rf_entrainment(sig: FieldProbeSignature) -> None:
 
 
 def _wire_order() -> tuple[BrainWave, ...]:
-    """Wire band order (src/daemon/field_probe.rs FIELD_BANDS):
+    """Wire band order (Self_World/Rust/daemon/field_probe.rs FIELD_BANDS):
     infraslow, delta, theta, alpha, sigma, beta1, beta2, beta3,
     gamma, epsilon — *not* BrainWave's declaration order."""
     from Inner_World.Python.brain_waves import BrainWave

@@ -9,7 +9,7 @@ Sources scanned (read-only — nothing here writes to them):
   ``Self_World/Python/genesis_client/ltm_index.py``); ``.dat`` holds
   ``[u32 len][zlib payload]`` records whose payload is
   ``[event_type][source_module][pad:2][f32 tag x12][text]``
-  (see ``Self_World/Rust/src/store/ltm.rs``).
+  (see ``Self_World/Rust/store/ltm.rs``).
 - ``cognitive_journal.jsonl`` and ``notebooks/*_and_genesis.jsonl``
   journals — ``{"ts", "kind", "text"}`` rows (seconds→ms for notebooks).
 
@@ -48,7 +48,7 @@ HOME = Path.home()
 DATA_DIR = Path.home() / ".local" / "share" / "genesis"
 ALLOC_BASE = 4_000_000_000_000
 
-# ── LTM binary formats (mirrors src/store/ltm.rs + ltm_index.py) ────
+# ── LTM binary formats (mirrors Self_World/Rust/store/ltm.rs + ltm_index.py) ────
 _LTM_ENTRY = struct.Struct("<QQQQII f 4f BB2x".replace(" ", ""))
 _LTM_HEADER = 64
 _LTM_ENTRY_SIZE = 64

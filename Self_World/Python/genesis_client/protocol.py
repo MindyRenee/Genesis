@@ -10,7 +10,7 @@ Message format:
 The first 4 bytes are the total payload length (including the command_id
 byte). The command_id determines how to interpret the rest of the payload.
 
-All constants must match the Rust daemon's ``src/daemon/ipc.rs``.
+All constants must match the Rust daemon's ``Self_World/Rust/daemon/ipc.rs``.
 The Rust daemon is the authoritative source; this module mirrors it.
 """
 
@@ -215,7 +215,7 @@ GET_ION_SUMMARY = 40
 
 # Number of neurochemical levels in the ``emotional_tag`` vector sent
 # with STORE_EVENT / STORE_EPISODE. Fixed by the wire layout: the
-# daemon reads ``[f32; 12]`` (see ``STORE_EPISODE`` in src/daemon/ipc.rs)
+# daemon reads ``[f32; 12]`` (see ``STORE_EPISODE`` in Self_World/Rust/daemon/ipc.rs)
 # and passes the values through positionally, so sender and receiver
 # must agree on the width or the tag is silently truncated. This is
 # distinct from the 18-chemical full state array.
@@ -305,7 +305,7 @@ SET_VOLITION = 46
 # [f32 carrier_current_a][f32 b_est_ut][f32 e_ind_vm]
 # [f32 radiated_pwr_w]. The Maxwell fields are estimates — the
 # current is measured, the loop geometry an assumption
-# (src/daemon/maxwell.rs). v4 appends the radio tail
+# (Self_World/Rust/daemon/maxwell.rs). v4 appends the radio tail
 # [10f rf flux bands][10f rf rssi bands][f32 rf_bytes_s]
 # [f32 rf_rssi_dbm][f32 rf_noise_dbm][f32 rf_irq_rate]
 # [f32 rf_sensor_hz][f32 bt_bytes_s][f32 bt_events_s]
@@ -313,7 +313,7 @@ SET_VOLITION = 46
 # iw station telemetry [5×f32] → 328 bytes; v6 appends the flux
 # phasors [10f rf_flux_phase][10f rf_flux_phase_coherence] →
 # 408 bytes.
-# Layout: `src/daemon/field_probe.rs`. Additive: no CoreState or
+# Layout: `Self_World/Rust/daemon/field_probe.rs`. Additive: no CoreState or
 # BodyState layout changes, so PROTOCOL_VERSION stays 3. A daemon
 # without a running probe returns a single error byte — an absent
 # channel, never a healthy zero.
@@ -540,7 +540,7 @@ GET_PROCESS_HEALTH = 38
 # Named multidimensional tensors shared between the daemon and the
 # mind — world frames, salience fields, embeddings, motor fields.
 # Wire layouts live in `genesis_client/tensor.py` and mirror
-# `src/daemon/tensor_slab.rs`; the slab is process-local daemon state.
+# `Self_World/Rust/daemon/tensor_slab.rs`; the slab is process-local daemon state.
 # All five commands are additive — no BodyState/CoreState layout
 # changes — so PROTOCOL_VERSION stays 3.
 
@@ -550,7 +550,7 @@ LIST_TENSORS = 43
 DROP_TENSOR = 44
 # Decode the published motor fields (`motor.spatial` +
 # `motor.actions`) into a concrete action/grid target on the daemon's
-# canonical 64×64 coordinate grid (`src/field/motor.rs`). Response is
+# canonical 64×64 coordinate grid (`Self_World/Rust/field/motor.rs`). Response is
 # a 14-byte base plus an additive 16-byte distribution tail when the
 # daemon reports field shape — see `tensor.unpack_motor_target`.
 GET_MOTOR_TARGET = 45
@@ -568,7 +568,7 @@ SUBSYSTEM_NAMES: dict[int, str] = {
 }
 
 # ─── Sensor presence bits (must match
-#     src/daemon/interoception.rs `pub mod sensor`) ─────────────
+#     Self_World/Rust/daemon/interoception.rs `pub mod sensor`) ─────────────
 SENSOR_TEMPERATURE = 1 << 0
 SENSOR_FREQUENCY = 1 << 1
 SENSOR_MAX_FREQUENCY = 1 << 2
@@ -614,7 +614,7 @@ SENSOR_NAMES: dict[int, str] = {
 # with one of these codes (high bit set). The client checks the
 # first byte of every response: if the high bit is set, it's an
 # error, not data. Must match the `error` module in
-# src/daemon/ipc.rs.
+# Self_World/Rust/daemon/ipc.rs.
 
 ERROR_OK = 0
 ERROR_PAYLOAD_TOO_SHORT = 0x80
@@ -647,7 +647,7 @@ def error_name(code: int) -> str:
 
 
 # ─── Protocol version ─────────────────────────────────────────
-# Must match PROTOCOL_VERSION in src/daemon/ipc.rs. The client
+# Must match PROTOCOL_VERSION in Self_World/Rust/daemon/ipc.rs. The client
 # sends this on connect; the daemon rejects mismatches.
 #
 # v2: the body-control response gained a trailing `cpu_boost` byte
@@ -695,7 +695,7 @@ DT_NOMINAL_STEP = 0.2
 # ``infrastructure/notifications.py`` (a pull-based
 # queue). These
 # IDs reserve the 100+ opcode range for a future push mechanism and
-# mirror the Rust ``notify`` module in ``src/daemon/ipc.rs``.
+# mirror the Rust ``notify`` module in ``Self_World/Rust/daemon/ipc.rs``.
 
 NOTIFY_PHASE_CHANGED = 100
 NOTIFY_EPISODE_CONSOLIDATED = 101

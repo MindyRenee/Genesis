@@ -1,6 +1,6 @@
 """Spatial substrate — the Rust/Python math twin must agree.
 
-``Self_World/Rust/src/parietal_lobe/spatial.rs`` owns the grid
+``Self_World/Rust/parietal_lobe/spatial.rs`` owns the grid
 field and the transformation group's pure members; the Python
 primitives in ``grid.py`` are the reference semantics. Every op
 the substrate claims must produce the same grid both ways — a

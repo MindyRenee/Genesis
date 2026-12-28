@@ -201,7 +201,7 @@ def test_scripts_compile_and_have_help() -> None:
 # bit 2 (0x04) is ARCHIVED. The script clears it on non-deleted
 # module-9 entries so the daemon's open() rebuild returns them to
 # active_ids — see scripts/restore_archived_dreams.py and
-# src/store/ltm.rs.
+# Self_World/Rust/store/ltm.rs.
 
 _LTM_ENTRY = struct.Struct("<QQQQII f 4f BB2x".replace(" ", ""))
 _LTM_HEADER = struct.Struct("<4sIIIQ40x".replace(" ", ""))

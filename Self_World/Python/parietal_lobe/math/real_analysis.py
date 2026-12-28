@@ -11,7 +11,7 @@ Functions are also graphs: a function sampled over an interval is
 its ``(x, y)`` points — ``plot`` returns the coordinate pairs her
 canvas or her eyes can use directly.
 
-The machine half is ``src/math/real_analysis.rs``: sample,
+The machine half is ``Self_World/Rust/math/real_analysis.rs``: sample,
 epsilon-delta, bisection, newton, riemann_sum, simpson, plot.
 Here: the limit's words and the honest verdict.
 """

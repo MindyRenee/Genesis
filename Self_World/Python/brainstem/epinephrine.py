@@ -158,7 +158,7 @@ Python modules that read epinephrine:
     - limbic_system/emotion.py: maps to EmotionalState (all 18
       chemicals feed the state vector; EPI weight 0.10 in arousal)
     - limbic_system/emotional_regulator.py: homeostatic regulation
-    - src/daemon/consolidation.rs: consolidation gate (epi·0.10
+    - Self_World/Rust/daemon/consolidation.rs: consolidation gate (epi·0.10
       term in the arousal-weighted sum)
 
 Typical impulse scenarios:
@@ -179,7 +179,7 @@ __all__ = ["CHEM_EPINEPHRINE", "Epinephrine"]
 class Epinephrine:
     """Epinephrine — fast stress arousal; sympathetic chain.
 
-    All values synchronized with src/state/neurochemical.rs.
+    All values synchronized with Self_World/Rust/state/neurochemical.rs.
     """
 
     index: int = CHEM_EPINEPHRINE

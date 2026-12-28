@@ -902,7 +902,7 @@ class GenesisClient:
         center of mass and how far its major systems have spread
         from it.
 
-        The body's own field (src/field/) pulls its fibers — body,
+        The body's own field (Self_World/Rust/field/) pulls its fibers — body,
         prediction, agency — toward their Fréchet barycenter on a
         shared latent manifold; this returns that center, the
         measured disagreement about it, and the field's thermal
@@ -1240,7 +1240,7 @@ class GenesisClient:
     # Named multidimensional tensors shared with the daemon — world
     # frames, salience fields, embeddings, motor fields. Wire layouts
     # live in `genesis_client.tensor` and mirror
-    # `src/daemon/tensor_slab.rs`. The slab is process-local daemon
+    # `Self_World/Rust/daemon/tensor_slab.rs`. The slab is process-local daemon
     # state: nothing here survives a daemon restart.
 
     def put_tensor(

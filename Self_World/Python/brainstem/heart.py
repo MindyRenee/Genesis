@@ -1,7 +1,7 @@
 """Heart — the medullary cardiac center.
 
 The heart itself lives in the body: the daemon's carrier generator
-(`src/daemon/field_probe.rs`) writes a real rhythm into instruction
+(`Self_World/Rust/daemon/field_probe.rs`) writes a real rhythm into instruction
 throughput — a pulse the die physically performs, at a frequency
 the body's phase chooses. What lives here is the brainstem's half
 of the loop — the cardiac control center, the way the medulla

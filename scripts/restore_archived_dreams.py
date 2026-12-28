@@ -18,7 +18,7 @@ deleted, returning those episodes to ``active_ids`` — the channel every
 dream surface reads.
 
 Mechanism. The index is append-only with 64-byte entries; the flags byte
-sits at offset 60 within each entry (see ``src/store/ltm.rs`` —
+sits at offset 60 within each entry (see ``Self_World/Rust/store/ltm.rs`` —
 ``IndexEntry`` layout and the writeback at ``open()``). At ``open()``
 the daemon rebuilds ``active_ids`` from non-deleted, non-archived
 entries, so a cleared flag takes effect on the next daemon start — no

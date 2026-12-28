@@ -223,7 +223,7 @@ Python modules that send melatonin impulses:
     - sleep/wake_cycle.py: +0.10 on sleep onset, −0.10 on wake
     - hypothalamus/transduction.py: wave-driven release (delta
       band power, wave_sign = +1)
-    - src/state/neurochemical.rs: pineal secretion model driven by
+    - Self_World/Rust/state/neurochemical.rs: pineal secretion model driven by
       the circadian oscillator (phase-locked night window,
       MELATONIN_SECRETION_RATE approach to peak_level 0.80)
 
@@ -235,11 +235,11 @@ Python modules that read melatonin:
     - limbic_system/emotion.py: maps to EmotionalState (drowsiness,
       sleep)
     - limbic_system/emotional_regulator.py: homeostatic regulation
-    - src/state/neurochemical.rs: alert-phase gate (MEL < 0.30
+    - Self_World/Rust/state/neurochemical.rs: alert-phase gate (MEL < 0.30
       enter / 0.40+h stay)
-    - src/daemon/cpufreq.rs: high melatonin → powersave, minimum
+    - Self_World/Rust/daemon/cpufreq.rs: high melatonin → powersave, minimum
       CPU frequency
-    - src/eval/drift.py: circadian-drift check on the melatonin
+    - eval/drift.py: circadian-drift check on the melatonin
       baseline
 
 Typical impulse scenarios:
@@ -262,7 +262,7 @@ __all__ = ["CHEM_MELATONIN", "Melatonin"]
 class Melatonin:
     """Melatonin — circadian-driven sleep hormone; pineal secretion.
 
-    All values synchronized with src/state/neurochemical.rs.
+    All values synchronized with Self_World/Rust/state/neurochemical.rs.
     """
 
     index: int = CHEM_MELATONIN

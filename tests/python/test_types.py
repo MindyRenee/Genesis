@@ -370,7 +370,7 @@ def test_similar_results_valid() -> None:
 def test_core_state_unpack() -> None:
     """A 232-byte snapshot unpacks the key fields correctly.
 
-    Snapshot v1 offsets (see src/state/snapshot.rs):
+    Snapshot v1 offsets (see Self_World/Rust/state/snapshot.rs):
     - header: 0-55 (magic, version, size, created_at, last_updated,
       heartbeat, instance_id, ltm_episode_count)
     - effective_levels[18]: 56-127
@@ -1107,7 +1107,7 @@ if __name__ == "__main__":
 
 def _v3_field_probe_body() -> bytearray:
     """A v3 field-probe wire body (195 bytes) laid out per
-    `src/daemon/field_probe.rs`."""
+    `Self_World/Rust/daemon/field_probe.rs`."""
     body = bytearray(195)
     body[0] = 3
     struct.pack_into("<20f", body, 1, *[0.125] * 20)

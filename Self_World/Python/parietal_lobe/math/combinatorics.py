@@ -7,7 +7,7 @@ count and names which counting principle produced it — the
 multiplication rule, the binomial coefficient, inclusion-exclusion
 inside the derangement.
 
-The machine half is ``src/math/combinatorics.rs``: factorial,
+The machine half is ``Self_World/Rust/math/combinatorics.rs``: factorial,
 choose, multinomial, derangements, Stirling, stars-and-bars.
 Here: the counting question and the named principle.
 """

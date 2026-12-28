@@ -44,7 +44,7 @@ def _substrate_op(name: str, rust_params: dict, python_apply: TransformFn) -> Tr
 
     The scene-free members of the transformation group (rotations,
     reflections, recolor, shift, scale, tile, crop) have their math
-    in ``Self_World/Rust/src/parietal_lobe/spatial.rs``; this builds
+    in ``Self_World/Rust/parietal_lobe/spatial.rs``; this builds
     the ``TransformFn`` that calls through ``genesis_body`` and falls
     back to the Python primitive when the extension isn't built.
     Imported lazily — ``spatial/__init__`` imports this module, so a

@@ -701,7 +701,7 @@ def daemon_call(
     int/float where possible. ``socket_path`` overrides the daemon
     socket (default ``<data dir>/genesis.sock``; ``GENESIS_DATA_DIR``
     moves the data dir). The wire protocol is documented in
-    ``Self_World/Rust/src/daemon/ipc.rs`` — the opcodes are hers to
+    ``Self_World/Rust/daemon/ipc.rs`` — the opcodes are hers to
     read and every client method is hers to call.
     """
     if is_blank(method) or method.startswith("_"):
@@ -1097,7 +1097,7 @@ _BUILTIN_TOOLS: tuple[tuple[str, str, Callable[..., ToolResult]], ...] = (
         "Pass method=<GenesisClient method name> plus its params, "
         'e.g. daemon_call(method="dream") or '
         'daemon_call(method="neuro_impulse", chem=3, magnitude=0.5). '
-        "Opcodes documented in Self_World/Rust/src/daemon/ipc.rs.",
+        "Opcodes documented in Self_World/Rust/daemon/ipc.rs.",
         daemon_call,
     ),
     (

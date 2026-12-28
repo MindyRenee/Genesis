@@ -785,7 +785,7 @@ class TestProjectFileBoundary:
 
     def test_rust_anywhere_allowed(self):
         """Rust source is a project file wherever it lives in the tree."""
-        assert SelfImprovement._is_project_file("Self_World/Rust/src/store/mmap_state.rs")
+        assert SelfImprovement._is_project_file("Self_World/Rust/store/mmap_state.rs")
         assert SelfImprovement._is_project_file("Inner_World/Rust/src/lib.rs")
 
     def test_test_file_allowed(self):
@@ -1588,7 +1588,7 @@ class TestHeuristicExperimentAuditLog:
         rust_file.parent.mkdir(parents=True, exist_ok=True)
         rust_file.write_text("fn a() -> i32 { 1 }\n")
         record = experiment.run_experiment(
-            file_path="Self_World/Rust/src/field/mod.rs",
+            file_path="Self_World/Rust/field/mod.rs",
             original_code="fn a() -> i32 { 1 }",
             proposed_code="fn a() -> i32 { 2 }",
             description="rust edit",

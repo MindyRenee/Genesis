@@ -33,7 +33,7 @@ def _finite_or(value: float, default: float) -> float:
 
 class _AdaptiveInterval:
     """A bounded adaptive period — the mind-side twin of the daemon's
-    ``AdaptiveGate`` (``src/daemon/adaptive.rs``).
+    ``AdaptiveGate`` (``Self_World/Rust/daemon/adaptive.rs``).
 
     Demand snaps the period down multiplicatively (fast response);
     idle drift grows it additively (slow relaxation); continuous

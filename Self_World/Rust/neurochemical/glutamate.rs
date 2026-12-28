@@ -1,5 +1,5 @@
 //! Glutamate — primary excitatory neurotransmitter (E/I balance).
-//! Paired with `Self_World/frontal_lobe/glutamate.py`.
+//! Paired with `Self_World/Python/frontal_lobe/glutamate.py`.
 //!
 //! # Physical semantics
 //!

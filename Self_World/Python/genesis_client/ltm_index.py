@@ -7,7 +7,7 @@ ID (``retrieve_episode``). This module reads the index file directly so
 callers can see what the archive holds — e.g. dream insights that no
 longer appear in recent-episode scans.
 
-Layout (see ``src/store/ltm.rs`` — ``IndexHeader`` / ``IndexEntry``)::
+Layout (see ``Self_World/Rust/store/ltm.rs`` — ``IndexHeader`` / ``IndexEntry``)::
 
     header: 64 bytes — magic "LTMM" u32 @0, version u32 @4,
             episode_count u32 @12

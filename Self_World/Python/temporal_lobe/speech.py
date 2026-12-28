@@ -96,7 +96,7 @@ def _thermal_strain(temp_c: float | None) -> float:
     """Fever intensity [0, 1] for the voice.
 
     The same ramp the daemon's heat-stress impulse uses
-    (src/daemon/interoception.rs): 0 at 65°C, saturating at 85°C.
+    (Self_World/Rust/daemon/interoception.rs): 0 at 65°C, saturating at 85°C.
     ``None`` (no thermal reading) is 0 — an absent sensor is never a
     fever, matching the body's own presence discipline.
     """
@@ -314,7 +314,7 @@ class Voice:
         rate_factor = 1.25 + (alertness - 0.5) * 0.4 - caution * 0.15
         # A fever makes speech slower and effortful — same 65–85°C ramp
         # the daemon's heat-stress impulse uses
-        # (src/daemon/interoception.rs).
+        # (Self_World/Rust/daemon/interoception.rs).
         heat = _thermal_strain(temp_c)
         rate_factor -= heat * 0.35
         rate_factor = max(0.9, min(1.8, rate_factor))

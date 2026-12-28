@@ -292,7 +292,7 @@ Python modules that read ACh:
     - Inner_World/Python/memory/working.py + memory.py: ACh rides the
       emotional tag vector (index 3) into memory gating
 
-Rust-side consumers (src/):
+Rust-side consumers (Self_World/Rust/):
     - state/memory.rs update_gating: encoding weight +0.3*ACh,
       consolidation +0.4*ACh, retrieval ACh+SRT-CORT — the
       Hasselmo encode/retrieve switch
@@ -332,8 +332,8 @@ __all__ = ["CHEM_ACETYLCHOLINE", "Acetylcholine"]
 class Acetylcholine:
     """Acetylcholine — attention, focus, cortical arousal, memory encoding.
 
-    All values synchronized with src/state/neurochemical.rs and
-    src/state/basal_forebrain.rs (the region's release equation, A1
+    All values synchronized with Self_World/Rust/state/neurochemical.rs and
+    Self_World/Rust/state/basal_forebrain.rs (the region's release equation, A1
     inhibition, and uncertainty drive — math on the Rust side, words here).
     """
 

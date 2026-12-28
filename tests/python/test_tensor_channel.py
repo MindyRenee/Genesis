@@ -1,7 +1,7 @@
 """Tensor channel tests — the Rust↔Python multidimensional path.
 
 The codec tests pin the wire layout shared with
-``src/daemon/tensor_slab.rs``; the client tests run against an
+``Self_World/Rust/daemon/tensor_slab.rs``; the client tests run against an
 in-process fake daemon on a Unix socketpair that implements the same
 wire semantics, so the round trip exercises the real request framing
 (``_request`` → ``write_message`` → socket → handler).
@@ -142,7 +142,7 @@ def _fake_daemon(sock: socket.socket) -> None:
 
 
 def _motor_target(slab: dict[str, Tensor]) -> bytes:
-    """Mirror of `src/field/motor.rs::current_motor_target`'s decode —
+    """Mirror of `Self_World/Rust/field/motor.rs::current_motor_target`'s decode —
     14 bytes: `[flags][action_id][f32][u16 x][u16 y][f32]`."""
     action_id, a_strength = 0xFF, 0.0
     scores = slab.get("motor.actions")

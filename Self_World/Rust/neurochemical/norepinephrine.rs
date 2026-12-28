@@ -1,5 +1,5 @@
 //! Norepinephrine — arousal, vigilance, orienting response.
-//! Paired with `Self_World/brainstem/norepinephrine.py`.
+//! Paired with `Self_World/Python/brainstem/norepinephrine.py`.
 //!
 //! # Physical semantics
 //!

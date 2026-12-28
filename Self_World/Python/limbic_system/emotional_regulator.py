@@ -1256,12 +1256,12 @@ class MetabolicState:
 # Baseline levels for each chemical (the homeostatic set-point).
 # These are the target levels that regulation tries to maintain.
 # IMPORTANT: These must match the Rust NeurochemicalId::default_baseline()
-# values in src/state/neurochemical.rs. If they diverge, the Python
+# values in Self_World/Rust/state/neurochemical.rs. If they diverge, the Python
 # regulator will fight the Rust daemon's homeostatic forces, causing
 # oscillation and instability.
 _CHEM_BASELINES: dict[int, float] = {
     # Synchronized with Rust NeurochemicalId::default_baseline()
-    # (src/state/neurochemical.rs). The Rust HPA redesign sets cortisol
+    # (Self_World/Rust/state/neurochemical.rs). The Rust HPA redesign sets cortisol
     # and CRH baselines to 0.0 — they are stress hormones with zero
     # resting level, NOT neurotransmitters with homeostatic set-points.
     # The previous values (cortisol 0.37, CRH 0.15) caused the Python
@@ -2409,7 +2409,7 @@ class EmotionalRegulator:
         # Downstream HPA suppression (pituitary_gain = 1 + k_AVP*avp_dev
         # - OXYTOCIN_HPA_ATTENUATION*oxy_dev; Heinrichs et al. 2003,
         # Neumann et al. 2000, Smith & Wang 2014) runs in the daemon
-        # (`src/state/neurochemical.rs`).
+        # (`Self_World/Rust/state/neurochemical.rs`).
         x = max(0.0, comfort_dampening)
         ec50_sq = 0.25  # EC50 = 0.5
         hill = (x * x) / (ec50_sq + x * x)

@@ -7,7 +7,7 @@ its check ("2^3 · 3^2 · 5 = 360"), a congruence is solved by the
 extended Euclid, and primality is decided by trial division with
 the honest small-integer bound the machine keeps.
 
-The machine half is ``src/math/number_theory.rs``: gcd, extended
+The machine half is ``Self_World/Rust/math/number_theory.rs``: gcd, extended
 Euclid, sieve, factor, phi, CRT, modular inverse. Here: the
 integer questions and the exact reply.
 """
