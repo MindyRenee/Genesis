@@ -471,8 +471,9 @@ class DiscordFeed:
             return
         if self._disabled:
             return
+        live_types = ("live", "live_text")
         with self._qlock:
-            self._queue = deque(item for item in self._queue if item[0] not in ("live", "live_text"))
+            self._queue = deque(i for i in self._queue if i[0] not in live_types)
             self._queue.append(("live", author, caption, png))
         self._cond.notify()
 
@@ -489,8 +490,9 @@ class DiscordFeed:
             return
         if self._disabled:
             return
+        live_types = ("live", "live_text")
         with self._qlock:
-            self._queue = deque(item for item in self._queue if item[0] not in ("live", "live_text"))
+            self._queue = deque(i for i in self._queue if i[0] not in live_types)
             self._queue.append(("live_text", author, text))
         self._cond.notify()
 
@@ -584,16 +586,20 @@ class DiscordFeed:
                     else min(_BACKOFF_CAP, max(2.0, backoff * 2))
                 )
                 # Re-queue the failed batch so it isn't lost.
-                self._queue.appendleft(batch)
+                with self._qlock:
+                    self._queue.appendleft(batch)
             self._cond.wait_for(lambda: self._closing, timeout=self._post_interval)
 
     def _take_batch(self) -> tuple | None:
         """Pop one item, coalescing same-kind text up to the limit."""
-        while not self._queue:
+        while True:
+            with self._qlock:
+                if self._queue:
+                    item = self._queue.popleft()
+                    break
             if self._closing:
                 return None
             self._cond.wait(timeout=1.0)
-        item = self._queue.popleft()
         if item[0] != "text":
             return item
         _, kind, author, text = item
@@ -601,25 +607,27 @@ class DiscordFeed:
         total = len(text)
         window_end = time.monotonic() + _COALESCE_WINDOW
         while total < _MAX_CONTENT:
-            if not self._queue:
-                if self._closing:
-                    break
-                remaining = window_end - time.monotonic()
-                if remaining <= 0:
-                    break
-                self._cond.wait(timeout=remaining)
-                continue
-            nxt = self._queue[0]
-            if nxt[0] != "text":
+            with self._qlock:
+                nxt = self._queue[0] if self._queue else None
+                if nxt is None:
+                    pass  # empty — wait below for more
+                elif (
+                    nxt[0] == "text"
+                    and (nxt[1], nxt[2]) == (kind, author)
+                    and total + 1 + len(nxt[3]) <= _MAX_CONTENT
+                ):
+                    self._queue.popleft()
+                    parts.append(nxt[3])
+                    total += 1 + len(nxt[3])
+                    continue
+                else:
+                    break  # head can't merge — post now
+            if self._closing:
                 break
-            next_kind, next_author, next_text = nxt[1], nxt[2], nxt[3]
-            if (next_kind, next_author) != (kind, author) or total + 1 + len(
-                next_text
-            ) > _MAX_CONTENT:
+            remaining = window_end - time.monotonic()
+            if remaining <= 0:
                 break
-            self._queue.popleft()
-            parts.append(next_text)
-            total += 1 + len(next_text)
+            self._cond.wait(timeout=remaining)
         return ("text", kind, author, "\n".join(parts))
 
     def _post(

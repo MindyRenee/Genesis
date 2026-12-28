@@ -248,7 +248,7 @@ class DiscordListener:
             # the older middle of a burst permanently.
             for message in self._ordered_after(cursor, data):
                 mid = message.get("id")
-                if mid:
+                if mid and str(mid).isdigit():
                     cursor = mid
                 # _deliver's filtering runs outside its own try — a
                 # malformed payload (non-dict author, odd embeds
@@ -271,14 +271,19 @@ class DiscordListener:
         """
         if len(first_page) < _LISTEN_LIMIT:
             return [m for m in reversed(first_page) if isinstance(m, dict)]
-        cursor_i = int(cursor)
+        try:
+            cursor_i = int(cursor)
+        except (TypeError, ValueError):
+            # A cursor we can't order against — deliver the page as
+            # seen rather than killing the ear thread.
+            return [m for m in reversed(first_page) if isinstance(m, dict)]
         collected: dict[str, dict] = {}
         before = None
         for message in first_page:
             if not isinstance(message, dict):
                 continue
             mid = message.get("id")
-            if mid:
+            if mid and str(mid).isdigit():
                 collected[str(mid)] = message
                 before = mid  # ends as the page's oldest valid id
         pages = 0
@@ -304,7 +309,7 @@ class DiscordListener:
                 if not isinstance(message, dict):
                     continue
                 mid = message.get("id")
-                if not mid:
+                if not mid or not str(mid).isdigit():
                     continue
                 if int(mid) <= cursor_i:
                     hit_cursor = True
