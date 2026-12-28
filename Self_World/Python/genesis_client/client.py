@@ -1959,6 +1959,13 @@ class GenesisClient:
         """
         if not (0 <= chem <= 17):
             raise ValueError(f"chem must be 0-17 (18 chemicals), got {chem}")
+        # A non-finite magnitude would pack onto the wire and be
+        # silently zeroed daemon-side — acked as applied while doing
+        # nothing. Reject it here so the caller learns the impulse
+        # never existed.
+        magnitude = float(magnitude)
+        if not math.isfinite(magnitude):
+            raise ValueError(f"magnitude must be finite, got {magnitude!r}")
         payload = bytearray()
         payload.append(chem & 0xFF)
         payload.extend(_F32.pack(magnitude))

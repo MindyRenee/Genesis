@@ -1202,11 +1202,13 @@ pub struct Neurochemical {
     /// serotonin, phasic bursts activate low-affinity 5-HT2A receptors
     /// (excitatory). Finite but not range-limited. Initialized to 0.0.
     pub phasic_level: f32,
-    /// Vesicular pool fullness. Represents the readily releasable
-    /// vesicle pool. On impulse (rapid level increase), the pool is
-    /// depleted. When the pool is low, impulses have reduced effect
-    /// (short-term synaptic depression). Synthesis and reuptake slowly
-    /// replenish it; the value is finite but not range-limited.
+    /// Vesicular pool fullness in `[0.0, 1.0]`. Represents the readily
+    /// releasable vesicle pool. On impulse (rapid level increase), the
+    /// pool is depleted. When the pool is low, impulses have reduced
+    /// effect (short-term synaptic depression). Synthesis and reuptake
+    /// slowly replenish it. The bound is enforced at impulse and tick
+    /// — a negative pool would invert the sign of the next delivered
+    /// dose.
     pub vesicular_pool: f32,
     /// `NeurochemicalId` discriminant identifying which chemical this is.
     pub id: u8,
@@ -1360,6 +1362,13 @@ impl Neurochemical {
         // the effective magnitude when the pool is low (synaptic depression).
         // Deliver, then deplete by what was actually delivered.
         //
+        // The pool is a [0, 1] fullness fraction — the same bound the
+        // tick enforces. Clamping here matters: an unclamped depletion
+        // can drive the pool negative (magnitude > ~3.3 empties it past
+        // zero), after which `pool_factor` goes negative and a positive
+        // impulse *delivers a negative dose* — the sign flips and the
+        // chemical moves the wrong way until the next tick repairs it.
+        //
         // The order matters and was previously wrong in a way that
         // inverted the dose-response relationship. Depletion was
         // charged on the *requested* dose before delivery, so an
@@ -1386,12 +1395,14 @@ impl Neurochemical {
         // empty pool stops depleting and can recover.
         let effective_magnitude = if magnitude > 0.0 {
             // Non-finite pool state cannot propagate into the delivered
-            // impulse, but finite pool values carry through unbounded.
-            let pool_factor = crate::state::sanitize::finite_or(self.vesicular_pool, 0.0);
+            // impulse; a negative pool (only reachable through the
+            // unclamped path this clamp now closes) reads as empty.
+            let pool_factor = crate::state::sanitize::finite_clamp(self.vesicular_pool, 0.0, 1.0);
             let delivered = magnitude * pool_factor;
-            self.vesicular_pool = crate::state::sanitize::finite_or(
+            self.vesicular_pool = crate::state::sanitize::finite_clamp(
                 self.vesicular_pool - delivered * VESICULAR_DEPLETION,
                 0.0,
+                1.0,
             );
             delivered
         } else {
@@ -1411,12 +1422,22 @@ impl Neurochemical {
             -1.0,
             1.0,
         );
+        // Level is deliberately NOT range-clamped here: the impulse is
+        // a dose, and the integrator state may overshoot [0, 1]
+        // transiently — the homeostatic force then responds to the
+        // true perturbation size, and the tick clamps the observable
+        // bound each step (tests/ipc.rs pins this contract: finite
+        // impulses must not be limited to ±1). Only non-finite values
+        // are neutralized.
         self.level = crate::state::sanitize::finite_or(self.level + effective_magnitude, 0.0);
 
         // Phasic burst: positive impulses trigger a transient burst
         // that activates low-affinity receptors (D1 for DA, 5-HT2A for SRT)
         if effective_magnitude > 0.0 {
             let next_phasic = self.phasic_level + effective_magnitude * 0.5;
+            // Finite but not range-limited — burst firing legitimately
+            // exceeds the tonic ceiling (tests/nan_defense.rs pins this
+            // for both dopamine and serotonin); the tick owns the bound.
             self.phasic_level = crate::state::sanitize::finite_or(next_phasic, 0.0);
         }
 

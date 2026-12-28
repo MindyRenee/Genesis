@@ -265,6 +265,30 @@ fn test_dopamine_phasic_impulse_unclamped() {
 }
 
 #[test]
+fn test_vesicular_pool_never_goes_negative() {
+    // A magnitude large enough to empty the pool past zero must clamp
+    // at 0 — a negative pool makes `pool_factor` negative, so the next
+    // positive impulse delivers a *negative* dose and the chemical
+    // moves the wrong way.
+    let mut chem = Neurochemical::new(NeurochemicalId::Serotonin, 0);
+    chem.apply_impulse(4.0, 0); // delivered 4.0; depletion 4.0 * 0.3 = 1.2 > pool 1.0
+    assert!(
+        chem.vesicular_pool >= 0.0 && chem.vesicular_pool <= 1.0,
+        "vesicular_pool must stay in [0, 1], got {}",
+        chem.vesicular_pool
+    );
+    // With the pool empty, a further positive impulse must not push
+    // the level down — the sign-flip the unclamped pool produced.
+    let level_before = chem.level;
+    chem.apply_impulse(0.5, 0);
+    assert!(
+        chem.level >= level_before,
+        "positive impulse on empty pool must not decrease level: {level_before} -> {}",
+        chem.level
+    );
+}
+
+#[test]
 fn test_non_dopamine_phasic_impulse_remains_finite() {
     let mut chem = Neurochemical::new(NeurochemicalId::Serotonin, 0);
     chem.apply_impulse(3.0, 0);

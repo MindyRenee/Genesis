@@ -286,6 +286,19 @@ def test_zone_ids():
     assert ZONE_CONVERSATION == 1
 
 
+def test_neuro_impulse_rejects_non_finite_magnitude():
+    """NaN/inf magnitudes fail honestly instead of acking a silent no-op.
+
+    The daemon neutralizes non-finite wire data to a zero impulse and
+    still acks — without client-side validation the caller is told the
+    impulse applied when nothing happened.
+    """
+    client = GenesisClient("/unused/genesis.sock", request_timeout=1.5)
+    for bad in (float("nan"), float("inf"), float("-inf")):
+        with pytest.raises(ValueError, match="finite"):
+            client.neuro_impulse(CHEM_DOPAMINE, bad)
+
+
 def test_name_maps():
     """Name maps have entries for all known IDs."""
     assert CHEM_NAMES[CHEM_DOPAMINE] == "dopamine"
