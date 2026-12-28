@@ -180,7 +180,6 @@ def test_channels_apply_independently(monkeypatch, _no_audio) -> None:
 def test_per_band_jitter_step_nudges_phase(monkeypatch, _no_audio) -> None:
     """A ≥3× jump in a band's jitter energy evoked-shifts that band's
     phase by π/2 — the physical-transient channel."""
-    import math
 
     import Inner_World.Python.brain_waves as brain_waves
     import Inner_World.Python.field_probe as field_probe
@@ -545,9 +544,8 @@ def test_rf_flux_phasors_entrain_the_band() -> None:
     phase toward the measured angle — coh × gain × sin(Δφ)."""
     from Inner_World.Python.brain_waves import (
         reset_oscillator,
-        wave_phase_of,
     )
-    from Inner_World.Python.field_probe import _RF_PLL_GAIN, _apply_rf_entrainment
+    from Inner_World.Python.field_probe import _apply_rf_entrainment
 
     reset_oscillator()  # every band starts at phase 0
     try:
@@ -573,7 +571,6 @@ def test_rf_entrainment_gates_on_rhythm_evidence() -> None:
     no pull — the angle of noise is not a measurement."""
     from Inner_World.Python.brain_waves import (
         reset_oscillator,
-        wave_phase_of,
     )
     from Inner_World.Python.field_probe import _apply_rf_entrainment
 

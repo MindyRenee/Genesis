@@ -1787,7 +1787,6 @@ def test_lucid_probability_rem_with_low_arousal():
     prob = il.lucid_dream_probability(summary, is_rem=True)
 
 
-
 def test_lucid_probability_practice_effect():
     """Prior lucid dreams should increase the probability (practice effect)."""
     il = _make_inner_life_for_lucid()
@@ -1813,7 +1812,6 @@ def test_lucid_probability_nrem_without_tracker_rem():
     summary = _nrem_summary(arousal=0.15)
 
     prob = il.lucid_dream_probability(summary, is_rem=False)
-
 
 
 # ─── Dream thoughts must not recite a concept pair ────────────────

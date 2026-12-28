@@ -156,9 +156,7 @@ def test_constants_match_source() -> None:
 
     root = pathlib.Path(__file__).resolve().parents[2]
 
-    tick_rs = (root / "Self_World" / "Rust" / "daemon" / "tick.rs").read_text(
-        encoding="utf-8"
-    )
+    tick_rs = (root / "Self_World" / "Rust" / "daemon" / "tick.rs").read_text(encoding="utf-8")
     m = re.search(r"pub const TICK_INTERVAL_MS: u64 = (\d+)", tick_rs)
     assert m, "TICK_INTERVAL_MS not found in tick.rs"
     assert int(m.group(1)) == BODY_TICK_MS

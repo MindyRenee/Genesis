@@ -234,5 +234,7 @@ class Histamine:
     receptors: tuple[str, ...] = ("H1", "H2", "H3")
     brain_waves: tuple[str, ...] = ("beta",)
     wave_sign: float = 1.0
-    circadian_modifier: str = "1.0 + 0.20 * sin(2π * (phase - 0.25)) * (1.0 - 0.7 * melatonin_level)"
+    circadian_modifier: str = (
+        "1.0 + 0.20 * sin(2π * (phase - 0.25)) * (1.0 - 0.7 * melatonin_level)"
+    )
     role: str = "wakefulness, arousal maintenance"

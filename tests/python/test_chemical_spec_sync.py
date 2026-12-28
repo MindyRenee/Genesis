@@ -87,10 +87,24 @@ def _specs_by_class() -> dict[str, object]:
 # which (module, class) pairs exist; this list only names them for
 # parametrization.
 _CLASS_NAMES = (
-    "Dopamine", "Serotonin", "Norepinephrine", "Acetylcholine", "GABA",
-    "Glutamate", "Cortisol", "Oxytocin", "Endorphin", "Histamine",
-    "Adenosine", "BDNF", "Endocannabinoid", "Vasopressin", "CRH",
-    "Orexin", "Epinephrine", "Melatonin",
+    "Dopamine",
+    "Serotonin",
+    "Norepinephrine",
+    "Acetylcholine",
+    "GABA",
+    "Glutamate",
+    "Cortisol",
+    "Oxytocin",
+    "Endorphin",
+    "Histamine",
+    "Adenosine",
+    "BDNF",
+    "Endocannabinoid",
+    "Vasopressin",
+    "CRH",
+    "Orexin",
+    "Epinephrine",
+    "Melatonin",
 )
 
 
@@ -157,9 +171,7 @@ _DYNAMICS_FIELDS: tuple[tuple[str, str, str], ...] = (
 @pytest.mark.parametrize("class_name,field,const_name", _DYNAMICS_FIELDS)
 def test_declared_dynamics_match_rust(class_name: str, field: str, const_name: str) -> None:
     spec = _specs_by_class()[class_name]
-    assert getattr(spec, field) == _state_const(const_name), (
-        f"{class_name}.{field} vs {const_name}"
-    )
+    assert getattr(spec, field) == _state_const(const_name), f"{class_name}.{field} vs {const_name}"
 
 
 def test_tick_params_match_specs() -> None:

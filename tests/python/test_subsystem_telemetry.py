@@ -662,11 +662,7 @@ def test_zone_transitions_tracked_states_matches_rust() -> None:
     import re
 
     zones_rs = (
-        pathlib.Path(__file__).resolve().parents[2]
-        / "Self_World"
-        / "Rust"
-        / "state"
-        / "zones.rs"
+        pathlib.Path(__file__).resolve().parents[2] / "Self_World" / "Rust" / "state" / "zones.rs"
     ).read_text(encoding="utf-8")
     m = re.search(r"pub const TRACKED_STATES: usize = (\d+)", zones_rs)
     assert m, "TRACKED_STATES not found in zones.rs"
