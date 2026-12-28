@@ -106,13 +106,17 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_cap = sub.add_parser("capture", help="capture a resting baseline JSON file")
     p_cap.add_argument("--out", required=True, help="output baseline JSON path")
-    p_cap.add_argument("--settle", type=int, default=60, help="settle ticks (default 60)")
+    p_cap.add_argument(
+        "--settle", type=int, default=600, help="settle ticks (default 600)"
+    )
     p_cap.add_argument("--dt", type=float, default=1.0, help="seconds per tick (default 1.0)")
     p_cap.set_defaults(func=_cmd_capture)
 
     p_check = sub.add_parser("check", help="compare a fresh capture against a baseline")
     p_check.add_argument("--baseline", required=True, help="baseline JSON path")
-    p_check.add_argument("--settle", type=int, default=60, help="settle ticks (default 60)")
+    p_check.add_argument(
+        "--settle", type=int, default=600, help="settle ticks (default 600)"
+    )
     p_check.add_argument("--dt", type=float, default=1.0, help="seconds per tick (default 1.0)")
     p_check.add_argument("--show-ok", action="store_true", help="also print passing fields")
     p_check.set_defaults(func=_cmd_check)
@@ -120,7 +124,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_sanity = sub.add_parser(
         "sanity", help="check resting state against genetic defaults (no baseline file)"
     )
-    p_sanity.add_argument("--settle", type=int, default=60, help="settle ticks (default 60)")
+    p_sanity.add_argument(
+        "--settle",
+        type=int,
+        default=600,
+        help="settle ticks (default 600 — the v6 precursor economy needs ~10min to equilibrate)",
+    )
     p_sanity.add_argument("--dt", type=float, default=1.0, help="seconds per tick (default 1.0)")
     p_sanity.set_defaults(func=_cmd_sanity)
 

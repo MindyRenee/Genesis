@@ -21,10 +21,14 @@ No LLM is used.
 from __future__ import annotations
 
 import json
+import sys
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
-from Self_World.Python.frontal_lobe.reasoning.competence import (
+sys.path[:0] = [str(Path(__file__).resolve().parents[1])]
+
+from Self_World.Python.frontal_lobe.reasoning.competence import (  # noqa: E402
     GoalCondition,
     ProcedureStep,
     TaskCompetence,

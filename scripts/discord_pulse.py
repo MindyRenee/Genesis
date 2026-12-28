@@ -120,6 +120,7 @@ def _edge_log_delta(data_dir: Path, state: dict) -> dict[str, int]:
             fh.seek(offset)
             chunk = fh.read()
             state["edge_log_offset"] = fh.tell()
+        total = int(state.get("edge_total", 0))
         for raw in chunk.split(b"\n"):
             if not raw.strip():
                 continue
@@ -127,15 +128,25 @@ def _edge_log_delta(data_dir: Path, state: dict) -> dict[str, int]:
                 rec = json.loads(raw)
             except json.JSONDecodeError:
                 continue
+            if not isinstance(rec, dict):
+                continue
             op = rec.get("op")
             if op in ("assert", "edge_assert"):
-                deltas[rec.get("origin") or rec.get("edge", {}).get("origin") or "unknown"] += 1
+                edge = rec.get("edge")
+                origin = (
+                    rec.get("origin")
+                    or (edge.get("origin") if isinstance(edge, dict) else None)
+                    or "unknown"
+                )
+                deltas[origin] += 1
+                total += 1
             elif op in ("retract", "edge_retract"):
                 deltas["retracted"] += 1
+                total -= 1
             elif op == "snapshot":
-                state["edge_total"] = len(rec.get("edges", []))
-        asserted = sum(v for k, v in deltas.items() if k != "retracted")
-        state["edge_total"] = state.get("edge_total", 0) + asserted - deltas.get("retracted", 0)
+                edges = rec.get("edges")
+                total = len(edges) if isinstance(edges, list) else 0
+        state["edge_total"] = total
     except OSError:
         return {}
     return dict(deltas)
@@ -200,16 +211,15 @@ def _concept_stats(data_dir: Path, state: dict) -> dict[str, int]:
     net = doc.get("concept_network") or {}
     concepts = net.get("concepts") or doc.get("concepts") or {}
     if isinstance(concepts, dict):
-        total = len(concepts)
-        origins = Counter(
-            (c.get("origin") if isinstance(c, dict) else None) or "unknown"
-            for c in concepts.values()
-        )
+        items = concepts.values()
     elif isinstance(concepts, list):
-        total = len(concepts)
-        origins = Counter()
+        items = concepts
     else:
         return {}
+    total = len(concepts)
+    origins = Counter(
+        (c.get("origin") if isinstance(c, dict) else None) or "unknown" for c in items
+    )
     state["state_mtime"] = mtime
     state["concepts"] = total
     out = {"total": total}

@@ -377,6 +377,9 @@ def run_integration_tests() -> bool:
     try:
         # Wait for the socket to appear
         if not wait_for_socket(socket_path):
+            # The daemon may still be alive (slow start) — stderr.read()
+            # would block until EOF, so kill it before draining.
+            proc.kill()
             stderr = proc.stderr.read().decode() if proc.stderr else ""
             logger.info("  FAIL  daemon didn't create socket in time")
             logger.info(f"        stderr: {stderr[:500]}")

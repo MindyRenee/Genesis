@@ -25,7 +25,16 @@ set -uo pipefail
 
 cd "$(dirname "$0")/.." || exit 1
 PROJECT_ROOT=$(pwd)
-PY=${PYTHON:-python3}
+# Her runtime interpreter is the checkout's .venv — install.sh makes it
+# canonical and the wheels live there. Bare python3 usually lacks them,
+# which would turn every check below into a false FAIL.
+if [ -n "${PYTHON:-}" ]; then
+    PY="$PYTHON"
+elif [ -x "${PROJECT_ROOT}/.venv/bin/python" ]; then
+    PY="${PROJECT_ROOT}/.venv/bin/python"
+else
+    PY=python3
+fi
 VERIFY_ONLY=0
 [ "${1:-}" = "--verify" ] && VERIFY_ONLY=1
 
@@ -272,7 +281,7 @@ fi
 
 # Piper: the code looks for the binary next to the voice models.
 head_ "Piper (text to speech)"
-VOICES_DIR="${PROJECT_ROOT}/Self_World/infrastructure/voices"
+VOICES_DIR="${PROJECT_ROOT}/Self_World/Python/infrastructure/voices"
 if [ -x "${VOICES_DIR}/piper" ] || command -v piper >/dev/null; then
     ok "piper available"
 elif [ "$VERIFY_ONLY" -eq 0 ]; then
@@ -312,7 +321,7 @@ def check(name, fn):
         rows.append(("FAIL", name, f"{type(e).__name__}: {e}"))
 
 def tts():
-    from temporal_lobe.speech import _PIPER_BIN, _PIPER_MODEL
+    from Self_World.Python.temporal_lobe.speech import _PIPER_BIN, _PIPER_MODEL
     import os
     if not (_PIPER_BIN.exists() and os.access(_PIPER_BIN, os.X_OK)):
         raise RuntimeError("piper binary missing/unexecutable")
@@ -333,7 +342,7 @@ def tts():
     return f"synthesised {secs:.2f}s @ {w.getframerate()}Hz"
 
 def stt():
-    from temporal_lobe.speech import (
+    from Self_World.Python.temporal_lobe.speech import (
         VOSK_MODEL_DIR, VOSK_MODEL_NAME,
     )
     p = VOSK_MODEL_DIR / VOSK_MODEL_NAME
@@ -365,13 +374,13 @@ def hid():
     return "uinput device opens and closes"
 
 def ions():
-    from genesis_client.protocol import GET_ION_SUMMARY
-    from brainstem.electrochemistry import interpret_ions
+    from Self_World.Python.genesis_client.protocol import GET_ION_SUMMARY
+    from Self_World.Python.brainstem.electrochemistry import interpret_ions
     interpret_ions(None)
     return f"opcode {GET_ION_SUMMARY}, neutral ctx ok"
 
 def arcade():
-    from games.arena import ArenaGames
+    from Outer_World.Python.games.arena import ArenaGames
     offers = ArenaGames().offers()   # proves pyspiel loads and serves
     import arc_agi, arcengine        # noqa: F401 — prove the toolkit too
     return f"{len(offers)} arena games, ARC-AGI-3 toolkit imports"

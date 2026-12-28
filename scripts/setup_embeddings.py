@@ -33,7 +33,7 @@ if TYPE_CHECKING:
 
 # ─── Config ──────────────────────────────────────────────────────
 
-GLOVE_URL = "http://nlp.stanford.edu/data/glove.6B.zip"
+GLOVE_URL = "https://nlp.stanford.edu/data/glove.6B.zip"
 GLOVE_DIM = 50  # 50d is compact and sufficient for semantic similarity
 
 
@@ -47,12 +47,13 @@ def _parse_setup_args() -> tuple[str, int]:
     embedding index against anything but the canonical concept set
     is silently wrong, not merely inconvenient.
     """
-    data_dir = (
-        sys.argv[sys.argv.index("--data-dir") + 1]
-        if "--data-dir" in sys.argv
-        else str(default_data_dir())
-    )
-    dim = int(sys.argv[sys.argv.index("--dim") + 1]) if "--dim" in sys.argv else GLOVE_DIM
+    argv = sys.argv[1:]
+
+    def _value(flag: str) -> str | None:
+        return argv[argv.index(flag) + 1] if flag in argv[:-1] else None
+
+    data_dir = _value("--data-dir") or str(default_data_dir())
+    dim = int(_value("--dim") or GLOVE_DIM)
     return data_dir, dim
 
 
