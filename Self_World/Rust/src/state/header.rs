@@ -32,7 +32,14 @@ pub const MAGIC: [u8; 4] = *b"GNSX";
 ///   (3416 bytes).
 /// - **v5**: inserts the sleep-wake network ahead of `ions` (3480
 ///   bytes).
-pub const SCHEMA_VERSION: u32 = 5;
+/// - **v6**: appends the amino-acid precursor economy to
+///   `NeurochemicalVector` (2584 bytes) — tryptophan/tyrosine/
+///   phenylalanine/histidine pools, competitive LAT1 transport,
+///   Michaelis-Menten hydroxylase kinetics, and product feedback
+///   gating synthesis capacity for dopamine, serotonin,
+///   norepinephrine, epinephrine, histamine, and melatonin. Every
+///   field after the vector shifts by 168 bytes (3648 total).
+pub const SCHEMA_VERSION: u32 = 6;
 
 /// Provenance marker — one letter of the creator lattice (see
 /// scripts/provenance.py). It lives beside the schema version deliberately:

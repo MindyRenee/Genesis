@@ -1,15 +1,15 @@
 //! Inference signals — the active inference state projection.
 //!
 //! This module defines [`InferenceSignals`], a 64-byte struct that
-//! lives at the tail of [`GenesisCoreState`](crate::GenesisCoreState) (offset 3416, right after
+//! lives at the tail of [`GenesisCoreState`](crate::GenesisCoreState) (offset 3584, right after
 //! the checksum). It exposes the key signals from the active inference
 //! engine to the cognitive mind, without requiring a schema version
 //! bump.
 //!
-//! The block sat at 3228 in schema v3 and 3352 in v4 —
-//! v5 inserted the 64-byte sleep-network layer at 3224, moving the
-//! block here; see [`crate::state::core_state::GenesisCoreState`] for
-//! the full layout.
+//! The block sat at 3228 in schema v3, 3352 in v4, and 3416 in v5 —
+//! v5 inserted the 64-byte sleep-network layer at 3224 and v6 grew the
+//! neurochemical vector by 164 bytes, moving the block here; see
+//! [`crate::state::core_state::GenesisCoreState`] for the full layout.
 //! `python/genesis_client/types.py` reads this block by offset and must
 //! be updated whenever it moves — a stale offset there parses
 //! successfully out of the wrong bytes.

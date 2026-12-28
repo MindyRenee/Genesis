@@ -44,14 +44,14 @@ fn test_struct_sizes() {
     assert_eq!(core::mem::size_of::<CoreStateHeader>(), 56);
     assert_eq!(core::mem::size_of::<Neurochemical>(), 56);
     assert_eq!(core::mem::size_of::<CouplingMatrix>(), 1296);
-    assert_eq!(core::mem::size_of::<NeurochemicalVector>(), 2416);
+    assert_eq!(core::mem::size_of::<NeurochemicalVector>(), 2584);
     assert_eq!(core::mem::size_of::<ActiveZones>(), 96);
     assert_eq!(core::mem::size_of::<MemoryPointers>(), 120);
     assert_eq!(core::mem::size_of::<ModuleEntry>(), 32);
     assert_eq!(core::mem::size_of::<RuntimeManifest>(), 536);
     // Legacy layout was 3288 bytes; current InferenceSignals.policy_authority is
     // reserved region, which is defined as exactly the signals size.
-    assert_eq!(core::mem::size_of::<GenesisCoreState>(), 3480);
+    assert_eq!(core::mem::size_of::<GenesisCoreState>(), 3648);
 }
 
 // ─── Field offset assertions ──────────────────────────────────
@@ -109,16 +109,16 @@ fn test_field_offsets() {
     assert_eq!(offset_of!(MemoryPointers, plasticity_gate), 76);
     assert_eq!(offset_of!(MemoryPointers, working_set), 80);
 
-    // GenesisCoreState — v4 layout
+    // GenesisCoreState — v6 layout
     assert_eq!(offset_of!(GenesisCoreState, header), 0);
     assert_eq!(offset_of!(GenesisCoreState, neurochemicals), 56);
-    assert_eq!(offset_of!(GenesisCoreState, zones), 2472);
-    assert_eq!(offset_of!(GenesisCoreState, memory), 2568);
-    assert_eq!(offset_of!(GenesisCoreState, manifest), 2688);
-    assert_eq!(offset_of!(GenesisCoreState, sleep_network), 3224);
-    assert_eq!(offset_of!(GenesisCoreState, ions), 3288);
-    assert_eq!(offset_of!(GenesisCoreState, checksum), 3412);
-    assert_eq!(offset_of!(GenesisCoreState, inference_signals), 3416);
+    assert_eq!(offset_of!(GenesisCoreState, zones), 2640);
+    assert_eq!(offset_of!(GenesisCoreState, memory), 2736);
+    assert_eq!(offset_of!(GenesisCoreState, manifest), 2856);
+    assert_eq!(offset_of!(GenesisCoreState, sleep_network), 3392);
+    assert_eq!(offset_of!(GenesisCoreState, ions), 3456);
+    assert_eq!(offset_of!(GenesisCoreState, checksum), 3580);
+    assert_eq!(offset_of!(GenesisCoreState, inference_signals), 3584);
 
     // The v3 layout is pinned too: it is the byte-exact description
     // migration decodes, so its offsets must not drift.
@@ -2873,7 +2873,7 @@ fn test_encoding_weight_is_discriminating() {
 fn test_v3_to_v4_migration_seeds_ions() {
     let v3 = GenesisCoreStateV3 {
         header: CoreStateHeader::new(1, 3296, 1_000),
-        neurochemicals: NeurochemicalVector::new(1_000),
+        neurochemicals: NeurochemicalVectorV5::from_current(&NeurochemicalVector::new(1_000)),
         zones: ActiveZones::new(1_000),
         memory: MemoryPointers::new(),
         manifest: RuntimeManifest::new(),
@@ -2919,5 +2919,75 @@ fn test_v3_to_v4_migration_seeds_ions() {
     assert!(
         state.ions.intracellular(IonId::Potassium) > state.ions.extracellular(IonId::Potassium),
         "K+ gradient must be inward"
+    );
+}
+
+/// Schema v5 → v6: the amino-acid precursor economy was appended to
+/// `NeurochemicalVector`, so every field after it moved by 168 bytes.
+/// This pins the same two properties the v3→v4 test does — the legacy
+/// struct really is the old byte layout, and widening it yields a
+/// valid current state whose economy starts invisible (capacity 1.0)
+/// rather than whatever the shifted bytes happened to contain.
+#[test]
+fn test_v5_to_v6_migration_seeds_amino_acids() {
+    let v5 = GenesisCoreStateV5 {
+        header: CoreStateHeader::new(1, 3480, 1_000),
+        neurochemicals: NeurochemicalVectorV5::from_current(&NeurochemicalVector::new(1_000)),
+        zones: ActiveZones::new(1_000),
+        memory: MemoryPointers::new(),
+        manifest: RuntimeManifest::new(),
+        sleep_network: genesis::state::sleep_network::INITIAL,
+        ions: IonState::new(),
+        checksum: 0,
+        inference_signals: InferenceSignals::new(),
+    };
+    // The legacy type must be exactly the historical layout: the
+    // checksum sat immediately after the ions block, with no
+    // amino-acid economy inside the vector.
+    assert_eq!(core::mem::offset_of!(GenesisCoreStateV5, checksum), 3412);
+    assert_eq!(core::mem::size_of::<GenesisCoreStateV5>(), 3480);
+    assert_eq!(
+        core::mem::size_of::<NeurochemicalVectorV5>(),
+        2416,
+        "the v5 vector must not carry the amino-acid tail"
+    );
+
+    let mut state = v5.into_current();
+    state
+        .migrate_state(5)
+        .expect("v5 → v6 migration should succeed");
+
+    assert_eq!(state.header.version, SCHEMA_VERSION);
+    assert_eq!(state.header.version, 6);
+    assert_eq!(
+        state.header.state_size as usize,
+        core::mem::size_of::<GenesisCoreState>()
+    );
+    assert!(state.verify().is_ok(), "migrated state should verify");
+
+    // The economy starts invisible: every synthesis capacity at the
+    // reference value and pools at their simulated fed equilibrium.
+    let aa = &state.neurochemicals.amino_acids;
+    assert!(
+        aa.capacity.iter().all(|&c| c == 1.0),
+        "migrated capacities should all be 1.0, got {:?}",
+        aa.capacity
+    );
+    for (i, &p) in aa.pools.iter().enumerate() {
+        assert!(
+            p > 0.0 && p <= 1.0,
+            "pool {i} should sit inside (0, 1], got {p}"
+        );
+    }
+
+    // And it must actually gate: starving tryptophan collapses the
+    // serotonin and melatonin capacities on the next tick.
+    let mut starved = state;
+    starved.neurochemicals.amino_acids.pools[0] = 0.0; // TRP
+    let levels = [0.0f32; NEUROCHEMICAL_COUNT];
+    starved.neurochemicals.amino_acids.tick(&levels, 1.0);
+    assert!(
+        starved.neurochemicals.amino_acids.capacity[NeurochemicalId::Serotonin as usize] < 0.5,
+        "TRP depletion must gate serotonin"
     );
 }

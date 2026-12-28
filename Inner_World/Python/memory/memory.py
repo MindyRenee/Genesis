@@ -48,7 +48,11 @@ import numpy as np
 from Inner_World.Python.brain_waves import SleepStage
 from Self_World.Python.genesis_client import GenesisClient
 from Self_World.Python.genesis_client.protocol import EMOTIONAL_TAG_SIZE
-from Self_World.Python.genesis_client.types import Episode, SimilarEpisode
+from Self_World.Python.genesis_client.types import (
+    Episode,
+    RecentEpisode,
+    SimilarEpisode,
+)
 from Self_World.Python.infrastructure.config import MemoryConfig
 
 from .systems import (
@@ -1338,6 +1342,17 @@ class MemorySystem:
             total_memories=total,
             is_first_interaction=self._is_first,
         )
+
+    def get_recent_episodes(
+        self, limit: int = 20, source_module: int | None = None
+    ) -> list[RecentEpisode]:
+        """Recent LTM episodes via the daemon client.
+
+        Exposes the client's episode listing under the memory facade so
+        duck-typed consumers (metamemory checks, self-study replay) can
+        read episodic recency without reaching through ``.client``.
+        """
+        return self.client.get_recent_episodes(limit=limit, source_module=source_module)
 
     def get_recent_topics(self, n: int = 5) -> list[str]:
         """Get topics from the last N conversation turns."""

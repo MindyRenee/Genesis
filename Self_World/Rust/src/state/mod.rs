@@ -3,21 +3,22 @@
 //! This module defines the single fixed-layout structure that holds
 //! Genesis's entire runtime state. See [`core_state::GenesisCoreState`].
 //!
-//! ## Schema v5 architecture
+//! ## Schema v6 architecture
 //!
 //! ```text
 //! ┌──────────────────────────────────────────────────────────────┐
-//! │                  GenesisCoreState (3480 bytes)                │
+//! │                  GenesisCoreState (3648 bytes)                │
 //! │  memory-mapped, lock-free readable, CRC32 checksummed         │
 //! │                                                               │
 //! │  ┌──────────────┐  ┌────────────────────────────────────────┐ │
-//! │  │   Header      │  │  NeurochemicalVector (2416 bytes)      │ │
+//! │  │   Header      │  │  NeurochemicalVector (2584 bytes)      │ │
 //! │  │  magic, ver,  │  │  18 chemicals × 56 bytes = 1008        │ │
 //! │  │  reserved, hb  │  │  18×18 coupling matrix = 1296          │ │
 //! │  └──────────────┘  │  effective levels, arousal, valence     │ │
 //! │                    │  plasticity gate, emergent phase        │ │
 //! │                    │  ACTH (HPA cascade), tonic/phasic       │ │
 //! │                    │  circadian oscillator (SCN model)       │ │
+//! │                    │  amino-acid precursor economy (164)     │ │
 //! │  ┌──────────────┐  └────────────────────────────────────────┘ │
 //! │  │ ActiveZones   │  ┌────────────────────────────────────────┐│
 //! │  │  task zone    │  │  MemoryPointers (120 bytes)             ││
@@ -50,6 +51,7 @@
 //!   a zero resting baseline (leaky integrators), produced only by the
 //!   maturation-gated CRH → ACTH → cortisol cascade.
 
+pub mod amino_acids;
 pub mod basal_forebrain;
 pub mod core_state;
 pub mod header;
@@ -57,6 +59,7 @@ pub mod inference;
 pub mod ions;
 pub mod legacy_v3;
 pub mod legacy_v4;
+pub mod legacy_v5;
 pub mod manifest;
 pub mod memory;
 pub mod neurochemical;
@@ -72,6 +75,7 @@ pub use header::{CoreStateHeader, MAGIC, SCHEMA_VERSION};
 pub use inference::InferenceSignals;
 pub use ions::{ION_COUNT, IonId, IonState};
 pub use legacy_v3::GenesisCoreStateV3;
+pub use legacy_v5::{GenesisCoreStateV5, NeurochemicalVectorV5};
 pub use manifest::{MAX_MODULES, ModuleEntry, ModuleId, ModuleStatus, RuntimeManifest};
 pub use memory::{MemoryPointers, WORKING_SET_SIZE};
 pub use neurochemical::{

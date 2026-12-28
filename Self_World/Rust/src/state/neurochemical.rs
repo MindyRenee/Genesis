@@ -67,6 +67,7 @@
 //! "flow mode" — flow emerges when dopamine, ACh, and NE are high while
 //! cortisol is low.
 
+use super::amino_acids::AminoAcidState;
 use super::basal_forebrain;
 use super::zones::MentalPhase;
 
@@ -1771,7 +1772,7 @@ pub const DEFAULT_COUPLING_MATRIX: CouplingMatrix = [
 /// cached effective levels, derived summary metrics, and the emergent
 /// mental phase.
 ///
-/// ## Layout (2416 bytes)
+/// ## Layout (2584 bytes)
 /// ```text
 /// offset  field              type                    size
 /// ------  -----              ----                    ----
@@ -1790,6 +1791,9 @@ pub const DEFAULT_COUPLING_MATRIX: CouplingMatrix = [
 ///2412    emergent_phase     u8                        1
 ///2413    active_region      u8                        1
 ///2414    _pad               [u8; 2]                   2
+///2416    amino_acids        AminoAcidState          164
+///2580    _pad_tail          [u8; 4]                   4
+///2584    TOTAL                                  2584 bytes
 /// ```
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
@@ -1857,8 +1861,17 @@ pub struct NeurochemicalVector {
     /// `set_active_region()` has no callers. It stays at `Default`
     /// unless something calls that setter directly.
     pub active_region: u8,
-    /// Alignment padding to reach 2416 bytes.
+    /// Alignment padding to reach the amino-acid block at offset 2416.
     pub _pad: [u8; 2],
+    /// Amino-acid precursor economy — tryptophan/tyrosine/
+    /// phenylalanine/histidine pools and the per-chemical synthesis
+    /// capacity gate. Appended at the tail: schema v6 grows this
+    /// struct, so the field order before it is frozen.
+    pub amino_acids: AminoAcidState,
+    /// Tail padding: `Neurochemical` carries a u64 timestamp, so this
+    /// vector is 8-byte aligned and 2416 + 164 = 2580 rounds up to
+    /// 2584 bytes.
+    pub _pad_tail: [u8; 4],
 }
 
 impl NeurochemicalVector {
@@ -1905,6 +1918,8 @@ impl NeurochemicalVector {
             emergent_phase: MentalPhase::Active as u8,
             active_region: 0, // default
             _pad: [0; 2],
+            amino_acids: AminoAcidState::new(),
+            _pad_tail: [0; 4],
         };
         vec.recompute_derived();
         vec
@@ -3039,6 +3054,23 @@ impl NeurochemicalVector {
                 *val = 0.0;
             }
         }
+        // Sanitize the amino-acid economy — a non-finite pool or
+        // capacity would silently corrupt every gated set-point.
+        for p in self.amino_acids.pools.iter_mut() {
+            if !p.is_finite() {
+                *p = crate::state::amino_acids::FED_LEVEL;
+            }
+        }
+        for c in self.amino_acids.capacity.iter_mut() {
+            if !c.is_finite() {
+                *c = 1.0;
+            }
+        }
+        for r in self.amino_acids.reference.iter_mut() {
+            if !r.is_finite() || *r <= 0.0 {
+                *r = 1.0;
+            }
+        }
 
         let homeostatic_rate = params.homeostatic_rate;
         // Damping is a velocity *retention* factor applied as
@@ -3053,6 +3085,21 @@ impl NeurochemicalVector {
         let dt = crate::state::sanitize::finite_or(params.dt, DT);
         let dt_scale = dt / DT;
         let coupling_scale = params.coupling_scale;
+
+        // ─── Amino-acid precursor economy ──────────────────────────
+        // Advance the LNAA pools and recompute per-chemical synthesis
+        // capacity. Runs before everything that reads a set-point:
+        // melatonin secretion, the homeostatic baselines, and the
+        // network release targets all gate on `amino_acids.capacity`.
+        // Feedback terms read this tick's pre-update levels — precursor
+        // kinetics are slow variables; one tick of lag is invisible.
+        {
+            let mut chem_levels = [0.0f32; NEUROCHEMICAL_COUNT];
+            for (i, chem) in self.chemicals.iter().enumerate() {
+                chem_levels[i] = chem.level;
+            }
+            self.amino_acids.tick(&chem_levels, dt);
+        }
 
         // ─── Circadian oscillator (SCN model) ──────────────────────
         //
@@ -3098,8 +3145,14 @@ impl NeurochemicalVector {
             // No eye, or darkness: nothing suppresses synthesis.
             1.0
         };
-        let mel_ss =
-            (MELATONIN_SECRETION_RATE * mel_factor * light_suppression) / MELATONIN_METABOLIC_RATE;
+        // Serotonin is melatonin's obligate precursor — when the
+        // tryptophan economy can't sustain 5-HT synthesis, the night
+        // signal is capped regardless of circadian drive.
+        let mel_ss = (MELATONIN_SECRETION_RATE
+            * mel_factor
+            * light_suppression
+            * self.amino_acids.capacity[mel_idx])
+            / MELATONIN_METABOLIC_RATE;
         // Exact decay e^{−k·dt} in f64: k·dt is ~1e-4 at the 200 ms
         // heartbeat, where f32 exp loses precision.
         let mel_decay = (-f64::from(MELATONIN_METABOLIC_RATE) * f64::from(dt)).exp() as f32;
@@ -3322,7 +3375,11 @@ impl NeurochemicalVector {
                 self.chemicals[i].velocity = 0.0;
                 continue;
             }
-            let homeostatic_baseline = circadian_baselines[i];
+            // Precursor gate: amino-acid-derived chemicals can only
+            // hold the fraction of their set-point their synthesis
+            // capacity supports. Capacity is 1.0 for everything else,
+            // so ungated chemicals are bit-identical to before.
+            let homeostatic_baseline = circadian_baselines[i] * self.amino_acids.capacity[i];
             let homeostatic_force = if is_melatonin {
                 0.0
             } else if is_stress_hormone {
@@ -3932,17 +3989,26 @@ impl NeurochemicalVector {
             };
             let (lc, vlpo, rem) = (net.lc, net.vlpo, net.rem);
             let adn_raw = self.chemicals[adn_idx].level;
+            // The network can only release what the precursors allow:
+            // a tryptophan-depleted raphe cannot sustain a serotonin
+            // target no matter what the sleep-wake populations say.
+            // Capacity is 1.0 for every ungated chemical, so only the
+            // amino-acid-derived targets (5-HT, NE, histamine) are
+            // scaled — ACh, GABA, and orexin are untouched.
+            let aa_cap = self.amino_acids.capacity;
             relax(
                 &mut self.chemicals[NeurochemicalId::Acetylcholine as usize],
                 basal_forebrain::release_target(lc, rem, adn_raw, params.expected_uncertainty),
             );
             relax(
                 &mut self.chemicals[NeurochemicalId::Serotonin as usize],
-                (SRT_BASE + SRT_FROM_LC * lc - SRT_FROM_REM * rem).clamp(0.0, 1.0),
+                (SRT_BASE + SRT_FROM_LC * lc - SRT_FROM_REM * rem).clamp(0.0, 1.0)
+                    * aa_cap[NeurochemicalId::Serotonin as usize],
             );
             relax(
                 &mut self.chemicals[NeurochemicalId::Norepinephrine as usize],
-                (NE_FROM_LC * lc - NE_FROM_REM * rem).clamp(0.0, 1.0),
+                (NE_FROM_LC * lc - NE_FROM_REM * rem).clamp(0.0, 1.0)
+                    * aa_cap[NeurochemicalId::Norepinephrine as usize],
             );
             relax(
                 &mut self.chemicals[NeurochemicalId::GABA as usize],
@@ -3951,11 +4017,11 @@ impl NeurochemicalVector {
             let wake_excess = ((lc - LC_SLEEP_FLOOR) / (LC_WAKE - LC_SLEEP_FLOOR)).clamp(0.0, 1.0);
             relax(
                 &mut self.chemicals[NeurochemicalId::Histamine as usize],
-                HIST_FROM_LC * wake_excess,
+                HIST_FROM_LC * wake_excess * aa_cap[NeurochemicalId::Histamine as usize],
             );
             relax(
                 &mut self.chemicals[NeurochemicalId::Orexin as usize],
-                OX_FROM_LC * wake_excess,
+                OX_FROM_LC * wake_excess * aa_cap[NeurochemicalId::Orexin as usize],
             );
         }
 
@@ -5092,8 +5158,11 @@ const _: () = {
     // CouplingMatrix (1296 bytes = 18×18×4)
     assert!(core::mem::size_of::<CouplingMatrix>() == 1296);
 
-    // NeurochemicalVector (2416 bytes)
-    assert!(core::mem::size_of::<NeurochemicalVector>() == 2416);
+    // NeurochemicalVector (2584 bytes — schema v6 appended the
+    // amino-acid precursor economy at the tail, plus 4 bytes of tail
+    // padding for the vector's 8-byte alignment)
+    assert!(core::mem::size_of::<NeurochemicalVector>() == 2584);
+    assert!(core::mem::size_of::<AminoAcidState>() == 164);
     assert!(offset_of!(NeurochemicalVector, chemicals) == 0);
     assert!(offset_of!(NeurochemicalVector, coupling_matrix) == 1008);
     assert!(offset_of!(NeurochemicalVector, effective_levels) == 2304);
@@ -5108,4 +5177,6 @@ const _: () = {
     assert!(offset_of!(NeurochemicalVector, circadian_dt) == 2408);
     assert!(offset_of!(NeurochemicalVector, emergent_phase) == 2412);
     assert!(offset_of!(NeurochemicalVector, active_region) == 2413);
+    assert!(offset_of!(NeurochemicalVector, amino_acids) == 2416);
+    assert!(offset_of!(NeurochemicalVector, _pad_tail) == 2580);
 };

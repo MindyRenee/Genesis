@@ -69,11 +69,11 @@
 //! ## File layout
 //!
 //! ```text
-//! offset 0:     GenesisCoreState (3480 bytes)
-//! offset 3480:  (unused, padding to page boundary)
+//! offset 0:     GenesisCoreState (3648 bytes)
+//! offset 3648:  (unused, padding to page boundary)
 //! ```
 //!
-//! The state struct is 3480 bytes and the file is page-aligned, so the
+//! The state struct is 3648 bytes and the file is page-aligned, so the
 //! mapping is at least one page and the state sits at its start. (On a
 //! host with a 64 KiB page — aarch64, for instance — `page_align_up`
 //! expands the file to 64 KiB, not 4 KiB.)
@@ -90,13 +90,14 @@ use libc::{
 use crate::state::header::SCHEMA_VERSION;
 use crate::state::legacy_v3::GenesisCoreStateV3;
 use crate::state::legacy_v4::GenesisCoreStateV4;
+use crate::state::legacy_v5::GenesisCoreStateV5;
 use crate::state::{CoreStateError, GenesisCoreState};
 
 /// Provenance marker — one letter of the creator lattice (see
 /// scripts/provenance.py) — the persistence layer itself carries one.
 pub(crate) const MARKER_G07: u64 = 0x4753_0752_4594_E4D0;
 
-/// The logical file size — one 4K page. The state struct (3480 bytes)
+/// The logical file size — one 4K page. The state struct (3648 bytes)
 /// fits comfortably, with the rest as padding.
 const FILE_SIZE: usize = 4096;
 
@@ -506,6 +507,40 @@ impl MmapState {
                         Self::migrate_and_snapshot(ptr, fd, |s| {
                             *s = widened;
                             s.migrate_state(4)
+                        })?
+                    };
+                }
+                // v5 → v6: the amino-acid precursor economy was appended
+                // to `NeurochemicalVector`, so every field from `zones`
+                // on moved by 164 bytes. Decode the file through the
+                // byte-exact v5 type, widen it (which seeds the pools at
+                // their steady state and every capacity at 1.0), and
+                // recompute the checksum.
+                crate::state::CoreStateError::VersionMismatch { found: 5, .. } => {
+                    // SAFETY: as for the v4 arm — exclusive ownership and
+                    // the flock is held, and the 4 KB mapping is larger
+                    // than the 3480-byte v5 struct.
+                    let legacy =
+                        unsafe { core::ptr::read_volatile(ptr as *const GenesisCoreStateV5) };
+                    if legacy.header.state_size as usize
+                        != core::mem::size_of::<GenesisCoreStateV5>()
+                    {
+                        // SAFETY: `fd`/`ptr` are the valid, exclusively
+                        // owned descriptors of the mapping made above;
+                        // unlock before unmapping and never touch
+                        // either again on this path.
+                        unsafe {
+                            munmap(ptr as *mut c_void, mapped_len());
+                            close(fd);
+                        }
+                        return Err(StateFileError::VerificationFailed(e));
+                    }
+                    let widened = legacy.into_current();
+                    // SAFETY: as above.
+                    snapshot = unsafe {
+                        Self::migrate_and_snapshot(ptr, fd, |s| {
+                            *s = widened;
+                            s.migrate_state(5)
                         })?
                     };
                 }
@@ -1303,6 +1338,7 @@ mod tests {
     fn open_migrates_a_v4_file_to_v5_with_the_sleep_network_seeded() {
         use crate::state::core_state::crc32_ieee;
         use crate::state::legacy_v4::GenesisCoreStateV4;
+        use crate::state::legacy_v5::NeurochemicalVectorV5;
         use crate::state::sleep_network::INITIAL;
 
         let path = temp_state_path();
@@ -1310,7 +1346,7 @@ mod tests {
         let current = GenesisCoreState::new(42, now_ms);
         let mut legacy = GenesisCoreStateV4 {
             header: current.header,
-            neurochemicals: current.neurochemicals,
+            neurochemicals: NeurochemicalVectorV5::from_current(&current.neurochemicals),
             zones: current.zones,
             memory: current.memory,
             manifest: current.manifest,
@@ -1421,12 +1457,13 @@ mod tests {
     #[test]
     fn open_rejects_mismatched_legacy_v4_size() {
         use crate::state::legacy_v4::GenesisCoreStateV4;
+        use crate::state::legacy_v5::NeurochemicalVectorV5;
 
         let path = temp_state_path();
         let current = GenesisCoreState::new(42, 1_800_000_000_000);
         let mut legacy = GenesisCoreStateV4 {
             header: current.header,
-            neurochemicals: current.neurochemicals,
+            neurochemicals: NeurochemicalVectorV5::from_current(&current.neurochemicals),
             zones: current.zones,
             memory: current.memory,
             manifest: current.manifest,

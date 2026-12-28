@@ -53,7 +53,7 @@ directives that feed back into the cognition engine.
 from __future__ import annotations
 
 import time
-from collections import deque
+from collections import Counter, deque
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import TYPE_CHECKING, Any
@@ -146,6 +146,10 @@ class Reflection:
         # (timestamp, valence, alertness)
         self._interaction_count = 0
         self._repetition_window: deque[str] = deque(maxlen=10)  # recent response intents
+        # Turn index of the last empty-LTM gap report — an empty store
+        # is a standing condition (fresh mind, quiet stretch), not a
+        # per-turn discovery, so it reports once per cooldown window.
+        self._last_memory_gap_turn = -(10**9)
 
         # ─── Recursive metacognitive model ───────────────────────
         # The generative model of its own cognitive processes. Predicts
@@ -379,8 +383,6 @@ class Reflection:
         # 60% was too low — answering questions naturally produces "inform"
         # responses, so a knowledge system will legitimately have 60%+ inform.
         # 70% only fires when the repetition is truly excessive.
-        from collections import Counter
-
         counts = Counter(self._repetition_window)
         most_common, count = counts.most_common(1)[0]
         if count > len(self._repetition_window) * 0.7:
@@ -517,19 +519,29 @@ class Reflection:
         recent_eps = None
         get_recent = getattr(memory, "get_recent_episodes", None)
         if callable(get_recent):
-            recent_eps = get_recent(5)
+            try:
+                recent_eps = get_recent(5)
+            except Exception:  # noqa: BLE001 — episodic read is best-effort
+                return None
         elif hasattr(memory, "recent_episodes"):
-            recent_eps = memory.recent_episodes
+            attr = memory.recent_episodes
+            recent_eps = attr() if callable(attr) else attr
         if recent_eps is None:
             return None
         if not recent_eps and state.perception.topics:
-            topic = state.perception.topics[0]
+            # The check is global emptiness, not topic relevance — say
+            # so honestly, and don't re-report a standing condition
+            # every turn (casual conversation legitimately writes no
+            # LTM episodes; only facts/errors/skills/volition do).
+            if self._interaction_count - self._last_memory_gap_turn < 10:
+                return None
+            self._last_memory_gap_turn = self._interaction_count
             return Insight(
                 type="gap",
-                content=f"no recent episodic memory for '{topic}'",
+                content="no recent episodic memories stored yet",
                 confidence=0.6,
                 actionable=True,
-                action=f"consolidate experience about {topic}",
+                action="consolidate experience into long-term memory",
             )
         return None
 
@@ -657,8 +669,6 @@ class Reflection:
             return "hasn't reflected on anything yet"
 
         parts = [f"{len(self.insights)} insights across {self._interaction_count} interactions"]
-
-        from collections import Counter
 
         type_counts = Counter(i.type for i in list(self.insights))
         for type_, count in type_counts.most_common():
@@ -1066,14 +1076,14 @@ class ErrorMonitor:
         # Recent errors contribute more (exponential decay by recency)
         total_signal = 0.0
         for i, error in enumerate(reversed(self._errors)):
+            if i >= 10:  # only consider last 10 errors
+                break
             if not error.is_error:
                 continue
             # Recency weight: most recent error has weight 1.0,
             # older errors decay exponentially
             recency_weight = 0.9**i
             total_signal += error.error_magnitude * recency_weight
-            if i >= 10:  # only consider last 10 errors
-                break
 
         return min(1.0, total_signal)
 
@@ -1110,7 +1120,10 @@ class ErrorMonitor:
                 Default "decision"; use "inhibition" for caught-about-
                 to-say-it self-corrections.
         """
-        self._caution_level = min(self.max_caution, self._caution_level + amount)
+        self._caution_level = min(
+            self.max_caution,
+            max(self.min_caution, self._caution_level + amount),
+        )
         self._channel_demand[channel] = self._channel_demand.get(channel, 0.0) + amount
 
     def expected_value_of_control(self) -> dict[str, float]:
@@ -1169,6 +1182,8 @@ class ErrorMonitor:
         Args:
             dt: Time step.
         """
+        if dt <= 0:
+            return
         if self._caution_level > self.min_caution:
             self._caution_level = max(
                 self.min_caution,
@@ -1238,8 +1253,6 @@ class ErrorMonitor:
         self._last_error = None
         self.error_count = 0
         self.cumulative_error_signal = 0.0
-        for channel in self._channel_demand:
-            self._channel_demand[channel] = 0.0
         for channel in self._channel_demand:
             self._channel_demand[channel] = 0.0
 

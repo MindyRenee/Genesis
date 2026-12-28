@@ -13,32 +13,38 @@
 //! - **Versioned**: magic bytes + schema version detect format mismatches.
 //! - **Checksummed**: CRC32 detects corruption from crashes mid-write.
 //!
-//! ## Schema v5 layout (3480 bytes)
+//! ## Schema v6 layout (3648 bytes)
 //!
 //! ```text
 //! offset  field             type                size
 //! ------  -----             ----                ----
 //!   0     header            CoreStateHeader      56
-//!  56     neurochemicals    NeurochemicalVector 2416
-//! 2472    zones             ActiveZones          96
-//! 2568    memory            MemoryPointers      120
-//! 2688    manifest          RuntimeManifest     536
-//! 3224    sleep_network     SleepState           64
-//! 3288    ions              IonState            124
-//! 3412    checksum          u32                   4
-//! 3416    inference_signals InferenceSignals      64
-//! 3480    TOTAL                                  3480 bytes
+//!  56     neurochemicals    NeurochemicalVector 2584
+//! 2640    zones             ActiveZones          96
+//! 2736    memory            MemoryPointers      120
+//! 2856    manifest          RuntimeManifest     536
+//! 3392    sleep_network     SleepState           64
+//! 3456    ions              IonState            124
+//! 3580    checksum          u32                   4
+//! 3584    inference_signals InferenceSignals      64
+//! 3648    TOTAL                                  3648 bytes
 //! ```
 //!
-//! Schema v5 inserted the sleep-wake network ahead of `ions`. Schema
-//! v4 had inserted `ions` ahead of the checksum, so both v3 and v4
-//! files are decoded through their byte-exact legacy types and widened
-//! rather than reinterpreted in place. The sleep network and ion block
-//! sit *inside* the CRC32 region because they are authoritative state,
-//! not derived: dropping them would reset the body's sleep pressure or
-//! the cell's resting state on every restart.
+//! Schema v6 appended the amino-acid precursor economy to
+//! `NeurochemicalVector`, growing it from 2416 to 2584 bytes (164 of
+//! state plus 4 of tail padding for the vector's 8-byte alignment)
+//! and shifting every later field by 168. Schema v5 inserted the
+//! sleep-wake network ahead of `ions`; v4 had inserted `ions` ahead
+//! of the checksum — so v3, v4, and v5 files are all decoded through
+//! their byte-exact legacy types and widened rather than reinterpreted
+//! in place (v3 and v4 share the v5 vector layout via
+//! [`super::legacy_v5::NeurochemicalVectorV5`]). The sleep network,
+//! ion block, and amino-acid pools sit *inside* the CRC32 region
+//! because they are authoritative state, not derived: dropping them
+//! would reset the body's sleep pressure, the cell's resting state,
+//! or her metabolic precursors on every restart.
 //!
-//! That's ~3.4 KB — fits in a single 4 KB page with room to spare.
+//! That's ~3.6 KB — fits in a single 4 KB page with room to spare.
 //!
 //! The tail is `inference_signals`, sized to exactly
 //! `size_of::<InferenceSignals>()` so that adding a signal field
@@ -103,9 +109,10 @@ use super::zones::ActiveZones;
 /// bump), and it still occupies exactly 64 bytes at the end of the
 /// struct.
 ///
-/// `inference_signals` now starts at 3416, after the checksum that
-/// follows the schema-v5 sleep network and schema-v4 ion block, and
-/// ends at 3416 + 64 = 3480, which is the struct's size exactly.
+/// `inference_signals` now starts at 3584, after the checksum that
+/// follows the schema-v5 sleep network, schema-v4 ion block, and the
+/// schema-v6-grown neurochemical vector, and ends at 3584 + 64 = 3648,
+/// which is the struct's size exactly.
 pub const RESERVED_BYTES: usize = 64;
 
 /// The struct size under schema v3 before [`InferenceSignals`] gained
@@ -476,6 +483,20 @@ impl GenesisCoreState {
                 self.checksum = self.compute_checksum();
                 Ok(())
             }
+            // v5 → v6: the amino-acid precursor economy was appended to
+            // `NeurochemicalVector`, growing it by 164 bytes and moving
+            // every later field. The caller widened the v5 layout (see
+            // `GenesisCoreStateV5::into_current` / `NeurochemicalVectorV5`),
+            // which seeds the pools at their simulated steady state and
+            // every synthesis capacity at 1.0 — the economy is invisible
+            // until a precursor actually runs short. Here we restamp the
+            // version and size and recompute the checksum.
+            5 => {
+                self.header.version = SCHEMA_VERSION;
+                self.header.state_size = Self::SIZE as u32;
+                self.checksum = self.compute_checksum();
+                Ok(())
+            }
             // Unknown version: cannot migrate
             v => Err(CoreStateError::VersionMismatch {
                 expected: SCHEMA_VERSION,
@@ -830,17 +851,23 @@ const _: () = {
     // checksum, which moved the signals block to 3352. Schema v5 inserted
     // the 64-byte sleep network ahead of the checksum, so the signals block
     // now sits at 3416 and ends at 3416 + 64 = 3480, the struct's size.
+    // Schema v6 grew NeurochemicalVector by the 164-byte amino-acid
+    // precursor economy plus 4 bytes of tail padding (the vector is
+    // 8-byte aligned), moving every later field by 168:
+    // zones 2472→2640, memory 2568→2736, manifest 2688→2856,
+    // sleep_network 3224→3392, ions 3288→3456, checksum 3412→3580,
+    // inference_signals 3416→3584, total 3480→3648.
     assert!(core::mem::size_of::<GenesisCoreState>() <= 4096);
     assert!(offset_of!(GenesisCoreState, header) == 0);
     assert!(offset_of!(GenesisCoreState, neurochemicals) == 56);
-    assert!(offset_of!(GenesisCoreState, zones) == 2472);
-    assert!(offset_of!(GenesisCoreState, memory) == 2568);
-    assert!(offset_of!(GenesisCoreState, manifest) == 2688);
-    assert!(offset_of!(GenesisCoreState, sleep_network) == 3224);
-    assert!(offset_of!(GenesisCoreState, ions) == 3288);
-    assert!(offset_of!(GenesisCoreState, checksum) == 3412);
-    assert!(core::mem::size_of::<GenesisCoreState>() == 3480);
-    assert!(offset_of!(GenesisCoreState, inference_signals) == 3416);
+    assert!(offset_of!(GenesisCoreState, zones) == 2640);
+    assert!(offset_of!(GenesisCoreState, memory) == 2736);
+    assert!(offset_of!(GenesisCoreState, manifest) == 2856);
+    assert!(offset_of!(GenesisCoreState, sleep_network) == 3392);
+    assert!(offset_of!(GenesisCoreState, ions) == 3456);
+    assert!(offset_of!(GenesisCoreState, checksum) == 3580);
+    assert!(core::mem::size_of::<GenesisCoreState>() == 3648);
+    assert!(offset_of!(GenesisCoreState, inference_signals) == 3584);
     // `compute_checksum` locates the checksum field with
     // `offset_of!(Self, checksum)` and region 2 as `48..<that offset>`
     // — it no longer derives either from `RESERVED_BYTES`. What

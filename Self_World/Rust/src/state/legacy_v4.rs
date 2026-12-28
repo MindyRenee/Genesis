@@ -14,9 +14,9 @@ use super::core_state::GenesisCoreState;
 use super::header::CoreStateHeader;
 use super::inference::InferenceSignals;
 use super::ions::IonState;
+use super::legacy_v5::NeurochemicalVectorV5;
 use super::manifest::RuntimeManifest;
 use super::memory::MemoryPointers;
-use super::neurochemical::NeurochemicalVector;
 use super::sleep_network;
 use super::zones::ActiveZones;
 
@@ -26,8 +26,10 @@ use super::zones::ActiveZones;
 pub struct GenesisCoreStateV4 {
     /// Identity and versioning header.
     pub header: CoreStateHeader,
-    /// 18-chemical coupled neurochemical dynamics.
-    pub neurochemicals: NeurochemicalVector,
+    /// 18-chemical coupled neurochemical dynamics (2416 bytes — the
+    /// v5 vector layout, which v4 shares; schema v6 appended the
+    /// amino-acid economy, so this decodes through the legacy type).
+    pub neurochemicals: NeurochemicalVectorV5,
     /// Active task zone, emergent phase, and subcognitive flags.
     pub zones: ActiveZones,
     /// Memory store pointers and emotional gating weights.
@@ -49,7 +51,7 @@ impl GenesisCoreStateV4 {
     pub fn into_current(self) -> GenesisCoreState {
         GenesisCoreState {
             header: self.header,
-            neurochemicals: self.neurochemicals,
+            neurochemicals: self.neurochemicals.into_current(),
             zones: self.zones,
             memory: self.memory,
             manifest: self.manifest,

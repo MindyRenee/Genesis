@@ -6365,7 +6365,13 @@ class FrontalLobe:
     ) -> list[Insight]:
         """Stages 10–10.6: reflect, error monitor, caution adjustments."""
         # 10. Reflect on the interaction
-        insights = self.reflection.reflect(state, response)
+        core = self._last_core_state
+        insights = self.reflection.reflect(
+            state,
+            response,
+            memory=self.memory,
+            chemicals=core.chemicals if core is not None and core.chemicals else None,
+        )
         self._process_insights(insights, emotion)
 
         # ── 10.5 Error monitor — detect prediction errors and mistakes ──
