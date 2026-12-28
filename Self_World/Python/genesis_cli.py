@@ -1646,7 +1646,7 @@ def _cmd_register_face(mind: Mind, rest: str) -> str:
 
     # Convert to RGB if needed
     if frame.ndim == 3 and frame.shape[2] != 3:
-        from Self_World.Python.vision import yuyv_to_rgb
+        from Self_World.Python.occipital_lobe.vision import yuyv_to_rgb
 
         rgb = yuyv_to_rgb(frame)
     else:
@@ -3730,6 +3730,11 @@ def _setup_ambient_listener(
     """Start the ambient microphone listener if available."""
     handler = AmbientHandler(mind, voice)
     listener = AmbientListener(callback=handler.handle, is_speaking=lambda: voice.is_speaking)
+    # The thalamic relay gates transcription, not capture: while the
+    # gate is closed (established sleep — N1 exempt in a session)
+    # Vosk inference is skipped; the handler's own gate remains the
+    # authority for anything that does get through.
+    listener.relay_open = lambda: not mind.thalamic_gate_closed
     if listener.available:
         if listener.start():
             # Exposed for /world's "recently heard" readout.
@@ -4470,7 +4475,7 @@ def main() -> int:
     # one paced queue.
     from Outer_World.Python.discord.channel import Channel
 
-    channel = Channel.from_env()
+    channel = Channel.from_env(offline=args.offline)
     feed_handler, real_stderr = _attach_session_mirror(
         channel.feed if channel is not None else None
     )

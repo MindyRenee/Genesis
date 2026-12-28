@@ -75,18 +75,18 @@ from Self_World.Python.infrastructure.paths import code_root
 from Self_World.Python.insula.system_monitor import SystemMonitor
 from Self_World.Python.journal import CognitiveJournal, set_active
 from Self_World.Python.limbic_system.limbic import LimbicSystem
-from Self_World.Python.parietal_lobe.parietal import ParietalLobe
-from Self_World.Python.parietal_lobe.visual_spacetime import (
+from Self_World.Python.occipital_lobe.vision import Vision
+from Self_World.Python.occipital_lobe.visual_cortex import VisualCortex
+from Self_World.Python.occipital_lobe.visual_spacetime import (
     VisualSpacetimeBridge,
     egocentric_projection,
 )
+from Self_World.Python.parietal_lobe.parietal import ParietalLobe
 from Self_World.Python.perception import FaceRecognizer
 from Self_World.Python.sleep.inner_life import InnerLife
 from Self_World.Python.temporal_lobe.base import Language
 from Self_World.Python.temporal_lobe.temporal import TemporalLobe
 from Self_World.Python.thalamus.relay import Thalamus
-from Self_World.Python.vision import Vision
-from Self_World.Python.visual_cortex import VisualCortex
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -232,7 +232,7 @@ class Mind(
         # queue. The channel itself is held by OuterEnvironment below.
         from Outer_World.Python.discord.channel import Channel
 
-        channel = channel if channel is not None else Channel.from_env()
+        channel = channel if channel is not None else Channel.from_env(offline=self._offline)
 
         # Self-model — who Genesis is
         self.self_model = SelfModel(born_at=int(time.time() * 1000))
@@ -573,6 +573,25 @@ class Mind(
         listener = getattr(getattr(self.world, "channel", None), "listener", None)
         if listener is not None:
             listener.is_awake = lambda: not self.is_resting
+        # Connectivity is a live boundary too: while the learner's
+        # probe reports no network, the page's poster holds its queue
+        # instead of burning a request per line, and the ear skips
+        # its polls. Both resume on their own when the probe heals —
+        # deferral, not teardown.
+        channel_obj = getattr(self.world, "channel", None)
+        if channel_obj is not None:
+
+            def _net_offline() -> bool:
+                try:
+                    return self._offline or self.learner.is_offline
+                except Exception:  # noqa: BLE001
+                    return self._offline
+
+            feed_obj = getattr(channel_obj, "feed", None)
+            if feed_obj is not None:
+                feed_obj.is_offline = _net_offline
+            if listener is not None:
+                listener.is_offline = _net_offline
         # The arcade — games offered in her world (official ARC-AGI-3
         # API plus the local Kaggle Game Arena shelf). She chooses when
         # to play; boards and moves flow back through the world into
@@ -601,16 +620,27 @@ class Mind(
         # Offline is a boundary on every path, not only the acting
         # loop: net-scoped tools are vetoed at the registry itself so
         # no caller — volition, agency, or a conversation fallback —
-        # reaches the network in offline mode.
-        if self._offline:
-            _NET_TOOLS = {
-                "web_search",
-                "web_fetch",
-                "web_lookup",
-            }
-            get_tools().gate = lambda intent: (
-                "offline" if intent.split(" ", 1)[0] in _NET_TOOLS else None
-            )
+        # reaches the network while she is offline. The check is
+        # live, not the boot-time flag: the learner's connectivity
+        # probe and observed failures decide per call, so a session
+        # that starts online still gates once the network is gone,
+        # and --offline pins it shut from the start.
+        _NET_TOOLS = {
+            "web_search",
+            "web_fetch",
+            "web_lookup",
+        }
+
+        def _net_gate(intent: str) -> str | None:
+            if intent.split(" ", 1)[0] not in _NET_TOOLS:
+                return None
+            try:
+                offline = self._offline or self.learner.is_offline
+            except Exception:  # noqa: BLE001 — a broken probe must not
+                offline = self._offline  # break the tool path
+            return "offline" if offline else None
+
+        get_tools().gate = _net_gate
 
         # The cardiac control center — the medullary organ that reads
         # the body's carrier pulse (daemon field probe), drives

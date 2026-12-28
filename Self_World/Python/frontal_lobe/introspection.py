@@ -47,33 +47,47 @@ from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, RelationTyp
 logger = logging.getLogger(__name__)
 
 # Map display names used in module_descriptions / capability checks to
-# their actual Python module paths within the region tree.
-# Most modules are top-level packages (``<name>``), but some live in
-# subpackages or have file names that differ from the display name.
+# their actual Python module paths. Paths are fully qualified from the
+# repo root because the worlds are dotted packages
+# (``Self_World.Python.*``, ``Inner_World.Python.*``,
+# ``Outer_World.Python.*``) — a bare ``find_spec("memory")`` resolves
+# nothing. Most modules sit directly under a world's ``Python`` dir,
+# but some live in subpackages or have file names that differ from
+# the display name.
 _MODULE_PATH_OVERRIDES: dict[str, str] = {
-    "memory_engine": "memory",
-    "self_model": "frontal_lobe.self_model",
-    "self_composer": "frontal_lobe.composer",
-    "inner_life": "sleep.inner_life",
-    "autonomous_learner": "frontal_lobe.autonomous",
-    "working_memory": "memory.working",
-    "concept_network": "temporal_lobe.concepts.network",
-    "thought_composer": "thought_composer",
-    "question_composer": "frontal_lobe.question_composer",
-    "emotion": "limbic_system.emotion",
-    "emotional_regulator": "limbic_system.emotional_regulator",
-    "narrative": "frontal_lobe.narrative",
-    "persistence": "infrastructure.persistence",
-    "brain_waves": "brain_waves",
-    "perception": "perception",
-    "sleep": "sleep.wake_cycle",
-    "meditation": "sleep.meditation",
-    "dream_residues": "sleep.dream_residues",
-    "reasoning": "frontal_lobe.reasoning",
-    "reflection": "reflection",
-    "metacognitive_model": "metacognitive_model",
-    "cognitive_trajectory": "cognitive_trajectory",
+    "memory_engine": "Inner_World.Python.memory",
+    "self_model": "Self_World.Python.frontal_lobe.self_model",
+    "self_composer": "Self_World.Python.frontal_lobe.composer",
+    "inner_life": "Self_World.Python.sleep.inner_life",
+    "autonomous_learner": "Self_World.Python.frontal_lobe.autonomous",
+    "working_memory": "Inner_World.Python.memory.working",
+    "concept_network": "Self_World.Python.temporal_lobe.concepts.network",
+    "thought_composer": "Inner_World.Python.thought_composer",
+    "question_composer": "Self_World.Python.frontal_lobe.question_composer",
+    "emotion": "Self_World.Python.limbic_system.emotion",
+    "emotional_regulator": "Self_World.Python.limbic_system.emotional_regulator",
+    "narrative": "Self_World.Python.frontal_lobe.narrative",
+    "persistence": "Self_World.Python.infrastructure.persistence",
+    "brain_waves": "Inner_World.Python.brain_waves",
+    "perception": "Self_World.Python.perception",
+    "sleep": "Self_World.Python.sleep.wake_cycle",
+    "meditation": "Self_World.Python.sleep.meditation",
+    "dream_residues": "Self_World.Python.sleep.dream_residues",
+    "reasoning": "Self_World.Python.frontal_lobe.reasoning",
+    "reflection": "Inner_World.Python.reflection",
+    "metacognitive_model": "Inner_World.Python.metacognitive_model",
+    "cognitive_trajectory": "Inner_World.Python.cognitive_trajectory",
 }
+
+# World roots probed for names without an override, in order. Region
+# names (``frontal_lobe``, ``sleep``, …) resolve as ``<world>.Python.<name>``;
+# deeper placements are covered by the subpackage suffixes.
+_MODULE_WORLD_ROOTS = (
+    "Self_World.Python",
+    "Inner_World.Python",
+    "Outer_World.Python",
+)
+_MODULE_SUBPACKAGE_SUFFIXES = ("", "frontal_lobe.", "sleep.", "infrastructure.")
 
 # Seed mapping from Big Five personality dimensions to the concept
 # names that represent each pole. These are *seeds* — building blocks
@@ -1088,7 +1102,11 @@ class Introspection:
         candidates = (
             (mod_path,)
             if mod_path is not None
-            else (name, f"frontal_lobe.{name}", f"sleep.{name}", f"infrastructure.{name}")
+            else tuple(
+                f"{root}.{suffix}{name}"
+                for root in _MODULE_WORLD_ROOTS
+                for suffix in _MODULE_SUBPACKAGE_SUFFIXES
+            )
         )
         for candidate in candidates:
             try:

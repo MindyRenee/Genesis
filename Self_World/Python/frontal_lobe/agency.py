@@ -629,6 +629,21 @@ class ActingLoop:
 
     # ─── Intention handlers ──────────────────────────────────────────
 
+    def _offline_now(self) -> bool:
+        """Live connectivity read: the boot flag OR the learner's
+        probe/observed state. A session that starts online still goes
+        quiet once the network is gone; --offline stays the hard pin.
+        """
+        if self.offline:
+            return True
+        learner = self.learner
+        if learner is None:
+            return False
+        try:
+            return bool(learner.is_offline)
+        except Exception:  # noqa: BLE001
+            return False
+
     def _execute_learn(self, intention: Intention, result: ActingResult) -> None:
         """Fill a knowledge gap: lookup → (online) search → fetch → integrate."""
         topic = strip_sense_suffix(intention.target).lower().strip()
@@ -668,7 +683,7 @@ class ActingLoop:
             except Exception as e:  # noqa: BLE001
                 logger.debug(f"frontal_lobe.agency._execute_learn: {e!r}")
 
-        if self.offline or edges >= 2:
+        if self._offline_now() or edges >= 2:
             result.success = bool(result.discoveries)
             return
 
@@ -1013,7 +1028,7 @@ class ActingLoop:
         if scope not in scopes:
             result.steps.append(StepOutcome(tool, False, f"bad scope {scope}"))
             return None
-        if scope == "net" and self.offline:
+        if scope == "net" and self._offline_now():
             result.steps.append(StepOutcome(tool, False, "offline"))
             return None
         if scope in _SCOPE_ROOTS:

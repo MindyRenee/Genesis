@@ -8,8 +8,21 @@ The occipital lobe is the visual cortex. It receives the eye's
 retinal signal through the lateral geniculate nucleus of the
 thalamus and extracts form, motion, color, and depth. In Genesis
 the afferent path is ``sight.optic_nerve`` — the mind's end of the
-body's optic nerve — and the higher interpretation lives downstream
-in ``vision`` and ``visual_cortex``.
+body's optic nerve — and everything downstream of it lives here:
+
+- ``vision`` — the ``Vision`` organ: thalamic gate, frame capture,
+  the mathematical eye, scene assembly, and integration into
+  memory, chemistry, and brain waves.
+- ``visual_cortex`` — the learned ventral "what" stream (VTC).
+- ``epipolar`` — MSTd two-view geometry: self-motion, heading,
+  parallax depth.
+- ``motion`` — MT/V5 optic flow between consecutive frames.
+- ``saliency`` — LIP topographic saliency map and attentional
+  selection (the dorsal "where" stream's priority map).
+- ``visual_spacetime`` — the calibrated bridge from visual geometry
+  into the shared self/inner/outer causal workspace.
+- ``object_recognition`` — IT cortex: YOLOv5s object detection.
+- ``recognition`` — FFA: YuNet detection + SFace face embeddings.
 """
 
 from __future__ import annotations
@@ -33,5 +46,13 @@ def __getattr__(name: str) -> ModuleType:
 
 
 __all__ = [
+    "epipolar",
+    "motion",
+    "object_recognition",
+    "recognition",
+    "saliency",
     "sight",
+    "vision",
+    "visual_cortex",
+    "visual_spacetime",
 ]

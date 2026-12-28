@@ -623,6 +623,16 @@ Modules homed in or used by this subsystem:
 
 from __future__ import annotations
 
+from ..occipital_lobe.object_recognition import (
+    COCO_CLASSES as COCO_CLASSES,
+)
+from ..occipital_lobe.object_recognition import (
+    DetectedObject as DetectedObject,
+)
+from ..occipital_lobe.object_recognition import (
+    ObjectRecognizer as ObjectRecognizer,
+)
+
 # Internal modules — the auditory cortex (A1) and inferotemporal
 # object recognition (the ventral "what" stream's endpoint). These
 # are genuinely temporal-subsystem code, so they stay eager —
@@ -632,15 +642,6 @@ from .auditory import AuditoryCortex as AuditoryCortex
 from .auditory import SoundEvent as SoundEvent
 from .mtl_bridge import MemoryBridge as MemoryBridge
 from .mtl_bridge import TrainingExample as TrainingExample
-from .object_recognition import (
-    COCO_CLASSES as COCO_CLASSES,
-)
-from .object_recognition import (
-    DetectedObject as DetectedObject,
-)
-from .object_recognition import (
-    ObjectRecognizer as ObjectRecognizer,
-)
 from .vtc import VTCFeatureSpace as VTCFeatureSpace
 
 # The eager names stay in a literal list so static checkers

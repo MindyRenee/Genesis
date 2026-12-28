@@ -145,6 +145,12 @@ class AmbientListener:
         self.silence_threshold = silence_threshold
         self.min_utterance_len = min_utterance_len
         self._is_speaking = is_speaking
+        # Optional ``() -> bool`` the session installs: False while
+        # the thalamic relay is closed (established sleep). Capture
+        # continues — the ear still transduces — but Vosk inference
+        # is skipped, so a sleeping mind doesn't pay ~20% of a core
+        # to discard every utterance at the handler.
+        self.relay_open: Callable[[], bool] | None = None
 
         self._running = False
         self._thread: threading.Thread | None = None
@@ -349,6 +355,15 @@ class AmbientListener:
             # hearing her own TTS output and looping back.
             if self._is_speaking is not None and self._is_speaking():
                 return
+
+            # Closed relay — established sleep. The handler would
+            # drop every utterance anyway; skip the inference entirely.
+            if self.relay_open is not None:
+                try:
+                    if not self.relay_open():
+                        return
+                except Exception:  # noqa: BLE001 — a broken gate must
+                    pass  # not deafen her; process the block
 
             # Energy gate: compute RMS on the int16 samples and skip
             # Vosk processing for silence. This avoids running the

@@ -63,12 +63,16 @@ class Channel:
         )
 
     @classmethod
-    def from_env(cls) -> Channel | None:
+    def from_env(cls, offline: bool = False) -> Channel | None:
         """Open her page when a channel webhook is configured.
 
         Returns None without ``GENESIS_DISCORD_WEBHOOK`` — there is
-        no page then, and the world holds no channel.
+        no page then, and the world holds no channel. ``offline``
+        means the same: no page, no ear, no guide post — a session
+        that must make zero network calls has no channel at all.
         """
+        if offline:
+            return None
         feed = DiscordFeed.from_env()
         if feed is None:
             return None

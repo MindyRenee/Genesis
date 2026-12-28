@@ -71,7 +71,7 @@ import time
 import urllib.error
 import urllib.request
 from collections import deque
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from typing import Any
 
 from Self_World.Python.genesis_client.threads import named_thread
@@ -111,6 +111,10 @@ _BACKOFF_CAP = 60.0
 # once. Transient failures never disable the feed — retries continue
 # at the backoff cap until the channel answers.
 _OUTAGE_NOTICE = 20
+# How often the poster re-checks the shared connectivity probe while
+# offline — short enough that reconnection resumes promptly, long
+# enough that a dead network costs nothing per tick.
+_OFFLINE_POLL = 2.0
 # Seconds the poster waits after the first queued line for more of the
 # same kind to arrive, so a burst coalesces into one message.
 _COALESCE_WINDOW = 0.15
@@ -337,6 +341,11 @@ class DiscordFeed:
         # Set at the drain deadline — in-flight requests poll it so a
         # wedged urlopen expires *with* the flush grace, not after.
         self._abandon = Pulse()
+        # Live connectivity check, attached by the mind once the
+        # learner exists: while it reports offline the poster holds
+        # its queue instead of paying a bounded request per item
+        # against a dead network. None means always-post.
+        self.is_offline: Callable[[], bool] | None = None
         # Armed by close() itself, under the cond: the flush grace is
         # measured from the close call, not from whenever the poster
         # first notices — a request parked through the abandon must
@@ -477,6 +486,20 @@ class DiscordFeed:
         self._queue.append(("live_text", author, text))
         self._cond.notify()
 
+    def _offline(self) -> bool:
+        """True while the shared connectivity check reports no network.
+
+        A broken check reads as online — the per-post failure path
+        already owns that case; this gate only skips work when the
+        probe is sure.
+        """
+        if self.is_offline is None:
+            return False
+        try:
+            return bool(self.is_offline())
+        except Exception:  # noqa: BLE001
+            return False
+
     # ── Poster thread ────────────────────────────────────────────────
 
     def _run(self) -> None:
@@ -485,6 +508,11 @@ class DiscordFeed:
             drain_deadline = self._drain_deadline
             if drain_deadline is not None and time.monotonic() > drain_deadline:
                 return
+            if self._offline():
+                # Hold the queue — messages wait for reconnection
+                # rather than failing one bounded request each.
+                self._cond.wait_for(lambda: self._closing or self._disabled, timeout=_OFFLINE_POLL)
+                continue
             batch = self._take_batch()
             if batch is None:
                 return

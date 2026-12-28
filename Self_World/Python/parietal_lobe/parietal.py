@@ -7,11 +7,11 @@ live here.
 
 from __future__ import annotations
 
+from Self_World.Python.occipital_lobe.saliency import SaliencyMap
 from Self_World.Python.parietal_lobe.abstract_reasoning import AbstractReasoner
 from Self_World.Python.parietal_lobe.attention import AttentionSystem
 from Self_World.Python.parietal_lobe.correspondence import CorrespondenceLedger
 from Self_World.Python.parietal_lobe.math import ParietalMath
-from Self_World.Python.parietal_lobe.saliency import SaliencyMap
 from Self_World.Python.parietal_lobe.situation_model import SituationModel
 from Self_World.Python.parietal_lobe.spatial_imagery import SpatialImagery
 from Self_World.Python.parietal_lobe.structure import StructurePerceiver, discover_structure

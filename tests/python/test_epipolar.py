@@ -10,7 +10,7 @@ kinds the processor reports (still / turn / travel / unresolved).
 import numpy as np
 import pytest
 
-from Self_World.Python.parietal_lobe import epipolar as ep
+from Self_World.Python.occipital_lobe import epipolar as ep
 
 _H, _W = 240, 320
 

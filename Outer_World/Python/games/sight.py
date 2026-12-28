@@ -49,7 +49,7 @@ def _palette_hsv() -> tuple[tuple[float, float, float], ...]:
     if _PALETTE_HSV is None:
         import colorsys
 
-        from Self_World.Python.vision import name_color
+        from Self_World.Python.occipital_lobe.vision import name_color
 
         _PALETTE_HSV = tuple(colorsys.rgb_to_hsv(*(c / 255 for c in rgb)) for rgb in PALETTE)
         _COLOR_NAMES = tuple(name_color(h * 360, s, v) for h, s, v in _PALETTE_HSV)

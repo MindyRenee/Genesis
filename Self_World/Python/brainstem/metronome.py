@@ -801,12 +801,15 @@ class MetronomeMixin:
             self._poll_body_sensors(channel)
             # Corticothalamic feedback — the layer-6 V1→dLGN gain the
             # mind keeps on the thalamic relay, refreshed on the same
-            # gate as the body poll. Recent seeing raises it, decay
-            # lets it lapse; the body clamps it into what the sleep
-            # stage permits, so it can never open a gate NREM closed.
+            # gate as the body poll. The ambient stream ticks first so
+            # the gain reflects this frame's drive, not the last
+            # look's; recent seeing raises it, decay lets it lapse,
+            # and the body clamps it into what the sleep stage permits,
+            # so it can never open a gate NREM closed.
             try:
                 vision = getattr(self, "vision", None)
                 if vision is not None:
+                    vision.ambient_tick(client=self.client)
                     self.client.set_optic_gain(vision.corticothalamic_gain())
             except (OSError, ConnectionError, RuntimeError) as e:
                 logger.debug(f"mind.metronome._cycle_sensors: {e!r}")

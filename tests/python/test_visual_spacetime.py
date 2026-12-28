@@ -2,8 +2,8 @@
 
 import pytest
 
-from Self_World.Python.parietal_lobe.epipolar import TwoViewReport
-from Self_World.Python.parietal_lobe.visual_spacetime import (
+from Self_World.Python.occipital_lobe.epipolar import TwoViewReport
+from Self_World.Python.occipital_lobe.visual_spacetime import (
     VisualSpacetimeBridge,
     egocentric_projection,
 )

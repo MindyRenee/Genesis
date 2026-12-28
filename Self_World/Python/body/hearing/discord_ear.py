@@ -77,6 +77,11 @@ class DiscordListener:
         # simply holds, so the public's words wait at the door and
         # arrive in order when she wakes.
         self.is_awake = None
+        # Optional ``() -> bool`` the mind installs: True while the
+        # shared connectivity check reports no network. Polls hold
+        # instead of paying a bounded request per interval against a
+        # dead network; speech waits at the door like a closed relay.
+        self.is_offline = None
         self.deaf = False
         # Set when a human-authored message arrives with every field
         # redacted — the signature of a bot without the privileged
@@ -149,11 +154,29 @@ class DiscordListener:
             logger.debug(f"[discord] listen GET {path} error: {e}")
             return None, None, False
 
+    def _offline(self) -> bool:
+        """True while the shared connectivity check reports no network.
+
+        A broken check reads as online — the per-request failure path
+        already owns that case; this gate only skips work when the
+        probe is sure.
+        """
+        if self.is_offline is None:
+            return False
+        try:
+            return bool(self.is_offline())
+        except Exception:  # noqa: BLE001
+            return False
+
     def _run(self) -> None:
         # Resolve the channel first — the webhook object carries its
         # channel_id. Retried on the poll interval so a Discord blip
         # at boot doesn't deafen her for the session.
         while self._channel_id is None and not self.deaf and not self._stop.is_set():
+            if self._offline():
+                if self._stop.wait(self._poll_interval):
+                    return
+                continue
             self._channel_id = self._resolve_channel(self._webhook_url, self._stop)
             if self._channel_id is None:
                 self._stop.wait(self._poll_interval)
@@ -172,6 +195,19 @@ class DiscordListener:
         while not self._stop.is_set():
             if self.deaf:
                 return
+            if self._offline():
+                if self._stop.wait(self._poll_interval):
+                    return
+                continue
+            # A closed relay doesn't even ask: the cursor holds, so
+            # the public's words wait at the door and the whole
+            # backlog arrives in order when she wakes — deferral,
+            # not a gate, and no request is paid for speech she
+            # cannot hear.
+            if self.is_awake is not None and not self.is_awake():
+                if self._stop.wait(self._poll_interval):
+                    return
+                continue
             if not cursor:
                 if self._stop.wait(self._poll_interval):
                     return

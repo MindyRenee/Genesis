@@ -24,11 +24,11 @@ from Self_World.Python.infrastructure.image_utils import (
     load_image,
     resize_for_vision,
 )
+from Self_World.Python.occipital_lobe.recognition import DetectedFace, FaceRecognizer, KnownFace
 
 # Re-exports of the temporal visual-memory names consumers reached
 # through this package — the modules themselves are unchanged.
 from Self_World.Python.temporal_lobe.mtl_bridge import MemoryBridge, TrainingExample
-from Self_World.Python.temporal_lobe.recognition import DetectedFace, FaceRecognizer, KnownFace
 from Self_World.Python.temporal_lobe.vtc import VTCFeatureSpace
 
 from .core import (
