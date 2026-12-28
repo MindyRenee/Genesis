@@ -6,10 +6,10 @@
 
 use genesis::field::FieldRuntime;
 use genesis::state::core_state::GenesisCoreState;
-use genesis::state::neurochemical::NeurochemicalId;
+
 use genesis::state::zones::MentalPhase;
 
-fn stage_state(phase: MentalPhase, levels: &[(NeurochemicalId, f32)]) -> GenesisCoreState {
+fn stage_state(phase: MentalPhase, levels: &[(usize, f32)]) -> GenesisCoreState {
     let mut s = GenesisCoreState::new(1, 0);
     s.zones.sync_phase(phase);
     for (id, lv) in levels {
@@ -20,7 +20,7 @@ fn stage_state(phase: MentalPhase, levels: &[(NeurochemicalId, f32)]) -> Genesis
     s
 }
 
-fn run_stage(name: &str, phase: MentalPhase, levels: &[(NeurochemicalId, f32)]) {
+fn run_stage(name: &str, phase: MentalPhase, levels: &[(usize, f32)]) {
     let mut state = stage_state(phase, levels);
     let mut rt = FieldRuntime::new().expect("field runtime");
     // ~120 s of observations at the daemon's 5 Hz cadence.
@@ -68,32 +68,31 @@ fn run_stage(name: &str, phase: MentalPhase, levels: &[(NeurochemicalId, f32)]) 
 
 #[test]
 fn spectrum_bands_by_sleep_stage() {
-    use NeurochemicalId as C;
     // Calibrated stage equilibria (tests/network_calibration.rs +
     // the histamine/orexin probe).
     let wake = [
-        (C::Acetylcholine, 0.58),
-        (C::Serotonin, 0.39),
-        (C::Norepinephrine, 0.30),
-        (C::GABA, 0.50),
-        (C::Histamine, 0.30),
-        (C::Orexin, 0.30),
+        (genesis::neurochemical::acetylcholine::INDEX, 0.58),
+        (genesis::neurochemical::serotonin::INDEX, 0.39),
+        (genesis::neurochemical::norepinephrine::INDEX, 0.30),
+        (genesis::neurochemical::gaba::INDEX, 0.50),
+        (genesis::neurochemical::histamine::INDEX, 0.30),
+        (genesis::neurochemical::orexin::INDEX, 0.30),
     ];
     let nrem = [
-        (C::Acetylcholine, 0.34),
-        (C::Serotonin, 0.22),
-        (C::Norepinephrine, 0.05),
-        (C::GABA, 0.82),
-        (C::Histamine, 0.0),
-        (C::Orexin, 0.014),
+        (genesis::neurochemical::acetylcholine::INDEX, 0.34),
+        (genesis::neurochemical::serotonin::INDEX, 0.22),
+        (genesis::neurochemical::norepinephrine::INDEX, 0.05),
+        (genesis::neurochemical::gaba::INDEX, 0.82),
+        (genesis::neurochemical::histamine::INDEX, 0.0),
+        (genesis::neurochemical::orexin::INDEX, 0.014),
     ];
     let rem = [
-        (C::Acetylcholine, 0.77),
-        (C::Serotonin, 0.07),
-        (C::Norepinephrine, 0.0),
-        (C::GABA, 0.30),
-        (C::Histamine, 0.0),
-        (C::Orexin, 0.010),
+        (genesis::neurochemical::acetylcholine::INDEX, 0.77),
+        (genesis::neurochemical::serotonin::INDEX, 0.07),
+        (genesis::neurochemical::norepinephrine::INDEX, 0.0),
+        (genesis::neurochemical::gaba::INDEX, 0.30),
+        (genesis::neurochemical::histamine::INDEX, 0.0),
+        (genesis::neurochemical::orexin::INDEX, 0.010),
     ];
     run_stage("WAKE", MentalPhase::Alert, &wake);
     run_stage("NREM", MentalPhase::NREM, &nrem);

@@ -1,6 +1,6 @@
 //! Regression tests for the relationship between primary chemistry and derived affect.
 
-use genesis::state::neurochemical::{NeurochemicalId, NeurochemicalVector};
+use genesis::state::neurochemical::NeurochemicalVector;
 
 #[test]
 fn fresh_neurochemical_state_has_positive_derived_valence() {
@@ -23,12 +23,12 @@ fn fresh_neurochemical_state_has_positive_derived_valence() {
     // are actually initialized rather than merely relying on the derived
     // field's previous contents.
     assert!(
-        state.effective_levels[NeurochemicalId::Dopamine as usize] > 0.0
-            && state.effective_levels[NeurochemicalId::Serotonin as usize] > 0.0,
+        state.effective_levels[genesis::neurochemical::dopamine::INDEX as usize] > 0.0
+            && state.effective_levels[genesis::neurochemical::serotonin::INDEX as usize] > 0.0,
         "fresh state must initialize positive valence contributors"
     );
     assert_eq!(
-        state.effective_levels[NeurochemicalId::Cortisol as usize],
+        state.effective_levels[genesis::neurochemical::cortisol::INDEX as usize],
         0.0,
         "fresh state should have no resting cortisol contribution"
     );

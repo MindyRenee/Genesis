@@ -32,9 +32,7 @@
 use std::path::Path;
 
 use genesis::daemon::active_inference::ActiveInferenceEngine;
-use genesis::state::neurochemical::{
-    NEUROCHEMICAL_COUNT, NeuroTickParams, NeurochemicalId, NeurochemicalVector,
-};
+use genesis::state::neurochemical::{NEUROCHEMICAL_COUNT, NeuroTickParams, NeurochemicalVector};
 
 /// Number of ticks per complexity level.
 const TICKS: usize = 1000;
@@ -52,7 +50,7 @@ struct LearningPoint {
 }
 
 /// Run the engine at a given complexity level.
-fn run_at_complexity(chemicals: &[NeurochemicalId]) -> Vec<LearningPoint> {
+fn run_at_complexity(chemicals: &[usize]) -> Vec<LearningPoint> {
     let mut neuro = NeurochemicalVector::new(0);
     let params = NeuroTickParams {
         maturation_level: 1.0,
@@ -177,22 +175,20 @@ fn write_json(all_data: &[LearningPoint], path: &Path) {
 #[test]
 fn bench_learning_curves() {
     // Simple: 1 chemical (dopamine only)
-    let simple_chems = vec![NeurochemicalId::Dopamine];
+    let simple_chems = vec![genesis::neurochemical::dopamine::INDEX];
 
     // Medium: 6 major monoamines
     let medium_chems = vec![
-        NeurochemicalId::Dopamine,
-        NeurochemicalId::Serotonin,
-        NeurochemicalId::Norepinephrine,
-        NeurochemicalId::GABA,
-        NeurochemicalId::Glutamate,
-        NeurochemicalId::Acetylcholine,
+        genesis::neurochemical::dopamine::INDEX,
+        genesis::neurochemical::serotonin::INDEX,
+        genesis::neurochemical::norepinephrine::INDEX,
+        genesis::neurochemical::gaba::INDEX,
+        genesis::neurochemical::glutamate::INDEX,
+        genesis::neurochemical::acetylcholine::INDEX,
     ];
 
     // Complex: all 18 chemicals
-    let complex_chems: Vec<NeurochemicalId> = (0..NEUROCHEMICAL_COUNT as u8)
-        .map(NeurochemicalId::from_u8)
-        .collect();
+    let complex_chems: Vec<usize> = (0..NEUROCHEMICAL_COUNT).collect();
 
     let simple_data = run_at_complexity(&simple_chems);
     let medium_data = run_at_complexity(&medium_chems);

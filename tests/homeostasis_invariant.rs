@@ -31,16 +31,16 @@
 //! asserting that the circadian rhythm does not exist.
 
 use genesis::state::core_state::GenesisCoreState;
-use genesis::state::neurochemical::{NeuroTickParams, NeurochemicalId};
+use genesis::state::neurochemical::NeuroTickParams;
 
 /// Chemicals with no circadian baseline modifier. These must return to
 /// their genetic default when coupling is disabled.
-const UNMODULATED: [NeurochemicalId; 5] = [
-    NeurochemicalId::GABA,
-    NeurochemicalId::Glutamate,
-    NeurochemicalId::Norepinephrine,
-    NeurochemicalId::Orexin,
-    NeurochemicalId::Endorphin,
+const UNMODULATED: [usize; 5] = [
+    genesis::neurochemical::gaba::INDEX,
+    genesis::neurochemical::glutamate::INDEX,
+    genesis::neurochemical::norepinephrine::INDEX,
+    genesis::neurochemical::orexin::INDEX,
+    genesis::neurochemical::endorphin::INDEX,
 ];
 
 /// Chemicals whose equilibrium is legitimately offset from the genetic
@@ -58,17 +58,17 @@ const UNMODULATED: [NeurochemicalId; 5] = [
 /// that accumulated sleep pressure does not suppress the cholinergic
 /// set-point — the same category error as asserting the circadian
 /// rhythm does not exist.
-const MODULATED: [NeurochemicalId; 3] = [
-    NeurochemicalId::Dopamine,
-    NeurochemicalId::Histamine,
-    NeurochemicalId::Acetylcholine,
+const MODULATED: [usize; 3] = [
+    genesis::neurochemical::dopamine::INDEX,
+    genesis::neurochemical::histamine::INDEX,
+    genesis::neurochemical::acetylcholine::INDEX,
 ];
 
 const TICKS: u32 = 14_000;
 const TOLERANCE: f32 = 0.01;
 
 /// Returns (id, raw level, effective level) after the run.
-fn run(coupling_scale: f32) -> Vec<(NeurochemicalId, f32, f32)> {
+fn run(coupling_scale: f32) -> Vec<(usize, f32, f32)> {
     let params = NeuroTickParams {
         dt: 1.0,
         coupling_scale,
@@ -103,11 +103,11 @@ fn homeostasis_alone_returns_chemicals_to_genetic_defaults() {
         "chemical", "genetic", "level", "deviation"
     );
     for (id, level, _) in &levels {
-        let g = id.default_baseline();
+        let g = genesis::neurochemical::spec::spec(*id).baseline;
         let modulated = MODULATED.contains(id);
         println!(
             "{:>14}{:>10.3}{:>12.3}{:>12.4}{}",
-            format!("{:?}", id),
+            genesis::neurochemical::spec::name(*id),
             g,
             level,
             level - g,
@@ -123,13 +123,13 @@ fn homeostasis_alone_returns_chemicals_to_genetic_defaults() {
         if MODULATED.contains(id) {
             continue;
         }
-        let deviation = (level - id.default_baseline()).abs();
+        let deviation = (level - genesis::neurochemical::spec::spec(*id).baseline).abs();
         assert!(
             deviation < TOLERANCE,
             "{:?} should return to its genetic default ({:.3}) when coupling is \
              disabled, but settled at {:.3} (deviation {:.4})",
             id,
-            id.default_baseline(),
+            genesis::neurochemical::spec::spec(*id).baseline,
             level,
             deviation
         );
@@ -155,10 +155,10 @@ fn homeostasis_alone_returns_chemicals_to_genetic_defaults() {
         if MODULATED.contains(id) {
             continue;
         }
-        let g = id.default_baseline();
+        let g = genesis::neurochemical::spec::spec(*id).baseline;
         println!(
             "{:>14}{:>10.3}{:>12.3}{:>12.3}{:>12.4}",
-            format!("{:?}", id),
+            genesis::neurochemical::spec::name(*id),
             g,
             raw,
             eff,

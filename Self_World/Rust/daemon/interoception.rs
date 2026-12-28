@@ -2567,13 +2567,19 @@ impl Interoceptor {
         // difference: effort is sustainable, stress is not.
         if body.stress_load > 0.5 && body.stress_load <= 1.0 {
             let intensity = crate::state::sanitize::finite_or((body.stress_load - 0.5) / 0.5, 0.0);
-            impulses.push((crate::neurochemical::norepinephrine::INDEX, intensity * 0.003));
+            impulses.push((
+                crate::neurochemical::norepinephrine::INDEX,
+                intensity * 0.003,
+            ));
         }
         // Above 1.0 load per core → CRH (actual stress, via HPA cascade)
         if body.stress_load > 1.0 {
             let intensity = crate::state::sanitize::finite_or((body.stress_load - 1.0) / 0.5, 0.0);
             impulses.push((crate::neurochemical::crh::INDEX, intensity * 0.006));
-            impulses.push((crate::neurochemical::norepinephrine::INDEX, intensity * 0.004));
+            impulses.push((
+                crate::neurochemical::norepinephrine::INDEX,
+                intensity * 0.004,
+            ));
         }
 
         // Low energy reserve → CRH (energy stress via HPA cascade)
@@ -3955,7 +3961,9 @@ mod tests {
         let impulses = intero.neuro_impulses(&body, &baseline_neuro());
         // Overload stress is routed through CRH (HPA cascade), not
         // direct cortisol. NE is still direct (effort/arousal).
-        let has_crh = impulses.iter().any(|(id, _)| *id == crate::neurochemical::crh::INDEX);
+        let has_crh = impulses
+            .iter()
+            .any(|(id, _)| *id == crate::neurochemical::crh::INDEX);
         let has_ne = impulses
             .iter()
             .any(|(id, _)| *id == crate::neurochemical::norepinephrine::INDEX);
@@ -4713,7 +4721,9 @@ mod tests {
         // autonomic regularity must not produce CRH. The only CRH
         // sources in this state would be temperature/load/energy
         // reserve, all of which are normal here.
-        let has_crh = impulses.iter().any(|(id, _)| *id == crate::neurochemical::crh::INDEX);
+        let has_crh = impulses
+            .iter()
+            .any(|(id, _)| *id == crate::neurochemical::crh::INDEX);
         assert!(!has_crh, "autonomic regularity must not produce CRH stress");
     }
 
@@ -4785,9 +4795,13 @@ mod tests {
         };
         let fresh = baseline_neuro();
         let mut half = baseline_neuro();
-        half.get_mut(crate::neurochemical::crh::INDEX).unwrap().level = 0.5;
+        half.get_mut(crate::neurochemical::crh::INDEX)
+            .unwrap()
+            .level = 0.5;
         let mut full = baseline_neuro();
-        full.get_mut(crate::neurochemical::crh::INDEX).unwrap().level = 1.0;
+        full.get_mut(crate::neurochemical::crh::INDEX)
+            .unwrap()
+            .level = 1.0;
 
         let at_rest = crh_of(&fresh);
         let at_half = crh_of(&half);
@@ -4797,7 +4811,10 @@ mod tests {
         assert_eq!(at_full, 0.0, "a saturated target gets no offer");
 
         let mut over_full = baseline_neuro();
-        over_full.get_mut(crate::neurochemical::crh::INDEX).unwrap().level = 1.5;
+        over_full
+            .get_mut(crate::neurochemical::crh::INDEX)
+            .unwrap()
+            .level = 1.5;
         assert!(
             crh_of(&over_full) < 0.0,
             "out-of-band live levels must not be rebound to zero"

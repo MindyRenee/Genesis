@@ -56,9 +56,7 @@
 use std::path::Path;
 
 use genesis::daemon::active_inference::ActiveInferenceEngine;
-use genesis::state::neurochemical::{
-    NEUROCHEMICAL_COUNT, NeuroTickParams, NeurochemicalId, NeurochemicalVector,
-};
+use genesis::state::neurochemical::{NEUROCHEMICAL_COUNT, NeuroTickParams, NeurochemicalVector};
 
 /// EMA decay for surprise, matching the engine's internal constant.
 const SURPRISE_EMA_DECAY: f32 = 0.15;
@@ -145,7 +143,7 @@ fn run_benchmark() -> Vec<DataPoint> {
 
         // Apply a cortisol impulse every 10 ticks during perturbation
         if tick % 10 == 0 {
-            neuro.apply_impulse(NeurochemicalId::Cortisol, 0.15, 0);
+            neuro.apply_impulse(genesis::neurochemical::cortisol::INDEX, 0.15, 0);
         }
 
         neuro.tick_with_params(&params);

@@ -114,12 +114,12 @@ fn test_consolidation_promotes_high_salience() {
         .modify(3000, |state| {
             state
                 .neurochemicals
-                .get_mut(NeurochemicalId::BDNF)
+                .get_mut(genesis::neurochemical::bdnf::INDEX)
                 .unwrap()
                 .level = 0.60;
             state
                 .neurochemicals
-                .get_mut(NeurochemicalId::Cortisol)
+                .get_mut(genesis::neurochemical::cortisol::INDEX)
                 .unwrap()
                 .level = 0.05;
             state.neurochemicals.recompute_derived();
@@ -169,12 +169,12 @@ fn test_consolidation_skips_low_salience() {
         .modify(2000, |state| {
             state
                 .neurochemicals
-                .get_mut(NeurochemicalId::BDNF)
+                .get_mut(genesis::neurochemical::bdnf::INDEX)
                 .unwrap()
                 .level = 0.60;
             state
                 .neurochemicals
-                .get_mut(NeurochemicalId::Cortisol)
+                .get_mut(genesis::neurochemical::cortisol::INDEX)
                 .unwrap()
                 .level = 0.05;
             state.neurochemicals.recompute_derived();
@@ -219,22 +219,22 @@ fn test_consolidation_blocked_by_chronic_stress() {
         .modify(2000, |state| {
             state
                 .neurochemicals
-                .get_mut(NeurochemicalId::Cortisol)
+                .get_mut(genesis::neurochemical::cortisol::INDEX)
                 .unwrap()
                 .level = 0.90;
             state
                 .neurochemicals
-                .get_mut(NeurochemicalId::BDNF)
+                .get_mut(genesis::neurochemical::bdnf::INDEX)
                 .unwrap()
                 .level = 0.05;
             state
                 .neurochemicals
-                .get_mut(NeurochemicalId::Serotonin)
+                .get_mut(genesis::neurochemical::serotonin::INDEX)
                 .unwrap()
                 .level = 0.15;
             state
                 .neurochemicals
-                .get_mut(NeurochemicalId::Acetylcholine)
+                .get_mut(genesis::neurochemical::acetylcholine::INDEX)
                 .unwrap()
                 .level = 0.15;
             state.neurochemicals.recompute_derived();
@@ -285,12 +285,12 @@ fn test_consolidation_preserves_emotional_tags() {
         .modify(2000, |state| {
             state
                 .neurochemicals
-                .get_mut(NeurochemicalId::BDNF)
+                .get_mut(genesis::neurochemical::bdnf::INDEX)
                 .unwrap()
                 .level = 0.60;
             state
                 .neurochemicals
-                .get_mut(NeurochemicalId::Cortisol)
+                .get_mut(genesis::neurochemical::cortisol::INDEX)
                 .unwrap()
                 .level = 0.05;
             state.neurochemicals.recompute_derived();
@@ -835,12 +835,12 @@ fn test_tick_loop_consolidates_stm() {
         .modify(1000, |state| {
             state
                 .neurochemicals
-                .get_mut(NeurochemicalId::BDNF)
+                .get_mut(genesis::neurochemical::bdnf::INDEX)
                 .unwrap()
                 .level = 0.60;
             state
                 .neurochemicals
-                .get_mut(NeurochemicalId::Cortisol)
+                .get_mut(genesis::neurochemical::cortisol::INDEX)
                 .unwrap()
                 .level = 0.05;
             state.neurochemicals.recompute_derived();
@@ -941,22 +941,22 @@ fn test_tick_loop_stress_blocks_consolidation() {
             .modify(1000, |state| {
                 state
                     .neurochemicals
-                    .get_mut(NeurochemicalId::Cortisol)
+                    .get_mut(genesis::neurochemical::cortisol::INDEX)
                     .unwrap()
                     .level = 0.90;
                 state
                     .neurochemicals
-                    .get_mut(NeurochemicalId::BDNF)
+                    .get_mut(genesis::neurochemical::bdnf::INDEX)
                     .unwrap()
                     .level = 0.05;
                 state
                     .neurochemicals
-                    .get_mut(NeurochemicalId::Serotonin)
+                    .get_mut(genesis::neurochemical::serotonin::INDEX)
                     .unwrap()
                     .level = 0.15;
                 state
                     .neurochemicals
-                    .get_mut(NeurochemicalId::Acetylcholine)
+                    .get_mut(genesis::neurochemical::acetylcholine::INDEX)
                     .unwrap()
                     .level = 0.15;
                 state.neuro_tick();
@@ -1054,10 +1054,13 @@ fn test_tick_loop_consolidates_and_restores_plasticity_while_sleeping() {
     sys.mmap
         .modify(now, |s| {
             s.zones.transition_to(CognitiveZone::Sleeping, now);
-            s.neurochemicals.chemicals[NeurochemicalId::BDNF as usize].level = 0.12;
-            s.neurochemicals.chemicals[NeurochemicalId::BDNF as usize].baseline = 0.40;
-            s.neurochemicals.chemicals[NeurochemicalId::Cortisol as usize].level = 0.05;
-            s.neurochemicals.chemicals[NeurochemicalId::Serotonin as usize].level = 0.80;
+            s.neurochemicals.chemicals[genesis::neurochemical::bdnf::INDEX as usize].level = 0.12;
+            s.neurochemicals.chemicals[genesis::neurochemical::bdnf::INDEX as usize].baseline =
+                0.40;
+            s.neurochemicals.chemicals[genesis::neurochemical::cortisol::INDEX as usize].level =
+                0.05;
+            s.neurochemicals.chemicals[genesis::neurochemical::serotonin::INDEX as usize].level =
+                0.80;
             s.neurochemicals.recompute_derived();
             s.sync_neurochemistry_to_state();
         })
@@ -1560,8 +1563,7 @@ fn advance_neuro_couples_adenosine_to_h_not_f_scn() {
     ));
     let mmap = MmapState::create(&path, 1, 1000).expect("create state");
     mmap.modify(1000, |state| {
-        state.neurochemicals.chemicals[neurochemical::NeurochemicalId::Adenosine as usize].level =
-            0.95;
+        state.neurochemicals.chemicals[genesis::neurochemical::adenosine::INDEX].level = 0.95;
     })
     .expect("set adenosine");
 

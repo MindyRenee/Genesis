@@ -24,10 +24,10 @@
     {
       "name": "uncertain",
       "selected_policy": "calm",
-      "selected_policy_efe": 0.979398,
-      "precision": 0.731006,
-      "surprise": 0.011260,
-      "free_energy": 0.001186,
+      "selected_policy_efe": 0.979391,
+      "precision": 0.731018,
+      "surprise": 0.011258,
+      "free_energy": 0.001185,
       "model_maturity": 0.000000
     }
   ]

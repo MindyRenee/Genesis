@@ -15,9 +15,7 @@
 //!   (SLEEP 2012). Anchored to the chemistry's waking baseline of 0.50 (the
 //!   genetic default), so NREM 0.82 and REM 0.30 follow from the ratios.
 
-use genesis::state::neurochemical::{
-    NetworkLevels, NeuroTickParams, NeurochemicalId, NeurochemicalVector,
-};
+use genesis::state::neurochemical::{NetworkLevels, NeuroTickParams, NeurochemicalVector};
 
 const NREM: NetworkLevels = NetworkLevels {
     lc: 0.151,
@@ -55,10 +53,10 @@ fn equilibrium(net: NetworkLevels) -> [f32; 4] {
         v.tick_with_params(&params);
     }
     [
-        NeurochemicalId::Acetylcholine,
-        NeurochemicalId::Serotonin,
-        NeurochemicalId::Norepinephrine,
-        NeurochemicalId::GABA,
+        genesis::neurochemical::acetylcholine::INDEX,
+        genesis::neurochemical::serotonin::INDEX,
+        genesis::neurochemical::norepinephrine::INDEX,
+        genesis::neurochemical::gaba::INDEX,
     ]
     .map(|id| v.get(id).unwrap().level)
 }
@@ -90,11 +88,16 @@ fn a1_occupancy_sags_wake_acetylcholine() {
         ..Default::default()
     };
     let mut v = NeurochemicalVector::new(1);
-    v.get_mut(NeurochemicalId::Adenosine).unwrap().level = 0.9;
+    v.get_mut(genesis::neurochemical::adenosine::INDEX)
+        .unwrap()
+        .level = 0.9;
     for _ in 0..300_000u32 {
         v.tick_with_params(&params);
     }
-    let ach = v.get(NeurochemicalId::Acetylcholine).unwrap().level;
+    let ach = v
+        .get(genesis::neurochemical::acetylcholine::INDEX)
+        .unwrap()
+        .level;
     assert!(ach < 0.50, "integrated wake ACh under pressure: {ach}");
 }
 
@@ -142,7 +145,9 @@ fn equilibrium_hist(net: NetworkLevels) -> f32 {
     for _ in 0..300_000u32 {
         v.tick_with_params(&params);
     }
-    v.get(NeurochemicalId::Histamine).unwrap().level
+    v.get(genesis::neurochemical::histamine::INDEX)
+        .unwrap()
+        .level
 }
 
 /// Arousal per stage: NREM is the lowest, REM moderate, waking highest, and
@@ -202,7 +207,9 @@ fn release_ordering_matches_the_data() {
 fn adenosine_clears_when_the_network_sleeps() {
     let tick = |net: NetworkLevels| {
         let mut v = NeurochemicalVector::new(1);
-        v.get_mut(NeurochemicalId::Adenosine).unwrap().level = 0.80;
+        v.get_mut(genesis::neurochemical::adenosine::INDEX)
+            .unwrap()
+            .level = 0.80;
         let params = NeuroTickParams {
             maturation_level: 1.0,
             network_levels: Some(net),
@@ -211,7 +218,9 @@ fn adenosine_clears_when_the_network_sleeps() {
         for _ in 0..600u32 {
             v.tick_with_params(&params);
         }
-        v.get(NeurochemicalId::Adenosine).unwrap().level
+        v.get(genesis::neurochemical::adenosine::INDEX)
+            .unwrap()
+            .level
     };
     let asleep = tick(NREM);
     let awake = tick(WAKE);

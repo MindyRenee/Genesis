@@ -103,6 +103,16 @@ fn neuro_noise_hash(seed: u64, index: u64) -> u32 {
 /// will change the system's dynamics.
 pub const DT: f32 = 0.1;
 
+/// The neural integration step (seconds) — 10 ms, the resolution the
+/// ion layer already self-subdivides to inside `ions.tick`. Brains
+/// don't tick: the daemon's interval is the heartbeat that schedules
+/// observation, while the chemistry integrates on this clock inside
+/// it (`GenesisCoreState::neuro_tick_with_params` subdivides `params.dt`
+/// into steps of at most this size). The rate parameters remain
+/// dt-invariant through `dt_scale`, so the same ODE integrated at 10 ms
+/// is the same dynamics — smoother trajectories, identical elapsed time.
+pub const NEURAL_STEP_SECONDS: f32 = 0.01;
+
 /// Global scaling factor for coupling forces. The coupling matrix
 /// values represent the theoretical strength of each interaction,
 /// but applying them at full strength creates runaway positive
@@ -2322,7 +2332,10 @@ impl NeurochemicalVector {
         for i in 0..NEUROCHEMICAL_COUNT {
             // Skip stress hormones — they have no baseline and should
             // stay at zero when there is no stressor.
-            if matches!(i, crate::neurochemical::cortisol::INDEX | crate::neurochemical::crh::INDEX) {
+            if matches!(
+                i,
+                crate::neurochemical::cortisol::INDEX | crate::neurochemical::crh::INDEX
+            ) {
                 continue;
             }
             let baseline = self.chemicals[i].baseline;
@@ -3536,7 +3549,8 @@ impl NeurochemicalVector {
         let ach_eff = self.effective(crate::neurochemical::acetylcholine::INDEX);
         if gaba_eff > 0.8 && ach_eff > 0.6 {
             let disinhibition_force = (gaba_eff - 0.8) * (ach_eff - 0.6) * 0.5;
-            self.chemicals[crate::neurochemical::glutamate::INDEX].level += disinhibition_force * dt;
+            self.chemicals[crate::neurochemical::glutamate::INDEX].level +=
+                disinhibition_force * dt;
             self.chemicals[crate::neurochemical::glutamate::INDEX].level =
                 crate::state::sanitize::finite_clamp(
                     self.chemicals[crate::neurochemical::glutamate::INDEX].level,

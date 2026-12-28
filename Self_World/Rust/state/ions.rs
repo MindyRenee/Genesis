@@ -471,11 +471,27 @@ impl IonState {
         self.recompute_derived();
         let dt = finite_clamp(finite_or(dt, super::neurochemical::DT), 0.001, 1.0);
 
-        let glutamate = finite_clamp(neuro.effective(crate::neurochemical::glutamate::INDEX), 0.0, 2.0);
+        let glutamate = finite_clamp(
+            neuro.effective(crate::neurochemical::glutamate::INDEX),
+            0.0,
+            2.0,
+        );
         let gaba = finite_clamp(neuro.effective(crate::neurochemical::gaba::INDEX), 0.0, 2.0);
-        let acetylcholine = finite_clamp(neuro.effective(crate::neurochemical::acetylcholine::INDEX), 0.0, 2.0);
-        let adenosine = finite_clamp(neuro.effective(crate::neurochemical::adenosine::INDEX), 0.0, 1.0);
-        let cortisol = finite_clamp(neuro.effective(crate::neurochemical::cortisol::INDEX), 0.0, 1.0);
+        let acetylcholine = finite_clamp(
+            neuro.effective(crate::neurochemical::acetylcholine::INDEX),
+            0.0,
+            2.0,
+        );
+        let adenosine = finite_clamp(
+            neuro.effective(crate::neurochemical::adenosine::INDEX),
+            0.0,
+            1.0,
+        );
+        let cortisol = finite_clamp(
+            neuro.effective(crate::neurochemical::cortisol::INDEX),
+            0.0,
+            1.0,
+        );
 
         let voltage = self.membrane_potential_mv;
         let sodium_gate = sigmoid((voltage + 35.0) / 6.0);

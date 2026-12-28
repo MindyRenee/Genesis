@@ -28,9 +28,7 @@
 use std::path::Path;
 
 use genesis::daemon::active_inference::ActiveInferenceEngine;
-use genesis::state::neurochemical::{
-    NEUROCHEMICAL_COUNT, NeuroTickParams, NeurochemicalId, NeurochemicalVector,
-};
+use genesis::state::neurochemical::{NEUROCHEMICAL_COUNT, NeuroTickParams, NeurochemicalVector};
 
 /// Total ticks to run (100,000 = ~2.8 hours at 10 Hz).
 const TOTAL_TICKS: usize = 100_000;
@@ -72,8 +70,8 @@ fn run_stability_test() -> Vec<Checkpoint> {
     for tick in 0..TOTAL_TICKS {
         // Apply periodic perturbation.
         let phase = if tick % PERTURB_INTERVAL == 0 && tick > 0 {
-            neuro.apply_impulse(NeurochemicalId::Cortisol, 0.3, 0);
-            neuro.apply_impulse(NeurochemicalId::Dopamine, 0.2, 0);
+            neuro.apply_impulse(genesis::neurochemical::cortisol::INDEX, 0.3, 0);
+            neuro.apply_impulse(genesis::neurochemical::dopamine::INDEX, 0.2, 0);
             neuro.recompute_derived();
             "perturbation"
         } else {
@@ -123,7 +121,7 @@ fn run_stability_test() -> Vec<Checkpoint> {
                 // melatonin correctly pinned at its nocturnal
                 // plateau (~1.0 vs the 0.10 daytime baseline). That
                 // is the designed envelope, not divergence.
-                if i == NeurochemicalId::Melatonin as usize {
+                if i == genesis::neurochemical::melatonin::INDEX as usize {
                     continue;
                 }
                 let dev = (level - baseline).abs();

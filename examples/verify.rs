@@ -1,6 +1,6 @@
 // Final phase-reachability check across the full state space.
 use genesis::daemon::active_inference::ActiveInferenceEngine;
-use genesis::state::neurochemical::{NeuroTickParams, NeurochemicalId, NeurochemicalVector};
+use genesis::state::neurochemical::{NeuroTickParams, NeurochemicalVector};
 const NAMES: [&str; 8] = [
     "Active",
     "Alert",
@@ -65,25 +65,25 @@ fn main() {
             ms += 100;
             let pre = post;
             if crh > 0.0 {
-                nv.apply_impulse(NeurochemicalId::CRH, crh, ms);
+                nv.apply_impulse(genesis::neurochemical::crh::INDEX, crh, ms);
             }
             if ne > 0.0 {
-                nv.apply_impulse(NeurochemicalId::Norepinephrine, ne, ms);
+                nv.apply_impulse(genesis::neurochemical::norepinephrine::INDEX, ne, ms);
             }
             if adn > 0.0 && step < adn_bout {
-                nv.apply_impulse(NeurochemicalId::Adenosine, adn, ms);
+                nv.apply_impulse(genesis::neurochemical::adenosine::INDEX, adn, ms);
             }
             if label == "flow drive" {
-                nv.apply_impulse(NeurochemicalId::Acetylcholine, 0.006, ms);
-                nv.get_mut(NeurochemicalId::Dopamine)
-                    .expect("Dopamine is a valid NeurochemicalId")
+                nv.apply_impulse(genesis::neurochemical::acetylcholine::INDEX, 0.006, ms);
+                nv.get_mut(genesis::neurochemical::dopamine::INDEX)
+                    .expect("Dopamine is a valid usize")
                     .apply_impulse(0.006, ms);
             }
             nv.tick_with_params(&p);
             post.copy_from_slice(&nv.effective_levels);
             eng.cycle(&pre, &post, 0.1, &seed);
             hist[nv.emergent_phase as usize] += 1;
-            pc = pc.max(post[NeurochemicalId::Cortisol as usize]);
+            pc = pc.max(post[genesis::neurochemical::cortisol::INDEX as usize]);
         }
         let total: u32 = hist.iter().sum();
         let mut line = format!("{label:12} cort={pc:.3} |");

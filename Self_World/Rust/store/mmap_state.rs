@@ -685,8 +685,8 @@ impl MmapState {
         let offline_ms = open_now_ms.saturating_sub(snapshot.header.last_updated);
         let offline_hours = offline_ms as f64 / 3_600_000.0;
         if offline_hours > 0.0 {
-            let adn = &mut snapshot.neurochemicals.chemicals
-                [crate::neurochemical::adenosine::INDEX];
+            let adn =
+                &mut snapshot.neurochemicals.chemicals[crate::neurochemical::adenosine::INDEX];
             let lower_asymptote = 0.20_f64;
             let level = f64::from(adn.level);
             let rested = lower_asymptote
@@ -1514,8 +1514,7 @@ mod tests {
         let state = MmapState::create(&path, 42, now_ms).unwrap();
         state
             .modify(now_ms, |s| {
-                s.neurochemicals.chemicals[crate::neurochemical::adenosine::INDEX]
-                    .level = 0.80;
+                s.neurochemicals.chemicals[crate::neurochemical::adenosine::INDEX].level = 0.80;
                 s.header.last_updated = now_ms - (offline_hours * 3_600_000.0) as u64;
             })
             .unwrap();
@@ -1550,8 +1549,7 @@ mod tests {
         let state = MmapState::create(&path, 42, now_ms).unwrap();
         state
             .modify(now_ms, |s| {
-                s.neurochemicals.chemicals[crate::neurochemical::adenosine::INDEX]
-                    .level = 0.80;
+                s.neurochemicals.chemicals[crate::neurochemical::adenosine::INDEX].level = 0.80;
             })
             .unwrap();
         state.sync().unwrap();

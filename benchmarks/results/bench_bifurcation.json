@@ -7,22 +7,22 @@
       "homeostatic_rate": 0.001000,
       "steady_state_variance": 0.00000479,
       "recovery_ticks": 1000,
-      "oscillation_amplitude": 0.07113779,
-      "max_chemical_deviation": 0.54497445
+      "oscillation_amplitude": 0.07114261,
+      "max_chemical_deviation": 0.54497510
     },
     {
       "homeostatic_rate": 0.006000,
-      "steady_state_variance": 0.00000471,
+      "steady_state_variance": 0.00000472,
       "recovery_ticks": 1000,
-      "oscillation_amplitude": 0.12975821,
-      "max_chemical_deviation": 0.33909231
+      "oscillation_amplitude": 0.12986973,
+      "max_chemical_deviation": 0.33904168
     },
     {
       "homeostatic_rate": 0.011000,
       "steady_state_variance": 0.00000173,
       "recovery_ticks": 1000,
-      "oscillation_amplitude": 0.08809778,
-      "max_chemical_deviation": 0.30355459
+      "oscillation_amplitude": 0.08810717,
+      "max_chemical_deviation": 0.30355495
     },
     {
       "homeostatic_rate": 0.016000,

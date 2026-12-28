@@ -54,7 +54,6 @@
 use crate::shared::{Free, Shared};
 use std::process::Command;
 
-
 /// The set of body-control failure causes already reported.
 fn reported_failures() -> &'static Shared<std::collections::HashSet<String>> {
     static SEEN: Free<Shared<std::collections::HashSet<String>>> = Free::new();

@@ -54,16 +54,16 @@ use genesis::daemon::active_inference::{
     ActiveInferenceEngine, apply_inference_feedback, impulse_offset_to_rate,
 };
 use genesis::state::core_state::GenesisCoreState;
-use genesis::state::neurochemical::{NEUROCHEMICAL_COUNT, NeuroTickParams, NeurochemicalId};
+use genesis::state::neurochemical::{NEUROCHEMICAL_COUNT, NeuroTickParams};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-const TRACKED: [NeurochemicalId; 6] = [
-    NeurochemicalId::Dopamine,
-    NeurochemicalId::Serotonin,
-    NeurochemicalId::GABA,
-    NeurochemicalId::Glutamate,
-    NeurochemicalId::Acetylcholine,
-    NeurochemicalId::Norepinephrine,
+const TRACKED: [usize; 6] = [
+    genesis::neurochemical::dopamine::INDEX,
+    genesis::neurochemical::serotonin::INDEX,
+    genesis::neurochemical::gaba::INDEX,
+    genesis::neurochemical::glutamate::INDEX,
+    genesis::neurochemical::acetylcholine::INDEX,
+    genesis::neurochemical::norepinephrine::INDEX,
 ];
 
 const TICKS: u32 = 14_000;
@@ -71,9 +71,7 @@ const TICKS: u32 = 14_000;
 fn effective_all(v: &GenesisCoreState) -> [f32; NEUROCHEMICAL_COUNT] {
     let mut out = [0.0f32; NEUROCHEMICAL_COUNT];
     for (i, slot) in out.iter_mut().enumerate() {
-        *slot = v
-            .neurochemicals
-            .effective(NeurochemicalId::from_u8(i as u8));
+        *slot = v.neurochemicals.effective(i);
     }
     out
 }
@@ -88,7 +86,7 @@ fn run(
     with_inference: bool,
     policy_counts: &mut PolicyCounts,
     impulse_totals: &mut ImpulseTotals,
-) -> Vec<(NeurochemicalId, f32)> {
+) -> Vec<(usize, f32)> {
     let params = NeuroTickParams {
         dt: 1.0,
         metaplasticity_rate: 0.0,
@@ -161,10 +159,10 @@ fn attribute_resting_offset_to_active_inference() {
     let mut imps: Vec<(&u8, &f32)> = impulse_totals.iter().collect();
     imps.sort_by(|a, b| a.0.cmp(b.0));
     for (chem_id, total) in imps {
-        let id = NeurochemicalId::from_u8(*chem_id);
+        let id = *chem_id as usize;
         println!(
             "  {:<16} {:>+9.2}   (mean {:+.5}/tick)",
-            format!("{:?}", id),
+            genesis::neurochemical::spec::name(id),
             total,
             total / TICKS as f32
         );
@@ -176,12 +174,12 @@ fn attribute_resting_offset_to_active_inference() {
     );
     let mut total_delta = 0.0f32;
     for ((id, chem), (_, inf)) in chemistry_only.iter().zip(with_inference.iter()) {
-        let g = id.default_baseline();
+        let g = genesis::neurochemical::spec::spec(*id).baseline;
         let d = inf - chem;
         total_delta += d.abs();
         println!(
             "{:<20}{:>9.3}{:>14.3}{:>16.3}{:>12.3}",
-            format!("{:?}", id),
+            genesis::neurochemical::spec::name(*id),
             g,
             chem,
             inf,
@@ -221,10 +219,10 @@ fn attribute_resting_offset_to_active_inference() {
     //   ADN→GABA promotion — settles ~0.10 below default over a long
     //   wake. 0.15 clears the sag while still catching the
     //   E/I-collapse class of bug (glutamate −0.23) this test guards.
-    let chem_tol = |id: NeurochemicalId| -> f32 {
+    let chem_tol = |id: usize| -> f32 {
         match id {
-            NeurochemicalId::Acetylcholine => 0.22,
-            NeurochemicalId::GABA => 0.15,
+            genesis::neurochemical::acetylcholine::INDEX => 0.22,
+            genesis::neurochemical::gaba::INDEX => 0.15,
             _ => 0.10,
         }
     };
@@ -236,7 +234,7 @@ fn attribute_resting_offset_to_active_inference() {
             chem,
             inf
         );
-        let g = id.default_baseline();
+        let g = genesis::neurochemical::spec::spec(*id).baseline;
         let tol = chem_tol(*id);
         assert!(
             (chem - g).abs() < tol,

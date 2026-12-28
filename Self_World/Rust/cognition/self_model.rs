@@ -61,7 +61,9 @@ impl SelfModel {
         let arousal = state.neurochemicals.arousal;
         let global_tone = state.neurochemicals.global_tone;
         let plasticity_gate = state.neurochemicals.plasticity_gate;
-        let sleep_pressure = state.neurochemicals.effective(crate::neurochemical::adenosine::INDEX);
+        let sleep_pressure = state
+            .neurochemicals
+            .effective(crate::neurochemical::adenosine::INDEX);
 
         let mut dominant_chemicals: Vec<(&'static str, f32)> = state
             .neurochemicals

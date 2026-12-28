@@ -2959,11 +2959,7 @@ impl IpcClient {
 
     /// Apply a neurochemical impulse.
     /// Returns `true` if the daemon acknowledged the impulse.
-    pub fn neuro_impulse(
-        &mut self,
-        chem: usize,
-        magnitude: f32,
-    ) -> std::io::Result<bool> {
+    pub fn neuro_impulse(&mut self, chem: usize, magnitude: f32) -> std::io::Result<bool> {
         let mut payload = Vec::with_capacity(5);
         payload.push(chem as u8);
         payload.extend_from_slice(&magnitude.to_le_bytes());
@@ -3164,8 +3160,16 @@ pub fn default_handler<L: LtmAccess>(
                     let hpa = f64::from(crate::state::neurochemical::cortisol_stress_fraction(
                         state.neurochemicals.chemicals[crate::neurochemical::cortisol::INDEX].level,
                     ));
-                    let oxin = f64::from(state.neurochemicals.effective(crate::neurochemical::orexin::INDEX));
-                    let htm = f64::from(state.neurochemicals.effective(crate::neurochemical::histamine::INDEX));
+                    let oxin = f64::from(
+                        state
+                            .neurochemicals
+                            .effective(crate::neurochemical::orexin::INDEX),
+                    );
+                    let htm = f64::from(
+                        state
+                            .neurochemicals
+                            .effective(crate::neurochemical::histamine::INDEX),
+                    );
                     let m = crate::state::sleep_network::fold_margins(
                         &state.sleep_network,
                         hpa,
@@ -3560,8 +3564,12 @@ pub fn default_handler<L: LtmAccess>(
                             let id = i;
                             *slot = snap.neurochemicals.effective(id);
                         }
-                        let cort_eff = snap.neurochemicals.effective(crate::neurochemical::cortisol::INDEX);
-                        let da_eff = snap.neurochemicals.effective(crate::neurochemical::dopamine::INDEX);
+                        let cort_eff = snap
+                            .neurochemicals
+                            .effective(crate::neurochemical::cortisol::INDEX);
+                        let da_eff = snap
+                            .neurochemicals
+                            .effective(crate::neurochemical::dopamine::INDEX);
                         let compact_tag = [model.arousal, model.valence, cort_eff, da_eff];
                         let salience = crate::state::sanitize::finite_or(
                             model.arousal + model.valence.abs(),

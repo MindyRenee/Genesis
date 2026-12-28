@@ -235,6 +235,11 @@ pub struct TickLoop {
     pub dyadic_model: DyadicAffectModel,
     /// Live multi-fiber integration substrate for the major daemon systems.
     pub field_runtime: FieldRuntime,
+    /// Neurosyncronicity instrument — read-only band/phase/coupling
+    /// measurement over the neural and field trajectories. Fed by the
+    /// metered neuro tick and the field observe; nothing it computes
+    /// feeds back into the body.
+    pub neural_meter: crate::brain_waves::NeurosyncronicityMeter,
     /// Most recent cross-system field integration result.
     last_field_integration: Option<FieldIntegration>,
     /// Metaplasticity boost multiplier from the last inference cycle.
@@ -326,6 +331,7 @@ impl TickLoop {
             inference_engine: ActiveInferenceEngine::new(),
             dyadic_model: DyadicAffectModel::new(),
             field_runtime: FieldRuntime::new().expect("field topology must be constructible"),
+            neural_meter: crate::brain_waves::NeurosyncronicityMeter::new(),
             last_field_integration: None,
             metaplasticity_boost: 1.0,
             subcognitive_activity: 0.0,
@@ -387,6 +393,7 @@ impl TickLoop {
                 }
                 runtime
             },
+            neural_meter: crate::brain_waves::NeurosyncronicityMeter::new(),
             last_field_integration: None,
             metaplasticity_boost: 1.0,
             subcognitive_activity: 0.0,
@@ -676,8 +683,9 @@ impl TickLoop {
 
         // 2. Neurochemical tick — advance the coupled dynamics.
         //    No LTM lock needed.
+        let neural_meter = &mut self.neural_meter;
         if let Err(e) = mmap.modify(now_ms, |state| {
-            state.neuro_tick_with_params(&neuro_params);
+            state.neuro_tick_metered(&neuro_params, neural_meter);
         }) {
             panic!("neuro tick failed: {e}");
         }
@@ -1028,8 +1036,12 @@ impl TickLoop {
             let id = i;
             *slot = state.neurochemicals.effective(id);
         }
-        let cort_eff = state.neurochemicals.effective(crate::neurochemical::cortisol::INDEX);
-        let da_eff = state.neurochemicals.effective(crate::neurochemical::dopamine::INDEX);
+        let cort_eff = state
+            .neurochemicals
+            .effective(crate::neurochemical::cortisol::INDEX);
+        let da_eff = state
+            .neurochemicals
+            .effective(crate::neurochemical::dopamine::INDEX);
         let compact_tag = [model.arousal, model.valence, cort_eff, da_eff];
         // Preserve finite salience verbatim; only a NaN/inf model state
         // falls back to no-salience so storage never receives a poisoned
@@ -1343,6 +1355,13 @@ fn load_placed_position(data_dir: &std::path::Path) -> Option<Placement> {
 }
 
 impl TickLoop {
+    /// The neurosyncronicity reading — band powers, phases, PAC/PLV,
+    /// and the latest field signature, measured off the body's own
+    /// trajectories. Read-only; the mind's window into her rhythms.
+    pub fn neural_reading(&mut self) -> crate::brain_waves::NeurosyncronicityReading {
+        self.neural_meter.reading()
+    }
+
     /// Advance neurochemical dynamics by dt, run active inference,
     /// and update the dyadic model. This is the core "physics
     /// integration" step — it advances the coupled differential
@@ -1455,19 +1474,19 @@ impl TickLoop {
         // the same instant. Its clock is local minutes of day.
         let clock_start = crate::state::sleep_network::clock_minutes(now_ms);
         let sub_dt_min = f64::from(sub_dt) / 60.0;
+        let neural_meter = &mut self.neural_meter;
         if let Err(e) = mmap.modify(now_ms, |state| {
             for i in 0..sub_steps {
                 // The chemistry reads the network's populations as they stand
                 // at the start of this sub-step.
                 let mut p = neuro_params;
                 p.network_levels = Some(crate::state::sleep_network::levels(&state.sleep_network));
-                state.neuro_tick_with_params(&p);
+                state.neuro_tick_metered(&p, &mut *neural_meter);
                 // Couple the network's homeostatic drive `h` to her chemical
                 // adenosine level — her own chemical sleep pressure is the
                 // only thing that can flip the VLPO/LC switch into sleep.
-                let adn = state.neurochemicals.chemicals
-                    [crate::neurochemical::adenosine::INDEX]
-                    .level;
+                let adn =
+                    state.neurochemicals.chemicals[crate::neurochemical::adenosine::INDEX].level;
                 // h sits at index 4 — index 3 is f_scn, and
                 // writing the homeostat there pins the SCN circadian
                 // drive at saturation.
@@ -1486,9 +1505,7 @@ impl TickLoop {
                 // sleep). The chemistry tick above already advanced it
                 // this sub-step, so the read is the current level.
                 let hpa = f64::from(crate::state::neurochemical::cortisol_stress_fraction(
-                    state.neurochemicals.chemicals
-                        [crate::neurochemical::cortisol::INDEX]
-                        .level,
+                    state.neurochemicals.chemicals[crate::neurochemical::cortisol::INDEX].level,
                 ));
                 // The monoaminergic alerting input: the brain's own arousal
                 // chemistry drives the wake side — orexin (the switch's
@@ -1550,8 +1567,7 @@ impl TickLoop {
             self.optic.update_gate(snap.zones.phase());
             self.optic.update_pupil(
                 now_ms,
-                snap.neurochemicals.effective_levels
-                    [crate::neurochemical::norepinephrine::INDEX],
+                snap.neurochemicals.effective_levels[crate::neurochemical::norepinephrine::INDEX],
             );
         }
         let baselines = post_snapshot
@@ -1696,7 +1712,14 @@ impl TickLoop {
                 probe.set_ion_drive(snapshot.ions.em_exertion());
             }
             match self.field_runtime.observe(&snapshot, dt as f64, bath) {
-                Ok(integration) => self.last_field_integration = Some(integration),
+                Ok(integration) => {
+                    // The spectrum's signature is the field's own band
+                    // report — the neurosyncronicity instrument records
+                    // it once per observe, read-only.
+                    let signature = self.field_runtime.spectrum();
+                    self.neural_meter.observe_field(signature);
+                    self.last_field_integration = Some(integration);
+                }
                 Err(e) => eprintln!("[tick] field integration skipped: {e}"),
             }
         }
@@ -1792,8 +1815,8 @@ impl TickLoop {
             // priority. These are PUBLISHED as recommendations —
             // the tick does not apply them. The cognitive mind
             // requests application via APPLY_BODY_CONTROL.
-            let ach = snap.neurochemicals.effective_levels
-                [crate::neurochemical::acetylcholine::INDEX];
+            let ach =
+                snap.neurochemicals.effective_levels[crate::neurochemical::acetylcholine::INDEX];
             let daemon_nice = super::cpufreq::derive_nice(ach);
 
             let io_class = super::cpufreq::derive_io_class(snap.memory.plasticity_gate);
@@ -2079,8 +2102,12 @@ impl TickLoop {
             let id = i;
             *slot = state.neurochemicals.effective(id);
         }
-        let cort_eff = state.neurochemicals.effective(crate::neurochemical::cortisol::INDEX);
-        let da_eff = state.neurochemicals.effective(crate::neurochemical::dopamine::INDEX);
+        let cort_eff = state
+            .neurochemicals
+            .effective(crate::neurochemical::cortisol::INDEX);
+        let da_eff = state
+            .neurochemicals
+            .effective(crate::neurochemical::dopamine::INDEX);
         let compact_tag = [model.arousal, model.valence, cort_eff, da_eff];
         let salience =
             crate::state::sanitize::finite_clamp(model.arousal + model.valence.abs(), 0.0, 1.0);
@@ -2171,8 +2198,8 @@ impl TickLoop {
                 thermally_capped = policy.max_freq < pre_cap;
             }
 
-            let ach = snap.neurochemicals.effective_levels
-                [crate::neurochemical::acetylcholine::INDEX];
+            let ach =
+                snap.neurochemicals.effective_levels[crate::neurochemical::acetylcholine::INDEX];
             let daemon_nice = super::cpufreq::derive_nice(ach);
             let io_class = super::cpufreq::derive_io_class(snap.memory.plasticity_gate);
             let cognitive_nice =
@@ -2257,8 +2284,8 @@ impl TickLoop {
             // The derived daemon scheduling values are published as
             // the recommendation only — the daemon no longer renices
             // or ionices itself from them.
-            let ach = snap.neurochemicals.effective_levels
-                [crate::neurochemical::acetylcholine::INDEX];
+            let ach =
+                snap.neurochemicals.effective_levels[crate::neurochemical::acetylcholine::INDEX];
             let daemon_nice = super::cpufreq::derive_nice(ach);
             let io_class = super::cpufreq::derive_io_class(snap.memory.plasticity_gate);
             let cpu_epp = super::cpufreq::derive_epp(&snap.neurochemicals.effective_levels);

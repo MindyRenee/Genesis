@@ -27,7 +27,7 @@
 //! physiology holds her defaults). This file covers the authorship half.
 
 use genesis::daemon::TickLoop;
-use genesis::state::neurochemical::{NEUROCHEMICAL_COUNT, NeurochemicalId};
+use genesis::state::neurochemical::NEUROCHEMICAL_COUNT;
 use genesis::store::{LtmStore, MmapState, RingBuffer};
 
 struct Sys {
@@ -80,10 +80,7 @@ impl Drop for Sys {
 fn levels(sys: &Sys) -> Vec<f32> {
     let s = sys.mmap.read_consistent().expect("read state");
     (0..NEUROCHEMICAL_COUNT)
-        .map(|i| {
-            s.neurochemicals
-                .effective(NeurochemicalId::from_u8(i as u8))
-        })
+        .map(|i| s.neurochemicals.effective(i as usize))
         .collect()
 }
 
@@ -115,11 +112,11 @@ fn body_state_does_not_move_her_chemistry() {
     let mut worst = 0.0f32;
     let mut worst_name = String::new();
     for id in [
-        NeurochemicalId::CRH,
-        NeurochemicalId::Norepinephrine,
-        NeurochemicalId::Cortisol,
-        NeurochemicalId::GABA,
-        NeurochemicalId::Adenosine,
+        genesis::neurochemical::crh::INDEX,
+        genesis::neurochemical::norepinephrine::INDEX,
+        genesis::neurochemical::cortisol::INDEX,
+        genesis::neurochemical::gaba::INDEX,
+        genesis::neurochemical::adenosine::INDEX,
     ]
     .iter()
     {
@@ -147,7 +144,7 @@ fn body_state_does_not_move_her_chemistry() {
 
 struct Arm {
     levels: Vec<f32>,
-    advised: Vec<(NeurochemicalId, f32)>,
+    advised: Vec<(usize, f32)>,
 }
 
 fn run_arm(extreme: bool) -> Arm {

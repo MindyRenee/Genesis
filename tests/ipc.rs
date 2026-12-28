@@ -308,7 +308,7 @@ fn test_neuro_impulse_preserves_finite_out_of_range() {
     sys.start_server();
 
     let mut client = sys.client();
-    let idx = NeurochemicalId::Acetylcholine as usize;
+    let idx = genesis::neurochemical::acetylcholine::INDEX as usize;
     let before = client
         .get_state()
         .expect("state before impulse")
@@ -317,7 +317,7 @@ fn test_neuro_impulse_preserves_finite_out_of_range() {
         .level;
 
     client
-        .neuro_impulse(NeurochemicalId::Acetylcholine, 2.5)
+        .neuro_impulse(genesis::neurochemical::acetylcholine::INDEX, 2.5)
         .expect("finite out-of-range impulse");
 
     let after = client
@@ -491,7 +491,7 @@ fn test_neuro_impulse() {
 
     // Apply a dopamine impulse
     client
-        .neuro_impulse(NeurochemicalId::Dopamine, 0.5)
+        .neuro_impulse(genesis::neurochemical::dopamine::INDEX, 0.5)
         .expect("impulse");
 
     // The impulse should have affected the state
@@ -515,7 +515,7 @@ fn test_neuro_adjust_baseline_is_retired() {
     // every request returns UNKNOWN_COMMAND.
     let delta: f32 = -0.05;
     let delta_bytes = delta.to_le_bytes();
-    let mut msg = vec![NeurochemicalId::Adenosine as u8];
+    let mut msg = vec![genesis::neurochemical::adenosine::INDEX as u8];
     msg.extend_from_slice(&delta_bytes);
     let resp = client
         .request(cmd::NEURO_ADJUST_BASELINE, &msg)

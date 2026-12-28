@@ -37,9 +37,7 @@
 
 use std::path::Path;
 
-use genesis::state::neurochemical::{
-    NEUROCHEMICAL_COUNT, NeuroTickParams, NeurochemicalId, NeurochemicalVector,
-};
+use genesis::state::neurochemical::{NEUROCHEMICAL_COUNT, NeuroTickParams, NeurochemicalVector};
 
 /// Number of ticks to reach steady state.
 const STABILIZE_TICKS: usize = 2000;
@@ -106,13 +104,13 @@ fn run_at_parameter(homeostatic_rate: f32) -> BifurcationPoint {
         / NEUROCHEMICAL_COUNT as f32;
 
     // Record pre-perturbation dopamine.
-    let pre_da = neuro.chemicals[NeurochemicalId::Dopamine as usize].level;
+    let pre_da = neuro.chemicals[genesis::neurochemical::dopamine::INDEX as usize].level;
 
     // Apply perturbation.
-    neuro.apply_impulse(NeurochemicalId::Dopamine, PERTURB_MAG, 0);
+    neuro.apply_impulse(genesis::neurochemical::dopamine::INDEX, PERTURB_MAG, 0);
     neuro.recompute_derived();
 
-    let post_perturb_da = neuro.chemicals[NeurochemicalId::Dopamine as usize].level;
+    let post_perturb_da = neuro.chemicals[genesis::neurochemical::dopamine::INDEX as usize].level;
     let immediate_response = post_perturb_da - pre_da;
 
     // Measure recovery and oscillation over MEASURE_TICKS.
@@ -122,7 +120,7 @@ fn run_at_parameter(homeostatic_rate: f32) -> BifurcationPoint {
 
     for t in 0..MEASURE_TICKS {
         neuro.tick_with_params(&params);
-        let da = neuro.chemicals[NeurochemicalId::Dopamine as usize].level;
+        let da = neuro.chemicals[genesis::neurochemical::dopamine::INDEX as usize].level;
         da_samples.push(da);
         if recovery_ticks == MEASURE_TICKS && (da - target).abs() < immediate_response.abs() * 0.05
         {

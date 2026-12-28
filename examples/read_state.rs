@@ -1,5 +1,5 @@
 use genesis::state::core_state::GenesisCoreState;
-use genesis::state::neurochemical::NeurochemicalId;
+
 use genesis::store::mmap_state::MmapState;
 
 fn main() {
@@ -39,7 +39,7 @@ fn main() {
     println!();
 
     for i in 0..18u8 {
-        let id = NeurochemicalId::from_u8(i);
+        let id = i as usize;
         let chem = &neuro.chemicals[i as usize];
         let eff = chem.effective_level();
         println!(
@@ -56,14 +56,14 @@ fn main() {
 
     // Check sleep-related fields
     println!("\n=== Sleep State ===");
-    let adn = &neuro.chemicals[NeurochemicalId::Adenosine as usize];
+    let adn = &neuro.chemicals[genesis::neurochemical::adenosine::INDEX as usize];
     println!(
         "adenosine_level: {:.4} baseline: {:.4}",
         adn.level, adn.baseline
     );
     println!(
         "adenosine_raw_level: {:.4}",
-        neuro.chemicals[NeurochemicalId::Adenosine as usize].level
+        neuro.chemicals[genesis::neurochemical::adenosine::INDEX as usize].level
     );
 }
 

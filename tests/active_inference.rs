@@ -18,9 +18,7 @@ use genesis::daemon::active_inference::{
 };
 use genesis::daemon::dyadic_model::{DyadicAffectModel, UserAffectObservation};
 use genesis::state::InferenceSignals;
-use genesis::state::neurochemical::{
-    NEUROCHEMICAL_COUNT, NeuroTickParams, NeurochemicalId, NeurochemicalVector,
-};
+use genesis::state::neurochemical::{NEUROCHEMICAL_COUNT, NeuroTickParams, NeurochemicalVector};
 use genesis::state::zones::MentalPhase;
 
 /// Her actual resting state: every chemical at its genetic default.
@@ -37,7 +35,7 @@ use genesis::state::zones::MentalPhase;
 fn genetic_resting_state() -> [f32; NEUROCHEMICAL_COUNT] {
     let mut out = [0.0f32; NEUROCHEMICAL_COUNT];
     for (i, slot) in out.iter_mut().enumerate() {
-        *slot = genesis::state::neurochemical::NeurochemicalId::from_u8(i as u8).default_baseline();
+        *slot = genesis::neurochemical::spec::spec(i).baseline;
     }
     out
 }
@@ -145,7 +143,7 @@ fn test_engine_predict_clamps_non_dopamine_to_range() {
     let current = [0.0f32; NEUROCHEMICAL_COUNT];
     let predicted = engine.predict(&current);
     for (i, p) in predicted.iter().enumerate() {
-        if i == NeurochemicalId::Dopamine as usize {
+        if i == genesis::neurochemical::dopamine::INDEX as usize {
             continue;
         }
         assert!((0.0..=2.0).contains(p), "predicted {p} out of [0,2]");
@@ -154,7 +152,7 @@ fn test_engine_predict_clamps_non_dopamine_to_range() {
     let current = [2.0f32; NEUROCHEMICAL_COUNT];
     let predicted = engine.predict(&current);
     for (i, p) in predicted.iter().enumerate() {
-        if i == NeurochemicalId::Dopamine as usize {
+        if i == genesis::neurochemical::dopamine::INDEX as usize {
             continue;
         }
         assert!((0.0..=2.0).contains(p), "predicted {p} out of [0,2]");
@@ -165,9 +163,9 @@ fn test_engine_predict_clamps_non_dopamine_to_range() {
 fn test_engine_predict_dopamine_unclamped() {
     let engine = ActiveInferenceEngine::new();
     let mut current = [0.0f32; NEUROCHEMICAL_COUNT];
-    current[NeurochemicalId::Dopamine as usize] = 3.0;
+    current[genesis::neurochemical::dopamine::INDEX as usize] = 3.0;
     let predicted = engine.predict(&current);
-    let da = predicted[NeurochemicalId::Dopamine as usize];
+    let da = predicted[genesis::neurochemical::dopamine::INDEX as usize];
     assert!(da > 2.0 && da.is_finite(), "dopamine prediction {da}");
 }
 
@@ -485,7 +483,7 @@ fn test_dopamine_prediction_error_positive() {
     // Second cycle: dopamine jumps up unexpectedly
     let mut pre2 = [0.5f32; NEUROCHEMICAL_COUNT];
     let mut post2 = [0.5f32; NEUROCHEMICAL_COUNT];
-    let da_idx = NeurochemicalId::Dopamine as usize;
+    let da_idx = genesis::neurochemical::dopamine::INDEX as usize;
     pre2[da_idx] = 0.5;
     post2[da_idx] = 0.8; // dopamine higher than predicted
     let result = engine.cycle(&pre2, &post2, 0.1, &[0.5f32; NEUROCHEMICAL_COUNT]);
@@ -511,7 +509,7 @@ fn test_dopamine_prediction_error_negative() {
     // Second cycle: dopamine drops unexpectedly
     let mut pre2 = [0.5f32; NEUROCHEMICAL_COUNT];
     let mut post2 = [0.5f32; NEUROCHEMICAL_COUNT];
-    let da_idx = NeurochemicalId::Dopamine as usize;
+    let da_idx = genesis::neurochemical::dopamine::INDEX as usize;
     pre2[da_idx] = 0.5;
     post2[da_idx] = 0.2; // dopamine lower than predicted
     let result = engine.cycle(&pre2, &post2, 0.1, &[0.5f32; NEUROCHEMICAL_COUNT]);
@@ -722,7 +720,7 @@ fn test_apply_inference_feedback_dopamine_impulse() {
     let mut engine = ActiveInferenceEngine::new();
     let pre = [0.5f32; NEUROCHEMICAL_COUNT];
     let mut post = [0.5f32; NEUROCHEMICAL_COUNT];
-    let da_idx = NeurochemicalId::Dopamine as usize;
+    let da_idx = genesis::neurochemical::dopamine::INDEX as usize;
     post[da_idx] = 0.8; // dopamine higher than predicted
 
     // First cycle to initialize
@@ -737,14 +735,14 @@ fn test_apply_inference_feedback_dopamine_impulse() {
 
     // Apply feedback to a neurochemical vector
     let mut neuro = NeurochemicalVector::new(0);
-    let da_level_before = neuro.effective(NeurochemicalId::Dopamine);
+    let da_level_before = neuro.effective(genesis::neurochemical::dopamine::INDEX);
     apply_inference_feedback(
         &mut neuro,
         &result,
         0,
         impulse_offset_to_rate(&NeuroTickParams::DEFAULT),
     );
-    let da_level_after = neuro.effective(NeurochemicalId::Dopamine);
+    let da_level_after = neuro.effective(genesis::neurochemical::dopamine::INDEX);
 
     // If there was a DA impulse, the level should have changed
     if result.da_prediction_error > 0.02 {
@@ -768,7 +766,7 @@ fn test_apply_inference_feedback_dopamine_negative_dip() {
     let mut engine = ActiveInferenceEngine::new();
     let pre = [0.5f32; NEUROCHEMICAL_COUNT];
     let mut post = [0.5f32; NEUROCHEMICAL_COUNT];
-    let da_idx = NeurochemicalId::Dopamine as usize;
+    let da_idx = genesis::neurochemical::dopamine::INDEX as usize;
     post[da_idx] = 0.2; // dopamine lower than predicted
 
     // First cycle to initialize
@@ -791,7 +789,7 @@ fn test_apply_inference_feedback_dopamine_negative_dip() {
     let da_impulse = result
         .impulses
         .iter()
-        .find(|(id, _)| *id == NeurochemicalId::Dopamine as u8)
+        .find(|(id, _)| *id == genesis::neurochemical::dopamine::INDEX as u8)
         .map(|(_, mag)| *mag);
     assert!(
         da_impulse.is_some_and(|m| m < 0.0),
@@ -801,14 +799,14 @@ fn test_apply_inference_feedback_dopamine_negative_dip() {
 
     // Applying the feedback should decrease the effective DA level
     let mut neuro = NeurochemicalVector::new(0);
-    let da_before = neuro.effective(NeurochemicalId::Dopamine);
+    let da_before = neuro.effective(genesis::neurochemical::dopamine::INDEX);
     apply_inference_feedback(
         &mut neuro,
         &result,
         0,
         impulse_offset_to_rate(&NeuroTickParams::DEFAULT),
     );
-    let da_after = neuro.effective(NeurochemicalId::Dopamine);
+    let da_after = neuro.effective(genesis::neurochemical::dopamine::INDEX);
     assert!(
         da_after < da_before,
         "DA level should decrease after negative PE dip: before={}, after={}",
@@ -831,10 +829,13 @@ fn test_apply_inference_feedback_skips_adenosine_during_sleep() {
     let mut neuro = NeurochemicalVector::new(0);
 
     let result = InferenceResult {
-        impulses: vec![(NeurochemicalId::Adenosine as u8, 0.30)],
+        impulses: vec![(genesis::neurochemical::adenosine::INDEX as u8, 0.30)],
         ..InferenceResult::default()
     };
-    let adn_before = neuro.get(NeurochemicalId::Adenosine).unwrap().level;
+    let adn_before = neuro
+        .get(genesis::neurochemical::adenosine::INDEX)
+        .unwrap()
+        .level;
 
     // Waking phase: the impulse applies.
     apply_inference_feedback(
@@ -843,7 +844,10 @@ fn test_apply_inference_feedback_skips_adenosine_during_sleep() {
         0,
         impulse_offset_to_rate(&NeuroTickParams::DEFAULT),
     );
-    let adn_awake = neuro.get(NeurochemicalId::Adenosine).unwrap().level;
+    let adn_awake = neuro
+        .get(genesis::neurochemical::adenosine::INDEX)
+        .unwrap()
+        .level;
     assert!(
         adn_awake > adn_before,
         "adenosine impulse should apply while awake: {adn_before} -> {adn_awake}"
@@ -857,7 +861,10 @@ fn test_apply_inference_feedback_skips_adenosine_during_sleep() {
         0,
         impulse_offset_to_rate(&NeuroTickParams::DEFAULT),
     );
-    let adn_sleeping = neuro.get(NeurochemicalId::Adenosine).unwrap().level;
+    let adn_sleeping = neuro
+        .get(genesis::neurochemical::adenosine::INDEX)
+        .unwrap()
+        .level;
     assert_eq!(
         adn_sleeping, adn_awake,
         "adenosine impulse must be skipped while the phase is a sleep stage"
@@ -1041,7 +1048,7 @@ fn test_dyadic_oxytocin_impulse_from_positive_user() {
     let oxy_impulse = result
         .impulses
         .iter()
-        .find(|(id, _)| *id == NeurochemicalId::Oxytocin as u8);
+        .find(|(id, _)| *id == genesis::neurochemical::oxytocin::INDEX as u8);
 
     assert!(
         oxy_impulse.is_some(),
@@ -1095,7 +1102,7 @@ fn test_dyadic_crh_impulse_from_distressed_user() {
     let crh_impulse = result
         .impulses
         .iter()
-        .find(|(id, _)| *id == NeurochemicalId::CRH as u8);
+        .find(|(id, _)| *id == genesis::neurochemical::crh::INDEX as u8);
 
     assert!(
         crh_impulse.is_some(),
@@ -1112,7 +1119,7 @@ fn test_dyadic_crh_impulse_from_distressed_user() {
     let cort_impulse = result
         .impulses
         .iter()
-        .find(|(id, _)| *id == NeurochemicalId::Cortisol as u8);
+        .find(|(id, _)| *id == genesis::neurochemical::cortisol::INDEX as u8);
     assert!(
         cort_impulse.is_none(),
         "should NOT generate direct cortisol impulse (routes through CRH → HPA cascade)"
@@ -1218,7 +1225,9 @@ fn test_dyadic_nan_genesis_valence_no_impulses() {
     // Should NOT have CRH or cortisol impulses — the user valence
     // should remain near neutral (0.0), not distressed (-1.0).
     let stress_impulse = result.impulses.iter().find(|(id, mag)| {
-        (*id == NeurochemicalId::CRH as u8 || *id == NeurochemicalId::Cortisol as u8) && *mag > 0.0
+        (*id == genesis::neurochemical::crh::INDEX as u8
+            || *id == genesis::neurochemical::cortisol::INDEX as u8)
+            && *mag > 0.0
     });
     assert!(
         stress_impulse.is_none(),
@@ -1303,8 +1312,9 @@ fn test_core_state_has_inference_signals() {
     assert!((state.inference_signals.precision - 0.5).abs() < 1e-6);
     assert_eq!(state.inference_signals.inference_tick_count, 0);
 
-    // Schema v5: the sleep network sits ahead of the ion block.
-    assert_eq!(core::mem::size_of::<GenesisCoreState>(), 3480);
+    // Schema v6: the amino-acid precursor economy grew the vector,
+    // shifting every later field — the struct is 3648 bytes.
+    assert_eq!(core::mem::size_of::<GenesisCoreState>(), 3648);
     // A fresh state must not come up having delegated policy choice to
     // the engine — the grant is hers to make.
     assert_eq!(state.inference_signals.policy_authority, 0.0);
@@ -1786,7 +1796,7 @@ fn test_action_matrix_learns_action_effects() {
 
     // Run cycles where the state consistently shifts up in dopamine
     // (mimicking the engine's dopamine impulse taking effect).
-    let da_idx = NeurochemicalId::Dopamine as usize;
+    let da_idx = genesis::neurochemical::dopamine::INDEX as usize;
     for _ in 0..200 {
         let pre = [0.5f32; NEUROCHEMICAL_COUNT];
         let mut post = pre;
@@ -1886,7 +1896,7 @@ fn test_engine_save_load_v3_round_trip() {
 
     // Run cycles to develop non-default state, including action
     // effects (the engine generates impulses that make B nonzero).
-    let da_idx = NeurochemicalId::Dopamine as usize;
+    let da_idx = genesis::neurochemical::dopamine::INDEX as usize;
     for _ in 0..50 {
         let mut next = state;
         next[da_idx] = 0.6;
@@ -2115,7 +2125,7 @@ fn test_dyadic_disengagement_produces_no_rejection() {
         let crh = result
             .impulses
             .iter()
-            .find(|(id, _)| *id == NeurochemicalId::CRH as u8);
+            .find(|(id, _)| *id == genesis::neurochemical::crh::INDEX as u8);
         assert!(crh.is_none(), "disengagement is not a rejection");
     }
 
@@ -2125,7 +2135,7 @@ fn test_dyadic_disengagement_produces_no_rejection() {
         let crh = result
             .impulses
             .iter()
-            .find(|(id, _)| *id == NeurochemicalId::CRH as u8);
+            .find(|(id, _)| *id == genesis::neurochemical::crh::INDEX as u8);
         assert!(crh.is_none(), "silence is not a rejection");
     }
 }
@@ -2163,7 +2173,7 @@ fn test_dyadic_zero_confidence_presence_ping_no_crh() {
     let crh = result
         .impulses
         .iter()
-        .find(|(id, _)| *id == NeurochemicalId::CRH as u8);
+        .find(|(id, _)| *id == genesis::neurochemical::crh::INDEX as u8);
     assert!(
         crh.is_none(),
         "a presence ping is not evidence of disengagement"

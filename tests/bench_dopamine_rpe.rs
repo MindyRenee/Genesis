@@ -67,7 +67,7 @@
 use std::path::Path;
 
 use genesis::daemon::active_inference::ActiveInferenceEngine;
-use genesis::state::neurochemical::{NeuroTickParams, NeurochemicalId, NeurochemicalVector};
+use genesis::state::neurochemical::{NeuroTickParams, NeurochemicalVector};
 
 /// Number of training ticks to stabilize the model.
 const TRAIN_TICKS: usize = 50;
@@ -106,7 +106,7 @@ fn run_trial(impulse: f32) -> Trial {
 
     // Apply the dopamine impulse.
     if impulse.abs() > 1e-6 {
-        neuro.apply_impulse(NeurochemicalId::Dopamine, impulse, 0);
+        neuro.apply_impulse(genesis::neurochemical::dopamine::INDEX, impulse, 0);
     }
     neuro.recompute_derived();
 
@@ -118,7 +118,7 @@ fn run_trial(impulse: f32) -> Trial {
 
     // The DA deviation is the actual DA minus what the model predicted.
     // The model predicts "no change" (identity), so deviation ≈ post - pre.
-    let da_idx = NeurochemicalId::Dopamine as usize;
+    let da_idx = genesis::neurochemical::dopamine::INDEX as usize;
     let da_deviation = post[da_idx] - pre[da_idx];
 
     Trial {

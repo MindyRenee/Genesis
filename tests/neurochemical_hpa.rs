@@ -23,9 +23,7 @@
 //! the Python cognitive mind to see a different value than the Rust
 //! daemon stores.
 
-use genesis::state::neurochemical::{
-    NeuroTickParams, Neurochemical, NeurochemicalId, NeurochemicalVector,
-};
+use genesis::state::neurochemical::{NeuroTickParams, Neurochemical, NeurochemicalVector};
 use genesis::state::sanitize::finite_clamp;
 
 // ─── HPA cascade maturation gating ─────────────────────────────
@@ -37,7 +35,7 @@ fn test_hpa_cascade_dormant_at_zero_maturation() {
     let mut neuro = NeurochemicalVector::new(0);
 
     // Drive CRH up with a strong impulse
-    neuro.apply_impulse(NeurochemicalId::CRH, 0.5, 0);
+    neuro.apply_impulse(genesis::neurochemical::crh::INDEX, 0.5, 0);
     neuro.recompute_derived();
 
     // Tick with maturation = 0.0 (SHRP)
@@ -51,7 +49,7 @@ fn test_hpa_cascade_dormant_at_zero_maturation() {
         neuro.tick_with_params(&params);
     }
 
-    let cortisol = neuro.chemicals[NeurochemicalId::Cortisol as usize].level;
+    let cortisol = neuro.chemicals[genesis::neurochemical::cortisol::INDEX as usize].level;
     let acth = neuro.acth_level;
 
     // CRH may be elevated (the impulse was applied), but ACTH and
@@ -71,7 +69,7 @@ fn test_hpa_cascade_active_at_full_maturation() {
     let mut neuro = NeurochemicalVector::new(0);
 
     // Drive CRH up with a strong impulse
-    neuro.apply_impulse(NeurochemicalId::CRH, 0.5, 0);
+    neuro.apply_impulse(genesis::neurochemical::crh::INDEX, 0.5, 0);
     neuro.recompute_derived();
 
     // Tick with maturation = 1.0 (fully mature)
@@ -86,11 +84,11 @@ fn test_hpa_cascade_active_at_full_maturation() {
     // At 10 Hz, 100 seconds = 1000 ticks. Run 2000 to be safe.
     for _ in 0..2000 {
         // Re-apply CRH impulse periodically to sustain the signal
-        neuro.apply_impulse(NeurochemicalId::CRH, 0.01, 0);
+        neuro.apply_impulse(genesis::neurochemical::crh::INDEX, 0.01, 0);
         neuro.tick_with_params(&params);
     }
 
-    let cortisol = neuro.chemicals[NeurochemicalId::Cortisol as usize].level;
+    let cortisol = neuro.chemicals[genesis::neurochemical::cortisol::INDEX as usize].level;
     let acth = neuro.acth_level;
 
     // ACTH should be elevated (CRH drives it)
@@ -113,8 +111,8 @@ fn test_hpa_cascade_partial_at_half_maturation() {
     let mut neuro_full = NeurochemicalVector::new(0);
 
     // Drive CRH up in both
-    neuro_half.apply_impulse(NeurochemicalId::CRH, 0.5, 0);
-    neuro_full.apply_impulse(NeurochemicalId::CRH, 0.5, 0);
+    neuro_half.apply_impulse(genesis::neurochemical::crh::INDEX, 0.5, 0);
+    neuro_full.apply_impulse(genesis::neurochemical::crh::INDEX, 0.5, 0);
     neuro_half.recompute_derived();
     neuro_full.recompute_derived();
 
@@ -130,14 +128,16 @@ fn test_hpa_cascade_partial_at_half_maturation() {
     };
 
     for _ in 0..2000 {
-        neuro_half.apply_impulse(NeurochemicalId::CRH, 0.01, 0);
-        neuro_full.apply_impulse(NeurochemicalId::CRH, 0.01, 0);
+        neuro_half.apply_impulse(genesis::neurochemical::crh::INDEX, 0.01, 0);
+        neuro_full.apply_impulse(genesis::neurochemical::crh::INDEX, 0.01, 0);
         neuro_half.tick_with_params(&params_half);
         neuro_full.tick_with_params(&params_full);
     }
 
-    let cortisol_half = neuro_half.chemicals[NeurochemicalId::Cortisol as usize].level;
-    let cortisol_full = neuro_full.chemicals[NeurochemicalId::Cortisol as usize].level;
+    let cortisol_half =
+        neuro_half.chemicals[genesis::neurochemical::cortisol::INDEX as usize].level;
+    let cortisol_full =
+        neuro_full.chemicals[genesis::neurochemical::cortisol::INDEX as usize].level;
 
     // Half maturation should produce less cortisol than full
     assert!(
@@ -223,11 +223,11 @@ fn test_crh_impulse_routes_through_cascade() {
     // stimulus (then clears with a ~66 min half-life) — so the peak
     // lands well after the impulse tick and must be tracked rather than
     // sampled at a fixed time.
-    neuro.apply_impulse(NeurochemicalId::CRH, 0.3, 0);
+    neuro.apply_impulse(genesis::neurochemical::crh::INDEX, 0.3, 0);
     let mut cortisol_peak = 0.0f32;
     for _ in 0..3000 {
         neuro.tick_with_params(&params);
-        let c = neuro.chemicals[NeurochemicalId::Cortisol as usize].level;
+        let c = neuro.chemicals[genesis::neurochemical::cortisol::INDEX as usize].level;
         if c > cortisol_peak {
             cortisol_peak = c;
         }
@@ -243,7 +243,7 @@ fn test_crh_impulse_routes_through_cascade() {
         neuro.tick_with_params(&params);
     }
 
-    let cortisol_after = neuro.chemicals[NeurochemicalId::Cortisol as usize].level;
+    let cortisol_after = neuro.chemicals[genesis::neurochemical::cortisol::INDEX as usize].level;
     assert!(
         cortisol_after < cortisol_peak,
         "Cortisol should decay after CRH stops: peak={cortisol_peak}, after={cortisol_after}"
@@ -265,11 +265,11 @@ fn test_cortisol_hard_clamp_under_sustained_crh() {
 
     // Sustained CRH drive
     for _ in 0..5000 {
-        neuro.apply_impulse(NeurochemicalId::CRH, 0.05, 0);
+        neuro.apply_impulse(genesis::neurochemical::crh::INDEX, 0.05, 0);
         neuro.tick_with_params(&params);
     }
 
-    let cortisol = neuro.chemicals[NeurochemicalId::Cortisol as usize].level;
+    let cortisol = neuro.chemicals[genesis::neurochemical::cortisol::INDEX as usize].level;
     assert!(
         cortisol <= 0.80 + 0.001,
         "Cortisol must not exceed hard clamp 0.80, got {cortisol}"
@@ -292,10 +292,10 @@ fn test_stronger_impulse_is_never_weaker_response() {
         let mut ms = 0u64;
         for _ in 0..20_000u32 {
             ms += 100;
-            nv.apply_impulse(NeurochemicalId::CRH, imp, ms);
+            nv.apply_impulse(genesis::neurochemical::crh::INDEX, imp, ms);
             nv.tick_with_params(&NeuroTickParams::default());
         }
-        nv.effective_levels[NeurochemicalId::CRH as usize]
+        nv.effective_levels[genesis::neurochemical::crh::INDEX as usize]
     };
     let mild = at(0.0001);
     let heavy = at(0.0005);
@@ -312,7 +312,7 @@ fn test_stronger_impulse_is_never_weaker_response() {
 /// but the slow recharge could restore it.
 #[test]
 fn test_exhausted_vesicular_pool_recovers() {
-    let mut chem = Neurochemical::new(NeurochemicalId::CRH, 0);
+    let mut chem = Neurochemical::new(genesis::neurochemical::crh::INDEX, 0);
     let mut ms = 0u64;
     // Drain it.
     for _ in 0..500u32 {
@@ -369,7 +369,7 @@ fn test_hpa_axis_remains_monotone_in_drive() {
         let mut ms = 0u64;
         for _ in 0..20_000u32 {
             ms += 100;
-            nv.apply_impulse(NeurochemicalId::CRH, imp, ms);
+            nv.apply_impulse(genesis::neurochemical::crh::INDEX, imp, ms);
             nv.tick_with_params(&NeuroTickParams::default());
         }
         let acth = nv.acth_level;
@@ -402,7 +402,7 @@ fn test_basal_hpa_drive_holds_nonzero_resting_cortisol() {
         neuro.tick_with_params(&params);
     }
 
-    let cortisol = neuro.chemicals[NeurochemicalId::Cortisol as usize].level;
+    let cortisol = neuro.chemicals[genesis::neurochemical::cortisol::INDEX as usize].level;
     assert!(
         cortisol > 0.002,
         "basal HPA drive must hold a nonzero resting floor, got {cortisol}"
@@ -433,7 +433,7 @@ fn test_basal_cortisol_is_circadian() {
             neuro.set_circadian_phase(phase);
             neuro.tick_with_params(&params);
         }
-        neuro.chemicals[NeurochemicalId::Cortisol as usize].level
+        neuro.chemicals[genesis::neurochemical::cortisol::INDEX as usize].level
     };
 
     let nadir = settle(0.0); // 00:00 — biological nadir

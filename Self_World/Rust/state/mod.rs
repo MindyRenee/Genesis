@@ -80,8 +80,8 @@ pub use manifest::{MAX_MODULES, ModuleEntry, ModuleId, ModuleStatus, RuntimeMani
 pub use memory::{MemoryPointers, WORKING_SET_SIZE};
 pub use neurochemical::{
     AROUSAL_GAIN, ActiveRegion, CouplingMatrix, DEFAULT_COUPLING_MATRIX, NEUROCHEMICAL_COUNT,
-    NeuroTickParams, Neurochemical, NeurochemicalVector, WC_GAIN,
-    WC_SELF_EXCITATION, WC_SELF_EXCITATION_SLOPE,
+    NeuroTickParams, Neurochemical, NeurochemicalVector, WC_GAIN, WC_SELF_EXCITATION,
+    WC_SELF_EXCITATION_SLOPE,
 };
 pub use sanitize::{finite_clamp, finite_or, sanitize_array_f32, sanitize_matrix_f32};
 pub use snapshot::{CoreStateSnapshot, SNAPSHOT_MAGIC, SNAPSHOT_VERSION};

@@ -322,7 +322,7 @@ fn test_modify_state() {
         state.zones.transition_to(CognitiveZone::Conversation, 2000);
         state
             .neurochemicals
-            .get_mut(NeurochemicalId::Dopamine)
+            .get_mut(genesis::neurochemical::dopamine::INDEX)
             .unwrap()
             .apply_impulse(0.3, 2000);
         state.neurochemicals.recompute_derived();
@@ -463,27 +463,27 @@ fn test_stress_scenario_through_mmap() {
         mmap.modify(i * 100, |state| {
             state
                 .neurochemicals
-                .get_mut(NeurochemicalId::Cortisol)
+                .get_mut(genesis::neurochemical::cortisol::INDEX)
                 .unwrap()
                 .level = 0.85;
             state
                 .neurochemicals
-                .get_mut(NeurochemicalId::Norepinephrine)
+                .get_mut(genesis::neurochemical::norepinephrine::INDEX)
                 .unwrap()
                 .level = 0.70;
             state
                 .neurochemicals
-                .get_mut(NeurochemicalId::BDNF)
+                .get_mut(genesis::neurochemical::bdnf::INDEX)
                 .unwrap()
                 .level = 0.15;
             state
                 .neurochemicals
-                .get_mut(NeurochemicalId::Serotonin)
+                .get_mut(genesis::neurochemical::serotonin::INDEX)
                 .unwrap()
                 .level = 0.20;
             state
                 .neurochemicals
-                .get_mut(NeurochemicalId::Acetylcholine)
+                .get_mut(genesis::neurochemical::acetylcholine::INDEX)
                 .unwrap()
                 .level = 0.20;
             state.neuro_tick();
@@ -561,25 +561,25 @@ fn test_corrupted_file_detected() {
 const LEGACY_STATE_SIZE: u32 = 3288;
 
 /// All 18 chemicals, in discriminant order.
-const ALL_CHEMICALS: [NeurochemicalId; 18] = [
-    NeurochemicalId::Dopamine,
-    NeurochemicalId::Serotonin,
-    NeurochemicalId::Norepinephrine,
-    NeurochemicalId::Acetylcholine,
-    NeurochemicalId::GABA,
-    NeurochemicalId::Glutamate,
-    NeurochemicalId::Cortisol,
-    NeurochemicalId::Oxytocin,
-    NeurochemicalId::Endorphin,
-    NeurochemicalId::Histamine,
-    NeurochemicalId::Adenosine,
-    NeurochemicalId::BDNF,
-    NeurochemicalId::Endocannabinoid,
-    NeurochemicalId::Vasopressin,
-    NeurochemicalId::CRH,
-    NeurochemicalId::Orexin,
-    NeurochemicalId::Epinephrine,
-    NeurochemicalId::Melatonin,
+const ALL_CHEMICALS: [usize; 18] = [
+    genesis::neurochemical::dopamine::INDEX,
+    genesis::neurochemical::serotonin::INDEX,
+    genesis::neurochemical::norepinephrine::INDEX,
+    genesis::neurochemical::acetylcholine::INDEX,
+    genesis::neurochemical::gaba::INDEX,
+    genesis::neurochemical::glutamate::INDEX,
+    genesis::neurochemical::cortisol::INDEX,
+    genesis::neurochemical::oxytocin::INDEX,
+    genesis::neurochemical::endorphin::INDEX,
+    genesis::neurochemical::histamine::INDEX,
+    genesis::neurochemical::adenosine::INDEX,
+    genesis::neurochemical::bdnf::INDEX,
+    genesis::neurochemical::endocannabinoid::INDEX,
+    genesis::neurochemical::vasopressin::INDEX,
+    genesis::neurochemical::crh::INDEX,
+    genesis::neurochemical::orexin::INDEX,
+    genesis::neurochemical::epinephrine::INDEX,
+    genesis::neurochemical::melatonin::INDEX,
 ];
 
 /// Rewrite an on-disk state file to look like it was written by the
@@ -646,7 +646,7 @@ fn test_open_migrates_legacy_layout_in_place() {
     // The persisted state survived: this is a migration, not a reset.
     for (&id, &before) in ALL_CHEMICALS.iter().zip(&levels_before) {
         let after = state.neurochemicals.get(id).expect("chemical slot").level;
-        if id == NeurochemicalId::Adenosine {
+        if id == genesis::neurochemical::adenosine::INDEX {
             // Offline rest legitimately touches adenosine on open: the
             // gap since `last_updated` is decayed toward the 0.20 floor
             // by wall-clock time, so an exact bit match is impossible
@@ -741,7 +741,7 @@ fn test_persistence_across_instances() {
             state.zones.transition_to(CognitiveZone::Analysis, 2000);
             state
                 .neurochemicals
-                .get_mut(NeurochemicalId::Dopamine)
+                .get_mut(genesis::neurochemical::dopamine::INDEX)
                 .unwrap()
                 .apply_impulse(0.4, 2000);
             state.neurochemicals.recompute_derived();

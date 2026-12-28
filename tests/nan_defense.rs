@@ -12,9 +12,7 @@
 //! chemical field propagates through the 18×18 coupling matrix to all
 //! 18 chemicals within one tick, permanently corrupting the mmap'd state.
 
-use genesis::state::neurochemical::{
-    NeuroTickParams, Neurochemical, NeurochemicalId, NeurochemicalVector,
-};
+use genesis::state::neurochemical::{NeuroTickParams, Neurochemical, NeurochemicalVector};
 use genesis::state::*;
 
 // ─── sanitize primitives ───────────────────────────────────────
@@ -69,7 +67,7 @@ fn test_native_clamp_does_not_catch_nan() {
 
 #[test]
 fn test_apply_impulse_rejects_nan_magnitude() {
-    let mut chem = Neurochemical::new(NeurochemicalId::Dopamine, 0);
+    let mut chem = Neurochemical::new(genesis::neurochemical::dopamine::INDEX, 0);
     let original_level = chem.level;
     let original_velocity = chem.velocity;
 
@@ -104,7 +102,7 @@ fn test_apply_impulse_rejects_nan_magnitude() {
 
 #[test]
 fn test_apply_impulse_rejects_inf_magnitude() {
-    let mut chem = Neurochemical::new(NeurochemicalId::Dopamine, 0);
+    let mut chem = Neurochemical::new(genesis::neurochemical::dopamine::INDEX, 0);
     chem.apply_impulse(f32::INFINITY, 0);
 
     assert!(
@@ -119,7 +117,7 @@ fn test_apply_impulse_rejects_inf_magnitude() {
 
 #[test]
 fn test_apply_impulse_accepts_normal_magnitude() {
-    let mut chem = Neurochemical::new(NeurochemicalId::Dopamine, 0);
+    let mut chem = Neurochemical::new(genesis::neurochemical::dopamine::INDEX, 0);
     let original_level = chem.level;
     chem.apply_impulse(0.5, 0);
 
@@ -138,7 +136,7 @@ fn test_apply_impulse_clamps_huge_magnitude_velocity() {
     // to ~3e19, which decays geometrically but keeps the chemical
     // saturated for hundreds of ticks — a local DoS that distorts the
     // entire neurochemical state.
-    let mut chem = Neurochemical::new(NeurochemicalId::Dopamine, 0);
+    let mut chem = Neurochemical::new(genesis::neurochemical::dopamine::INDEX, 0);
     chem.apply_impulse(1e20, 0);
 
     assert!(
@@ -160,7 +158,7 @@ fn test_apply_impulse_clamps_huge_magnitude_velocity() {
 
 #[test]
 fn test_effective_level_returns_finite_for_nan_inputs() {
-    let mut chem = Neurochemical::new(NeurochemicalId::Dopamine, 0);
+    let mut chem = Neurochemical::new(genesis::neurochemical::dopamine::INDEX, 0);
     // Corrupt the fields with NaN
     chem.level = f32::NAN;
     chem.receptor_sensitivity = 1.0;
@@ -182,7 +180,7 @@ fn test_effective_level_returns_finite_for_nan_inputs() {
 
 #[test]
 fn test_effective_level_returns_finite_for_nan_sensitivity() {
-    let mut chem = Neurochemical::new(NeurochemicalId::Dopamine, 0);
+    let mut chem = Neurochemical::new(genesis::neurochemical::dopamine::INDEX, 0);
     chem.level = 0.5;
     chem.receptor_sensitivity = f32::NAN;
     chem.desensitization_factor = 1.0;
@@ -199,7 +197,7 @@ fn test_effective_level_returns_finite_for_nan_sensitivity() {
 
 #[test]
 fn test_subtype_effective_level_dopamine_unclamped() {
-    let mut chem = Neurochemical::new(NeurochemicalId::Dopamine, 0);
+    let mut chem = Neurochemical::new(genesis::neurochemical::dopamine::INDEX, 0);
     chem.level = 1.0;
     chem.receptor_sensitivity = 2.0;
     chem.desensitization_factor = 1.0;
@@ -218,7 +216,7 @@ fn test_subtype_effective_level_dopamine_unclamped() {
 
 #[test]
 fn test_subtype_effective_level_dopamine_finite_for_nan() {
-    let mut chem = Neurochemical::new(NeurochemicalId::Dopamine, 0);
+    let mut chem = Neurochemical::new(genesis::neurochemical::dopamine::INDEX, 0);
     chem.level = f32::NAN;
     chem.receptor_subtypes = [1.0, 0.0];
 
@@ -233,7 +231,9 @@ fn test_subtype_effective_level_dopamine_finite_for_nan() {
 #[test]
 fn test_dopamine_phasic_effective_unclamped_and_cached() {
     let mut neuro = NeurochemicalVector::new(0);
-    let chem = neuro.get_mut(NeurochemicalId::Dopamine).unwrap();
+    let chem = neuro
+        .get_mut(genesis::neurochemical::dopamine::INDEX)
+        .unwrap();
     chem.level = 1.0;
     chem.receptor_sensitivity = 2.0;
     chem.desensitization_factor = 1.0;
@@ -242,8 +242,8 @@ fn test_dopamine_phasic_effective_unclamped_and_cached() {
     chem.phasic_level = 1.0;
 
     neuro.recompute_derived();
-    let direct = neuro.effective(NeurochemicalId::Dopamine);
-    let cached = neuro.effective_levels[NeurochemicalId::Dopamine as usize];
+    let direct = neuro.effective(genesis::neurochemical::dopamine::INDEX);
+    let cached = neuro.effective_levels[genesis::neurochemical::dopamine::INDEX as usize];
 
     assert!(direct > 2.0, "dopamine effective level should exceed 2.0");
     assert!(direct.is_finite());
@@ -255,7 +255,7 @@ fn test_dopamine_phasic_effective_unclamped_and_cached() {
 
 #[test]
 fn test_dopamine_phasic_impulse_unclamped() {
-    let mut chem = Neurochemical::new(NeurochemicalId::Dopamine, 0);
+    let mut chem = Neurochemical::new(genesis::neurochemical::dopamine::INDEX, 0);
     chem.apply_impulse(3.0, 0);
     assert!(
         chem.phasic_level > 1.0 && chem.phasic_level.is_finite(),
@@ -270,7 +270,7 @@ fn test_vesicular_pool_never_goes_negative() {
     // at 0 — a negative pool makes `pool_factor` negative, so the next
     // positive impulse delivers a *negative* dose and the chemical
     // moves the wrong way.
-    let mut chem = Neurochemical::new(NeurochemicalId::Serotonin, 0);
+    let mut chem = Neurochemical::new(genesis::neurochemical::serotonin::INDEX, 0);
     chem.apply_impulse(4.0, 0); // delivered 4.0; depletion 4.0 * 0.3 = 1.2 > pool 1.0
     assert!(
         chem.vesicular_pool >= 0.0 && chem.vesicular_pool <= 1.0,
@@ -290,7 +290,7 @@ fn test_vesicular_pool_never_goes_negative() {
 
 #[test]
 fn test_non_dopamine_phasic_impulse_remains_finite() {
-    let mut chem = Neurochemical::new(NeurochemicalId::Serotonin, 0);
+    let mut chem = Neurochemical::new(genesis::neurochemical::serotonin::INDEX, 0);
     chem.apply_impulse(3.0, 0);
     // Phasic bursts are finite but not range-limited for every
     // chemical — burst firing legitimately exceeds the tonic ceiling,
@@ -305,12 +305,14 @@ fn test_non_dopamine_phasic_impulse_remains_finite() {
 #[test]
 fn test_dopamine_tonic_phasic_survive_tick_unclamped() {
     let mut neuro = NeurochemicalVector::new(0);
-    let da = neuro.get_mut(NeurochemicalId::Dopamine).unwrap();
+    let da = neuro
+        .get_mut(genesis::neurochemical::dopamine::INDEX)
+        .unwrap();
     da.tonic_level = 2.5;
     da.phasic_level = 2.5;
     neuro.tick_default();
 
-    let da = neuro.get(NeurochemicalId::Dopamine).unwrap();
+    let da = neuro.get(genesis::neurochemical::dopamine::INDEX).unwrap();
     assert!(
         da.tonic_level > 1.0 && da.tonic_level.is_finite(),
         "dopamine tonic channel must not clamp to 1.0, got {}",
@@ -338,7 +340,7 @@ fn test_tick_circuit_breaker_resets_nan_level() {
     unsafe { state.write_begin(0) };
     let da = state
         .neurochemicals
-        .get_mut(NeurochemicalId::Dopamine)
+        .get_mut(genesis::neurochemical::dopamine::INDEX)
         .unwrap();
     da.level = f32::NAN;
     state.write_end();
@@ -380,7 +382,7 @@ fn test_tick_circuit_breaker_resets_nan_velocity() {
     unsafe { state.write_begin(0) };
     let srt = state
         .neurochemicals
-        .get_mut(NeurochemicalId::Serotonin)
+        .get_mut(genesis::neurochemical::serotonin::INDEX)
         .unwrap();
     srt.velocity = f32::INFINITY;
     state.write_end();
@@ -496,7 +498,7 @@ fn test_tick_circuit_breaker_resets_nan_receptor_fields() {
     unsafe { state.write_begin(0) };
     let da = state
         .neurochemicals
-        .get_mut(NeurochemicalId::Dopamine)
+        .get_mut(genesis::neurochemical::dopamine::INDEX)
         .unwrap();
     da.receptor_sensitivity = f32::NAN;
     da.desensitization_factor = f32::INFINITY;
@@ -509,7 +511,10 @@ fn test_tick_circuit_breaker_resets_nan_receptor_fields() {
     state.neuro_tick_with_params(&params);
     state.write_end();
 
-    let da = state.neurochemicals.get(NeurochemicalId::Dopamine).unwrap();
+    let da = state
+        .neurochemicals
+        .get(genesis::neurochemical::dopamine::INDEX)
+        .unwrap();
     assert!(
         da.receptor_sensitivity.is_finite(),
         "receptor_sensitivity must be finite"
@@ -548,7 +553,7 @@ fn test_system_remains_stable_after_nan_corruption() {
     {
         let da = state
             .neurochemicals
-            .get_mut(NeurochemicalId::Dopamine)
+            .get_mut(genesis::neurochemical::dopamine::INDEX)
             .unwrap();
         da.level = f32::NAN;
         da.velocity = f32::INFINITY;
@@ -556,14 +561,14 @@ fn test_system_remains_stable_after_nan_corruption() {
     {
         let srt = state
             .neurochemicals
-            .get_mut(NeurochemicalId::Serotonin)
+            .get_mut(genesis::neurochemical::serotonin::INDEX)
             .unwrap();
         srt.level = f32::NEG_INFINITY;
     }
     {
         let cort = state
             .neurochemicals
-            .get_mut(NeurochemicalId::Cortisol)
+            .get_mut(genesis::neurochemical::cortisol::INDEX)
             .unwrap();
         cort.receptor_sensitivity = f32::NAN;
     }
@@ -649,7 +654,7 @@ fn test_recompute_derived_finite_after_corruption() {
     unsafe { state.write_begin(0) };
     let da = state
         .neurochemicals
-        .get_mut(NeurochemicalId::Dopamine)
+        .get_mut(genesis::neurochemical::dopamine::INDEX)
         .unwrap();
     da.level = f32::NAN;
     state.write_end();

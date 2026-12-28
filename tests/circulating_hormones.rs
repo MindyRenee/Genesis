@@ -42,22 +42,21 @@
 
 use genesis::state::neurochemical::{
     ENDORPHIN_METABOLIC_RATE, EPINEPHRINE_METABOLIC_RATE, MELATONIN_METABOLIC_RATE,
-    NeuroTickParams, NeurochemicalId, NeurochemicalVector, OXYTOCIN_METABOLIC_RATE,
-    VASOPRESSIN_METABOLIC_RATE,
+    NeuroTickParams, NeurochemicalVector, OXYTOCIN_METABOLIC_RATE, VASOPRESSIN_METABOLIC_RATE,
 };
 
-fn level(nv: &NeurochemicalVector, id: NeurochemicalId) -> f32 {
+fn level(nv: &NeurochemicalVector, id: usize) -> f32 {
     nv.get(id).map(|c| c.level).unwrap_or(f32::NAN)
 }
 
-fn baseline(nv: &NeurochemicalVector, id: NeurochemicalId) -> f32 {
+fn baseline(nv: &NeurochemicalVector, id: usize) -> f32 {
     nv.get(id).map(|c| c.baseline).unwrap_or(f32::NAN)
 }
 
 /// Ticks until `level` decays to within `target_excess` of baseline,
 /// or `max_ticks` if it never does. Coupling is disabled so the
 /// measurement isolates the pool's own clearance kinetics.
-fn ticks_to_excess(id: NeurochemicalId, target_excess: f32, max_ticks: u32) -> u32 {
+fn ticks_to_excess(id: usize, target_excess: f32, max_ticks: u32) -> u32 {
     let params = NeuroTickParams {
         coupling_scale: 0.0,
         metaplasticity_rate: 0.0,
@@ -82,7 +81,7 @@ fn ticks_to_excess(id: NeurochemicalId, target_excess: f32, max_ticks: u32) -> u
 /// (~2.6 min, k = 4.6e-3/s → ln2/k ≈ 151 s ≈ 1510 ticks at dt=0.1).
 #[test]
 fn epinephrine_half_life_is_measured_plasma_value() {
-    let half_life_ticks = ticks_to_excess(NeurochemicalId::Epinephrine, 0.15, 20_000);
+    let half_life_ticks = ticks_to_excess(genesis::neurochemical::epinephrine::INDEX, 0.15, 20_000);
     let expected = (0.5f32.ln() / -EPINEPHRINE_METABOLIC_RATE / 0.1) as u32;
     assert!(
         half_life_ticks > expected / 2 && half_life_ticks < expected * 2,
@@ -95,7 +94,7 @@ fn epinephrine_half_life_is_measured_plasma_value() {
 /// spring that used to erase the bolus in seconds.
 #[test]
 fn oxytocin_half_life_is_measured_plasma_value() {
-    let half_life_ticks = ticks_to_excess(NeurochemicalId::Oxytocin, 0.15, 30_000);
+    let half_life_ticks = ticks_to_excess(genesis::neurochemical::oxytocin::INDEX, 0.15, 30_000);
     let expected = (0.5f32.ln() / -OXYTOCIN_METABOLIC_RATE / 0.1) as u32;
     assert!(
         half_life_ticks > expected / 2 && half_life_ticks < expected * 2,
@@ -105,7 +104,7 @@ fn oxytocin_half_life_is_measured_plasma_value() {
 
 #[test]
 fn vasopressin_half_life_is_measured_plasma_value() {
-    let half_life_ticks = ticks_to_excess(NeurochemicalId::Vasopressin, 0.15, 40_000);
+    let half_life_ticks = ticks_to_excess(genesis::neurochemical::vasopressin::INDEX, 0.15, 40_000);
     let expected = (0.5f32.ln() / -VASOPRESSIN_METABOLIC_RATE / 0.1) as u32;
     assert!(
         half_life_ticks > expected / 2 && half_life_ticks < expected * 2,
@@ -115,7 +114,7 @@ fn vasopressin_half_life_is_measured_plasma_value() {
 
 #[test]
 fn endorphin_half_life_is_measured_plasma_value() {
-    let half_life_ticks = ticks_to_excess(NeurochemicalId::Endorphin, 0.15, 50_000);
+    let half_life_ticks = ticks_to_excess(genesis::neurochemical::endorphin::INDEX, 0.15, 50_000);
     let expected = (0.5f32.ln() / -ENDORPHIN_METABOLIC_RATE / 0.1) as u32;
     assert!(
         half_life_ticks > expected / 2 && half_life_ticks < expected * 2,
@@ -137,11 +136,11 @@ fn melatonin_half_life_is_measured_plasma_value() {
     };
     let mut nv = NeurochemicalVector::new(0);
     nv.set_circadian_phase(0.5); // biological day — AANAT drive ~0
-    nv.apply_impulse(NeurochemicalId::Melatonin, 0.4, 0);
-    let start = level(&nv, NeurochemicalId::Melatonin);
+    nv.apply_impulse(genesis::neurochemical::melatonin::INDEX, 0.4, 0);
+    let start = level(&nv, genesis::neurochemical::melatonin::INDEX);
     let half = start / 2.0;
     let mut ticks = 0u32;
-    while level(&nv, NeurochemicalId::Melatonin) > half && ticks < 60_000 {
+    while level(&nv, genesis::neurochemical::melatonin::INDEX) > half && ticks < 60_000 {
         nv.tick_with_params(&params);
         ticks += 1;
     }
@@ -170,7 +169,7 @@ fn melatonin_light_suppresses_nocturnal_secretion() {
         for _ in 0..20_000 {
             nv.tick_with_params(&params);
         }
-        level(&nv, NeurochemicalId::Melatonin)
+        level(&nv, genesis::neurochemical::melatonin::INDEX)
     };
     let dark = run(0.0);
     let lit = run(500.0);
@@ -185,10 +184,10 @@ fn melatonin_light_suppresses_nocturnal_secretion() {
 /// neuropeptides, which clear slower than the synaptic spring.
 #[test]
 fn hormone_timescales_are_ordered() {
-    let epi = ticks_to_excess(NeurochemicalId::Epinephrine, 0.15, 50_000);
-    let oxy = ticks_to_excess(NeurochemicalId::Oxytocin, 0.15, 50_000);
-    let vp = ticks_to_excess(NeurochemicalId::Vasopressin, 0.15, 50_000);
-    let end = ticks_to_excess(NeurochemicalId::Endorphin, 0.15, 50_000);
+    let epi = ticks_to_excess(genesis::neurochemical::epinephrine::INDEX, 0.15, 50_000);
+    let oxy = ticks_to_excess(genesis::neurochemical::oxytocin::INDEX, 0.15, 50_000);
+    let vp = ticks_to_excess(genesis::neurochemical::vasopressin::INDEX, 0.15, 50_000);
+    let end = ticks_to_excess(genesis::neurochemical::endorphin::INDEX, 0.15, 50_000);
     assert!(
         epi < oxy,
         "epinephrine ({epi}) should clear before oxytocin ({oxy})"
@@ -220,13 +219,13 @@ fn endorphin_co_released_with_acth() {
     // accumulates — a single bolus decays in ~2 min and leaves
     // little integrated POMC output.
     for _ in 0..6000 {
-        if let Some(c) = nv.get_mut(NeurochemicalId::CRH) {
+        if let Some(c) = nv.get_mut(genesis::neurochemical::crh::INDEX) {
             c.level = 0.6;
         }
         nv.tick_with_params(&mature);
     }
-    let base = baseline(&nv, NeurochemicalId::Endorphin);
-    let end = level(&nv, NeurochemicalId::Endorphin);
+    let base = baseline(&nv, genesis::neurochemical::endorphin::INDEX);
+    let end = level(&nv, genesis::neurochemical::endorphin::INDEX);
     assert!(
         end > base + 0.04,
         "endorphin should rise under ACTH drive: {end} vs baseline {base}"
@@ -238,13 +237,13 @@ fn endorphin_co_released_with_acth() {
     };
     let mut nv2 = NeurochemicalVector::new(0);
     for _ in 0..6000 {
-        if let Some(c) = nv2.get_mut(NeurochemicalId::CRH) {
+        if let Some(c) = nv2.get_mut(genesis::neurochemical::crh::INDEX) {
             c.level = 0.6;
         }
         nv2.tick_with_params(&immature);
     }
-    let end2 = level(&nv2, NeurochemicalId::Endorphin);
-    let base2 = baseline(&nv2, NeurochemicalId::Endorphin);
+    let end2 = level(&nv2, genesis::neurochemical::endorphin::INDEX);
+    let base2 = baseline(&nv2, genesis::neurochemical::endorphin::INDEX);
     assert!(
         end2 < base2 + 0.02,
         "SHRP must gate POMC co-release: endorphin {end2} vs baseline {base2}"
@@ -261,13 +260,13 @@ fn vasopressin_co_secreted_with_crh() {
     };
     let mut nv = NeurochemicalVector::new(0);
     for _ in 0..6000 {
-        if let Some(c) = nv.get_mut(NeurochemicalId::CRH) {
+        if let Some(c) = nv.get_mut(genesis::neurochemical::crh::INDEX) {
             c.level = 0.6;
         }
         nv.tick_with_params(&params);
     }
-    let base = baseline(&nv, NeurochemicalId::Vasopressin);
-    let vp = level(&nv, NeurochemicalId::Vasopressin);
+    let base = baseline(&nv, genesis::neurochemical::vasopressin::INDEX);
+    let vp = level(&nv, genesis::neurochemical::vasopressin::INDEX);
     assert!(
         vp > base + 0.04,
         "vasopressin should rise under CRH co-secretion: {vp} vs baseline {base}"
@@ -284,12 +283,12 @@ fn vasopressin_potentiates_acth_via_v1b() {
     };
     let acth_with = |vp_level: f32| -> f32 {
         let mut nv = NeurochemicalVector::new(0);
-        nv.apply_impulse(NeurochemicalId::CRH, 0.5, 0);
+        nv.apply_impulse(genesis::neurochemical::crh::INDEX, 0.5, 0);
         for _ in 0..600 {
             // Exogenous AVP infusion: hold the pool at the test level
             // so the measurement isolates the pituitary gain rather
             // than the pool's own dynamics.
-            if let Some(c) = nv.get_mut(NeurochemicalId::Vasopressin) {
+            if let Some(c) = nv.get_mut(genesis::neurochemical::vasopressin::INDEX) {
                 c.level = vp_level;
             }
             nv.tick_with_params(&params);
@@ -314,9 +313,9 @@ fn oxytocin_attenuates_hpa_via_social_buffering() {
     };
     let acth_with = |oxy_level: f32| -> f32 {
         let mut nv = NeurochemicalVector::new(0);
-        nv.apply_impulse(NeurochemicalId::CRH, 0.5, 0);
+        nv.apply_impulse(genesis::neurochemical::crh::INDEX, 0.5, 0);
         for _ in 0..600 {
-            if let Some(c) = nv.get_mut(NeurochemicalId::Oxytocin) {
+            if let Some(c) = nv.get_mut(genesis::neurochemical::oxytocin::INDEX) {
                 c.level = oxy_level;
             }
             nv.tick_with_params(&params);
@@ -344,15 +343,15 @@ fn glutamate_excess_clears_faster_than_plain_spring() {
         ..NeuroTickParams::DEFAULT
     };
     let mut nv = NeurochemicalVector::new(0);
-    nv.apply_impulse(NeurochemicalId::Glutamate, 0.2, 0);
-    nv.apply_impulse(NeurochemicalId::Dopamine, 0.2, 0);
+    nv.apply_impulse(genesis::neurochemical::glutamate::INDEX, 0.2, 0);
+    nv.apply_impulse(genesis::neurochemical::dopamine::INDEX, 0.2, 0);
     for _ in 0..200 {
         nv.tick_with_params(&params);
     }
-    let glu_excess =
-        level(&nv, NeurochemicalId::Glutamate) - baseline(&nv, NeurochemicalId::Glutamate);
-    let da_excess =
-        level(&nv, NeurochemicalId::Dopamine) - baseline(&nv, NeurochemicalId::Dopamine);
+    let glu_excess = level(&nv, genesis::neurochemical::glutamate::INDEX)
+        - baseline(&nv, genesis::neurochemical::glutamate::INDEX);
+    let da_excess = level(&nv, genesis::neurochemical::dopamine::INDEX)
+        - baseline(&nv, genesis::neurochemical::dopamine::INDEX);
     assert!(
         glu_excess < da_excess,
         "EAAT should clear glutamate faster than the plain spring clears dopamine: glu {glu_excess} vs da {da_excess}"
@@ -372,12 +371,12 @@ fn gaba_elevation_drains_glutamate_via_gad() {
     let run = |gaba_level: f32| -> f32 {
         let mut nv = NeurochemicalVector::new(0);
         for _ in 0..3000 {
-            if let Some(c) = nv.get_mut(NeurochemicalId::GABA) {
+            if let Some(c) = nv.get_mut(genesis::neurochemical::gaba::INDEX) {
                 c.level = gaba_level;
             }
             nv.tick_with_params(&params);
         }
-        level(&nv, NeurochemicalId::Glutamate)
+        level(&nv, genesis::neurochemical::glutamate::INDEX)
     };
     let glu_high_gaba = run(0.90);
     let glu_rest_gaba = run(0.50);
@@ -398,10 +397,10 @@ fn hormone_pools_rest_at_baseline() {
         nv.tick_with_params(&NeuroTickParams::DEFAULT);
     }
     for id in [
-        NeurochemicalId::Epinephrine,
-        NeurochemicalId::Oxytocin,
-        NeurochemicalId::Endorphin,
-        NeurochemicalId::Vasopressin,
+        genesis::neurochemical::epinephrine::INDEX,
+        genesis::neurochemical::oxytocin::INDEX,
+        genesis::neurochemical::endorphin::INDEX,
+        genesis::neurochemical::vasopressin::INDEX,
     ] {
         let lvl = level(&nv, id);
         let base = baseline(&nv, id);
@@ -424,12 +423,12 @@ fn hormone_pools_bounded_under_sustained_stress() {
     for t in 0..20_000u64 {
         // Repeated CRH + sympathetic drive.
         if t % 100 == 0 {
-            nv.apply_impulse(NeurochemicalId::CRH, 0.1, t * 100);
-            nv.apply_impulse(NeurochemicalId::Epinephrine, 0.1, t * 100);
+            nv.apply_impulse(genesis::neurochemical::crh::INDEX, 0.1, t * 100);
+            nv.apply_impulse(genesis::neurochemical::epinephrine::INDEX, 0.1, t * 100);
         }
         nv.tick_with_params(&params);
     }
-    for id in NeurochemicalId::all() {
+    for id in (0..genesis::state::NEUROCHEMICAL_COUNT).collect::<Vec<usize>>() {
         let c = nv.get(id).unwrap();
         assert!(c.level.is_finite(), "{id:?} level not finite: {}", c.level);
         assert!(

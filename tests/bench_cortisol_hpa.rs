@@ -57,7 +57,7 @@
 
 use std::path::Path;
 
-use genesis::state::neurochemical::{NeuroTickParams, NeurochemicalId, NeurochemicalVector};
+use genesis::state::neurochemical::{NeuroTickParams, NeurochemicalVector};
 
 /// Number of ticks to record (8000 ticks = 800s at 10 Hz).
 ///
@@ -86,17 +86,17 @@ fn run_cortisol_benchmark() -> Vec<(usize, f32)> {
         neuro.tick_with_params(&params);
     }
 
-    let baseline_cortisol = neuro.chemicals[NeurochemicalId::Cortisol as usize].level;
+    let baseline_cortisol = neuro.chemicals[genesis::neurochemical::cortisol::INDEX as usize].level;
 
     // Apply a single CRH impulse (acute stressor).
-    neuro.apply_impulse(NeurochemicalId::CRH, 0.5, 0);
+    neuro.apply_impulse(genesis::neurochemical::crh::INDEX, 0.5, 0);
     neuro.recompute_derived();
 
     // Record cortisol level every tick.
     let mut data = Vec::with_capacity(TOTAL_TICKS);
     for tick in 0..TOTAL_TICKS {
         neuro.tick_with_params(&params);
-        let cortisol = neuro.chemicals[NeurochemicalId::Cortisol as usize].level;
+        let cortisol = neuro.chemicals[genesis::neurochemical::cortisol::INDEX as usize].level;
         data.push((tick, cortisol));
     }
 

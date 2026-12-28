@@ -8,7 +8,6 @@
 use crate::state::GenesisCoreState;
 use crate::state::MentalPhase;
 
-
 use super::spectrum::{FieldSpectrum, SPECTRUM_STEP_HZ};
 use super::tesseract::Tesseract;
 use super::{

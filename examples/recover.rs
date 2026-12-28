@@ -9,7 +9,6 @@
 //! Run with: cargo run --example recover
 
 use genesis::MmapState;
-use genesis::state::neurochemical::NeurochemicalId;
 
 fn main() {
     // Resolution lives in one place so it cannot drift from genesis or
@@ -50,13 +49,13 @@ fn main() {
     };
 
     println!("\n=== BEFORE RECOVERY ===");
-    let names = NeurochemicalId::all();
+    let names = (0..genesis::state::NEUROCHEMICAL_COUNT).collect::<Vec<usize>>();
     for id in &names {
         let chem = &snap.neurochemicals.chemicals[*id as usize];
         let eff = snap.neurochemicals.effective_levels[*id as usize];
         println!(
             "  {:<20} level={:.4} baseline={:.4} sens={:.4} eff={:.4}",
-            id.name(),
+            genesis::neurochemical::spec::name(*id),
             chem.level,
             chem.baseline,
             chem.receptor_sensitivity,
@@ -75,7 +74,7 @@ fn main() {
     // downregulated (below 0.6 sensitivity — this catches GABA and other
     // chemicals that are above floor but still low enough to crush
     // effective levels and drag down coupled chemicals).
-    let floor_chemicals: Vec<NeurochemicalId> = names
+    let floor_chemicals: Vec<usize> = names
         .iter()
         .filter(|id| {
             let chem = &snap.neurochemicals.chemicals[**id as usize];
@@ -90,7 +89,7 @@ fn main() {
         "\n  Receptors at/near floor: {:?}",
         floor_chemicals
             .iter()
-            .map(|id| id.name())
+            .map(|id| genesis::neurochemical::spec::name(*id))
             .collect::<Vec<_>>()
     );
 
@@ -114,17 +113,17 @@ fn main() {
         let neuro = &mut state.neurochemicals;
         for id in &floor_chemicals {
             let chem = &mut neuro.chemicals[*id as usize];
-            let default_sens = id.default_sensitivity();
+            let default_sens = genesis::neurochemical::spec::spec(*id).sensitivity;
             println!(
                 "  {:<20} sens {:.4} → {:.4}",
-                id.name(),
+                genesis::neurochemical::spec::name(*id),
                 chem.receptor_sensitivity,
                 default_sens
             );
             chem.receptor_sensitivity = default_sens;
         }
         // Also boost BDNF to help reopen the plasticity gate
-        let bdnf = &mut neuro.chemicals[NeurochemicalId::BDNF as usize];
+        let bdnf = &mut neuro.chemicals[genesis::neurochemical::bdnf::INDEX as usize];
         if bdnf.level < 0.10 {
             println!(
                 "  {:<20} level {:.4} → 0.20 (BDNF boost to reopen plasticity)",
@@ -159,7 +158,7 @@ fn main() {
         let eff = snapshot.neurochemicals.effective_levels[*id as usize];
         println!(
             "  {:<20} level={:.4} sens={:.4} eff={:.4}",
-            id.name(),
+            genesis::neurochemical::spec::name(*id),
             chem.level,
             chem.receptor_sensitivity,
             eff

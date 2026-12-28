@@ -15,9 +15,7 @@
 //!    mechanism could rebuild it, pinning the level at its floor and
 //!    leaving every NREM episode staged N1.
 
-use genesis::state::neurochemical::{
-    NetworkLevels, NeuroTickParams, NeurochemicalId, NeurochemicalVector,
-};
+use genesis::state::neurochemical::{NetworkLevels, NeuroTickParams, NeurochemicalVector};
 
 /// 36_000 ticks of 100 ms ≈ one simulated hour.
 const TICKS_PER_HOUR: u32 = 36_000;
@@ -42,7 +40,9 @@ fn params(network: NetworkLevels) -> NeuroTickParams {
 }
 
 fn adenosine(v: &NeurochemicalVector) -> f32 {
-    v.get(NeurochemicalId::Adenosine).unwrap().level
+    v.get(genesis::neurochemical::adenosine::INDEX)
+        .unwrap()
+        .level
 }
 
 #[test]
@@ -112,7 +112,7 @@ fn adenosine_impulses_are_one_way() {
     // reports its compute work this way) but must never drain the
     // homeostat — clearance is owned by sleep and offline rest.
     let mut v = NeurochemicalVector::new(1);
-    let adn = NeurochemicalId::Adenosine;
+    let adn = genesis::neurochemical::adenosine::INDEX;
 
     let baseline = adenosine(&v);
     v.apply_impulse(adn, 0.1, 0);
@@ -138,7 +138,7 @@ fn adenosine_impulses_are_one_way() {
     );
 
     // Control: ordinary chemicals still accept negative impulses.
-    let da = NeurochemicalId::Dopamine;
+    let da = genesis::neurochemical::dopamine::INDEX;
     let d0 = v.get(da).unwrap().level;
     v.apply_impulse(da, -0.2, 2);
     assert!(

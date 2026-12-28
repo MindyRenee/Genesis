@@ -276,7 +276,9 @@ fn prop_coupling_matrix_stays_bounded() {
 
     // Tick 2000 times with stress and wellbeing adaptation
     for _ in 0..2000 {
-        vec.get_mut(NeurochemicalId::Cortisol).unwrap().level = 0.80;
+        vec.get_mut(genesis::neurochemical::cortisol::INDEX)
+            .unwrap()
+            .level = 0.80;
         vec.tick_default();
     }
 
@@ -621,17 +623,17 @@ fn prop_consolidation_preserves_emotional_tag_integrity() {
     mmap.modify(1000, |state| {
         state
             .neurochemicals
-            .get_mut(NeurochemicalId::BDNF)
+            .get_mut(genesis::neurochemical::bdnf::INDEX)
             .unwrap()
             .level = 0.70;
         state
             .neurochemicals
-            .get_mut(NeurochemicalId::Cortisol)
+            .get_mut(genesis::neurochemical::cortisol::INDEX)
             .unwrap()
             .level = 0.10;
         state
             .neurochemicals
-            .get_mut(NeurochemicalId::Dopamine)
+            .get_mut(genesis::neurochemical::dopamine::INDEX)
             .unwrap()
             .level = 0.60;
         state.neurochemicals.recompute_derived();
@@ -734,12 +736,12 @@ fn prop_consolidation_skips_low_salience() {
     mmap.modify(1000, |state| {
         state
             .neurochemicals
-            .get_mut(NeurochemicalId::BDNF)
+            .get_mut(genesis::neurochemical::bdnf::INDEX)
             .unwrap()
             .level = 0.70;
         state
             .neurochemicals
-            .get_mut(NeurochemicalId::Cortisol)
+            .get_mut(genesis::neurochemical::cortisol::INDEX)
             .unwrap()
             .level = 0.10;
         state.neurochemicals.recompute_derived();
@@ -807,12 +809,12 @@ fn prop_consolidation_blocked_by_chronic_stress() {
     mmap.modify(1000, |state| {
         state
             .neurochemicals
-            .get_mut(NeurochemicalId::Cortisol)
+            .get_mut(genesis::neurochemical::cortisol::INDEX)
             .unwrap()
             .level = 0.85;
         state
             .neurochemicals
-            .get_mut(NeurochemicalId::BDNF)
+            .get_mut(genesis::neurochemical::bdnf::INDEX)
             .unwrap()
             .level = 0.10;
         state.neurochemicals.recompute_derived();
@@ -923,7 +925,7 @@ fn prop_dt_convergence_for_neurochemical_levels() {
 fn prop_perturbation_growth_is_bounded() {
     let mut base = NeurochemicalVector::new(0);
     let mut perturbed = base;
-    perturbed.chemicals[NeurochemicalId::Dopamine as usize].level += 1e-4;
+    perturbed.chemicals[genesis::neurochemical::dopamine::INDEX as usize].level += 1e-4;
     perturbed.recompute_derived();
 
     for _ in 0..1000 {

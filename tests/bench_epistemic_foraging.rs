@@ -58,7 +58,7 @@
 use std::path::Path;
 
 use genesis::daemon::active_inference::ActiveInferenceEngine;
-use genesis::state::neurochemical::{NeuroTickParams, NeurochemicalId, NeurochemicalVector};
+use genesis::state::neurochemical::{NeuroTickParams, NeurochemicalVector};
 
 /// A scenario result: which policy was selected and its EFE.
 #[derive(Clone)]
@@ -135,8 +135,8 @@ fn scenario_stressed() -> ScenarioResult {
     }
 
     // Apply cortisol stress impulse.
-    neuro.apply_impulse(NeurochemicalId::Cortisol, 0.5, 0);
-    neuro.apply_impulse(NeurochemicalId::CRH, 0.3, 0);
+    neuro.apply_impulse(genesis::neurochemical::cortisol::INDEX, 0.5, 0);
+    neuro.apply_impulse(genesis::neurochemical::crh::INDEX, 0.3, 0);
     neuro.recompute_derived();
 
     // Run 50 ticks with the stressor active.
@@ -192,12 +192,12 @@ fn scenario_uncertain() -> ScenarioResult {
     // different chemicals each tick. This makes the trajectory
     // unpredictable, lowering precision and raising belief_var.
     let chem_ids = [
-        NeurochemicalId::Dopamine,
-        NeurochemicalId::Serotonin,
-        NeurochemicalId::Norepinephrine,
-        NeurochemicalId::GABA,
-        NeurochemicalId::Glutamate,
-        NeurochemicalId::Acetylcholine,
+        genesis::neurochemical::dopamine::INDEX,
+        genesis::neurochemical::serotonin::INDEX,
+        genesis::neurochemical::norepinephrine::INDEX,
+        genesis::neurochemical::gaba::INDEX,
+        genesis::neurochemical::glutamate::INDEX,
+        genesis::neurochemical::acetylcholine::INDEX,
     ];
 
     let mut last_result = None;

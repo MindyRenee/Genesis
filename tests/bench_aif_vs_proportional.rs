@@ -48,9 +48,7 @@
 use std::path::Path;
 
 use genesis::daemon::active_inference::ActiveInferenceEngine;
-use genesis::state::neurochemical::{
-    NEUROCHEMICAL_COUNT, NeuroTickParams, NeurochemicalId, NeurochemicalVector,
-};
+use genesis::state::neurochemical::{NEUROCHEMICAL_COUNT, NeuroTickParams, NeurochemicalVector};
 
 /// Proportional controller gain.
 const KP: f32 = 0.04;
@@ -106,8 +104,8 @@ fn run_genesis() -> Vec<ComparisonPoint> {
     for tick in 0..PERTURB_TICKS {
         let pre = neuro.effective_levels;
         if tick % 10 == 0 {
-            neuro.apply_impulse(NeurochemicalId::Cortisol, 0.15, 0);
-            neuro.apply_impulse(NeurochemicalId::CRH, 0.10, 0);
+            neuro.apply_impulse(genesis::neurochemical::cortisol::INDEX, 0.15, 0);
+            neuro.apply_impulse(genesis::neurochemical::crh::INDEX, 0.10, 0);
         }
         neuro.tick_with_params(&params);
         let post = neuro.effective_levels;
@@ -146,8 +144,8 @@ fn run_genesis() -> Vec<ComparisonPoint> {
     for tick in 0..PERTURB_TICKS {
         let pre = neuro.effective_levels;
         if tick % 10 == 0 {
-            neuro.apply_impulse(NeurochemicalId::Cortisol, 0.15, 0);
-            neuro.apply_impulse(NeurochemicalId::CRH, 0.10, 0);
+            neuro.apply_impulse(genesis::neurochemical::cortisol::INDEX, 0.15, 0);
+            neuro.apply_impulse(genesis::neurochemical::crh::INDEX, 0.10, 0);
         }
         neuro.tick_with_params(&params);
         let post = neuro.effective_levels;
@@ -229,8 +227,8 @@ fn run_controller() -> Vec<ComparisonPoint> {
     // Phase 2: Perturbation 1
     for tick in 0..PERTURB_TICKS {
         if tick % 10 == 0 {
-            neuro.apply_impulse(NeurochemicalId::Cortisol, 0.15, 0);
-            neuro.apply_impulse(NeurochemicalId::CRH, 0.10, 0);
+            neuro.apply_impulse(genesis::neurochemical::cortisol::INDEX, 0.15, 0);
+            neuro.apply_impulse(genesis::neurochemical::crh::INDEX, 0.10, 0);
         }
         for (chem, &baseline) in neuro
             .chemicals
@@ -285,8 +283,8 @@ fn run_controller() -> Vec<ComparisonPoint> {
     // Phase 4: Perturbation 2
     for tick in 0..PERTURB_TICKS {
         if tick % 10 == 0 {
-            neuro.apply_impulse(NeurochemicalId::Cortisol, 0.15, 0);
-            neuro.apply_impulse(NeurochemicalId::CRH, 0.10, 0);
+            neuro.apply_impulse(genesis::neurochemical::cortisol::INDEX, 0.15, 0);
+            neuro.apply_impulse(genesis::neurochemical::crh::INDEX, 0.10, 0);
         }
         for (chem, &baseline) in neuro
             .chemicals

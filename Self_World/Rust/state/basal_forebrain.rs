@@ -235,8 +235,7 @@ pub const SENSORY_PRECISION_GAIN_MAX: f32 = 1.4;
 /// tone is exactly neutral — elevated ACh raises the weight the
 /// generative model gives its observations; depressed ACh lowers it.
 pub fn sensory_precision_gain(ach_eff: f32) -> f32 {
-    let ach_baseline =
-        crate::neurochemical::acetylcholine::BASELINE;
+    let ach_baseline = crate::neurochemical::acetylcholine::BASELINE;
     finite_clamp(
         1.0 + ACH_PRECISION_GAIN * (ach_eff - ach_baseline),
         SENSORY_PRECISION_GAIN_MIN,
@@ -321,8 +320,7 @@ mod tests {
 
     #[test]
     fn precision_gain_anchors_at_tonic_level() {
-        let ach_baseline =
-            crate::neurochemical::acetylcholine::BASELINE;
+        let ach_baseline = crate::neurochemical::acetylcholine::BASELINE;
         assert!((sensory_precision_gain(ach_baseline) - 1.0).abs() < 1e-6);
         assert!(sensory_precision_gain(0.9) > 1.0);
         assert!(sensory_precision_gain(0.0) < 1.0);

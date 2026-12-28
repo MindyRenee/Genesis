@@ -44,6 +44,7 @@ pub mod tools;
 pub mod worlds;
 
 // ─── Implementation ──────────────────────────────────────────────
+pub mod brain_waves;
 pub mod cognition;
 pub mod daemon;
 pub mod data_dir;
