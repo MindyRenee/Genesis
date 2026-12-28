@@ -62,7 +62,17 @@ WARN_REPEAT_SECONDS = 300.0
 #   its job — used by wake_readiness() as the "sleep pressure drained"
 #   signal when deciding whether a requested wake arrives at a good
 #   moment. It is advisory, not a trigger.
-AUTO_WAKE_ADENOSINE = 0.20
+#
+# This must sit ABOVE the glymphatic clearance asymptote (0.20):
+# Process S decays exponentially toward 0.20 during sleep, so a
+# threshold equal to the asymptote is reachable only at t→∞ — the
+# level approaches it but the `>` comparison never releases. The
+# previous value (0.20) made auto-wake mathematically impossible
+# after the linear→exponential clearance rewrite. 0.30 is ~0.1 above
+# the resting baseline — what a full night actually discharges to
+# (0.75 → ~0.28 after 8h at chi_s = 4.2h) — leaving only mild
+# residual grogginess, which the N3 stage gate already guards.
+AUTO_WAKE_ADENOSINE = 0.30
 # AUTO_WAKE_MIN_SLEEP: minimum episode age before a self-initiated
 # (non-user) sleep may auto-wake. Sleep onset can begin at low
 # adenosine — readiness alone would fire on the first tick and bounce

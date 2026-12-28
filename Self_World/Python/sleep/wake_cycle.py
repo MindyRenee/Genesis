@@ -992,14 +992,18 @@ class SleepMixin:
         # stops, the window closes, and the desync check takes the
         # mind back under. Circadian pressure overrides only a wake
         # nobody asked for — a user-requested wake reads melatonin as
-        # grogginess, not a knockout.
-        if (
-            daemon_sleeping
-            and self._wake_attempt_outstanding
-            and adenosine < WAKE_RESCUE_ADENOSINE
-            and (
-                core_state.chemicals.get("melatonin", 0.0) < WAKE_RESCUE_MELATONIN
-                or self._last_wake_user_initiated
+        # grogginess, not a knockout. Adenosine gets the same exemption
+        # for a user wake: her ordinary sleep peak sits at 0.65-0.75,
+        # above WAKE_RESCUE_ADENOSINE, so gating a requested wake on it
+        # meant /wake could never hold — every attempt was dragged back
+        # under on the next sync. The user asked for a waking mind;
+        # residual sleep pressure is grogginess, and the body's own
+        # flip-flop still decides whether the phase actually crosses.
+        if daemon_sleeping and self._wake_attempt_outstanding and (
+            self._last_wake_user_initiated
+            or (
+                adenosine < WAKE_RESCUE_ADENOSINE
+                and core_state.chemicals.get("melatonin", 0.0) < WAKE_RESCUE_MELATONIN
             )
         ):
             self._renew_wake_drive(now)
@@ -1349,8 +1353,8 @@ class SleepMixin:
            N3 is where systems consolidation happens; interrupting it
            wastes the deepest, most restorative part of sleep. N1, N2,
            and REM are all gentler to wake from.
-        2. **Adenosine level** — at or below ``AUTO_WAKE_ADENOSINE``
-           (0.20). Adenosine is the "sleep pressure" that accumulates
+        2. **Adenosine level** — at or below ``AUTO_WAKE_ADENOSINE``.
+           Adenosine is the "sleep pressure" that accumulates
            during wakefulness and drains during sleep via glymphatic
            clearance. If it's still high, sleep isn't finished.
         3. **Receptor state** — cortisol tonic < ``AUTO_WAKE_CORTISOL``
