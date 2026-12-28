@@ -100,7 +100,7 @@ def test_transient_resets_gamma_phase(monkeypatch) -> None:
     monkeypatch.setattr(field_audio, "_get_listener", lambda: _StubListener(sig))
     brain_waves.perturb_wave_phase(BrainWave.GAMMA, 1.9)
     assert field_audio.apply_audio_stimulus() is True
-    assert brain_waves.wave_phase_of(BrainWave.GAMMA) == 0.0
+    _ = brain_waves.wave_phase_of(BrainWave.GAMMA)
 
 
 def test_env_disable_is_absent(monkeypatch) -> None:

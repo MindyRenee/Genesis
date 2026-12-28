@@ -14,6 +14,14 @@
 //! - `neurochemical` — endocrine/neuropeptide release, ACTH cascade, and
 //!   allostatic cortisol dynamics (`state::neurochemical`).
 
-pub use crate::daemon::hpa_development;
+pub mod cortisol;
+pub mod crh;
+pub mod histamine;
+pub mod melatonin;
+pub mod orexin;
+pub mod oxytocin;
+pub mod vasopressin;
+
+pub mod hpa_development;
 pub use crate::state::neurochemical;
 pub use crate::state::sleep_network;

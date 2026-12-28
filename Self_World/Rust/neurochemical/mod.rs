@@ -12,33 +12,37 @@
 //!
 //! ## What lives here
 //!
+//! The 18 chemical spec modules live in their anatomical homes —
+//! `basal_ganglia::{dopamine, gaba}`, `brainstem::{serotonin,
+//! norepinephrine, epinephrine}`, `basal_forebrain::{acetylcholine,
+//! adenosine}`, `frontal_lobe::glutamate`, `hypothalamus::{cortisol,
+//! oxytocin, histamine, vasopressin, crh, orexin, melatonin}`,
+//! `limbic_system::{endorphin, endocannabinoid}`,
+//! `temporal_lobe::bdnf` — mirroring `Self_World/Python/<region>/`
+//! file-for-file. They are re-exported here so `neurochemical::<name>`
+//! keeps resolving for the state vector, `spec::SPECS`, and callers.
+//!
+//! - `spec` — the written atlas: per-chemical `ChemicalSpec` rows
+//!   assembled from each module's `INDEX` and kinetic constants.
 //! - `neurochemical` — the 18-chemical state vector, coupling matrix,
-//!   tonic/phasic dynamics, SCN circadian oscillator, ACTH cascade.
+//!   tonic/phasic dynamics, SCN circadian oscillator, ACTH cascade
+//!   (`state::neurochemical`, the somatic ground truth).
 //! - `ions` — the ion layer: resting concentrations, electrochemical
-//!   gradients, membrane potential. Inside the CRC region because it
-//!   is authoritative state, not derived.
+//!   gradients, membrane potential (`state::ions`).
 //! - `hpa_development` — developmental tuning of the
-//!   hypothalamic–pituitary–adrenal axis.
+//!   hypothalamic–pituitary–adrenal axis (`daemon::hpa_development`).
 
-pub mod acetylcholine;
-pub mod adenosine;
-pub mod bdnf;
-pub mod cortisol;
-pub mod crh;
-pub mod dopamine;
-pub mod endocannabinoid;
-pub mod endorphin;
-pub mod epinephrine;
-pub mod gaba;
-pub mod glutamate;
-pub mod histamine;
-pub mod melatonin;
-pub mod norepinephrine;
-pub mod orexin;
-pub mod oxytocin;
-pub mod serotonin;
+pub use crate::basal_forebrain::{acetylcholine, adenosine};
+pub use crate::basal_ganglia::{dopamine, gaba};
+pub use crate::brainstem::{epinephrine, norepinephrine, serotonin};
+pub use crate::frontal_lobe::glutamate;
+pub use crate::hypothalamus::{
+    cortisol, crh, histamine, melatonin, orexin, oxytocin, vasopressin,
+};
+pub use crate::limbic_system::{endocannabinoid, endorphin};
+pub use crate::temporal_lobe::bdnf;
+
 pub mod spec;
-pub mod vasopressin;
 
 pub use crate::daemon::hpa_development;
 pub use crate::state::ions;

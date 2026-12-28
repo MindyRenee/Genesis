@@ -15,6 +15,8 @@
 //! - `association` — offline and waking associative bridge discovery
 //!   (`daemon::association`).
 
+pub mod bdnf;
+
 pub use crate::daemon::association;
 pub use crate::daemon::consolidation;
 pub use crate::store::ltm;

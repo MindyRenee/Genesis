@@ -12,4 +12,7 @@
 //!   against the self-model and deciding which cognitive zone to
 //!   enter next.
 
+pub mod dopamine;
+pub mod gaba;
+
 pub use crate::cognition::intention;

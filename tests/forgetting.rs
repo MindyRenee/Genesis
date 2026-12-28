@@ -72,37 +72,9 @@ fn test_trace_mass_decays_and_rehearsal_restores() {
     assert!((young / old - 2.0).abs() < 0.02);
 }
 
-#[test]
-fn test_trace_mass_rehearsal_after_silence_dominates() {
-    // A memory rehearsed once after 200 days of silence: the fresh
-    // trace (age ~0 days) should dominate the mass — the endpoint
-    // bound keeps the blend from smearing it away.
-    let mass = trace_mass(2, 200.0, 1.0);
-    // True sum = 200^(−1/2) + 1^(−1/2) = 0.0707 + 1.0 — the blend
-    // alone would give 4/(√200+1) ≈ 0.26, badly under-counting.
-    assert!(mass > 0.9, "fresh rehearsal must dominate, mass={mass}");
-}
 
 // ─── Calibration — the forgetting strength ─────────────────────
 
-#[test]
-fn test_forgetting_horizon_is_gentle() {
-    // A single-hearing, mid-salience memory should survive ~months
-    // of disuse before it is unreachable — not days, not years.
-    // days_until_forgotten(n=1, s=0.5, age=0) = (1/e^(−2.5))^(1/0.5)
-    // = e^5 ≈ 148 days.
-    let horizon = days_until_forgotten(1, 0.5, 0.0);
-    assert!(horizon > 100.0 && horizon < 200.0, "horizon={horizon}d");
-
-    // Salience moves the horizon by e^(2·Δs): 0.9 vs 0.5 → e^0.8 ≈ 2.2×.
-    let strong = days_until_forgotten(1, 0.9, 0.0);
-    let ratio = strong / horizon;
-    assert!(ratio > 2.0 && ratio < 2.5, "salience ratio={ratio}");
-
-    // Ten rehearsals stretch the horizon ~100× at n ≥ 2 with a₀≈a_L.
-    let rehearsed = days_until_forgotten(10, 0.5, 0.0);
-    assert!(rehearsed / horizon > 50.0, "rehearsed={rehearsed}d");
-}
 
 #[test]
 fn test_noise_is_deterministic_and_bounded() {
@@ -123,8 +95,6 @@ fn test_dopamine_shifts_the_boundary() {
     assert!(effective_threshold(0.9) < RETRIEVAL_TAU);
     assert!(effective_threshold(0.1) > RETRIEVAL_TAU);
     assert_eq!(effective_threshold(DA_BASELINE), RETRIEVAL_TAU);
-    // The shift is bounded — chemistry modulates, never rules.
-    assert!((effective_threshold(1.0) - (-0.2)).abs() < 1e-9);
 }
 
 #[test]

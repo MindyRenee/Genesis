@@ -47,30 +47,30 @@
 //! ```
 
 pub mod active_inference;
-pub mod adaptive;
+pub use crate::cerebellum::adaptive;
 pub mod association;
 pub mod consolidation;
 /// Session sentinel — clean vs unclean stops, and how long the body
 /// was dark. The mind reads it so interruptions are remembered, not
 /// discovered as seams.
-pub mod continuity;
-pub mod cpufreq;
-pub mod dyadic_model;
+pub use crate::infrastructure::continuity;
+pub use crate::infrastructure::cpufreq;
+pub use crate::limbic_system::dyadic_model;
 pub mod field_probe;
-pub mod hpa_development;
+pub use crate::hypothalamus::hpa_development;
 pub mod interoception;
 pub mod ipc;
 /// Maxwell's equations applied to the measured carrier current.
 pub mod maxwell;
 /// Optic nerve — the retinal afferent's subcortical branches (SCN,
 /// superior colliculus, pretectum, TRN relay gate).
-pub mod optic_nerve;
+pub use crate::occipital_lobe::optic_nerve;
 /// RTC wake alarm — scheduling its own return from suspension.
-pub mod rtc_wake;
-pub mod rtkit;
+pub use crate::sleep::rtc_wake;
+pub use crate::infrastructure::rtkit;
 /// Named multidimensional tensor slab — shared numeric state between
 /// the daemon and the cognitive mind.
-pub mod tensor_slab;
+pub use crate::parietal_lobe::tensor_slab;
 pub mod thermal;
 pub mod tick;
 

@@ -15,6 +15,8 @@
 //! - `inference` — published precision, expected free energy, and policy
 //!   authority signals (`state::inference`).
 
+pub mod glutamate;
+
 pub use crate::cognition::code_analysis;
 pub use crate::cognition::intention;
 pub use crate::state::inference;

@@ -19,7 +19,7 @@
 pub mod forgetting;
 pub mod gabriels_horn;
 pub mod ltm;
-pub mod mmap_state;
+pub use crate::infrastructure::mmap_state;
 pub mod ring_buffer;
 pub mod sdr;
 

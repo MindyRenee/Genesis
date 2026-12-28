@@ -21,6 +21,10 @@
 //! - `tensor_slab` — the named multidimensional field store (`daemon::tensor_slab`)
 //!   through which spatial and motor fields are exchanged.
 
+/// The pure machine-computation domains — twins of
+/// `Self_World/Python/parietal_lobe/math/*`.
+pub mod math;
+
 /// The drawing hand — the channel→dial wiring that lets waves and
 /// feeling reach the easel without anyone assigning them meanings.
 pub mod hand;
@@ -29,10 +33,9 @@ pub mod hand;
 /// group's pure members the induction search computes over.
 pub mod spatial;
 
-pub use crate::daemon::tensor_slab;
+pub mod tensor_slab;
 pub use crate::field::motor;
-pub use crate::math;
-pub use crate::math::{
+pub use math::{
     abstract_algebra, algebra, arithmetic, axioms, calculus, combinatorics, complex_analysis,
     discrete, geometry, linear_algebra, number_sense, number_theory, proof, real_analysis,
     statistics, topology, trig,

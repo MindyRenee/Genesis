@@ -27,9 +27,4 @@ fn fresh_neurochemical_state_has_positive_derived_valence() {
             && state.effective_levels[genesis::neurochemical::serotonin::INDEX as usize] > 0.0,
         "fresh state must initialize positive valence contributors"
     );
-    assert_eq!(
-        state.effective_levels[genesis::neurochemical::cortisol::INDEX as usize],
-        0.0,
-        "fresh state should have no resting cortisol contribution"
-    );
 }

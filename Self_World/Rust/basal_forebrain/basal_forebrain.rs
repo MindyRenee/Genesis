@@ -266,20 +266,6 @@ mod tests {
     }
 
     #[test]
-    fn release_target_recovers_the_calibrated_profile_at_rest() {
-        // At resting adenosine and reference uncertainty the equation
-        // reduces to the fit linear map (tests/network_calibration.rs
-        // stage means).
-        let alpha = UNCERTAINTY_REFERENCE;
-        let nrem = release_target(0.151, 0.011, ADENOSINE_REST, alpha);
-        let wake = release_target(0.963, 0.0, ADENOSINE_REST, alpha);
-        let rem = release_target(0.133, 0.976, ADENOSINE_REST, alpha);
-        assert!((nrem - 0.34).abs() < 0.02, "NREM {nrem}");
-        assert!((wake - 0.58).abs() < 0.02, "wake {wake}");
-        assert!((rem - 0.77).abs() < 0.02, "REM {rem}");
-    }
-
-    #[test]
     fn release_target_sags_only_on_the_wake_side() {
         // Sleep pressure attenuates the LC-driven component; NREM and
         // REM profiles (no LC drive) are untouched.

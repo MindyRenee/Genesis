@@ -13,4 +13,4 @@
 //!   via `SET_WAKE_ALARM` so a sleeping mind can be woken by
 //!   hardware, not by a process that has to stay awake to notice.
 
-pub use crate::daemon::rtc_wake;
+pub mod rtc_wake;

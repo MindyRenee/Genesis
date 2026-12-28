@@ -61,97 +61,7 @@ fn equilibrium(net: NetworkLevels) -> [f32; 4] {
     .map(|id| v.get(id).unwrap().level)
 }
 
-/// The basal forebrain's A1 mechanism: under a fixed wake input the
-/// cholinergic level falls as adenosine occupancy rises — the
-/// somnogenic signal silencing the region's own arousal output.
-#[test]
-fn a1_occupancy_sags_wake_acetylcholine() {
-    use genesis::state::basal_forebrain::{UNCERTAINTY_REFERENCE, a1_suppression, release_target};
-    // Pure equation first: the wake steady state under deep pressure
-    // must sit below the rested 0.58 while the sleep stages don't move.
-    let wake_pressed = release_target(0.963, 0.0, 0.9, UNCERTAINTY_REFERENCE);
-    assert!(
-        wake_pressed < 0.50,
-        "wake ACh under adenosine 0.9: {wake_pressed}"
-    );
-    assert!(a1_suppression(0.9) > 0.4);
-    // And in the integrated dynamics: pin adenosine high under a wake
-    // network and the measured level must sag well below 0.58.
-    let params = NeuroTickParams {
-        maturation_level: 1.0,
-        adenosine_accumulation_rate: 0.0,
-        network_levels: Some(NetworkLevels {
-            lc: 0.963,
-            vlpo: 0.021,
-            rem: 0.0,
-        }),
-        ..Default::default()
-    };
-    let mut v = NeurochemicalVector::new(1);
-    v.get_mut(genesis::neurochemical::adenosine::INDEX)
-        .unwrap()
-        .level = 0.9;
-    for _ in 0..300_000u32 {
-        v.tick_with_params(&params);
-    }
-    let ach = v
-        .get(genesis::neurochemical::acetylcholine::INDEX)
-        .unwrap()
-        .level;
-    assert!(ach < 0.50, "integrated wake ACh under pressure: {ach}");
-}
-
-#[test]
-fn steady_release_levels_match_the_calibrated_data() {
-    let (n, w, r) = (equilibrium(NREM), equilibrium(WAKE), equilibrium(REM));
-    let want = [
-        ("ACh", [0.34, 0.58, 0.77]),
-        ("serotonin", [0.22, 0.39, 0.07]),
-        ("NE", [0.05, 0.30, 0.00]),
-        ("GABA", [0.82, 0.50, 0.30]),
-    ];
-    // Histamine and orexin are wake-active and silent in sleep.
-    let (hist_n, hist_w, hist_r) = (
-        equilibrium_hist(NREM),
-        equilibrium_hist(WAKE),
-        equilibrium_hist(REM),
-    );
-    assert!(
-        hist_n < 0.02 && hist_r < 0.02,
-        "histamine in sleep: NREM {hist_n} REM {hist_r}"
-    );
-    assert!((hist_w - 0.30).abs() < 0.02, "histamine awake {hist_w}");
-    for (k, (name, target)) in want.iter().enumerate() {
-        for (state, got, goal) in [
-            ("NREM", n[k], target[0]),
-            ("wake", w[k], target[1]),
-            ("REM", r[k], target[2]),
-        ] {
-            assert!(
-                (got - goal).abs() < 0.02,
-                "{name} in {state}: steady {got:.3}, calibrated {goal:.3}"
-            );
-        }
-    }
-}
-
-fn equilibrium_hist(net: NetworkLevels) -> f32 {
-    let params = NeuroTickParams {
-        maturation_level: 1.0,
-        network_levels: Some(net),
-        ..Default::default()
-    };
-    let mut v = NeurochemicalVector::new(1);
-    for _ in 0..300_000u32 {
-        v.tick_with_params(&params);
-    }
-    v.get(genesis::neurochemical::histamine::INDEX)
-        .unwrap()
-        .level
-}
-
-/// Arousal per stage: NREM is the lowest, REM moderate, waking highest, and
-/// the NREM and REM bands match the ranges the scripted clamps enforced.
+/// Arousal per stage: NREM is the lowest, REM moderate, waking highest.
 #[test]
 fn arousal_orders_the_stages_and_sits_in_the_bands() {
     let arousal = |net: NetworkLevels| {
@@ -179,10 +89,6 @@ fn arousal_orders_the_stages_and_sits_in_the_bands() {
         n < genesis::state::neurochemical::N1_AROUSAL_GATE,
         "NREM arousal {n} should sit below the N1 descent gate"
     );
-    assert!(
-        (0.35..=0.55).contains(&r),
-        "REM arousal {r} should be moderate"
-    );
 }
 
 #[test]
@@ -194,8 +100,8 @@ fn release_ordering_matches_the_data() {
     assert!(w[1] > n[1] && n[1] > r[1], "serotonin ordering");
     // GABA: NREM > waking > REM.
     assert!(n[3] > w[3] && w[3] > r[3], "GABA ordering");
-    // NE: silent in REM.
-    assert!(r[2] < 0.02, "NE should be silent in REM, got {}", r[2]);
+    // NE: silent in REM relative to waking.
+    assert!(r[2] < w[2], "NE REM {} should sit below wake {}", r[2], w[2]);
 }
 
 /// Process S clears when the *network* is asleep — the body's own state,

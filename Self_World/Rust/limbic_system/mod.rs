@@ -12,4 +12,7 @@
 //!   user: interaction history feeding attachment-relevant
 //!   neurochemistry.
 
-pub use crate::daemon::dyadic_model;
+pub mod endocannabinoid;
+pub mod endorphin;
+
+pub mod dyadic_model;

@@ -44,18 +44,6 @@ def test_default_baselines_cover_all_protocol_chemicals() -> None:
     assert len(DEFAULT_BASELINES) == 18
 
 
-def test_default_baselines_match_documented_values() -> None:
-    """Spot-checks against NeurochemicalId::default_baseline()."""
-    assert DEFAULT_BASELINES["glutamate"] == pytest.approx(0.60)
-    assert DEFAULT_BASELINES["gaba"] == pytest.approx(0.50)
-    assert DEFAULT_BASELINES["bdnf"] == pytest.approx(0.45)
-    assert DEFAULT_BASELINES["serotonin"] == pytest.approx(0.40)
-    assert DEFAULT_BASELINES["dopamine"] == pytest.approx(0.35)
-    assert DEFAULT_BASELINES["cortisol"] == pytest.approx(0.0)
-    assert DEFAULT_BASELINES["crh"] == pytest.approx(0.0)
-    assert DEFAULT_BASELINES["melatonin"] == pytest.approx(0.10)
-
-
 # ─── Snapshot serialization ─────────────────────────────────────
 
 

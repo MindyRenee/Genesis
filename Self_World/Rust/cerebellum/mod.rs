@@ -14,6 +14,6 @@
 //! - `adaptive` — adaptive interval gates driven by prediction/error demand
 //!   (`daemon::adaptive`).
 
-pub use crate::daemon::adaptive;
+pub mod adaptive;
 pub use crate::field::engine;
 pub use crate::field::motor;

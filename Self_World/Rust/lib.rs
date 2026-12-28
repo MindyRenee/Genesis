@@ -47,16 +47,15 @@ pub mod worlds;
 pub mod brain_waves;
 pub mod cognition;
 pub mod daemon;
-pub mod data_dir;
 pub mod field;
-pub mod math;
+pub use crate::infrastructure::{data_dir, shared};
 #[cfg(feature = "python")]
-pub mod python_ext;
-pub mod shared;
+pub use crate::infrastructure::python_ext;
+pub use crate::parietal_lobe::math;
 pub mod state;
 pub mod store;
 
-pub use data_dir::data_dir;
+pub use infrastructure::data_dir::data_dir;
 pub use field::{
     BraidTrajectory, FieldError, GaugeTransport, GlobalField, StereographicSphere, SubsystemLayer,
     SystemEngine, SystemFiber, Vector,

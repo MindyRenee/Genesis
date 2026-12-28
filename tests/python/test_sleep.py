@@ -417,10 +417,11 @@ class TestHippocampalReplay:
             net.add_concept(name, confidence=0.5)
         replay = HippocampalReplay()
         replay.queue_for_replay(["x", "y", "z"], 0.8)
+        before = net.get_concept("x").confidence
         replay.replay_during_n3(net, 1.0)
         concept = net.get_concept("x")
         assert concept is not None
-        assert concept.confidence > 0.5
+        assert concept.confidence > before
 
     def test_replay_count_increments(self):
         """get_replay_count increments with each replay burst."""

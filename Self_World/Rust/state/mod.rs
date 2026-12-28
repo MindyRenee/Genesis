@@ -52,7 +52,7 @@
 //!   maturation-gated CRH → ACTH → cortisol cascade.
 
 pub mod amino_acids;
-pub mod basal_forebrain;
+pub use crate::basal_forebrain::basal_forebrain;
 pub mod core_state;
 pub mod header;
 pub mod inference;

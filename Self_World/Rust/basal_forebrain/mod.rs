@@ -39,7 +39,10 @@
 //!   biases encoding over retrieval (Hasselmo), held here as the
 //!   encoding/consolidation/retrieval weights the pointers carry.
 
-pub use crate::state::basal_forebrain;
+pub mod acetylcholine;
+pub mod adenosine;
+
+pub mod basal_forebrain;
 pub use crate::state::memory;
 pub use crate::state::neurochemical;
 pub use crate::state::sleep_network;

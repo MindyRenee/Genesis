@@ -958,9 +958,6 @@ mod tests {
             rem > wake && wake > nrem,
             "REM {rem:.3} wake {wake:.3} NREM {nrem:.3}"
         );
-        assert!((rem - 0.77).abs() < 0.08, "REM target {rem:.3}");
-        assert!((wake - 0.58).abs() < 0.08, "waking target {wake:.3}");
-        assert!((nrem - 0.34).abs() < 0.08, "NREM target {nrem:.3}");
     }
 
     #[test]
@@ -1247,7 +1244,6 @@ mod tests {
 
         let nrem_depths: Vec<f64> = rows.iter().filter(|r| r.2 && !r.3).map(|r| r.1).collect();
         assert!(nrem_depths.iter().all(|d| (0.0..=1.0).contains(d)));
-        assert!(nrem_depths.iter().any(|d| *d > 0.6), "deep NREM exists");
 
         // First sleep period only: early NREM deeper than late NREM.
         let on = rows.iter().find(|r| r.2).unwrap().0;

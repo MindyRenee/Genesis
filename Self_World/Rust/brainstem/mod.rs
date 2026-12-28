@@ -28,8 +28,12 @@
 //!   ground truth: the fixed-layout body state every region shares,
 //!   its integrity checks, and the frozen prior schema.
 
+pub mod epinephrine;
+pub mod norepinephrine;
+pub mod serotonin;
+
 pub use crate::daemon::active_inference;
-pub use crate::daemon::cpufreq;
+pub use crate::infrastructure::cpufreq;
 pub use crate::daemon::interoception;
 pub use crate::daemon::tick;
 pub use crate::state::core_state;
