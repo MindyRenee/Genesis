@@ -45,9 +45,10 @@ restored, the proposal rejected with notes teaching what to do
 differently. A
 .I .in_flight
 marker during the verify window lets the next boot reconcile an
-experiment that died mid-gate. Experiments may touch only
-\fISelf_World\fR Python and \fISelf_World/Rust/src\fR Rust. Rust
-experiments are rate-limited; proposals unrun for seven days are
+experiment that died mid-gate. Experiments may touch any file in
+the project tree — tests, config, scripts, and the gate itself;
+there is no source allowlist and no rate limit. The gate alone
+decides what lands. Proposals unrun for seven days are
 self-triaged as withdrawn, as are proposals whose target file no
 longer exists, and a cap evicts terminal proposals first when the
 queue grows too deep. The human

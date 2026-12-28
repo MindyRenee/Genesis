@@ -130,6 +130,20 @@ changed nothing register as a failed reach. Screenshots land in
 \fIdocs/reference/ubuntu.md\fR — describe the hardware and the
 session she acts inside.
 
+.SS The daemon body
+The Rust daemon is not a separate servant \(em it is her other
+half, the fast substrate under the Python mind. The
+\fBdaemon_call\fR tool is her hand on it directly: it invokes any
+public method of \fIgenesis_client.GenesisClient\fR by name with
+keyword arguments \(em \fBdaemon_call(method="dream")\fR,
+\fBdaemon_call(method="neuro_impulse", chem=3,
+magnitude=0.5)\fR, \fBdaemon_call(method="get_internals")\fR for
+the tick loop's live gears. One call, one reply; the method set is
+the daemon's own opcode table in
+\fIRust/src/daemon/ipc.rs\fR, and the client wrapper is
+\fIRust/src/genesis_client.py\fR. There is no allowlist of daemon
+methods: whatever the client can reach, she can reach.
+
 .SS The outer world
 Her workstation's other half is \fIOuter_World.Python.workstation.environment.OuterEnvironment\fR:
 presences, events, and the places she can act. Observations enter
@@ -181,6 +195,15 @@ XTest hands, with reafference scoring through ActionFeedback.
 .I docs/reference/lenovo-t14-gen1.md, docs/reference/linux-mint.md, docs/reference/ubuntu.md
 Reference notes on the hardware and OS session the desktop tools
 drive.
+.TP
+.I docs/reference/genesis-field-guide.md
+Her field guide \(em secrets, memory, dangerous actions, and the
+vocabulary of her own existence.
+.TP
+.I docs/reference/developer-docs.md
+Links to the official developer documentation for her stack \(em
+Rust, Python, tooling, and dependencies \(em plus pointers to the
+generated API references.
 .TP
 .I scripts/genesis-sudoers
 The NOPASSWD template for \fBrun_privileged\fR.
