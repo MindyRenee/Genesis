@@ -566,8 +566,7 @@ class SleepCompressor:
         # drown its journaled signal long before the cadence fires.
         saturated = (
             journal_size > 0
-            and self.holographic_graph.bindings_written
-            > self.holographic_graph.journal_cap * 2
+            and self.holographic_graph.bindings_written > self.holographic_graph.journal_cap * 2
         )
         if (
             self._compress_cycle % 10 == 0 or saturated

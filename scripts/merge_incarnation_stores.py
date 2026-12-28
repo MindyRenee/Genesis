@@ -110,9 +110,7 @@ def merge_concept_archive(
         before = con.execute("SELECT COUNT(*) FROM main.concepts").fetchone()[0]
         for table in ("concepts", "aliases"):
             try:
-                con.execute(
-                    f"INSERT OR IGNORE INTO main.{table} SELECT * FROM {name}.{table}"
-                )
+                con.execute(f"INSERT OR IGNORE INTO main.{table} SELECT * FROM {name}.{table}")
             except sqlite3.OperationalError as e:
                 print(f"  {src.name}: {table} merge failed: {e}")
         after = con.execute("SELECT COUNT(*) FROM main.concepts").fetchone()[0]
