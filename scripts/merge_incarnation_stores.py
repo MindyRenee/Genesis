@@ -119,10 +119,14 @@ def merge_concept_archive(
             con.rollback()
 
     # Pass 2: edges — only those anchored to concepts that exist.
+    # A temp table gives the IN lookup an index; json_each(?) would
+    # rescan the whole id set for every edge row.
     valid = {str(i) for i in live_ids}
     valid.update(str(r[0]) for r in con.execute("SELECT concept_id FROM main.concepts"))
     for name, _src in attached:
         valid.update(str(r[0]) for r in con.execute(f"SELECT concept_id FROM {name}.concepts"))
+    con.execute("CREATE TEMP TABLE valid_edge_ids (id TEXT PRIMARY KEY)")
+    con.executemany("INSERT OR IGNORE INTO valid_edge_ids VALUES (?)", [(i,) for i in valid])
     for name, src in attached:
         before = con.execute("SELECT COUNT(*) FROM main.edges").fetchone()[0]
         try:
@@ -130,9 +134,8 @@ def merge_concept_archive(
                 f"""INSERT OR IGNORE INTO main.edges
                     SELECT * FROM {name}.edges
                     WHERE source != target
-                      AND source IN (SELECT value FROM json_each(?))
-                      AND target IN (SELECT value FROM json_each(?))""",
-                (json.dumps(sorted(valid)), json.dumps(sorted(valid))),
+                      AND source IN (SELECT id FROM valid_edge_ids)
+                      AND target IN (SELECT id FROM valid_edge_ids)""",
             )
         except sqlite3.OperationalError as e:
             print(f"  {src.name}: edges merge failed: {e}")
