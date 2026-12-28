@@ -1584,7 +1584,7 @@ class TestHeuristicExperimentAuditLog:
         args = (temp_project / ".verify_args").read_text().split()
         assert args[-1] == "python"
 
-        rust_file = temp_project / "Self_World" / "Rust" / "src" / "field" / "mod.rs"
+        rust_file = temp_project / "Self_World" / "Rust" / "field" / "mod.rs"
         rust_file.parent.mkdir(parents=True, exist_ok=True)
         rust_file.write_text("fn a() -> i32 { 1 }\n")
         record = experiment.run_experiment(

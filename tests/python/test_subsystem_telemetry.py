@@ -665,7 +665,6 @@ def test_zone_transitions_tracked_states_matches_rust() -> None:
         pathlib.Path(__file__).resolve().parents[2]
         / "Self_World"
         / "Rust"
-        / "src"
         / "state"
         / "zones.rs"
     ).read_text(encoding="utf-8")

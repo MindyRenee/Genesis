@@ -4,13 +4,23 @@ Each neurochemical spec dataclass declares ``"All values synchronized
 with Self_World/Rust/state/neurochemical.rs"``. This test is the reader that makes
 that claim checkable: it parses the Rust constant tables and asserts
 the Python spec fields still match. Descriptor fields with no Rust
-counterpart (projections, receptors, roles) are exercised through the
-chemistry atlas instead.
+counterpart (projections, receptors, roles, brain_waves, wave_sign,
+max_impulse — the last is a Python-side transduction cap) are
+exercised through the chemistry atlas instead.
+
+The per-chemical spec modules live in their anatomical homes
+(``Self_World/Rust/basal_ganglia/dopamine.rs``,
+``Self_World/Rust/hypothalamus/cortisol.rs``, …) and are re-exported
+through ``Self_World/Rust/neurochemical/mod.rs``. Each module is
+located by its ``pub const NAME`` — the same identity the shared
+state vector and the wire protocol use — so the test does not depend
+on directory layout.
 """
 
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 from pathlib import Path
 
 import pytest
@@ -18,38 +28,38 @@ import pytest
 from Self_World.Python import chemistry
 
 REPO = Path(__file__).resolve().parents[2]
-RUST_NEUROCHEMICAL = REPO / "Self_World/Rust/neurochemical"
+RUST_ROOT = REPO / "Self_World/Rust"
 RUST_STATE = REPO / "Self_World/Rust/state/neurochemical.rs"
 
-# Python spec class → Rust module file stem (lowercased chemical name).
-_MODULE_STEM = {
-    "Dopamine": "dopamine",
-    "Serotonin": "serotonin",
-    "Norepinephrine": "norepinephrine",
-    "Acetylcholine": "acetylcholine",
-    "GABA": "gaba",
-    "Glutamate": "glutamate",
-    "Cortisol": "cortisol",
-    "Oxytocin": "oxytocin",
-    "Endorphin": "endorphin",
-    "Histamine": "histamine",
-    "Adenosine": "adenosine",
-    "BDNF": "bdnf",
-    "Endocannabinoid": "endocannabinoid",
-    "Vasopressin": "vasopressin",
-    "CRH": "crh",
-    "Orexin": "orexin",
-    "Epinephrine": "epinephrine",
-    "Melatonin": "melatonin",
-}
-
 _FLOAT = r"[-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?"
+_NAME_RE = re.compile(r'pub const NAME:\s*&str\s*=\s*"([^"]+)"')
+
+
+@lru_cache(maxsize=1)
+def _rust_files_by_chemical() -> dict[str, Path]:
+    """Map chemical name → spec module, found by its ``NAME`` const."""
+    out: dict[str, Path] = {}
+    for path in RUST_ROOT.rglob("*.rs"):
+        text = path.read_text()
+        if "pub const INDEX" not in text:
+            continue
+        match = _NAME_RE.search(text)
+        if match:
+            out[match.group(1)] = path
+    return out
+
+
+def _rust_file(spec: object) -> Path:
+    files = _rust_files_by_chemical()
+    path = files.get(spec.name)
+    assert path is not None, f"no Rust spec module declares NAME = {spec.name!r}"
+    return path
 
 
 def _rust_const(path: Path, name: str) -> float | None:
     """Parse ``pub const NAME: f32 = <float>;`` (or [f32; 2] arrays)."""
     text = path.read_text()
-    match = re.search(rf"pub const {name}\s*:\s*[^=]+=\s*({_FLOAT})", text)
+    match = re.search(rf"pub const {name}\s*:\s*[^=]+?=\s*({_FLOAT})", text)
     return float(match.group(1)) if match else None
 
 
@@ -73,11 +83,21 @@ def _specs_by_class() -> dict[str, object]:
     return out
 
 
-@pytest.mark.parametrize("class_name", sorted(_MODULE_STEM))
+# Python spec class names — the atlas (_SOURCES) is the authority on
+# which (module, class) pairs exist; this list only names them for
+# parametrization.
+_CLASS_NAMES = (
+    "Dopamine", "Serotonin", "Norepinephrine", "Acetylcholine", "GABA",
+    "Glutamate", "Cortisol", "Oxytocin", "Endorphin", "Histamine",
+    "Adenosine", "BDNF", "Endocannabinoid", "Vasopressin", "CRH",
+    "Orexin", "Epinephrine", "Melatonin",
+)
+
+
+@pytest.mark.parametrize("class_name", _CLASS_NAMES)
 def test_core_constants_match_rust(class_name: str) -> None:
     spec = _specs_by_class()[class_name]
-    rust_file = RUST_NEUROCHEMICAL / f"{_MODULE_STEM[class_name]}.rs"
-    assert rust_file.exists(), f"missing Rust spec for {class_name}"
+    rust_file = _rust_file(spec)
 
     index = _rust_const(rust_file, "INDEX")
     assert index == spec.index, f"{class_name}.index"
@@ -97,21 +117,45 @@ def test_core_constants_match_rust(class_name: str) -> None:
     assert balance == tuple(spec.receptor_subtype_balance), f"{class_name}.receptor_subtype_balance"
 
 
+def _state_const(name: str) -> float:
+    """Parse ``pub const NAME: f32 = <float>;`` from state/neurochemical.rs."""
+    match = re.search(rf"pub const {name}:\s*f32\s*=\s*({_FLOAT});", RUST_STATE.read_text())
+    assert match, f"missing {name} in neurochemical.rs"
+    return float(match.group(1))
+
+
 def test_hpa_axis_constants_match_rust() -> None:
     """The cortisol spec's HPA kinetics mirror state/neurochemical.rs."""
     cortisol = chemistry.spec("cortisol")
     assert cortisol is not None
-    state = RUST_STATE.read_text()
 
-    def const(name: str) -> float:
-        match = re.search(rf"pub const {name}: f32 = ({_FLOAT});", state)
-        assert match, f"missing {name} in neurochemical.rs"
-        return float(match.group(1))
+    assert _state_const("CORTISOL_CLEARANCE_RATE") == cortisol.clearance_rate
+    assert _state_const("ACTH_APPROACH_RATE") == cortisol.acth_approach_rate
+    assert _state_const("HPA_BASAL_DRIVE") == cortisol.hpa_basal_drive
+    assert _state_const("HPA_CORTISOL_FEEDBACK_GAIN") == cortisol.hpa_cortisol_feedback_gain
 
-    assert const("CORTISOL_CLEARANCE_RATE") == cortisol.clearance_rate
-    assert const("ACTH_APPROACH_RATE") == cortisol.acth_approach_rate
-    assert const("HPA_BASAL_DRIVE") == cortisol.hpa_basal_drive
-    assert const("HPA_CORTISOL_FEEDBACK_GAIN") == cortisol.hpa_cortisol_feedback_gain
+
+# (class name, Python spec field, Rust const in state/neurochemical.rs)
+# Every dynamics constant a Python spec declares must appear here —
+# the spec docstrings claim synchronization, this table is what makes
+# that claim checkable.
+_DYNAMICS_FIELDS: tuple[tuple[str, str, str], ...] = (
+    ("Cortisol", "metabolic_decay_rate", "CORTISOL_METABOLIC_RATE"),
+    ("Cortisol", "crh_to_acth_gain", "CRH_TO_ACTH_GAIN"),
+    ("CRH", "metabolic_decay_rate", "CRH_METABOLIC_RATE"),
+    ("Melatonin", "peak_level", "MELATONIN_PEAK_LEVEL"),
+    ("Melatonin", "metabolic_decay_rate", "MELATONIN_METABOLIC_RATE"),
+    ("Adenosine", "lower_asymptote", "ADENOSINE_LOWER_ASYMPTOTE"),
+    ("Adenosine", "upper_asymptote", "ADENOSINE_UPPER_ASYMPTOTE"),
+)
+
+
+@pytest.mark.parametrize("class_name,field,const_name", _DYNAMICS_FIELDS)
+def test_declared_dynamics_match_rust(class_name: str, field: str, const_name: str) -> None:
+    spec = _specs_by_class()[class_name]
+    assert getattr(spec, field) == _state_const(const_name), (
+        f"{class_name}.{field} vs {const_name}"
+    )
 
 
 def test_tick_params_match_specs() -> None:
@@ -136,14 +180,7 @@ def test_tick_params_match_specs() -> None:
     assert default_param("adenosine_clearance_tau_hours") == specs["Adenosine"].clearance_tau_hours
     assert default_param("adenosine_activity_coupling") == specs["Adenosine"].activity_coupling
     assert default_param("ecb_activity_coupling") == specs["Endocannabinoid"].activity_coupling
-    assert const_ach(specs) == specs["Acetylcholine"].degradation_rate
-
-
-def const_ach(specs: dict[str, object]) -> float:
-    state = RUST_STATE.read_text()
-    match = re.search(r"pub const ACH_DEGRADATION_RATE: f32 = ([-+]?\d+(?:\.\d+)?);", state)
-    assert match
-    return float(match.group(1))
+    assert _state_const("ACH_DEGRADATION_RATE") == specs["Acetylcholine"].degradation_rate
 
 
 def test_atlas_covers_the_whole_vector() -> None:

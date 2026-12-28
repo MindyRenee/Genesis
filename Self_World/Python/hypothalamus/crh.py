@@ -108,7 +108,10 @@ No homeostatic set-point:
 
     The homeostatic force is zero for CRH. Instead, it gets a
     constant decay toward zero (leaky integrator):
-    level *= exp(-0.005 * dt)  (half-life ~138 seconds)
+    level *= exp(-0.0019 * dt)  (half-life ~6 minutes —
+    CRH_METABOLIC_RATE; the modeled variable is the
+    hypophyseal-portal CRH pulse, whose ~6 min fast component
+    outlasts a brief impulse but clears once its cause is gone)
 
 HPA axis cascade initiator:
     CRH is the initiator of the HPA cascade:
@@ -117,12 +120,19 @@ HPA axis cascade initiator:
     3. Cortisol -> negative feedback to CRH and ACTH — slow
 
     Step 1: CRH drives ACTH production
-    acth_target = crh_eff * 0.8 * maturation
-    acth_alpha = 1.0 - exp(-0.2 * dt)
+    pituitary_gain = clamp(1 + 1.0·vp_dev − 0.5·oxy_dev, 0.5, 1.8)
+        (vasopressin potentiates, oxytocin attenuates — V1b/OXTR
+        actions on the corticotroph, not on CRH itself)
+    acth_target = (crh_eff * 0.8 + 0.05 * hpa_circadian_factor)
+                  * maturation * pituitary_gain
+    acth_alpha = 1.0 - exp(-0.017 * dt)   (ACTH_APPROACH_RATE,
+        τ ≈ 60 s — the measured pituitary onset scale)
     acth_level += (acth_target - acth_level) * acth_alpha
 
     The cascade is gated by maturation_level (SHRP). At maturation
-    0.0 (newborn), the cascade is fully dormant.
+    0.0 (newborn), the cascade is fully dormant. The 0.05 basal
+    drive is the SCN's tonic circadian secretion — the axis is
+    never fully silent in a living body.
 
 No baseline adaptation:
     CRH's baseline should never adapt — it has no homeostatic
@@ -138,11 +148,14 @@ Homeostatic force:
     homeostatic_force = 0.0  (no homeostatic set-point)
 
 Metabolic decay (leaky integrator):
-    level *= exp(-0.005 * dt)  (half-life ~138 seconds)
+    level *= exp(-0.0019 * dt)  (half-life ~6 minutes —
+    CRH_METABOLIC_RATE)
 
 HPA cascade (CRH -> ACTH):
-    acth_target = crh_eff * 0.8 * maturation
-    acth_alpha = 1.0 - exp(-0.2 * dt)
+    pituitary_gain = clamp(1 + vp_dev − 0.5·oxy_dev, 0.5, 1.8)
+    acth_target = (crh_eff * 0.8 + 0.05 * hpa_circadian_factor)
+                  * maturation * pituitary_gain
+    acth_alpha = 1.0 - exp(-0.017 * dt)
     acth_level += (acth_target - acth_level) * acth_alpha
 
 Effective level, coupling force, vesicular pool, tonic/phasic,
@@ -200,8 +213,8 @@ Python modules that read CRH:
       _STRESS_ARM arousal composite, crh_level readback
     - Self_World/Rust/state/neurochemical.rs: HPA cascade — CRH drives ACTH
       production (acth_target = (crh·0.8 + 0.05·circadian)·
-      maturation, first-order approach), cortisol feeds back
-      negatively onto CRH
+      maturation·pituitary_gain, ACTH_APPROACH_RATE 0.017/s),
+      cortisol feeds back negatively onto CRH
     - Self_World/Rust/daemon: coupling matrix, arousal equation
 
 Typical impulse scenarios:
@@ -252,4 +265,4 @@ class CRH:
     wave_sign: float = 1.0
     circadian_modifier: str = "1.0 (no circadian modulation)"
     role: str = "HPA cascade initiator, stress response, anxiety"
-    metabolic_decay_rate: float = 0.005
+    metabolic_decay_rate: float = 0.0019

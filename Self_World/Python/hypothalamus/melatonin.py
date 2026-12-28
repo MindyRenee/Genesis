@@ -111,11 +111,23 @@ Circadian oscillator drive:
     - Biological night (0.85-0.15, wrap): melatonin stays at 1.
     - Morning offset (0.15-0.30): melatonin falls from 1 to 0.
 
-    The level approaches a target set by the circadian factor via an
-    exponential approach (time-invariant, stable at large dt):
-    mel_target = mel_factor * 0.80          (peak ~0.80 at midnight)
-    mel_alpha  = 1 - exp(-0.5 * dt)         (rate 0.5/s, tau ~2 s)
-    level += (mel_target - level) * mel_alpha
+    Pineal secretion is a one-compartment production/clearance pool,
+    NOT a chase of the circadian envelope (St Hilaire et al. 2007,
+    collapsed to one pool — AANAT is rate-limiting and the pineal
+    stores nothing):
+
+        mel_ss = MELATONIN_PEAK_LEVEL * mel_factor
+                 * light_suppression * amino_acid_capacity
+        level  = mel_ss + (level - mel_ss) * exp(-k * dt)
+
+    where k = MELATONIC_METABOLIC_RATE = 3.9e-4/s (plasma
+    half-life ~30 min) — the exact update is stable at any dt.
+    light_suppression = 1 / (1 + (lux / 30)^1.5) under light
+    (MELATONIN_LIGHT_EC50_LUX = 30 lux, Hill 1.5 — acute ipRGC→SCN
+    suppression of AANAT; Zeitzer et al. 2000), and 1.0 in darkness.
+    amino_acid_capacity caps the night signal when the tryptophan
+    economy can't sustain 5-HT synthesis — melatonin's obligate
+    precursor is serotonin.
 
     Coupling forces from other chemicals (NE, cortisol, orexin
     inhibition) still apply — they can suppress melatonin even at
@@ -133,11 +145,17 @@ MATHEMATICAL FORMULAS
 Homeostatic force:
     homeostatic_force = 0.0  (skipped — circadian-driven)
 
-Melatonin secretion (circadian approach):
+Melatonin secretion (circadian-driven pool):
     mel_factor = piecewise smoothstep based on circadian_phase
-    mel_target = mel_factor * 0.80
-    mel_alpha  = 1 - exp(-0.5 * dt)   # rate 0.5/s, tau ~2 s
-    level += (mel_target - level) * mel_alpha
+    light_suppression = 1 / (1 + (lux / MELATONIN_LIGHT_EC50_LUX)
+                              ^ MELATONIN_LIGHT_HILL)   [light only]
+    mel_ss = (MELATONIN_SECRETION_RATE * mel_factor
+              * light_suppression * aa_capacity)
+             / MELATONIN_METABOLIC_RATE
+          = MELATONIN_PEAK_LEVEL * mel_factor
+            * light_suppression * aa_capacity   (peak ~0.80)
+    level = mel_ss + (level - mel_ss) * exp(-MELATONIN_METABOLIC_RATE * dt)
+    (k = 3.9e-4/s, plasma half-life ~30 min — exact update)
 
 Melatonin factor (piecewise smoothstep):
     smoothstep(t) = t^2 * (3 - 2t)  for t in [0, 1]
@@ -287,4 +305,4 @@ class Melatonin:
     circadian_modifier: str = "1.0 (driven by oscillator, not baseline modulation)"
     role: str = "circadian sleep hormone, MT1/MT2 activation, sleep onset"
     peak_level: float = 0.80
-    approach_rate: float = 0.05
+    metabolic_decay_rate: float = 0.00039

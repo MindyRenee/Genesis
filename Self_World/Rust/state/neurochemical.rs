@@ -358,8 +358,10 @@ pub const MELATONIN_METABOLIC_RATE: f32 = 3.9e-4;
 /// the SCN-gated drive acts as a production term on the plasma pool
 /// (the two-compartment model of St Hilaire et al. 2007, collapsed to
 /// one pool). Calibrated so the unsuppressed nocturnal steady state
-/// reaches the model's 0.80 peak: R = 0.80 · k_clear.
-pub const MELATONIN_SECRETION_RATE: f32 = 0.80 * MELATONIN_METABOLIC_RATE;
+/// reaches the model's [`MELATONIN_PEAK_LEVEL`] peak:
+/// R = peak · k_clear.
+pub const MELATONIN_PEAK_LEVEL: f32 = 0.80;
+pub const MELATONIN_SECRETION_RATE: f32 = MELATONIN_PEAK_LEVEL * MELATONIN_METABOLIC_RATE;
 
 /// Retinal illuminance for half-maximal acute melatonin suppression
 /// (lux).
@@ -656,6 +658,19 @@ pub const ALERT_STAY_FACTOR: f32 = 0.94;
 /// band between waking and sleep rather than being swallowed by it.
 pub const DROWSY_ADENOSINE_GATE: f32 = 0.50;
 
+/// Adenosine level (Process S) floor during sustained sleep.
+///
+/// The two-process model's lower asymptote (Daan, Beersma &
+/// Borbély, 1984): exponential clearance is proportional to the
+/// distance above this resting level, so the baseline never moves.
+pub const ADENOSINE_LOWER_ASYMPTOTE: f32 = 0.20;
+
+/// Adenosine level (Process S) ceiling during sustained wake.
+///
+/// The two-process model's upper asymptote — headroom is left below
+/// 1.0 so the saturating exponential never pins the level.
+pub const ADENOSINE_UPPER_ASYMPTOTE: f32 = 0.95;
+
 /// Hysteresis factor for the drowsiness adenosine gate.
 pub const DROWSY_STAY_FACTOR: f32 = 0.8;
 
@@ -773,6 +788,15 @@ pub const HPA_BASAL_DRIVE: f32 = 0.05;
 /// (Herman et al., 2016 — HPA axis negative feedback; de Kloet et al.,
 /// 1998 — corticosteroid receptor-mediated feedback)
 pub const HPA_CORTISOL_FEEDBACK_GAIN: f32 = 1.0;
+
+/// CRH→ACTH transcription gain in the pituitary.
+///
+/// Portal CRH evokes ACTH release roughly in proportion to its
+/// concentration at the corticotroph; the 0.8 gain sits inside the
+/// measured CRH dose–response for ACTH secretion (Gibson et al.,
+/// Endocrinology 1986) once the [0, 1] level scale is mapped onto
+/// portal CRH occupancy.
+pub const CRH_TO_ACTH_GAIN: f32 = 0.8;
 
 /// ACTH first-order approach rate toward its CRH-driven target, per
 /// second.
@@ -3693,7 +3717,7 @@ impl NeurochemicalVector {
             // phenomenological fit to that clearance.
             let chi_s = f64::from(params.adenosine_clearance_tau_hours).max(1e-6);
             let dt_hours = f64::from(dt_scale) * f64::from(DT) / 3600.0;
-            let lower_asymptote = 0.20; // resting level; the baseline never moves
+            let lower_asymptote = f64::from(ADENOSINE_LOWER_ASYMPTOTE); // resting level; the baseline never moves
             let current_level = f64::from(self.chemicals[adn_idx].level);
             let new_level =
                 lower_asymptote + (-dt_hours / chi_s).exp() * (current_level - lower_asymptote);
@@ -3747,7 +3771,7 @@ impl NeurochemicalVector {
             let dt_hours = f64::from(dt_scale) * f64::from(DT) / 3600.0;
             let r_prime =
                 f64::from(params.adenosine_accumulation_rate) * activity_factor * drowsy_factor;
-            let upper_asymptote = 0.95; // leave headroom below 1.0
+            let upper_asymptote = f64::from(ADENOSINE_UPPER_ASYMPTOTE); // leave headroom below 1.0
             let current_level = f64::from(self.chemicals[adn_idx].level);
             let new_level =
                 upper_asymptote - (-r_prime * dt_hours).exp() * (upper_asymptote - current_level);
@@ -3918,7 +3942,7 @@ impl NeurochemicalVector {
         // axis is never silent in a living body. Scaled by maturation
         // (SHRP blunts the whole axis) and the pituitary gain, exactly
         // like the CRH drive it sits beside.
-        let acth_target = (crh_eff * 0.8 + HPA_BASAL_DRIVE * self.hpa_circadian_factor())
+        let acth_target = (crh_eff * CRH_TO_ACTH_GAIN + HPA_BASAL_DRIVE * self.hpa_circadian_factor())
             * maturation
             * pituitary_gain;
         // Exponential approach for time-invariance at the measured

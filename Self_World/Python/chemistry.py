@@ -110,7 +110,6 @@ def _optional_fields(spec: Any) -> dict[str, Any]:
         ("crh_to_acth_gain", lambda s: s.crh_to_acth_gain),
         ("hard_clamp_max", lambda s: s.hard_clamp_max),
         ("peak_level", lambda s: s.peak_level),
-        ("approach_rate", lambda s: s.approach_rate),
         ("degradation_rate", lambda s: s.degradation_rate),
         ("accumulation_rate", lambda s: s.accumulation_rate),
         ("clearance_tau_hours", lambda s: s.clearance_tau_hours),
