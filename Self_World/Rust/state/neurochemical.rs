@@ -103,16 +103,6 @@ fn neuro_noise_hash(seed: u64, index: u64) -> u32 {
 /// will change the system's dynamics.
 pub const DT: f32 = 0.1;
 
-/// The neural integration step (seconds) — 10 ms, the resolution the
-/// ion layer already self-subdivides to inside `ions.tick`. Brains
-/// don't tick: the daemon's interval is the heartbeat that schedules
-/// observation, while the chemistry integrates on this clock inside
-/// it (`GenesisCoreState::neuro_tick_with_params` subdivides `params.dt`
-/// into steps of at most this size). The rate parameters remain
-/// dt-invariant through `dt_scale`, so the same ODE integrated at 10 ms
-/// is the same dynamics — smoother trajectories, identical elapsed time.
-pub const NEURAL_STEP_SECONDS: f32 = 0.01;
-
 /// Global scaling factor for coupling forces. The coupling matrix
 /// values represent the theoretical strength of each interaction,
 /// but applying them at full strength creates runaway positive
@@ -3411,12 +3401,26 @@ impl NeurochemicalVector {
                 } else {
                     0.0
                 };
-                let restore = metabolic_rate * (homeostatic_baseline - self.chemicals[i].level);
-                let coupled = coupling_force * HORMONE_COUPLING_GAIN;
+                // Exact first-order evolution over the step:
+                //   dx/dt = k·(B − x) + d
+                // with k = metabolic_rate, B = homeostatic_baseline,
+                // d = drive held constant — the closed form is
+                //   x(dt) = B + d/k + (x0 − B − d/k)·e^(−k·dt).
+                // The `rate·(B−x)·dt` Euler form it replaces lagged
+                // its own relaxation rate at heartbeat-sized dt;
+                // chemicals don't tick, they decay.
+                let k = metabolic_rate;
+                let eq = if k > 1e-12 {
+                    homeostatic_baseline + drive / k
+                } else {
+                    homeostatic_baseline
+                };
+                let e = (-k * dt).exp();
                 // The noise is a level diffusion kick (√dt-scaled), not
                 // another rate term — adding it inside the rate would
                 // shrink it to dt^1.5 and make it invisible.
-                self.chemicals[i].level += (restore + drive) * dt + noise;
+                self.chemicals[i].level = eq + (self.chemicals[i].level - eq) * e + noise;
+                let coupled = coupling_force * HORMONE_COUPLING_GAIN;
                 if coupled < 0.0 {
                     // Suppression of a circulating pool acts as enhanced
                     // clearance — inhibited secretion cannot pull hormone
@@ -3435,9 +3439,39 @@ impl NeurochemicalVector {
                 continue;
             }
 
-            self.chemicals[i].velocity += (homeostatic_force + coupling_force) * dt + noise;
-            self.chemicals[i].velocity *= damping.powf(dt_scale);
-            self.chemicals[i].level += self.chemicals[i].velocity * dt;
+            // Exact damped integrator for the (level, velocity) pair:
+            //   dv/dt = F − γv,   dx/dt = v
+            // with F = homeostatic + coupling force held constant over
+            // the step, and γ the continuous damping rate implied by
+            // the per-step retention `damping.powf(dt_scale)` —
+            // i.e. γ = −ln(damping)/DT per second. The closed form
+            //   v1 = v0·e^(−γdt) + (F/γ)(1−e^(−γdt))
+            //   x1 = x0 + v0·(1−e^(−γdt))/γ + (F/γ)(dt − (1−e^(−γdt))/γ)
+            // is the continuous solution, not an Euler approximation:
+            // unconditionally stable at any dt, and identical to the
+            // old kick-damp-drift in the small-step limit. The noise
+            // kick lands on velocity first, as an impulse, and then
+            // decays with the same e^(−γdt) as everything else.
+            let f = homeostatic_force + coupling_force;
+            let v0 = self.chemicals[i].velocity + noise;
+            let gamma = -(damping.ln()) / DT;
+            let (v1, x1) = if !gamma.is_finite() || gamma.abs() < 1e-4 {
+                // Undamped / numerically singular limit:
+                // v1 = v0 + F·dt,  x1 = x0 + v0·dt + ½F·dt².
+                (
+                    v0 + f * dt,
+                    self.chemicals[i].level + v0 * dt + 0.5 * f * dt * dt,
+                )
+            } else {
+                let e = (-gamma * dt).exp();
+                let a = (1.0 - e) / gamma;
+                (
+                    v0 * e + f * a,
+                    self.chemicals[i].level + v0 * a + (f / gamma) * (dt - a),
+                )
+            };
+            self.chemicals[i].velocity = v1;
+            self.chemicals[i].level = x1;
 
             // Acetylcholinesterase degradation: ACh is broken down by
             // AChE in the synaptic cleft. This is a fast enzymatic
