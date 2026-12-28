@@ -999,11 +999,15 @@ class SleepMixin:
         # under on the next sync. The user asked for a waking mind;
         # residual sleep pressure is grogginess, and the body's own
         # flip-flop still decides whether the phase actually crosses.
-        if daemon_sleeping and self._wake_attempt_outstanding and (
-            self._last_wake_user_initiated
-            or (
-                adenosine < WAKE_RESCUE_ADENOSINE
-                and core_state.chemicals.get("melatonin", 0.0) < WAKE_RESCUE_MELATONIN
+        if (
+            daemon_sleeping
+            and self._wake_attempt_outstanding
+            and (
+                self._last_wake_user_initiated
+                or (
+                    adenosine < WAKE_RESCUE_ADENOSINE
+                    and core_state.chemicals.get("melatonin", 0.0) < WAKE_RESCUE_MELATONIN
+                )
             )
         ):
             self._renew_wake_drive(now)
