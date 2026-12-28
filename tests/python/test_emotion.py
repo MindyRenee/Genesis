@@ -113,8 +113,8 @@ def test_maintenance_low_plasticity_severe() -> None:
     emotion = make_emotion(label="neutral", plasticity=0.15)
     reg._regulate(emotion)
     amounts = chem_amounts(impulses)
-    assert amounts.get(CHEM_BDNF, 0) > 0, f"Expected BDNF boost, got {amounts}"
-    assert amounts.get(CHEM_SEROTONIN, 0) > 0, f"Expected serotonin boost, got {amounts}"
+    assert amounts.get(CHEM_BDNF, 0) >= 0.05, f"Expected BDNF boost, got {amounts}"
+    assert amounts.get(CHEM_SEROTONIN, 0) >= 0.03, f"Expected serotonin boost, got {amounts}"
 
 
 def test_maintenance_low_plasticity_mild() -> None:
@@ -123,6 +123,8 @@ def test_maintenance_low_plasticity_mild() -> None:
     emotion = make_emotion(label="neutral", plasticity=0.35)
     reg._regulate(emotion)
     amounts = chem_amounts(impulses)
+    assert amounts.get(CHEM_BDNF, 0) >= 0.02, f"Expected BDNF boost, got {amounts}"
+    assert amounts.get(CHEM_SEROTONIN, 0) >= 0.01, f"Expected serotonin, got {amounts}"
 
 
 def test_maintenance_good_plasticity_no_bdnf_boost() -> None:
@@ -210,6 +212,7 @@ def test_overwhelmed_stronger_intervention() -> None:
     amounts = chem_amounts(impulses)
     # Hill-saturated at social_modulation=1.0: 0.5*0.8 = 0.4 GABA,
     # 0.3*0.8 = 0.24 serotonin — stronger than the stressed branch.
+    assert amounts.get(CHEM_GABA, 0) >= 0.35, f"Expected strong GABA, got {amounts}"
     assert amounts.get(CHEM_SEROTONIN, 0) > 0, f"Expected serotonin, got {amounts}"
 
 
@@ -219,8 +222,8 @@ def test_drowsy_strong_wake_up() -> None:
     emotion = make_emotion(label="drowsy", alertness=0.25, plasticity=0.5)
     reg._regulate(emotion)
     amounts = chem_amounts(impulses)
-    assert amounts.get(CHEM_ACETYLCHOLINE, 0) > 0, f"Expected ACh wake-up, got {amounts}"
-    assert amounts.get(CHEM_HISTAMINE, 0) > 0, f"Expected histamine wake-up, got {amounts}"
+    assert amounts.get(CHEM_ACETYLCHOLINE, 0) >= 0.06, f"Expected strong ACh, got {amounts}"
+    assert amounts.get(CHEM_HISTAMINE, 0) >= 0.04, f"Expected strong histamine, got {amounts}"
     assert CHEM_ADENOSINE not in amounts, f"Wake-up must not drain the homeostat, got {amounts}"
 
 
@@ -230,7 +233,7 @@ def test_sleeping_boosts_bdnf() -> None:
     emotion = make_emotion(label="sleeping", alertness=0.1, plasticity=0.3)
     reg._regulate(emotion)
     amounts = chem_amounts(impulses)
-    assert amounts.get(CHEM_BDNF, 0) > 0, f"Expected BDNF boost during sleep, got {amounts}"
+    assert amounts.get(CHEM_BDNF, 0) >= 0.02, f"Expected BDNF boost during sleep, got {amounts}"
 
 
 def test_anxious_eases_anxiety() -> None:
@@ -305,6 +308,7 @@ def test_respond_to_interaction_dampening_when_stressed() -> None:
     da_total = amounts.get(CHEM_DOPAMINE, 0)
     assert da_total > 0, f"Expected some dopamine, got {amounts}"
     # Should be much less than undampened (0.015 + 0.02*0.7 = 0.029 undampened)
+    assert da_total < 0.02, f"Expected dampened dopamine, got {da_total}"
 
 
 def test_respond_to_interaction_full_when_calm() -> None:
@@ -323,6 +327,7 @@ def test_respond_to_interaction_full_when_calm() -> None:
     assert felt is not None
     da_total = amounts.get(CHEM_DOPAMINE, 0)
     # Full strength: 0.015 (encouragement) + 0.02*0.7 (creator) = 0.029
+    assert da_total > 0.02, f"Expected full dopamine, got {da_total}"
 
 
 def test_describe_regulation() -> None:
@@ -1089,7 +1094,7 @@ def test_regulator_wires_interoceptive_stress_into_allostatic_tracker() -> None:
     regulator = EmotionalRegulator()
     regulator.interoception.update_from_body_state(_fake_body(cognitive_load=0.95, stress_load=0.0))
     state = regulator.interoception.last_state
-    assert state is not None and state.stress_level > 0.0
+    assert state is not None and state.stress_level > 0.5
 
     emotion = make_emotion(label="neutral", alertness=0.4)
     emotion.chemicals = {"cortisol": 0.0}
@@ -1344,6 +1349,7 @@ def test_stale_body_reading_stops_contributing_stress(tmp_path) -> None:
     io.update_from_body_state(_fake_body())
     fresh = io.last_state
     assert fresh is not None
+    assert fresh.stress_level > 0.5, "fresh body reading should register stress"
 
     assert io._body.reported_at is not None
     io._body.reported_at -= InteroceptionSystem.BODY_STATE_TIMEOUT + 1

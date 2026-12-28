@@ -1770,6 +1770,9 @@ def test_lucid_probability_rem_boost_from_tracker():
     assert prob_with_rem - prob_no_rem >= 0.08, (
         f"REM boost too small: {prob_with_rem - prob_no_rem:.3f}"
     )
+    # The probability with REM should be at least 0.12 (base 0.02
+    # + REM 0.10 + minimal self-awareness)
+    assert prob_with_rem >= 0.12, f"Lucid probability with REM too low: {prob_with_rem:.3f}"
 
 
 def test_lucid_probability_rem_with_low_arousal():
@@ -1785,6 +1788,10 @@ def test_lucid_probability_rem_with_low_arousal():
     summary = _nrem_summary(arousal=0.10)  # deep NREM
 
     prob = il.lucid_dream_probability(summary, is_rem=True)
+
+    assert prob >= 0.12, (
+        f"Lucid probability during tracker-REM with low arousal should be >= 0.12, got {prob:.3f}"
+    )
 
 
 def test_lucid_probability_practice_effect():
@@ -1812,6 +1819,9 @@ def test_lucid_probability_nrem_without_tracker_rem():
     summary = _nrem_summary(arousal=0.15)
 
     prob = il.lucid_dream_probability(summary, is_rem=False)
+
+    # Without REM, the probability should be low (base + self-awareness)
+    assert prob < 0.12, f"Lucid probability without REM should be low, got {prob:.3f}"
 
 
 # ─── Dream thoughts must not recite a concept pair ────────────────

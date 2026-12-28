@@ -936,6 +936,7 @@ def test_confabulation_risk_external_source() -> None:
     rec.source_tag = SourceTag(source="user", confidence=0.9)
     engine._records[1] = rec
     risk = engine.check_confabulation_risk(1)
+    assert risk < 0.3
 
 
 def test_confabulation_risk_inference() -> None:
@@ -945,6 +946,7 @@ def test_confabulation_risk_inference() -> None:
     rec.source_tag = SourceTag(source="inference", confidence=0.5)
     engine._records[1] = rec
     risk = engine.check_confabulation_risk(1)
+    assert risk > 0.4
 
 
 def test_confabulation_risk_imagination() -> None:
@@ -954,6 +956,7 @@ def test_confabulation_risk_imagination() -> None:
     rec.source_tag = SourceTag(source="imagination", confidence=0.3)
     engine._records[1] = rec
     risk = engine.check_confabulation_risk(1)
+    assert risk > 0.5
 
 
 def test_confabulation_risk_no_tag() -> None:
@@ -963,12 +966,14 @@ def test_confabulation_risk_no_tag() -> None:
     rec.source_tag = None
     engine._records[1] = rec
     risk = engine.check_confabulation_risk(1)
+    assert abs(risk - 0.5) < 1e-9
 
 
 def test_confabulation_risk_not_found() -> None:
     """Unknown memory returns moderate risk (0.5)."""
     engine = _make_engine()
     risk = engine.check_confabulation_risk(999)
+    assert abs(risk - 0.5) < 1e-9
 
 
 def test_confabulation_risk_bounded() -> None:
@@ -1619,6 +1624,7 @@ def test_confabulation_risk_low_for_external_source():
 
     risk = engine.check_confabulation_risk(1)
 
+    assert risk < 0.2, f"Risk should be low for external source, got {risk}"
     print(f"  PASS  confabulation risk low for external source ({risk:.2f})")
 
 
@@ -1630,6 +1636,7 @@ def test_confabulation_risk_high_for_inference():
 
     risk = engine.check_confabulation_risk(1)
 
+    assert risk > 0.6, f"Risk should be high for inference+low confidence, got {risk}"
     print(f"  PASS  confabulation risk high for inference ({risk:.2f})")
 
 
@@ -1641,6 +1648,7 @@ def test_confabulation_risk_high_for_imagination():
 
     risk = engine.check_confabulation_risk(1)
 
+    assert risk > 0.5, f"Risk should be high for imagination, got {risk}"
     print(f"  PASS  confabulation risk high for imagination ({risk:.2f})")
 
 
