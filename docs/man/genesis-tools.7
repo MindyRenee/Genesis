@@ -62,7 +62,10 @@ both offline, both instant. Online, the Wikipedia API tier in
 content, no key required (\fIWIKIPEDIA_ENABLED\fR gates it; cached
 articles remain readable offline either way). \fBweb_search\fR/
 \fBweb_fetch\fR handle discovery for topics Wikipedia doesn't
-cover — search for URLs, fetch for content. For pages that need a real browser — JavaScript views,
+cover — search for URLs, fetch for content. All three network tools
+are vetoed while she is offline: under \fB\-\-offline\fR, and
+automatically whenever connectivity loss is detected (the probe
+plus observed fetch failures), until the wire returns. For pages that need a real browser — JavaScript views,
 interactive reads — she can also sit down at her workdesk and drive
 the Windows browser herself with the \fBworkstation_*\fR tools
 below; that is the same act a person performs, eyes on the screen,
@@ -105,8 +108,9 @@ its layout maps. The domain is
 \fIOuter_World.Python.workstation.desktop\fR registers eight tools for the
 machine she lives on — the host desktop itself, not the VM. Her eye
 is the optic nerve alone: the webcam into \fIgenesis_body.Eye\fR,
-the retina, and \fBvision.see\fR's cortical path — the desktop has
-no eye of its own. Her hands are XTest
+the retina, and the occipital cortical path — ambient transduction
+every sensor tick while awake plus \fBvision.see\fR's full scene
+analysis on looks — the desktop has no eye of its own. Her hands are XTest
 input on the display: \fBdesktop_status\fR reports display, pointer,
 windows, and the eye; \fBdesktop_look\fR returns the structured
 scene percept (and records it as a sight in her world);

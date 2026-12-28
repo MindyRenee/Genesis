@@ -7,7 +7,7 @@ genesis-discord \- her channel in the outer world
 \fBOuter_World/Python/discord/feed.py\fR      the outbound transport (webhook)
 \fBOuter_World/Python/discord/board.py\fR     the live vitals card
 \fBOuter_World/Python/discord/guide.py\fR     the maintained "about this channel" card
-\fBbody/hearing/discord_ear.py\fR      the inbound ear (bot token)
+\fBSelf_World/Python/body/hearing/discord_ear.py\fR      the inbound ear (bot token)
 .fi
 .SH DESCRIPTION
 A Discord channel is a place in her world, not a part of her mind:
@@ -49,11 +49,18 @@ words \(em mood, memory, wants \(em for people who wander in, not
 operators. Its honesty is structural: the tick count either climbs
 or it does not.
 .SS Inbound
-.IR body/hearing/discord_ear.py
+.IR Self_World/Python/body/hearing/discord_ear.py
 polls for messages when a bot token is configured \(em the ear is
 the body's organ; it only listens outward. Its state reads
 \fIoff\fR | \fIdeaf\fR | \fIon\fR on the board and status surfaces:
-no token, a deaf ear (credentials refused), or listening.
+no token, a deaf ear (credentials refused), or listening. While she
+sleeps the thalamic relay is closed and the ear does not even ask
+Discord \(em the cursor holds and the backlog arrives in order on
+wake. While connectivity is detected lost \(em the offline probe or
+observed failures \(em both ear and feed hold: no requests are made,
+and queued lines wait for the wire to return rather than failing
+one bounded request each. Under \fB\-\-offline\fR the channel is
+never built at all.
 .SH ENVIRONMENT
 .TP
 .B GENESIS_DISCORD_WEBHOOK

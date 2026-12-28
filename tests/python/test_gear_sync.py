@@ -167,7 +167,9 @@ def test_constants_match_source() -> None:
     assert m, "AUTONOMOUS_INTERVAL_MS not found in tick.rs"
     assert int(m.group(1)) == AUTONOMOUS_INTERVAL_MS
 
-    heartbeat = (root / "Self_World" / "brainstem" / "metronome.py").read_text(encoding="utf-8")
+    heartbeat = (root / "Self_World" / "Python" / "brainstem" / "metronome.py").read_text(
+        encoding="utf-8"
+    )
     m = re.search(
         r"_cadence = _AdaptiveInterval\(([\d.]+),\s*([\d.]+),\s*([\d.]+)\)",
         heartbeat,

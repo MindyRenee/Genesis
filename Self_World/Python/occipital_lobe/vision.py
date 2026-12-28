@@ -28,10 +28,11 @@ Cortex reads those maps, never pixels:
   (``occipital_lobe::illumination``), V1→V4 oriented Gabor quadrature
   energy (``occipital_lobe::cortex``), then incremental PCA and ridge
   binding in ``visual_cortex.py`` (VTC → MTL)
-- recognizers — objects in ``temporal_lobe`` (IT), faces in
-  ``temporal_lobe.recognition`` (FFA: YuNet + SFace)
+- recognizers — objects in ``occipital_lobe.object_recognition``
+  (IT), faces in ``occipital_lobe.recognition`` (FFA: YuNet + SFace)
 - dorsal "where" stream — MSTd two-view epipolar geometry and MT
-  optic flow in ``parietal_lobe``, feeding the parietal priority map
+  optic flow in ``occipital_lobe.epipolar``/``occipital_lobe.motion``,
+  feeding the parietal priority map
 
 This module is the words-side percept built on that faculty:
 ``VisionScene`` is structured data for the language engine, not a

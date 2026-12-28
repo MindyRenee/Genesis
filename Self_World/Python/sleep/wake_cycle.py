@@ -10,7 +10,6 @@ this module (``sleep.meditation``, ``sleep.dream_residues``).
 from __future__ import annotations
 
 import logging
-import math
 import os
 import time
 from collections import deque
@@ -1029,7 +1028,12 @@ class SleepMixin:
         except Exception as e:  # noqa: BLE001
             logger.debug(f"mind.sleep._announce_drowsiness: {e!r}")
 
-    def sleep(self, user_initiated: bool = False, nap: bool = False) -> None:
+    def sleep(
+        self,
+        user_initiated: bool = False,
+        nap: bool = False,
+        push_chemistry: bool = True,
+    ) -> None:
         """Put Genesis into sleep mode for dreaming.
 
         This sets the subcognitive zone to SLEEPING (which triggers
@@ -1058,6 +1062,11 @@ class SleepMixin:
                 This models a short rest with light consolidation
                 (N2 sleep spindles) without the heavy systems
                 consolidation of full sleep.
+            push_chemistry: If False, skip the sleep-onset neuro
+                impulses. Used when the mind joins a body that is
+                already asleep — the body made the decision, so the
+                mind catches up without re-lobbying it (which could
+                fight an in-progress wake transition).
         """
         if self._is_sleeping:
             return
@@ -1077,7 +1086,8 @@ class SleepMixin:
         self._body_sleep_confirmed = False
         self._body_awake_since = 0.0
         self.client.set_zone(ZONE_SLEEPING)
-        self._send_sleep_neuro_impulses()
+        if push_chemistry:
+            self._send_sleep_neuro_impulses()
 
         # Episode boundary for the TD learner — eligibility traces
         # from the waking episode must not carry credit into the
@@ -1674,22 +1684,14 @@ class SleepMixin:
         neurochemistry. The body owns the transition: when its
         sleep-wake network has crossed into NREM/REM while the mind is
         still flagged awake, the resolution is the mind joining the
-        body's sleep, not vetoing it. A held wake drive used to fight
-        body-initiated onsets back out of NREM — with volition acting
-        through chemistry now, a spent cascade cannot do that.
+        body's sleep, not vetoing it. Body and mind are one being:
+        the daemon's phase is the single sleep truth, so an asleep
+        phase pulls the mind under on the next sync — no settle
+        windows, no telemetry vetoes. If the body is mid-wake
+        transition the wake-desync check pulls the mind back up the
+        same way; the two are never in opposite sleep states.
 
-        An asleep phase is also expected for the whole wake-attempt
-        window — the flip-flop takes tens of minutes to switch from
-        deep NREM — so a body-initiated sleep is only honored once the
-        wake attempt has run its course; an earlier check would report
-        a healthy in-progress transition as a fault. The attempt is not
-        a veto against genuine pressure, though: deep adenosine or
-        (behind a non-user wake) deep melatonin means the body is
-        asleep for real, and the mind joins rather than waiting out
-        the window awake while the body sleeps on regardless.
-
-        Returns True when a persistent desync was detected and the
-        mind joined the body's sleep.
+        Returns True when the mind joined the body's sleep.
         """
         if self._is_sleeping:
             return False
@@ -1704,48 +1706,14 @@ class SleepMixin:
                 return False
         if daemon_phase not in ("nrem", "rem"):
             return False
+        # The daemon's phase IS her sleep state — body and mind are
+        # one being, so an asleep body means an asleep mind on the
+        # next sync, full stop. No settle windows, no fold-telemetry
+        # vetoes: a mid-transition readout is still the body's truth,
+        # and if the body finishes waking the wake-desync check pulls
+        # the mind up the same way.
         now = time.time()
-        # Inside the wake-attempt window, an asleep phase is the
-        # expected transition — the flip-flop takes tens of minutes to
-        # switch from deep NREM. But the attempt is not a veto against
-        # genuine pressure: deep adenosine means exhaustion has already
-        # won (the body's sleep is real, not mid-wake), and deep
-        # melatonin means the circadian drive won — except behind a
-        # user-initiated wake, which treats melatonin as grogginess,
-        # not a knockout.
-        if self._last_wake_attempt and now - self._last_wake_attempt < WAKE_DESYNC_SETTLE_SECONDS:
-            try:
-                chemicals = self.client.get_state().chemicals
-                adn = chemicals.get("adenosine", 0.0)
-                mel = chemicals.get("melatonin", 0.0)
-            except (OSError, ConnectionError, RuntimeError, AttributeError):
-                adn, mel = 0.0, 0.0
-            if adn < WAKE_RESCUE_ADENOSINE and (
-                mel < WAKE_RESCUE_MELATONIN or getattr(self, "_last_wake_user_initiated", False)
-            ):
-                return False
-        # With no attempt outstanding, a brief post-wake grace still
-        # suppresses a phase readout that is settling out of NREM —
-        # but not the body's own commitment. Past the fall-asleep
-        # fold the wake attractor is dead: the sleep is real, not
-        # settling noise, and the mind joins on the spot. The same
-        # commitment test governs past the grace boundary whenever
-        # fold telemetry answers: a still-reading-NREM phase without
-        # a crossed fold is a stale readout, not a body that went
-        # back under — only telemetry that cannot answer falls back
-        # to the bare-phase join.
         settle = now - self._wake_time if self._wake_time else 0.0
-        try:
-            fold = self.client.get_fold_margins()
-        except (OSError, ConnectionError, RuntimeError, AttributeError):
-            fold = None
-        committed = (
-            fold is not None
-            and math.isfinite(fold.position)
-            and (fold.position >= 1.0 or not fold.bistable)
-        )
-        if not committed and (settle < WAKE_DESYNC_GRACE_SECONDS or fold is not None):
-            return False
         record_event(
             "sleep_desync",
             "mind is awake but the daemon's phase is asleep — joining the body",
@@ -1759,12 +1727,13 @@ class SleepMixin:
         )
         # Reconcile in the body's direction: it is asleep and the mind
         # sleeps with it — the two are never in opposite sleep states.
-        # `sleep()` sets the zone, sends the sleep chemistry (against
-        # an already-asleep network it lands as ordinary tone), and
-        # engages the sleep cycle so consolidation, dreams, and the
-        # dream-residue restore on wake all run.
+        # `sleep()` sets the zone and engages the sleep cycle so
+        # consolidation, dreams, and the dream-residue restore on wake
+        # all run. No chemistry is pushed: the body already crossed,
+        # and re-lobbying it could fight a wake transition in
+        # progress — the mind follows, it does not re-decide.
         try:
-            self.sleep(user_initiated=False)
+            self.sleep(user_initiated=False, push_chemistry=False)
         except Exception as e:  # noqa: BLE001
             logger.warning(f"desync sleep join failed: {e}")
             return False

@@ -1,4 +1,4 @@
-"""Parietal subsystem — spatial attention, saliency, and the dorsal "where" stream.
+"""Parietal subsystem — spatial attention and the dorsal "where" stream.
 
 ════════════════════════════════════════════════════════════════════════
 ANATOMY AND FUNCTION
@@ -26,7 +26,7 @@ Pipeline:
     V1 output (from occipital subsystem)
         |
         v
-    [MT/V5] Motion processing (motion.py)
+    [MT/V5] Motion processing (occipital_lobe/motion.py)
         |   Direction and speed selectivity — per-cell normal flow
         |   from consecutive frames (constant-brightness least squares)
         |   Produces: MotionField + grouped MotionRegions
@@ -71,7 +71,7 @@ Normalization typically involves:
     2. Normalize: N(F) = (F - min(F)) / (max(F) - min(F))
     3. Suppress local maxima except the global maximum (iterative)
 
-In Genesis: saliency.py SaliencyMap implements the topographic
+In Genesis: occipital_lobe/saliency.py SaliencyMap implements the topographic
 map — bottom-up feature maps (intensity centre-surround, color
 double-opponency, ...) combined into one spatial priority map, with
 SaliencyMap.select() choosing the next attended location by
@@ -200,7 +200,7 @@ under the aperture constraint — which is exactly the input LIP's
 saliency map and the sensorimotor areas need: where things move and
 how fast, not what they are.
 
-In Genesis: parietal_lobe/motion.py MotionProcessor implements this
+In Genesis: occipital_lobe/motion.py MotionProcessor implements this
 occipitotemporal computation, producing MotionField (per-cell flow)
 and grouped MotionRegions projected to parietal attention.
 
@@ -295,7 +295,7 @@ input.
 The scalar scene salience inside the vision pipeline is parietal in
 function but stays in ``perception/`` for practical reasons (it needs
 direct access to the visual frame); the topographic map it used to
-approximate is now implemented here in ``parietal_lobe/saliency.py``.
+approximate is now implemented in ``occipital_lobe/saliency.py``.
 
 
 ════════════════════════════════════════════════════════════════════════
@@ -338,13 +338,14 @@ here; frontal_lobe consumes it across the boundary.
     coords.py      Retinotopic-to-allocentric coordinate
                    transformation.
 
-    Implemented here (see the saliency and motion sections above):
-    saliency.py    LIP topographic saliency map — feature-map
-                   combination, winner-take-all selection,
-                   inhibition-of-return.
-    motion.py      MT/V5 motion processing — per-cell normal flow
-                   via the constant-brightness approximation,
-                   moving-region grouping.
+    Vision-side computations live in occipital_lobe/ (every file
+    pertaining to eyesight is gathered there): saliency.py is the
+    LIP topographic saliency map — feature-map combination,
+    winner-take-all selection, inhibition-of-return; motion.py is
+    MT/V5 motion processing — per-cell normal flow via the
+    constant-brightness approximation, moving-region grouping;
+    epipolar.py is MSTd two-view geometry; visual_spacetime.py is
+    the calibrated bridge into the shared causal workspace.
 
     (parietal_lobe/math/) — the intraparietal number cortex
         number_sense.py   The approximate number system — subitizing,

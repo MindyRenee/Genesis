@@ -52,7 +52,7 @@ def _worldfile(*parts: str) -> str:
     worlds are separate package roots, so ``self`` and the outer
     environment's packages resolve beside the region tree."""
     for wd in module_sampler._WORLD_DIRS:
-        path = os.path.join(wd, *parts)
+        path = os.path.join(wd, "Python", *parts)
         if os.path.exists(path):
             return path
     raise AssertionError(f"attribution asserted on a file that is not there: {parts}")
@@ -157,11 +157,11 @@ def test_file_modules_override_region():
 def test_support_packages_attributed():
     """infrastructure/ and eval/ live inside Self_World/Python/ — the sampler
     resolves them by import, not by region relpath."""
-    persistence = _sibling("infrastructure", "persistence.py")
+    persistence = _sibling("Self_World.Python.infrastructure", "persistence.py")
     assert _module_of_filename(persistence) == MODULE_MEMORY
     # An infrastructure file without a named module is support
     # machinery — metacognition by default.
-    config = _sibling("infrastructure", "config.py")
+    config = _sibling("Self_World.Python.infrastructure", "config.py")
     assert _module_of_filename(config) == MODULE_METACOGNITION
     harness = _sibling("eval", "harness.py")
     assert _module_of_filename(harness) == MODULE_METACOGNITION
@@ -171,10 +171,12 @@ def test_root_modules_attributed():
     """Organism-level modules beside the region tree resolve to their
     own pins — the assembled organ, the turn orchestration, the CLI
     launcher, the boundary machinery."""
-    assert _module_of_filename(_root_module("mind")) == MODULE_METACOGNITION
-    assert _module_of_filename(_root_module("turn")) == MODULE_METACOGNITION
-    assert _module_of_filename(_root_module("genesis_cli")) == MODULE_METACOGNITION
-    assert _module_of_filename(_root_module("commitment")) == MODULE_INTENTION
+    assert _module_of_filename(_root_module("Self_World.Python.mind")) == MODULE_METACOGNITION
+    assert _module_of_filename(_root_module("Self_World.Python.turn")) == MODULE_METACOGNITION
+    assert (
+        _module_of_filename(_root_module("Self_World.Python.genesis_cli")) == MODULE_METACOGNITION
+    )
+    assert _module_of_filename(_root_module("Self_World.Python.commitment")) == MODULE_INTENTION
 
 
 def test_foreign_files_unattributed():
@@ -184,7 +186,7 @@ def test_foreign_files_unattributed():
     assert _module_of_filename(f"{sys.executable}") is None
     # The IPC client is not a module — _module_for_frame walks back
     # from a client leaf to the cognitive caller instead.
-    assert _module_of_filename(_sibling("genesis_client", "client.py")) is None
+    assert _module_of_filename(_sibling("Self_World.Python.genesis_client", "client.py")) is None
     # This test file lives under tests/ — not a brain part.
     assert _module_of_filename(os.path.abspath(__file__)) is None
 
@@ -252,7 +254,7 @@ def test_ipc_leaf_attributes_to_cognitive_caller():
         "result": frames,
         "_module_for_frame": _module_for_frame,
         "sys": sys,
-        "client_file": _sibling("genesis_client", "client.py"),
+        "client_file": _sibling("Self_World.Python.genesis_client", "client.py"),
     }
     ns["ns"] = ns
     exec(compile(metronome_src, _region("brainstem", "metronome.py"), "exec"), ns)

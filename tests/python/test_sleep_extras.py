@@ -1336,8 +1336,10 @@ def test_onset_window_holds_for_user_initiated_sleep():
 
 
 # ======================================================================
-# Wake stabilization — an explicit /wake must hold through circadian
-# pressure, or it can never keep her up at night.
+# Wake transition — a wake attempt pushes wake chemistry, but the mind
+# mirrors the body's phase: asleep until the body crosses, then the
+# wake-desync check pulls her up. There is no awake flag held over a
+# sleeping body.
 # ======================================================================
 
 
@@ -1366,32 +1368,32 @@ def _wake_stabilization_mind(data_dir: str, *, user_initiated: bool):
     return mind
 
 
-def test_user_wake_resists_circadian_re_sleep():
-    """An explicit /wake holds through circadian night.
+def test_user_wake_still_joins_sleeping_body():
+    """An explicit /wake does not exempt her from an asleep body.
 
-    The desync check honors a sleeping daemon phase only once the wake
-    attempt has expired — and a user-initiated wake treats melatonin as
-    grogginess, not a knockout, so deep circadian night alone cannot
-    pull a user-woken mind back under.
+    Body and mind are one being: the daemon's phase is the single
+    sleep truth. A wake attempt pushes wake chemistry, but until the
+    body actually crosses, an nrem/rem phase means she is asleep —
+    the mind joins on the next sync rather than holding a split
+    state awake inside a sleeping body.
     """
     with tempfile.TemporaryDirectory() as data_dir:
         mind = _wake_stabilization_mind(data_dir, user_initiated=True)
 
         mind._check_sleep_sync()
 
-        assert not mind.is_sleeping, (
-            "a user-initiated wake re-slept on melatonin alone — "
-            "the circadian veto must not undo a wake the user asked for"
+        assert mind.is_sleeping, (
+            "an asleep body phase must pull the mind under even inside "
+            "a wake attempt — there is no awake-mind/in-sleeping-body split"
         )
 
 
-def test_non_user_wake_yields_to_circadian_re_sleep():
-    """A wake nobody asked for still falls back asleep at night.
+def test_non_user_wake_yields_to_sleeping_body():
+    """A wake nobody asked for yields to an asleep body too.
 
-    The melatonin exemption covers user-initiated wakes only: a wake
-    with no one behind it, under genuine circadian drive and a daemon
-    phase already asleep, is a body that went back under — the mind
-    joins it.
+    Same rule for every wake: while the daemon's phase reads nrem/rem
+    the mind is asleep — body and mind are one being, and the phase
+    is the single sleep truth.
     """
     with tempfile.TemporaryDirectory() as data_dir:
         mind = _wake_stabilization_mind(data_dir, user_initiated=False)
@@ -1405,10 +1407,10 @@ def test_non_user_wake_yields_to_circadian_re_sleep():
 
 
 def test_user_wake_still_sleeps_on_genuine_exhaustion():
-    """Adenosine >= WAKE_RESCUE_ADENOSINE sleeps even a user wake.
+    """An asleep body phase sleeps the mind regardless of chemistry.
 
-    The exemption covers circadian pressure only — real residual sleep
-    pressure overrides any wake request.
+    Adenosine depth is irrelevant to the join — the phase already
+    says the body is under, and the mind follows the body.
     """
     from Self_World.Python.brainstem.thresholds import WAKE_RESCUE_ADENOSINE
 

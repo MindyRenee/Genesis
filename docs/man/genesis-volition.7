@@ -4,7 +4,7 @@ genesis-volition \- urges, agency, and voluntary action
 .SH SYNOPSIS
 .nf
 \fBbasal_ganglia.volition\fR     urge handling and voluntary acts
-\fBparietal_lobe.agency\fR       open-ended tool use: plan, act, observe
+\fBfrontal_lobe.agency\fR       open-ended tool use: plan, act, observe
 \fBfrontal_lobe.executive\fR     the control layer over cognition
 .fi
 .SH DESCRIPTION
@@ -48,7 +48,10 @@ Urges are gated, not queued: a theta-dominant state suppresses
 acquisition ("consolidating, not acquiring"), delta is deep rest,
 and sleep pressure has its own adenosine accounting with wake-rescue
 thresholds. Volition urges are suppressed in staggered fashion at
-the wake transition.
+the wake transition. Autonomy also holds whenever the body is
+asleep: each cycle reads the sleep-wake daemon's phase directly, so
+no act fires in the gap where the mind-side rest flag lags the
+body's actual sleep state.
 .SS Agency
 Most urges fire a fixed action. The
 .B act

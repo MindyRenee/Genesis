@@ -246,15 +246,21 @@ def _ep(ep_id, ts, text, module=9, sal=0.6):
         event_type=0,
         source_module=module,
         text=text,
+        full_emotional_tag=None,
+        compact_emotional_tag=None,
+        association_hash=0,
+        chem_names={},
     )
 
 
 def test_cmd_dreams_shows_archived_when_active_empty(tmp_path):
     meta = tmp_path / "ltm_store.meta"
-    _write_meta(meta, [(42, 1000, 0.6, 6, 9), (43, 2000, 0.7, 6, 9)])
+    _write_meta(meta, [(42, 1000, 0.6, 4, 9), (43, 2000, 0.7, 4, 9)])
 
     mind = Mock()
     mind.data_dir = str(tmp_path)
+    mind.last_dream_interpretation = None
+    mind.psychoanalysis = None
     mind.client.get_recent_episodes.return_value = []
     mind.client.retrieve_episode.side_effect = lambda eid, **kw: _ep(
         eid, {42: 1000, 43: 2000}[eid], f"[dream-insight] raw {eid}"
@@ -269,10 +275,12 @@ def test_cmd_dreams_shows_archived_when_active_empty(tmp_path):
 
 def test_cmd_dreams_merges_active_and_archived(tmp_path):
     meta = tmp_path / "ltm_store.meta"
-    _write_meta(meta, [(10, 1000, 0.6, 6, 9), (11, 2000, 0.7, 2, 9)])
+    _write_meta(meta, [(10, 1000, 0.6, 4, 9), (11, 2000, 0.7, 0, 9)])
 
     mind = Mock()
     mind.data_dir = str(tmp_path)
+    mind.last_dream_interpretation = None
+    mind.psychoanalysis = None
     mind.client.get_recent_episodes.return_value = [_ep(11, 2000, "[dream-insight] live one")]
     mind.client.retrieve_episode.side_effect = lambda eid, **kw: _ep(
         eid, 1000, "[dream-insight] old one"

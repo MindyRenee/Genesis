@@ -71,8 +71,11 @@ stage has exited the leftover PID files and
 \fIgenesis.sock\fR are swept.
 .TP
 .B --offline
-Start in offline mode \(em skip all network access. Autonomous
-learning pauses; conversation and art continue.
+Start in offline mode \(em pin all network access off: the learner,
+the network tools, and the Discord channel. Autonomous learning
+pauses; conversation and art continue. Connectivity loss is also
+detected on its own \(em probe plus observed fetch failures \(em and
+network surfaces hold until it returns.
 .TP
 .B --headless
 Resident mode \(em run without the interactive prompt, for the
@@ -126,6 +129,10 @@ remembers of them (see
 .TP
 .B /regulate
 How she's been managing her emotions.
+.TP
+.B /system
+The machine environment she is running on, and her concerns about
+it; \fB/system raw\fR dumps the raw snapshot.
 .SS Memory and dreams
 .TP
 .B /dreams
@@ -133,6 +140,9 @@ See what she dreamed.
 .TP
 .B /memories
 See her recent long-term memories.
+.TP
+.B /restore-memory
+Recall every archived concept back into working memory.
 .SS Learning
 .TP
 .B /learn-code
@@ -195,6 +205,13 @@ Reject a proposal with notes teaching the correct way.
 .TP
 .B /experiments
 See her verified self-improvement experiments.
+.TP
+.B /man
+Her man-page review queue: pending changes to her own manual wait
+for her applied-or-vetoed verdict.
+.TP
+.BR /man " approve|veto " \fIchange-id\fR
+Approve or veto a queued change.
 .TP
 .B /growth
 See her growth narrative.

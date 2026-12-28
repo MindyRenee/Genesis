@@ -1,18 +1,19 @@
-"""Temporal subsystem — memory, recognition, and auditory processing.
+"""Temporal subsystem — memory and auditory processing.
 
 ════════════════════════════════════════════════════════════════════════
 ANATOMY AND FUNCTION
 ════════════════════════════════════════════════════════════════════════
 
-The temporal subsystem is the brain's center for memory, object recognition,
-and auditory processing. It contains the hippocampal system (memory
-formation and retrieval), the inferotemporal cortex (object
-recognition — the end of the ventral "what" stream), and the auditory
-cortex (sound processing).
+The temporal subsystem is the brain's center for memory and auditory
+processing. It contains the hippocampal system (memory formation and
+retrieval) and the auditory cortex (sound processing). The visual
+recognition files — inferotemporal object recognition and the fusiform
+face area, the endpoints of the ventral "what" stream — live in
+``occipital_lobe`` with the rest of eyesight; their names remain
+re-exported here for compatibility.
 
 Key functions:
     - Episodic memory formation and retrieval (hippocampus)
-    - Object recognition and categorization (inferotemporal cortex)
     - Auditory processing (superior temporal gyrus)
     - Semantic memory consolidation (neocortical storage)
     - Pattern separation and completion (dentate gyrus, CA3)
@@ -38,7 +39,7 @@ Pipeline (ventral "what" stream, continued from occipital subsystem):
     [VTC] Ventral temporal cortex (occipital subsystem)
         |   PCA of V4 activations
         v
-    [IT] Inferotemporal cortex (object_recognition.py)
+    [IT] Inferotemporal cortex (occipital_lobe/object_recognition.py)
         |   Object categorization and identification
         |   YOLOv5s approximates IT object-selective neurons
         |   Produces: DetectedObject list (name, confidence, position)
@@ -223,7 +224,7 @@ viewpoint — they respond to "faces" or "chairs" regardless of
 where they appear. This invariance is built up through the
 hierarchy: V1 -> V2 -> V4 -> PIT -> CIT -> AIT.
 
-In Genesis: object_recognition.py uses YOLOv5s (a deep CNN) to
+In Genesis: occipital_lobe/object_recognition.py uses YOLOv5s (a deep CNN) to
 approximate IT function. YOLOv5s is trained on COCO (80 object
 categories) and produces bounding boxes with class scores. It is
 not biologically accurate but serves the same functional role:
@@ -424,11 +425,15 @@ Modules in this folder (purely temporal subsystem):
         a background thread, captures audio via sounddevice, computes
         FFT-based features on 1024-sample blocks.
 
+    (moved to occipital_lobe/, re-exported here)
     object_recognition.py
         ObjectRecognizer — YOLOv5s-based object detection and
         identification. Approximates inferotemporal (IT) cortex
         function: turning pixels into object labels with position
         invariance. Detects 80 COCO categories.
+    recognition.py
+        FaceRecognizer — YuNet detection + SFace embeddings; the
+        fusiform face area.
 
 Top-level modules referenced by this subsystem (multi-subsystem):
 
@@ -558,7 +563,7 @@ Modules homed in or used by this subsystem:
         EdgeLog (the append-only edge journal with web provenance),
         and the CorticalLayer/Provenance types.
 
-    (perception/) core.py, recognition.py
+    (perception/) core.py, occipital_lobe/recognition.py
         Intent / QuestionType — input-side comprehension
         classification (what kind of speech act, what kind of
         question) — Wernicke's-side parsing. FaceRecognizer —
@@ -633,11 +638,11 @@ from ..occipital_lobe.object_recognition import (
     ObjectRecognizer as ObjectRecognizer,
 )
 
-# Internal modules — the auditory cortex (A1) and inferotemporal
-# object recognition (the ventral "what" stream's endpoint). These
-# are genuinely temporal-subsystem code, so they stay eager —
-# vision.py's `from temporal_lobe import
-# DetectedObject` resolves them directly.
+# Internal modules — the auditory cortex (A1), the medial-temporal
+# bridge, and the VTC feature space. These are genuinely
+# temporal-subsystem code, so they stay eager. The object-recognition
+# re-exports above come from occipital_lobe — every file pertaining
+# to eyesight lives there now.
 from .auditory import AuditoryCortex as AuditoryCortex
 from .auditory import SoundEvent as SoundEvent
 from .mtl_bridge import MemoryBridge as MemoryBridge

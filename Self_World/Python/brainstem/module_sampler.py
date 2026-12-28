@@ -68,10 +68,12 @@ def _package_root() -> str:
     """
     parts = __name__.split(".")
     # A ``World.Python.``-rooted import sees the regions as subpackages
-    # of the world's Python root — anchor on ``World.Python``; a
-    # ``python.``-rooted import anchors on ``python.<region>``;
-    # otherwise the first component IS the region package.
-    if len(parts) > 2 and parts[1] == "Python":
+    # of the world's Python root — anchor on ``World.Python``, whose
+    # directory IS the region-tree root; a ``python.``-rooted import
+    # anchors on ``python.<region>``; otherwise the first component
+    # IS the region package.
+    anchored_on_world_python = len(parts) > 2 and parts[1] == "Python"
+    if anchored_on_world_python:
         anchor = ".".join(parts[:2])
     elif parts[0] == "python":
         anchor = ".".join(parts[:2])
@@ -81,7 +83,10 @@ def _package_root() -> str:
     if pkg is not None:
         path = getattr(pkg, "__path__", None)
         pkg_dir = path[0] if path else os.path.dirname(pkg.__file__ or "")
-        return os.path.dirname(pkg_dir)
+        # ``World.Python`` already is the region root — its parent is
+        # the world dir, one level too far out. A region-package
+        # anchor needs the parent step to reach the same root.
+        return pkg_dir if anchored_on_world_python else os.path.dirname(pkg_dir)
     return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -96,7 +101,11 @@ _CLIENT_DIR = genesis_client.__path__[0]
 # their world is filed. In an
 # installed layout the worlds collapse into one site root, which
 # ``_PKG_DIR`` already covers.
-_PROJECT_ROOT = os.path.dirname(_PKG_DIR)
+# ``_PKG_DIR`` is ``<world>/Python`` in a checkout, so the checkout
+# root — where the three world dirs live — is two levels up. In an
+# installed layout ``_PKG_DIR`` is the site root itself and the world
+# dirs below simply won't exist, leaving the ``[_PKG_DIR]`` fallback.
+_PROJECT_ROOT = os.path.dirname(os.path.dirname(_PKG_DIR))
 _WORLD_DIRS = [
     os.path.join(_PROJECT_ROOT, name) for name in ("Self_World", "Inner_World", "Outer_World")
 ]

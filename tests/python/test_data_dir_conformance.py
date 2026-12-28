@@ -83,7 +83,12 @@ def resolve_launcher(env: dict[str, str]) -> str:
     return out.strip()
 
 
-WORLDS = "'.'"
+# The worlds are dotted packages: ``<World>/Python`` dirs go on the
+# path so ``infrastructure.config`` & friends resolve as top-level
+# imports, exactly as the tools' own sys.path setup arranges.
+WORLDS = ", ".join(
+    repr(p) for p in [".", "Self_World/Python", "Inner_World/Python", "Outer_World/Python"]
+)
 
 
 def resolve_config_py(env: dict[str, str]) -> str:

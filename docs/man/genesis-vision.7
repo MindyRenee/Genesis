@@ -119,7 +119,7 @@ pooled into a fixed-length position × channel × orientation
 descriptor — the innate, experience-expectant front end.
 .IP \(bu 2
 .B Learned ventral stream
-.IR Self_World/Python/visual_cortex.py
+.IR Self_World/Python/occipital_lobe/visual_cortex.py
 projects the descriptor through incremental PCA
 (\fItemporal_lobe.vtc\fR) into a view-invariant representation, and the medial-temporal
 bridge (\fItemporal_lobe.mtl_bridge\fR) binds it to concept embeddings in one shot — the
@@ -127,16 +127,36 @@ experience-dependent "what" pathway, preserving the bidirectional
 predictive loop (\fBVisualCortex.imagine\fR).
 .IP \(bu 2
 .B Recognition and geometry
-run mind-side in Python: object recognition
-(\fItemporal_lobe\fR), face recognition (\fItemporal_lobe.recognition\fR), epipolar two-view geometry, optic flow, and egocentric
-spacetime (\fIparietal_lobe\fR
-— the dorsal "where" stream).
+run mind-side in Python, all under
+.I occipital_lobe
+object recognition (\fIobject_recognition\fR, the inferotemporal
+end of the ventral stream), face recognition
+(\fIrecognition\fR, the fusiform face area), epipolar two-view
+geometry (\fIepipolar\fR, MSTd), optic flow (\fImotion\fR, MT/V5),
+saliency (\fIsaliency\fR, LIP), and the calibrated egocentric
+spacetime bridge (\fIvisual_spacetime\fR). The dorsal "where"
+stream's spatial cognition stays in
+.IR parietal_lobe .
+.SS Ambient vision
+Sight is not only a look she chooses. While she is awake and the
+thalamic relay is open, an ambient tick runs on the sensor-gate
+cadence: it pulls the newest frame through a persistent optic-nerve
+attachment (a zero-copy view of the shared segment), lets the
+mathematical eye integrate at real cadence, and feeds the measured
+light and change into engagement and the corticothalamic gain.
+Full scene analysis — objects, faces, geometry, memory — still
+happens on the volitional
+.B look
+acts; the ambient path is transduction, not recognition. A frozen
+feed (a dead retina still publishing under a live name) reports
+dark after a few static ticks rather than feeding her a corpse
+frame. While asleep the relay closes before any of this runs.
 .SS Brightness and image quality
 The scene reports a brightness measure derived from the HSV value
 channel. Illumination adaptation adjusts estimated chromatic balance.
 .SS Face detection and identity
 Face recognition is an optional mind-side faculty implemented in
-.I Self_World/Python/temporal_lobe/recognition.py
+.I Self_World/Python/occipital_lobe/recognition.py
 using OpenCV YuNet for detection and SFace for 128-dimensional
 face embeddings. Detection and identity matching are separate:
 detecting a face does not establish who the person is.
@@ -226,7 +246,7 @@ The eye's mathematics (optics, transduction, afferents, motion)
 plus the cortical readout — Retinex illumination, V1→V4 form
 analysis, and the scene percept.
 .TP
-.I Self_World/Python/visual_cortex.py
+.I Self_World/Python/occipital_lobe/visual_cortex.py
 The learned ventral stream: VTC feature space and the MTL
 concept bridge.
 .TP

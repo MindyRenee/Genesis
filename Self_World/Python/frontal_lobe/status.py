@@ -849,11 +849,11 @@ class StatusMixin:
     def _emergent_identity_status(self) -> dict:
         """Serialize the synthesized emergent identity for status.
 
-        Calls the ``emergent_identity`` property once — it synthesizes
+        Calls ``emergent_identity`` once — it synthesizes
         from experience and records a narrative event on significant
         shifts, so it must not be invoked twice for one status read.
         """
-        identity = self.emergent_identity
+        identity = self.emergent_identity()
         return {
             "self_description": identity.describe_self(),
             "observation_count": len(identity.get_observations()),

@@ -198,7 +198,7 @@ class ObjectRecognizer:
         """
         self._net: object | None = None
         # cv2.dnn.Net is not thread-safe — see the note on
-        # FaceRecognizer._infer_lock in temporal_lobe.recognition.
+        # FaceRecognizer._infer_lock in occipital_lobe.recognition.
         self._infer_lock = threading.RLock()
         self._available: bool | None = None
 
@@ -217,7 +217,7 @@ class ObjectRecognizer:
                 self._available = False
                 return self._available
             except Exception as e:  # noqa: BLE001 — cv2.error and backend failures vary by build
-                logger.debug(f"temporal_lobe.object_recognition.is_available: {e!r}")
+                logger.debug(f"occipital_lobe.object_recognition.is_available: {e!r}")
                 self._available = False
             return self._available
 

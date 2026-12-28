@@ -12,9 +12,11 @@ Subsystems:
 
 The auditory front end lives in ``temporal_lobe`` (``ambient.py``
 listener, ``auditory.py`` cortex, ``speech.py`` voice); the visual
-front end lives in ``vision`` (the mathematical eye from
-``genesis_body`` plus the afferent nerves); the dorsal where-stream
-estimators live in ``parietal_lobe``.
+front end lives in ``occipital_lobe`` (``vision.py`` — the
+mathematical eye from ``genesis_body`` plus the afferent nerves —
+with object and face recognition, epipolar geometry, motion,
+saliency, and the visual-spacetime bridge gathered alongside);
+the dorsal where-stream's spatial cognition lives in ``parietal_lobe``.
 """
 
 from __future__ import annotations

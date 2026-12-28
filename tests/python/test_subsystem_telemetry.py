@@ -259,6 +259,9 @@ class _FakeModuleTelemetry:
     def __init__(self, name: str, cpu_share: float) -> None:
         self.module_name = name
         self.cpu_share = cpu_share
+        self.status_name = "running"
+        self.is_failed = False
+        self.is_busy = cpu_share > 0.0
 
 
 def _report(subsystems, modules):
