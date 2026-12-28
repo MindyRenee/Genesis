@@ -41,10 +41,15 @@ _LISTEN_INTERVAL = 15.0
 # Max messages fetched per poll.
 _LISTEN_LIMIT = 50
 # Cap on backward pagination when a burst exceeds one page — 20
-# pages is a 1000-message backlog, far past anything a person
-# types; beyond it the cursor still advances through what was
-# collected and the next poll continues the drain.
+# pages is a 1000-message backlog per poll; the walk resumes from
+# the deepest fetched id next poll, so larger bursts drain across
+# polls instead of ever starving.
 _LISTEN_MAX_PAGES = 20
+# Backlog the ear will hold undelivered. Far past anything a person
+# types; beyond it the ear delivers what it has (accepting a hole
+# below the oldest held id) rather than growing without bound — a
+# bot raid is the only realistic way to reach it.
+_MAX_PENDING = 100_000
 
 
 class DiscordListener:
@@ -92,6 +97,19 @@ class DiscordListener:
         # redacted — the signature of a bot without the privileged
         # Message Content intent. Warns once per session.
         self._blind_warned = False
+        # Fetched-but-undelivered backlog. Discord's ``after`` returns
+        # the *newest* page, so a burst larger than one page is walked
+        # backward with ``before=`` — but a walk that stops early (page
+        # cap, 429, malformed page) has only collected the TOP of the
+        # backlog, leaving a hole above the cursor. Delivering that
+        # slice and advancing the cursor would skip the hole forever.
+        # Messages therefore wait here until the walk reaches the
+        # cursor (or the channel's start): only then is everything
+        # after the cursor fetched, so delivery is contiguous, in
+        # order, and lossless. The walk resumes each poll from the
+        # deepest id in _pending, so a large backlog drains ~1000
+        # messages per poll rather than re-walking the same pages.
+        self._pending: dict[str, dict] = {}
         self._thread = named_thread("discord-listen", self._run, comm="g-disc-listen")
 
     @classmethod
@@ -240,52 +258,68 @@ class DiscordListener:
                 if self._stop.wait(self._poll_interval):
                     return
                 continue
-            # Newest-first payload → deliver oldest-first so her
+            # Newest-first payload → collect oldest-first so her
             # world hears speech in the order it happened. A backlog
             # larger than one page is paginated backward first —
             # Discord's ``after`` returns the *newest* ``limit``
             # messages, so trusting the first page alone would skip
-            # the older middle of a burst permanently.
-            for message in self._ordered_after(cursor, data):
-                mid = message.get("id")
-                if mid and str(mid).isdigit():
-                    cursor = mid
-                # _deliver's filtering runs outside its own try — a
-                # malformed payload (non-dict author, odd embeds
-                # shape) must not kill the listener thread and leave
-                # her deaf for the session.
-                try:
-                    self._deliver(message)
-                except Exception as e:  # noqa: BLE001
-                    logger.debug(f"body.hearing.discord_ear.deliver: {e!r}")
+            # the older middle of a burst permanently. _ordered_after
+            # reports whether the walk reached the cursor; only then
+            # is the pending batch contiguous and safe to deliver.
+            reached_bottom = self._ordered_after(cursor, data)
+            # A backlog beyond _MAX_PENDING can't be held forever —
+            # deliver what is buffered and advance anyway. This is
+            # the one path that can skip messages (everything below
+            # the oldest held id), and it exists only so a runaway
+            # flood can't exhaust memory.
+            overflow = len(self._pending) > _MAX_PENDING
+            if (reached_bottom or overflow) and self._pending:
+                if overflow and not reached_bottom:
+                    logger.warning(
+                        "[discord] listener backlog exceeded %d — "
+                        "delivering the buffered slice; older messages "
+                        "below it are skipped",
+                        _MAX_PENDING,
+                    )
+                for mid in sorted(self._pending, key=int):
+                    # _deliver's filtering runs outside its own try — a
+                    # malformed payload (non-dict author, odd embeds
+                    # shape) must not kill the listener thread and leave
+                    # her deaf for the session.
+                    try:
+                        self._deliver(self._pending[mid])
+                    except Exception as e:  # noqa: BLE001
+                        logger.debug(f"body.hearing.discord_ear.deliver: {e!r}")
+                cursor = max(self._pending, key=int)
+                self._pending.clear()
             self._stop.wait(self._poll_interval)
 
-    def _ordered_after(self, cursor: str, first_page: list) -> list[dict]:
-        """All messages after ``cursor``, oldest first.
+    def _ordered_after(self, cursor: str, first_page: list) -> bool:
+        """Merge everything after ``cursor`` into ``_pending``.
 
         ``first_page`` is the raw newest-first response to
-        ``after={cursor}``. Under one page it is already everything;
-        a full page may be the newest slice of a larger backlog, so
-        walk backward with ``before=`` until messages at or below the
-        cursor appear, collecting by id (dedup covers page overlap).
+        ``after={cursor}``. Returns True only when the walk reached
+        the cursor (or the channel's start), meaning ``_pending`` now
+        holds *every* message after the cursor — the caller may then
+        deliver it contiguously and advance the cursor. False means a
+        hole may remain below the deepest fetched id; the pending
+        batch waits and the next poll resumes the walk from it.
         """
-        if len(first_page) < _LISTEN_LIMIT:
-            return [m for m in reversed(first_page) if isinstance(m, dict)]
         try:
             cursor_i = int(cursor)
         except (TypeError, ValueError):
-            # A cursor we can't order against — deliver the page as
-            # seen rather than killing the ear thread.
-            return [m for m in reversed(first_page) if isinstance(m, dict)]
-        collected: dict[str, dict] = {}
-        before = None
-        for message in first_page:
-            if not isinstance(message, dict):
-                continue
-            mid = message.get("id")
-            if mid and str(mid).isdigit():
-                collected[str(mid)] = message
-                before = mid  # ends as the page's oldest valid id
+            # A cursor we can't order against — can't prove the walk
+            # reached it, so only channel-start exhaustion counts.
+            cursor_i = None
+        self._collect_page(first_page, cursor_i)
+        if len(first_page) < _LISTEN_LIMIT:
+            # Fewer than a page exists after the cursor — everything
+            # is already in _pending.
+            return True
+        # Resume the backward walk from the deepest id fetched so
+        # far — pending's minimum — not from this page's oldest, so a
+        # multi-poll drain doesn't re-walk pages it already has.
+        before = min(self._pending, key=int) if self._pending else None
         pages = 0
         while before is not None and pages < _LISTEN_MAX_PAGES and not self._stop.is_set():
             pages += 1
@@ -297,12 +331,18 @@ class DiscordListener:
                 logger.warning(
                     "[discord] listener deafened — bot token rejected or no channel access"
                 )
-                break
+                return False
             if retry_after is not None:
+                # Honor the rate limit and retry the same page —
+                # abandoning the walk here would strand the backlog.
                 self._stop.wait(retry_after)
-                break
-            if not isinstance(data, list) or not data:
-                break
+                continue
+            if not isinstance(data, list):
+                return False
+            if not data:
+                # Nothing before the deepest fetched id — the channel
+                # start is the bottom.
+                return True
             hit_cursor = False
             oldest = None
             for message in data:
@@ -311,16 +351,35 @@ class DiscordListener:
                 mid = message.get("id")
                 if not mid or not str(mid).isdigit():
                     continue
-                if int(mid) <= cursor_i:
+                if cursor_i is not None and int(mid) <= cursor_i:
                     hit_cursor = True
                     break
-                collected[str(mid)] = message
+                self._pending[str(mid)] = message
                 if oldest is None or int(mid) < int(oldest):
                     oldest = mid
-            if hit_cursor or len(data) < _LISTEN_LIMIT or oldest is None:
-                break
+            if hit_cursor:
+                return True
+            if len(data) < _LISTEN_LIMIT:
+                # A short page means no more history before it.
+                return True
+            if oldest is None:
+                # A full page with no orderable ids — can't walk
+                # further; inconclusive, try again next poll.
+                return False
             before = oldest
-        return [collected[k] for k in sorted(collected, key=int)]
+        return False
+
+    def _collect_page(self, page: list, cursor_i: int | None) -> None:
+        """Merge one newest-first page into ``_pending``."""
+        for message in page:
+            if not isinstance(message, dict):
+                continue
+            mid = message.get("id")
+            if not mid or not str(mid).isdigit():
+                continue
+            if cursor_i is not None and int(mid) <= cursor_i:
+                continue
+            self._pending[str(mid)] = message
 
     def _latest(self) -> str | None:
         """The newest message id on the channel, or None."""

@@ -415,8 +415,13 @@ class NetworkTopology:
             clustering = self._compute_clustering(concepts, adj)
             global_clustering = sum(clustering.values()) / n if n > 0 else 0.0
 
-        # 2. Degree centrality — O(n), always fast
-        degree_centrality = {c: len(adj.get(c, [])) / max(1, n - 1) for c in concepts}
+        # 2. Degree centrality — O(n), always fast. Counts unique
+        # neighbors: adj carries one entry per edge, and typed
+        # multi-edges (same pair, different relations) would otherwise
+        # inflate the degree past the n-1 normalization.
+        degree_centrality = {
+            c: len(set(adj.get(c, []))) / max(1, n - 1) for c in concepts
+        }
 
         # 3. Eigenvector centrality — O(n * iterations * k), skip for large networks
         if is_large:
@@ -447,7 +452,7 @@ class NetworkTopology:
 
         # 8. Small-world test using the Watts-Strogatz sigma coefficient
         small_world_sigma, is_small_world = self._compute_small_world_sigma(
-            global_clustering, average_path_length, n
+            global_clustering, average_path_length, n, adj
         )
 
         self._cache = self._build_topology_cache(
@@ -495,6 +500,7 @@ class NetworkTopology:
         global_clustering: float,
         average_path_length: float,
         n: int,
+        adj: dict[str, list[str]],
     ) -> tuple[float, bool]:
         """Compute the Watts-Strogatz small-world coefficient sigma.
 
@@ -517,7 +523,12 @@ class NetworkTopology:
 
         sigma > 1 indicates small-world structure. The brain has sigma >> 1.
         """
-        avg_degree = 2.0 * len(self.network._edges) / n if n > 0 else 0.0
+        # adj is symmetric (each live edge appended at both endpoints)
+        # and restricted to live-live pairs, so sum(deg)/n = 2E/n for
+        # exactly the edge set the other metrics used. Using raw
+        # _edges here would count edges to archived/absent concepts
+        # and inflate the ER reference degree.
+        avg_degree = sum(len(adj.get(c, [])) for c in adj) / n if n > 0 else 0.0
         c_rand = avg_degree / n if n > 0 else 0.0
         l_rand = (
             math.log(max(n, 2)) / math.log(max(avg_degree, 1.01))

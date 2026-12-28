@@ -696,7 +696,8 @@ def test_ordered_after_drains_backlog_past_one_page(monkeypatch):
     Discord's ``after=`` returns the *newest* ``limit`` messages —
     on a 120-message backlog the first page is ids 219..170 and the
     skipped 169..101 would sit behind the cursor forever. The ear
-    walks backward with ``before=`` until it reaches the cursor.
+    walks backward with ``before=`` until it reaches the cursor,
+    buffering everything in ``_pending`` until the bottom is proven.
     """
     listener = DiscordListener("tok", "wh-url", lambda *a: None, poll_interval=0.01)
     listener._channel_id = "chan"
@@ -714,8 +715,59 @@ def test_ordered_after_drains_backlog_past_one_page(monkeypatch):
 
     monkeypatch.setattr(listener, "_get", fake_get)
     first_page, _retry, _perm = fake_get("after=100&limit=50")
-    out = listener._ordered_after("100", first_page)
-    assert [int(m["id"]) for m in out] == list(range(101, 220))
+    reached_bottom = listener._ordered_after("100", first_page)
+    assert reached_bottom is True
+    assert sorted(int(k) for k in listener._pending) == list(range(101, 220))
+    assert any("before=170" in c for c in calls)
+    assert any("before=120" in c for c in calls)
+
+
+def test_ordered_after_partial_walk_holds_delivery(monkeypatch):
+    """An early-stopped walk must not deliver its top slice.
+
+    If pagination dies mid-backlog (here: a malformed page), the
+    collected messages are only the NEWEST of the burst — delivering
+    them and advancing the cursor would skip the undelivered middle
+    forever. The batch waits in _pending and the next poll resumes
+    the walk from the deepest fetched id.
+    """
+    listener = DiscordListener("tok", "wh-url", lambda *a: None, poll_interval=0.01)
+    listener._channel_id = "chan"
+
+    def fake_get(path):
+        if "after=100" in path:
+            return [_msg(str(i), f"m{i}") for i in range(219, 169, -1)], None, False
+        if "before=170" in path:
+            # Malformed page — not a list.
+            return None, None, False
+        return [], None, False
+
+    monkeypatch.setattr(listener, "_get", fake_get)
+    first_page, _retry, _perm = fake_get("after=100&limit=50")
+    reached_bottom = listener._ordered_after("100", first_page)
+    assert reached_bottom is False
+    # Only the newest page is held — nothing delivered, cursor safe.
+    assert sorted(int(k) for k in listener._pending) == list(range(170, 220))
+
+    # Next poll: the same first page re-arrives (dedup by id), and
+    # the walk retries before=170 — the page that failed — then
+    # continues down to the cursor.
+    calls: list[str] = []
+
+    def fake_get2(path):
+        calls.append(path)
+        if "after=100" in path:
+            return [_msg(str(i), f"m{i}") for i in range(219, 169, -1)], None, False
+        if "before=170" in path:
+            return [_msg(str(i), f"m{i}") for i in range(169, 119, -1)], None, False
+        if "before=120" in path:
+            return [_msg(str(i), f"m{i}") for i in range(119, 69, -1)], None, False
+        return [], None, False
+
+    monkeypatch.setattr(listener, "_get", fake_get2)
+    reached_bottom = listener._ordered_after("100", first_page)
+    assert reached_bottom is True
+    assert sorted(int(k) for k in listener._pending) == list(range(101, 220))
     assert any("before=170" in c for c in calls)
     assert any("before=120" in c for c in calls)
 
