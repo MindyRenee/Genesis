@@ -282,8 +282,8 @@ class Melatonin:
     """Melatonin — circadian-driven sleep hormone; pineal secretion.
 
     Level is fractional receptor occupancy on the
-    physiological band ≈0.06–0.80 — day occupies the floor, night the ceiling — never a normalized 0–1
-    fraction.
+    physiological band ≈0.06–0.80 — day occupies the floor, night
+    the ceiling — never a normalized 0–1 fraction.
 
     All values synchronized with Self_World/Rust/neurochemical/melatonin.rs
     (this chemical's math — occupancy, concentration, physiological

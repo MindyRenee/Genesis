@@ -239,8 +239,8 @@ class GABA:
     """GABA — primary inhibitory neurotransmitter.
 
     Level is fractional receptor occupancy on the
-    physiological band ≈0.05–0.80 — even maximal disinhibition keeps residual inhibition — never a normalized 0–1
-    fraction.
+    physiological band ≈0.05–0.80 — even maximal disinhibition keeps
+    residual inhibition — never a normalized 0–1 fraction.
 
     All values synchronized with Self_World/Rust/neurochemical/gaba.rs
     (this chemical's math — occupancy, concentration, physiological

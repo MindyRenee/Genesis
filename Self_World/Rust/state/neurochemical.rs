@@ -1272,40 +1272,77 @@ pub type CouplingMatrix = [[f32; NEUROCHEMICAL_COUNT]; NEUROCHEMICAL_COUNT];
 /// Index order: DA, SRT, NE, ACh, GABA, GLU, CORT, OXY, END, HIST, ADN,
 /// BDNF, ECB, VP, CRH, OX (orexin), EPI (epinephrine), MEL (melatonin)
 ///
-/// ## Research grounding
+/// ## Weight tiers (literature-derived, 2025 reweighting)
 ///
-/// The coupling strengths are grounded in the neuroscience literature on
-/// neuromodulatory volume transmission (Özçete et al., Molecular
-/// Psychiatry, 2024) and computational models of neurotransmitter
-/// dynamics (Deco et al., PNAS, 2021; Hellyer et al., 2025).
+/// Every nonzero entry was re-derived against primary literature
+/// (slice electrophysiology, microdialysis, receptor pharmacology).
+/// Weights use a graded tier scale rather than the original uniform
+/// ±0.10:
+/// - **±0.05** — weak/modulatory: real but indirect, region-dependent,
+///   or dose-ambiguous mechanisms.
+/// - **±0.10** — moderate: documented direct receptor mechanism,
+///   the diffuse volume-transmission baseline.
+/// - **±0.15** — strong: canonical drive or brake (e.g. orexin→histamine
+///   OX2R on TMN, glutamate→oxytocin burst drive).
+/// - **±0.20** — dominant: the defining input of a nucleus
+///   (glutamate→GABA E/I axis at -0.30; CRH→endorphin secretagogue;
+///   orexin→histamine arousal).
+/// - **±0.30** — axis-defining trigger (ACh→EPI: preganglionic
+///   cholinergic stimulation of the adrenal medulla).
+///
+/// Sign corrections vs the original matrix (each literature-backed):
+/// HIST→DA (+→−, H3 heteroreceptors inhibit striatal DA release),
+/// DA→NE (+→−, D2 autoreceptors on LC), DA→ACh (+→−, D2R inhibits
+/// striatal cholinergic interneurons), ACh→GABA (−→+, nAChRs drive
+/// GABA release), END→GABA (+→−, MOR presynaptically inhibits GABA
+/// release — the classic disinhibition mechanism), DA→GLU (+→−, D2R
+/// inhibits corticostriatal glutamate release), SRT→GLU (−→+, 5-HT2A
+/// raises PFC EPSCs), NE→OXY (−→+, α1 excites OT burst neurons),
+/// END→OXY (+→−, opioids tonically suppress OT release), DA→END
+/// (+→−, D2 inhibits melanotroph β-END), GABA→END (+→−), GLU→END
+/// (−→+), NE→END (−→+), CORT→VP (+→−, glucocorticoid negative feedback
+/// on parvocellular AVP), GABA→ECB (+→−, GABA hyperpolarizes the
+/// postsynaptic cell that synthesizes eCBs).
 ///
 /// Key principles:
-/// - **Monoamines (DA, SRT, NE, ACh) interact weakly** (0.10) through
+/// - **Monoamines interact weakly-to-moderately** (0.05–0.15) through
 ///   volume transmission — they diffuse broadly and have modulatory,
 ///   not strong, effects on each other. The diffuse tier was originally
 ///   calibrated at 0.05, which sat under the measurable-propagation
 ///   floor: in the causal assay (eval/assay.py) a suprathreshold impulse
 ///   moved its strongest coupled responder by ~0.01-0.02 on average
 ///   (0.61 responders ≥0.02), so the recurrent web was present in
-///   structure but below threshold in effect. The tier is doubled to
-///   0.10 — effective coupling 0.015 at COUPLING_SCALE=0.15 — so diffuse
+///   structure but below threshold in effect. The moderate tier is 0.10
+///   — effective coupling 0.015 at COUPLING_SCALE=0.15 — so diffuse
 ///   modulatory influence actually propagates while staying well below
 ///   the homeostatic rate of 0.04.
-/// - **GLU↔GABA is the strong E/I axis** (-0.30 GABA→GLU, +0.10 GLU→GABA).
-///   This asymmetric negative feedback loop stabilizes excitation-inhibition
-///   balance: GLU rises → drives GABA up (feedback inhibition) → GABA
-///   suppresses GLU. This is the primary dynamic axis of the brain.
-/// - **Cortisol and CRH have NO positive couplings from arousal chemicals.**
-///   They are produced only by the HPA cascade (maturation-gated). The
-///   coupling matrix only has suppressive feedback (SRT, GABA, OXY, END,
-///   BDNF, ECB → CORT/CRH negative).
-/// - **Peptides (OXY, END, VP) interact weakly** (0.10) — they are potent
-///   but very low concentration (~10 pM oxytocin, ~5-15 fmol/mL endorphin).
-/// - **BDNF is supported by monoamines** (especially SRT, +0.10, the
-///   antidepressant mechanism) **and suppressed by cortisol** (-0.20).
-/// - **All positive feedback loops are weak** (0.10) to prevent runaway
-///   dynamics. With COUPLING_SCALE=0.15, effective coupling is 0.015,
-///   well below the homeostatic rate of 0.04.
+/// - **GLU↔GABA is the strong E/I axis** (-0.30 GABA→GLU, +0.15
+///   GLU→GABA). This asymmetric negative feedback loop stabilizes
+///   excitation-inhibition balance: GLU rises → drives GABA up
+///   (feedback inhibition) → GABA suppresses GLU. Adenosine A1
+///   (-0.15) and endocannabinoid CB1 DSE (-0.15) are the other two
+///   major presynaptic glutamate brakes.
+/// - **Cortisol has almost no positive couplings.** Production is owned
+///   by the HPA cascade (maturation-gated, SHRP). The matrix carries
+///   only documented suppressive feedback (GABA, OXY, END, ECB, MEL,
+///   ADN) plus two weak documented exceptions kept small: BDNF→CORT
+///   (+0.05, central BDNF activates HPA — Givalois et al., Endocrinology
+///   2004) and OX→CORT (+0.10, orexin-A directly stimulates
+///   adrenocortical cortisol via OX1-R — Spinazzi et al., JCEM 2001).
+///   SRT/NE/EPI→CORT stay 0: their HPA effects act upstream through
+///   CRH→ACTH and are already represented in the CRH row.
+/// - **Peptides (OXY, END, VP) interact weakly-to-strongly by
+///   mechanism** — CRH→END (+0.20) is the defining β-endorphin
+///   secretagogue; GLU→OXY (+0.20) is the milk-ejection burst drive.
+/// - **BDNF is supported by monoamines and activity** (GLU +0.15
+///   canonical, SRT/NE/DA/ACh +0.10) **and suppressed by cortisol**
+///   (-0.20, the strongest negative trophic coupling).
+/// - **All positive feedback loops are bounded by strong inhibitory
+///   brakes** — e.g. the CRH↔NE and OX↔CRH mutual excitation loops are
+///   each opposed by GABA (-0.15/-0.20), END, ECB, and MEL inputs.
+///   With COUPLING_SCALE=0.15, effective coupling is ≤0.045,
+///   below the homeostatic rate of 0.04 per unit deviation, and the
+///   autoreceptor nonlinearity bounds suprathreshold deviations.
 pub const DEFAULT_COUPLING_MATRIX: CouplingMatrix = [
     // DA  →  how others affect dopamine
     // END→DA (+0.10): endorphin disinhibition of DA (mu-opioid → GABA

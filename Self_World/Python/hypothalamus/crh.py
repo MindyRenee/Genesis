@@ -239,8 +239,8 @@ class CRH:
     """CRH — corticotropin-releasing hormone; HPA cascade initiator.
 
     Level is fractional receptor occupancy on the
-    physiological band 0.0–0.88 — the floor is literal: zero stress increment is physiological — never a normalized 0–1
-    fraction.
+    physiological band 0.0–0.88 — the floor is literal: zero stress
+    increment is physiological — never a normalized 0–1 fraction.
 
     All values synchronized with Self_World/Rust/neurochemical/crh.rs
     (this chemical's math — occupancy, concentration, physiological

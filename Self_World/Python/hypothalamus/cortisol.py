@@ -392,8 +392,8 @@ class Cortisol:
     """Cortisol — stress hormone; HPA cascade endpoint; zero at rest.
 
     Level is fractional receptor occupancy on the
-    physiological band 0.0–0.70 — the floor is literal: zero stress increment is physiological — never a normalized 0–1
-    fraction.
+    physiological band 0.0–0.70 — the floor is literal: zero stress
+    increment is physiological — never a normalized 0–1 fraction.
 
     All values synchronized with Self_World/Rust/neurochemical/cortisol.rs
     (this chemical's math — occupancy, concentration, physiological
