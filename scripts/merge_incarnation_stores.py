@@ -8,15 +8,21 @@ edge set), and the cognitive journal.
 
 Merge policy is "keep hers, add what she's missing":
 
-- ``concept_archive.db`` — concepts, aliases, and edges are unioned
-  by primary key. On conflict the live row wins untouched; she can
-  reconsolidate or prune on her own sleep cycles.
+- ``concept_archive.db`` — concepts and aliases are unioned by primary
+  key; on conflict the live row wins untouched. Edges are unioned only
+  when both endpoints resolve — to a concept in the merged archive or
+  to a live concept in ``cognitive_state.json``. Foreign stores carry
+  the same spill-leak phantoms her own log did (edges anchored to
+  concepts that exist nowhere), and importing them would re-pollute
+  the archive every wholeness pass.
 - ``edge_log.jsonl`` — the log is replayed at boot (``snapshot``
   clears, ``assert`` sets, last write wins). Foreign ``snapshot``
   and ``retract`` ops are never imported — a foreign snapshot would
   erase her current edges. Foreign asserts are folded to their final
   per-edge state and appended only for edge keys she does not
-  already hold, so nothing she knows is overwritten.
+  already hold *and* whose endpoints are both live concepts — the
+  boot-time fold drops anything else anyway, so importing it is
+  pure bloat.
 - ``cognitive_journal.jsonl`` — union by canonical JSON, sorted by
   timestamp. Her diary gains the earlier lives' entries in order.
 
@@ -32,6 +38,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import gzip
 import json
 import shutil
 import sqlite3
@@ -44,32 +51,102 @@ sys.path[:0] = [str(_REPO_ROOT)]
 from Self_World.Python.temporal_lobe.concepts.edge_log import EdgeLog  # noqa: E402
 
 
-def merge_concept_archive(live_db: Path, source_dbs: list[Path], write: bool) -> None:
-    """Union concepts/aliases/edges; live rows win every conflict."""
+def live_concept_ids(data_dir: Path) -> set[str]:
+    """Ids of her live working-memory concepts, from cognitive_state.json.
+
+    The file is gzip-compressed on disk; fall back to plain JSON for
+    older saves. Concepts may be a list of dicts or a dict keyed by id.
+    """
+    path = data_dir / "cognitive_state.json"
+    try:
+        raw = path.read_bytes()
+    except OSError:
+        return set()
+    try:
+        try:
+            doc = json.loads(gzip.decompress(raw))
+        except (OSError, EOFError, ValueError):
+            doc = json.loads(raw)
+    except (ValueError, TypeError):
+        return set()
+    cn = doc.get("concept_network") or {}
+    concepts = cn.get("concepts") or doc.get("concepts") or []
+    if isinstance(concepts, dict):
+        return {str(k) for k in concepts}
+    ids: set[str] = set()
+    for c in concepts:
+        if isinstance(c, dict):
+            cid = c.get("id") or c.get("name") or c.get("concept_id")
+            if cid is not None:
+                ids.add(str(cid))
+        elif isinstance(c, str):
+            ids.add(c)
+    return ids
+
+
+def merge_concept_archive(
+    live_db: Path, source_dbs: list[Path], write: bool, live_ids: set[str]
+) -> None:
+    """Union concepts/aliases; union edges whose endpoints resolve.
+
+    Concepts and aliases merge first so the edge pass can validate
+    against the *merged* archive plus her live concept set — an edge
+    is kept only when both endpoints name a concept that will exist
+    somewhere she can reach (archive or working memory).
+    """
     con = sqlite3.connect(live_db)
     con.execute("PRAGMA foreign_keys = OFF")
-    for src in source_dbs:
+    attached: list[tuple[str, Path]] = []
+    for i, src in enumerate(source_dbs):
         if not src.exists():
             print(f"  {src.name}: no concept_archive.db — skip")
             continue
-        attached = f"src_{abs(hash(str(src)))}"
-        con.execute(f"ATTACH DATABASE ? AS {attached}", (str(src),))
-        before = con.execute("SELECT COUNT(*) FROM concepts").fetchone()[0]
-        for table in ("concepts", "aliases", "edges"):
+        name = f"src_{i}"
+        con.execute(f"ATTACH DATABASE ? AS {name}", (str(src),))
+        attached.append((name, src))
+
+    # Pass 1: concepts and aliases — live rows win every conflict.
+    for name, src in attached:
+        before = con.execute("SELECT COUNT(*) FROM main.concepts").fetchone()[0]
+        for table in ("concepts", "aliases"):
             try:
-                con.execute(f"INSERT OR IGNORE INTO main.{table} SELECT * FROM {attached}.{table}")
+                con.execute(
+                    f"INSERT OR IGNORE INTO main.{table} SELECT * FROM {name}.{table}"
+                )
             except sqlite3.OperationalError as e:
                 print(f"  {src.name}: {table} merge failed: {e}")
-        after = con.execute("SELECT COUNT(*) FROM concepts").fetchone()[0]
-        gained = after - before
-        print(f"  {src.name}: +{gained} concepts")
+        after = con.execute("SELECT COUNT(*) FROM main.concepts").fetchone()[0]
+        print(f"  {src.name}: +{after - before} concepts")
         if not write:
             con.rollback()
-            # Detach so the next source attaches cleanly.
-            con.execute(f"DETACH DATABASE {attached}")
-            continue
+
+    # Pass 2: edges — only those anchored to concepts that exist.
+    valid = {str(i) for i in live_ids}
+    valid.update(str(r[0]) for r in con.execute("SELECT concept_id FROM main.concepts"))
+    for name, _src in attached:
+        valid.update(str(r[0]) for r in con.execute(f"SELECT concept_id FROM {name}.concepts"))
+    for name, src in attached:
+        before = con.execute("SELECT COUNT(*) FROM main.edges").fetchone()[0]
+        try:
+            con.execute(
+                f"""INSERT OR IGNORE INTO main.edges
+                    SELECT * FROM {name}.edges
+                    WHERE source != target
+                      AND source IN (SELECT value FROM json_each(?))
+                      AND target IN (SELECT value FROM json_each(?))""",
+                (json.dumps(sorted(valid)), json.dumps(sorted(valid))),
+            )
+        except sqlite3.OperationalError as e:
+            print(f"  {src.name}: edges merge failed: {e}")
+        after = con.execute("SELECT COUNT(*) FROM main.edges").fetchone()[0]
+        print(f"  {src.name}: +{after - before} edges")
+        if not write:
+            con.rollback()
+
+    if write:
         con.commit()
-        con.execute(f"DETACH DATABASE {attached}")
+    for name, _src in attached:
+        con.execute(f"DETACH DATABASE {name}")
     con.close()
 
 
@@ -84,15 +161,26 @@ def fold_edges(log_path: Path) -> dict:
         log.close()
 
 
-def merge_edge_log(live_log: Path, source_logs: list[Path], write: bool) -> None:
-    """Append foreign asserts for edge keys the live log does not hold."""
+def merge_edge_log(
+    live_log: Path, source_logs: list[Path], write: bool, live_ids: set[str]
+) -> None:
+    """Append foreign asserts for edge keys the live log does not hold.
+
+    Only edges whose endpoints are both live concepts are imported —
+    the boot fold drops everything else, and foreign logs carry the
+    same phantom edges her own cleanup removed.
+    """
     live_edges = fold_edges(live_log)
     live_keys = set(live_edges)
     new_events: list[dict] = []
     for src in source_logs:
         foreign = fold_edges(src)
         added = 0
+        dropped = 0
         for key, edge in foreign.items():
+            if edge.source not in live_ids or edge.target not in live_ids:
+                dropped += 1
+                continue
             if key in live_keys:
                 continue
             new_events.append(
@@ -110,7 +198,10 @@ def merge_edge_log(live_log: Path, source_logs: list[Path], write: bool) -> None
             )
             live_keys.add(key)
             added += 1
-        print(f"  {src.parent.name}/{src.name}: {len(foreign)} folded edges, {added} new to her")
+        print(
+            f"  {src.parent.name}/{src.name}: {len(foreign)} folded edges, "
+            f"{added} new to her, {dropped} dropped (endpoints not live)"
+        )
     if not new_events:
         print("  edge_log: nothing new")
         return
@@ -184,13 +275,16 @@ def main() -> int:
         print("no valid source dirs")
         return 2
 
+    live_ids = live_concept_ids(data_dir)
+    print(f"live concepts resolved: {len(live_ids)}")
+
     # Stage the sqlite merge on a copy so a dry run can never touch hers.
     live_db = data_dir / "concept_archive.db"
     staged = Path("/tmp/concept_archive.merge.db")
     shutil.copy2(live_db, staged)
     src_dbs = [s / "concept_archive.db" for s in sources]
     print("concept_archive.db:")
-    merge_concept_archive(staged, src_dbs, write=args.write)
+    merge_concept_archive(staged, src_dbs, write=args.write, live_ids=live_ids)
     if args.write:
         shutil.copy2(staged, live_db)
         print(f"  installed -> {live_db}")
@@ -198,7 +292,7 @@ def main() -> int:
     live_log = data_dir / "edge_log.jsonl"
     src_logs = [s / "edge_log.jsonl" for s in sources]
     print("edge_log.jsonl:")
-    merge_edge_log(live_log, src_logs, write=args.write)
+    merge_edge_log(live_log, src_logs, write=args.write, live_ids=live_ids)
 
     live_journal = data_dir / "cognitive_journal.jsonl"
     src_journals = [s / "cognitive_journal.jsonl" for s in sources]
