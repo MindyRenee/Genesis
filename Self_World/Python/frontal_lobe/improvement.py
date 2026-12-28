@@ -863,9 +863,7 @@ class SelfImprovement:
         files: list[str] = []
         for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
             dirnames[:] = sorted(
-                d
-                for d in dirnames
-                if not d.startswith(".") and d not in self._SCAN_SKIP_DIRS
+                d for d in dirnames if not d.startswith(".") and d not in self._SCAN_SKIP_DIRS
             )
             for name in sorted(filenames):
                 if not name.endswith(".py"):
@@ -1023,9 +1021,8 @@ class SelfImprovement:
         if first_body.lineno > len(lines) or first_body.col_offset is None:
             return None
         body_line = lines[first_body.lineno - 1].rstrip("\n")
-        body_prefix = (
-            body_line.encode("utf-8")[: first_body.col_offset]
-            .decode("utf-8", errors="ignore")
+        body_prefix = body_line.encode("utf-8")[: first_body.col_offset].decode(
+            "utf-8", errors="ignore"
         )
         if body_prefix.strip():
             return None

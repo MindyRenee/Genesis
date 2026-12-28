@@ -664,10 +664,7 @@ class TestProposalGeneration:
         """%d/%x and width-carrying %s are left alone — the f-string
         spec does not have identical semantics for every input type."""
         content = (
-            'count = 3\n'
-            'msg_d = "n=%d" % count\n'
-            'msg_w = "n=%5s" % count\n'
-            'msg_r = "n=%r" % count\n'
+            'count = 3\nmsg_d = "n=%d" % count\nmsg_w = "n=%5s" % count\nmsg_r = "n=%r" % count\n'
         )
         root, _rel = _make_test_file(content)
         engine = SelfImprovement(project_root=root)

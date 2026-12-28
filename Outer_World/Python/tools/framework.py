@@ -1095,8 +1095,8 @@ _BUILTIN_TOOLS: tuple[tuple[str, str, Callable[..., ToolResult]], ...] = (
         "Invoke any method on the daemon client — her other half: "
         "neurochemistry, memory, sleep, sensors, the adaptive tick. "
         "Pass method=<GenesisClient method name> plus its params, "
-        "e.g. daemon_call(method=\"dream\") or "
-        "daemon_call(method=\"neuro_impulse\", chem=3, magnitude=0.5). "
+        'e.g. daemon_call(method="dream") or '
+        'daemon_call(method="neuro_impulse", chem=3, magnitude=0.5). '
         "Opcodes documented in Self_World/Rust/src/daemon/ipc.rs.",
         daemon_call,
     ),
