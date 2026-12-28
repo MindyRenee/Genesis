@@ -566,9 +566,12 @@ class SleepCompressor:
         # drown its journaled signal long before the cadence fires.
         saturated = (
             journal_size > 0
-            and self.holographic_graph.edge_count > self.holographic_graph.journal_cap * 2
+            and self.holographic_graph.bindings_written
+            > self.holographic_graph.journal_cap * 2
         )
-        if (self._compress_cycle % 10 == 0 or saturated) and self.holographic_graph.edge_count > 0:
+        if (
+            self._compress_cycle % 10 == 0 or saturated
+        ) and self.holographic_graph.bindings_written > 0:
             try:
                 # Do NOT rebuild from an empty journal — the guard
                 # checks the holographic graph's *pre-rebuild* edge
@@ -647,6 +650,7 @@ class SleepCompressor:
             "bridges_migrated": len(bridge_edges),
             "explicit_edges_remaining": len(kept_edges),
             "holographic_edges": self.holographic_graph.edge_count,
+            "holographic_bindings": self.holographic_graph.bindings_written,
         }
 
     # ─── Phase 3: Compact LTM ───────────────────────────────────

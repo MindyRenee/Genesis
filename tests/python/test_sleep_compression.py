@@ -130,7 +130,8 @@ class TestSleepCompressor:
         # pair re-extracted every pass): raw adds flood, journal dedups.
         for _ in range(30):
             sc.holographic_graph.add("dog", "related_to", "cat", weight=0.3)
-        assert sc.holographic_graph.edge_count == 30
+        assert sc.holographic_graph.bindings_written == 30
+        assert sc.holographic_graph.edge_count == 1
 
         for _ in range(10):
             sc._maybe_rebuild_holographic_graph(net)
@@ -155,7 +156,8 @@ class TestSleepCompressor:
         for _ in range(10):
             sc._maybe_rebuild_holographic_graph(net)
 
-        assert sc.holographic_graph.edge_count == 1
+        assert sc.holographic_graph.bindings_written == 1
+        assert sc.holographic_graph.edge_count == 0
         assert sc.holographic_graph.distinct_edges == 0
 
     def test_holographize_migrates_bridges(self, tmp_path, small_network):

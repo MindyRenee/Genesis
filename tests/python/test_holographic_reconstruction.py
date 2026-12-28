@@ -39,7 +39,8 @@ def test_journal_dedups_and_accumulates_weight() -> None:
     graph.add("a", "rel", "b", weight=0.4)
     graph.add("a", "rel", "b", weight=0.4)
 
-    assert graph.edge_count == 3
+    assert graph.bindings_written == 3
+    assert graph.edge_count == 1
     assert graph.distinct_edges == 1
     assert graph._journal[("a", "rel", "b")] == 1.0
 
@@ -163,7 +164,8 @@ def test_legacy_npz_without_journal_loads_intact(tmp_path) -> None:
 
     loaded = HolographicGraph(dim=128, n_buckets=4)
     assert loaded.load(path)
-    assert loaded.edge_count == 1
+    assert loaded.bindings_written == 1
+    assert loaded.edge_count == 0  # journalless — no distinct edges
     assert loaded.distinct_edges == 0
     assert loaded.rebuild_from_journal() == 0
-    assert loaded.edge_count == 1  # memory intact
+    assert loaded.bindings_written == 1  # memory intact

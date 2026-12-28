@@ -242,7 +242,24 @@ class HolographicGraph:
 
     @property
     def edge_count(self) -> int:
-        """Number of associations stored in the holographic graph."""
+        """Distinct associations currently held — the journal's size.
+
+        Repeat adds of the same (source, relation, target) triple
+        strengthen one journal entry rather than creating another, so
+        this counts what the graph actually knows, not how many times
+        it was told.
+        """
+        return len(self._journal)
+
+    @property
+    def bindings_written(self) -> int:
+        """Total bindings superposed since the last rebuild/clear.
+
+        Every ``add`` writes a binding even when the triple is already
+        journaled, so this runs ahead of ``edge_count`` — it is the
+        raw-write total the SNR and saturation math needs, where
+        duplicate/ghost bindings are themselves the signal.
+        """
         return self._edge_count
 
     @property
