@@ -394,8 +394,7 @@ class SleepMixin:
         transition rather than a reason to re-sleep.
         """
         return (
-            self._wake_origin > 0.0
-            and time.time() - self._wake_origin < WAKE_DESYNC_SETTLE_SECONDS
+            self._wake_origin > 0.0 and time.time() - self._wake_origin < WAKE_DESYNC_SETTLE_SECONDS
         )
 
     def _on_sleep_stage_transition(self, stage: SleepStage, dt: float) -> None:
