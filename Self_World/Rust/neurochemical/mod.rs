@@ -36,9 +36,7 @@ pub use crate::basal_forebrain::{acetylcholine, adenosine};
 pub use crate::basal_ganglia::{dopamine, gaba};
 pub use crate::brainstem::{epinephrine, norepinephrine, serotonin};
 pub use crate::frontal_lobe::glutamate;
-pub use crate::hypothalamus::{
-    cortisol, crh, histamine, melatonin, orexin, oxytocin, vasopressin,
-};
+pub use crate::hypothalamus::{cortisol, crh, histamine, melatonin, orexin, oxytocin, vasopressin};
 pub use crate::limbic_system::{endocannabinoid, endorphin};
 pub use crate::temporal_lobe::bdnf;
 

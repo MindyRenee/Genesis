@@ -101,7 +101,12 @@ fn release_ordering_matches_the_data() {
     // GABA: NREM > waking > REM.
     assert!(n[3] > w[3] && w[3] > r[3], "GABA ordering");
     // NE: silent in REM relative to waking.
-    assert!(r[2] < w[2], "NE REM {} should sit below wake {}", r[2], w[2]);
+    assert!(
+        r[2] < w[2],
+        "NE REM {} should sit below wake {}",
+        r[2],
+        w[2]
+    );
 }
 
 /// Process S clears when the *network* is asleep — the body's own state,

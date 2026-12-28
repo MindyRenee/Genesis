@@ -72,9 +72,7 @@ fn test_trace_mass_decays_and_rehearsal_restores() {
     assert!((young / old - 2.0).abs() < 0.02);
 }
 
-
 // ─── Calibration — the forgetting strength ─────────────────────
-
 
 #[test]
 fn test_noise_is_deterministic_and_bounded() {

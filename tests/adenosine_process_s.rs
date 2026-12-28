@@ -45,7 +45,6 @@ fn adenosine(v: &NeurochemicalVector) -> f32 {
         .level
 }
 
-
 #[test]
 fn nrem_clears_pressure_toward_floor() {
     // Build real pressure, then an hour of NREM must reduce it —

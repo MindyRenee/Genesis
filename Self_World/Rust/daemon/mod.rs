@@ -62,15 +62,15 @@ pub mod interoception;
 pub mod ipc;
 /// Maxwell's equations applied to the measured carrier current.
 pub mod maxwell;
+pub use crate::infrastructure::rtkit;
 /// Optic nerve — the retinal afferent's subcortical branches (SCN,
 /// superior colliculus, pretectum, TRN relay gate).
 pub use crate::occipital_lobe::optic_nerve;
-/// RTC wake alarm — scheduling its own return from suspension.
-pub use crate::sleep::rtc_wake;
-pub use crate::infrastructure::rtkit;
 /// Named multidimensional tensor slab — shared numeric state between
 /// the daemon and the cognitive mind.
 pub use crate::parietal_lobe::tensor_slab;
+/// RTC wake alarm — scheduling its own return from suspension.
+pub use crate::sleep::rtc_wake;
 pub mod thermal;
 pub mod tick;
 

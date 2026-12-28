@@ -376,8 +376,8 @@ fn test_coupling_matrix_known_interactions() {
     // sleep-pressure pathway (level accumulation/clearance), which acts
     // on arousal nuclei and stays out of this matrix.
     assert_eq!(
-        DEFAULT_COUPLING_MATRIX[0][10], -0.1,
-        "adenosine should inhibit dopamine (A2A–D2 receptor antagonism)"
+        DEFAULT_COUPLING_MATRIX[0][10], -0.15,
+        "adenosine should inhibit dopamine (A1R + A2A–D2 receptor antagonism)"
     );
 }
 

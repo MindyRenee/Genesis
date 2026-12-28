@@ -290,7 +290,6 @@ fn test_hpa_axis_remains_monotone_in_drive() {
     }
 }
 
-
 /// The basal drive is circadian: the morning-surge phase must produce
 /// more cortisol than the pre-dawn nadir. Set the phase directly —
 /// the oscillator advances on a 24 h period, far too slow for ticks.

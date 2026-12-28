@@ -33,9 +33,9 @@ pub mod norepinephrine;
 pub mod serotonin;
 
 pub use crate::daemon::active_inference;
-pub use crate::infrastructure::cpufreq;
 pub use crate::daemon::interoception;
 pub use crate::daemon::tick;
+pub use crate::infrastructure::cpufreq;
 pub use crate::state::core_state;
 pub use crate::state::header;
 pub use crate::state::inference;

@@ -1345,233 +1345,665 @@ pub type CouplingMatrix = [[f32; NEUROCHEMICAL_COUNT]; NEUROCHEMICAL_COUNT];
 ///   autoreceptor nonlinearity bounds suprathreshold deviations.
 pub const DEFAULT_COUPLING_MATRIX: CouplingMatrix = [
     // DA  →  how others affect dopamine
-    // END→DA (+0.10): endorphin disinhibition of DA (mu-opioid → GABA
-    //   interneuron → DA disinhibition). The documented strong positive
-    //   coupling for DA, appropriate for runner's high.
-    // GABA→DA (-0.10): GABAergic inhibition of VTA DA neurons.
-    // ADN→DA (-0.10): the striatal A2A–D2 receptor heteromer —
-    //   adenosine A2A activation lowers the affinity and intrinsic
-    //   efficacy of dopamine at D2 receptors (the interaction caffeine
-    //   blocks; Ferré et al., PNAS 2015). A receptor-efficacy
-    //   antagonism abstracted as a weak level coupling — distinct from
-    //   the metabolic sleep-pressure pathway, which acts on arousal
-    //   nuclei and stays out of this matrix.
-    // MEL→DA (-0.10): sleep suppression of dopaminergic arousal.
+    // END→DA (+0.15): mu-opioid receptors on VTA GABA interneurons →
+    //   disinhibition of DA neurons (Johnson & North, 1992; Di Chiara &
+    //   Imperato, 1988). Raised from +0.10 — the canonical DA driver.
+    // GABA→DA (-0.20): VTA GABA interneurons + striatal GABA-A — the
+    //   dominant inhibitory input (Johnson & North, 1992).
+    // GLU→DA (+0.15): NMDA/AMPA drive of VTA DA burst firing
+    //   (Chergui, 1993; Overton & Clark, 1997).
+    // ACh→DA (+0.15): presynaptic nAChRs (α6β2) on DA terminals gate
+    //   release (Grady et al., 2002; Exley & Cragg, 2008).
+    // OX→DA (+0.15): OX1R/OX2R directly excite VTA DA neurons;
+    //   intra-VTA orexin raises NAc DA (Korotkova, J Neurosci 2003).
+    // SRT→DA (-0.15): 5-HT2C tonic inhibition of accumbal/striatal DA
+    //   release (De Deurwaerdère et al., J Neurosci 2004). Matrix value
+    //   is inert — the region-specific override always applies.
+    // HIST→DA (-0.10): SIGN FLIPPED — H3 heteroreceptors presynaptically
+    //   inhibit striatal DA release (Schlicker et al., J Neural Transm
+    //   1993); the old +0.10 had the sign backwards.
+    // ADN→DA (-0.15): A1R plus the striatal A2A–D2 heteromer — A2A
+    //   activation lowers D2 affinity/efficacy (Ferré et al., PNAS 2015);
+    //   A1R suppresses evoked DA release (Quarta, 2004).
     // CORT→DA (+0.10): glucocorticoids potentiate dopaminergic
-    //   signaling — intra-PFC corticosterone increases DA efflux and
-    //   local GR blockade blunts the stress-evoked rise (Butts et al.,
-    //   2011); corticosterone slows NAc DA clearance via uptake2/OCT3
-    //   (Graf et al., 2013); systemic corticosterone elevates NAc DA
+    //   signaling — intra-PFC corticosterone increases DA efflux
+    //   (Butts et al., 2011); slows NAc DA clearance via uptake2/OCT3
+    //   (Graf et al., 2013); systemic CORT elevates NAc DA
     //   (Piazza et al., PNAS 1996).
-    // All other couplings weak (0.10) — volume transmission.
+    // OXY→DA (+0.10): OTR on VTA DA/glutamate neurons raises excitatory
+    //   drive (Hung et al., Science 2017; Xiao et al., Neuron 2017).
+    // BDNF→DA (+0.10): TrkB in VTA enhances DA neuron function/release
+    //   (Goggi et al., 2003).
+    // ECB→DA (+0.10): CB1 on VTA GABA terminals → disinhibition;
+    //   cannabinoids raise NAc DA (Cheer et al., 2007).
+    // NE→DA (+0.10): α1-adrenoceptor excitation of VTA DA neurons
+    //   (Grenhoff & Svensson, 1993).
+    // VP→DA (+0.05): V1 receptors on VTA neurons modulate DA activity —
+    //   weak (Xiao et al., Neuron 2017).
+    // CRH→DA (+0.05): CRH-R1 in VTA potentiates DA release under stress —
+    //   weak, dose-dependent (Wanat et al., Neuron 2008).
+    // EPI→DA (+0.05): adrenal EPI acts via arousal/β-adrenergic feedback
+    //   — indirect only.
+    // MEL→DA (-0.10): melatonin inhibits DA release (Zisapel, 2001).
     [
-        0.00, -0.10, 0.10, 0.10, -0.10, 0.10, 0.10, 0.10, 0.10, 0.10, -0.10, 0.10, 0.10, 0.00,
-        0.00, 0.10, 0.00, -0.10,
+        0.00, -0.15, 0.10, 0.15, -0.20, 0.15, 0.10, 0.10, 0.15, -0.10, -0.15, 0.10, 0.10, 0.05,
+        0.05, 0.15, 0.05, -0.10,
     ],
     // SRT →  how others affect serotonin
-    // BDNF→SRT (+0.10): the antidepressant positive feedback — SSRIs
-    //   raise SRT → raise BDNF → raise SRT. Bounded by homeostatic forces.
-    // CORT→SRT (-0.10): chronic stress depletes serotonin.
-    // ECB→SRT (+0.10): CB1 activation in the dorsal raphe nucleus
-    //   enhances 5-HT neuron firing (Gobbi et al., 2005;
-    //   Haj-Dahmane & Shen, 2011).
-    // OX→SRT (+0.10): orexin excites dorsal raphe 5-HT neurons via
-    //   OX1R/OX2R (Liu et al., 2002; Brown et al., 2002).
-    // All other couplings weak (0.10) — volume transmission.
+    // GLU→SRT (+0.15): ionotropic glutamate excites DRN 5-HT neurons
+    //   (Levine & Jacobs, 1992).
+    // NE→SRT (+0.15): α1-adrenoceptors provide obligatory tonic
+    //   excitatory drive to DRN 5-HT neurons (Brown et al., J Neurosci
+    //   2002; Baraban & Aghajanian, 1980).
+    // OX→SRT (+0.15): direct OX2R/OX1R excitation of DRN 5-HT neurons
+    //   (Brown, J Neurosci 2002; Liu, J Neurosci 2002).
+    // GABA→SRT (-0.15): DRN GABA interneurons + GABA-A on 5-HT neurons —
+    //   major inhibitory input (Tao & Auerbach, 2000).
+    // DA→SRT (-0.10): D2 receptors on DRN neurons inhibit serotonergic
+    //   firing (Aman et al., 2007).
+    // CORT→SRT (-0.10): GR activation reduces 5-HT release/turnover
+    //   acutely (Chaouloff, 1993).
+    // CRH→SRT (-0.10): CRF (esp. CRF1) inhibits DRN 5-HT firing/release
+    //   at low dose (Kirby et al., 2000; Price et al., 2002).
+    // OXY→SRT (+0.10): OTR on DRN neurons; OXT–5-HT coupling in social
+    //   reward (Dölen et al., Nature 2013).
+    // END→SRT (+0.10): MOR disinhibits DRN via GABA interneurons;
+    //   morphine raises 5-HT release (Tao & Auerbach, 1995).
+    // HIST→SRT (+0.10): H1-mediated direct excitation of DRN 5-HT
+    //   neurons (Brown et al., J Neurosci 2002).
+    // BDNF→SRT (+0.10): TrkB trophic support of 5-HT neurons; raises
+    //   5-HT turnover (Siuciak et al., 1996).
+    // ACh→SRT (+0.05): nAChR activation increases 5-HT release; muscarinic
+    //   effects mixed — weak net positive (Li et al., 1998).
+    // ECB→SRT (+0.05): low-dose cannabinoids raise DRN firing via
+    //   glutamatergic disinhibition; CB1 can inhibit release — net weak
+    //   positive (Bambico et al., J Neurosci 2007).
+    // ADN→SRT (-0.05): A1-mediated inhibition of 5-HT release — weak
+    //   (Adell & Artigas).
+    // MEL→SRT (-0.05): MT1/MT2 in raphe weakly reduce 5-HT turnover —
+    //   weak/indirect.
+    // VP→SRT (0.00), EPI→SRT (0.00): no documented direct mechanism.
     [
-        -0.10, 0.00, 0.10, 0.00, -0.10, 0.10, -0.10, 0.10, 0.10, 0.00, 0.00, 0.10, 0.10, 0.00,
-        0.00, 0.10, 0.00, 0.00,
+        -0.10, 0.00, 0.15, 0.05, -0.15, 0.15, -0.10, 0.10, 0.10, 0.10, -0.05, 0.10, 0.05, 0.00,
+        -0.10, 0.15, 0.00, -0.05,
     ],
     // NE  →  how others affect norepinephrine
-    // GABA→NE (-0.10): GABAergic inhibition of locus coeruleus.
-    // Arousal mutual excitation (HIST, OX) kept weak (0.10) — these are
-    //   parallel arousal systems, not a positive feedback chain.
-    // OXY→NE (-0.10): social bonding calms noradrenergic arousal.
-    // END→NE (-0.10): endorphin calming effect.
-    // MEL→NE (-0.10): sleep suppression of noradrenergic arousal.
-    // CRH→NE (+0.10): CRH directly activates locus coeruleus NA
-    //   neurons during stress (Valentino & Van Bockstaele, 2008).
+    // GABA→NE (-0.20): dense GABAergic inhibition of LC (PGi) — the
+    //   dominant inhibitory input (Aston-Jones et al., 2004).
+    // END→NE (-0.20): MOR densely expressed on LC noradrenergic
+    //   dendrites; β-endorphin directly inhibits NE release — canonical
+    //   (Van Bockstaele, J Neurosci 1996; Bird & Kuhar, 1977).
+    // GLU→NE (+0.15): PGi glutamate is the major fast excitatory drive
+    //   to LC (Ennis & Aston-Jones, 1988).
+    // OX→NE (+0.15): OX1R directly excites LC — densest orexin projection
+    //   target (Hagan et al., 1999; Horvath, 1999).
+    // CRH→NE (+0.15): CRH is the dominant excitatory peptidergic input
+    //   to LC via CRH1 — direct depolarization (Valentino, Brain Res
+    //   1983; Curtis et al., JPET 1997). Raised from +0.10.
+    // DA→NE (-0.10): SIGN FLIPPED — D2 autoreceptors on LC inhibit
+    //   firing/release (Aghajanian & Bunney, 1977); the old +0.10 had
+    //   the sign backwards.
+    // SRT→NE (-0.10): 5-HT inhibits LC via 5-HT1A — net inhibitory tone
+    //   (Aston-Jones et al., 1991).
+    // MEL→NE (-0.10): melatonin reduces LC firing/NE release.
+    // ACh→NE (+0.10): nAChR excites LC neurons (Engberg & Svensson, 1980).
+    // HIST→NE (+0.10): histamine excites LC via H1 postsynaptic (arousal);
+    //   H3 presynaptic inhibition counteracts — net modest excitation
+    //   (Korotkova, 2005).
+    // BDNF→NE (+0.10): TrkB trophic maintenance of LC neurons.
+    // ADN→NE (-0.10): A1 presynaptic inhibition of NE release — classic
+    //   heteroreceptor (was 0).
+    // ECB→NE (-0.10): CB1 presynaptic inhibition of NE release
+    //   (Schlicker & Kathmann, 2001) (was 0).
+    // CORT→NE (+0.05): GR induces TH/PNMT, sustaining LC output during
+    //   stress (Makino et al., 2002) — weak.
+    // VP→NE (+0.05): AVP excites LC / synergizes with CRH in the stress
+    //   axis — weak.
+    // EPI→NE (+0.05): adrenal EPI feeds arousal indirectly via vagal/
+    //   NTS→LC — weak (downgraded from +0.10).
+    // OXY→NE (-0.05): OXT attenuates LC/HPA stress responses — weak,
+    //   mostly indirect (Neumann, 2002).
     [
-        0.10, -0.10, 0.00, 0.10, -0.10, 0.10, 0.00, -0.10, -0.10, 0.10, 0.00, 0.10, 0.00, 0.00,
-        0.10, 0.10, 0.10, -0.10,
+        -0.10, -0.10, 0.00, 0.10, -0.20, 0.15, 0.05, -0.05, -0.20, 0.10, -0.10, 0.10, -0.10, 0.05,
+        0.15, 0.15, 0.05, -0.10,
     ],
     // ACh →  how others affect acetylcholine
-    // GABA→ACh (-0.10): inhibition of cholinergic basal forebrain.
-    // DA↔ACh (+0.10 each way): co-fluctuation at ~2 Hz (Howe et al., 2023).
-    // OX→ACh (+0.10): orexin-driven cortical activation.
-    // MEL→ACh (-0.10): sleep suppression of cholinergic arousal.
+    // GLU→ACh (+0.15): intra-BF kainate/AMPA drives cortical ACh release;
+    //   glutamatergic tone required for evoked release (Fadel/Moore).
+    // OX→ACh (+0.15): OX1R/OX2R directly excite BF cholinergic neurons;
+    //   intra-BF OxA raises PFC ACh release (Eggermann et al.,
+    //   Neuroscience 2001). Raised from +0.10.
+    // NE→ACh (+0.10): α1-adrenoceptor excites BF cholinergic neurons
+    //   (Fort et al., 1995; Tzavara et al., Mol Psychiatry 2006).
+    // HIST→ACh (+0.10): H1R excites BF cholinergic neurons; TMN
+    //   stimulation raises cortical ACh (Haas & Panula, Physiol Rev
+    //   2003).
+    // BDNF→ACh (+0.10): BDNF supports BF cholinergic neuron
+    //   survival/function; acute facilitatory modulation.
+    // GABA→ACh (-0.10): GABAergic inhibition of BF cholinergic neurons;
+    //   GABA-A on cholinergic terminals (Beani et al., JPET 1986).
+    // MEL→ACh (-0.10): melatonin inhibits ACh release — sleep promotion.
+    // DA→ACh (-0.05): SIGN FLIPPED — D2R inhibits striatal cholinergic
+    //   interneuron pacemaking/ACh release; D1/mPFC facilitation
+    //   partially offsets — net weak negative (DeBoer & Abercrombie,
+    //   1996; Maurice et al., J Neurosci 2004).
+    // SRT→ACh (-0.05): presynaptic 5-HT1B/5-HT3 inhibit striatal/cortical
+    //   ACh release; 5-HT2A facilitates — net weak negative (Gillet et
+    //   al., 1985; Jackson et al., 1988).
+    // END→ACh (-0.05): opioids reduce cortical ACh release — sedation
+    //   (MOR presynaptic inhibition) (was 0).
+    // ECB→ACh (-0.10): CB1 presynaptic inhibition of ACh release
+    //   (Kano et al., Physiol Rev 2009) (was 0).
+    // ADN→ACh (-0.15): A1R inhibits evoked cortical/striatal ACh release
+    //   in vivo — mimicked by CPA, blocked by DPCPX (Materi, Rasmusson &
+    //   Semba, Neuroscience 2000) (was 0 — the biggest ACh omission).
+    // CORT→ACh (0.00), OXY→ACh (0.00), VP→ACh (0.00), CRH→ACh (0.00),
+    //   EPI→ACh (0.00): no documented direct mechanism.
     [
-        0.10, 0.00, 0.10, 0.00, -0.10, 0.10, 0.00, 0.00, 0.00, 0.10, 0.00, 0.10, 0.00, 0.00, 0.00,
-        0.10, 0.00, -0.10,
+        -0.05, -0.05, 0.10, 0.00, -0.10, 0.15, 0.00, 0.00, -0.05, 0.10, -0.15, 0.10, -0.10, 0.00,
+        0.00, 0.15, 0.00, -0.10,
     ],
     // GABA → how others affect GABA
-    // GLU→GABA (+0.10): activity-driven feedback inhibition — when GLU
-    //   rises, it drives GABAergic interneurons to fire, providing
-    //   automatic gain control. This is the core E/I balance mechanism.
-    // END→GABA (+0.10): endorphin promotes GABA (analgesic relaxation).
-    // CORT→GABA (-0.10): stress disinhibition (cortisol suppresses GABA).
-    // ADN→GABA (+0.10): sleep pressure promotes inhibition.
-    // MEL→GABA (+0.10): sleep facilitation.
-    // ECB→GABA (-0.10): depolarization-induced suppression of inhibition.
+    // GLU→GABA (+0.15): ionotropic excitation drives interneuron
+    //   firing/release — activity-dependent feedback inhibition, the
+    //   core E/I gain-control mechanism (raised from +0.10).
+    // OXY→GABA (+0.15): OTR excites GABAergic interneurons → large rise
+    //   in sIPSCs (hippocampus, amygdala; Mühlethaler/Zaninetti, EJN
+    //   2000) (raised from +0.10).
+    // MEL→GABA (+0.10): melatonin potentiates GABAergic transmission.
+    // SRT→GABA (+0.10): 5-HT excites cortical interneurons (5-HT2A/5-HT3)
+    //   raising GABA release; inhibits VLPO sleep GABA neurons —
+    //   region-dependent, net weak positive.
+    // BDNF→GABA (+0.10): BDNF supports interneuron maturation/GABA
+    //   release (Henneberger/Rutherford).
+    // VP→GABA (+0.05): AVP modulates/increases GABA release (SON,
+    //   amygdala) — weak (was 0).
+    // CRH→GABA (+0.10): CRF increases mIPSC frequency/GABA release via
+    //   CRFR1 in CeA (Roberto et al., Biol Psychiatry 2010) (was 0).
+    // DA→GABA (-0.10): D2 presynaptic inhibition of GABA release
+    //   (striatum); D1 facilitation in some circuits — net negative
+    //   (Pisani et al., J Neurosci 2000).
+    // NE→GABA (-0.10): presynaptic α2 inhibits GABA release; NA inhibits
+    //   VLPO/BF sleep-promoting GABA neurons (Matsuo et al., J
+    //   Neurophysiol 2003).
+    // EPI→GABA (-0.10): adrenergic presynaptic suppression, paralleling
+    //   NE.
+    // HIST→GABA (-0.10): H3 heteroreceptors inhibit GABA release (H1
+    //   excitation of some GABA neurons counteracts — Haas & Panula,
+    //   2003).
+    // CORT→GABA (-0.10): chronic glucocorticoids suppress GABAergic
+    //   tone (acute effects variable).
+    // OX→GABA (-0.05): orexin excites wake-active BF GABA neurons but can
+    //   raise GABA release elsewhere — net weak negative vs
+    //   sleep-promoting GABA (was -0.10).
+    // END→GABA (-0.15): SIGN FLIPPED — β-endorphin/MOR presynaptically
+    //   inhibits GABA release, the classic disinhibition mechanism
+    //   (Vaughan & Christie, Nature 1997; Capogna et al., J Physiol 1993);
+    //   the old +0.10 had the sign backwards.
+    // ACh→GABA (+0.10): SIGN FLIPPED — α4β2* nAChRs tonically drive GABA
+    //   release in cortex/striatum/hippocampus (McClure-Begley et al.;
+    //   Alkondon & Albuquerque, 2008); the old -0.10 had the sign
+    //   backwards.
+    // ECB→GABA (-0.15): CB1-mediated DSI — presynaptic GABA suppression
+    //   is the best-known ECB effect (Kano et al., Physiol Rev 2009);
+    //   raised from -0.10.
+    // ADN→GABA (-0.05): A1 presynaptically inhibits GABA release; A2A
+    //   excites VLPO GABA neurons — net weak negative (Arrigoni/
+    //   Chamberlin) (was +0.10 — sign flipped).
     [
-        -0.10, 0.10, -0.10, -0.10, 0.00, 0.10, -0.10, 0.10, 0.10, -0.10, 0.10, 0.10, -0.10, 0.00,
-        0.00, -0.10, -0.10, 0.10,
+        -0.10, 0.10, -0.10, 0.10, 0.00, 0.15, -0.10, 0.15, -0.15, -0.10, -0.05, 0.10, -0.15, 0.05,
+        0.10, -0.05, -0.10, 0.10,
     ],
     // GLU →  how others affect glutamate
-    // GABA→GLU (-0.30): THE primary inhibitory brake. This is the
-    //   strongest coupling in the matrix, reflecting that GABA is the
-    //   brain's main mechanism for controlling glutamatergic excitation.
-    //   Glutamate is ~1000× more concentrated than monoamines; its
-    //   regulation requires strong inhibition.
-    // All other couplings weak (0.10) — modulatory, not driving.
+    // GABA→GLU (-0.30): THE primary inhibitory brake — the strongest
+    //   coupling in the matrix. GABA is the brain's main mechanism for
+    //   controlling glutamatergic excitation; glutamate is ~1000× more
+    //   concentrated than monoamines, so its regulation requires strong
+    //   inhibition.
+    // ADN→GLU (-0.15): A1R strongly inhibits evoked glutamate release
+    //   presynaptically across cortex/hippocampus/spinal cord
+    //   (Correia-de-Sá et al.; Latini & Pedata) (was 0 — the biggest
+    //   single addition: A1 is a constitutive brake on GLU release).
+    // ECB→GLU (-0.15): CB1 DSE presynaptic glutamate suppression (Kano
+    //   et al., Physiol Rev 2009; Kofalvi, EJN 2007) (raised from -0.10).
+    // GLU→GABA feedback: GLU drives GABA up (see GABA row) which then
+    //   suppresses GLU — the E/I axis.
+    // SRT→GLU (+0.10): SIGN FLIPPED — 5-HT2A raises glutamatergic EPSCs
+    //   on PFC L5 pyramidal cells (Aghajanian & Marek, Brain Res 1999;
+    //   Béïque et al., PNAS 2007); the old -0.10 had the sign backwards.
+    // DA→GLU (-0.10): SIGN FLIPPED — D2R on corticostriatal terminals
+    //   presynaptically inhibits GLU release ~50% (Maura et al., 1988;
+    //   Bamford et al., 2004); the old +0.10 had the sign backwards.
+    // NE→GLU (+0.10): α1-adrenoceptor induces EPSCs in PFC L5 pyramidal
+    //   cells — parallels 5-HT2A (Marek & Aghajanian, JPET 1999).
+    // ACh→GLU (+0.10): nicotinic/muscarinic presynaptic facilitation of
+    //   glutamate release.
+    // OXY→GLU (-0.10): OTR → interneuron GABA → GABAB suppresses
+    //   excitatory transmission (lateral amygdala; J Neurophysiol 2020).
+    // END→GLU (-0.10): MOR presynaptically inhibits glutamate release
+    //   (PAG, some forebrain; Vaughan & Christie, 1997).
+    // BDNF→GLU (+0.10): BDNF enhances glutamate release/AMPAR
+    //   transmission (Lessmann; Carvalho et al.).
+    // OX→GLU (+0.10): orexins increase presynaptic glutamate release
+    //   probability (VTA; Borgland et al., EJN 2008).
+    // EPI→GLU (+0.10): β-adrenergic/catecholamine enhancement of
+    //   presynaptic glutamate release (CeA; Silberman lab).
+    // MEL→GLU (-0.10): melatonin reduces glutamate release/excitability.
+    // CORT→GLU (+0.05): acute glucocorticoid non-genomic rise in
+    //   glutamate release probability (Karst & Joëls) (was 0).
+    // HIST→GLU (+0.05): H1 excitatory on pyramidal neurons countered by
+    //   H3 heteroreceptor inhibition of GLU release — net small
+    //   (Haas & Panula, 2003) (was +0.10, lowered).
+    // CRH→GLU (+0.05): CRF increases sEPSC frequency/presynaptic
+    //   glutamate release (CeA; Silberman lab) (was 0).
+    // VP→GLU (0.00): weak/indirect only.
     [
-        0.10, -0.10, 0.10, 0.10, -0.30, 0.00, 0.00, -0.10, -0.10, 0.10, 0.00, 0.10, -0.10, 0.00,
-        0.00, 0.10, 0.10, -0.10,
+        -0.10, 0.10, 0.10, 0.10, -0.30, 0.00, 0.05, -0.10, -0.10, 0.05, -0.15, 0.10, -0.15, 0.00,
+        0.05, 0.10, 0.10, -0.10,
     ],
     // CORT → how others affect cortisol
-    // ALL positive couplings removed. Cortisol is produced ONLY by the
-    // HPA cascade (CRH→ACTH→CORT), which is maturation-gated (SHRP).
-    // The coupling matrix only has suppressive feedback — the signals
-    // that tell cortisol to stop (GABA, oxytocin, endorphin, BDNF,
-    // ECB). This prevents the death spiral where normal arousal
-    // drives cortisol through the coupling matrix, bypassing the HPA gate.
-    // SRT→CORT (0.00): serotonin is not a cortisol brake — 5-HT
-    //   *activates* the HPA axis (5-HT2C depolarizes PVN CRH neurons;
-    //   see the CRH row). The previous -0.10 had the sign backwards.
+    // Production is owned by the HPA cascade (CRH→ACTH→CORT), which is
+    // maturation-gated (SHRP). The matrix carries only documented
+    // suppressive feedback plus two weak documented exceptions:
+    // OX→CORT (+0.10): orexin-A directly stimulates cortisol from
+    //   adrenocortical cells via OX1-R/adenylyl cyclase — a true
+    //   extra-ACTH pathway (Spinazzi et al., JCEM 2001).
+    // BDNF→CORT (+0.05): central BDNF activates HPA — icv BDNF raises
+    //   ACTH/corticosterone (Givalois et al., Endocrinology 2004);
+    //   SIGN FLIPPED from -0.10, kept weak.
+    // GABA→CORT (-0.15): tonic GABAergic inhibition of PVN CRH neurons;
+    //   GABA antagonists raise corticosterone (Endocrinology 118:360,
+    //   1986) (raised from -0.10).
+    // OXY→CORT (-0.10): oxytocin attenuates HPA responses to stress
+    //   (Neumann; Uvnäs-Moberg reviews).
+    // END→CORT (-0.10): opioids inhibit CRH/HPA axis.
+    // ECB→CORT (-0.10): endocannabinoids tonically restrain HPA; CB1 KO/
+    //   withdrawal elevates corticosterone (Hill & Tasker, Endocrinology
+    //   2012).
+    // MEL→CORT (-0.10): mt1 receptors on primate adrenal cortex directly
+    //   inhibit ACTH-stimulated cortisol (Torres-Farfan et al., JCEM
+    //   2003) (was 0 — direct adrenal effect).
+    // ADN→CORT (-0.05): adenosine antagonist caffeine raises cortisol →
+    //   endogenous adenosine mildly restrains the axis — weak (was 0).
+    // SRT→CORT (0.00): 5-HT activates HPA via CRH/ACTH upstream —
+    //   represented in the CRH row (SRT→CRH +0.10); a direct entry
+    //   would double-count and bypass the maturation gate.
+    // NE/EPI/GLU/ACh/HIST→CORT (0.00): act upstream through the gated
+    //   cascade; direct entries would bypass SHRP.
+    // DA/OXY-self/VP/CRH/OX-self (0.00): no documented direct mechanism.
     [
-        0.00, 0.00, 0.00, 0.00, -0.15, 0.00, 0.00, -0.10, -0.10, 0.00, 0.00, -0.10, -0.10, 0.00,
-        0.00, 0.00, 0.00, 0.00,
+        0.00, 0.00, 0.00, 0.00, -0.15, 0.00, 0.00, -0.10, -0.10, 0.00, -0.05, 0.05, -0.10, 0.00,
+        0.00, 0.10, 0.00, -0.10,
     ],
     // OXY →  how others affect oxytocin
-    // CORT→OXY (-0.10): stress suppresses social bonding.
-    // VP→OXY (+0.10): reciprocal social neuropeptide interaction.
-    // END→OXY (+0.10): opioid-oxytocin interaction (weak to prevent
-    //   mutual collapse feedback loop).
-    // All other couplings weak (0.10) — volume transmission.
+    // GLU→OXY (+0.20): glutamate is THE excitatory driver of OT burst
+    //   firing/release — AMPA-mediated, synergizes with NE (Parker &
+    //   Crowley, Endocrinology 1993) (was 0 — biggest OXY omission).
+    // DA→OXY (+0.10): dopamine facilitates OT release.
+    // SRT→OXY (+0.10): 5-HT stimulates OT secretion; SSRI→OT.
+    // NE→OXY (+0.10): SIGN FLIPPED — α1-adrenergic input excites
+    //   magnocellular OT neurons, obligatory for the milk-ejection
+    //   burst (Daftary et al., J Neurosci 1998; Crowley & Armstrong,
+    //   Endocrinology 1993); the old -0.10 had the sign backwards.
+    // GABA→OXY (+0.10): normally inhibitory, but GABA becomes excitatory
+    //   on OT neurons in lactation — kept weak positive (Brussaard et
+    //   al.; Israel et al.).
+    // VP→OXY (+0.10): VP/OT cross-excitation in the magnocellular
+    //   system.
+    // BDNF→OXY (+0.10): BDNF supports magnocellular plasticity; modest
+    //   evidence for release.
+    // ACh→OXY (+0.05): nicotinic cholinergic stimulation of OT/AVP
+    //   release — weak (was 0).
+    // HIST→OXY (+0.05): central histamine stimulates OT secretion —
+    //   weak (Kjaer et al.) (was 0).
+    // CORT→OXY (-0.10): glucocorticoids inhibit OT secretion
+    //   (dexamethasone blocks osmotic OT release, partly via CB1 —
+    //   Ruginsk et al., 2012).
+    // END→OXY (-0.10): SIGN FLIPPED — endogenous opioids tonically
+    //   suppress OT release at neural-lobe terminals; naloxone raises OT
+    //   up to 90% (Bicknell & Leng, Endocrinology 1988); the old +0.10
+    //   had the sign backwards.
+    // ECB→OXY (-0.10): CB1 activation inhibits OT release (THC suppresses
+    //   milk ejection); CB1 mediates glucocorticoid inhibition of OT
+    //   (Tasker lab, Endocrinology 2004) (was 0).
+    // ADN→OXY (0.00), CRH→OXY (0.00), OX→OXY (0.00), EPI→OXY (0.00),
+    //   MEL→OXY (0.00): no documented direct mechanism.
     [
-        0.10, 0.10, -0.10, 0.00, 0.10, 0.00, -0.10, 0.00, 0.10, 0.00, 0.00, 0.10, 0.00, 0.10, 0.00,
-        0.00, 0.00, 0.00,
-    ],
-    // END →  how others affect endorphin
-    // CORT→END (-0.10): stress suppresses endogenous opioids.
-    // OXY→END (+0.10): opioid-oxytocin interaction (weak).
-    // GABA→END (+0.10): relaxation promotes endorphin.
-    // GLU→END (-0.10): excitatory drive reduces endorphin.
-    [
-        0.10, 0.10, -0.10, 0.00, 0.10, -0.10, -0.10, 0.10, 0.00, 0.00, 0.00, 0.10, 0.00, 0.00,
+        0.10, 0.10, 0.10, 0.05, 0.10, 0.20, -0.10, 0.00, -0.10, 0.05, 0.00, 0.10, -0.10, 0.10,
         0.00, 0.00, 0.00, 0.00,
     ],
-    // HIST → how others affect histamine
-    // GABA→HIST (-0.10): inhibition of histaminergic tuberomammillary
-    //   nucleus.
-    // MEL→HIST (-0.10): sleep suppression of wake center.
-    // Arousal mutual excitation (NE, OX) kept weak (0.10).
+    // END →  how others affect endorphin
+    // CRH→END (+0.20): CRH is the primary secretagogue for pituitary/
+    //   hypothalamic β-END — dose-dependent sustained release (Margioris
+    //   et al., Neuroendocrinology 1992) (was 0 — biggest END addition;
+    //   complements the ACTH→POMC drive already modeled).
+    // SRT→END (+0.10): 5-HT stimulates β-END release.
+    // OXY→END (+0.10): oxytocin stimulates β-END release.
+    // VP→END (+0.10): AVP potently stimulates hypothalamic/pituitary
+    //   β-END release; required for the full CRH effect (Burns et al.,
+    //   Endocrinology 1989) (was 0).
+    // NE→END (+0.05): SIGN FLIPPED — β-adrenergic agonists stimulate
+    //   β-END secretion from melanotrophs (isoprenaline-stimulated
+    //   release canonical; Stack & Surprenant, J Physiol 1991); the old
+    //   -0.10 had the sign backwards — weak positive.
+    // GLU→END (+0.05): SIGN FLIPPED — glutamatergic input to arcuate POMC
+    //   neurons is excitatory; the old -0.10 had the sign backwards —
+    //   weak.
+    // HIST→END (+0.05): histamine stimulates ACTH/β-END secretion —
+    //   weak (Kjaer et al.) (was 0).
+    // BDNF→END (+0.05): β-endorphin/exercise-opioid pathway correlates
+    //   with BDNF — weak/indirect (lowered from +0.10).
+    // ECB→END (+0.05): cannabinoids increase β-END release — part of
+    //   cannabinoid analgesia — weak (was 0).
+    // CORT→END (-0.10): glucocorticoid negative feedback on POMC.
+    // DA→END (-0.10): SIGN FLIPPED — dopamine tonically inhibits β-END:
+    //   D2 on intermediate-lobe melanotrophs; haloperidol raises plasma
+    //   β-END, quinpirole cuts secretion 55% (Farah et al.,
+    //   Endocrinology 1982; Stack & Surprenant, 1991); the old +0.10 had
+    //   the sign backwards.
+    // GABA→END (-0.10): SIGN FLIPPED — GABAergic mechanisms inhibit
+    //   resting and stress-stimulated β-END; bicuculline raises,
+    //   muscimol blocks (Petraglia et al., Endocrinology 1986); the old
+    //   +0.10 had the sign backwards.
+    // ADN→END (0.00), ACh→END (0.00), OX→END (0.00), EPI→END (0.00),
+    //   MEL→END (0.00): insufficient evidence.
+    // Note: MOR autoreceptor negative feedback (END→END) is real but the
+    //   matrix skips i==j — not representable here.
     [
-        0.10, -0.10, 0.10, 0.10, -0.10, 0.10, 0.00, 0.00, -0.10, 0.00, 0.00, 0.00, 0.00, 0.00,
-        0.00, 0.10, 0.00, -0.10,
+        -0.10, 0.10, 0.05, 0.00, -0.10, 0.05, -0.10, 0.10, 0.00, 0.05, 0.00, 0.05, 0.05, 0.10,
+        0.20, 0.00, 0.00, 0.00,
+    ],
+    // HIST → how others affect histamine
+    // OX→HIST (+0.20): direct OX2R excitation of TMN is the canonical
+    //   orexin→arousal pathway; OX2R rescue in TMN rescues wakefulness
+    //   (Eriksson et al., EJN 2001; Yamanaka et al., 2002; Mochizuki et
+    //   al., PNAS 2011) (raised from +0.10 — dominant TMN drive).
+    // GABA→HIST (-0.15): GABAergic VLPO/galanin input is the principal
+    //   off-switch for TMN during sleep (Sherin et al., Science 1996)
+    //   (raised from -0.10).
+    // ADN→HIST (-0.15): A1R on TMN histaminergic neurons suppresses
+    //   histamine release and promotes NREM sleep; caffeine works partly
+    //   here (Oishi et al., PNAS 2008) (was 0 — major gap).
+    // NE→HIST (+0.10): α1-adrenergic excitation of TMN neurons.
+    // ACh→HIST (+0.10): cholinergic excitation of wake-active TMN.
+    // GLU→HIST (+0.10): excitatory drive to TMN.
+    // SRT→HIST (-0.10): 5-HT restrains TMN firing.
+    // MEL→HIST (-0.10): melatonin suppresses histaminergic wake drive.
+    // DA→HIST (+0.05): weak/modulatory — lowered from +0.10.
+    // CORT→HIST (-0.05): glucocorticoids suppress histamine synthesis/
+    //   release — weak-moderate (was 0).
+    // END→HIST (-0.05): opioid sedation correlates with reduced
+    //   histaminergic tone — weak (lowered from -0.10).
+    // ECB→HIST (+0.05): CB1 agonists increase TMN histamine release —
+    //   demonstrated (Cenni et al., EJN 2006) (was 0).
+    // CRH→HIST (+0.05): stress/CRH raises brain histamine release —
+    //   weak-moderate (was 0).
+    // OXY→HIST (0.00), VP→HIST (0.00), EPI→HIST (0.00): no documented
+    //   direct mechanism.
+    [
+        0.05, -0.10, 0.10, 0.10, -0.15, 0.10, -0.05, 0.00, -0.05, 0.00, -0.15, 0.00, 0.05, 0.00,
+        0.05, 0.20, 0.00, -0.10,
     ],
     // ADN →  how others affect adenosine
     // ALL couplings zero: adenosine's level is owned by the dedicated
     // sleep-pressure mechanism (saturating Process-S accumulation
     // during wakefulness, glymphatic clearance during sleep), which the
-    // generic update skips unconditionally. Activity→adenosine drive is
-    // already carried by the arousal-scaled accumulation rate — direct
-    // level coupling has no restoring force to balance it and
-    // integrated unboundedly to the 1.0 clamp under sustained wake,
-    // sagging basal-forebrain ACh through the A1 mechanism.
+    // generic update skips unconditionally. Literature confirms no
+    // chemical in the set gates adenosine release directly — extracellular
+    // adenosine arises from activity/metabolism-driven ATP breakdown
+    // (ectonucleotidases) and ENTs, exactly what the arousal-scaled
+    // accumulation already models. CORT→ADN (+0.05) was considered —
+    // glucocorticoids enhance astrocytic ATP release (Koyanagi et al.,
+    // Nat Commun 2017) — but it double-counts the activity pathway;
+    // left at 0.
     [
         0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00,
         0.00, 0.00, 0.00,
     ],
     // BDNF → how others affect BDNF
-    // SRT→BDNF (+0.10): the antidepressant mechanism — serotonin is a
-    //   primary BDNF supporter. SSRIs raise SRT → raise BDNF →
-    //   neuroplasticity → depression recovery.
+    // GLU→BDNF (+0.15): the canonical driver — activity-dependent BDNF
+    //   expression/secretion via NMDA/AMPA/mGluR → Ca²⁺ → CaMK/MAPK/
+    //   CREB (promoter IV) (raised from +0.10).
     // CORT→BDNF (-0.20): chronic stress suppresses BDNF — THE key
     //   mechanism by which stress impairs learning and memory.
-    // All other couplings weak (0.10) — trophic support.
+    //   Corticosterone downregulates BDNF mRNA; GR–TrkB interaction
+    //   disrupts BDNF signaling (Numakawa et al., PNAS 2009).
+    // SRT→BDNF (+0.10): the antidepressant mechanism — serotonin is a
+    //   primary BDNF supporter. SSRIs raise SRT → raise BDNF →
+    //   neuroplasticity → depression recovery; fluoxetine effect
+    //   abolished by CREB ablation.
+    // NE→BDNF (+0.10): desipramine (NRI) increases BDNF mRNA in
+    //   cortex/hippocampus, reversing corticosterone suppression.
+    // DA→BDNF (+0.10): activity/D1-Ca²⁺-CREB coupling — weaker direct
+    //   evidence than GLU/5-HT but reasonable.
+    // ACh→BDNF (+0.10): muscarinic Gq → Ca²⁺/CREB; cholinergic
+    //   enhancement of BDNF documented in hippocampal plasticity.
+    // OXY→BDNF (+0.10): oxytocin→TrkB/BDNF facilitation in social/
+    //   hippocampal plasticity — moderate.
+    // GABA→BDNF (-0.05): adult GABA is inhibitory → reduces
+    //   activity-dependent BDNF; the depolarizing-GABA→BDNF pathway
+    //   exists only in development (Berninger et al., Development 1995)
+    //   (was 0).
+    // END→BDNF (+0.05): β-endorphin/exercise-opioid pathway correlates
+    //   with BDNF — weak/indirect (lowered from +0.10).
+    // MEL→BDNF (+0.05): melatonin restores hippocampal BDNF and
+    //   reverses sleep-deprivation loss (Zhang et al.; PMC4992538)
+    //   (was 0).
+    // HIST→BDNF (0.00), ADN→BDNF (0.00), ECB→BDNF (0.00), VP→BDNF
+    //   (0.00), CRH→BDNF (0.00), OX→BDNF (0.00), EPI→BDNF (0.00): no
+    //   documented direct regulation.
     [
-        0.10, 0.10, 0.10, 0.10, 0.00, 0.10, -0.20, 0.10, 0.10, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00,
-        0.00, 0.00, 0.00,
+        0.10, 0.10, 0.10, 0.10, -0.05, 0.15, -0.20, 0.10, 0.05, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00,
+        0.00, 0.00, 0.05,
     ],
     // ECB → how others affect endocannabinoids
-    // Endocannabinoids are synthesized on demand from postsynaptic
-    // activity. DA (reward), GABA/GLU (neural activity), cortisol
-    // (stress dampening), and OX (Gq/11-coupled orexin receptors;
-    // Haj-Dahmane & Shen, 2005) all stimulate ECB release.
+    // eCB synthesis is on-demand from postsynaptic depolarization
+    // (Ca²⁺ → NAPE-PLD for AEA; Gq→PLCβ→DAG→DAGLα for 2-AG). Any
+    // Gq-coupled receptor on the postsynaptic cell drives 2-AG
+    // production — that is the coupling logic:
+    // GLU→ECB (+0.15): group I mGluR (Gq) → PLC → 2-AG via DAGLα; NMDA
+    //   Ca²⁺ → AEA — best-documented chemical trigger (Jung et al.,
+    //   2005/2007) (raised from +0.10).
+    // ACh→ECB (+0.10): muscarinic (Gq) activation evokes 2-AG-mediated
+    //   retrograde suppression (Straiker & Mackie, 2007) (was 0).
+    // NE→ECB (+0.10): α1-adrenergic (Gq) receptors elevate 2-AG (Turu et
+    //   al., 2009) (was 0).
+    // DA→ECB (+0.10): D2 activation enhances striatal eCB release —
+    //   required for eCB-LTD/LTP (Giuffrida et al., 1999; Kreitzer &
+    //   Malenka, 2007).
+    // CORT→ECB (+0.10): membrane glucocorticoid receptor rapidly recruits
+    //   eCB synthesis/release — fast negative feedback on PVN (Di et al.).
+    // OX→ECB (+0.10): OX1R (Gq/PLC/DAGL) directly triggers 2-AG synthesis;
+    //   CB1–OX1 heteromers documented (Ho et al., 2011).
+    // OXY→ECB (+0.05): oxytocin triggers eCB release from magnocellular
+    //   neurons → retrograde EPSC inhibition — weak (Hirasawa et al.)
+    //   (was 0).
+    // VP→ECB (+0.05): V1 receptors (Gq) elevate 2-AG — weak (Turu et al.,
+    //   2009) (was 0).
+    // GABA→ECB (-0.05): SIGN FLIPPED — GABA hyperpolarizes the
+    //   postsynaptic cell → lowers Ca²⁺ → less eCB synthesis; no
+    //   mechanism for GABA promoting eCB production (the documented
+    //   direction is eCB→GABA via CB1 DSI); the old +0.10 had the sign
+    //   backwards.
+    // SRT→ECB (0.00), END→ECB (0.00), HIST→ECB (0.00), ADN→ECB (0.00),
+    //   BDNF→ECB (0.00), CRH→ECB (0.00), EPI→ECB (0.00), MEL→ECB (0.00):
+    //   no documented effect on eCB synthesis.
     [
-        0.10, 0.00, 0.00, 0.00, 0.10, 0.10, 0.10, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00,
+        0.10, 0.00, 0.10, 0.10, -0.05, 0.15, 0.10, 0.05, 0.00, 0.00, 0.00, 0.00, 0.00, 0.05, 0.00,
         0.10, 0.00, 0.00,
     ],
     // VP → how others affect vasopressin
-    // OXY→VP (+0.10): reciprocal social neuropeptide bonding.
-    // CORT→VP (+0.10): stress activates vasopressin (HPA co-activation).
-    // EPI→VP (+0.10): sympathetic co-activation.
+    // GLU→VP (+0.15): glutamate is the dominant excitatory afferent to
+    //   SON/PVN magnocellular neurons; drives AVP release during osmotic
+    //   challenge (PMC3852704) (was 0 — biggest VP addition).
+    // HIST→VP (+0.15): histamine (H1+H2) stimulates AVP secretion;
+    //   dehydration-induced AVP release depends on hypothalamic
+    //   histaminergic neurons (Endocrinology 1994) (was 0).
+    // GABA→VP (-0.15): GABA-A/GABA-B inhibition of vasopressin MNCs;
+    //   mediates baroreceptor suppression; preferentially inhibits AVP
+    //   vs OT neurons (Li & Stern, J Neuroendocrinol 2004) (was 0).
+    // DA→VP (+0.10): dopamine releases AVP dose-dependently from
+    //   hypothalamus (Wagner et al., 1978).
+    // SRT→VP (+0.10): 5-HT increases AVP mRNA in PVN and plasma AVP —
+    //   mediates the vasopressin stress response (Jørgensen et al., J
+    //   Neuroendocrinol 2003; Vacher et al., J Neurosci 2002) (was 0).
+    // NE→VP (+0.10): NE/EPI icv stimulate AVP release (partly via
+    //   histaminergic intermediates) — classic AVP drive (Endocrinology
+    //   140:3713, 1999) (was 0).
+    // ACh→VP (+0.10): acetylcholine stimulates AVP release at
+    //   hypothalamic/pituitary levels — cholinergic osmosensory pathway
+    //   (Wagner et al., J Endocrinol Invest) (was 0).
+    // EPI→VP (+0.10): E stimulates AVP secretion centrally
+    //   (Endocrinology 140:3713).
+    // CORT→VP (-0.15): SIGN FLIPPED — glucocorticoid negative feedback
+    //   selectively suppresses parvocellular AVP transcription, more
+    //   sensitive than CRH; stress-induced corticosterone rapidly
+    //   inhibits AVP hnRNA (Kovacs et al.; PMC6772698); the old +0.10 had
+    //   the sign backwards.
+    // OXY→VP (+0.05): AVP and OXY are made by separate MNC populations;
+    //   OT's paracrine effect on AVP MNCs is weaker/mixed — lowered from
+    //   +0.10.
+    // END→VP (0.00), ADN→VP (0.00), BDNF→VP (0.00), ECB→VP (0.00),
+    //   CRH→VP (0.00 — parvocellular co-secretion is already covered by
+    //   the dedicated VASOPRESSIN_CRH_DRIVE term), OX→VP (0.00),
+    //   MEL→VP (0.00): no documented direct mechanism.
     [
-        0.10, 0.00, 0.00, 0.00, 0.00, 0.00, 0.10, 0.10, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00,
+        0.10, 0.10, 0.10, 0.10, -0.15, 0.15, -0.15, 0.05, 0.00, 0.15, 0.00, 0.00, 0.00, 0.00, 0.00,
         0.00, 0.10, 0.00,
     ],
     // CRH → how others affect CRH
-    // Positive couplings removed except the one documented excitatory
-    // input: SRT→CRH (+0.10). Serotonin depolarizes PVN CRH neurons
-    // via 5-HT2C — ~half of CRH neurons coexpress the receptor, and
-    // 5-HT2C knockout blunts 5-HT-evoked CRH/corticosterone release
-    // (Heisler et al., J Neurosci 2007); 5-HT1A/2A agonists raise
-    // corticosterone, as do SSRIs acutely. Deviation-gated, so only
-    // elevated serotonergic drive engages it. Otherwise CRH is
-    // produced by the stress detection mechanism (emotional
-    // regulator), with suppressive feedback from GABA, cortisol
-    // (negative feedback), oxytocin, and ECB.
+    // PVN CRH neurons receive massive glutamatergic and noradrenergic
+    // drive — the literature reweighting adds the documented excitatory
+    // inputs (all deviation-gated, so only suprabasal arousal engages
+    // them) while keeping the suppressive feedback:
+    // GLU→CRH (+0.15): glutamate is the dominant fast excitatory drive
+    //   to PVN CRH neurons (was 0 — biggest CRH addition).
+    // NE→CRH (+0.15): α1-adrenergic excitation of PVN CRH neurons —
+    //   canonical stress drive (Daftary et al., J Neurosci 1998) (was 0).
+    // SRT→CRH (+0.10): serotonin depolarizes PVN CRH neurons via 5-HT2C
+    //   — ~half of CRH neurons coexpress the receptor, and 5-HT2C
+    //   knockout blunts 5-HT-evoked CRH/corticosterone release (Heisler
+    //   et al., J Neurosci 2007); 5-HT1A/2A agonists raise
+    //   corticosterone, as do SSRIs acutely.
+    // ACh→CRH (+0.10): cholinergic activation of the HPA axis — nicotinic
+    //   stimulation reliably raises CRH/corticosterone (was 0).
+    // HIST→CRH (+0.10): histamine (H1) stimulates ACTH/corticosterone
+    //   via PVN — moderate (Kjaer et al.) (was 0).
+    // OX→CRH (+0.10): orexin-A activates PVN CRH neurons — stress→arousal
+    //   pathway (was 0).
+    // VP→CRH (+0.05): AVP potentiates CRH action at the pituitary (V1b)
+    //   via parvocellular co-secretion — weak direct level coupling
+    //   (was 0).
+    // GABA→CRH (-0.15): tonic GABAergic inhibition of PVN CRH neurons;
+    //   GABA antagonists raise corticosterone (Endocrinology 118:360,
+    //   1986) (raised from -0.10).
+    // CORT→CRH (-0.10): glucocorticoid negative feedback on PVN CRH
+    //   neurons.
+    // OXY→CRH (-0.10): oxytocin attenuates HPA — PVN OXT inhibits CRH
+    //   release (Neumann; Uvnäs-Moberg reviews).
+    // END→CRH (-0.10): opioids inhibit CRH release — HPA suppression
+    //   (was 0).
+    // ECB→CRH (-0.10): endocannabinoids tonically restrain HPA; CB1 on
+    //   PVN (Hill & Tasker, Endocrinology 2012).
+    // ADN→CRH (-0.05): A1 agonist abolishes CRH release in vitro — weak
+    //   inhibitory tone (was 0).
+    // MEL→CRH (-0.05): melatonin suppresses CRH — weak/indirect (was 0).
+    // DA→CRH (0.00), BDNF→CRH (0.00), EPI→CRH (0.00): no documented
+    //   direct mechanism.
     [
-        0.00, 0.10, 0.00, 0.00, -0.10, 0.00, -0.10, -0.10, 0.00, 0.00, 0.00, 0.00, -0.10, 0.00,
-        0.00, 0.00, 0.00, 0.00,
+        0.00, 0.10, 0.15, 0.10, -0.15, 0.15, -0.10, -0.10, -0.10, 0.10, -0.05, 0.00, -0.10, 0.05,
+        0.00, 0.10, 0.00, -0.05,
     ],
     // OX (orexin) → how others affect orexin
-    // GABA→OX (-0.10): VLPO sleep-promoting neurons inhibit orexin.
-    // ADN→OX (-0.10): adenosine inhibits orexin neurons via A1 (the
-    //   sleep switch; Liu & Gao 2007).
-    // The catecholamines all directly HYPERPOLARIZE orexin neurons via
-    //   α2-adrenoceptors (NA, DA, and adrenaline alike — Li & van den
-    //   Pol, J Neurosci 2005; Yamanaka et al., J Neurophysiol 2006):
-    //   NE→OX (-0.10), DA→OX (-0.10), EPI→OX (-0.10). The arousal
-    //   loop is therefore negative feedback — orexin excites LC/TMN/
-    //   raphe (see their rows), and the catecholamines released
-    //   feed back to inhibit the orexin neurons. The previous
-    //   +0.10 "mutual excitation" had the sign backwards; a
-    //   reciprocal +/+ loop would also be unstable.
-    // HIST→OX (0.00): TMN histamine has no measurable effect on
-    //   orexin neurons (SLEEP 2019, zsy183) — orexin excites the
-    //   TMN (OX2R), not the reverse.
-    // SRT→OX (-0.10): serotonin inhibits orexin neurons via 5-HT1A
-    //   (Muraki et al., 2004) — promotes sleep onset.
-    // MEL→OX (-0.10): melatonin pushes the sleep-wake switch toward sleep.
-    // ECB→OX (-0.10): stress reduction.
+    // CRH→OX (+0.15): CRF-R1 directly depolarizes orexin neurons —
+    //   stress→arousal pathway (Watanabe et al.; Fekete et al.) (was 0 —
+    //   strongest new OX drive).
+    // GLU→OX (+0.15): glutamatergic excitation of orexin neurons —
+    //   arousal drive (raised from +0.10).
+    // OXY→OX (+0.10): oxytocin directly depolarizes orexin neurons —
+    //   reciprocal social/arousal loop (Yamanaka et al., 2006) (was 0).
+    // ACh→OX (+0.10): cholinergic excitation of orexin neurons —
+    //   arousal.
+    // VP→OX (+0.10): AVP excites orexin neurons — arousal/stress.
+    // GABA→OX (-0.15): VLPO sleep-promoting GABA/galanin neurons are the
+    //   principal inhibitory input — the sleep switch (Saper et al.)
+    //   (raised from -0.10).
+    // NE→OX (-0.15): α2-adrenoceptor hyperpolarization of orexin neurons
+    //   — raised from -0.10 (Li & van den Pol, J Neurosci 2005).
+    // EPI→OX (-0.15): α2-adrenoceptor hyperpolarization, same as NE —
+    //   adrenaline is the most potent α2 agonist among the catecholamines
+    //   here (raised from -0.10).
+    // DA→OX (-0.10): catecholamines HYPERPOLARIZE orexin neurons via
+    //   α2-adrenoceptors (Li & van den Pol, J Neurosci 2005; Yamanaka et
+    //   al., J Neurophysiol 2006) — the arousal loop is negative feedback.
+    // SRT→OX (-0.10): serotonin inhibits orexin neurons via 5-HT1A —
+    //   promotes sleep onset (Muraki et al., 2004).
+    // ADN→OX (-0.10): adenosine inhibits orexin neurons via A1 — the
+    //   sleep switch (Liu & Gao, 2007).
+    // ECB→OX (-0.10): stress reduction / CB1 modulation of orexin.
+    // MEL→OX (-0.10): melatonin pushes the sleep-wake switch toward
+    //   sleep.
+    // CORT→OX (0.00): literature shows glucocorticoids do NOT suppress
+    //   orexin — they increase prepro-orexin mRNA; no coupling.
+    // HIST→OX (0.00): TMN histamine has no measurable effect on orexin
+    //   neurons (SLEEP 2019, zsy183) — orexin excites the TMN (OX2R),
+    //   not the reverse.
+    // END→OX (0.00), BDNF→OX (0.00): no documented direct mechanism.
     [
-        -0.10, -0.10, -0.10, 0.10, -0.10, 0.10, 0.00, 0.00, 0.00, 0.00, -0.10, 0.00, -0.10, 0.10,
-        0.00, 0.00, -0.10, -0.10,
+        -0.10, -0.10, -0.15, 0.10, -0.15, 0.15, 0.00, 0.10, 0.00, 0.00, -0.10, 0.00, -0.10, 0.10,
+        0.15, 0.00, -0.15, -0.10,
     ],
     // EPI (epinephrine) → how others affect epinephrine
-    // ACh→EPI (+0.10): preganglionic cholinergic stimulation of adrenal
-    //   medulla — the canonical strong coupling for EPI.
+    // ACh→EPI (+0.30): preganglionic cholinergic stimulation of adrenal
+    //   medulla — THE trigger for catecholamine release (nicotinic
+    //   nAChR on chromaffin cells) (raised from +0.10 — axis-defining).
     // NE→EPI (+0.10): sympathetic chain.
-    // CORT→EPI (+0.10): PNMT enzyme induction.
-    // CRH→EPI (+0.10): sympathetic stress pathway.
-    // OX→EPI (+0.10): sympathetic activation.
+    // GLU→EPI (+0.10): excitatory drive to preganglionic sympathetic
+    //   neurons.
+    // CORT→EPI (+0.10): PNMT enzyme induction — glucocorticoids induce
+    //   phenylethanolamine N-methyltransferase.
+    // CRH→EPI (+0.10): sympathetic stress pathway — CRH activates
+    //   adrenal/sympathetic outflow.
+    // OX→EPI (+0.10): orexin drives sympathetic activation → adrenal
+    //   medulla.
+    // VP→EPI (+0.10): AVP potentiates sympathetic/catecholamine release.
+    // HIST→EPI (+0.05): histamine stimulates catecholamine release —
+    //   weak (was 0).
+    // ADN→EPI (-0.10): A2b/A1 adenosine inhibits adrenal medullary
+    //   catecholamine release (was 0).
+    // DA→EPI (-0.05): D2 autoreceptors on chromaffin cells inhibit
+    //   catecholamine release — weak (was 0).
+    // SRT→EPI (-0.05): 5-HT inhibits adrenal medullary catecholamine
+    //   release via 5-HT1 — weak inhibitory (was 0; sign corrected —
+    //   5-HT is inhibitory at the chromaffin cell, not excitatory).
+    // MEL→EPI (-0.05): melatonin suppresses catecholamine release —
+    //   weak pineal-sympathetic antagonism (was 0).
+    // OXY→EPI (0.00), END→EPI (0.00), BDNF→EPI (0.00), ECB→EPI (0.00):
+    //   no documented direct mechanism.
     [
-        0.00, 0.00, 0.10, 0.10, -0.10, 0.10, 0.10, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.10, 0.10,
-        0.10, 0.00, 0.00,
+        -0.05, -0.05, 0.10, 0.30, -0.10, 0.10, 0.10, 0.00, 0.00, 0.05, -0.10, 0.00, 0.00, 0.10,
+        0.10, 0.10, 0.00, -0.05,
     ],
     // MEL (melatonin) → how others affect melatonin
-    // Melatonin is primarily driven by the circadian oscillator (SCN).
-    // Wake-promoting signals suppress melatonin: cortisol, orexin.
-    // NE→MEL (0.00): at the pinealocyte the sign is the OPPOSITE of
-    //   the old entry — nocturnal sympathetic NE release is the
-    //   obligate drive for melatonin synthesis (SCG β1/α1 → cAMP →
-    //   AANAT; Klein, Ann NY Acad Sci 2007). The model's NE scalar is
-    //   locus-coeruleus arousal NE, a different pool, and the SCN
-    //   envelope already encodes the real drive, so no coupling.
+    // Melatonin is primarily driven by the circadian oscillator (SCN)
+    // via the dedicated secretion/clearance pool. Wake-promoting
+    // signals suppress it:
+    // CORT→MEL (-0.10): glucocorticoids suppress melatonin — stress→
+    //   insomnia.
+    // OX→MEL (-0.10): orexin suppresses melatonin — wake signal.
+    // GABA→MEL (-0.10): functional GABA-A receptors on pinealocytes
+    //   inhibit melatonin synthesis (was 0).
+    // NE→MEL (0.00): at the pinealocyte the sign is the OPPOSITE of the
+    //   old entry — nocturnal sympathetic NE release is the obligate
+    //   drive for melatonin synthesis (SCG β1/α1 → cAMP → AANAT; Klein,
+    //   Ann NY Acad Sci 2007). The model's NE scalar is locus-coeruleus
+    //   arousal NE, a different pool, and the SCN envelope already
+    //   encodes the real drive, so no coupling.
+    // SRT→MEL (0.00): the tryptophan→serotonin→melatonin precursor
+    //   relationship is already carried by the amino-acid capacity gate.
+    // All other sources (0.00): no documented direct mechanism.
     [
-        0.00, 0.00, 0.00, 0.00, 0.00, 0.00, -0.10, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00,
+        0.00, 0.00, 0.00, 0.00, -0.10, 0.00, -0.10, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00,
         -0.10, 0.00, 0.00,
     ],
 ];
@@ -3979,7 +4411,8 @@ impl NeurochemicalVector {
         // axis is never silent in a living body. Scaled by maturation
         // (SHRP blunts the whole axis) and the pituitary gain, exactly
         // like the CRH drive it sits beside.
-        let acth_target = (crh_eff * CRH_TO_ACTH_GAIN + HPA_BASAL_DRIVE * self.hpa_circadian_factor())
+        let acth_target = (crh_eff * CRH_TO_ACTH_GAIN
+            + HPA_BASAL_DRIVE * self.hpa_circadian_factor())
             * maturation
             * pituitary_gain;
         // Exponential approach for time-invariance at the measured
