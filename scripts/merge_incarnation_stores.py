@@ -130,12 +130,15 @@ def merge_concept_archive(
     for name, src in attached:
         before = con.execute("SELECT COUNT(*) FROM main.edges").fetchone()[0]
         try:
+            # EXISTS probes, not IN (...) — sqlite otherwise drives the
+            # join from the id sets and probes edges once per
+            # (source × target) pair: 25k² PK lookups, minutes of spin.
             con.execute(
                 f"""INSERT OR IGNORE INTO main.edges
-                    SELECT * FROM {name}.edges
-                    WHERE source != target
-                      AND source IN (SELECT id FROM valid_edge_ids)
-                      AND target IN (SELECT id FROM valid_edge_ids)""",
+                    SELECT e.* FROM {name}.edges e
+                    WHERE e.source != e.target
+                      AND EXISTS (SELECT 1 FROM valid_edge_ids v WHERE v.id = e.source)
+                      AND EXISTS (SELECT 1 FROM valid_edge_ids v WHERE v.id = e.target)""",
             )
         except sqlite3.OperationalError as e:
             print(f"  {src.name}: edges merge failed: {e}")
