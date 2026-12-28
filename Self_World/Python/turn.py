@@ -37,12 +37,17 @@ class Turn:
         timing, t0 = engine._think_setup()
         raw_input = self.user_input
 
-        # Temporal: resolve reference, then comprehend.
+        # Temporal: resolve reference, then comprehend. Each stage
+        # times itself — "comprehend" must not silently absorb the
+        # anaphora pass or _think_setup's bookkeeping.
+        t1 = _time.perf_counter()
         resolved = engine._resolve_anaphora(raw_input)
+        timing["anaphora"] = _time.perf_counter() - t1
+        t1 = _time.perf_counter()
         comprehension, learning_events, prediction, recent_turns = (
             engine._think_comprehend_and_predict(resolved)
         )
-        timing["comprehend"] = _time.perf_counter() - t0
+        timing["comprehend"] = _time.perf_counter() - t1
 
         # Occipital/parietal: perceive. Perception is run on the raw
         # words — anaphora resolution rewrites "you" and would mark

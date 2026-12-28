@@ -440,10 +440,161 @@ fn step_state_dict<'py>(py: Python<'py>, out: &StepState) -> PyResult<Bound<'py,
     Ok(dict)
 }
 
+// ─── Spatial substrate ──────────────────────────────────────────
+//
+// `parietal_lobe/spatial.rs` — the grid field and pure transform
+// group, called from `parietal_lobe/spatial/rust.py`. Grids cross
+// the boundary as nested int lists (row-major), params as an
+// optional dict; ops that can't apply return None rather than
+// raising, matching the Python `Op` contract.
+
+use crate::parietal_lobe::spatial::SpatialGrid;
+use std::collections::HashMap;
+
+fn spatial_param<'py>(
+    params: Option<&'py Bound<'py, PyDict>>,
+    key: &str,
+) -> PyResult<Option<Bound<'py, PyAny>>> {
+    match params {
+        Some(d) => Ok(d.get_item(key)?),
+        None => Ok(None),
+    }
+}
+
+fn spatial_i64(params: Option<&Bound<'_, PyDict>>, key: &str, default: i64) -> PyResult<i64> {
+    match spatial_param(params, key)? {
+        Some(v) if !v.is_none() => v.extract::<i64>(),
+        _ => Ok(default),
+    }
+}
+
+fn spatial_flag(params: Option<&Bound<'_, PyDict>>, key: &str) -> PyResult<bool> {
+    match spatial_param(params, key)? {
+        Some(v) if !v.is_none() => v.extract::<bool>(),
+        _ => Ok(false),
+    }
+}
+
+fn spatial_opt_i64(params: Option<&Bound<'_, PyDict>>, key: &str) -> PyResult<Option<i64>> {
+    match spatial_param(params, key)? {
+        Some(v) if !v.is_none() => Ok(Some(v.extract::<i64>()?)),
+        _ => Ok(None),
+    }
+}
+
+fn spatial_cells(params: Option<&Bound<'_, PyDict>>, key: &str) -> PyResult<Vec<(usize, usize)>> {
+    match spatial_param(params, key)? {
+        Some(v) if !v.is_none() => {
+            let pairs: Vec<(i64, i64)> = v.extract()?;
+            Ok(pairs
+                .into_iter()
+                .map(|(r, c)| (r as usize, c as usize))
+                .collect())
+        }
+        _ => Ok(Vec::new()),
+    }
+}
+
+fn spatial_map(params: Option<&Bound<'_, PyDict>>, key: &str) -> PyResult<HashMap<i64, i64>> {
+    match spatial_param(params, key)? {
+        Some(v) if !v.is_none() => v.extract::<HashMap<i64, i64>>(),
+        _ => Ok(HashMap::new()),
+    }
+}
+
+fn spatial_grid_arg(v: &Bound<'_, PyAny>) -> PyResult<SpatialGrid> {
+    let rows: Vec<Vec<i64>> = v.extract()?;
+    SpatialGrid::new(&rows)
+        .ok_or_else(|| PyValueError::new_err("grid must be non-empty and rectangular"))
+}
+
+#[pyfunction]
+fn spatial_apply(
+    op: &str,
+    grid: Vec<Vec<i64>>,
+    params: Option<&Bound<'_, PyDict>>,
+) -> PyResult<Option<Vec<Vec<i64>>>> {
+    let g = SpatialGrid::new(&grid)
+        .ok_or_else(|| PyValueError::new_err("grid must be non-empty and rectangular"))?;
+    let out = match op {
+        "identity" => Some(g.clone()),
+        "rotate90" => Some(g.rotate90(spatial_i64(params, "turns", 1)? as usize)),
+        "reflect_h" => Some(g.reflect_h()),
+        "reflect_v" => Some(g.reflect_v()),
+        "reflect_diag" => Some(g.reflect_diag()),
+        "scale" => g.scale(spatial_i64(params, "factor", 1)? as usize),
+        "tile" => g.tile(
+            spatial_i64(params, "reps_r", 1)? as usize,
+            spatial_i64(params, "reps_c", 1)? as usize,
+        ),
+        "subgrid" => g.subgrid(
+            spatial_i64(params, "top", 0)? as usize,
+            spatial_i64(params, "left", 0)? as usize,
+            spatial_i64(params, "height", 0)? as usize,
+            spatial_i64(params, "width", 0)? as usize,
+        ),
+        "crop_to_content" => Some(g.crop_to_content(spatial_opt_i64(params, "background")?)),
+        "crop_to_cells" => {
+            let cells = spatial_cells(params, "cells")?;
+            g.crop_to_cells(&cells)
+        }
+        "recolor" => Some(g.recolor(&spatial_map(params, "mapping")?)),
+        "shift" => Some(g.shift(
+            spatial_i64(params, "dr", 0)?,
+            spatial_i64(params, "dc", 0)?,
+            spatial_flag(params, "clamp")?,
+        )),
+        "translate_cells" => Some(g.translate_cells(
+            &spatial_cells(params, "cells")?,
+            spatial_i64(params, "dr", 0)?,
+            spatial_i64(params, "dc", 0)?,
+            spatial_i64(params, "background", 0)?,
+        )),
+        "overlay" => Some(g.overlay(
+            &spatial_cells(params, "cells")?,
+            spatial_i64(params, "value", 0)?,
+        )),
+        "paste" => {
+            let other = match spatial_param(params, "other")? {
+                Some(v) if !v.is_none() => spatial_grid_arg(&v)?,
+                _ => return Err(PyValueError::new_err("paste requires 'other' grid")),
+            };
+            Some(g.paste(
+                &other,
+                spatial_i64(params, "top", 0)? as usize,
+                spatial_i64(params, "left", 0)? as usize,
+            ))
+        }
+        _ => return Err(PyValueError::new_err(format!("unknown spatial op: {op}"))),
+    };
+    Ok(out.map(|g| g.to_rows()))
+}
+
+#[pyfunction]
+fn spatial_accuracy(a: Vec<Vec<i64>>, b: Vec<Vec<i64>>) -> PyResult<f64> {
+    let ga = SpatialGrid::new(&a)
+        .ok_or_else(|| PyValueError::new_err("grid a must be non-empty and rectangular"))?;
+    let gb = SpatialGrid::new(&b)
+        .ok_or_else(|| PyValueError::new_err("grid b must be non-empty and rectangular"))?;
+    Ok(ga.accuracy(&gb))
+}
+
+#[pyfunction]
+fn spatial_equal(a: Vec<Vec<i64>>, b: Vec<Vec<i64>>) -> PyResult<bool> {
+    let ga = SpatialGrid::new(&a)
+        .ok_or_else(|| PyValueError::new_err("grid a must be non-empty and rectangular"))?;
+    let gb = SpatialGrid::new(&b)
+        .ok_or_else(|| PyValueError::new_err("grid b must be non-empty and rectangular"))?;
+    Ok(ga == gb)
+}
+
 /// The `genesis_body` module.
 #[pymodule]
 fn genesis_body(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(hand_dial, m)?)?;
     m.add_class::<PyEye>()?;
+    m.add_function(wrap_pyfunction!(spatial_apply, m)?)?;
+    m.add_function(wrap_pyfunction!(spatial_accuracy, m)?)?;
+    m.add_function(wrap_pyfunction!(spatial_equal, m)?)?;
     Ok(())
 }

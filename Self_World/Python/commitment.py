@@ -64,6 +64,7 @@ class CommitmentBoundary:
     _committed: bool = field(default=False, init=False)
     _crossed_at: float | None = field(default=None, init=False)
     _committed_at: float = field(default=0.0, init=False)
+    _last_now: float = field(default=float("-inf"), init=False)
 
     def __post_init__(self) -> None:
         if self.release > self.enter:
@@ -85,7 +86,15 @@ class CommitmentBoundary:
         ``now`` is the observation time (seconds, any monotonic clock).
         Edge flags :attr:`just_committed` / :attr:`just_released` are
         set for exactly the update on which the state flips.
+
+        The boundary keeps its own monotonic view of ``now``: callers
+        pass wall-clock time, and a backward jump (RTC correction)
+        must freeze the timers, not stretch them — a negative elapsed
+        would stall confirmation and extend refractory indefinitely.
         """
+        if now < self._last_now:
+            now = self._last_now
+        self._last_now = now
         self.just_committed = False
         self.just_released = False
 

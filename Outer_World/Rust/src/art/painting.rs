@@ -426,7 +426,7 @@ mod tests {
         let mut rng = Rng(5);
         let mut roll = || rng.next();
         let (r, g, b, a) = pick_color(&[200.0, 200.0], &mut roll);
-        assert!(a >= 0.5 && a <= 1.0);
+        assert!((0.5..=1.0).contains(&a));
         let _ = (r, g, b);
     }
 }

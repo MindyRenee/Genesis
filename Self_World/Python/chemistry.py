@@ -21,7 +21,8 @@ import importlib
 from typing import Any
 
 #: (module, class) for each of the 18 chemicals in the shared vector,
-#: in CHEM_* index order where the module layout allows.
+#: in CHEM_* index order — the same order the wire protocol and the
+#: Rust state vector use.
 _SOURCES: tuple[tuple[str, str], ...] = (
     ("Self_World.Python.basal_ganglia.dopamine", "Dopamine"),
     ("Self_World.Python.brainstem.serotonin", "Serotonin"),
@@ -61,6 +62,8 @@ def _load() -> dict[str, Any]:
 
 def spec(name: str) -> Any | None:
     """The spec dataclass for a chemical name, or None."""
+    if not isinstance(name, str):
+        return None
     return _load().get(name.strip().lower())
 
 
@@ -70,8 +73,8 @@ def atlas() -> dict[str, Any]:
 
 
 def names() -> list[str]:
-    """All chemical names in the shared vector."""
-    return sorted(_load())
+    """All chemical names in shared-vector (CHEM_* index) order."""
+    return list(_load())
 
 
 def _optional_fields(spec: Any) -> dict[str, Any]:

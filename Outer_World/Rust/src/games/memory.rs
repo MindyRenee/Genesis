@@ -300,6 +300,6 @@ mod tests {
         for i in 0..(STATE_LIMIT + 20) {
             mem.see(&format!("new{i}"));
         }
-        assert!(mem.visits.len() <= STATE_LIMIT + TRAIL_LIMIT.min(0) + 30);
+        assert!(mem.visits.len() <= STATE_LIMIT + 30);
     }
 }

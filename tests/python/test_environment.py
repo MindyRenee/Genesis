@@ -662,6 +662,89 @@ def test_world_percept_ignores_non_grid(tmp_path):
     assert mind.brain.frontal.network.get_concept("world:ambient:obj:0") is None
 
 
+# ─── Spatial tasks ───────────────────────────────────────────
+
+
+def _shift_right_task() -> dict:
+    """Two shift-right demonstrations and one held-out query."""
+    return {
+        "transitions": [
+            [[[1, 0, 0], [0, 0, 0], [0, 0, 0]], [[0, 1, 0], [0, 0, 0], [0, 0, 0]]],
+            [[[0, 0, 0], [0, 1, 0], [0, 0, 0]], [[0, 0, 0], [0, 0, 1], [0, 0, 0]]],
+        ],
+        "queries": [[[1, 0, 0], [0, 0, 0], [0, 0, 0]]],
+    }
+
+
+def test_world_spatial_task_is_solved_and_answered(tmp_path):
+    """A task payload is solved by the spatial reasoner; the predicted
+    grid returns as an action's structured percept."""
+    from Self_World.Python.mind import Mind
+
+    mind = Mind(str(tmp_path / "genesis.sock"))
+    mind.world.perceive(
+        "a spatial task",
+        salience=0.7,
+        source="console:test",
+        percept=_shift_right_task(),
+    )
+    answers = [
+        e
+        for e in mind.world.recent_events(10)
+        if e.kind == EventKind.ACTION and "spatial task" in e.content
+    ]
+    assert len(answers) == 1
+    answer = answers[0]
+    assert answer.percept is not None
+    assert answer.percept["predictions"] == [[[0, 1, 0], [0, 0, 0], [0, 0, 0]]]
+    # The verified rule joined the reasoner's learned repertoire.
+    reasoner = mind.brain.frontal.spatial_reasoner
+    assert reasoner.learned_rules
+
+
+def test_world_spatial_task_unsolvable_reports_failure(tmp_path):
+    """Contradictory demonstrations produce an honest attempt, not a guess."""
+    from Self_World.Python.mind import Mind
+
+    mind = Mind(str(tmp_path / "genesis.sock"))
+    mind.world.perceive(
+        "an impossible task",
+        salience=0.7,
+        source="console:test",
+        percept={
+            "transitions": [
+                [[[1, 0], [0, 0]], [[0, 1], [1, 0]]],
+                [[[1, 0], [0, 0]], [[1, 1], [0, 0]]],
+            ],
+            "queries": [[[1, 0], [0, 0]]],
+        },
+    )
+    attempts = [
+        e
+        for e in mind.world.recent_events(10)
+        if e.kind == EventKind.ACTION and "spatial task" in e.content
+    ]
+    assert len(attempts) == 1
+    assert "attempted" in attempts[0].content
+    assert attempts[0].percept is None
+
+
+def test_world_spatial_task_malformed_payload_is_ignored(tmp_path):
+    """A malformed task payload is carried but never breaks perception."""
+    from Self_World.Python.mind import Mind
+
+    mind = Mind(str(tmp_path / "genesis.sock"))
+    event = mind.world.perceive(
+        "a broken task",
+        salience=0.7,
+        source="console:test",
+        percept={"transitions": "not pairs", "queries": [[[1]]]},
+    )
+    assert event is not None
+    actions = [e for e in mind.world.recent_events(10) if e.kind == EventKind.ACTION]
+    assert actions == []
+
+
 # ─── The predictive map — what the world does next ────────────
 
 

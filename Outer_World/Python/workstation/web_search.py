@@ -19,9 +19,11 @@ from and composes with — it never recites web text verbatim.
 from __future__ import annotations
 
 import html.parser
+import ipaddress
 import logging
 import os
 import re
+import socket
 import ssl
 import urllib.error
 import urllib.parse
@@ -67,6 +69,46 @@ def _domain_of(url: str) -> str:
     if host.startswith("www."):
         host = host[4:]
     return host
+
+
+def _is_safe_fetch_url(url: str) -> bool:
+    """Public-web-only guard for ``fetch``.
+
+    The transport must never become a local-file reader or an SSRF
+    probe: only http(s) URLs whose host is — or resolves to — a
+    globally routable address are fetched. Non-http schemes
+    (``file:``, ``ftp:``, …) are refused outright; literal IPs are
+    checked directly; names are resolved and *every* answer must be
+    global, so ``localhost``, loopback, private, link-local, and
+    reserved targets — including odd notations like integer or hex
+    IP literals that only DNS expansion reveals — are refused the
+    same as a literal ``127.0.0.1``.
+    """
+    try:
+        p = urllib.parse.urlparse(url)
+        port = p.port or (443 if p.scheme == "https" else 80)
+    except ValueError:
+        return False
+    if p.scheme not in ("http", "https"):
+        return False
+    host = (p.hostname or "").lower().rstrip(".")
+    if not host or host == "localhost" or host.endswith(".localhost"):
+        return False
+    try:
+        infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except OSError:
+        return False
+    addrs = {info[4][0] for info in infos}
+    if not addrs:
+        return False
+    for addr in addrs:
+        try:
+            ip = ipaddress.ip_address(addr)
+        except ValueError:
+            return False
+        if not ip.is_global:
+            return False
+    return True
 
 
 # ─── HTML text extraction ───────────────────────────────────────────
@@ -498,9 +540,11 @@ def fetch(url: str) -> WebFetchResult | None:
 
     Returns:
         A WebFetchResult with the page title and text content,
-        or None if the fetch failed or the response carried no
-        readable type at all.
+        or None if the fetch failed, the URL is not a public-web
+        http(s) address, or the response carried no readable type.
     """
+    if not _is_safe_fetch_url(url):
+        return None
     got = _http_get(url)
     if got is None:
         return None

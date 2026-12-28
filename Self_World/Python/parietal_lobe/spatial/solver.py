@@ -104,10 +104,12 @@ class FailureInfo:
 class SpatialSolution:
     """The result of solving a task.
 
-    ``hypothesis`` is the best verified rule (None if nothing solved
-    all observed transitions). ``predictions`` are the hypothesis applied to
-    each test input — empty when unsolved. ``hypotheses`` retains the
-    runner-up candidates for inspection.
+    ``hypothesis`` is the best verified rule when ``solved`` — on a
+    miss it is the strongest near-miss the search found (None only
+    when no candidate survived), which is what ``failure`` analyzes.
+    ``predictions`` are the hypothesis applied to each test input —
+    empty when unsolved. ``hypotheses`` retains the runner-up
+    candidates for inspection.
     """
 
     solved: bool

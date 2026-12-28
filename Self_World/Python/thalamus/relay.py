@@ -39,6 +39,15 @@ KIND_SPOKE = 2  # efferent: words left the mouth (language -> anyone)
 KIND_RECALLED = 3  # memory surfaced a trace
 KIND_FELT = 4  # limbic state shifted
 
+# Driver traffic — the wires conversation runs on. The lemniscal
+# afferent that carries speech to cortex and the efferent copy of
+# her own reply are not corticothalamic re-entry: TRN lateral
+# inhibition exists to gate the brain's *own* ongoing activity
+# (recall, affect) competing for cortical access, not to deafen
+# or mute the channels she hears and speaks through. Sleep closes
+# those wires upstream; the divisive veto must never eat them.
+_DRIVER_KINDS = frozenset({KIND_HEARD, KIND_SPOKE})
+
 _MASK = 0xFF
 
 # ─── TRN divisive gating ─────────────────────────────────────────
@@ -149,9 +158,12 @@ class Thalamus:
         The volley first crosses the TRN gate: its divisive
         normalization gain must clear the transmission floor, or the
         message is vetoed and 0 is returned (kind-0 silence — the
-        module has nothing to say). ``drive`` is the afferent
-        strength of this message — unattended chatter posts weak
-        drives and loses to competing traffic.
+        module has nothing to say). Driver kinds (``_DRIVER_KINDS``)
+        always transmit — the gate still scores them into the
+        contention pool, but speech is never vetoed by her own
+        background activity. ``drive`` is the afferent strength of
+        this message — unattended chatter posts weak drives and
+        loses to competing traffic.
 
         Subscribers fire synchronously, in registration order. The
         task_id stays in the mailbox until the metronome writes it —
@@ -165,7 +177,7 @@ class Thalamus:
             return 0
 
         gain = self._trn_gate(module_id, drive, time.monotonic())
-        if gain < _TRN_FLOOR:
+        if gain < _TRN_FLOOR and kind not in _DRIVER_KINDS:
             return 0
         self._salt = (self._salt + 1) & 0xFFFFFF
         task_id = pack(kind, self._salt)

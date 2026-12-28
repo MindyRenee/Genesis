@@ -1707,19 +1707,20 @@ class SleepMixin:
         self._last_wake_attempt = 0.0
 
     def _check_sleep_desync(self, daemon_phase: str | None = None) -> bool:
-        """Compare this layer's sleep state against the daemon's.
+        """Join the body's sleep when its phase has crossed.
 
-        The two layers track sleep independently: `_is_sleeping` is the
-        mind's own flag, and the daemon derives its own phase from
-        neurochemistry. The body owns the transition: when its
-        sleep-wake network has crossed into NREM/REM while the mind is
-        still flagged awake, the resolution is the mind joining the
-        body's sleep, not vetoing it. Body and mind are one being:
-        the daemon's phase is the single sleep truth, so an asleep
-        phase pulls the mind under on the next sync — no settle
-        windows, no telemetry vetoes. If the body is mid-wake
-        transition the wake-desync check pulls the mind back up the
-        same way; the two are never in opposite sleep states.
+        The two layers track sleep on different clocks: the daemon
+        derives its phase from neurochemistry every tick, while the
+        mind's sleep *episode* (``_sleep_armed`` — paused learners,
+        sleep cycle, zone) engages on the metronome sync. The body
+        owns the transition: when its sleep-wake network has crossed
+        into NREM/REM while no episode is engaged, the resolution is
+        the mind joining the body's sleep, not vetoing it. Body and
+        mind are one being: the daemon's phase is the single sleep
+        truth, so an asleep phase pulls the mind under on the next
+        sync — no settle windows, no telemetry vetoes. If the body is
+        mid-wake transition the wake-desync check pulls the mind back
+        up the same way; the two are never in opposite sleep states.
 
         Returns True when the mind joined the body's sleep.
         """

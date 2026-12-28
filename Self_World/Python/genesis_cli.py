@@ -15,6 +15,8 @@ Commands (typed during conversation):
     /learning   — what it's been learning on its own
     /thoughts   — its recent spontaneous thoughts
     /world      — its external world: presences, events
+    /place [x y ...] — give it a location in its world (or /place release)
+    /arcade     — the games it can play in its world
     /regulate  — how it's been managing its emotions
     /dreams     — see what it dreamed
     /memories   — see its recent long-term memories
@@ -25,6 +27,9 @@ Commands (typed during conversation):
     /projects    — list projects it has created (active + archived)
     /archive-project <name> — compress a project to .tar.zst to reclaim space
     /restore-project <name> — restore an archived project
+    /restore-memory — recall archived concepts into working memory
+    /system [raw] — the machine it runs on, and what it makes of it
+    /man [topic]  — read the manual (/man list for topics)
     /manage-projects — autonomously archive projects to stay within bounds
     /note-project <name> <note> — leave mentor feedback on a project
     /review-notes [name] — have it read and absorb project notes
@@ -2339,6 +2344,8 @@ def _print_help() -> None:
     logger.info("    /learning     — what it's been learning on its own")
     logger.info("    /thoughts     — its recent spontaneous thoughts")
     logger.info("    /world        — its external world: who's there, what's happening")
+    logger.info("    /place [x y ...] — give it a location in its world (or /place release)")
+    logger.info("    /arcade       — the games it can play in its world")
     logger.info("    /regulate     — how it's been managing its emotions")
     logger.info("    /dreams       — see its subcognitive dream insights")
     logger.info("    /memories     — see its recent long-term memories")
@@ -2362,6 +2369,8 @@ def _print_help() -> None:
     logger.info("    /experiments — see its verified self-improvement experiments")
     logger.info("    /growth      — see its growth narrative")
     logger.info("    /growth-report — markdown growth report")
+    logger.info("    /system [raw] — the machine it runs on, and what it makes of it")
+    logger.info("    /man [topic]  — read the manual (/man list for topics)")
     logger.info("    /voice        — speak to Genesis (one utterance)")
     logger.info("    /voice-mode   — continuous voice conversation")
     logger.info("    /draw         — sit it at the easel; what it makes is its own")
@@ -2735,7 +2744,7 @@ class _ErrorAlarmHandler(logging.Handler):
             if now - self._last_notify < _ERROR_NOTIFY_MIN_INTERVAL_S:
                 return
             self._last_notify = now
-        summary = record.getMessage().splitlines()[0][:160]
+        summary = (record.getMessage().splitlines() or [""])[0][:160]
         stamp = time.strftime("%Y-%m-%d %H:%M:%S")
         try:
             subprocess.Popen(
@@ -3407,7 +3416,7 @@ class _Rebirth:
         spore_dir = os.path.abspath(_spore_dir_for(data_dir))
         data_abs = os.path.abspath(data_dir)
         if spore_dir == data_abs or spore_dir.startswith(data_abs + os.sep):
-            logger.warning(f"spore dir {spore_dir} is inside the data dir — enabled")
+            logger.warning(f"spore dir {spore_dir} is inside the data dir — disabled")
             self._spore_dir: str | None = None
         else:
             self._spore_dir = spore_dir
@@ -3993,7 +4002,7 @@ def _run_interactive_loop(
                     state.last_thought_ts = time.time()
                     continue
                 # /quit or /exit returns False and we should break
-                if user_input.lower() in ("/quit", "/exit", "/q"):
+                if user_input.split(None, 1)[0].lower() in ("/quit", "/exit", "/q"):
                     break
                 continue
 
@@ -4021,7 +4030,10 @@ def _handle_slash_command(
     thought_collector: ThoughtCollector,
 ) -> bool:
     """Handle a slash command. Returns True if handled, False for /quit."""
-    cmd = user_input.lower()
+    # Dispatch on the base token — the same split _handle_command
+    # applies — so "/voice now" and "/quit please" behave like their
+    # bare forms instead of falling through to "Unknown command".
+    cmd = user_input.split(None, 1)[0].lower()
 
     if cmd in ("/quit", "/exit", "/q"):
         logger.info("  Goodnight.")

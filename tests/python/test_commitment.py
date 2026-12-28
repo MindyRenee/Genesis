@@ -132,6 +132,36 @@ def test_reset_clears_state() -> None:
     assert b.just_committed
 
 
+def test_backward_clock_jump_freezes_timers() -> None:
+    """A wall-clock correction must not stall the boundary.
+
+    Callers pass time.time(); an RTC jump backward would make
+    ``now - crossed_at`` negative and freeze confirmation (and stretch
+    refractory) until the clock caught up. The boundary keeps its own
+    monotonic view: the jump freezes elapsed time instead.
+    """
+    b = CommitmentBoundary(enter=0.5, release=0.4, confirm_s=10.0)
+    b.update(0.6, now=1000.0)  # crossing begins
+    b.update(0.6, now=1005.0)  # 5s in
+    # −7h RTC correction lands mid-window
+    b.update(0.6, now=100.0)
+    b.update(0.6, now=200.0)
+    # Elapsed is still measured from the pre-jump crossing: 5s + 5s
+    assert b.update(0.6, now=1010.0) is True
+    assert b.just_committed
+
+
+def test_backward_jump_does_not_release_committed() -> None:
+    """Refractory is measured on the monotonic view too."""
+    b = CommitmentBoundary(enter=0.5, release=0.4, refractory_s=30.0)
+    b.update(0.6, now=1000.0)
+    b.update(0.1, now=100.0)  # signal below release, clock jumped back
+    assert b.committed  # still inside refractory on the monotonic view
+    b.update(0.1, now=1031.0)
+    assert not b.committed
+    assert b.just_released
+
+
 # ─── Activation-field noise floor (mid-layer re-digitization) ────
 
 

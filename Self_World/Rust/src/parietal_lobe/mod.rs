@@ -13,6 +13,9 @@
 //!   `combinatorics`, `complex_analysis`, `discrete`, `geometry`,
 //!   `linear_algebra`, `number_sense`, `number_theory`, `proof`,
 //!   `real_analysis`, `statistics`, `topology`, `trig`).
+//! - `spatial` — the grid substrate and pure transform-group math the
+//!   induction search computes over (twin of `parietal_lobe/grid.py`
+//!   and the scene-free primitives of `parietal_lobe/transforms.py`).
 //! - `motor` — distributed spatial and action motor fields (`field::motor`)
 //!   decoded over the canonical 64×64 grid.
 //! - `tensor_slab` — the named multidimensional field store (`daemon::tensor_slab`)
@@ -22,6 +25,10 @@
 /// feeling reach the easel without anyone assigning them meanings.
 pub mod hand;
 
+/// The spatial substrate — the grid field and the transformation
+/// group's pure members the induction search computes over.
+pub mod spatial;
+
 pub use crate::daemon::tensor_slab;
 pub use crate::field::motor;
 pub use crate::math;
@@ -30,3 +37,4 @@ pub use crate::math::{
     discrete, geometry, linear_algebra, number_sense, number_theory, proof, real_analysis,
     statistics, topology, trig,
 };
+pub use spatial::SpatialGrid;

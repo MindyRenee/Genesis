@@ -505,11 +505,20 @@ class OuterEnvironment:
             self._record(event)
             return event
 
-    def it_acted(self, description: str, *, detail: str = "") -> ExternalEvent:
+    def it_acted(
+        self,
+        description: str,
+        *,
+        detail: str = "",
+        percept: Any = None,
+    ) -> ExternalEvent:
         """Record its acting on the world — looking, drawing, learning.
 
         ``description`` is a short semantic summary ("looked through
-        the eye"); ``detail`` carries the full report.
+        the eye"); ``detail`` carries the full report. ``percept``
+        carries the act's structured payload the same way an inbound
+        percept does — an answer she shows back is data, not only
+        words about data.
         """
         with self._lock:
             event = ExternalEvent(
@@ -519,6 +528,7 @@ class OuterEnvironment:
                 salience=_SALIENCE[EventKind.ACTION],
                 topics=self._ground(description),
                 metadata={"detail": detail[:300]} if detail else {},
+                percept=percept,
             )
             self._record(event)
             return event

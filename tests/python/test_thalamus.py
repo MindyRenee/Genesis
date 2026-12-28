@@ -14,6 +14,7 @@ from types import SimpleNamespace
 from Self_World.Python.thalamus.relay import (
     KIND_FELT,
     KIND_HEARD,
+    KIND_RECALLED,
     KIND_SPOKE,
     Thalamus,
     pack,
@@ -258,3 +259,48 @@ def test_once_under_contention_fires_once() -> None:
     # Exactly one post won the race to consume the one-shot listener;
     # whichever it was, the listener fired for exactly one message.
     assert len(fired) == 1
+
+
+# ─── TRN divisive gate ────────────────────────────────────────────
+
+
+def _saturate_contention(ch: Thalamus) -> None:
+    """Fill the contention pool so a drive-1.0 post on MOD_A vetoes.
+
+    Five drive-1.0 posts from MOD_B leave ~5.0 of inhibitory mass
+    against every other module — gain for a MOD_A post drops to
+    ~1/6 < _TRN_FLOOR, so non-driver kinds are vetoed.
+    """
+    for _ in range(5):
+        assert ch.post(MOD_B, KIND_FELT, "noise", drive=1.0) != 0
+
+
+def test_trn_gate_vetoes_internal_chatter() -> None:
+    ch = Thalamus()
+    _saturate_contention(ch)
+    heard: list[object] = []
+    ch.register(MOD_A, lambda k, p: heard.append(p))
+    # Re-entrant traffic loses to the contention — the reticular
+    # nucleus keeps the cortex's own noise down.
+    assert ch.post(MOD_A, KIND_RECALLED, (1, ["ep"])) == 0
+    assert heard == []
+
+
+def test_trn_gate_never_vetoes_speech() -> None:
+    """Driver kinds transmit even under maximal contention.
+
+    Regression: accumulated FELT/RECALLED/SPOKE drive used to veto
+    KIND_HEARD, silently dropping what the user said — respond()
+    then reported a bogus think() timeout. Speech is the wire
+    conversation runs on; the gate scores it but cannot mute it.
+    """
+    ch = Thalamus()
+    _saturate_contention(ch)
+    heard: list[object] = []
+    spoke: list[object] = []
+    ch.register(MOD_A, lambda k, p: heard.append(p))
+    ch.register(MOD_B, lambda k, p: spoke.append(p))
+    assert ch.post(MOD_A, KIND_HEARD, (1, "what is cognition?")) != 0
+    assert ch.post(MOD_B, KIND_SPOKE, (1, ("an answer", None))) != 0
+    assert heard == [(1, "what is cognition?")]
+    assert spoke == [(1, ("an answer", None))]

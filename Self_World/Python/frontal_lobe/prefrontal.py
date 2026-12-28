@@ -531,9 +531,19 @@ class FrontalLobe:
         if kind != KIND_HEARD or payload is None:
             return
         turn_id, text = payload
-        response, state = self.think(text)
+        try:
+            response, state = self.think(text)
+            answer = (response, state)
+        except Exception as e:
+            # post() isolates a broken projection — an exception raised
+            # here would be logged at debug and vanish, and the turn
+            # would report a bogus timeout. Carry the failure as the
+            # turn's answer instead: the listening worker returns it
+            # and respond() takes its error path.
+            logger.exception("cognition.think() raised on heard turn %s", turn_id)
+            answer = e
         if self._thalamus is not None:
-            self._thalamus.post(MODULE_LANGUAGE, KIND_SPOKE, (turn_id, (response, state)))
+            self._thalamus.post(MODULE_LANGUAGE, KIND_SPOKE, (turn_id, answer))
 
     @property
     def regulator(self) -> EmotionalRegulator | None:

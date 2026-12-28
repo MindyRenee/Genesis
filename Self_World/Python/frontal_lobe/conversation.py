@@ -52,6 +52,13 @@ _DEFAULT_THINK_TIMEOUT_S = float(os.environ.get("GENESIS_THINK_TIMEOUT_S", "60")
 # resolution anyway.
 _PERCEPT_RELATION_LIMIT = 40
 
+# Wall-clock bound on one spatial-task solve. The reasoner's own
+# default (30s) suits an offline benchmark; a percept arrives on the
+# sender's thread, so the live channel gets a tighter budget — the
+# exemplar inductor still answers simple rules instantly, and beam
+# search returns its best near-miss rather than running unbounded.
+_SPATIAL_TASK_BUDGET_S = 10.0
+
 
 def _percept_grid(percept: Any) -> Grid | None:
     """Coerce a structured percept into a ``Grid``, or None.
@@ -74,6 +81,42 @@ def _percept_grid(percept: Any) -> Grid | None:
         except (TypeError, ValueError):
             return None
     return None
+
+
+def _spatial_task(percept: Any) -> tuple[list, list[Grid]] | None:
+    """Coerce a percept payload into a spatial task, or None.
+
+    A task payload is a dict carrying ``transitions`` — ``[before,
+    after]`` grid pairs demonstrating the rule — and ``queries`` —
+    grids to predict. Grids are nested int lists, the same shape
+    ``_percept_grid`` accepts. Anything malformed returns None: a bad
+    payload is carried as data but never breaks perception.
+    """
+    if not isinstance(percept, dict):
+        return None
+    raw_transitions = percept.get("transitions")
+    raw_queries = percept.get("queries")
+    if not raw_transitions or not raw_queries:
+        return None
+    try:
+        transitions = []
+        for pair in raw_transitions:
+            before, after = pair
+            transitions.append(
+                (
+                    Grid.from_lists([list(r) for r in before]),
+                    Grid.from_lists([list(r) for r in after]),
+                )
+            )
+        queries = [Grid.from_lists([list(r) for r in q]) for q in raw_queries]
+    except (TypeError, ValueError, KeyError, IndexError):
+        return None
+    return transitions, queries
+
+
+def _render_grid(grid: Grid) -> str:
+    """A grid as rows of cell values — the answer's readable form."""
+    return "\n".join(" ".join(str(v) for v in row) for row in grid.to_lists())
 
 
 def stream_kind(thought) -> str:
@@ -473,6 +516,11 @@ class ConversationMixin:
         # not over a description of it.
         self._ground_world_percept(event)
 
+        # A task payload is a problem, not a scene: the spatial
+        # reasoner induces the rule the demonstrations share and
+        # predicts each query, answering back through the world.
+        self._solve_world_spatial_task(event)
+
         # Feed the grounded experience into the shared light-cone
         # manifold so world events bend the self apex they inform.
         try:
@@ -615,6 +663,64 @@ class ConversationMixin:
             seen[event.source] = grid
         except Exception as e:  # noqa: BLE001
             logger.debug(f"mind.conversation._ground_world_percept: {e!r}")
+
+    def _solve_world_spatial_task(self, event: ExternalEvent) -> None:
+        """Solve a spatial task the world showed it and act on the answer.
+
+        A percept payload carrying ``transitions`` + ``queries`` is a
+        problem posed in the spatial medium: the parietal reasoner
+        induces the rule the demonstrations share and predicts each
+        query. The answer goes back to the world as an action — the
+        predicted grids as its percept, the induced rule as detail —
+        and ``solve()``'s own ``learn()`` call folds a verified rule
+        into the repertoire. A miss is reported honestly: the failure
+        analysis names the near-miss rule and where it broke.
+        """
+        task = _spatial_task(event.percept)
+        if task is None:
+            return
+        reasoner = getattr(getattr(self.brain, "frontal", None), "spatial_reasoner", None)
+        if reasoner is None:
+            return
+        transitions, queries = task
+        try:
+            solution = reasoner.solve(
+                transitions,
+                queries,
+                time_budget=_SPATIAL_TASK_BUDGET_S,
+            )
+        except Exception as e:  # noqa: BLE001 — a task must never break perception
+            logger.debug(f"mind.conversation.spatial_task: {e!r}")
+            return
+        try:
+            if solution.solved and solution.predictions:
+                rule = (
+                    solution.hypothesis.describe()
+                    if solution.hypothesis is not None
+                    else "verified rule"
+                )
+                predictions = [_render_grid(g) for g in solution.predictions]
+                detail = f"rule: {rule}\n" + "\n--\n".join(predictions)
+                self.world.it_acted(
+                    "answered a spatial task",
+                    detail=detail,
+                    percept={
+                        "predictions": [g.to_lists() for g in solution.predictions],
+                        "rule": rule,
+                    },
+                )
+            else:
+                failure = (
+                    solution.failure.describe()
+                    if solution.failure is not None
+                    else "no rule verified"
+                )
+                self.world.it_acted(
+                    "attempted a spatial task",
+                    detail=f"could not induce a verified rule — {failure}",
+                )
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"mind.conversation.spatial_task_answer: {e!r}")
 
     def _recognize_world_transform(self, source: str, before: Grid, after: Grid) -> None:
         """Name the transform that carried one percept to the next.
@@ -1134,7 +1240,10 @@ class ConversationMixin:
         result = result_holder.get("result")
         if result is None:
             return None
-        assert not isinstance(result, Exception)
+        # ``result`` is normally the (response, state) pair; a think()
+        # failure arrives as the exception itself (the sensory
+        # projection carries it as the turn's answer because post()
+        # isolates subscriber faults) and takes respond()'s error path.
         return result
 
     def _check_post_conversation_self_invoke(self) -> None:

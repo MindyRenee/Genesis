@@ -39,6 +39,22 @@ Transition = tuple[Grid, Grid]
 TransformFn = Callable[[Grid], Grid]
 
 
+def _substrate_op(name: str, rust_params: dict, python_apply: TransformFn) -> TransformFn:
+    """Route a pure substrate op through the Rust math when wired.
+
+    The scene-free members of the transformation group (rotations,
+    reflections, recolor, shift, scale, tile, crop) have their math
+    in ``Self_World/Rust/src/parietal_lobe/spatial.rs``; this builds
+    the ``TransformFn`` that calls through ``genesis_body`` and falls
+    back to the Python primitive when the extension isn't built.
+    Imported lazily — ``spatial/__init__`` imports this module, so a
+    top-level import would be a cycle.
+    """
+    from Self_World.Python.parietal_lobe.spatial.rust import rust_transform
+
+    return rust_transform(name, rust_params, python_apply)
+
+
 @dataclass(frozen=True)
 class Transform:
     """A named grid→grid operation with the parameters that produced it.
@@ -78,17 +94,29 @@ def _propose_identity(_transitions: list[Transition]) -> list[Transform]:
 
 def _propose_rotations(_transitions: list[Transition]) -> list[Transform]:
     return [
-        Transform("rotate90", lambda g: g.rotate90(1), {"turns": 1}),
-        Transform("rotate180", lambda g: g.rotate90(2), {"turns": 2}),
-        Transform("rotate270", lambda g: g.rotate90(3), {"turns": 3}),
+        Transform(
+            "rotate90",
+            _substrate_op("rotate90", {"turns": 1}, lambda g: g.rotate90(1)),
+            {"turns": 1},
+        ),
+        Transform(
+            "rotate180",
+            _substrate_op("rotate90", {"turns": 2}, lambda g: g.rotate90(2)),
+            {"turns": 2},
+        ),
+        Transform(
+            "rotate270",
+            _substrate_op("rotate90", {"turns": 3}, lambda g: g.rotate90(3)),
+            {"turns": 3},
+        ),
     ]
 
 
 def _propose_reflections(_transitions: list[Transition]) -> list[Transform]:
     return [
-        Transform("reflect_h", lambda g: g.reflect_h()),
-        Transform("reflect_v", lambda g: g.reflect_v()),
-        Transform("reflect_diag", lambda g: g.reflect_diag()),
+        Transform("reflect_h", _substrate_op("reflect_h", {}, lambda g: g.reflect_h())),
+        Transform("reflect_v", _substrate_op("reflect_v", {}, lambda g: g.reflect_v())),
+        Transform("reflect_diag", _substrate_op("reflect_diag", {}, lambda g: g.reflect_diag())),
     ]
 
 
@@ -111,7 +139,13 @@ def _propose_recolor(transitions: list[Transition]) -> list[Transform]:
             mapping[v] = target
     if not mapping or all(k == v for k, v in mapping.items()):
         return []
-    return [Transform("recolor", lambda g: g.recolor(mapping), {"map": mapping})]
+    return [
+        Transform(
+            "recolor",
+            _substrate_op("recolor", {"mapping": mapping}, lambda g: g.recolor(mapping)),
+            {"map": mapping},
+        )
+    ]
 
 
 def _propose_crop(transitions: list[Transition]) -> list[Transform]:
@@ -122,8 +156,16 @@ def _propose_crop(transitions: list[Transition]) -> list[Transform]:
     ):
         return []
     return [
-        Transform("crop_to_content", lambda g: g.crop_to_content()),
-        Transform("crop_to_content_bg0", lambda g: g.crop_to_content(background=0)),
+        Transform(
+            "crop_to_content",
+            _substrate_op("crop_to_content", {}, lambda g: g.crop_to_content()),
+        ),
+        Transform(
+            "crop_to_content_bg0",
+            _substrate_op(
+                "crop_to_content", {"background": 0}, lambda g: g.crop_to_content(background=0)
+            ),
+        ),
     ]
 
 
@@ -140,7 +182,13 @@ def _propose_scale(transitions: list[Transition]) -> list[Transform]:
     if len(ratios) != 1:
         return []
     factor = ratios.pop()
-    return [Transform("scale", lambda g: g.scale(factor), {"factor": factor})]
+    return [
+        Transform(
+            "scale",
+            _substrate_op("scale", {"factor": factor}, lambda g: g.scale(factor)),
+            {"factor": factor},
+        )
+    ]
 
 
 def _propose_tile(transitions: list[Transition]) -> list[Transform]:
@@ -158,7 +206,13 @@ def _propose_tile(transitions: list[Transition]) -> list[Transform]:
             return []
     rr = transitions[0][1].height // transitions[0][0].height
     rc = transitions[0][1].width // transitions[0][0].width
-    return [Transform("tile", lambda g: g.tile(rr, rc), {"reps": (rr, rc)})]
+    return [
+        Transform(
+            "tile",
+            _substrate_op("tile", {"reps_r": rr, "reps_c": rc}, lambda g: g.tile(rr, rc)),
+            {"reps": (rr, rc)},
+        )
+    ]
 
 
 def _apply_gravity(grid: Grid, direction: str, color: int | None = None) -> Grid:
@@ -267,7 +321,11 @@ def _mk_mark_uniform(axis: str, color: int) -> TransformFn:
 
 
 def _mk_shift(dr: int, dc: int, clamp: bool = False) -> TransformFn:
-    return lambda g: _apply_shift(g, dr, dc, clamp)
+    return _substrate_op(
+        "shift",
+        {"dr": dr, "dc": dc, "clamp": clamp},
+        lambda g: _apply_shift(g, dr, dc, clamp),
+    )
 
 
 def _apply_shift(grid: Grid, dr: int, dc: int, clamp: bool = False) -> Grid:
@@ -3568,7 +3626,11 @@ def infer_recolor_map(transitions: list[Transition]) -> Op | None:
             break
     if not consistent or all(k == v for k, v in mapping.items()):
         return None
-    return _verified(lambda g: g.recolor(mapping), before, after)
+    return _verified(
+        _substrate_op("recolor", {"mapping": mapping}, lambda g: g.recolor(mapping)),
+        before,
+        after,
+    )
 
 
 def infer_shift(transitions: list[Transition]) -> Op | None:

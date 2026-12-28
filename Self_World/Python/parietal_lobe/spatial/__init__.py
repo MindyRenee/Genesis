@@ -21,9 +21,14 @@ Pipeline:
     SpatialSolution                rule + predictions
 
 Consumers:
-    - The cognition engine holds a ``SpatialReasoner`` instance so
-      spatial problems raised in conversation can be perceived and
-      reasoned about, not just talked past.
+    - The cognition engine holds a ``SpatialReasoner`` instance
+      (``prefrontal.spatial_reasoner``) sharing the competence
+      substrate, and its learned rules surface in status.
+    - The world channel poses tasks: a ``perceive()`` payload of
+      ``{"transitions": [[before, after], ...], "queries": [...]}``
+      is solved by ``mind._solve_world_spatial_task`` and answered
+      back as an action carrying the predicted grids — see
+      ``frontal_lobe/conversation.py``.
 """
 
 from __future__ import annotations
