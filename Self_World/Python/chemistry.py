@@ -13,6 +13,23 @@ description — this atlas is where that description is read. It
 aggregates the specs lazily (region packages sit inside import
 cycles, so nothing is imported until asked) and renders any one of
 them as a plain dict for status surfaces and self-inquiry.
+
+What ``level`` means everywhere in this atlas: every chemical's
+level is **fractional receptor occupancy** — the fraction of the
+effective receptor pool actually transducing signal — computed in
+Rust from a physical concentration by each chemical's Hill
+isotherm ``occ = C^h / (EC50^h + C^h)``. It is deliberately NOT a
+normalized 0–1 concentration fraction: occupancy is bounded by
+pharmacology, and each chemical's achievable band — the
+``LEVEL_MIN``/``LEVEL_MAX`` pair in its
+``Self_World/Rust/neurochemical/<name>.rs`` module — derives from
+measured concentration extremes, not convention.
+Baseline 0.35 for dopamine is ~35% occupancy — an engaged,
+above-tonic set-point — while cortisol's 0.0 is a literal floor:
+zero stress increment is a real physiological state. Read every
+level as *how much of the receptor pool is engaged*, in that
+chemical's own units and band; the concentration underneath is
+Rust's business, never Python's.
 """
 
 from __future__ import annotations

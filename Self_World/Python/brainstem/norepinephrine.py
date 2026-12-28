@@ -252,7 +252,14 @@ __all__ = ["CHEM_NOREPINEPHRINE", "Norepinephrine"]
 class Norepinephrine:
     """Norepinephrine — arousal, vigilance, and active data work.
 
-    All values synchronized with Self_World/Rust/state/neurochemical.rs.
+    Level is fractional receptor occupancy on the
+    physiological band ≈0.001–0.83 — never a normalized 0–1
+    fraction.
+
+    All values synchronized with Self_World/Rust/neurochemical/norepinephrine.rs
+    (this chemical's math — occupancy, concentration, physiological
+    bounds) and Self_World/Rust/state/neurochemical.rs (the shared
+    dynamics).
     """
 
     index: int = CHEM_NOREPINEPHRINE

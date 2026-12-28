@@ -332,7 +332,14 @@ __all__ = ["CHEM_ACETYLCHOLINE", "Acetylcholine"]
 class Acetylcholine:
     """Acetylcholine — attention, focus, cortical arousal, memory encoding.
 
-    All values synchronized with Self_World/Rust/state/neurochemical.rs and
+    Level is fractional receptor occupancy on the
+    physiological band ≈0.04–0.67 — never a normalized 0–1
+    fraction.
+
+    All values synchronized with Self_World/Rust/neurochemical/acetylcholine.rs
+    (this chemical's math — occupancy, concentration, physiological
+    bounds) and Self_World/Rust/state/neurochemical.rs (the shared
+    dynamics), plus the region mechanism in
     Self_World/Rust/state/basal_forebrain.rs (the region's release equation, A1
     inhibition, and uncertainty drive — math on the Rust side, words here).
     """

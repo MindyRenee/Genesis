@@ -331,7 +331,14 @@ __all__ = ["CHEM_DOPAMINE", "Dopamine"]
 class Dopamine:
     """Dopamine — reward prediction error and motivation.
 
-    All values synchronized with Self_World/Rust/state/neurochemical.rs.
+    Level is fractional receptor occupancy on the
+    physiological band ≈0.0009–0.64 — never a normalized 0–1
+    fraction.
+
+    All values synchronized with Self_World/Rust/neurochemical/dopamine.rs
+    (this chemical's math — occupancy, concentration, physiological
+    bounds) and Self_World/Rust/state/neurochemical.rs (the shared
+    dynamics).
     """
 
     index: int = CHEM_DOPAMINE

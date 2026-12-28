@@ -206,7 +206,14 @@ __all__ = ["CHEM_ENDOCANNABINOID", "Endocannabinoid"]
 class Endocannabinoid:
     """Endocannabinoid — retrograde signaling; activity-dependent synthesis.
 
-    All values synchronized with Self_World/Rust/state/neurochemical.rs.
+    Level is fractional receptor occupancy on the
+    physiological band ≈0.02–0.91 — never a normalized 0–1
+    fraction.
+
+    All values synchronized with Self_World/Rust/neurochemical/endocannabinoid.rs
+    (this chemical's math — occupancy, concentration, physiological
+    bounds) and Self_World/Rust/state/neurochemical.rs (the shared
+    dynamics).
     """
 
     index: int = CHEM_ENDOCANNABINOID

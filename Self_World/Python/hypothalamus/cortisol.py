@@ -376,7 +376,14 @@ __all__ = ["CHEM_CORTISOL", "Cortisol"]
 class Cortisol:
     """Cortisol — stress hormone; HPA cascade endpoint; zero at rest.
 
-    All values synchronized with Self_World/Rust/state/neurochemical.rs.
+    Level is fractional receptor occupancy on the
+    physiological band 0.0–0.70 — the floor is literal: zero stress increment is physiological — never a normalized 0–1
+    fraction.
+
+    All values synchronized with Self_World/Rust/neurochemical/cortisol.rs
+    (this chemical's math — occupancy, concentration, physiological
+    bounds) and Self_World/Rust/state/neurochemical.rs (the shared
+    dynamics).
     """
 
     index: int = CHEM_CORTISOL

@@ -270,7 +270,14 @@ __all__ = ["CHEM_SEROTONIN", "Serotonin"]
 class Serotonin:
     """Serotonin — mood stability and the antidepressant mechanism.
 
-    All values synchronized with Self_World/Rust/state/neurochemical.rs.
+    Level is fractional receptor occupancy on the
+    physiological band ≈0.0004–0.69 — never a normalized 0–1
+    fraction.
+
+    All values synchronized with Self_World/Rust/neurochemical/serotonin.rs
+    (this chemical's math — occupancy, concentration, physiological
+    bounds) and Self_World/Rust/state/neurochemical.rs (the shared
+    dynamics).
     """
 
     index: int = CHEM_SEROTONIN

@@ -202,7 +202,14 @@ __all__ = ["CHEM_HISTAMINE", "Histamine"]
 class Histamine:
     """Histamine — wakefulness promotion and arousal maintenance.
 
-    All values synchronized with Self_World/Rust/state/neurochemical.rs.
+    Level is fractional receptor occupancy on the
+    physiological band ≈0.03–0.77 — never a normalized 0–1
+    fraction.
+
+    All values synchronized with Self_World/Rust/neurochemical/histamine.rs
+    (this chemical's math — occupancy, concentration, physiological
+    bounds) and Self_World/Rust/state/neurochemical.rs (the shared
+    dynamics).
     """
 
     index: int = CHEM_HISTAMINE

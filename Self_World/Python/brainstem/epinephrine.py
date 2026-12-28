@@ -179,7 +179,14 @@ __all__ = ["CHEM_EPINEPHRINE", "Epinephrine"]
 class Epinephrine:
     """Epinephrine — fast stress arousal; sympathetic chain.
 
-    All values synchronized with Self_World/Rust/state/neurochemical.rs.
+    Level is fractional receptor occupancy on the
+    physiological band ≈0.02–0.80 — never a normalized 0–1
+    fraction.
+
+    All values synchronized with Self_World/Rust/neurochemical/epinephrine.rs
+    (this chemical's math — occupancy, concentration, physiological
+    bounds) and Self_World/Rust/state/neurochemical.rs (the shared
+    dynamics).
     """
 
     index: int = CHEM_EPINEPHRINE

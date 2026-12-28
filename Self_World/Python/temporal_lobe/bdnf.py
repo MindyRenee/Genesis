@@ -235,7 +235,14 @@ __all__ = ["BDNF", "CHEM_BDNF"]
 class BDNF:
     """BDNF — brain-derived neurotrophic factor; plasticity gate.
 
-    All values synchronized with Self_World/Rust/state/neurochemical.rs.
+    Level is fractional receptor occupancy on the
+    physiological band ≈0.25–0.77 — never a normalized 0–1
+    fraction.
+
+    All values synchronized with Self_World/Rust/neurochemical/bdnf.rs
+    (this chemical's math — occupancy, concentration, physiological
+    bounds) and Self_World/Rust/state/neurochemical.rs (the shared
+    dynamics).
     """
 
     index: int = CHEM_BDNF

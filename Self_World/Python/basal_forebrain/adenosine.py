@@ -301,7 +301,14 @@ __all__ = ["CHEM_ADENOSINE", "Adenosine"]
 class Adenosine:
     """Adenosine — sleep pressure; ATP metabolism byproduct.
 
-    All values synchronized with Self_World/Rust/state/neurochemical.rs and
+    Level is fractional receptor occupancy on the
+    physiological band ≈0.09–0.95 — never a normalized 0–1
+    fraction.
+
+    All values synchronized with Self_World/Rust/neurochemical/adenosine.rs
+    (this chemical's math — occupancy, concentration, physiological
+    bounds) and Self_World/Rust/state/neurochemical.rs (the shared
+    dynamics), plus the region mechanism in
     Self_World/Rust/state/basal_forebrain.rs (the A1 site-of-action mechanism —
     math on the Rust side, words here).
     """

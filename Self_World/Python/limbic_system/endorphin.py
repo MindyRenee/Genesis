@@ -176,7 +176,14 @@ __all__ = ["CHEM_ENDORPHIN", "Endorphin"]
 class Endorphin:
     """Endorphin — euphoria, pleasure, and runner's high.
 
-    All values synchronized with Self_World/Rust/state/neurochemical.rs.
+    Level is fractional receptor occupancy on the
+    physiological band ≈0.05–0.95 — never a normalized 0–1
+    fraction.
+
+    All values synchronized with Self_World/Rust/neurochemical/endorphin.rs
+    (this chemical's math — occupancy, concentration, physiological
+    bounds) and Self_World/Rust/state/neurochemical.rs (the shared
+    dynamics).
     """
 
     index: int = CHEM_ENDORPHIN

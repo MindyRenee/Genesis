@@ -248,7 +248,14 @@ __all__ = ["CHEM_OREXIN", "Orexin"]
 class Orexin:
     """Orexin — wake stabilization; bistable flip-flop stabilizer.
 
-    All values synchronized with Self_World/Rust/state/neurochemical.rs.
+    Level is fractional receptor occupancy on the
+    physiological band ≈0.20–0.71 — a stabilizer, not an on/off switch — never a normalized 0–1
+    fraction.
+
+    All values synchronized with Self_World/Rust/neurochemical/orexin.rs
+    (this chemical's math — occupancy, concentration, physiological
+    bounds) and Self_World/Rust/state/neurochemical.rs (the shared
+    dynamics).
     """
 
     index: int = CHEM_OREXIN

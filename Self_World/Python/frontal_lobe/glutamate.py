@@ -200,7 +200,14 @@ __all__ = ["CHEM_GLUTAMATE", "Glutamate"]
 class Glutamate:
     """Glutamate — primary excitatory neurotransmitter.
 
-    All values synchronized with Self_World/Rust/state/neurochemical.rs.
+    Level is fractional receptor occupancy on the
+    physiological band ≈0.09–0.75 — even suppressed, residual excitatory tone remains — never a normalized 0–1
+    fraction.
+
+    All values synchronized with Self_World/Rust/neurochemical/glutamate.rs
+    (this chemical's math — occupancy, concentration, physiological
+    bounds) and Self_World/Rust/state/neurochemical.rs (the shared
+    dynamics).
     """
 
     index: int = CHEM_GLUTAMATE
