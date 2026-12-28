@@ -1961,8 +1961,15 @@ def test_transparent_recall_by_alias() -> None:
         net._archive.close()
 
 
-def test_edges_preserved_after_spill() -> None:
-    """Edges stay in memory when a concept is spilled."""
+def test_edges_leave_working_memory_after_spill() -> None:
+    """Edges involving a spilled concept leave with it.
+
+    The edge log is canonical: an edge kept in ``_edges`` after its
+    endpoint spilled would be re-asserted by the next
+    ``sync_edge_log`` snapshot, resurrecting the retraction and
+    anchoring the edge to a concept that no longer exists. The
+    archive's edges table is the cold copy; recall restores it.
+    """
     with tempfile.TemporaryDirectory() as tmpdir:
         net = _make_network_with_archive(tmpdir)
 
@@ -1980,17 +1987,17 @@ def test_edges_preserved_after_spill() -> None:
         assert net.size == 1  # only brain in working memory
         assert net.archive_size == 1  # neuron in archive
 
-        # Edge should still be in memory
-        assert net.edge_count == 1
-        edges = net.get_edges("brain", "out")
-        assert len(edges) == 1
-        assert edges[0].target == "neuron"
+        # The edge left working memory with its endpoint — the
+        # canonical log and the fold cannot diverge.
+        assert net.edge_count == 0
+        assert net.get_edges("brain", "out") == []
 
-        # Recall neuron — edge should still be accessible
+        # Recall neuron — the archived edge comes back with it.
         recalled = net.get_concept("neuron")
         assert recalled is not None
         edges = net.get_edges("brain", "out")
         assert len(edges) == 1
+        assert edges[0].target == "neuron"
         net._archive.close()
 
 

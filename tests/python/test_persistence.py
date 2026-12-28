@@ -1069,12 +1069,13 @@ def test_restore_network_sanitizes_malformed_numeric_fields():
                     "id": "saved",
                     "activation": float("nan"),
                     "confidence": "bad",
-                }
+                },
+                {"id": "other"},
             ],
             "edges": [
                 {
                     "source": "saved",
-                    "target": "saved",
+                    "target": "other",
                     "relation": "related_to",
                     "weight": float("inf"),
                 }

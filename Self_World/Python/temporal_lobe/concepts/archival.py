@@ -471,13 +471,34 @@ class ArchivalMixin:
         # Archive edges involving spilled concepts.
         if not self._archive_spilled_edges(to_spill):
             return 0
-        # Remove from working memory (concepts + aliases, NOT
-        # edges). Only reached when the batch COMMIT succeeded —
+        # Remove from working memory (concepts + aliases + edges).
+        # Only reached when the batch COMMIT succeeded —
         # archive_concepts_batch is transactional, so spilled > 0
         # means every item is on disk. If the archive write failed,
         # the concepts must stay in working memory: removing them
         # here would silently revert the spill to destructive
         # pruning and lose the knowledge entirely.
+        #
+        # The edges MUST leave ``_edges`` with the concepts. The edge
+        # log is canonical: ``_archive_spilled_edges`` already wrote
+        # the archive copy and retracted them from the log, so an
+        # edge left in ``_edges`` is a fold/log divergence that the
+        # next ``sync_edge_log`` snapshot re-asserts — resurrecting
+        # the retraction and anchoring the edge to a concept that no
+        # longer exists. The archive's ``edges`` table is the cold
+        # copy; recall restores it when the concept returns.
+        spilled_edges = [e for e in self._edges if e.source in to_spill or e.target in to_spill]
+        self._edges = [
+            e for e in self._edges if e.source not in to_spill and e.target not in to_spill
+        ]
+        if spilled_edges:
+            self._edge_index = {}
+            self._reverse_index = {}
+            self._edge_key_index = {}
+            for edge in self._edges:
+                self._edge_index.setdefault(edge.source, []).append(edge)
+                self._reverse_index.setdefault(edge.target, []).append(edge)
+                self._edge_key_index[(edge.source, edge.target, edge.relation)] = edge
         self._remove_spilled_from_working_memory(to_spill)
         try:
             archive_count = self._archive.count()

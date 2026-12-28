@@ -824,6 +824,9 @@ def _restore_edges(
         # Skip edges that reference pruned concepts
         if source not in network._concepts or target not in network._concepts:
             continue
+        # Skip self-loops — a concept cannot relate to itself
+        if source == target:
+            continue
 
         # Skip duplicate edges — the save file may contain them if edges
         # were added multiple times before the dedup index existed.

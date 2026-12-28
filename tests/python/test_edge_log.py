@@ -272,6 +272,8 @@ class TestNetworkWiring:
         log = open_edge_log(tmp_path)
         net = ConceptNetwork()
         net.attach_edge_log(log)
+        net.add_concept("x")
+        net.add_concept("y")
         net.add_edge("old", "gone", RelationType.IS_A, 0.7, "stated")
         net.replace_edges([_edge("x", "y")])
         live = log.fold()
@@ -487,10 +489,12 @@ class TestWeightWriteThrough:
         net.teach("dog", RelationType.IS_A, "animal", confidence=0.9)
         log.close()
 
-        net2 = ConceptNetwork()
-        net2.attach_edge_log(open_edge_log(tmp_path))
-        assert net2.edge_count == 1
-        assert next(iter(net2._edges)).weight == 0.9
+        # The fold is the durable record — a bare network cannot
+        # materialize the edge until its concepts are restored, so
+        # assert on the log itself.
+        live = open_edge_log(tmp_path).fold()
+        assert len(live) == 1
+        assert next(iter(live.values())).weight == 0.9
 
     def test_taught_edge_with_existing_weak_edge(self, tmp_path):
         """Teaching over a weak pre-existing edge must still write through."""

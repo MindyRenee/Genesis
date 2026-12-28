@@ -543,9 +543,18 @@ class ConceptNetwork(
         """
         if self._edge_log is not None:
             # A live log owns the edge set: derivables are stripped
-            # and the canonical remainder is snapshotted as the new
-            # fold base.
-            edges = [e for e in edges if not is_derivable_edge(e.relation, e.origin)]
+            # and edges anchored to missing concepts or self-loops
+            # are dropped — the canonical fold must only ever hold
+            # edges between live, distinct concepts.
+            concepts = self._concepts
+            edges = [
+                e
+                for e in edges
+                if not is_derivable_edge(e.relation, e.origin)
+                and e.source in concepts
+                and e.target in concepts
+                and e.source != e.target
+            ]
             self._edge_log.snapshot(edges)
         self._edges = edges
         self._rebuild_edge_indices()
@@ -618,9 +627,25 @@ class ConceptNetwork(
             log.snapshot(self._edges)
 
     def _load_from_edge_log(self) -> None:
-        """Replace in-memory edges with the canonical log fold."""
+        """Replace in-memory edges with the canonical log fold.
+
+        The fold is filtered to edges whose endpoints are live
+        concepts. The log can carry asserts for concepts that were
+        spilled or pruned before retraction reached it (or written
+        by a path that bypassed ``add_edge``); materializing those
+        would anchor edges to concepts that do not exist, and the
+        next ``sync_edge_log`` snapshot would re-promote them to
+        canonical — a self-reinforcing phantom set. Dropping them
+        here is also the cleanup: the next snapshot writes only the
+        surviving fold, so the log heals itself.
+        """
         live = self._edge_log.fold()
-        self._edges = list(live.values())
+        concepts = self._concepts
+        self._edges = [
+            e
+            for e in live.values()
+            if e.source in concepts and e.target in concepts and e.source != e.target
+        ]
         self._rebuild_edge_indices()
         self._quality_concept_ids_cache = None
 
@@ -663,7 +688,18 @@ class ConceptNetwork(
         """
         if self._edge_log is None:
             return
-        self._edge_log.snapshot(list(self._edges))
+        # The snapshot is the canonical write — it must only carry
+        # edges between live concepts. Anything else (a spill that
+        # left edges behind, a removal path that missed one, a
+        # self-loop) would be re-asserted into the log and become a
+        # permanent phantom on the next fold.
+        concepts = self._concepts
+        canonical = [
+            e
+            for e in self._edges
+            if e.source in concepts and e.target in concepts and e.source != e.target
+        ]
+        self._edge_log.snapshot(canonical)
         # Compaction is best-effort, but a failure must not be silent.
         #
         # This used to be `except OSError: pass`, which hid the stat()
@@ -1257,6 +1293,12 @@ class ConceptNetwork(
         tgt_id = self._resolve(target)
         if not tgt_id:
             tgt_id = self.add_concept(target, origin=_infer_concept_origin(target)).id
+
+        # A concept cannot relate to itself — self-loops are noise
+        # from pipelines that didn't check (labeling, emotion, code
+        # calls), not knowledge.
+        if src_id == tgt_id:
+            return None
 
         # Check for existing edge (O(1) via composite key index)
         key = (src_id, tgt_id, relation)
