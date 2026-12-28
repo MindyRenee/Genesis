@@ -1359,6 +1359,7 @@ def _wake_stabilization_mind(data_dir: str, *, user_initiated: bool):
     mind._last_wake_time = now - 400.0  # past AUTO_SLEEP_MIN_AWAKE
     mind._last_interaction_time = now - 300.0  # past AUTO_SLEEP_MIN_IDLE
     mind._last_wake_attempt = now  # wake attempt inside its switch window
+    mind._wake_origin = now  # the request that opened the window
     mind._last_wake_user_initiated = user_initiated
     # Wake() ran before the flutter grace began — the post-wake grace
     # measures from _wake_time, and 0 would read as "just woke".
@@ -1368,23 +1369,31 @@ def _wake_stabilization_mind(data_dir: str, *, user_initiated: bool):
     return mind
 
 
-def test_user_wake_still_joins_sleeping_body():
-    """An explicit /wake does not exempt her from an asleep body.
+def test_user_wake_holds_waking_side_while_body_transitions():
+    """A user /wake keeps the waking side armed until the body crosses.
 
-    Body and mind are one being: the daemon's phase is the single
-    sleep truth. A wake attempt pushes wake chemistry, but until the
-    body actually crosses, an nrem/rem phase means she is asleep —
-    the mind joins on the next sync rather than holding a split
-    state awake inside a sleeping body.
+    The daemon's phase is still the sleep truth — but a wake attempt
+    in its switch window is the body mid-transition UP, not a reason
+    to re-arm the episode underneath it. Re-arming on the next sync
+    is what made every wake collapse back into sleep before the
+    flip-flop could integrate the cascade. The mind stays unarmed,
+    the cascade renews, and the body gets its ~23-minute window.
     """
     with tempfile.TemporaryDirectory() as data_dir:
         mind = _wake_stabilization_mind(data_dir, user_initiated=True)
 
         mind._check_sleep_sync()
 
-        assert mind.is_sleeping, (
-            "an asleep body phase must pull the mind under even inside "
-            "a wake attempt — there is no awake-mind/in-sleeping-body split"
+        assert not mind._sleep_armed, (
+            "a user wake inside its switch window must not re-arm the "
+            "sleep episode — the body is transitioning up"
+        )
+        mock = mind.client  # type: ignore[assignment]
+        impulses = getattr(mock, "impulses", [])
+        from Self_World.Python.genesis_client.protocol import CHEM_OREXIN
+
+        assert any(c == CHEM_OREXIN and m > 0.0 for c, m in impulses), (
+            "the wake cascade was not renewed while the attempt was outstanding"
         )
 
 

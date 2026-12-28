@@ -35,8 +35,11 @@ from Self_World.Python.brainstem.thresholds import (
 from Self_World.Python.commitment import CommitmentBoundary
 from Self_World.Python.genesis_client.protocol import (
     CHEM_CORTISOL,
+    CHEM_DOPAMINE,
     CHEM_GABA,
+    CHEM_HISTAMINE,
     CHEM_MELATONIN,
+    CHEM_NOREPINEPHRINE,
     CHEM_OREXIN,
     PHASE_NAMES,
     PHASE_NREM,
@@ -53,6 +56,14 @@ logger = logging.getLogger(__name__)
 # the heavy acquisition pathways, matching the staggered volition
 # suppression the Mind applies to its urges.
 _LEARNER_WAKE_RESUME_DELAY_S = 60.0
+
+# Cadence for renewing the wake cascade while a wake attempt is in
+# its switch window. The LC flip-flop integrates on a ~23-minute
+# time constant; a single impulse decays on the chemical's own
+# half-life long before the network can cross. Real arousal is
+# tonic, not phasic — the wake side holds while the request is
+# outstanding.
+_WAKE_RENEW_INTERVAL_S = 120.0
 
 
 class WakeOutcome(Enum):
@@ -185,6 +196,13 @@ class SleepMixin:
         # window is an in-progress chemical transition, not a fault.
         # 0 means no wake attempt is outstanding.
         self._last_wake_attempt: float = 0.0
+        # When the current wake request was first issued (epoch s).
+        # Renewals extend `_last_wake_attempt`, so the switch window
+        # alone cannot bound total wake effort — this origin can.
+        self._wake_origin: float = 0.0
+        # Last wake-cascade renewal sent while the attempt was still
+        # in its switch window — the tonic half of the wake drive.
+        self._last_wake_renew: float = 0.0
         # Last sleep-direction chemical cascade sent (epoch s).
         # Mirrors `_last_wake_attempt`: a still-awake daemon phase
         # inside the window is the body's own onset pace — the sync
@@ -376,8 +394,8 @@ class SleepMixin:
         transition rather than a reason to re-sleep.
         """
         return (
-            self._last_wake_attempt > 0.0
-            and time.time() - self._last_wake_attempt < WAKE_DESYNC_SETTLE_SECONDS
+            self._wake_origin > 0.0
+            and time.time() - self._wake_origin < WAKE_DESYNC_SETTLE_SECONDS
         )
 
     def _on_sleep_stage_transition(self, stage: SleepStage, dt: float) -> None:
@@ -777,6 +795,8 @@ class SleepMixin:
             "_body_awake_since",
             "_last_sleep_attempt",
             "_last_wake_attempt",
+            "_wake_origin",
+            "_last_wake_renew",
             "_wake_time",
             "_last_wake_time",
             "_last_interaction_time",
@@ -958,13 +978,39 @@ class SleepMixin:
         body's own network crossing under genuine pressure, which the
         desync check joins.
         """
+        now = time.time()
+        daemon_sleeping = daemon_phase in ("nrem", "rem")
+        # Wake-attempt window FIRST: while a wake cascade is still in
+        # its switch window (LC's ~23-min time constant), a daemon-side
+        # sleep phase at moderate pressure is the flip-flop mid-
+        # transition UP — the desync check below must not re-arm the
+        # episode underneath it, or every wake would be dragged back
+        # under on the next sync. The cascade is renewed on a cadence
+        # while the request is outstanding: orexin tone is what
+        # stabilizes the wake side of the switch, and a single phasic
+        # impulse decays long before the network can integrate it.
+        # Genuine pressure still wins — past WAKE_RESCUE the renewal
+        # stops, the window closes, and the desync check takes the
+        # mind back under. Circadian pressure overrides only a wake
+        # nobody asked for — a user-requested wake reads melatonin as
+        # grogginess, not a knockout.
+        if (
+            daemon_sleeping
+            and self._wake_attempt_outstanding
+            and adenosine < WAKE_RESCUE_ADENOSINE
+            and (
+                core_state.chemicals.get("melatonin", 0.0) < WAKE_RESCUE_MELATONIN
+                or self._last_wake_user_initiated
+            )
+        ):
+            self._renew_wake_drive(now)
+            return
         # Checked on this path because it already holds a state
         # snapshot, so comparing the two layers' sleep states
         # costs no extra IPC call. A joined desync puts the mind to
         # sleep — the waking-side gates below no longer apply.
         if self._check_sleep_desync(daemon_phase):
             return
-        now = time.time()
         # Feed the commitment boundary before the gates — the
         # sustained-crossing window must track the physical
         # signal, not the gate-opened signal. Pressure that held
@@ -972,7 +1018,6 @@ class SleepMixin:
         # sustained, not a transient, so the confirm clock keeps
         # running behind the min-awake and idle gates.
         self._drowsy_boundary.update(adenosine, now)
-        daemon_sleeping = daemon_phase in ("nrem", "rem")
         # Minimum awake time to prevent oscillation at startup.
         awake_elapsed = now - self._last_wake_time
         if awake_elapsed < AUTO_SLEEP_MIN_AWAKE:
@@ -1009,25 +1054,9 @@ class SleepMixin:
                 "sleep pressure released below the deadband",
                 adenosine=round(adenosine, 3),
             )
-        # Wake-attempt window: while a wake cascade is still in its
-        # switch window (LC's ~23-min time constant), a daemon-side
-        # sleep phase at moderate pressure is the flip-flop mid-
-        # transition — do not re-sleep on the body's in-progress wake.
-        # There is no held drive to renew: the impulses already spent
-        # their push, and the body's chemistry either crosses or the
-        # genuine pressure below takes the mind back under. Circadian
-        # pressure overrides only a wake nobody asked for — a user-
-        # requested wake reads melatonin as grogginess, not a knockout.
-        if (
-            daemon_sleeping
-            and self._wake_attempt_outstanding
-            and adenosine < WAKE_RESCUE_ADENOSINE
-            and (
-                core_state.chemicals.get("melatonin", 0.0) < WAKE_RESCUE_MELATONIN
-                or self._last_wake_user_initiated
-            )
-        ):
-            return
+        # (The wake-attempt window is handled above, before the
+        # sleep-desync check — an in-progress wake must not be
+        # re-armed by it.)
 
     def _announce_drowsiness(self) -> None:
         """Announce that it's getting sleepy, before falling asleep.
@@ -1672,8 +1701,39 @@ class SleepMixin:
         # Saper et al. 2005); TMN histamine, LC NE, DA, and melatonin
         # suppression follow via the daemon's coupling matrix.
         self._learner_neuro_impulse(CHEM_OREXIN, 0.10)
-        self._last_wake_attempt = time.time()
+        self._learner_neuro_impulse(CHEM_HISTAMINE, 0.10)
+        self._learner_neuro_impulse(CHEM_NOREPINEPHRINE, 0.05)
+        self._learner_neuro_impulse(CHEM_DOPAMINE, 0.05)
+        self._learner_neuro_impulse(CHEM_MELATONIN, -0.10)
+        now = time.time()
+        self._last_wake_attempt = now
         self._last_sleep_attempt = 0.0
+        self._last_wake_renew = 0.0
+        # The origin marks the start of THIS wake request: renewals
+        # re-send the cascade inside the window, so it only resets
+        # once the previous window has fully closed.
+        if self._wake_origin <= 0.0 or now - self._wake_origin >= WAKE_DESYNC_SETTLE_SECONDS:
+            self._wake_origin = now
+
+    def _renew_wake_drive(self, now: float) -> None:
+        """Re-send the arousal cascade while a wake attempt is in flight.
+
+        Called from the waking-side sync each pass; the impulses
+        themselves go out on `_WAKE_RENEW_INTERVAL_S` cadence so the
+        wake side of the flip-flop gets sustained orexin/histamine
+        tone rather than one phasic spike. Stops renewing when the
+        window closes or genuine sleep pressure (adenosine/melatonin)
+        exceeds the rescue thresholds — the body's own state still
+        decides the crossing.
+        """
+        if now - self._last_wake_renew < _WAKE_RENEW_INTERVAL_S:
+            return
+        try:
+            self._send_wake_neuro_impulses()
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"mind.sleep._renew_wake_drive: {e!r}")
+            return
+        self._last_wake_renew = now
 
     def _send_sleep_neuro_impulses(self) -> None:
         """Send the body toward sleep through its own chemistry.
