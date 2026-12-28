@@ -94,12 +94,17 @@ SPECIAL DYNAMICS
 
 Wake-dependence:
     Histamine's level is network-driven — each tick it relaxes
-    toward ``HIST_FROM_LC * lc`` (the LC wake population's
-    histaminergic tone), near-silent in NREM and REM, ~0.30 while
-    waking. When orexin falls below baseline the LC wake side
-    itself weakens in sleep_network.rs, so histamine's release
-    target drops with it — the stabilizer loss propagates through
-    the network, not through a dedicated force.
+    toward ``HIST_FROM_LC * wake_excess * amino_acid_capacity``,
+    where wake_excess = clamp((lc - LC_SLEEP_FLOOR) /
+    (LC_WAKE - LC_SLEEP_FLOOR), 0, 1) normalizes LC firing to its
+    wake band (LC_SLEEP_FLOOR = 0.15, LC_WAKE = 0.963) — the LC
+    wake population's histaminergic tone, near-silent in NREM and
+    REM, ~0.31 while waking, and scaled by the histidine economy
+    (latent — pools held at fed equilibrium; capacity ≈ 1.0).
+    When orexin falls below baseline the LC wake side itself
+    weakens in sleep_network.rs, so histamine's release target
+    drops with it — the stabilizer loss propagates through the
+    network, not through a dedicated force.
 
 
 ════════════════════════════════════════════════════════════════════════
@@ -115,9 +120,14 @@ general formulas as dopamine.py.
 CIRCADIAN MODULATION
 ════════════════════════════════════════════════════════════════════════
 
-    modifier = 1.0 + 0.20 * sin(2π * (phase - 0.25))
+    modifier = 1.0 + 0.20 * sin(2π * (phase - 0.25)) * (1.0 - 0.7 * melatonin_level)
 
 Daytime elevation: promotes wakefulness, peaking around noon.
+Melatonin attenuates the circadian wake drive by up to 70% at
+night — melatonin "acts at the SCN to attenuate the
+wake-promoting signal of the circadian clock" (Liu et al. 1997);
+its sleep effect is mostly circadian, not homeostatic-pressure
+relief (Arbon et al. 2015 via Zisapel 2018).
 
 
 ════════════════════════════════════════════════════════════════════════
@@ -139,8 +149,8 @@ Arousal equation:
 Sleep state:
     The chemistry-side histamine sleep gate (HIST < 0.25) is retired:
     the sleep-wake network owns the stages, and histamine is driven
-    by the network (HIST_FROM_LC * lc) — near-silent in NREM and REM,
-    ~0.30 in waking.
+    by the network (HIST_FROM_LC * wake_excess * capacity) —
+    near-silent in NREM and REM, ~0.31 in waking.
 
 Alert phase:
     NE > 0.50 (enter) / 0.47 (stay) + HIST > 0.34 (enter) / 0.32
@@ -224,5 +234,5 @@ class Histamine:
     receptors: tuple[str, ...] = ("H1", "H2", "H3")
     brain_waves: tuple[str, ...] = ("beta",)
     wave_sign: float = 1.0
-    circadian_modifier: str = "1.0 + 0.20 * sin(2π * (phase - 0.25))"
+    circadian_modifier: str = "1.0 + 0.20 * sin(2π * (phase - 0.25)) * (1.0 - 0.7 * melatonin_level)"
     role: str = "wakefulness, arousal maintenance"

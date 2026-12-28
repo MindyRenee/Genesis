@@ -120,14 +120,15 @@ Circadian oscillator drive:
                  * light_suppression * amino_acid_capacity
         level  = mel_ss + (level - mel_ss) * exp(-k * dt)
 
-    where k = MELATONIC_METABOLIC_RATE = 3.9e-4/s (plasma
+    where k = MELATONIN_METABOLIC_RATE = 3.9e-4/s (plasma
     half-life ~30 min) — the exact update is stable at any dt.
     light_suppression = 1 / (1 + (lux / 30)^1.5) under light
     (MELATONIN_LIGHT_EC50_LUX = 30 lux, Hill 1.5 — acute ipRGC→SCN
     suppression of AANAT; Zeitzer et al. 2000), and 1.0 in darkness.
-    amino_acid_capacity caps the night signal when the tryptophan
-    economy can't sustain 5-HT synthesis — melatonin's obligate
-    precursor is serotonin.
+    amino_acid_capacity would cap the night signal if the
+    tryptophan economy couldn't sustain 5-HT synthesis —
+    melatonin's obligate precursor is serotonin (latent gate:
+    pools held at fed equilibrium, capacity ≈ 1.0).
 
     Coupling forces from other chemicals (NE, cortisol, orexin
     inhibition) still apply — they can suppress melatonin even at

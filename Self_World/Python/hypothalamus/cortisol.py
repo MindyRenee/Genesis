@@ -110,17 +110,16 @@ COUPLING: HOW CORTISOL AFFECTS OTHERS (matrix column 6)
 SPECIAL DYNAMICS
 ════════════════════════════════════════════════════════════════════════
 
-No homeostatic set-point:
-    Cortisol is a stress hormone, not a neurotransmitter. It has
-    no homeostatic set-point — its resting level is zero. It rises
-    in response to stressors (via coupling and the HPA cascade)
-    and decays via clearance mechanisms.
-
-    The homeostatic force is zero for cortisol. Instead, it gets
-    a first-order metabolic decay toward zero (leaky integrator)
-    at the measured plasma half-life (~66 min):
-    level *= exp(-CORTISOL_METABOLIC_RATE * dt)
-    where CORTISOL_METABOLIC_RATE = 1.75e-4/s
+Circulating hormone pool (no neural spring):
+    Cortisol is a circulating steroid — it integrates in the
+    hormone-clearance pool, NOT the neural velocity system: no
+    homeostatic force, no velocity momentum. Its level relaxes
+    toward its baseline at the measured plasma half-life
+    (CORTISOL_METABOLIC_RATE = 1.75e-4/s, t½ ≈ 66 min; Bancos
+    2017, Keenan 2004) — see "Cortisol metabolic clearance"
+    below for the exact update. It rises in response to
+    stressors (ACTH drive, impulses, coupling) and clears via
+    the pool plus the nonlinear 11β-HSD term.
 
 HPA axis cascade:
     Cortisol is the endpoint of the HPA cascade:
@@ -129,13 +128,18 @@ HPA axis cascade:
     3. Cortisol -> negative feedback to ACTH — slow
 
     Step 1: CRH drives ACTH toward a target, first-order:
-        acth_target = (crh_eff * 0.8 + HPA_BASAL_DRIVE * circadian) * maturation
+        pituitary_gain = clamp(1 + 1.0·vp_dev − 0.5·oxy_dev, 0.5, 1.8)
+            (vasopressin potentiates, oxytocin attenuates — V1b/OXTR
+            actions on the corticotroph, not on CRH itself)
+        acth_target = (crh_eff * 0.8 + HPA_BASAL_DRIVE * circadian)
+                      * maturation * pituitary_gain
         acth += (acth_target - acth) * (1 - exp(-ACTH_APPROACH_RATE * dt))
     where HPA_BASAL_DRIVE = 0.05, ACTH_APPROACH_RATE = 0.017/s
     (pituitary onset ~60 s — the measured ACTH lag), and
     hpa_circadian_factor() supplies the circadian rhythm on the
     secretion side (see CIRCADIAN MODULATION). The whole target is
-    scaled by maturation_level (SHRP — stress hyporesponsive period).
+    scaled by maturation_level (SHRP — stress hyporesponsive period)
+    and the pituitary gain.
     At maturation 0.0 (newborn), the cascade is fully dormant. At
     maturation 1.0 (mature), fully online.
 
@@ -147,10 +151,18 @@ HPA axis cascade:
 Cortisol metabolic clearance (first-order, circulating pool):
     Cortisol is a circulating steroid — it integrates in the
     hormone-clearance pool, NOT the neural velocity system: no
-    homeostatic force, no velocity momentum. Its level approaches
-    baseline at the measured plasma half-life:
+    homeostatic force, no velocity momentum. Its level relaxes
+    toward its baseline at the measured plasma half-life —
+    exact first-order update over dt:
 
-        level += CORTISOL_METABOLIC_RATE * (baseline - level) * dt
+        eq    = homeostatic_baseline          # drive = 0 for cortisol
+        level = eq + (level - eq) * exp(-k * dt) + noise
+        k     = CORTISOL_METABOLIC_RATE = 1.75e-4/s
+
+    (homeostatic_baseline is the circadian-modulated baseline,
+    floored at 0.05 by the baseline clamp even though BASELINE =
+    0.0 — the pool keeps basal tone alive; the retired
+    leaky-integrator-to-zero is what used to crush it.)
 
     with CORTISOL_METABOLIC_RATE = 1.75e-4/s (t½ ≈ 66 min; Bancos
     2017, Keenan 2004). Coupling inputs are attenuated by
@@ -189,10 +201,10 @@ Negative feedback to ACTH:
     ACTH to zero — Herman et al. 2016.)
 
 No baseline adaptation:
-    Cortisol's baseline should never adapt — it has no homeostatic
-    set-point, just decay toward zero. The general baseline
-    adaptation loop explicitly skips cortisol (and CRH and
-    adenosine).
+    Cortisol's baseline should never adapt — it is a stress
+    hormone with no learned set-point, just pool clearance.
+    The general baseline adaptation loop explicitly skips
+    cortisol (and CRH and adenosine).
 
 BDNF-cortisol interaction (plasticity gate):
     Genesis models the corticosteroid LTP inverted-U (Diamond et
@@ -219,15 +231,18 @@ MATHEMATICAL FORMULAS
 Homeostatic force:
     homeostatic_force = 0.0  (no homeostatic set-point)
 
-Cortisol metabolic decay (leaky integrator):
-    level += CORTISOL_METABOLIC_RATE * (baseline - level) * dt
+Cortisol metabolic decay (circulating pool):
+    eq    = homeostatic_baseline          # drive = 0 for cortisol
+    level = eq + (level - eq)
+           * exp(-CORTISOL_METABOLIC_RATE * dt) + noise
     where CORTISOL_METABOLIC_RATE = 1.75e-4/s (half-life ~66 min).
-    Applied inside the circulating-hormone pool — first-order
+    Applied inside the circulating-hormone pool — exact first-order
     approach to baseline, no velocity integration.
 
 HPA cascade (CRH -> ACTH -> cortisol):
+    pituitary_gain = clamp(1 + vp_dev − 0.5·oxy_dev, 0.5, 1.8)
     acth_target = (crh_eff * 0.8 + HPA_BASAL_DRIVE * circadian)
-                  * maturation          # HPA_BASAL_DRIVE = 0.05
+                  * maturation * pituitary_gain   # drive 0.05, gain 0.8
     acth += (acth_target - acth)
            * (1 - exp(-ACTH_APPROACH_RATE * dt))   # 0.017/s
     acth_drive = acth_level * 0.001 * maturation   # per reference tick

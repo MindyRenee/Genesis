@@ -156,11 +156,19 @@ MATHEMATICAL FORMULAS
 
 Homeostatic force (with autoreceptor nonlinearity):
 
-    deviation = baseline - level
+    deviation = homeostatic_baseline - level
     abs_dev = |deviation|
     excess = max(0, abs_dev - AUTORECEPTOR_THRESHOLD)
     nonlinear_factor = 1 + AUTORECEPTOR_GAIN * excess^2
     homeostatic_force = deviation * homeostatic_rate * nonlinear_factor
+
+    where homeostatic_baseline = circadian_baseline *
+        amino_acid_capacity. Dopamine is tyrosine-gated, but the
+        gate is latent: amino_acid pools are held at their fed
+        equilibrium by a constant nutritional influx (no meal
+        channel is wired — nutrient_intake has no callers), so
+        capacity stays ≈ 1.0 unless synthesis drains ever
+        outpace supply.
 
     where:
         AUTORECEPTOR_THRESHOLD = 0.15
@@ -199,9 +207,17 @@ Coupling force (sum over all chemicals j != i):
         # suprathreshold recruitment — elevated sources couple
         # superlinearly (volume transmission engages past the
         # synaptic envelope); SUPRATHRESHOLD_COUPLING_GAIN = 2.0
-    level_gate_j = eff_j^2 / (baseline_j^2 + eff_j^2)  (Hill, n=2,
-        EC50 = baseline_j)
-    coupling_gain_j = bounded(1 + 0.3 * tanh(self_dev * j_dev), 0.7, 1.3)
+    if j_baseline > 0.01:
+        level_gate_j = eff_j^2 / (j_baseline^2 + eff_j^2)
+    else:
+        level_gate_j = 1.0    (Hill, n=2, EC50 = j_baseline;
+                              ungated chemicals bypass the gate)
+    coupling_gain_j = bounded(1 + 0.3 * tanh(self_dev * raw_dev_j),
+                              0.7, 1.3)
+        # self_dev = eff_i - baseline_i (effective level);
+        # raw_dev_j = eff_j - baseline_j BEFORE the deviation cap
+        # and suprathreshold scaling — the gain reads the raw
+        # co-deviation, not the gated coupling input
     coupling_val   = matrix[i][j], EXCEPT (i,j) == (DA, SRT) which
         uses the region-specific override above
     coupling_force = sum_j  coupling_val * deviation_j * level_gate_j * coupling_gain_j

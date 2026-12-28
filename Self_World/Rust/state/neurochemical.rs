@@ -4391,10 +4391,15 @@ impl NeurochemicalVector {
             // Cortisol and CRH are stress hormones with zero baseline
             // — their baselines should never adapt (they have no
             // homeostatic set-point, just a leaky integrator to zero).
+            // Melatonin is the same kind of exception: its level is
+            // owned by the circadian oscillator, so a baseline that
+            // drifts toward the oscillating level would only corrupt
+            // the deviation signal coupling reads.
             let chem_id = chem.id as usize;
             if chem_id == crate::neurochemical::adenosine::INDEX
                 || chem_id == crate::neurochemical::cortisol::INDEX
                 || chem_id == crate::neurochemical::crh::INDEX
+                || chem_id == crate::neurochemical::melatonin::INDEX
             {
                 continue;
             }

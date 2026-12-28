@@ -124,9 +124,11 @@ SPECIAL DYNAMICS
 Network-driven release:
     Orexin is not impulse-driven the way the monoamines are — the
     sleep-wake network owns its level. Each tick it relaxes toward
-    ``OX_FROM_LC * lc`` (the locus-coeruleus wake population's
-    orexinergic tone): high while the LC runs, near-silent in NREM
-    and REM.
+    ``OX_FROM_LC * wake_excess``, where wake_excess =
+    clamp((lc - LC_SLEEP_FLOOR) / (LC_WAKE - LC_SLEEP_FLOOR), 0, 1)
+    — the locus-coeruleus wake population's orexinergic tone
+    normalized to its wake band: high while the LC runs,
+    near-silent in NREM and REM.
 
 Loss-of-stabilizer dynamics:
     Below its 0.30 resting baseline, orexin weakens the LC wake

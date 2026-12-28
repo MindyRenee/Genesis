@@ -97,15 +97,61 @@ COUPLING: HOW EPINEPHRINE AFFECTS OTHERS (matrix column 16)
 SPECIAL DYNAMICS
 ════════════════════════════════════════════════════════════════════════
 
-No special dynamics — epinephrine follows the standard homeostatic
-and coupling force equations.
+Circulating hormone pool (no neural spring):
+    Epinephrine is a circulating hormone — it integrates in the
+    hormone-clearance pool, NOT the neural velocity system: no
+    homeostatic force, no velocity momentum. Its level relaxes
+    toward its baseline at the measured plasma half-life
+    (EPINEPHRINE_METABOLIC_RATE = 4.6e-3/s, t½ ≈ 2.5 min —
+    hepatic COMT/MAO clearance; adrenaline elevations outlast
+    their cause by only a few minutes).
+
+Release drives:
+    No dedicated secretion term — adrenaline arrives through
+    impulses and the attenuated coupling modulators. The matrix
+    carries the sympathetic chain: NE, ACh, GLU, VAS, CRH and OX
+    inputs are excitatory, GABA inhibitory, and CORT→EPI models
+    PNMT induction (glucocorticoids upregulate the enzyme that
+    converts norepinephrine to epinephrine in the adrenal
+    medulla).
+
+Precursor gating (latent):
+    Epinephrine is tyrosine-gated — the deepest link in the
+    TYR → DA → NE → EPI cascade, so capacities multiply along
+    the chain (state/amino_acids.rs). In practice the gate
+    never engages: the amino-acid pools are held at fed
+    equilibrium by a constant nutritional influx and no meal
+    channel is wired (nutrient_intake has no callers), so
+    capacity stays ≈ 1.0 and the pool's homeostatic_baseline
+    is unscaled.
+
+Coupling and impulses:
+    Coupling inputs and impulses still act as release modulators,
+    attenuated by HORMONE_COUPLING_GAIN = 0.06 so a persistent
+    neural push settles at a bounded deviation instead of pinning
+    at the clamp. Negative coupling acts as enhanced clearance
+    (multiplicative), positive coupling as additive release.
 
 
 ════════════════════════════════════════════════════════════════════════
 MATHEMATICAL FORMULAS
 ════════════════════════════════════════════════════════════════════════
 
-Homeostatic force, effective level, coupling force, vesicular pool,
+Homeostatic force:
+    homeostatic_force = 0.0  (circulating pool — no set-point pull)
+
+Hormone pool (exact first-order update over dt):
+    eq    = homeostatic_baseline          # drive = 0
+    level = eq + (level - eq) * exp(-k * dt) + noise
+    k     = EPINEPHRINE_METABOLIC_RATE = 4.6e-3/s
+
+Coupling modulators:
+    coupled = coupling_force * HORMONE_COUPLING_GAIN   # 0.06
+    if coupled < 0:  level *= exp(coupled * dt)       # enhanced clearance
+    else:            level += coupled * dt            # additive release
+    level = clamp(level, 0.0, 1.0);  velocity = 0
+
+Effective level, coupling force inputs, vesicular pool,
 tonic/phasic, receptor adaptation, baseline adaptation: same
 general formulas as dopamine.py.
 
@@ -200,3 +246,4 @@ class Epinephrine:
     receptors: tuple[str, ...] = ("alpha-1", "alpha-2", "beta-1", "beta-2")
     circadian_modifier: str = "1.0 (no circadian modulation)"
     role: str = "fast stress arousal, sympathetic activation, fight-or-flight"
+    metabolic_decay_rate: float = 0.0046

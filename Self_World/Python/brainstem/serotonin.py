@@ -121,14 +121,14 @@ Subtype-weighted effective level:
 
     balance = (ht1a - ht2a) / total
     subtype_effective = base * (1.0 + 0.3 * balance)
-    (clamped to [0, 2])
+    (finite; no range bound)
 
 Phasic boost:
     Phasic bursts activate low-affinity 5-HT2A (excitatory)
     receptors, adding signaling beyond the tonic baseline.
 
     effective = base + phasic_level * ht2a_weight * 0.2
-    (clamped to [0, 2])
+    (finite; no range bound)
 
     Tonic level activates high-affinity 5-HT1A (anxiolytic). Phasic
     bursts activate low-affinity 5-HT2A (excitatory).
@@ -151,7 +151,7 @@ Homeostatic force (with autoreceptor nonlinearity):
 
 Effective level:
     effective = level * receptor_sensitivity * desensitization * internalization
-    (clamped to [0, 2])
+    (finite; no range bound)
 
 Subtype-weighted effective level:
     ht1a = receptor_subtypes[0]
@@ -159,11 +159,11 @@ Subtype-weighted effective level:
     total = ht1a + ht2a
     balance = (ht1a - ht2a) / total
     subtype_effective = base * (1.0 + 0.3 * balance)
-    (clamped to [0, 2])
+    (finite; no range bound)
 
 Phasic boost:
     effective = base + phasic_level * ht2a_weight * 0.2
-    (clamped to [0, 2])
+    (finite; no range bound)
 
 Coupling force, vesicular pool, tonic/phasic, receptor adaptation,
 baseline adaptation: same general formulas as dopamine.py.
@@ -203,8 +203,11 @@ Stress phase:
 
 Sleep-state role:
     When the sleep-wake network runs, serotonin is driven toward
-    SRT_BASE + SRT_FROM_LC * lc - SRT_FROM_REM * rem — the REM-off
-    dorsal raphe profile: waking 0.39, NREM 0.22, REM 0.07.
+    clamp(SRT_BASE + SRT_FROM_LC * lc - SRT_FROM_REM * rem, 0, 1)
+    * amino_acid_capacity — the REM-off dorsal raphe profile:
+    waking 0.39, NREM 0.22, REM 0.07. The tryptophan economy gates
+    the target (latent — pools are held at fed equilibrium by
+    constant nutritional influx; no meal channel is wired).
 
 BDNF/plasticity:
     plasticity_gate = BDNF * (1 - CORT * 0.5)

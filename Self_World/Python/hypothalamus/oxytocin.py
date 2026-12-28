@@ -91,15 +91,47 @@ COUPLING: HOW OXYTOCIN AFFECTS OTHERS (matrix column 7)
 SPECIAL DYNAMICS
 ════════════════════════════════════════════════════════════════════════
 
-No special dynamics — oxytocin follows the standard homeostatic
-and coupling force equations.
+Circulating hormone pool (no neural spring):
+    Oxytocin is a circulating hormone — it integrates in the
+    hormone-clearance pool, NOT the neural velocity system: no
+    homeostatic force, no velocity momentum. Its level relaxes
+    toward its baseline at the measured plasma half-life
+    (OXYTOCIN_METABOLIC_RATE = 1.2e-3/s, t½ ≈ 10 min — the
+    mid-range of the 5–15 min plasma figure; the central pool
+    this variable stands for persists longer than plasma).
+
+Release drives:
+    No dedicated secretion term — oxytocin arrives through
+    impulses (social/contact events from the cognitive mind)
+    and the attenuated coupling modulators.
+
+Coupling and impulses:
+    Coupling inputs and impulses still act as release modulators,
+    attenuated by HORMONE_COUPLING_GAIN = 0.06 so a persistent
+    neural push settles at a bounded deviation instead of pinning
+    at the clamp. Negative coupling acts as enhanced clearance
+    (multiplicative), positive coupling as additive release.
 
 
 ════════════════════════════════════════════════════════════════════════
 MATHEMATICAL FORMULAS
 ════════════════════════════════════════════════════════════════════════
 
-Homeostatic force, effective level, coupling force, vesicular pool,
+Homeostatic force:
+    homeostatic_force = 0.0  (circulating pool — no set-point pull)
+
+Hormone pool (exact first-order update over dt):
+    eq    = homeostatic_baseline          # drive = 0
+    level = eq + (level - eq) * exp(-k * dt) + noise
+    k     = OXYTOCIN_METABOLIC_RATE = 1.2e-3/s
+
+Coupling modulators:
+    coupled = coupling_force * HORMONE_COUPLING_GAIN   # 0.06
+    if coupled < 0:  level *= exp(coupled * dt)       # enhanced clearance
+    else:            level += coupled * dt            # additive release
+    level = clamp(level, 0.0, 1.0);  velocity = 0
+
+Effective level, coupling force inputs, vesicular pool,
 tonic/phasic, receptor adaptation, baseline adaptation: same
 general formulas as dopamine.py.
 
@@ -209,3 +241,4 @@ class Oxytocin:
     wave_sign: float = 1.0
     circadian_modifier: str = "1.0 (no circadian modulation)"
     role: str = "social bonding, trust, dyadic attunement, stress buffering"
+    metabolic_decay_rate: float = 0.0012

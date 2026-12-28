@@ -115,6 +115,30 @@ Endocannabinoid synthesis trigger:
     activity = eff_glu + eff_gaba
     synthesis = activity * ecb_activity_coupling * dt
 
+EAAT uptake (astrocytic clearance):
+    Astrocytic EAAT1/2 transport clears >90% of released glutamate
+    from the extracellular space (Danbolt 2001), keeping ambient
+    concentrations tightly clamped. Applied to the EXCESS above the
+    homeostatic baseline only — the homeostatic pull already encodes
+    the glutamate–glutamine cycle's resynthesis at rest, so
+    degrading the absolute level would double-count clearance.
+
+    glu_excess = max(0, level - homeostatic_baseline)
+    decay_factor = (1 - GLUTAMATE_EAAT_RATE)^dt_scale   # 0.02
+    level -= glu_excess * (1 - decay_factor)
+
+GAD drain (GABA precursor consumption):
+    GABA is synthesized stoichiometrically from glutamate by
+    glutamic acid decarboxylase — GAD67 constitutively (~90% of
+    basal synthesis), GAD65 activity-dependently at terminals
+    (Soghomonian & Martin 1998). A GABA pool driven above baseline
+    therefore draws ambient glutamate down. The gate is GABA's
+    EFFECTIVE level (receptor-weighted signaling), not the raw
+    pool — desensitized overproduction does not drain glutamate.
+
+    gaba_excess = max(0, eff_gaba - gaba_baseline)
+    level -= GLUTAMATE_GAD_RATE * gaba_excess * dt   # 0.10
+
 
 ════════════════════════════════════════════════════════════════════════
 MATHEMATICAL FORMULAS
@@ -123,6 +147,16 @@ MATHEMATICAL FORMULAS
 Homeostatic force, effective level, coupling force, vesicular pool,
 tonic/phasic, receptor adaptation, baseline adaptation: same
 general formulas as dopamine.py.
+
+EAAT uptake (excess-only, per tick):
+    glu_excess = max(0, level - homeostatic_baseline)
+    level -= glu_excess * (1 - (1 - GLUTAMATE_EAAT_RATE)^dt_scale)
+    where GLUTAMATE_EAAT_RATE = 0.02
+
+GAD drain (GABA-synthesis demand):
+    gaba_excess = max(0, eff_gaba - gaba_baseline)
+    level -= GLUTAMATE_GAD_RATE * gaba_excess * dt
+    where GLUTAMATE_GAD_RATE = 0.10
 
 
 ════════════════════════════════════════════════════════════════════════

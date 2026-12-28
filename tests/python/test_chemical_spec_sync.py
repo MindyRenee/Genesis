@@ -147,6 +147,10 @@ _DYNAMICS_FIELDS: tuple[tuple[str, str, str], ...] = (
     ("Melatonin", "metabolic_decay_rate", "MELATONIN_METABOLIC_RATE"),
     ("Adenosine", "lower_asymptote", "ADENOSINE_LOWER_ASYMPTOTE"),
     ("Adenosine", "upper_asymptote", "ADENOSINE_UPPER_ASYMPTOTE"),
+    ("Endorphin", "metabolic_decay_rate", "ENDORPHIN_METABOLIC_RATE"),
+    ("Vasopressin", "metabolic_decay_rate", "VASOPRESSIN_METABOLIC_RATE"),
+    ("Epinephrine", "metabolic_decay_rate", "EPINEPHRINE_METABOLIC_RATE"),
+    ("Oxytocin", "metabolic_decay_rate", "OXYTOCIN_METABOLIC_RATE"),
 )
 
 
