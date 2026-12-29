@@ -82,6 +82,15 @@ syn = { version = "*", features = ["full", "parsing", "printing", "visit"] }
 v4l = "0.14"
 jpeg-decoder = "*"
 
+# Dev profile: dep debug info was the bulk of target/'s multi-GB
+# footprint. Line tables keep file:line in backtraces and panic
+# messages; variable/type DWARF is what costs the space. Incremental
+# off — the cache was ~1.5 GB; rebuilds are slower but the disk
+# stays small.
+[profile.dev]
+debug = "line-tables-only"
+incremental = false
+
 [profile.release]
 opt-level = 3
 lto = "thin"
