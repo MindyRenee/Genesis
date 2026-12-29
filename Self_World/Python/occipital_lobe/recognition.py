@@ -520,20 +520,14 @@ class FaceRecognizer:
             # the name lands, those shadows are provably the same
             # person and must not keep accruing presence separately.
             arrays = [
-                a
-                for a in (
-                    np.array(e.embedding, dtype=np.float32) for e in entries
-                )
-                if a.ndim == 1
+                a for a in (np.array(e.embedding, dtype=np.float32) for e in entries) if a.ndim == 1
             ]
             if arrays:
                 for cid, other in list(self._clusters.items()):
                     if self._cluster_matches_arrays(other, arrays, _CLUSTER_THRESHOLD):
                         for emb in other.embeddings:
                             entries.append(
-                                KnownFace(
-                                    name=name, embedding=emb, registered_at=other.first_seen
-                                )
+                                KnownFace(name=name, embedding=emb, registered_at=other.first_seen)
                             )
                         del self._clusters[cid]
                         logger.info("Face cluster %s folded into '%s'", cid, name)

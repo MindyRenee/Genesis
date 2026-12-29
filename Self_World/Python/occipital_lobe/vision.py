@@ -773,9 +773,7 @@ class Vision:
         identities or accrue sightings for people who were never
         actually in the room.
         """
-        names, n_unknown, _n_familiar = self._recognize_faces(
-            rgb, learn_strangers=False
-        )
+        names, n_unknown, _n_familiar = self._recognize_faces(rgb, learn_strangers=False)
         return names, n_unknown
 
     def last_faces_seen(self) -> list[str]:
@@ -812,9 +810,7 @@ class Vision:
         object_colors = _object_colors(rgb, objects)
         return objects, object_colors
 
-    def _recognize_faces(
-        self, rgb, learn_strangers: bool = True
-    ) -> tuple[list[str], int, int]:
+    def _recognize_faces(self, rgb, learn_strangers: bool = True) -> tuple[list[str], int, int]:
         """Detect and identify faces (FFA).
 
         Returns (face_names, n_unknown_faces, n_familiar_faces) —

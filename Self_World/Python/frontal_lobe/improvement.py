@@ -972,9 +972,7 @@ class SelfImprovement:
     # Rust unit kinds worth a doc comment — the public API surface.
     # impl blocks, consts, and statics stay quiet: a /// on an impl is
     # noise, and constants document themselves.
-    _RUST_DOC_KINDS: ClassVar[frozenset[str]] = frozenset(
-        {"function", "struct", "enum", "trait"}
-    )
+    _RUST_DOC_KINDS: ClassVar[frozenset[str]] = frozenset({"function", "struct", "enum", "trait"})
 
     def _analyze_rust_file(
         self,
@@ -1018,9 +1016,7 @@ class SelfImprovement:
                 continue
             span = unit.get("span") or (0, 0)
             start_line = span[0] if span else 0
-            source_key = (
-                f"analysis:missing_rust_doc:{unit.get('qualified', '?')}:{start_line}"
-            )
+            source_key = f"analysis:missing_rust_doc:{unit.get('qualified', '?')}:{start_line}"
             if source_key in existing_sources:
                 continue
             proposal = self._propose_rust_doc(unit, lines, rel_path, source_key)
@@ -1075,8 +1071,7 @@ class SelfImprovement:
             description=f"Add a /// doc comment to {kind} {qualified}",
             rationale=f"{qualified} is public but carries no doc comment, "
             f"so its contract is invisible to readers and rustdoc.",
-            expected_benefit="Doc comments feed rustdoc and make the public "
-            "API self-describing.",
+            expected_benefit="Doc comments feed rustdoc and make the public API self-describing.",
             original_code=original,
             proposed_code=proposed,
             confidence=0.6 * self._category_confidence(ProposalCategory.REFACTOR),

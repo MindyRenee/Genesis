@@ -1190,8 +1190,8 @@ _BUILTIN_TOOLS: tuple[tuple[str, str, Callable[..., ToolResult]], ...] = (
         "directly: neurochemistry, memory, sleep, sensors, the "
         "adaptive tick, and analyze_code (the syn-based Rust parse "
         "behind analyze_python). Pass method=<GenesisClient method "
-        "name> plus its params, e.g. daemon_call(method=\"dream\") "
-        "or daemon_call(method=\"neuro_impulse\", chem=3, "
+        'name> plus its params, e.g. daemon_call(method="dream") '
+        'or daemon_call(method="neuro_impulse", chem=3, '
         "magnitude=0.5). Some methods mutate your body state — read "
         "the signature in Self_World/Python/genesis_client/client.py "
         "before calling an unfamiliar one. Opcodes documented in "

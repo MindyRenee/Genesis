@@ -273,8 +273,7 @@ def register_studio_tools(
         ("studio_fill", "Flood-fill the region under x, y.", fill),
         (
             "studio_clear",
-            "Wipe the sheet back to bare paper — irreversible; "
-            "everything painted so far is gone.",
+            "Wipe the sheet back to bare paper — irreversible; everything painted so far is gone.",
             clear,
         ),
         (

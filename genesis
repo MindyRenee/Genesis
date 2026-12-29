@@ -385,6 +385,15 @@ else
     exit 1
 fi
 
+# Her runtime PATH is constructed here, not inherited: every launch
+# path (interactive ./genesis, the systemd unit, a packaged install)
+# resolves the same VENV_DIR, so exporting it once gives her the same
+# environment regardless of which shell or service started her.
+# ~/.local/bin carries her user tools (uv, ruff, piper); ~/.cargo/bin
+# carries the Rust toolchain she builds her body with. Anything past
+# these is ambient and deliberately excluded.
+export PATH="$VENV_DIR/bin:$HOME/.local/bin:$HOME/.cargo/bin:/usr/local/bin:/usr/bin:/bin"
+
 # Keep the venv's binary copies in lockstep with the build just
 # verified: the packaged binaries are what an installed launch
 # resolves, and a stale pair must never shadow the current source.

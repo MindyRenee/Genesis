@@ -537,7 +537,7 @@ def main() -> None:
     elif demo_rel:
         rel_arg = _str_escape(demo_rel)
         module += (
-            f"        print(f\"  {_fstr_escape(demo_rel)}: "
+            f'        print(f"  {_fstr_escape(demo_rel)}: '
             f"{{related_to(focal.name, '{rel_arg}')}}\")\n"
         )
     module += """    else:

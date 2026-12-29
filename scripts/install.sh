@@ -196,7 +196,7 @@ EnvironmentFile=-$AGENT_CONF/genesis.env
 # systemd's default PATH misses the venv and ~/.local/bin, where her
 # tool lookups (shutil.which: piper, …) live. The worlds
 # themselves are already on sys.path via genesis_worlds.pth.
-Environment=PATH=$VENV/bin:$USER_BIN:/usr/local/bin:/usr/bin:/bin
+Environment=PATH=$VENV/bin:$USER_BIN:$HOME/.cargo/bin:/usr/local/bin:/usr/bin:/bin
 
 [Install]
 WantedBy=default.target
