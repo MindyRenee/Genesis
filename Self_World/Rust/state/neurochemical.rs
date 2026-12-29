@@ -2201,29 +2201,20 @@ impl NeurochemicalVector {
         }
     }
 
-    /// Ion-driven adenosine production gain. Extracellular adenosine is a
-    /// retaliatory metabolite of the ATP synthesis/utilization imbalance
-    /// (Latini & Pedata 2001): production is gated by energy deficit and
-    /// excess pump work, while local clearance (ENT uptake → adenosine
-    /// kinase, t½ < 1 s) is fast — the hour-scale level is set by the
-    /// production *rate*, not by slow clearance. Full-scale metabolic load
-    /// (`adenosine_load` = 1) therefore adds production at ≈ Process-S
-    /// wake rate r′ = 0.055/h — a maximal sustained metabolic crisis can at
-    /// most match ordinary sleep-pressure accumulation. Resting load
-    /// (~0.003) contributes ~0.0002/h, a modulation rather than a driver.
-    /// The increment is `k · load · GAIN` with `k ≈ 0.05·dt` (dt in s), so
-    /// the per-hour rate is `3600 · 0.05 · GAIN · load`; GAIN = 3.0e-4
-    /// gives 0.054·load/h ≈ r′·load.
-    const ADENOSINE_ION_DRIVE_GAIN: f32 = 3.0e-4;
-
     /// Gently couple physical ion driving forces (`IonChemicalDrive`) into
     /// the neurochemical state using first-order exponential relaxation.
     ///
     /// Opposites remain balanced:
     /// - Ca²⁺ / depolarization (`glutamate_release`) ↔ Cl⁻ / KCC2 (`gaba_efficacy`).
-    /// - ATP deficit / pump workload (`adenosine_load` ≥ 0) only accumulates
-    ///   adenosine (never drains the sleep homeostat).
     /// - Ca²⁺ plasticity modulator (`plasticity_gain`) gently tracks BDNF.
+    ///
+    /// `adenosine_load` is deliberately *not* applied here: adenosine is a
+    /// slow homeostat whose level Process S owns on both arms of the
+    /// cycle. Metabolic load enters through
+    /// [`NeuroTickParams::adenosine_metabolic_load`], which scales the
+    /// Process-S production rate `r'` — the correct timescale for a
+    /// retaliatory metabolite, and the only channel that respects the
+    /// accumulation asymptote and sleep-gated clearance.
     pub fn apply_ion_drive(&mut self, drive: super::ions::IonChemicalDrive, dt: f32) {
         if !dt.is_finite() || dt <= 0.0 {
             return;
@@ -2235,12 +2226,6 @@ impl NeurochemicalVector {
         }
         if let Some(gaba) = self.get_mut(crate::neurochemical::gaba::INDEX) {
             gaba.level = (gaba.level + k * (-balance).max(0.0) * 0.1).clamp(0.0, 1.0);
-        }
-        if drive.adenosine_load > 0.0
-            && let Some(ado) = self.get_mut(crate::neurochemical::adenosine::INDEX)
-        {
-            ado.level = (ado.level + k * drive.adenosine_load * Self::ADENOSINE_ION_DRIVE_GAIN)
-                .clamp(0.0, 1.0);
         }
         if let Some(bdnf) = self.get_mut(crate::neurochemical::bdnf::INDEX) {
             bdnf.level =
@@ -4259,8 +4244,18 @@ impl NeurochemicalVector {
             // dt_hours = dt_scale * DT (seconds per tick) / 3600.
             // With DT=0.1s and dt_scale=2.0 (200ms tick), dt_hours = 0.0000556.
             let dt_hours = f64::from(dt_scale) * f64::from(DT) / 3600.0;
-            let r_prime =
-                f64::from(params.adenosine_accumulation_rate) * activity_factor * drowsy_factor;
+            // Metabolic load scales the production rate, not the level:
+            // adenosine is a retaliatory metabolite of the ATP
+            // synthesis/utilization imbalance (Latini & Pedata 2001), so
+            // sustained ATP deficit / supra-rest pump workload raises r'.
+            // Full-scale load (1.0) at most doubles accumulation — a
+            // metabolic crisis can shorten sleep latency but cannot
+            // override the homeostat or bypass the upper asymptote.
+            let metabolic_factor = 1.0 + f64::from(params.adenosine_metabolic_load.max(0.0));
+            let r_prime = f64::from(params.adenosine_accumulation_rate)
+                * activity_factor
+                * drowsy_factor
+                * metabolic_factor;
             let upper_asymptote = f64::from(ADENOSINE_UPPER_ASYMPTOTE); // leave headroom below 1.0
             let current_level = f64::from(self.chemicals[adn_idx].level);
             let new_level =
@@ -5213,6 +5208,19 @@ pub struct NeuroTickParams {
     /// cognitive or physical effort shortens sleep latency by increasing
     /// adenosine (Porkka-Heiskanen et al., 2011).
     pub adenosine_activity_coupling: f32,
+    /// Metabolic adenosine load in [0, 1] — the ion layer's measure of
+    /// ATP deficit and supra-rest pump workload
+    /// (`IonState::chemical_drive().adenosine_load`).
+    ///
+    /// Adenosine is a retaliatory metabolite of the ATP
+    /// synthesis/utilization imbalance (Latini & Pedata 2001): metabolic
+    /// load raises its *production rate*, so this scales the Process-S
+    /// accumulation constant `r'` by `(1 + load)` — full-scale sustained
+    /// metabolic crisis at most doubles sleep-pressure accumulation.
+    /// It never writes the level directly: clearance stays glymphatic
+    /// and Process-S owns the level on both arms of the cycle.
+    /// 0.0 disables the coupling (chemistry in isolation).
+    pub adenosine_metabolic_load: f32,
     /// Normalized firing of the sleep-wake network's populations, when the
     /// network is present. `None` leaves the cholinergic and serotonergic
     /// targets at their homeostatic setpoints (no network drive), which is
@@ -5382,6 +5390,7 @@ impl NeuroTickParams {
         adenosine_accumulation_rate: 0.055, // r' = 0.055/h (Daan et al. 1984, τ=18.2h)
         adenosine_clearance_tau_hours: 4.2, // chi_s, Daan/Beersma/Borbely 1984
         adenosine_activity_coupling: 0.5,   // sleep pressure scales with arousal
+        adenosine_metabolic_load: 0.0,      // set per sub-step from the ion layer
         ecb_activity_coupling: 0.01,        // activity-dependent eCB synthesis
         metaplasticity_rate: 0.000005,      // hours-timescale coupling adaptation
         maturation_level: 0.0,              // newborn — HPA dormant, set by daemon

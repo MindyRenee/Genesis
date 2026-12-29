@@ -45,6 +45,9 @@ fn step(
         p.bdnf_recovery_rate *= SLEEP_BDNF_MULT;
         p.receptor_resensitization_rate = SLEEP_RESENSITIZE;
     }
+    // Production wires the ion layer's metabolic load into Process-S
+    // production (r'); apply_ion_drive no longer touches adenosine.
+    p.adenosine_metabolic_load = ions.chemical_drive().adenosine_load;
     vec.tick_with_params(&p);
     ions.tick(vec, DT); // core_state::neuro_tick runs ions on the same sub-step
     let adn = vec.chemicals[genesis::neurochemical::adenosine::INDEX].level;

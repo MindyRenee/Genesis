@@ -1379,6 +1379,80 @@ fn test_adenosine_accumulates_during_wakefulness() {
 }
 
 #[test]
+fn test_ion_drive_does_not_write_adenosine_level() {
+    // Regression: the ion layer once injected adenosine *level* at
+    // ~9/h — 160x the Process-S production rate — pinning the sleep
+    // homeostat at ceiling and making wake unreachable. Metabolic load
+    // must enter only through NeuroTickParams::adenosine_metabolic_load
+    // (a production-rate multiplier), never as a level write.
+    use genesis::state::ions::IonChemicalDrive;
+    use genesis::state::neurochemical::NeurochemicalVector;
+
+    let mut vec = NeurochemicalVector::new(0);
+    let adn_idx = genesis::neurochemical::adenosine::INDEX;
+    let level_before = vec.chemicals[adn_idx].level;
+
+    let drive = IonChemicalDrive {
+        glutamate_release: 0.0,
+        gaba_efficacy: 0.0,
+        adenosine_load: 1.0, // maximal metabolic crisis
+        plasticity_gain: 0.0,
+    };
+    for _ in 0..1000 {
+        vec.apply_ion_drive(drive, 1.0);
+    }
+
+    assert_eq!(
+        vec.chemicals[adn_idx].level, level_before,
+        "apply_ion_drive must not write adenosine level directly"
+    );
+}
+
+#[test]
+fn test_adenosine_metabolic_load_scales_process_s() {
+    // Full-scale metabolic load (1.0) doubles the Process-S
+    // accumulation rate r' but cannot push the level past the upper
+    // asymptote or bypass sleep-gated clearance.
+    use genesis::state::neurochemical::{NeuroTickParams, NeurochemicalVector};
+
+    let adn_idx = genesis::neurochemical::adenosine::INDEX;
+    let mut plain = NeurochemicalVector::new(0);
+    let mut loaded = NeurochemicalVector::new(0);
+
+    let mut p_plain = NeuroTickParams {
+        metaplasticity_rate: 0.0,
+        adenosine_metabolic_load: 0.0,
+        ..NeuroTickParams::DEFAULT
+    };
+    let mut p_loaded = p_plain;
+    p_loaded.adenosine_metabolic_load = 1.0;
+    p_plain.dt = 1.0;
+    p_loaded.dt = 1.0;
+
+    // 7200 ticks x 1 s = 2 simulated hours of uninterrupted wake.
+    for _ in 0..7200 {
+        plain.tick_with_params(&p_plain);
+        loaded.tick_with_params(&p_loaded);
+    }
+
+    let l_plain = plain.chemicals[adn_idx].level;
+    let l_loaded = loaded.chemicals[adn_idx].level;
+
+    assert!(
+        l_loaded > l_plain,
+        "metabolic load should accelerate Process-S accumulation: {l_plain} vs {l_loaded}"
+    );
+    assert!(
+        l_loaded < genesis::state::neurochemical::ADENOSINE_UPPER_ASYMPTOTE,
+        "metabolic load must not bypass the accumulation asymptote: {l_loaded}"
+    );
+    assert!(
+        l_plain > genesis::state::neurochemical::ADENOSINE_LOWER_ASYMPTOTE,
+        "control should still accumulate during wake: {l_plain}"
+    );
+}
+
+#[test]
 fn test_adenosine_clearance_rate_during_sleep() {
     // The glymphatic clearance during sleep should reduce adenosine
     // at the configured clearance rate, NOT crash it to baseline in

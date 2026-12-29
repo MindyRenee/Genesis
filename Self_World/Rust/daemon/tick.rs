@@ -685,7 +685,11 @@ impl TickLoop {
         //    No LTM lock needed.
         let neural_meter = &mut self.neural_meter;
         if let Err(e) = mmap.modify(now_ms, |state| {
-            state.neuro_tick_metered(&neuro_params, neural_meter);
+            // Metabolic adenosine load modulates Process-S production
+            // (r'), never the level — see NeuroTickParams docs.
+            let mut p = neuro_params;
+            p.adenosine_metabolic_load = state.ions.chemical_drive().adenosine_load;
+            state.neuro_tick_metered(&p, neural_meter);
         }) {
             panic!("neuro tick failed: {e}");
         }
@@ -1481,6 +1485,9 @@ impl TickLoop {
                 // at the start of this sub-step.
                 let mut p = neuro_params;
                 p.network_levels = Some(crate::state::sleep_network::levels(&state.sleep_network));
+                // Metabolic adenosine load modulates Process-S production
+                // (r'), never the level — see NeuroTickParams docs.
+                p.adenosine_metabolic_load = state.ions.chemical_drive().adenosine_load;
                 state.neuro_tick_metered(&p, &mut *neural_meter);
                 // Couple the network's homeostatic drive `h` to her chemical
                 // adenosine level — her own chemical sleep pressure is the
