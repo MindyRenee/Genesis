@@ -2143,8 +2143,8 @@ impl NeurochemicalVector {
             _pad: [0; 3],
         }; NEUROCHEMICAL_COUNT];
 
-        for i in 0..NEUROCHEMICAL_COUNT {
-            chemicals[i] = Neurochemical::new(i, now_ms);
+        for (i, chem) in chemicals.iter_mut().enumerate() {
+            *chem = Neurochemical::new(i, now_ms);
         }
 
         let mut vec = Self {
@@ -2818,7 +2818,7 @@ impl NeurochemicalVector {
         // restores depleted neurochemicals and resensitizes receptors
         // that were downregulated by sustained high levels in the
         // previous session.
-        for i in 0..NEUROCHEMICAL_COUNT {
+        for (i, chem) in self.chemicals.iter_mut().enumerate() {
             // Skip stress hormones — they have no baseline and should
             // stay at zero when there is no stressor.
             if matches!(
@@ -2827,21 +2827,21 @@ impl NeurochemicalVector {
             ) {
                 continue;
             }
-            let baseline = self.chemicals[i].baseline;
-            let level = self.chemicals[i].level;
+            let baseline = chem.baseline;
+            let level = chem.level;
             let genetic = crate::neurochemical::spec::spec(i).baseline;
             // Boost depleted levels toward baseline.
             if level < baseline {
                 let gap = baseline - level;
-                self.chemicals[i].level = level + gap * 0.5;
-                self.chemicals[i].velocity = 0.0;
+                chem.level = level + gap * 0.5;
+                chem.velocity = 0.0;
             } else if level < genetic * 0.9 {
                 // Baseline has drifted down with the level. Boost
                 // toward the genetic baseline instead.
                 let gap = genetic - level;
-                self.chemicals[i].level = level + gap * 0.5;
-                self.chemicals[i].baseline = genetic;
-                self.chemicals[i].velocity = 0.0;
+                chem.level = level + gap * 0.5;
+                chem.baseline = genetic;
+                chem.velocity = 0.0;
             }
             // Resensitize receptors toward their default state. A
             // daemon restart is analogous to waking up — after sleep,
@@ -2849,17 +2849,17 @@ impl NeurochemicalVector {
             // reverses desensitization/internalization that built up
             // from sustained high levels in the previous session.
             // Move each adaptation factor 50% of the way back to 1.0.
-            let sensitivity = self.chemicals[i].receptor_sensitivity;
+            let sensitivity = chem.receptor_sensitivity;
             if sensitivity < 0.9 {
-                self.chemicals[i].receptor_sensitivity = sensitivity + (1.0 - sensitivity) * 0.5;
+                chem.receptor_sensitivity = sensitivity + (1.0 - sensitivity) * 0.5;
             }
-            let desens = self.chemicals[i].desensitization_factor;
+            let desens = chem.desensitization_factor;
             if desens < 0.9 {
-                self.chemicals[i].desensitization_factor = desens + (1.0 - desens) * 0.5;
+                chem.desensitization_factor = desens + (1.0 - desens) * 0.5;
             }
-            let intern = self.chemicals[i].internalization_factor;
+            let intern = chem.internalization_factor;
             if intern < 0.9 {
-                self.chemicals[i].internalization_factor = intern + (1.0 - intern) * 0.5;
+                chem.internalization_factor = intern + (1.0 - intern) * 0.5;
             }
         }
         // Recompute derived fields (effective levels, arousal, valence,
@@ -3620,8 +3620,7 @@ impl NeurochemicalVector {
                     crate::neurochemical::histamine::INDEX,
                     crate::neurochemical::orexin::INDEX,
                 ]
-                .iter()
-                .any(|id| i == *id as usize);
+                .contains(&i);
             if network_driven {
                 self.chemicals[i].velocity = 0.0;
                 continue;

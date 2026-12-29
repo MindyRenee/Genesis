@@ -44,14 +44,19 @@ fn main() -> ExitCode {
         h.version, h.state_size, h.created_at, h.last_updated, h.heartbeat, h.instance_id
     ));
     out.push_str("  \"neurochemicals\": {\n    \"effective_levels\": {");
-    for i in 0..genesis::state::neurochemical::NEUROCHEMICAL_COUNT {
+    for (i, &level) in n
+        .effective_levels
+        .iter()
+        .enumerate()
+        .take(genesis::state::neurochemical::NEUROCHEMICAL_COUNT)
+    {
         if i > 0 {
             out.push(',');
         }
         out.push_str(&format!(
             "\"{}\": {:.6}",
             genesis::neurochemical::spec::name(i),
-            n.effective_levels[i]
+            level
         ));
     }
     out.push_str("    },\n");

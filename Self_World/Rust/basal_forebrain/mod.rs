@@ -20,7 +20,7 @@
 //! ## What lives here (implementation stays in `crate::state`; this
 //! region is the anatomical view)
 //!
-//! - `basal_forebrain` — the region's own math: the cholinergic
+//! - `region` — the region's own math: the cholinergic
 //!   release equation (LC/REM-on release map modulated by A1 adenosine
 //!   occupancy and by the expected-uncertainty drive, Yu & Dayan
 //!   2005), the waking set-point for the network-free path, the
@@ -42,7 +42,7 @@
 pub mod acetylcholine;
 pub mod adenosine;
 
-pub mod basal_forebrain;
+pub mod region;
 pub use crate::state::memory;
 pub use crate::state::neurochemical;
 pub use crate::state::sleep_network;
