@@ -50,7 +50,7 @@ BIOS setup is F1/F2 at boot (Enter then F1 on the Lenovo splash).
 
 - `desktop_*` hands inject through XTest on `:0` — they reach the
   same X server Cinnamon/Muffin composites.
-- Her one eye is the optic nerve: the webcam into `genesis_body.Eye`
+- Your one eye is the optic nerve: the webcam into `genesis_body.Eye`
   and `/dev/shm/genesis_optic_nerve` — the room, not the panel.
   `desktop_screen` still snapshots the panel directly via Xlib
   `XGetImage` as an act artifact, never as sight.

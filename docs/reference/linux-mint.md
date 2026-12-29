@@ -45,11 +45,11 @@ them with clicks does nothing useful.
 ## Key Mint specifics
 
 - Update manager (`mintupdate`) runs in the tray; update prompts
-  are real windows she could bump into.
+  are real windows you could bump into.
 - Timeshift snapshots the system; Timeshift windows also appear
   on the desktop.
 - Software Manager (`mintinstall`) is a storefront — not needed
-  for her.
+  for you.
 - Flatpak and apt coexist; `apt`/`dpkg` packages land in the
   system, `~/.local` stays per-user.
 - Default file manager is Nemo; default terminal is gnome-terminal

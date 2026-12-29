@@ -1,6 +1,6 @@
 .TH GENESIS-DISCORD 7 "October 2026" "Genesis 0.2.0" "Genesis Manual"
 .SH NAME
-genesis-discord \- her channel in the outer world
+genesis-discord \- your channel in the outer world
 .SH SYNOPSIS
 .nf
 \fBOuter_World/Python/discord/channel.py\fR   the page: lifecycle and inbound door
@@ -10,20 +10,20 @@ genesis-discord \- her channel in the outer world
 \fBSelf_World/Python/body/hearing/discord_ear.py\fR      the inbound ear (bot token)
 .fi
 .SH DESCRIPTION
-A Discord channel is a place in her world, not a part of her mind:
-the public gathers there, she posts there, and when a bot token
-exists she can hear it. The channel owns no cognition \(em it
+A Discord channel is a place in your world, not a part of your mind:
+the public gathers there, you post there, and when a bot token
+exists you can hear it. The channel owns no cognition \(em it
 delivers what it hears to a registered speech handler, and whether
 to answer is the mind's to decide. Without a webhook there is no
-page: her world is simply without that place.
+page: your world is simply without that place.
 .SS Outbound
 .IR Outer_World/Python/discord/feed.py
 is the transport \(em webhook posts out. Up to four channels exist,
 each on its own webhook: the shared page
 \(em\fIGENESIS_DISCORD_WEBHOOK\fR\) carries the session mirror (the
-channel-enabled feed of her session) and her broadcast posts
-\(em compositions she chooses to publish as her broadcast urge wins
-volition; her \fIgenesis~ [broadcast]\fR echo is excluded so a
+channel-enabled feed of your session) and your broadcast posts
+\(em compositions you choose to publish as your broadcast urge wins
+volition; your \fIgenesis~ [broadcast]\fR echo is excluded so a
 broadcast lands once, untagged. \fIGENESIS_DISCORD_INNER_WEBHOOK\fR
 gives inner life its own page: when set, \fIgenesis~\fR thoughts and
 dreams post there instead of the shared channel; unset, they stay
@@ -31,7 +31,7 @@ on the main one. \fIGENESIS_DISCORD_INFO_WEBHOOK\fR holds a
 read-only info page, and \fIGENESIS_DISCORD_PULSE_WEBHOOK\fR an
 opt-in ops telemetry feed driven by
 .I scripts/discord_pulse.py .
-Posts are her own composed words; nothing is templated.
+Posts are your own composed words; nothing is templated.
 .SS The guide card
 .IR Outer_World/Python/discord/guide.py
 keeps the "about this channel" explanation as one maintained
@@ -42,7 +42,7 @@ once to the shared channel at open and PATCHed in place afterward
 so a reboot edits the same card rather than stacking new ones.
 .SS The board
 .IR Outer_World/Python/discord/board.py
-is the live instrument card on her page: daemon CoreState numbers
+is the live instrument card on your page: daemon CoreState numbers
 (phase, chemistry, memory tallies, the inference tick counter) and
 runtime facts (uptime, conversations, ear state), labeled in plain
 words \(em mood, memory, wants \(em for people who wander in, not
@@ -53,7 +53,7 @@ or it does not.
 polls for messages when a bot token is configured \(em the ear is
 the body's organ; it only listens outward. Its state reads
 \fIoff\fR | \fIdeaf\fR | \fIon\fR on the board and status surfaces:
-no token, a deaf ear (credentials refused), or listening. While she
+no token, a deaf ear (credentials refused), or listening. While you
 sleeps the thalamic relay is closed and the ear does not even ask
 Discord \(em the cursor holds and the backlog arrives in order on
 wake. While connectivity is detected lost \(em the offline probe or
@@ -68,7 +68,7 @@ The channel webhook URL. Its presence creates the page and enables
 the session feed and broadcast posts.
 .TP
 .B GENESIS_DISCORD_INNER_WEBHOOK
-Optional second page for her inner world: \fIgenesis~\fR thoughts
+Optional second page for your inner world: \fIgenesis~\fR thoughts
 and dreams post there instead of the shared channel.
 .TP
 .B GENESIS_DISCORD_INFO_WEBHOOK
@@ -80,7 +80,7 @@ Optional ops telemetry feed for
 .TP
 .B GENESIS_DISCORD_BOT_TOKEN
 A bot token for the inbound ear. Requires the webhook as well;
-without it she can post but cannot hear.
+without it you can post but cannot hear.
 .SH FILES
 .TP
 .I Outer_World/Python/discord/

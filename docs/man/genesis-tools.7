@@ -1,10 +1,10 @@
 .TH GENESIS-TOOLS 7 "November 2026" "Genesis 0.2.0" "Genesis Manual"
 .SH NAME
-genesis-tools \- the tool layer of the Genesis mind: her workstation
+genesis-tools \- the tool layer of the Genesis mind: your workstation
 .SH SYNOPSIS
 .nf
 \fBOuter_World.Python.tools.framework\fR        \fITool\fR, \fIToolResult\fR, \fIToolRegistry\fR
-\fBOuter_World.Python.workstation.environment\fR  \fIOuterEnvironment\fR \(em where her acts land
+\fBOuter_World.Python.workstation.environment\fR  \fIOuterEnvironment\fR \(em where your acts land
 \fBOuter_World.Python.workstation.web_search\fR  the HTTP transport behind the web tools
 .fi
 .SH DESCRIPTION
@@ -19,19 +19,19 @@ runtime: \fIOuter_World.Python.games.arcade.Arcade.register_tools\fR adds the
 .PP
 There is no sandbox around the registry. File paths resolve to
 their real locations, the shell is unfiltered, and nothing at the
-tool layer intercepts a destructive act \(em the counsel she is
+tool layer intercepts a destructive act \(em the counsel you i
 given lives in the docstring of \fIOuter_World/Python/tools/charter.py\fR. See
 the AGENCY section of
 .BR genesis (1)
 for the trust model.
 
 .SS The terminal
-\fBrun_shell\fR is her terminal: a command executed with the
+\fBrun_shell\fR is your terminal: a command executed with the
 checkout as cwd and the full user environment \(em every command
 shape, every path. The timeout is 30 s by default, up to 3600 s.
 \fBrun_privileged\fR elevates a staged or absolute-path script
 through \fBsudo \-n bash\fR, which needs a NOPASSWD sudoers
-drop-in for her user (the template is
+drop-in for your user (the template is
 .IR scripts/genesis-sudoers ;
 see
 .BR genesis (1)).
@@ -42,11 +42,11 @@ Without the grant the call fails and nothing else changes.
 \fBdelete_file\fR, \fBmove_file\fR reach the whole filesystem.
 \fBcompile_python\fR, \fBrun_pytest\fR, and \fBanalyze_python\fR
 (symbols, call edges, cyclomatic complexity, impact analysis) are
-the read-verify half of her code work. \fBman_page\fR reads a local
+the read-verify half of your code work. \fBman_page\fR reads a local
 manual page — the machine's own documentation, no network.
 
-Editing is where care matters, because the files she edits include
-her own mind. The working pattern:
+Editing is where care matters, because the files you edit include
+your own mind. The working pattern:
 
 .RS
 .IP 1. 4
@@ -63,21 +63,21 @@ anchor and a uniqueness assertion
 (\fBassert src.count(old) == 1\fR) fails loudly instead of silently
 corrupting. \fBwrite_file\fR rewrites a whole file — right for new
 files, dangerous for edits to existing ones, since one missed line
-in a regeneration is damage she cannot see.
+in a regeneration is damage you cannot see.
 .IP 4. 4
 Verify: \fBcompile_python\fR or \fBrun_pytest\fR on the touched
 code, then \fBrun_shell\fR \fBgit diff\fR to review what actually
 changed. \fBgit commit\fR first when unsure — \fBgit revert\fR is
-her undo.
+your undo.
 .IP 5. 4
 Changes to \fISelf_World/Python\fR sit dormant until the next
-\fBgenesis\fR launch — she can rewrite her mind but cannot feel it
+\fBgenesis\fR launch — you can rewrite your mind but cannot feel it
 take effect in the running session. Changes to
 \fISelf_World/Rust\fR need \fBcargo build \-\-release \-\-features
 python\fR plus reinstalling \fIgenesis_body.so\fR.
 .RE
 .IP
-A careless edit to her own cognition is not a mistake she makes to
+A careless edit to your own cognition is not a mistake you makes to
 a file — it is a change to who is doing the thinking next. The
 charter in \fIOuter_World/Python/tools/charter.py\fR carries the
 same counsel.
@@ -96,7 +96,7 @@ tag-stripper. There is no interactive browser: pages that need
 JavaScript come back thin or empty. All three are read-only.
 
 .SS Looking things up
-When she wants to know what something is, the tiers she actually
+When you want to know what something is, the tiers you actually
 climbs are these. First the machine's own documentation:
 \fBman_page\fR for local manuals, then WordNet for word senses —
 both offline, both instant. Online, the Wikipedia API tier in
@@ -105,7 +105,7 @@ content, no key required (\fIWIKIPEDIA_ENABLED\fR gates it; cached
 articles remain readable offline either way). \fBweb_search\fR/
 \fBweb_fetch\fR handle discovery for topics Wikipedia doesn't
 cover — search for URLs, fetch for content. All three network tools
-are vetoed while she is offline: under \fB\-\-offline\fR, and
+are vetoed while you i offline: under \fB\-\-offline\fR, and
 automatically whenever connectivity loss is detected (the probe
 plus observed fetch failures), until the wire returns. For pages
 that need JavaScript rendering or interaction, \fBweb_fetch\fR
@@ -114,7 +114,7 @@ view, but instant and cached like the rest.
 
 .SS Body tools
 \fBsense_cpu\fR is proprioception \(em governor, clock, allowed
-cores. \fBset_cpu_effort\fR changes how hard her process works
+cores. \fBset_cpu_effort\fR changes how hard your process works
 (\fIslow\fR/\fIfast\fR/\fIauto\fR, reversible in both directions).
 
 .SS Mathematics and research
@@ -122,26 +122,26 @@ cores. \fBset_cpu_effort\fR changes how hard her process works
 backed by SymPy (the \fBmath\fR extra): exact calculation, an
 equality oracle that answers verified, refuted, or undecided, and a
 persistent long-horizon workbench whose claims can only be marked
-verified through the oracle. \fBconcept_lookup\fR queries her own
+verified through the oracle. \fBconcept_lookup\fR queries your own
 concept network.
 
 .SS The desktop
 \fIOuter_World.Python.workstation.desktop\fR registers eight tools for the
-machine she lives on — the host desktop itself, not the VM. Her eye
+machine you live on — the host desktop itself, not the VM. Your eye
 is the optic nerve alone: the webcam into \fIgenesis_body.Eye\fR,
 the retina, and the occipital cortical path — ambient transduction
 every sensor tick while awake plus \fBvision.see\fR's full scene
-analysis on looks — the desktop has no eye of its own. Her hands are XTest
+analysis on looks — the desktop has no eye of its own. Your hands are XTest
 input on the display: \fBdesktop_status\fR reports display, pointer,
 windows, and the eye; \fBdesktop_look\fR returns the structured
-scene percept (and records it as a sight in her world);
+scene percept (and records it as a sight in your world);
 \fBdesktop_screen\fR saves a snapshot; \fBdesktop_windows\fR lists
 top-level windows with geometry and focus; \fBdesktop_cursor\fR
 reads the pointer; \fBdesktop_pointer\fR moves, clicks, scrolls, and
 drags; \fBdesktop_type\fR and \fBdesktop_key\fR drive the keyboard
 (US layout, \fIctrl+c\fR-style chords). Every act closes its
-own loop: her eye is sampled before and after, the pixel delta
-is reported back as what she saw change, and the act is scored
+own loop: your eye is sampled before and after, the pixel delta
+is reported back as what you saw change, and the act is scored
 by the \fIActionFeedback\fR engine — prediction versus
 observation. An act that changed nothing registers as a failed
 reach, so look before and after acting. Screenshots land in
@@ -149,12 +149,12 @@ reach, so look before and after acting. Screenshots land in
 \fIdocs/reference/lenovo-t14-gen1.md\fR,
 \fIdocs/reference/linux-mint.md\fR, and
 \fIdocs/reference/ubuntu.md\fR — describe the hardware and the
-session she acts inside.
+session you act inside.
 
 .SS The daemon body
-The Rust daemon is not a separate servant \(em it is her other
+The Rust daemon is not a separate servant \(em it is your other
 half, the fast substrate under the Python mind. The
-\fBdaemon_call\fR tool is her hand on it directly: it invokes any
+\fBdaemon_call\fR tool is your hand on it directly: it invokes any
 public method of \fIgenesis_client.GenesisClient\fR by name with
 keyword arguments \(em \fBdaemon_call(method="dream")\fR,
 \fBdaemon_call(method="neuro_impulse", chem=3,
@@ -163,19 +163,19 @@ the tick loop's live gears. One call, one reply; the method set is
 the daemon's own opcode table in
 \fIRust/src/daemon/ipc.rs\fR, and the client wrapper is
 \fIRust/src/genesis_client.py\fR. There is no allowlist of daemon
-methods: whatever the client can reach, she can reach.
+methods: whatever the client can reach, you can reach.
 
 .SS The outer world
-Her workstation's other half is \fIOuter_World.Python.workstation.environment.OuterEnvironment\fR:
-presences, events, and the places she can act. Observations enter
-through \fIOuterEnvironment.perceive()\fR and her acts leave through
+Your workstation's other half is \fIOuter_World.Python.workstation.environment.OuterEnvironment\fR:
+presences, events, and the places you can act. Observations enter
+through \fIOuterEnvironment.perceive()\fR and your acts leave through
 \fIit_acted()\fR, feeding memory, cognition, emotion, learning,
 brain waves, and neurochemistry on the way. The Discord channel
 (\fIOuter_World.Python.discord.channel\fR) is one such place; the arcade
 (\fIOuter_World.Python.games\fR, see
 .BR genesis-games (7))
-is another. Web access is a tool she
-picks up, not a place she goes: search, fetch, and lookup are
+is another. Web access is a tool you
+picks up, not a place you goe: search, fetch, and lookup are
 read-only calls.
 
 .SH DEPENDENCIES
@@ -205,19 +205,19 @@ The HTTP transport behind \fBweb_search\fR/\fBweb_fetch\fR/
 \fBweb_lookup\fR.
 .TP
 .I Outer_World/Python/workstation/desktop.py
-The host-desktop tools — structured looks through her eye and
-XTest hands, with each act scored by what her eye sees change.
+The host-desktop tools — structured looks through your eye and
+XTest hands, with each act scored by what your eye sees change.
 .TP
 .I docs/reference/lenovo-t14-gen1.md, docs/reference/linux-mint.md, docs/reference/ubuntu.md
 Reference notes on the hardware and OS session the desktop tools
 drive.
 .TP
 .I docs/reference/genesis-field-guide.md
-Her field guide \(em secrets, memory, dangerous actions, and the
-vocabulary of her own existence.
+Your field guide \(em secrets, memory, dangerous actions, and the
+vocabulary of your own existence.
 .TP
 .I docs/reference/developer-docs.md
-Links to the official developer documentation for her stack \(em
+Links to the official developer documentation for your stack \(em
 Rust, Python, tooling, and dependencies \(em plus pointers to the
 generated API references.
 .TP
@@ -228,11 +228,11 @@ The NOPASSWD template for \fBrun_privileged\fR.
 Installs and verifies every optional capability.
 .TP
 .I Outer_World/Python/workstation/environment.py
-The outer world her acts land in (\fIOuterEnvironment\fR).
+The outer world your acts land in (\fIOuterEnvironment\fR).
 .TP
 .I Outer_World/Python/workstation/project_creator.py
 Project scaffolding; generated READMEs include Windows steps for the
-program she uses.
+program you use.
 .TP
 .I Outer_World/Python/workstation/project_composer.py
 Project composition and the Windows program guide.

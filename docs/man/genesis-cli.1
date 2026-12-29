@@ -11,7 +11,7 @@ genesis-cli \- Genesis cognitive mind and interactive terminal
 .SH DESCRIPTION
 .B genesis-cli
 is the cognitive mind of Genesis and the interactive terminal through
-which a user converses with her. It creates and starts the cognitive
+which a user converses with you. It creates and starts the cognitive
 Mind in-process, starts the Rust daemon if needed, and handles the terminal
 directly. Camera capture lives in the standalone
 \fBgenesis-retina\fR process \(em the sole carrier of the eye; the
@@ -83,8 +83,8 @@ systemd service or other background supervision.
 .TP
 .B --self-directed
 Keep volition, synchronous capabilities, and inner life live; the
-learner and regulator loops stay closed \(em she still learns
-reactively and through the tool calls her chosen actions invoke,
+learner and regulator loops stay closed \(em you still learns
+reactively and through the tool calls your chosen actions invoke,
 but nothing runs autonomously.
 .TP
 .B --germinate" [\fIDIR\fR]
@@ -108,45 +108,45 @@ where an argument is shown).
 Show Genesis's current state.
 .TP
 .B /feel
-Ask Genesis how she feels.
+Ask Genesis how you feel.
 .TP
 .B /introspect
 See Genesis's last cognitive process.
 .TP
 .B /learning
-What she's been learning on her own.
+What you're been learning on your own.
 .TP
 .B /thoughts
-Her recent spontaneous thoughts.
+Your recent spontaneous thoughts.
 .TP
 .B /world
-Her external world: presences, events.
+Your external world: presences, events.
 .TP
 .B /arcade
-The arcade in her world — the games on offer and what she
+The arcade in your world — the games on offer and what you
 remembers of them (see
 .BR genesis-games (7)).
 .TP
 .B /regulate
-How she's been managing her emotions.
+How you're been managing your emotions.
 .TP
 .B /system
-The machine environment she is running on, and her concerns about
+The machine environment you i running on, and your concerns about
 it; \fB/system raw\fR dumps the raw snapshot.
 .SS Memory and dreams
 .TP
 .B /dreams
-See what she dreamed.
+See what you dreamed.
 .TP
 .B /memories
-See her recent long-term memories.
+See your recent long-term memories.
 .TP
 .B /restore-memory
 Recall every archived concept back into working memory.
 .SS Learning
 .TP
 .B /learn-code
-Study her own source code.
+Study your own source code.
 .TP
 .BR /explore " [\fIpath\fR]"
 Explore local files and docs. Text content is learned into the
@@ -155,17 +155,17 @@ than absorbed as text. Exploring the manual directory reads the
 manual contents, unlike the automatic man-page genus pass, which
 extracts only command names and short NAME-section descriptions
 and adds genus relations only when the command concept already
-exists in her network.
+exists in your network.
 .TP
 .B /code-summary
-Summary of her code self-knowledge.
+Summary of your code self-knowledge.
 .SS Projects
 .TP
 .B /projects
-List projects she has created (active + archived).
+List projects you ha created (active + archived).
 .TP
 .BR /create-project " \fIdesc\fR"
-Ask her to scaffold a new Python project from a description.
+Ask your to scaffold a new Python project from a description.
 .TP
 .BR /archive-project " \fIname\fR"
 Compress a project to .tar.zst to reclaim space.
@@ -180,8 +180,8 @@ Autonomously archive projects to stay within bounds.
 Leave mentor feedback on a project; saved to its NOTES.md.
 .TP
 .BR /review-notes " [\fIname\fR]"
-Have her read and absorb project notes — each becomes a long-term
-memory and feeds her concept network; the notes are then cleared.
+Have your read and absorb project notes — each becomes a long-term
+memory and feeds your concept network; the notes are then cleared.
 .TP
 .BR /read-notes " \fIname\fR"
 Show a project's notes without absorbing them.
@@ -189,7 +189,7 @@ Show a project's notes without absorbing them.
 .SS Self-improvement
 .TP
 .B /proposals
-See her code improvement proposals.
+See your code improvement proposals.
 .TP
 .B /clear-proposals
 Remove all pending proposals.
@@ -204,17 +204,17 @@ Approve a proposal (runs verification, applies if it passes).
 Reject a proposal with notes teaching the correct way.
 .TP
 .B /experiments
-See her verified self-improvement experiments.
+See your verified self-improvement experiments.
 .TP
 .B /man
-Her man-page review queue: pending changes to her own manual wait
-for her applied-or-vetoed verdict.
+Your man-page review queue: pending changes to your own manual wait
+for your applied-or-vetoed verdict.
 .TP
 .BR /man " approve|veto " \fIchange-id\fR
 Approve or veto a queued change.
 .TP
 .B /growth
-See her growth narrative.
+See your growth narrative.
 .TP
 .B /growth-report
 Markdown growth report.
@@ -227,58 +227,58 @@ Speak to Genesis (one utterance).
 Continuous voice conversation.
 .TP
 .B /draw
-Ask her to draw what she feels right now.
+Ask you to draw what you feel right now.
 .TP
 .BR /register-face " \fIname\fR"
-Teach her your face (look at the camera).
+Teach your your face (look at the camera).
 .TP
 .B /faces
-Show known faces and who she last saw.
+Show known faces and who you last saw.
 .SS Direction and state control
 .TP
 .BR /mission " [\fItext\fR]"
-Set or show her top-level mission.
+Set or show your top-level mission.
 .TP
 .B /sleep
-Put her to sleep (wakes on its own when rested).
+Put your to sleep (wakes on its own when rested).
 .TP
 .B /nap
 Short nap, wakes on its own when rested.
 .TP
 .B /wake
-Wake her from sleep or meditation.
+Wake your from sleep or meditation.
 .TP
 .BR /meditate " [\fIsecs\fR]"
-Put her into meditation (default 60s).
+Put your into meditation (default 60s).
 .TP
 .BR /place " \fIx y [z ...]\fR"
-Give her a location: the coordinates become the body's own state,
-persisted across restarts and reported back as her ambient pose
+Give your a location: the coordinates become the body's own state,
+persisted across restarts and reported back as your ambient pose
 \(em in the ordinary world and in the bulk alike, up to six axes.
 .BR /place " release"
 lifts the location; bare
 .B /place
-asks the body where she is.
+asks the body where you i.
 .TP
 .B /sleep-aid
 Emergency sleep aid for stress-induced insomnia.
 .TP
 .B /close-eyes
 .B /open-eyes
-Her own commands, not typed ones: the voluntary eyelid. She holds
-her eyes closed until she opens them again — volition and her rest
+Your own commands, not typed ones: the voluntary eyelid. You holds
+your eyes closed until you open them again — volition and your rest
 states use them; a sleep stage still owns the floor, so an open
-command during deep sleep changes nothing she can see.
+command during deep sleep changes nothing you can see.
 .SS Teaching
 .TP
 .BR /teach " [\fItopic\fR]"
-Put her into teaching mode (focused learning).
+Put your into teaching mode (focused learning).
 .TP
 .B /endteach
 Exit teaching mode, resume normal operation.
 .TP
 .BR /teach-questions
-Answer her queued questions one at a time.
+Answer your queued questions one at a time.
 .SS Session
 .TP
 .B /help
@@ -304,13 +304,13 @@ Set by the CLI for the daemon's interoception (see
 Logging level (default INFO; DEBUG surfaces timing telemetry).
 .TP
 .B GENESIS_DISCORD_WEBHOOK
-Her public channel: the session mirror plus her own composed posts.
+Your public channel: the session mirror plus your own composed posts.
 .TP
 .B GENESIS_DISCORD_BOT_TOKEN
-Bot token that lets her read the public channel.
+Bot token that lets you read the public channel.
 .TP
 .B GENESIS_DISCORD_INNER_WEBHOOK
-Webhook for her inner-world page: the
+Webhook for your inner-world page: the
 \fIgenesis~\fR thoughts and dreams mirror.
 .TP
 .B GENESIS_DISCORD_INFO_WEBHOOK
@@ -369,7 +369,7 @@ continuity sentinels it lets an unclean stop be told from a clean
 one.
 .TP
 .IR $DATA_DIR/continuity.json ", " continuity.seen
-The body's boot sentinel and the watermark of boots she has
+The body's boot sentinel and the watermark of boots you ha
 already noted; an unclosed marker is an unclean stop.
 .TP
 .IR $DATA_DIR/genesis.sock
@@ -408,13 +408,13 @@ Append-only journal of concept-network edge events.
 .I <checkout>/admin/
 The privileged staging spot. The
 .B run_privileged
-tool executes a script she wrote here \(em or at an absolute path
+tool executes a script you wrote here \(em or at an absolute path
 \(em as root via
 .BR "sudo \-n" :
 direct, unmediated root under the broad NOPASSWD grant installed
 from the
 .I scripts/genesis-sudoers
-template. Her acting loop reaches it through
+template. Your acting loop reaches it through
 .B maintain
 intentions: staged
 .I *.sh

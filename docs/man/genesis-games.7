@@ -13,7 +13,7 @@ toolkit. The arcade is an environment interface, not a separate
 cognitive system: observations pass through the world's perception
 path, and actions pass through its action path.
 .PP
-Genesis may choose to play through her play urge or use the registered
+Genesis may choose to play through your play urge or use the registered
 arcade tools. The
 .B /arcade
 command reports available games and remembered play.
@@ -26,10 +26,10 @@ talks to the official toolkit's
 class, discovered in
 .IR Outer_World/Python/games/arcade.py .
 Genesis announces the arcade at startup without initializing the
-toolkit. The toolkit is loaded lazily when she explicitly requests
+toolkit. The toolkit is loaded lazily when you explicitly requests
 the catalogue or enters a game; this avoids creating an empty
 official scorecard on every Genesis startup. A scorecard is
-run-scoped, while Genesis's learned per-game memory is saved in her
+run-scoped, while Genesis's learned per-game memory is saved in your
 local world state and can survive restarts. These are separate
 records and must not be treated as the same score.
 If the package is unavailable or the service cannot be reached, the
@@ -102,7 +102,7 @@ official environment remains authoritative for the actual game state.
 .SH LEARNING AND MEMORY
 Genesis keeps per-game memory in
 .IR Outer_World/Python/games/memory.py
-(\fIGameMemory\fR), saved with her world state. For each game it
+(\fIGameMemory\fR), saved with your world state. For each game it
 holds:
 .IP \(bu 2
 \fBaction effects\fR \(em how often each action changed the board,
@@ -113,7 +113,7 @@ of how much progress follows a move (TD(0):
 .nf
 delta = reward + gamma * max(Q(next_state, action)) - Q(state, action)
 .fi
-The delta is her reward-prediction error and reaches her dopamine
+The delta is your reward-prediction error and reaches your dopamine
 through the world's impulse path;
 .IP \(bu 2
 \fBvisits\fR \(em how often each board signature was seen, so new
