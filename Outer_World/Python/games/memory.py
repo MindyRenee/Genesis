@@ -7,7 +7,7 @@ right before a level opened, and carry it into the next level.
 
 ``GameMemory`` holds, per game:
 
-- **action effects** — for each action, how often it changed the board.
+- **action effects** — for each action, how often she changed the board.
   Kept across levels: later levels reuse the same pieces.
 - **values** — a temporal-difference estimate Q(board, action) of how
   much progress follows a move (TD(0): δ = r + γ·max Q(s′) − Q(s, a)).
@@ -15,8 +15,8 @@ right before a level opened, and carry it into the next level.
   can reach her dopamine.
 - **visits** — how often each board was seen, so new boards are
   noticed and repeated ones are not chased forever.
-- **level paths** — the moves that led into each completed level, so
-  the next level can start from what worked before.
+- **level paths** — the moves that led into each level she completed,
+  so the next level can start from what worked before.
 """
 
 from __future__ import annotations

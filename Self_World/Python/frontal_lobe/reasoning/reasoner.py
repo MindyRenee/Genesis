@@ -751,6 +751,15 @@ class Reasoner:
             ]
         ] = []
         for candidate, paths in two_hop.items():
+            # Namespaced/scaffold ids (``action:``, ``outcome:``,
+            # ``cause:``, ``_cat:``, ``python:`` …) are graph machinery,
+            # not things a hypothesis can voice — proposing one puts a
+            # raw machine key into the conclusion. This is deliberately
+            # narrower than is_world_concept: reasoning still runs over
+            # short or digit-bearing node names ("a", "leaf_0") that
+            # the speech classifier would reject.
+            if ":" in candidate or candidate.startswith("_"):
+                continue
             # Path strength uses the weights of the same two edges.
             best_strength = max(
                 (w1 * w2 for _inter, _r1, w1, _r2, w2 in paths),

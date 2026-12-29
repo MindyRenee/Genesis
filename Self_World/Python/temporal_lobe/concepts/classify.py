@@ -1295,6 +1295,13 @@ _STRUCTURAL_PREFIXES: tuple[str, ...] = (
     "spatial:",
     "var:",
     "type:",
+    # Action-feedback grounding keys — machine identifiers for her
+    # own action/outcome/cause models (``action:body_control:impulse``,
+    # ``outcome:tools:success``, ``cause:tools:timeout``). Internal
+    # RL bookkeeping, not words she can speak about.
+    "action:",
+    "outcome:",
+    "cause:",
 )
 # Display-normalized scaffold families: the display layer strips the
 # leading underscore from structural hubs, so "_cat:emotion:joy"

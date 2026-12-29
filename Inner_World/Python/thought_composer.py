@@ -89,7 +89,12 @@ from typing import TYPE_CHECKING, Any
 from Self_World.Python.frontal_lobe.reasoning import Reasoner, ReasoningResult, ReasoningType
 from Self_World.Python.limbic_system.emotion import EmotionalState
 from Self_World.Python.temporal_lobe.base import Thought
-from Self_World.Python.temporal_lobe.concepts import Concept, ConceptNetwork, RelationType
+from Self_World.Python.temporal_lobe.concepts import (
+    Concept,
+    ConceptNetwork,
+    RelationType,
+    is_world_concept,
+)
 
 if TYPE_CHECKING:
     from Self_World.Python.temporal_lobe.concepts import EmbeddingStore
@@ -1084,11 +1089,16 @@ class ThoughtComposer:
         This is for moments when reasoning produces a hypothesis —
         it can express it as a thought, not just store it.
         """
-        # Find concepts with high activation
+        # Find concepts with high activation. Internal machinery —
+        # action-feedback keys (``action:body_control:impulse``),
+        # structural hubs, code symbols — activates constantly but is
+        # not something she can wonder about out loud; a hypothesis
+        # between two machine ids reads as noise ("action:body_control:
+        # impulse might relate to …"), so only world concepts qualify.
         active = [
             (c_id, c.activation)
             for c_id, c in list(self.network._concepts.items())
-            if (c.activation or 0.0) > 0.3
+            if (c.activation or 0.0) > 0.3 and is_world_concept(c_id)
         ]
         if len(active) < 2:
             return None

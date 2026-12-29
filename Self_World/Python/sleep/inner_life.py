@@ -6146,11 +6146,15 @@ class InnerLife:
         # When a novel connection is discovered, try to compose a
         # thought about it through the thought composer. This gives
         # the insight linguistic expression rather than just a
-        # semantic fragment.
+        # semantic fragment. Dream insights stay silent: composing a
+        # wondering ("X might relate to Y") is curiosity, and she
+        # doesn't wonder on purpose while asleep — the connection is
+        # still recorded, just not put into words.
         if (
             self._frontal is not None
             and hasattr(self._frontal, "composer")
             and weight is None  # only for novel connections
+            and not is_dream
         ):
             try:
                 emotion = self._get_emotion() if self._get_emotion is not None else None
