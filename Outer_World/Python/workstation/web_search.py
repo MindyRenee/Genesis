@@ -32,6 +32,17 @@ from dataclasses import dataclass, field
 
 logger = logging.getLogger(__name__)
 
+# Optional upgrades — absent on minimal installs, where the plain-HTTP
+# scraper and tag-stripper below remain the whole implementation.
+try:
+    import trafilatura as _trafilatura
+except ImportError:
+    _trafilatura = None
+try:
+    from ddgs import DDGS as _DDGS
+except ImportError:
+    _DDGS = None
+
 # ─── Network constants ─────────────────────────────────────────────
 
 REQUEST_TIMEOUT = 10  # seconds
@@ -250,7 +261,9 @@ class WebFetchResult:
     Attributes:
         url: The URL that was fetched.
         title: The page title extracted from HTML.
-        content: The readable text content (plain text, not HTML).
+        content: The readable text content — markdown when the
+            trafilatura extractor ran (tables and links preserved),
+            plain text from the tag-stripper otherwise.
     """
 
     url: str
@@ -452,10 +465,46 @@ def _link_key(url: str) -> str:
 # ─── Public API ─────────────────────────────────────────────────────
 
 
-def search(query: str, limit: int = 5) -> list[WebSearchResult]:
-    """Search the web for a query over plain HTTP.
+def _ddgs_search(query: str, limit: int) -> list[WebSearchResult]:
+    """Multi-backend search via the ``ddgs`` package.
 
-    Returns up to ``limit`` results — whatever the engines answer,
+    Where the HTML scraper below yields url+title only, ddgs rotates
+    across many engines (brave, google, mojeek, wikipedia, …) and
+    returns real snippets — the difference between a list of links
+    and an actual answer preview.
+    """
+    try:
+        with _DDGS() as ddgs:
+            hits = list(ddgs.text(query, max_results=limit))
+    except Exception as e:  # noqa: BLE001 — every backend walled is not fatal
+        logger.debug(f"workstation.web_search._ddgs_search: {e!r}")
+        return []
+    results: list[WebSearchResult] = []
+    seen: set[str] = set()
+    for hit in hits:
+        url = str(hit.get("href") or hit.get("url") or "")
+        if not url.startswith(("http://", "https://")):
+            continue
+        key = _link_key(url)
+        if key in seen:
+            continue
+        seen.add(key)
+        results.append(
+            WebSearchResult(
+                url=url,
+                title=str(hit.get("title") or ""),
+                snippet=str(hit.get("body") or "")[:300],
+            )
+        )
+    return results
+
+
+def search(query: str, limit: int = 5) -> list[WebSearchResult]:
+    """Search the web for a query.
+
+    Prefers the ``ddgs`` multi-backend client (real snippets, engine
+    fallback); falls back to the plain-HTTP scraper when it is absent
+    or every backend walls. Returns up to ``limit`` results —
     unrestricted.
 
     Args:
@@ -468,6 +517,11 @@ def search(query: str, limit: int = 5) -> list[WebSearchResult]:
     query = query.strip()
     if not query:
         return []
+
+    if _DDGS is not None:
+        results = _ddgs_search(query, limit)
+        if results:
+            return results
 
     return _http_search(query, limit)
 
@@ -552,10 +606,34 @@ def fetch(url: str) -> WebFetchResult | None:
     if "text/html" not in content_type and "text/plain" not in content_type:
         return None
 
-    extractor = _TextExtractor()
-    extractor.feed(raw)
-    text = extractor.text
-    title = extractor.title or ""
+    # Main-content extraction: trafilatura scores the DOM and keeps the
+    # article body — title, byline, tables — where the tag-stripper
+    # below concatenates every div the page rendered. Markdown output
+    # preserves table and link structure the txt format flattens.
+    # Absent or empty extraction falls back to the stripper.
+    title = ""
+    text = ""
+    if _trafilatura is not None and "text/html" in content_type:
+        try:
+            meta = _trafilatura.extract_metadata(raw)
+            if meta is not None and meta.title:
+                title = meta.title
+            extracted = _trafilatura.extract(
+                raw,
+                include_comments=False,
+                include_tables=True,
+                output_format="markdown",
+            )
+            if extracted:
+                text = extracted
+        except Exception as e:  # noqa: BLE001 — a malformed page is not fatal
+            logger.debug(f"workstation.web_search.trafilatura: {e!r}")
+
+    if not text:
+        extractor = _TextExtractor()
+        extractor.feed(raw)
+        text = extractor.text
+        title = extractor.title or title
 
     # Extract outbound links for curiosity chaining (follow links
     # from articles). Only keep non-self links — canonicalised
