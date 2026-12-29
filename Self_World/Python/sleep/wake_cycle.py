@@ -35,6 +35,7 @@ from Self_World.Python.brainstem.thresholds import (
 from Self_World.Python.commitment import CommitmentBoundary
 from Self_World.Python.genesis_client.protocol import (
     CHEM_CORTISOL,
+    CHEM_CRH,
     CHEM_DOPAMINE,
     CHEM_GABA,
     CHEM_HISTAMINE,
@@ -1682,13 +1683,25 @@ class SleepMixin:
         brain (Hagan et al., PNAS 1999) and the wake-active TMN
         histamine system activates it — the body's tick loop couples
         above-baseline orexin and histamine onto the LC population's
-        input, so raising them is the endogenous channel into the
-        flip-flop. Nothing held, nothing external: the impulses decay
-        on the chemicals' own half-lives and the network's state
-        decides the crossing.
+        input, and the HPA cortisol stress fraction onto it at the
+        largest chemical gain. Receptor desensitization during sleep
+        caps sustained effective OX/HIST near the network's 0.30
+        resting reference, so the impulses supply the phasic push
+        while the CRH→ACTH→cortisol cascade — which the network
+        reads as a raw hormone level, immune to desensitization —
+        supplies the sustained drive. Nothing held, nothing external:
+        the impulses decay on the chemicals' own half-lives and the
+        network's state decides the crossing.
 
-        - Orexin +0.10: stabilize/excite the wake side of the switch.
-        - Histamine +0.10: TMN wake-center tone onto LC.
+        - Orexin +0.25 / Histamine +0.30: bolused above the network's
+          0.30 resting reference so effective levels peak through it
+          before sleep-time receptor desensitization equilibrates —
+          the phasic push on the wake side.
+        - CRH +0.15: engages the HPA axis. ACTH→cortisol is the only
+          network input immune to receptor desensitization — the
+          flip-flop reads raw cortisol level at the largest chemical
+          gain (GCORT_LC = 0.5) — so this is the channel that
+          sustains the drive across the whole switch window.
         - Norepinephrine +0.05: systemic arousal (LC is the NE nucleus).
         - Dopamine +0.05: mild arousal to re-engage the reward system.
         - Melatonin -0.10: suppress the circadian sleep signal — its
@@ -1705,10 +1718,13 @@ class SleepMixin:
         checks bracket the cascade's switch window from it.
         """
         # Primary wake-stabilizer drive (lateral hypothalamic orexin,
-        # Saper et al. 2005); TMN histamine, LC NE, DA, and melatonin
-        # suppression follow via the daemon's coupling matrix.
-        self._learner_neuro_impulse(CHEM_OREXIN, 0.10)
-        self._learner_neuro_impulse(CHEM_HISTAMINE, 0.10)
+        # Saper et al. 2005; TMN histamine onto LC). NE/DA/MEL are the
+        # arousal chemistry itself; CRH is the sustained channel —
+        # its ACTH→cortisol cascade feeds the network's largest
+        # chemical gain without receptor desensitization.
+        self._learner_neuro_impulse(CHEM_OREXIN, 0.25)
+        self._learner_neuro_impulse(CHEM_HISTAMINE, 0.30)
+        self._learner_neuro_impulse(CHEM_CRH, 0.15)
         self._learner_neuro_impulse(CHEM_NOREPINEPHRINE, 0.05)
         self._learner_neuro_impulse(CHEM_DOPAMINE, 0.05)
         self._learner_neuro_impulse(CHEM_MELATONIN, -0.10)
