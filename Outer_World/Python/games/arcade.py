@@ -632,7 +632,12 @@ class Arcade:
                 "List the games the arcade offers",
                 lambda: "\n".join(f"{o.game_id} {o.title}" for o in self.offers()),
             ),
-            ("arcade_enter", "Go to a game in the arcade (game_id, or let it pick)", enter),
+            (
+                "arcade_enter",
+                "Enter a game in the arcade — pass game_id, or "
+                "omit it and the arcade picks one for you.",
+                enter,
+            ),
             (
                 "arcade_see",
                 "See the open board: how=text|image|change|objects",
