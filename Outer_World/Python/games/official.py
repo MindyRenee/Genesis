@@ -24,8 +24,11 @@ per game, one scorecard, and no in-flight scorecard reads).
 
 from __future__ import annotations
 
+import json
 import logging
 import os
+import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -33,6 +36,14 @@ logger = logging.getLogger(__name__)
 
 #: The modes the official toolkit supports (``OperationMode`` values).
 MODE_NAMES = ("normal", "online", "offline", "competition")
+#: Attempts for one ARC API call: the first try plus retries.
+API_ATTEMPTS = 4
+#: First backoff wait in seconds after a rate limit; it doubles each retry.
+BACKOFF_BASE_S = 1.0
+#: Longest wait in seconds for one retry.
+BACKOFF_CAP_S = 60.0
+#: Sleep function for backoff waits (tests replace it).
+_sleep: Callable[[float], None] = time.sleep
 #: Action names the official games use. ACTION6 takes a cell (x, y).
 ACTION_NAMES = (
     "RESET",
@@ -94,6 +105,101 @@ class Board:
         return self.state == "GAME_OVER"
 
 
+def _retry_after_seconds(exc: BaseException) -> float | None:
+    """Read the wait the server asked for in a 429 error, if it gave one."""
+    response = getattr(exc, "response", None)
+    headers = getattr(response, "headers", None) or getattr(exc, "headers", None)
+    if headers:
+        raw = headers.get("Retry-After") or headers.get("retry-after")
+        try:
+            value = float(raw) if raw is not None else 0.0
+        except (TypeError, ValueError):
+            value = 0.0
+        if value > 0:
+            return value
+    body: Any = None
+    try:
+        if response is not None:
+            body = response.json()
+        elif hasattr(exc, "read"):
+            body = json.loads(exc.read().decode("utf-8"))
+    except (ValueError, OSError, AttributeError, TypeError):
+        body = None
+    if isinstance(body, dict):
+        try:
+            value = float(body.get("retry_after", 0) or 0)
+        except (TypeError, ValueError):
+            value = 0.0
+        if value > 0:
+            return value
+    return None
+
+
+def _rate_limit_wait(exc: BaseException) -> float | None:
+    """The wait for a rate-limit error, or None when ``exc`` is not a 429."""
+    response = getattr(exc, "response", None)
+    status = getattr(response, "status_code", None)
+    if status is None:
+        status = getattr(exc, "code", None)
+    if status != 429:
+        text = str(exc)
+        if "429" not in text and "rate limit" not in text.lower():
+            return None
+    wait = _retry_after_seconds(exc)
+    return wait if wait is not None else 0.0
+
+
+def _backoff_delay(attempt: int) -> float:
+    """Exponential backoff for retry number ``attempt`` (0-based)."""
+    return min(BACKOFF_CAP_S, BACKOFF_BASE_S * (2.0**attempt))
+
+
+def _retry_call(
+    call: Callable[[], Any],
+    *,
+    label: str,
+    retry_none: bool = False,
+) -> Any:
+    """Call the ARC API, retrying 429 rate limits with backoff.
+
+    The official toolkit catches HTTP errors inside its remote wrapper
+    and returns ``None``. With ``retry_none`` a ``None`` result is also
+    retried with backoff, so a hidden 429 still gets another try. Any
+    other error is raised at once. When the last attempt fails, the
+    error is raised so the arcade stores it as ``last_error``.
+    """
+    for attempt in range(API_ATTEMPTS):
+        try:
+            result = call()
+        except Exception as exc:
+            wait = _rate_limit_wait(exc)
+            if wait is None or attempt + 1 >= API_ATTEMPTS:
+                raise
+            delay = min(BACKOFF_CAP_S, wait) if wait > 0 else _backoff_delay(attempt)
+            logger.warning(
+                "ARC API rate limit on %s; retrying in %.1f s (attempt %d/%d)",
+                label,
+                delay,
+                attempt + 1,
+                API_ATTEMPTS,
+            )
+            _sleep(delay)
+            continue
+        if retry_none and result is None and attempt + 1 < API_ATTEMPTS:
+            delay = _backoff_delay(attempt)
+            logger.warning(
+                "no answer from ARC API on %s; retrying in %.1f s (attempt %d/%d)",
+                label,
+                delay,
+                attempt + 1,
+                API_ATTEMPTS,
+            )
+            _sleep(delay)
+            continue
+        return result
+    return None
+
+
 def _positive_baselines(values: Any) -> tuple[int, ...]:
     """Keep the real human baselines; drop the toolkit's -1 sentinel."""
     out: list[int] = []
@@ -153,7 +259,12 @@ class GameSession:
         RESET initializes play or retries the current level. After
         GAME_OVER, play can only resume through a reset.
         """
-        self.board = board_from_observation(self._environment.reset(), self.game_id)
+        observation = _retry_call(
+            self._environment.reset,
+            label=f"reset {self.game_id}",
+            retry_none=True,
+        )
+        self.board = board_from_observation(observation, self.game_id)
         return self.board
 
     def step(
@@ -182,7 +293,13 @@ class GameSession:
             if x is None or y is None or not (0 <= x < BOARD_SIZE and 0 <= y < BOARD_SIZE):
                 raise ValueError("ACTION6 needs x and y between 0 and 63")
             data = {"x": int(x), "y": int(y)}
-        observation = self._environment.step(GameAction[name], data=data, reasoning=reasoning)
+        # Only an explicit 429 is safe to retry here. The toolkit returns
+        # None on timeouts too, and a resent move could apply twice.
+        observation = _retry_call(
+            lambda: self._environment.step(GameAction[name], data=data, reasoning=reasoning),
+            label=f"step {self.game_id} {name}",
+            retry_none=False,
+        )
         board = board_from_observation(observation, self.game_id)
         if board is not None:
             self.board = board
@@ -232,7 +349,7 @@ class OfficialGames:
                 f"unknown arcade mode {self.mode!r} (use one of {', '.join(MODE_NAMES)})"
             )
         if self._factory is not None:
-            self._arcade = self._factory()
+            self._arcade = _retry_call(self._factory, label="connect")
             return self._arcade
         try:
             from arc_agi import Arcade, OperationMode
@@ -251,7 +368,7 @@ class OfficialGames:
         if self._recordings_dir is not None:
             kwargs["recordings_dir"] = self._recordings_dir
         try:
-            self._arcade = Arcade(**kwargs)
+            self._arcade = _retry_call(lambda: Arcade(**kwargs), label="connect")
         except Exception as exc:
             raise GamesUnavailable(f"could not reach the official games: {exc}") from exc
         return self._arcade
@@ -259,7 +376,10 @@ class OfficialGames:
     def offers(self) -> list[GameOffer]:
         """List the games the toolkit offers in the current mode."""
         try:
-            environments = self._toolkit().get_environments()
+            environments = _retry_call(
+                self._toolkit().get_environments,
+                label="list games",
+            )
         except GamesUnavailable:
             raise
         except Exception as exc:
@@ -303,7 +423,11 @@ class OfficialGames:
     def open(self, game_id: str) -> GameSession:
         """Open ``game_id`` on the official toolkit and return its session."""
         try:
-            environment = self._toolkit().make(game_id)
+            environment = _retry_call(
+                lambda: self._toolkit().make(game_id),
+                label=f"open {game_id}",
+                retry_none=True,
+            )
         except GamesUnavailable:
             raise
         except Exception as exc:
