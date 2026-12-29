@@ -5,8 +5,7 @@ edition = "2024"
 rust-version = "1.88"
 authors = ["Mindy Beatty"]
 description = "A New Discovery of Intelligence"
-# Never published — she has one user, her creator, and is not packaged
-# for anyone else (nobody can license Genesis).
+# Never published — she has one user, Mindy.
 publish = false
 
 [package.metadata.genesis]
@@ -78,22 +77,14 @@ quote = "*"
 rand = "0.10"
 rand_distr = "0.6"
 rustfft = "*"
-serde = { version = "*", features = ["derive"] }
 shared_memory = "*"
 syn = { version = "*", features = ["full", "parsing", "printing", "visit"] }
 v4l = "0.14"
 jpeg-decoder = "*"
+reqwest = "0.13.5"
 
 [profile.release]
-opt-level = 2
+opt-level = 3
 lto = "thin"
-strip = "none"
+strip = "symbols"
 codegen-units = 1
-
-# The worlds are crates of their own: the root package is the self
-# world's body (Self_World/Rust); Outer_World/Rust and, later,
-# Inner_World/Rust join as sibling members. default-members keeps
-# bare `cargo build|clippy|test` at the root covering every world.
-[workspace]
-members = ["Outer_World/Rust"]
-default-members = [".", "Outer_World/Rust"]

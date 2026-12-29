@@ -13,7 +13,6 @@
 use ndarray::{Array2, Array3};
 use rand::rngs::StdRng;
 use rand::{RngExt, SeedableRng};
-use serde::Serialize;
 
 use crate::occipital_lobe::vision::accommodation::AccommodationSystem;
 use crate::occipital_lobe::vision::color::{self, Channels, Opponent};
@@ -1123,7 +1122,7 @@ pub enum Frame<'a> {
     Color(&'a Array3<f64>),
 }
 
-#[derive(Clone, Copy, Debug, Default, Serialize)]
+#[derive(Clone, Copy, Debug, Default)]
 pub struct MotionOut {
     pub energy_mean: f64,
     pub energy_max: f64,
@@ -1132,7 +1131,6 @@ pub struct MotionOut {
     pub dominant_dir_deg: f64,
 }
 
-#[derive(Serialize)]
 pub struct StepState {
     pub t: f64,
     pub pupil_mm: f64,
@@ -1177,7 +1175,6 @@ pub struct StepState {
     pub ganglion_mean: f64,
 }
 
-#[derive(Serialize)]
 pub struct FrameState {
     pub t: f64,
     pub pupil_mm: f64,

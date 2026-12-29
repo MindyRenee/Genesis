@@ -690,8 +690,17 @@ impl IonState {
         let load_target = finite_clamp(atp_consumption / pump_capacity, 0.0, 1.0);
         let load_alpha = 1.0 - (-dt / 5.0).exp();
         self.energy_load += (load_target - self.energy_load) * load_alpha;
+        // ATP availability tracks demand *above* the resting housekeeping
+        // draw, not total pump work: measured brain energy charge is
+        // 0.93–1.0 and bulk ATP stays ~99% of baseline even under
+        // activation (³¹P-MRS; Dworak et al. 2010 shows ATP *rising* in
+        // NREM). Only sustained pump workload beyond ENERGY_LOAD_NEUTRAL
+        // — the same excess `em_exertion`/`chemical_drive` use — may sag
+        // availability toward the pathological 0.5–0.65 range.
+        let pump_work =
+            ((self.energy_load - ENERGY_LOAD_NEUTRAL).max(0.0)) / (1.0 - ENERGY_LOAD_NEUTRAL);
         let atp_target = finite_clamp(
-            1.0 - 0.35 * self.energy_load
+            1.0 - 0.35 * pump_work
                 - 0.10 * crate::state::neurochemical::cortisol_stress_fraction(cortisol),
             0.0,
             1.0,

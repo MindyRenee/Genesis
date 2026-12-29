@@ -2201,6 +2201,21 @@ impl NeurochemicalVector {
         }
     }
 
+    /// Ion-driven adenosine production gain. Extracellular adenosine is a
+    /// retaliatory metabolite of the ATP synthesis/utilization imbalance
+    /// (Latini & Pedata 2001): production is gated by energy deficit and
+    /// excess pump work, while local clearance (ENT uptake → adenosine
+    /// kinase, t½ < 1 s) is fast — the hour-scale level is set by the
+    /// production *rate*, not by slow clearance. Full-scale metabolic load
+    /// (`adenosine_load` = 1) therefore adds production at ≈ Process-S
+    /// wake rate r′ = 0.055/h — a maximal sustained metabolic crisis can at
+    /// most match ordinary sleep-pressure accumulation. Resting load
+    /// (~0.003) contributes ~0.0002/h, a modulation rather than a driver.
+    /// The increment is `k · load · GAIN` with `k ≈ 0.05·dt` (dt in s), so
+    /// the per-hour rate is `3600 · 0.05 · GAIN · load`; GAIN = 3.0e-4
+    /// gives 0.054·load/h ≈ r′·load.
+    const ADENOSINE_ION_DRIVE_GAIN: f32 = 3.0e-4;
+
     /// Gently couple physical ion driving forces (`IonChemicalDrive`) into
     /// the neurochemical state using first-order exponential relaxation.
     ///
@@ -2224,7 +2239,8 @@ impl NeurochemicalVector {
         if drive.adenosine_load > 0.0
             && let Some(ado) = self.get_mut(crate::neurochemical::adenosine::INDEX)
         {
-            ado.level = (ado.level + k * drive.adenosine_load * 0.05).clamp(0.0, 1.0);
+            ado.level = (ado.level + k * drive.adenosine_load * Self::ADENOSINE_ION_DRIVE_GAIN)
+                .clamp(0.0, 1.0);
         }
         if let Some(bdnf) = self.get_mut(crate::neurochemical::bdnf::INDEX) {
             bdnf.level =

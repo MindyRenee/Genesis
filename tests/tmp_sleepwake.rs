@@ -10,8 +10,10 @@
 //! MEL-0.10, renewed every 120 s) and see whether the network crosses.
 
 use genesis::state::ions::IonState;
-use genesis::state::neurochemical::{NeurochemicalVector, NeuroTickParams};
-use genesis::state::sleep_network::{self, State as SleepState, VisualAfference, INITIAL as SLEEP_INIT};
+use genesis::state::neurochemical::{NeuroTickParams, NeurochemicalVector};
+use genesis::state::sleep_network::{
+    self, INITIAL as SLEEP_INIT, State as SleepState, VisualAfference,
+};
 use genesis::state::zones::MentalPhase;
 
 const DT: f32 = 0.1; // daemon integration step (neurochemical::DT)
@@ -88,8 +90,13 @@ fn snapshot(vec: &NeurochemicalVector, ions: &IonState, x: &SleepState, tag: &st
          adn={adn:.3} load={:.3} atp={:.2} eload={:.2} mel={mel:.2} ox={ox:.3} his={his:.3} ne={ne:.3} cort={cort:.3} hpa={hpa:.3}",
         (t_min as i64 % 1440) / 60,
         (t_min as i64 % 60),
-        x[0], x[1], x[2], x[4],
-        drive.adenosine_load, ions.atp_availability, ions.energy_load,
+        x[0],
+        x[1],
+        x[2],
+        x[4],
+        drive.adenosine_load,
+        ions.atp_availability,
+        ions.energy_load,
     );
 }
 
@@ -125,7 +132,8 @@ fn coupled_sleep_wake_probe() {
         if ph != last_phase {
             println!(
                 "=== t={t_min:8.1}m ({:02}:{:02}) phase {last_phase:?} -> {ph:?}  f_lc={:.2} adn={:.3} ox={:.3} his={:.3} mel={:.2}",
-                (t_min as i64 % 1440) / 60, (t_min as i64 % 60),
+                (t_min as i64 % 1440) / 60,
+                (t_min as i64 % 60),
                 x[0],
                 vec.chemicals[genesis::neurochemical::adenosine::INDEX].level,
                 vec.effective(genesis::neurochemical::orexin::INDEX),
@@ -138,7 +146,10 @@ fn coupled_sleep_wake_probe() {
             asleep_since = Some(t_min);
         }
         if !is_sleep_phase(ph) && asleep_since.is_some() {
-            println!(">>> NATURAL/other wake at t={t_min:.1} after {:.1} min asleep", t_min - asleep_since.unwrap());
+            println!(
+                ">>> NATURAL/other wake at t={t_min:.1} after {:.1} min asleep",
+                t_min - asleep_since.unwrap()
+            );
             asleep_since = None;
             cascade_on = false;
             wake_impulse_next = f64::INFINITY;
@@ -150,7 +161,11 @@ fn coupled_sleep_wake_probe() {
             if !cascade_on && t_min - since > 30.0 {
                 cascade_on = true;
                 wake_impulse_next = t_min;
-                println!("--- starting wake cascade at t={t_min:.1} ({:02}:{:02})", (t_min as i64 % 1440)/60, t_min as i64 % 60);
+                println!(
+                    "--- starting wake cascade at t={t_min:.1} ({:02}:{:02})",
+                    (t_min as i64 % 1440) / 60,
+                    t_min as i64 % 60
+                );
             }
         }
         if cascade_on {

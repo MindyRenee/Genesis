@@ -2,8 +2,6 @@
 //! Port of eye/binocular.py — vergence emerges geometrically; retinal
 //! disparity -> depth estimate.
 
-use serde::Serialize;
-
 use crate::occipital_lobe::vision::eye::{Eye, SceneObject};
 
 pub struct BinocularEye {
@@ -13,7 +11,6 @@ pub struct BinocularEye {
     pub px_per_deg: f64,
 }
 
-#[derive(Serialize)]
 pub struct StereoResult {
     pub idx: usize,
     pub disparity_px: f64,
@@ -22,7 +19,6 @@ pub struct StereoResult {
     pub depth_true_m: f64,
 }
 
-#[derive(Serialize)]
 pub struct BinocularState {
     pub t: f64,
     pub vergence_deg: f64,

@@ -27,8 +27,6 @@
 //! two-view geometry stay downstream — this is the occipital readout,
 //! not the inferotemporal or parietal verdict.
 
-use serde::Serialize;
-
 use crate::occipital_lobe::vision::eye::FrameState;
 
 /// The structured content of one glance — perception, not prose.
@@ -37,7 +35,7 @@ use crate::occipital_lobe::vision::eye::FrameState;
 /// ``vision_scene`` metadata slot consumes; anything requiring
 /// identity (faces, objects) or ego-motion (two-view geometry) is
 /// filled downstream by the recognizers and the dorsal stream.
-#[derive(Clone, Debug, Default, Serialize)]
+#[derive(Clone, Debug, Default)]
 pub struct ScenePercept {
     /// Photometric regime the retina reported ("photopic", "mesopic",
     /// "scotopic", ...) and the scene luminance it measured.
