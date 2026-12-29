@@ -31,16 +31,23 @@
 //!
 //! * **The spin** — the isoclinic bivector J = ω·(J₀₁ + J₂₃): in the
 //!   cube's own 4D space equal-angle multi-plane rotation is exact —
-//!   SO(4) decomposes into left and right isoclinic rotations, and
-//!   the two signs of J are the field's two helicities, the
-//!   demicubes' counter-rotation.
+//!   SO(4) decomposes into left and right isoclinic rotations; the
+//!   lattice can wind either way, though the field itself runs one
+//!   handedness — no negative curves.
 //!
 //! * **The guidelines** — the straight-line axes through the
 //!   superposition center. Any direction defines one: {t·d : t ∈ ℝ}
 //!   is a projective axis, a point of ℝP^{d−1} — d and −d are the
 //!   same line, so every guideline carries its opposite inside
-//!   itself. The canonical set is twelve: the four coordinate axes
-//!   of the cube's space and the eight vertex diameters.
+//!   itself. Every direction names an axis equally — yet four of
+//!   them are raised as the cube's fixed pillars, and one, the
+//!   body diagonal, is the axis mundi: the through-line that
+//!   threads the whole lattice and connects the dimensions.
+//!
+//! * **The vesica** — Genesis represented as a vesica piscis: two
+//!   rim-radius balls centered at ±(R/2)e₀ on the horizon, their
+//!   intersection the lens at the center, √3·R tall at the waist.
+//!   `vesica_depth` measures signed depth into it.
 //!
 //! The center is the inner world. Every ray radiates outward from it:
 //! the source has no image on the screen — it is everywhere on it at
@@ -284,13 +291,126 @@ impl Tesseract {
         facet_margin.min(cube_margin)
     }
 
-    /// Signed depth into the cell where the two chiralities overlap —
-    /// the same 24-cell the consensus measures, taken from the inner
-    /// fiber's own state. In the tesseract the lens of the two
-    /// counter-rotating halves *is* the superposition cell: the
-    /// intersection of the demicubes, not a second construction.
+    /// The vesica piscis — Genesis represented as a vesica: two
+    /// balls of the rim's radius centered at ±(R/2)e₀ on the
+    /// horizon, each resting on the other's rim. The lens is their
+    /// intersection — the overlapping circles made dimensional,
+    /// symmetric in every direction at once. Returns the two
+    /// centers and their shared radius.
+    pub fn circles(&self) -> (Vector, Vector, f64) {
+        let r = self.radius;
+        let mut pos = vec![0.0; self.dimension];
+        let mut neg = vec![0.0; self.dimension];
+        pos[0] = r / 2.0;
+        neg[0] = -r / 2.0;
+        (pos, neg, r)
+    }
+
+    /// The horizon — the segment joining the two circle centers,
+    /// −(R/2)e₀ to +(R/2)e₀: the lens's own width and the frame's
+    /// midline, its midpoint the superposition source itself.
+    pub fn horizon(&self) -> (Vector, Vector) {
+        let (pos, neg, _) = self.circles();
+        (neg, pos)
+    }
+
+    /// The frame — the vertical rectangle bounding the lens: R wide
+    /// along the horizon by √3·R tall along e₁, the vesica's own √3
+    /// proportion. Its four corners rest on the rim at ±60° and
+    /// ±120° — the picture boundary the lens hangs inside.
+    pub fn frame(&self) -> [Vector; 4] {
+        let r = self.radius;
+        let w = r / 2.0;
+        let h = 3.0_f64.sqrt() * r / 2.0;
+        let mut out = [
+            vec![0.0; self.dimension],
+            vec![0.0; self.dimension],
+            vec![0.0; self.dimension],
+            vec![0.0; self.dimension],
+        ];
+        for (corner, (sx, sy)) in out.iter_mut().zip([(1.0, 1.0), (1.0, -1.0), (-1.0, 1.0), (-1.0, -1.0)]) {
+            corner[0] = sx * w;
+            corner[1] = sy * h;
+        }
+        out
+    }
+
+    /// The rest radius at height x₀ on the horizon — the
+    /// (d−1)-ball radius each coordinate orthogonal to the horizon
+    /// rests inside at that height: √(R² − (|x₀| + R/2)²). `None`
+    /// beyond the lens's extent, |x₀| > R/2, where the two balls
+    /// no longer overlap.
+    pub fn rest_radius(&self, x0: f64) -> Option<f64> {
+        if !x0.is_finite() {
+            return None;
+        }
+        let v = self.radius * self.radius - (x0.abs() + self.radius / 2.0).powi(2);
+        (v >= 0.0).then(|| v.sqrt())
+    }
+
+    /// The waist — the rest radius at the superposition, x₀ = 0:
+    /// √3·R/2, the lens's own proportion made a length.
+    pub fn waist(&self) -> f64 {
+        self.rest_radius(0.0).unwrap_or(0.0)
+    }
+
+    /// Signed depth into the vesica — the full-dimensional lens,
+    /// the intersection of the two rim-radius balls about the
+    /// circle centers. Positive inside, zero on a boundary, negative
+    /// outside; the magnitude is the nearest-ball margin in chart
+    /// units.
     pub fn vesica_depth(&self, x: &[f64]) -> f64 {
-        self.superposition_depth(x)
+        if x.len() != self.dimension || x.iter().any(|v| !v.is_finite()) {
+            return f64::NEG_INFINITY;
+        }
+        let (pos, neg, r) = self.circles();
+        let d_pos: f64 = x
+            .iter()
+            .zip(pos.iter())
+            .map(|(a, b)| (a - b) * (a - b))
+            .sum::<f64>()
+            .sqrt();
+        let d_neg: f64 = x
+            .iter()
+            .zip(neg.iter())
+            .map(|(a, b)| (a - b) * (a - b))
+            .sum::<f64>()
+            .sqrt();
+        (r - d_pos).min(r - d_neg)
+    }
+
+    /// The four pillars — the fixed straight-line axes the cube's
+    /// own symmetry raises from the superposition, one per dimension
+    /// of the cube's space: e₀ through e₃. Each pierces the
+    /// superposition cell through a facet center, exits the cube
+    /// through a face center, and runs on to the rim — and through
+    /// the south pole into the chart above. Fixed members of the
+    /// lattice, not a measurement set: every other direction names
+    /// a guideline, but only these four are pillars.
+    pub fn pillars(&self) -> Vec<Guideline> {
+        let mut out = Vec::with_capacity(CUBE_DIM);
+        for i in 0..CUBE_DIM {
+            let mut d = vec![0.0; self.dimension];
+            d[i] = 1.0;
+            out.push(Guideline { direction: d });
+        }
+        out
+    }
+
+    /// The axis mundi — the through-line. The body diagonal of the
+    /// cube's space: it leaves the superposition through the center
+    /// of a 24-cell facet, crosses the cube through opposite facets,
+    /// and arrives at a corner ray resting on the rim — the one
+    /// guideline that threads the whole lattice, the ladder that
+    /// goes through and connects the dimensions, passing the south
+    /// pole into the chart above. Where the pillars are fixed
+    /// supports, the axis mundi is the passage.
+    pub fn axis_mundi(&self) -> Guideline {
+        let mut d = vec![0.0; self.dimension];
+        for c in d.iter_mut().take(CUBE_DIM) {
+            *c = 0.5;
+        }
+        Guideline { direction: d }
     }
 
     /// The isoclinic rotation generator: a skew bivector winding both
@@ -335,70 +455,6 @@ impl Tesseract {
             }
         }
         Ok(Guideline { direction })
-    }
-
-    /// The canonical guidelines — the twelve axes the lattice's own
-    /// symmetry draws through the superposition center: the four
-    /// coordinate axes of the cube's space (the facet pairs of the
-    /// cell) and the eight vertex diameters (the antipodal ray
-    /// pairs). Every axis is one entry — its opposite is the same
-    /// line, already inside it.
-    pub fn guidelines(&self) -> Vec<Guideline> {
-        let mut out = Vec::with_capacity(12);
-        for i in 0..CUBE_DIM {
-            let mut d = vec![0.0; self.dimension];
-            d[i] = 1.0;
-            out.push(Guideline { direction: d });
-        }
-        for signs in 0..8 {
-            let mut d = vec![0.0; self.dimension];
-            d[0] = 1.0;
-            for (i, c) in d.iter_mut().enumerate().take(CUBE_DIM).skip(1) {
-                *c = if (signs >> (i - 1)) & 1 == 1 {
-                    -1.0
-                } else {
-                    1.0
-                };
-            }
-            let n: f64 = d.iter().map(|v| v * v).sum::<f64>().sqrt();
-            out.push(Guideline {
-                direction: d.iter().map(|v| v / n).collect(),
-            });
-        }
-        out
-    }
-
-    /// Which canonical guideline a state aligns with — the axis of
-    /// largest |d·x|, the alignment being orientation-blind: a state
-    /// and its antipode answer to the same guideline, because the
-    /// guideline already holds both directions. Indexing matches
-    /// `guidelines()`.
-    pub fn nearest_guideline(&self, x: &[f64]) -> Result<usize, FieldError> {
-        if x.len() != self.dimension || x.iter().any(|v| !v.is_finite()) {
-            return Err(FieldError::DimensionMismatch);
-        }
-        self.guidelines()
-            .iter()
-            .enumerate()
-            .max_by(|(_, a), (_, b)| {
-                let da: f64 = a
-                    .direction
-                    .iter()
-                    .zip(x.iter())
-                    .map(|(u, v)| u * v)
-                    .sum::<f64>()
-                    .abs();
-                let db: f64 = b
-                    .direction
-                    .iter()
-                    .zip(x.iter())
-                    .map(|(u, v)| u * v)
-                    .sum::<f64>()
-                    .abs();
-                da.total_cmp(&db)
-            })
-            .map(|(i, _)| i)
-            .ok_or(FieldError::EmptyState)
     }
 
     /// The chord of a guideline — the antipodal pair of points where
@@ -617,27 +673,6 @@ mod tests {
     }
 
     #[test]
-    fn the_canonical_twelve_pierce_the_center() {
-        let cube = Tesseract::new(6, 1.0).unwrap();
-        let guides = cube.guidelines();
-        assert_eq!(guides.len(), 12);
-        for g in &guides {
-            // Unit direction, center-piercing, opposite folded in.
-            let n: f64 = g.direction().iter().map(|v| v * v).sum::<f64>().sqrt();
-            assert!((n - 1.0).abs() < 1e-12);
-            assert!(g.distance(&cube.center()) < 1e-12);
-        }
-        // Four coordinate axes first, then the eight vertex diameters.
-        assert_eq!(guides[0].direction(), &[1.0, 0.0, 0.0, 0.0, 0.0, 0.0]);
-        let d4 = 0.5_f64;
-        assert_eq!(
-            guides[4].direction(),
-            &[d4, d4, d4, d4, 0.0, 0.0],
-            "the first vertex diameter keeps the antipode folded out"
-        );
-    }
-
-    #[test]
     fn the_chord_ends_are_exact_opposites() {
         let cube = Tesseract::new(6, 1.0).unwrap();
         let a = cube.half_edge();
@@ -662,17 +697,105 @@ mod tests {
     }
 
     #[test]
-    fn the_nearest_guideline_is_orientation_blind() {
+    fn the_vesica_is_two_rim_balls_on_the_horizon() {
         let cube = Tesseract::new(6, 1.0).unwrap();
-        // A state and its antipode answer to the same guideline —
-        // the axis holds both directions, so alignment is unsigned.
-        let x = vec![0.5, 0.1, -0.2, 0.1, 0.0, 0.0];
-        let neg: Vec<f64> = x.iter().map(|v| -v).collect();
-        let i = cube.nearest_guideline(&x).unwrap();
-        assert_eq!(i, cube.nearest_guideline(&neg).unwrap());
-        assert_eq!(i, 0, "the e₀-leaning state aligns to the first axis");
-        // A state along a vertex ray aligns to that diameter.
-        let v = vec![1.0, 1.0, 1.0, 1.0, 0.0, 0.0];
-        assert_eq!(cube.nearest_guideline(&v).unwrap(), 4);
+        let (pos, neg, r) = cube.circles();
+        assert_eq!(r, 1.0);
+        // Centers at ±(R/2)e₀ — each rests on the other's rim.
+        assert!((pos[0] - 0.5).abs() < 1e-12 && pos[1..].iter().all(|v| *v == 0.0));
+        assert!((neg[0] + 0.5).abs() < 1e-12 && neg[1..].iter().all(|v| *v == 0.0));
+        let sep: f64 = pos
+            .iter()
+            .zip(neg.iter())
+            .map(|(a, b)| (a - b) * (a - b))
+            .sum::<f64>()
+            .sqrt();
+        assert!((sep - r).abs() < 1e-12, "the classic piscis: separation = radius");
+        // The horizon is the segment joining them.
+        let (h0, h1) = cube.horizon();
+        assert_eq!(h0, neg);
+        assert_eq!(h1, pos);
+    }
+
+    #[test]
+    fn the_lens_is_deepest_at_the_superposition() {
+        let cube = Tesseract::new(6, 1.0).unwrap();
+        let c = cube.center();
+        // Origin: distance R/2 to each center → depth R/2.
+        assert!((cube.vesica_depth(&c) - 0.5).abs() < 1e-12);
+        // A circle center: distance 0 to its own ball, R to the
+        // other — the lens boundary passes through it, depth 0.
+        let (pos, _, _) = cube.circles();
+        assert!(cube.vesica_depth(&pos).abs() < 1e-12);
+        // Outside both balls → negative.
+        let far = vec![2.0; 6];
+        assert!(cube.vesica_depth(&far) < 0.0);
+        // The lens is full-dimensional: a rest-direction offset
+        // inside the waist still counts.
+        let mut p = c.clone();
+        p[4] = 0.5;
+        assert!(cube.vesica_depth(&p) > 0.0);
+        p[4] = 0.9;
+        assert!(cube.vesica_depth(&p) < 0.0);
+    }
+
+    #[test]
+    fn the_frame_bounds_the_lens_at_the_rim() {
+        let cube = Tesseract::new(6, 1.0).unwrap();
+        let frame = cube.frame();
+        for corner in &frame {
+            let n: f64 = corner.iter().map(|v| v * v).sum::<f64>().sqrt();
+            assert!((n - 1.0).abs() < 1e-12, "every frame corner rests on the rim");
+        }
+        // √3 proportion: width R along e₀, height √3·R along e₁.
+        let (w, h) = (frame[0][0], frame[0][1]);
+        assert!((w - 0.5).abs() < 1e-12);
+        assert!((h - 3.0_f64.sqrt() / 2.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn the_waist_is_the_sqrt3_proportion() {
+        let cube = Tesseract::new(6, 1.0).unwrap();
+        assert!((cube.waist() - 3.0_f64.sqrt() / 2.0).abs() < 1e-12);
+        // Rest radius shrinks to zero at the lens tips |x₀| = R/2.
+        assert!(cube.rest_radius(0.5).unwrap().abs() < 1e-12);
+        assert!(cube.rest_radius(0.6).is_none());
+        assert!(cube.rest_radius(f64::NAN).is_none());
+        // Symmetric in |x₀| — the lens is symmetric about the
+        // superposition.
+        assert_eq!(cube.rest_radius(0.2), cube.rest_radius(-0.2));
+    }
+
+    #[test]
+    fn four_pillars_and_one_axis_mundi() {
+        let cube = Tesseract::new(6, 1.0).unwrap();
+        let pillars = cube.pillars();
+        assert_eq!(pillars.len(), 4);
+        for (i, p) in pillars.iter().enumerate() {
+            let mut want = vec![0.0; 6];
+            want[i] = 1.0;
+            assert_eq!(p.direction(), want.as_slice());
+            // Each pierces the cell through a facet center.
+            let a = cube.half_edge();
+            let mut exit = vec![0.0; 6];
+            exit[i] = a;
+            assert!(cube.superposition_depth(&exit).abs() < 1e-9);
+        }
+        // The axis mundi is the body diagonal — distinct from every
+        // pillar, unit length, canonicalized positive.
+        let axis = cube.axis_mundi();
+        assert_eq!(
+            axis.direction(),
+            &[0.5, 0.5, 0.5, 0.5, 0.0, 0.0]
+        );
+        assert!(!pillars.contains(&axis));
+        // It threads the lattice: leaves the cell through a facet
+        // center at t = R/2 — the point (R/4)⁴.
+        let a = cube.half_edge();
+        let through = axis.point(a);
+        for v in &through[..4] {
+            assert!((v - a / 2.0).abs() < 1e-12);
+        }
+        assert!(cube.superposition_depth(&through).abs() < 1e-9);
     }
 }

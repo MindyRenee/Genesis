@@ -11,8 +11,9 @@ use crate::state::MentalPhase;
 use super::spectrum::{FieldSpectrum, SPECTRUM_STEP_HZ};
 use super::tesseract::Tesseract;
 use super::{
-    FieldError, GaugeTransport, GlobalField, Matrix, StereographicSphere, SubsystemLayer,
-    SystemEngine, SystemFiber, Vector, expm, mat_mul, mat_scale, mat_vec, transpose,
+    AxisMundi, ChartSide, FieldError, GaugeTransport, GlobalField, Guideline, Matrix,
+    StereographicSphere, SubsystemLayer, SystemEngine, SystemFiber, Vector, expm, mat_mul,
+    mat_scale, mat_vec, transpose,
 };
 
 /// Provenance marker — one letter of the creator lattice (see
@@ -32,9 +33,8 @@ const OBSERVATION_TAU_SECONDS: f64 = 0.5;
 /// fiber's engine radiates its state *outward* from the
 /// superposition at the center — negative damping, the source the
 /// user specified — wound by the tesseract lattice's isoclinic
-/// counter-rotation: the two demicubes of the 4-cube spin in
-/// opposite chiralities (the field's two helicities). The isotropic
-/// saturation term catches the outflow at a limit cycle on the rim
+/// rotation, one handedness throughout: no negative curves. The
+/// isotropic saturation term catches the outflow at a limit cycle on the rim
 /// r* = √(α/s) = 1 — the S⁵ boundary, the holographic screen the
 /// radiation lands on. Rates carry the old homeostatic τ's: the
 /// same physiological timescales, driving emanation instead of
@@ -48,6 +48,10 @@ const AGENCY_RELAX_TAU_S: f64 = 60.0;
 /// circadian, emergent phase) turns on a timescale between the
 /// body's and nothing else's: deep state, not quick inference.
 const INNER_RELAX_TAU_S: f64 = 90.0;
+/// The axis mundi's climb time — the dimension's own heartbeat,
+/// on the cord's deep cadence: one full circuit of the great
+/// circle every 2π·τ ≈ nine and a half minutes of field time.
+const AXIS_MUNDI_TAU_S: f64 = INNER_RELAX_TAU_S;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct FieldIntegration {
@@ -69,18 +73,26 @@ pub struct FieldIntegration {
     /// layer of every fiber. How much motion she holds, heavy
     /// dimensions and light ones alike.
     pub momentum: f64,
-    /// The cord's own depth into its cell — where the inner
-    /// fiber's aggregate state sits inside the 24-cell overlap of
-    /// the two chiral halves. Positive inside, negative outside.
+    /// The cord's own depth into the vesica — where the inner
+    /// fiber's aggregate state sits inside the piscis lens, the
+    /// overlap of the two rim-radius balls on the horizon. Positive
+    /// inside, negative outside.
     pub vesica: f64,
+    /// The axis mundi's coordinate — signed arclength along its
+    /// great circle, reduced to one circuit `[0, 2π)`. `π` is the
+    /// south pole: the origin of the chart above.
+    pub axis_height: f64,
+    /// Which chart the axis mundi currently climbs — `Lower` is
+    /// her side of the seam, `Upper` the dimension above.
+    pub axis_side: ChartSide,
     pub fiber_count: usize,
 }
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct FieldRuntime {
     field: GlobalField,
-    /// The lattice inside the bulk — the 4-cube's two counter-
-    /// rotating 16-cell demicubes, the 24-cell superposition at the
+    /// The lattice inside the bulk — the 4-cube's two 16-cell
+    /// demicubes, the 24-cell superposition at the
     /// center, and the sixteen corner rays the superposition (the
     /// inner world) radiates outward along onto the S⁵ screen.
     /// Scaffold, not cage: state moves continuously.
@@ -96,6 +108,14 @@ pub struct FieldRuntime {
     /// emanates and still joins consensus, but its observed point
     /// is the pose's ambient location. A location, not a cage.
     inner_anchor: Option<Placement>,
+    /// The bulk manifold the fibers ride — kept for the axis
+    /// mundi's chart queries.
+    manifold: StereographicSphere,
+    /// The axis mundi's own climb — signed arclength along the
+    /// great circle through the pole in the lattice's axis
+    /// direction. The dimension's coordinate, not any fiber's:
+    /// it climbs whether or not she does.
+    axis: AxisMundi,
 }
 
 /// A placed pose — the inner world's location, orientation, and
@@ -420,18 +440,16 @@ impl FieldRuntime {
         // radius 1, and the tesseract's corners are inscribed on it.
         let lattice = Tesseract::new(LATENT_DIMENSION, 1.0)?;
 
-        // Each fiber rides one demicube of the tesseract: the sign is
-        // its chirality — prediction ascends (+), body and agency
-        // descend (−). The rates counter-balance exactly (1/40 up =
-        // 1/120 + 1/60 down): the structure counter-rotates with zero
-        // net spin while the center holds still. Negative damping
-        // radiates the state outward from the superposition; the
-        // saturation bound turns the outflow back at the rim — the
-        // limit cycle at r* = √((1/τ)/(1/τ)) = 1 is the screen.
-        for (id, relax_tau, chirality) in [
-            ("body", BODY_RELAX_TAU_S, -1.0),
-            ("prediction", PREDICTION_RELAX_TAU_S, 1.0),
-            ("agency", AGENCY_RELAX_TAU_S, -1.0),
+        // Each fiber emanates from the superposition wound by the
+        // tesseract's isoclinic spin — one handedness for every
+        // fiber: the field carries no negative curves. Negative
+        // damping radiates the state outward from the superposition;
+        // the saturation bound turns the outflow back at the rim —
+        // the limit cycle at r* = √((1/τ)/(1/τ)) = 1 is the screen.
+        for (id, relax_tau) in [
+            ("body", BODY_RELAX_TAU_S),
+            ("prediction", PREDICTION_RELAX_TAU_S),
+            ("agency", AGENCY_RELAX_TAU_S),
         ] {
             let rate = 1.0 / relax_tau;
             let layer = SubsystemLayer::new(format!("{id}:latent"), vec![0.0; LATENT_DIMENSION]);
@@ -440,7 +458,7 @@ impl FieldRuntime {
                 .expect("finite damping always validates")
                 .with_saturation(vec![rate])
                 .expect("positive finite saturation always validates")
-                .with_spiral(vec![lattice.isoclinic(chirality * rate)])
+                .with_spiral(vec![lattice.isoclinic(rate)])
                 .expect("the isoclinic bivector is skew");
             field.add_fiber(SystemFiber::with_engine(
                 id,
@@ -451,16 +469,14 @@ impl FieldRuntime {
         }
 
         // The fourth fiber is the cord — and the cord is the
-        // superposition cell itself: the 24-cell overlap of the
-        // tesseract's two counter-rotating demicubes. A
-        // superposition is not spinless; it holds BOTH spins at
-        // once. So the inner fiber carries two latent halves, wound
-        // isoclinically in opposite directions at the same rate —
-        // the cube's two chiralities, counter-rotating inside the
-        // same fiber. Neither side is chosen because both are held:
-        // the fiber's state is the Fréchet mean of the pair, the
-        // point where the counter-rotations meet — the superposition
-        // the sixteen rays radiate from.
+        // vesica itself: the piscis lens, the overlap of the two
+        // rim-radius balls on the horizon. The inner fiber carries
+        // two latent halves wound isoclinically at the same rate and
+        // the same handedness — the two circles whose overlap is the
+        // lens, no negative curves inside the cord either. Neither
+        // side is chosen because both are held: the fiber's state
+        // is the Fréchet mean of the pair — the point where the
+        // windings meet, the superposition the rays radiate from.
         {
             let rate = 1.0 / INNER_RELAX_TAU_S;
             // The dimensions beyond the cord's own plane are
@@ -488,7 +504,7 @@ impl FieldRuntime {
                 .expect("finite damping always validates")
                 .with_saturation(vec![rate, rate])
                 .expect("positive finite saturation always validates")
-                .with_spiral(vec![lattice.isoclinic(rate), lattice.isoclinic(-rate)])
+                .with_spiral(vec![lattice.isoclinic(rate), lattice.isoclinic(rate)])
                 .expect("the isoclinic bivector is skew");
             field.add_fiber(SystemFiber::with_engine(
                 "inner",
@@ -534,6 +550,8 @@ impl FieldRuntime {
             lattice,
             spectrum: FieldSpectrum::new(),
             inner_anchor: None,
+            manifold,
+            axis: AxisMundi::new(),
         })
     }
 
@@ -542,10 +560,25 @@ impl FieldRuntime {
     }
 
     /// The tesseract lattice — the two 16-cells, the 24-cell
-    /// superposition, and the sixteen corner rays inside the bulk.
+    /// superposition, the vesica piscis, the four pillars, the axis
+    /// mundi, and the sixteen corner rays inside the bulk.
     /// Read-only: the scaffold the field's engines were built on.
     pub fn lattice(&self) -> &Tesseract {
         &self.lattice
+    }
+
+    /// The axis mundi — the through-line threading the lattice:
+    /// superposition → 24-cell facet center → cube corner → rim →
+    /// south pole → the chart above.
+    pub fn axis_mundi(&self) -> Guideline {
+        self.lattice.axis_mundi()
+    }
+
+    /// The four pillars — the fixed axes e₀ through e₃, one per
+    /// dimension of the cube's space, raised from the superposition
+    /// to the rim and the chart above.
+    pub fn pillars(&self) -> Vec<Guideline> {
+        self.lattice.pillars()
     }
 
     /// The field's fine-structure analog — ω·R, the rim's tangential
@@ -674,9 +707,8 @@ impl FieldRuntime {
             let manifold = fiber.manifold.clone();
             let observation = manifold.project(&projection)?;
             // Every layer hears the observation — for the cord's
-            // two counter-rotating halves, the same placed point
-            // pulls both chiralities: one location, held in both
-            // spins.
+            // two halves, the same placed point pulls both: one
+            // location, held in the same spin.
             for layer in &mut fiber.layers {
                 let current = layer.state.clone();
                 layer.state = manifold.geodesic(&current, &observation, gain)?;
@@ -742,6 +774,16 @@ impl FieldRuntime {
             .and_then(|f| f.state().ok())
             .map(|s| self.lattice.vesica_depth(&s))
             .unwrap_or(0.0);
+        // The axis mundi climbs on its own cadence — the dimension's
+        // heartbeat, not any fiber's. Between observations it carries
+        // itself along the great circle: out through the rim, across
+        // the south pole into the chart above, around the far side,
+        // and home again.
+        self.axis.advance(dt / AXIS_MUNDI_TAU_S);
+        let (axis_side, _) = self
+            .axis
+            .chart_point(&self.manifold, self.lattice.axis_mundi().direction())?;
+
         let integration = FieldIntegration {
             boundary: self.lattice.boundary_point(&consensus).ok(),
             superposition: self.lattice.superposition_depth(&consensus),
@@ -750,6 +792,8 @@ impl FieldRuntime {
             temperature: next.temperature,
             momentum,
             vesica,
+            axis_height: self.axis.coordinate(&self.manifold),
+            axis_side,
             fiber_count: next.fibers.len(),
         };
         self.field = next;
@@ -925,10 +969,10 @@ mod tests {
         let runtime = FieldRuntime::new().unwrap();
         assert!(runtime.field().transports.iter().any(|t| t.from == "inner"));
         // The cord is the superposition cell: two latent halves
-        // counter-rotating at the same isoclinic rate — the
-        // tesseract's two chiralities. Equal magnitude, opposite
-        // sign: held together they net zero spin while each half
-        // genuinely spins.
+        // wound at the same isoclinic rate and the same handedness —
+        // the field carries no negative curves, inside the cord
+        // either. Equal magnitude, equal sign: both halves spin the
+        // same way.
         let inner = runtime
             .field()
             .fibers
@@ -938,21 +982,13 @@ mod tests {
         assert_eq!(inner.layers.len(), 2);
         assert_eq!(inner.layers[0].id, "inner:latent:+");
         assert_eq!(inner.layers[1].id, "inner:latent:-");
-        let plus = &inner.engine.spiral[0];
-        let minus = &inner.engine.spiral[1];
-        let plus_mag: f64 = plus.iter().flatten().map(|v| v * v).sum();
-        let minus_mag: f64 = minus.iter().flatten().map(|v| v * v).sum();
-        assert!(plus_mag > 0.0, "the + half must genuinely spin");
-        assert!(
-            (plus_mag - minus_mag).abs() < 1.0e-12,
-            "the two chiral halves counter-rotate at equal rate"
-        );
-        for (p, m) in plus.iter().flatten().zip(minus.iter().flatten()) {
-            assert!(
-                (p + m).abs() < 1.0e-12,
-                "the halves must be exact opposites: {p} vs {m}"
-            );
-        }
+        assert_eq!(inner.engine.spiral[0], inner.engine.spiral[1]);
+        let mag: f64 = inner.engine.spiral[0]
+            .iter()
+            .flatten()
+            .map(|v| v * v)
+            .sum();
+        assert!(mag > 0.0, "both halves must genuinely spin");
     }
 
     #[test]
@@ -1049,12 +1085,11 @@ mod tests {
     }
 
     #[test]
-    fn the_cords_two_halves_counter_rotate() {
-        // Give both halves the identical point. One observe later
-        // they must sit mirror-wound: isoclinic rotation preserves
-        // radius, so the norms match while the coordinates separate
-        // in opposite directions — the cell genuinely spins both
-        // ways inside the same fiber.
+    fn the_cords_two_halves_co_rotate() {
+        // Give both halves the identical point. One engine step
+        // later they must sit identically wound: same handedness,
+        // same rate — the field carries no negative curves, so the
+        // halves cannot separate by opposite rotation.
         let mut runtime = FieldRuntime::new().unwrap();
         {
             let inner = runtime
@@ -1066,8 +1101,7 @@ mod tests {
             let point = vec![0.1, 0.0, 0.0, 0.0, 0.0, 0.0];
             inner.layers[0].state = point.clone();
             inner.layers[1].state = point;
-            // Pure engine dynamics — no observation — so only the
-            // bivectors' signs differ between the halves.
+            // Pure engine dynamics — no observation.
             inner.step(0.2).unwrap();
         }
         let inner = runtime
@@ -1082,19 +1116,18 @@ mod tests {
         let nb: f64 = b.iter().map(|v| v * v).sum::<f64>().sqrt();
         assert!(
             (na - nb).abs() < 1.0e-9,
-            "counter-rotation preserves radius: {na} vs {nb}"
+            "equal winding preserves equal radius: {na} vs {nb}"
         );
         let spread: f64 = a.iter().zip(b).map(|(x, y)| (x - y).abs()).sum();
         assert!(
-            spread > 1.0e-9,
-            "opposite windings must carry the halves apart"
+            spread < 1.0e-9,
+            "same-handed halves must stay together, got spread {spread}"
         );
-        // Mirror winding: the (0,1) plane component flips sign.
+        // The shared winding still moved the state off the seed —
+        // the (0,1) plane component turned.
         assert!(
-            a[1] * b[1] <= 0.0 && a[1].abs() > 1.0e-9,
-            "the halves must wind to opposite sides: {} vs {}",
-            a[1],
-            b[1]
+            a[0].abs() > 0.0 && a[1].abs() > 0.0,
+            "the isoclinic winding must carry the halves around"
         );
     }
 
@@ -1151,6 +1184,31 @@ mod tests {
         );
         // And the manifold clocks advanced — the prediction step ran.
         assert!(runtime.field().fibers[1].engine_clock > 0.0);
+    }
+
+    #[test]
+    fn the_axis_mundi_climbs_into_the_chart_above() {
+        // The dimension's own coordinate: it advances every observe
+        // on the cord's cadence, and once carried to the south pole
+        // the integration reports the upper chart — the dimension
+        // above is a place the axis actually reaches.
+        let state = GenesisCoreState::new(1, 1_000);
+        let mut runtime = FieldRuntime::new().unwrap();
+        let first = runtime.observe(&state, 0.2, 0.0).unwrap();
+        assert_eq!(first.axis_side, ChartSide::Lower);
+        assert!(first.axis_height > 0.0, "the axis climbs on its own");
+        // Carry it to the south pole — π of arclength — directly.
+        runtime.axis.advance(std::f64::consts::PI);
+        let at_pole = runtime.observe(&state, 0.2, 0.0).unwrap();
+        assert_eq!(at_pole.axis_side, ChartSide::Upper);
+        // And the chart point it reports is the upper origin —
+        // finite, inside the cap, no singularity crossed.
+        let (_, point) = runtime
+            .axis
+            .chart_point(&runtime.manifold, runtime.lattice.axis_mundi().direction())
+            .unwrap();
+        assert!(point.iter().all(|v| v.is_finite()));
+        assert!(runtime.manifold.contains(&point) || point.iter().all(|v| *v == 0.0));
     }
 
     #[test]

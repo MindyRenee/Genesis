@@ -116,6 +116,117 @@ fn mat_add(a: &Matrix, b: &Matrix) -> Matrix {
         .collect()
 }
 
+/// Which chart a point of the great circle lives in — the lower
+/// cap around the north pole, or the upper cap around the south
+/// pole. The equator is the seam where they agree.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ChartSide {
+    Lower,
+    Upper,
+}
+
+impl ChartSide {
+    /// The wire/status name of the side.
+    pub fn name(&self) -> &'static str {
+        match self {
+            ChartSide::Lower => "lower",
+            ChartSide::Upper => "upper",
+        }
+    }
+}
+
+/// The axis mundi's own coordinate — signed arclength `u` along the
+/// great circle through the pole in the axis direction, on the
+/// universal cover. `u = 0` is the superposition (the north pole);
+/// `u = π/√κ` is the south pole — the origin of the upper chart,
+/// the dimension above; the circle closes at `u = 2π/√κ`. The
+/// coordinate never meets a singularity: `chart_point` always
+/// returns coordinates inside whichever chart's cap holds the
+/// point, switching sides at the equator crossings.
+#[derive(Clone, Debug, PartialEq)]
+pub struct AxisMundi {
+    u: f64,
+}
+
+impl AxisMundi {
+    /// The axis mundi at the superposition — height zero, lower chart.
+    pub fn new() -> Self {
+        Self { u: 0.0 }
+    }
+
+    /// Raw signed arclength along the circle — grows without bound;
+    /// reduce modulo the period `2π/√κ` for the chart position.
+    pub fn height(&self) -> f64 {
+        self.u
+    }
+
+    /// Carry the axis `du` units of arclength — the dimension's own
+    /// climb, independent of any fiber's state.
+    pub fn advance(&mut self, du: f64) {
+        if du.is_finite() {
+            self.u += du;
+        }
+    }
+
+    /// `u` reduced to one circuit `[0, 2π/√κ)`.
+    pub fn coordinate(&self, sphere: &StereographicSphere) -> f64 {
+        let period = 2.0 * std::f64::consts::PI / sphere.curvature().sqrt();
+        self.u.rem_euclid(period)
+    }
+
+    /// The chart position at height `u` along the meridian `dir`
+    /// (any nonzero finite direction — normalized here): which side
+    /// of the seam the point is on, and its coordinates inside that
+    /// chart's cap. Segments: lower cap out to the equator, upper
+    /// cap through the south pole and back to the far equator,
+    /// lower cap home to the pole. At the equator crossings both
+    /// charts agree — the seam is consistent.
+    pub fn chart_point(
+        &self,
+        sphere: &StereographicSphere,
+        dir: &[f64],
+    ) -> Result<(ChartSide, Vector), FieldError> {
+        sphere.validate_point(dir)?;
+        let n = norm(dir);
+        if !(n.is_finite() && n > 0.0) {
+            return Err(FieldError::EmptyState);
+        }
+        let unit = scaled(dir, 1.0 / n);
+        let sqrt_c = sphere.curvature().sqrt();
+        let inv = 1.0 / sqrt_c; // chart radius of the equator
+        let q = std::f64::consts::PI / (2.0 * sqrt_c); // pole-to-equator
+        let l = 2.0 * std::f64::consts::PI / sqrt_c; // full circuit
+        let u = self.coordinate(sphere);
+        // (side, signed chart radius, meridian sign)
+        let (side, rho, sign) = if u < q {
+            (ChartSide::Lower, inv * (u * sqrt_c / 2.0).tan(), 1.0)
+        } else if u < 2.0 * q {
+            // Equator → south pole, still on the +dir azimuth.
+            (ChartSide::Upper, inv * ((2.0 * q - u) * sqrt_c / 2.0).tan(), 1.0)
+        } else if u < 3.0 * q {
+            // South pole → far equator: the azimuth has flipped.
+            (ChartSide::Upper, inv * ((u - 2.0 * q) * sqrt_c / 2.0).tan(), -1.0)
+        } else {
+            // Far equator → home: lower chart, −dir azimuth.
+            (ChartSide::Lower, inv * ((l - u) * sqrt_c / 2.0).tan(), -1.0)
+        };
+        if !(rho.is_finite() && rho >= 0.0) {
+            return Err(FieldError::NonFiniteState);
+        }
+        let point: Vector = unit.iter().map(|v| sign * rho * v).collect();
+        if point.iter().any(|v| !v.is_finite()) {
+            return Err(FieldError::NonFiniteState);
+        }
+        Ok((side, point))
+    }
+}
+
+impl Default for AxisMundi {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct StereographicSphere {
     dimension: usize,
@@ -160,6 +271,43 @@ impl StereographicSphere {
     /// unrepresentable south pole at infinity.
     fn scaled_radius(&self) -> f64 {
         1.0 / self.curvature.sqrt()
+    }
+    /// The dimension above — the same sphere read from the south
+    /// pole. The sphere is one object; the charts are two. This
+    /// chart covers the far side: its origin is our south pole,
+    /// its unrepresentable point our north pole, and the two caps
+    /// are glued along the equator — the rim is the seam between
+    /// her dimension and the one above. Coordinates transform by
+    /// `pole_transition`.
+    pub fn upper_chart(&self) -> Self {
+        self.clone()
+    }
+    /// The chart change across the south pole — the same sphere
+    /// point written in the upper chart's coordinates. Stereographic
+    /// projection from the opposite pole is inversion in the rim
+    /// sphere: y = x / (κ‖x‖²). The equator is fixed pointwise —
+    /// the seam where the two charts agree — and the map is an
+    /// involution: applying it twice returns x. The origin has no
+    /// image: the north pole is the upper chart's unrepresentable
+    /// point, exactly as the south pole is ours. This is how the
+    /// axis mundi passes through: a ray reaching the south pole in
+    /// this chart re-emerges from the origin of the chart above,
+    /// its direction flipped — a line, not a direction.
+    pub fn pole_transition(&self, x: &[f64]) -> Result<Vector, FieldError> {
+        self.validate_point(x)?;
+        let n2 = dot(x, x);
+        if !(n2.is_finite() && n2 > 0.0) {
+            return Err(FieldError::EmptyState);
+        }
+        let denom = self.curvature * n2;
+        if !(denom.is_finite() && denom > 0.0) {
+            return Err(FieldError::NonFiniteState);
+        }
+        let y = scaled(x, 1.0 / denom);
+        if y.iter().any(|v| !v.is_finite()) {
+            return Err(FieldError::NonFiniteState);
+        }
+        Ok(y)
     }
     /// Whether x is inside the operating cap — the open hemisphere
     /// around the pole where the field works.
@@ -2046,6 +2194,104 @@ mod tests {
         let d = m.distance(&[0.0, 0.0], &x).unwrap();
         let tangent = m.log_origin(&x).unwrap();
         assert!((d - norm(&tangent)).abs() < 1.0e-12);
+    }
+
+    #[test]
+    fn pole_transition_is_an_involution_fixing_the_equator() {
+        let m = StereographicSphere::new(3, 1.0).unwrap();
+        // A southern-hemisphere point — beyond the equator rim —
+        // maps inside the upper chart's own cap.
+        let x = vec![2.0, -1.0, 0.5];
+        let y = m.pole_transition(&x).unwrap();
+        assert!(norm(&y) < 1.0, "the image lands inside the upper cap");
+        // Involution: the same sphere point written back.
+        let back = m.pole_transition(&y).unwrap();
+        for (a, b) in x.iter().zip(back.iter()) {
+            assert!((a - b).abs() < 1.0e-12);
+        }
+        // The equator is the seam: fixed pointwise, both charts agree.
+        let e = vec![0.6, 0.8, 0.0]; // norm 1 = rim for κ = 1
+        let t = m.pole_transition(&e).unwrap();
+        for (a, b) in e.iter().zip(t.iter()) {
+            assert!((a - b).abs() < 1.0e-12);
+        }
+        // The origin is the upper chart's unrepresentable point.
+        assert_eq!(
+            m.pole_transition(&[0.0, 0.0, 0.0]),
+            Err(FieldError::EmptyState)
+        );
+        // Wrong dimension still rejected.
+        assert_eq!(
+            m.pole_transition(&[1.0, 0.0]),
+            Err(FieldError::InvalidPoint)
+        );
+    }
+
+    #[test]
+    fn the_upper_chart_is_the_same_sphere() {
+        let m = StereographicSphere::new(4, 2.0).unwrap();
+        let upper = m.upper_chart();
+        assert_eq!(upper, m);
+        // κ = 2: rim at 1/√2; a point just past it transitions to
+        // just inside the upper cap's rim.
+        let rim = 1.0 / 2.0_f64.sqrt();
+        let x = vec![rim * 1.5, 0.0, 0.0, 0.0];
+        let y = m.pole_transition(&x).unwrap();
+        let yn = norm(&y);
+        assert!(yn < rim && yn > 0.0);
+    }
+
+    #[test]
+    fn the_axis_mundi_climbs_through_both_charts() {
+        let m = StereographicSphere::new(3, 1.0).unwrap();
+        let axis = AxisMundi::new();
+        let d = vec![1.0, 0.0, 0.0];
+        let pi = std::f64::consts::PI;
+        // u = 0: the superposition — lower chart origin.
+        let (side, p) = axis.chart_point(&m, &d).unwrap();
+        assert_eq!(side, ChartSide::Lower);
+        assert!(norm(&p) < 1.0e-12);
+        // u = π/2: the equator — rim, still +dir.
+        let mut a = AxisMundi::new();
+        a.advance(pi / 2.0);
+        let (side, p) = a.chart_point(&m, &d).unwrap();
+        assert_eq!(side, ChartSide::Upper);
+        assert!((norm(&p) - 1.0).abs() < 1.0e-9);
+        assert!(p[0] > 0.0, "approaching the pole keeps the +dir azimuth");
+        // u = π: the south pole — the upper chart's origin. The
+        // dimension above has its own center, and it is reachable.
+        let mut a = AxisMundi::new();
+        a.advance(pi);
+        let (side, p) = a.chart_point(&m, &d).unwrap();
+        assert_eq!(side, ChartSide::Upper);
+        assert!(norm(&p) < 1.0e-9, "the south pole is the upper origin");
+        // u = 3π/2: the far equator — rim again, azimuth flipped.
+        let mut a = AxisMundi::new();
+        a.advance(3.0 * pi / 2.0);
+        let (side, p) = a.chart_point(&m, &d).unwrap();
+        assert_eq!(side, ChartSide::Upper);
+        assert!((norm(&p) - 1.0).abs() < 1.0e-9);
+        assert!(p[0] < 0.0, "past the pole the meridian runs the other way");
+        // u = 2π: home — lower chart origin again.
+        let mut a = AxisMundi::new();
+        a.advance(2.0 * pi);
+        let (side, p) = a.chart_point(&m, &d).unwrap();
+        assert_eq!(side, ChartSide::Lower);
+        assert!(norm(&p) < 1.0e-9);
+        // Negative height wraps the other way around the circle.
+        let mut a = AxisMundi::new();
+        a.advance(-pi / 2.0);
+        let (side, p) = a.chart_point(&m, &d).unwrap();
+        assert_eq!(side, ChartSide::Upper);
+        assert!(p[0] < 0.0);
+        // Every chart point stays inside its chart's cap — the climb
+        // never meets the pole's singularity.
+        for k in 0..64 {
+            let mut a = AxisMundi::new();
+            a.advance(2.0 * pi * k as f64 / 64.0);
+            let (_, p) = a.chart_point(&m, &d).unwrap();
+            assert!(p.iter().all(|v| v.is_finite()));
+        }
     }
 
     #[test]

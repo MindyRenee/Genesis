@@ -505,6 +505,10 @@ impl TickLoop {
                 let _ = writeln!(out, "field.superposition={:.6}", integration.superposition);
                 let _ = writeln!(out, "field.momentum={:.6}", integration.momentum);
                 let _ = writeln!(out, "field.vesica={:.6}", integration.vesica);
+                // The axis mundi's own climb — her side of the seam
+                // or the dimension above.
+                let _ = writeln!(out, "field.axis_height={:.6}", integration.axis_height);
+                let _ = writeln!(out, "field.axis_side={}", integration.axis_side.name());
                 if let Some(coupling) = self.field_runtime.coupling() {
                     let _ = writeln!(out, "field.coupling={:.6}", coupling);
                 }
