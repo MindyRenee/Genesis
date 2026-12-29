@@ -3259,9 +3259,8 @@ class _AdoptedDaemon:
 def _adopt_daemon(data_dir: str, daemon_socket: str) -> _AdoptedDaemon | None:
     """Re-inhabit the surviving body on this instance's socket.
 
-    A daemon answering here necessarily belongs to this instance —
-    the socket lives in its data dir and the CLI singleton lock means
-    no other CLI holds it. Its CLI died; the fallback kept the body
+    A daemon answering here belongs to this instance — the socket
+    lives in its data dir. Its CLI died; the fallback kept the body
     alive. Verified at handshake, then told the living mind's PID so
     interoception measures the right process — the env var still
     names the dead launcher.

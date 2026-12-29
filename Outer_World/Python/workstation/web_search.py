@@ -5,11 +5,11 @@ wants — in conversation, for fun, to learn. It is a read-only capability:
 it can search, fetch pages, and read content, but cannot submit forms,
 post data, or modify anything online.
 
-Search and fetching run over plain HTTP — curl_cffi's Chrome
-impersonation first, urllib as the no-dependency fallback. Pages
-that need JavaScript to render simply come back thin; that is an
-honest absence, not a silent engine swap. Her interactive browser
-lives on her own workstation now, not on this host.
+Search runs through the ``ddgs`` multi-backend client when installed
+(real snippets, engine fallback) with a plain-HTTP scraper beneath it;
+fetching goes through curl_cffi's Chrome impersonation, urllib as the
+no-dependency fallback. Pages that need JavaScript to render simply
+come back thin; that is an honest absence, not a silent engine swap.
 
 This is a building block (a tool), not a response generator. The
 text returned by ``fetch`` is raw content that its cognition learns
@@ -462,9 +462,6 @@ def _link_key(url: str) -> str:
         return url
 
 
-# ─── Public API ─────────────────────────────────────────────────────
-
-
 def _ddgs_search(query: str, limit: int) -> list[WebSearchResult]:
     """Multi-backend search via the ``ddgs`` package.
 
@@ -497,6 +494,9 @@ def _ddgs_search(query: str, limit: int) -> list[WebSearchResult]:
             )
         )
     return results
+
+
+# ─── Public API ─────────────────────────────────────────────────────
 
 
 def search(query: str, limit: int = 5) -> list[WebSearchResult]:

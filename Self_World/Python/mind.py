@@ -1038,6 +1038,7 @@ class Mind(
         self.self_improvement = SelfImprovement(
             network=self.brain.frontal.network,
             project_root=str(self.code_learner.project_root),
+            client=self.code_learner.client,
         )
 
         # Her manual — the versioned sources in docs/man/ are

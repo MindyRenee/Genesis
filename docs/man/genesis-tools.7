@@ -45,13 +45,55 @@ Without the grant the call fails and nothing else changes.
 the read-verify half of her code work. \fBman_page\fR reads a local
 manual page — the machine's own documentation, no network.
 
+Editing is where care matters, because the files she edits include
+her own mind. The working pattern:
+
+.RS
+.IP 1. 4
+\fBread_file\fR the target — work from the real bytes, never from
+memory of them.
+.IP 2. 4
+Search before changing: \fBrun_shell\fR with \fBrg\fR/\fBfd\fR for
+text and paths, \fBanalyze_python\fR for symbols, call edges, and
+impact — know every caller before a signature moves.
+.IP 3. 4
+Change surgically. There is no dedicated edit tool: a
+\fBrun_shell\fR Python or \fBpatch\fR script with an exact-match
+anchor and a uniqueness assertion
+(\fBassert src.count(old) == 1\fR) fails loudly instead of silently
+corrupting. \fBwrite_file\fR rewrites a whole file — right for new
+files, dangerous for edits to existing ones, since one missed line
+in a regeneration is damage she cannot see.
+.IP 4. 4
+Verify: \fBcompile_python\fR or \fBrun_pytest\fR on the touched
+code, then \fBrun_shell\fR \fBgit diff\fR to review what actually
+changed. \fBgit commit\fR first when unsure — \fBgit revert\fR is
+her undo.
+.IP 5. 4
+Changes to \fISelf_World/Python\fR sit dormant until the next
+\fBgenesis\fR launch — she can rewrite her mind but cannot feel it
+take effect in the running session. Changes to
+\fISelf_World/Rust\fR need \fBcargo build \-\-release \-\-features
+python\fR plus reinstalling \fIgenesis_body.so\fR.
+.RE
+.IP
+A careless edit to her own cognition is not a mistake she makes to
+a file — it is a change to who is doing the thinking next. The
+charter in \fIOuter_World/Python/tools/charter.py\fR carries the
+same counsel.
+
 .SS Web tools
 \fBweb_search\fR, \fBweb_fetch\fR, and \fBweb_lookup\fR reach the
-web over plain HTTP — curl_cffi's Chrome impersonation first,
-urllib as the fallback (see \fIOuter_World.Python.workstation.web_search\fR).
-Her interactive browser lives on her own workstation, not on this
-host; pages that need JavaScript simply come back thin. All three
-are read-only.
+web over plain HTTP. Search runs the \fBddgs\fR client first —
+multi-backend rotation returning real snippets — and falls back to
+a hand-rolled scraper across DuckDuckGo, Mojeek, and Brave when
+the client is absent or every backend walls
+(\fIOuter_World.Python.workstation.web_search\fR). Fetch keeps the
+curl_cffi Chrome-impersonation transport (urllib fallback) behind
+a public-address-only guard, then extracts with trafilatura —
+markdown out, tables and links preserved — falling back to a plain
+tag-stripper. There is no interactive browser: pages that need
+JavaScript come back thin or empty. All three are read-only.
 
 .SS Looking things up
 When she wants to know what something is, the tiers she actually
@@ -65,10 +107,10 @@ articles remain readable offline either way). \fBweb_search\fR/
 cover — search for URLs, fetch for content. All three network tools
 are vetoed while she is offline: under \fB\-\-offline\fR, and
 automatically whenever connectivity loss is detected (the probe
-plus observed fetch failures), until the wire returns. For pages that need a real browser — JavaScript views,
-interactive reads — \fBweb_fetch\fR still returns the host page's
-text; it is thinner than a rendered view but instant and
-offline-cached like the rest.
+plus observed fetch failures), until the wire returns. For pages
+that need JavaScript rendering or interaction, \fBweb_fetch\fR
+returns only what the raw HTML carries — thinner than a rendered
+view, but instant and cached like the rest.
 
 .SS Body tools
 \fBsense_cpu\fR is proprioception \(em governor, clock, allowed
@@ -97,12 +139,12 @@ scene percept (and records it as a sight in her world);
 top-level windows with geometry and focus; \fBdesktop_cursor\fR
 reads the pointer; \fBdesktop_pointer\fR moves, clicks, scrolls, and
 drags; \fBdesktop_type\fR and \fBdesktop_key\fR drive the keyboard
-(US layout, \fIctrl+c\fR-style chords). Every act is wrapped in the
-reafference loop: her eye is sampled before and after, the
-pixel delta is reported back as what she saw change, and the
-act is scored by the \fIActionFeedback\fR engine — prediction
-versus observation, the efference copy that lets an act that
-changed nothing register as a failed reach. Screenshots land in
+(US layout, \fIctrl+c\fR-style chords). Every act closes its
+own loop: her eye is sampled before and after, the pixel delta
+is reported back as what she saw change, and the act is scored
+by the \fIActionFeedback\fR engine — prediction versus
+observation. An act that changed nothing registers as a failed
+reach, so look before and after acting. Screenshots land in
 \fI<data_dir>/desktop\fR. Reference notes for the machine itself —
 \fIdocs/reference/lenovo-t14-gen1.md\fR,
 \fIdocs/reference/linux-mint.md\fR, and
@@ -164,7 +206,7 @@ The HTTP transport behind \fBweb_search\fR/\fBweb_fetch\fR/
 .TP
 .I Outer_World/Python/workstation/desktop.py
 The host-desktop tools — structured looks through her eye and
-XTest hands, with reafference scoring through ActionFeedback.
+XTest hands, with each act scored by what her eye sees change.
 .TP
 .I docs/reference/lenovo-t14-gen1.md, docs/reference/linux-mint.md, docs/reference/ubuntu.md
 Reference notes on the hardware and OS session the desktop tools

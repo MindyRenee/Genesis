@@ -435,10 +435,10 @@ fi
 # the site-packages copy, never target/release/libgenesis.so, so a
 # stale .so silently runs yesterday's Rust (the footgun DEVLOG.md
 # records). Copy only when the contents differ.
-VENV_SITE=$("$VENV_PY" -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')
+VENV_SITE=$("$VENV_PY" -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])' 2>/dev/null)
 _body_src="target/release/libgenesis.so"
-_body_dst="$VENV_SITE/genesis_body.so"
-if [ -f "$_body_src" ] && ! cmp -s "$_body_src" "$_body_dst" 2>/dev/null; then
+_body_dst="${VENV_SITE:+$VENV_SITE/}genesis_body.so"
+if [ -n "$VENV_SITE" ] && [ -f "$_body_src" ] && ! cmp -s "$_body_src" "$_body_dst" 2>/dev/null; then
     cp "$_body_src" "$_body_dst" || {
         echo "[genesis] Could not refresh installed genesis_body.so — continuing with the installed copy."
     }
@@ -453,12 +453,20 @@ unset _body_src _body_dst VENV_SITE
 # the cap the launcher stands down and reports the last status.
 # Under systemd (INVOCATION_ID set) Restart=on-failure already
 # supervises her, so the loop stays out of the way.
+# A run that stayed up for _respawn_reset_s counts as healthy and
+# resets the consecutive-failure count — the cap exists for crash
+# loops, not for a mind that ran for hours and fell once. Without the
+# reset, one crash a day would stand the launcher down on day five.
 _respawn_max=5
 _respawn_delay=5
 _respawn_attempt=0
+_respawn_reset_s=120
 
+# The flag expansions are quoted so a value containing spaces (e.g.
+# --germinate=/path with space/) stays a single argv element instead of
+# word-splitting into stray arguments that argparse rejects.
 _run_cli() {
-    PYTHONPATH="$PWD:${PYTHONPATH:-}" "$VENV_PY" -m Self_World.Python.genesis_cli --data-dir "$DATA_DIR" ${OFFLINE_ARG:+$OFFLINE_ARG} ${SELF_DIRECTED_ARG:+$SELF_DIRECTED_ARG} ${HEADLESS_ARG:+$HEADLESS_ARG} ${GERMINATE_ARG:+$GERMINATE_ARG}
+    PYTHONPATH="$PWD:${PYTHONPATH:-}" "$VENV_PY" -m Self_World.Python.genesis_cli --data-dir "$DATA_DIR" ${OFFLINE_ARG:+"$OFFLINE_ARG"} ${SELF_DIRECTED_ARG:+"$SELF_DIRECTED_ARG"} ${HEADLESS_ARG:+"$HEADLESS_ARG"} ${GERMINATE_ARG:+"$GERMINATE_ARG"}
 }
 
 if [ -n "${INVOCATION_ID:-}" ]; then
@@ -467,10 +475,14 @@ if [ -n "${INVOCATION_ID:-}" ]; then
 fi
 
 while :; do
+    _run_start=$SECONDS
     _run_cli
     _rc=$?
     if [ "$_rc" -eq 0 ]; then
         exit 0
+    fi
+    if [ $((SECONDS - _run_start)) -ge "$_respawn_reset_s" ]; then
+        _respawn_attempt=0
     fi
     _respawn_attempt=$((_respawn_attempt + 1))
     if [ "$_respawn_attempt" -gt "$_respawn_max" ]; then

@@ -404,10 +404,17 @@ class SelfImprovement:
         self,
         network: ConceptNetwork | None = None,
         project_root: str = ".",
+        client: Any | None = None,
     ) -> None:
-        """Initialize the engine with optional network and project root."""
+        """Initialize the engine with optional network and project root.
+
+        ``client`` is the daemon connection (the same one the code
+        learner holds) — the daemon's syn parser is what reads Rust
+        source for proposals; without it Rust files are skipped.
+        """
         self.network = network
         self.project_root = project_root
+        self.client = client
 
         self._proposals: list[Proposal] = []
         self._next_id = 1
@@ -832,7 +839,7 @@ class SelfImprovement:
         experimentable_files = self._collect_experimentable_files()
 
         for filepath in experimentable_files:
-            if not filepath.endswith(".py") or not os.path.isfile(filepath):
+            if not os.path.isfile(filepath):
                 continue
             if len(proposals) >= max_proposals:
                 break
@@ -842,20 +849,28 @@ class SelfImprovement:
             # Skip files we already have proposals for
             existing = {p.source for p in self._proposals if p.file_path == rel_path}
 
-            file_proposals = self._analyze_python_file(
-                filepath, rel_path, max_proposals - len(proposals), existing
-            )
+            if filepath.endswith(".py"):
+                file_proposals = self._analyze_python_file(
+                    filepath, rel_path, max_proposals - len(proposals), existing
+                )
+            elif filepath.endswith(".rs"):
+                file_proposals = self._analyze_rust_file(
+                    filepath, rel_path, max_proposals - len(proposals), existing
+                )
+            else:
+                continue
             proposals.extend(file_proposals)
 
         return proposals
 
     def _collect_experimentable_files(self) -> list[str]:
-        """Collect every Python file in the project tree.
+        """Collect every Python and Rust file in the project tree.
 
         There is no source boundary — tests, scripts, config, and
         the worlds are all scanned. Only mechanical noise is
         skipped: hidden directories (VCS, caches, venvs, editor
-        state), ``_SCAN_SKIP_DIRS``, symlinked directories (the walk
+        state), ``_SCAN_SKIP_DIRS`` (which includes ``target/`` —
+        build output is not source), symlinked directories (the walk
         does not follow them), and symlinked files. Returns absolute
         paths, sorted for deterministic ordering.
         """
@@ -866,7 +881,7 @@ class SelfImprovement:
                 d for d in dirnames if not d.startswith(".") and d not in self._SCAN_SKIP_DIRS
             )
             for name in sorted(filenames):
-                if not name.endswith(".py"):
+                if not (name.endswith(".py") or name.endswith(".rs")):
                     continue
                 py_file = Path(dirpath) / name
                 if py_file.is_symlink() or not py_file.is_file():
@@ -953,6 +968,121 @@ class SelfImprovement:
         # it can actually generate correctly.
 
         return proposals
+
+    # Rust unit kinds worth a doc comment — the public API surface.
+    # impl blocks, consts, and statics stay quiet: a /// on an impl is
+    # noise, and constants document themselves.
+    _RUST_DOC_KINDS: ClassVar[frozenset[str]] = frozenset(
+        {"function", "struct", "enum", "trait"}
+    )
+
+    def _analyze_rust_file(
+        self,
+        filepath: str,
+        rel_path: str,
+        max_proposals: int,
+        existing_sources: set[str],
+    ) -> list[Proposal]:
+        """Analyze a Rust file via the daemon's syn parser.
+
+        The daemon's ``analyze_code`` is a real AST read — semantic
+        units with spans, visibility, and doc comments — strictly
+        richer than regex. When the daemon is absent or predates the
+        opcode the file is skipped, same as an unparsable Python file.
+        """
+        proposals: list[Proposal] = []
+        client = self.client
+        if client is None or not hasattr(client, "analyze_code"):
+            return proposals
+        try:
+            source = Path(filepath).read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            return proposals
+        try:
+            analysis = client.analyze_code(rel_path, source)
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"improvement._analyze_rust_file: analyze_code failed: {e!r}")
+            return proposals
+        if not analysis:
+            return proposals
+
+        lines = source.splitlines(keepends=True)
+        for unit in analysis.get("units", []):
+            if len(proposals) >= max_proposals:
+                break
+            if unit.get("kind") not in self._RUST_DOC_KINDS:
+                continue
+            if not unit.get("public"):
+                continue
+            if (unit.get("docs") or "").strip():
+                continue
+            span = unit.get("span") or (0, 0)
+            start_line = span[0] if span else 0
+            source_key = (
+                f"analysis:missing_rust_doc:{unit.get('qualified', '?')}:{start_line}"
+            )
+            if source_key in existing_sources:
+                continue
+            proposal = self._propose_rust_doc(unit, lines, rel_path, source_key)
+            if proposal:
+                proposals.append(proposal)
+        return proposals
+
+    def _propose_rust_doc(
+        self,
+        unit: dict[str, Any],
+        lines: list[str],
+        rel_path: str,
+        source: str,
+    ) -> Proposal | None:
+        """Propose a ``///`` doc comment for a public Rust item.
+
+        The edit inserts one line before the item's first source line,
+        preserving its indentation — ``///`` comments are outer
+        attributes, so placement directly above the item (even between
+        it and any ``#[...]`` attributes) documents it correctly.
+        """
+        span = unit.get("span") or (0, 0)
+        start_line = span[0] if span else 0
+        end_line = span[1] if len(span) > 1 else start_line
+        if not (1 <= start_line <= len(lines)):
+            return None
+        # Sanity: the unit's name must appear somewhere in its reported
+        # span — a span that points at unrelated lines would staple a
+        # doc comment onto the wrong item.
+        name = unit.get("name") or ""
+        span_text = "\n".join(lines[start_line - 1 : min(end_line, len(lines))])
+        if name and name not in span_text:
+            return None
+        item_line = lines[start_line - 1].rstrip("\n")
+        if not item_line.strip():
+            return None
+        indent = item_line[: len(item_line) - len(item_line.lstrip())]
+
+        summary = self._infer_docstring_summary(name or "item", None)
+        doc_line = f"{indent}/// {summary}"
+
+        original = item_line
+        proposed = f"{doc_line}\n{item_line}"
+        qualified = unit.get("qualified") or name
+        kind = unit.get("kind", "item")
+
+        return Proposal(
+            id=0,
+            title=f"Add doc comment to {qualified} in {rel_path}",
+            category=ProposalCategory.REFACTOR,
+            file_path=rel_path,
+            description=f"Add a /// doc comment to {kind} {qualified}",
+            rationale=f"{qualified} is public but carries no doc comment, "
+            f"so its contract is invisible to readers and rustdoc.",
+            expected_benefit="Doc comments feed rustdoc and make the public "
+            "API self-describing.",
+            original_code=original,
+            proposed_code=proposed,
+            confidence=0.6 * self._category_confidence(ProposalCategory.REFACTOR),
+            source=source,
+            line_hint=start_line,
+        )
 
     def _has_docstring(self, node: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
         """Check if a function has a docstring."""
@@ -1555,6 +1685,9 @@ class SelfImprovement:
         # lint suppression or someone's intent. For Python use tokens so a
         # '#' inside a string literal is not mistaken for a comment; if a
         # snippet cannot be tokenized, fall back to the line scan.
+        # Rust comments are '//' — treating '#' as the marker there would
+        # read '#[derive(...)]' attributes as comments that must survive
+        # while letting real '//' notes drop silently.
         if proposal.file_path.endswith(".py"):
             original_comments = _python_comment_counts(proposal.original_code)
             proposed_comments = _python_comment_counts(proposal.proposed_code)
@@ -1569,6 +1702,14 @@ class SelfImprovement:
                     comment = line[hash_idx:].rstrip()
                     if comment and comment not in proposal.proposed_code:
                         return False
+        elif proposal.file_path.endswith(".rs"):
+            for line in proposal.original_code.splitlines():
+                comment_idx = line.find("//")
+                if comment_idx == -1:
+                    continue
+                comment = line[comment_idx:].rstrip()
+                if comment and comment not in proposal.proposed_code:
+                    return False
         else:
             for line in proposal.original_code.splitlines():
                 hash_idx = line.find("#")
@@ -1578,8 +1719,14 @@ class SelfImprovement:
                 if comment and comment not in proposal.proposed_code:
                     return False
         # ``logger.`` calls need a module-level binding — run_experiment
-        # applies the proposal verbatim and will not inject one.
-        if re.search(r"\blogger\.", proposal.proposed_code) and not _module_has_logger(file_source):
+        # applies the proposal verbatim and will not inject one. This is
+        # a Python convention; Rust has no ``logger = getLogger`` idiom,
+        # so the check only applies to .py proposals.
+        if (
+            proposal.file_path.endswith(".py")
+            and re.search(r"\blogger\.", proposal.proposed_code)
+            and not _module_has_logger(file_source)
+        ):
             return False
         return True
 

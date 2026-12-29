@@ -930,20 +930,32 @@ class StderrTee:
         self._real = real
         self._feed = feed
         self._buf = ""
+        self._lock = threading.Lock()
 
     def write(self, s: str) -> int:
         self._real.write(s)
-        self._buf += s
-        while "\n" in self._buf:
-            line, self._buf = self._buf.split("\n", 1)
-            self._feed.post_line(line)
+        # stderr writers are not serialized — without the lock two
+        # threads' partial lines can interleave inside _buf and post
+        # to the feed as one garbled line.
+        with self._lock:
+            self._buf += s
+            while "\n" in self._buf:
+                line, self._buf = self._buf.split("\n", 1)
+                self._feed.post_line(line)
         return len(s)
+
+    def writelines(self, lines) -> None:
+        # Route through write() so mirrored lines still reach the feed
+        # — a delegated writelines would bypass _buf entirely.
+        for line in lines:
+            self.write(line)
 
     def flush(self) -> None:
         self._real.flush()
-        if self._buf.strip():
-            self._feed.post_line(self._buf)
-            self._buf = ""
+        with self._lock:
+            if self._buf.strip():
+                self._feed.post_line(self._buf)
+                self._buf = ""
 
     def __getattr__(self, name: str):
         if name.startswith("_"):

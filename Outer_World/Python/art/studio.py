@@ -244,8 +244,8 @@ def register_studio_tools(
         ),
         (
             "studio_tool",
-            "Take up a tool by name — her own label, anything she "
-            "calls it (studio_presets lists names she has used). "
+            "Take up a tool by name — your own label, anything you "
+            "call it (studio_presets lists names you have used). "
             "size optional.",
             tool,
         ),
@@ -258,8 +258,8 @@ def register_studio_tools(
         (
             "studio_stroke",
             "Move the utensil through a path: points as "
-            "'x1,y1; x2,y2; ...' or a [[x,y],...] list — any path she "
-            "computes or imagines. label names the gesture for her "
+            "'x1,y1; x2,y2; ...' or a [[x,y],...] list — any path you "
+            "compute or imagine. label names the gesture for your "
             "art history.",
             stroke,
         ),
@@ -271,16 +271,23 @@ def register_studio_tools(
             shape,
         ),
         ("studio_fill", "Flood-fill the region under x, y.", fill),
-        ("studio_clear", "Wipe the sheet back to bare paper.", clear),
+        (
+            "studio_clear",
+            "Wipe the sheet back to bare paper — irreversible; "
+            "everything painted so far is gone.",
+            clear,
+        ),
         (
             "studio_presets",
-            "List the tool names she has reached for — her own "
+            "List the tool names you have reached for — your own "
             "vocabulary. query filters by substring.",
             presets,
         ),
         (
             "studio_done",
-            "Finish the sheet — save it, remember it, share it. description and mood optional.",
+            "Finish the sheet — save it, remember it, share it. "
+            "description and mood optional. Ends the session: "
+            "the sheet cannot be worked on again after this.",
             done,
         ),
     )

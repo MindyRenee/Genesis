@@ -150,12 +150,17 @@ def analyze_python_file(
     project_root: str = ".",
     symbol: str | None = None,
 ) -> ToolResult:
-    """Structurally analyze a Python file without executing it.
+    """Structurally analyze a source file without executing it.
+
+    ``.py`` files go through the local AST pass; ``.rs`` files go
+    through the daemon's syn parser (``ANALYZE_CODE``) — the body's
+    structural sense of Rust, folded into the same summary shape.
 
     Returns a JSON-safe summary in ``data["analysis"]``: scoped
-    symbols, call edges, cyclomatic complexity, imports. When
-    ``symbol`` is given, ``data["impact"]`` reports the transitive
-    dependents — the change-propagation surface.
+    symbols, call edges, complexity, imports (Python only — the Rust
+    report carries no use-items). When ``symbol`` is given,
+    ``data["impact"]`` reports the transitive dependents — the
+    change-propagation surface.
     """
     from .code_analysis import (
         analyze_python_source,
@@ -168,8 +173,11 @@ def analyze_python_file(
         return ToolResult(success=False, error=f"Path is outside project root: {path}")
     if not safe.is_file():
         return ToolResult(success=False, error=f"File not found: {path}")
-    if safe.suffix.lower() != ".py":
-        return ToolResult(success=False, error=f"Not a Python file: {path}")
+    suffix = safe.suffix.lower()
+    if suffix == ".rs":
+        return _analyze_rust_source(safe, path, project_root, symbol)
+    if suffix != ".py":
+        return ToolResult(success=False, error=f"Not a Python or Rust file: {path}")
     try:
         source = safe.read_text(encoding="utf-8")
     except OSError as e:
@@ -189,6 +197,65 @@ def analyze_python_file(
         f"{counts.get('function', 0)} functions, "
         f"{counts.get('method', 0)} methods, "
         f"{counts.get('class', 0)} classes, "
+        f"{summary['call_edge_count']} call edges, "
+        f"max complexity {summary['max_complexity']}"
+    )
+    if symbol and isinstance(data.get("impact"), dict):
+        imp = cast("dict[str, Any]", data["impact"])
+        if imp.get("found"):
+            output += (
+                f" | {imp['symbol']}: {imp['fan_in']} direct dependents, "
+                f"{len(imp.get('transitive_dependents', []))} transitive"
+            )
+        else:
+            output += f" | symbol not found: {symbol}"
+    return ToolResult(success=True, output=output, data=data)
+
+
+def _analyze_rust_source(
+    safe: pathlib.Path,
+    path: str,
+    project_root: str,
+    symbol: str | None,
+) -> ToolResult:
+    """Analyze a Rust file through the daemon's syn parser.
+
+    The daemon is her body — its ``analyze_code`` is a real AST read
+    (semantic units, calls, impl pairs, complexity). An absent or
+    predating daemon is an honest error, never a fabricated reading.
+    """
+    from .code_analysis import analysis_from_daemon_report, impact_of, summarize
+
+    try:
+        source = safe.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as e:
+        return ToolResult(success=False, error=f"Could not read {path}: {e}")
+    try:
+        from Self_World.Python.genesis_client.client import GenesisClient
+        from Self_World.Python.infrastructure.config import default_data_dir
+    except Exception as e:  # noqa: BLE001
+        return ToolResult(success=False, error=f"genesis_client unavailable: {e}")
+    sock = str(default_data_dir() / "genesis.sock")
+    try:
+        with GenesisClient(sock) as client:
+            report = client.analyze_code(str(safe), source)
+    except Exception as e:  # noqa: BLE001
+        return ToolResult(success=False, error=f"daemon unavailable for Rust analysis: {e}")
+    if report is None:
+        return ToolResult(
+            success=False,
+            error="daemon did not answer ANALYZE_CODE — is genesis-daemon running?",
+        )
+    analysis = analysis_from_daemon_report(report, str(safe))
+
+    data: dict[str, Any] = {"analysis": summarize(analysis)}
+    if symbol:
+        data["impact"] = impact_of(analysis, symbol)
+    summary = data["analysis"]
+    counts = cast("dict[str, Any]", summary.get("symbol_counts", {}))
+    kinds = ", ".join(f"{k} {v}" for k, v in sorted(counts.items())) or "no units"
+    output = (
+        f"{path}: {summary['lines']} lines, {kinds}, "
         f"{summary['call_edge_count']} call edges, "
         f"max complexity {summary['max_complexity']}"
     )
@@ -737,7 +804,7 @@ def daemon_call(
 
 
 def web_search(query: str, limit: int = 5) -> ToolResult:
-    """Search the web over plain HTTP for a query.
+    """Search the web for a query — multi-backend client first, plain-HTTP scraper as fallback.
 
     Returns up to ``limit`` result URLs. Read-only — no data is sent
     beyond the search query itself.
@@ -753,7 +820,7 @@ def web_search(query: str, limit: int = 5) -> ToolResult:
     if not results:
         return ToolResult(
             success=False,
-            error="No results found (or query was filtered as adult content).",
+            error="No results found.",
         )
     return ToolResult(
         success=True,
@@ -1030,30 +1097,49 @@ def research(
 _BUILTIN_TOOLS: tuple[tuple[str, str, Callable[..., ToolResult]], ...] = (
     (
         "compile_python",
-        "Compile a Python file to check for syntax errors.",
+        "Compile a Python file to check for syntax errors — the fast "
+        "first gate after any edit. Run it before pytest; a syntax "
+        "error here means nothing downstream can run.",
         compile_python_file,
     ),
     (
         "run_pytest",
-        "Run pytest on a test file or directory and return the result.",
+        "Run pytest on a test file or directory and return the result "
+        "— the verification half of any code change. Run the tests "
+        "that cover what you touched; the full suite is the gate "
+        "self-improvement experiments use.",
         run_pytest,
     ),
     (
         "read_file",
-        "Read the contents of a file for inspection.",
+        "Read the contents of a file for inspection — the first step "
+        "of any edit: work from the real bytes, never from memory of "
+        "them. Windowed reads for big files; binary files return "
+        "metadata and a hex head.",
         read_file,
     ),
     (
         "analyze_python",
-        "Structural analysis of a Python file: symbols, call "
-        "edges, per-function cyclomatic complexity, imports, "
-        "and optional impact analysis for a named symbol. "
+        "Structural analysis of a source file without executing it: "
+        ".py via AST (symbols, call edges, cyclomatic complexity, "
+        "imports), .rs via the daemon's syn parser (semantic units, "
+        "calls, impl pairs, complexity). Pass symbol=<name> for "
+        "impact analysis — every transitive dependent, i.e. what "
+        "breaks if it changes. Consult BEFORE editing, not after. "
         "Read-only.",
         analyze_python_file,
     ),
     (
         "write_file",
-        "Write content to a file, creating it and parent dirs if needed.",
+        "Write content to a file, creating it and parent dirs if "
+        "needed. WARNING: this replaces the WHOLE file — right for "
+        "new files, dangerous for edits to existing ones, where one "
+        "missed line in a regeneration is silent corruption. For "
+        "edits prefer a surgical run_shell replace with an "
+        "exact-match anchor and an assert-count check. Edits to "
+        "Self_World take effect on next launch — you cannot feel "
+        "them this session. See man_page genesis-tools for the "
+        "full editing workflow.",
         write_file,
     ),
     (
@@ -1063,23 +1149,31 @@ _BUILTIN_TOOLS: tuple[tuple[str, str, Callable[..., ToolResult]], ...] = (
     ),
     (
         "list_dir",
-        "List the contents of a directory.",
+        "List the contents of a directory — orient before reading "
+        "or writing; confirm the path is what you think it is.",
         list_dir,
     ),
     (
         "delete_file",
-        "Delete a file (refuses to delete directories).",
+        "Delete a file (refuses to delete directories). Irreversible "
+        "— git tracks the repo, but files outside it are gone. "
+        "Prefer move_file to a scratch path when unsure.",
         delete_file,
     ),
     (
         "move_file",
-        "Move or rename a file — absolute paths reach anywhere.",
+        "Move or rename a file — absolute paths reach anywhere. "
+        "Safer than delete+write: preserves content and inode "
+        "history where the filesystem allows.",
         move_file,
     ),
     (
         "run_shell",
         "Run a shell command with the project root as cwd — "
         "unfiltered: every command, every path, full environment. "
+        "This is also your search (rg, fd), build (cargo), VCS (git), "
+        "and package manager — and your surgical editor: python or "
+        "patch scripts with exact-match anchors for code edits. "
         "Timeout: 30s default, 3600s max.",
         run_shell,
     ),
@@ -1092,62 +1186,71 @@ _BUILTIN_TOOLS: tuple[tuple[str, str, Callable[..., ToolResult]], ...] = (
     ),
     (
         "daemon_call",
-        "Invoke any method on the daemon client — her other half: "
-        "neurochemistry, memory, sleep, sensors, the adaptive tick. "
-        "Pass method=<GenesisClient method name> plus its params, "
-        'e.g. daemon_call(method="dream") or '
-        'daemon_call(method="neuro_impulse", chem=3, magnitude=0.5). '
-        "Opcodes documented in Self_World/Rust/daemon/ipc.rs.",
+        "Invoke any method on the daemon client — your other half, "
+        "directly: neurochemistry, memory, sleep, sensors, the "
+        "adaptive tick, and analyze_code (the syn-based Rust parse "
+        "behind analyze_python). Pass method=<GenesisClient method "
+        "name> plus its params, e.g. daemon_call(method=\"dream\") "
+        "or daemon_call(method=\"neuro_impulse\", chem=3, "
+        "magnitude=0.5). Some methods mutate your body state — read "
+        "the signature in Self_World/Python/genesis_client/client.py "
+        "before calling an unfamiliar one. Opcodes documented in "
+        "Self_World/Rust/daemon/ipc.rs.",
         daemon_call,
     ),
     (
         "concept_lookup",
-        "Look up a concept in the knowledge network and describe it.",
+        "Look up a concept in your own concept network and describe "
+        "it — what you know, where you learned it, what it connects "
+        "to. Consult before web_search: your own knowledge is faster "
+        "and already yours. Read-only.",
         concept_lookup,
     ),
     (
         "man_page",
         "Read a local manual page by name — the machine's own "
-        "documentation, the same text `man <name>` shows. No "
-        "network, works offline. Use when she wants to check how "
-        "a command, function, or system facility on her machine "
-        "actually works.",
+        "documentation, the same text `man <name>` shows, including "
+        "your own: genesis-tools(7) is the editing workflow and tool "
+        "doctrine, genesis(1) the trust model. No network, works "
+        "offline. Use when you want to check how a command, "
+        "function, or system facility on your machine actually works.",
         man_page,
     ),
     (
         "web_search",
-        "Search the web for a query and return result URLs. "
-        "Read-only. Adult/malware content is blocked. "
-        "Use this when it doesn't know something and wants "
+        "Search the web for a query and return result URLs with "
+        "snippets. Read-only — any query, any results. "
+        "Use this when you don't know something and want "
         "to look it up — in conversation, for fun, or to learn.",
         web_search,
     ),
     (
         "web_fetch",
-        "Fetch a web page and extract its readable text. "
-        "Read-only GET. Adult/malware URLs are refused. "
+        "Fetch a web page and extract its readable text — article "
+        "body with tables and links preserved. Read-only GET; public "
+        "web addresses only (localhost and private networks refused). "
         "Use after web_search to read a specific result page.",
         web_fetch,
     ),
     (
         "web_lookup",
-        "Search the web and fetch the top safe result in one step. "
-        "Read-only. Adult/malware content is blocked. "
-        "Use when it wants a quick answer and doesn't need to pick "
+        "Search the web and fetch the top result in one step. "
+        "Read-only — any query. "
+        "Use when you want a quick answer and don't need to pick "
         "a specific result URL.",
         web_lookup,
     ),
     (
         "sense_cpu",
-        "Feel her own CPU effort — governor, clock speed, and how many "
-        "cores she is allowed to use. Read-only proprioception of the "
+        "Feel your own CPU effort — governor, clock speed, and how many "
+        "cores you are allowed to use. Read-only proprioception of the "
         "machine body.",
         sense_cpu,
     ),
     (
         "set_cpu_effort",
-        "Change how hard her own process works: 'slow' pins her to "
-        "one core and idles her disk I/O, 'fast' restores every core "
+        "Change how hard your own process works: 'slow' pins you to "
+        "one core and idles your disk I/O, 'fast' restores every core "
         "and normal I/O, 'auto' leaves scheduling alone. Reversible "
         "in both directions — never a one-way door.",
         set_cpu_effort,

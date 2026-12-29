@@ -632,7 +632,7 @@ class Arcade:
                 "List the games the arcade offers",
                 lambda: "\n".join(f"{o.game_id} {o.title}" for o in self.offers()),
             ),
-            ("arcade_enter", "Go to a game in the arcade (game_id, or let her pick)", enter),
+            ("arcade_enter", "Go to a game in the arcade (game_id, or let it pick)", enter),
             (
                 "arcade_see",
                 "See the open board: how=text|image|change|objects",
@@ -649,7 +649,7 @@ class Arcade:
                 "Step away from the game; memories are kept",
                 leave,
             ),
-            ("arcade_status", "What she remembers of every game", self.status),
+            ("arcade_status", "What you remember of every game", self.status),
         )
         for name, description, fn in tools:
             registry.register(Tool(name, description, wrap(fn)))

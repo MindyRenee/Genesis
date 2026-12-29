@@ -146,7 +146,7 @@ def _pyproject_content(name: str, description: str) -> str:
     """Generate pyproject.toml content for a new project."""
     return f"""[build-system]
 requires = ["setuptools>=68.0"]
-build-backend = "setuptools.backends._legacy:_Backend"
+build-backend = "setuptools.build_meta"
 
 [project]
 name = "{name}"
@@ -706,7 +706,9 @@ def projects_with_notes(data_dir: str) -> list[str]:
         return []
     result: list[str] = []
     for child in sorted(projects_dir.iterdir()):
-        if not child.is_dir() or child.name == _ARCHIVE_DIR:
+        # Same rule as list_projects: dot-dirs are never projects —
+        # names are [a-z0-9_]+.
+        if not child.is_dir() or child.name == _ARCHIVE_DIR or child.name.startswith("."):
             continue
         if (child / _NOTES_FILENAME).is_file():
             result.append(child.name)
@@ -809,10 +811,13 @@ def manage_project_lifecycle(
 
     archived: list[str] = []
 
-    # Gather active projects with size and mtime
+    # Gather active projects with size and mtime. Dot-dirs are never
+    # projects (names are [a-z0-9_]+) — same rule as list_projects;
+    # counting them here would inflate the active total and could
+    # archive real projects to make room for phantom ones.
     active: list[tuple[str, int, float]] = []
     for child in projects_dir.iterdir():
-        if not child.is_dir() or child.name == _ARCHIVE_DIR:
+        if not child.is_dir() or child.name == _ARCHIVE_DIR or child.name.startswith("."):
             continue
         size = _dir_size(child)
         try:
@@ -830,7 +835,7 @@ def manage_project_lifecycle(
     # Re-gather active (some may have just been archived)
     remaining: list[tuple[str, float]] = []
     for child in projects_dir.iterdir():
-        if not child.is_dir() or child.name == _ARCHIVE_DIR:
+        if not child.is_dir() or child.name == _ARCHIVE_DIR or child.name.startswith("."):
             continue
         try:
             mtime = child.stat().st_mtime

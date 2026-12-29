@@ -192,6 +192,17 @@ def _str_escape(s: str) -> str:
     return s
 
 
+def _fstr_escape(s: str) -> str:
+    """Escape a string for inclusion in the *literal* part of an f-string.
+
+    ``_str_escape`` covers quotes/backslashes/newlines; braces must
+    additionally be doubled or the generated f-string evaluates them
+    as expressions — a concept named ``a{b}`` would otherwise produce
+    ``{b}`` field lookups (NameError) or worse.
+    """
+    return _str_escape(s).replace("{", "{{").replace("}", "}}")
+
+
 def _truncate_def(s: str, limit: int = 200) -> str:
     """Truncate a definition to a reasonable length for source embedding."""
     s = s.strip()
@@ -393,7 +404,7 @@ def _build_relations_block(knowledge: DomainKnowledge) -> str:
         inner: list[str] = []
         for rel, targets in rels.items():
             tgts = ", ".join(f'"{_str_escape(t)}"' for t in targets)
-            inner.append(f'"{rel}": [{tgts}],')
+            inner.append(f'"{_str_escape(rel)}": [{tgts}],')
         rel_lines.append(f'    "{_str_escape(src)}": {{\n' + "\n".join(inner) + "    },")
     return "\n".join(rel_lines) if rel_lines else "    # (no relations)"
 
@@ -414,11 +425,11 @@ def _build_relation_functions(knowledge: DomainKnowledge) -> str:
             continue
         rel_funcs.append(f'''
 def {func_name}(name: str) -> list[str]:
-    """Return what ``name`` {rel.replace("_", " ")}, from the relations graph."""
+    """Return what ``name`` {_str_escape(rel).replace("_", " ")}, from the relations graph."""
     entry = RELATIONS.get(name)
     if entry is None:
         return []
-    return list(entry.get("{rel}", []))
+    return list(entry.get("{_str_escape(rel)}", []))
 ''')
     return "\n".join(rel_funcs)
 
@@ -504,7 +515,7 @@ def _main_demo_template(
 
 def main() -> None:
     """Demonstrate the knowledge base with real queries."""
-    print(f"{name}: a knowledge base about {topic}")
+    print(f"{name}: a knowledge base about {_fstr_escape(topic)}")
     print(f"  entries: {{len(ENTRIES)}}")
     print(f"  relations: {{sum(len(t) for r in RELATIONS.values() for t in r.values())}}")
     print()
@@ -521,11 +532,14 @@ def main() -> None:
             print(f"  neighbors: {{', '.join(nbrs[:5])}}")
 '''
     if demo_rel_func is not None:
-        module += f"""        print(f"  {demo_rel}: {{{demo_rel_func}(focal.name)}}")
+        module += f"""        print(f"  {_fstr_escape(demo_rel)}: {{{demo_rel_func}(focal.name)}}")
 """
     elif demo_rel:
-        module += f'''        print(f"  {demo_rel}: {{related_to(focal.name, "{demo_rel}")}}")
-'''
+        rel_arg = _str_escape(demo_rel)
+        module += (
+            f"        print(f\"  {_fstr_escape(demo_rel)}: "
+            f"{{related_to(focal.name, '{rel_arg}')}}\")\n"
+        )
     module += """    else:
         print("(domain has no entries with definitions)")
     print()
@@ -575,15 +589,15 @@ def compose_main_module(
     rel_funcs_block = _build_relation_functions(knowledge)
     demo_name, demo_rel, demo_rel_func = _pick_demo_query(knowledge, topic)
 
-    module = f'''"""{name} — a knowledge base about {topic}.
+    module = f'''"""{name} — a knowledge base about {_str_escape(topic)}.
 
 Composed by Genesis from its concept network. This module encodes
-what it knows about {topic} as a queryable structure: a registry of
+what it knows about {_str_escape(topic)} as a queryable structure: a registry of
 domain entries (each with a definition, confidence, and origin) and
 a typed relations graph. Query functions let you look up definitions,
 find neighbors, and traverse specific relation types.
 
-{description}
+{_str_escape(description)}
 """
 
 from __future__ import annotations
@@ -812,7 +826,7 @@ python -m {name}
 from {name}.main import find, definition_of, neighbors, all_names
 
 # Look up a concept
-entry = find("{knowledge.topic}")
+entry = find("{_str_escape(knowledge.topic)}")
 print(entry.definition, entry.confidence, entry.origin)
 
 # List everything it knows in this domain

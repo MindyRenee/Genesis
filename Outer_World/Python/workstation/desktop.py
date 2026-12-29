@@ -552,7 +552,7 @@ def register_desktop_tools(
                 return scene
         frame = _eye_frame()
         if frame is None:
-            return "her eye is dark — nothing to see"
+            return "your eye is dark — nothing to see"
         _perceive("looked")
         _acted("looked", f"raw frame {frame.shape}")
         return f"eye frame {frame.shape} — no scene analysis on this channel"
@@ -562,7 +562,7 @@ def register_desktop_tools(
         read straight off the X root window (no nerve involved)."""
         frame = _screen_snapshot()
         if frame is None:
-            return "her eye is dark — cannot snapshot"
+            return "your eye is dark — cannot snapshot"
         try:
             from PIL import Image
 
@@ -802,41 +802,56 @@ def register_desktop_tools(
     tools = [
         (
             "desktop_status",
-            "The state of the machine she lives on — display, pointer, windows, her eye.",
+            "The state of the machine you live on — display, pointer, "
+            "windows, your eye. Check before acting; a dark eye means "
+            "the camera is not feeding her.",
             status,
         ),
         (
             "desktop_look",
-            "Look through her eye — a structured scene percept of the room.",
+            "Look through your eye — a structured scene percept of the "
+            "room. The observe half of every act: look before "
+            "pointing, and again after to see what changed.",
             look_screen,
         ),
         (
             "desktop_screen",
-            "Save a snapshot of the screen to disk and report the path.",
+            "Save a snapshot of the screen to disk and report the "
+            "path — raw pixels when the structured look is not "
+            "enough.",
             screen,
         ),
         (
             "desktop_windows",
-            "List the top-level windows on the desktop — id, title, geometry, focus.",
+            "List the top-level windows on the desktop — id, title, "
+            "geometry, focus. Find the window before clicking in it.",
             windows,
         ),
-        ("desktop_cursor", "Report the pointer's current position.", cursor),
+        (
+            "desktop_cursor",
+            "Report the pointer's current position.",
+            cursor,
+        ),
         (
             "desktop_pointer",
-            "Move, click, right-click, double-click, middle-click, scroll, "
-            "or drag the pointer on the desktop.",
+            "Move, click, right-click, double-click, middle-click, "
+            "scroll, or drag the pointer on the desktop. Every act "
+            "is checked against what your eye sees change — a click "
+            "that changed nothing counts as a failed reach.",
             pointer,
         ),
         (
             "desktop_type",
-            "Type a string on the desktop keyboard — letters, digits, punctuation, "
-            "\\n for enter, \\t for tab. US layout.",
+            "Type a string on the desktop keyboard — letters, digits, "
+            "punctuation, \\n for enter, \\t for tab. US layout. "
+            "Check the focused window first (desktop_windows).",
             type_text,
         ),
         (
             "desktop_key",
-            "Press one named key or chord on the desktop — enter, esc, tab, "
-            "arrows, f1–f12, ctrl+c style via modifiers.",
+            "Press one named key or chord on the desktop — enter, esc, "
+            "tab, arrows, f1–f12, ctrl+c style via modifiers. Goes to "
+            "whatever has focus — verify with desktop_windows first.",
             key,
         ),
     ]

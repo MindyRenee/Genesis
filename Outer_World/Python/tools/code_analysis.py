@@ -33,6 +33,7 @@ __all__ = [
     "CallEdge",
     "FileAnalysis",
     "SymbolInfo",
+    "analysis_from_daemon_report",
     "analyze_python_source",
     "analyze_python_tree",
     "impact_of",
@@ -365,6 +366,59 @@ def analyze_python_tree(tree: ast.Module, path: str = "<string>") -> FileAnalysi
         symbols=visitor.symbols,
         imports=visitor.imports,
         call_edges=visitor.call_edges,
+    )
+
+
+def analysis_from_daemon_report(report: dict[str, Any], path: str) -> FileAnalysis:
+    """Fold the daemon's syn-based Rust parse into a FileAnalysis.
+
+    ``report`` is the decoded ``ANALYZE_CODE`` payload — ``units``
+    (semantic units with spans, visibility, calls, branch/loop
+    counts, docs), ``edges`` (caller→callee qualified names), and
+    ``stats``. Qualified names are normalized ``::`` → ``.`` so the
+    downstream short-name logic in ``impact_of`` works unchanged.
+
+    Per-unit complexity approximates cyclomatic complexity as
+    ``1 + branches + loops`` — the daemon counts decision structure,
+    not Python's boolean-operator nuance, so the number is a close
+    cousin rather than the same metric.
+    """
+    symbols: list[SymbolInfo] = []
+    for unit in report.get("units", []):
+        span = list(unit.get("span") or [])
+        start = int(span[0]) if len(span) > 0 else 0
+        end = int(span[1]) if len(span) > 1 else start
+        docs = unit.get("docs") or ""
+        symbols.append(
+            SymbolInfo(
+                name=unit.get("name", "?"),
+                qualified=str(unit.get("qualified", "?")).replace("::", "."),
+                kind=unit.get("kind", "item"),
+                line=int(start),
+                end_line=int(end),
+                params=list(unit.get("params") or []),
+                returns=unit.get("return_type") or "",
+                docstring=docs,
+                complexity=1 + int(unit.get("branches") or 0) + int(unit.get("loops") or 0),
+                calls=list(unit.get("calls") or []),
+                is_async=bool(unit.get("async_")),
+            )
+        )
+    call_edges = [
+        CallEdge(
+            caller=str(caller).replace("::", "."),
+            callee=str(callee).replace("::", "."),
+        )
+        for caller, callee in report.get("edges", [])
+    ]
+    stats = report.get("stats") or {}
+    return FileAnalysis(
+        path=path,
+        docstring="",
+        lines=int(stats.get("lines") or 0),
+        symbols=symbols,
+        imports=[],
+        call_edges=call_edges,
     )
 
 
