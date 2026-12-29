@@ -257,7 +257,16 @@ impl FieldSpectrum {
         let mut n_fibers = 0usize;
         for fiber in &field.fibers {
             if let Some(layer) = fiber.layers.first() {
-                for (m, v) in mean.iter_mut().zip(layer.state.iter()) {
+                // Canonical lower-chart coordinates — a layer
+                // holding upper-chart state crosses by
+                // `pole_transition` first, so the mean never mixes
+                // the two charts' frames.
+                let Ok(state) =
+                    super::canonical_lower(&fiber.manifold, &layer.state, layer.chart)
+                else {
+                    continue;
+                };
+                for (m, v) in mean.iter_mut().zip(state.iter()) {
                     *m += v;
                 }
                 n_fibers += 1;
@@ -286,8 +295,12 @@ impl FieldSpectrum {
         let mut tension = 0.0;
         for fiber in &field.fibers {
             if let Some(layer) = fiber.layers.first() {
-                tension += layer
-                    .state
+                let Ok(state) =
+                    super::canonical_lower(&fiber.manifold, &layer.state, layer.chart)
+                else {
+                    continue;
+                };
+                tension += state
                     .iter()
                     .zip(mean.iter())
                     .map(|(a, b)| (a - b) * (a - b))

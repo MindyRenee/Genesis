@@ -112,12 +112,13 @@ cp "$REPO/target/release/genesis-retina" "$VENV/bin/"
 # The resident unit's ExecStart — the installed console script. The
 # worlds resolve through genesis_worlds.pth, so the script is a thin
 # entry point onto genesis_cli._console_main: the supported-launcher
-# path that sets GENESIS_WAKE and loads genesis.env itself.
+# path that sets GENESIS_WAKE and loads genesis.env itself. The module
+# is Self_World.Python.genesis_cli — there is no top-level genesis_cli.
 cat > "$VENV/bin/genesis" <<EOF
 #!$VENV/bin/python
 import sys
 
-from genesis_cli import _console_main
+from Self_World.Python.genesis_cli import _console_main
 
 if __name__ == "__main__":
     sys.exit(_console_main())

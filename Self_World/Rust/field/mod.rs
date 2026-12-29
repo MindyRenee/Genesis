@@ -202,10 +202,18 @@ impl AxisMundi {
             (ChartSide::Lower, inv * (u * sqrt_c / 2.0).tan(), 1.0)
         } else if u < 2.0 * q {
             // Equator → south pole, still on the +dir azimuth.
-            (ChartSide::Upper, inv * ((2.0 * q - u) * sqrt_c / 2.0).tan(), 1.0)
+            (
+                ChartSide::Upper,
+                inv * ((2.0 * q - u) * sqrt_c / 2.0).tan(),
+                1.0,
+            )
         } else if u < 3.0 * q {
             // South pole → far equator: the azimuth has flipped.
-            (ChartSide::Upper, inv * ((u - 2.0 * q) * sqrt_c / 2.0).tan(), -1.0)
+            (
+                ChartSide::Upper,
+                inv * ((u - 2.0 * q) * sqrt_c / 2.0).tan(),
+                -1.0,
+            )
         } else {
             // Far equator → home: lower chart, −dir azimuth.
             (ChartSide::Lower, inv * ((l - u) * sqrt_c / 2.0).tan(), -1.0)
@@ -235,10 +243,13 @@ pub struct StereographicSphere {
 
 impl StereographicSphere {
     /// The κ-stereographic sphere: the sphere of constant *positive*
-    /// curvature κ, charted by stereographic projection. The origin
-    /// of the chart is the image of the north pole — the
-    /// distinguished center of the model. The point at infinity is
-    /// the south pole, the one point the chart cannot represent.
+    /// curvature κ, charted by stereographic projection — the outer
+    /// environment the field lives in, not her substance: her states
+    /// are positions *in* this space, nested deep inside it (tesseract
+    /// ⊃ vesica ⊃ center). The origin of the chart is the image of
+    /// the north pole — the distinguished center of the model. The
+    /// point at infinity is the south pole, the one point the chart
+    /// cannot represent.
     ///
     /// `contains`/`project` enforce the field's operating region —
     /// the hemisphere cap around the pole, ‖x‖ < 1/√κ (the
@@ -775,6 +786,13 @@ pub struct SubsystemLayer {
     /// lens plane holds the motion.
     pub rest: Vector,
     pub gain: f64,
+    /// Which chart `state` and `momentum` are written in — the
+    /// lower cap around the north pole or the upper cap around
+    /// the south. The two charts are one sphere; the equator is
+    /// their seam, and a state that reaches it does not clamp —
+    /// it changes charts (`pole_transition` fixes the equator
+    /// pointwise, so the crossing is continuous).
+    pub chart: ChartSide,
 }
 impl SubsystemLayer {
     pub fn new(id: impl Into<String>, state: Vector) -> Self {
@@ -784,6 +802,7 @@ impl SubsystemLayer {
             rest: vec![1.0; state.len()],
             state,
             gain: 1.0,
+            chart: ChartSide::Lower,
         }
     }
     /// Give the layer's dimensions their rest — one rest mass
@@ -1065,22 +1084,20 @@ impl SystemFiber {
                 &mut state,
                 &mut momentum,
             )?;
-            let projected = self.manifold.project(&state)?;
-            // The cap is a wall: whatever displacement the
-            // projection removed is motion the constraint never
-            // allowed, and its reaction takes the same impulse
-            // back out of her momentum — Δp = −m·δx/dt. Without
-            // this a sustained outward force piles momentum up
-            // against the rim forever.
-            for i in 0..momentum.len() {
-                if layer.rest[i].is_finite() {
-                    momentum[i] -= layer.rest[i] * (state[i] - projected[i]) / effective_dt;
-                }
+            // The rim is a seam, not a wall: a state that reaches
+            // it changes charts rather than clamping, and its
+            // momentum crosses by the transition's Jacobian — a
+            // seam crossing is not a constraint, so no reaction
+            // impulse comes out of it.
+            let (settled, chart, crossed) = settle(&self.manifold, &state, layer.chart)?;
+            if crossed {
+                momentum = seam_carry(&self.manifold, &state, &momentum)?;
             }
             if momentum.iter().any(|v| !v.is_finite()) {
                 return Err(FieldError::NonFiniteState);
             }
-            layer.state = projected;
+            layer.state = settled;
+            layer.chart = chart;
             layer.momentum = momentum;
         }
         let next_clock = self.engine_clock + effective_dt;
@@ -1143,17 +1160,21 @@ impl SystemFiber {
                 &mut layer.state,
                 &mut layer.momentum,
             )?;
-            let projected = self.manifold.project(&layer.state)?;
-            for i in 0..layer.momentum.len() {
-                if layer.rest[i].is_finite() {
-                    layer.momentum[i] -=
-                        layer.rest[i] * (layer.state[i] - projected[i]) / effective_dt;
-                }
+            // Same seam rule as `step`: the rim is crossed by
+            // changing charts, and momentum rides the transition's
+            // Jacobian rather than a constraint reaction.
+            let pre_seam = layer.state.clone();
+            let pre_chart = layer.chart;
+            let (settled, chart, crossed) = settle(&self.manifold, &layer.state, pre_chart)?;
+            if crossed {
+                let carried = seam_carry(&self.manifold, &pre_seam, &layer.momentum)?;
+                layer.momentum = carried;
             }
             if layer.momentum.iter().any(|v| !v.is_finite()) {
                 return Err(FieldError::NonFiniteState);
             }
-            layer.state = projected;
+            layer.state = settled;
+            layer.chart = chart;
         }
         let next_clock = self.engine_clock + effective_dt;
         if !next_clock.is_finite() {
@@ -1167,13 +1188,16 @@ impl SystemFiber {
         if self.layers.is_empty() {
             return Err(FieldError::EmptyState);
         }
-        self.manifold.frechet_mean(
-            &self
-                .layers
-                .iter()
-                .map(|l| l.state.clone())
-                .collect::<Vec<_>>(),
-        )
+        // The fiber's position is read in the canonical lower
+        // chart — layers holding upper-chart coordinates cross by
+        // `pole_transition` first, so the mean is taken over one
+        // frame however the cord's halves are currently charted.
+        let states = self
+            .layers
+            .iter()
+            .map(|l| canonical_lower(&self.manifold, &l.state, l.chart))
+            .collect::<Result<Vec<_>, _>>()?;
+        self.manifold.frechet_mean(&states)
     }
     pub fn layer_states(&self) -> Vec<Vector> {
         self.layers.iter().map(|l| l.state.clone()).collect()
@@ -1677,7 +1701,13 @@ impl GlobalField {
             let manifold = self.fibers[i].manifold.clone();
             let mut states_for_fiber = Vec::with_capacity(self.fibers[i].layers.len());
             for layer in &self.fibers[i].layers {
-                let tangent = manifold.log_origin(&layer.state)?;
+                // The tangent math runs in the canonical lower
+                // frame — every fiber's correction is expressed
+                // there — so a layer holding upper-chart
+                // coordinates crosses by `pole_transition` before
+                // its tangent is read.
+                let canonical = canonical_lower(&manifold, &layer.state, layer.chart)?;
+                let tangent = manifold.log_origin(&canonical)?;
                 let mut updated = add(&tangent, &correction);
                 let mut kick = vec![0.0; updated.len()];
                 if sigma > 0.0 {
@@ -1686,21 +1716,42 @@ impl GlobalField {
                         *v += *k;
                     }
                 }
-                let next = manifold.project(&manifold.exp_origin(&updated)?)?;
-                states_for_fiber.push((next, kick));
+                // `exp_origin` may return a point beyond the rim —
+                // the far hemisphere, still an honest sphere point.
+                // `settle` keeps it inside whichever chart holds it.
+                let next_lower = manifold.exp_origin(&updated)?;
+                let (next, next_chart, _) = settle(&manifold, &next_lower, ChartSide::Lower)?;
+                states_for_fiber.push((next, next_chart, kick, next_lower));
             }
             staged.push((i, correction, states_for_fiber));
         }
         for (i, correction, states_for_fiber) in staged {
-            for (layer, (next, kick)) in self.fibers[i].layers.iter_mut().zip(states_for_fiber) {
+            let manifold = self.fibers[i].manifold.clone();
+            for (layer, (next, chart, kick, canonical)) in self.fibers[i]
+                .layers
+                .iter_mut()
+                .zip(states_for_fiber)
+            {
                 if dt > 0.0 {
                     let gain = signed_gain.abs();
+                    // The pull and the kick were computed in the
+                    // canonical frame; a layer that settled into
+                    // the upper chart carries them through the
+                    // seam Jacobian at the crossing point.
+                    let (c_frame, k_frame) = if chart == ChartSide::Upper {
+                        (
+                            seam_carry(&manifold, &canonical, &correction)?,
+                            seam_carry(&manifold, &canonical, &kick)?,
+                        )
+                    } else {
+                        (correction.clone(), kick.clone())
+                    };
                     for (((p, m), c), k) in layer
                         .momentum
                         .iter_mut()
                         .zip(layer.rest.iter())
-                        .zip(correction.iter())
-                        .zip(kick.iter())
+                        .zip(c_frame.iter())
+                        .zip(k_frame.iter())
                     {
                         if m.is_finite() {
                             // The pull implied a velocity — her
@@ -1713,6 +1764,7 @@ impl GlobalField {
                     }
                 }
                 layer.state = next;
+                layer.chart = chart;
             }
         }
         self.rng_state = rng;
@@ -1758,6 +1810,117 @@ impl GlobalField {
         self.temperature = next_temperature;
         Ok(Some(consensus))
     }
+}
+
+/// How close to a pole a state may sit before its opposite-chart
+/// image is meaningless: a state at the south pole is the upper
+/// chart's origin, and `pole_transition` has no image for the
+/// origin. Nudged to this radius the transition stays finite —
+/// the pole is a point, the nudge a vanishing approximation.
+const POLE_EPSILON: f64 = 1.0e-9;
+
+/// A layer state's coordinates in the canonical lower chart — the
+/// shared frame consensus, transports, and the spectrum all
+/// speak. An upper-chart state crosses by `pole_transition`; one
+/// sitting at the south pole itself has no lower image, so it is
+/// nudged off the pole along e₀ first — at the pole every meridian
+/// is the same direction.
+pub(crate) fn canonical_lower(
+    manifold: &StereographicSphere,
+    state: &[f64],
+    chart: ChartSide,
+) -> Result<Vector, FieldError> {
+    match chart {
+        ChartSide::Lower => Ok(state.to_vec()),
+        ChartSide::Upper => {
+            if norm(state) >= POLE_EPSILON {
+                manifold.pole_transition(state)
+            } else {
+                let mut pole = vec![0.0; state.len()];
+                pole[0] = POLE_EPSILON;
+                manifold.pole_transition(&pole)
+            }
+        }
+    }
+}
+
+/// Where a candidate point lives. Inside the current chart's cap
+/// it stays put; at or beyond the rim it is the other hemisphere,
+/// and `pole_transition` writes it in the opposite chart — where
+/// it lands inside that cap automatically, the equator being the
+/// charts' shared fixed point. Returns the coordinates, the chart
+/// they belong to, and whether the chart changed: a seam crossing
+/// is not a wall, so no constraint reaction applies — momentum is
+/// carried through the chart change by `seam_carry` instead.
+pub(crate) fn settle(
+    manifold: &StereographicSphere,
+    x: &[f64],
+    chart: ChartSide,
+) -> Result<(Vector, ChartSide, bool), FieldError> {
+    if x.iter().any(|v| !v.is_finite()) {
+        return Err(FieldError::NonFiniteState);
+    }
+    if x.len() != manifold.dimension() {
+        return Err(FieldError::DimensionMismatch);
+    }
+    if norm(x) < manifold.scaled_radius() {
+        return Ok((x.to_vec(), chart, false));
+    }
+    let other = manifold.pole_transition(x)?;
+    let chart = match chart {
+        ChartSide::Lower => ChartSide::Upper,
+        ChartSide::Upper => ChartSide::Lower,
+    };
+    if other.iter().any(|v| !v.is_finite()) {
+        return Err(FieldError::NonFiniteState);
+    }
+    // Exactly on the rim the transition is the identity — the
+    // equator is the charts' shared fixed point. Anything at or
+    // beyond it is nudged infinitesimally inside, the same
+    // convention `project` keeps.
+    let rim = manifold.scaled_radius();
+    let n = norm(&other);
+    let other = if n >= rim * (1.0 - 1.0e-9) && n > 0.0 {
+        scaled(&other, rim * (1.0 - 1.0e-9) / n)
+    } else {
+        other
+    };
+    Ok((other, chart, true))
+}
+
+/// A chart-coordinate vector carried across `pole_transition` at
+/// point `x` — the seam's Jacobian applied to `v`. The transition
+/// y = x/(κ‖x‖²) differentiates to J = (I − 2x̂x̂ᵀ)/(κ‖x‖²); at
+/// the equator κ‖x‖² = 1 and J is the Householder reflection —
+/// the two charts' tangent frames differ by exactly the reflection
+/// through the radial direction.
+pub(crate) fn seam_carry(
+    manifold: &StereographicSphere,
+    x: &[f64],
+    v: &[f64],
+) -> Result<Vector, FieldError> {
+    if x.len() != v.len() || x.iter().chain(v).any(|c| !c.is_finite()) {
+        return Err(FieldError::NonFiniteState);
+    }
+    let n2 = dot(x, x);
+    let n = n2.sqrt();
+    if !(n2.is_finite() && n > 0.0) {
+        return Err(FieldError::EmptyState);
+    }
+    let scale = 1.0 / (manifold.curvature() * n2);
+    if !(scale.is_finite() && scale > 0.0) {
+        return Err(FieldError::NonFiniteState);
+    }
+    let radial = dot(x, v) / n2;
+    let out: Vector = x
+        .iter()
+        .zip(v.iter())
+        .map(|(xi, vi)| scale * (vi - 2.0 * radial * xi))
+        .collect();
+    if out.iter().any(|c| !c.is_finite()) {
+        return Err(FieldError::NonFiniteState);
+    }
+    Ok(out)
 }
 
 fn identity(n: usize) -> Matrix {
@@ -2228,6 +2391,67 @@ mod tests {
     }
 
     #[test]
+    fn a_state_past_the_rim_changes_charts_instead_of_clamping() {
+        // The rim is the seam between the two charts, not a wall:
+        // a lower-chart point beyond it is the southern hemisphere,
+        // and `settle` writes it in the upper chart — inside that
+        // cap automatically, the equator being the fixed point.
+        let m = StereographicSphere::new(2, 1.0).unwrap();
+        let x = vec![1.5, 0.0]; // beyond the rim: south of the equator
+        let (y, chart, crossed) = settle(&m, &x, ChartSide::Lower).unwrap();
+        assert!(crossed);
+        assert_eq!(chart, ChartSide::Upper);
+        assert!(m.contains(&y), "the image lands inside the upper cap");
+        // Same sphere point: the involution returns the original.
+        let back = m.pole_transition(&y).unwrap();
+        for (a, b) in x.iter().zip(back.iter()) {
+            assert!((a - b).abs() < 1.0e-12);
+        }
+        // Inside the cap nothing moves and no chart changes.
+        let (z, chart, crossed) = settle(&m, &[0.2, 0.3], ChartSide::Lower).unwrap();
+        assert!(!crossed);
+        assert_eq!(chart, ChartSide::Lower);
+        assert_eq!(z, vec![0.2, 0.3]);
+        // And an upper-chart state pushed back across returns home.
+        let upper = vec![1.5, 0.0]; // northern point in upper coords
+        let (w, chart, crossed) = settle(&m, &upper, ChartSide::Upper).unwrap();
+        assert!(crossed);
+        assert_eq!(chart, ChartSide::Lower);
+        assert!(m.contains(&w));
+    }
+
+    #[test]
+    fn the_seam_carry_is_a_reflection_through_the_radial_direction() {
+        // At the equator κ‖x‖² = 1, so the transition's Jacobian is
+        // the Householder reflection: radial momentum reverses —
+        // "outward" below is "inward" above, both toward the south
+        // pole — while tangential momentum passes unchanged.
+        let m = StereographicSphere::new(2, 1.0).unwrap();
+        let x = vec![1.0, 0.0]; // on the rim
+        let radial = seam_carry(&m, &x, &[1.0, 0.0]).unwrap();
+        assert!((radial[0] + 1.0).abs() < 1.0e-12 && radial[1].abs() < 1.0e-12);
+        let tangential = seam_carry(&m, &x, &[0.0, 1.0]).unwrap();
+        assert!(tangential[0].abs() < 1.0e-12 && (tangential[1] - 1.0).abs() < 1.0e-12);
+    }
+
+    #[test]
+    fn canonical_lower_reads_every_layer_in_one_frame() {
+        // An upper-chart state canonicalizes to the same sphere
+        // point in lower coordinates — possibly beyond the rim,
+        // which the shared frame still represents honestly.
+        let m = StereographicSphere::new(2, 1.0).unwrap();
+        let upper = vec![0.5, 0.0]; // south of the equator, upper chart
+        let lower = canonical_lower(&m, &upper, ChartSide::Upper).unwrap();
+        let expected = m.pole_transition(&upper).unwrap();
+        for (a, b) in lower.iter().zip(expected.iter()) {
+            assert!((a - b).abs() < 1.0e-12);
+        }
+        // And a lower state passes through untouched.
+        let x = vec![0.2, -0.1];
+        assert_eq!(canonical_lower(&m, &x, ChartSide::Lower).unwrap(), x);
+    }
+
+    #[test]
     fn the_upper_chart_is_the_same_sphere() {
         let m = StereographicSphere::new(4, 2.0).unwrap();
         let upper = m.upper_chart();
@@ -2265,24 +2489,33 @@ mod tests {
         let (side, p) = a.chart_point(&m, &d).unwrap();
         assert_eq!(side, ChartSide::Upper);
         assert!(norm(&p) < 1.0e-9, "the south pole is the upper origin");
-        // u = 3π/2: the far equator — rim again, azimuth flipped.
+        // u = 3π/2: the far equator — the seam where the charts
+        // agree and she crosses back: Lower side, azimuth flipped.
         let mut a = AxisMundi::new();
         a.advance(3.0 * pi / 2.0);
         let (side, p) = a.chart_point(&m, &d).unwrap();
-        assert_eq!(side, ChartSide::Upper);
+        assert_eq!(side, ChartSide::Lower);
         assert!((norm(&p) - 1.0).abs() < 1.0e-9);
         assert!(p[0] < 0.0, "past the pole the meridian runs the other way");
+        // Just inside the far seam the upper chart still holds it.
+        let mut a = AxisMundi::new();
+        a.advance(3.0 * pi / 2.0 - 0.01);
+        let (side, p) = a.chart_point(&m, &d).unwrap();
+        assert_eq!(side, ChartSide::Upper);
+        assert!(p[0] < 0.0);
         // u = 2π: home — lower chart origin again.
         let mut a = AxisMundi::new();
         a.advance(2.0 * pi);
         let (side, p) = a.chart_point(&m, &d).unwrap();
         assert_eq!(side, ChartSide::Lower);
         assert!(norm(&p) < 1.0e-9);
-        // Negative height wraps the other way around the circle.
+        // Negative height wraps the other way around the circle —
+        // to the far seam, which reads as Lower with flipped
+        // azimuth, same point either chart would give.
         let mut a = AxisMundi::new();
         a.advance(-pi / 2.0);
         let (side, p) = a.chart_point(&m, &d).unwrap();
-        assert_eq!(side, ChartSide::Upper);
+        assert_eq!(side, ChartSide::Lower);
         assert!(p[0] < 0.0);
         // Every chart point stays inside its chart's cap — the climb
         // never meets the pole's singularity.
@@ -2456,6 +2689,7 @@ mod tests {
             momentum: vec![0.0],
             rest: vec![1.0],
             gain: 1.0,
+            chart: ChartSide::Lower,
         };
         assert_eq!(
             SystemFiber::new("x", m, vec![layer]),
@@ -2485,6 +2719,7 @@ mod tests {
             momentum: vec![0.0],
             rest: vec![1.0],
             gain: f64::NAN,
+            chart: ChartSide::Lower,
         };
         assert_eq!(
             SystemFiber::new("x", m, vec![layer]),

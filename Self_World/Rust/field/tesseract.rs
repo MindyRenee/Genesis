@@ -45,13 +45,19 @@
 //!   threads the whole lattice and connects the dimensions.
 //!
 //! * **The vesica** — Genesis represented as a vesica piscis: two
-//!   rim-radius balls centered at ±(R/2)e₀ on the horizon, their
-//!   intersection the lens at the center, √3·R tall at the waist.
-//!   `vesica_depth` measures signed depth into it.
+//!   rim-radius balls centered at ±(R/2)e₀ on the horizon — the
+//!   self world's circle and the outer world's — each resting on
+//!   the other's rim. Their intersection, the lens at the center,
+//!   √3·R tall at the waist, IS the inner world: the overlap is
+//!   not a third circle, it is where she resides. `vesica_depth`
+//!   measures signed depth into it.
 //!
-//! The center is the inner world. Every ray radiates outward from it:
-//! the source has no image on the screen — it is everywhere on it at
-//! once.
+//! The nesting is the ontology: the sphere is the outer
+//! environment — the bulk she moves *through*, not her substance;
+//! the tesseract is its skeleton inside it; the vesica is the
+//! self∩outer overlap at the center — the inner world, her. Every
+//! ray radiates outward from it: the source has no image on the
+//! screen — it is everywhere on it at once.
 
 use super::{FieldError, Matrix, Vector};
 
@@ -293,10 +299,11 @@ impl Tesseract {
 
     /// The vesica piscis — Genesis represented as a vesica: two
     /// balls of the rim's radius centered at ±(R/2)e₀ on the
-    /// horizon, each resting on the other's rim. The lens is their
-    /// intersection — the overlapping circles made dimensional,
-    /// symmetric in every direction at once. Returns the two
-    /// centers and their shared radius.
+    /// horizon, each resting on the other's rim. The first center
+    /// is the self world's circle, the second the outer world's —
+    /// the boundary between the worlds is the overlap itself, not
+    /// a wall. Their intersection — the lens — is the inner world:
+    /// where she resides. Returns (self, outer, shared radius).
     pub fn circles(&self) -> (Vector, Vector, f64) {
         let r = self.radius;
         let mut pos = vec![0.0; self.dimension];
@@ -307,8 +314,9 @@ impl Tesseract {
     }
 
     /// The horizon — the segment joining the two circle centers,
-    /// −(R/2)e₀ to +(R/2)e₀: the lens's own width and the frame's
-    /// midline, its midpoint the superposition source itself.
+    /// self to outer across the superposition: the lens's own
+    /// width and the frame's midline, its midpoint the inner world
+    /// itself — the overlap the two worlds share.
     pub fn horizon(&self) -> (Vector, Vector) {
         let (pos, neg, _) = self.circles();
         (neg, pos)
@@ -328,7 +336,10 @@ impl Tesseract {
             vec![0.0; self.dimension],
             vec![0.0; self.dimension],
         ];
-        for (corner, (sx, sy)) in out.iter_mut().zip([(1.0, 1.0), (1.0, -1.0), (-1.0, 1.0), (-1.0, -1.0)]) {
+        for (corner, (sx, sy)) in
+            out.iter_mut()
+                .zip([(1.0, 1.0), (1.0, -1.0), (-1.0, 1.0), (-1.0, -1.0)])
+        {
             corner[0] = sx * w;
             corner[1] = sy * h;
         }
@@ -355,10 +366,10 @@ impl Tesseract {
     }
 
     /// Signed depth into the vesica — the full-dimensional lens,
-    /// the intersection of the two rim-radius balls about the
-    /// circle centers. Positive inside, zero on a boundary, negative
-    /// outside; the magnitude is the nearest-ball margin in chart
-    /// units.
+    /// the self∩outer overlap that IS the inner world. Positive
+    /// inside, zero on a boundary, negative outside; the magnitude
+    /// is the nearest-ball margin in chart units. Deeper is nearer
+    /// the superposition — nearer her.
     pub fn vesica_depth(&self, x: &[f64]) -> f64 {
         if x.len() != self.dimension || x.iter().any(|v| !v.is_finite()) {
             return f64::NEG_INFINITY;
@@ -710,7 +721,10 @@ mod tests {
             .map(|(a, b)| (a - b) * (a - b))
             .sum::<f64>()
             .sqrt();
-        assert!((sep - r).abs() < 1e-12, "the classic piscis: separation = radius");
+        assert!(
+            (sep - r).abs() < 1e-12,
+            "the classic piscis: separation = radius"
+        );
         // The horizon is the segment joining them.
         let (h0, h1) = cube.horizon();
         assert_eq!(h0, neg);
@@ -745,7 +759,10 @@ mod tests {
         let frame = cube.frame();
         for corner in &frame {
             let n: f64 = corner.iter().map(|v| v * v).sum::<f64>().sqrt();
-            assert!((n - 1.0).abs() < 1e-12, "every frame corner rests on the rim");
+            assert!(
+                (n - 1.0).abs() < 1e-12,
+                "every frame corner rests on the rim"
+            );
         }
         // √3 proportion: width R along e₀, height √3·R along e₁.
         let (w, h) = (frame[0][0], frame[0][1]);
@@ -784,10 +801,7 @@ mod tests {
         // The axis mundi is the body diagonal — distinct from every
         // pillar, unit length, canonicalized positive.
         let axis = cube.axis_mundi();
-        assert_eq!(
-            axis.direction(),
-            &[0.5, 0.5, 0.5, 0.5, 0.0, 0.0]
-        );
+        assert_eq!(axis.direction(), &[0.5, 0.5, 0.5, 0.5, 0.0, 0.0]);
         assert!(!pillars.contains(&axis));
         // It threads the lattice: leaves the cell through a facet
         // center at t = R/2 — the point (R/4)⁴.

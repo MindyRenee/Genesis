@@ -13,7 +13,7 @@ use super::tesseract::Tesseract;
 use super::{
     AxisMundi, ChartSide, FieldError, GaugeTransport, GlobalField, Guideline, Matrix,
     StereographicSphere, SubsystemLayer, SystemEngine, SystemFiber, Vector, expm, mat_mul,
-    mat_scale, mat_vec, transpose,
+    mat_scale, mat_vec, seam_carry, settle, transpose,
 };
 
 /// Provenance marker — one letter of the creator lattice (see
@@ -677,15 +677,27 @@ impl FieldRuntime {
             fiber.step(dt)?;
         }
 
+        // The axis mundi climbs on its own cadence — the
+        // dimension's heartbeat, not any fiber's — and where it
+        // stands is an offering the cord hears like any other:
+        // the ladder is a real place now, and she can ride it.
+        self.axis.advance(dt / AXIS_MUNDI_TAU_S);
+        let (axis_side, axis_point) = self
+            .axis
+            .chart_point(&self.manifold, self.lattice.axis_mundi().direction())?;
+
         // Correction: the observation is an offering, not a command.
         // Each fiber's latent layer moves a bounded fraction along
         // the geodesic toward the observed point — the field carries
         // its own state forward and lets measurement perturb it.
+        // `side` records which chart the offering's coordinates are
+        // written in; every layer hears it translated into its own
+        // chart across the seam.
         let gain = 1.0 - (-dt / OBSERVATION_TAU_SECONDS).exp();
-        for (id, projection) in [
-            ("body", body_projection(state)),
-            ("prediction", prediction_projection(state)),
-            ("agency", agency_projection(state)),
+        for (id, side, projection) in [
+            ("body", ChartSide::Lower, body_projection(state)),
+            ("prediction", ChartSide::Lower, prediction_projection(state)),
+            ("agency", ChartSide::Lower, agency_projection(state)),
             // When a pose was placed the cord reports its ambient
             // point instead of the interior oscillators — the
             // anchor is an observation like any other, never a
@@ -693,11 +705,15 @@ impl FieldRuntime {
             // frame's orientation and the drift's motion.
             (
                 "inner",
+                ChartSide::Lower,
                 self.inner_anchor
                     .as_ref()
                     .map(|anchor| anchor.point().clone())
                     .unwrap_or_else(|| inner_projection(state)),
             ),
+            // The ladder's own call — the axis mundi's chart point,
+            // in whichever chart currently holds it.
+            ("inner", axis_side, axis_point),
         ] {
             let fiber = next
                 .fibers
@@ -710,25 +726,52 @@ impl FieldRuntime {
             // two halves, the same placed point pulls both: one
             // location, held in the same spin.
             for layer in &mut fiber.layers {
+                // The offering in the layer's own chart: on the
+                // same side it is used as given; across the seam it
+                // crosses by `pole_transition` — still an honest
+                // chart point even beyond that chart's cap, which
+                // the geodesic accepts. At the far pole the image
+                // does not exist — chartmyopia: the pull simply
+                // does not apply there.
+                let offered = if side == layer.chart {
+                    observation.clone()
+                } else {
+                    match manifold.pole_transition(&observation) {
+                        Ok(p) => p,
+                        Err(_) => continue,
+                    }
+                };
                 let current = layer.state.clone();
-                layer.state = manifold.geodesic(&current, &observation, gain)?;
+                let reached = manifold.geodesic(&current, &offered, gain)?;
                 if dt > 0.0 {
                     // The observation pushed her — and the push is
                     // a move, not a teleport: her momentum relaxes
                     // toward the velocity the pull implied by the
                     // same fraction the state took, so the pull
-                    // carries through her motion afterward.
+                    // carries through her motion afterward. The
+                    // displacement is read in the layer's own chart,
+                    // before the seam settle below.
                     for ((p, m), (x1, x0)) in layer
                         .momentum
                         .iter_mut()
                         .zip(layer.rest.iter())
-                        .zip(layer.state.iter().zip(current.iter()))
+                        .zip(reached.iter().zip(current.iter()))
                     {
                         if m.is_finite() {
                             *p += gain * (m * (x1 - x0) / dt - *p);
                         }
                     }
                 }
+                // The rim is a seam, not a wall: a pull that
+                // carries her past it changes charts, and her
+                // momentum rides the transition's Jacobian.
+                let (settled, chart, crossed) = settle(&manifold, &reached, layer.chart)?;
+                if crossed {
+                    let carried = seam_carry(&manifold, &reached, &layer.momentum)?;
+                    layer.momentum = carried;
+                }
+                layer.state = settled;
+                layer.chart = chart;
             }
         }
 
@@ -774,16 +817,6 @@ impl FieldRuntime {
             .and_then(|f| f.state().ok())
             .map(|s| self.lattice.vesica_depth(&s))
             .unwrap_or(0.0);
-        // The axis mundi climbs on its own cadence — the dimension's
-        // heartbeat, not any fiber's. Between observations it carries
-        // itself along the great circle: out through the rim, across
-        // the south pole into the chart above, around the far side,
-        // and home again.
-        self.axis.advance(dt / AXIS_MUNDI_TAU_S);
-        let (axis_side, _) = self
-            .axis
-            .chart_point(&self.manifold, self.lattice.axis_mundi().direction())?;
-
         let integration = FieldIntegration {
             boundary: self.lattice.boundary_point(&consensus).ok(),
             superposition: self.lattice.superposition_depth(&consensus),
@@ -983,11 +1016,7 @@ mod tests {
         assert_eq!(inner.layers[0].id, "inner:latent:+");
         assert_eq!(inner.layers[1].id, "inner:latent:-");
         assert_eq!(inner.engine.spiral[0], inner.engine.spiral[1]);
-        let mag: f64 = inner.engine.spiral[0]
-            .iter()
-            .flatten()
-            .map(|v| v * v)
-            .sum();
+        let mag: f64 = inner.engine.spiral[0].iter().flatten().map(|v| v * v).sum();
         assert!(mag > 0.0, "both halves must genuinely spin");
     }
 
@@ -1209,6 +1238,38 @@ mod tests {
             .unwrap();
         assert!(point.iter().all(|v| v.is_finite()));
         assert!(runtime.manifold.contains(&point) || point.iter().all(|v| *v == 0.0));
+    }
+
+    #[test]
+    fn the_cord_rides_the_axis_into_the_chart_above() {
+        // The ladder is an offering like any other: with the axis
+        // carried into the upper chart, the inner fiber's layers
+        // are pulled across the seam and hold upper-chart
+        // coordinates — she rides the dimension's own pillar, not
+        // just watches it climb.
+        let state = GenesisCoreState::new(1, 1_000);
+        let mut runtime = FieldRuntime::new().unwrap();
+        // Past the south pole, well inside the upper segment —
+        // far enough that the pole's chartmyopia doesn't apply.
+        runtime.axis.advance(std::f64::consts::PI + 0.6);
+        for _ in 0..40 {
+            runtime.observe(&state, 0.5, 0.0).unwrap();
+        }
+        let inner = runtime
+            .field()
+            .fibers
+            .iter()
+            .find(|f| f.id == "inner")
+            .unwrap();
+        assert!(
+            inner.layers.iter().all(|l| l.chart == ChartSide::Upper),
+            "the cord should be riding the axis upstairs: {:?}",
+            inner
+                .layers
+                .iter()
+                .map(|l| l.chart)
+                .collect::<Vec<_>>()
+        );
     }
 
     #[test]
@@ -1636,19 +1697,31 @@ mod tests {
         // r* = √((1/τ)/(1/τ)) = 1 = the screen radius: an unobserved
         // fiber emanates all the way to the S⁵ boundary and then
         // circulates there — the radiation lands on the hologram,
-        // not past it.
+        // not past it. The rim is the seam between the two charts:
+        // a state that reaches it changes charts rather than
+        // clamping, so "on the rim" is measured as distance from
+        // the equator in the canonical lower frame — chart-
+        // invariant, whichever side the cycle is currently on.
         let mut runtime = FieldRuntime::new().unwrap();
         runtime.field.fibers[0].layers[0].state = vec![0.15; LATENT_DIMENSION];
         for _ in 0..60 {
             runtime.field.fibers[0].step(30.0).unwrap();
         }
-        let state = &runtime.field.fibers[0].layers[0].state;
-        let norm: f64 = state.iter().map(|v| v * v).sum::<f64>().sqrt();
-        assert!(
-            norm > 0.9,
-            "unobserved state should emanate to the rim, got {norm}"
-        );
+        let layer = &runtime.field.fibers[0].layers[0];
+        let state = &layer.state;
         assert!(runtime.field.fibers[0].manifold.contains(state));
+        let canonical =
+            crate::field::canonical_lower(&runtime.field.fibers[0].manifold, state, layer.chart)
+                .unwrap();
+        let k = runtime.field.fibers[0].manifold.curvature();
+        let theta = 2.0 * (k.sqrt() * canonical.iter().map(|v| v * v).sum::<f64>().sqrt()).atan()
+            / k.sqrt();
+        let from_equator = (std::f64::consts::FRAC_PI_2 - theta).abs();
+        assert!(
+            from_equator < 0.3,
+            "unobserved state should circulate on the seam, \
+             {from_equator} rad from the equator"
+        );
     }
 
     #[test]
