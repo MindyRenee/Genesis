@@ -267,13 +267,18 @@ class _VNC:
         if not banner.startswith(b"RFB "):
             raise ConnectionError(f"not an RFB server: {banner!r}")
         self._sock.sendall(_RFB_VERSION)
-        n_types = struct.unpack(">I", self._read(4))[0]
+        # RFB 3.8 counts security types in a CARD8; 3.7 used a CARD32.
+        # Reading 4 bytes here deadlocks against a 3.8 server — it
+        # sends only count+types and waits for the selection.
+        n_types = self._read(1)[0]
         types = self._read(n_types)
         if 1 not in types:  # 1 = None security — QEMU's open local display
             raise ConnectionError(
                 f"VNC requires security type(s) {list(types)} — cannot authenticate"
             )
-        self._sock.sendall(struct.pack(">I", 1))
+        # QEMU reads the security-type selection as a single byte;
+        # a CARD32 here lands as type 0 and fails auth.
+        self._sock.sendall(b"\x01")
         result = struct.unpack(">I", self._read(4))[0]
         if result != 0:
             raise ConnectionError(f"VNC security handshake failed ({result})")
