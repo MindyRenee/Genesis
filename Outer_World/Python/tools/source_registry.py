@@ -29,9 +29,8 @@ The registry has both local and online tiers:
    - Used for topics Wikipedia doesn't cover; returns URLs Genesis
      then fetches
    - For pages that need JavaScript — including Wikipedia's own
-     interactive views — she can also drive her workstation's
-     browser (``workstation_*`` tools) or read the host page through
-     ``web_fetch`` and accept a thinner text extract
+     interactive views — she reads the host page through
+     ``web_fetch`` and accepts a thinner text extract
 
 Every successful online fetch is also written to a disk cache, so
 Genesis can re-read it later with no network at all.

@@ -1111,14 +1111,6 @@ class Mind(
         # (``genesis_body.Eye``); they are muscles she owns, not
         # capabilities she invokes.
 
-        # Her workdesk — the Windows 11 VM on this machine. A tool
-        # in the outer world like the easel and the eye: she sits at
-        # it the way a person does — screen, keyboard, pointer — and
-        # nothing runs inside Windows for her sake.
-        from Outer_World.Python.workstation.vm import register_workstation_tools
-
-        register_workstation_tools(get_tools(), shot_dir=Path(self.data_dir) / "workstation")
-
         # Her hands on the machine she lives on — the host desktop.
         # There is only one eye: the optic nerve (webcam → retina →
         # cortex). Her hands are XTest input on the display, and

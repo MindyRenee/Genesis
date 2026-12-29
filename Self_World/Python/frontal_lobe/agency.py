@@ -96,7 +96,6 @@ _OBSERVE = "observe"  # read its own state — persisted files and the
 _MEASURE = "measure"  # run a measurement command over the tree
 _MAINTAIN = "maintain"  # run a staged admin script — the privileged capability
 _DRAW = "draw"  # work the open easel through the studio tools
-_WORKSTATION = "workstation"  # visit the Windows workdesk VM
 
 # Which scopes each tool may be used in autonomously. "host" is the
 # whole filesystem — available to every filesystem tool, and the
@@ -126,15 +125,6 @@ _TOOL_SCOPES: dict[str, frozenset[str]] = {
     "arcade_play": frozenset({"any"}),
     "arcade_leave": frozenset({"any"}),
     "arcade_status": frozenset({"any"}),
-    "workstation_status": frozenset({"any"}),
-    "workstation_start": frozenset({"any"}),
-    "workstation_stop": frozenset({"any"}),
-    "workstation_screen": frozenset({"any"}),
-    "workstation_look": frozenset({"any"}),
-    "workstation_find": frozenset({"any"}),
-    "workstation_type": frozenset({"any"}),
-    "workstation_press": frozenset({"any"}),
-    "workstation_pointer": frozenset({"any"}),
     "daemon_call": frozenset({"any"}),
     "read_file": frozenset({"host", "repo", "data", "scratch", "config"}),
     "list_dir": frozenset({"host", "repo", "data", "scratch", "config"}),
@@ -200,9 +190,6 @@ _OBSERVE_CONFIG = "configdir"
 # The daemon-internals probe — GET_INTERNALS over IPC: the body's
 # process-local gears (adaptive gates, lease, tick) that no file shows.
 _OBSERVE_INTERNALS = "internals"
-
-# The workdesk visit target — one patch of the world she owns.
-_WORKSTATION_VM = "vm"
 
 
 @dataclass(slots=True)
@@ -364,7 +351,6 @@ class ActingLoop:
             _MEASURE: self._execute_measure,
             _MAINTAIN: self._execute_maintain,
             _DRAW: self._execute_draw,
-            _WORKSTATION: self._execute_workstation,
         }
 
     # ─── Public entry ────────────────────────────────────────────────
@@ -388,14 +374,14 @@ class ActingLoop:
         # Readiness gate — a chosen action is demanding focused work.
         # If the organism isn't fit (asleep, stressed, plasticity
         # closed, allostatic overload), the intention is recorded but
-        # not executed. Embodied acts (draw, workstation) additionally
-        # refuse to run disembodied — no body, no canvas, no desktop.
+        # not executed. Embodied acts (draw) additionally
+        # refuse to run disembodied — no body, no canvas.
         try:
             report = self._get_readiness() if self._get_readiness is not None else None
         except Exception:  # noqa: BLE001 — a broken gate must not break acting
             report = None
         if report is not None:
-            embodied_kinds = {_DRAW, _WORKSTATION}
+            embodied_kinds = {_DRAW}
             unready = not report.ok or (not report.embodied and intention.kind in embodied_kinds)
             if unready:
                 detail = "; ".join(report.reasons) or "not ready"
@@ -469,7 +455,7 @@ class ActingLoop:
         # Nothing pressing — wander. Rotate probes so it varies.
         # Maintain leads the rotation: a staged admin script is work
         # already queued for execution, outranking idle observation.
-        for kind in (_MAINTAIN, _WORKSTATION, _OBSERVE, _EXPLORE, _MEASURE):
+        for kind in (_MAINTAIN, _OBSERVE, _EXPLORE, _MEASURE):
             probe_target = self._idle_target(kind)
             if probe_target and not self._recently_acted(kind, probe_target):
                 return self._register_intention(Intention(kind, probe_target, "wander"))
@@ -519,7 +505,6 @@ class ActingLoop:
             _MEASURE,
             _MAINTAIN,
             _DRAW,
-            _WORKSTATION,
         }:
             return None
         if is_blank(target):
@@ -541,7 +526,6 @@ class ActingLoop:
             _MEASURE: "a project measurement observed",
             _MAINTAIN: "a staged admin task executed and audit-logged",
             _DRAW: "a finished drawing saved",
-            _WORKSTATION: "the workdesk's state or screen observed",
         }.get(intention.kind, "an observable result recorded")
 
     # ─── Intention sources ───────────────────────────────────────────
@@ -595,12 +579,6 @@ class ActingLoop:
                 if line.startswith("d ") and not self._recently_acted(_EXPLORE, line[2:]):
                     return line[2:]
             return None
-        if kind == _WORKSTATION:
-            # One patch, visited once per habituation window — the
-            # workdesk either answers with its state or doesn't.
-            if self._recently_acted(_WORKSTATION, _WORKSTATION_VM):
-                return None
-            return _WORKSTATION_VM
         if kind == _MEASURE:
             return "python" if not self._recently_acted(_MEASURE, "python") else None
         if kind == _MAINTAIN:
@@ -816,52 +794,6 @@ class ActingLoop:
             snippet = page.output[:200].replace("\n", " ")
             result.discoveries.append(f"{name}: {chars} chars — {snippet}")
         result.success = bool(result.discoveries)
-
-    def _execute_workstation(self, intention: Intention, result: ActingResult) -> None:
-        """Visit the workdesk — power it on if cold, then look.
-
-        The VM is a patch of the world she owns but had never
-        foraged: ``workstation_status`` is the cheap probe; when the
-        bench is cold, ``workstation_start`` powers it on — she owns
-        the domain and the stop is a reversible ACPI signal, so a
-        visit is bounded and safe. Boot takes minutes, so the cold
-        path records one framebuffer glance and stops; the warm path
-        reads the screen (OCR) and lets the text feed the concept
-        network like any other observation.
-        """
-        status = self._use(result, "workstation_status")
-        if status is None or not status.success:
-            result.success = bool(result.discoveries)
-            return
-        first = status.output.strip().splitlines()[0] if status.output.strip() else "no status"
-        result.discoveries.append(f"workdesk: {first}")
-        if "running" not in status.output:
-            started = self._use(result, "workstation_start")
-            if started is None or not started.success:
-                detail = (started.error if started is not None else "tool unavailable") or "?"
-                result.discoveries.append(f"could not power on: {detail[:100]}")
-                result.success = bool(result.discoveries)
-                return
-            result.discoveries.append(f"powered on: {started.output.strip()[:120]}")
-            shot = self._use(result, "workstation_screen")
-            if shot is not None and shot.success:
-                result.discoveries.append(f"screen: {shot.output.strip()[:120]}")
-            result.success = True
-            return
-        look = self._use(result, "workstation_look")
-        if look is None or not look.success:
-            result.success = bool(result.discoveries)
-            return
-        body = look.output.split("--- screen text ---", 1)[-1].strip()
-        result.discoveries.append(f"screen shows: {(body[:120] or '(nothing readable)')}")
-        try:
-            learned = self.network.learn_from_text(body[: self._EXPLORE_READ_CHARS])
-        except Exception as e:  # noqa: BLE001
-            logger.debug(f"frontal_lobe.agency._execute_workstation: {e!r}")
-            learned = []
-        if learned:
-            result.discoveries.append(f"({len(learned)} relationships learned)")
-        result.success = True
 
     def _observe_body(self, result: ActingResult) -> None:
         """Sense the machine body — CPU proprioception, plus one reflex.

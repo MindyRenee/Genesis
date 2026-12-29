@@ -66,10 +66,9 @@ cover — search for URLs, fetch for content. All three network tools
 are vetoed while she is offline: under \fB\-\-offline\fR, and
 automatically whenever connectivity loss is detected (the probe
 plus observed fetch failures), until the wire returns. For pages that need a real browser — JavaScript views,
-interactive reads — she can also sit down at her workdesk and drive
-the Windows browser herself with the \fBworkstation_*\fR tools
-below; that is the same act a person performs, eyes on the screen,
-hands on the keyboard.
+interactive reads — \fBweb_fetch\fR still returns the host page's
+text; it is thinner than a rendered view but instant and
+offline-cached like the rest.
 
 .SS Body tools
 \fBsense_cpu\fR is proprioception \(em governor, clock, allowed
@@ -83,26 +82,6 @@ equality oracle that answers verified, refuted, or undecided, and a
 persistent long-horizon workbench whose claims can only be marked
 verified through the oracle. \fBconcept_lookup\fR queries her own
 concept network.
-
-.SS The workdesk
-\fIOuter_World.Python.workstation.vm\fR registers nine tools for her
-Windows workdesk — a libvirt/QEMU domain she uses the way a person
-uses a computer: eyes on the screen, hands on the keyboard and
-pointer. \fBworkstation_status\fR reports the domain, address, and
-screen channel; \fBworkstation_start\fR/\fBworkstation_stop\fR power
-it (ACPI shutdown); \fBworkstation_screen\fR saves a screenshot to
-disk; \fBworkstation_look\fR reads the screen's text (OCR) and
-\fBworkstation_find\fR locates text on it and returns the pixel
-coords to click; \fBworkstation_type\fR, \fBworkstation_press\fR
-(named keys and \fIctrl+c\fR-style combos), and
-\fBworkstation_pointer\fR drive it over the domain's VNC display.
-Typing covers the US layout plus Unicode characters via X11
-Unicode keysyms — she thinks in Unicode and the desk answers what
-its layout maps. The domain is
-\fIGENESIS_VM_DOMAIN\fR (default \fBwindows11\fR);
-\fIGENESIS_VM_URI\fR overrides the libvirt connection and
-\fIGENESIS_VM_SHOTS\fR the screenshot directory (default
-\fI<data_dir>/workstation\fR).
 
 .SS The desktop
 \fIOuter_World.Python.workstation.desktop\fR registers eight tools for the
@@ -153,7 +132,7 @@ brain waves, and neurochemistry on the way. The Discord channel
 (\fIOuter_World.Python.discord.channel\fR) is one such place; the arcade
 (\fIOuter_World.Python.games\fR, see
 .BR genesis-games (7))
-is another, and so is the workdesk VM. Web access is a tool she
+is another. Web access is a tool she
 picks up, not a place she goes: search, fetch, and lookup are
 read-only calls.
 
@@ -164,9 +143,7 @@ voice, the canvas \(em bind system libraries that may or may not be
 present, and degrade to honest errors, never crashes.
 \fIscripts/install_optional_deps.sh\fR installs the system side
 (PortAudio, the vosk model, piper voices, cairo headers) and then
-verifies each capability live. The workdesk tools need
-\fBvirsh\fR/libvirt and QEMU on the host; without them every
-workstation call reports the domain unreachable. The desktop tools
+verifies each capability live. The desktop tools
 need an X11 display reachable as \fBDISPLAY\fR and
 \fIpython3-xlib\fR in the venv; without them the hands report
 input errors and the eye stays dark.
@@ -184,9 +161,6 @@ and the disk cache — see \fILooking things up\fR above.
 .I Outer_World/Python/workstation/web_search.py
 The HTTP transport behind \fBweb_search\fR/\fBweb_fetch\fR/
 \fBweb_lookup\fR.
-.TP
-.I Outer_World/Python/workstation/vm.py
-The workdesk VM tools — screenshot eyes and VNC hands.
 .TP
 .I Outer_World/Python/workstation/desktop.py
 The host-desktop tools — structured looks through her eye and

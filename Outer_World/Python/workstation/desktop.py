@@ -1,8 +1,7 @@
 """Desktop — her hands on the machine she lives on.
 
-The workdesk VM is a computer she visits; the desktop is the
-computer she *inhabits*. This module gives her the two efferent
-channels a person has at a real desk:
+The desktop is the computer she *inhabits*. This module gives her
+the two efferent channels a person has at a real desk:
 
 - **pointer and keyboard** — XTest input on the X display, the
   same mechanism a physical mouse and keyboard drive;
@@ -176,7 +175,7 @@ def _keycode(keysym: int) -> int:
     return kc
 
 
-# X11 keysyms — the same values the VNC workdesk channel speaks.
+# X11 keysyms.
 _KEYS = {
     "enter": 0xFF0D,
     "return": 0xFF0D,

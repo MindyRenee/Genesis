@@ -48,8 +48,6 @@ built on. These are links to the official docs — fetch them with
   https://curl-cffi.readthedocs.io/
 - python-xlib (XTest input behind the desktop hands):
   https://python-xlib.readthedocs.io/
-- libvirt/virt-manager docs (the workdesk VM):
-  https://libvirt.org/
 
 ## System interfaces
 
