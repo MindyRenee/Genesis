@@ -38,6 +38,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import os
 import tempfile
 import threading
@@ -119,6 +120,27 @@ _MAX_CLUSTERS = 64
 # faces on screens) and must not become durable "people".
 _MIN_PERSISTED_SIGHTINGS = 2
 
+# Cluster saves are debounced — a familiar face is re-seen every look,
+# and each save rewrites the whole registry. Sighting counts are soft
+# state; only threshold crossings and identity changes force a write.
+_CLUSTER_SAVE_MIN_INTERVAL = 10.0
+
+
+def _clean_embedding(value: object) -> list[float] | None:
+    """A stored embedding is usable only as a flat vector of finite
+    numbers. One corrupt record must not blind every later match —
+    a ragged or non-finite vector raises inside ``np.dot`` and takes
+    the whole recognizer down with it."""
+    if not isinstance(value, (list, tuple)) or len(value) < 2:
+        return None
+    try:
+        emb = [float(x) for x in value]
+    except (TypeError, ValueError):
+        return None
+    if not all(math.isfinite(x) for x in emb):
+        return None
+    return emb
+
 
 @dataclass
 class DetectedFace:
@@ -190,6 +212,7 @@ class FaceRecognizer:
         # a familiar stranger survives restarts.
         self._clusters: dict[str, FaceCluster] = {}
         self._next_cluster_id = 1
+        self._last_clusters_save = 0.0
         self._data_dir = Path(data_dir) if data_dir else None
         self._faces_file: Path | None = None
         self._clusters_file: Path | None = None
@@ -273,11 +296,19 @@ class FaceRecognizer:
                     cv2.utils.logging.setLogLevel(_log_level)
         return self._recognizer
 
-    def detect_faces(self, rgb_frame: np.ndarray) -> list[DetectedFace]:
+    def detect_faces(
+        self, rgb_frame: np.ndarray, learn_strangers: bool = True
+    ) -> list[DetectedFace]:
         """Detect faces in an RGB frame.
 
         Returns a list of DetectedFace objects with bounding boxes
         and embeddings. Names are filled in if faces are recognized.
+
+        ``learn_strangers=False`` makes the anonymous-cluster pass
+        read-only: a face in a photograph can still be *matched*
+        against clusters she already knows, but it cannot mint new
+        identities or accrue sightings — someone in a picture was
+        never in the room.
         """
         with self._infer_lock:
             if not self.is_available():
@@ -316,7 +347,9 @@ class FaceRecognizer:
                 if name is not None:
                     person_key, tier = name, "named"
                 else:
-                    person_key, tier = self._match_or_cluster(embedding)
+                    person_key, tier = self._match_or_cluster(
+                        embedding, learn_strangers=learn_strangers
+                    )
 
                 results.append(
                     DetectedFace(
@@ -347,6 +380,8 @@ class FaceRecognizer:
         for name, face_list in self._known_faces.items():
             for known in face_list:
                 known_emb = np.array(known.embedding, dtype=np.float32)
+                if known_emb.shape != embedding.shape:
+                    continue
                 known_norm = float(np.linalg.norm(known_emb))
                 if norm < 1e-8 or known_norm < 1e-8:
                     continue
@@ -367,13 +402,20 @@ class FaceRecognizer:
             return best_name, confidence
         return None, 0.0
 
-    def _match_or_cluster(self, embedding: np.ndarray) -> tuple[str, str]:
+    def _match_or_cluster(
+        self, embedding: np.ndarray, learn_strangers: bool = True
+    ) -> tuple[str | None, str]:
         """Match an unnamed face against the anonymous clusters.
 
         Returns (person_key, tier): "familiar" when the face matches a
         known cluster — the stranger is recognized though unnamed —
         else "new": a fresh "face:N" cluster is minted for them so
         their signature can start accumulating now.
+
+        With ``learn_strangers=False`` the match is read-only: known
+        clusters still report "familiar", but nothing accrues and no
+        new identity is minted — for faces that were never in the
+        room (photographs, screens).
         """
         norm = float(np.linalg.norm(embedding))
         best_id: str | None = None
@@ -382,6 +424,8 @@ class FaceRecognizer:
             for cid, cluster in self._clusters.items():
                 for emb in cluster.embeddings:
                     e = np.array(emb, dtype=np.float32)
+                    if e.shape != embedding.shape:
+                        continue
                     en = float(np.linalg.norm(e))
                     if en < 1e-8:
                         continue
@@ -390,25 +434,36 @@ class FaceRecognizer:
                         best_sim = sim
                         best_id = cid
 
-        now = time.time()
         if best_id is not None and best_sim >= _CLUSTER_THRESHOLD:
+            if not learn_strangers:
+                return best_id, "familiar"
             cluster = self._clusters[best_id]
             cluster.sightings += 1
-            cluster.last_seen = now
+            cluster.last_seen = time.time()
             cluster.embeddings.append(embedding.tolist())
             if len(cluster.embeddings) > _MAX_EMBEDDINGS_PER_NAME:
                 cluster.embeddings = cluster.embeddings[-_MAX_EMBEDDINGS_PER_NAME:]
-            self._save_clusters()
+            # Crossing the persistence threshold is the moment the
+            # cluster becomes durable — write now; routine resightings
+            # debounce so a familiar face doesn't rewrite the registry
+            # on every look.
+            self._save_clusters(force=cluster.sightings == _MIN_PERSISTED_SIGHTINGS)
             return best_id, "familiar"
+
+        if not learn_strangers:
+            return None, "new"
 
         # First sighting — mint a cluster. Bounded: beyond the cap the
         # least-recently-seen cluster is evicted rather than letting
-        # crowd scenes grow the registry without limit.
+        # crowd scenes grow the registry without limit. The save is
+        # forced: cluster ids must never be reused after a restart, or
+        # a new stranger would inherit a dead one's presence history.
         if len(self._clusters) >= _MAX_CLUSTERS:
             stale = min(self._clusters, key=lambda c: self._clusters[c].last_seen)
             del self._clusters[stale]
         cid = f"face:{self._next_cluster_id}"
         self._next_cluster_id += 1
+        now = time.time()
         self._clusters[cid] = FaceCluster(
             cluster_id=cid,
             embeddings=[embedding.tolist()],
@@ -416,15 +471,39 @@ class FaceRecognizer:
             first_seen=now,
             last_seen=now,
         )
-        self._save_clusters()
+        self._save_clusters(force=True)
         return cid, "new"
+
+    @staticmethod
+    def _cluster_matches_arrays(
+        cluster: FaceCluster, arrays: list[np.ndarray], threshold: float
+    ) -> bool:
+        """True when any of the cluster's embeddings is within
+        ``threshold`` cosine of any reference embedding."""
+        for emb in cluster.embeddings:
+            e = np.array(emb, dtype=np.float32)
+            en = float(np.linalg.norm(e))
+            if en < 1e-8:
+                continue
+            for a in arrays:
+                if a.shape != e.shape:
+                    continue
+                an = float(np.linalg.norm(a))
+                if an < 1e-8:
+                    continue
+                if float(np.dot(e, a) / (en * an)) >= threshold:
+                    return True
+        return False
 
     def name_face(self, cluster_id: str, name: str) -> str | None:
         """Give a name to an anonymous face cluster.
 
         The cluster's sightings become the named person's embeddings —
-        the familiar stranger was *them* all along. Returns the folded
-        cluster id, or None if the cluster is unknown.
+        the familiar stranger was *them* all along. Any other cluster
+        that matches the newly-named embeddings is the same human seen
+        under drifted conditions, so it folds in too — one person has
+        one identity, not a name plus a "face:N" shadow. Returns the
+        folded cluster id, or None if the cluster is unknown.
         """
         with self._infer_lock:
             name = name.lower().strip()
@@ -436,10 +515,32 @@ class FaceRecognizer:
                 entries.append(
                     KnownFace(name=name, embedding=emb, registered_at=cluster.first_seen)
                 )
+            # Fold same-person shadow clusters: a drifted appearance
+            # mints a second "face:N" for someone already named; once
+            # the name lands, those shadows are provably the same
+            # person and must not keep accruing presence separately.
+            arrays = [
+                a
+                for a in (
+                    np.array(e.embedding, dtype=np.float32) for e in entries
+                )
+                if a.ndim == 1
+            ]
+            if arrays:
+                for cid, other in list(self._clusters.items()):
+                    if self._cluster_matches_arrays(other, arrays, _CLUSTER_THRESHOLD):
+                        for emb in other.embeddings:
+                            entries.append(
+                                KnownFace(
+                                    name=name, embedding=emb, registered_at=other.first_seen
+                                )
+                            )
+                        del self._clusters[cid]
+                        logger.info("Face cluster %s folded into '%s'", cid, name)
             if len(entries) > _MAX_EMBEDDINGS_PER_NAME:
                 self._known_faces[name] = entries[-_MAX_EMBEDDINGS_PER_NAME:]
             self._save_known_faces()
-            self._save_clusters()
+            self._save_clusters(force=True)
             logger.info("Face cluster %s named '%s'", cluster_id, name)
             return cluster_id
 
@@ -453,14 +554,24 @@ class FaceRecognizer:
 
         Detects the largest face in the frame and stores its embedding
         under the given name. Returns True if a face was found and
-        registered, False otherwise.
+        registered, False otherwise — including when the face is
+        already known under a *different* name, since writing this
+        name onto their embedding would make her call them by the
+        wrong name from then on.
         """
         with self._infer_lock:
+            known_name = name.lower().strip()
+            if not known_name:
+                return False
             if not self.is_available():
                 logger.warning("face recognition not available for registration")
                 return False
 
-            faces = self.detect_faces(rgb_frame)
+            try:
+                faces = self.detect_faces(rgb_frame)
+            except Exception as e:  # noqa: BLE001 — a malformed frame must not crash the caller
+                logger.warning(f"face detection failed during registration: {e!r}")
+                return False
             if not faces:
                 logger.warning("no face detected in frame for registration")
                 return False
@@ -470,15 +581,26 @@ class FaceRecognizer:
             if largest.embedding is None:
                 return False
 
+            # Identity integrity: the frame's face already resolves to
+            # a different name — refuse rather than poison the new
+            # name's embedding set with someone else's face.
+            if largest.name is not None and largest.name != known_name:
+                logger.warning(
+                    "register_face: frame shows '%s', not '%s' — refusing",
+                    largest.name,
+                    known_name,
+                )
+                return False
+
             # If the subject was already an anonymous cluster, naming it
             # folds its sightings into the named person rather than
             # starting them over.
             if largest.person_key and largest.person_key.startswith("face:"):
-                if self.name_face(largest.person_key, name):
+                if self.name_face(largest.person_key, known_name):
                     return True
 
             known = KnownFace(
-                name=name.lower().strip(),
+                name=known_name,
                 embedding=largest.embedding.tolist(),
                 registered_at=time.time(),
             )
@@ -502,15 +624,44 @@ class FaceRecognizer:
         return list(self._known_faces.keys())
 
     def _load_known_faces(self) -> None:
-        """Load known faces from the JSON file."""
+        """Load known faces from the JSON file.
+
+        Records are validated one by one — a single malformed entry
+        (non-numeric, ragged, or non-finite embedding) is skipped
+        rather than sinking the whole registry into a match-time
+        ``np.dot`` failure that would leave her blind to every face.
+        """
         if self._faces_file is None or not self._faces_file.exists():
             return
         try:
             with open(self._faces_file) as f:
                 data = json.load(f)
-            self._known_faces = {
-                name: [KnownFace(**face) for face in faces] for name, faces in data.items()
-            }
+            if not isinstance(data, dict):
+                return
+            self._known_faces = {}
+            for name, faces in data.items():
+                if not isinstance(name, str) or not isinstance(faces, list):
+                    continue
+                cleaned = []
+                for face in faces:
+                    if not isinstance(face, dict):
+                        continue
+                    emb = _clean_embedding(face.get("embedding"))
+                    if emb is None:
+                        continue
+                    try:
+                        registered_at = float(face.get("registered_at", 0.0))
+                    except (TypeError, ValueError):
+                        registered_at = 0.0
+                    cleaned.append(
+                        KnownFace(
+                            name=str(face.get("name", name)),
+                            embedding=emb,
+                            registered_at=registered_at,
+                        )
+                    )
+                if cleaned:
+                    self._known_faces[name] = cleaned
             logger.info(
                 f"Loaded {sum(len(v) for v in self._known_faces.values())} "
                 f"known face(s) for {len(self._known_faces)} person(s)"
@@ -539,28 +690,55 @@ class FaceRecognizer:
             logger.warning(f"Failed to save known faces: {e}")
 
     def _load_clusters(self) -> None:
-        """Load anonymous face clusters — the familiar strangers."""
+        """Load anonymous face clusters — the familiar strangers.
+
+        Same per-record validation as the named registry: unusable
+        embeddings are dropped, and a cluster left with none is
+        itself dropped — it could never match anything anyway.
+        """
         if self._clusters_file is None or not self._clusters_file.exists():
             return
         try:
             with open(self._clusters_file) as f:
                 data = json.load(f)
-            self._next_cluster_id = int(data.get("next_id", 1))
-            self._clusters = {
-                c["cluster_id"]: FaceCluster(
-                    cluster_id=c["cluster_id"],
-                    embeddings=c.get("embeddings", []),
-                    sightings=c.get("sightings", 0),
-                    first_seen=c.get("first_seen", time.time()),
-                    last_seen=c.get("last_seen", time.time()),
+            if not isinstance(data, dict):
+                return
+            try:
+                self._next_cluster_id = int(data.get("next_id", 1))
+            except (TypeError, ValueError):
+                self._next_cluster_id = 1
+            self._clusters = {}
+            for c in data.get("clusters", []):
+                if not isinstance(c, dict):
+                    continue
+                cid = c.get("cluster_id")
+                if not isinstance(cid, str):
+                    continue
+                embs = [
+                    e
+                    for e in (_clean_embedding(x) for x in c.get("embeddings", []))
+                    if e is not None
+                ]
+                if not embs:
+                    continue
+                try:
+                    sightings = int(c.get("sightings", 0))
+                    first_seen = float(c.get("first_seen", time.time()))
+                    last_seen = float(c.get("last_seen", time.time()))
+                except (TypeError, ValueError):
+                    continue
+                self._clusters[cid] = FaceCluster(
+                    cluster_id=cid,
+                    embeddings=embs,
+                    sightings=sightings,
+                    first_seen=first_seen,
+                    last_seen=last_seen,
                 )
-                for c in data.get("clusters", [])
-            }
             logger.info("Loaded %d anonymous face cluster(s)", len(self._clusters))
         except Exception as e:  # noqa: BLE001
             logger.warning(f"Failed to load face clusters: {e}")
 
-    def _save_clusters(self) -> None:
+    def _save_clusters(self, force: bool = False) -> None:
         """Persist anonymous clusters so a familiar stranger survives
         a restart — an unnamed person is still a person.
 
@@ -569,8 +747,18 @@ class FaceRecognizer:
         and pictures on screens — every persisted registry full of
         one-shot clusters is detector noise being promoted to people.
         A real person recurs within a session and reaches the second
-        sighting quickly."""
+        sighting quickly.
+
+        Routine resightings are debounced — the file is rewritten whole
+        and a familiar face is seen every look. ``force`` writes
+        immediately for the moments that must not be lost: a cluster
+        crossing the persistence threshold, a new id being minted
+        (ids are never reused), and identity folds.
+        """
         if self._clusters_file is None:
+            return
+        now = time.time()
+        if not force and now - self._last_clusters_save < _CLUSTER_SAVE_MIN_INTERVAL:
             return
         try:
             data = {
@@ -588,5 +776,6 @@ class FaceRecognizer:
                 ],
             }
             _write_json_atomically(self._clusters_file, data)
+            self._last_clusters_save = now
         except Exception as e:  # noqa: BLE001
             logger.warning(f"Failed to save face clusters: {e}")

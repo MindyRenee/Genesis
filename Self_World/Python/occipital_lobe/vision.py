@@ -204,6 +204,10 @@ class VisionScene:
     brightness: float = 0.0
     faces: list[str] = field(default_factory=list)
     n_unknown_faces: int = 0
+    # Faces matching an anonymous cluster — people she has seen
+    # before but never named. Distinct from strangers: "familiar"
+    # is recognition without identity.
+    n_familiar_faces: int = 0
     # Each entry: {"name": ..., "color": ... or "", "position": ...}
     objects: list[dict[str, str]] = field(default_factory=list)
     # V1/V2 gamma-bound proto-objects — pre-recognition assemblies the
@@ -264,6 +268,7 @@ class VisionScene:
             "color": self.dominant_color,
             "faces": list(self.faces),
             "n_unknown_faces": self.n_unknown_faces,
+            "n_familiar_faces": self.n_familiar_faces,
             "objects": [dict(o) for o in self.objects],
             "proto_objects": [dict(o) for o in self.proto_objects],
             "light_direction": self.light_direction,
@@ -299,9 +304,14 @@ class VisionScene:
     def memory_text(self) -> str:
         """Compact structural record for episodic memory — data, not speech."""
         parts = [f"scene | {self.light_level} {self.warmth} {self.dominant_color}".rstrip()]
-        if self.faces or self.n_unknown_faces:
+        if self.faces or self.n_unknown_faces or self.n_familiar_faces:
             named = ",".join(self.faces) or "none"
-            parts.append(f"faces: {named} (+{self.n_unknown_faces} unknown)")
+            bits = []
+            if self.n_familiar_faces:
+                bits.append(f"{self.n_familiar_faces} familiar")
+            if self.n_unknown_faces:
+                bits.append(f"{self.n_unknown_faces} unknown")
+            parts.append(f"faces: {named} (+{', '.join(bits)})")
         if self.objects:
             objs = ",".join(
                 f"{o['name']}({o['color'] or '-'})@{o['position']}" for o in self.objects
@@ -757,8 +767,16 @@ class Vision:
         Returns ``(names, unknown_count)``, exactly as the nerve path
         consumes it, and records the names so
         :meth:`last_faces_seen` reports them.
+
+        The anonymous-cluster pass runs read-only here — a face in a
+        photograph can match a familiar stranger but cannot mint
+        identities or accrue sightings for people who were never
+        actually in the room.
         """
-        return self._recognize_faces(rgb)
+        names, n_unknown, _n_familiar = self._recognize_faces(
+            rgb, learn_strangers=False
+        )
+        return names, n_unknown
 
     def last_faces_seen(self) -> list[str]:
         """Return the names of people it last saw (empty if none)."""
@@ -794,21 +812,28 @@ class Vision:
         object_colors = _object_colors(rgb, objects)
         return objects, object_colors
 
-    def _recognize_faces(self, rgb) -> tuple[list[str], int]:
+    def _recognize_faces(
+        self, rgb, learn_strangers: bool = True
+    ) -> tuple[list[str], int, int]:
         """Detect and identify faces (FFA).
 
-        Returns (face_names, n_unknown_faces).
+        Returns (face_names, n_unknown_faces, n_familiar_faces) —
+        familiar counts the anonymous-cluster matches: people she has
+        seen before but never named, which are not strangers.
         """
         face_names: list[str] = []
         n_unknown_faces = 0
+        n_familiar_faces = 0
         person_keys: list[str] = []
         recognizer = self._get_face_recognizer()
         if recognizer is not None:
             try:
-                faces = recognizer.detect_faces(rgb)
+                faces = recognizer.detect_faces(rgb, learn_strangers=learn_strangers)
                 for f in faces:
                     if f.name:
                         face_names.append(f.name)
+                    elif f.tier == "familiar":
+                        n_familiar_faces += 1
                     else:
                         n_unknown_faces += 1
                     # Every face carries a person key — named or the
@@ -820,7 +845,7 @@ class Vision:
                 logger.debug(f"vision._recognize_faces: {e!r}")
         self._last_faces = face_names
         self._last_person_keys = person_keys
-        return face_names, n_unknown_faces
+        return face_names, n_unknown_faces, n_familiar_faces
 
     # ── The look ───────────────────────────────────────────────────
 
@@ -1171,7 +1196,7 @@ class Vision:
         # orientation. (Un-mirroring the view is exact: the frame is
         # a pure axis flip.)
         faces_rgb = mirror_view(percept_rgb) if facing == "within" else percept_rgb
-        face_names, n_unknown_faces = self._recognize_faces(faces_rgb)
+        face_names, n_unknown_faces, n_familiar_faces = self._recognize_faces(faces_rgb)
 
         # ── MSTd (dorsal stream): two-view geometry of this look
         # against the last — self-motion, heading, parallax depth
@@ -1209,6 +1234,7 @@ class Vision:
             object_colors,
             face_names,
             n_unknown_faces,
+            n_familiar_faces,
             None,
             two_view,
             illum,
@@ -1870,6 +1896,7 @@ def _build_scene(
     object_colors: dict[str, str],
     face_names: list[str],
     n_unknown_faces: int,
+    n_familiar_faces: int = 0,
     field=None,
     two_view: TwoViewReport | None = None,
     illum=None,
@@ -1925,6 +1952,7 @@ def _build_scene(
         brightness=color_info.brightness,
         faces=list(face_names),
         n_unknown_faces=n_unknown_faces,
+        n_familiar_faces=n_familiar_faces,
         objects=obj_entries,
         light_direction=light_direction,
         illuminant="" if illum is None else illum.illuminant_name,

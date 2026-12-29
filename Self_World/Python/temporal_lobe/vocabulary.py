@@ -2249,6 +2249,7 @@ class Vocabulary:
         - "color": dominant color name
         - "faces": recognized names
         - "n_unknown_faces": unrecognized face count
+        - "n_familiar_faces": seen-before-but-unnamed face count
         - "objects": [{"name", "color", "position"}]
         - "light_direction": "left" / "right" / ""
         - "structured": high contour count (busy scene)
@@ -2319,21 +2320,32 @@ class Vocabulary:
             n_unknown = int(scene.get("n_unknown_faces", 0))
         except (TypeError, ValueError):
             n_unknown = 0
+        try:
+            n_familiar = int(scene.get("n_familiar_faces", 0))
+        except (TypeError, ValueError):
+            n_familiar = 0
 
-        # People — faces carry names; unknown faces count as strangers.
-        # Both can coexist: "with Alice and someone unfamiliar".
+        # People — faces carry names; familiar faces are people she has
+        # seen before but never named; unknown faces count as strangers.
+        # All three can coexist: "with Alice, someone she's seen before,
+        # and someone unfamiliar".
         named = [n.capitalize() for n in faces]
         named_phrase = ""
         if len(named) == 1:
             named_phrase = named[0]
         elif named:
             named_phrase = f"{', '.join(named[:-1])} and {named[-1]}"
+        familiar_phrase = ""
+        if n_familiar == 1:
+            familiar_phrase = "someone she's seen before"
+        elif n_familiar > 1:
+            familiar_phrase = f"{n_familiar} people she's seen before"
         unknown_phrase = ""
         if n_unknown == 1:
             unknown_phrase = "someone unfamiliar"
         elif n_unknown > 1:
             unknown_phrase = f"{n_unknown} unfamiliar people"
-        both = [p for p in (named_phrase, unknown_phrase) if p]
+        both = [p for p in (named_phrase, familiar_phrase, unknown_phrase) if p]
         people = f" with {' and '.join(both)}" if both else ""
 
         objects_clause = self._vision_objects_clause(objects)

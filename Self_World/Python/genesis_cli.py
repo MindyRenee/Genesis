@@ -1649,13 +1649,23 @@ def _cmd_register_face(mind: Mind, rest: str) -> str:
         )
         return f"\n  genesis> {result}\n"
 
-    # Convert to RGB if needed
-    if frame.ndim == 3 and frame.shape[2] != 3:
+    # Convert to RGB if needed — same contract as vision.see(): the
+    # nerve publishes (H,W,3) RGB or (H,W,2) packed YUYV. Anything
+    # else is not a scene and must be refused, not misparsed into a
+    # garbage embedding.
+    if frame.ndim == 3 and frame.shape[2] == 3:
+        rgb = frame
+    elif frame.ndim == 3 and frame.shape[2] == 2:
         from Self_World.Python.occipital_lobe.vision import yuyv_to_rgb
 
         rgb = yuyv_to_rgb(frame)
     else:
-        rgb = frame
+        result = mind._render_self_report(
+            "cannot use this frame format, need a live camera look",
+            confidence=0.3,
+            metadata={"bad_frame_format": True},
+        )
+        return f"\n  genesis> {result}\n"
 
     success = recognizer.register_face(name, rgb)
     if success:
@@ -1666,7 +1676,7 @@ def _cmd_register_face(mind: Mind, rest: str) -> str:
         )
     else:
         result = mind._render_self_report(
-            "could not find a face in the frame, need better lighting and positioning",
+            "could not register — need one clear face, not already known under another name",
             confidence=0.4,
             metadata={"no_face_found": True},
         )

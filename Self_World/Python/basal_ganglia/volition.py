@@ -1257,6 +1257,7 @@ class VolitionMixin:
                     scene.salience >= 0.7
                     or bool(scene.faces)
                     or scene.n_unknown_faces > 0
+                    or scene.n_familiar_faces > 0
                     or bool(scene.objects)
                     or scene.movers > 0
                     or scene.view_motion not in ("", "still")
