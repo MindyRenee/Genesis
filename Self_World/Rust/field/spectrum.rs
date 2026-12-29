@@ -261,8 +261,7 @@ impl FieldSpectrum {
                 // holding upper-chart state crosses by
                 // `pole_transition` first, so the mean never mixes
                 // the two charts' frames.
-                let Ok(state) =
-                    super::canonical_lower(&fiber.manifold, &layer.state, layer.chart)
+                let Ok(state) = super::canonical_lower(&fiber.manifold, &layer.state, layer.chart)
                 else {
                     continue;
                 };
@@ -295,8 +294,7 @@ impl FieldSpectrum {
         let mut tension = 0.0;
         for fiber in &field.fibers {
             if let Some(layer) = fiber.layers.first() {
-                let Ok(state) =
-                    super::canonical_lower(&fiber.manifold, &layer.state, layer.chart)
+                let Ok(state) = super::canonical_lower(&fiber.manifold, &layer.state, layer.chart)
                 else {
                     continue;
                 };

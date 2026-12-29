@@ -1727,10 +1727,8 @@ impl GlobalField {
         }
         for (i, correction, states_for_fiber) in staged {
             let manifold = self.fibers[i].manifold.clone();
-            for (layer, (next, chart, kick, canonical)) in self.fibers[i]
-                .layers
-                .iter_mut()
-                .zip(states_for_fiber)
+            for (layer, (next, chart, kick, canonical)) in
+                self.fibers[i].layers.iter_mut().zip(states_for_fiber)
             {
                 if dt > 0.0 {
                     let gain = signed_gain.abs();

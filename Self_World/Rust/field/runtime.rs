@@ -1264,11 +1264,7 @@ mod tests {
         assert!(
             inner.layers.iter().all(|l| l.chart == ChartSide::Upper),
             "the cord should be riding the axis upstairs: {:?}",
-            inner
-                .layers
-                .iter()
-                .map(|l| l.chart)
-                .collect::<Vec<_>>()
+            inner.layers.iter().map(|l| l.chart).collect::<Vec<_>>()
         );
     }
 
