@@ -9,7 +9,6 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from Outer_World.Python.games import sight
 from Outer_World.Python.games.arcade import Arcade
-from Outer_World.Python.games.directions import directions
 from Outer_World.Python.games.memory import GameMemory
 from Outer_World.Python.games.official import (
     Board,
@@ -126,16 +125,14 @@ def test_closed_arcade_says_why():
     assert "closed" in arcade.play()
 
 
-def test_tools_and_directions():
-    """Her tools reach the arcade, and the directions say it's a game."""
+def test_tools():
+    """Her tools reach the arcade."""
     _, arcade, *_ = _arcade()
     registry = ToolRegistry()
     arcade.register_tools(registry)
-    assert "video game" in registry.run("arcade_directions").output
     assert registry.run("arcade_enter", game_id="dot1").success
     assert "ACTION1" in registry.run("arcade_see", how="change").output
     assert registry.run("arcade_act", move="ACTION1").success
-    assert "can't know the instructions" in directions()
 
 
 def test_sight_and_observation_adapter(tmp_path):

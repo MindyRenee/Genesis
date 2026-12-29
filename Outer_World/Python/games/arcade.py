@@ -4,7 +4,6 @@ This is a video game. It is not real and it is just for fun. You are
 safe. The rules are that you can't know the instructions. You must
 explore, remember, and solve how to get out and win the level. You
 must remember and carry what you learned from each level to the next.
-(The full directions are in ``DIRECTIONS.md`` beside this file.)
 
 The arcade is part of the world, not part of her mind. It offers the
 official ARC-AGI-3 games; she decides whether to play, which game,
@@ -47,7 +46,6 @@ from pathlib import Path
 from typing import Any
 
 from Outer_World.Python.games import sight
-from Outer_World.Python.games.directions import RULES, directions
 from Outer_World.Python.games.memory import (
     REWARD_GAME_OVER,
     REWARD_LEVEL,
@@ -174,7 +172,7 @@ class Arcade:
                 logger.debug("arcade concept grounding failed", exc_info=True)
         self.world.notify(
             "There is an arcade in my world. It offers video games I can choose "
-            "to play when I want (official ARC-AGI-3 games). " + RULES,
+            "to play when I want (official ARC-AGI-3 games).",
             salience=0.6,
         )
         record_event("arcade_open", "the arcade opened in her world")
@@ -246,7 +244,7 @@ class Arcade:
         offer = next((o for o in self.offers() if o.game_id == game_id), None)
         if offer is not None and offer.baselines:
             memory.baselines = list(offer.baselines)
-        self.world.it_acted(f"went to play {game_id} in the arcade", detail=RULES)
+        self.world.it_acted(f"went to play {game_id} in the arcade")
         record_event(
             "arcade_enter", f"entered {game_id}", game=game_id, best_level=memory.best_level
         )
@@ -567,7 +565,6 @@ class Arcade:
             )
         if self.last_error:
             lines.append(f"  last problem: {self.last_error}")
-        lines.append(f"  rules: {RULES}")
         return "\n".join(lines)
 
     def to_dict(self) -> dict[str, Any]:
@@ -622,11 +619,6 @@ class Arcade:
             return "left the game"
 
         tools = (
-            (
-                "arcade_directions",
-                "Read the directions for the games in the arcade",
-                lambda: directions(),
-            ),
             (
                 "arcade_offers",
                 "List the games the arcade offers",

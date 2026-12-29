@@ -117,7 +117,6 @@ _TOOL_SCOPES: dict[str, frozenset[str]] = {
     "studio_clear": frozenset({"any"}),
     "studio_presets": frozenset({"any"}),
     "studio_done": frozenset({"any"}),
-    "arcade_directions": frozenset({"any"}),
     "arcade_offers": frozenset({"any"}),
     "arcade_enter": frozenset({"any"}),
     "arcade_see": frozenset({"any"}),
