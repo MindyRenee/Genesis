@@ -81,7 +81,6 @@ shared_memory = "*"
 syn = { version = "*", features = ["full", "parsing", "printing", "visit"] }
 v4l = "0.14"
 jpeg-decoder = "*"
-reqwest = "0.13.5"
 
 [profile.release]
 opt-level = 3
