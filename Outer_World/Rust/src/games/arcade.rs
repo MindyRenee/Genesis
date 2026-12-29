@@ -17,11 +17,12 @@ use crate::games::memory::{
 };
 use crate::games::sight::{Grid, see_change, see_objects, signature};
 
-/// The pointing action — the game's mouse click, hit-tested against
-/// sprite bounding boxes.
+/// The pointing action — the game's mouse click at (x, y), x the
+/// column and y the row, both 0–63. The official docs say an agent
+/// must discover which grid positions are meaningful by interacting.
 pub const POINTING_ACTION: &str = "ACTION6";
-/// A shape covering more than this fraction of the board is the
-/// backdrop — clicking it does nothing in every game.
+/// A shape covering more than this fraction of the board is treated
+/// as the backdrop — Genesis's own heuristic, not a game rule.
 pub const BACKDROP_COVER: f64 = 0.5;
 
 /// One game the arcade can offer: its id and its public title.
@@ -58,10 +59,14 @@ impl Board {
 }
 
 /// `Arcade.moves` — the moves this board allows: plain actions, and
-/// pointing at things. Every parsed object is offered, not just the
-/// largest few; only the dominant single-color field (the backdrop)
-/// is skipped.
+/// pointing at things. A game in GAME_OVER can only resume through
+/// RESET, so RESET is the only move offered then. Otherwise please
+/// every numbered action, plus each parsed object's centre as a
+/// click target, skipping the dominant single-color backdrop field.
 pub fn moves(board: &Board) -> Vec<String> {
+    if board.over() {
+        return vec!["RESET".to_string()];
+    }
     let mut options: Vec<String> = board
         .actions
         .iter()

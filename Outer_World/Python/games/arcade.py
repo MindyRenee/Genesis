@@ -76,14 +76,14 @@ logger = logging.getLogger(__name__)
 #: Seconds before the list of offered games is fetched again.
 OFFER_REFRESH_S = 600.0
 #: Moves in one bout of play before she steps back and lets other urges in.
-#: Level-1 human baselines run 7–78 actions across the shelf, and the
-#: scorecard's budget is five times par — a bout has to be deep enough
-#: for a level to be reachable at all.
+#: Level-1 human baselines run 7–78 actions across the shelf, and a level
+#: score is (baseline / actions)² capped at 1.15 — a bout has to be deep
+#: enough for a level to be reachable at all.
 BOUT_MOVES = 150
-#: Fraction of the board one shape may cover before it counts as the
-#: backdrop rather than a clickable thing. The official games hit-test
-#: clicks against sprite bounding boxes, and a sprite can be large —
-#: but the dominant single-color field is the background, not a target.
+#: Fraction of the board one shape may cover before Genesis treats it as
+#: the backdrop rather than a clickable thing. The official docs say an
+#: agent must discover which grid positions are meaningful by trying
+#: them; this filter is Genesis's own heuristic, not a game rule.
 BACKDROP_COVER = 0.5
 
 
@@ -284,13 +284,19 @@ class Arcade:
     def moves(self, board: Board) -> list[str]:
         """The moves this board allows: plain actions, and pointing at things.
 
-        ACTION6 is the game's mouse click — the official docs describe it
-        as "click/tap at (x,y)", and the games hit-test it against sprite
-        bounding boxes, so pointing at an object's centre always lands
-        inside it. Every parsed object is offered, not just the largest
-        few; only the dominant single-color field (the backdrop) is
-        skipped, since clicking it does nothing in every game.
+        RESET is always available and is not part of the action space. A
+        game in GAME_OVER can only resume through RESET, so RESET is the
+        only move offered then. Otherwise the move list holds every
+        numbered action the game exposes.
+
+        ACTION6 is the game's mouse click at (x, y), with x as the column
+        and y as the row, both 0–63. The official docs say the agent must
+        discover which grid positions are meaningful by interacting. As
+        a heuristic Genesis offers each parsed object's centre as a
+        click target, skipping the dominant single-color field.
         """
+        if board.over:
+            return ["RESET"]
         options = [a for a in board.actions if a not in ("RESET", POINTING_ACTION)]
         if POINTING_ACTION in board.actions:
             area = len(board.grid) * len(board.grid[0]) if board.grid else 1

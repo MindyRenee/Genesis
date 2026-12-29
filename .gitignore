@@ -34,6 +34,9 @@ id_rsa*
 *-spore/
 *-spore
 core_state*
+# The runtime state file is private, but the Rust module of the same
+# name is source code and must stay tracked.
+!Self_World/Rust/state/core_state.rs
 *.sock
 *.pid
 

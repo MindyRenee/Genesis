@@ -90,10 +90,12 @@ and
 is coordinate-based; Genesis selects a detected shape and passes its
 coordinates to the toolkit as
 .IR ACTION6@row,col .
-Coordinates must be within the toolkit's 64-by-64 action coordinate
-range. Every parsed object is offered as a pointing target except
-the dominant single-color backdrop field, which clicking never
-affects.
+Coordinates are 0 to 63 on each axis, with x as the column and y as
+the row. RESET is always available and is not part of the action
+space; after GAME_OVER, play resumes only through RESET. The official
+docs say an agent must discover which clicks matter by interacting.
+Genesis's own heuristic offers each parsed object's centre as a
+pointing target, except the dominant single-color backdrop field.
 .PP
 Game observations may contain multiple frames, the current state,
 available actions, completed-level count, and total win-level count.

@@ -16,8 +16,10 @@ types behind two plain things the arcade can hold:
 The mode comes from ``GENESIS_ARC_MODE``: ``normal`` (default —
 download each game once into ``environments_dir`` and run it locally),
 ``online`` (every move on the official server, counting on the
-official scorecard), or ``offline`` (only games already downloaded —
-no network at all).
+official scorecard), ``offline`` (only games already downloaded —
+no network at all), or ``competition`` (the online server with the
+official competition restrictions: only level resets, one ``make()``
+per game, one scorecard, and no in-flight scorecard reads).
 """
 
 from __future__ import annotations
@@ -29,6 +31,8 @@ from typing import Any
 
 logger = logging.getLogger(__name__)
 
+#: The modes the official toolkit supports (``OperationMode`` values).
+MODE_NAMES = ("normal", "online", "offline", "competition")
 #: Action names the official games use. ACTION6 takes a cell (x, y).
 ACTION_NAMES = (
     "RESET",
@@ -53,8 +57,9 @@ class GameOffer:
     """One game the arcade can offer: its id and its public title.
 
     ``baselines`` is the published per-level human action count — the
-    par the official scorecard scores against. Empty when unknown
-    (games not yet downloaded carry no local metadata).
+    par the official scorecard scores against. Empty when unknown.
+    Non-positive entries (the toolkit uses -1 for "no baseline") are
+    dropped, so every kept value is a real baseline.
     """
 
     game_id: str
@@ -87,6 +92,19 @@ class Board:
     def over(self) -> bool:
         """True when the game ended badly; RESET recovers."""
         return self.state == "GAME_OVER"
+
+
+def _positive_baselines(values: Any) -> tuple[int, ...]:
+    """Keep the real human baselines; drop the toolkit's -1 sentinel."""
+    out: list[int] = []
+    for value in values or ():
+        try:
+            number = int(value)
+        except (TypeError, ValueError):
+            continue
+        if number > 0:
+            out.append(number)
+    return tuple(out)
 
 
 def _grid_of(frame: Any) -> list[list[int]]:
@@ -130,7 +148,11 @@ class GameSession:
         self.board: Board | None = None
 
     def reset(self) -> Board | None:
-        """Start (or restart) the current level and return the board."""
+        """Send RESET and return the board.
+
+        RESET initializes play or retries the current level. After
+        GAME_OVER, play can only resume through a reset.
+        """
         self.board = board_from_observation(self._environment.reset(), self.game_id)
         return self.board
 
@@ -152,6 +174,9 @@ class GameSession:
         name = action.upper()
         if name not in ACTION_NAMES:
             raise ValueError(f"unknown action {action!r}")
+        if name == "RESET":
+            # RESET goes through the toolkit's reset(), as the docs show.
+            return self.reset()
         data = None
         if name == POINTING_ACTION:
             if x is None or y is None or not (0 <= x < BOARD_SIZE and 0 <= y < BOARD_SIZE):
@@ -186,7 +211,8 @@ class OfficialGames:
         recordings_dir: str | None = None,
     ) -> None:
         """Remember the mode; nothing is contacted until asked."""
-        self.mode = (mode or os.environ.get("GENESIS_ARC_MODE") or "normal").lower()
+        chosen = (mode or os.environ.get("GENESIS_ARC_MODE") or "normal").lower()
+        self.mode = chosen
         self._factory = arcade_factory
         self._environments_dir = environments_dir
         self._recordings_dir = recordings_dir
@@ -201,6 +227,10 @@ class OfficialGames:
         """Build the toolkit ``Arcade`` once, quietly."""
         if self._arcade is not None:
             return self._arcade
+        if self.mode not in MODE_NAMES:
+            raise GamesUnavailable(
+                f"unknown arcade mode {self.mode!r} (use one of {', '.join(MODE_NAMES)})"
+            )
         if self._factory is not None:
             self._arcade = self._factory()
             return self._arcade
@@ -227,7 +257,7 @@ class OfficialGames:
         return self._arcade
 
     def offers(self) -> list[GameOffer]:
-        """List the games the official API offers right now."""
+        """List the games the toolkit offers in the current mode."""
         try:
             environments = self._toolkit().get_environments()
         except GamesUnavailable:
@@ -238,40 +268,21 @@ class OfficialGames:
             GameOffer(
                 str(e.game_id),
                 str(getattr(e, "title", "") or ""),
-                self._baselines_of(str(e.game_id)),
+                _positive_baselines(getattr(e, "baseline_actions", None)),
             )
             for e in environments
         ]
 
-    def _baselines_of(self, game_id: str) -> tuple[int, ...]:
-        """Read a downloaded game's human baselines from its metadata.
-
-        Each game lands under ``environments_dir/<prefix>/<hash>/`` with
-        a ``metadata.json`` holding ``baseline_actions`` — the same list
-        the scorecard scores efficiency against. Missing files just
-        mean the game is not downloaded yet (or has no published par).
-        """
-        if not self._environments_dir or "-" not in game_id:
-            return ()
-        import json
-        from pathlib import Path
-
-        prefix, _, hashed = game_id.partition("-")
-        path = Path(self._environments_dir) / prefix / hashed / "metadata.json"
-        try:
-            data = json.loads(path.read_text())
-            return tuple(int(b) for b in data.get("baseline_actions") or ())
-        except (OSError, ValueError, TypeError):
-            return ()
-
     def scorecard(self) -> dict[str, Any] | None:
-        """The local scorecard's standing, once play has opened one.
+        """The scorecard's standing, once play has opened one.
 
         In ``normal``/``offline`` mode the toolkit scores runs locally
-        against each game's published baselines — the same RHAE formula
-        the official server uses — so the number is real even though
-        nothing is submitted. Returns ``None`` before the first
-        ``make()`` (no card exists yet).
+        with the RHAE formula, using each game's published baselines.
+        That card covers only the games played here: the official docs
+        say a local card is not a full-dataset benchmark score and
+        cannot be shared. In ``competition`` mode reading an in-flight
+        scorecard is not allowed, so this returns ``None``. Returns
+        ``None`` before the first ``make()`` (no card exists yet).
         """
         if self._arcade is None:
             return None
