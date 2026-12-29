@@ -1332,8 +1332,10 @@ pub type CouplingMatrix = [[f32; NEUROCHEMICAL_COUNT]; NEUROCHEMICAL_COUNT];
 ///   SRT/NE/EPI→CORT stay 0: their HPA effects act upstream through
 ///   CRH→ACTH and are already represented in the CRH row.
 /// - **Peptides (OXY, END, VP) interact weakly-to-strongly by
-///   mechanism** — CRH→END (+0.20) is the defining β-endorphin
-///   secretagogue; GLU→OXY (+0.20) is the milk-ejection burst drive.
+///   mechanism** — GLU→OXY (+0.20) is the milk-ejection burst drive;
+///   VP→END (+0.10) potentiates the CRH effect on β-END. CRH→END stays
+///   0: the CRH→β-END secretagogue pathway is owned by the
+///   maturation-gated POMC/ACTH co-release drive.
 /// - **BDNF is supported by monoamines and activity** (GLU +0.15
 ///   canonical, SRT/NE/DA/ACh +0.10) **and suppressed by cortisol**
 ///   (-0.20, the strongest negative trophic coupling).
@@ -1673,10 +1675,13 @@ pub const DEFAULT_COUPLING_MATRIX: CouplingMatrix = [
         0.00, 0.00, 0.00, 0.00,
     ],
     // END →  how others affect endorphin
-    // CRH→END (+0.20): CRH is the primary secretagogue for pituitary/
-    //   hypothalamic β-END — dose-dependent sustained release (Margioris
-    //   et al., Neuroendocrinology 1992) (was 0 — biggest END addition;
-    //   complements the ACTH→POMC drive already modeled).
+    // CRH→END (0.00): CRH is the primary secretagogue for β-END, but
+    //   that pathway is already owned by the maturation-gated
+    //   POMC→ACTH→β-END co-release drive (ENDORPHIN_POMC_DRIVE *
+    //   acth_level). A direct matrix entry would double-count and —
+    //   because coupling is not maturation-gated — would let CRH raise
+    //   endorphin during the SHRP, defeating the pituitary gate
+    //   (tests/circulating_hormones.rs::endorphin_co_released_with_acth).
     // SRT→END (+0.10): 5-HT stimulates β-END release.
     // OXY→END (+0.10): oxytocin stimulates β-END release.
     // VP→END (+0.10): AVP potently stimulates hypothalamic/pituitary
@@ -1711,7 +1716,7 @@ pub const DEFAULT_COUPLING_MATRIX: CouplingMatrix = [
     //   matrix skips i==j — not representable here.
     [
         -0.10, 0.10, 0.05, 0.00, -0.10, 0.05, -0.10, 0.10, 0.00, 0.05, 0.00, 0.05, 0.05, 0.10,
-        0.20, 0.00, 0.00, 0.00,
+        0.00, 0.00, 0.00, 0.00,
     ],
     // HIST → how others affect histamine
     // OX→HIST (+0.20): direct OX2R excitation of TMN is the canonical

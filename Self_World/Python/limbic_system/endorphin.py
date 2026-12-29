@@ -88,10 +88,11 @@ HIST, ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
     VP   -> END : +0.10  (AVP potently stimulates hypothalamic/pituitary β-END
                           release; required for the full CRH effect (Burns et
                           al., Endocrinology 1989).)
-    CRH  -> END : +0.20  (CRH is the primary secretagogue for
-                          pituitary/hypothalamic β-END — dose-dependent
-                          sustained release (Margioris et al.,
-                          Neuroendocrinology 1992).)
+    CRH  -> END : +0.00  (CRH is the primary secretagogue for β-END,
+                          but that pathway is owned by the
+                          maturation-gated POMC→ACTH→β-END co-release
+                          drive — a direct matrix entry would bypass
+                          the SHRP pituitary gate.)
     OX   -> END : +0.00  (no documented direct coupling.)
     EPI  -> END : +0.00  (no documented direct coupling.)
     MEL  -> END : +0.00  (no documented direct coupling.)

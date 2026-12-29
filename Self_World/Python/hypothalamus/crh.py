@@ -120,10 +120,11 @@ HIST, ADN, BDNF, ECB, VP, CRH, OX, EPI, MEL
                           release (CeA; Silberman lab).)
     CRH  -> CORT: +0.00  (no documented direct effect — CRH row owns the axis.)
     CRH  -> OXY : +0.00  (no documented direct coupling.)
-    CRH  -> END : +0.20  (CRH is the primary secretagogue for
-                          pituitary/hypothalamic β-END — dose-dependent
-                          sustained release (Margioris et al.,
-                          Neuroendocrinology 1992).)
+    CRH  -> END : +0.00  (CRH is the primary secretagogue for β-END,
+                          but that pathway is owned by the
+                          maturation-gated POMC→ACTH→β-END co-release
+                          drive — a direct matrix entry would bypass
+                          the SHRP pituitary gate.)
     CRH  -> HIST: +0.05  (stress/CRH raises brain histamine release —
                           weak-moderate.)
     CRH  -> ADN : +0.00  (level owned by the dedicated sleep-pressure
