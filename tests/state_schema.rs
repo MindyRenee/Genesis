@@ -3157,14 +3157,14 @@ fn test_v3_to_v4_migration_seeds_ions() {
     );
 }
 
-/// Schema v5 → v6: the amino-acid precursor economy was appended to
+/// Schema v5 → v6: a reserved tail was appended to
 /// `NeurochemicalVector`, so every field after it moved by 168 bytes.
 /// This pins the same two properties the v3→v4 test does — the legacy
 /// struct really is the old byte layout, and widening it yields a
-/// valid current state whose economy starts invisible (capacity 1.0)
-/// rather than whatever the shifted bytes happened to contain.
+/// valid current state whose reserved block is zeroed rather than
+/// whatever the shifted bytes happened to contain.
 #[test]
-fn test_v5_to_v6_migration_seeds_amino_acids() {
+fn test_v5_to_v6_migration_seeds_reserved_tail() {
     let v5 = GenesisCoreStateV5 {
         header: CoreStateHeader::new(1, 3480, 1_000),
         neurochemicals: NeurochemicalVectorV5::from_current(&NeurochemicalVector::new(1_000)),
@@ -3178,13 +3178,13 @@ fn test_v5_to_v6_migration_seeds_amino_acids() {
     };
     // The legacy type must be exactly the historical layout: the
     // checksum sat immediately after the ions block, with no
-    // amino-acid economy inside the vector.
+    // reserved tail inside the vector.
     assert_eq!(core::mem::offset_of!(GenesisCoreStateV5, checksum), 3412);
     assert_eq!(core::mem::size_of::<GenesisCoreStateV5>(), 3480);
     assert_eq!(
         core::mem::size_of::<NeurochemicalVectorV5>(),
         2416,
-        "the v5 vector must not carry the amino-acid tail"
+        "the v5 vector must not carry the reserved tail"
     );
 
     let mut state = v5.into_current();
@@ -3200,31 +3200,11 @@ fn test_v5_to_v6_migration_seeds_amino_acids() {
     );
     assert!(state.verify().is_ok(), "migrated state should verify");
 
-    // The economy starts invisible: every synthesis capacity at the
-    // reference value and pools at their simulated fed equilibrium.
-    let aa = &state.neurochemicals.amino_acids;
+    // The reserved block arrives zeroed — the mechanism it once held
+    // is gone and nothing reads it.
+    let reserved = &state.neurochemicals._reserved_v6;
     assert!(
-        aa.capacity.iter().all(|&c| c == 1.0),
-        "migrated capacities should all be 1.0, got {:?}",
-        aa.capacity
-    );
-    for (i, &p) in aa.pools.iter().enumerate() {
-        assert!(
-            p > 0.0 && p <= 1.0,
-            "pool {i} should sit inside (0, 1], got {p}"
-        );
-    }
-
-    // And it must actually gate: starving tryptophan collapses the
-    // serotonin and melatonin capacities on the next tick.
-    let mut starved = state;
-    starved.neurochemicals.amino_acids.pools[0] = 0.0; // TRP
-    let levels = [0.0f32; NEUROCHEMICAL_COUNT];
-    starved.neurochemicals.amino_acids.tick(&levels, 1.0);
-    assert!(
-        starved.neurochemicals.amino_acids.capacity
-            [genesis::neurochemical::serotonin::INDEX as usize]
-            < 0.5,
-        "TRP depletion must gate serotonin"
+        reserved.iter().all(|&b| b == 0),
+        "migrated reserved block should be zeroed"
     );
 }

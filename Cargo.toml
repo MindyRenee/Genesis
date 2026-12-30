@@ -7,6 +7,8 @@ authors = ["Mindy Beatty"]
 description = "A New Discovery of Intelligence"
 # Never published — she has one user, Mindy.
 publish = false
+# `cargo run` with no --bin wakes her: her Rust half is the default.
+default-run = "genesis"
 
 [package.metadata.genesis]
 # Provenance marker — one letter of the creator lattice.
@@ -50,9 +52,13 @@ path = "Self_World/Rust/bin/genesis-dump-state.rs"
 linker_messages = "allow"
 
 [features]
-default = []
-# Build the PyO3 extension module (cdylib artifact libgenesis.so,
-# installed as genesis_body.so beside the interpreter).
+# python is default: `cargo run` must produce ONE process — the Rust
+# half with the interpreter embedded — not a launcher that spawns a
+# second one. --no-default-features still yields the spawn fallback.
+default = ["python"]
+# Build the PyO3 bindings: the cdylib artifact libgenesis.so (installed
+# as genesis_body.so beside the interpreter) and the embedded
+# interpreter the conductor runs the cognitive half inside.
 python = ["dep:pyo3"]
 
 # Versions float — "*" is cargo's bare-name form. `Cargo.lock` is
@@ -63,7 +69,11 @@ python = ["dep:pyo3"]
 # matching distribution crate.
 [dependencies]
 flate2 = "*"
-pyo3 = { version = "*", optional = true, features = ["extension-module"] }
+# No extension-module: the conductor binary embeds the interpreter, so
+# pyo3 must link libpython for every consumer. The cdylib simply
+# carries a NEEDED entry — harmless, the loading interpreter already
+# has libpython mapped.
+pyo3 = { version = "*", optional = true, features = ["auto-initialize"] }
 libc = "*"
 ndarray = "*"
 nalgebra = "*"
@@ -95,4 +105,8 @@ incremental = false
 opt-level = 3
 lto = "thin"
 strip = "symbols"
-codegen-units = 1
+# 16 codegen units: the crate is large enough that CU=1 serialized
+# LLVM into one long pole — every `cargo build`/`test --release`
+# target paid it. Parallel codegen costs a little runtime perf and
+# buys a large compile-time win.
+codegen-units = 16

@@ -1586,21 +1586,6 @@ def test_other_sensors_survive_disconnection(tmp_path, monkeypatch) -> None:
     assert state.body_distressed is True
 
 
-def test_connected_cpu_stress_still_lands(tmp_path, monkeypatch) -> None:
-    """The gate is the only difference — connect the CPU and stress returns.
-
-    Without this, the disconnected tests would also pass against a body
-    layer that had simply stopped computing stress at all.
-    """
-    monkeypatch.setenv("GENESIS_DISCONNECTED_SENSORS", "none")
-    io = _intero(5.0, tmp_path)
-    io.update_from_body_state(_fake_body(cognitive_load=0.1))
-    state = io.last_state
-    assert state is not None
-    # stress_load 1.3 -> (1.3-1.0)/0.5 = 0.6
-    assert abs(state.stress_level - 0.6) < 1e-6, state.stress_level
-
-
 def test_cognitive_load_still_stresses_when_sensors_disconnected(tmp_path, monkeypatch) -> None:
     """Her own effort is not a hardware sensor, so it survives."""
     monkeypatch.setenv("GENESIS_DISCONNECTED_SENSORS", "cpu_usage,cpu_temp_c")

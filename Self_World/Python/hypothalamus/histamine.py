@@ -140,13 +140,12 @@ SPECIAL DYNAMICS
 
 Wake-dependence:
     Histamine's level is network-driven — each tick it relaxes
-    toward ``HIST_FROM_LC * wake_excess * amino_acid_capacity``,
+    toward ``HIST_FROM_LC * wake_excess``,
     where wake_excess = clamp((lc - LC_SLEEP_FLOOR) /
     (LC_WAKE - LC_SLEEP_FLOOR), 0, 1) normalizes LC firing to its
     wake band (LC_SLEEP_FLOOR = 0.15, LC_WAKE = 0.963) — the LC
     wake population's histaminergic tone, near-silent in NREM and
-    REM, ~0.31 while waking, and scaled by the histidine economy
-    (latent — pools held at fed equilibrium; capacity ≈ 1.0).
+    REM, ~0.31 while waking.
     When orexin falls below baseline the LC wake side itself
     weakens in sleep_network.rs, so histamine's release target
     drops with it — the stabilizer loss propagates through the

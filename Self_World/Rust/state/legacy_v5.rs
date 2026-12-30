@@ -3,9 +3,9 @@
 //!
 //! This module exists solely for **migration**: `MmapState::open`
 //! decodes a v5 file through this `#[repr(C)]` type, then converts it
-//! into the current [`GenesisCoreState`]. Schema v6 appended the
-//! amino-acid precursor economy to [`NeurochemicalVector`], growing it
-//! by 164 bytes and shifting every later field, so a v5 file cannot be
+//! into the current [`GenesisCoreState`]. Schema v6 appended a
+//! reserved tail to [`NeurochemicalVector`], growing it by 164 bytes
+//! and shifting every later field, so a v5 file cannot be
 //! reinterpreted in place.
 //!
 //! [`NeurochemicalVectorV5`] is also the vector layout shared by the
@@ -16,7 +16,6 @@
 //! DO NOT modify these types: they are a byte-exact description of a
 //! historical format. The compile-time assertions below pin the sizes.
 
-use super::amino_acids::AminoAcidState;
 use super::core_state::GenesisCoreState;
 use super::header::CoreStateHeader;
 use super::inference::InferenceSignals;
@@ -30,7 +29,7 @@ use super::sleep_network;
 use super::zones::ActiveZones;
 
 /// The v5 `NeurochemicalVector` (2416 bytes) — identical to the
-/// current vector minus the trailing [`AminoAcidState`].
+/// current vector minus the trailing reserved block.
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
 pub struct NeurochemicalVectorV5 {
@@ -68,7 +67,7 @@ pub struct NeurochemicalVectorV5 {
 
 impl NeurochemicalVectorV5 {
     /// Snapshot the v5-relevant fields of a current vector — drops the
-    /// amino-acid economy. Used by tests that need to construct a
+    /// reserved tail. Used by tests that need to construct a
     /// legacy-layout state.
     pub fn from_current(v: &NeurochemicalVector) -> Self {
         Self {
@@ -90,11 +89,8 @@ impl NeurochemicalVectorV5 {
         }
     }
 
-    /// Widen a v5 vector to the current layout. The amino-acid
-    /// precursor economy did not exist in v5, so it starts at its
-    /// construction initial conditions — the pools at their simulated
-    /// steady state and every synthesis capacity at 1.0 (the economy
-    /// is invisible until a precursor actually runs short).
+    /// Widen a v5 vector to the current layout. The reserved tail did
+    /// not exist in v5, so it is zeroed on the way across.
     pub fn into_current(self) -> NeurochemicalVector {
         NeurochemicalVector {
             chemicals: self.chemicals,
@@ -112,7 +108,7 @@ impl NeurochemicalVectorV5 {
             emergent_phase: self.emergent_phase,
             active_region: self.active_region,
             _pad: self._pad,
-            amino_acids: AminoAcidState::new(),
+            _reserved_v6: [0; 164],
             _pad_tail: [0; 4],
         }
     }
@@ -145,8 +141,8 @@ pub struct GenesisCoreStateV5 {
 impl GenesisCoreStateV5 {
     /// Widen a v5 state to the current layout. Every field carries
     /// across unchanged except the neurochemical vector, which gains
-    /// the amino-acid precursor economy at its tail. Migration
-    /// recomputes the checksum afterwards.
+    /// the zeroed reserved tail. Migration recomputes the checksum
+    /// afterwards.
     pub fn into_current(self) -> GenesisCoreState {
         GenesisCoreState {
             header: self.header,
@@ -211,7 +207,7 @@ mod tests {
             _pad: [0; 2],
         }
         .into_current();
-        assert!(current.amino_acids.capacity.iter().all(|&c| c == 1.0));
+        assert!(current._reserved_v6.iter().all(|&b| b == 0));
         // 2584, not 2416 + 164: the vector is 8-byte aligned (the
         // chemicals carry u64 timestamps) so it tail-pads by 4.
         assert_eq!(core::mem::size_of::<NeurochemicalVector>(), 2584);

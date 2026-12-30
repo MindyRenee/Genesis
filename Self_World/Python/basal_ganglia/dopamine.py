@@ -214,13 +214,7 @@ Homeostatic force (with autoreceptor nonlinearity):
     nonlinear_factor = 1 + AUTORECEPTOR_GAIN * excess^2
     homeostatic_force = deviation * homeostatic_rate * nonlinear_factor
 
-    where homeostatic_baseline = circadian_baseline *
-        amino_acid_capacity. Dopamine is tyrosine-gated, but the
-        gate is latent: amino_acid pools are held at their fed
-        equilibrium by a constant nutritional influx (no meal
-        channel is wired — nutrient_intake has no callers), so
-        capacity stays ≈ 1.0 unless synthesis drains ever
-        outpace supply.
+    where homeostatic_baseline = circadian_baseline.
 
     where:
         AUTORECEPTOR_THRESHOLD = 0.15

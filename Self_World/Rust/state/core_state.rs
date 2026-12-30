@@ -30,19 +30,19 @@
 //! 3648    TOTAL                                  3648 bytes
 //! ```
 //!
-//! Schema v6 appended the amino-acid precursor economy to
-//! `NeurochemicalVector`, growing it from 2416 to 2584 bytes (164 of
-//! state plus 4 of tail padding for the vector's 8-byte alignment)
-//! and shifting every later field by 168. Schema v5 inserted the
+//! Schema v6 appended a reserved tail to `NeurochemicalVector`,
+//! growing it from 2416 to 2584 bytes (164 of reserved state plus 4
+//! of tail padding for the vector's 8-byte alignment) and shifting
+//! every later field by 168. Schema v5 inserted the
 //! sleep-wake network ahead of `ions`; v4 had inserted `ions` ahead
 //! of the checksum — so v3, v4, and v5 files are all decoded through
 //! their byte-exact legacy types and widened rather than reinterpreted
 //! in place (v3 and v4 share the v5 vector layout via
 //! [`super::legacy_v5::NeurochemicalVectorV5`]). The sleep network,
-//! ion block, and amino-acid pools sit *inside* the CRC32 region
+//! ion block, and reserved tail sit *inside* the CRC32 region
 //! because they are authoritative state, not derived: dropping them
 //! would reset the body's sleep pressure, the cell's resting state,
-//! or her metabolic precursors on every restart.
+//! or corrupt the layout the checksum covers on every restart.
 //!
 //! That's ~3.6 KB — fits in a single 4 KB page with room to spare.
 //!
@@ -525,13 +525,11 @@ impl GenesisCoreState {
                 self.checksum = self.compute_checksum();
                 Ok(())
             }
-            // v5 → v6: the amino-acid precursor economy was appended to
+            // v5 → v6: a reserved tail was appended to
             // `NeurochemicalVector`, growing it by 164 bytes and moving
             // every later field. The caller widened the v5 layout (see
             // `GenesisCoreStateV5::into_current` / `NeurochemicalVectorV5`),
-            // which seeds the pools at their simulated steady state and
-            // every synthesis capacity at 1.0 — the economy is invisible
-            // until a precursor actually runs short. Here we restamp the
+            // which zeroes the reserved block. Here we restamp the
             // version and size and recompute the checksum.
             5 => {
                 self.header.version = SCHEMA_VERSION;
@@ -893,8 +891,8 @@ const _: () = {
     // checksum, which moved the signals block to 3352. Schema v5 inserted
     // the 64-byte sleep network ahead of the checksum, so the signals block
     // now sits at 3416 and ends at 3416 + 64 = 3480, the struct's size.
-    // Schema v6 grew NeurochemicalVector by the 164-byte amino-acid
-    // precursor economy plus 4 bytes of tail padding (the vector is
+    // Schema v6 grew NeurochemicalVector by a 164-byte reserved tail
+    // plus 4 bytes of tail padding (the vector is
     // 8-byte aligned), moving every later field by 168:
     // zones 2472→2640, memory 2568→2736, manifest 2688→2856,
     // sleep_network 3224→3392, ions 3288→3456, checksum 3412→3580,

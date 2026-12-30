@@ -26,8 +26,8 @@ pub struct GenesisCoreStateV3 {
     /// Identity and versioning header.
     pub header: CoreStateHeader,
     /// 18-chemical coupled neurochemical dynamics (2416 bytes — the
-    /// v5 vector layout, which v3 shares; schema v6 appended the
-    /// amino-acid economy, so this decodes through the legacy type).
+    /// v5 vector layout, which v3 shares; schema v6 appended a
+    /// reserved tail, so this decodes through the legacy type).
     pub neurochemicals: NeurochemicalVectorV5,
     /// Active task zone, emergent phase, and subcognitive flags.
     pub zones: ActiveZones,

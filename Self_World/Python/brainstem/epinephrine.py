@@ -150,16 +150,6 @@ Release drives:
     converts norepinephrine to epinephrine in the adrenal
     medulla).
 
-Precursor gating (latent):
-    Epinephrine is tyrosine-gated — the deepest link in the
-    TYR → DA → NE → EPI cascade, so capacities multiply along
-    the chain (state/amino_acids.rs). In practice the gate
-    never engages: the amino-acid pools are held at fed
-    equilibrium by a constant nutritional influx and no meal
-    channel is wired (nutrient_intake has no callers), so
-    capacity stays ≈ 1.0 and the pool's homeostatic_baseline
-    is unscaled.
-
 Coupling and impulses:
     Coupling inputs and impulses still act as release modulators,
     attenuated by HORMONE_COUPLING_GAIN = 0.06 so a persistent

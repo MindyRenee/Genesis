@@ -46,6 +46,10 @@ class TemporalLobe:
         # Medial temporal — grown as projections arrive
         self.concept_learner: ConceptLearner | None = None
         self.memory_store: MemoryStore | None = None
+        # Shared causal spacetime — one self apex across self/inner/outer.
+        # The cognitive map publishes its observations into this same
+        # workspace, and the status snapshot reads it back.
+        self.spacetime = SpacetimeWorkspace()
         # The hippocampal-entorhinal organ — grid phases, place nodes,
         # anchors, transition graph. It is domain-agnostic: the world
         # channel feeds it grid coordinates, and the general channel
@@ -53,9 +57,7 @@ class TemporalLobe:
         # is a general function, not a game function.
         from Self_World.Python.temporal_lobe.cognitive_map import CognitiveMap
 
-        self.cognitive_map = CognitiveMap()
-        # Shared causal spacetime — one self apex across self/inner/outer.
-        self.spacetime = SpacetimeWorkspace()
+        self.cognitive_map = CognitiveMap(spacetime=self.spacetime)
         # Grounded-experience → adaptive light-cone manifold bridge.
         self.light_cone_bridge = LightConeExperienceBridge()
         # Optional differentiable backend; None when PyTorch is absent.

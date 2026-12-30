@@ -254,10 +254,8 @@ Stress phase:
 Sleep-state role:
     When the sleep-wake network runs, serotonin is driven toward
     clamp(SRT_BASE + SRT_FROM_LC * lc - SRT_FROM_REM * rem, 0, 1)
-    * amino_acid_capacity — the REM-off dorsal raphe profile:
-    waking 0.39, NREM 0.22, REM 0.07. The tryptophan economy gates
-    the target (latent — pools are held at fed equilibrium by
-    constant nutritional influx; no meal channel is wired).
+    — the REM-off dorsal raphe profile:
+    waking 0.39, NREM 0.22, REM 0.07.
 
 BDNF/plasticity:
     plasticity_gate = BDNF * (1 - CORT * 0.5)

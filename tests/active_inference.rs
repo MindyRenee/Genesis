@@ -1304,8 +1304,8 @@ fn test_core_state_has_inference_signals() {
     assert!((state.inference_signals.precision - 0.5).abs() < 1e-6);
     assert_eq!(state.inference_signals.inference_tick_count, 0);
 
-    // Schema v6: the amino-acid precursor economy grew the vector,
-    // shifting every later field — the struct is 3648 bytes.
+    // Schema v6: the vector's reserved tail grew the struct,
+    // shifting every later field — it is 3648 bytes.
     assert_eq!(core::mem::size_of::<GenesisCoreState>(), 3648);
     // A fresh state must not come up having delegated policy choice to
     // the engine — the grant is hers to make.

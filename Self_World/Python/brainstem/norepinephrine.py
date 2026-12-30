@@ -163,10 +163,9 @@ Hard clamp:
 Network-driven release (sleep):
     When the sleep-wake network is running, NE is driven toward the
     release target clamp(NE_FROM_LC * lc - NE_FROM_REM * rem, 0, 1)
-    * amino_acid_capacity — it tracks LC firing, is suppressed by
-    the REM-on population, and is capped by the tyrosine economy
-    (latent — pools held at fed equilibrium; capacity ≈ 1.0),
-    giving the measured profile: wake 0.30, NREM 0.05,
+    — it tracks LC firing and is suppressed by
+    the REM-on population, giving the measured profile: wake 0.30,
+    NREM 0.05,
     REM ~0 (the LC is the canonical REM-off aminergic nucleus;
     Aston-Jones & Bloom 1981). While network-driven, the standard
     homeostatic/coupling update is skipped for NE.

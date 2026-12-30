@@ -18,7 +18,7 @@
 //! │                    │  plasticity gate, emergent phase        │ │
 //! │                    │  ACTH (HPA cascade), tonic/phasic       │ │
 //! │                    │  circadian oscillator (SCN model)       │ │
-//! │                    │  amino-acid precursor economy (164)     │ │
+//! │                    │  reserved tail (164)                │ │
 //! │  ┌──────────────┐  └────────────────────────────────────────┘ │
 //! │  │ ActiveZones   │  ┌────────────────────────────────────────┐│
 //! │  │  task zone    │  │  MemoryPointers (120 bytes)             ││
@@ -51,7 +51,6 @@
 //!   a zero resting baseline (leaky integrators), produced only by the
 //!   maturation-gated CRH → ACTH → cortisol cascade.
 
-pub mod amino_acids;
 pub use crate::basal_forebrain::region as basal_forebrain;
 pub mod core_state;
 pub mod header;

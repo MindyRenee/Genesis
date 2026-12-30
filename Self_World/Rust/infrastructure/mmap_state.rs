@@ -510,12 +510,11 @@ impl MmapState {
                         })?
                     };
                 }
-                // v5 → v6: the amino-acid precursor economy was appended
-                // to `NeurochemicalVector`, so every field from `zones`
+                // v5 → v6: a reserved tail was appended to
+                // `NeurochemicalVector`, so every field from `zones`
                 // on moved by 164 bytes. Decode the file through the
-                // byte-exact v5 type, widen it (which seeds the pools at
-                // their steady state and every capacity at 1.0), and
-                // recompute the checksum.
+                // byte-exact v5 type, widen it (zeroing the reserved
+                // block), and recompute the checksum.
                 crate::state::CoreStateError::VersionMismatch { found: 5, .. } => {
                     // SAFETY: as for the v4 arm — exclusive ownership and
                     // the flock is held, and the 4 KB mapping is larger

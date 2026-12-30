@@ -1,20 +1,18 @@
-"""Genesis baseline + drift + chemical-assay CLI.
+"""Genesis baseline + drift CLI.
 
-Captures resting baselines, checks a live build against a baseline,
-and maps what each of the 18 neurochemicals actually does — always
-against an isolated throwaway daemon, never the production instance.
+Captures resting baselines and checks a live build against a
+baseline — always against an isolated throwaway daemon, never the
+production instance.
 
 Usage:
     python3 scripts/genesis_baseline.py capture --out baseline.json
     python3 scripts/genesis_baseline.py check --baseline baseline.json
-    python3 scripts/genesis_baseline.py assay --out assay.json
     python3 scripts/genesis_baseline.py sanity
 """
 
 from __future__ import annotations
 
 import argparse
-import json
 import os
 import sys
 
@@ -74,33 +72,10 @@ def _cmd_sanity(args: argparse.Namespace) -> int:
     return 0 if report.passed else 1
 
 
-def _cmd_assay(args: argparse.Namespace) -> int:
-    from eval import AssayResult, isolated_daemon, run_chemical_assay
-
-    with isolated_daemon() as client:
-        result = run_chemical_assay(
-            client,
-            impulse=args.impulse,
-            settle_ticks=args.settle,
-            washout_ticks=args.washout,
-            dt=args.dt,
-        )
-    if args.out:
-        with open(args.out, "w", encoding="utf-8") as f:
-            json.dump(result.to_dict(), f, indent=2, sort_keys=True)
-            f.write("\n")
-        print(f"wrote assay matrix -> {args.out}")
-    else:
-        result = AssayResult.from_dict(result.to_dict())  # round-trip sanity
-    for line in result.summary_lines():
-        print(line)
-    return 0
-
-
 def build_parser() -> argparse.ArgumentParser:
     """Build the CLI argument parser."""
     parser = argparse.ArgumentParser(
-        description="Genesis baseline / drift / chemical-assay harness (isolated daemon only)."
+        description="Genesis baseline / drift harness (isolated daemon only)."
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -128,14 +103,6 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_sanity.add_argument("--dt", type=float, default=1.0, help="seconds per tick (default 1.0)")
     p_sanity.set_defaults(func=_cmd_sanity)
-
-    p_assay = sub.add_parser("assay", help="run the 18-chemical impulse-response assay")
-    p_assay.add_argument("--out", default=None, help="output assay JSON path (optional)")
-    p_assay.add_argument("--impulse", type=float, default=0.30, help="impulse dose (default 0.30)")
-    p_assay.add_argument("--settle", type=int, default=60, help="initial settle ticks (default 60)")
-    p_assay.add_argument("--washout", type=int, default=20, help="washout ticks (default 20)")
-    p_assay.add_argument("--dt", type=float, default=1.0, help="seconds per tick (default 1.0)")
-    p_assay.set_defaults(func=_cmd_assay)
 
     return parser
 
