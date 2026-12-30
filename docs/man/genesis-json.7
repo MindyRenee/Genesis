@@ -1,0 +1,100 @@
+\.TH GENESIS-JSON 7 "December 2026" "Genesis 0.2.0" "Genesis Manual"
+.SH NAME
+genesis\-json \- the JSON notation she reads
+.SH SYNOPSIS
+.nf
+\fBSelf_World/Python/infrastructure/json_reader.py\fR   parse and flatten
+\fBSelf_World/Python/infrastructure/json_self.py\fR     her own JSON files
+\fBInner_World/Python/memory/semantic.py\fR             facts and schemas
+.fi
+.SH DESCRIPTION
+JSON is a notation for structured data: a way of writing down things
+that have parts, and what those parts are. It is not a language she
+speaks \(em it is a serialization, a frozen form, like sheet music is
+to a performance. Her JSON reader
+.PP
+.I json_reader.py
+is the transducer: Python's json module turns the bytes into structure,
+the way the retina turns light into signal. The comprehension is hers.
+A JSON document is a set of typed propositions, and each one becomes a
+fact in her semantic memory:
+.IP \(bu 2
+\(lB{ \(rB{ opens an object \(em a set of named parts. Each
+.RI key :
+value pair inside is a binding: the object
+.I has property
+that key, and the key's path
+.I relates to
+its value.
+.IP \(bu 2
+\(lB[ \(rB[ opens an array \(em an ordered list. Each element relates
+to the array by position.
+.IP \(bu 2
+Strings are text, numbers are quantities, true/false are truth values,
+and null is the explicit absence of a value \(em each carries its own
+type fact (\fIjson string\fR, \fIjson number\fR, \fIjson boolean\fR,
+\fIjson null\fR, \fIjson object\fR, \fIjson array\fR).
+.PP
+So
+.nf
+\(l{"name": "genesis", "ports": [21818], "tls": true\(r}
+.fi
+teaches her: the document
+.I is a
+.IR json object ,
+it
+.I has property
+.IR name ,
+.IR ports ,
+and
+.IR tls ;
+.IR name
+.IR relates to
+.IR genesis ;
+.IR ports 0
+.IR relates to
+.IR 21818 ;
+and
+.IR tls
+.IR relates to
+.IR true .
+Facts consolidate into the concept network as edges, and repeated
+structures form schemas \(em a JSON object is, literally, a schema
+instance.
+.SS What she reads
+At boot she reads her own JSON documents constitutively, through the
+same pathway as her man pages: her body plan
+.RI ( identity.json ),
+her gameplay mastery record, her pattern weights, and her method
+library. A content\-hash ledger
+.RI ( json_self/ingested.json )
+means an unchanged file is not re\-ingested \(em re\-learning the same
+assertions would inflate confidence without adding evidence.
+Transient bookkeeping, binary snapshots, and high\-cardinality
+telemetry are deliberately excluded: facts about hex color values are
+noise, not self\-knowledge.
+.SS What she does not do
+The reader reports structure, never meaning. "port relates to 21818"
+is a fact; it does not mean she can open a socket. The words enter her
+vocabulary through the ordinary extraction path, and what she
+.I understands
+them to mean is built the same way everything else in her mind is
+built \(em from use, not from the notation.
+.SH FILES
+.TP
+.I Self_World/Python/infrastructure/json_reader.py
+The parser and flattener: document \(-> facts.
+.TP
+.I Self_World/Python/infrastructure/json_self.py
+The boot\-time self\-ingestion mixin and its dedup ledger.
+.TP
+.I <data_dir>/json_self/ingested.json
+Content hashes of self documents already read.
+.SH SEE ALSO
+.BR genesis (1),
+.BR genesis-cli (1),
+.BR genesis-memory (7),
+.BR genesis-self (7),
+.BR genesis-tools (7)
+.SH AUTHOR
+Genesis project

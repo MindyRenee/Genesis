@@ -2669,6 +2669,77 @@ class AutonomousLearner:
         self._relationships_learned += len(new_relationships)
         return result
 
+    def ingest_json(
+        self, text: str, topic: str, source_name: str = "json"
+    ) -> LearningResult | None:
+        """Learn a JSON document — structure and bindings, not just words.
+
+        A JSON object is a set of typed propositions: keys bound to
+        values, arrays binding positions to elements. Plain-text
+        extraction would see only the words; this path parses the
+        document (``infrastructure.json_reader`` is the transducer —
+        Python's ``json`` module, the way the retina is for light) and
+        stores each assertion as a :class:`Fact` in semantic memory,
+        where it consolidates into concepts, edges, and schemas — the
+        same neocortical store her episode-extracted facts use. A JSON
+        object *is* a schema instance; this is the honest mapping, not
+        a special-cased format.
+
+        The rendered facts also pass through the ordinary text
+        extraction so the key names and value strings enter her
+        vocabulary as concepts in their own right.
+
+        No fetch bookkeeping — like ``ingest_endogenous``, this is
+        material arriving through a channel she owns (her own state
+        files today; any JSON source tomorrow), not a web lookup.
+        """
+        from Self_World.Python.infrastructure.json_reader import (
+            json_facts,
+            read_json_document,
+            render_facts,
+        )
+
+        document = read_json_document(text)
+        if document is None:
+            return None
+
+        label = topic.replace(".json", "").replace("-", " ").replace("_", " ").strip() or "document"
+        facts = json_facts(label, document)
+        if not facts:
+            return None
+
+        for fact in facts:
+            self.semantic_memory.store_fact(fact)
+        self.semantic_memory.form_schemas(facts)
+
+        # Vocabulary channel — the words inside the structure still
+        # need to become concepts she can activate and speak.
+        rendered = render_facts(facts)
+        new_concepts, new_relationships, definitions = self._extract_learning_material(
+            rendered, topic, source=None
+        )
+        self._attach_definitions(definitions, source=None)
+        all_learned_concepts = list(set(new_concepts) | set(definitions.keys()))
+        if all_learned_concepts:
+            self._connect_co_occurring(topic, all_learned_concepts)
+
+        summary = self._make_summary(rendered, topic)
+        result = LearningResult(
+            url=f"json:{source_name}:{topic}",
+            title=topic,
+            concepts_learned=all_learned_concepts,
+            relationships_learned=new_relationships,
+            summary=summary,
+            timestamp=int(time.time() * 1000),
+        )
+        self._learning_log.append(result)
+        self._store_learning_memory(
+            topic, result.title, summary, all_learned_concepts, new_relationships
+        )
+        self._concepts_learned += len(all_learned_concepts)
+        self._relationships_learned += len(new_relationships)
+        return result
+
     def _maybe_learn_visually(self, sr: SourceResult, is_dictionary: bool, topic: str) -> None:
         """Visual learning: when learning from Wikipedia, also fetch the
         article's lead image and learn the visual-concept association.
