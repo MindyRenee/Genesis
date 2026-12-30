@@ -114,6 +114,13 @@ def test_region_directory_attribution():
         assert _module_of_filename(_worldfile(*parts)) == expected, parts
 
 
+def test_occipital_lobe_directory_attribution():
+    """The occipital lobe is the vision package: files without a
+    file-level pin attribute to sensory."""
+    assert _module_of_filename(_region("occipital_lobe", "__init__.py")) == MODULE_SENSORY
+    assert _module_of_filename(_region("occipital_lobe", "motion.py")) == MODULE_SENSORY
+
+
 def test_nested_subsystem_directories():
     """A subsystem filed inside a region keeps its own attribution —
     the immediate directory names the module's home."""
