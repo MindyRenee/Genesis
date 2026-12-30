@@ -40,14 +40,27 @@ set -e
 # real checkout (the launch path below is relative to it).
 cd "$(dirname "$(readlink -f "$0")")" || exit 1
 
-# Build only her Rust half — it is a leaf bin (std + libc, no lib, no
-# pyo3), so this is seconds even on a cold tree. That half runs the
-# canonical `cargo build --release --features python` for the body and
-# eye on every wake; --stop never pays for a build it doesn't need
-# beyond this one.
-cargo build --release --bin genesis || {
-    echo "[genesis] her Rust half failed to build — Genesis cannot wake."
+# Build the organs waking needs in one cargo invocation: her body-side
+# launcher (genesis), and on a wake also the subcognitive daemon and the
+# eye (genesis-retina). --stop only needs the launcher to signal the
+# running processes, so it builds only the launcher. The launcher sees
+# GENESIS_RUST_PREBUILT and skips its own cargo call, so one start is
+# one build of only these targets — not the maintenance tools,
+# examples, tests, or outer-world crate.
+launcher_only=0
+for arg in "$@"; do
+    case "$arg" in
+        --stop|-h|--help) launcher_only=1 ;;
+    esac
+done
+targets=(--bin genesis)
+if [ "$launcher_only" -eq 0 ]; then
+    targets+=(--bin genesis-daemon --bin genesis-retina)
+fi
+cargo build --release --features python "${targets[@]}" || {
+    echo "[genesis] her Rust body failed to build — Genesis cannot wake."
     exit 1
 }
 
+export GENESIS_RUST_PREBUILT=1
 exec target/release/genesis "$@"

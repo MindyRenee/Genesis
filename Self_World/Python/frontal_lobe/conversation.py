@@ -780,7 +780,7 @@ class ConversationMixin:
         except Exception as e:  # noqa: BLE001
             logger.debug(f"mind.conversation.spatial_task_answer: {e!r}")
 
-    def _task_structure_forms(self, transitions: list) -> list[str]:
+    def _task_structure_forms(self, transitions: list[tuple[Grid, Grid]]) -> list[str]:
         """Dominant structural forms of a posed task's demonstration grids.
 
         Task boards are problems, not lived scenes. Their structure is

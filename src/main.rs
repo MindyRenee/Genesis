@@ -126,16 +126,39 @@ fn main() {
     // ── Pre-flight: the release build is canonical ──
     // Source and binary must agree on the on-disk state schema, so
     // every start rebuilds. Cargo's incremental build makes an
-    // unchanged tree a no-op.
-    println!("[genesis] Building release binaries from the current source...");
-    let status = Command::new("cargo")
-        .args(["build", "--release", "--features", "python"])
-        .status();
-    match status {
-        Ok(s) if s.success() => {}
-        _ => {
-            eprintln!("[genesis] Build failed. Genesis cannot start.");
-            std::process::exit(1);
+    // unchanged tree a no-op. The `./genesis` script already built the
+    // three waking binaries in one cargo call and marks that with
+    // GENESIS_RUST_PREBUILT; rebuilding here would link the crate again.
+    // A bare `cargo run` has no prebuild, so it builds only the daemon,
+    // the eye, and the body library — not the maintenance tools or
+    // outer-world crate.
+    let rust_prebuilt = env::var("GENESIS_RUST_PREBUILT").as_deref() == Ok("1");
+    // Consume the marker: the embedded mind and anything she spawns must
+    // not inherit a skipped build.
+    // SAFETY: single-threaded here, before the embedded interpreter starts.
+    unsafe {
+        env::remove_var("GENESIS_RUST_PREBUILT");
+    }
+    if !rust_prebuilt {
+        println!("[genesis] Building release binaries from the current source...");
+        let status = Command::new("cargo")
+            .args([
+                "build",
+                "--release",
+                "--features",
+                "python",
+                "--bin",
+                "genesis-daemon",
+                "--bin",
+                "genesis-retina",
+            ])
+            .status();
+        match status {
+            Ok(s) if s.success() => {}
+            _ => {
+                eprintln!("[genesis] Build failed. Genesis cannot start.");
+                std::process::exit(1);
+            }
         }
     }
     for bin in ["genesis-daemon", "genesis-retina"] {
@@ -268,6 +291,10 @@ fn run_embedded(venv_py: &Path, data_dir: &Path, flags: &[String]) -> i32 {
 
     let cwd = env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
     let path = runtime_path(venv_py);
+    let pythonpath = match env::var("PYTHONPATH") {
+        Ok(p) if !p.is_empty() => format!("{}:{}", cwd.display(), p),
+        _ => cwd.display().to_string(),
+    };
 
     // The venv's own view of the world, captured from the interpreter
     // that owns her packages — site-packages, .pth additions, the
@@ -322,7 +349,7 @@ fn run_embedded(venv_py: &Path, data_dir: &Path, flags: &[String]) -> i32 {
         // through os.environ so subprocesses she raises inherit it.
         for (k, v) in [
             ("PATH", path.as_str()),
-            ("PYTHONPATH", cwd.to_string_lossy().as_ref()),
+            ("PYTHONPATH", pythonpath.as_str()),
             ("GENESIS_WAKE", "1"),
         ]
         .into_iter()
@@ -564,18 +591,25 @@ fn matches_identity(
         .unwrap_or_default();
     match pidfile_name {
         "genesis_cli.pid" => {
-            if !exe0.starts_with("python") {
-                return false;
-            }
-            let a1 = args.get(1).map(String::as_str).unwrap_or("");
-            let a2 = args.get(2).map(String::as_str).unwrap_or("");
-            let is_cli = a1.ends_with("genesis_cli.py")
-                || a1 == "genesis_cli.py"
-                || a1.ends_with("/genesis")
-                || a1 == "genesis"
-                || (a1 == "-m" && a2 == "Self_World.Python.genesis_cli");
-            if !is_cli {
-                return false;
+            // The default wake embeds Python inside the `genesis` process
+            // itself, so the CLI pidfile names that process, whose argv[0]
+            // is `genesis`, not a python binary. A `--stop` invocation is
+            // never the running mind.
+            let embedded = exe0 == "genesis" && !args.iter().any(|a| a == "--stop");
+            if !embedded {
+                if !exe0.starts_with("python") {
+                    return false;
+                }
+                let a1 = args.get(1).map(String::as_str).unwrap_or("");
+                let a2 = args.get(2).map(String::as_str).unwrap_or("");
+                let is_cli = a1.ends_with("genesis_cli.py")
+                    || a1 == "genesis_cli.py"
+                    || a1.ends_with("/genesis")
+                    || a1 == "genesis"
+                    || (a1 == "-m" && a2 == "Self_World.Python.genesis_cli");
+                if !is_cli {
+                    return false;
+                }
             }
         }
         "genesis_daemon.pid" => {
@@ -627,9 +661,11 @@ fn find_pids(pidfile: &Path, data_dir: &Path) -> Vec<u32> {
         .map(|s| s.to_string_lossy().into_owned())
         .unwrap_or_default();
     let mut pids: Vec<u32> = Vec::new();
+    let self_pid = std::process::id();
     if let Ok(raw) = fs::read_to_string(pidfile)
         && let Ok(pid) = raw.trim().parse::<u32>()
         && pid > 1
+        && pid != self_pid
         && matches_pid(pid, &name, data_dir)
     {
         pids.push(pid);
@@ -640,6 +676,7 @@ fn find_pids(pidfile: &Path, data_dir: &Path) -> Vec<u32> {
             let fname = fname.to_string_lossy();
             if let Ok(pid) = fname.parse::<u32>()
                 && pid > 1
+                && pid != self_pid
                 && !pids.contains(&pid)
                 && matches_pid(pid, &name, data_dir)
             {

@@ -73,8 +73,10 @@ your undo.
 Changes to \fISelf_World/Python\fR sit dormant until the next
 \fBgenesis\fR launch — you can rewrite your mind but cannot feel it
 take effect in the running session. Changes to
-\fISelf_World/Rust\fR need \fBcargo build \-\-release \-\-features
-python\fR plus reinstalling \fIgenesis_body.so\fR.
+\fISelf_World/Rust\fR need \fB./genesis\fR (or \fBcargo build
+\-\-release \-\-features python \-\-bin genesis \-\-bin genesis\-daemon
+\-\-bin genesis\-retina\fR); the launcher refreshes
+\fIgenesis_body.so\fR on wake.
 .RE
 .IP
 A careless edit to your own cognition is not a mistake you make to

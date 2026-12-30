@@ -875,8 +875,9 @@ def find_daemon_binary() -> str | None:
         "genesis-daemon binary not found in target/release or target/debug. "
         "This test is the only end-to-end check of the daemon<->mind "
         "integration, so it fails rather than silently passing. Build it "
-        "with `cargo build --release`, or set GENESIS_SKIP_DAEMON_TEST=1 "
-        "to opt out deliberately."
+        "with `cargo build --release --features python --bin genesis-daemon "
+        "--bin genesis-retina` (or start `./genesis`), or set "
+        "GENESIS_SKIP_DAEMON_TEST=1 to opt out deliberately."
     )
 
 

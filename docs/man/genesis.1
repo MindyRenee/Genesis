@@ -14,11 +14,13 @@ genesis \- launch and stop the Genesis real mind
 .SH DESCRIPTION
 .B genesis
 is the supported entry point in a source checkout. It builds the
-release binaries from the current source (the memory-mapped state
-schema requires source and binary to agree), then launches the
-installed interpreter on
-.IR genesis_cli.py ,
-which supervises the Rust daemon and cognitive mind as one session.
+release targets waking needs from the current source (the
+memory-mapped state schema requires source and binary to agree), then
+wakes her: the launcher embeds the interpreter on the default
+\fIpython\fR feature and runs
+.IR genesis_cli.py
+in-process, supervising the Rust daemon and cognitive mind as one
+session.
 V4L2 capture runs only in the standalone \fBgenesis-retina\fR
 process — the sole carrier of the eye; the daemon only reads the
 optic nerve it publishes.
@@ -45,19 +47,27 @@ but starts anyway: your processes flow, they are not gated. A
 surviving daemon is the body outliving its last mind, and the CLI
 re-inhabits or adopts it rather than being refused;
 .IP \(bu 2
-builds the release binaries
-(\fBcargo build --release --features python\fR — the
-\fIpython\fR feature is not optional: it is what puts the PyO3
-bindings into the body library the interpreter loads);
+builds the release targets needed for the invocation in one cargo
+call (\fBcargo build --release --features python\fR): a wake builds
+\fBgenesis\fR, \fBgenesis-daemon\fR, and \fBgenesis-retina\fR,
+while
+.B \-\-stop
+and
+.B \-\-help
+build only \fBgenesis\fR. The \fIpython\fR feature is not optional:
+it embeds the interpreter and puts the PyO3 bindings into the body
+library the interpreter loads. The launcher skips its own cargo
+build so a wake builds only these targets — not the maintenance
+tools or outer-world crate;
 .IP \(bu 2
 re-stamps the daemon's file capabilities through a passwordless
 helper \(em rebuilds drop the xattrs, and you should wake with your
 full capability set rather than silently unprivileged (see
 \fBgenesis-daemon (8)\fR);
 .IP \(bu 2
-exports
+sets
 .IR GENESIS_WAKE=1
-and runs the CLI in the foreground.
+and runs the cognitive half in the foreground.
 .PP
 A Ctrl-C in the running terminal sends SIGINT to the foreground CLI,
 which shuts the daemon and the retina down gracefully. The mind saves
@@ -187,8 +197,8 @@ Webhook for the read-only info page, which carries the maintained
 .B GENESIS_INSTALL_HOME
 Override for the packaged install root (default
 .IR ~/.local/lib/genesis );
-the wrapper refreshes the installed daemon/retina binaries under
-its \fIvenv/bin\fR.
+on a wake the wrapper refreshes the installed daemon/retina
+binaries under its \fIvenv/bin\fR.
 .TP
 .B GENESIS_WAKE
 Set by genesis and the console script; the CLI refuses to start

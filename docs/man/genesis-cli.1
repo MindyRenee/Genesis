@@ -350,7 +350,9 @@ Bound on a single conversational think.
 .IR $DATA_DIR/genesis_cli.pid
 PID file for the CLI; used by
 .B --stop
-to target this exact process.
+to target this exact process. In the default embedded wake this is
+the \fBgenesis\fR launcher process's PID; with the spawned fallback
+it is the Python process's PID.
 .TP
 .IR $DATA_DIR/genesis_daemon.pid ", " genesis_retina.pid
 PID files for the body and the eye; the daemon's also feeds the

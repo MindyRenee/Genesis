@@ -2586,9 +2586,11 @@ def _read_cmdline(pid: int) -> list[str]:
 def _matches_pid(pid: int, role: str, data_dir: str) -> bool:
     """Whether *pid* is still the Genesis *role* bound to *data_dir*.
 
-    Port of genesis's _matches_pid: a pidfile number alone is never
-    trusted — stale files and recycled PIDs are common — so /proc argv
-    decides identity. *role* is "cli" or "daemon".
+    Mirrors matches_identity in src/main.rs: a pidfile number alone is
+    never trusted — stale files and recycled PIDs are common — so /proc
+    argv decides identity. *role* is "cli", "daemon", or "retina".
+    The CLI role accepts both a Python process and the embedded launcher
+    process, which is named `genesis`.
     """
     if pid <= 1:
         return False
@@ -2597,12 +2599,21 @@ def _matches_pid(pid: int, role: str, data_dir: str) -> bool:
         return False
     exe0 = os.path.basename(args[0])
     if role == "cli":
-        # The dev entry point (python genesis_cli.py) and the installed
-        # console script (python .../bin/genesis) are the same process.
-        if not exe0.startswith("python"):
-            return False
-        argv1 = args[1] if len(args) > 1 else ""
-        if not (argv1.endswith("genesis_cli.py") or os.path.basename(argv1) == "genesis"):
+        # The default wake embeds Python inside the `genesis` process
+        # itself, so the CLI pidfile names that process, whose argv[0]
+        # is `genesis`, not a python binary. A `--stop` invocation is
+        # never the running mind.
+        if exe0 == "genesis":
+            if "--stop" in args:
+                return False
+        elif exe0.startswith("python"):
+            # The dev entry point (python genesis_cli.py) and the
+            # installed console script (python .../bin/genesis) are the
+            # same process.
+            argv1 = args[1] if len(args) > 1 else ""
+            if not (argv1.endswith("genesis_cli.py") or os.path.basename(argv1) == "genesis"):
+                return False
+        else:
             return False
     elif role == "daemon":
         if exe0 != "genesis-daemon":
