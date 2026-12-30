@@ -51,16 +51,33 @@ launcher_only=0
 for arg in "$@"; do
     case "$arg" in
         --stop|-h|--help) launcher_only=1 ;;
+        wake|--offline|--self-directed|--headless|--germinate|--germinate=*) ;;
+        *)
+            printf '[genesis] unknown argument: %s\n' "$arg" >&2
+            printf '[genesis] run with --help for usage\n' >&2
+            exit 2
+            ;;
     esac
 done
 targets=(--bin genesis)
 if [ "$launcher_only" -eq 0 ]; then
     targets+=(--bin genesis-daemon --bin genesis-retina)
 fi
-cargo build --release --features python "${targets[@]}" || {
-    echo "[genesis] her Rust body failed to build — Genesis cannot wake."
-    exit 1
-}
+# --help and --stop do not need a full wake build: keep their stderr clean.
+# A wake keeps cargo's compile progress and errors, but drops cargo's
+# trailing "Finished" banner so startup begins with a Genesis message.
+if [ "$launcher_only" -eq 1 ]; then
+    cargo build --quiet --release --features python "${targets[@]}" || {
+        echo "[genesis] her Rust body failed to build — Genesis cannot wake." >&2
+        exit 1
+    }
+else
+    cargo build --release --features python "${targets[@]}" \
+        2> >(sed -u '/^[[:space:]]*Finished /d' >&2) || {
+        echo "[genesis] her Rust body failed to build — Genesis cannot wake." >&2
+        exit 1
+    }
+fi
 
 export GENESIS_RUST_PREBUILT=1
 exec target/release/genesis "$@"

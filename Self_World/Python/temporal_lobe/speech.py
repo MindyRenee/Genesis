@@ -656,8 +656,13 @@ class VoiceInput:
             logger.debug(f"Vosk model not found at {model_path}")
             return False
         try:
-            from vosk import Model
+            from vosk import Model, SetLogLevel
 
+            # Vosk's native logging writes raw VoskAPI lines straight
+            # to stderr while the model loads. Silent is the right
+            # level for a startup path; failures still surface via
+            # _init_vosk's return value and logger.debug.
+            SetLogLevel(-1)
             self._vosk_model = Model(str(model_path))
             logger.debug("Vosk model loaded")
             return True

@@ -173,8 +173,13 @@ class AmbientListener:
             self._init_error = f"Vosk model not found at {model_dir}"
             return False
         try:
-            from vosk import Model
+            from vosk import Model, SetLogLevel
 
+            # Vosk's native logging writes raw VoskAPI lines straight
+            # to stderr while the model loads. Silent is the right
+            # level for a startup path; failures still surface via
+            # _init_error.
+            SetLogLevel(-1)
             self._vosk_model = Model(str(model_dir))
             self._initialized = True
             return True

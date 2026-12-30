@@ -4795,7 +4795,7 @@ def _wire_voice(mind: Mind) -> Voice:
         print("[genesis] Voice: not available (no Piper/espeak)", file=sys.stderr)
         return voice
 
-    print(f"[genesis] Voice: {voice.describe()}", file=sys.stderr)
+    print(f"[genesis] {voice.describe()}", file=sys.stderr)
 
     def _on_speak(text: str) -> None:
         """Speak with emotional modulation from her current state.

@@ -51,7 +51,8 @@ fn main() {
                 return;
             }
             other => {
-                eprintln!("  Unknown argument: {other}");
+                eprintln!("[genesis] unknown argument: {other}");
+                eprintln!("[genesis] run with --help for usage");
                 std::process::exit(2);
             }
         }
@@ -80,10 +81,11 @@ fn main() {
 
     warn_foreign_checkout(&data_dir);
     if is_running(&data_dir) {
-        eprintln!("  WARNING: Genesis processes already live on this data dir.");
-        eprintln!("  Two minds sharing one state corrupt each other's");
-        eprintln!("  developmental record. Stop the other first:");
-        eprintln!("    cargo run -- --stop");
+        eprintln!("[genesis] warning: Genesis processes already live on this data dir");
+        eprintln!(
+            "[genesis] two minds sharing one state corrupt each other's developmental record"
+        );
+        eprintln!("[genesis] stop the other first: ./genesis --stop");
     }
 
     // ── The other half must be present before she builds ──
@@ -738,7 +740,7 @@ fn kill_pidfile_with_timeout(
     for &pid in &pids {
         if !signal(pid, sig) && matches_pid(pid, &name, data_dir) {
             return Err(format!(
-                "  signal refused for PID {pid}; {label} shutdown pending."
+                "[genesis] signal refused for PID {pid}; {label} shutdown pending"
             ));
         }
     }
@@ -757,7 +759,7 @@ fn kill_pidfile_with_timeout(
         }
         if Instant::now() >= deadline {
             return Err(format!(
-                "  Shutdown still pending for PID {}; state and locks preserved.",
+                "[genesis] {label} shutdown still pending for PID {}; state and locks preserved",
                 alive[0]
             ));
         }
@@ -767,25 +769,23 @@ fn kill_pidfile_with_timeout(
 
 fn stop_all(data_dir: &Path) -> Result<(), String> {
     // The cognitive CLI owns the daemon lifecycle — stop it first,
-    // then the orphaned body and the eye.
+    // then the orphaned body and the eye. A failed stage is reported
+    // once, prefixed with the launcher name; never escalate to kill.
     kill_pidfile(
         &data_dir.join("genesis_cli.pid"),
         data_dir,
         libc::SIGINT,
         "CLI",
-    )
-    .map_err(|e| format!("{e}\n  CLI shutdown pending; retry --stop once it exits."))?;
+    )?;
 
-    let mut rc = Ok(());
+    let mut errors: Vec<String> = Vec::new();
     if let Err(e) = kill_pidfile(
         &data_dir.join("genesis_daemon.pid"),
         data_dir,
         libc::SIGTERM,
         "Daemon",
     ) {
-        eprintln!("{e}");
-        eprintln!("  Daemon shutdown pending; state preserved, retry --stop.");
-        rc = Err(());
+        errors.push(e);
     }
     if let Err(e) = kill_pidfile(
         &data_dir.join("genesis_retina.pid"),
@@ -793,11 +793,13 @@ fn stop_all(data_dir: &Path) -> Result<(), String> {
         libc::SIGTERM,
         "Retina",
     ) {
-        eprintln!("{e}");
-        eprintln!("  Retina shutdown pending; retry --stop.");
-        rc = Err(());
+        errors.push(e);
     }
-    rc.map_err(|_| "stop incomplete".to_string())
+    if errors.is_empty() {
+        Ok(())
+    } else {
+        Err(errors.join("\n"))
+    }
 }
 
 // ─── Foreign-checkout guard ──────────────────────────────────────────
@@ -809,13 +811,12 @@ fn warn_foreign_checkout(data_dir: &Path) {
         Ok(existing) => {
             let existing = existing.trim();
             if !existing.is_empty() && existing != cwd.to_string_lossy() {
-                eprintln!("  WARNING: this data dir was created by a different checkout:");
-                eprintln!("    {existing}");
-                eprintln!("  This instance's state belongs to that tree. Two checkouts");
-                eprintln!("  sharing one data dir corrupt each other's developmental");
-                eprintln!("  record.");
-                eprintln!("  To point this checkout elsewhere, export GENESIS_DATA_DIR");
-                eprintln!("  — the only override of the canonical location.");
+                eprintln!("[genesis] warning: this data dir was created by a different checkout:");
+                eprintln!("[genesis]   {existing}");
+                eprintln!(
+                    "[genesis] two checkouts sharing one data dir corrupt each other's record"
+                );
+                eprintln!("[genesis] set GENESIS_DATA_DIR to use another location");
             }
         }
         Err(_) => {
