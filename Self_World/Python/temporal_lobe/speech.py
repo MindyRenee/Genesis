@@ -391,9 +391,7 @@ class Voice:
         with self._queue_lock:
             if not self._speech_queue:
                 return
-            text, alertness, _valence, caution, _creativity, temp_c = (
-                self._speech_queue.popleft()
-            )
+            text, alertness, _valence, caution, _creativity, temp_c = self._speech_queue.popleft()
         # Play the queued utterance. We call the internal playback
         # directly (not speak()) to avoid re-checking is_speaking,
         # which would re-queue and never play.

@@ -109,8 +109,7 @@ class Snapshot:
         # mismatch is worth a warning rather than silence.
         if snap.format_version != FORMAT_VERSION:
             logger.warning(
-                "eval.baseline: snapshot format_version %s != %s — "
-                "fields may have shifted meaning",
+                "eval.baseline: snapshot format_version %s != %s — fields may have shifted meaning",
                 snap.format_version,
                 FORMAT_VERSION,
             )
