@@ -1053,6 +1053,9 @@ class VolitionMixin:
         if is_blank(response):
             return
         self._public_share(response.strip())
+        # Stamp when she last answered the page — the board's meta row
+        # reads it, and a future throttle or recall can too.
+        self._last_channel_reply = time.time()
 
     def _learn_channel_alias(self, profile, author: str, text: str) -> None:
         """A speaker claiming her name teaches the profile their handle.

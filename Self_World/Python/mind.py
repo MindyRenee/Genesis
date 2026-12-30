@@ -1317,6 +1317,9 @@ class Mind(
         self._shutdown_save_ok: bool | None = None
         self._interaction_count = 0
         self._last_interaction_time = time.time()
+        # When she last answered the channel — 0 until the first reply.
+        # The board's meta row reads it; _hear_channel stamps it.
+        self._last_channel_reply = 0.0
         self._active_think_worker: threading.Thread | None = None
         # Per-module activity accounting — seconds of observed
         # execution per manifest module since the last heartbeat

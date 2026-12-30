@@ -468,10 +468,20 @@ class ChannelBoard:
         hours, minutes = divmod(up_s // 60, 60)
         channel = getattr(getattr(h, "world", None), "channel", None)
         ear = channel.ear if channel is not None else "off"
+        # When she last answered the page — a vital like uptime: the
+        # instrument shows whether the room has heard her lately.
+        last_reply = float(getattr(h, "_last_channel_reply", 0.0) or 0.0)
+        if last_reply > 0:
+            reply_s = max(0, int(time.time() - last_reply))
+            rh, rm = divmod(reply_s // 60, 60)
+            reply_bit = f"reply {rh}h{rm:02d}m" if rh else f"reply {rm}m"
+        else:
+            reply_bit = "reply never"
         meta_bits = [
             f"up {hours}h{minutes:02d}m",
             f"{getattr(h, '_interaction_count', 0)} chats",
             f"ear {ear}",
+            reply_bit,
         ]
         if core is not None:
             # Freshness and continuity proofs: the raw 5 Hz body

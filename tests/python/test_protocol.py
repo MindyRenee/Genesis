@@ -1090,6 +1090,10 @@ def test_daemon_not_running_caught_by_os_error():
         raise DaemonNotRunning("test")
     except OSError as exc:
         assert isinstance(exc, DaemonNotRunning)
+    else:
+        raise AssertionError(  # noqa: V201 — reachable: fires only if the except didn't catch
+            "DaemonNotRunning should be caught by except OSError"
+        )
 
 
 def test_episode_not_found_caught_by_lookup_error():
@@ -1100,6 +1104,10 @@ def test_episode_not_found_caught_by_lookup_error():
         raise EpisodeNotFound("test")
     except LookupError as exc:
         assert isinstance(exc, EpisodeNotFound)
+    else:
+        raise AssertionError(  # noqa: V201 — reachable: fires only if the except didn't catch
+            "EpisodeNotFound should be caught by except LookupError"
+        )
 
 
 def test_set_wake_alarm_packs_u64_and_returns_armed_epoch():

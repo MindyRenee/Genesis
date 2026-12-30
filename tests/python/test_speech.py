@@ -104,6 +104,9 @@ def test_piper_fever_flags(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
     voice._speech_queue = __import__("collections").deque(maxlen=3)
     voice._piper_proc = None
     voice._play_proc = None
+    voice._queue_lock = __import__("threading").Lock()
+    voice._speaking_lock = __import__("threading").Lock()
+    voice._procs_lock = __import__("threading").Lock()
 
     captured.clear()
     voice._speak_piper("hello", True, 1.25, 0.0)
@@ -132,6 +135,9 @@ def test_speak_queues_temp(monkeypatch: pytest.MonkeyPatch) -> None:
     voice._speech_queue = __import__("collections").deque(maxlen=3)
     voice._piper_proc = None
     voice._play_proc = None
+    voice._queue_lock = __import__("threading").Lock()
+    voice._speaking_lock = __import__("threading").Lock()
+    voice._procs_lock = __import__("threading").Lock()
 
     voice.speak("queued words", temp_c=80.0)
     assert voice._speech_queue

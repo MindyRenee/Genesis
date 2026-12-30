@@ -4072,6 +4072,9 @@ def test_hear_channel_replies_when_addressed() -> None:
     assert calls == ["(public channel) amy: hey genesis, what are you?"]
     assert posts == [("her answer", "Genesis")]
     assert emitted[-1] == ("broadcast", "her answer")
+    # Answering the page stamps when she last replied — the board's
+    # meta row reads it.
+    assert _holder._last_channel_reply > 0
     uttered = [e.content for e in world.recent_events() if e.kind == EventKind.UTTERANCE]
     assert uttered == ["her answer"]
 
@@ -4294,6 +4297,8 @@ def _board_holder(**overrides):
         _session_started_at=0.0,
         _interaction_count=12,
         _last_emitted=("thought", "a passing idea"),
+        # When she last answered the page — the meta row reads it.
+        _last_channel_reply=time.time() - 300,
         client=SimpleNamespace(
             get_state=lambda: core,
             get_field_probe=lambda: probe,
@@ -4312,6 +4317,12 @@ def _board_holder(**overrides):
     )
     board = ChannelBoard(holder)
     holder._update_channel_board = board.update
+    holder._channel_board_text = board.board_text
+    holder._board_core_lines = board._core_lines
+    holder._board_neuro_lines = board._neuro_lines
+    holder._board_field_lines = board._field_lines
+    holder._board_cell_line = board._cell_line
+    holder._board_footer_lines = board._footer_lines
     for key, value in overrides.items():
         if key == "channel":
             holder.world.channel = value
@@ -4340,6 +4351,7 @@ def test_channel_board_shows_live_vitals() -> None:
     assert "reward 0.51" in text and "stress 0.02" in text and "sleepy 0.07" in text
     assert "short 41" in text and "long 1,832" in text
     assert "ear on" in text
+    assert "reply 5m" in text
     assert "hb 36,412" in text and "id 8841" in text and "fresh 0." in text
     # Her words belong on their own cards — the instrument board must
     # not squeeze them into a clipped monospace status row.
@@ -4354,6 +4366,28 @@ def test_channel_board_shows_live_vitals() -> None:
     assert "#a1b2c3d4e5" in text
     assert "214 ideas" in text and "388 links" in text and "learning 0.61" in text
     assert "wants    research 0.62" in text and "draw 0.41" in text
+
+
+def test_channel_board_section_composers() -> None:
+    """Every board section composer is reachable through the holder —
+    the same surface the world's tick drives, callable row by row."""
+    holder, _boards = _board_holder()
+    core = holder.client.get_state()
+    lines: list[str] = []
+    holder._board_neuro_lines(core, lines)
+    assert lines
+    lines.clear()
+    holder._board_field_lines(lines)
+    assert lines
+    lines.clear()
+    holder._board_cell_line(lines)
+    assert lines
+    lines.clear()
+    holder._board_footer_lines(core, lines)
+    assert lines
+    holder._board_core_lines(core, lines)
+    text = holder._channel_board_text()
+    assert text.startswith("```") and "genesis" in text
 
 
 def test_channel_board_meta_row_carries_the_ear() -> None:

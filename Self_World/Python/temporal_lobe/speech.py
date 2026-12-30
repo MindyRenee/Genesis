@@ -28,6 +28,7 @@ import os
 import shutil
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -201,6 +202,14 @@ class Voice:
         self._speech_queue: collections.deque[
             tuple[str, float, float, float, float, float | None]
         ] = collections.deque(maxlen=3)
+        # speak() runs on the heartbeat, conversation, and channel-reply
+        # paths at once, and _reap_children drains on the tts-reaper
+        # thread — the queue, the speaking counter, and the child-process
+        # table each get a lock so a concurrent speak()/stop() can't tear
+        # them. No lock is ever held while acquiring another.
+        self._queue_lock = threading.Lock()
+        self._speaking_lock = threading.Lock()
+        self._procs_lock = threading.Lock()
 
     def _check_piper(self) -> bool:
         """Check if Piper binary exists and is executable."""
@@ -275,11 +284,12 @@ class Voice:
             if i == 0:
                 self._speak_single(chunk, blocking, alertness, valence, caution, creativity, temp_c)
             else:
-                max_q = self._speech_queue.maxlen or 3
-                if len(self._speech_queue) < max_q:
-                    self._speech_queue.append(
-                        (chunk, alertness, valence, caution, creativity, temp_c)
-                    )
+                with self._queue_lock:
+                    max_q = self._speech_queue.maxlen or 3
+                    if len(self._speech_queue) < max_q:
+                        self._speech_queue.append(
+                            (chunk, alertness, valence, caution, creativity, temp_c)
+                        )
 
     def _speak_single(
         self,
@@ -298,14 +308,28 @@ class Voice:
         # her words from being truncated when multiple thoughts or
         # responses arrive in quick succession. Blocking speech
         # always interrupts — the caller is waiting for it.
-        if not blocking and self.is_speaking:
-            max_q = self._speech_queue.maxlen or 3
-            if len(self._speech_queue) < max_q:
-                self._speech_queue.append((text, alertness, valence, caution, creativity, temp_c))
+        # The busy check and the counter claim are one critical
+        # section: two threads that both saw "idle" would otherwise
+        # talk over each other.
+        with self._speaking_lock:
+            busy = self._speaking_count > 0 or (
+                time.time() - self._last_spoke_time < self._speech_tail
+            )
+            if not blocking and busy:
+                claimed = False
+            else:
+                self._speaking_count += 1
+                claimed = True
+        if not claimed:
+            with self._queue_lock:
+                max_q = self._speech_queue.maxlen or 3
+                if len(self._speech_queue) < max_q:
+                    self._speech_queue.append(
+                        (text, alertness, valence, caution, creativity, temp_c)
+                    )
             return
 
         self.stop()
-        self._start_speaking()
 
         # Adjust speech rate based on emotional state
         # Base 1.25 gives a conversational pace a touch slower than the
@@ -364,9 +388,12 @@ class Voice:
         drain side of the speech queue — speak() enqueues when busy,
         and this method dequeues when idle.
         """
-        if not self._speech_queue:
-            return
-        text, alertness, _valence, caution, _creativity, temp_c = self._speech_queue.popleft()
+        with self._queue_lock:
+            if not self._speech_queue:
+                return
+            text, alertness, _valence, caution, _creativity, temp_c = (
+                self._speech_queue.popleft()
+            )
         # Play the queued utterance. We call the internal playback
         # directly (not speak()) to avoid re-checking is_speaking,
         # which would re-queue and never play.
@@ -385,20 +412,23 @@ class Voice:
 
     def _start_speaking(self) -> None:
         """Increment the speaking counter to mark speech as active."""
-        self._speaking_count += 1
+        with self._speaking_lock:
+            self._speaking_count += 1
 
     def _done_speaking(self) -> None:
         """Decrement the speaking counter, recording the time when it reaches zero."""
-        self._speaking_count = max(0, self._speaking_count - 1)
-        if self._speaking_count == 0:
-            self._last_spoke_time = time.time()
+        with self._speaking_lock:
+            self._speaking_count = max(0, self._speaking_count - 1)
+            if self._speaking_count == 0:
+                self._last_spoke_time = time.time()
 
     @property
     def is_speaking(self) -> bool:
         """True while any TTS child is still speaking, plus a short tail."""
-        if self._speaking_count > 0:
-            return True
-        return time.time() - self._last_spoke_time < self._speech_tail
+        with self._speaking_lock:
+            if self._speaking_count > 0:
+                return True
+            return time.time() - self._last_spoke_time < self._speech_tail
 
     def _speak_piper(
         self, text: str, blocking: bool, rate_factor: float = 1.0, heat: float = 0.0
@@ -500,9 +530,10 @@ class Voice:
                     "--buffer-time=200000",
                     "--period-time=50000",
                 ]
-            self._piper_proc = proc
+            with self._procs_lock:
+                self._piper_proc = proc
             try:
-                self._play_proc = subprocess.Popen(
+                play_proc = subprocess.Popen(
                     play_cmd,
                     stdin=proc.stdout,
                     stdout=subprocess.DEVNULL,
@@ -517,12 +548,15 @@ class Voice:
                     proc.wait(timeout=2)
                 except Exception:  # noqa: BLE001
                     proc.kill()
-                self._piper_proc = None
+                with self._procs_lock:
+                    self._piper_proc = None
                 raise
-            self._all_procs.extend([proc, self._play_proc])
+            with self._procs_lock:
+                self._play_proc = play_proc
+                self._all_procs.extend([proc, play_proc])
 
             if blocking:
-                self._play_proc.wait()
+                play_proc.wait()
                 proc.wait()
             else:
                 # Piper synthesis time scales with text length (~3.5 s
@@ -534,7 +568,7 @@ class Voice:
                 named_thread(
                     "tts-reaper",
                     self._reap_children,
-                    args=((proc, self._play_proc), tts_timeout),
+                    args=((proc, play_proc), tts_timeout),
                     comm="g-tts-reap",
                 ).start()
         except Exception as e:  # noqa: BLE001
@@ -548,19 +582,21 @@ class Voice:
             # espeak rate: words per minute (default 175)
             rate = int(175 * rate_factor)
             cmd = ["espeak-ng", text, "-s", str(rate)]
-            self._play_proc = subprocess.Popen(
+            play_proc = subprocess.Popen(
                 cmd,
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
             )
-            self._all_procs.append(self._play_proc)
+            with self._procs_lock:
+                self._play_proc = play_proc
+                self._all_procs.append(play_proc)
             if blocking:
-                self._play_proc.wait()
+                play_proc.wait()
             else:
                 named_thread(
                     "tts-reaper",
                     self._reap_children,
-                    args=((self._play_proc,),),
+                    args=((play_proc,),),
                     comm="g-tts-reap",
                 ).start()
         except Exception as e:  # noqa: BLE001
@@ -569,9 +605,14 @@ class Voice:
     def stop(self) -> None:
         """Stop any currently playing speech."""
         # Clear any queued utterances — they're stale once we stop.
-        self._speech_queue.clear()
+        with self._queue_lock:
+            self._speech_queue.clear()
+        # Snapshot under the lock, kill outside it — terminate()/wait()
+        # can block, and a slow stop must not stall a concurrent speak().
+        with self._procs_lock:
+            latest = (self._piper_proc, self._play_proc)
         # Kill the latest procs (fast path)
-        for proc in (self._piper_proc, self._play_proc):
+        for proc in latest:
             if proc:
                 try:
                     proc.terminate()
@@ -583,8 +624,9 @@ class Voice:
                     logger.debug(repr(e))
         # Also kill any orphaned procs from previous non-blocking calls
         # whose _reap_children thread is still blocked on wait().
-        orphans = [p for p in self._all_procs if p.poll() is None]
-        self._all_procs.clear()
+        with self._procs_lock:
+            orphans = [p for p in self._all_procs if p.poll() is None]
+            self._all_procs.clear()
         for proc in orphans:
             try:
                 proc.terminate()
@@ -594,8 +636,9 @@ class Voice:
                 proc.wait()
             except Exception as e:  # noqa: BLE001
                 logger.debug(f"failed to stop TTS proc: {e}")
-        self._piper_proc = None
-        self._play_proc = None
+        with self._procs_lock:
+            self._piper_proc = None
+            self._play_proc = None
 
 
 # ═══════════════════════════════════════════════════════════════════
