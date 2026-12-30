@@ -784,3 +784,43 @@ class TestExactNameMatching:
         results = store.find_similar_to_text("belief conviction proof", k=10, threshold=0.0)
         names = [name for name, _ in results]
         assert names.count("belief") == 1
+
+
+class TestCompositionalEmbedding:
+    """Role-bound and recursive composition — the HRR building blocks
+    for structured representations ("the red car")."""
+
+    def test_compose_with_role_binds_concept_to_role(self, store: EmbeddingStore):
+        """A role-bound vector is normalized and role-sensitive."""
+        bound = store.compose_with_role("tree", "subject")
+        assert bound is not None
+        assert bound.shape[0] > 0
+        assert np.linalg.norm(bound) == pytest.approx(1.0, abs=1e-4)
+        other = store.compose_with_role("tree", "object")
+        assert other is not None
+        # Different roles bind differently — the role vector is part
+        # of the representation, not decoration.
+        assert not np.allclose(bound, other)
+
+    def test_compose_with_role_unknown_concept_returns_none(self, store: EmbeddingStore):
+        assert store.compose_with_role("not_a_concept", "subject") is None
+
+    def test_compose_recursive_folds_vectors_left_to_right(self, store: EmbeddingStore):
+        """Hierarchical composition: compose(compose(a, b), c)."""
+        va = store.get_concept_vector("tree")
+        vb = store.get_concept_vector("plant")
+        vc = store.get_concept_vector("garden")
+        assert va is not None and vb is not None and vc is not None
+
+        composed = store.compose_recursive([va, vb, vc], relation="modifier")
+        assert composed is not None
+        assert composed.shape == va.shape
+        assert np.linalg.norm(composed) == pytest.approx(1.0, abs=1e-4)
+
+        # A single vector is returned unchanged (copied, not aliased).
+        single = store.compose_recursive([va])
+        assert single is not None
+        assert np.array_equal(single, va)
+        assert single is not va
+
+        assert store.compose_recursive([]) is None

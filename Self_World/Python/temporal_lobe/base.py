@@ -53,9 +53,11 @@ class SyntacticStructure:
     subject: str = ""
     verb: str = ""
     object: str = ""
-    clause_type: str = "declarative"
+    clause_type: str = "declarative"  # noqa: V107 — latent schema: populated when a dependency parser lands
     complexity: int = 1
-    dependencies: list[tuple[str, str, str]] = field(default_factory=list)
+    dependencies: list[tuple[str, str, str]] = field(  # noqa: V107 — latent schema: populated when a dependency parser lands
+        default_factory=list
+    )
 
 
 @dataclass(slots=True)

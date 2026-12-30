@@ -196,7 +196,8 @@ _TEARDOWN_WATCHDOG_S = 600.0
 # the single shared rule in infrastructure/config.py: GENESIS_DATA_DIR
 # if set, else the canonical path. No pin, no XDG step —
 # this instance's state is never shared with any other Genesis.
-DEFAULT_DATA_DIR = str(default_data_dir())
+# Resolved at call time (see _parse_cli_args), never at import — the
+# installed agent's env file loads after this module does.
 DEFAULT_DAEMON_SOCKET = "genesis.sock"
 
 # Discord is the mind's own channel, not a session mirror — what it

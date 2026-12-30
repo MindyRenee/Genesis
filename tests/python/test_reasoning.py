@@ -3765,4 +3765,4 @@ def test_executive_planning_queries_the_outcome_model_for_candidates() -> None:
     assert plan.confidence > 0.0
 
 
-pytestmark = pytest.mark.usefixtures("learned_sentiment")
+pytestmark = pytest.mark.usefixtures("learned_sentiment")  # noqa: V107 — pytest reads pytestmark by name

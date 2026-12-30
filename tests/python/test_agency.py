@@ -425,7 +425,7 @@ def test_successful_act_records_everywhere() -> None:
             tmp,
             on_event=events.append,
             on_store_memory=lambda text, salience: memories.append(text),
-            on_neuro_impulse=lambda chem, amt: impulses.append(chem),
+            on_neuro_impulse=lambda chem, _amt: impulses.append(chem),
             on_live_thought=lambda kind, text: None,
         )
         result = loop.act_once()

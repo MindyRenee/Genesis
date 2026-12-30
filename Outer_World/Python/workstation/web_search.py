@@ -186,19 +186,19 @@ class _TextExtractor(html.parser.HTMLParser):
         self._title = ""
         self._in_title = False
 
-    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:  # noqa: V105 — html.parser callback
         if tag in self._SKIP_TAGS and tag not in self._VOID_TAGS:
             self._skip_depth += 1
         if tag == "title":
             self._in_title = True
 
-    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:  # noqa: V105 — html.parser callback
         """Handle self-closing tags (e.g. <input/>). These don't affect depth."""
         # No title handling here: a self-closing <title/> has no
         # content and no end tag, so setting _in_title would latch it
         # on forever and swallow the whole body into the title.
 
-    def handle_endtag(self, tag: str) -> None:
+    def handle_endtag(self, tag: str) -> None:  # noqa: V105 — html.parser callback
         if tag in self._SKIP_TAGS and tag not in self._VOID_TAGS and self._skip_depth > 0:
             self._skip_depth -= 1
         if tag == "title":
@@ -222,7 +222,7 @@ class _TextExtractor(html.parser.HTMLParser):
         ):
             self._text_parts.append(" ")
 
-    def handle_data(self, data: str) -> None:
+    def handle_data(self, data: str) -> None:  # noqa: V105 — html.parser callback
         """Accumulate character data — title kept apart, body appended, skipped tags dropped."""
         if self._skip_depth > 0:
             return
@@ -371,7 +371,7 @@ class _ResultLinkParser(html.parser.HTMLParser):
         self._text: list[str] = []
         self._skip = 0
 
-    def handle_starttag(self, tag, attrs):
+    def handle_starttag(self, tag, attrs):  # noqa: V105 — html.parser callback
         if tag in ("script", "style", "noscript", "template"):
             self._skip += 1
             return
@@ -383,7 +383,7 @@ class _ResultLinkParser(html.parser.HTMLParser):
                 self._href = href
                 self._text = []
 
-    def handle_endtag(self, tag):
+    def handle_endtag(self, tag):  # noqa: V105 — html.parser callback
         if tag in ("script", "style", "noscript", "template"):
             if self._skip:
                 self._skip -= 1
@@ -396,7 +396,7 @@ class _ResultLinkParser(html.parser.HTMLParser):
             self._href = None
             self._text = []
 
-    def handle_data(self, data: str) -> None:
+    def handle_data(self, data: str) -> None:  # noqa: V105 — html.parser callback
         """Collect text inside the current result link.
 
         Text outside an anchor is ignored. The accumulated text becomes

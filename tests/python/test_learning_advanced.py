@@ -1809,7 +1809,7 @@ def test_mind_wires_throttle_callbacks():
         assert not mind.learner._throttled, "Unthrottle callback should unthrottle the learner"
 
 
-pytestmark = pytest.mark.usefixtures("learned_sentiment")
+pytestmark = pytest.mark.usefixtures("learned_sentiment")  # noqa: V107 — pytest reads pytestmark by name
 
 
 # ======================================================================

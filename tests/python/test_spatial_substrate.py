@@ -12,7 +12,7 @@ import pytest
 from Self_World.Python.parietal_lobe.grid import Grid
 from Self_World.Python.parietal_lobe.spatial import rust
 
-pytestmark = pytest.mark.skipif(not rust.wired, reason="genesis_body not built")
+pytestmark = pytest.mark.skipif(not rust.wired, reason="genesis_body not built")  # noqa: V107 — pytest reads pytestmark by name
 
 SAMPLE = Grid(
     (

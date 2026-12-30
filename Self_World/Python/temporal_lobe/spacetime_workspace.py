@@ -25,7 +25,7 @@ class WorkspaceSnapshot:
     """Causal views of one shared state at a single apex time."""
 
     apex: SpacetimeEvent
-    self_view: tuple[ConeRelation, ...]
+    self_view: tuple[ConeRelation, ...]  # noqa: V107 — read via getattr in status.py's domain-view loop
     inner_view: tuple[ConeRelation, ...]
     outer_view: tuple[ConeRelation, ...]
 

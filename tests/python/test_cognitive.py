@@ -1053,4 +1053,4 @@ if __name__ == "__main__":
     sys.exit(0 if success else 1)
 
 
-pytestmark = pytest.mark.usefixtures("learned_sentiment")
+pytestmark = pytest.mark.usefixtures("learned_sentiment")  # noqa: V107 — pytest reads pytestmark by name

@@ -384,7 +384,7 @@ class Voice:
             self._done_speaking()
 
     def _start_speaking(self) -> None:
-        """Increment the speaking counter under lock to mark speech as active."""
+        """Increment the speaking counter to mark speech as active."""
         self._speaking_count += 1
 
     def _done_speaking(self) -> None:

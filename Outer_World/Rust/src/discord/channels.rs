@@ -30,10 +30,12 @@ impl Guild {
         }
     }
 
+    /// Add.
     pub fn add(&mut self, channel: Channel) {
         self.channels.insert(channel.id, channel);
     }
 
+    /// Get.
     pub fn get(&self, id: u64) -> Option<&Channel> {
         self.channels.get(&id)
     }

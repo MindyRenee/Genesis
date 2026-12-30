@@ -116,8 +116,11 @@ extend-exclude = ["build", "notebooks"]
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "RUF", "B", "BLE", "C4"]
 # Vulture codes used in inline `# noqa` comments for false-positive dead-code
-# reports (e.g. PEP 562 module `__getattr__` hooks).
-external = ["V103"]
+# reports (e.g. PEP 562 module `__getattr__` hooks, pytest fixtures,
+# protocol callbacks). See vulture's ERROR_CODES: V101 attribute,
+# V102 class, V103 function, V104 import, V105 method, V106 property,
+# V107 variable, V201 unreachable code.
+external = ["V101", "V102", "V103", "V104", "V105", "V106", "V107", "V201"]
 # Project deliberately uses unicode typography (em-dashes, Greek letters) in
 # docstrings and comments for math notation and prose.
 ignore = ["RUF001", "RUF002", "RUF003"]

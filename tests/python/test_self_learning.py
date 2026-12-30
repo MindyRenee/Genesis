@@ -152,6 +152,33 @@ class TestProposalDataclass:
         assert restored.feedback == "good idea"
         assert restored.confidence == 0.5
 
+    def test_proposal_category_roundtrip_all_members(self):
+        """Every taxonomy member survives serialization — persisted
+        proposals and the per-category acceptance stats key on these
+        values, including the ones no generator emits yet."""
+        for category in (
+            ProposalCategory.BUGFIX,
+            ProposalCategory.OPTIMIZATION,
+            ProposalCategory.SAFETY,
+            ProposalCategory.REFACTOR,
+            ProposalCategory.FEATURE,
+            ProposalCategory.RESEARCH,
+        ):
+            p = Proposal(
+                id=1,
+                title="t",
+                category=category,
+                file_path="f.py",
+                description="d",
+                rationale="r",
+                expected_benefit="b",
+                original_code="o",
+                proposed_code="n",
+                confidence=0.5,
+                source="test",
+            )
+            assert Proposal.from_dict(p.to_dict()).category == category
+
 
 class TestSelfImprovementSuite:
     """Tests for the self-improvement engine."""
@@ -753,7 +780,7 @@ def _make_importable_pkg(tmpdir: str) -> str:
     __init__ is empty so importing submodules does not pull in the
     real cognitive-mind dependency graph.
     """
-    pkg = os.path.join(tmpdir, "Self_World", "brokenpkg")
+    pkg = os.path.join(tmpdir, "Self_World", "Python", "brokenpkg")
     os.makedirs(pkg)
     with open(os.path.join(pkg, "__init__.py"), "w"):
         pass
@@ -1470,6 +1497,24 @@ class TestHeuristicExperimentExecution:
         content = file_path.read_text()
         assert proposed in content
         assert original not in content
+
+    def test_experiment_inside_package_skeleton(self, experiment, temp_project):
+        """An experiment can land inside a nested own-source package —
+        the temp skeleton keeps its imports free of the real
+        cognitive-mind graph."""
+        _make_importable_pkg(str(temp_project))
+        mod = temp_project / "Self_World" / "Python" / "brokenpkg" / "mod.py"
+        mod.write_text('VALUE = "original"\n')
+
+        record = experiment.run_experiment(
+            file_path="Self_World/Python/brokenpkg/mod.py",
+            original_code='VALUE = "original"',
+            proposed_code='VALUE = "proposed"',
+            description="nested package edit",
+        )
+
+        assert record.status == "applied"
+        assert 'VALUE = "proposed"' in mod.read_text()
 
     def test_py_compile_is_not_a_gate(self, experiment, temp_project):
         """There is no compile gate before a proposal lands."""
@@ -2916,3 +2961,55 @@ def test_regulator_triage_drains_the_cause_entirely():
     regulator._regulate_cognitive_load(actions)
     assert regulator._last_cause != "cognitive_load_proposals"
     assert any("withdrew 2" in a for a in actions)
+
+
+class TestSourceSurgeryHelpers:
+    """The AST-guided edit primitives in improvement.py — latent
+    machinery for verified source fixes: byte-accurate splicing,
+    paren-aware operand spans, and prose-vs-pragma comment reads."""
+
+    def test_comment_has_prose_ignores_lint_pragmas(self):
+        from Self_World.Python.frontal_lobe import improvement as mod
+
+        assert not mod._comment_has_prose("# noqa: F401")
+        assert not mod._comment_has_prose("# type: ignore")
+        assert not mod._comment_has_prose("# pragma: no cover")
+        assert not mod._comment_has_prose("x = 1")
+        assert mod._comment_has_prose("# a listener must never kill her game")
+
+    def test_splice_line_uses_utf8_byte_offsets(self):
+        """AST col_offsets are UTF-8 byte offsets — splicing on the
+        encoded line stays correct for non-ASCII source."""
+        from Self_World.Python.frontal_lobe import improvement as mod
+
+        line = "café = value  # naïve"
+        data = line.encode("utf-8")
+        start = data.index(b"value")
+        end = start + len(b"value")
+        assert mod._splice_line(line, start, end, "other") == "café = other  # naïve"
+
+    def test_operand_span_includes_wrapping_parens(self):
+        """Replacing a whole operand must take its parens with it —
+        AST spans point inside them."""
+        import ast
+
+        from Self_World.Python.frontal_lobe import improvement as mod
+
+        tree = ast.parse("x = (a and b)")
+        node = tree.body[0].value
+        data = b"x = (a and b)"
+        span = mod._operand_span(data, node)
+        assert span is not None
+        assert data[span[0] : span[1]] == b"(a and b)"
+
+    def test_compares_on_line_rejects_multiline_nodes(self):
+        import ast
+
+        from Self_World.Python.frontal_lobe import improvement as mod
+
+        tree = ast.parse("if a > b:\n    pass\nif (\n    c < d\n):\n    pass\n")
+        assert len(mod._compares_on_line(tree, 1)) == 1
+        # The parenthesized compare starts on line 4 — line 3's `if (`
+        # holds no complete comparison.
+        assert mod._compares_on_line(tree, 3) == []
+        assert len(mod._compares_on_line(tree, 4)) == 1

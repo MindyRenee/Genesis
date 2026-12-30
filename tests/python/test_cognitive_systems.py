@@ -4312,12 +4312,6 @@ def _board_holder(**overrides):
     )
     board = ChannelBoard(holder)
     holder._update_channel_board = board.update
-    holder._channel_board_text = board.board_text
-    holder._board_core_lines = board._core_lines
-    holder._board_neuro_lines = board._neuro_lines
-    holder._board_field_lines = board._field_lines
-    holder._board_cell_line = board._cell_line
-    holder._board_footer_lines = board._footer_lines
     for key, value in overrides.items():
         if key == "channel":
             holder.world.channel = value

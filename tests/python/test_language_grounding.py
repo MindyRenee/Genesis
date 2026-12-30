@@ -129,7 +129,7 @@ def test_grounder_context_changes_selected_sense() -> None:
     assert river.subject.concept_id == "bank#2"
 
 
-pytestmark = [
+pytestmark = [  # noqa: V107 — pytest reads pytestmark by name
     pytest.mark.usefixtures("learned_sentiment"),
     pytest.mark.usefixtures("learned_verbs"),
 ]

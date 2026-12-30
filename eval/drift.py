@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 
 from Self_World.Python.genesis_client.protocol import PHASE_NAMES
 
-from .baseline import CIRCADIAN_SENSITIVE, DEFAULT_BASELINES, Snapshot
+from .baseline import CHEM_ORDER, CIRCADIAN_SENSITIVE, DEFAULT_BASELINES, Snapshot
 
 # (warn_abs, fail_abs) per signal. Calibrated against repeated fresh
 # captures, which are bit-identical when taken at the same circadian
@@ -135,11 +135,37 @@ def _fmt(value: float) -> float:
     return round(value, 5)
 
 
+def _ordered_chemicals(chemicals: dict[str, float]) -> list[str]:
+    """Chemical names in protocol order, then any extras alphabetically.
+
+    ``CHEM_ORDER`` is the wire order from ``protocol.CHEM_NAMES`` —
+    reports read in the same sequence the daemon reports them, so a
+    drift entry's position is stable across captures regardless of
+    dict insertion order.
+    """
+    known = [name for name in CHEM_ORDER if name in chemicals]
+    extras = sorted(name for name in chemicals if name not in CHEM_ORDER)
+    return known + extras
+
+
 def compare_snapshots(baseline: Snapshot, current: Snapshot) -> DriftReport:
     """Compare a fresh snapshot against a stored baseline."""
     report = DriftReport()
 
-    for name, base_val in baseline.chemicals.items():
+    # Provenance: when each capture was taken. A stale baseline is the
+    # first suspect when levels drift — the report says so up front.
+    report.entries.append(
+        DriftEntry(
+            field="baseline_captured_at_unix",
+            baseline=_fmt(baseline.captured_at_unix),
+            current=_fmt(current.captured_at_unix),
+            delta=_fmt(current.captured_at_unix - baseline.captured_at_unix),
+            severity="ok",
+        )
+    )
+
+    for name in _ordered_chemicals(baseline.chemicals):
+        base_val = baseline.chemicals[name]
         cur_val = current.chemicals.get(name)
         if cur_val is None:
             report.entries.append(
@@ -205,7 +231,8 @@ def compare_snapshots(baseline: Snapshot, current: Snapshot) -> DriftReport:
 def check_snapshot_vs_defaults(snapshot: Snapshot) -> DriftReport:
     """Coarse sanity gate: resting levels vs genetic set-points."""
     report = DriftReport()
-    for name, default in DEFAULT_BASELINES.items():
+    for name in _ordered_chemicals(DEFAULT_BASELINES):
+        default = DEFAULT_BASELINES[name]
         cur = snapshot.chemicals.get(name)
         if cur is None:
             report.entries.append(

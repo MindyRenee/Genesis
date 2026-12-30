@@ -226,6 +226,15 @@ def test_processor_travel_recovers_heading_and_depth():
     assert float(report.translation @ t_gt) > 0.95
     assert report.median_depth > 0
     assert report.inlier_ratio >= 0.45
+    # The raw two-view geometry rides the report alongside the
+    # compressed read: F is rank-2 (the epipolar constraint), E sits
+    # on the essential manifold (singular values 1, 1, 0).
+    assert report.fundamental is not None
+    assert report.fundamental.shape == (3, 3)
+    assert np.linalg.matrix_rank(report.fundamental, tol=1e-6) == 2
+    assert report.essential is not None
+    s = np.linalg.svd(report.essential, compute_uv=False)
+    assert s == pytest.approx([1.0, 1.0, 0.0], abs=1e-4)
 
 
 def _texture(h: int, w: int, rng: np.random.Generator) -> np.ndarray:

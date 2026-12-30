@@ -2052,7 +2052,7 @@ def test_comprehension_full_parse_has_high_coverage() -> None:
     assert "low_parse_coverage" not in result.diagnostics
 
 
-pytestmark = [
+pytestmark = [  # noqa: V107 — pytest reads pytestmark by name
     pytest.mark.usefixtures("learned_sentiment"),
     pytest.mark.usefixtures("learned_verbs"),
 ]

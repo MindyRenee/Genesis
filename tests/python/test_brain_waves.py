@@ -33,7 +33,7 @@ from Self_World.Python.genesis_client.types import FoldMargins, NeuroSummary
 logger = logging.getLogger(__name__)
 
 
-@pytest.fixture(autouse=True)
+@pytest.fixture(autouse=True)  # noqa: V103 — autouse fixture — pytest instantiates by name
 def _fresh_oscillator():
     """Every test meters a fresh field.
 

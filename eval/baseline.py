@@ -103,6 +103,24 @@ class Snapshot:
             setattr(snap, k, v)
         if not snap.chemicals:
             snap.chemicals = {}
+        # The version stamps are the snapshot's provenance contract —
+        # a baseline written by a different format or protocol is
+        # still loadable (unknown keys are ignored above), but the
+        # mismatch is worth a warning rather than silence.
+        if snap.format_version != FORMAT_VERSION:
+            logger.warning(
+                "eval.baseline: snapshot format_version %s != %s — "
+                "fields may have shifted meaning",
+                snap.format_version,
+                FORMAT_VERSION,
+            )
+        if snap.protocol_version != PROTOCOL_VERSION:
+            logger.warning(
+                "eval.baseline: snapshot protocol_version %s != %s — "
+                "captured against a different daemon protocol",
+                snap.protocol_version,
+                PROTOCOL_VERSION,
+            )
         return snap
 
     def save(self, path: str) -> None:

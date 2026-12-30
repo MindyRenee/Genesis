@@ -1404,4 +1404,4 @@ class TestSpatialColorScene:
         assert clause == ""
 
 
-pytestmark = pytest.mark.usefixtures("learned_sentiment")
+pytestmark = pytest.mark.usefixtures("learned_sentiment")  # noqa: V107 — pytest reads pytestmark by name

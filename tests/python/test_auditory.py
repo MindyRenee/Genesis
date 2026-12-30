@@ -85,6 +85,15 @@ class TestComputeFeatures:
         assert features["rms"] > 0.05
         assert features["flatness"] > 0.3  # broadband
 
+    def test_impact_features(self) -> None:
+        """A decaying burst carries real energy — RMS well above the
+        silence floor, bounded like every other feature."""
+        samples = _generate_impact()
+        features = _compute_features(samples, 16000)
+        assert features["rms"] > 0.01
+        assert features["flatness"] <= 1.0
+        assert features["zcr"] <= 1.0
+
     def test_empty_samples(self) -> None:
         """Empty samples should return zero features."""
         features = _compute_features(np.array([], dtype=np.float32), 16000)

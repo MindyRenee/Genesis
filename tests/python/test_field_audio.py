@@ -23,7 +23,7 @@ class _StubListener:
         return self._sig
 
 
-@pytest.fixture(autouse=True)
+@pytest.fixture(autouse=True)  # noqa: V103 — autouse fixture — pytest instantiates by name
 def _clean_oscillator():
     import Inner_World.Python.brain_waves as brain_waves
 

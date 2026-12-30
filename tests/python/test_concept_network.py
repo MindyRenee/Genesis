@@ -3763,3 +3763,28 @@ def test_compound_lists_still_split() -> None:
         "research",
         "development",
     ]
+
+
+class TestLearnFromStatement:
+    """The natural-language relation entry point — subject, relation
+    phrase, object in, typed edge out."""
+
+    def test_maps_natural_relations_to_types(self) -> None:
+        network = ConceptNetwork()
+        edge = network.learn_from_statement("birds", "are", "animals")
+        assert edge is not None
+        assert edge.relation == RelationType.IS_A
+        # Unmapped relation phrases decline rather than guess.
+        assert network.learn_from_statement("birds", "probably kind of", "animals") is None
+
+    def test_part_of_and_causal_relations(self) -> None:
+        network = ConceptNetwork()
+        edge = network.learn_from_statement("roots", "part of", "plants")
+        assert edge is not None and edge.relation == RelationType.PART_OF
+        edge = network.learn_from_statement("fire", "causes", "heat")
+        assert edge is not None and edge.relation == RelationType.CAUSES
+
+    def test_implausible_entities_are_rejected(self) -> None:
+        """Citation fragments and markup residue can't become endpoints."""
+        network = ConceptNetwork()
+        assert network.learn_from_statement("[1]", "is", "a source") is None

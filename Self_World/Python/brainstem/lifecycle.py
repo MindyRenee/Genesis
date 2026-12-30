@@ -133,6 +133,12 @@ def _warm_nltk() -> None:
 class LifecycleMixin:
     """Mixin for :class:`Mind` — see module docstring."""
 
+    # Bound on the think worker's shutdown join. Instance-tunable so a
+    # test can shrink the wait instead of sleeping out the production
+    # budget — the knob exists because the worker's lifetime is a
+    # response-timeout boundary, not work worth blocking teardown for.
+    _THINK_WORKER_JOIN_TIMEOUT_S = 5.0
+
     if TYPE_CHECKING:
         # Attributes and cross-mixin methods are provided by the
         # composed class (see mind.py).
@@ -953,7 +959,11 @@ class LifecycleMixin:
         The remaining think worker is a bounded response-timeout
         boundary and still gets a drain join.
         """
-        return self._join_shutdown_thread(self._active_think_worker, "think")
+        return self._join_shutdown_thread(
+            self._active_think_worker,
+            "think",
+            timeout=self._THINK_WORKER_JOIN_TIMEOUT_S,
+        )
 
     def _persist_shutdown_state(self) -> bool:
         """Save cognitive state, then close the archive and edge log.

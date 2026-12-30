@@ -299,7 +299,7 @@ class GenesisClient:
     def _read_sock(self, value: socket.socket | None) -> None:
         self._tls.read_sock = value
 
-    @classmethod
+    @classmethod  # noqa: V105 — public factory for the TCP backend; in-tree callers use the Unix socket
     def for_backend(cls, request_timeout: float = 30.0) -> GenesisClient:
         """Client aimed at the daemon's TCP backend.
 
@@ -401,10 +401,14 @@ class GenesisClient:
                 raise GenesisConnectionError(f"failed to connect tcp backend: {e}") from e
             # The capability token is the first line on the wire —
             # the daemon closes the stream without it, before the
-            # protocol handshake is ever reached.
+            # protocol handshake is ever reached. token_line() is the
+            # single definition of that framing, shared with the
+            # Rust listener's own copy.
             if self.tcp_token:
+                from Self_World.Python.infrastructure.backend import token_line
+
                 try:
-                    sock.sendall(self.tcp_token.encode() + b"\n")
+                    sock.sendall(token_line(self.tcp_token))
                 except OSError as e:
                     self._close(sock, "genesis_client.client._open_channel")
                     raise GenesisConnectionError(f"backend token send failed: {e}") from e

@@ -26,7 +26,7 @@ class WordNetEntry:
     examples: list[str]
     hypernyms: list[str]  # IS_A — what this is a kind of
     meronyms: list[str]  # PART_OF — parts of this
-    similar_to: list[str]  # SIMILAR_TO — related concepts
+    similar_to: list[str]  # noqa: V107 — SIMILAR_TO — read via getattr in learning.py's relation map
     antonyms: list[str]  # OPPOSITE_OF — opposites
 
 

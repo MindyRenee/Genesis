@@ -91,3 +91,17 @@ def test_empty_inputs_have_nothing_to_say():
     bl = blend(a, b)
     assert not bl.novel
     assert not bl.elements
+
+
+def test_elements_relating_queries_the_relation_table():
+    """A mental space answers "what does x stand in relation to" —
+    the read side of the relation packet blend() projects through."""
+    a = Space(
+        "medieval",
+        {"knight": frozenset({"brave"}), "horse": frozenset({"carries"})},
+        relations=frozenset({("rides", "knight", "horse"), ("fears", "knight", "dragon")}),
+    )
+    assert a.elements_relating("rides", "knight") == frozenset({"horse"})
+    assert a.elements_relating("fears", "knight") == frozenset({"dragon"})
+    assert a.elements_relating("rides", "horse") == frozenset()
+    assert a.elements_relating("rides", "dragon") == frozenset()

@@ -16,7 +16,7 @@ except ImportError:  # pragma: no cover - extension not built
 
 Eye = getattr(genesis_body, "Eye", None) if genesis_body is not None else None
 
-pytestmark = [
+pytestmark = [  # noqa: V107 — pytest reads pytestmark by name
     pytest.mark.slow,
     pytest.mark.skipif(Eye is None, reason="genesis_body.Eye not built"),
 ]

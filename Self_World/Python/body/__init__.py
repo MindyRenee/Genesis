@@ -20,7 +20,7 @@ import importlib
 from types import ModuleType
 
 
-def __getattr__(name: str) -> ModuleType:
+def __getattr__(name: str) -> ModuleType:  # noqa: V103 — PEP 562 lazy-import hook
     """Resolve ``pkg.module`` on first access.
 
     Self_World modules sit inside import cycles, so members load

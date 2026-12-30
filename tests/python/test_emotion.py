@@ -1629,7 +1629,7 @@ def test_sensor_set_is_read_at_call_time(monkeypatch) -> None:
     assert sensor_connected("cpu_usage")
 
 
-pytestmark = pytest.mark.usefixtures("learned_sentiment")
+pytestmark = pytest.mark.usefixtures("learned_sentiment")  # noqa: V107 — pytest reads pytestmark by name
 
 
 # ======================================================================

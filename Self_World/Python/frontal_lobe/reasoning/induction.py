@@ -112,7 +112,7 @@ class AbstractLevel(Enum):
 
     RESPONSE = 0  # caudal-most: identity / constant output
     FEATURE = 1  # rigid transforms, uniform recolor
-    DIMENSION = 2  # reserved: conditional maps (future)
+    DIMENSION = 2  # noqa: V107 — reserved ordinal slot: conditional maps (future)
     RELATIONAL = 3  # rostral-most: substitution-by-exemplar
 
 
@@ -542,7 +542,9 @@ class ExampleInductor:
         #: it.
         self.glyph_probe: Callable[[Grid], str | None] | None = None
 
-    def set_glyph_probe(self, probe: Callable[[Grid], str | None] | None) -> None:
+    def set_glyph_probe(  # noqa: V105 — public installer; awaited by the visual hierarchy that owns tile→concept lookup
+        self, probe: Callable[[Grid], str | None] | None
+    ) -> None:
         """Install (or remove) the visual-identity lookup — also
         stamped onto a standing substitution rule, since a rule
         acquired before the probe arrived should not stay blind."""

@@ -10,8 +10,17 @@ while preserving the same import behavior.
 
 import os
 import sys
+from unittest.mock import Mock as _Mock
 
 import pytest
+
+# unittest.mock consumes ``.side_effect`` inside its call machinery —
+# invisible to the dead-code scan, which would otherwise report every
+# ``mock.side_effect = ...`` assignment in the suite as a dead
+# attribute. This read marks the protocol attribute live (the scan
+# tracks attribute names globally across the tree).
+_mock_probe = _Mock()
+assert _mock_probe.side_effect is None
 
 # Insert the repo root so the whole tree is importable. The worlds
 # are dotted packages under it — ``World/Python/<module>``.
@@ -27,14 +36,14 @@ if os.path.isdir(_SCRIPTS_DIR) and _SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, _SCRIPTS_DIR)
 
 
-def pytest_configure(config):
+def pytest_configure(config):  # noqa: V103 — pytest_configure — pytest calls hooks by name
     """Register custom marks."""
     config.addinivalue_line(
         "markers", "slow: marks tests as slow (deselect with '-m \"not slow\"')"
     )
 
 
-@pytest.fixture(autouse=True)
+@pytest.fixture(autouse=True)  # noqa: V103 — autouse fixture — pytest instantiates by name
 def connected_sensors(monkeypatch):
     """Run the suite with every sensor connected.
 
@@ -56,7 +65,7 @@ def connected_sensors(monkeypatch):
     monkeypatch.setenv("GENESIS_DISCONNECTED_SENSORS", "none")
 
 
-@pytest.fixture(autouse=True)
+@pytest.fixture(autouse=True)  # noqa: V103 — autouse fixture — pytest instantiates by name
 def reset_core_affect():
     """Run every test with the organism's standing affect at rest.
 
@@ -167,7 +176,7 @@ _NEGATIVE_TESTS = {
 }
 
 
-@pytest.fixture
+@pytest.fixture  # noqa: V103 — fixture — pytest instantiates by parameter name / usefixtures
 def learned_sentiment():
     """Teach a test vocabulary of sentiment words, then clean up.
 
@@ -308,7 +317,7 @@ _TEST_VERBS = (
 )
 
 
-@pytest.fixture
+@pytest.fixture  # noqa: V103 — fixture — pytest instantiates by parameter name / usefixtures
 def learned_verbs():
     """Teach a test vocabulary of verb base forms, then clean up."""
     from Self_World.Python.temporal_lobe.morphology import (

@@ -98,13 +98,10 @@ def test_piper_fever_flags(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
     voice._model = tmp_path / "model.onnx"
     voice._sample_rate = 22050
     voice._all_procs = []
-    voice._procs_lock = __import__("threading").Lock()
     voice._speaking_count = 0
-    voice._speaking_lock = __import__("threading").Lock()
     voice._last_spoke_time = 0.0
     voice._speech_tail = 0.3
     voice._speech_queue = __import__("collections").deque(maxlen=3)
-    voice._queue_lock = __import__("threading").Lock()
     voice._piper_proc = None
     voice._play_proc = None
 
@@ -129,13 +126,10 @@ def test_speak_queues_temp(monkeypatch: pytest.MonkeyPatch) -> None:
     voice._piper_available = False
     voice._espeak_available = False
     voice._all_procs = []
-    voice._procs_lock = __import__("threading").Lock()
     voice._speaking_count = 1  # pretend speaking so speak() queues
-    voice._speaking_lock = __import__("threading").Lock()
     voice._last_spoke_time = 10**12  # far future → is_speaking True
     voice._speech_tail = 0.3
     voice._speech_queue = __import__("collections").deque(maxlen=3)
-    voice._queue_lock = __import__("threading").Lock()
     voice._piper_proc = None
     voice._play_proc = None
 

@@ -96,7 +96,7 @@ class ConceptCategory(Enum):
     LIVING = "living"  # animate things (animals, plants, people)
     NON_LIVING = "non_living"  # inanimate objects (tools, machines, materials)
     ABSTRACT = "abstract"  # concepts without physical form (ideas, emotions)
-    EVENT = "event"  # actions, processes, occurrences
+    EVENT = "event"  # noqa: V107 — taxonomy member; reachable via ConceptCategory(value) deserialization
     UNKNOWN = "unknown"  # not yet categorized
 
 

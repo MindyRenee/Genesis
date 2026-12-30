@@ -955,7 +955,7 @@ class StderrTee:
                 self._feed.post_line(line)
         return len(s)
 
-    def writelines(self, lines) -> None:
+    def writelines(self, lines) -> None:  # noqa: V105 — file-object protocol method
         # Route through write() so mirrored lines still reach the feed
         # — a delegated writelines would bypass _buf entirely.
         for line in lines:

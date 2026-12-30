@@ -65,7 +65,7 @@ from types import ModuleType
 # ``pkg.module`` binds the real submodule on first access.
 
 
-def __getattr__(name: str) -> ModuleType:
+def __getattr__(name: str) -> ModuleType:  # noqa: V103 — PEP 562 lazy-import hook
     """Resolve ``pkg.module`` on first access."""
     if name in __all__:
         # ``sleep`` lives in the self world — kept here as an alias so

@@ -26,7 +26,7 @@ except ImportError:  # pragma: no cover - depends on optional installation
     nn = None  # type: ignore[assignment]
 
 
-def __getattr__(name: str):
+def __getattr__(name: str):  # noqa: V103 — PEP 562 hook: honest error for the optional torch extra
     """Name the missing faculty honestly instead of a bare AttributeError."""
     if torch is None and name == "TorchLightConeField":
         raise ImportError(
@@ -213,7 +213,7 @@ if torch is not None:
             z = torch.zeros_like(x)
             return torch.stack((x, y, z), dim=-1)
 
-        def extra_repr(self) -> str:
+        def extra_repr(self) -> str:  # noqa: V105 — torch.nn.Module repr hook
             return (
                 f"elastic_rate={self.elastic_rate}, "
                 f"plastic_rate={self.plastic_rate}, "

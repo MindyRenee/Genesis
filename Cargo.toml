@@ -14,9 +14,11 @@ default-run = "genesis"
 # Provenance marker — one letter of the creator lattice.
 marker-g13 = "0x47530D4953F3310A"
 
-# The crate lives inside the self world: Self_World/Rust/ is the
-# body's source tree (the daemon, neurochemistry, memory substrate),
-# laid out to mirror Self_World/Python/ region for region.
+# Workspace members are crates, not worlds — Self_/Inner_/Outer_World
+# are folder labels only. The root package's sources live under
+# Self_World/Rust/ (the body's source tree: daemon, neurochemistry,
+# memory substrate), laid out to mirror Self_World/Python/ region for
+# region.
 [lib]
 path = "Self_World/Rust/lib.rs"
 # rlib for the daemon/binaries; cdylib so the same crate builds the
@@ -111,10 +113,6 @@ strip = "symbols"
 # buys a large compile-time win.
 codegen-units = 16
 
-# The worlds are crates of their own: the root package is the self
-# world's body (Self_World/Rust); Outer_World/Rust and, later,
-# Inner_World/Rust join as sibling members. default-members keeps
-# bare `cargo build|clippy|test` at the root covering every world.
-[workspace]
-members = ["Outer_World/Rust"]
-default-members = [".", "Outer_World/Rust"]
+# Outer_World/Rust is a standalone crate with its own Cargo.toml —
+# build it from its own directory, not from here. The Self_/Inner_/
+# Outer_World folders are labels, not crates.

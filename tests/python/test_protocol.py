@@ -567,7 +567,9 @@ def _client_with_read_socket():
     # retrying — retry coverage needs a path that is present.
     tmp = tempfile.NamedTemporaryFile(prefix="genesis-test-", suffix=".sock")
     client = GenesisClient(tmp.name, request_timeout=1.5)
-    client._socket_file = tmp  # keep the file alive for the client's life
+    # Lifetime anchor: any attribute keeps the NamedTemporaryFile alive
+    # for the client's life — the socket path must exist on disk.
+    client._socket_file = tmp  # noqa: V101 — lifetime anchor; the attribute name is arbitrary
     sock = Mock(spec=socket.socket)
     sock.gettimeout.return_value = 1.5
     client._read_sock = sock
@@ -1088,8 +1090,6 @@ def test_daemon_not_running_caught_by_os_error():
         raise DaemonNotRunning("test")
     except OSError as exc:
         assert isinstance(exc, DaemonNotRunning)
-    else:
-        raise AssertionError("DaemonNotRunning should be caught by except OSError")
 
 
 def test_episode_not_found_caught_by_lookup_error():
@@ -1100,8 +1100,6 @@ def test_episode_not_found_caught_by_lookup_error():
         raise EpisodeNotFound("test")
     except LookupError as exc:
         assert isinstance(exc, EpisodeNotFound)
-    else:
-        raise AssertionError("EpisodeNotFound should be caught by except LookupError")
 
 
 def test_set_wake_alarm_packs_u64_and_returns_armed_epoch():
