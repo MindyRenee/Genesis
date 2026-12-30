@@ -61,10 +61,17 @@ _LEARNER_WAKE_RESUME_DELAY_S = 60.0
 # Cadence for renewing the wake cascade while a wake attempt is in
 # its switch window. The LC flip-flop integrates on a ~23-minute
 # time constant; a single impulse decays on the chemical's own
-# half-life long before the network can cross. Real arousal is
-# tonic, not phasic — the wake side holds while the request is
-# outstanding.
-_WAKE_RENEW_INTERVAL_S = 120.0
+# half-life (~40-60 s for orexin/histamine) long before the network
+# can cross. Real arousal is tonic, not phasic — the wake side holds
+# while the request is outstanding. The interval has to live inside
+# the chemicals' decay envelope: at 120 s the tone spent most of each
+# cycle below the network's 0.30 resting reference — measured live,
+# the standard cascade at that cadence never crossed deep NREM, while
+# the same chemistry at ~20 s sustained effective orexin/histamine
+# above rest and the flip-flop integrated up in ~10 minutes. The
+# vesicular pool remains the body's own rate limiter on how much
+# monoamine tone any cadence can deliver.
+_WAKE_RENEW_INTERVAL_S = 20.0
 
 
 class WakeOutcome(Enum):
@@ -1693,18 +1700,25 @@ class SleepMixin:
         the impulses decay on the chemicals' own half-lives and the
         network's state decides the crossing.
 
-        - Orexin +0.25 / Histamine +0.30: bolused above the network's
-          0.30 resting reference so effective levels peak through it
-          before sleep-time receptor desensitization equilibrates —
-          the phasic push on the wake side.
-        - CRH +0.15: engages the HPA axis. ACTH→cortisol is the only
+        - Orexin +0.45 / Histamine +0.45: bolused well above the
+          network's 0.30 resting reference so effective levels hold
+          through it between renewals — at the old +0.25/+0.30 doses
+          decaying on ~40-60 s half-lives, the tone spent most of each
+          120 s renewal cycle below rest and contributed net-negative
+          drive. Measured live: these doses at ~20 s cadence held
+          effective OX/HIST ~0.4-0.5 and the LC population integrated
+          up across threshold in ~10 minutes from deep NREM.
+        - CRH +0.35: engages the HPA axis. ACTH→cortisol is the only
           network input immune to receptor desensitization — the
           flip-flop reads raw cortisol level at the largest chemical
           gain (GCORT_LC = 0.5) — so this is the channel that
-          sustains the drive across the whole switch window.
-        - Norepinephrine +0.05: systemic arousal (LC is the NE nucleus).
-        - Dopamine +0.05: mild arousal to re-engage the reward system.
-        - Melatonin -0.10: suppress the circadian sleep signal — its
+          sustains the drive across the whole switch window. At +0.15
+          the axis equilibrated near cortisol 0.05 (hpa ≈ 0.5);
+          +0.35 lifts ACTH's target enough to hold cortisol ~0.06+
+          (hpa ≈ 0.7+) for the duration of the attempt.
+        - Norepinephrine +0.10: systemic arousal (LC is the NE nucleus).
+        - Dopamine +0.10: mild arousal to re-engage the reward system.
+        - Melatonin -0.15: suppress the circadian sleep signal — its
           orexin/histamine suppression releases, compounding the rise.
 
         Adenosine is deliberately untouched. Glymphatic clearance
@@ -1722,12 +1736,12 @@ class SleepMixin:
         # arousal chemistry itself; CRH is the sustained channel —
         # its ACTH→cortisol cascade feeds the network's largest
         # chemical gain without receptor desensitization.
-        self._learner_neuro_impulse(CHEM_OREXIN, 0.25)
-        self._learner_neuro_impulse(CHEM_HISTAMINE, 0.30)
-        self._learner_neuro_impulse(CHEM_CRH, 0.15)
-        self._learner_neuro_impulse(CHEM_NOREPINEPHRINE, 0.05)
-        self._learner_neuro_impulse(CHEM_DOPAMINE, 0.05)
-        self._learner_neuro_impulse(CHEM_MELATONIN, -0.10)
+        self._learner_neuro_impulse(CHEM_OREXIN, 0.45)
+        self._learner_neuro_impulse(CHEM_HISTAMINE, 0.45)
+        self._learner_neuro_impulse(CHEM_CRH, 0.35)
+        self._learner_neuro_impulse(CHEM_NOREPINEPHRINE, 0.10)
+        self._learner_neuro_impulse(CHEM_DOPAMINE, 0.10)
+        self._learner_neuro_impulse(CHEM_MELATONIN, -0.15)
         now = time.time()
         self._last_wake_attempt = now
         self._last_sleep_attempt = 0.0
