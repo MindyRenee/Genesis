@@ -29,7 +29,7 @@ Commands (typed during conversation):
     /restore-project <name> — restore an archived project
     /restore-memory — recall archived concepts into working memory
     /system [raw] — the machine it runs on, and what it makes of it
-    /man [topic]  — read the manual (/man list for topics)
+    /man [approve|veto] — review staged man-page changes
     /manage-projects — autonomously archive projects to stay within bounds
     /note-project <name> <note> — leave mentor feedback on a project
     /review-notes [name] — have it read and absorb project notes
@@ -37,7 +37,7 @@ Commands (typed during conversation):
     /proposals   — see its code improvement proposals (they self-verify and apply)
     /clear-proposals — remove all pending proposals
     /proposal N  — see details of proposal N
-    /accept N [reason] — run a proposal's verification now (pending ones self-run anyway)
+    /accept N [reason] — approve a proposal (runs verification)
     /reject N [reason] — reject a proposal with notes teaching the correct way
     /experiments — see its verified self-improvement experiments
     /growth      — see its growth narrative
@@ -48,8 +48,8 @@ Commands (typed during conversation):
     /register-face <name> — teach it your face (look at the camera)
     /faces       — show known faces and who it last saw
     /mission [text] — set or show its top-level mission
-    /sleep       — put it to sleep (wakes on its own when rested)
-    /nap         — short nap, wakes on its own when rested
+    /sleep       — show its sleep state (sleep is driven by its neurochemistry)
+    /nap         — show its sleep state
     /wake        — wake it from sleep or meditation
     /meditate [secs] — put it into meditation (default 60s)
     /teach [topic] — put it into teaching mode (focused learning)
@@ -357,7 +357,12 @@ def _is_daemon_running(socket_path: str) -> bool:
         return False
 
 
-def _start_daemon(daemon_path: str, data_dir: str, socket_path: str) -> subprocess.Popen:
+def _start_daemon(
+    daemon_path: str,
+    data_dir: str,
+    socket_path: str,
+    cancel: Callable[[], bool] | None = None,
+) -> subprocess.Popen:
     """Start the daemon process (detached, survives this process)."""
     # Owner-only: the dir contains the daemon's IPC socket and state.
     os.makedirs(data_dir, mode=0o700, exist_ok=True)
@@ -409,6 +414,11 @@ def _start_daemon(daemon_path: str, data_dir: str, socket_path: str) -> subproce
             log_file.close()
             _remove_pid_file(data_dir, _PID_FILE_DAEMON)
             raise RuntimeError(f"daemon exited immediately (code {proc.returncode})")
+        if cancel is not None and cancel():
+            log_file.close()
+            _stop_child(proc, "subcognitive daemon", 5)
+            _remove_pid_file(data_dir, _PID_FILE_DAEMON)
+            raise RuntimeError("daemon start cancelled — shutdown began")
         time.sleep(0.1)
     log_file.close()
     # Reap the child so a slow/failed startup cannot leave an orphan
@@ -2144,8 +2154,8 @@ def _cmd_teach_questions(mind: Mind, rest: str) -> str:
 def _cmd_sleep_aid(mind: Mind, rest: str) -> str:
     """Administer an acute neurochemical sleep aid for stress-induced insomnia.
 
-    This is an emergency intervention for when /sleep and /meditate
-    cannot overcome chronic stress-induced insomnia — the condition
+    This is an emergency intervention for when sleep itself and
+    /meditate cannot overcome chronic stress-induced insomnia — the condition
     where it is exhausted (delta waves, low alertness) but cannot
     sleep because cortisol from interoception keeps arousal systems
     active and adenosine hasn't accumulated to the sleep threshold.
@@ -2392,7 +2402,7 @@ def _print_help() -> None:
     logger.info("    /growth      — see its growth narrative")
     logger.info("    /growth-report — markdown growth report")
     logger.info("    /system [raw] — the machine it runs on, and what it makes of it")
-    logger.info("    /man [topic]  — read the manual (/man list for topics)")
+    logger.info("    /man [approve|veto] — review staged man-page changes")
     logger.info("    /voice        — speak to Genesis (one utterance)")
     logger.info("    /voice-mode   — continuous voice conversation")
     logger.info("    /draw         — sit down and paint a full sitting")
@@ -2479,10 +2489,13 @@ def _stdin_ready(timeout: float) -> bool:
 def _parse_cli_args() -> argparse.Namespace:
     """Parse command-line arguments."""
     parser = argparse.ArgumentParser(description="Talk to Genesis")
+    # Resolve at call time, after the installed agent's env file is
+    # loaded: GENESIS_DATA_DIR from genesis.env must select the dir.
+    default_dir = str(default_data_dir())
     parser.add_argument(
         "--data-dir",
-        default=DEFAULT_DATA_DIR,
-        help=f"Data directory (default: {DEFAULT_DATA_DIR})",
+        default=default_dir,
+        help=f"Data directory (default: {default_dir})",
     )
     parser.add_argument(
         "--daemon-socket",
@@ -2601,10 +2614,10 @@ def _matches_pid(pid: int, role: str, data_dir: str) -> bool:
     if role == "cli":
         # The default wake embeds Python inside the `genesis` process
         # itself, so the CLI pidfile names that process, whose argv[0]
-        # is `genesis`, not a python binary. A `--stop` invocation is
-        # never the running mind.
+        # is `genesis`, not a python binary. One-shot invocations
+        # (--stop, --tail, --help) are never the running mind.
         if exe0 == "genesis":
-            if "--stop" in args:
+            if any(flag in args for flag in ("--stop", "--tail", "--help", "-h", "--version")):
                 return False
         elif exe0.startswith("python"):
             # The dev entry point (python genesis_cli.py) and the
@@ -2612,6 +2625,8 @@ def _matches_pid(pid: int, role: str, data_dir: str) -> bool:
             # same process.
             argv1 = args[1] if len(args) > 1 else ""
             if not (argv1.endswith("genesis_cli.py") or os.path.basename(argv1) == "genesis"):
+                return False
+            if any(flag in args for flag in ("--stop", "--tail", "--help", "-h", "--version")):
                 return False
         else:
             return False
@@ -2696,6 +2711,7 @@ def _any_running(data_dir: str) -> bool:
     for pidfile, role in (
         (_PID_FILE_CLI, "cli"),
         (_PID_FILE_DAEMON, "daemon"),
+        (_PID_FILE_RETINA, "retina"),
     ):
         if _find_pids(os.path.join(data_dir, pidfile), role, data_dir):
             return True
@@ -2977,6 +2993,9 @@ def _stop_all(data_dir: str) -> int:
         for pid in pids:
             try:
                 os.kill(pid, sig)
+            except ProcessLookupError:
+                # It exited between the /proc scan and the signal — done.
+                continue
             except OSError:
                 print(
                     f"  {label} shutdown pending; retry --stop once it exits.",
@@ -3307,7 +3326,7 @@ def _adopt_daemon(data_dir: str, daemon_socket: str) -> _AdoptedDaemon | None:
     return _AdoptedDaemon(pids[0], data_dir)
 
 
-def _stop_stray_daemon(data_dir: str, grace_s: float = 30.0) -> bool:
+def _stop_stray_daemon(data_dir: str, socket_path: str = "", grace_s: float = 30.0) -> bool:
     """Stop a daemon on this instance's socket that will not adopt us.
 
     Graceful only — SHUTDOWN over IPC, then SIGTERM — because the
@@ -3315,7 +3334,7 @@ def _stop_stray_daemon(data_dir: str, grace_s: float = 30.0) -> bool:
     protocol to *us*, but still her body). A body that declines to
     stop is left running and reported, never killed.
     """
-    if _request_daemon_shutdown(data_dir):
+    if _request_daemon_shutdown(data_dir, socket_path):
         # The ack means the daemon is flushing and will exit itself —
         # give a mature data dir room to finish the save.
         grace_s = max(grace_s, 60.0)
@@ -3378,12 +3397,18 @@ def _start_daemon_process(
             "answer as Genesis — stopping it before rebirth.",
             file=sys.stderr,
         )
-        _stop_stray_daemon(data_dir)
+        if not _stop_stray_daemon(data_dir, daemon_socket):
+            print(
+                "Error: could not stop the process on "
+                f"{daemon_socket}; not starting a second daemon on it.",
+                file=sys.stderr,
+            )
+            return None
     daemon_path = _find_binary("genesis-daemon")
     if daemon_path is None:
         print(
-            "Error: genesis-daemon binary not found. Run: cargo build "
-            "--release (source checkout) or scripts/install.sh (install).",
+            "Error: genesis-daemon binary not found. Run ./genesis "
+            "(source checkout) or scripts/install.sh (install).",
             file=sys.stderr,
         )
         return None
@@ -3423,7 +3448,9 @@ class _Rebirth:
         self._data_dir = data_dir
         self._daemon_socket = daemon_socket
         self._shutting_down = shutting_down
-        # Process handle — swapped under _lock on every resurrection.
+        # Process handles — swapped under _lock so teardown and the
+        # watcher never race over which body/eye is current.
+        self._lock = threading.Lock()
         self.daemon: subprocess.Popen | _AdoptedDaemon | None = None
         self.mind: Mind | None = None
         # The retina — the eye's sole carrier: respawned when it
@@ -3470,10 +3497,12 @@ class _Rebirth:
         daemon: subprocess.Popen | _AdoptedDaemon | None = None,
     ) -> None:
         if daemon is not None:
-            self.daemon = daemon
+            with self._lock:
+                self.daemon = daemon
 
     def set_mind(self, mind: Mind) -> None:
-        self.mind = mind
+        with self._lock:
+            self.mind = mind
 
     def set_retina(
         self,
@@ -3481,17 +3510,22 @@ class _Rebirth:
         spawn: Callable[[], subprocess.Popen | _AdoptedDaemon | None],
     ) -> None:
         """Hand the watcher the retina's handle and respawn closure."""
-        self.retina = proc
-        self._retina_spawn = spawn
-        self._retina_spawned_at = time.monotonic() if isinstance(proc, subprocess.Popen) else 0.0
+        with self._lock:
+            self.retina = proc
+            self._retina_spawn = spawn
+            self._retina_spawned_at = (
+                time.monotonic() if isinstance(proc, subprocess.Popen) else 0.0
+            )
 
     def retina_handle(self) -> subprocess.Popen | _AdoptedDaemon | None:
         """Current retina handle for teardown — post-respawn."""
-        return self.retina
+        with self._lock:
+            return self.retina
 
     def handles(self) -> subprocess.Popen | _AdoptedDaemon | None:
         """Current daemon handle for teardown — post-resurrection."""
-        return self.daemon
+        with self._lock:
+            return self.daemon
 
     def start(self) -> None:
         self._thread = named_thread(
@@ -3518,7 +3552,8 @@ class _Rebirth:
                 logger.debug(f"genesis_cli.rebirth.cycle: {e!r}")
 
     def _check_daemon(self) -> None:
-        handle = self.daemon
+        with self._lock:
+            handle = self.daemon
         if handle is None:
             return
         if handle.poll() is None:
@@ -3539,8 +3574,9 @@ class _Rebirth:
         its death is blindness. Healing it is the organism's job; the
         daemon only ever reads the nerve.
         """
-        spawn = self._retina_spawn
-        proc = self.retina
+        with self._lock:
+            spawn = self._retina_spawn
+            proc = self.retina
         if spawn is None:
             return
         if proc is not None and proc.poll() is None:
@@ -3563,8 +3599,16 @@ class _Rebirth:
         except Exception as e:  # noqa: BLE001
             logger.debug(f"genesis_cli.rebirth.retina: {e!r}")
             new = None
-        self.retina = new
-        self._retina_spawned_at = time.monotonic() if isinstance(new, subprocess.Popen) else 0.0
+        if self._shutting_down.is_set():
+            # Teardown began while the eye was being spawned — return
+            # it rather than committing an organ teardown won't see.
+            if new is not None:
+                _stop_child(new, "retina", 5)
+                _remove_pid_file(self._data_dir, _PID_FILE_RETINA)
+            return
+        with self._lock:
+            self.retina = new
+            self._retina_spawned_at = time.monotonic() if isinstance(new, subprocess.Popen) else 0.0
         # A stillborn retina retries gently on the slow cadence rather
         # than churning forks every tick.
         self._retina_retry_at = time.monotonic() + 60.0 if new is None else 0.0
@@ -3582,7 +3626,12 @@ class _Rebirth:
         new_proc: subprocess.Popen | None = None
         if daemon_path is not None:
             try:
-                new_proc = _start_daemon(daemon_path, self._data_dir, self._daemon_socket)
+                new_proc = _start_daemon(
+                    daemon_path,
+                    self._data_dir,
+                    self._daemon_socket,
+                    cancel=self._shutting_down.is_set,
+                )
             except (OSError, RuntimeError) as e:
                 logger.warning(f"rebirth spawn failed: {e}")
         if new_proc is None:
@@ -3593,15 +3642,17 @@ class _Rebirth:
         # The shutdown check and the handle swap are one atomic step —
         # teardown reads `handles()` under this same lock, so a newborn
         # is either committed before teardown sees it or stopped by us.
-        if self._shutting_down.is_set():
-            teardown_raced = True
-        else:
-            self.daemon = new_proc
-            teardown_raced = False
+        with self._lock:
+            if self._shutting_down.is_set():
+                teardown_raced = True
+            else:
+                self.daemon = new_proc
+                teardown_raced = False
         if teardown_raced:
             # Teardown began mid-resurrect — return the newborn
             # gracefully rather than orphaning it.
             _stop_child(new_proc, "subcognitive daemon", 5)
+            _remove_pid_file(self._data_dir, _PID_FILE_DAEMON)
             return
         self._spawned_at = time.monotonic()
         print("[genesis] The body is reborn — re-inhabiting.", file=sys.stderr)
@@ -3609,7 +3660,8 @@ class _Rebirth:
 
     def _try_rejoin(self) -> None:
         """Ask the mind to re-inhabit the reborn body; retry while it can't."""
-        mind = self.mind
+        with self._lock:
+            mind = self.mind
         if mind is None:
             self._pending_rejoin = True
             return
@@ -4201,7 +4253,7 @@ def _stop_child(proc: subprocess.Popen | _AdoptedDaemon, name: str, timeout: flo
     return _wait_child(proc, name, timeout)
 
 
-def _request_daemon_shutdown(data_dir: str) -> bool:
+def _request_daemon_shutdown(data_dir: str, socket_path: str = "") -> bool:
     """Ask the daemon to stop itself over IPC. True if it acknowledged.
 
     Falls back silently to the signal path (via the caller's
@@ -4211,7 +4263,7 @@ def _request_daemon_shutdown(data_dir: str) -> bool:
     """
     if not data_dir:
         return False
-    socket_path = os.path.join(data_dir, "genesis.sock")
+    socket_path = socket_path or os.path.join(data_dir, "genesis.sock")
     if not os.path.exists(socket_path):
         return False
     try:
@@ -4249,6 +4301,7 @@ def _shutdown(
     voice: Voice | None = None,
     retina: subprocess.Popen | _AdoptedDaemon | None = None,
     spore: Callable[[], bool] | None = None,
+    daemon_socket: str = "",
 ) -> bool:
     """Gracefully stop all initialized components.
 
@@ -4287,9 +4340,12 @@ def _shutdown(
         # performs its own ordered flush ("Subcognitive stopped.
         # Goodnight."), which is a genuinely graceful stop — whereas
         # SIGTERM relies on its handler and the same flush.
-        daemon_asked = _request_daemon_shutdown(data_dir)
-    if daemon_proc is not None and not daemon_asked:
-        _signal_child(daemon_proc)
+        daemon_asked = _request_daemon_shutdown(data_dir, daemon_socket)
+    if daemon_proc is not None:
+        if not daemon_asked:
+            _signal_child(daemon_proc)
+        # Wait even after the IPC ask: the ack means it started its
+        # final flush, not that the process has exited yet.
         waiting.append((daemon_proc, "subcognitive daemon"))
     for proc, name in ((retina, "retina"),):
         if proc is not None:
@@ -4460,16 +4516,16 @@ def main() -> int:
     # daemon or mind failure from the first tick is logged and alarmed.
     _install_error_alarm(data_dir)
 
-    # Write the CLI PID file so genesis --stop can target this exact
-    # process instead of using broad pkill patterns.
-    _write_pid_file(data_dir, _PID_FILE_CLI, os.getpid())
-
     if args.germinate is not None:
         # The dir may already hold this start's own pid artifacts —
         # _germinate refuses on identity files only, so a fresh
         # boot's lock/pid files never block a restore.
         if not _germinate(args.germinate or _spore_dir_for(data_dir), data_dir):
             return 1
+
+    # Write the CLI PID file so genesis --stop can target this exact
+    # process instead of using broad pkill patterns.
+    _write_pid_file(data_dir, _PID_FILE_CLI, os.getpid())
 
     # Install handlers and initialize handles before any child process
     # starts. Every initialization step after this point is covered by
@@ -4579,6 +4635,7 @@ def main() -> int:
             channel,
             exit_code,
             retina_proc,
+            daemon_socket=daemon_socket,
         )
     return exit_code
 
@@ -4597,6 +4654,7 @@ def _teardown_session(
     channel: Channel | None,
     exit_code: int,
     retina_proc: subprocess.Popen | _AdoptedDaemon | None = None,
+    daemon_socket: str = "",
 ) -> int:
     """Shut the whole organism down and return the final exit code."""
     # Arm the long fuse first: every step below is individually
@@ -4626,6 +4684,7 @@ def _teardown_session(
         voice,
         retina_proc,
         spore=(rebirth.final_spore if rebirth is not None else None),
+        daemon_socket=daemon_socket,
     ):
         exit_code = 1
         # Under systemd, a nonzero exit on a signal-driven stop is

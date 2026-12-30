@@ -1,7 +1,8 @@
 """Her manual — the man pages that describe what she is.
 
 Genesis's man pages (``genesis.1``, ``genesis-cli.1``,
-``genesis-daemon.8``, ``genesis-retina.1``, ``genesis-tools.7``)
+``genesis-daemon.8``, ``genesis-retina.1``, ``genesis-tools.7``,
+``genesis-packages.7``)
 are part of her — how the machine, and she herself, knows what she
 is. The versioned sources in ``docs/man/`` are canonical; the
 installed copies under ``~/.local/share/man`` are what ``man`` —

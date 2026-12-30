@@ -683,7 +683,7 @@ def test_start_daemon_process_replaces_a_stray_on_the_socket(tmp_path):
         patch.object(genesis_cli, "_start_daemon", return_value=spawned) as start,
     ):
         assert genesis_cli._start_daemon_process(str(tmp_path), "sock") is spawned
-    stop_stray.assert_called_once_with(str(tmp_path))
+    stop_stray.assert_called_once_with(str(tmp_path), "sock")
     start.assert_called_once_with("/bin/genesis-daemon", str(tmp_path), "sock")
 
 
@@ -707,7 +707,10 @@ def test_rebirth_respawns_a_dead_daemon_and_rejoins_the_mind(tmp_path):
     ):
         rebirth._check_daemon()
     start.assert_called_once_with(
-        "/bin/genesis-daemon", str(tmp_path), str(tmp_path / "genesis.sock")
+        "/bin/genesis-daemon",
+        str(tmp_path),
+        str(tmp_path / "genesis.sock"),
+        cancel=rebirth._shutting_down.is_set,
     )
     assert rebirth.daemon is newborn
     mind.rejoin_body.assert_called_once()

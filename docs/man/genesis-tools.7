@@ -226,6 +226,14 @@ verifies each capability live. The desktop tools
 need an X11 display reachable as \fBDISPLAY\fR and
 \fIpython3-xlib\fR in the venv; without them the hands report
 input errors and the eye stays dark.
+.PP
+Package managers have one layer each: \fBpip\fR and \fBuv\fR manage
+Python packages in her venv, \fBapt\fR manages system packages and
+native libraries, and \fBcargo\fR builds and tests the Rust half.
+See
+.BR genesis-packages (7)
+for the commands and the official documentation, local man pages, and
+reference files for each.
 
 .SH FILES
 .TP
@@ -282,4 +290,5 @@ color, parameterized brush, marks, undo/redo, and saving.
 .SH SEE ALSO
 .BR genesis (1),
 .BR genesis-cli (1),
-.BR genesis-games (7)
+.BR genesis-games (7),
+.BR genesis-packages (7)

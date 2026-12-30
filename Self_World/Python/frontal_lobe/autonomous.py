@@ -1114,13 +1114,17 @@ class AutonomousLearner:
     def _seed_man_page_topics(self) -> None:
         """Seed toolchain man page topics as initial learning queue entries.
 
-        Python, Rust, and pip man pages are its toolchain documentation —
-        local, instant, offline references. They are queued before any
-        random topics so it learns its own tools first. Her own genesis*
-        pages are not here: they are not topics, they are part of her,
-        and are ingested constitutively at boot (see
-        Mind._ingest_man_pages). Lookups for pages that aren't
-        installed simply return nothing.
+        Python, Rust, pip, cargo, apt, and uv man pages are its toolchain
+        documentation — local, instant, offline references. They are
+        queued before any random topics so it learns its own tools first.
+        Package managers have one layer each: pip and uv for Python
+        packages in her venv, apt for system packages, cargo for the
+        Rust half. Her own genesis* pages are not here: they are not
+        topics, they are part of her, and are ingested constitutively
+        at boot (see Mind._ingest_man_pages). Lookups for pages that
+        aren't installed simply return nothing; uv and venv have no
+        local man page on this host, so genesis-packages(7) and
+        docs/reference/developer-docs.md carry their official links.
         """
         if self._man_page_topics_seeded:
             return
@@ -1129,6 +1133,9 @@ class AutonomousLearner:
             "pip",
             "rustc",
             "rustdoc",
+            "cargo",
+            "apt",
+            "uv",
         ]
         for topic in toolchain_pages:
             if topic not in self._topics_searched and topic not in self._urgent_queue:

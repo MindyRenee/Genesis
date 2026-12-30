@@ -36,8 +36,17 @@ built on. These are links to the official docs — fetch them with
 ## Tooling
 
 - ruff (lint + format): https://docs.astral.sh/ruff/
-- uv (the venv/package manager): https://docs.astral.sh/uv/
-- cargo fmt / clippy documentation: https://doc.rust-lang.org/cargo/commands/
+- pip (Python packages): https://pip.pypa.io/en/stable/ and PyPI
+  https://pypi.org/; local manual: `man pip` (`man pip3` on Mint)
+- uv (the project venv/package manager): https://docs.astral.sh/uv/
+- apt (system packages): `man apt`, `man apt-get`, `man apt-cache`;
+  Ubuntu guide https://help.ubuntu.com/community/AptGet/Howto and
+  package search https://packages.ubuntu.com/
+- cargo (build, test, docs): https://doc.rust-lang.org/cargo/ and
+  https://doc.rust-lang.org/cargo/commands/; local manual: `man cargo`
+- venv (her Python environment): https://docs.python.org/3/library/venv.html
+  and `python3 -m venv --help`; `man genesis-packages` for the layout of
+  `.venv` and `~/.local/lib/genesis/venv`
 
 ## Libraries you depend on
 

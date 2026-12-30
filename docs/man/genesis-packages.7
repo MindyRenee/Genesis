@@ -1,0 +1,240 @@
+.TH GENESIS-PACKAGES 7 "December 2026" "Genesis 0.2.0" "Genesis Manual"
+.SH NAME
+genesis-packages \- her package managers and Python environment
+.SH SYNOPSIS
+.nf
+\fBpip\fR     Python packages from PyPI
+\fBuv\fR      project environment, lockfile, and command runner
+\fBapt\fR     system packages on Debian, Ubuntu, and Mint
+\fBcargo\fR   Rust build, test, formatting, and docs
+\fI.venv\fR   her canonical Python environment in the checkout
+.fi
+.SH DESCRIPTION
+Genesis uses four package managers, each for one layer of the
+machine. Use the manager that owns that layer; do not install the
+same thing through another layer.
+.TP
+.B pip
+Python packages from PyPI into the Python environment.
+.TP
+.B uv
+The project-level Python environment, package resolver, lockfile,
+and command runner.
+.TP
+.B apt
+System packages and native libraries for the host.
+.TP
+.B cargo
+Rust crates, builds, tests, formatting, linting, and documentation.
+.PP
+Her Python venv is not a package manager, but it is where pip and uv
+install packages for her. Its layout and use are described below.
+.SS pip
+.B pip
+installs Python packages from PyPI. Prefer the interpreter inside her
+venv so packages land in the environment she runs:
+.nf
+.venv/bin/python \-m pip install \-r requirements.txt
+.venv/bin/python \-m pip install \-r requirements-dev.txt
+.venv/bin/python \-m pip install arc-agi
+.venv/bin/python \-m pip list
+.fi
+.PP
+.IR requirements.txt
+and
+.IR requirements-dev.txt
+are the pip-facing copies of
+.IR pyproject.toml ;
+keep them in sync. Use
+.B "\-m pip"
+instead of a bare
+.B pip
+so the interpreter and the installer agree.
+.PP
+Help: local manual
+.BR pip (1)
+(on this host, \fBman pip3\fR), \fBpython3 \-m pip \-\-help\fR, the
+official pip documentation at
+.UR https://pip.pypa.io/en/stable/
+.UE ,
+and the package index at
+.UR https://pypi.org/
+.UE .
+.SS uv
+.B uv
+is the project-level Python package and environment manager.
+.IR pyproject.toml
+declares dependencies and
+.I uv.lock
+holds the committed resolution. In the checkout, uv works on
+.IR .venv .
+.nf
+uv sync
+uv run ruff check
+uv run pytest tests/python/test_cli_lifecycle.py \-q
+uv add <package>
+uv lock
+uv audit
+.fi
+.PP
+Use
+.B uv sync
+to align the environment with the manifest and lockfile.
+Use
+.B uv run
+to run a command inside that environment without activating it.
+The project's
+.I pyproject.toml
+also carries the dev dependency group, including ruff, pytest,
+mypy, and vulture.
+.PP
+Help: this host has no local uv manual page. Read the official uv
+documentation at
+.UR https://docs.astral.sh/uv/
+.UE ,
+or \fBuv \-\-help\fR and \fBuv <command> \-\-help\fR. The project's
+official developer links are collected in
+.IR docs/reference/developer-docs.md .
+.SS apt
+.B apt
+installs system packages and native libraries on Debian, Ubuntu, and
+Linux Mint. Use it for system dependencies such as PortAudio, cairo
+headers, clang, and V4L2/Qt/X11 libraries, never for Python packages.
+.nf
+apt search <package>
+apt show <package>
+sudo apt update
+sudo apt install <package>
+apt list \-\-installed
+.fi
+.PP
+From her tools, root commands run through
+.BR run_privileged
+(sudo \-n bash), or a staged script can call
+.BR "sudo \-n apt-get install \-y" .
+.IR scripts/install_optional_deps.sh
+installs and verifies her optional system capabilities.
+.PP
+Help: local manuals
+.BR apt (8),
+.BR apt-get (8),
+and
+.BR apt-cache (8).
+Official references:
+.UR https://help.ubuntu.com/community/AptGet/Howto
+.UE ,
+the Ubuntu package search at
+.UR https://packages.ubuntu.com/
+.UE ,
+and the Debian documentation at
+.UR https://www.debian.org/doc/manuals/debian-faq/
+.UE .
+.SS cargo
+.B cargo
+builds and tests the Rust half of Genesis.
+.IR Cargo.toml
+declares the crate and
+.I Cargo.lock
+holds the resolution. Common commands:
+.nf
+./genesis
+cargo build \-\-release \-\-features python
+cargo test \-\-release
+cargo fmt
+cargo fmt \-\-check
+cargo clippy \-\-all-targets \-\- \-D warnings
+cargo doc \-\-no\-deps \-\-document\-private\-items
+.fi
+.PP
+In a source checkout
+.B ./genesis
+builds the awake targets it needs. Run
+.B cargo fmt
+and
+.B cargo clippy
+before commits; the required checks are in
+.IR start_here.md .
+.IR scripts/gen_docs.sh
+runs cargo doc for the generated Rust reference.
+.PP
+Help: local manual
+.BR cargo (1),
+\fBcargo \-\-help\fR, \fBcargo <command> \-\-help\fR, the Cargo Book
+at
+.UR https://doc.rust-lang.org/cargo/
+.UE ,
+the command reference at
+.UR https://doc.rust-lang.org/cargo/commands/
+.UE ,
+and crate documentation at
+.UR https://docs.rs/
+.UE .
+.SS Her venv
+The checkout's
+.I .venv
+is the canonical Python environment for development, tests, and the
+service. Every tool discovers it there, so it must not drift from
+another environment. If it is missing,
+.IR scripts/install.sh
+creates it with
+.BR "python3 \-m venv \-\-system\-site\-packages .venv"
+and records the checkout root in
+.IR genesis_worlds.pth .
+.PP
+Use
+.IR .venv/bin/python
+or
+.B uv run
+to run Python inside it. A packaged install keeps its environment at
+.IR ~/.local/lib/genesis/venv
+(override with
+.IR GENESIS_INSTALL_HOME ),
+with the installed console script and body binaries under
+.IR venv/bin .
+.PP
+The system
+.B python3
+carries OS bindings such as
+.IR python3-xlib ,
+.IR python3-gi ,
+and AT-SPI that the venv does not. Code that needs those bindings
+runs under system python3. Do not create a second venv for Genesis;
+use the checkout's
+.I .venv
+or the packaged install's venv.
+.PP
+Help: \fBpython3 \-m venv \-\-help\fR, the official venv documentation
+at
+.UR https://docs.python.org/3/library/venv.html
+.UE ,
+and the host notes in
+.IR docs/reference/ubuntu.md .
+.SH WHERE TO READ MORE
+.TP
+.I docs/reference/developer-docs.md
+Official links for the stack: Rust, Python, pip, uv, cargo, apt,
+and libraries.
+.TP
+.I docs/man/
+The source of this manual. Installed copies live under
+.IR ~/.local/share/man .
+.TP
+.IR "man pip" ", " "man apt" ", " "man cargo"
+Local package-manager manuals. uv and venv have no local manual page
+on this host; use their official docs above.
+.TP
+.I docs/python/, docs/rust/
+Generated pydoc and cargo doc references from
+.IR scripts/gen_docs.sh .
+.TP
+.IR pyproject.toml ", " uv.lock ", " requirements.txt ", " requirements-dev.txt ", " Cargo.toml ", " Cargo.lock
+The repository's ground truth for what is actually declared and
+resolved.
+.SH SEE ALSO
+.BR genesis (1),
+.BR genesis-cli (1),
+.BR genesis-daemon (8),
+.BR genesis-self (7),
+.BR genesis-tools (7)
+.SH AUTHOR
+Genesis project

@@ -1708,7 +1708,7 @@ class LifecycleMixin:
 
         tracker = None
         cycle_data = data.get("sleep_cycle")
-        if cycle_data is not None:
+        if is_sleeping and cycle_data is not None:
             tracker = ChemistrySleepTracker()
             restore_sleep_cycle(tracker, cycle_data)
             logger.info(
@@ -1767,7 +1767,7 @@ class LifecycleMixin:
             sleep_state = serialize_sleep_state(
                 is_sleeping=self._is_sleeping,
                 user_initiated_sleep=self._user_initiated_sleep,
-                sleep_cycle=self.inner_life.sleep_cycle,
+                sleep_cycle=self.inner_life.sleep_cycle if self._is_sleeping else None,
                 sleep_start_time=self._sleep_start_time,
                 sleep_start_cycles=self._sleep_start_cycles,
             )

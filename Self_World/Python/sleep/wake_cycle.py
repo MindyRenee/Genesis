@@ -1587,6 +1587,12 @@ class SleepMixin:
         was_nap = self._nap_mode
         was_user_initiated = self._user_initiated_sleep
         self._sleep_armed = False
+        # The episode's cycle tracker ends with the episode — otherwise a
+        # stale tracker outlives the wake, gets saved while awake, and is
+        # restored as an N1 cycle on the next start even though she is awake.
+        inner_life = getattr(self, "inner_life", None)
+        if inner_life is not None and getattr(inner_life, "_sleep_cycle", None) is not None:
+            inner_life._sleep_cycle = None
         self._user_initiated_sleep = False
         # Waking starts a new epoch — any volition suppression still
         # latched from a conversation turn lapses here.

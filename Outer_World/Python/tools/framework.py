@@ -404,6 +404,11 @@ def man_page(page: str, section: str | None = None) -> ToolResult:
     NAME-section summary, and the rendered text (capped by the
     source) — enough for her to answer from the manual or read the
     page into her network the way she does when learning.
+
+    Her own manual pages cover her stack: ``genesis-tools(7)`` is the
+    editing workflow and tool doctrine, ``genesis(1)`` the trust
+    model, and ``genesis-packages(7)`` her package managers (pip, uv,
+    apt, cargo) and venv, with references to their official docs.
     """
     result = _man_source().lookup(page, section=section)
     if result is None:
@@ -595,6 +600,14 @@ def run_shell(
     The command inherits her full environment (DISPLAY, DBus session,
     SSH agent, XDG dirs — everything an interactive shell would see),
     so session services and the desktop are reachable too.
+
+    Package managers: pip and uv manage Python packages in her venv
+    (``.venv/bin/python -m pip`` or ``uv run``), apt manages system
+    packages and native libraries, and cargo builds and tests the Rust
+    half. Use the manager that owns the layer. See
+    ``man genesis-packages`` for commands and references, or read the
+    local manuals (``man pip``, ``man apt``, ``man cargo``) and the
+    official docs linked in ``docs/reference/developer-docs.md``.
 
     Args:
         command: The shell command to execute.
@@ -1172,7 +1185,8 @@ _BUILTIN_TOOLS: tuple[tuple[str, str, Callable[..., ToolResult]], ...] = (
         "Run a shell command with the project root as cwd — "
         "unfiltered: every command, every path, full environment. "
         "This is also your search (rg, fd), build (cargo), VCS (git), "
-        "and package manager — and your surgical editor: python or "
+        "and package manager (pip, uv, apt, cargo; see man "
+        "genesis-packages) — and your surgical editor: python or "
         "patch scripts with exact-match anchors for code edits. "
         "Timeout: 30s default, 3600s max.",
         run_shell,
@@ -1211,7 +1225,8 @@ _BUILTIN_TOOLS: tuple[tuple[str, str, Callable[..., ToolResult]], ...] = (
         "Read a local manual page by name — the machine's own "
         "documentation, the same text `man <name>` shows, including "
         "your own: genesis-tools(7) is the editing workflow and tool "
-        "doctrine, genesis(1) the trust model. No network, works "
+        "doctrine, genesis-packages(7) the package managers and venv, "
+        "genesis(1) the trust model. No network, works "
         "offline. Use when you want to check how a command, "
         "function, or system facility on your machine actually works.",
         man_page,
