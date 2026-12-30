@@ -145,6 +145,7 @@ _DIR_MODULE = {
     "concepts": MODULE_MEMORY,
     "perception": MODULE_SENSORY,
     "temporal_lobe": MODULE_SENSORY,
+    "occipital_lobe": MODULE_SENSORY,  # vision — eye and visual stream
     "parietal_lobe": MODULE_SENSORY,
     "thalamus": MODULE_ATTENTION,  # relay/gate — attention switching
     "frontal_lobe": MODULE_INTENTION,  # executive / goal direction

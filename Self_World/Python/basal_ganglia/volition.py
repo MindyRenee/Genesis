@@ -439,8 +439,11 @@ class VolitionMixin:
         # Suppression or a shutdown that landed after the urge
         # evaluated must not still admit work — an action spawned
         # now would run through the teardown and write into stores
-        # the save is closing.
-        if self._suppress_volition or not self._running:
+        # the save is closing. Rest-state suppression (the hypnagogic
+        # descent carrying into sleep) still admits draw: the rest
+        # gate below passes only draw, and drawing is exempt from rest.
+        resting = getattr(self, "is_resting", False) or getattr(self, "_daemon_phase_asleep", False)
+        if not self._running or (self._suppress_volition and not resting):
             return []
         ready = self._filter_ready_urges(ready)
         performers = {
@@ -479,7 +482,8 @@ class VolitionMixin:
         # A second suppression/teardown check immediately before the
         # act keeps a stale readiness result from firing through a
         # transition that arrived while filtering ran.
-        if self._suppress_volition or not self._running:
+        resting = getattr(self, "is_resting", False) or getattr(self, "_daemon_phase_asleep", False)
+        if not self._running or (self._suppress_volition and not resting):
             return []
 
         try:

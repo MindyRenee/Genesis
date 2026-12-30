@@ -30,7 +30,7 @@ def load_image(path: str | Path) -> np.ndarray | None:
             img = img.convert("RGB")
         return np.array(img, dtype=np.uint8)
     except Exception as e:  # noqa: BLE001
-        logger.debug(f"infrastructure.image_utils.load_image: {e!r}")
+        logger.debug(f"occipital_lobe.image_utils.load_image: {e!r}")
         return None
 
 
@@ -53,7 +53,7 @@ def decode_image_bytes(data: bytes) -> np.ndarray | None:
             img = img.convert("RGB")
         return np.array(img, dtype=np.uint8)
     except Exception as e:  # noqa: BLE001
-        logger.debug(f"infrastructure.image_utils.decode_image_bytes: {e!r}")
+        logger.debug(f"occipital_lobe.image_utils.decode_image_bytes: {e!r}")
         return None
 
 

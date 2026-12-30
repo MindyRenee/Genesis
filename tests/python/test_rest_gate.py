@@ -12,6 +12,7 @@ from __future__ import annotations
 import os
 import tempfile
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 from Inner_World.Python.brain_waves import SleepStage
 from Self_World.Python.thalamus.events import HypnagogicState
@@ -111,6 +112,145 @@ def test_ready_urges_empty_while_hypnagogic():
 def test_ready_urges_flow_when_awake():
     mind = _volition_mind()
     assert mind._filter_ready_urges(["learn", "speech"]) == ["learn", "speech"]
+
+
+# ======================================================================
+# The metronome rest gate — draw passes, the rest holds
+# ======================================================================
+
+
+def _metronome_mind(
+    *,
+    sleeping=False,
+    meditating=False,
+    hypnagogic=None,
+    stage=None,
+    daemon_asleep=False,
+    suppress=False,
+    teaching=False,
+):
+    """A bare Mind carrying the state the metronome volition gate reads."""
+    mind = _volition_mind(
+        sleeping=sleeping,
+        meditating=meditating,
+        hypnagogic=hypnagogic,
+        stage=stage,
+    )
+    mind._daemon_phase_asleep = daemon_asleep
+    mind._suppress_volition = suppress
+    mind._is_teaching = teaching
+    mind._running = True
+    mind._wake_time = 0.0
+    mind._volition_context = lambda: {}
+    for name in (
+        "_advance_deferred_state",
+        "_advance_post_conversation_state",
+        "_advance_sleep_housekeeping",
+        "_advance_volitional_state",
+    ):
+        setattr(mind, name, lambda: None)
+    mind.volition = SimpleNamespace(tick=Mock(return_value=[]), consume=Mock())
+    mind._act_on_volition = Mock(side_effect=lambda ready: ready)
+    return mind
+
+
+def test_metronome_rest_gate_lets_draw_fire_while_sleeping():
+    """The metronome no longer drops draw at the rest gate during sleep."""
+    mind = _metronome_mind(sleeping=True, stage=SleepStage.N2)
+    mind.volition.tick.return_value = ["draw", "learn", "speech"]
+
+    mind._cycle_volition()
+
+    mind.volition.tick.assert_called_once_with({})
+    mind._act_on_volition.assert_called_once_with(["draw"])
+    mind.volition.consume.assert_called_once_with("draw")
+
+
+def test_metronome_rest_gate_lets_draw_fire_while_meditating():
+    mind = _metronome_mind(meditating=True)
+    mind.volition.tick.return_value = ["draw", "learn"]
+
+    mind._cycle_volition()
+
+    mind._act_on_volition.assert_called_once_with(["draw"])
+    mind.volition.consume.assert_called_once_with("draw")
+
+
+def test_metronome_rest_gate_lets_draw_fire_when_body_is_asleep():
+    """A desynced body sleep still lets draw through the rest gate."""
+    mind = _metronome_mind(daemon_asleep=True)
+    mind.volition.tick.return_value = ["draw", "speech"]
+
+    mind._cycle_volition()
+
+    mind._act_on_volition.assert_called_once_with(["draw"])
+
+
+def test_metronome_rest_gate_lets_draw_fire_through_sleep_suppression():
+    """Sleep keeps the hypnagogic suppression latch, but draw still passes."""
+    mind = _metronome_mind(sleeping=True, suppress=True)
+    mind.volition.tick.return_value = ["draw", "speech"]
+
+    mind._cycle_volition()
+
+    mind._act_on_volition.assert_called_once_with(["draw"])
+    mind.volition.consume.assert_called_once_with("draw")
+
+
+def test_metronome_rest_gate_holds_non_draw_urges():
+    mind = _metronome_mind(sleeping=True, stage=SleepStage.N2)
+    mind.volition.tick.return_value = ["learn", "speech", "look"]
+
+    mind._cycle_volition()
+
+    mind._act_on_volition.assert_not_called()
+    mind.volition.consume.assert_not_called()
+
+
+def test_metronome_still_holds_draw_while_awake_suppressed():
+    """Waking suppression is not rest: draw stays held with everything else."""
+    mind = _metronome_mind(suppress=True)
+    mind.volition.tick.return_value = ["draw"]
+
+    mind._cycle_volition()
+
+    mind.volition.tick.assert_not_called()
+    mind._act_on_volition.assert_not_called()
+
+
+def test_metronome_still_holds_draw_while_teaching():
+    mind = _metronome_mind(sleeping=True, teaching=True)
+    mind.volition.tick.return_value = ["draw"]
+
+    mind._cycle_volition()
+
+    mind.volition.tick.assert_not_called()
+
+
+def test_draw_act_passes_rest_suppression_while_sleeping():
+    """The act path agrees with the metronome: draw passes rest suppression."""
+    mind = _metronome_mind(sleeping=True, suppress=True)
+    mind.volition = SimpleNamespace(
+        get=lambda name: SimpleNamespace(value=1.0),
+        consume=Mock(),
+    )
+    acted = []
+    del mind._act_on_volition
+    mind._perform_draw = lambda: acted.append("draw")
+
+    assert mind._act_on_volition(["draw", "speech"]) == ["draw"]
+    assert acted == ["draw"]
+
+
+def test_suppressed_draw_stays_blocked_when_awake():
+    mind = _metronome_mind(suppress=True)
+    mind.volition = SimpleNamespace(get=lambda name: SimpleNamespace(value=1.0))
+    acted = []
+    del mind._act_on_volition
+    mind._perform_draw = lambda: acted.append("draw")
+
+    assert mind._act_on_volition(["draw"]) == []
+    assert acted == []
 
 
 def test_channel_hearing_paused_while_resting():

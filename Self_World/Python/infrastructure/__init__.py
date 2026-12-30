@@ -47,7 +47,6 @@ __all__ = [
     "audio_devices",
     "config",
     "cpufreq",
-    "image_utils",
     "maintenance_policy",
     "man_pages",
     "man_review",

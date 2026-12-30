@@ -8,9 +8,9 @@ labor biology actually uses:
     occipital_lobe::cortex (Rust, ``Eye.ventral_features``)
       └─ V1→V4: oriented Gabor energy → position × channel ×
          orientation descriptor (the innate, experience-expectant stage)
-    VTCFeatureSpace (temporal_lobe.vtc)
+    VTCFeatureSpace (occipital_lobe.vtc)
       └─ incremental PCA → 32-dim view-invariant descriptor
-    MemoryBridge (temporal_lobe.mtl_bridge)
+    MemoryBridge (occipital_lobe.mtl_bridge)
       └─ one-shot ridge binding VTC → concept embeddings (MTL)
     ConceptNetwork / EmbeddingStore
       └─ the semantic memory the bridge binds into
@@ -37,8 +37,8 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
-from Self_World.Python.temporal_lobe.mtl_bridge import MemoryBridge
-from Self_World.Python.temporal_lobe.vtc import VTCFeatureSpace
+from Self_World.Python.occipital_lobe.mtl_bridge import MemoryBridge
+from Self_World.Python.occipital_lobe.vtc import VTCFeatureSpace
 
 try:
     _body: Any = __import__("genesis_body")

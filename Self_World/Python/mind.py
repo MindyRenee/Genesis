@@ -828,9 +828,10 @@ class Mind(
 
         While resting, ordinary waking activity is held — volition
         urges, autonomous and self-directed learning, speech and
-        outreach, drawing, self-improvement, executive intention
-        formation, and waking spontaneous thought all wait for the
-        state to resolve.
+        outreach, self-improvement, executive intention formation,
+        and waking spontaneous thought all wait for the state to
+        resolve. Drawing is exempt from this gate and stays available
+        while she rests.
 
         What is NOT held: physiology (metronome body maintenance,
         neurochemistry, sensors, notifications, autosave), sleep-stage
@@ -883,7 +884,7 @@ class Mind(
         new associations arrive.
         """
         try:
-            from Self_World.Python.infrastructure.image_utils import (
+            from Self_World.Python.occipital_lobe.image_utils import (
                 load_image,
                 resize_for_vision,
             )

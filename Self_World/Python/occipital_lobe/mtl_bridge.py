@@ -2,7 +2,7 @@
 
 Ridge-regression projection from VTC feature space to concept
 embeddings, with one-shot learning and a generative path for
-imagination. See vision/__init__.py for the full
+imagination. See occipital_lobe/vision.py for the full
 mathematical foundation.
 """
 
@@ -42,7 +42,7 @@ def _write_json_atomically(path: Path, data: object) -> None:
         try:
             os.unlink(tmp_path)
         except OSError as cleanup_e:
-            logger.debug(f"temporal_lobe.mtl_bridge._write_json_atomically: {cleanup_e!r}")
+            logger.debug(f"occipital_lobe.mtl_bridge._write_json_atomically: {cleanup_e!r}")
         raise
 
 
@@ -373,7 +373,7 @@ class MemoryBridge:
                     try:
                         _write_json_atomically(path, data)
                     except OSError as e:
-                        logger.debug(f"temporal_lobe.mtl_bridge.load: {e!r}")
+                        logger.debug(f"occipital_lobe.mtl_bridge.load: {e!r}")
                 else:
                     self.W = loaded_W
                     self._W_pinv = np.linalg.pinv(self.W)
@@ -388,7 +388,7 @@ class MemoryBridge:
             ]
             return True
         except Exception as e:  # noqa: BLE001
-            logger.debug(f"temporal_lobe.mtl_bridge.load: {e!r}")
+            logger.debug(f"occipital_lobe.mtl_bridge.load: {e!r}")
             return False
 
     @property

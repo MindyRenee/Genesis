@@ -29,7 +29,7 @@ path = "Self_World/Rust/bin/genesis-daemon.rs"
 
 [[bin]]
 name = "genesis-retina"
-path = "Self_World/Rust/bin/genesis-retina.rs"
+path = "Self_World/Rust/occipital_lobe/genesis-retina.rs"
 
 [[bin]]
 name = "genesis-merge-ltm"

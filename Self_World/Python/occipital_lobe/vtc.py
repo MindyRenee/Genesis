@@ -2,7 +2,7 @@
 
 Incremental PCA of V4 activations creates a low-dimensional feature
 space whose axes capture the principal variations in mid-level visual
-features. See vision/__init__.py for the full mathematical
+features. See occipital_lobe/vision.py for the full mathematical
 foundation.
 """
 
@@ -155,7 +155,7 @@ class VTCFeatureSpace:
                 k = min(self.n_components, len(eigenvalues))
                 self._components = eigenvectors[:, :k].T  # (k, d)
             except np.linalg.LinAlgError as e:
-                logger.debug(f"temporal_lobe.vtc._update_pca: {e!r}")
+                logger.debug(f"occipital_lobe.vtc._update_pca: {e!r}")
 
     def save(self, path: Path = _VTC_FILE) -> None:
         """Save VTC PCA state to disk."""
@@ -194,5 +194,5 @@ class VTCFeatureSpace:
             self._n_samples = int(data["n_samples"])
             return True
         except Exception as e:  # noqa: BLE001
-            logger.debug(f"temporal_lobe.vtc.load: {e!r}")
+            logger.debug(f"occipital_lobe.vtc.load: {e!r}")
             return False

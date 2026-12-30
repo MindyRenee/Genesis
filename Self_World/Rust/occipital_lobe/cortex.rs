@@ -235,7 +235,7 @@ fn channels(maps: &AfferentMaps) -> [Array2<f64>; CHANNELS] {
 /// Extract the V4-like form descriptor from the eye's afferent maps.
 ///
 /// Returns [`FEATURE_DIM`] floats, L2-normalized — the input the
-/// VTC PCA stage (`temporal_lobe.vtc.VTCFeatureSpace`) projects into
+/// VTC PCA stage (`occipital_lobe.vtc.VTCFeatureSpace`) projects into
 /// the invariant "what" representation.
 pub fn features(maps: &AfferentMaps) -> Vec<f32> {
     let mut out = vec![0.0f64; FEATURE_DIM];

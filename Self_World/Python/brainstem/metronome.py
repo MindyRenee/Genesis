@@ -564,18 +564,18 @@ class MetronomeMixin:
         except Exception as e:  # noqa: BLE001
             logger.debug(f"mind.metronome._cycle_volition: {e!r}")
         # The rest gate covers the body too: inner life dreams off the
-        # daemon's phase, so autonomy must hold on the same signal —
-        # a desync-join still pending must not leave volition running
-        # while she is visibly asleep.
-        if (
-            self.is_resting
-            or self._is_teaching
-            or self._suppress_volition
-            or getattr(self, "_daemon_phase_asleep", False)
-        ):
+        # daemon's phase, so waking autonomy must hold on the same
+        # signal — a desync-join still pending must not leave volition
+        # running while she is visibly asleep. Drawing is exempt from
+        # the rest gate, so only draw passes while she rests; waking
+        # suppression (teaching, a conversation turn) still holds it.
+        rest_gated = self.is_resting or getattr(self, "_daemon_phase_asleep", False)
+        if self._is_teaching or (self._suppress_volition and not rest_gated):
             return
         try:
             ready = self.volition.tick(self._volition_context())
+            if rest_gated:
+                ready = [name for name in ready if name == "draw"]
             if ready and self._wake_time > 0:
                 elapsed = time.time() - self._wake_time
                 # Only consume (reset value + start cooldown) the

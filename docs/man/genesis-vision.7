@@ -121,8 +121,8 @@ descriptor — the innate, experience-expectant front end.
 .B Learned ventral stream
 .IR Self_World/Python/occipital_lobe/visual_cortex.py
 projects the descriptor through incremental PCA
-(\fItemporal_lobe.vtc\fR) into a view-invariant representation, and the medial-temporal
-bridge (\fItemporal_lobe.mtl_bridge\fR) binds it to concept embeddings in one shot — the
+(\fIoccipital_lobe.vtc\fR) into a view-invariant representation, and the medial-temporal
+bridge (\fIoccipital_lobe.mtl_bridge\fR) binds it to concept embeddings in one shot — the
 experience-dependent "what" pathway, preserving the bidirectional
 predictive loop (\fBVisualCortex.imagine\fR).
 .IP \(bu 2
@@ -247,8 +247,10 @@ plus the cortical readout — Retinex illumination, V1→V4 form
 analysis, and the scene percept.
 .TP
 .I Self_World/Python/occipital_lobe/visual_cortex.py
-The learned ventral stream: VTC feature space and the MTL
-concept bridge.
+The learned ventral stream. Its VTC feature space and MTL concept
+bridge live alongside it in \fIoccipital_lobe/vtc.py\fR and
+\fIoccipital_lobe/mtl_bridge.py\fR; image helpers live in
+\fIoccipital_lobe/image_utils.py\fR.
 .TP
 .I Self_World/Python/occipital_lobe/sight/optic_nerve.py
 Mind-side reader of the canonical frame mapping.

@@ -305,9 +305,10 @@ fn run_embedded(venv_py: &Path, data_dir: &Path, flags: &[String]) -> i32 {
         // Ctrl-C would kill this process outright and she would lose
         // the state save her graceful shutdown performs.
         if let Ok(signal) = py.import("signal")
-            && let Ok(handler) = signal.getattr("default_int_handler") {
-                let _ = signal.call_method1("signal", ("SIGINT", handler));
-            }
+            && let Ok(handler) = signal.getattr("default_int_handler")
+        {
+            let _ = signal.call_method1("signal", ("SIGINT", handler));
+        }
 
         let os = match py.import("os") {
             Ok(m) => m,
@@ -540,17 +541,20 @@ fn proc_environ_var(pid: u32, want: &str) -> Option<String> {
     let raw = fs::read(format!("/proc/{pid}/environ")).ok()?;
     for entry in raw.split(|&b| b == 0) {
         if let Some(rest) = entry.strip_prefix(want.as_bytes())
-            && rest.first() == Some(&b'=') {
-                return Some(String::from_utf8_lossy(&rest[1..]).trim().to_string());
-            }
+            && rest.first() == Some(&b'=')
+        {
+            return Some(String::from_utf8_lossy(&rest[1..]).trim().to_string());
+        }
     }
     None
 }
 
-fn matches_pid(pid: u32, pidfile_name: &str, data_dir: &Path) -> bool {
-    let Some(args) = proc_cmdline(pid) else {
-        return false;
-    };
+fn matches_identity(
+    args: &[String],
+    getenv: &dyn Fn(&str) -> Option<String>,
+    pidfile_name: &str,
+    data_dir: &Path,
+) -> bool {
     if args.is_empty() {
         return false;
     }
@@ -587,22 +591,34 @@ fn matches_pid(pid: u32, pidfile_name: &str, data_dir: &Path) -> bool {
         _ => return false,
     }
     // An explicit --data-dir decides identity exactly.
-    if let Some(dir) = pid_arg(&args, "--data-dir") {
+    if let Some(dir) = pid_arg(args, "--data-dir") {
         return normalize(Path::new(&dir)) == *data_dir;
     }
     // No flag: the process resolved internally — replicate from its
     // own environment rather than comparing against our defaults.
-    let resolved = if let Some(d) = proc_environ_var(pid, "GENESIS_DATA_DIR") {
+    let resolved = if let Some(d) = getenv("GENESIS_DATA_DIR") {
         if d.trim().is_empty() {
             return false;
         }
         normalize(Path::new(d.trim()))
-    } else if let Some(home) = proc_environ_var(pid, "HOME") {
+    } else if let Some(home) = getenv("HOME") {
         normalize(&PathBuf::from(home).join(".local/share/genesis"))
     } else {
         return false;
     };
     resolved == *data_dir
+}
+
+fn matches_pid(pid: u32, pidfile_name: &str, data_dir: &Path) -> bool {
+    let Some(args) = proc_cmdline(pid) else {
+        return false;
+    };
+    matches_identity(
+        &args,
+        &|want| proc_environ_var(pid, want),
+        pidfile_name,
+        data_dir,
+    )
 }
 
 fn find_pids(pidfile: &Path, data_dir: &Path) -> Vec<u32> {
@@ -613,17 +629,22 @@ fn find_pids(pidfile: &Path, data_dir: &Path) -> Vec<u32> {
     let mut pids: Vec<u32> = Vec::new();
     if let Ok(raw) = fs::read_to_string(pidfile)
         && let Ok(pid) = raw.trim().parse::<u32>()
-            && pid > 1 && matches_pid(pid, &name, data_dir) {
-                pids.push(pid);
-            }
+        && pid > 1
+        && matches_pid(pid, &name, data_dir)
+    {
+        pids.push(pid);
+    }
     if let Ok(entries) = fs::read_dir("/proc") {
         for e in entries.flatten() {
             let fname = e.file_name();
             let fname = fname.to_string_lossy();
             if let Ok(pid) = fname.parse::<u32>()
-                && pid > 1 && !pids.contains(&pid) && matches_pid(pid, &name, data_dir) {
-                    pids.push(pid);
-                }
+                && pid > 1
+                && !pids.contains(&pid)
+                && matches_pid(pid, &name, data_dir)
+            {
+                pids.push(pid);
+            }
         }
     }
     pids
@@ -647,7 +668,28 @@ fn signal(pid: u32, sig: i32) -> bool {
     unsafe { libc::kill(pid as i32, sig) == 0 }
 }
 
+const STOP_TIMEOUT: Duration = Duration::from_secs(120);
+const STOP_POLL_INTERVAL: Duration = Duration::from_secs(1);
+
 fn kill_pidfile(pidfile: &Path, data_dir: &Path, sig: i32, label: &str) -> Result<(), String> {
+    kill_pidfile_with_timeout(
+        pidfile,
+        data_dir,
+        sig,
+        label,
+        STOP_TIMEOUT,
+        STOP_POLL_INTERVAL,
+    )
+}
+
+fn kill_pidfile_with_timeout(
+    pidfile: &Path,
+    data_dir: &Path,
+    sig: i32,
+    label: &str,
+    timeout: Duration,
+    poll_interval: Duration,
+) -> Result<(), String> {
     let pids = find_pids(pidfile, data_dir);
     if pids.is_empty() {
         return Ok(());
@@ -666,7 +708,7 @@ fn kill_pidfile(pidfile: &Path, data_dir: &Path, sig: i32, label: &str) -> Resul
     // Wait for every match to actually exit — a successful signal
     // alone does not establish that state was saved. Never escalate
     // to SIGKILL; preserve files and report pending.
-    let deadline = Instant::now() + Duration::from_secs(120);
+    let deadline = Instant::now() + timeout;
     loop {
         let alive: Vec<u32> = pids
             .iter()
@@ -682,7 +724,7 @@ fn kill_pidfile(pidfile: &Path, data_dir: &Path, sig: i32, label: &str) -> Resul
                 alive[0]
             ));
         }
-        std::thread::sleep(Duration::from_secs(1));
+        std::thread::sleep(poll_interval);
     }
 }
 
@@ -742,5 +784,202 @@ fn warn_foreign_checkout(data_dir: &Path) {
         Err(_) => {
             let _ = fs::write(&marker, cwd.display().to_string());
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::os::unix::process::CommandExt;
+    use std::process::{Child, Command, Stdio};
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    static NEXT_DIR: AtomicUsize = AtomicUsize::new(0);
+
+    struct TempDir(PathBuf);
+
+    impl TempDir {
+        fn new(tag: &str) -> Self {
+            let id = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
+            let dir = env::temp_dir().join(format!(
+                "genesis-launcher-test-{}-{}-{id}",
+                tag,
+                std::process::id()
+            ));
+            let _ = fs::remove_dir_all(&dir);
+            fs::create_dir_all(&dir).unwrap();
+            Self(dir)
+        }
+
+        fn path(&self) -> &Path {
+            &self.0
+        }
+    }
+
+    impl Drop for TempDir {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn write_pidfile(dir: &Path, name: &str, value: impl ToString) -> PathBuf {
+        let path = dir.join(name);
+        fs::write(&path, value.to_string()).unwrap();
+        path
+    }
+
+    fn wait_until_matching(child: &Child, pidfile_name: &str, data_dir: &Path) {
+        for _ in 0..200 {
+            if matches_pid(child.id(), pidfile_name, data_dir) {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        panic!("spawned process never matched {pidfile_name}");
+    }
+
+    fn spawn_cli(dir: &Path, script: &str, envs: &[(&str, &str)]) -> Child {
+        let script_path = dir.join("genesis_cli.py");
+        fs::write(&script_path, script).unwrap();
+        let mut cmd = Command::new("/bin/sh");
+        cmd.arg0("python3")
+            .arg(&script_path)
+            .arg("--data-dir")
+            .arg(dir)
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+        for (k, v) in envs {
+            cmd.env(k, v);
+        }
+        cmd.spawn().unwrap()
+    }
+
+    fn spawn_daemon(dir: &Path, script: &str, envs: &[(&str, &str)]) -> Child {
+        let mut cmd = Command::new("/bin/sh");
+        cmd.arg0("genesis-daemon")
+            .args(["-c", script])
+            .env("GENESIS_DATA_DIR", dir)
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+        for (k, v) in envs {
+            cmd.env(k, v);
+        }
+        cmd.spawn().unwrap()
+    }
+
+    #[test]
+    fn find_pids_rejects_invalid_pid_files() {
+        let tmp = TempDir::new("invalid");
+        for bad in ["0", "-1", "1", "not-a-pid"] {
+            let pidfile = write_pidfile(tmp.path(), "genesis_cli.pid", bad);
+            assert!(
+                find_pids(&pidfile, tmp.path()).is_empty(),
+                "accepted {bad:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn find_pids_rejects_reused_pid_from_unrelated_process() {
+        let tmp = TempDir::new("reused");
+        let pidfile = write_pidfile(tmp.path(), "genesis_cli.pid", std::process::id());
+        assert!(find_pids(&pidfile, tmp.path()).is_empty());
+    }
+
+    #[test]
+    fn process_identity_requires_exact_data_directory() {
+        let tmp = TempDir::new("identity");
+        for name in ["data with spaces", "data.[test]+"] {
+            let data_dir = normalize(&tmp.path().join(name));
+            fs::create_dir_all(&data_dir).unwrap();
+            let noenv = |_: &str| None;
+            let args_for = |dir: String| {
+                vec![
+                    "python3".to_string(),
+                    "/x/genesis_cli.py".to_string(),
+                    "--data-dir".to_string(),
+                    dir,
+                ]
+            };
+            let exact = args_for(data_dir.display().to_string());
+            assert!(matches_identity(
+                &exact,
+                &noenv,
+                "genesis_cli.pid",
+                &data_dir
+            ));
+            let other = args_for(format!("{}-other", data_dir.display()));
+            assert!(!matches_identity(
+                &other,
+                &noenv,
+                "genesis_cli.pid",
+                &data_dir
+            ));
+        }
+    }
+
+    #[test]
+    fn stop_timeout_never_sigkills_and_preserves_files() {
+        let tmp = TempDir::new("timeout");
+        let child = spawn_cli(
+            tmp.path(),
+            "trap '' INT TERM\nwhile :; do sleep 0.1; done\n",
+            &[],
+        );
+        wait_until_matching(&child, "genesis_cli.pid", tmp.path());
+        let state = tmp.path().join("core_state.bin");
+        fs::write(&state, "held").unwrap();
+        let pidfile = write_pidfile(tmp.path(), "genesis_cli.pid", child.id());
+
+        let result = kill_pidfile_with_timeout(
+            &pidfile,
+            tmp.path(),
+            libc::SIGINT,
+            "CLI",
+            Duration::from_millis(150),
+            Duration::from_millis(25),
+        );
+        assert!(result.is_err());
+        assert!(!result.unwrap_err().contains("KILL"));
+        let mut child = child;
+        assert!(child.try_wait().unwrap().is_none());
+        assert_eq!(fs::read_to_string(&state).unwrap(), "held");
+        let _ = child.kill();
+        let _ = child.wait();
+    }
+
+    #[test]
+    fn stop_all_orders_cli_before_children() {
+        let tmp = TempDir::new("order");
+        let order_log = tmp.path().join("order.log");
+        let log_env = order_log.to_string_lossy().into_owned();
+        let cli = spawn_cli(
+            tmp.path(),
+            r#"trap 'echo INT >> "$ORDER_LOG"; exit 0' INT
+while :; do sleep 0.1; done
+"#,
+            &[("ORDER_LOG", &log_env)],
+        );
+        wait_until_matching(&cli, "genesis_cli.pid", tmp.path());
+        let daemon = spawn_daemon(
+            tmp.path(),
+            r#"trap 'echo TERM >> "$ORDER_LOG"; exit 0' TERM; while :; do sleep 0.1; done"#,
+            &[("ORDER_LOG", &log_env)],
+        );
+        wait_until_matching(&daemon, "genesis_daemon.pid", tmp.path());
+        write_pidfile(tmp.path(), "genesis_cli.pid", cli.id());
+        write_pidfile(tmp.path(), "genesis_daemon.pid", daemon.id());
+
+        stop_all(tmp.path()).unwrap();
+        let mut cli = cli;
+        let mut daemon = daemon;
+        let _ = cli.wait();
+        let _ = daemon.wait();
+        let lines: Vec<String> = fs::read_to_string(&order_log)
+            .unwrap()
+            .lines()
+            .map(str::to_string)
+            .collect();
+        assert_eq!(lines, ["INT", "TERM"]);
     }
 }

@@ -2,8 +2,8 @@
 
 import numpy as np
 
+from Self_World.Python.occipital_lobe.mtl_bridge import MemoryBridge
 from Self_World.Python.temporal_lobe.concepts.vq_codebook import VQCodebook
-from Self_World.Python.temporal_lobe.mtl_bridge import MemoryBridge
 
 
 def test_vq_reports_actual_quantized_reconstruction_and_saturation() -> None:

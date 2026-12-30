@@ -406,11 +406,10 @@ and is referenced by this subsystem, the frontal subsystem, and the basal
 ganglia. This subsystem documents the hippocampal components as
 temporal subsystem functions.
 
-The MTL bridge (temporal_lobe/mtl_bridge.py, projected through
-the visual pipeline) is anatomically temporal but
-functionally part of the ventral visual stream. It's documented
-in both places — vision describes its role in the
-pipeline, and this subsystem describes its anatomical location.
+The MTL bridge (occipital_lobe/mtl_bridge.py) and VTC feature space
+(occipital_lobe/vtc.py) are functionally part of the ventral visual
+stream, so they live with vision in occipital_lobe and are re-exported
+here for existing temporal_lobe callers.
 
 
 ════════════════════════════════════════════════════════════════════════
@@ -531,11 +530,11 @@ Top-level modules referenced by this subsystem (multi-subsystem):
         Brain wave system — tracks theta, gamma, alpha, beta, delta
         across all subsystems. Referenced by every subsystem.
 
+    (moved to occipital_lobe/, re-exported here)
     mtl_bridge.py
         MemoryBridge — the VTC -> concept embedding projection.
-        Owned here: the medial temporal lobe is the ventral
-        "what" stream's endpoint. ``vision`` reaches it
-        across the boundary rather than duplicating it.
+    vtc.py
+        VTCFeatureSpace — the ventral temporal feature space.
 
 Modules homed in or used by this subsystem:
 
@@ -628,6 +627,8 @@ Modules homed in or used by this subsystem:
 
 from __future__ import annotations
 
+from ..occipital_lobe.mtl_bridge import MemoryBridge as MemoryBridge
+from ..occipital_lobe.mtl_bridge import TrainingExample as TrainingExample
 from ..occipital_lobe.object_recognition import (
     COCO_CLASSES as COCO_CLASSES,
 )
@@ -637,17 +638,13 @@ from ..occipital_lobe.object_recognition import (
 from ..occipital_lobe.object_recognition import (
     ObjectRecognizer as ObjectRecognizer,
 )
+from ..occipital_lobe.vtc import VTCFeatureSpace as VTCFeatureSpace
 
-# Internal modules — the auditory cortex (A1), the medial-temporal
-# bridge, and the VTC feature space. These are genuinely
-# temporal-subsystem code, so they stay eager. The object-recognition
-# re-exports above come from occipital_lobe — every file pertaining
-# to eyesight lives there now.
+# Internal modules — the auditory cortex (A1) stays temporal. The
+# visual-stream names are re-exported from occipital_lobe, where every
+# file pertaining to eyesight lives now.
 from .auditory import AuditoryCortex as AuditoryCortex
 from .auditory import SoundEvent as SoundEvent
-from .mtl_bridge import MemoryBridge as MemoryBridge
-from .mtl_bridge import TrainingExample as TrainingExample
-from .vtc import VTCFeatureSpace as VTCFeatureSpace
 
 # The eager names stay in a literal list so static checkers
 # (pyflakes) recognize them as intentional re-exports.

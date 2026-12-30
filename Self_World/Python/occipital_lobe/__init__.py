@@ -13,7 +13,10 @@ body's optic nerve — and everything downstream of it lives here:
 - ``vision`` — the ``Vision`` organ: thalamic gate, frame capture,
   the mathematical eye, scene assembly, and integration into
   memory, chemistry, and brain waves.
-- ``visual_cortex`` — the learned ventral "what" stream (VTC).
+- ``visual_cortex`` — the learned ventral "what" stream.
+- ``vtc`` — the ventral temporal feature space (incremental PCA).
+- ``mtl_bridge`` — the VTC → concept embedding projection.
+- ``image_utils`` — image loading, decoding, and vision resizing.
 - ``epipolar`` — MSTd two-view geometry: self-motion, heading,
   parallax depth.
 - ``motion`` — MT/V5 optic flow between consecutive frames.
@@ -47,7 +50,9 @@ def __getattr__(name: str) -> ModuleType:
 
 __all__ = [
     "epipolar",
+    "image_utils",
     "motion",
+    "mtl_bridge",
     "object_recognition",
     "recognition",
     "saliency",
@@ -55,4 +60,5 @@ __all__ = [
     "vision",
     "visual_cortex",
     "visual_spacetime",
+    "vtc",
 ]
