@@ -31,13 +31,15 @@ Her Python venv is not a package manager, but it is where pip and uv
 install packages for her. Its layout and use are described below.
 .SS pip
 .B pip
-installs Python packages from PyPI. Prefer the interpreter inside her
-venv so packages land in the environment she runs:
+installs Python packages from PyPI. Her checkout venv includes
+.BR pip ;
+use the interpreter inside the venv so packages land in the
+environment she runs:
 .nf
-.venv/bin/python \-m pip install \-r requirements.txt
-.venv/bin/python \-m pip install \-r requirements-dev.txt
-.venv/bin/python \-m pip install arc-agi
-.venv/bin/python \-m pip list
+\&.venv/bin/python \-m pip install \-r requirements.txt
+\&.venv/bin/python \-m pip install \-r requirements-dev.txt
+\&.venv/bin/python \-m pip install arc-agi
+\&.venv/bin/python \-m pip list
 .fi
 .PP
 .IR requirements.txt
@@ -46,15 +48,18 @@ and
 are the pip-facing copies of
 .IR pyproject.toml ;
 keep them in sync. Use
-.B "\-m pip"
+.BR "\-m pip"
 instead of a bare
 .B pip
 so the interpreter and the installer agree.
+.BR "uv pip"
+is an alternative that targets the same
+.IR .venv .
 .PP
 Help: local manual
 .BR pip (1)
-(on this host, \fBman pip3\fR), \fBpython3 \-m pip \-\-help\fR, the
-official pip documentation at
+(on this host, \fBman pip3\fR), \fBuv pip \-\-help\fR,
+\fBpython3 \-m pip \-\-help\fR, the official pip documentation at
 .UR https://pip.pypa.io/en/stable/
 .UE ,
 and the package index at

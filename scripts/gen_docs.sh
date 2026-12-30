@@ -16,7 +16,11 @@
 # out of context.
 
 set -u
-cd "$(dirname "$0")/.."
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+# shellcheck source=scripts/python-env.sh
+. "$SCRIPT_DIR/python-env.sh"
+cd "$REPO_ROOT"
 
 DOCS="docs"
 RUST_OUT="target/doc"
@@ -28,7 +32,7 @@ rm -rf "$DOCS/rust"
 mkdir -p "$DOCS"
 cp -r "$RUST_OUT" "$DOCS/rust"
 
-VENV_PY="${VENV_PY:-.venv/bin/python}"
+VENV_PY="${VENV_PY:-$(genesis_venv_python "$REPO_ROOT")}"
 [ -x "$VENV_PY" ] || VENV_PY=python3
 VENV_PY="$(readlink -f "$VENV_PY")"
 export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"

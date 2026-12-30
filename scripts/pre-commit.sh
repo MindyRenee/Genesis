@@ -24,13 +24,11 @@ else
     REPO_ROOT="$(git rev-parse --show-toplevel)"
 fi
 cd "$REPO_ROOT"
+# shellcheck source=scripts/python-env.sh
+. "$SCRIPT_DIR/python-env.sh"
 
-# Use venv python if available, else system python
-if [ -x ".venv/bin/python" ]; then
-    PYTHON=".venv/bin/python"
-else
-    PYTHON="python3"
-fi
+# Use the checkout venv if available, else system python.
+PYTHON="$(genesis_python "$REPO_ROOT")"
 
 SKIPPED=0
 

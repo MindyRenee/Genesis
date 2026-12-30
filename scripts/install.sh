@@ -23,8 +23,11 @@
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/python-env.sh
+. "$REPO/scripts/python-env.sh"
 INSTALL_HOME="${GENESIS_INSTALL_HOME:-$HOME/.local/lib/genesis}"
-VENV="$REPO/.venv"
+VENV="$(genesis_venv_dir "$REPO")"
+VENV_PY="$(genesis_venv_python "$REPO")"
 USER_BIN="$HOME/.local/bin"
 CONF_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 AGENT_CONF="$CONF_HOME/genesis"
@@ -87,20 +90,18 @@ for bin in genesis-daemon genesis-retina; do
 done
 
 # ── 2. Python environment ───────────────────────────────────────────
-# --system-site-packages: the host already has the heavy runtime deps
-# (numpy, cv2, cairo…). Her code is not a package — the venv only
-# needs the world roots on sys.path, recorded below.
-if [ ! -x "$VENV/bin/python" ]; then
-    say "Creating venv at $VENV"
-    python3 -m venv --system-site-packages "$VENV"
-fi
+# The checkout's .venv is canonical. It is created with the host's
+# system packages visible (her code is not a package — the venv only
+# needs the world roots on sys.path, recorded below), and pip is
+# ensured for both new and existing venvs.
+genesis_ensure_venv "$REPO"
 
 # The worlds are dotted packages under the repo root
 # (``Self_World.Python.*`` etc.) — record the root itself in the
 # venv so every interpreter on it (tests, REPL, tools spawning
 # python) resolves the whole tree without an ambient PYTHONPATH.
 # Uninstall removes the venv wholesale, taking this with it.
-SITE_PKGS="$("$VENV/bin/python" -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')"
+SITE_PKGS="$("$VENV_PY" -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')"
 printf '%s\n' "$REPO" > "$SITE_PKGS/genesis_worlds.pth"
 
 # Ship the binaries next to the interpreter — the CLI's
@@ -115,7 +116,7 @@ cp "$REPO/target/release/genesis-retina" "$VENV/bin/"
 # path that sets GENESIS_WAKE and loads genesis.env itself. The module
 # is Self_World.Python.genesis_cli — there is no top-level genesis_cli.
 cat > "$VENV/bin/genesis" <<EOF
-#!$VENV/bin/python
+#!$VENV_PY
 import sys
 
 from Self_World.Python.genesis_cli import _console_main

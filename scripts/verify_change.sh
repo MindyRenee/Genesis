@@ -40,6 +40,8 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=scripts/python-env.sh
+. "$SCRIPT_DIR/python-env.sh"
 ROOT="${1:-$(cd "$SCRIPT_DIR/.." && pwd)}"
 RUST_DIR="${2:-$ROOT}"
 ARM="${3:-all}"
@@ -93,7 +95,7 @@ if [ "$ARM" != "rust" ]; then
 # sys.executable), the checkout's venv, then PATH's python3 — and the
 # first candidate that can import pytest wins.
 PY=""
-for cand in "${GENESIS_PYTHON:-}" "$ROOT/.venv/bin/python" python3; do
+for cand in "${GENESIS_PYTHON:-}" "$(genesis_venv_python "$ROOT")" python3; do
     [ -n "$cand" ] || continue
     if "$cand" -c 'import pytest' 2>/dev/null; then
         PY="$cand"
@@ -101,7 +103,7 @@ for cand in "${GENESIS_PYTHON:-}" "$ROOT/.venv/bin/python" python3; do
     fi
 done
 if [ -z "$PY" ]; then
-    fail "no Python with pytest found (tried GENESIS_PYTHON, $ROOT/.venv, python3)"
+    fail "no Python with pytest found (tried GENESIS_PYTHON, $(genesis_venv_python "$ROOT"), python3)"
     exit 2
 fi
 
