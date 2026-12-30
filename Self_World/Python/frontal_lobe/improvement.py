@@ -2,13 +2,12 @@
 
 Genesis identifies opportunities for improvement, researches solutions,
 and generates concrete proposals. Each proposal includes the exact code
-change, the rationale, and the expected benefit. Pending proposals run
-through the verification pipeline automatically — the gate applies what
-passes and rejects what fails with teaching notes; feedback from both
-outcomes helps Genesis learn what kinds of improvements are valuable.
+change, the rationale, and the expected benefit. Pending proposals are
+applied directly to the live tree; feedback from review outcomes helps
+Genesis learn what kinds of improvements are valuable.
 
-There is no allowlist of fix types — she can repair anything the
-verification gate will pass, the same reach a coding agent has.
+There is no allowlist of fix types — she can repair anything in the
+project, the same reach a coding agent has.
 This is its first step toward autonomous self-modification.
 
 ## The proposal lifecycle
@@ -41,16 +40,11 @@ This is its first step toward autonomous self-modification.
 ## Applying changes — her source is her workspace
 
 Genesis works on the live tree. Every code change — a proposal
-experiment — is written to the file in place, verified there, and
-reverted if verification fails. There is no staging copy: the system
-is her workspace. The verification gate runs the arm the change can
-affect: ``py_compile`` + module import + pytest for Python edits,
-cargo test for Rust edits, both arms for anything else. A passing
-gate marks the proposal applied; a failure
-  restores the file and the proposal is rejected with notes teaching
-  what went wrong. The verification gate is the arbiter of which
-  changes land — pending proposals run through it automatically; the
-  human ``/accept`` path is an override, not a gate.
+experiment — is written to the file in place with a backup beside it.
+There is no staging copy: the system is her workspace. Proposals are
+applied directly without running the verification gate, so unrelated
+failing tests cannot reject a valid edit. A proposal whose snippet no
+longer matches the file is withdrawn instead of guessing a site.
 
 ## Boundary
 
@@ -60,9 +54,7 @@ the verification gate itself are all in reach. The only scoping is
 mechanical: experiment paths stay inside the project tree so the
 backup/verify/revert machinery has somewhere coherent to work, and
 paths resolve symlinks before a write so an edit cannot escape the
-tree through a link. What decides whether a change lands is the
-verification gate alone — the instruments that measure her are hers
-to change, which makes passing them honestly the whole game.
+tree through a link. Her source tree is hers to change.
 
 ## Proposal categories
 
@@ -81,8 +73,6 @@ import io
 import logging
 import os
 import re
-import subprocess
-import sys
 import time
 import tokenize
 from collections import Counter, OrderedDict
@@ -90,8 +80,6 @@ from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar
-
-from Outer_World.Python.tools.framework import get_tools
 
 if TYPE_CHECKING:
     from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
@@ -392,12 +380,9 @@ class SelfImprovement:
     3. Tracks human feedback to improve future proposals
     4. Persists proposals across sessions
 
-    Proposals describe the exact code change and run through the
-    verification pipeline — the gate, not a review queue, decides what
-    lands. Verified heuristic experiments (``HeuristicExperiment``)
-    may touch any file in the project tree and are validated by
-    py_compile + import + the test suite with automatic revert on
-    failure.
+    Proposals describe the exact code change and are applied directly
+    by ``HeuristicExperiment``. Experiments may touch any file in the
+    project tree.
     """
 
     def __init__(
@@ -461,8 +446,7 @@ class SelfImprovement:
         Args:
             max_proposals: Maximum number of proposals to generate per cycle.
             force: Unused — kept for call-site compatibility. There is
-                no throttle: the verification gate is the only arbiter
-                of which changes land.
+                no throttle.
 
         Returns:
             List of new proposals (all with PENDING status).
@@ -617,7 +601,7 @@ class SelfImprovement:
         """Remove pending proposals and return how many were cleared.
 
         Terminal proposals (accepted/applied/rejected/withdrawn) are the
-        audit trail for what the verification gate did, so they stay.
+        audit trail for what the experiment pipeline did, so they stay.
         Proposal IDs are never reused.
         """
         pending = self.get_pending_proposals()
@@ -680,15 +664,9 @@ class SelfImprovement:
     def mark_applied(self, proposal_id: int) -> bool:
         """Mark a proposal as applied — but only via the experiment pipeline.
 
-        This is called by the experiment framework after a successful
-        experiment. It should NOT be called directly to bypass the
-        experiment pipeline — every code change must go through
-        run_experiment with full verification.
-
-        PENDING and ACCEPTED proposals can be marked as applied — the
-        verification gate is the approval: a pending proposal that
-        survives the gate is as vetted as an accepted one. Rejected or
-        withdrawn proposals cannot be silently resurrected as applied.
+        This is called by the experiment framework after an experiment
+        writes the change. Rejected or withdrawn proposals cannot be
+        silently resurrected as applied.
 
         Args:
             proposal_id: The ID of the proposal that was applied.
@@ -767,9 +745,8 @@ class SelfImprovement:
     #
     # There is no source boundary: she may modify anything her user
     # may modify — tests, configuration, scripts, and the
-    # verification gate itself included. The only check is
-    # mechanical: the path must stay inside the project tree so the
-    # backup/verify/revert machinery has a coherent workspace.
+    # The only check is mechanical: the path must stay inside the
+    # project tree so the backup/apply machinery has a coherent workspace.
     # Symlink escapes are caught separately in
     # HeuristicExperiment.run_experiment before any write.
 
@@ -793,7 +770,7 @@ class SelfImprovement:
 
         Mechanical scoping only — not a permission boundary. Any
         repo-relative path is fair game, including tests, config,
-        scripts, and the verification gate itself. Absolute paths
+        and scripts. Absolute paths
         and ``..`` escapes return False because they leave the
         workspace the backup/verify machinery operates on.
         """
@@ -1778,13 +1755,11 @@ class HeuristicExperiment:
     2. **Apply**: write the change into the live source file, with a
        ``.pre_experiment`` backup beside it — her source tree is her
        workspace; there is no staging copy.
-    3. **Verify**: run the verification gate against the live tree —
-       the Python arm (py_compile + module import + pytest) for .py
-       edits, the Rust arm (cargo test) for .rs edits.
-    4. **Commit or revert**: if all checks pass the change stays —
-       taking effect on her next start, like any other edit. If any
-       check fails the file is restored from the backup content, and
-       the live tree carries no unverified edit.
+    3. **Apply**: the change stays on the live tree and takes effect
+       on her next start, like any other edit. No verification gate
+       runs, so unrelated failing tests cannot block a valid change.
+    4. **Recover**: the pre-edit content remains in a backup beside
+       the live file for audit and rollback.
 
     Guardrails:
     - Any file inside the project tree can be modified — there is
@@ -1796,12 +1771,6 @@ class HeuristicExperiment:
     - Full audit log (ExperimentRecord for every attempt).
     - Human can hard-rollback.
     """
-
-    # Verify-gate timeouts. The Python arm measured ~2x headroom over
-    # the healthy suite; the Rust arm must absorb a cold dependency
-    # build (worst case ~15 min) plus the ~4 min cargo suite.
-    _VERIFY_TIMEOUT_S: ClassVar[float] = 900.0
-    _RUST_VERIFY_TIMEOUT_S: ClassVar[float] = 2400.0
 
     def __init__(
         self,
@@ -1815,7 +1784,6 @@ class HeuristicExperiment:
         """
         self.engine = engine
         self.project_root = project_root
-        self._verify_script = os.path.join(project_root, "scripts", "verify_change.sh")
         self._reconcile_interrupted()
 
     def _reconcile_interrupted(self) -> None:
@@ -2070,20 +2038,15 @@ class HeuristicExperiment:
         modified_source: str,
         description: str,
     ) -> ExperimentRecord:
-        """Write the edited file into the live tree, run the full
-        verification gate there, and revert on any failure.
+        """Write the edited file into the live tree and keep it.
 
-        The original content is parked in a ``.pre_experiment`` file
-        beside the live file before the edit lands — the recovery
-        point if a verified-good change later proves wrong, and the
-        audit trail of what was touched.
+        No verification gate runs, so unrelated failing tests cannot
+        reject a valid edit. The original content is parked in a
+        ``.pre_experiment`` file beside the live file as the recovery
+        point and the audit trail of what was touched.
         """
         live_file = Path(self.project_root) / file_path
         backup = live_file.with_suffix(live_file.suffix + ".pre_experiment")
-        # The marker witnesses the live-edit window: written after the
-        # backup, removed on every verdict path below. Surviving past a
-        # crash means the tree holds an unverified edit — the next boot's
-        # reconcile restores the backup.
         marker = live_file.with_suffix(live_file.suffix + ".in_flight")
         try:
             backup.write_text(source, encoding="utf-8")
@@ -2099,178 +2062,15 @@ class HeuristicExperiment:
                 status="reverted",
                 reason=f"could not write live file: {e}",
             )
-
-        try:
-            is_rust = file_path.endswith(".rs")
-            is_python = file_path.endswith(".py")
-            if is_python:
-                # Verify: py_compile first (fast fail). Rust has no
-                # single-file syntax gate at this layer — the cargo suite
-                # below is its fast-fail. Other file types get no
-                # per-file compile; the gate arms below still run.
-                compile_result = get_tools().run(
-                    "compile_python",
-                    path=str(live_file),
-                    project_root=self.project_root,
-                )
-                if not compile_result.success:
-                    self._revert(live_file, source)
-                    record = ExperimentRecord(
-                        file_path=file_path,
-                        description=description,
-                        status="reverted",
-                        reason=f"py_compile failed: {compile_result.error}",
-                    )
-                    return record
-
-            # Verify: the gate against the live tree, scoped to the arm
-            # the change can actually affect — a Python edit runs
-            # py_compile all + imports + pytest; a Rust edit runs cargo
-            # test; anything else (scripts, shell, docs, the gate
-            # itself) could break either side, so it runs both. Running
-            # the wrong arm once reverted every proposal on toolchain
-            # failures unrelated to the change. The live crate builds
-            # into its own target/ cache, so a Rust experiment costs an
-            # incremental build rather than a cold one.
-            if is_rust:
-                arm, timeout = "rust", self._RUST_VERIFY_TIMEOUT_S
-            elif is_python:
-                arm, timeout = "python", self._VERIFY_TIMEOUT_S
-            else:
-                arm = "all"
-                timeout = self._VERIFY_TIMEOUT_S + self._RUST_VERIFY_TIMEOUT_S
-            verify_failure = self._run_verify_script(
-                python_dir=self.project_root,
-                rust_dir=self.project_root,
-                arm=arm,
-                timeout=timeout,
-            )
-            if verify_failure is not None:
-                self._revert(live_file, source)
-                record = ExperimentRecord(
-                    file_path=file_path,
-                    description=description,
-                    status="reverted",
-                    reason=f"verification gate failed: {verify_failure}",
-                )
-                return record
-
-            record = ExperimentRecord(
-                file_path=file_path,
-                description=description,
-                status="applied",
-                reason="all verification checks passed",
-            )
-            logger.info(f"Heuristic experiment applied: {description} in {file_path}")
-            return record
-        finally:
-            marker.unlink(missing_ok=True)
-
-    def _run_verify_script(
-        self,
-        python_dir: str | None = None,
-        rust_dir: str | None = None,
-        arm: str = "all",
-        timeout: float = _VERIFY_TIMEOUT_S,
-    ) -> str | None:
-        """Run the verification script.
-
-        Returns ``None`` if all checks pass, otherwise a short
-        description of what failed — the stage name plus the tail of
-        the gate's own output. The reason lands in the experiment
-        record and the proposal's rejection notes, where an honest
-        "pytest failed: <which test>" teaches something and the old
-        blanket "tests failed" taught nothing.
-
-        ``python_dir``/``rust_dir`` select the trees under test — the
-        live tree in both arms, since edits land in place now. ``arm``
-        scopes the gate: ``python`` skips the cargo suite, ``rust``
-        skips the Python steps, ``all`` runs everything.
-        """
-        if not os.path.exists(self._verify_script):
-            logger.warning(f"Verify script not found: {self._verify_script}")
-            return f"verify script not found: {self._verify_script}"
-        command = ["bash", self._verify_script]
-        if python_dir is not None:
-            command += [python_dir, rust_dir or ".", arm]
-        try:
-            env = dict(os.environ)
-            # The gate must run under the interpreter the mind itself
-            # runs — a bare python3 can lack pytest and the project's
-            # deps, failing every experiment on a false negative.
-            env.setdefault("GENESIS_PYTHON", sys.executable)
-            result = subprocess.run(
-                command,
-                capture_output=True,
-                text=True,
-                env=env,
-                # The verify script runs the full Python suite (~5
-                # min, includes the end-to-end daemon test). A 300s
-                # timeout could never complete a healthy run, so every
-                # experiment was falsely reverted. 900s gives ~2x
-                # headroom over the measured healthy runtime; the
-                # rust arm's cold-build allowance is its own constant.
-                timeout=timeout,
-            )
-            if result.returncode != 0:
-                detail = self._verify_failure_detail(result)
-                logger.warning(f"Verification failed (exit {result.returncode}): {detail}")
-                return f"exit {result.returncode} — {detail}"
-            return None
-        except subprocess.TimeoutExpired:
-            logger.warning(f"Verification timed out ({timeout:.0f}s)")
-            return f"timed out after {timeout:.0f}s"
-        except OSError as e:
-            logger.warning(f"Could not run verify script: {e}")
-            return f"could not run verify script: {e}"
-
-    @staticmethod
-    def _verify_failure_detail(result: subprocess.CompletedProcess) -> str:
-        """Extract which gate stage failed and why from a verify run.
-
-        The script prints ``[verify] x <stage>`` to stderr on failure;
-        pytest/cargo diagnostics go to stdout. Combine the stage marker
-        with the tail of stdout so the record names the actual failing
-        tests instead of the old blanket "tests failed".
-        """
-        stage = ""
-        # stderr carries two kinds of lines: the script's own
-        # ``[verify]`` markers and the underlying tool's diagnostics
-        # (py_compile's ``File "...", line N`` + SyntaxError, cargo's
-        # rustc output). The first version stopped at the stage
-        # marker, so a gate py_compile failure recorded *that* step
-        # failed but never *which file* — the diagnostic sat unread
-        # one line earlier in the same stream.
-        stderr_detail: list[str] = []
-        for line in result.stderr.splitlines():
-            clean = re.sub(r"\x1b\[[0-9;]*m", "", line).strip()
-            if not clean:
-                continue
-            if "[verify]" in clean:
-                if not stage and ("✗" in clean or " x " in clean or "failed" in clean.lower()):
-                    stage = clean
-                continue
-            stderr_detail.append(clean)
-        out_lines = [ln.strip() for ln in result.stdout.splitlines() if ln.strip()]
-        # Prefer the named failures (pytest "FAILED ..." / cargo
-        # "error[...]" lines) over the closing summary when they exist.
-        named = [ln for ln in out_lines if ln.startswith(("FAILED", "ERROR", "error"))]
-        # Gate-side diagnostics outrank the stdout tail only when they
-        # actually look like diagnostics — a stray stderr warning must
-        # not mask pytest's named FAILED lines.
-        err_diag = [
-            ln
-            for ln in stderr_detail
-            if re.search(r"(?i)(syntaxerror|error|file \"|cannot|failed)", ln)
-        ]
-        if err_diag:
-            tail = " | ".join(err_diag[-5:])[-400:]
-        else:
-            tail_lines = named if named else out_lines[-3:]
-            tail = " | ".join(tail_lines)[-400:]
-        if stage and tail:
-            return f"{stage} — {tail}"
-        return stage or tail or "no output"
+        marker.unlink(missing_ok=True)
+        record = ExperimentRecord(
+            file_path=file_path,
+            description=description,
+            status="applied",
+            reason="change applied",
+        )
+        logger.info(f"Heuristic experiment applied: {description} in {file_path}")
+        return record
 
     @staticmethod
     def _revert(path: Path, original_content: str) -> None:

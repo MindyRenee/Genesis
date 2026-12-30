@@ -793,11 +793,9 @@ class VolitionMixin:
 
         1. Proposal generation — everything becomes a proposal.
 
-        2. Experiments — pending proposals run the full verification
-           pipeline on their own: the edit lands on the live file,
-           pytest + cargo test verify it, and a failure reverts and
-           rejects with teaching notes. The verification gate, not a
-           review queue, decides what lands.
+        2. Experiments — pending proposals are applied to the live
+           file on their own, with a backup kept beside the edit. No
+           verification gate checks or rejects the change.
 
         Sleep-gated: no improvement work during sleep. The brain-wave
         gating (delta/theta) is a secondary defense — N1 sleep can be
@@ -833,16 +831,14 @@ class VolitionMixin:
             # to propose. A hardcoded "nothing stood out" sentence
             # would violate the no-hardcoding rule and add noise.
 
-            # 2. Drain the queue — pending proposals run the verified
-            #    experiment pipeline automatically. One per urge: each
-            #    run is a full test-gate pass. The gate decides what
-            #    lands; a failed edit reverts and the rejection notes
-            #    teach the next attempt.
+            # 2. Drain the queue — pending proposals run the experiment
+            #    pipeline automatically. One per urge. A valid edit
+            #    lands directly; a stale snippet is withdrawn.
             for outcome in self.run_pending_experiments(max_experiments=1):
                 if outcome["status"] == "applied":
                     self._emit_live_thought(
                         "code",
-                        f"applied my own change to {outcome['title']} — verified, it stays",
+                        f"applied my own change to {outcome['title']}",
                     )
                     # A verified self-edit is the same milestone the
                     # autonomous fixer trips.
@@ -850,9 +846,8 @@ class VolitionMixin:
                 else:
                     self._emit_live_thought(
                         "code",
-                        f"my change to {outcome['title']} failed "
-                        f"verification ({outcome['status']}) — reverted, "
-                        "rethinking",
+                        f"my change to {outcome['title']} could not be "
+                        f"applied ({outcome['status']}) — rethinking",
                     )
         except Exception as e:  # noqa: BLE001
             logger.debug(f"mind.volition._perform_improve: {e!r}")

@@ -443,14 +443,18 @@ def apply_field_stimulus(client: GenesisClient) -> bool:
     if sig is not None and sig.samples_ok:
         # The signature reports the current level of a continuous
         # channel — hold it, don't integrate it. The same band can
-        # appear twice (throughput and jitter lines); combine into
-        # one held level per band so the reading is the sum, not
-        # whichever line wrote last.
-        levels: dict[BrainWave, float] = {}
+        # appear on several channels (throughput, jitter, power, RF);
+        # average those readings into one held level per band. Summing
+        # drove the broadband 1/f channels past the ±0.5 cap on nearly
+        # every band, erasing the differences and flattening the wave
+        # spectrum until noise picked delta.
+        totals: dict[BrainWave, float] = {}
+        counts: dict[BrainWave, int] = {}
         for band, strength in _signature_stimulus(sig):
-            levels[band] = levels.get(band, 0.0) + strength
-        for band, level in levels.items():
-            hold_stimulus(band, level)
+            totals[band] = totals.get(band, 0.0) + strength
+            counts[band] = counts.get(band, 0) + 1
+        for band, total in totals.items():
+            hold_stimulus(band, total / counts[band])
         # The evoked/lock/entrainment paths mutate module state —
         # serialize them; callers arrive on different threads.
         with _lock:

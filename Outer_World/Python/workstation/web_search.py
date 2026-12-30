@@ -396,7 +396,12 @@ class _ResultLinkParser(html.parser.HTMLParser):
             self._href = None
             self._text = []
 
-    def handle_data(self, data):
+    def handle_data(self, data: str) -> None:
+        """Collect text inside the current result link.
+
+        Text outside an anchor is ignored. The accumulated text becomes
+        the link title when the anchor closes.
+        """
         if self._href is not None:
             self._text.append(data)
 

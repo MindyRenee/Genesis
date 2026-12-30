@@ -47,12 +47,16 @@ pub struct Brush {
     pub blend: Blend,
 }
 
+/// How a brush stroke combines with the paint already on the surface.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Blend {
+    /// Paint over the existing color.
     Normal,
+    /// Multiply the brush color by the existing color.
     Multiply,
 }
 
+/// Dial brush.
 pub fn dial_brush<R: FnMut() -> f64>(span: f64, rng: &mut R) -> Brush {
     let lo = 0.25f64.ln();
     let hi = span.max(0.25).ln();

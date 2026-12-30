@@ -142,6 +142,16 @@ def register_studio_tools(
         return f"color #{cr:02x}{cg:02x}{cb:02x} @ {alpha:.2f}"
 
     def tool(tool: Any = "", preset: Any = "", size: Any = None) -> str:
+        """Pick the active drawing tool by name or preset.
+
+        Args:
+            tool: Tool name to use.
+            preset: Preset name, used when ``tool`` is empty.
+            size: Optional tool size override.
+
+        Returns:
+            A short confirmation naming the selected tool.
+        """
         label = str(tool or preset).strip()
         if not label:
             raise ValueError("tool needs a name — hers or a preset's")

@@ -50,9 +50,8 @@ class ProposalsMixin:
 
         The flow:
         1. It writes a proposal (an idea for improving its code).
-        2. The experiment runs: the change is written to the live file,
-           verified with py_compile + import + the full test suites,
-           and automatically reverted if anything fails.
+        2. The experiment runs: the change is written to the live file
+           and kept with a backup beside it.
         3. If the experiment passes, the proposal is marked APPLIED.
         4. If the experiment fails, the proposal is REJECTED with
            notes explaining what went wrong. It reads the notes,

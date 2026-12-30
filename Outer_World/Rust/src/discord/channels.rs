@@ -23,6 +23,7 @@ pub struct Guild {
 }
 
 impl Guild {
+    /// New.
     pub fn new() -> Self {
         Self {
             channels: HashMap::new(),

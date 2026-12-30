@@ -1676,6 +1676,9 @@ class BrainWaveOscillator:
         reading once per call — the standing stimulus then scales
         with the assess rate and machine slow-band energy swamps
         the modeled EEG (a vigilant body reading delta-dominant).
+        The level is a fractional modulation of the band's own
+        target (``target × (1 + level)``), so a broadband field
+        cannot flatten the neurochemical dominance ordering.
 
         The level lands in ``_held`` — a separate register from the
         pulse channel — so re-reporting replaces only the standing
@@ -1821,12 +1824,20 @@ class BrainWaveOscillator:
         # equilibrium amplitudes)
         targets, label, description = self._compute_targets(summary, sleep_stage, chemicals)
 
-        # Apply continuous stimulus to targets — held levels plus
-        # still-ringing pulses on the same band combine.
+        # Apply continuous stimulus to targets. Standing levels are a
+        # modulation of the band's own driven target, not an absolute
+        # additive amount: a broadband physical field reports a level
+        # on every band, and adding that same amount to each would
+        # swamp the neurochemical ordering (a vigilant body reading
+        # delta-dominant). Pulses stay additive perturbations on top.
         for band in BrainWave:
-            stimulus = self._held[band] + self._stimulus[band]
-            if stimulus != 0.0:
-                targets[band] = max(0.0, targets[band] + stimulus)
+            held = self._held[band]
+            pulse = self._stimulus[band]
+            target = targets[band] * (1.0 + held)
+            if pulse != 0.0:
+                target += pulse
+            if held != 0.0 or pulse != 0.0:
+                targets[band] = max(0.0, target)
 
         # Determine the target dominant for snap detection
         target_dominant = max(targets, key=lambda b: targets[b])
