@@ -1601,16 +1601,29 @@ class LifecycleMixin:
                     )
                 )
                 # Dream-insight memory — which pairs she has already
-                # noticed in dreams. Absent in older saves → empty,
-                # which only means the first post-upgrade night may
-                # re-announce a few pairs before the ledger refills.
+                # noticed in dreams, with each trace's familiarity
+                # count, charge, and timestamp. Absent in older saves
+                # → empty, which only means the first post-upgrade
+                # night may re-announce a few pairs before the ledger
+                # refills. Legacy saves hold a bare list of pair keys:
+                # each becomes a cold first-noticing trace.
                 seen = ils.get("dream_seen_insights")
-                if isinstance(seen, list):
+                if isinstance(seen, dict):
+                    restored: dict[str, dict[str, float]] = {}
+                    for k, v in seen.items():
+                        if isinstance(v, dict):
+                            restored[str(k)] = {
+                                "n": float(v.get("n", 1) or 0),
+                                "c": float(v.get("c", 0.0) or 0.0),
+                                "t": float(v.get("t", 0.0) or 0.0),
+                            }
+                    scalar_updates.append((self.inner_life, "_dream_seen_insights", restored))
+                elif isinstance(seen, list):
                     scalar_updates.append(
                         (
                             self.inner_life,
                             "_dream_seen_insights",
-                            dict.fromkeys(str(p) for p in seen),
+                            {str(p): {"n": 1.0, "c": 0.0, "t": 0.0} for p in seen},
                         )
                     )
                 # Validate into a detached object before committing restored state.
@@ -1789,7 +1802,7 @@ class LifecycleMixin:
                     "thought_count": self.inner_life.thought_count,
                     "dream_count": self.inner_life.dream_count,
                     "lucid_dream_count": self.inner_life.lucid_dream_count,
-                    "dream_seen_insights": list(self.inner_life._dream_seen_insights),
+                    "dream_seen_insights": dict(self.inner_life._dream_seen_insights),
                     "inner_world": (
                         self.inner_life.inner_world.to_dict()
                         if hasattr(self.inner_life, "inner_world")

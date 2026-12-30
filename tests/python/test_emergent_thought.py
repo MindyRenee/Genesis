@@ -700,6 +700,110 @@ class TestInsightWriteBack:
         )
         assert il.detect_insight(other, net) is not None
 
+    def test_charged_chemistry_renews_a_familiar_dream_pair(self):
+        """A hot chemical night can make a noticed pair resurface.
+
+        The seen-ledger is a dual-process trace: familiarity
+        habituates the pairing, but a supra-baseline dopaminergic /
+        cholinergic state (with norepinephrine suppressed, as in
+        REM) leaves a charge that transiently restores the
+        orienting response — the biology of a vivid recurring dream.
+        """
+        from Self_World.Python.sleep.inner_life import SpontaneousThought
+
+        net = ConceptNetwork()
+        net.add_concept("gamma", confidence=0.8)
+        net.add_concept("delta", confidence=0.8)
+        il = _make_inner_life(net)
+        # Hot REM-like chemistry before the first noticing, so the
+        # trace is born charged.
+        il._last_core_chemicals = {
+            "dopamine": 0.8,
+            "acetylcholine": 0.8,
+            "norepinephrine": 0.05,
+            "adenosine": 0.1,
+        }
+        dream = SpontaneousThought(
+            content="gamma drifts with delta",
+            trigger="dream",
+            timestamp=0,
+            is_dream=True,
+        )
+        first = il.detect_insight(dream, net)
+        assert first is not None
+        assert first.confidence == 0.8  # first noticing is fully novel
+        # The same pairing under the same hot chemistry resurfaces —
+        # as a renewal, not a novelty.
+        second = il.detect_insight(dream, net)
+        assert second is not None, "charged chemistry should renew a warm trace"
+        assert second.confidence == 0.6
+        # But habituation always wins: each renewal increments the
+        # familiarity count, so repeated co-activation under the same
+        # chemistry must eventually go silent.
+        renewals = 2
+        while il.detect_insight(dream, net) is not None:
+            renewals += 1
+            assert renewals < 10, "habituation must extinguish renewals"
+
+    def test_cold_chemistry_keeps_a_familiar_pair_silent(self):
+        """Flat or stressed chemistry cannot renew a noticed pair."""
+        from Self_World.Python.sleep.inner_life import SpontaneousThought
+
+        net = ConceptNetwork()
+        net.add_concept("gamma", confidence=0.8)
+        net.add_concept("delta", confidence=0.8)
+        il = _make_inner_life(net)
+        dream = SpontaneousThought(
+            content="gamma drifts with delta",
+            trigger="dream",
+            timestamp=0,
+            is_dream=True,
+        )
+        assert il.detect_insight(dream, net) is not None
+        # Even with a hot second encounter, the trace was born cold
+        # (no chemistry at first noticing → zero charge), and flat
+        # chemistry now gives G = 1 — below the renewal threshold.
+        il._last_core_chemicals = {
+            "dopamine": 0.35,
+            "acetylcholine": 0.35,
+            "norepinephrine": 0.30,
+            "adenosine": 0.20,
+        }
+        assert il.detect_insight(dream, net) is None
+        # And genuinely cold chemistry — high NE, high adenosine —
+        # suppresses gain below neutral.
+        il._last_core_chemicals = {
+            "dopamine": 0.1,
+            "acetylcholine": 0.1,
+            "norepinephrine": 0.8,
+            "adenosine": 0.6,
+        }
+        assert il.detect_insight(dream, net) is None
+
+    def test_worn_trace_cannot_renew_even_under_hot_chemistry(self):
+        """Enough notices habituate the pairing past any chemistry."""
+        from Self_World.Python.sleep.inner_life import SpontaneousThought
+
+        net = ConceptNetwork()
+        net.add_concept("gamma", confidence=0.8)
+        net.add_concept("delta", confidence=0.8)
+        il = _make_inner_life(net)
+        il._last_core_chemicals = {
+            "dopamine": 0.9,
+            "acetylcholine": 0.9,
+            "norepinephrine": 0.0,
+            "adenosine": 0.0,
+        }
+        dream = SpontaneousThought(
+            content="gamma drifts with delta",
+            trigger="dream",
+            timestamp=0,
+            is_dream=True,
+        )
+        pair_key = "\x1f".join(sorted(("delta", "gamma")))
+        il._dream_seen_insights[pair_key] = {"n": 20, "c": 1.0, "t": __import__("time").time()}
+        assert il.detect_insight(dream, net) is None
+
 
 class TestCuriosityPersistence:
     """Asked questions must stay asked across a restart boundary."""

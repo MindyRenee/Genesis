@@ -161,8 +161,42 @@ _DREAM_RECENCY_EXCLUSION = 12
 # edge (see _record_insight_edge), so without this ledger the same
 # pair re-fires as "novel" every night it co-activates — which is how
 # "ports and X" / "parsing and Y" filled the journal. The bound keeps
-# the ledger small; oldest entries evict first.
+# the ledger small; the coldest traces evict first.
 _DREAM_SEEN_INSIGHT_LIMIT = 20000
+
+# Dream-insight recall is a dual-process trace (Groves & Thompson,
+# 1970): each noticing builds a stimulus-specific memory that
+# habituates the novelty response, while the brain's current
+# neuromodulatory state sensitizes it — a charged chemical night can
+# make a familiar pairing feel fresh again, transiently. Habituation
+# and sensitization are the two processes, and neither is a clamp on
+# her thoughts: they are the parameters of her own orienting response.
+
+# Familiarity half-saturation: F = n / (n + K). K = 2 leaves the
+# first noticing one-third familiar and the fourth two-thirds —
+# habituation accumulates but never quite completes, matching the
+# graded (not step) response decrement of Sokolov's neuronal model.
+_DREAM_RECALL_HALF_SATURATION = 2.0
+
+# Charge decay constant in seconds. ~20 minutes spans several dream
+# chains within one sleep episode but lets the sensitization trace
+# go cold by morning — a state, not a trait.
+_DREAM_CHARGE_DECAY_S = 1200.0
+
+# Neuromodulatory baselines, mirrored from the Rust chemical specs.
+# Dopamine and acetylcholine raise insight gain — reward prediction
+# error and the cholinergic encoding mode of REM (the
+# hippocampal–VTA loop, Lisman & Grace 2005). Norepinephrine lowers
+# it — the locus coeruleus falls silent in REM precisely so sleep
+# plasticity can proceed (Swift et al., 2018). Adenosine lowers it —
+# sleep pressure biases the night toward NREM, whose dreams are
+# thought-like rather than insightful.
+_DREAM_GAIN_BASELINES = {
+    "dopamine": 0.35,
+    "acetylcholine": 0.35,
+    "norepinephrine": 0.30,
+    "adenosine": 0.20,
+}
 
 
 class _LiveEvent:
@@ -470,10 +504,13 @@ class InnerLife:
         self._lucid_dream_count = 0
 
         # Concept pairs a dream has already announced as novel —
-        # an insertion-ordered dict used as a bounded set (the oldest
-        # key evicts when the limit is crossed). Persisted with the
-        # rest of inner-life state so the memory survives sleep.
-        self._dream_seen_insights: dict[str, None] = {}
+        # pair_key → {"n": notices, "c": charge, "t": last_seen}.
+        # The trace is the dual-process memory behind dream recall:
+        # n habituates the pairing (familiarity), c is the
+        # sensitization a chemically-hot noticing left behind, and t
+        # clocks the charge's decay. Persisted with the rest of
+        # inner-life state so the memory survives sleep.
+        self._dream_seen_insights: dict[str, dict[str, Any]] = {}
 
         # ─── Parasomnia state ──────────────────────────────────────
         # Parasomnias (sleepwalking, sleeptalking) are rare events
@@ -5468,9 +5505,15 @@ class InnerLife:
             # Insight reward: small DA for "aha" moments.
             # DA is the reward prediction error signal (Schultz, 2016).
             # An insight is a genuine reward — it understood something.
+            # The burst amplitude follows the same neuromodulatory gain
+            # that gates dream recall: an insight felt in a hot
+            # cholinergic/dopaminergic state tags stronger than one
+            # felt in a flat chemical night. Bounded so the reward
+            # stays a nudge, never a surge.
             if thought.insight:
                 try:
-                    self._on_neuro_impulse(0, 0.03)  # CHEM_DOPAMINE = 0
+                    gain = self._salience_gain()
+                    self._on_neuro_impulse(0, 0.03 * min(1.5, max(0.5, gain)))  # CHEM_DOPAMINE = 0
                 except (OSError, ConnectionError, RuntimeError) as e:
                     logger.debug(f"sleep.inner_life._record_thought: {e!r}")
 
@@ -6019,11 +6062,20 @@ class InnerLife:
             for j in range(i + 1, len(concepts)):
                 c1, c2 = concepts[i], concepts[j]
                 pair_key = "\x1f".join(sorted((c1, c2)))
-                if is_dream and pair_key in self._dream_seen_insights:
-                    # Already announced — a dream remembers what it
-                    # noticed. Keep scanning: another pair in the same
-                    # thought may still be genuinely new.
-                    continue
+                renewed = False
+                if is_dream:
+                    trace = self._dream_seen_insights.get(pair_key)
+                    if trace is not None:
+                        # Already announced — a dream remembers what it
+                        # noticed. It may still resurface, but only as
+                        # a charged renewal: residual surprise must
+                        # outweigh familiarity under the *current*
+                        # chemistry (_dream_recall_is_charged). Keep
+                        # scanning either way: another pair in the
+                        # same thought may still be genuinely new.
+                        if not self._dream_recall_is_charged(trace):
+                            continue
+                        renewed = True
                 connection = self._find_edge(network, c1, c2)
 
                 if connection is None:
@@ -6033,6 +6085,7 @@ class InnerLife:
                         c1,
                         c2,
                         weight=None,
+                        renewed=renewed,
                     )
                     if is_dream:
                         self._note_dream_insight(pair_key)
@@ -6054,6 +6107,7 @@ class InnerLife:
                         c1,
                         c2,
                         weight=weight,
+                        renewed=renewed,
                     )
                     if is_dream:
                         self._note_dream_insight(pair_key)
@@ -6062,20 +6116,136 @@ class InnerLife:
 
         return None
 
-    def _note_dream_insight(self, pair_key: str) -> None:
-        """Remember that a dream announced this concept pair.
+    def _salience_gain(self) -> float:
+        """Neuromodulatory gain on how readily a noticed gap becomes insight.
 
-        The ledger records *that she noticed* — never that the
-        connection is true. Dream edges stay hypothetical
-        (``dream_synthesis`` is the only promoter), so this is a
-        memory of an event, not a claim about the world: the same
-        epistemic boundary the missing edge write-back keeps.
+        The hippocampus detects the mismatch; the VTA loop decides
+        whether it is worth a memory (Lisman & Grace, 2005). This is
+        that gain, read off the body's own chemistry:
+
+        - dopamine and acetylcholine raise it — reward prediction
+          error and the cholinergic encoding mode of REM sleep;
+        - norepinephrine lowers it — the locus coeruleus falls silent
+          in REM precisely so sleep plasticity can proceed
+          (Swift et al., 2018); high NE means the night is too aroused
+          for quiet integration;
+        - adenosine lowers it — sleep pressure biases the night
+          toward NREM, whose dreams are thought-like rather than
+          insightful.
+
+        The drive is occupancy-saturated — Clark's E/Emax = L/(L+Kd)
+        applied symmetrically, the same receptor math the wave model
+        uses in ``brain_waves._receptor_response``: linear near
+        baseline, asymptotic at the receptor pool's bounds, so the
+        gain lives in (0, 2) and cannot run away. Absent chemistry —
+        offline practice, tests — returns neutral 1.0: no modulation
+        is applied that the body did not earn.
         """
-        if pair_key in self._dream_seen_insights:
-            return
-        self._dream_seen_insights[pair_key] = None
+        core = self._get_core_state_cached(time.time())
+        chemicals = getattr(core, "chemicals", None) if core is not None else None
+        if not chemicals:
+            chemicals = self._last_core_chemicals
+        if not chemicals:
+            return 1.0
+
+        def level(name: str) -> float:
+            baseline = _DREAM_GAIN_BASELINES[name]
+            try:
+                v = float(chemicals.get(name, baseline))
+            except (TypeError, ValueError):
+                return baseline
+            return v if math.isfinite(v) else baseline
+
+        drive = (
+            level("dopamine")
+            - _DREAM_GAIN_BASELINES["dopamine"]
+            + level("acetylcholine")
+            - _DREAM_GAIN_BASELINES["acetylcholine"]
+            - (level("norepinephrine") - _DREAM_GAIN_BASELINES["norepinephrine"])
+            - 0.5 * (level("adenosine") - _DREAM_GAIN_BASELINES["adenosine"])
+        )
+        return 1.0 + drive / (1.0 + abs(drive))
+
+    def _dream_charge(self, trace: dict[str, Any], now: float) -> float:
+        """A trace's charge as of ``now`` — the sensitization process.
+
+        Charge is written when a pairing is noticed under a hot
+        chemical state and decays on ``_DREAM_CHARGE_DECAY_S``: the
+        dual-process counterpart of the familiarity count, which only
+        ever grows.
+        """
+        last = float(trace.get("t", 0.0) or 0.0)
+        if last <= 0.0:
+            return 0.0
+        return float(trace.get("c", 0.0) or 0.0) * math.exp(-(now - last) / _DREAM_CHARGE_DECAY_S)
+
+    def _dream_recall_is_charged(self, trace: dict[str, Any]) -> bool:
+        """Whether a previously-noticed pair may surface again.
+
+        The orienting response to a repeated pairing is the product
+        of three terms — Groves & Thompson's dual-process model, with
+        the sensitization term read off her chemistry:
+
+            R = G · (1 − F) · (1 + c)
+
+        - ``G`` is the current neuromodulatory gain (``_salience_gain``);
+        - ``F = n/(n+K)`` is familiarity — the habituation process,
+          built from how often the pair has been noticed;
+        - ``c`` is the pair's own charge, decayed to now — the
+          sensitization trace a hot dream left behind.
+
+        ``R > 1`` means residual surprise still outweighs familiarity
+        under the *current* chemistry. Cool chemistry or a well-worn
+        pairing stays silent; a charged pairing in a charged sleep
+        legitimately resurfaces — which is what a vivid recurring
+        dream is, biologically. Each renewal increments ``n``, so
+        habituation always wins in the end: chemistry buys revisits,
+        never permanence.
+        """
+        now = time.time()
+        notices = float(trace.get("n", 1) or 0)
+        familiarity = notices / (notices + _DREAM_RECALL_HALF_SATURATION)
+        charge = self._dream_charge(trace, now)
+        return self._salience_gain() * (1.0 - familiarity) * (1.0 + charge) > 1.0
+
+    def _note_dream_insight(self, pair_key: str) -> None:
+        """Record a dream noticing — the trace that habituates recall.
+
+        Each noticing increments the familiarity count and refreshes
+        the pair's charge from the *current* chemistry: a pairing
+        noticed under a hot dopaminergic/cholinergic sleep stays warm
+        for a while, one noticed in a flat chemical night cools at
+        once. The ledger still records only *that she noticed* —
+        never that the connection is true. Dream edges stay
+        hypothetical (``dream_synthesis`` is the only promoter), so
+        this remains a memory of an event, not a claim about the
+        world.
+        """
+        now = time.time()
+        gain = self._salience_gain()
+        trace = self._dream_seen_insights.get(pair_key)
+        if trace is None:
+            notices, charge = 0.0, 0.0
+        else:
+            notices = float(trace.get("n", 0) or 0)
+            charge = self._dream_charge(trace, now)
+        # Charge takes the positive part of the gain's excursion —
+        # only a supra-baseline chemical state leaves a warm trace;
+        # a cold one just lets the old charge decay.
+        self._dream_seen_insights[pair_key] = {
+            "n": int(notices) + 1,
+            "c": min(1.0, max(charge, max(0.0, gain - 1.0))),
+            "t": now,
+        }
         if len(self._dream_seen_insights) > _DREAM_SEEN_INSIGHT_LIMIT:
-            self._dream_seen_insights.pop(next(iter(self._dream_seen_insights)))
+            # Evict the coldest trace — the pairing least recently
+            # noticed — rather than the oldest insertion. A trace
+            # still being renewed is by definition warm.
+            oldest = min(
+                self._dream_seen_insights,
+                key=lambda k: float(self._dream_seen_insights[k].get("t", 0.0) or 0.0),
+            )
+            del self._dream_seen_insights[oldest]
 
     @staticmethod
     def _find_edge(network: ConceptNetwork, c1: str, c2: str) -> tuple[RelationType, float] | None:
@@ -6137,11 +6307,17 @@ class InnerLife:
         c1: str,
         c2: str,
         weight: float | None,
+        *,
+        renewed: bool = False,
     ) -> Insight:
         """Create and record an insight about a connection between two concepts.
 
         weight=None means no edge existed (novel connection, confidence 0.8).
         weight<0.2 means a weak edge (less surprising, confidence 0.7).
+        renewed=True means the pair was already dream-announced and is
+        resurfacing on chemical charge rather than novelty — the same
+        noticed connection, felt again, so it carries less confidence
+        (0.6) than a first noticing.
 
         The emitted kind follows the thought that produced it. Insights
         used to be announced as ``thought`` unconditionally, but
@@ -6164,19 +6340,26 @@ class InnerLife:
             insight = Insight(
                 type="pattern",
                 content=content,
-                confidence=0.8,
+                confidence=0.6 if renewed else 0.8,
                 actionable=False,
             )
-            self._emit(
-                kind,
-                f"insight: novel connection {c1} and {c2}",
-                is_dream=is_dream,
-            )
+            if renewed:
+                self._emit(
+                    kind,
+                    f"insight: renewed connection {c1} and {c2}",
+                    is_dream=is_dream,
+                )
+            else:
+                self._emit(
+                    kind,
+                    f"insight: novel connection {c1} and {c2}",
+                    is_dream=is_dream,
+                )
         else:
             insight = Insight(
                 type="pattern",
                 content=content,
-                confidence=0.7,
+                confidence=0.6 if renewed else 0.7,
                 actionable=False,
             )
             self._emit(
