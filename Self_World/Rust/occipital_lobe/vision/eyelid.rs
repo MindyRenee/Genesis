@@ -97,3 +97,49 @@ impl BlinkGenerator {
         self.blink_start.is_some() && self.t < self.blink_end
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn idle_lid_stays_open() {
+        let mut lid = BlinkGenerator::new(1e-9, 0.1, 0.2, 0.1, 1);
+        assert_eq!(lid.transmission(0.01), 1.0);
+        assert!(!lid.blinking());
+        assert!((lid.t - 0.01).abs() < 1e-12);
+    }
+
+    #[test]
+    fn reflex_blink_closes_and_reopens() {
+        let mut lid = BlinkGenerator::new(1e-9, 0.1, 0.2, 0.1, 2);
+        lid.reflex_trigger(1.0);
+        assert!(lid.blinking());
+
+        let closed = lid.transmission(0.1);
+        assert!((closed - 0.1).abs() < 1e-12, "closed={closed}");
+        let mid = lid.transmission(0.1);
+        assert!(mid > 0.1 && mid < 1.0, "mid={mid}");
+        let open = lid.transmission(0.1);
+        assert!((open - 1.0).abs() < 1e-12, "open={open}");
+        assert!(!lid.blinking());
+    }
+
+    #[test]
+    fn reflex_respects_refractory_period() {
+        let mut lid = BlinkGenerator::new(1e-9, 0.1, 0.1, 0.1, 3);
+        lid.reflex_trigger(1.0);
+        assert!(lid.blinking());
+        assert_eq!(lid.transmission(0.2), 1.0);
+
+        lid.reflex_trigger(0.5);
+        assert!(
+            !lid.blinking(),
+            "refractory period should block the trigger"
+        );
+
+        assert_eq!(lid.transmission(0.3), 1.0);
+        lid.reflex_trigger(0.5);
+        assert!(lid.blinking());
+    }
+}

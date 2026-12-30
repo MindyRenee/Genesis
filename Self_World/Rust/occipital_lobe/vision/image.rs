@@ -300,3 +300,127 @@ pub fn fftshift(spec: &[Complex<f64>], n: usize) -> Vec<Complex<f64>> {
     }
     out
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ndarray::array;
+
+    #[test]
+    fn symmetric_index_reflects_edges() {
+        assert_eq!(symm_idx(0, 4), 0);
+        assert_eq!(symm_idx(-1, 4), 0);
+        assert_eq!(symm_idx(-2, 4), 1);
+        assert_eq!(symm_idx(4, 4), 3);
+        assert_eq!(symm_idx(5, 4), 2);
+    }
+
+    #[test]
+    fn convolution_preserves_constant_and_identity() {
+        let img = array![[1.0, 2.0], [3.0, 4.0]];
+        let identity = array![[0.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 0.0]];
+        assert_eq!(convolve2d_symm(&img, &identity), img);
+
+        let constant = Array2::from_elem((4, 5), 2.5);
+        let average = Array2::from_elem((3, 3), 1.0 / 9.0);
+        let out = convolve2d_symm(&constant, &average);
+        assert!(out.iter().all(|v| (v - 2.5).abs() < 1e-12));
+    }
+
+    #[test]
+    fn gaussian_filter_handles_sigma_and_smooths_impulse() {
+        let img = array![[0.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 0.0]];
+        assert_eq!(gaussian_filter(&img, 0.0), img);
+        assert_eq!(gaussian_filter(&img, -1.0), img);
+
+        let blurred = gaussian_filter(&img, 1.0);
+        assert!(blurred[[1, 1]] < 1.0);
+        assert!(blurred[[1, 1]] > blurred[[1, 0]]);
+        assert!((blurred[[1, 0]] - blurred[[0, 1]]).abs() < 1e-12);
+
+        let constant = Array2::from_elem((5, 4), 3.0);
+        let filtered = gaussian_filter(&constant, 0.8);
+        assert!(filtered.iter().all(|v| (v - 3.0).abs() < 1e-12));
+    }
+
+    #[test]
+    fn shift_and_resize_preserve_constant_and_linear_fields() {
+        let mut img = Array2::zeros((6, 6));
+        for y in 0..6 {
+            for x in 0..6 {
+                img[[y, x]] = 2.0 * y as f64 + 3.0 * x as f64;
+            }
+        }
+
+        let shifted = shift_bilinear(&img, 1.0, -2.0);
+        for y in 1..5 {
+            for x in 2..4 {
+                assert!((shifted[[y, x]] - (img[[y, x]] + 4.0)).abs() < 1e-9);
+            }
+        }
+
+        let resized = resize_bilinear(&img, 3, 3);
+        assert_eq!(resized.dim(), (3, 3));
+        assert!((resized[[1, 1]] - 12.5).abs() < 1e-9);
+
+        let constant = Array2::from_elem((4, 4), 7.0);
+        assert_eq!(
+            resize_bilinear(&constant, 2, 5),
+            Array2::from_elem((2, 5), 7.0)
+        );
+    }
+
+    #[test]
+    fn gradients_laplace_and_variance_match_definitions() {
+        let mut img = Array2::zeros((4, 5));
+        for y in 0..4 {
+            for x in 0..5 {
+                img[[y, x]] = 2.0 * y as f64 + 3.0 * x as f64;
+            }
+        }
+
+        let (gy, gx) = gradient(&img);
+        assert!(gy.iter().all(|v| (v - 2.0).abs() < 1e-12));
+        assert!(gx.iter().all(|v| (v - 3.0).abs() < 1e-12));
+
+        let lap = laplace(&img);
+        for y in 1..3 {
+            for x in 1..4 {
+                assert!(lap[[y, x]].abs() < 1e-12);
+            }
+        }
+        let constant = Array2::from_elem((3, 3), 4.0);
+        assert_eq!(laplace(&constant), Array2::<f64>::zeros((3, 3)));
+
+        let values = array![[0.0, 1.0], [2.0, 3.0]];
+        assert!((variance(&values.view()) - 1.25).abs() < 1e-12);
+    }
+
+    #[test]
+    fn gaussian_spot_subview_and_fft_roundtrip() {
+        let mut img = Array2::zeros((5, 5));
+        add_gaussian_spot(&mut img, 2.0, 2.0, 1.0, 2.0);
+        assert!((img[[2, 2]] - 2.0).abs() < 1e-12);
+        assert!(img[[0, 0]] < img[[2, 2]]);
+        add_gaussian_spot(&mut img, 0.0, 0.0, 1.0, 1.0);
+        assert!(img[[0, 0]] > 0.0);
+
+        let view = subview(&img, 1, 4, 1, 5);
+        assert_eq!(view.dim(), (3, 4));
+
+        let mut original = Array2::zeros((4, 4));
+        original[[1, 2]] = 5.0;
+        let spec = fft2(&original);
+        assert!((spec[0].re - 5.0).abs() < 1e-9);
+        assert!(spec[0].im.abs() < 1e-9);
+
+        let shifted = fftshift(&spec, 4);
+        assert!((shifted[2 * 4 + 2] - spec[0]).norm() < 1e-12);
+        assert!((shifted[0] - spec[2 * 4 + 2]).norm() < 1e-12);
+
+        let recovered = ifft2(&spec, 4);
+        for (i, (a, b)) in recovered.iter().zip(original.iter()).enumerate() {
+            assert!((a / 16.0 - b).abs() < 1e-9, "index {i}: {a} vs {b}");
+        }
+    }
+}

@@ -138,3 +138,72 @@ impl BinocularEye {
         out
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn local_objects_shifts_positions_without_changing_scene() {
+        let obj = SceneObject::with_color(0.2, 0.1, 2.0, 3.0, 0.5, Some([1.0, 0.5, 0.2]), None);
+        let left = BinocularEye::local_objects(std::slice::from_ref(&obj), -0.0315);
+        let right = BinocularEye::local_objects(std::slice::from_ref(&obj), 0.0315);
+
+        assert!((left[0].x - (obj.x + 0.0315)).abs() < 1e-12);
+        assert!((right[0].x - (obj.x - 0.0315)).abs() < 1e-12);
+        assert_eq!(left[0].y, obj.y);
+        assert_eq!(left[0].z, obj.z);
+        assert_eq!(left[0].intensity, obj.intensity);
+        assert_eq!(left[0].size_deg, obj.size_deg);
+        assert_eq!(left[0].rgb, obj.rgb);
+        assert!(left[0].spectrum.is_none());
+    }
+
+    #[test]
+    fn stereopsis_estimates_midline_depth_from_disparity() {
+        let bin = BinocularEye::new(1);
+        let obj = SceneObject::new(0.0, 0.0, 2.0, 5.0, 0.5);
+        let results = bin.stereopsis(std::slice::from_ref(&obj), f64::INFINITY);
+
+        assert_eq!(results.len(), 1);
+        let r = &results[0];
+        assert_eq!(r.idx, 0);
+        assert!(r.disparity_px > 0.0, "disparity_px={}", r.disparity_px);
+        assert!(r.disparity_deg > 0.0, "disparity_deg={}", r.disparity_deg);
+        assert!(
+            (r.depth_est_m - 2.0).abs() < 1e-9,
+            "depth_est_m={}",
+            r.depth_est_m
+        );
+        assert!((r.depth_true_m - 2.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn stereopsis_marks_object_outside_field_as_nan() {
+        let bin = BinocularEye::new(1);
+        let behind = SceneObject::new(0.0, 0.0, -1.0, 1.0, 0.5);
+        let results = bin.stereopsis(std::slice::from_ref(&behind), f64::INFINITY);
+
+        assert_eq!(results.len(), 1);
+        assert!(results[0].disparity_px.is_nan());
+        assert!(results[0].depth_est_m.is_nan());
+        assert!(results[0].depth_true_m.is_nan());
+    }
+
+    #[test]
+    fn step_reports_state_and_stereo_for_scene() {
+        let mut bin = BinocularEye::with_params(2, BinocularEye::IPD_M);
+        let objects = vec![SceneObject::new(0.0, 0.0, 2.0, 5.0, 0.5)];
+
+        let state = bin.step(&objects, 0.016);
+        assert!(state.t > 0.0);
+        assert!(state.vergence_deg.is_finite());
+        assert!(state.version_deg.is_finite());
+        assert_eq!(state.stereo.len(), 1);
+        assert_eq!(state.stereo[0].idx, 0);
+        assert!((state.stereo[0].depth_true_m - 2.0).abs() < 1e-9);
+
+        let empty = bin.step(&[], 0.016);
+        assert!(empty.stereo.is_empty());
+    }
+}

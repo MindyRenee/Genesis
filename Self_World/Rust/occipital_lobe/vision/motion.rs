@@ -119,3 +119,65 @@ pub fn lucas_kanade_flow(
     let v = (m11 * b2 - a12 * b1) / det;
     (u, v)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ndarray::Array2;
+
+    fn spot(cx: f64, cy: f64) -> Array2<f64> {
+        let mut img = Array2::zeros((32, 32));
+        image::add_gaussian_spot(&mut img, cx, cy, 2.0, 1.0);
+        img
+    }
+
+    #[test]
+    fn lucas_kanade_flow_is_zero_for_static_and_blank_frames() {
+        let img = spot(16.0, 16.0);
+        let (u, v) = lucas_kanade_flow(&img, &img, 1.0, 1.0);
+        assert!(u.abs() < 1e-9, "u={u}");
+        assert!(v.abs() < 1e-9, "v={v}");
+
+        let blank = Array2::zeros((8, 8));
+        let (u, v) = lucas_kanade_flow(&blank, &blank, 1.0, 0.0);
+        assert_eq!((u, v), (0.0, 0.0));
+    }
+
+    #[test]
+    fn lucas_kanade_flow_follows_right_down_shift() {
+        let prev = spot(14.0, 15.0);
+        let cur = image::shift_bilinear(&prev, 1.0, 2.0);
+        let (u, v) = lucas_kanade_flow(&prev, &cur, 1.0, 1.0);
+        assert!(u > 0.0, "u={u}");
+        assert!(v > 0.0, "v={v}");
+    }
+
+    #[test]
+    fn direction_selective_response_prefers_motion_direction() {
+        let prev = spot(12.0, 16.0);
+        let cur = image::shift_bilinear(&prev, 0.0, 1.0);
+        let responses = direction_selective_response(&prev, &cur, 1.0, 8, 1.0, Some(1.0), 1.0);
+        assert_eq!(responses.len(), 8);
+        for ch in &responses {
+            assert_eq!(ch.dim(), (32, 32));
+            assert!(ch.iter().all(|v| v.is_finite()));
+        }
+
+        let sum = |a: &Array2<f64>| a.iter().sum::<f64>();
+        assert!(
+            sum(&responses[0]) > sum(&responses[4]),
+            "rightward motion should prefer the +x channel"
+        );
+
+        let (energy, direction) = motion_energy(&prev, &cur, 1.0, 1.0, None, 1.0);
+        assert_eq!(energy.dim(), (32, 32));
+        assert_eq!(direction.dim(), (32, 32));
+        assert!(energy.iter().all(|v| *v >= 0.0 && v.is_finite()));
+        assert!(energy.iter().sum::<f64>() > 0.0);
+        assert!(
+            direction
+                .iter()
+                .all(|v| *v >= 0.0 && *v <= 315.0 && (*v % 45.0).abs() < 1e-9)
+        );
+    }
+}

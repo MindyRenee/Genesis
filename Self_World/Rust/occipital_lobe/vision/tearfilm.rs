@@ -171,3 +171,63 @@ pub fn integrate_breakup(
     tf.j_evap = j;
     tf.run(t_max, 0.5)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn new_clamps_dimensions_and_applies_perturbation() {
+        let tf = TearFilm::new(1e-8, 0.0, 1, 0.0, Some(&[1e-6, 2e-6]));
+        assert_eq!(tf.nx, 2);
+        assert_eq!(tf.dt, 1e-6);
+        assert_eq!(tf.j_evap.len(), 2);
+        assert!((tf.h[0] - (tf.h0 + 1e-6)).abs() < 1e-15);
+        assert!((tf.h[1] - (tf.h0 + 2e-6)).abs() < 1e-15);
+        assert!((tf.mean_thickness() - (tf.h0 + 1.5e-6)).abs() < 1e-15);
+    }
+
+    #[test]
+    fn evaporation_thins_interior_and_reports_breakup() {
+        let mut tf = TearFilm::new(1e-4, 0.0, 3, 0.01, None);
+        tf.sigma = 0.0;
+        let run = tf.run(0.2, 0.05);
+
+        assert_eq!(run.times.first().copied(), Some(0.0));
+        assert_eq!(run.times.len(), run.h.len());
+        assert!(run.h.iter().flatten().all(|v| *v >= 0.0));
+        assert!(run.breakup_time.is_finite());
+        assert!(run.breakup_time > 0.0 && run.breakup_time <= 0.2);
+    }
+
+    #[test]
+    fn osmotic_influx_and_capillary_pressure_follow_thickness() {
+        let tf = TearFilm::new(0.0, 0.2, 5, 1e-4, None);
+        let h = vec![tf.h0 * 0.5, tf.h0, tf.h0 * 2.0, tf.h0 * 0.5, tf.h0];
+        let influx = tf.osmotic_influx(&h);
+        assert!(influx[0] > 0.0);
+        assert_eq!(influx[1], 0.0);
+        assert_eq!(influx[2], 0.0);
+        assert!(influx[3] > 0.0);
+        assert_eq!(influx[4], 0.0);
+
+        let bump = vec![0.0, 0.0, 1e-6, 0.0, 0.0];
+        let pressure = tf.capillary_pressure(&bump);
+        assert!(pressure[2] > 0.0);
+        assert_eq!(pressure[0], 0.0);
+        assert_eq!(pressure[4], 0.0);
+    }
+
+    #[test]
+    fn integrate_breakup_is_seeded_and_reports_breakup() {
+        let a = integrate_breakup(1e-2, 0.0, 0.01, 8, 7, 1, 3.0);
+        let b = integrate_breakup(1e-2, 0.0, 0.01, 8, 7, 1, 3.0);
+
+        assert!(!a.breakup_time.is_nan());
+        assert!(a.breakup_time > 0.0 && a.breakup_time <= 0.01);
+        assert_eq!(a.breakup_time, b.breakup_time);
+        assert_eq!(a.times.len(), a.h.len());
+        assert_eq!(a.times[0], 0.0);
+        assert!(a.h.iter().flatten().all(|v| *v >= 0.0));
+    }
+}

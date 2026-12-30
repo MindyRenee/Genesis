@@ -103,3 +103,52 @@ impl Default for TrabecularMeshwork {
         Self::new()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn close(a: f64, b: f64) {
+        assert!((a - b).abs() < 1e-12, "{a} != {b}");
+    }
+
+    #[test]
+    fn default_pressure_and_outflow_are_consistent() {
+        let iop = IntraocularPressure::new();
+        close(iop.iop(), 15.5);
+        close(iop.outflow(iop.iop()), iop.p_aq);
+        close(iop.outflow(iop.p_v), 0.0);
+        close(iop.delta_volume(10.0, 10.0 + iop.rigidity_k * 2.0), 2.0);
+    }
+
+    #[test]
+    fn volume_and_glaucoma_relations_match_formulas() {
+        let iop = IntraocularPressure::default();
+        close(iop.pressure_for_volume(6.0, 0.0), iop.iop());
+        close(
+            iop.pressure_for_volume(6.0, 6.0),
+            iop.iop() + iop.rigidity_k * 1000.0,
+        );
+        assert!(iop.pressure_for_volume(6.0, 0.5) > iop.iop());
+
+        close(iop.glaucomatous_iop(1.0), iop.iop());
+        close(
+            iop.glaucomatous_iop(2.0),
+            iop.p_aq / (iop.c / 2.0) + iop.p_v,
+        );
+        assert!(iop.glaucomatous_iop(2.0) > iop.iop());
+    }
+
+    #[test]
+    fn trabecular_meshwork_strain_raises_resistance_and_iop() {
+        let tm = TrabecularMeshwork::new();
+        assert_eq!(tm.nx, 50);
+        assert!((tm.dx - tm.thickness / 50.0).abs() < 1e-15);
+        close(tm.permeability(0.0), tm.k0);
+        assert!(tm.permeability(0.1) < tm.k0);
+        assert!(tm.resistance(0.1) > tm.resistance(0.0));
+
+        close(tm.iop_with_strain(0.0, 2.4, 0.30, 7.5), 15.5);
+        assert!(tm.iop_with_strain(0.1, 2.4, 0.30, 7.5) > 15.5);
+    }
+}

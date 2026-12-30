@@ -455,3 +455,158 @@ fn dominant_name(stats: &ColorStats, fallback_val: f64) -> String {
     let val_mean = stats.bin_val[peak] / stats.bin_n[peak] as f64;
     name_color(hue_center, sat_mean, val_mean)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::occipital_lobe::vision::eye::MotionOut;
+
+    fn solid(width: usize, height: usize, rgb: [u8; 3]) -> Vec<u8> {
+        rgb.iter()
+            .copied()
+            .cycle()
+            .take(width * height * 3)
+            .collect()
+    }
+
+    #[test]
+    fn rgb_to_hsv_matches_primaries_and_gray() {
+        let (h, s, v) = rgb_to_hsv(1.0, 0.0, 0.0);
+        assert!((h - 0.0).abs() < 1e-12 && (s - 1.0).abs() < 1e-12 && (v - 1.0).abs() < 1e-12);
+        let (h, s, v) = rgb_to_hsv(0.0, 1.0, 0.0);
+        assert!((h - 120.0).abs() < 1e-12 && (s - 1.0).abs() < 1e-12 && (v - 1.0).abs() < 1e-12);
+        let (h, s, v) = rgb_to_hsv(0.0, 0.0, 1.0);
+        assert!((h - 240.0).abs() < 1e-12 && (s - 1.0).abs() < 1e-12 && (v - 1.0).abs() < 1e-12);
+        let (h, s, v) = rgb_to_hsv(0.5, 0.5, 0.5);
+        assert_eq!(h, 0.0);
+        assert_eq!(s, 0.0);
+        assert!((v - 0.5).abs() < 1e-12);
+        let (_, s, v) = rgb_to_hsv(0.0, 0.0, 0.0);
+        assert_eq!((s, v), (0.0, 0.0));
+    }
+
+    #[test]
+    fn color_names_cover_lightness_and_hue_bands() {
+        assert_eq!(name_color(0.0, 0.0, 0.05), "black");
+        assert_eq!(name_color(0.0, 0.05, 0.9), "white");
+        assert_eq!(name_color(0.0, 0.05, 0.5), "gray");
+        assert_eq!(name_color(30.0, 0.6, 0.3), "brown");
+        assert_eq!(name_color(35.0, 0.3, 0.7), "beige");
+        assert_eq!(name_color(80.0, 0.5, 0.35), "olive");
+        assert_eq!(name_color(350.0, 0.3, 0.8), "pink");
+
+        assert_eq!(name_hue(0.0), "red");
+        assert_eq!(name_hue(15.0), "orange");
+        assert_eq!(name_hue(45.0), "yellow");
+        assert_eq!(name_hue(65.0), "green");
+        assert_eq!(name_hue(150.0), "cyan");
+        assert_eq!(name_hue(200.0), "blue");
+        assert_eq!(name_hue(260.0), "violet");
+        assert_eq!(name_hue(300.0), "magenta");
+        assert_eq!(name_hue(345.0), "red");
+    }
+
+    #[test]
+    fn describe_color_reads_solid_and_invalid_frames() {
+        let red = describe_color(&solid(6, 2, [255, 0, 0]), 6, 2);
+        assert_eq!(red.light_level, "bright");
+        assert_eq!(red.dominant_color, "red");
+        assert_eq!(red.warmth, "warm");
+        assert!((red.brightness - 1.0).abs() < 1e-12);
+        assert!((red.mean_saturation - 1.0).abs() < 1e-12);
+        assert!(red.frame_std.abs() < 1e-12);
+        assert_eq!(red.regions.len(), 5);
+        assert_eq!(red.region_brightness.len(), 5);
+        assert!(red.regions.iter().all(|(_, name)| name == "red"));
+        assert!(
+            red.region_brightness
+                .iter()
+                .all(|(_, v)| (*v - 1.0).abs() < 1e-12)
+        );
+
+        let white = describe_color(&solid(4, 4, [255, 255, 255]), 4, 4);
+        assert_eq!(white.dominant_color, "white");
+        assert_eq!(white.warmth, "neutral");
+        assert!(white.mean_saturation.abs() < 1e-12);
+
+        let invalid = describe_color(&[0, 0, 0], 2, 2);
+        assert_eq!(invalid.light_level, "dark");
+        assert_eq!(invalid.dominant_color, "black");
+        assert_eq!(invalid.warmth, "neutral");
+        assert_eq!(invalid.regions.len(), 5);
+        assert!(invalid.regions.iter().all(|(_, name)| name == "black"));
+    }
+
+    #[test]
+    fn summarize_copies_state_and_computes_scene_fields() {
+        let state = FrameState {
+            t: 1.25,
+            pupil_mm: 4.0,
+            gaze_az_deg: 2.0,
+            gaze_el_deg: -1.0,
+            lid_transmission: 0.8,
+            lid_blinking: false,
+            scene_luminance: 0.3,
+            visual_regime: "mesopic".into(),
+            dark_boost: 0.2,
+            hw_exposure: None,
+            focus_score: 0.9,
+            focus_quality_rel: 0.8,
+            hw_sharpness: None,
+            rg_ganglion_peak: 0.1,
+            by_ganglion_peak: 0.2,
+            peak_rate: 10.0,
+            detected: true,
+            motion: MotionOut {
+                energy_mean: 0.04,
+                energy_max: 0.2,
+                flow_u_px_s: 1.5,
+                flow_v_px_s: -0.5,
+                dominant_dir_deg: 12.0,
+            },
+            ganglion_mean: 0.5,
+        };
+        let mut rgb = vec![0u8; 2 * 2 * 3];
+        for i in [0usize, 2] {
+            rgb[i * 3] = 255;
+        }
+
+        let percept = summarize(&rgb, 2, 2, &state, 22.5);
+
+        assert_eq!(percept.visual_regime, "mesopic");
+        assert!((percept.scene_luminance - 0.3).abs() < 1e-12);
+        assert!((percept.dark_boost - 0.2).abs() < 1e-12);
+        assert_eq!(percept.light_level, "medium");
+        assert_eq!(percept.dominant_color, "red");
+        assert_eq!(percept.warmth, "warm");
+        assert!((percept.brightness - 0.5).abs() < 1e-12);
+        assert!((percept.mean_saturation - 0.5).abs() < 1e-12);
+        assert!((percept.frame_std - 42.5).abs() < 1e-6);
+        assert!(percept.highly_structured);
+        assert!((percept.salience - 0.625).abs() < 1e-12);
+        assert_eq!(percept.regions.len(), 5);
+        assert_eq!(percept.region_brightness.len(), 5);
+        assert_eq!(percept.pupil_mm, state.pupil_mm);
+        assert_eq!(percept.lens_power_d, 22.5);
+        assert_eq!(percept.gaze_az_deg, state.gaze_az_deg);
+        assert_eq!(percept.gaze_el_deg, state.gaze_el_deg);
+        assert_eq!(percept.lid_transmission, state.lid_transmission);
+        assert_eq!(percept.lid_blinking, state.lid_blinking);
+        assert_eq!(percept.focus_score, state.focus_score);
+        assert_eq!(percept.focus_quality_rel, state.focus_quality_rel);
+        assert_eq!(percept.detected, state.detected);
+        assert_eq!(percept.rg_ganglion_peak, state.rg_ganglion_peak);
+        assert_eq!(percept.by_ganglion_peak, state.by_ganglion_peak);
+        assert_eq!(percept.peak_rate, state.peak_rate);
+        assert_eq!(percept.ganglion_mean, state.ganglion_mean);
+        assert_eq!(percept.motion_energy_mean, state.motion.energy_mean);
+        assert_eq!(percept.motion_energy_max, state.motion.energy_max);
+        assert_eq!(percept.motion_flow_u_px_s, state.motion.flow_u_px_s);
+        assert_eq!(percept.motion_flow_v_px_s, state.motion.flow_v_px_s);
+        assert_eq!(
+            percept.motion_dominant_dir_deg,
+            state.motion.dominant_dir_deg
+        );
+        assert_eq!(percept.t, state.t);
+    }
+}

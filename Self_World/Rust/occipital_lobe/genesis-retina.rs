@@ -67,3 +67,20 @@ fn main() {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn signal_handler_flags_exit() {
+        SHOULD_EXIT.store(false, Ordering::Relaxed);
+        signal_handler(libc::SIGTERM);
+        assert!(SHOULD_EXIT.load(Ordering::Relaxed));
+
+        SHOULD_EXIT.store(false, Ordering::Relaxed);
+        signal_handler(libc::SIGINT);
+        assert!(SHOULD_EXIT.load(Ordering::Relaxed));
+        SHOULD_EXIT.store(false, Ordering::Relaxed);
+    }
+}
